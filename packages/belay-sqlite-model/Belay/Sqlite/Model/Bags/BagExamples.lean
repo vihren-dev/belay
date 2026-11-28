@@ -2,6 +2,7 @@ import Belay.Sqlite.Model.Bags.DistinctResults
 import Belay.Sqlite.Model.Bags.RankLists
 import Belay.Sqlite.Model.Bags.WindowResults
 import Belay.Sqlite.Model.Bags.Canonical
+import Belay.Sqlite.Model.Bags.Permits
 
 set_option doc.verso true
 
@@ -52,6 +53,18 @@ example : Ranked.rank byFirst (Bag.ofList [(2, 0), (1, 1), (2, 2)]) =
     (fun a b c => by simp only [byFirst, decide_eq_true_eq]; omega)]
   congr 1
   decide +kernel
+
+example : Ranked.arrange ((Ranked.rankLists byFirst [(2, 0), (1, 1), (2, 2)]).map Bag.ofList)
+    [(1, 1), (2, 2), (2, 0)] := by
+  decide +kernel
+
+example : ¬ Ranked.arrange ((Ranked.rankLists byFirst [(2, 0), (1, 1), (2, 2)]).map Bag.ofList)
+    [(2, 0), (1, 1), (2, 2)] := by
+  decide +kernel
+
+example : Ranked.permits [Bag.ofList [1, 2], Bag.ofList [3]] [2, 1, 3] = true := by decide +kernel
+example : Ranked.permits [Bag.ofList [1, 2], Bag.ofList [3]] [1, 3, 2] = false := by decide +kernel
+example : ∀ a ∈ Bag.ofList [3, 1, 2], a < 4 := by decide +kernel
 
 example : Bag.subBagsOf 1 [1, 1, 2] = [Bag.ofList [1], Bag.ofList [2]] := by decide +kernel
 

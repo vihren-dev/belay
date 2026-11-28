@@ -133,6 +133,7 @@ import Belay.Sqlite.Model.Bags.DistinctPicks
 import Belay.Sqlite.Model.Bags.DistinctResults
 import Belay.Sqlite.Model.Bags.Equivalence
 import Belay.Sqlite.Model.Bags.ND
+import Belay.Sqlite.Model.Bags.Permits
 import Belay.Sqlite.Model.Bags.Rank
 import Belay.Sqlite.Model.Bags.RankLists
 import Belay.Sqlite.Model.Bags.Ranked

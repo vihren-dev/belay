@@ -6,7 +6,8 @@ set_option exponentiation.threshold 2048
 
 /-! The order of the rows of a result in the model. It is total, transitive and antisymmetric, so
 each bag of rows has one sorted list, its sample ({name}`Belay.Sqlite.Model.Bags.Bag.sample`).
-The model uses this sorted list as the normal form of rows whose order SQLite does not promise.
+The model uses this sorted list as the normal form of rows whose order SQLite does not promise,
+and decides the equality of two bags of rows by their sorted lists.
 The order is a choice of the model, not an order that SQLite gives. -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -99,6 +100,13 @@ def rowOrder : Bags.SortOrder (List Value) where
     apply Std.LawfulEqCmp.eq_of_compare (cmp := List.compareLex compareNormal)
     apply Ordering.eq_eq_of_isLE_of_isLE_swap ab
     rwa [← Std.OrientedCmp.eq_swap]
+
+/-- The equality of bags of rows, decided through their samples by {name}`rowOrder`
+({name}`Bags.Bag.decEqBySample`). It has a higher priority than the decision through
+permutations of the bag module, so {lit}`decide` and the derived equality of the outputs use
+it: the kernel sorts a list of each bag and compares the sorted lists. -/
+instance (priority := high) rowBagDecEq : DecidableEq (Bags.Bag (List Value)) :=
+  Bags.Bag.decEqBySample rowOrder
 
 /-- The normal form of rows whose order SQLite does not promise: sorted by {name}`compareRows`. -/
 def normalForm (rows : List (List Value)) : List (List Value) :=

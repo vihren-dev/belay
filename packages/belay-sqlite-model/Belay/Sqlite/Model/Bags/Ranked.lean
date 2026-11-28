@@ -90,6 +90,23 @@ theorem arrange_toBag {r : Ranked α} {l : List α} (h : r.arrange l) : r.toBag.
     rw [← Bag.ofList_append, h₁, ih h₂]
     rfl
 
+/-- For each list of lists {lit}`gs`: the groups of the lists of {lit}`gs`, each as a bag, permit
+the concatenation of {lit}`gs`.
+Proof sketch: induction on {lit}`gs`: each list is an arrangement of its bag. -/
+theorem arrange_map_ofList (gs : List (List α)) : arrange (gs.map Bag.ofList) gs.flatten := by
+  induction gs with
+  | nil => rfl
+  | cons g gs ih => exact ⟨g, rfl, gs.flatten, ih, rfl⟩
+
+/-- For each ranking {lit}`r`, list {lit}`l` and row {lit}`a`: if {lit}`r` permits {lit}`l`, then {lit}`a` is a row of
+{lit}`r` if and only if {lit}`a` is in {lit}`l`, and {lit}`r` has as many rows as {lit}`l`. So a fact about the
+rows of each permitted list is a fact about the bag of all rows ({name}`toBag`).
+Proof sketch: {lit}`l` is an arrangement of the bag of all rows ({name}`arrange_toBag`). -/
+theorem mem_toBag_of_arrange {r : Ranked α} {l : List α} (h : r.arrange l) (a : α) :
+    (a ∈ r.toBag ↔ a ∈ l) ∧ r.toBag.card = l.length := by
+  rw [← (Bag.arrange_apply _ _).mp (arrange_toBag h)]
+  exact ⟨Bag.mem_ofList, Bag.card_ofList l⟩
+
 /-- For each function {lit}`f` and ranking {lit}`r`: the lists of the mapped ranking are the maps of the
 lists of {lit}`r`. A projection commutes with the choice of an order.
 Proof sketch: induction on {lit}`r`: for each group, the arrangements of the mapped group are the

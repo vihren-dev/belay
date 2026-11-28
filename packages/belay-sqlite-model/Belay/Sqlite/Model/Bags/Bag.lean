@@ -116,6 +116,11 @@ instance [DecidableEq α] : DecidableEq (Bag α) := fun b c =>
   Quotient.recOnSubsingleton₂ b c fun l m =>
     decidable_of_iff (l.isPerm m) (List.isPerm_iff.trans ofList_eq_iff.symm)
 
+/-- Whether each row of a bag has a property is decidable when the property is: the check reads
+a list of the bag. -/
+instance (b : Bag α) (p : α → Prop) [DecidablePred p] : Decidable (∀ a ∈ b, p a) :=
+  Quotient.recOnSubsingleton b fun l => inferInstanceAs (Decidable (∀ a ∈ l, p a))
+
 end Bag
 
 end Belay.Sqlite.Model.Bags
