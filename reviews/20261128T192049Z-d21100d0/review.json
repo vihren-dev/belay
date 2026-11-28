@@ -1,0 +1,79 @@
+{
+  "caller": "claude",
+  "commit": "d21100d0a3d005c7e1b757743f21be481d2c2c01",
+  "date": "2026-11-28T19:20:49+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Bag.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/BagExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Permits.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/RankLists.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Ranked.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/RowOrder.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/RowOrderExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261128-bag-results-integration.status.md",
+    "reviews/20261128T190927Z-63e7179f/review.json",
+    "tests/model_bag_axioms_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261128T192049Z-d21100d0#1",
+      "line": 10,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Permits.lean",
+      "rule": "R6",
+      "severity": "must",
+      "text": "The module docstring describes a conformance-runner use that does not yet exist, since `NativeOutput.fits` still compares normalized lists. Fix: remove the sentence about the conformance check and keep the explanation of which lists SQLite permits."
+    },
+    {
+      "id": "20261128T192049Z-d21100d0#2",
+      "line": 26,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Permits.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The restatement of `permits_iff` omits the decidable-equality assumption on rows and uses an unchecked literal for `permits`. Fix: state that row equality must be decidable and use a checked `{name}` reference for `permits`."
+    },
+    {
+      "id": "20261128T192049Z-d21100d0#3",
+      "line": 106,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/RowOrder.lean",
+      "rule": "R9",
+      "severity": "must",
+      "text": "The instance docstring says the derived equality of `Output` uses `rowBagDecEq`, but `Output.rows` and `Output.oneOf` still store lists and their derived equality compares lists directly. Fix: describe the behavior verified by the example, namely that instance search selects `rowBagDecEq` for equality of two bags of rows."
+    },
+    {
+      "id": "20261128T192049Z-d21100d0#4",
+      "line": 97,
+      "path": "plans/20261128-bag-results-integration.status.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The status says `rankLists` permits exactly the sorted permutations without stating that `arrange_rankLists` requires a total and transitive comparator. Fix: qualify the claim with both hypotheses."
+    }
+  ],
+  "id": "20261128T192049Z-d21100d0",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

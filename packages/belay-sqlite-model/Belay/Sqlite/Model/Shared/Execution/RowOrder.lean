@@ -103,8 +103,8 @@ def rowOrder : Bags.SortOrder (List Value) where
 
 /-- The equality of bags of rows, decided through their samples by {name}`rowOrder`
 ({name}`Bags.Bag.decEqBySample`). It has a higher priority than the decision through
-permutations of the bag module, so {lit}`decide` and the derived equality of the outputs use
-it: the kernel sorts a list of each bag and compares the sorted lists. -/
+permutations of the bag module, so instance search chooses it for the equality of two bags of
+rows: the kernel sorts a list of each bag and compares the sorted lists. -/
 instance (priority := high) rowBagDecEq : DecidableEq (Bags.Bag (List Value)) :=
   Bags.Bag.decEqBySample rowOrder
 

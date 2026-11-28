@@ -94,8 +94,8 @@ prototype `experiments/bag-results/Bags/` is deleted),
   names `RowOrder.lean`. Tests: `tests/test_model_package.py`, `tests/docs_test.py`.
 - 2026-11-28: review 20261128T190927Z-63e7179f: no findings.
 - 2026-11-28: slice 2, the bag module for ranked outputs. `Bags/RankLists.lean` proves
-  `arrange_rankLists`: the tie groups of `rankLists`, each as a bag, permit exactly the sorted
-  permutations of the rows. `Bags/Ranked.lean` adds `arrange_map_ofList` and
+  `arrange_rankLists`: for a total and transitive order, the tie groups of `rankLists`, each as
+  a bag, permit exactly the permutations of the rows that are sorted by the order. `Bags/Ranked.lean` adds `arrange_map_ofList` and
   `mem_toBag_of_arrange` (the rows and the count of the bag of all rows are those of each
   permitted list). The new `Bags/Permits.lean` decides whether ranked rows permit a list
   (`permits`, `permits_iff`). `Bags/Bag.lean` decides whether each row of a bag has a decidable
@@ -103,6 +103,10 @@ prototype `experiments/bag-results/Bags/` is deleted),
   of rows through their samples, with a higher priority than the decision through permutations;
   `Shared/Execution/RowOrderExamples.lean` checks that instance search chooses it. Tests:
   `tests/model_bag_axioms_test.py`, `tests/test_model_package.py`, `tests/docs_test.py`.
+- 2026-11-28: review 20261128T192049Z-d21100d0 (4 must): the module docstring of
+  `Bags/Permits.lean` names no consumer; `permits_iff` says that rows have decidable equality;
+  the docstring of `rowBagDecEq` says what instance search chooses; this file gives the
+  conditions of `arrange_rankLists`. Tests: `tests/test_model_package.py`, `tests/docs_test.py`.
 - 2026-11-29: owner decision on the import test (the fix loop of the import reader had four
   review rounds with must findings): the pinned compiler reads the imports. The kernel test
   `tests/model_bag_imports_test.py` runs `lean --deps` on each file of `Bags/` with the built

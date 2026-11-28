@@ -7,8 +7,7 @@ set_option doc.verso true
 
 {name}`Belay.Sqlite.Model.Bags.Ranked.arrange` gives the lists in which SQLite may produce ranked
 rows. {lit}`permits` decides, for one list, whether it is one of them: the list starts with an
-arrangement of the first group, and the rest is a list of the other groups. The conformance
-check uses it to compare the rows that SQLite gave with the results of the model.
+arrangement of the first group, and the rest is a list of the other groups.
 -/
 
 namespace Belay.Sqlite.Model.Bags
@@ -23,8 +22,8 @@ def permits : Ranked α → List α → Bool
   | [], l => l.isEmpty
   | g :: gs, l => decide (Bag.ofList (l.take g.card) = g) && permits gs (l.drop g.card)
 
-/-- For all ranked rows {lit}`r` and lists {lit}`l`: {lit}`permits r l` is true if and only if {lit}`r`
-permits {lit}`l` ({name}`arrange`).
+/-- For each type of rows with decidable equality, all ranked rows {lit}`r` and lists {lit}`l`:
+{name}`permits` of {lit}`r` and {lit}`l` is true if and only if {lit}`r` permits {lit}`l` ({name}`arrange`).
 Proof sketch: induction on {lit}`r`. A list that the groups permit starts with an arrangement of
 the first group, which has as many rows as the group, so it is the first rows of the list. -/
 theorem permits_iff (r : Ranked α) (l : List α) : permits r l = true ↔ r.arrange l := by
