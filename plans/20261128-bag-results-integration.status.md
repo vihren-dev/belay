@@ -51,9 +51,15 @@ prototype `experiments/bag-results/Bags/` is deleted),
   the findings name the recorded build and the last revision with the prototype. Tests:
   `tests/test_model_package.py`, `tests/model_bag_axioms_test.py`, `tests/docs_test.py`.
 - 2026-11-28: review 20261128T184105Z-b8cceb65 (5 must, 1 should): the import test reads the
-  header of each file as Lean 4.34.1 does: one module for each import, an import across lines
-  and block comments, nested comments, the modifiers `public`, `private`, `meta` and `all`, and
-  no imports after the header. Its regression test covers each of these forms. `card_take`,
+  header of each file with one module for each import, an import across lines and block
+  comments, nested comments and imports after the header, which it does not count; the next
+  round corrects the modifiers. `card_take`,
   `card_window` and the module docstrings of `Choice.lean` and `SqliteWindow.lean` say that the
   rows can differ between permitted results, not that they are undetermined; the proof sketch
   of `allEqual_iff`. Tests: `tests/test_model_package.py`, `tests/docs_test.py`.
+- 2026-11-28: review 20261128T184623Z-0bfbda85 (2 must, 2 should): the reader of import
+  declarations is in `tests/lean_imports.py`. It reads names with escaped parts (`import«Init»`,
+  `import «Init».«Data».Fin.Basic`) and the modifiers that Lean 4.34.1 accepts, `public` and
+  `meta`, and `import all`; Lean rejects `private import`. The regression header starts with
+  `module`. Its expected list is the one that `lean --deps` printed for the header with Lean
+  4.34.1. Tests: `tests/test_model_package.py`.
