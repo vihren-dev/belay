@@ -132,8 +132,8 @@ records the net change and the capability effects in the
 - The module also has an instance of decidable equality for every bag whose rows have
   decidable equality; it compares two lists of the bags with `List.isPerm`. The model's
   instance for bags of rows must win. In the benchmark of the findings, the decision by
-  `List.decidablePerm`, which evaluates `List.isPerm`, through `Quotient.decidableEq` cost about
-  1.4 times the decision through samples. The prototype's own instance has no separate
+  `List.decidablePerm`, which evaluates `List.isPerm`, through `Quotient.decidableEq` took about
+  1.3 times as long as the decision through samples for 100 rows, and 1.4 times for 200 rows. The prototype's own instance has no separate
   timing.
 - A ranked result in canonical form has no empty group, and a group whose rows are all equal
   is split into groups of one row. So a literal expectation such as one bag of two equal rows

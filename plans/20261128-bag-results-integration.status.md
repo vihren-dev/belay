@@ -25,3 +25,5 @@ Relevant sources: `experiments/bag-results/Bags/` (the prototype),
   predictions and verdicts are separate requirements.
 - 2026-11-28: review 20261128T175958Z-ed0186ce (1 must, 2 should): the axiom test checks each
   requested theorem by its name; the benchmark timed `List.isPerm` through `List.decidablePerm`.
+- 2026-11-28: review 20261128T180046Z-89274596 (0 must, 1 should): the ratio of the two decisions
+  with its row counts.
