@@ -10,7 +10,7 @@ Lean imports) waits for an owner decision, and the end checks of the slice (`jus
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module; the
 prototype `experiments/bag-results/Bags/` is deleted),
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/Output.lean`,
-`packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/PossibleResults.lean`,
+`packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/RowOrder.lean`,
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/PossibleResults.lean`,
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Claims/QueryOutputs.lean`,
 `packages/belay/Belay/Sqlite/Programs/Claims/ProgramQueries.lean`,
@@ -88,6 +88,10 @@ prototype `experiments/bag-results/Bags/` is deleted),
   names no consumer; the SELECT source map links the sort laws and `RowOrder.lean`; this file
   gives the state of each slice and the counts at the start of slice 2. Tests:
   `tests/test_model_package.py`, `tests/docs_test.py`, `tests/mutant_guards_test.py`.
+- 2026-11-28: review 20261128T190454Z-8a8d5a98 (3 must, 1 should): the kernel-cost benchmark of
+  the experiment imports `Shared/Execution/RowOrder`; `normalForm` and its law use
+  `rowOrder.le`; `realBits` lists each constructor of `Value`; the source list of this file
+  names `RowOrder.lean`. Tests: `tests/test_model_package.py`, `tests/docs_test.py`.
 - 2026-11-29: owner decision on the import test (the fix loop of the import reader had four
   review rounds with must findings): the pinned compiler reads the imports. The kernel test
   `tests/model_bag_imports_test.py` runs `lean --deps` on each file of `Bags/` with the built

@@ -39,7 +39,7 @@ def compareRows : List Value → List Value → Ordering
 The absence of a bit pattern sorts before a real. -/
 private def realBits : Value → Option UInt64
   | .real bits => some bits
-  | _ => none
+  | .null | .integer _ | .text _ | .blob _ => none
 
 /-- The normal comparator orders SQL values first and the real representation second.
 Values of different storage ranks are already ordered before the tie-break. -/
@@ -102,7 +102,7 @@ def rowOrder : Bags.SortOrder (List Value) where
 
 /-- The normal form of rows whose order SQLite does not promise: sorted by {name}`compareRows`. -/
 def normalForm (rows : List (List Value)) : List (List Value) :=
-  Bags.stableSort (fun a b => (compareRows a b).isLE) rows
+  Bags.stableSort rowOrder.le rows
 
 /-- For two lists of rows, {name}`normalForm` gives the same list exactly when one is a permutation of the other.
 Proof sketch: sorting permutes each input ({name}`Bags.stableSort_perm`). Conversely,
@@ -110,7 +110,7 @@ Proof sketch: sorting permutes each input ({name}`Bags.stableSort_perm`). Conver
 ({name}`Bags.SortOrder.stableSort_eq_of_perm`). -/
 theorem normalForm_eq_iff_perm (first second : List (List Value)) :
     normalForm first = normalForm second ↔ first.Perm second := by
-  have sorted := Bags.stableSort_perm fun a b : List Value => (compareRows a b).isLE
+  have sorted := Bags.stableSort_perm rowOrder.le
   exact ⟨fun same => (sorted first).symm.trans ((congrArg (·.Perm second) same).mpr (sorted second)),
     rowOrder.stableSort_eq_of_perm⟩
 

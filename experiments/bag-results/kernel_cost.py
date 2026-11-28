@@ -19,7 +19,7 @@ import subprocess
 import sys
 import time
 
-HEADER = """import Belay.Sqlite.Model.Queries.Evaluation.NormalFormLaws
+HEADER = """import Belay.Sqlite.Model.Shared.Execution.RowOrder
 open Belay.Sqlite.Model
 
 /-- A row of two integer values; the first value repeats, so the rows have ties. -/
