@@ -24,7 +24,7 @@ structure ExecutionPass where
   /-- The output of the statement ({name}`statementOutput`). -/
   output : Option StatementOutput
   /-- The results that SQLite may give for the statement ({name}`possibleOutput`). -/
-  possible : Option (List (List ResultRow))
+  possible : Option (List (Bags.Ranked ResultRow))
   /-- The output of the statement in the run ({name}`Output`). -/
   result : Output
 

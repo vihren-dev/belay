@@ -90,7 +90,7 @@ the model, and the {lit}`CASE` value of the amount. The table can have any rows,
 sketch: {name}`resolveStatement_select_table` with {name}`billingColumns_resolve` gives the simple query
 of the table; {name}`Run.query_returnsResult_calmTable` reduces the claim to the possible results over
 the scan, because no output can fail; {name}`Resolved.Query.mem_possibleResults_plain` gives the
-source row of each result row, and the value rules compute its cells. -/
+source row of each row of the bag of a result, and the value rules compute its cells. -/
 theorem billing_rows (db : Database) (env : Env) (tag : Value) {position customerIndex amountIndex : Nat}
     {table : CatalogTable} {amount : CatalogColumn}
     (found : db.raw.catalog.findTable (name! "invoices") = some (position, table))
@@ -138,10 +138,12 @@ theorem billing_rows (db : Database) (env : Env) (tag : Value) {position custome
 def quarter : Value := .text [113, 49]
 
 /-- A11 witness: on {name}`shop`, with the tag {lit}`'q1'`, the query returns the two invoices with their
-customer, the tag, twice the amount, and {lit}`'due'` for the positive amount and {lit}`'none'` for 0. -/
+customer, the tag, twice the amount, and {lit}`'due'` for the positive amount and {lit}`'none'` for 0,
+in an order that SQLite does not promise: the bag of the rows of the result is the bag of these
+two rows ({name}`Run.returnsBag`). -/
 theorem billing_witness :
-    (shop.run (query (billing quarter) (billing_one _))).returnsResult (· =
-      [[.text [97, 99, 109, 101], quarter, .integer 20, due], [.text [122, 101, 116, 97], quarter, .integer 0, noneDue]]) := by
+    (shop.run (query (billing quarter) (billing_one _))).returnsBag
+      [[.text [97, 99, 109, 101], quarter, .integer 20, due], [.text [122, 101, 116, 97], quarter, .integer 0, noneDue]] := by
   decide +kernel
 
 /-- The query of the A11 contrast: the absolute value of each amount. -/

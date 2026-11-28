@@ -14,11 +14,11 @@ namespace SelectExecutionRules
 open Belay.Sqlite
 open Belay.Sqlite.Model hiding Database
 
-/-- For every script of one statement, database, environment and property {lit}`Q`: when the
+/-- For every script of one statement, database, environment and property {lit}`Q` of a ranked result: when the
 statement resolves on the connection of the environment to a calm query of one table at a catalog
 position, with no subqueries, no compound and no window parameter, no failing aggregate and a
 certain {lit}`DISTINCT` over the scan of the table, the run returns a result with {lit}`Q` exactly
-when every result that the model permits over the scan has {lit}`Q`. The environment's clock and
+when every ranked result that the model permits over the scan has {lit}`Q`. The environment's clock and
 counters do not matter, because the statement reads neither. -/
 theorem calm_table (script : Script) (db : Database) (env : Env) {statement : Syntax.Statement}
     {parameters : List Value} {query : Resolved.Query} {after : ResolveState} {position : Nat} {table : Table}
@@ -31,7 +31,7 @@ theorem calm_table (script : Script) (db : Database) (env : Env) {statement : Sy
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (noOverflow : query.fails (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = false)
     (distinct : query.distinctCertain (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
-    (property : List (List Value) → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) :
     (db.run script env).returnsResult property ↔
       ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table),
         property result := by
@@ -71,16 +71,17 @@ def queryOutput (db : Database) (script : Script) : Option Output :=
 
 /-- B05: the output of the query alone has no row, an empty successful result, but the call of the
 filter may fail on the row, so the run returns neither a result nor an error, not even with the
-property {lean}`fun (_ : List (List Value)) => True`. -/
+property {lean}`fun (_ : Bags.Ranked (List Value)) => True`. -/
 theorem possible_fault_blocks_success :
     (queryOutput extreme possibleFault).any Output.hasNoRows = true ∧
       ¬ (extreme.run possibleFault).returnsResult (fun _ => True) ∧
       ¬ (extreme.run possibleFault).returnsError (fun _ => True) := by
   decide +kernel
 
-/-- B05 contrast: on a row where the call cannot fail, the same query returns its row. -/
+/-- B05 contrast: on a row where the call cannot fail, the same query returns its row: the bag of all rows of
+the result is the one row {lit}`[1]` ({name}`Run.returnsBag`). -/
 theorem calm_row_returns :
-    (calmRow.run possibleFault).returnsResult (· = [[.integer 1]]) := by
+    (calmRow.run possibleFault).returnsBag [[.integer 1]] := by
   decide +kernel
 
 #print axioms calm_table

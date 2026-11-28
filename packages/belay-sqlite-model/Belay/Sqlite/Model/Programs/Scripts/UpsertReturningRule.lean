@@ -42,7 +42,7 @@ the transition and the projected rows on the resulting effect. -/
               match LiteralData.upsertSummary table steps with
               | .ok (result, written) =>
                 let counts := LiteralData.upsertCounts keys clauses table.shape steps none
-                .continued (.rows (Resolved.normalForm (returnedRows eval (head :: tail) (written.map (·.values))))) (connection.afterWrite (db.setRows target result.rows) counts) []
+                .continued (Output.bag (returnedRows eval (head :: tail) (written.map (·.values)))) (connection.afterWrite (db.setRows target result.rows) counts) []
               | .error (reason, reached, _) =>
                 let counts := LiteralData.upsertCounts keys clauses table.shape steps (some reason)
                 if reason = .unmodeled then .ended unmodeledHere

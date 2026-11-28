@@ -6,8 +6,8 @@ set_option exponentiation.threshold 2048
 
 /-! The order of the rows of a result in the model. It is total, transitive and antisymmetric, so
 each bag of rows has one sorted list, its sample ({name}`Belay.Sqlite.Model.Bags.Bag.sample`).
-The model uses this sorted list as the normal form of rows whose order SQLite does not promise,
-and decides the equality of two bags of rows by their sorted lists.
+The model shows a bag of rows, whose order SQLite does not promise, as this sorted list, and
+decides the equality of two bags of rows by their sorted lists.
 The order is a choice of the model, not an order that SQLite gives. -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -107,19 +107,5 @@ permutations of the bag module, so instance search chooses it for the equality o
 rows: the kernel sorts a list of each bag and compares the sorted lists. -/
 instance (priority := high) rowBagDecEq : DecidableEq (Bags.Bag (List Value)) :=
   Bags.Bag.decEqBySample rowOrder
-
-/-- The normal form of rows whose order SQLite does not promise: sorted by {name}`compareRows`. -/
-def normalForm (rows : List (List Value)) : List (List Value) :=
-  Bags.stableSort rowOrder.le rows
-
-/-- For two lists of rows, {name}`normalForm` gives the same list exactly when one is a permutation of the other.
-Proof sketch: sorting permutes each input ({name}`Bags.stableSort_perm`). Conversely,
-{name}`rowOrder` is a sort order, so permutations have the same sort
-({name}`Bags.SortOrder.stableSort_eq_of_perm`). -/
-theorem normalForm_eq_iff_perm (first second : List (List Value)) :
-    normalForm first = normalForm second ↔ first.Perm second := by
-  have sorted := Bags.stableSort_perm rowOrder.le
-  exact ⟨fun same => (sorted first).symm.trans ((congrArg (·.Perm second) same).mpr (sorted second)),
-    rowOrder.stableSort_eq_of_perm⟩
 
 end Belay.Sqlite.Model.Resolved

@@ -15,7 +15,8 @@ namespace Belay.Sqlite.Model
 /-- For every query, context and source rows, the output of the results that SQLite may give has
 rows ({name}`Output.hasRows`) exactly when the one result of the query ({name}`Resolved.Query.results`)
 has a row. Proof sketch: SQLite may give at least one result ({name}`Resolved.Query.possibleResults_ne_nil`),
-and each result has the length of the one result ({name}`Resolved.Query.possibleResults_length`). -/
+and the bag of the rows of each result has as many rows as the one result
+({name}`Resolved.Query.card_toBag_of_mem_possibleResults`). -/
 theorem Output.hasRows_possibleResults (context : Resolved.EvalContext) (query : Resolved.Query)
     (rows : List (List Value)) :
     (Output.ofResults (query.possibleResults context rows)).hasRows = true ↔ query.results context rows ≠ [] := by
@@ -23,15 +24,13 @@ theorem Output.hasRows_possibleResults (context : Resolved.EvalContext) (query :
   constructor
   · rintro ⟨nonempty, each⟩ none
     obtain ⟨result, member⟩ := List.exists_mem_of_ne_nil _ nonempty
-    have length := Resolved.Query.possibleResults_length context query rows result member
-    rw [none] at length
-    exact each result member (List.eq_nil_of_length_eq_zero length)
+    apply each result member
+    rw [Resolved.Query.card_toBag_of_mem_possibleResults member, none]
+    rfl
   · intro nonempty
     refine ⟨Resolved.Query.possibleResults_ne_nil context query rows, fun result member => ?_⟩
-    have length := Resolved.Query.possibleResults_length context query rows result member
-    intro empty
-    rw [empty] at length
-    exact nonempty (List.eq_nil_of_length_eq_zero length.symm)
+    rw [Resolved.Query.card_toBag_of_mem_possibleResults member]
+    exact fun zero => nonempty (List.eq_nil_of_length_eq_zero zero)
 
 /-- For every query, context and source rows, the output of the results that SQLite may give has no
 rows ({name}`Output.hasNoRows`) exactly when the one result of the query has no row. Proof sketch: as
@@ -43,14 +42,13 @@ theorem Output.hasNoRows_possibleResults (context : Resolved.EvalContext) (query
   constructor
   · rintro ⟨nonempty, each⟩
     obtain ⟨result, member⟩ := List.exists_mem_of_ne_nil _ nonempty
-    have length := Resolved.Query.possibleResults_length context query rows result member
-    rw [each result member] at length
-    exact List.eq_nil_of_length_eq_zero length.symm
+    have card := Resolved.Query.card_toBag_of_mem_possibleResults member
+    rw [each result member] at card
+    exact List.eq_nil_of_length_eq_zero card.symm
   · intro empty
     refine ⟨Resolved.Query.possibleResults_ne_nil context query rows, fun result member => ?_⟩
-    have length := Resolved.Query.possibleResults_length context query rows result member
-    rw [empty] at length
-    exact List.eq_nil_of_length_eq_zero length
+    rw [Resolved.Query.card_toBag_of_mem_possibleResults member, empty]
+    rfl
 
 /-- For every query and statement data whose query has source rows {lit}`source` and a bound window
 {lit}`bound`, the output of the query has rows exactly when the run has no window mismatch, no

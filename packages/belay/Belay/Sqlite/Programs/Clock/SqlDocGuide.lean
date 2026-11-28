@@ -14,6 +14,6 @@ def noon : Env :=
 
 /-- The exact outputs of a script that reads NULL and then the text {lit}`NULL`. -/
 def nullThenText : List Output :=
-  [.rows [[.null]], .rows [["NULL"]]]
+  [Output.bag [[.null]], Output.bag [["NULL"]]]
 
 end Belay.Sqlite.SqlDoc.Guide

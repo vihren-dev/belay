@@ -35,10 +35,11 @@ theorem check_single_of_statement {statement : Syntax.Statement} {values : List 
   rfl
 
 /-- The single values that the rows of an output offer: the value of the output itself, and the
-value of each alternative of a choice. -/
+value of each alternative of a choice, each read from the rows of the alternative in the order of
+its sample ({name}`sampleRows`). -/
 def selectedValues (output : Output) : List Value :=
   (singleValue (queryResult output) :: match output with
-    | .oneOf alternatives => alternatives.map fun rows => singleValue (.ok rows)
+    | .oneOf alternatives => alternatives.map fun result => singleValue (.ok (sampleRows result))
     | .done _ | .rows _ | .error _ | .unmodeled _ => []).filterMap id
 
 /-- For every output, every selected output of it and every value: if the selected output has the

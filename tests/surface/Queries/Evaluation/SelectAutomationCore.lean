@@ -68,19 +68,23 @@ theorem aggregate_empty : aggregatePair.results (.bound []) [] = [[.integer 0, .
 /-- A one-row window with no ordering term, which can choose either source row. -/
 def chooseOne : Query := { projection none with limit := some 1 }
 
-/-- The representative pure result is only one of the two results permitted by the window. -/
+/-- The window over the rows 1 and 2: the pure result is the row 1, and the model permits two
+ranked results ({name}`Model.orderedResult`), in this order: the row 1, and the row 2. So the
+representative pure result is only one of the two results. -/
 theorem window_alternatives :
     chooseOne.results (.bound []) [[.integer 1], [.integer 2]] = [[.integer 1]] ∧
     chooseOne.possibleResults (.bound []) [[.integer 1], [.integer 2]] =
-      [[[.integer 1]], [[.integer 2]]] := by decide +kernel
+      [Model.orderedResult [[.integer 1]], Model.orderedResult [[.integer 2]]] := by decide +kernel
 
-/-- Every permitted window result has one non-NULL cell, but they do not all equal the
-representative result. This compares whole collections and every alternative. -/
+/-- For the window over the rows 1 and 2: each ranked result that the model permits has one row
+in the bag of its rows ({name}`Model.Bags.Ranked.toBag`), and no cell of a row of the bag is NULL;
+and not every permitted result has the bag of the rows of the representative pure result. This
+compares whole bags and every alternative. -/
 theorem every_window_result :
-    (∀ rows ∈ chooseOne.possibleResults (.bound []) [[.integer 1], [.integer 2]],
-      rows.length = 1 ∧ ∀ row ∈ rows, ∀ value ∈ row, value ≠ .null) ∧
-    ¬ (∀ rows ∈ chooseOne.possibleResults (.bound []) [[.integer 1], [.integer 2]],
-      rows = chooseOne.results (.bound []) [[.integer 1], [.integer 2]]) := by
+    (∀ result ∈ chooseOne.possibleResults (.bound []) [[.integer 1], [.integer 2]],
+      result.toBag.card = 1 ∧ ∀ row ∈ result.toBag, ∀ value ∈ row, value ≠ .null) ∧
+    ¬ (∀ result ∈ chooseOne.possibleResults (.bound []) [[.integer 1], [.integer 2]],
+      result.toBag = Model.Bags.Bag.ofList (chooseOne.results (.bound []) [[.integer 1], [.integer 2]])) := by
   decide +kernel
 
 #print axioms collection_count

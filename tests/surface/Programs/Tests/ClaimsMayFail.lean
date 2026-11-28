@@ -45,8 +45,8 @@ theorem absCondition_quiet : ∀ expression ∈ (some absCondition).toList, expr
 def absFilter : Syntax.Expr := .compare .eq (.call "abs" [.identifier (name! "x") .none]) (.numeric "1")
 
 /-- For every database whose table {lit}`t` is at a position, where {lit}`abs(x) = 1` resolves to
-{name}`absCondition`, and every environment, property {lit}`Q` of a result and property {lit}`E` of a
-result code: when {name}`absCondition` may fail on a source row of the table, the run of
+{name}`absCondition`, and every environment, property {lit}`Q` of a ranked result and property {lit}`E`
+of a result code: when {name}`absCondition` may fail on a source row of the table, the run of
 {name}`absScript` returns neither a result with {lit}`Q` nor an error with {lit}`E`. Proof sketch:
 {name}`Run.send_unready`; the run of the query possibly fails ({name}`Resolved.Query.run_single`),
 because the filter may fail on the row and a query with a source does not certainly fail. -/
@@ -57,7 +57,7 @@ theorem abs_where_unmodeled (db : Database) (env : Env) (position : Nat) (table 
       (some absCondition) { later := [] })
     {row : List Value} (member : row ∈ Resolved.sourceRows { shape := table, rows := db.raw.rows.getD position [] })
     (fails : absCondition.mayFailOn (Resolved.EvalContext.bound []) row = true)
-    (property : List (List Value) → Prop) (code : Nat → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop) :
     ¬ (db.run absScript env).returnsResult property ∧ ¬ (db.run absScript env).returnsError code := by
   have quiet := Resolved.Statement.Quiet.selectOne position _ absCondition_quiet
   have resolved := resolveStatement_select_one_from runContext (db.raw.connection env.counters).resolveState
@@ -95,8 +95,8 @@ example : ¬ Holds absScript numbers ∧ ¬ Empty absScript numbers ∧ ¬ Fails
   have unmodeled := abs_where_unmodeled numbers Env.default numbersTable.1 numbersTable.2 (by decide +kernel)
     (FilterResolves.of_term (result := (absCondition, none)) (by decide +kernel) (by decide +kernel))
     (row := [.integer (-9223372036854775808)]) (by decide +kernel) (by decide +kernel)
-  exact ⟨(unmodeled (· ≠ []) fun _ => True).1, (unmodeled (· = []) fun _ => True).1,
-    (unmodeled (· ≠ []) fun _ => True).2⟩
+  exact ⟨(unmodeled (·.toBag.card ≠ 0) fun _ => True).1, (unmodeled (·.toBag.card = 0) fun _ => True).1,
+    (unmodeled (·.toBag.card ≠ 0) fun _ => True).2⟩
 
 /-- The query {lit}`SELECT 1 WHERE EXISTS (SELECT 1 FROM t WHERE abs(x) = 1)`. SQLite may evaluate a
 subquery for rows that the model does not reach, so the model does not describe a call that can fail in
@@ -110,8 +110,8 @@ example : ¬ Holds absExists numbers ∧ ¬ Empty absExists numbers ∧ ¬ Fails
 example : ¬ Holds absExists smaller := by decide +kernel
 
 /-- For every database whose table {lit}`t` is at a position, where {lit}`abs(x) = 1` resolves to
-{name}`absCondition` in the subquery, and every environment, property {lit}`Q` of a result and property
-{lit}`E` of a result code: the run of {name}`absExists` returns neither a result with {lit}`Q` nor an
+{name}`absCondition` in the subquery, and every environment, property {lit}`Q` of a ranked result and
+property {lit}`E` of a result code: the run of {name}`absExists` returns neither a result with {lit}`Q` nor an
 error with {lit}`E`, whatever the rows of the table. Proof sketch: {name}`Run.send_unready`; the
 call of {lit}`abs` makes the subquery not plain ({name}`Resolved.subqueriesPlain`). -/
 theorem abs_exists_unmodeled (db : Database) (env : Env) (position : Nat) (table : CatalogTable)
@@ -119,7 +119,7 @@ theorem abs_exists_unmodeled (db : Database) (env : Env) (position : Nat) (table
     (resolves : FilterResolves runContext.profile.dqsDml
       (tableScope db.raw.catalog { table := name! "t", alias := none } position table) [] (some absFilter)
       (some absCondition) { current := some 0 })
-    (property : List (List Value) → Prop) (code : Nat → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop) :
     ¬ (db.run absExists env).returnsResult property ∧ ¬ (db.run absExists env).returnsError code := by
   have quiet := Resolved.Statement.Quiet.selectOne_subquery position (.exists 0) (some absCondition)
     (.literal (.integer 1)) ["1"] (Resolved.Expr.calm_exists 0).quiet absCondition_quiet
@@ -146,8 +146,8 @@ example : ¬ Holds absExists numbers ∧ ¬ Empty absExists numbers ∧ ¬ Fails
     (FilterResolves.of_term (result := (absCondition, none)) (by decide +kernel) (by decide +kernel))
   have onSmaller := abs_exists_unmodeled smaller Env.default smallerTable.1 smallerTable.2 (by decide +kernel)
     (FilterResolves.of_term (result := (absCondition, none)) (by decide +kernel) (by decide +kernel))
-  exact ⟨(onNumbers (· ≠ []) fun _ => True).1, (onNumbers (· = []) fun _ => True).1,
-    (onNumbers (· ≠ []) fun _ => True).2, (onSmaller (· ≠ []) fun _ => True).1⟩
+  exact ⟨(onNumbers (·.toBag.card ≠ 0) fun _ => True).1, (onNumbers (·.toBag.card = 0) fun _ => True).1,
+    (onNumbers (·.toBag.card ≠ 0) fun _ => True).2, (onSmaller (·.toBag.card ≠ 0) fun _ => True).1⟩
 
 #print axioms abs_where_unmodeled
 #print axioms abs_exists_unmodeled

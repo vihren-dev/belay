@@ -14,7 +14,7 @@ namespace Belay.Sqlite.Model
 table at a position of the database, positions of the result columns, key position {lit}`key` inside the width
 {lit}`outer` and column {lit}`column` of the subquery table, the step of
 {lit}`SELECT p1, … FROM t WHERE x NOT IN (SELECT c FROM u)` and the step of
-{lit}`SELECT p1, … FROM t WHERE NOT EXISTS (SELECT 1 FROM u WHERE u.c = x)` give rows, and the same rows ({lit}`Output.rows` of one list),
+{lit}`SELECT p1, … FROM t WHERE NOT EXISTS (SELECT 1 FROM u WHERE u.c = x)` give rows, and the same rows ({name}`Belay.Sqlite.Model.Output.bag` of one list),
 with any clock and index, under these premises:
 * the key column is the rowid alias of the outer table ({lit}`alias`), and every row of the outer table has its alias
   cell equal to its rowid ({lit}`aliased`: {name}`Table.RowsAliased`); the key cell of every row is then an integer;
@@ -40,12 +40,12 @@ theorem resolvedStepOutput_notIn_eq_notExists_of_rowidAlias (clock : Option Cloc
     ∃ rows : List (List Value), resolvedStepOutput clock index connection parameters
         (.query (Resolved.Query.oneTable outerPosition 0
           (some (.inQuery (.column key) 0 affinity inCollation true)) (columns.map .column) namesMain)
-          [Resolved.Query.oneTable innerPosition outer none [.column (outer + column)] namesIn]) = .rows rows ∧
+          [Resolved.Query.oneTable innerPosition outer none [.column (outer + column)] namesIn]) = Output.bag rows ∧
       resolvedStepOutput clock index connection parameters
         (.query (Resolved.Query.oneTable outerPosition 0 (some (.not (.exists 0))) (columns.map .column) namesMain)
           [Resolved.Query.oneTable innerPosition outer
             (some (.compare .eq affinity (.column (outer + column)) (.column key) equalsCollation))
-            [.literal (.integer 1)] namesExists]) = .rows rows := by
+            [.literal (.integer 1)] namesExists]) = Output.bag rows := by
   refine resolvedStepOutput_notIn_eq_notExists clock index outerPosition innerPosition outer column key connection
     parameters outerTable innerTable columns namesMain namesIn namesExists affinity affinity inCollation equalsCollation
     keyInside presentOuter presentInner ?_ known ?_
@@ -61,7 +61,7 @@ theorem resolvedStepOutput_notIn_eq_notExists_of_rowidAlias (clock : Option Cloc
 /-- **Query law of IN under structural premises.** For the same connection, tables, columns and key as in
 {name}`resolvedStepOutput_notIn_eq_notExists_of_rowidAlias`, the step of
 {lit}`SELECT p1, … FROM t WHERE x IN (SELECT c FROM u)` and the step of
-{lit}`SELECT p1, … FROM t WHERE EXISTS (SELECT 1 FROM u WHERE u.c = x)` give rows, and the same rows ({lit}`Output.rows` of one list),
+{lit}`SELECT p1, … FROM t WHERE EXISTS (SELECT 1 FROM u WHERE u.c = x)` give rows, and the same rows ({name}`Belay.Sqlite.Model.Output.bag` of one list),
 with any clock and index, under the premises {lit}`alias`, {lit}`aliased` and {lit}`notText`. It needs no premise on NULL cells of {lit}`c`, and the
 collations are free. Proof sketch: the key cell is an integer ({name}`Resolved.sourceRows_alias_cell`), so the two
 tests match the same cells ({name}`Resolved.inMatches_integer_collation_free`); apply
@@ -77,12 +77,12 @@ theorem resolvedStepOutput_in_eq_exists_of_rowidAlias (clock : Option Clock)
     ∃ rows : List (List Value), resolvedStepOutput clock index connection parameters
         (.query (Resolved.Query.oneTable outerPosition 0
           (some (.inQuery (.column key) 0 affinity inCollation false)) (columns.map .column) namesMain)
-          [Resolved.Query.oneTable innerPosition outer none [.column (outer + column)] namesIn]) = .rows rows ∧
+          [Resolved.Query.oneTable innerPosition outer none [.column (outer + column)] namesIn]) = Output.bag rows ∧
       resolvedStepOutput clock index connection parameters
         (.query (Resolved.Query.oneTable outerPosition 0 (some (.exists 0)) (columns.map .column) namesMain)
           [Resolved.Query.oneTable innerPosition outer
             (some (.compare .eq affinity (.column (outer + column)) (.column key) equalsCollation))
-            [.literal (.integer 1)] namesExists]) = .rows rows := by
+            [.literal (.integer 1)] namesExists]) = Output.bag rows := by
   refine resolvedStepOutput_in_eq_exists clock index outerPosition innerPosition outer column key connection
     parameters outerTable innerTable columns namesMain namesIn namesExists affinity affinity inCollation
     equalsCollation keyInside presentOuter presentInner ?_

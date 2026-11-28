@@ -43,48 +43,53 @@ theorem amounts_above (db : Database) (env : Env) (minimum : Value) (schema : db
   sql_select [schema]
 
 /-- A04: for every database with the catalog of {name}`invoices` and every environment, the query of
-every customer returns a result that is a permutation of the customer cells of the scanned rows
+every customer returns a result, and each list of rows that SQLite may give for it
+({name}`Run.returnsLists`) is a permutation of the customer cells of the scanned rows
 ({name}`Database.scanAt`), one row for each scanned row. -/
 theorem customers_perm (db : Database) (env : Env) (schema : db.HasCatalog invoices) :
-    (db.run (query SelectCardinalityCases.customers SelectCardinalityCases.customers_one) env).returnsResult
+    (db.run (query SelectCardinalityCases.customers SelectCardinalityCases.customers_one) env).returnsLists
       fun result => result.Perm ((db.scanAt 0).map fun row => [row.getD 1 .null]) := by
   sql_select [schema]
 
 /-- A08: for every database with the catalog of {name}`orders` and every environment, {lit}`count(*)`
-returns one row with the number of scanned rows, also 0 for no row. -/
+returns a result, and each list of rows that SQLite may give for it ({name}`Run.returnsLists`) is one
+row with the number of scanned rows, also 0 for no row. -/
 theorem count_rows (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query SelectCountCases.countAll SelectCountCases.countAll_one) env).returnsResult
+    (db.run (query SelectCountCases.countAll SelectCountCases.countAll_one) env).returnsLists
       (· = [[.integer (db.scanAt 0).length]]) := by
   sql_select [schema]
 
 /-- A10: for every database with the catalog of {name}`orders` and every environment, the query of the
-repeat customers returns a result that is a permutation of one row for each group of the scanned rows
-by the customer under {lit}`NOCASE` ({name}`Resolved.groups`) that has more than one row: the customer
-of the first row of the group and the number of rows. -/
+repeat customers returns a result, and each list of rows that SQLite may give for it
+({name}`Run.returnsLists`) is a permutation of one row for each group of the scanned rows by the
+customer under {lit}`NOCASE` ({name}`Resolved.groups`) that has more than one row: the customer of the
+first row of the group and the number of rows. -/
 theorem repeat_customers (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query SelectHavingCases.repeatCustomers SelectHavingCases.repeatCustomers_one) env).returnsResult
+    (db.run (query SelectHavingCases.repeatCustomers SelectHavingCases.repeatCustomers_one) env).returnsLists
       fun result => result.Perm (((Resolved.groups (.bound []) [(.column 1, .nocase)] (db.scanAt 0)).filter
         fun group => decide (1 < group.length)).map fun group => [(group.headD []).getD 1 .null, .integer group.length]) := by
   sql_select [schema]
 
 /-- A13: for every database with the catalog of {name}`orders` and every environment, the query of the
-ids by descending amount returns the ids of a permutation of the scanned rows in which the amount of
-each row is at least the amount of every later row under {lit}`BINARY`. -/
+ids by descending amount returns a result, and each list of rows that SQLite may give for it
+({name}`Run.returnsLists`) is the ids of a permutation of the scanned rows in which the amount of each
+row is at least the amount of every later row under {lit}`BINARY`. -/
 theorem ids_descending (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query SelectOrderCases.idsDescending SelectOrderCases.idsDescending_one) env).returnsResult fun result =>
+    (db.run (query SelectOrderCases.idsDescending SelectOrderCases.idsDescending_one) env).returnsLists fun result =>
       ∃ ordered : List (List Value), ordered.Perm (db.scanAt 0) ∧
         ordered.Pairwise (fun a b => (Collation.binary.compare (b.getD 2 .null) (a.getD 2 .null)).isLE) ∧
         result = ordered.map fun row => [row.getD 0 .null] := by
   sql_select [schema]
 
 /-- A14: for every database with the catalog of {name}`orders` and every environment, the query of the
-window {lit}`LIMIT 2 OFFSET 1` returns a result such that:
+window {lit}`LIMIT 2 OFFSET 1` returns a result, and each list of rows that SQLite may give for it
+({name}`Run.returnsLists`) is such that:
 
 * it has the smaller of 2 and the number of scanned rows less one rows;
 * it is the ids of a permutation of a sublist of the scanned rows in which the amount of each row is at
   most the amount of every later row under {lit}`BINARY`. -/
 theorem ids_window (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query SelectOrderCases.idsWindow SelectOrderCases.idsWindow_one) env).returnsResult fun result =>
+    (db.run (query SelectOrderCases.idsWindow SelectOrderCases.idsWindow_one) env).returnsLists fun result =>
       result.length = min 2 ((db.scanAt 0).length - 1) ∧
       ∃ picked : List (List Value), (∃ chosen, chosen.Sublist (db.scanAt 0) ∧ picked.Perm chosen) ∧
         picked.Pairwise (fun a b => (Collation.binary.compare (a.getD 2 .null) (b.getD 2 .null)).isLE) ∧

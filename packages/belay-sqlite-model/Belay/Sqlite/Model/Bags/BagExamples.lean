@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Bags.DistinctResults
 import Belay.Sqlite.Model.Bags.RankLists
-import Belay.Sqlite.Model.Bags.WindowResults
+import Belay.Sqlite.Model.Bags.WindowResultsLaws
 import Belay.Sqlite.Model.Bags.Canonical
 import Belay.Sqlite.Model.Bags.Permits
 

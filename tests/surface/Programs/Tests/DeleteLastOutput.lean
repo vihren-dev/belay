@@ -31,7 +31,7 @@ private def overflow := sql r"SELECT abs(-9223372036854775808)"
 /-- A final query with a fixed output after the earlier error. -/
 private def seven := sql r"SELECT 7"
 
-example : (shop.run (send (overflow ++ seven))).outputs = [.error 1, .rows [[.integer 7]]] := by decide +kernel
+example : (shop.run (send (overflow ++ seven))).outputs = [.error 1, Output.bag [[.integer 7]]] := by decide +kernel
 
 example : overflow; seven ~ seven on shop := by
   intro db schema env complete
@@ -44,7 +44,7 @@ example : ¬ (seven; overflow ~ seven on shop) := by
   intro same
   let env : Env := { Env.newConnection with clock := some fun _ => 0 }
   have actual := observationProfile_actual (same shop rfl env ⟨rfl, rfl, rfl, rfl⟩)
-  change some (Output.error 1) = some (.rows [[.integer 7]]) at actual
+  change some (Output.error 1) = some (Output.bag [[.integer 7]]) at actual
   cases actual
 
 example : (referenceScript ~ deleteScript; bigScript on shop) := by

@@ -65,9 +65,10 @@ Slice 2 makes the outputs of the model ranked results and changes all their call
    `Output.ofResults`, each group as its sample. `single`, `OutputChoice`, `Succeeds`, the
    bridges from `possibleResults` to claims, `sql_select` and `sql_run` work with ranked
    results (D7).
-6. **Display.** `#eval` display, the `outputJson` functions of the tests, the counterexample
-   replay and the text of each choice in checked SQL documentation blocks show the sample of
-   each group (D4).
+6. **Display.** `#eval` display, the `outputJson` functions of the tests and the text of each
+   choice in checked SQL documentation blocks show the sample of each group (D4). The term of a
+   bag in the counterexample replay (`ToExpr`) holds the list that the compiled code keeps for
+   the bag, which the kernel check by `Eq.refl` needs (D4, amended 2026-11-28).
 7. **Conformance.** When the model gives possible results (`some results`),
    `NativeOutput.fits` checks that the native rows are a list that one of them permits (D5).
    When it gives none (`none`, for example for a write), the check passes, as today.
@@ -155,8 +156,9 @@ records the net change and the capability effects in the
   the same facts about ranked results.
 - Six Lean test files under `tests/surface/` copy one `outputJson` function, and Python tests
   compare its `rows` with native rows.
-- The counterexample replay writes outputs as Lean terms (`ToExpr`), so a bag needs a term,
-  for example `Bag.ofList` of its sample.
+- The counterexample replay writes outputs as Lean terms (`ToExpr`), so a bag needs a term:
+  `Bag.ofList` of the list that the compiled code keeps for the bag. A term of the sample fails
+  the kernel check by `Eq.refl` when the kept list is in another order.
 - The main line merges other work into the files that slice 2 changes. Rebase the slice onto
   `main` before its pull request, and measure the line counts at the rebased revisions.
 - The project keeps no compatibility path (`CLAUDE.md`, "Replaced code"): the old list outputs,

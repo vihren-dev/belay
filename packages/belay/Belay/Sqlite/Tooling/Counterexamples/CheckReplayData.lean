@@ -105,17 +105,36 @@ def checkedConstruction (expression : Expr) (known : Option Database := none) (e
     (toExpr (← constructionStatements text)) (toExpr database.raw))
   return text
 
-/-- Reify outputs as terms. This is a plain value and no global instance, because exported
-{name}`ToExpr` instances override the display of a user's {lit}`#eval`. Bring it into scope with
-{lit}`let _ := outputExprInstance` where observation data is decoded. -/
-@[instance_reducible] def outputExprInstance : ToExpr Output where
-  toTypeExpr := mkConst ``Model.Output
-  toExpr := fun
-    | .rows rows => mkApp (mkConst ``Model.Output.rows) (toExpr rows)
-    | .done changes => mkApp (mkConst ``Model.Output.done) (toExpr changes)
-    | .error code => mkApp (mkConst ``Model.Output.error) (toExpr code)
-    | .oneOf results => mkApp (mkConst ``Model.Output.oneOf) (toExpr results)
-    | .unmodeled reason => mkApp (mkConst ``Model.Output.unmodeled) (toExpr reason)
+/-- The list of rows that compiled code keeps for a bag: compiled code represents a quotient by the
+list that made it. -/
+private unsafe def bagRowsUnsafe (bag : Model.Bags.Bag (List Value)) : List (List Value) := unsafeCast bag
+
+/-- The list of rows that compiled code keeps for a bag ({lit}`bagRowsUnsafe`). The kernel checks a
+decoded value by definitional equality with its term, and two bags of the same rows in different
+orders are not definitionally equal. So the term of a bag holds this list, not the sample of the bag
+({name}`Model.Bags.Bag.sample`). The logical definition is a default that the compiled code replaces;
+a wrong list fails the kernel check. -/
+@[implemented_by bagRowsUnsafe] private opaque bagRows (bag : Model.Bags.Bag (List Value)) : List (List Value)
+
+/-- Reify a bag of rows as {name}`Model.Bags.Bag.ofList` of the list that compiled code keeps for it
+({lit}`bagRows`). -/
+@[instance_reducible] private def bagExprInstance : ToExpr (Model.Bags.Bag (List Value)) where
+  toTypeExpr := mkApp (mkConst ``Model.Bags.Bag) (toTypeExpr (List Value))
+  toExpr bag := mkApp2 (mkConst ``Model.Bags.Bag.ofList) (toTypeExpr (List Value)) (toExpr (bagRows bag))
+
+/-- Reify outputs as terms, each bag of rows by {lit}`bagExprInstance`. This is a plain value and no
+global instance, because exported {name}`ToExpr` instances override the display of a user's
+{lit}`#eval`. Bring it into scope with {lit}`let _ := outputExprInstance` where observation data is
+decoded. -/
+@[instance_reducible] def outputExprInstance : ToExpr Output :=
+  let _ := bagExprInstance
+  { toTypeExpr := mkConst ``Model.Output
+    toExpr := fun
+      | .rows result => mkApp (mkConst ``Model.Output.rows) (toExpr result)
+      | .done changes => mkApp (mkConst ``Model.Output.done) (toExpr changes)
+      | .error code => mkApp (mkConst ``Model.Output.error) (toExpr code)
+      | .oneOf results => mkApp (mkConst ``Model.Output.oneOf) (toExpr results)
+      | .unmodeled reason => mkApp (mkConst ``Model.Output.unmodeled) (toExpr reason) }
 
 /-- Prepare the same original-query report as explicit replay, using compiled evaluation
 ({name}`dataValue`) for the database, script and model observations. Missing source or opaque computation makes

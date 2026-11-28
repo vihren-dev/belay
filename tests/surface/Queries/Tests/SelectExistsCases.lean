@@ -44,12 +44,13 @@ def notExistsScript : Script :=
   sql r"SELECT c.name FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)"
 
 /-- A18: for every database with the catalog of {name}`shop` and every environment, the correlated
-{lit}`EXISTS` returns a result that is a permutation of the names of the customers for which some
-order is a {name}`Witness`. Proof sketch: {name}`customersWhere_returns`; the run of the subquery
+{lit}`EXISTS` returns a result, and each list of rows that SQLite may give for it
+({name}`Run.returnsLists`) is a permutation of the names of the customers for which some order is a
+{name}`Witness`. Proof sketch: {name}`customersWhere_returns`; the run of the subquery
 for each customer has no fault ({name}`witness_run`), and its rows are empty exactly when no order
 is a witness ({name}`filter_witness`). -/
 theorem exists_witness (db : Database) (env : Env) (schema : db.HasCatalog shop) :
-    (db.run (query existsScript rfl) env).returnsResult fun result => result.Perm (namesWhere db id) :=
+    (db.run (query existsScript rfl) env).returnsLists fun rows => rows.Perm (namesWhere db id) :=
   customersWhere_returns (.exists 0) [witnessQuery] existsScript rfl _ rfl (by decide +kernel)
     (by unfold Resolved.Statement.Calm; decide +kernel) db env schema
     (fun row => by rw [Resolved.Expr.fault_exists, Resolved.EvalContext.statement_one]; exact (witness_run db schema row).2)
@@ -59,11 +60,11 @@ theorem exists_witness (db : Database) (env : Env) (schema : db.HasCatalog shop)
         cases (witnessQuery.subqueryRun (Resolved.EvalContext.bound []) db.raw customer).rows.isEmpty <;> rfl] at perm
 
 /-- A18 with {lit}`NOT EXISTS`: for every database with the catalog of {name}`shop` and every
-environment, the query returns a result that is a permutation of the names of the customers for
-which no order is a {name}`Witness`. Proof sketch: as {name}`exists_witness`; {lit}`NOT` turns the
+environment, the query returns a result, and each list of rows that SQLite may give for it is a
+permutation of the names of the customers for which no order is a {name}`Witness`. Proof sketch: as {name}`exists_witness`; {lit}`NOT` turns the
 test around ({name}`Resolved.truthy_not`). -/
 theorem not_exists_witness (db : Database) (env : Env) (schema : db.HasCatalog shop) :
-    (db.run (query notExistsScript rfl) env).returnsResult fun result => result.Perm (namesWhere db (!·)) :=
+    (db.run (query notExistsScript rfl) env).returnsLists fun rows => rows.Perm (namesWhere db (!·)) :=
   customersWhere_returns (.not (.exists 0)) [witnessQuery] notExistsScript rfl _ rfl (by decide +kernel)
     (by unfold Resolved.Statement.Calm; decide +kernel) db env schema
     (fun row => by
@@ -84,8 +85,10 @@ example : (witnessQuery.subqueryRun (Resolved.EvalContext.bound []) partial_.raw
       [.integer 2, .text "zeta".toUTF8.toList]).rows = [] := by
   decide +kernel
 
-example : (partial_.run (query existsScript rfl)).returnsResult (· = [[.text "acme".toUTF8.toList]]) ∧
-    (partial_.run (query notExistsScript rfl)).returnsResult (· = [[.text "zeta".toUTF8.toList]]) := by
+/-- A18 contrast on {name}`partial_`: {lit}`EXISTS` returns the one row {lit}`acme` and
+{lit}`NOT EXISTS` the one row {lit}`zeta` ({name}`Run.returnsBag`). -/
+example : (partial_.run (query existsScript rfl)).returnsBag [[.text "acme".toUTF8.toList]] ∧
+    (partial_.run (query notExistsScript rfl)).returnsBag [[.text "zeta".toUTF8.toList]] := by
   decide +kernel
 
 #print axioms witness_run

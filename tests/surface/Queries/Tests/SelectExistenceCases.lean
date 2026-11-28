@@ -25,14 +25,15 @@ def zeroCondition (table : CatalogTable) (index : Nat) : Resolved.Expr :=
     (.literal (.integer 0)) ((table.columns[index]?.map (·.collation)).getD .binary)
 
 /-- For every database whose catalog has a table {lit}`invoices` at a position with a column
-{lit}`amount` at {lit}`index`, and every property {lit}`Q` of a result: the query of a zero amount
-returns a result with {lit}`Q` exactly when every result that the model permits over the scan of the
+{lit}`amount` at {lit}`index`, and every property {lit}`Q` of a ranked result: the query of a zero amount
+returns a result with {lit}`Q` exactly when every ranked result that the model permits over the scan of the
 table, with the condition {name}`zeroCondition`, has {lit}`Q`. Proof sketch:
 {name}`resolveStatement_select_one_from` resolves the query, and
 {name}`Run.query_returnsResult_calmTable` reads its results. -/
 theorem zeroAmount_results (db : Database) {position index : Nat} {table : CatalogTable}
     (found : db.raw.catalog.findTable (name! "invoices") = some (position, table))
-    (column : columnPosition table.columns (name! "amount") = some index) (property : List (List Value) → Prop) :
+    (column : columnPosition table.columns (name! "amount") = some index)
+    (property : Bags.Ranked (List Value) → Prop) :
     (db.run zeroAmount).returnsResult property ↔
       ∀ result ∈ (Resolved.Query.simple [.first position] (some (zeroCondition table index))
         [.scalar (.literal (.integer 1))] ["1"]).possibleResults (Resolved.EvalContext.bound [])

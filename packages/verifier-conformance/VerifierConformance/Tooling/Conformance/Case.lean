@@ -108,7 +108,7 @@ def invalidObservation (observation : Observation) : Bool :=
 the rows of a query that succeeds must be one of the results that SQLite may give
 ({name}`NativeOutput.fits`, ADR 0018, D6). -/
 def compareOutputs (position : Nat) : List (Option StatementOutput) → List NativeOutput →
-    List (Option (List (List ResultRow))) → Verdict
+    List (Option (List (Bags.Ranked ResultRow))) → Verdict
   | [], [], _ => .agree
   | none :: _, _, _ => .modelUnsupported
   | some actual :: rest, expected :: expectations, possible =>
@@ -126,7 +126,7 @@ evidence: the initial state first, admission second ({lit}`supported`, an unmode
 observation, and a missing output where the record has outputs), and the execution trace and
 outputs last. -/
 def classifyObserved (c : Case) (observed : List Observation) (outputs : List (Option StatementOutput))
-    (possible : List (Option (List (List ResultRow)))) (supported : Bool) : Verdict :=
+    (possible : List (Option (List (Bags.Ranked ResultRow)))) (supported : Bool) : Verdict :=
   match observed, c.nativeTrace with
   | first :: rest, expected :: expectations =>
     if !matchesObservation first expected then .disagree none

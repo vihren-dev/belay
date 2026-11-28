@@ -72,10 +72,11 @@ def skipsUnreplayable : Term.TermElabM Unit := do
     throwError "the report did not retain the later replayable candidate"
 
 /-- Export only ordinary row/error observations used by these fixtures, together with the
-exact shared replay text. The Python test runs that text under pinned native SQLite. -/
+exact shared replay text. A ranked result is shown as its sample (`sampleRows`): the groups in
+order, each group as its sample. The Python test runs that text under pinned native SQLite. -/
 def emitReplay (name : Name) (report : Replay.Report) : Term.TermElabM Unit := do
   let outputs ← report.outputs.mapM fun output => match output with
-    | .rows rows => pure (Json.mkObj [("rows", toJson rows)])
+    | .rows result => pure (Json.mkObj [("rows", toJson (sampleRows result))])
     | .error code => pure (Json.mkObj [("error", toJson code)])
     | .done _ | .oneOf _ | .unmodeled _ =>
       throwError "unexpected observation shape in the search replay fixture"

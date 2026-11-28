@@ -63,6 +63,12 @@ theorem mem_sublistsOfLength : ∀ (k : Nat) (l m : List α),
       | cons _ s => exact Or.inr ⟨s, len⟩
       | cons_cons _ s => exact Or.inl ⟨_, ⟨s, by simpa using len⟩, rfl⟩
 
+/-- For each list {lit}`l`: the sublists of {lit}`l` with all its rows are {lit}`l` alone.
+Proof sketch: induction on {lit}`l`; the guard skips the branch without the first row. -/
+theorem sublistsOfLength_length : ∀ l : List α, sublistsOfLength l.length l = [l]
+  | [] => rfl
+  | x :: xs => by simp [sublistsOfLength, sublistsOfLength_length xs]
+
 /-- The results of LIMIT {lit}`n` on the bag of the rows of {lit}`l`, each once: the bags of the
 sublists of {lit}`l` with {lit}`min n l.length` rows. For example, LIMIT 1 on the rows
 {lit}`[a, a, b]` gives the bags of {lit}`[a]` and {lit}`[b]`. The order of the results follows
@@ -89,6 +95,13 @@ theorem mem_subBagsOf [DecidableEq (Bag α)] (n : Nat) (l : List α) (c : Bag α
     rw [ofList_append, ofList_eq_iff] at e
     obtain ⟨m, pm, sm⟩ := List.exists_perm_sublist (List.sublist_append_left lc ld) e.symm
     exact ⟨m, ⟨sm, by rw [pm.length_eq]; simpa using len⟩, ofList_eq_iff.mpr pm⟩
+
+/-- For each decision of equality of bags and list {lit}`l`: LIMIT with as many rows as
+{lit}`l` has one result, the bag of {lit}`l`. Proof sketch: the one sublist with all the rows
+({name}`sublistsOfLength_length`). -/
+theorem subBagsOf_length [DecidableEq (Bag α)] (l : List α) : subBagsOf l.length l = [ofList l] := by
+  simp only [subBagsOf, Nat.min_self, sublistsOfLength_length, List.map_cons, List.map_nil]
+  rfl
 
 end Bag
 

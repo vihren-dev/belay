@@ -38,7 +38,7 @@ theorem no_op_keeps_counters : (Database.empty.run (sql r"
     CREATE TABLE IF NOT EXISTS t(y); CREATE INDEX IF NOT EXISTS i ON t(y);
     SELECT changes(), total_changes(), last_insert_rowid();
   ") Env.newConnection).outputs =
-    [.done 0, .done 0, .done 1, .done 0, .done 0, .rows [[.integer 1, .integer 1, .integer 1]]] := by
+    [.done 0, .done 0, .done 1, .done 0, .done 0, Output.bag [[.integer 1, .integer 1, .integer 1]]] := by
   decide +kernel
 
 /-- A no-op in a transaction that rolls back leaves the database as it was. -/

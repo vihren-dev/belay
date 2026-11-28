@@ -74,9 +74,9 @@ def test_every_trigger_mutant_changes_a_verdict(runtime_root: Path) -> None:
 
 def test_every_possible_result_mutant_changes_a_verdict(runtime_root: Path) -> None:
     """The authored cases of the results that SQLite may give (ADR 0018, slice 6) notice every
-    changed rule (`conformance.possible_result_mutants`): a list that ignores `OFFSET`, a list with
-    only the choice of `Query.results`, a list that cuts a group with one row too many, and groups
-    that `DESC` does not reverse."""
+    changed rule (`conformance.possible_result_mutants`): results that ignore `OFFSET`, a `LIMIT`
+    that keeps only the first rows of a group that it cuts, a `LIMIT` that keeps one row too many
+    of that group, and an order of the groups that `DESC` does not reverse."""
     measure_set(runtime_root, [authored_possible_results],
                 [(possible_result_mutants.MUTANTS, possible_result_mutants.TARGETS)])
 

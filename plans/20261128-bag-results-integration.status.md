@@ -127,6 +127,97 @@ prototype `experiments/bag-results/Bags/` is deleted),
   request is at most the length of the list, which `subBagsOf` makes sure of with
   `min n l.length`. Tests: `tests/test_model_package.py`, `tests/docs_test.py`.
 - 2026-11-28: review 20261128T193219Z-b0f11b51: no findings.
+- 2026-11-28: slice 2, ranked outputs. `Output.rows` carries one ranked result
+  (`Bags.Ranked (List Value)`) and `Output.oneOf` two or more, each in canonical form; the
+  helpers are `Output.bag`, `Output.ranked`, `Output.ordered`, `orderedResult`, `sampleRows`,
+  `Output.listedResults` and `Output.ofResults`, which takes the canonical form of each result,
+  removes duplicates and sorts the results by their samples. The equality of outputs compares
+  the samples of bags of rows (`rowBagDecEq`). `Query.possibleResults` gives the tie groups of
+  the records by the ORDER BY terms (`rankLists`), the window of OFFSET and LIMIT over the groups
+  (`windowResults`) and the result row of each record; `tieGroups`, `choose`, `groupChoices`,
+  `windowChoices` and `Resolved.normalForm` are deleted. The rows of a write with RETURNING are
+  one bag. `Run.returnsResult` reads ranked results, `returnsLists` and `returnsBag` are helpers
+  over it, and `returnsRows`, `Holds` and `Empty` read the bag of rows. `#eval` shows a group of
+  one row as the row and a larger group in braces; the `outputJson` functions of the tests and
+  the text of the checked SQL documentation blocks use the samples. The term of a bag in the
+  counterexample replay holds the list that the compiled code keeps (ADR D4 and task item 6
+  amended). `NativeOutput.fits` checks that one possible result permits the native rows.
+  `CurrentOutputs.lean` and `check.py` of the experiment are deleted, and
+  `Schema/Dispatch/PossibleResultsExamples.lean` has the model test of probe P0.
+  `docs/semantic-subset.md`, `packages/belay/README.md` and `README.md` describe ranked results;
+  the guide (`docs/guide/agents.md`) shows only single rows and does not change. The SELECT
+  source map names the window law `slice_sublist` of `SelectWindowRules.lean`, and the record of
+  the query targets says that ADR 0034 removed `Queries/Evaluation/QueryOutputFacts.lean`.
+- 2026-11-28: slice 2, `sql_select` on bags. The row rules `Query.mem_of_mem_possibleResults`
+  and `Query.mem_possibleResults_plain` take a row of the bag of a result (`row ∈ result.toBag`),
+  so a claim with `returnsRows` needs no list that the result permits; the rule
+  `Bags.Ranked.exists_arrange_of_mem_toBag` is not a rule of `sql_select`. A membership premise
+  of a rule takes only a membership hypothesis whose collection has the same type
+  (`collectionTypesAgree`): Lean compares the collections before their types, and a bag of rows
+  against the results of a query unfolded the evaluation of the query before the comparison
+  failed. The check of A01 in `tests/surface_select_procedure_test.py` keeps the default
+  budget.
+- 2026-11-28: slice 2, order claims (D9, owner decision 4). Each test that claimed an order
+  that SQLite does not promise (no ORDER BY, or rows with equal ORDER BY keys), with its
+  restatement; no test is removed:
+  - `ClaimsExpressionGrouping.lean` `numbers_of_a_term` (GROUP BY, ORDER BY 2, both counts 2):
+    `.rows [["a",2],["b",2]]` becomes `Output.ranked` with one tie group, because SQLite does
+    not promise "a" before "b".
+  - `ClaimsViewTableInfo.lean` (`rows_follow_the_view`, `current_catalog`, `width_mismatch`):
+    the rows of PRAGMA table_info in cid order become `Output.bag`, because the model gives
+    them as one bag. The cid column still tells the rows apart.
+  - `SqlDocCasesTyped.lean` `typed-one-set-is-not-two-sets`: UNION ALL without ORDER BY is one
+    bag, so the expected message shows `[rows [{[1], [2]}]]`.
+  - `SqlDocObservation.lean`: the check of the text of a block reads the row order, so its
+    synthetic output is `Output.ordered`; the claim about one result set against two uses
+    `Output.bag`.
+  - `GuideRuns.lean` "Row order" (SELECT name FROM customers with and without the index): both
+    runs give one bag, and the second literal is in the other order. With ORDER BY name and
+    three tied rows of ada, the tied rows are one group in braces.
+  - `RunExamples.lean` (names, the index, names): each SELECT gives one bag in braces, and the
+    equality writes the two bags in different orders.
+  - Equalities with two or more rows and no ORDER BY become `returnsBag`:
+    `SelectJoinCases.lean` (atMostScript), `SelectOuterJoinCases.lean` (left, right and full
+    join; the sentence on the normal-form order is gone), `SelectScalarCases.lean`
+    (amountsScript), `SelectSourceCases.lean` (json_each, PRAGMA table_info),
+    `SelectDistinctCases.lean`, `SelectExpressionCases.lean` (billing_witness),
+    `SelectExtremumCases.lean` (deciding_row_contrast) and `SelectCardinalityCases.lean`
+    (duplicate_witness).
+  - Theorems `returnsResult (·.Perm rows)` over every result become `returnsLists (·.Perm rows)`
+    (`SelectJoinCases`, `SelectOuterJoinCases`, `SelectCompoundCases`, `SelectDerivedCases`,
+    `SelectExistsCases`, `SelectInCases`, `SelectScalarCases` and others), and the universal
+    list properties of the SELECT tests become `returnsLists`.
+  - Row counts `(·.length = n)` become `(·.toBag.card = n)`, because the length of ranked rows
+    counts the groups: `SelectProjectionCases`, `SelectFilterCases`, `SelectCardinalityCases`,
+    `SelectRunObservations`.
+  - Where ORDER BY gives each row a different key, the order claim stays, as `Output.ordered` or
+    `orderedResult`: `ClaimsViewDrop`, `RebuildAffinity`, `SelectGroupCases` (counts_witness),
+    `SelectOrderCases`, `SelectParameterWindowCases`.
+- 2026-11-28: slice 2, other test changes. `S6CheckPrograms.lean` sets `sql.checkBudget` to 20000,
+  not 30000: the test needs a budget that runs out during the shrinking, and 30000 did not run out
+  after the change to ranked outputs. `ExecutionBranches`, `ExecutionViewBranches`, `ExecutionViewChoices`,
+  `ExecutionEquivalence` and `MigrationPatterns` set `exponentiation.threshold` to 2048, because
+  their `rfl` steps evaluate the samples of bags with real numbers. In `CatalogOutputCases.lean`,
+  `select_returns_empty` claims `result.toBag.card = 0`, not `rows = []`: this is weaker, because
+  it does not say that the result has no groups, and is the same for a result in canonical form.
+  Tests: the surface tests of the SELECT rules and automation, S6, claims, views, two states,
+  replays, search, rebuild, SQL documentation, parser, guide, applications, executions,
+  migrations and programs (`tests/surface_*_test.py`), `tests/guide_view_contract_test.py`,
+  `tests/query_claims_theorems_test.py`, `tests/conformance_view_observation_test.py`,
+  `tests/docs_test.py`, `tests/mutant_guards_test.py`, `tests/model_bag_axioms_test.py` and
+  `tests/test_model_package.py`. The test of the README's example project in
+  `tests/surface_rebuild_test.py` needs `git` for Lake's clone of `plausible`, which this
+  environment cannot run; `just test-full` runs it.
+- 2026-11-28: slice 2, what an application reads from an output (D6). `Output.Permits output
+  list` says that the output is a result, or a choice of results, one of which permits the
+  list, and it is decidable. `Output.Equivalent` says that two outputs are equal, or that each
+  returns a result and the two permit the same lists. `OutputPermitsLaws.lean` proves that it is an
+  equivalence relation, that equal outputs are equivalent, that two outputs of one ranked
+  result each are equivalent exactly when their canonical forms are equal, and that two
+  outputs can be equivalent and not equal. `OutputPermitsExamples.lean` checks the canonical
+  form of `Output.ofResults`, `Permits`, the claims on bags and `Equivalent` on small outputs
+  with `decide +kernel`. Tests: `tests/test_model_package.py`, `tests/model_bag_axioms_test.py`,
+  `tests/docs_test.py`.
 - 2026-11-29: owner decision on the import test (the fix loop of the import reader had four
   review rounds with must findings): the pinned compiler reads the imports. The kernel test
   `tests/model_bag_imports_test.py` runs `lean --deps` on each file of `Bags/` with the built

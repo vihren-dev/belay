@@ -42,7 +42,7 @@ the transition and the projected rows on the resulting effect. -/
                 updateJsonReady eval table assignments filter (head :: tail) &&
                 (!outcome.isOk || LiteralData.updateKeysOrderIndependent keys table.rows result.rows) then
               match outcome with
-              | .ok _ => .continued (.rows (Resolved.normalForm (returnedRows eval (head :: tail) written))) (connection.afterWrite (database.setRows target result.rows)
+              | .ok _ => .continued (Output.bag (returnedRows eval (head :: tail) written)) (connection.afterWrite (database.setRows target result.rows)
                   { changes := some changed, total := changed }) []
               | .error (reason, _) => .continued (.error reason.primaryCode)
                   (connection.afterWrite database { changes := some 0 }) []

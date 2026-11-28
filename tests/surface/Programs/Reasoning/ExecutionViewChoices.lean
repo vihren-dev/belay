@@ -2,13 +2,14 @@ import ExecutionViewComparisons
 
 set_option doc.verso true
 set_option maxRecDepth 4096
+set_option exponentiation.threshold 2048
 
 namespace ExecutionViewComparisonExamples
 open Belay.Sqlite Belay.Sqlite.Model
 
 /-- Raw and concrete outputs select opposite returned values in the two programs. -/
 def selectedValue (swapped : Bool) (output : Output) : Nat :=
-  if output == .rows [[1]] then (if swapped then 1 else 2) else (if swapped then 2 else 1)
+  if output == Output.bag [[1]] then (if swapped then 1 else 2) else (if swapped then 2 else 1)
 
 /-- Both programs permit returned values 1 and 2, but their actual raw choices differ. -/
 def choices (swapped : Bool) : Sql Nat :=
@@ -20,7 +21,7 @@ Proof sketch: reduce the installed interpreter on the two-row fixture. -/
 theorem choices_step :
     let (statement, values) := (sql r"SELECT x FROM t LIMIT 1").statements[0]
     runScriptStep runContext initial.clock initial.index initial.connection statement values =
-      .continued (.oneOf [[[1]], [[2]]]) initial.connection [] := by rfl
+      .continued (.oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[2]]]]) initial.connection [] := by rfl
 
 /-- Every raw/concrete branch of either program has one of the two quiet observations.
 Proof sketch: invert the step and pure continuation, then enumerate its three choices. -/
@@ -31,7 +32,8 @@ theorem choices_observation (swapped : Bool) {result : SqlRun Nat}
   obtain ⟨selected, later, choice, tail, rfl⟩ := (Sql.branch_continued_iff choices_step result).mp branch
   have later_eq := (Sql.branch_pure_iff (selectedValue swapped selected) _ _ _ later).mp tail
   subst later
-  have alternatives : selected = .oneOf [[[1]], [[2]]] ∨ selected = .rows [[1]] ∨ selected = .rows [[2]] := by
+  have alternatives : selected = .oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[2]]]] ∨
+      selected = .rows [Bags.Bag.ofList [[1]]] ∨ selected = .rows [Bags.Bag.ofList [[2]]] := by
     simpa [OutputChoice] using choice
   rcases alternatives with rfl | rfl | rfl <;> cases swapped <;>
     first | exact Or.inl rfl | exact Or.inr rfl
@@ -42,8 +44,8 @@ theorem choices_member (swapped : Bool) (value : Nat) (member : value = 1 ∨ va
     ∃ result, (choices swapped).Branch initial.clock initial.index initial.connection result ∧
       (Sql.View.quiet (choices swapped)).observation result = (some value, []) := by
   let selected := if (swapped && value == 1) || (!swapped && value == 2)
-    then Output.rows [[1]] else .oneOf [[[1]], [[2]]]
-  have choice : OutputChoice (.oneOf [[[1]], [[2]]]) selected := by
+    then Output.rows [Bags.Bag.ofList [[1]]] else .oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[2]]]]
+  have choice : OutputChoice (.oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[2]]]]) selected := by
     dsimp [selected]
     split
     · exact OutputChoice.rows (by simp)

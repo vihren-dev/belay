@@ -29,6 +29,8 @@ import Belay.Sqlite.Model.Schema.Ddl.SchemaExtensionLaws
 import Belay.Sqlite.Model.Schema.Rows.SchemaPreservationLaws
 import Belay.Sqlite.Model.Tooling.Conformance.Laws
 import Belay.Sqlite.Model.Programs.Claims.CatalogAgreementLaws
+import Belay.Sqlite.Model.Programs.Claims.OutputPermits
+import Belay.Sqlite.Model.Programs.Claims.OutputPermitsLaws
 import Belay.Sqlite.Model.Schema.Rows.IntegrityCheckLaws
 import Belay.Sqlite.Model.Queries.Select.QuerySpec
 import Belay.Sqlite.Model.Queries.Preparation.ScopeLaws
@@ -137,6 +139,7 @@ import Belay.Sqlite.Model.Bags.Permits
 import Belay.Sqlite.Model.Bags.Rank
 import Belay.Sqlite.Model.Bags.RankLists
 import Belay.Sqlite.Model.Bags.Ranked
+import Belay.Sqlite.Model.Bags.RankedSample
 import Belay.Sqlite.Model.Bags.Sample
 import Belay.Sqlite.Model.Bags.Slice
 import Belay.Sqlite.Model.Bags.SqliteWindow
@@ -144,6 +147,7 @@ import Belay.Sqlite.Model.Bags.SubBags
 import Belay.Sqlite.Model.Bags.TieGroups
 import Belay.Sqlite.Model.Bags.Window
 import Belay.Sqlite.Model.Bags.WindowResults
+import Belay.Sqlite.Model.Bags.WindowResultsLaws
 
 /-! SQLite states, the facts of an admitted and of a valid database, the theorems of the statements
 that keep the unique keys, supported execution, the output of each statement and the results that

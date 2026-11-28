@@ -53,7 +53,7 @@ def closeAndCount : Sql (Option Value) := do
   single (sql r"SELECT count(*) FROM invoices WHERE status = 'open'")
 
 example : (shop.run closeAndCount).value = some (some 1) := by decide +kernel
-example : (shop.run closeAndCount).outputs = [.done 1, .rows [[1]]] := by decide +kernel
+example : (shop.run closeAndCount).outputs = [.done 1, Output.bag [[1]]] := by decide +kernel
 
 -- "Running a program".
 /-- Add a customer, count the customers, delete that customer and count again. -/

@@ -5,10 +5,11 @@ Task: [`plans/20261128-bag-results-adr.task.md`](../../plans/20261128-bag-result
 ADR: [`docs/adr/adr-0034-bag-results.md`](../../docs/adr/adr-0034-bag-results.md).
 Survey: [`docs/records/bag-results-integration-survey.md`](../../docs/records/bag-results-integration-survey.md).
 
-This directory holds the experiments for the ADR of query results as bags: a proof of what the
-model gives now, native SQLite probes, and a measurement of the kernel cost of three ways to
-decide the equality of two bags. It also records the prototype of the bag module, which the
-model package now has as the module `Belay.Sqlite.Model.Bags`.
+This directory holds the experiments for the ADR of query results as bags: native SQLite
+probes and a measurement of the kernel cost of three ways to decide the equality of two bags. It
+also records two parts that the ADR replaced: the prototype of the bag module, which the model
+package now has as the module `Belay.Sqlite.Model.Bags`, and a proof of what the model gave
+before the ADR, which a model test of probe P0 replaces.
 
 ## How to reproduce
 
@@ -17,20 +18,21 @@ nix-build experiments/bag-results/default.nix
 ```
 
 The build uses the pinned Lean toolchain, the pinned model package and the pinned SQLite 3.51.0.
-It compiles each Lean file in import order and fails on a warning or an error, so a `sorry`
-fails it. Each `#print axioms` line names an audited theorem; the build fails when such a
-theorem depends on an axiom other than `propext`, `Classical.choice` and `Quot.sound`. Then it
-runs the probes, requires exit status 1 of `sqlite3` (probes P15 and P16 end with a runtime
+It runs the probes, requires exit status 1 of `sqlite3` (probes P15 and P16 end with a runtime
 error), compares their output with `probes/probes.expected`, and measures the kernel cost. The
 output directory has:
 
 | File | Content |
 | --- | --- |
-| `proofs.json` | the axioms of each audited theorem, by module |
-| `*.log` | the compiler output of each module |
 | `kernel-cost.json` | the kernel times of `kernel_cost.py` |
-| `lines.json` | the code lines of the Lean files, for each file (`scc --by-file`) |
 | `model-path.txt`, `toolchain-path.txt`, `sqlite-path.txt` | the pinned store paths |
+
+Until slice 2 of the ADR, the build also compiled each Lean file of this directory in import
+order, failed on a warning or an error, audited the axioms of each theorem with a
+`#print axioms` line (only `propext`, `Classical.choice` and `Quot.sound` were allowed), and
+wrote `proofs.json`, a log of each module and the code lines of the Lean files (`lines.json`).
+Slice 2 deleted the last Lean file of the directory, `CurrentOutputs.lean`, and these steps
+with it.
 
 The results below are from the Nix build
 `/nix/store/726kbww46xp160lxvnjig4zkdvhp53xk-bag-results-experiments`, with the model package
@@ -40,19 +42,25 @@ the 62 audited theorems, the same probe output and the same code lines of each f
 times through samples are 2.342 s for 100 rows and 9.096 s for 200 rows, and for normal-form
 lists 2.349 s and 9.151 s.
 
-## Current outputs of the model
+## The outputs of the model before the ADR
 
-`CurrentOutputs.lean` evaluates three queries of the guide's `customers` table with the pinned
+`CurrentOutputs.lean` evaluated three queries of the guide's `customers` table with the pinned
 model package (`PossibleResultsExamples.possible`):
 
 - `SELECT name FROM customers` (`unordered`);
 - `SELECT name FROM customers ORDER BY p`, where both rows have the same `p` (`tied`);
 - `SELECT name FROM customers ORDER BY name` (`byName`).
 
-`decide +kernel` proves that the three give the same results, `[[ada], [bob]]`
-(`unordered_eq_byName`, `tied_eq_byName`), and that `Output.ofResults` gives the same output for
+`decide +kernel` proved that the three gave the same results, `[[ada], [bob]]`
+(`unordered_eq_byName`, `tied_eq_byName`), and that `Output.ofResults` gave the same output for
 them (`outputs_equal`). Native SQLite gives `bob, ada` for the first two queries and `ada, bob`
-for the third (probe P0). So the output does not record which order SQLite promises.
+for the third (probe P0). So the output did not record which order SQLite promises.
+
+Slice 2 of the ADR made the outputs ranked results and deleted `CurrentOutputs.lean`. A model
+test of the three queries replaces it, in
+[`PossibleResultsExamples.lean`](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/PossibleResultsExamples.lean):
+the query without ORDER BY and the query with the tied `ORDER BY p` give equal outputs, one tie
+group `{ada, bob}`, and the query with `ORDER BY name` gives two groups, `ada` then `bob`.
 
 ## Native probes
 
@@ -64,7 +72,7 @@ documentation for that.
 
 | Probe | What it runs | What the build gives |
 | --- | --- | --- |
-| P0 | the queries of `CurrentOutputs.lean` | `bob, ada`; `bob, ada`; `ada, bob` |
+| P0 | the three queries of the model test of P0 | `bob, ada`; `bob, ada`; `ada, bob` |
 | P1 | `LIMIT 1` without ORDER BY | `bob` for the rowid scan, `ada` for the index scan |
 | P2 | rows without ORDER BY and with ORDER BY | `bob, ada, cy` and `ada, bob, cy` |
 | P3 | `ORDER BY p` with a tie of two rows | `bob, ada, cy`, then `ada, bob, cy` |
@@ -97,8 +105,7 @@ deleted `Bags/`. The last recorded Nix build that audits the prototype is
 pull request #491. Commit `7726574c` is the last revision with the prototype. The commits from
 `8e2fffe7` to `7726574c` change no file of this directory and no file of the model package, so
 the build of `7726574c` is the same build. This section describes the prototype at these
-revisions. Since the deletion, the Nix
-build audits only the theorems of `CurrentOutputs.lean`.
+revisions.
 
 | File | Content |
 | --- | --- |
@@ -156,7 +163,8 @@ The theorems for the points of the task file:
   of the bag. `SortOrder.stableSort_eq_of_perm`: permutations have the same sort, so the sample
   is a function of the bag. The sample is a sorted list, not an order that SQLite promises.
 
-The Nix build audited 62 theorems: 58 of the prototype and 4 of `CurrentOutputs.lean`. 24
+At `8e2fffe7`, the Nix build audited 62 theorems: 58 of the prototype and 4 of
+`CurrentOutputs.lean`. 24
 depend on `propext`, `Classical.choice` and `Quot.sound`, 35 on `propext` and `Quot.sound`, 1 on
 `propext` only (`stableSort_perm`), and 2 on no axiom (`Bag.arrange_nonempty` and
 `equivalent_equivalence`).
@@ -170,10 +178,14 @@ two integer values, and the first value repeats, so the rows have ties. The thre
 - **quotient**: `Quotient (List.isSetoid (List Value))`, decided with `Quotient.decidableEq` and
   `List.decidablePerm`;
 - **quotient with samples**: the same quotient, decided by the equality of the samples of the
-  two bags: `Resolved.normalForm` of a list of the bag, through `Quotient.lift` with
+  two bags: the normal form of a list of the bag, through `Quotient.lift` with
   `normalForm_eq_iff_perm`;
-- **normal form**: equality of `Resolved.normalForm` of the model, an insertion sort by
-  `Resolved.compareRows`.
+- **normal form**: equality of the normal forms of the two lists.
+
+The normal form is an insertion sort by `Resolved.compareRows`. The script defines it, as the
+bag module's sort by the model's row order (`Resolved.rowOrder`). The times below are from a
+build in which the model had this sort as `Resolved.normalForm`; slice 2 deleted it from the
+model, because ranked results replace it.
 
 Each time is the best wall time of three runs, minus the best wall time of a baseline file with
 the same imports and definitions but no proof (0.221 s).
@@ -198,7 +210,7 @@ lists. For 10 rows the three are equal within the noise.
 
 ## Code lines
 
-The Nix build counts the code lines of the Lean files with scc 3.7.0, the counter of the
+The Nix build counted the code lines of the Lean files with scc 3.7.0, the counter of the
 [simplification goal](../../docs/development/lean-simplification-goal.md) (`lines.json`, the sum
 of the `Code` field). At `8e2fffe7` it counted 1,343 lines in 19 files. `CurrentOutputs.lean`
 had 21 of them, and the prototype `Bags/` had 1,322 in 18 files. The largest files were
@@ -209,9 +221,9 @@ for the sort order and the sample.
 The simplification goal counts the code under `experiments/` as maintained code. Slice 1 of the
 ADR moved the prototype into the model package as the bag module and deleted `Bags/`; the
 section on the prototype gives the last revision at which this Nix build replays all of the
-evidence. Slice 2 deletes `CurrentOutputs.lean`, which a model test of P0 replaces, and keeps
-only the probes and the kernel cost in this Nix build. The findings, the probes and their script
-stay as the evidence of the ADR (ADR 0034, D8).
+evidence. Slice 2 deleted `CurrentOutputs.lean`, which a model test of P0 replaces, so the
+directory has no Lean file, and this Nix build keeps only the probes and the kernel cost. The
+findings, the probes and their script stay as the evidence of the ADR (ADR 0034, D8).
 
 ## Limits
 

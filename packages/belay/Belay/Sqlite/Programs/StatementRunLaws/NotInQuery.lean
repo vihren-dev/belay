@@ -14,14 +14,14 @@ namespace Belay.Sqlite
 open Belay.Sqlite.Model
 
 /-- For every two scripts of one statement each and every context: if the step of the first statement gives the
-rows {lit}`rows`, keeps the connection and has no further execution, and the step of the second statement gives the
+ranked rows {lit}`rows` ({name}`Output.rows`), keeps the connection and has no further execution, and the step of the second statement gives the
 same rows, keeps the connection and has no further execution, the two scripts are equivalent at the context ({name}`Sql.EquivAt`). Plain words: two single queries that
 read the same rows and change nothing are equivalent, with the same actual run and the same branches. Proof sketch:
 an output of rows is not a choice, so each program has one branch ({name}`Sql.EquivAt.of_one_branch`), and the two
 actual runs are equal by the two steps. -/
 theorem Sql.EquivAt.of_select_steps {first second : Script} {state : ExecutionContext}
     {firstStatement secondStatement : Syntax.Statement} {firstValues secondValues : List Value}
-    {rows : List (List Value)}
+    {rows : Bags.Ranked (List Value)}
     (firstStatements : first.statements = [(firstStatement, firstValues)])
     (secondStatements : second.statements = [(secondStatement, secondValues)])
     (leftStep : runScriptStep runContext state.clock state.index state.connection firstStatement firstValues =

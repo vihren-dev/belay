@@ -39,12 +39,12 @@ def closeZero : Script := sql r"UPDATE invoices SET status = 'closed' WHERE amou
 #guard_msgs in
 #eval (shop.run (sql r"INSERT INTO invoices (id, amount) VALUES (3, 5)" ++ ids)).outputs
 example : (shop.run (sql r"INSERT INTO invoices (id, amount) VALUES (3, 5)" ++ ids)).outputs =
-    [.error 19, .rows [[1], [2]]] := by decide +kernel
+    [.error 19, Output.ordered [[1], [2]]] := by decide +kernel
 example : (shop.run (sql r"INSERT INTO invoices (id, customer, amount) VALUES (1, 'bob', 5)" ++ ids)).outputs =
-    [.error 19, .rows [[1], [2]]] := by decide +kernel
+    [.error 19, Output.ordered [[1], [2]]] := by decide +kernel
 -- An INSERT of two rows whose second row conflicts writes neither row.
 example : (shop.run (sql r"INSERT INTO invoices (id, customer, amount) VALUES (3, 'bob', 5), (1, 'dup', 1)" ++
-    ids)).outputs = [.error 19, .rows [[1], [2]]] := by decide +kernel
+    ids)).outputs = [.error 19, Output.ordered [[1], [2]]] := by decide +kernel
 
 /-- A transaction with a write that succeeds and a write with a PRIMARY KEY conflict. -/
 def failInTransaction : Script := sql r"BEGIN;
@@ -83,7 +83,7 @@ def openTransaction : Script := sql r"BEGIN; INSERT INTO invoices (id, customer,
 -- database at `BEGIN` kept. The run of `q` alone on `(db.run p).db` has no transaction to end.
 example : (shop.run openTransaction).transaction = some shop.raw := by decide +kernel
 example : (shop.run (openTransaction ++ sql r"COMMIT" ++ ids)).outputs =
-    [.done 0, .done 1, .done 0, .rows [[1], [2], [3]]] := by decide +kernel
+    [.done 0, .done 1, .done 0, Output.ordered [[1], [2], [3]]] := by decide +kernel
 example : ((shop.run openTransaction).db.run (sql r"COMMIT")).outputs = [.error 1] := by decide +kernel
 example : ((sql r"COMMIT").runOn (shop.raw.run openTransaction).connection).outputs = [.done 0] ∧
     ((sql r"COMMIT").runOn (shop.raw.run openTransaction).connection).connection.state.snapshot = none := by
@@ -122,9 +122,10 @@ example : (shop.run (closeZero ++ sql r"SELECT CURRENT_TIMESTAMP" ++ ids)).outpu
 #guard_msgs in
 set_option sql.orderWarnings false in
 #eval (shop.run (sql r"SELECT customer FROM invoices LIMIT 1")).outputs
-example : (shop.run (sql r"SELECT customer FROM invoices LIMIT 1")).outputs = [.oneOf [[["acme"]], [["zeta"]]]] := by
+example : (shop.run (sql r"SELECT customer FROM invoices LIMIT 1")).outputs =
+    [.oneOf [orderedResult [["acme"]], orderedResult [["zeta"]]]] := by
   decide +kernel
-example : (shop.run (sql r"SELECT 1 FROM invoices LIMIT 1")).outputs = [.rows [[1]]] := by decide +kernel
+example : (shop.run (sql r"SELECT 1 FROM invoices LIMIT 1")).outputs = [Output.bag [[1]]] := by decide +kernel
 
 /-- The guide's table `customers` of "Row order", without the index. -/
 def people : Database := db! r"
@@ -137,13 +138,14 @@ def names : Script := sql r"SELECT name FROM customers"
 /-- The guide's index on the names. -/
 def nameIndex : Script := sql r"CREATE INDEX customers_name ON customers (name)"
 
--- A query without `ORDER BY` gives its rows in the normal form, so its output is the same
--- before and after the index.
-/-- info: [rows [["ada"], ["bob"]], done 0, rows [["ada"], ["bob"]]] -/
+-- A query without `ORDER BY` gives one bag of its rows (`Output.bag`), so its output is the
+-- same before and after the index, although SQLite gives the rows in different orders. The
+-- display shows the rows of the bag in braces.
+/-- info: [rows [{["ada"], ["bob"]}], done 0, rows [{["ada"], ["bob"]}]] -/
 #guard_msgs in
 #eval (people.run (names ++ nameIndex ++ names)).outputs
 example : (people.run (names ++ nameIndex ++ names)).outputs =
-    [.rows [["ada"], ["bob"]], .done 0, .rows [["ada"], ["bob"]]] := by decide +kernel
+    [Output.bag [["bob"], ["ada"]], .done 0, Output.bag [["ada"], ["bob"]]] := by decide +kernel
 
 -- The facts of `shop` and of the database after any run need no hypothesis.
 example : shop.raw.NotNull := shop.notNull
@@ -165,11 +167,11 @@ def deleteZeta : Script := sql r"DELETE FROM invoices WHERE id = 2" ++ ids
 -- The raw API still runs a database without a validity proof. Its outputs are unchanged;
 -- a bundled result additionally needs a proof that its final database is valid.
 example : broken.Admitted Profile.pinned ∧ ¬broken.NotNull ∧ ¬broken.Valid Profile.pinned := by decide +kernel
-example : (broken.run deleteZeta).outputs = [.done 1, .rows [[1]]] := by decide +kernel
+example : (broken.run deleteZeta).outputs = [.done 1, Output.ordered [[1]]] := by decide +kernel
 -- Deleting the invalid row repairs the database, which can then be bundled with its proof.
 example : (Run.ofValid shop
     (SqlRun.ofScript (broken.run (sql r"DELETE FROM invoices WHERE id = 1" ++ ids)))
-    (by decide +kernel)).outputs = [.done 1, .rows [[2]]] := by decide +kernel
+    (by decide +kernel)).outputs = [.done 1, Output.ordered [[2]]] := by decide +kernel
 example : (broken.run (sql r"INSERT INTO invoices (id, customer, amount) VALUES (3, 'kay', 5)")).outputs =
     [.unmodeled Belay.Sqlite.Model.unmodeledHere] := by decide +kernel
 

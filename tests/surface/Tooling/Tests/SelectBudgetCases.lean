@@ -53,11 +53,14 @@ def failsAndRestores (limit : Option Nat) (tactic : TSyntax `tactic) : TacticM U
 - grind: `grind` failed
 Run one of these tactics alone to see the goals that it leaves. -/
 #guard_msgs in
-/-- A08 with a sibling goal: with a work limit of 300 thousand heartbeats, {lit}`sql_auto` does not close
-the claim, and the claim and the sibling goal stay as they were. The proof then closes the claim with
+/-- A08 with a sibling goal: for every database with the catalog of {name}`orders` and every
+environment, {lit}`count(*)` returns a result, and each list of rows that SQLite may give for it
+({name}`Run.returnsLists`) is one row with the number of scanned rows; and {lean}`True`. With a work
+limit of 300 thousand heartbeats, {lit}`sql_auto` does not close the claim, and the claim and the
+sibling goal stay as they were. The proof then closes the claim with
 {name}`SelectProcedureCases.count_rows`. -/
 theorem count_after_limit (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query SelectCountCases.countAll SelectCountCases.countAll_one) env).returnsResult
+    (db.run (query SelectCountCases.countAll SelectCountCases.countAll_one) env).returnsLists
       (· = [[.integer (db.scanAt 0).length]]) ∧ True := by
   constructor
   run_tac failsAndRestores (some 300) (← `(tactic| sql_auto [$(mkIdent `schema)]))
@@ -70,7 +73,7 @@ theorem count_after_limit (db : Database) (env : Env) (schema : db.HasCatalog or
 the interruption passes through the route and through {lit}`sql_auto`, and the claim and the sibling goal
 stay as they were. -/
 theorem count_after_cancel (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query SelectCountCases.countAll SelectCountCases.countAll_one) env).returnsResult
+    (db.run (query SelectCountCases.countAll SelectCountCases.countAll_one) env).returnsLists
       (· = [[.integer (db.scanAt 0).length]]) ∧ True := by
   constructor
   run_tac failsAndRestores none (← `(tactic| sql_auto [$(mkIdent `schema), cancel_now%]))

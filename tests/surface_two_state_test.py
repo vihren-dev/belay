@@ -67,7 +67,7 @@ def test_modeled_write_between_observations(runtime_root: Path, tmp_path: Path) 
     text = f'def initial : Database.Raw := (db! r#"{initial}"#).raw\n'
     text += f'def written : Connection := (initial.run (sql r#"{write}"#)).connection\n'
     for query in ("SELECT a FROM before.t ORDER BY a", "SELECT a FROM t ORDER BY a"):
-        outputs, _ = expectation(native(sqlite, tmp_path, tmp_path / "current.db", tmp_path / "copy.db", query))
+        outputs, _ = expectation(query, native(sqlite, tmp_path, tmp_path / "current.db", tmp_path / "copy.db", query))
         text += f'example : (sql r#"{query}"#).observeTwoState initial written = {outputs} := by decide +kernel\n'
         text += f'example : (sql r#"{query}"#).observeTwoState initial written = ' \
                 f'(sql r#"{query}"#).observeTwoState initial written := rfl\n'

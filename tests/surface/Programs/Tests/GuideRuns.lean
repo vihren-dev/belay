@@ -52,7 +52,7 @@ def openInvoices : Script := sql r"SELECT id, amount FROM invoices WHERE status 
 #guard_msgs in
 #eval (shop.run (closeZero ++ openInvoices)).outputs
 
-example : (shop.run (closeZero ++ openInvoices)).outputs = [.done 1, .rows [[1, 10]]] := by
+example : (shop.run (closeZero ++ openInvoices)).outputs = [.done 1, Output.ordered [[1, 10]]] := by
   decide +kernel
 
 -- "Scripts": `Script.run_append` for `shop`. `closeZero` ends outside a transaction, leaves
@@ -91,7 +91,7 @@ def missingTable : Script := sql r"SELECT id FROM customers; SELECT id FROM invo
 #guard_msgs in
 #eval (shop.run missingTable).outputs
 
-example : (shop.run missingTable).outputs = [.error 1, .rows [[1], [2]]] := by
+example : (shop.run missingTable).outputs = [.error 1, Output.ordered [[1], [2]]] := by
   decide +kernel
 
 /-- The database of the guide's example of row order, without the index. -/
@@ -109,22 +109,23 @@ def indexed : Database := db! r"
 example : (indexed.run (sql r"CREATE INDEX customers_name ON customers (name)")).outputs = [.error 1] := by
   decide +kernel
 
--- "Row order": a query without `ORDER BY` gives its rows in the normal form, sorted by
--- `Value.compare`, with the index and without it.
+-- "Row order": a query without `ORDER BY` gives one bag of its rows (`Output.bag`), with the
+-- index and without it. A bag has no order, so the order of the list of `Output.bag` does not
+-- change the output.
 /-- SQLite returns the rows ada and bob, in some order. -/
 example : (indexed.run (sql r"SELECT name FROM customers")).outputs
-    = [.rows [["ada"], ["bob"]]] := by
+    = [Output.bag [["ada"], ["bob"]]] := by
   decide +kernel
 
 example : (unindexed.run (sql r"SELECT name FROM customers")).outputs
-    = [.rows [["ada"], ["bob"]]] := by
+    = [Output.bag [["bob"], ["ada"]]] := by
   decide +kernel
 
--- "Row order": `LIMIT 1` without `ORDER BY` gives one entry for each result that SQLite may
--- give; when every result is the same, the output is a plain `Output.rows`.
+-- "Row order": `LIMIT 1` without `ORDER BY` gives one ranked result for each row that SQLite may
+-- select (`Output.oneOf`); when every result is the same, the output is a plain `Output.rows`.
 /-- SQLite returns one row, ada or bob. -/
 example : (indexed.run (sql r"SELECT name FROM customers LIMIT 1")).outputs
-    = [.oneOf [[["ada"]], [["bob"]]]] := by
+    = [.oneOf [orderedResult [["ada"]], orderedResult [["bob"]]]] := by
   decide +kernel
 
 /-- info: [oneOf [[["ada"]], [["bob"]]]] -/
@@ -132,7 +133,7 @@ example : (indexed.run (sql r"SELECT name FROM customers LIMIT 1")).outputs
 set_option sql.orderWarnings false in
 #eval (indexed.run (sql r"SELECT name FROM customers LIMIT 1")).outputs
 
-example : (indexed.run (sql r"SELECT 1 FROM customers LIMIT 1")).outputs = [.rows [[1]]] := by
+example : (indexed.run (sql r"SELECT 1 FROM customers LIMIT 1")).outputs = [Output.bag [[1]]] := by
   decide +kernel
 
 /-- Three customers with the same name, `ada`, with the notes `m`, `z` and `a` in rowid order,
@@ -143,12 +144,14 @@ def namesakes : Database := db! r"
   INSERT INTO customers VALUES (1, 'ada', 'x', 'm'), (2, 'ada', 'x', 'z'), (3, 'ada', 'x', 'a'),
     (4, 'bob', 'x', 'y');"
 
--- "Row order": the rows come in the order of `ORDER BY`; the three rows that `ORDER BY name`
--- does not separate are sorted by `Value.compare` among themselves, not in rowid order.
-/-- info: [rows [["ada", "a"], ["ada", "m"], ["ada", "z"], ["bob", "y"]]] -/
+-- "Row order": the rows come in tie groups in the order of `ORDER BY` (`Output.ranked`). The
+-- three rows that `ORDER BY name` does not separate are one group, a bag: the display shows its
+-- rows in braces, sorted by `Value.compare`, not in rowid order, and `Output.ranked` takes them
+-- in any order.
+/-- info: [rows [{["ada", "a"], ["ada", "m"], ["ada", "z"]}, ["bob", "y"]]] -/
 #guard_msgs in
 #eval (namesakes.run (sql r"SELECT name, notes FROM customers ORDER BY name")).outputs
 
 example : (namesakes.run (sql r"SELECT name, notes FROM customers ORDER BY name")).outputs
-    = [.rows [["ada", "a"], ["ada", "m"], ["ada", "z"], ["bob", "y"]]] := by
+    = [Output.ranked [[["ada", "m"], ["ada", "z"], ["ada", "a"]], [["bob", "y"]]]] := by
   decide +kernel

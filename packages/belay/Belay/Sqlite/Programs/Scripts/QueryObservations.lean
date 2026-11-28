@@ -43,7 +43,7 @@ has an output on the database ({name}`Script.outputOn`) that returns a result wi
 sketch: {name}`Run.send_returnsResult_iff` reads the step of the one statement, and
 {name}`Script.outputOn_isQuery` gives the same step. -/
 theorem Script.returnsResult_iff_outputOn {script : Script} (query : script.isQuery = true) (db : Database)
-    (property : List (List Value) → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) :
     (db.run script).returnsResult property ↔
       ∃ output, script.outputOn db = some output ∧ output.returnsResult property := by
   obtain ⟨statement, values, one, found⟩ := Script.outputOn_isQuery query db
@@ -75,7 +75,7 @@ script on the database is the output, then the run of the script in the default 
 a result with {lit}`Q` exactly when the output does. Proof sketch:
 {name}`Script.returnsResult_iff_outputOn`. -/
 theorem Script.returnsResult_of_outputOn {script : Script} (query : script.isQuery = true) {db : Database}
-    {output : Output} (found : script.outputOn db = some output) (property : List (List Value) → Prop) :
+    {output : Output} (found : script.outputOn db = some output) (property : Bags.Ranked (List Value) → Prop) :
     (db.run script).returnsResult property ↔ output.returnsResult property := by
   simp [Script.returnsResult_iff_outputOn query, found]
 

@@ -36,7 +36,7 @@ the transition and the projected rows on the resulting effect. -/
             let changed := chosen.length
             let written := chosen.map (·.values)
             if Resolved.subqueriesPlain subqueries && deleteJsonReady eval table filter (head :: tail) then
-              .continued (.rows (Resolved.normalForm (returnedRows eval (head :: tail) written))) (connection.afterWrite
+              .continued (Output.bag (returnedRows eval (head :: tail) written)) (connection.afterWrite
                 (database.setRows target (LiteralData.deleted eval table filter).rows)
                 { changes := some changed, total := changed }) []
             else .ended unmodeledHere := by

@@ -47,7 +47,7 @@ labelled_sql "run-empty-false" in
 labelled_sql "arithmetic-unknown" in
 #sql_check ∀ (db : Database) (env : Env), db.HasCatalog SelectGroupCases.orders →
   (db.run (query SelectCountCases.countAll SelectCountCases.countAll_one) env).returnsResult
-    (· = [[.integer ((db.scanAt 0).length ^ 2 / (db.scanAt 0).length)]])
+    (· = orderedResult [[.integer ((db.scanAt 0).length ^ 2 / (db.scanAt 0).length)]])
 
 /- The run of {name}`Sql.run` is no {name}`Database.run`, so the checker finds no script to replay. -/
 set_option sql.checkCandidates 2 in

@@ -233,13 +233,16 @@ The model uses the sample of a bag of rows with the order of `Resolved.compareRo
 of `Resolved.normalForm`. The sample of a bag is the normal form of each list of the bag. The
 model uses it in two ways:
 
-- **Equality.** The model declares `Bag.decEqBySample` as the instance for bags of rows, with a
-  higher priority than the decision by `List.Perm`. In the benchmark, `decide +kernel` then
+- **Equality.** The model declares the instance for bags of rows through `Bag.decEqBySample`
+  (`Resolved.rowBagDecEq`), with a higher priority than the decision by `List.Perm`. In the benchmark, `decide +kernel` then
   costs about as much as for normal-form lists. For 100 rows: 2.507 s through samples,
   2.428 s for normal-form lists, and 3.276 s by `List.Perm`.
 - **One list to show.** `#eval` display (`OutputRepr`), the `outputJson` functions of the
-  tests, `ToExpr` for the counterexample replay, and the text of each choice in checked SQL
-  documentation blocks show the sample of each group.
+  tests and the text of each choice in checked SQL documentation blocks show the sample of
+  each group. Amended 2026-11-28, during the implementation: the counterexample replay writes a
+  bag as a Lean term (`ToExpr`): `Bag.ofList` of the list that the compiled code keeps for the
+  bag, not of the sample. The replay checks each term with `Eq.refl` in the kernel, and the
+  kernel computes the bag from the same list.
 
 The sample is not an order that SQLite promises. The claims that the surface package defines
 (D7) do not read it. A property that a user gives to `returnsResult` can read it: such a claim

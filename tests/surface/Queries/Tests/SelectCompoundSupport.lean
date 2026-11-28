@@ -86,10 +86,11 @@ theorem terms_run (db : Database) (schema : db.HasCatalog shop) :
 
 /-- Compound result rule over {name}`shop`: for every operator, script that resolves to
 {name}`compoundQuery` with its {name}`terms`, database with the catalog of {name}`shop`,
-environment and property {lit}`Q` of a result: when the operator keeps certain rows over the
+environment and property {lit}`Q` of a list of rows: when the operator keeps certain rows over the
 {name}`customerIds` and the {name}`orderCustomerIds` ({name}`CompoundOperator.keepsCertain`), and
 every permutation of the rows of the operator over them ({name}`CompoundOperator.combine`) has
-{lit}`Q`, the script returns a result with {lit}`Q`. Proof sketch:
+{lit}`Q`, the script returns a result, and each list of rows that SQLite may give for it has
+{lit}`Q` ({name}`Run.returnsLists`). Proof sketch:
 {name}`Run.query_returnsResult_compound` with the term runs of {name}`terms_run`, and
 {name}`Resolved.Query.perm_of_mem_possibleResults_compound`. -/
 theorem compound_returns (operator : CompoundOperator) (script : Script) (one : script.statements.length = 1)
@@ -99,9 +100,9 @@ theorem compound_returns (operator : CompoundOperator) (script : Script) (one : 
     (db : Database) (env : Env) (schema : db.HasCatalog shop)
     (certain : operator.keepsCertain [.binary] (customerIds db) (orderCustomerIds db) = true)
     (property : List (List Value) → Prop)
-    (holds : ∀ result, result.Perm (operator.combine [.binary] (customerIds db) (orderCustomerIds db)) →
-      property result) :
-    (db.run (query script one) env).returnsResult property := by
+    (holds : ∀ rows, rows.Perm (operator.combine [.binary] (customerIds db) (orderCustomerIds db)) →
+      property rows) :
+    (db.run (query script one) env).returnsLists property := by
   have resolved : resolveStatement runContext (db.raw.connection env.counters).resolveState statement =
       .ok (.query (compoundQuery operator) terms, (db.raw.connection env.counters).resolveState) := by
     rw [SelectJoinCases.shop_state db env schema]
@@ -109,14 +110,15 @@ theorem compound_returns (operator : CompoundOperator) (script : Script) (one : 
   obtain ⟨firstRows, firstDone, secondRows, secondDone⟩ := terms_run db schema
   have shape : (compoundQuery operator).compound = some { first := 0, rest := [(operator, 1)], collations := [.binary] } :=
     rfl
+  unfold Run.returnsLists
   rw [Run.query_returnsResult_compound head one db env (runScriptStep_output_of_resolved resolved)
     (by unfold Resolved.Statement.Calm; cases operator <;> decide +kernel) shape
     (Resolved.Query.source_none _ _ db.raw rfl) (by simp) rfl
     (by simp [Resolved.Compound.terms, firstDone, secondDone])
     (by simp [Resolved.Compound.combined, firstRows, secondRows, certain])]
-  intro result member
+  intro _ member rows arranged
   apply holds
-  have perm := Resolved.Query.perm_of_mem_possibleResults_compound shape rfl rfl member
+  have perm := Resolved.Query.perm_of_mem_possibleResults_compound shape rfl rfl member arranged
   simpa [Resolved.Compound.rows, Resolved.Compound.combined, firstRows, secondRows] using perm
 
 /-- For every operator other than {lit}`UNION ALL`, database and result that is a permutation of

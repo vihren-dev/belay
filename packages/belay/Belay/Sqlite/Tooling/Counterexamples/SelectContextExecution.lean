@@ -14,7 +14,8 @@ open Belay.Sqlite.Model
 property and postcondition, {name}`query` checks the postcondition at that context if:
 * {name}`Script.isSelect` holds and the script consists of that statement with those values;
 * the output of {name}`runScriptStep` at the starting clock, index and connection satisfies
-  {name}`Output.returnsResult` for the property (every choice returns rows with the property);
+  {name}`Output.returnsResult` for the property of the rows of a result in the order of its sample
+  ({name}`sampleRows`): every choice returns a ranked result whose sample rows have the property;
 * for every row list satisfying the property, including lists outside the actual outputs,
   the postcondition holds for its successful result at every context with the starting connection.
 
@@ -24,7 +25,8 @@ theorem Sql.check_query_of_step_rows {script : Script} {one : script.statements.
     {statement : Syntax.Statement} {parameters : List Value} (select : script.isSelect = true)
     (head : script.statements = [(statement, parameters)]) (state : ExecutionContext)
     {property : List (List Value) → Prop}
-    (returns : (runScriptStep runContext state.clock state.index state.connection statement parameters).output.returnsResult property)
+    (returns : (runScriptStep runContext state.clock state.index state.connection statement parameters).output.returnsResult
+      fun result => property (sampleRows result))
     {post : Except Nat (List (List Value)) → ExecutionContext → Prop}
     (holds : ∀ rows, property rows → ∀ final : ExecutionContext, final.connection = state.connection →
       post (.ok rows) final) : (query script one).check post state := by

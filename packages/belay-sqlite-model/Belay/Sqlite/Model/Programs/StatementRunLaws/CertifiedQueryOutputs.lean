@@ -3,6 +3,8 @@ import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectCalmRule
 import Belay.Sqlite.Model.Schema.Dispatch.TableSourceLaws
 import Belay.Sqlite.Model.Schema.Ddl.TableByName
 import Belay.Sqlite.Model.Programs.Scripts.QueryRule
+import Belay.Sqlite.Model.Programs.Claims.OutputResultsLaws
+import Belay.Sqlite.Model.Bags.CanonicalUnique
 
 set_option doc.verso true
 
@@ -21,7 +23,8 @@ empty counter values and no subqueries, all six checks have known results:
 * The run has no window mismatch.
 * The run has no overflow.
 * The run has no fault.
-* {name}`Query.possibleOn` gives only the normalized rows.
+* {name}`Query.possibleOn` gives one result: the bag of the result rows, in canonical form
+  ({name}`Bags.Ranked.canon`).
 
 Proof sketch: {name}`Connection.SelectReady.of_calm` supplies readiness on the database.
 {name}`Connection.queryContext_of_quiet` supplies the parameter context. Unfold the three
@@ -35,7 +38,7 @@ theorem Resolved.Query.simpleTable_checks {db : Database} {position : Nat} {tabl
     let run := query.run (EvalContext.bound parameters) source.rows
     query.described 0 {} parameters db [] = true ∧ query.runOn 0 {} parameters db [] = some (source, run) ∧
       run.mismatch = false ∧ run.overflow = false ∧ run.fault = .none ∧
-      query.possibleOn 0 {} parameters db [] = some [normalForm (query.results (EvalContext.bound parameters) source.rows)] := by
+      query.possibleOn 0 {} parameters db [] = some [Bags.Ranked.canon [Bags.Bag.ofList (query.results (EvalContext.bound parameters) source.rows)]] := by
   let query := Query.simple [QuerySource.first position] filter columns names
   let source : SourceRows := { rows := sourceRows table, width := table.shape.columns.length, fault := .none }
   let connection : Connection := { state := { database := db } }
@@ -65,8 +68,8 @@ theorem Resolved.Query.simpleTable_checks {db : Database} {position : Nat} {tabl
     rfl
 
 /-- At every clock and index on a connection with the specified table, the modeled
-output of a calm one-table scan is the normalized result on the table's scanned
-rows and bound values. Proof sketch: apply the six checks of the simple query
+output of a calm one-table scan is the bag of its result rows ({name}`Output.bag`) on the table's
+scanned rows and bound values. Proof sketch: apply the six checks of the simple query
 to its output at clock value zero and empty counters. -/
 theorem resolvedStepOutput_simpleTable (clock : Option Clock) (index : Nat) (connection : Connection)
     (parameters : List Value) {position : Nat} {filter : Option Expr} {columns : List Resolved.Output}
@@ -74,12 +77,12 @@ theorem resolvedStepOutput_simpleTable (clock : Option Clock) (index : Nat) (con
     (calm : (Resolved.Statement.query (Query.simple [QuerySource.first position] filter columns names) []).Calm) :
     let query := Query.simple [QuerySource.first position] filter columns names
     resolvedStepOutput clock index connection parameters (.query query []) =
-      .rows (normalForm (query.results (EvalContext.bound parameters) (sourceRows table))) := by
+      Output.bag (query.results (EvalContext.bound parameters) (sourceRows table)) := by
   dsimp only
   rw [resolvedStepOutput_query_at clock index connection parameters _ [] (value := 0)
     (by simp [statementClock, calm.readsClock]) (by simp [calm.counterReads])]
   simp [calm.counterReads, Query.simpleTable_checks parameters present calm, Query.outputOn,
-    Belay.Sqlite.Model.Output.ofResults, List.eraseDups_cons, Bags.stableSort, Bags.insertStable]
+    Output.ofResults_singleton, Bags.Ranked.canon_canon, Output.bag]
 
 /-- At a common clock and with the same bound values, two calm scans have equal
 modeled outputs under the following conditions.
@@ -92,8 +95,8 @@ modeled outputs under the following conditions.
 * On every original row, the second filter on the extended row agrees with the
   first filter on the original row in the bound-parameter context.
 
-Proof sketch: {name}`resolvedStepOutput_simpleTable` computes both normalized
-outputs. Apply {name}`Query.simple_results_agree` to the source rows. -/
+Proof sketch: {name}`resolvedStepOutput_simpleTable` computes both outputs as
+bags. Apply {name}`Query.simple_results_agree` to the source rows. -/
 theorem resolvedStepOutput_simpleTable_agree (clock : Option Clock)
     (before after : Nat) (connection expanded : Connection)
     (parameters : List Value) (beforePosition afterPosition : Nat) (table extended : Table)

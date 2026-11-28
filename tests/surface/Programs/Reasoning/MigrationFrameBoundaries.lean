@@ -46,11 +46,11 @@ unchanged. Proof sketch: reduce its deterministic step and invert its pure tail.
 private theorem read_after_clock_unique (result : SqlRun Nat) :
     one.Branch initial.clock 1
         (clockWrite.runFrom initial.clock initial.index initial.connection).connection result ↔
-      result = { outputs := [.rows [[1]]], connection :=
+      result = { outputs := [Output.bag [[1]]], connection :=
         (clockWrite.runFrom initial.clock initial.index initial.connection).connection, value := some 7 } := by
-  apply constant_branch (output := .rows [[1]]) (by rfl)
+  apply constant_branch (output := Output.bag [[1]]) (by rfl)
   intro selected choice
-  simpa [OutputChoice] using choice
+  simpa [OutputChoice, Output.bag] using choice
 
 /-- Every branch of the migrated constant read has the same value and visible query
 output. Its changed connection is deliberately absent from this weak fact.

@@ -122,18 +122,20 @@ theorem countCondition_truthy (context : Resolved.EvalContext) (row : List Value
   simp only [Resolved.comparisonOperands, Comparison.apply, Collation.compare_integer, Comparison.holds, Resolved.truthy]
   by_cases above : threshold < count <;> simp [above, Value.isNull, truth, Int.compare_eq_gt]
 
-/-- Result rule of an ungrouped aggregate query: for every aggregate query without {lit}`GROUP BY`,
-{lit}`HAVING`, {lit}`WHERE`, {lit}`DISTINCT`, compound, {lit}`OFFSET` and {lit}`LIMIT`, every list of rows and
-every result that the model permits in the context without parameters, the result is the one row of
-the group of all the rows ({name}`Resolved.Query.groupRecord`), also when there is no row. Proof
-sketch: the result is a permutation of the records ({name}`Resolved.Query.perm_of_mem_possibleResults`),
-which are the one record of all the rows ({name}`Resolved.records_ungrouped`). -/
+/-- List rule of an ungrouped aggregate query: for every aggregate query without {lit}`GROUP BY`,
+{lit}`HAVING`, {lit}`WHERE`, {lit}`DISTINCT`, compound, {lit}`OFFSET` and {lit}`LIMIT`, every list of rows,
+every result that the model permits in the context without parameters and every list {lit}`L` that
+the result permits ({name}`Bags.Ranked.arrange`), {lit}`L` is the one row of the group of all the rows
+({name}`Resolved.Query.groupRecord`), also when there is no row. Proof sketch: {lit}`L` is a
+permutation of the records ({name}`Resolved.Query.perm_of_mem_possibleResults`), which are the one
+record of all the rows ({name}`Resolved.records_ungrouped`). -/
 theorem result_ungrouped {query : Resolved.Query} (aggregate : query.aggregate = true) (ungrouped : query.groupBy = [])
     (noHaving : query.having = none) (noFilter : query.filter = none) (noDistinct : query.distinct = none)
     (single : query.compound = none) (offset : query.offset = 0) (limit : query.limit = none)
-    {rows result : List (List Value)} (member : result ∈ query.possibleResults (Resolved.EvalContext.bound []) rows) :
-    result = [(query.groupRecord (Resolved.EvalContext.bound []) rows).1] := by
-  have perm := Resolved.Query.perm_of_mem_possibleResults offset limit member
+    {rows : List (List Value)} {result : Bags.Ranked (List Value)} {L : List (List Value)}
+    (member : result ∈ query.possibleResults (Resolved.EvalContext.bound []) rows) (arranged : result.arrange L) :
+    L = [(query.groupRecord (Resolved.EvalContext.bound []) rows).1] := by
+  have perm := Resolved.Query.perm_of_mem_possibleResults offset limit member arranged
   rw [Resolved.Query.uniqueRecords, single] at perm
   dsimp only at perm
   rw [noDistinct, Resolved.filtered_of_filter_none _ noFilter,

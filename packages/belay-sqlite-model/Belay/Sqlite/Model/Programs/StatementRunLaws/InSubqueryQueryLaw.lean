@@ -7,7 +7,7 @@ set_option doc.verso true
 /-! The query laws of {lit}`x IN (SELECT c FROM u)` and {lit}`x NOT IN (SELECT c FROM u)` against the correlated
 {lit}`EXISTS` and {lit}`NOT EXISTS (SELECT 1 FROM u WHERE u.c = x)` (task 20261027): two statements of the form
 {lit}`SELECT p1, p2, … FROM t WHERE condition` with one subquery, whose condition is the first or the second form, give
-the same output (rows in normal form) when the premises of the filter law hold for every row of the outer table. The result columns are
+the same output (one bag of rows) when the premises of the filter law hold for every row of the outer table. The result columns are
 columns of the outer table, so they do not depend on the subquery. -/
 
 namespace Belay.Sqlite.Model
@@ -16,16 +16,16 @@ namespace Belay.Sqlite.Model
 of the database, positions of the result columns, key position {lit}`key` inside the width {lit}`outer` of the outer
 cells, and column {lit}`column` of the subquery table, the step of
 {lit}`SELECT p1, … FROM t WHERE x NOT IN (SELECT c FROM u)` and the step of
-{lit}`SELECT p1, … FROM t WHERE NOT EXISTS (SELECT 1 FROM u WHERE u.c = x)` give rows, and the same rows ({lit}`Output.rows` of one list),
+{lit}`SELECT p1, … FROM t WHERE NOT EXISTS (SELECT 1 FROM u WHERE u.c = x)` give rows, and the same rows ({name}`Belay.Sqlite.Model.Output.bag` of one list),
 with any clock and index, under these premises:
 * the key cell of every row of {lit}`t` is not NULL ({lit}`probe`);
 * the cell of the column {lit}`c` is not NULL in any row of {lit}`u` ({lit}`known`);
 * for every row of {lit}`t` and every row of {lit}`u`, the {lit}`IN` test and the comparison {lit}`=` match the cell
   equally ({name}`Belay.Sqlite.Model.Resolved.inMatches`; {lit}`agree`).
 
-Both outputs are the rows of {lit}`t` that the condition keeps, with the cells at the result positions, in normal form
-({name}`Belay.Sqlite.Model.Resolved.normalForm`, the order that the model gives a query without {lit}`ORDER BY`); the
-two normal forms are equal because the two conditions keep the same rows. When {lit}`probe` fails for a row and {lit}`u` has a row, {lit}`NOT IN` is NULL, so the first statement drops the
+Both outputs are the rows of {lit}`t` that the condition keeps, with the cells at the result positions, as one bag
+({name}`Belay.Sqlite.Model.Output.bag`, because SQLite does not promise an order for a query without {lit}`ORDER BY`);
+the two bags are equal because the two conditions keep the same rows. When {lit}`probe` fails for a row and {lit}`u` has a row, {lit}`NOT IN` is NULL, so the first statement drops the
 row, and {lit}`NOT EXISTS` is true, so the second keeps it, because {lit}`=` with a NULL operand is never true. When
 {lit}`known` fails and no row matches, the first statement drops the row and the second keeps it. When {lit}`agree`
 fails, the statements can differ too. Proof sketch: {name}`resolvedStepOutput_oneTable_congr` reduces the claim to the
@@ -46,12 +46,12 @@ theorem resolvedStepOutput_notIn_eq_notExists (clock : Option Clock)
     ∃ rows : List (List Value), resolvedStepOutput clock index connection parameters
         (.query (Resolved.Query.oneTable outerPosition 0
           (some (.inQuery (.column key) 0 inAffinity inCollation true)) (columns.map .column) namesMain)
-          [Resolved.Query.oneTable innerPosition outer none [.column (outer + column)] namesIn]) = .rows rows ∧
+          [Resolved.Query.oneTable innerPosition outer none [.column (outer + column)] namesIn]) = Output.bag rows ∧
       resolvedStepOutput clock index connection parameters
         (.query (Resolved.Query.oneTable outerPosition 0 (some (.not (.exists 0))) (columns.map .column) namesMain)
           [Resolved.Query.oneTable innerPosition outer
             (some (.compare .eq equalsAffinity (.column (outer + column)) (.column key) equalsCollation))
-            [.literal (.integer 1)] namesExists]) = .rows rows := by
+            [.literal (.integer 1)] namesExists]) = Output.bag rows := by
   have calmIn := Resolved.Query.inColumn_calm innerPosition outer column namesIn
   have calmExists := Resolved.Query.equalsColumn_calm innerPosition outer column key equalsAffinity equalsCollation
     namesExists

@@ -106,7 +106,8 @@ the clock
 Proof sketch: {name}`resolveStatement_selectNoFrom` resolves the statement to a query that reads
 the clock, so without a clock its step ends the run ({name}`Sql.check_stopped`); the bridges
 {name}`Run.returnsResult_query_iff` and {name}`Run.returnsError_query_iff` turn both observations
-into checks. -/
+into checks. A result with a property is also a result with the property that always holds
+({name}`Run.returnsResult.mono`), which the result bridge reads. -/
 theorem unmodeled_stop (db : Database) (env : Env) (noClock : env.clock = none) :
     ¬ (query clockQuery clockQuery_one).check (fun _ _ => True) (ExecutionContext.initial db env) ∧
       (∀ property, ¬ (db.run (query clockQuery clockQuery_one) env).returnsResult property) ∧
@@ -122,23 +123,26 @@ theorem unmodeled_stop (db : Database) (env : Env) (noClock : env.clock = none) 
   have stopped (post : Except Nat (List (List Value)) → ExecutionContext → Prop) :
       ¬ (query clockQuery clockQuery_one).check post (ExecutionContext.initial db env) :=
     Sql.check_stopped (state := ExecutionContext.initial db env) step post
-  exact ⟨stopped _, fun property holds => stopped _ ((Run.returnsResult_query_iff rfl db env property).mp holds),
+  exact ⟨stopped _, fun _ holds => stopped _ ((Run.returnsResult_query_iff rfl db env (fun _ => True)).mp
+      (holds.mono fun _ _ => trivial)),
     fun code holds => stopped _ ((Run.returnsError_query_iff rfl db env code).mp holds)⟩
 
-/-- A query of one row of {name}`sample` without an order: the model permits the result
-{lit}`[[1]]` and the result {lit}`[[2]]`. -/
+/-- A query of one row of {name}`sample` without an order: the model permits the result of the one
+row {lit}`[1]` and the result of the one row {lit}`[2]`. -/
 def firstItem : Script := sql r"SELECT value FROM items LIMIT 1"
 
-/-- The output of the query of one row is the raw choice of the two results. -/
-def bothResults : Output := .oneOf [[[.integer 1]], [[.integer 2]]]
+/-- The output of the query of one row is the raw choice of the two results, each one row
+({name}`orderedResult`). -/
+def bothResults : Output := .oneOf [orderedResult [[.integer 1]], orderedResult [[.integer 2]]]
 
 /-- B02, a choice of results, on {name}`sample` in the default environment:
 
 * the success post that each result has one row holds, because each alternative has it;
 * the success post that the result is {lit}`[[1]]` fails, because the alternative {lit}`[[2]]`
   does not have it;
-* the post that the trace has the raw choice or one concrete alternative holds: the check
-  visits the raw choice and each alternative, each with its own trace;
+* the post that the trace has the raw choice or one concrete alternative, the bag of one row
+  ({name}`Output.bag`), holds: the check visits the raw choice and each alternative, each with its
+  own trace;
 * the post that the trace has a concrete result fails, because the raw choice keeps its trace.
 
 Proof sketch: the model decides each {name}`Sql.check` on the concrete database. -/
@@ -148,15 +152,16 @@ theorem choice_check :
     ¬ (query firstItem rfl).check (fun result _ => (match result with
       | .ok rows => rows == [[.integer 1]] | .error _ => false) = true) (ExecutionContext.initial sample {}) ∧
     (query firstItem rfl).check (fun _ after => after.outputs = [bothResults] ∨
-      after.outputs = [.rows [[.integer 1]]] ∨ after.outputs = [.rows [[.integer 2]]])
+      after.outputs = [Output.bag [[.integer 1]]] ∨ after.outputs = [Output.bag [[.integer 2]]])
       (ExecutionContext.initial sample {}) ∧
     ¬ (query firstItem rfl).check (fun _ after =>
       (match after.outputs with | [.rows _] => true | _ => false) = true) (ExecutionContext.initial sample {}) := by
   decide +kernel
 
-/-- B02, nonempty alternatives: for every property of a result, a choice of no results does not
-return a result with the property, so an empty choice cannot satisfy a claim vacuously. -/
-theorem empty_choice (property : List (List Value) → Prop) : ¬ (Output.oneOf []).returnsResult property := by
+/-- B02, nonempty alternatives: for every property of a ranked result, a choice of no results does
+not return a result with the property, so an empty choice cannot satisfy a claim vacuously. -/
+theorem empty_choice (property : Bags.Ranked (List Value) → Prop) :
+    ¬ (Output.oneOf []).returnsResult property := by
   simp [Output.returnsResult]
 
 #print axioms missing_table_error

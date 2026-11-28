@@ -381,7 +381,7 @@ that has an equal key to the next entry, for each unique index (`sqlite_autoinde
 constraint). The entries with equal keys are in scan order, except in the index of a UNIQUE
 constraint of a `WITHOUT ROWID` table with `PRIMARY KEY DESC`, where SQLite orders them by the
 primary key in ascending order. `quick_check` does not check the key order or the indexes. A query without
-`ORDER BY` gives the rows in normal form. When two or more tables fail, SQLite's order of the
+`ORDER BY` gives the rows as one bag, because SQLite does not promise their order. When two or more tables fail, SQLite's order of the
 tables is that of its schema hash table, and the model gives no result. Over an admitted
 database, the row `ok` means that the NOT NULL, CHECK, `STRICT` and, for `integrity_check`,
 unique constraints of each checked table hold.
@@ -700,11 +700,14 @@ changes nothing; its result rows follow ADR 0012: rows in rowid order, the
 `WHERE` filter with three-valued logic, groups, result columns, a stable sort by
 the `ORDER BY` terms with SQLite's comparison of values, then the window. As SQLite
 promises the order of `ORDER BY` only, the model also gives every result that SQLite may give
-(ADR 0018, D6): each result has the rows of each tie group of the `ORDER BY` terms (all rows
-without `ORDER BY`) in normal form, sorted by SQLite's comparison with an integer before a real of
-the same value, and a group that `LIMIT` or `OFFSET` cuts gives each choice of as many of its
-rows as the window takes. The one result above, with its groups in normal form, is in the list,
-and the conformance runner checks that SQLite's rows are too.
+(ADR 0018, D6, ADR 0034): each result is ranked rows, the tie groups of the `ORDER BY` terms in
+their order (all rows are one group without `ORDER BY`), each group a bag of rows whose order
+SQLite does not promise. A group that `LIMIT` or `OFFSET` cuts gives each choice of as many of its
+rows as the window takes. A result permits a list of rows when the list has the groups in their
+order, each group in some order of its rows. One result permits the list above, and the
+conformance runner checks that one result permits SQLite's rows. To show a result, the model
+writes each group in the order of SQLite's comparison, with an integer before a real of the same
+value.
 Arithmetic, `CAST` and the conversions between text and numbers follow the pinned
 SQLite source step by step: integer arithmetic while the result fits in 64 bits,
 else double arithmetic; NULL for a division by zero or a NaN result; SQLite's own

@@ -5,9 +5,10 @@ set_option doc.verso true
 /-! The rules of the filter and projection phases of a SELECT (ADR 0027 D1): {lit}`WHERE` keeps a
 sublist of the source rows, and a query without aggregation, {lit}`DISTINCT` or a compound gives
 one result row for each row that {lit}`WHERE` keeps ({lit}`Query.rowOutput`).
-With the result rules ({lit}`SelectWindowRules.lean`), every result that the model permits for such a
-query is a permutation of the result rows of a sublist of the kept rows, and of all of them without
-a window; so without a window each result has a row exactly when {lit}`WHERE` keeps one. -/
+With the result rules ({lit}`SelectWindowRules.lean`), every list of rows that a result that the
+model permits for such a query permits is a permutation of the result rows of a sublist of the kept
+rows, and of all of them without a window; so without a window each result has a row exactly when
+{lit}`WHERE` keeps one. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -78,29 +79,32 @@ theorem Query.uniqueRecords_outputs_plain (context : EvalContext) {query : Query
   exact records_outputs_plain context plain _
 
 /-- Plain result rule: for every context, query that is no compound and has no {lit}`DISTINCT` and
-no aggregation, rows and result that the model permits ({name}`Query.possibleResults`), some sublist
-of the rows that {lit}`WHERE` keeps ({name}`filtered`) has result rows ({name}`Query.rowOutput`) of
-which the result is a permutation. This holds for every {lit}`ORDER BY`, {lit}`OFFSET` and
-{lit}`LIMIT`. Proof sketch: {name}`Query.exists_sublist_of_mem_possibleResults` with
+no aggregation, rows, result that the model permits ({name}`Query.possibleResults`) and list
+{lit}`L` that the result permits ({name}`Bags.Ranked.arrange`), some sublist of the rows that
+{lit}`WHERE` keeps ({name}`filtered`) has result rows ({name}`Query.rowOutput`) of which {lit}`L`
+is a permutation. This holds for every {lit}`ORDER BY`, {lit}`OFFSET` and {lit}`LIMIT`. Proof
+sketch: {name}`Query.exists_sublist_of_mem_possibleResults` with
 {name}`Query.uniqueRecords_outputs_plain`; a sublist of the mapped rows is the map of a sublist. -/
 theorem Query.exists_rows_of_mem_possibleResults_plain {context : EvalContext} {query : Query}
-    {rows result : List (List Value)} (single : query.compound = none) (noDistinct : query.distinct = none)
-    (plain : query.aggregate = false) (member : result ∈ query.possibleResults context rows) :
-    ∃ picked : List (List Value), picked.Sublist (filtered context query rows) ∧ result.Perm (picked.map (query.rowOutput context)) := by
-  obtain ⟨outputs, sublist, perm⟩ := Query.exists_sublist_of_mem_possibleResults member
+    {rows : List (List Value)} {result : Bags.Ranked (List Value)} {L : List (List Value)}
+    (single : query.compound = none) (noDistinct : query.distinct = none) (plain : query.aggregate = false)
+    (member : result ∈ query.possibleResults context rows) (arranged : result.arrange L) :
+    ∃ picked : List (List Value), picked.Sublist (filtered context query rows) ∧ L.Perm (picked.map (query.rowOutput context)) := by
+  obtain ⟨outputs, sublist, perm⟩ := Query.exists_sublist_of_mem_possibleResults member arranged
   rw [Query.uniqueRecords_outputs_plain context single noDistinct plain] at sublist
   obtain ⟨picked, pickedSublist, rfl⟩ := List.sublist_map_iff.mp sublist
   exact ⟨picked, pickedSublist, perm⟩
 
 /-- Plain row rule: for every context, query that is no compound and has no {lit}`DISTINCT` and no
-aggregation, rows, result that the model permits and row of the result, some source row is in the
-rows, the {lit}`WHERE` condition, if any, is true for it, and the row is its result row
-({name}`Query.rowOutput`). Proof sketch: the row is the row of a record
-({name}`Query.mem_of_mem_possibleResults`), which is the result row of a kept row
+aggregation, rows, result that the model permits and row of the bag of the rows of the result
+({name}`Bags.Ranked.toBag`), some source row is in the rows, the {lit}`WHERE` condition, if any, is
+true for it, and the row is its result row ({name}`Query.rowOutput`). Proof sketch: the row is the
+row of a record ({name}`Query.mem_of_mem_possibleResults`), which is the result row of a kept row
 ({name}`Query.uniqueRecords_outputs_plain`, {name}`mem_filtered`). -/
-theorem Query.mem_possibleResults_plain {context : EvalContext} {query : Query} {rows result : List (List Value)}
+theorem Query.mem_possibleResults_plain {context : EvalContext} {query : Query} {rows : List (List Value)}
+    {result : Bags.Ranked (List Value)}
     (single : query.compound = none) (noDistinct : query.distinct = none) (plain : query.aggregate = false)
-    (member : result ∈ query.possibleResults context rows) {row : List Value} (inResult : row ∈ result) :
+    (member : result ∈ query.possibleResults context rows) {row : List Value} (inResult : row ∈ result.toBag) :
     ∃ source ∈ rows, query.filter.all (fun condition => truthy (condition.eval context source)) = true ∧
       row = query.rowOutput context source := by
   have found := Query.mem_of_mem_possibleResults member inResult
@@ -110,33 +114,52 @@ theorem Query.mem_possibleResults_plain {context : EvalContext} {query : Query} 
     ((mem_filtered context query rows source).mp kept).2, rfl⟩
 
 /-- Plain cardinality rule: for every context, query that is no compound and has no
-{lit}`DISTINCT`, aggregation, {lit}`OFFSET` or {lit}`LIMIT`, rows and result that the model permits,
-the result is a permutation of the result rows ({name}`Query.rowOutput`) of all the rows that
-{lit}`WHERE` keeps ({name}`filtered`): it has as many rows, and each row as often. Proof sketch:
-{name}`Query.perm_of_mem_possibleResults` with {name}`Query.uniqueRecords_outputs_plain`. -/
+{lit}`DISTINCT`, aggregation, {lit}`OFFSET` or {lit}`LIMIT`, rows, result that the model permits
+and list that the result permits, the list is a permutation of the result rows
+({name}`Query.rowOutput`) of all the rows that {lit}`WHERE` keeps ({name}`filtered`): it has as
+many rows, and each row as often. Proof sketch: {name}`Query.perm_of_mem_possibleResults` with
+{name}`Query.uniqueRecords_outputs_plain`. -/
 theorem Query.perm_of_mem_possibleResults_plain {context : EvalContext} {query : Query}
-    {rows result : List (List Value)} (single : query.compound = none) (noDistinct : query.distinct = none)
+    {rows : List (List Value)} {result : Bags.Ranked (List Value)} {L : List (List Value)}
+    (single : query.compound = none) (noDistinct : query.distinct = none)
+    (plain : query.aggregate = false) (offset : query.offset = 0) (limit : query.limit = none)
+    (member : result ∈ query.possibleResults context rows) (arranged : result.arrange L) :
+    L.Perm ((filtered context query rows).map (query.rowOutput context)) :=
+  Query.uniqueRecords_outputs_plain context single noDistinct plain rows ▸
+    Query.perm_of_mem_possibleResults offset limit member arranged
+
+/-- For every context, query that is no compound and has no {lit}`DISTINCT`, aggregation,
+{lit}`OFFSET` or {lit}`LIMIT`, rows and result that the model permits: the bag of all the rows of
+the result ({name}`Bags.Ranked.toBag`) has as many rows as {lit}`WHERE` keeps ({name}`filtered`).
+Proof sketch: the result permits a list ({name}`Bags.Ranked.arrange_nonempty`) with the rows of
+the bag ({name}`Bags.Ranked.mem_toBag_of_arrange`), which is a permutation of the result rows of
+the kept rows ({name}`Query.perm_of_mem_possibleResults_plain`). -/
+theorem Query.card_toBag_of_mem_possibleResults_plain {context : EvalContext} {query : Query}
+    {rows : List (List Value)} {result : Bags.Ranked (List Value)}
+    (single : query.compound = none) (noDistinct : query.distinct = none)
     (plain : query.aggregate = false) (offset : query.offset = 0) (limit : query.limit = none)
     (member : result ∈ query.possibleResults context rows) :
-    result.Perm ((filtered context query rows).map (query.rowOutput context)) :=
-  Query.uniqueRecords_outputs_plain context single noDistinct plain rows ▸
-    Query.perm_of_mem_possibleResults offset limit member
+    result.toBag.card = (filtered context query rows).length := by
+  obtain ⟨L, arranged⟩ := Bags.Ranked.arrange_nonempty result
+  rw [(Bags.Ranked.mem_toBag_of_arrange arranged []).2,
+    (Query.perm_of_mem_possibleResults_plain single noDistinct plain offset limit member arranged).length_eq,
+    List.length_map]
 
 /-- Plain existence rule: for every context, query that is no compound and has no {lit}`DISTINCT`,
 aggregation, {lit}`OFFSET` or {lit}`LIMIT`, and rows, each result that the model permits has a row
-exactly when {lit}`WHERE` keeps some row: a row of the rows for which the condition, if any, is
-true. Proof sketch: each result is a permutation of the result rows of the kept rows
-({name}`Query.perm_of_mem_possibleResults_plain`), and the model permits some result
-({name}`Query.possibleResults_ne_nil`). -/
+(the bag of its rows, {name}`Bags.Ranked.toBag`, is not empty) exactly when {lit}`WHERE` keeps
+some row: a row of the rows for which the condition, if any, is true. Proof sketch: each result
+has as many rows as {lit}`WHERE` keeps ({name}`Query.card_toBag_of_mem_possibleResults_plain`),
+and the model permits some result ({name}`Query.possibleResults_ne_nil`). -/
 theorem Query.forall_possibleResults_ne_nil_plain {context : EvalContext} {query : Query}
     {rows : List (List Value)} (single : query.compound = none) (noDistinct : query.distinct = none)
     (plain : query.aggregate = false) (offset : query.offset = 0) (limit : query.limit = none) :
-    (∀ result ∈ query.possibleResults context rows, result ≠ []) ↔
+    (∀ result ∈ query.possibleResults context rows, result.toBag.card ≠ 0) ↔
       ∃ row ∈ rows, query.filter.all (fun condition => truthy (condition.eval context row)) = true := by
-  have kept (result : List (List Value)) (member : result ∈ query.possibleResults context rows) :
-      result ≠ [] ↔ filtered context query rows ≠ [] := by
-    rw [← List.length_pos_iff, ← List.length_pos_iff,
-      (Query.perm_of_mem_possibleResults_plain single noDistinct plain offset limit member).length_eq, List.length_map]
+  have kept (result : Bags.Ranked (List Value)) (member : result ∈ query.possibleResults context rows) :
+      result.toBag.card ≠ 0 ↔ filtered context query rows ≠ [] := by
+    rw [Query.card_toBag_of_mem_possibleResults_plain single noDistinct plain offset limit member, Ne,
+      List.length_eq_zero_iff]
   have someKept : filtered context query rows ≠ [] ↔
       ∃ row ∈ rows, query.filter.all (fun condition => truthy (condition.eval context row)) = true := by
     constructor
@@ -154,19 +177,19 @@ theorem Query.forall_possibleResults_ne_nil_plain {context : EvalContext} {query
 
 /-- Plain emptiness rule: for every context, query that is no compound and has no {lit}`DISTINCT`,
 aggregation, {lit}`OFFSET` or {lit}`LIMIT`, and rows, each result that the model permits has no row
-exactly when {lit}`WHERE` keeps no row: for each row of the rows, the condition is present and not
-true. Proof sketch: each result is a permutation of the result rows of the kept rows
-({name}`Query.perm_of_mem_possibleResults_plain`), and the model permits some result
-({name}`Query.possibleResults_ne_nil`). -/
+(the bag of its rows, {name}`Bags.Ranked.toBag`, is empty) exactly when {lit}`WHERE` keeps no row:
+for each row of the rows, the condition is present and not true. Proof sketch: each result has as
+many rows as {lit}`WHERE` keeps ({name}`Query.card_toBag_of_mem_possibleResults_plain`), and the
+model permits some result ({name}`Query.possibleResults_ne_nil`). -/
 theorem Query.forall_possibleResults_eq_nil_plain {context : EvalContext} {query : Query}
     {rows : List (List Value)} (single : query.compound = none) (noDistinct : query.distinct = none)
     (plain : query.aggregate = false) (offset : query.offset = 0) (limit : query.limit = none) :
-    (∀ result ∈ query.possibleResults context rows, result = []) ↔
+    (∀ result ∈ query.possibleResults context rows, result.toBag.card = 0) ↔
       ∀ row ∈ rows, query.filter.all (fun condition => truthy (condition.eval context row)) = false := by
-  have kept (result : List (List Value)) (member : result ∈ query.possibleResults context rows) :
-      result = [] ↔ filtered context query rows = [] := by
-    rw [← List.length_eq_zero_iff, ← List.length_eq_zero_iff,
-      (Query.perm_of_mem_possibleResults_plain single noDistinct plain offset limit member).length_eq, List.length_map]
+  have kept (result : Bags.Ranked (List Value)) (member : result ∈ query.possibleResults context rows) :
+      result.toBag.card = 0 ↔ filtered context query rows = [] := by
+    rw [Query.card_toBag_of_mem_possibleResults_plain single noDistinct plain offset limit member,
+      List.length_eq_zero_iff]
   have noneKept : filtered context query rows = [] ↔
       ∀ row ∈ rows, query.filter.all (fun condition => truthy (condition.eval context row)) = false := by
     rw [List.eq_nil_iff_forall_not_mem]

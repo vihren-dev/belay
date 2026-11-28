@@ -101,7 +101,7 @@ Proof sketch: reduce the supported run with {name}`insertSelectReady_results` an
                   Resolved.cellsReady eval [cells.filterMap fun | .cell fixed => some fixed | .source _ => none] &&
                   upsertJsonReady clauses (head :: tail) then
                 match main.effect with
-                | .ok database => .continued (.rows (Resolved.normalForm (returnedRows eval (head :: tail) ((main.keyRows.getD []).map (·.values))))) (connection.afterWrite database main.counts) []
+                | .ok database => .continued (Output.bag (returnedRows eval (head :: tail) ((main.keyRows.getD []).map (·.values)))) (connection.afterWrite database main.counts) []
                 | .error (reason, reached) => if reason = .unmodeled then .ended unmodeledHere
                   else .continued (.error reason.primaryCode) (connection.afterWriteError index reason reached main.counts) []
               else .ended unmodeledHere := by

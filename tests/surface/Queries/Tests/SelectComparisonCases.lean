@@ -35,7 +35,7 @@ bound minimum ({name}`boundValue`) as {name}`aboveMinimum` says, with the affini
 of the column. The column can have any type, and the table any rows, also none. Proof sketch: the
 resolution laws give the simple query of the table; {name}`Run.query_returnsResult_calmTable` reduces
 the claim to the possible results over the scan; {name}`Resolved.Query.mem_possibleResults_plain`
-gives the source row of each result row, where the condition is true, and
+gives the source row of each row of the bag of a result, where the condition is true, and
 {name}`Resolved.ordinary_of_truthy` reads the comparison from it. -/
 theorem amounts_above (db : Database) (env : Env) (minimum : Value) {position amountIndex : Nat}
     {table : CatalogTable} {amount : CatalogColumn}
@@ -85,8 +85,9 @@ def untyped : Database := db! r"
 /-- The text {lit}`'5'`. -/
 def five : Value := .text "5".toUTF8.toList
 
-/-- A03 witness: with the integer minimum 5, the query returns the amount 10. -/
-theorem integer_witness : (typed.run (query (above (.integer 5)) (above_one _))).returnsResult (· = [[.integer 10]]) := by
+/-- A03 witness: with the integer minimum 5, the query returns the amount 10: the bag of the rows
+of the result is this one row ({name}`Run.returnsBag`). -/
+theorem integer_witness : (typed.run (query (above (.integer 5)) (above_one _))).returnsBag [[.integer 10]] := by
   decide +kernel
 
 /-- A03 NULL contrast: with a NULL minimum, or a NaN REAL that binds as NULL, no amount is above it, and
@@ -100,14 +101,14 @@ theorem null_contrast :
 INTEGER affinity, so 10 is above it; with a column of BLOB affinity it stays text, which is greater
 than every number, so no amount is above it. -/
 theorem affinity_contrast :
-    (typed.run (query (above five) (above_one _))).returnsResult (· = [[.integer 10]]) ∧
+    (typed.run (query (above five) (above_one _))).returnsBag [[.integer 10]] ∧
       (untyped.run (query (above five) (above_one _))).returnsResult (· = []) :=
   ⟨by decide +kernel, by decide +kernel⟩
 
 /-- A03 parameter type contrast: with the REAL minimum 9.5 the query returns the amount 10, and with
 the text {lit}`'abc'`, which is no number, it returns no amount, also under INTEGER affinity. -/
 theorem parameter_type_contrast :
-    (typed.run (query (above (.real (9.5 : Float).toBits)) (above_one _))).returnsResult (· = [[.integer 10]]) ∧
+    (typed.run (query (above (.real (9.5 : Float).toBits)) (above_one _))).returnsBag [[.integer 10]] ∧
       (typed.run (query (above (.text "abc".toUTF8.toList)) (above_one _))).returnsResult (· = []) :=
   ⟨by decide +kernel, by decide +kernel⟩
 

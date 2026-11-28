@@ -90,15 +90,16 @@ def amountsScript : Script :=
 
 /-- A19 with a scalar subquery: for every database with the catalog of {name}`shop` and every
 environment, when at most one order is a {name}`Witness` for each customer, the query returns a
-result that is a permutation of the name of each customer with {name}`firstAmount`: the amount of
-its order, or NULL when it has none. Proof sketch: {name}`Run.query_returnsResult_faultless`; the
+result, and each list of rows that SQLite may give for it ({name}`Run.returnsLists`) is a
+permutation of the name of each customer with {name}`firstAmount`: the amount of its order, or NULL
+when it has none. Proof sketch: {name}`Run.query_returnsResult_faultless`; the
 run of the subquery has no fault and a certain first value for each customer and for the row
 without cells ({name}`amount_run`, {name}`witness_null`), and its first value is the amount of the
 first witness. -/
 theorem scalar_amounts (db : Database) (env : Env) (schema : db.HasCatalog shop)
     (atMostOne : ∀ customer ∈ customerRows db, (orderRows db).countP (Witness customer) ≤ 1) :
-    (db.run (query amountsScript rfl) env).returnsResult fun result =>
-      result.Perm ((customerRows db).map fun customer => [cell 1 customer, firstAmount db customer]) := by
+    (db.run (query amountsScript rfl) env).returnsLists fun rows =>
+      rows.Perm ((customerRows db).map fun customer => [cell 1 customer, firstAmount db customer]) := by
   obtain ⟨statement, head, resolves⟩ : ∃ statement, amountsScript.statements = [(statement, [])] ∧
       resolveStatement runContext (shop.raw.connection {}).resolveState statement =
         .ok (.query amountsQuery [amountQuery], (shop.raw.connection {}).resolveState) := ⟨_, rfl, by decide +kernel⟩
@@ -116,6 +117,7 @@ theorem scalar_amounts (db : Database) (env : Env) (schema : db.HasCatalog shop)
     rcases List.mem_cons.mp member with rfl | member
     · exact (amount_run db schema []).2.2 (by rw [List.countP_eq_zero.mpr fun order _ => by simp [witness_null]]; omega)
     · exact (amount_run db schema row).2.2 (by rw [cells row member]; exact atMostOne row member)
+  unfold Run.returnsLists
   rw [Run.query_returnsResult_faultless head rfl db env (runScriptStep_output_of_resolved resolved) found (by simp)
     (by unfold Resolved.Statement.Calm; decide +kernel) rfl
     (Resolved.Query.bindWindow_literal _ _ rfl rfl)
@@ -127,8 +129,8 @@ theorem scalar_amounts (db : Database) (env : Env) (schema : db.HasCatalog shop)
       · simp [Resolved.Expr.evaluate, Resolved.EvalContext.statement_one, certain row member,
           (amount_run db schema row).2.1])
     (by simp [Resolved.Query.fails, amountsQuery]) (by simp [Resolved.Query.distinctCertain, amountsQuery])]
-  intro result member
-  have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member
+  intro _ member result arranged
+  have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   rw [Resolved.filtered_of_filter_none _ rfl] at perm
   refine perm.trans (List.Perm.of_eq (List.map_congr_left fun customer inside => ?_))
   simp [Resolved.Query.rowOutput, amountsQuery, Resolved.Expr.eval_subquery, Resolved.EvalContext.statement_one,
@@ -137,10 +139,11 @@ theorem scalar_amounts (db : Database) (env : Env) (schema : db.HasCatalog shop)
   cases (orderRows db).find? (Witness customer) <;> rfl
 
 /-- A19 contrast for a scalar subquery: on {name}`partial_` {lit}`acme` has one order, with the
-amount 10, and {lit}`zeta` has none, so its scalar subquery is NULL. Native SQLite 3.51.0 gives the
-same rows. -/
-example : (partial_.run (query amountsScript rfl)).returnsResult
-    (· = [[.text "acme".toUTF8.toList, .integer 10], [.text "zeta".toUTF8.toList, .null]]) := by
+amount 10, and {lit}`zeta` has none, so its scalar subquery is NULL. The query has no
+{lit}`ORDER BY`, so the claim is on the bag of the rows ({name}`Run.returnsBag`). Native SQLite
+3.51.0 gives the same rows. -/
+example : (partial_.run (query amountsScript rfl)).returnsBag
+    [[.text "acme".toUTF8.toList, .integer 10], [.text "zeta".toUTF8.toList, .null]] := by
   decide +kernel
 
 #print axioms amount_run

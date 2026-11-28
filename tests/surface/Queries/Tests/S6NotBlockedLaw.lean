@@ -183,10 +183,11 @@ theorem premisesHold_equivalent (env : Env) :
     Sql.EquivAt (send notBlockedIn) (send notBlockedExists) (ExecutionContext.initial premisesHold env) :=
   notBlocked_equivalent premisesHoldSite premisesHold_noNullBlocked env
 
-/-- On the database {name}`premisesHold` both scripts give the customer 1, which no blocked id names. The native
-SQLite check of `tests/surface_s6_not_blocked_test.py` gives the same rows. Proof sketch: kernel evaluation of the run
-of the first script; the second script has the same outputs by {name}`premises_give_equal_outputs`. -/
-theorem premisesHold_rows : outputsOn notBlockedIn premisesHold = [.rows [[.integer 1]]] := by
+/-- On the database {name}`premisesHold` both scripts give one bag with the customer 1, which no blocked id names
+({name}`Output.bag`). The native SQLite check of {lit}`tests/surface_s6_not_blocked_test.py` gives the same rows.
+Proof sketch: kernel evaluation of the run of the first script; the second script has the same outputs by
+{name}`premises_give_equal_outputs`. -/
+theorem premisesHold_rows : outputsOn notBlockedIn premisesHold = [Output.bag [[.integer 1]]] := by
   decide +kernel
 
 #print axioms notBlocked_equivalent

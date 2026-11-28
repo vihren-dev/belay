@@ -18,7 +18,7 @@ when the output of the step of the statement on the new connection returns one. 
 clock and the counters of the environment. Proof sketch: a step that ends the run gives the value
 none; one that continues gives its output as the one output. -/
 theorem Run.query_returnsResult_iff {script : Script} (one : script.statements.length = 1) (db : Database) (env : Env)
-    (property : List (List Value) → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) :
     (db.run (query script one) env).returnsResult property ↔
       (runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
         (script.statements[0]'(by rw [one]; exact Nat.one_pos)).1
@@ -54,7 +54,7 @@ run of the script ({name}`send`) returns a result with {lit}`Q` exactly when the
 the statement on the new connection returns one. Proof sketch: the run of {name}`send` is the model's
 run of the statements ({name}`Sql.runFrom_send`); a step that ends the run gives the value none. -/
 theorem Run.send_returnsResult_iff {script : Script} (one : script.statements.length = 1) (db : Database) (env : Env)
-    (property : List (List Value) → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) :
     (db.run script env).returnsResult property ↔
       (runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
         (script.statements[0]'(by rw [one]; exact Nat.one_pos)).1
@@ -99,7 +99,7 @@ run of the script ({name}`send`) returns a result with {lit}`Q` exactly when the
 {name}`query` does. Proof sketch: both are the output of the same step
 ({name}`Run.send_returnsResult_iff`, {name}`Run.query_returnsResult_iff`). -/
 theorem Run.send_returnsResult_iff_query {script : Script} (one : script.statements.length = 1) (db : Database)
-    (env : Env) (property : List (List Value) → Prop) :
+    (env : Env) (property : Bags.Ranked (List Value) → Prop) :
     (db.run script env).returnsResult property ↔ (db.run (query script one) env).returnsResult property :=
   (Run.send_returnsResult_iff one db env property).trans (Run.query_returnsResult_iff one db env property).symm
 

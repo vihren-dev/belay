@@ -71,17 +71,32 @@ def applyBackward (hints : Hints) (goal : MVarId) (rule : Expr) : TacticM (Excep
       goal.assign (mkAppN rule arguments)
       return .ok arguments[continuation]!.mvarId!
 
+/-- Whether a premise of a rule and a hypothesis can match without a long failed comparison: when both
+are memberships, their collections have the same type, for example both are lists of the results of a
+query, or both are bags of rows. Lean compares the collections of two memberships before their types, so
+a premise about a bag of rows ({lit}`Bags.Ranked.toBag`) against a hypothesis about the results of a
+query unfolds the evaluation of the query before the comparison fails. -/
+def collectionTypesAgree (premise hypothesis : Expr) : MetaM Bool :=
+  match premise.getAppFnArgs, hypothesis.getAppFnArgs with
+  | (``Membership.mem, #[_, premiseCollection, _, _, _]), (``Membership.mem, #[_, hypothesisCollection, _, _, _]) =>
+    isDefEq premiseCollection hypothesisCollection
+  | _, _ => return true
+
 /-- Apply a rule forward to a hypothesis: the last explicit premise whose type matches the hypothesis
 takes it, the procedure closes every other premise, and the conclusion becomes a new hypothesis. A
-conclusion that a hypothesis already states is not added again. -/
+membership premise is compared only with a membership hypothesis whose collection has the same type
+({name}`collectionTypesAgree`). A conclusion that a hypothesis already states is not added again. -/
 def applyForward (hints : Hints) (goal : MVarId) (rule : Expr) (hypothesis : FVarId) :
     TacticM (Except Refusal MVarId) := goal.withContext do
   let saved ← Tactic.saveState
   let (arguments, binders, conclusion) ← forallMetaTelescope (← inferType rule)
-  let hypothesisType ← hypothesis.getType
+  let hypothesisType ← instantiateMVars (← hypothesis.getType)
   let mut taken : Option Nat := none
   for index in (← explicitPremises arguments binders).reverse do
-    if ← isDefEq (← inferType arguments[index]!) hypothesisType then
+    let premiseType ← instantiateMVars (← inferType arguments[index]!)
+    let fits ← commitWhen do
+      if ← collectionTypesAgree premiseType hypothesisType then isDefEq premiseType hypothesisType else return false
+    if fits then
       arguments[index]!.mvarId!.assign (.fvar hypothesis)
       taken := some index
       break

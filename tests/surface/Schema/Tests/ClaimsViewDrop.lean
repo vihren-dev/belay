@@ -46,7 +46,7 @@ theorem late_lookup : prepareMessage (sql r"SELECT * FROM nested")
 theorem rollback :
     (database.run (sql r"BEGIN; DROP VIEW mixedv; ROLLBACK")).db.raw = database.raw ∧
     (database.run (sql r"BEGIN; DROP VIEW mixedv; ROLLBACK; SELECT x FROM MixedV ORDER BY x")).outputs =
-      [.done 0, .done 0, .done 0, .rows [[.integer 7], [.integer 8]]] := by decide +kernel
+      [.done 0, .done 0, .done 0, Output.ordered [[.integer 7], [.integer 8]]] := by decide +kernel
 
 /-- Missing sources and cycles inside removed views do not prevent their removal. -/
 theorem unresolved_drop : (database.run (sql r"DROP VIEW broken; DROP VIEW cycle")).outputs = [.done 0, .done 0] := by

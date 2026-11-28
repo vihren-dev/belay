@@ -58,12 +58,13 @@ def literalInserts : Script := sql r"
   SELECT id, name FROM dstUnique ORDER BY id;"
 
 open Lean Elab Meta in
-/-- Keep exact model value tags so the test can compare native observations. -/
+/-- Keep exact model value tags so the test can compare native observations. Show each ranked
+result as its sample ({name}`sampleRows`): the groups in order, each group as its sample. -/
 def outputJson : Output → Json
-  | .rows rows => Json.mkObj [("rows", toJson rows)]
+  | .rows result => Json.mkObj [("rows", toJson (sampleRows result))]
   | .done changes => Json.mkObj [("done", toJson changes)]
   | .error code => Json.mkObj [("error", toJson code)]
-  | .oneOf results => Json.mkObj [("oneOf", toJson results)]
+  | .oneOf results => Json.mkObj [("oneOf", toJson (results.map sampleRows))]
   | .unmodeled reason => Json.mkObj [("unmodeled", toJson reason)]
 
 open Lean Elab Meta in

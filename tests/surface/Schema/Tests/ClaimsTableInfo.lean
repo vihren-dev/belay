@@ -34,8 +34,8 @@ def nameCondition (bytes : List UInt8) : Resolved.Expr :=
 
 /-- The results of {lit}`SELECT 1 FROM pragma_table_info('t') WHERE name = 'c'`: for every script that is this
 statement with its values, database that has a table found by the name of the argument and no table or view named
-like the function, and property {lit}`Q` of a result, the run of the script returns a result with {lit}`Q` exactly
-when every result that the model permits for the query over {name}`pragmaRows` with {name}`nameCondition` has
+like the function, and property {lit}`Q` of a ranked result, the run of the script returns a result with {lit}`Q`
+exactly when every ranked result that the model permits for the query over {name}`pragmaRows` with {name}`nameCondition` has
 {lit}`Q`. Proof sketch: {name}`resolveStatement_select_one_tableInfo` resolves the statement,
 {name}`Resolved.Query.source_pragma` gives the source rows, and {name}`Run.query_returnsResult_calm` the results. -/
 theorem tableInfo_results {script : Script} (db : Database) (argument bytes : List UInt8) (position : Nat)
@@ -46,7 +46,8 @@ theorem tableInfo_results {script : Script} (db : Database) (argument bytes : Li
       parameters)])
     (found : db.raw.catalog.findTable ⟨argument⟩ = some (position, table))
     (notFunction : db.raw.catalog.findTable (name! "pragma_table_info") = none)
-    (notView : db.raw.catalog.findView (name! "pragma_table_info") = none) (property : List (List Value) → Prop) :
+    (notView : db.raw.catalog.findView (name! "pragma_table_info") = none)
+    (property : Bags.Ranked (List Value) → Prop) :
     (db.run script).returnsResult property ↔
       ∀ result ∈ (Resolved.Query.simple [.pragma (.fixed 8 (pragmaRows table argument))] (some (nameCondition bytes))
         [.scalar (.literal (.integer 1))] ["1"]).possibleResults (Resolved.EvalContext.bound parameters)

@@ -31,7 +31,7 @@ theorem Run.send_returnsResult_select {script : Script} {statement : Syntax.Stat
       resolvedStepOutput env.clock 0 (db.raw.connection env.counters) parameters (.query query subqueries))
     (clocked : statementClock env.clock 0 (.query query subqueries) = some value)
     (ready : (db.raw.connection env.counters).SelectReady value parameters query subqueries source bound)
-    (property : List (List Value) → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) :
     (db.run script env).returnsResult property ↔
       ∀ result ∈ bound.possibleResults
         ((db.raw.connection env.counters).queryContextAt value parameters query subqueries) source.rows,
@@ -57,7 +57,7 @@ theorem Run.query_returnsResult_select {script : Script} {statement : Syntax.Sta
       resolvedStepOutput env.clock 0 (db.raw.connection env.counters) parameters (.query query subqueries))
     (clocked : statementClock env.clock 0 (.query query subqueries) = some value)
     (ready : (db.raw.connection env.counters).SelectReady value parameters query subqueries source bound)
-    (property : List (List Value) → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) :
     (db.run (Belay.Sqlite.query script one) env).returnsResult property ↔
       ∀ result ∈ bound.possibleResults
         ((db.raw.connection env.counters).queryContextAt value parameters query subqueries) source.rows,

@@ -181,10 +181,10 @@ def errorCode : Except ViewObservationIssue (List (List Value)) → Option Nat
   | .error (.output (.error code)) => some code
   | _ => none
 theorem sameMultiset : rowsOf (viewObservationRows (.oneOf
-    [[[.integer 1], [.integer 2]], [[.integer 2], [.integer 1]]])) =
+    [orderedResult [[.integer 1], [.integer 2]], orderedResult [[.integer 2], [.integer 1]]])) =
     some [[.integer 1], [.integer 2]] := by decide +kernel
 theorem differentMultiset : rowsOf (viewObservationRows (.oneOf
-    [[[.integer 1]], [[.integer 2]]])) = none := by decide +kernel
+    [orderedResult [[.integer 1]], orderedResult [[.integer 2]]])) = none := by decide +kernel
 theorem emptyAlternatives : rowsOf (viewObservationRows (.oneOf [])) = none := by decide +kernel
 theorem sqlFailure : errorCode (viewObservationRows (.error 1)) = some 1 := by decide +kernel
 #print axioms sameMultiset

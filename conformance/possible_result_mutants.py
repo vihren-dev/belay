@@ -8,26 +8,30 @@ runs against its target case of `conformance.authored_possible_results`.
 from conformance.resolve_mutants import SQLITE
 
 RESULTS = SQLITE + "Queries/Evaluation/PossibleResults.lean"
-"""The list of the results that SQLite may give."""
+"""The results that SQLite may give for a query, and the order of its tie groups."""
+
+WINDOW = SQLITE + "Bags/WindowResults.lean"
+"""The results of `OFFSET` and `LIMIT` over the tie groups of a query."""
+
+CUT = "        (Bag.subBagsOf (min (n + 1) (g.length - skip)) g).flatMap fun kept =>"
+"""The choices of the rows that a `LIMIT` keeps from a group that it cuts."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
     "ignores_offset": (RESULTS,
-        "  distinctLists (choiceResults (windowChoices query.offset query.stop 0 (query.tieGroupRows context rows)))",
-        "  distinctLists (choiceResults (windowChoices 0 query.stop 0 (query.tieGroupRows context rows)))"),
-    "only_first_choice": (RESULTS,
-        "  else distinctLists ((choose (groupSlice start stop position group).length group).map normalForm)",
-        "  else [normalForm (groupSlice start stop position group)]"),
-    "one_row_too_many": (RESULTS,
-        "  else distinctLists ((choose (groupSlice start stop position group).length group).map normalForm)",
-        "  else distinctLists ((choose ((groupSlice start stop position group).length + 1) group).map normalForm)"),
+        "  (Bags.Ranked.windowResults query.offset query.limit (query.tieGroupRows context rows)).map Bags.Ranked.canon",
+        "  (Bags.Ranked.windowResults 0 query.limit (query.tieGroupRows context rows)).map Bags.Ranked.canon"),
+    "only_first_choice": (WINDOW, CUT,
+        "        [Bag.ofList ((g.drop skip).take (n + 1))].flatMap fun kept =>"),
+    "one_row_too_many": (WINDOW, CUT,
+        "        (Bag.subBagsOf (min (n + 2) (g.length - skip)) g).flatMap fun kept =>"),
     "desc_not_reversed": (RESULTS,
-        "  Bags.stableSort (fun a b => (compareSort (query.orderBy.map fun term => (term.descending, term.collation)) a.2 b.2).isLE)",
-        "  Bags.stableSort (fun a b => (compareSort (query.orderBy.map fun term => (false, term.collation)) a.2 b.2).isLE)"),
+        "  (compareSort (query.orderBy.map fun term => (term.descending, term.collation)) first.2 second.2).isLE",
+        "  (compareSort (query.orderBy.map fun term => (false, term.collation)) first.2 second.2).isLE"),
 }
 """Each mutant: the file under `packages/`, the exact text it changes, and the replacement.
-The names follow the list in the task of slice 6: a list that ignores `OFFSET`, a list with only
-the choice of `Query.results`, a list that cuts a group with one row too many, and groups that
-`DESC` does not reverse."""
+The names follow the list in the task of slice 6: results that ignore `OFFSET`, a `LIMIT` that
+keeps only the first rows of a group that it cuts, a `LIMIT` that keeps one row too many of
+that group, and an order of the groups that `DESC` does not reverse."""
 
 TARGETS: dict[str, tuple[str, ...]] = {
     "ignores_offset": ("ties-offset",),
@@ -39,9 +43,9 @@ TARGETS: dict[str, tuple[str, ...]] = {
 
 GUARDS: dict[str, str] = {
     "ignores_offset": "rule:Query.possibleResults",
-    "only_first_choice": "rule:groupChoices",
-    "one_row_too_many": "rule:groupChoices",
-    "desc_not_reversed": "rule:Query.sortedRecords",
+    "only_first_choice": "rule:windowResults",
+    "one_row_too_many": "rule:windowResults",
+    "desc_not_reversed": "rule:Query.recordOrder",
 }
 """What each mutant guards: `rule:` and the Lean declaration of its file that the mutant
 changes. `conformance.mutant_guards` checks every entry."""

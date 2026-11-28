@@ -17,7 +17,7 @@ open Belay.Sqlite.Model
 
 /-- Catalog rule: for every script of one statement with its values, proof that it has one statement,
 database {lit}`db`, environment, database {lit}`catalog` whose catalog {lit}`db` has, query, catalog
-position, catalog table {lit}`shape` and property {lit}`Q` of a result, the run of the program
+position, catalog table {lit}`shape` and property {lit}`Q` of a ranked result ({name}`Bags.Ranked`), the run of the program
 {name}`query` of the script on {lit}`db` returns a result with {lit}`Q` when:
 * the output computed with {name}`statementOutputAt` on the fixed catalog equals the output of the
   query with no subqueries, both evaluated on the runtime connection;
@@ -44,7 +44,7 @@ theorem Run.query_returns_catalog_rows {script : Script} {statement : Syntax.Sta
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (noOverflow : query.fails (Resolved.EvalContext.bound parameters) (db.scanAt position) = false)
     (distinct : query.distinctCertain (Resolved.EvalContext.bound parameters) (db.scanAt position) = true)
-    {property : List (List Value) → Prop}
+    {property : Bags.Ranked (List Value) → Prop}
     (each : ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters) (db.scanAt position),
       property result) :
     (db.run (Belay.Sqlite.query script one) env).returnsResult property := by

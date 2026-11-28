@@ -64,11 +64,11 @@ expansion, the application in the new interface finds nothing. After the full ex
 customer. Proof sketch: kernel evaluation of the three runs. -/
 theorem missing_trigger_witness :
     ((addThenFind.interp shopPairing.old).runFrom initial.clock initial.index initial.connection).value =
-      some [.rows [[.integer 2]]] ∧
+      some [Output.bag [[.integer 2]]] ∧
     ((Migration.after (send buggyExpansion) (addThenFind.interp shopPairing.new)).runFrom initial.clock
       initial.index initial.connection).value = some [.rows []] ∧
     ((Migration.after (send expansion) (addThenFind.interp shopPairing.new)).runFrom initial.clock
-      initial.index initial.connection).value = some [.rows [[.integer 2]]] := by
+      initial.index initial.connection).value = some [Output.bag [[.integer 2]]] := by
   decide +kernel
 
 /-- The broken expansion does not translate the application, although it succeeds. Plain words: at the
@@ -157,7 +157,7 @@ theorem witness_outputs :
       ((send buggyExpansion).runFrom initial.clock initial.index initial.connection).connection).value =
         some [.done 1, .rows []] ∧
     ((send oldWitness).runFrom initial.clock initial.index initial.connection).value =
-        some [.done 1, .rows [[.integer 2]]] := by
+        some [.done 1, Output.bag [[.integer 2]]] := by
   decide +kernel
 
 #print axioms buggy_domain
@@ -170,12 +170,13 @@ theorem witness_outputs :
 #print axioms witness_outputs
 
 open Lean Elab Meta in
-/-- Keep exact model value tags so the test can compare native observations. -/
+/-- Keep exact model value tags so the test can compare native observations. Show each ranked
+result as its sample ({name}`sampleRows`): the groups in order, each group as its sample. -/
 def outputJson : Output → Json
-  | .rows rows => Json.mkObj [("rows", toJson rows)]
+  | .rows result => Json.mkObj [("rows", toJson (sampleRows result))]
   | .done changes => Json.mkObj [("done", toJson changes)]
   | .error code => Json.mkObj [("error", toJson code)]
-  | .oneOf results => Json.mkObj [("oneOf", toJson results)]
+  | .oneOf results => Json.mkObj [("oneOf", toJson (results.map sampleRows))]
   | .unmodeled reason => Json.mkObj [("unmodeled", toJson reason)]
 
 open Lean Elab Meta in

@@ -26,7 +26,7 @@ theorem Run.send_unready {script : Script} {statement : Syntax.Statement} {param
     (unready : Resolved.subqueriesPlain (query.nestedSubqueries subqueries) = false ∨ source.fault = .may ∨
       (query.run ((db.raw.connection env.counters).queryContextAt value parameters query subqueries)
         source.rows).fault = .may)
-    (property : List (List Value) → Prop) (code : Nat → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop) :
     ¬ (db.run script env).returnsResult property ∧ ¬ (db.run script env).returnsError code := by
   have one : script.statements.length = 1 := by rw [head]; rfl
   rw [Run.send_returnsResult_iff one, Run.send_returnsError_iff one]
@@ -67,7 +67,7 @@ theorem Run.send_mustFail {script : Script} {statement : Syntax.Statement} {para
       source.rows = false)
     (mustFail : bound.mustFail ((db.raw.connection env.counters).queryContextAt value parameters query subqueries)
       source.rows = true)
-    (property : List (List Value) → Prop) (code : Nat → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop) :
     ¬ (db.run script env).returnsResult property ∧
       ((db.run script env).returnsError code ↔ code ExecutionError.functionError.primaryCode) := by
   have one : script.statements.length = 1 := by rw [head]; rfl
@@ -95,7 +95,7 @@ theorem Run.query_prepareError {script : Script} {statement : Syntax.Statement} 
     (env : Env) {error : PrepareError}
     (observed : (runScriptStep runContext env.clock 0 (db.raw.connection env.counters) statement parameters).output =
       resolvedStepOutput env.clock 0 (db.raw.connection env.counters) parameters (.prepareError error))
-    (property : List (List Value) → Prop) (code : Nat → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop) :
     ¬ (db.run (Belay.Sqlite.query script one) env).returnsResult property ∧
       ((db.run (Belay.Sqlite.query script one) env).returnsError code ↔
         code (ExecutionError.prepare error).primaryCode) := by

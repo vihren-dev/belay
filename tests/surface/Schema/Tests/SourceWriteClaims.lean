@@ -18,10 +18,11 @@ private theorem selected_rows {actual selected : Output} (shape : rowsOrError ac
     (choice : OutputChoice actual selected) : rowsOrError selected := by
   cases actual <;> simp_all [rowsOrError, OutputChoice]
 
-/-- A production returning projected rows has rows on success and its primary error on failure.
+/-- For every connection, index, counts, ranked result and effect, the execution of a production whose
+success output is the rows of the ranked result gives rows on success and its primary error on failure.
 Proof sketch: distinguish the production's two effects. -/
-private theorem production_rows (c : Connection) (i : Nat) (counts : Counts) (rows : List (List Value)) (effect : Effect) :
-    rowsOrError (StatementExecution.ofWriteEffect c i counts (.rows rows) effect).output := by
+private theorem production_rows (c : Connection) (i : Nat) (counts : Counts) (result : Bags.Ranked (List Value))
+    (effect : Effect) : rowsOrError (StatementExecution.ofWriteEffect c i counts (.rows result) effect).output := by
   rcases effect with ⟨reason, reached⟩ | database <;> trivial
 
 /-- On every valid connection where the resolved INSERT SELECT without write programs and RETURNING is modeled,

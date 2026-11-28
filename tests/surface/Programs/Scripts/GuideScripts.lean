@@ -38,6 +38,6 @@ example (p1 : Value) : sql r"SELECT ?1" p1 = (sql r"SELECT ?1" .null).withValues
 example : (sql r"SELECT ?1" 5 ++ sql r"SELECT 2").statements.map (·.2) = [[.integer 5], []] := rfl
 -- A run reads the values of each statement: a number without a value is NULL.
 example : (Database.empty.run (sql r"SELECT ?1, ?2; SELECT ?1" 7 8)).outputs =
-    [.rows [[.integer 7, .integer 8]], .rows [[.integer 7]]] := by decide +kernel
+    [Output.bag [[.integer 7, .integer 8]], Output.bag [[.integer 7]]] := by decide +kernel
 example : (Database.empty.run ((sql r"SELECT ?1, ?2; SELECT ?1" 7 8).withValues [[.integer 7]])).outputs =
-    [.rows [[.integer 7, .null]], .rows [[.null]]] := by decide +kernel
+    [Output.bag [[.integer 7, .null]], Output.bag [[.null]]] := by decide +kernel

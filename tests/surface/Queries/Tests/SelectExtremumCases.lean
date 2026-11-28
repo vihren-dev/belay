@@ -47,7 +47,8 @@ def minQuery : Resolved.Query :=
   { ungroupedQuery [.aggregate (.min (.column 2) .binary)] ["min(amount)"] with deciding := some (.min (.column 2) .binary) }
 
 /-- A09 for {lit}`min`: for every database with the catalog of {name}`orders` and every environment,
-{name}`minAmount` returns one row of one value {lit}`least`, where
+{name}`minAmount` returns a result, and each list of rows that SQLite may give for it
+({name}`Run.returnsLists`) is one row of one value {lit}`least`, where
 
 * {lit}`least` is NULL exactly when the table has no row, and
 * when the table has a row, {lit}`least` is the amount of a row of the scan, and it is at most the
@@ -57,7 +58,7 @@ Proof sketch: for the catalog the statement resolves to {name}`ungroupedQuery` o
 {name}`Run.query_returnsResult_calmTable` and {name}`result_ungrouped` give the one row, and the
 extremum rule ({name}`Resolved.extremum_spec`) with {name}`ordersRows_notNull` its value. -/
 theorem min_amount (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query minAmount minAmount_one) env).returnsResult fun result => ∃ least, result = [[least]] ∧
+    (db.run (query minAmount minAmount_one) env).returnsLists fun result => ∃ least, result = [[least]] ∧
       (least = .null ↔ ordersRows db = []) ∧
       (ordersRows db ≠ [] → (∃ row ∈ ordersRows db, cell 2 row = least) ∧
         ∀ row ∈ ordersRows db, (Collation.binary.compare least (cell 2 row)).isLE) := by
@@ -66,11 +67,12 @@ theorem min_amount (db : Database) (env : Env) (schema : db.HasCatalog orders) :
       .ok (.query minQuery [], (db.raw.connection env.counters).resolveState) := by
     rw [orders_state db env schema]
     decide +kernel
-  rw [Run.query_returnsResult_calmTable (script := minAmount) rfl minAmount_one db env (runScriptStep_output_of_resolved resolved) rfl
+  rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := minAmount) rfl minAmount_one db env
+    (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)) (by unfold Resolved.Statement.Calm; decide)
     rfl rfl rfl (by simp [Resolved.Query.fails, minQuery, ungroupedQuery, Resolved.Aggregate.fails]) rfl]
-  intro result member
-  rw [result_ungrouped rfl rfl rfl rfl rfl rfl rfl rfl member]
+  intro result member listed arranged
+  rw [result_ungrouped rfl rfl rfl rfl rfl rfl rfl rfl member arranged]
   have notNull := ordersRows_notNull db schema (index := 2) (.inr rfl)
   change ∃ least, [(minQuery.groupRecord (Resolved.EvalContext.bound []) (ordersRows db)).1] = [[least]] ∧ _
   generalize ordersRows db = rows at notNull ⊢
@@ -102,7 +104,8 @@ def joinedCustomers : Script := sql r"SELECT group_concat(customer) FROM orders"
 theorem joinedCustomers_one : joinedCustomers.statements.length = 1 := rfl
 
 /-- A09 for {lit}`group_concat`: for every database with the catalog of {name}`orders` and every
-environment, {name}`joinedCustomers` returns one row of one value:
+environment, {name}`joinedCustomers` returns a result, and each list of rows that SQLite may give for
+it ({name}`Run.returnsLists`) is one row of one value:
 
 * NULL when the table has no row;
 * when the scan is a first row and later rows, the TEXT of the first row's customer
@@ -112,7 +115,7 @@ environment, {name}`joinedCustomers` returns one row of one value:
 Proof sketch: as {name}`min_amount`; {name}`Resolved.Aggregate.eval_groupConcat_of_notNull` with
 {name}`ordersRows_notNull` gives the text, and the aggregate over no row is NULL. -/
 theorem joined_customers (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query joinedCustomers joinedCustomers_one) env).returnsResult fun result =>
+    (db.run (query joinedCustomers joinedCustomers_one) env).returnsLists fun result =>
       match ordersRows db with
       | [] => result = [[.null]]
       | first :: rest =>
@@ -123,11 +126,12 @@ theorem joined_customers (db : Database) (env : Env) (schema : db.HasCatalog ord
         (db.raw.connection env.counters).resolveState) := by
     rw [orders_state db env schema]
     decide +kernel
-  rw [Run.query_returnsResult_calmTable (script := joinedCustomers) rfl joinedCustomers_one db env (runScriptStep_output_of_resolved resolved) rfl
+  rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := joinedCustomers) rfl joinedCustomers_one db env
+    (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)) (by unfold Resolved.Statement.Calm; decide)
     rfl rfl rfl (by simp [Resolved.Query.fails, ungroupedQuery, Resolved.Aggregate.fails]) rfl]
-  intro result member
-  rw [result_ungrouped rfl rfl rfl rfl rfl rfl rfl rfl member]
+  intro result member listed arranged
+  rw [result_ungrouped rfl rfl rfl rfl rfl rfl rfl rfl member arranged]
   have notNull := ordersRows_notNull db schema (index := 1) (.inl rfl)
   change match ordersRows db with
     | [] => [((ungroupedQuery [.aggregate (.groupConcat (.column 1) none)] ["group_concat(customer)"]).groupRecord
@@ -150,11 +154,12 @@ theorem minByCustomer_one : minByCustomer.statements.length = 1 := rfl
 /-- A09 contrast: in a grouped query a {lit}`min` call decides the row of the group from which the
 other columns read. On {name}`mixed` the group of {lit}`acme` reads {lit}`'ACME'` from the row of
 the least amount, 5, where the grouped count of {name}`counts_witness` reads {lit}`'acme'` from the
-first row. Native SQLite 3.51.0 gives the same rows over a scan and over an index on
+first row. The query has no {lit}`ORDER BY`, so the claim is on the bag of the rows
+({name}`Run.returnsBag`). Native SQLite 3.51.0 gives the same rows over a scan and over an index on
 {lit}`customer`. -/
 theorem deciding_row_contrast :
-    (mixed.run (query minByCustomer minByCustomer_one)).returnsResult
-      (· = [[.text [65, 67, 77, 69], .integer 5], [.text [122, 101, 116, 97], .integer 7]]) := by
+    (mixed.run (query minByCustomer minByCustomer_one)).returnsBag
+      [[.text [65, 67, 77, 69], .integer 5], [.text [122, 101, 116, 97], .integer 7]] := by
   decide +kernel
 
 #print axioms ordersRows_notNull

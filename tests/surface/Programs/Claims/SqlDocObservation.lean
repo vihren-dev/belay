@@ -5,38 +5,45 @@ set_option doc.verso true
 namespace SqlDocObservation
 open Belay.Sqlite Belay.Sqlite.SqlDoc
 
--- Text observations omit write counts and preserve row and statement order.
-#guard (checkOutputs (.text "1 | two\n3") [.done 2, .rows [[1, "two"]], .rows [], .rows [[3]]]).isOk
+-- Text observations omit write counts and keep the statement order. Each ranked result shows
+-- its groups in order, each group as its sample: a bag shows its rows sorted, and rows in an
+-- order that SQLite promises keep that order.
+#guard (checkOutputs (.text "1 | two\n3") [.done 2, Output.bag [[1, "two"]], .rows [], Output.bag [[3]]]).isOk
 #guard (checkOutputs (.text "") [.done 7, .rows []]).isOk
 #guard (checkOutputs (.text "") []).isOk
-#guard (checkOutputs (.text "1\n2") [.rows [[1]], .rows [[2]]]).isOk
-#guard !(checkOutputs (.text "2\n1") [.rows [[1]], .rows [[2]]]).isOk
+#guard (checkOutputs (.text "1\n2") [Output.bag [[1]], Output.bag [[2]]]).isOk
+#guard !(checkOutputs (.text "2\n1") [Output.bag [[1]], Output.bag [[2]]]).isOk
+#guard (checkOutputs (.text "1\n2") [Output.bag [[2], [1]]]).isOk
+#guard !(checkOutputs (.text "2\n1") [Output.bag [[2], [1]]]).isOk
+#guard (checkOutputs (.text "2\n1") [Output.ordered [[2], [1]]]).isOk
 
 -- The cell renderer preserves bytes, spaces and embedded/empty lines.
 #guard (checkOutputs (.text "NULL | x'00ff' | text x'ff'")
-  [.rows [[.null, .blob [0, 255], .text [255]]]]).isOk
-#guard (checkOutputs (.text " left  | a\nb\n") [.rows [[" left ", "a\nb"], [""]]]).isOk
-#guard !(checkOutputs (.text "left") [.rows [[" left "]]]).isOk
-#guard (checkOutputs (.text "\n1") [.rows [[]], .rows [[1]]]).isOk
-#guard (checkOutputs (.text "1") [.rows [], .rows [[1]]]).isOk
+  [Output.bag [[.null, .blob [0, 255], .text [255]]]]).isOk
+#guard (checkOutputs (.text " left  | a\nb\n") [Output.ordered [[" left ", "a\nb"], [""]]]).isOk
+#guard !(checkOutputs (.text "left") [Output.bag [[" left "]]]).isOk
+#guard (checkOutputs (.text "\n1") [Output.bag [[]], Output.bag [[1]]]).isOk
+#guard (checkOutputs (.text "1") [.rows [], Output.bag [[1]]]).isOk
 
 -- Typed observations distinguish collisions in text, boundaries and write counts.
-#guard (checkOutputs (.text "NULL") [.rows [[.null]]]).isOk
-#guard (checkOutputs (.text "NULL") [.rows [["NULL"]]]).isOk
-#guard !(checkOutputs (.outputs [.rows [[.null]]]) [.rows [["NULL"]]]).isOk
-#guard !(checkOutputs (.outputs [.rows [[1], [2]]]) [.rows [[1]], .rows [[2]]]).isOk
+#guard (checkOutputs (.text "NULL") [Output.bag [[.null]]]).isOk
+#guard (checkOutputs (.text "NULL") [Output.bag [["NULL"]]]).isOk
+#guard !(checkOutputs (.outputs [Output.bag [[.null]]]) [Output.bag [["NULL"]]]).isOk
+#guard !(checkOutputs (.outputs [Output.bag [[1], [2]]]) [Output.bag [[1]], Output.bag [[2]]]).isOk
 #guard !(checkOutputs (.outputs []) [.rows []]).isOk
 #guard !(checkOutputs (.outputs [.done 0]) [.done 1]).isOk
-#guard (checkOutputs (.outputs [.done 1, .rows [[.null]]]) [.done 1, .rows [[.null]]]).isOk
+#guard (checkOutputs (.outputs [.done 1, Output.bag [[.null]]]) [.done 1, Output.bag [[.null]]]).isOk
 
 -- Every choice contributes; equal displays can have different storage classes.
 #guard (checkOutputs (.text "NULL\n1")
-  [.oneOf [[[.null]], [["NULL"]]], .oneOf [[[1]], [["1"]]]]).isOk
+  [.oneOf [orderedResult [[.null]], orderedResult [["NULL"]]],
+    .oneOf [orderedResult [[1]], orderedResult [["1"]]]]).isOk
 #guard !(checkOutputs (.text "1\n2")
-  [.oneOf [[[1]], [[1]]], .oneOf [[[2]], [[3]]]]).isOk
-#guard !(checkOutputs (.text "1") [.oneOf [[[1]], [[2]]]]).isOk
-#guard (checkOutputs (.outputs [.oneOf [[[1]], [[2]]]]) [.oneOf [[[1]], [[2]]]]).isOk
-#guard !(checkOutputs (.outputs [.rows [[1]]]) [.oneOf [[[1]], [[2]]]]).isOk
+  [.oneOf [orderedResult [[1]], orderedResult [[1]]], .oneOf [orderedResult [[2]], orderedResult [[3]]]]).isOk
+#guard !(checkOutputs (.text "1") [.oneOf [orderedResult [[1]], orderedResult [[2]]]]).isOk
+#guard (checkOutputs (.outputs [.oneOf [orderedResult [[1]], orderedResult [[2]]]])
+  [.oneOf [orderedResult [[1]], orderedResult [[2]]]]).isOk
+#guard !(checkOutputs (.outputs [Output.bag [[1]]]) [.oneOf [orderedResult [[1]], orderedResult [[2]]]]).isOk
 
 -- Neither normal mode can bless an error, restriction or vacuous alternatives list.
 #guard !(checkOutputs (.text "") [.oneOf []]).isOk

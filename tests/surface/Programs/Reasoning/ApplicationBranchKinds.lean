@@ -43,11 +43,13 @@ inductive Call where
   Argument _ := Unit
   Result _ := Nat
 
-/-- The number in the only row of the only column of one output, or zero. Every kind of output is
-named, so a new kind needs a decision here. -/
+/-- The number in the only row of the only column of one output ({name}`sampleRows` of its ranked
+result), or zero. Every kind of output is named, so a new kind needs a decision here. -/
 def numberOfOutput : Output → Nat
-  | .rows [[.integer n]] => n.toNat
-  | .rows _ | .done _ | .error _ | .oneOf _ | .unmodeled _ => 0
+  | .rows result => match sampleRows result with
+    | [[.integer n]] => n.toNat
+    | _ => 0
+  | .done _ | .error _ | .oneOf _ | .unmodeled _ => 0
 
 /-- The number in the output of a call with one statement, or zero when the call has another shape. -/
 def numberOf : List Output → Nat
@@ -91,15 +93,15 @@ theorem chooser_actual_takes_the_default :
 /-- The concrete row 1 selects the call {lit}`low`. -/
 theorem chooser_row_one_takes_low :
     ∃ result, (chooser.interp interface).Branch start.clock start.index start.connection result ∧
-      result.value = some 100 ∧ result.outputs = [.rows [[1]], .rows [[100]]] := by
-  refine ⟨_, Sql.Branch.continued_own (selected := .rows [[1]]) (by rfl)
+      result.value = some 100 ∧ result.outputs = [Output.bag [[1]], Output.bag [[100]]] := by
+  refine ⟨_, Sql.Branch.continued_own (selected := Output.bag [[1]]) (by rfl)
     (OutputChoice.rows (by decide +kernel)) (Sql.Branch.actual _ _ _ _), by rfl, by rfl⟩
 
 /-- The concrete row 2 selects the call {lit}`high`. -/
 theorem chooser_row_two_takes_high :
     ∃ result, (chooser.interp interface).Branch start.clock start.index start.connection result ∧
-      result.value = some 200 ∧ result.outputs = [.rows [[2]], .rows [[200]]] := by
-  refine ⟨_, Sql.Branch.continued_own (selected := .rows [[2]]) (by rfl)
+      result.value = some 200 ∧ result.outputs = [Output.bag [[2]], Output.bag [[200]]] := by
+  refine ⟨_, Sql.Branch.continued_own (selected := Output.bag [[2]]) (by rfl)
     (OutputChoice.rows (by decide +kernel)) (Sql.Branch.actual _ _ _ _), by rfl, by rfl⟩
 
 /-- A modeled error is an output, and the application sends its next call. Proof sketch: the program

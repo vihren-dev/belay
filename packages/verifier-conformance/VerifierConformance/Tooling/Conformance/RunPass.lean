@@ -28,7 +28,7 @@ structure RunPass where
   /-- The output of each statement that ran ({name}`statementOutput`). -/
   outputs : List (Option StatementOutput)
   /-- The results that SQLite may give for each statement that ran ({name}`possibleOutput`). -/
-  possible : List (Option (List (List ResultRow)))
+  possible : List (Option (List (Bags.Ranked ResultRow)))
   /-- The output of each statement in the run ({name}`Output`): one for each statement that
   ran, and {name}`Output.unmodeled` last when the run ended early. -/
   results : List Output

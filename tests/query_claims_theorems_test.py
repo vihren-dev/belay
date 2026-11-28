@@ -15,11 +15,11 @@ pytestmark = [pytest.mark.integration, pytest.mark.kernel, pytest.mark.requires_
 CHECKS = """
 import Belay.Sqlite.Model
 open Belay.Sqlite.Model
-example (results : List (List (List Value))) :
-    (Output.ofResults results).hasRows = true ↔ results ≠ [] ∧ ∀ result ∈ results, result ≠ [] :=
+example (results : List (Bags.Ranked (List Value))) :
+    (Output.ofResults results).hasRows = true ↔ results ≠ [] ∧ ∀ result ∈ results, result.toBag.card ≠ 0 :=
   Output.hasRows_ofResults results
-example (results : List (List (List Value))) :
-    (Output.ofResults results).hasNoRows = true ↔ results ≠ [] ∧ ∀ result ∈ results, result = [] :=
+example (results : List (Bags.Ranked (List Value))) :
+    (Output.ofResults results).hasNoRows = true ↔ results ≠ [] ∧ ∀ result ∈ results, result.toBag.card = 0 :=
   Output.hasNoRows_ofResults results
 example (context : ResolveContext) (clock : Option Clock) (index : Nat) (connection : Connection)
     (statement : Syntax.Statement) (parameters : List Value) :

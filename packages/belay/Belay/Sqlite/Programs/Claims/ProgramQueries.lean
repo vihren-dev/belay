@@ -9,18 +9,23 @@ open Belay.Sqlite.Model Lean Elab Tactic
 
 /-- The value of {lit}`query` for the output of its statement:
 
-* {name}`Output.rows`: the rows;
+* {name}`Output.rows`: the rows of the ranked result in one order that it permits: the groups in
+  order, each group as its sample ({name}`sampleRows`);
 * {name}`Output.done`: no rows;
 * {name}`Output.error`: the error code;
-* {name}`Output.oneOf`: the first result, in the order of {name}`compareResults`, so that the run of
-  a program is one run that SQLite permits; no rows for a list without results;
+* {name}`Output.oneOf`: the rows of the first result in the order of {name}`compareRanked`, as for
+  {name}`Output.rows`, so that the run of a program is one run that SQLite permits; no rows for a
+  list without results;
 * {name}`Output.unmodeled`: no rows. A run does not give this output to a program; it ends the
-  program. -/
+  program.
+
+So a program can depend on an order of the rows that SQLite does not promise. A claim that holds
+for each order reads the lists that a result permits ({name}`Bags.Ranked.arrange`). -/
 def queryResult : Output → Except Nat (List (List Value))
-  | .rows rows => .ok rows
+  | .rows result => .ok (sampleRows result)
   | .done _ => .ok []
   | .error code => .error code
-  | .oneOf results => .ok (results.headD [])
+  | .oneOf results => .ok (sampleRows (results.headD []))
   | .unmodeled _ => .ok []
 
 /-- The only value of a query result: {lit}`some v` for exactly one row of one column {lit}`v`,

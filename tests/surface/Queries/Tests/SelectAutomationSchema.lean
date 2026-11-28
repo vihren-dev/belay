@@ -12,11 +12,12 @@ open Belay.Sqlite
 open Belay.Sqlite.Model hiding Database
 
 /-- For every valid database, a present NOT NULL column projected by a calm simple
-single-statement SELECT gives one successful rows output, and every returned row has
-one non-NULL cell. The filter may discard every row; the table may be empty. The
-resolution, table presence and calmness assumptions are required.
-Proof sketch: {name}`resolvedStepOutput_calm_unordered` gives the exact output. Validity supplies each
-source cell and excludes NULL; filter membership and projection transport that fact. -/
+single-statement SELECT gives one successful rows output, the bag of a list of rows
+({name}`Output.bag`), and every row of the list has one non-NULL cell. The filter may discard
+every row; the table may be empty. The resolution, table presence and calmness assumptions are
+required. Proof sketch: {name}`resolvedStepOutput_calm_unordered` gives the exact output, the bag of
+the result rows. Validity supplies each source cell and excludes NULL; filter membership and
+projection transport that fact. -/
 theorem schema_projection (script : Script) (db : Database)
     {statement : Syntax.Statement} {parameters : List Value} {after : ResolveState}
     {position columnIndex : Nat} {table : Table} {column : CatalogColumn}
@@ -31,7 +32,7 @@ theorem schema_projection (script : Script) (db : Database)
     (required : column.notNull = true)
     (calm : (Resolved.Statement.query (Resolved.Query.simple [.first position] filter
       [.scalar (.column columnIndex)] [label]) []).Calm) :
-    ∃ rows, (db.run script).outputs = [.rows rows] ∧
+    ∃ rows, (db.run script).outputs = [Output.bag rows] ∧
       ∀ row ∈ rows, ∃ value, row = [value] ∧ value ≠ .null := by
   fail_if_success sql_auto [db.notNull]
   have output := Script.outputOn_resolved script db statement parameters [] _ after head resolved
@@ -41,7 +42,6 @@ theorem schema_projection (script : Script) (db : Database)
   rw [Script.query_outputs isQuery db, output]
   refine ⟨_, rfl, ?_⟩
   intro row member
-  have member := (Resolved.normalForm_perm _).mem_iff.mp member
   rw [Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl] at member
   unfold Resolved.Query.rowOutput at member
   obtain ⟨source, kept, rfl⟩ := List.mem_map.mp member
@@ -73,16 +73,17 @@ is empty and the other contains a non-NULL cell; the universal claim is not inst
 only through an empty result or an impossible schema. -/
 theorem schema_witnesses :
     (emptyCustomers.run customerQuery).outputs = [.rows []] ∧
-    (oneCustomer.run customerQuery).outputs = [.rows [[.text [97]]]] ∧
+    (oneCustomer.run customerQuery).outputs = [Output.bag [[.text [97]]]] ∧
     (emptyCustomers.raw.table 0).isSome = true ∧
     (oneCustomer.raw.table 0).isSome = true := by
   decide +kernel
 
 /-- Every premise of {name}`schema_projection` is inhabited by each concrete database,
-and applying that theorem gives its full successful-output claim for each one.
+and applying that theorem gives its full successful-output claim for each one: the output is the
+bag of a list of rows ({name}`Output.bag`), and each row of the list has one non-NULL cell.
 Proof sketch: each finite schema and resolution fact reduces in the kernel. -/
 theorem schema_instances (db : Database) (sample : db = emptyCustomers ∨ db = oneCustomer) :
-    ∃ rows, (db.run customerQuery).outputs = [.rows rows] ∧
+    ∃ rows, (db.run customerQuery).outputs = [Output.bag rows] ∧
       ∀ row ∈ rows, ∃ value, row = [value] ∧ value ≠ .null := by
   rcases sample with rfl | rfl
   · let table := (emptyCustomers.raw.table 0).get (by decide +kernel)

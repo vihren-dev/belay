@@ -72,7 +72,7 @@ theorem default_guard_is_distinct :
     let guardQuery := sql r"SELECT 1 WHERE changes() = 0"
     let environment : Env := { clock := some (fun _ => 0), counters := Counters.newConnection }
     ¬ Holds guardQuery Database.empty ∧ environment.Complete ∧
-      (Database.empty.run guardQuery environment).outputs = [.rows [[1]]] := by
+      (Database.empty.run guardQuery environment).outputs = [Output.bag [[1]]] := by
   exact ⟨by decide +kernel, ⟨rfl, rfl, rfl, rfl⟩, rfl⟩
 
 #explain migration preserves sql r"SELECT 1" where sqlGuard

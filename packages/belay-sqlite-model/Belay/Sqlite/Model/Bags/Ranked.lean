@@ -107,6 +107,15 @@ theorem mem_toBag_of_arrange {r : Ranked α} {l : List α} (h : r.arrange l) (a 
   rw [← (Bag.arrange_apply _ _).mp (arrange_toBag h)]
   exact ⟨Bag.mem_ofList, Bag.card_ofList l⟩
 
+/-- For each ranking {lit}`r` and row {lit}`a` of {lit}`r` (a member of {name}`toBag`): some list
+that {lit}`r` permits has {lit}`a`. Then each fact about the rows of each permitted list applies to
+{lit}`a`.
+Proof sketch: {lit}`r` permits a list ({name}`arrange_nonempty`), which has the rows of
+{lit}`r` ({name}`mem_toBag_of_arrange`). -/
+theorem exists_arrange_of_mem_toBag {r : Ranked α} {a : α} (h : a ∈ r.toBag) : ∃ l, r.arrange l ∧ a ∈ l := by
+  obtain ⟨l, arranged⟩ := arrange_nonempty r
+  exact ⟨l, arranged, ((mem_toBag_of_arrange arranged a).1).mp h⟩
+
 /-- For each function {lit}`f` and ranking {lit}`r`: the lists of the mapped ranking are the maps of the
 lists of {lit}`r`. A projection commutes with the choice of an order.
 Proof sketch: induction on {lit}`r`: for each group, the arrangements of the mapped group are the

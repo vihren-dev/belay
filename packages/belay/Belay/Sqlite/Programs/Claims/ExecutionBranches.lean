@@ -6,11 +6,11 @@ namespace Belay.Sqlite
 open Model
 
 /-- A permitted observation of one continued step is its actual raw output, or a concrete
-rows result listed by an actual {name}`Output.oneOf`. Repetition does not add observations;
+ranked result listed by an actual {name}`Output.oneOf`. Repetition does not add observations;
 an empty list still permits the raw wrapper. Other outputs permit only themselves. -/
 def OutputChoice (actual selected : Output) : Prop :=
   selected = actual ∨ match actual with
-    | .oneOf alternatives => ∃ rows ∈ alternatives, selected = .rows rows
+    | .oneOf alternatives => ∃ result ∈ alternatives, selected = .rows result
     | .done _ | .rows _ | .error _ | .unmodeled _ => False
 
 /-- A complete execution branch from the supplied clock, index and full connection.
@@ -56,10 +56,10 @@ theorem Sql.Branch.continued_own {α : Type} {statement values rest clock index 
 alternative wrapper. Proof sketch: the first disjunct of {name}`OutputChoice`. -/
 theorem OutputChoice.actual (output : Output) : OutputChoice output output := Or.inl rfl
 
-/-- For every listed rows result, choosing its concrete output is permitted. There is no
-obligation on rows outside the list. Proof sketch: the second disjunct supplies membership. -/
-theorem OutputChoice.rows {alternatives : List (List (List Value))} {rows : List (List Value)}
-    (member : rows ∈ alternatives) : OutputChoice (.oneOf alternatives) (.rows rows) :=
-  Or.inr ⟨rows, member, rfl⟩
+/-- For every listed ranked result, choosing its concrete output is permitted. There is no
+obligation on results outside the list. Proof sketch: the second disjunct supplies membership. -/
+theorem OutputChoice.rows {alternatives : List (Bags.Ranked (List Value))} {result : Bags.Ranked (List Value)}
+    (member : result ∈ alternatives) : OutputChoice (.oneOf alternatives) (.rows result) :=
+  Or.inr ⟨result, member, rfl⟩
 
 end Belay.Sqlite

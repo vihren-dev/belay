@@ -65,12 +65,12 @@ theorem wide_after (db : Database) (schema : db.HasCatalog orders) (row : List V
 
 /-- Execution rule that never applies: its premise is false. -/
 theorem _root_.Zz.blocked_last {db : Database} {script : Script} {one : script.statements.length = 1} {env : Env}
-    {property : List (List Value) → Prop} (blocked : 1 = 2) (_each : ∀ result, property result) :
+    {property : Bags.Ranked (List Value) → Prop} (blocked : 1 = 2) (_each : ∀ result, property result) :
     (db.run (query script one) env).returnsResult property := absurd blocked (by decide)
 
 /-- Execution rule that never applies: its premise is false. -/
 theorem _root_.Aa.blocked_first {db : Database} {script : Script} {one : script.statements.length = 1} {env : Env}
-    {property : List (List Value) → Prop} (blocked : 2 = 3) (_each : ∀ result, property result) :
+    {property : Bags.Ranked (List Value) → Prop} (blocked : 2 = 3) (_each : ∀ result, property result) :
     (db.run (query script one) env).returnsResult property := absurd blocked (by decide)
 
 attribute [sql_select_rule execution] Zz.blocked_last

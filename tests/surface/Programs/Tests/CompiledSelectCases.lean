@@ -34,8 +34,8 @@ theorem distinct_bindings :
     let run := fun (s : Script) => ((s.compileLastOutput? items).map fun p => (p.val items Env.newConnection).1)
     let one := Value.integer 1
     let two := Value.integer 2
-    run (sql r"SELECT id FROM items WHERE id = ?1" one) = some (some (.rows [[one]])) ∧
-    run (sql r"SELECT id FROM items WHERE id = ?1" two) = some (some (.rows [[two]])) ∧
+    run (sql r"SELECT id FROM items WHERE id = ?1" one) = some (some (Output.bag [[one]])) ∧
+    run (sql r"SELECT id FROM items WHERE id = ?1" two) = some (some (Output.bag [[two]])) ∧
     run (sql r"SELECT id FROM items WHERE id = ?1 AND id = ?2" one two) = some (some (.rows [])) := by
   decide +kernel
 
@@ -43,7 +43,7 @@ theorem distinct_bindings :
 two-row fixture. A missing or ignored binding would project NULL instead of seven. -/
 theorem bound_output :
     ((((byId (.integer 7)).compileLastOutput? items).get (by rfl)).val items Env.newConnection).1 =
-      some (.rows [[.integer 7], [.integer 7]]) := by decide +kernel
+      some (Output.bag [[.integer 7], [.integer 7]]) := by decide +kernel
 
 /-- The first compiler case declines sequences and SELECTs with ordering. -/
 theorem unsupported :

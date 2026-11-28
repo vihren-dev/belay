@@ -18,8 +18,11 @@ def updateRows : Script := sql r"UPDATE t SET a = 7 RETURNING a"
 /-- A scan that returns the first column of each row. -/
 def scan : Resolved.Query := Resolved.Query.simple [.first 0] none [.scalar (.column 0)] ["a"]
 
-/-- The UPDATE on the empty table resolves to a nonquery and returns no rows. Proof sketch:
-compute the catalog lookup and output equality, then apply {name}`Run.query_returns_catalog_rows` to the empty scan. -/
+/-- The UPDATE on the empty table resolves to a nonquery and returns no rows: the ranked result without
+groups. Proof sketch: compute the catalog lookup and output equality, then apply
+{name}`Run.query_returns_catalog_rows` to the empty scan. Each result that the model permits is in canonical
+form ({name}`Resolved.Query.canon_of_mem_possibleResults`), and a canonical form has no groups when the
+result has no rows ({name}`Bags.Ranked.canon_eq_nil_iff`). -/
 theorem update_returns_empty :
     emptyTable.selectQuery? updateRows.statements[0].1 = none ∧
     (emptyTable.run (query updateRows rfl)).returnsResult (· = []) := by
@@ -29,15 +32,16 @@ theorem update_returns_empty :
     (catalog := emptyTable) rfl (query := scan) (position := 0) (shape := shape)
     (by decide +kernel) rfl (by decide +kernel) (by decide +kernel) rfl rfl rfl
     (by decide +kernel) (by decide +kernel) ?_
-  intro rows member
-  have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member
-  change rows.Perm [] at perm
-  exact List.perm_nil.mp perm
+  intro result member
+  rw [← Resolved.Query.canon_of_mem_possibleResults member, Bags.Ranked.canon_eq_nil_iff,
+    Resolved.Query.card_toBag_of_mem_possibleResults member]
+  decide +kernel
 
 /-- At the concrete empty database and default environment, {name}`Select.closeByEvaluation` infers
-the query in the {name}`statementOutputAt` equation used by {name}`Run.query_returns_catalog_rows`. -/
+the query in the {name}`statementOutputAt` equation used by {name}`Run.query_returns_catalog_rows`. The
+claim: the run returns a result whose bag of rows ({name}`Bags.Ranked.toBag`) has no rows. -/
 theorem select_returns_empty :
-    (emptyTable.run (query (sql r"SELECT a FROM t") rfl)).returnsResult (fun rows => rows = []) := by
+    (emptyTable.run (query (sql r"SELECT a FROM t") rfl)).returnsResult (fun result => result.toBag.card = 0) := by
   have empty : emptyTable.scanAt 0 = [] := by decide +kernel
   sql_select [empty]
 

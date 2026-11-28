@@ -1,6 +1,6 @@
 # SELECT proof automation: source map
 
-Date: 2026-10-28; reconciled 2026-10-29, 2026-11-06 and 2026-11-28 (the sort). Source baseline: main
+Date: 2026-10-28; reconciled 2026-10-29, 2026-11-06, 2026-11-28 (the sort) and 2026-11-28 (the window law). Source baseline: main
 `84c0d779`, after ADR 0025, ADR 0026, ADR 0030 and ADR 0031.
 Audience: designers and reviewers. This inventory supports
 [ADR 0027](../adr/adr-0027-compositional-select-proofs.md) and its
@@ -65,7 +65,7 @@ special-case theorem elsewhere can help prove them.
 | DISTINCT/compound rows | `Resolved.mem_of_mem_distinctRows`, `CompoundOperator.except_combine_eq_nil` in [ExceptCombineLaws][except-laws]; `distinctRows_rules`, `mem_distinctRows_iff`, `combine_pairwise`, `mem_union_combine`, `mem_intersect_combine`, `mem_except_combine` in [SelectCompoundMembership][compound-membership] | Record DISTINCT and every compound operator, with certainty premises |
 | Compound runs | `Compound.ending_done`, `chainEnd_done`, `stepEnd_done`, `Compound.rows_unionAll` in [SelectCompoundRules][compound-rules]; `Query.perm_of_mem_possibleResults_compound`, `Connection.SelectReady.of_compound` in SelectCompoundReady ([Queries/Evaluation][compound-ready-queries-evaluation], [Programs/StatementRunLaws][compound-ready-programs-statementrunlaws]); `Run.query_returnsResult_compound` in [SelectCalmExecution][calm-execution] | Ending, readiness and result rules of a compound statement |
 | Sort | `Bags.stableSort_perm` in [Sample][bag-sample]; `sort_perm`, `sort_sorted` in [QueryLaws][query-laws] | Transfer of collection predicates and observable ordering facts |
-| Window | `Query.bindWindow_literal`, `bindWindow_some` in [QueryWindow][window]; `windowRows_sublist` in [PossibleResultsLemmas][possible-lemmas]; `resolvedStepOutput_select_mismatch` in [SelectOverflowRule][overflow-rule]; `Run.query_mismatch` in [SelectOverflow][overflow-execution] | Parameter/error and tie-boundary rules, not only a representative list slice |
+| Window | `Query.bindWindow_literal`, `bindWindow_some` in [QueryWindow][window]; `slice_sublist` in [SelectWindowRules][window-rules]; `resolvedStepOutput_select_mismatch` in [SelectOverflowRule][overflow-rule]; `Run.query_mismatch` in [SelectOverflow][overflow-execution] | Parameter/error and tie-boundary rules, not only a representative list slice |
 | Alternatives | `Query.normalResult_mem`, `possibleResults_ne_nil`, `possibleResults_length` in [PossibleResultsLaws][possible-laws] | Transfer of arbitrary predicates to every permitted result |
 | Output construction | `Output.ofResults_listed`, `Output.listed_iff` in OutputResultsLaws ([Programs/Claims][output-laws-programs-claims], [Tooling/Counterexamples][output-laws-tooling-counterexamples]) | Successful-result predicates and their nonempty-alternative bridges |
 | Execution | `resolvedStepOutput_query`, `resolvedStepOutput_query_source` and `Query.described` in [QueryOutputFacts][output-facts]; `Sql.check_query_select` in [ReadStepRule][read-rule]; `Connection.SelectReady.of_faultless` in [SelectCalmRule][calm-rule]; `Run.query_returnsResult_faultless` in [SelectCalmExecution][calm-execution]; `Sql.check_query_of_step_rows` in [SelectContextExecution][context-execution], with `ExecutionContext.HasCatalog` and `select_resolution_of_same_catalog` for a read after a write | General phase-to-execution adapters retaining actual readiness and context |
@@ -149,7 +149,7 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [ungrouped-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/UngroupedQueryRules.lean
 [except-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExceptCombineLaws.lean
 [window]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/QueryWindow.lean
-[possible-lemmas]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/PossibleResultsLemmas.lean
+[window-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SelectWindowRules.lean
 [possible-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/PossibleResultsLaws.lean
 [output-laws-programs-claims]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Claims/OutputResultsLaws.lean
 [output-laws-tooling-counterexamples]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Tooling/Counterexamples/OutputResultsLaws.lean

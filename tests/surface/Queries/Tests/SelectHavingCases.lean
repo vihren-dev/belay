@@ -36,18 +36,20 @@ def KeptCounts (key : List Value → Value) (collation : Collation) (threshold :
       result.Perm ((all.filter fun group => decide (threshold < group.length)).map fun group =>
         [key (pick group), .integer group.length])
 
-/-- Having rule of A10 for every column: for every index of a grouping column, collation, names, threshold, rows and
-result that the model permits for {name}`havingQuery` in the context without parameters, the result
-is {name}`KeptCounts` of the column's cell. Proof sketch:
+/-- Having rule of A10 for every column: for every index of a grouping column, collation, names, threshold, rows,
+result that the model permits for {name}`havingQuery` in the context without parameters, and list
+{lit}`L` that the result permits ({name}`Bags.Ranked.arrange`), {lit}`L` is {name}`KeptCounts` of
+the column's cell. Proof sketch:
 {name}`Resolved.Query.perm_of_mem_possibleResults` gives a permutation of the records, the records of
 the groups that {lit}`HAVING` keeps ({name}`uniqueRecords_grouped`); the condition of a group reads
 its count ({name}`countCondition_truthy`), and {name}`keyPartition_groups` and
 {name}`Resolved.Query.groupRow_mem` give the partition and the row of each group. -/
 theorem keptCounts_of_mem (index : Nat) (collation : Collation) (names : List String) (threshold : Int)
-    {rows result : List (List Value)}
-    (member : result ∈ (havingQuery index collation names threshold).possibleResults (Resolved.EvalContext.bound []) rows) :
-    KeptCounts (·.getD index .null) collation threshold rows result := by
-  have perm := Resolved.Query.perm_of_mem_possibleResults rfl rfl member
+    {rows L : List (List Value)} {result : Bags.Ranked (List Value)}
+    (member : result ∈ (havingQuery index collation names threshold).possibleResults (Resolved.EvalContext.bound []) rows)
+    (arranged : result.arrange L) :
+    KeptCounts (·.getD index .null) collation threshold rows L := by
+  have perm := Resolved.Query.perm_of_mem_possibleResults rfl rfl member arranged
   rw [uniqueRecords_grouped rfl rfl rfl rfl rfl] at perm
   have partition := keyPartition_groups (.column index) collation rows
   refine ⟨_, partition, (havingQuery index collation names threshold).groupRow (Resolved.EvalContext.bound []),
@@ -67,13 +69,14 @@ def repeatCustomers : Script := sql r"SELECT customer, count(*) FROM orders GROU
 theorem repeatCustomers_one : repeatCustomers.statements.length = 1 := rfl
 
 /-- A10 with the catalog fact: for every database with the catalog of {name}`orders` and every
-environment, {name}`repeatCustomers` returns a result, and the result is {name}`KeptCounts` of the
-customer cell under {lit}`NOCASE` with the threshold 1 over the stored rows of {lit}`orders`
-({name}`ordersRows`): exactly the groups of more than one order give a row. Proof sketch: for the
+environment, {name}`repeatCustomers` returns a result, and each list of rows that SQLite may give
+for it ({name}`Run.returnsLists`) is {name}`KeptCounts` of the customer cell under {lit}`NOCASE`
+with the threshold 1 over the stored rows of {lit}`orders` ({name}`ordersRows`): exactly the groups
+of more than one order give a row. Proof sketch: for the
 catalog the statement resolves to {name}`havingQuery` of the customer column, which is calm and has
 no failing aggregate; {name}`Run.query_returnsResult_calmTable` and {name}`keptCounts_of_mem`. -/
 theorem repeat_customers (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query repeatCustomers repeatCustomers_one) env).returnsResult
+    (db.run (query repeatCustomers repeatCustomers_one) env).returnsLists
       (KeptCounts (·.getD 1 .null) .nocase 1 (ordersRows db)) := by
   have resolved : resolveStatement runContext (db.raw.connection env.counters).resolveState
       (match repeatCustomers.statements with | (statement, _) :: _ => statement | [] => .begin) =
@@ -81,16 +84,17 @@ theorem repeat_customers (db : Database) (env : Env) (schema : db.HasCatalog ord
         (db.raw.connection env.counters).resolveState) := by
     rw [orders_state db env schema]
     decide +kernel
-  rw [Run.query_returnsResult_calmTable (script := repeatCustomers) rfl repeatCustomers_one db env (runScriptStep_output_of_resolved resolved) rfl
+  rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := repeatCustomers) rfl repeatCustomers_one db env (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)) (by unfold Resolved.Statement.Calm; decide)
     rfl rfl rfl (by simp [Resolved.Query.fails, havingQuery, Resolved.Aggregate.fails_countRows]) rfl]
-  exact fun result member => keptCounts_of_mem _ _ _ _ member
+  exact fun result member _ arranged => keptCounts_of_mem _ _ _ _ member arranged
 
 /-- A10 witness: on {name}`mixed`, {name}`repeatCustomers` returns only the customer {lit}`acme`, whose
-two orders are written {lit}`'acme'` and {lit}`'ACME'`, with the count 2. -/
+two orders are written {lit}`'acme'` and {lit}`'ACME'`, with the count 2: the bag of the rows of the
+result is this one row ({name}`Run.returnsBag`). -/
 theorem repeat_witness :
-    (mixed.run (query repeatCustomers repeatCustomers_one)).returnsResult
-      (· = [[.text [97, 99, 109, 101], .integer 2]]) := by
+    (mixed.run (query repeatCustomers repeatCustomers_one)).returnsBag
+      [[.text [97, 99, 109, 101], .integer 2]] := by
   decide +kernel
 
 /-- A {lit}`HAVING` condition that is NULL. -/

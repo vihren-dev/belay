@@ -50,7 +50,7 @@ theorem Output.ofStep_insertSelect_ne_unmodeled (value : Int) (parameters : List
     rw [transition]
     simp only [haltError, statementOutput]
     by_cases returns : (Resolved.Statement.insertSelect target cells query clauses returning algorithm subqueries
-      rules).returnsRows = true <;> simp [returns]
+      rules).returnsRows = true <;> simp [returns, Output.bag]
 
 /-- For every function that can fail and list of arguments on which it succeeds, the monadic map
 succeeds. Proof sketch: induction on the arguments. -/

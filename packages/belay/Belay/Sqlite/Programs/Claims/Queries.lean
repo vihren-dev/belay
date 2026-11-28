@@ -58,21 +58,23 @@ elab "check_query" : tactic => do
 
 /-- {lit}`Holds q db`: query {lit}`q` runs on {lit}`db` without error and gives at least one row,
 for every result that SQLite may give for it. In terms of the formula: the run of {lit}`q` on
-{lit}`db` in the default environment returns a result that is not empty ({name}`Run.returnsResult`):
-the run does not stop, and its one output is {name}`Output.rows` with at least one row, or a
-nonempty {name}`Output.oneOf` in which each result has at least one row. It does not hold when the
+{lit}`db` in the default environment returns a result whose bag of rows ({name}`Bags.Ranked.toBag`)
+is not empty ({name}`Run.returnsResult`): the run does not stop, and its one output is
+{name}`Output.rows` with at least one row, or a nonempty {name}`Output.oneOf` in which each result
+has at least one row. It does not hold when the
 output is {name}`Output.unmodeled`, for example for a query that reads the clock. For example, on a
 table {lit}`invoices` with a row of amount 0, {lit}`Holds (sql r"SELECT 1 FROM invoices WHERE amount = 0") db`. -/
 abbrev Holds (q : Script) (db : Database) (_query : q.isQuery = true := by check_query) : Prop :=
-  (db.run q).returnsResult (· ≠ [])
+  (db.run q).returnsResult (·.toBag.card ≠ 0)
 
 /-- {lit}`Empty q db`: query {lit}`q` runs on {lit}`db` without error and gives no row, for every
 result that SQLite may give for it. In terms of the formula: the run of {lit}`q` on {lit}`db` in the
-default environment returns an empty result ({name}`Run.returnsResult`): the run does not stop, and
-its one output is {name}`Output.rows` without rows, or a nonempty {name}`Output.oneOf` in which each
+default environment returns a result whose bag of rows ({name}`Bags.Ranked.toBag`) is empty
+({name}`Run.returnsResult`): the run does not stop, and its one output is {name}`Output.rows`
+without rows, or a nonempty {name}`Output.oneOf` in which each
 result has no row. It does not hold when the output is {name}`Output.unmodeled`. -/
 abbrev Empty (q : Script) (db : Database) (_query : q.isQuery = true := by check_query) : Prop :=
-  (db.run q).returnsResult (· = [])
+  (db.run q).returnsResult (·.toBag.card = 0)
 
 /-- {lit}`Fails q db`: query {lit}`q` fails on {lit}`db`: the run of {lit}`q` on {lit}`db` in the
 default environment does not stop, and its one output is {name}`Output.error`, with any result code
@@ -81,10 +83,10 @@ abbrev Fails (q : Script) (db : Database) (_query : q.isQuery = true := by check
   (db.run q).returnsError fun _ => True
 
 instance (q : Script) (db : Database) (query : q.isQuery = true) : Decidable (Holds q db query) :=
-  inferInstanceAs (Decidable ((db.run q).returnsResult (· ≠ [])))
+  inferInstanceAs (Decidable ((db.run q).returnsResult (·.toBag.card ≠ 0)))
 
 instance (q : Script) (db : Database) (query : q.isQuery = true) : Decidable (Empty q db query) :=
-  inferInstanceAs (Decidable ((db.run q).returnsResult (· = [])))
+  inferInstanceAs (Decidable ((db.run q).returnsResult (·.toBag.card = 0)))
 
 instance (q : Script) (db : Database) (query : q.isQuery = true) : Decidable (Fails q db query) :=
   inferInstanceAs (Decidable ((db.run q).returnsError fun _ => True))

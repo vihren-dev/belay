@@ -48,7 +48,7 @@ example : (Model.resolveFrom runContext 0 shop.raw.connection.resolveState (spli
   decide +kernel
 
 /-- The read that a correct migration keeps: every customer. It has no {lit}`ORDER BY`: the model
-compares its rows in their normal form, so the claim is about the rows and not about their order. -/
+gives its rows as one bag, so the claim is about the rows and not about their order. -/
 def allCustomers : Script := sql r"SELECT id, name, age FROM customers"
 
 -- The default time limit of the check is 10 s of wall-clock time. On an idle machine this file
@@ -71,7 +71,7 @@ theorem split_loses_found_customer : (found.run splitByAge).outputs.allOk = true
 /-- On {name}`found`, every statement of {name}`splitByAgeFixed` succeeds, and the read gives the
 customer. -/
 theorem fixed_keeps_found_customer : (found.run splitByAgeFixed).outputs.allOk = true ∧
-    ((found.run splitByAgeFixed).db.run allCustomers).outputs.getLast? = some (.rows [[1, "", .null]]) := by
+    ((found.run splitByAgeFixed).db.run allCustomers).outputs.getLast? = some (Output.bag [[1, "", .null]]) := by
   decide +kernel
 
 /-- The migration with the mistake does not preserve the read on {name}`shop`: {name}`found` is a

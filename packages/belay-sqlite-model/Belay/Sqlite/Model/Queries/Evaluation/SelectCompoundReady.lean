@@ -18,15 +18,17 @@ theorem Query.uniqueRecords_compound (context : EvalContext) {query : Query} {co
   simp [Query.uniqueRecords, shape, Query.compoundRecords, Function.comp_def]
 
 /-- Compound result rule: for every context, query that is the compound {lit}`compound` with
-{lit}`OFFSET` 0 and no {lit}`LIMIT`, rows and result that the model permits
-({name}`Query.possibleResults`), the result is a permutation of the rows of the compound for the
+{lit}`OFFSET` 0 and no {lit}`LIMIT`, rows, result that the model permits
+({name}`Query.possibleResults`) and list {lit}`L` that the result permits
+({name}`Bags.Ranked.arrange`), {lit}`L` is a permutation of the rows of the compound for the
 first row ({name}`Compound.rows`). Proof sketch: {name}`Query.perm_of_mem_possibleResults` and
 {name}`Query.uniqueRecords_compound`. -/
 theorem Query.perm_of_mem_possibleResults_compound {context : EvalContext} {query : Query} {compound : Compound}
     (shape : query.compound = some compound) (offset : query.offset = 0) (limit : query.limit = none)
-    {rows result : List (List Value)} (member : result ∈ query.possibleResults context rows) :
-    result.Perm (compound.rows context (rows.headD [])) :=
-  Query.uniqueRecords_compound context shape rows ▸ Query.perm_of_mem_possibleResults offset limit member
+    {rows : List (List Value)} {result : Bags.Ranked (List Value)} {L : List (List Value)}
+    (member : result ∈ query.possibleResults context rows) (arranged : result.arrange L) :
+    L.Perm (compound.rows context (rows.headD [])) :=
+  Query.uniqueRecords_compound context shape rows ▸ Query.perm_of_mem_possibleResults offset limit member arranged
 
 end Resolved
 

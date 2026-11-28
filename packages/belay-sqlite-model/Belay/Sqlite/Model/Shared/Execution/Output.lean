@@ -1,6 +1,7 @@
 import Belay.Sqlite.Model.Shared.Execution.Execution
 import Belay.Sqlite.Model.Shared.Execution.RowOrder
 import Belay.Sqlite.Model.Shared.Execution.StatementOutput
+import Belay.Sqlite.Model.Bags.Canonical
 
 set_option doc.verso true
 
@@ -8,23 +9,48 @@ namespace Belay.Sqlite.Model
 
 /-- The output of one statement. For example, an UPDATE that changes one row gives
 {lean}`Output.done 1`, and a query with one row of one integer gives
-{lean}`Output.rows [[.integer 1]]`. -/
+{lean}`Output.rows [Bags.Bag.ofList [[.integer 1]]]`. -/
 inductive Output where
-  /-- A statement that returns rows: a query, or a write with {lit}`RETURNING`. Without an
-  order that SQLite promises, the rows are in the normal form ({name}`Resolved.normalForm`). -/
-  | rows (rows : List (List Value))
+  /-- A statement that returns rows: a query, or a write with {lit}`RETURNING`. The rows are
+  ranked ({name}`Bags.Ranked`): tie groups in the order that SQLite promises, each group a bag of
+  rows whose order SQLite does not promise. The model gives them in canonical form
+  ({name}`Bags.Ranked.canon`), so two outputs that permit the same lists of rows are equal. -/
+  | rows (result : Bags.Ranked (List Value))
   /-- A statement that returns no rows, with the number of rows that it changed: 0 for a
   statement that is not INSERT, UPDATE or DELETE. -/
   | done (changes : Nat)
   /-- A statement that failed, with SQLite's primary result code
   ({name}`ExecutionError.primaryCode`). -/
   | error (code : Nat)
-  /-- A query whose rows depend on an order that SQLite does not promise, with one entry for
-  each result that SQLite may give, in a fixed order ({lit}`compareResults`). -/
-  | oneOf (results : List (List (List Value)))
+  /-- A query with two or more ranked results that SQLite may give, for example a LIMIT that
+  cuts a tie group. Each result is in canonical form and the results differ, in a fixed order
+  ({lit}`compareRanked`). -/
+  | oneOf (results : List (Bags.Ranked (List Value)))
   /-- A statement that the model does not describe, with the reason. A run stops at it. -/
   | unmodeled (reason : String)
-  deriving DecidableEq
+
+/-- Whether two outputs are equal: the same constructor with equal arguments. Ranked results
+are equal when their groups are equal bags, which the kernel decides through the samples of the
+bags ({name}`Resolved.rowBagDecEq`). -/
+def Output.beq : Output → Output → Bool
+  | .rows first, .rows second => decide (first = second)
+  | .done first, .done second => first == second
+  | .error first, .error second => first == second
+  | .oneOf first, .oneOf second => decide (first = second)
+  | .unmodeled first, .unmodeled second => first == second
+  | .rows _, _ | .done _, _ | .error _, _ | .oneOf _, _ | .unmodeled _, _ => false
+
+/-- For every two outputs, {name}`Output.beq` is true exactly when they are equal. Proof sketch:
+by the cases of the two outputs. -/
+theorem Output.beq_iff (first second : Output) : first.beq second = true ↔ first = second := by
+  cases first <;> cases second <;> simp [Output.beq]
+
+/-- The equality of outputs, decided by {name}`Output.beq`. A derived instance would move the
+proof that two arguments are equal into its result, and the kernel cannot reduce that step for two
+equal bags with different lists of rows, so {lit}`decide` could not prove that two such outputs are
+equal. -/
+instance : DecidableEq Output := fun first second =>
+  decidable_of_iff (first.beq second = true) (Output.beq_iff first second)
 
 /-- Whether the output ends a run: only {name}`Output.unmodeled` does. -/
 def Output.endsRun : Output → Bool
@@ -41,23 +67,70 @@ support check fails, or it writes to a position without a table. -/
 def unmodeledHere : String :=
   "the model does not describe what SQLite does for this statement on this database"
 
-/-- The order of two results of a query: row by row by {name}`Resolved.compareRows`, a result
-with fewer rows first when its rows begin the other. -/
+/-- The output of rows whose order SQLite does not promise, such as the rows of
+{lit}`RETURNING` or of a query without {lit}`ORDER BY`: one bag of the rows, in canonical form.
+For example, {lean}`Output.bag [[.integer 2], [.integer 1]]` equals
+{lean}`Output.bag [[.integer 1], [.integer 2]]`. -/
+def Output.bag (rows : List (List Value)) : Output :=
+  .rows (Bags.Ranked.canon [Bags.Bag.ofList rows])
+
+/-- The output of rows in tie groups, each group a list of rows whose order SQLite does not
+promise, in canonical form. For example, {lit}`ORDER BY` a column with the values 1, 1 and 2
+gives {lit}`Output.ranked [[row1, row2], [row3]]`. -/
+def Output.ranked (groups : List (List (List Value))) : Output :=
+  .rows (Bags.Ranked.canon (groups.map Bags.Bag.ofList))
+
+/-- The ranked result of rows in an order that SQLite promises, such as the rows of an
+{lit}`ORDER BY` whose terms separate each two rows: each row is a group of one row. It is in
+canonical form ({name}`Bags.Ranked.canon`). For example, {lean}`orderedResult [[.integer 1]]` is the
+result of {lit}`SELECT 1`. -/
+def orderedResult (rows : List (List Value)) : Bags.Ranked (List Value) :=
+  rows.map fun row => Bags.Bag.ofList [row]
+
+/-- The output of rows in an order that SQLite promises ({name}`orderedResult`). For example,
+{lean}`Output.ordered [[.integer 1], [.integer 2]]`. -/
+def Output.ordered (rows : List (List Value)) : Output :=
+  .rows (orderedResult rows)
+
+/-- The order of two lists of rows: row by row by {name}`Resolved.compareRows`, a list with
+fewer rows first when its rows begin the other. -/
 def compareResults : List (List Value) → List (List Value) → Ordering
   | [], [] => .eq
   | [], _ :: _ => .lt
   | _ :: _, [] => .gt
   | first :: rest, other :: others => (Resolved.compareRows first other).then (compareResults rest others)
 
-/-- The output of a query from the results that SQLite may give for it: one result as
-{name}`Output.rows`, more than one different result as {name}`Output.oneOf`, each result
-once, sorted by {name}`compareResults`, so that the output does not depend on the order in
-which the model finds the results. -/
-def Output.ofResults (results : List (List (List Value))) : Output :=
-  match Bags.stableSort (fun a b => (compareResults a b).isLE) results.eraseDups with
+/-- The order of two ranked results: group by group, each group by its sample
+({name}`Bags.Bag.sample` by {name}`Resolved.rowOrder`) with {name}`compareResults`, a result
+with fewer groups first when its groups begin the other. -/
+def compareRanked : Bags.Ranked (List Value) → Bags.Ranked (List Value) → Ordering
+  | [], [] => .eq
+  | [], _ :: _ => .lt
+  | _ :: _, [] => .gt
+  | group :: rest, other :: others =>
+    (compareResults (group.sample Resolved.rowOrder) (other.sample Resolved.rowOrder)).then
+      (compareRanked rest others)
+
+/-- The results that SQLite may give for a query, as the output lists them: each result in
+canonical form ({name}`Bags.Ranked.canon`), once, sorted by {name}`compareRanked`. So the output
+does not depend on the order in which the model finds the results. -/
+def Output.listedResults (results : List (Bags.Ranked (List Value))) : List (Bags.Ranked (List Value)) :=
+  Bags.stableSort (fun a b => (compareRanked a b).isLE) (results.map Bags.Ranked.canon).eraseDups
+
+/-- The output of a query from the results that SQLite may give for it
+({name}`Output.listedResults`): one result as {name}`Output.rows`, more than one as
+{name}`Output.oneOf`, and {name}`Output.unmodeled` for none. -/
+def Output.ofResults (results : List (Bags.Ranked (List Value))) : Output :=
+  match Output.listedResults results with
   | [result] => .rows result
   | [] => .unmodeled "the model gives no result for this query"
   | first :: second :: rest => .oneOf (first :: second :: rest)
+
+/-- The rows of a ranked result in one order that it permits: the groups in order, each group
+as its sample by {name}`Resolved.rowOrder`. SQLite does not promise this order inside a group:
+the model uses it to show a result and to give one result to a program. -/
+def sampleRows (result : Bags.Ranked (List Value)) : List (List Value) :=
+  result.flatMap (·.sample Resolved.rowOrder)
 
 /-- Whether a write statement returns rows: a write with {lit}`RETURNING` expressions. -/
 def Resolved.Statement.returnsRows : Resolved.Statement → Bool

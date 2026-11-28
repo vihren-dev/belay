@@ -38,7 +38,7 @@ def runScriptStepFailure (context : ResolveContext) (clock : Option Clock) (inde
 /-- For every list of results and code, {name}`Output.ofResults` of the results is not
 {name}`Output.error` of the code. Proof sketch: each case of the sort gives
 {name}`Output.rows`, {name}`Output.unmodeled` or {name}`Output.oneOf`. -/
-theorem Output.ofResults_ne_error (results : List (List (List Value))) (code : Nat) :
+theorem Output.ofResults_ne_error (results : List (Bags.Ranked (List Value))) (code : Nat) :
     Output.ofResults results ≠ .error code := by
   unfold Output.ofResults
   split <;> simp
@@ -55,7 +55,7 @@ theorem Output.ofStep_error {clock : Int} {parameters : List Value} {statement :
     (output : Output.ofStep clock parameters statement before run transition = .error code) :
     ∃ failure, haltError transition = some failure ∧ failure.primaryCode = code := by
   unfold Output.ofStep at output
-  split at output <;> (repeat' split at output) <;> simp_all [Output.ofResults_ne_error]
+  split at output <;> (repeat' split at output) <;> simp_all [Output.ofResults_ne_error, Output.bag]
 
 /-- For every context, optional clock, index, connection, statement, list of values, code and
 connection {lit}`next`: if {name}`runScriptStep` with the clock and the values gives the output {name}`Output.error`

@@ -321,14 +321,24 @@ conflict in a unique index. The grouping and index must use the same collation.
 
 ## Prove claims about a SELECT
 
-Three observations state what a run returns:
+A result of a query is ranked rows (`Bags.Ranked`): the tie groups of the `ORDER BY` terms
+in their order, each group a bag of rows whose order SQLite does not promise. Without
+`ORDER BY`, all the rows are one bag. Five observations state what a run returns:
 
 - `run.returnsResult property`: the run has one output, a result, and each result that
-  the model permits satisfies `property`.
+  the model permits satisfies `property`, a property of ranked rows.
+- `run.returnsBag rows`: the run returns a result, and each result that the model permits
+  has the rows `rows` in some order.
+- `run.returnsLists property`: the run returns a result, and each list of rows that SQLite
+  may give for it satisfies `property`. Use it for a claim about the order of the rows.
 - `run.returnsRows property`: the run returns a result, and each of its rows satisfies
   `property`. A result without rows satisfies it.
 - `run.returnsError property`: the run has one output, an error whose result code
   satisfies `property`. Use `fun _ => True` for any error.
+
+`decide` checks `returnsResult` with a decidable property, `returnsBag`, `returnsRows` with a
+decidable property, and `returnsError` on a concrete database. `returnsLists` is a claim about
+every order of the rows, which `decide` cannot check.
 
 `Holds`, `Empty` and `Fails` are these observations of the default run of a query. An
 unmodeled stop, no output and more than one output satisfy no observation.

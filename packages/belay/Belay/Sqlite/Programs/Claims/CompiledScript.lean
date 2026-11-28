@@ -66,7 +66,7 @@ def ScanOutput.run : ScanOutput → Rows → Output
   | .count => fun xs => .done xs.length
   | .project outputs args =>
     let columns := outputs.map (compileColumn args)
-    fun xs => .rows (Resolved.normalForm (xs.map fun row => columns.map (fun f => f row)))
+    fun xs => Output.bag (xs.map fun row => columns.map (fun f => f row))
 
 /-- Compute the final output from the table scans supplied by the preceding statements. -/
 structure Plan where
@@ -74,7 +74,7 @@ structure Plan where
   pos : Nat
   /-- Combined selection over its original scan. -/
   filter : Filter
-  /-- Return the row count or project and normalize the selected rows. -/
+  /-- Return the row count, or project the selected rows as one bag of rows. -/
   finish : ScanOutput
   deriving DecidableEq
 

@@ -43,32 +43,32 @@ theorem perm_bigCustomers (db : Database) {result : List (List Value)}
   simpa [bigRows, bigCustomers, Function.comp_def, Resolved.Expr.eval_column] using perm
 
 /-- A17 with a derived table: for every database with the catalog of {name}`shop` and every
-environment, {name}`derivedScript` returns a result that is a permutation of the
-{name}`bigCustomers`. Proof sketch: {name}`derived_returns` with the inner rule {name}`big_run`. -/
+environment, {name}`derivedScript` returns a result, and each list of rows that SQLite may give for
+it ({name}`Run.returnsLists`) is a permutation of the {name}`bigCustomers`. Proof sketch: {name}`derived_returns` with the inner rule {name}`big_run`. -/
 theorem derived_big (db : Database) (env : Env) (schema : db.HasCatalog shop) :
-    (db.run (query derivedScript rfl) env).returnsResult fun result => result.Perm (bigCustomers db) :=
+    (db.run (query derivedScript rfl) env).returnsLists fun rows => rows.Perm (bigCustomers db) :=
   have run := big_run db (Database.table_of_findTable db.raw _ _ _ (shop_found db schema).2)
   derived_returns shop bigQuery derivedScript rfl _ rfl (by decide +kernel)
     (by unfold Resolved.Statement.Calm; decide +kernel) db env schema _ run.1 run.2.1 run.2.2.1 run.2.2.2 _
     fun _ perm => perm_bigCustomers db perm
 
 /-- A17 with a common table expression: for every database with the catalog of {name}`shop` and
-every environment, {name}`cteScript` returns a result that is a permutation of the
-{name}`bigCustomers`. Proof sketch: as {name}`derived_big`; the expression resolves to the same
+every environment, {name}`cteScript` returns a result, and each list of rows that SQLite may give
+for it is a permutation of the {name}`bigCustomers`. Proof sketch: as {name}`derived_big`; the expression resolves to the same
 query. -/
 theorem cte_big (db : Database) (env : Env) (schema : db.HasCatalog shop) :
-    (db.run (query cteScript rfl) env).returnsResult fun result => result.Perm (bigCustomers db) :=
+    (db.run (query cteScript rfl) env).returnsLists fun rows => rows.Perm (bigCustomers db) :=
   have run := big_run db (Database.table_of_findTable db.raw _ _ _ (shop_found db schema).2)
   derived_returns shop bigQuery cteScript rfl _ rfl (by decide +kernel)
     (by unfold Resolved.Statement.Calm; decide +kernel) db env schema _ run.1 run.2.1 run.2.2.1 run.2.2.2 _
     fun _ perm => perm_bigCustomers db perm
 
 /-- A17 with a view: for every database with the catalog of {name}`shopView` and every
-environment, {name}`viewScript` returns a result that is a permutation of the
-{name}`bigCustomers`. Proof sketch: as {name}`derived_big`; the view resolves to the same query,
+environment, {name}`viewScript` returns a result, and each list of rows that SQLite may give for
+it is a permutation of the {name}`bigCustomers`. Proof sketch: as {name}`derived_big`; the view resolves to the same query,
 and the catalog has {lit}`orders` at position 1. -/
 theorem view_big (db : Database) (env : Env) (schema : db.HasCatalog shopView) :
-    (db.run (query viewScript rfl) env).returnsResult fun result => result.Perm (bigCustomers db) :=
+    (db.run (query viewScript rfl) env).returnsLists fun rows => rows.Perm (bigCustomers db) :=
   have orders : db.raw.catalog.findTable (name! "orders") = some (1, SelectJoinCases.ordersShape) := by
     rw [show db.raw.catalog = shopView.raw.catalog from schema]
     decide +kernel
@@ -78,16 +78,17 @@ theorem view_big (db : Database) (env : Env) (schema : db.HasCatalog shopView) :
     fun _ perm => perm_bigCustomers db perm
 
 /-- A17 contrast: on {name}`partial_` the derived table gives the {lit}`customer_id` 1 and NULL of
-the orders with the amounts 10 and 7. Native SQLite 3.51.0 gives the same rows. -/
-example : (partial_.run (query derivedScript rfl)).returnsResult (·.Perm [[.integer 1], [.null]]) := by
+the orders with the amounts 10 and 7, in some order: the claim is on the bag of the rows
+({name}`Run.returnsBag`). Native SQLite 3.51.0 gives the same rows. -/
+example : (partial_.run (query derivedScript rfl)).returnsBag [[.integer 1], [.null]] := by
   decide +kernel
 
 /-- A17 contrast, constraints: the column {lit}`amount` of {lit}`orders` is NOT NULL, but the
 column of a derived table over a left join is NULL for {lit}`zeta`, which has no order. A proof
-about the derived column cannot use the constraint of its source column. Native SQLite 3.51.0 gives
-the rows 10 and NULL. -/
+about the derived column cannot use the constraint of its source column. The claim is on the bag of
+the rows ({name}`Run.returnsBag`). Native SQLite 3.51.0 gives the rows 10 and NULL. -/
 example : (partial_.run (query (sql r"SELECT x.amount FROM (SELECT o.amount FROM customers c
-    LEFT JOIN orders o ON o.customer_id = c.id) x") rfl)).returnsResult (·.Perm [[.integer 10], [.null]]) := by
+    LEFT JOIN orders o ON o.customer_id = c.id) x") rfl)).returnsBag [[.integer 10], [.null]] := by
   decide +kernel
 
 /-- A17 contrast, certainty: the derived table {lit}`SELECT customer_id FROM orders LIMIT 1` can

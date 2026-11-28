@@ -5,12 +5,14 @@ open Belay.Sqlite Lean Elab Meta ReplayFixture
 
 /-! Check replay after source definitions have crossed an olean import boundary. -/
 
-/-- Keep exact model value tags so Python can compare native observations without losing bytes. -/
+/-- Keep exact model value tags so Python can compare native observations without losing bytes.
+Show each ranked result as its sample (`sampleRows`): the groups in order, each group as its
+sample. -/
 def outputJson : Output → Json
-  | .rows rows => Json.mkObj [("rows", toJson rows)]
+  | .rows result => Json.mkObj [("rows", toJson (sampleRows result))]
   | .done changes => Json.mkObj [("done", toJson changes)]
   | .error code => Json.mkObj [("error", toJson code)]
-  | .oneOf results => Json.mkObj [("oneOf", toJson results)]
+  | .oneOf results => Json.mkObj [("oneOf", toJson (results.map sampleRows))]
   | .unmodeled reason => Json.mkObj [("unmodeled", toJson reason)]
 
 /-- Emit the production report, without recreating its SQL in the test harness. -/

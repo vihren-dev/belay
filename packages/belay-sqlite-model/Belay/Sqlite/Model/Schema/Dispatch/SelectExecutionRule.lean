@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.QueryOutputFacts
+import Belay.Sqlite.Model.Queries.Evaluation.PossibleResults
 import Belay.Sqlite.Model.Schema.Dispatch.QueryOutputFacts
 import Belay.Sqlite.Model.Queries.Evaluation.PlainQueryRules
 import Belay.Sqlite.Model.Schema.Dispatch.PlainQueryRules
