@@ -1,0 +1,111 @@
+{
+  "caller": "claude",
+  "commit": "b8cceb65c19ce2698517157efd83905b5154d52b",
+  "date": "2026-11-28T18:41:05+00:00",
+  "exit": 1,
+  "files": [
+    "experiments/bag-results/README.md",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Algebra.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Arrange.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Bag.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Canonical.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/CanonicalUnique.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Choice.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Distinct.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/DistinctResults.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Equivalence.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/ND.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Rank.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Ranked.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Slice.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/SqliteWindow.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/TieGroups.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/WindowResults.lean",
+    "plans/20261128-bag-results-integration.status.md",
+    "reviews/20261128T183354Z-d8ab4904/resolution-1-20261128T183813Z.json",
+    "reviews/20261128T183354Z-d8ab4904/resolution-2-20261128T183814Z.json",
+    "reviews/20261128T183354Z-d8ab4904/resolution-3-20261128T183815Z.json",
+    "reviews/20261128T183354Z-d8ab4904/resolution-4-20261128T183816Z.json",
+    "reviews/20261128T183354Z-d8ab4904/resolution-5-20261128T183818Z.json",
+    "reviews/20261128T183354Z-d8ab4904/resolution-6-20261128T183819Z.json",
+    "reviews/20261128T183354Z-d8ab4904/resolution-7-20261128T183821Z.json",
+    "reviews/20261128T183354Z-d8ab4904/resolution-8-20261128T183822Z.json",
+    "reviews/20261128T183354Z-d8ab4904/review.json",
+    "tests/test_model_package.py"
+  ],
+  "findings": [
+    {
+      "id": "20261128T184105Z-b8cceb65#1",
+      "line": 72,
+      "path": "tests/test_model_package.py",
+      "rule": "R11",
+      "severity": "must",
+      "text": "The pinned Lean compiler accepts `import` followed on the next line by `Std`, but the scanner reports no dependency, so a bag module can import `Std` and pass the boundary check. Fix: Read import declarations across whitespace and comments and add a regression case for this two-line import."
+    },
+    {
+      "id": "20261128T184105Z-b8cceb65#2",
+      "line": 180,
+      "path": "tests/test_model_package.py",
+      "rule": "R11",
+      "severity": "should",
+      "text": "The regression test requires `import A.B C` to yield two modules, although the pinned Lean compiler rejects the second module name. Fix: Use a separate import declaration for each module and test a trailing comment so that comment words cannot count as dependencies."
+    },
+    {
+      "id": "20261128T184105Z-b8cceb65#3",
+      "line": 23,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Canonical.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "The proof sketch says `allEqual` compares each row with the first, but its nested `List.all` calls check every pair. Fix: Explain that unfolding the two calls gives the two universal quantifiers in `allEqual_iff`."
+    },
+    {
+      "id": "20261128T184105Z-b8cceb65#4",
+      "line": 72,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Choice.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The restatement says the rows are undetermined for every limit, although `LIMIT 0` permits only the empty bag. Fix: Say that the rows can vary while every permitted bag has the stated count."
+    },
+    {
+      "id": "20261128T184105Z-b8cceb65#5",
+      "line": 52,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/SqliteWindow.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The restatement says the window rows are undetermined, although a zero limit determines that the window contains no rows. Fix: Qualify the sentence to say that the rows can vary, or delete it and retain the two exact guarantees above it."
+    },
+    {
+      "id": "20261128T184105Z-b8cceb65#6",
+      "line": 47,
+      "path": "plans/20261128-bag-results-integration.status.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The status says the test reads each form of import, although it misses a valid import whose module name starts on the next line. Fix: Record the specific import forms covered by regression tests."
+    }
+  ],
+  "id": "20261128T184105Z-b8cceb65",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

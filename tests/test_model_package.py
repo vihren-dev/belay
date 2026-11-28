@@ -1,8 +1,8 @@
 """The standalone model and codec build independently, and the core imports only Lean's prelude and one Lean module."""
 
+from collections.abc import Iterator
 import os
 from pathlib import Path
-import re
 import tomllib
 
 import pytest
@@ -69,14 +69,66 @@ def core_library_modules() -> set[str]:
     return {module for module in selected if not is_example_module(module)}
 
 
-IMPORT_DECLARATION = re.compile(r"(?m)^[ \t]*(?:(?:public|private|meta)[ \t]+)*import[ \t]+(?:all[ \t]+)?(.+)$")
-"""One import declaration of a Lean file: indentation, the modifiers `public`, `private`, `meta`
-and `all`, and the module names."""
+IMPORT_MODIFIERS = {"public", "private", "meta"}
+"""The modifiers of an import declaration in the Lean module system."""
+
+
+def uncommented_words(text: str) -> Iterator[str]:
+    """The words of a Lean file outside its line comments and its block comments, which can nest,
+    in order. The words come one at a time, so a reader of the header stops at its end."""
+    depth = 0
+    index = 0
+    word: list[str] = []
+    while index < len(text):
+        pair = text[index:index + 2]
+        if depth == 0 and pair == "--":
+            end = text.find("\n", index)
+            index = len(text) if end < 0 else end
+        elif pair == "/-":
+            depth += 1
+            index += 2
+        elif depth > 0:
+            if pair == "-/":
+                depth -= 1
+                index += 2
+            else:
+                index += 1
+            continue
+        elif not text[index].isspace():
+            word.append(text[index])
+            index += 1
+            continue
+        else:
+            index += 1
+        if word:
+            yield "".join(word)
+            word = []
+    if word:
+        yield "".join(word)
 
 
 def imported_modules(text: str) -> list[str]:
-    """The modules that the import declarations of a Lean file name, in order."""
-    return [name for names in IMPORT_DECLARATION.findall(text) for name in names.split()]
+    """The modules that the header of a Lean file imports, in order. The header is an optional
+    `module` and `prelude`, then import declarations. Each declaration has modifiers, `import`,
+    an optional `all` and one module name, and can continue across lines and comments."""
+    words = uncommented_words(text)
+    word = next(words, None)
+    for keyword in ("module", "prelude"):
+        if word == keyword:
+            word = next(words, None)
+    modules: list[str] = []
+    while True:
+        while word in IMPORT_MODIFIERS:
+            word = next(words, None)
+        if word != "import":
+            return modules
+        word = next(words, None)
+        if word == "all":
+            word = next(words, None)
+        if word is None:
+            return modules
+        modules.append(word)
+        word = next(words, None)
 
 
 def root_import_closure() -> tuple[set[str], list[tuple[str, str]]]:
@@ -175,7 +227,12 @@ open Belay.Sqlite.Model
 
 @pytest.mark.unit
 def test_imported_modules_reads_each_form_of_import() -> None:
-    """`imported_modules` reads an indented import and the import modifiers of the Lean module
-    system, so that the import checks of this file see each import."""
-    text = "import A.B C\n  import D\npublic import E\nmeta import F\nimport all G\n-- import H\n"
-    assert imported_modules(text) == ["A.B", "C", "D", "E", "F", "G"]
+    """`imported_modules` reads each import of a header that the pinned Lean compiler accepts: an
+    indented import, an import whose module name is on the next line or after a block comment,
+    the modifiers of the Lean module system, and nested comments. Words in comments and imports
+    after the header do not count, so the import checks of this file see each import and only
+    the imports."""
+    text = ("import A.B\n  import C -- import H\nimport\n  D\nimport /- import I -/ E\n"
+            "public import F\nmeta import G\nimport all J\n/- import K /- nested -/ import L -/\n"
+            "import M\ndef x := 1\nimport N\n")
+    assert imported_modules(text) == ["A.B", "C", "D", "E", "F", "G", "J", "M"]

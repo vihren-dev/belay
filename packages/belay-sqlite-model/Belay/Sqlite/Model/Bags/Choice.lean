@@ -6,8 +6,8 @@ set_option doc.verso true
 # LIMIT without ORDER BY
 
 {lit}`Bag.take n b` keeps {lit}`n` rows of {lit}`b`. SQLite chooses which ones: the rows are the first {lit}`n`
-of an arrangement. The rows are not determined, but their number is. A sub-bag of the right
-size is exactly a possible result ({lit}`take_iff`).
+of an arrangement. The rows can differ from one permitted bag to another, but each has the same
+number of rows. A sub-bag of the right size is exactly a possible result ({lit}`take_iff`).
 -/
 
 namespace Belay.Sqlite.Model.Bags
@@ -69,7 +69,7 @@ theorem take_iff (n : Nat) (b c : Bag α) : b.take n c ↔ c.Sub b ∧ c.card = 
 - LIMIT {lit}`n` on {lit}`b` permits at least one bag;
 - each bag that it permits has {lit}`min n (card b)` rows.
 
-The rows are not determined, their number is.
+The rows can differ from one permitted bag to another, but each has this number of rows.
 Proof sketch: each permitted bag has that size by {name}`take_iff`, and the first {lit}`n` rows of a
 list of {lit}`b` give a permitted bag. -/
 theorem card_take (n : Nat) (b : Bag α) : card <$> b.take n = pure (min n b.card) := by

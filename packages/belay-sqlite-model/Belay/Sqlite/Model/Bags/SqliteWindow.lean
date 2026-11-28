@@ -7,8 +7,8 @@ set_option doc.verso true
 
 In SQLite, LIMIT and OFFSET are integers. A negative LIMIT means no limit, and a negative
 OFFSET means no offset. The adapters {lit}`sqliteLimit` and {lit}`sqliteOffset` map them to the
-arguments of {name}`Belay.Sqlite.Model.Bags.Ranked.window`. The number of rows in the window is determined, even when the
-rows are not ({lit}`card_window_sqlite`). Without ORDER BY, the rows of the window can be any
+arguments of {name}`Belay.Sqlite.Model.Bags.Ranked.window`. Each permitted window has the same number of rows, also when
+its rows can differ ({lit}`card_window_sqlite`). Without ORDER BY, the rows of the window can be any
 sub-bag of that size ({lit}`window_sqlite_ofBag_iff`).
 -/
 
@@ -49,7 +49,7 @@ rows of all groups of {lit}`r`:
 - the window of {lit}`r` permits at least one ranking;
 - each ranking that it permits has {lit}`sliceCount skip keep (card r)` rows.
 
-The rows of the window are not determined, their number is.
+The rows can differ from one permitted ranking to another, but each has this number of rows.
 Proof sketch: the lists that the window permits are the slices of the lists that {lit}`r` permits
 ({name}`window_arrange`). A ranking has as many rows as each list that it permits, and each
 ranking permits a list. -/

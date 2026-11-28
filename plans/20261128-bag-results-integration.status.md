@@ -44,8 +44,16 @@ prototype `experiments/bag-results/Bags/` is deleted),
   `tests/docs_test.py`, `tests/test_ci_scope.py`, `tests/test_nix_test_targets.py`,
   `tests/test_test_ownership.py`, `tests/test_source_identity_derivations.py`.
 - 2026-11-28: review 20261128T183354Z-d8ab4904 (7 must, 1 should) of the bag module: the import
-  test reads nested files and each form of import; `card_take` and the three window counts state
+  test reads nested files and the imports in the header (indented, with the modifiers of the
+  module system and `all`; the fix of the next round adds imports across lines and comments); `card_take` and the three window counts state
   that a result exists; a proof sketch for each module theorem that other proofs use; the
   docstrings of `windowResults` (leading empty groups) and `distinctResults` (an equivalence);
   the findings name the recorded build and the last revision with the prototype. Tests:
   `tests/test_model_package.py`, `tests/model_bag_axioms_test.py`, `tests/docs_test.py`.
+- 2026-11-28: review 20261128T184105Z-b8cceb65 (5 must, 1 should): the import test reads the
+  header of each file as Lean 4.34.1 does: one module for each import, an import across lines
+  and block comments, nested comments, the modifiers `public`, `private`, `meta` and `all`, and
+  no imports after the header. Its regression test covers each of these forms. `card_take`,
+  `card_window` and the module docstrings of `Choice.lean` and `SqliteWindow.lean` say that the
+  rows can differ between permitted results, not that they are undetermined; the proof sketch
+  of `allEqual_iff`. Tests: `tests/test_model_package.py`, `tests/docs_test.py`.

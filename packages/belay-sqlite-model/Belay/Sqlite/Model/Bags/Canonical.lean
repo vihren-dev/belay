@@ -20,7 +20,8 @@ variable {α : Type} [DecidableEq α]
 def allEqual (l : List α) : Bool := l.all fun x => l.all fun y => x == y
 
 /-- For each list {lit}`l`: {lit}`allEqual l` holds if and only if all rows of {lit}`l` are equal.
-Proof sketch: by the definition of {lit}`allEqual`, which compares each row with the first. -/
+Proof sketch: {lit}`allEqual` is two nested {name}`List.all` calls, and their unfolding gives the two
+universal quantifiers. -/
 theorem allEqual_iff (l : List α) : allEqual l = true ↔ ∀ x ∈ l, ∀ y ∈ l, x = y := by
   simp [allEqual]
 
