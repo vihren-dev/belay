@@ -108,11 +108,18 @@ prototype `experiments/bag-results/Bags/` is deleted),
   the docstring of `rowBagDecEq` says what instance search chooses; this file gives the
   conditions of `arrange_rankLists`. Tests: `tests/test_model_package.py`, `tests/docs_test.py`.
 - 2026-11-28: review 20261128T192436Z-b00dd63c: no findings.
-- 2026-11-28: slice 2, the sublists of a length. `Bags.sublistsOfLength` gives no sublists of
-  the rest of the list when the rest has too few rows, so `subBagsOf` takes a number of steps
-  that grows with the number of results, not with the number of all sublists. `BagExamples.lean`
-  decides that `LIMIT 40` on 40 rows has one result. Tests: `tests/test_model_package.py`,
+- 2026-11-28: slice 2, the sublists of a length. `Bags.Bag.sublistsOfLength` gives no sublists
+  of the rest of the list when the rest has too few rows, so each branch ends in a sublist of the
+  requested length. `subBagsOf` takes a number of steps that grows with the number of these
+  sublists, before `eraseDups` removes the repeated bags, not with the number of all sublists:
+  `LIMIT 20` on 40 equal rows still builds each sublist of 20 rows before it keeps one bag.
+  `BagExamples.lean` decides that `LIMIT 40` on 40 rows has one result. Tests: `tests/test_model_package.py`,
   `tests/model_bag_axioms_test.py`, `tests/docs_test.py`.
+- 2026-11-28: review 20261128T192808Z-1ce5c11c (2 must, 1 should): the docstring of
+  `Bags.Bag.sublistsOfLength`, the comment of its example and this file say that the guard skips
+  each branch without enough rows and that the cost grows with the sublists of the requested
+  length, not with the number of results. Tests: `tests/test_model_package.py`,
+  `tests/docs_test.py`.
 - 2026-11-29: owner decision on the import test (the fix loop of the import reader had four
   review rounds with must findings): the pinned compiler reads the imports. The kernel test
   `tests/model_bag_imports_test.py` runs `lean --deps` on each file of `Bags/` with the built

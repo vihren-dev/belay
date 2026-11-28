@@ -68,8 +68,8 @@ example : ∀ a ∈ Bag.ofList [3, 1, 2], a < 4 := by decide +kernel
 
 example : Bag.subBagsOf 1 [1, 1, 2] = [Bag.ofList [1], Bag.ofList [2]] := by decide +kernel
 
--- LIMIT 40 on 40 rows has one result. The kernel finds it in one pass over the rows
--- (`Bag.sublistsOfLength`), not by a look at each of the 2^40 subsets of the rows.
+-- LIMIT 40 on 40 rows has one result. `Bag.sublistsOfLength` skips each branch that leaves out
+-- a row, so the kernel builds one sublist, not one for each of the 2^40 subsets of the rows.
 example : Bag.subBagsOf 40 (List.range 40) = [Bag.ofList (List.range 40)] := by decide +kernel
 
 example : (Bag.ofList [1, 1, 2]).take 1 (Bag.ofList [2]) :=

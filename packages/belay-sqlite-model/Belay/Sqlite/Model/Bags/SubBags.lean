@@ -17,10 +17,11 @@ variable {α : Type}
 
 /-- The sublists of {lit}`l` with {lit}`k` rows, each with its rows in the order of {lit}`l`. For
 example, the sublists of {lit}`[a, b, c]` with two rows are {lit}`[a, b]`, {lit}`[a, c]` and
-{lit}`[b, c]`. The sublists without the first row are only looked for when the rest of the list
-has enough rows, so the kernel takes a number of steps that grows with the number of sublists
-and the length of {lit}`l`, not with all the subsets of {lit}`l`: the sublists of {lit}`l` with
-all its rows take one pass. -/
+{lit}`[b, c]`. At each row, the guard skips the branch without the row when the rest of the list
+has fewer than {lit}`k` rows, so each branch ends in a sublist with {lit}`k` rows. The kernel
+takes a number of steps that grows with the number of these sublists and the length of
+{lit}`l`, not with the number of all subsets of {lit}`l`. For example, {lit}`l` has one sublist
+with all its rows, and the guard skips each branch that leaves out a row. -/
 def sublistsOfLength : Nat → List α → List (List α)
   | 0, _ => [[]]
   | _ + 1, [] => []
