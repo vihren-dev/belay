@@ -23,7 +23,7 @@ private theorem ofResults_empty (results : List (List (List Value)))
       intro result member
       simp [each result (by simp [member])]
     have erased : ([] :: rest).eraseDups = [[]] := by simp [List.eraseDups_cons, filtered]
-    simp [Output.ofResults, erased, Resolved.stableSort, Resolved.insertStable]
+    simp [Output.ofResults, erased, Bags.stableSort, Bags.insertStable]
 
 /-- For every connection, table choice, statement index and values, the prepared foreign-key
 pragma returns exactly one empty row result if and only if its generated rows are empty.

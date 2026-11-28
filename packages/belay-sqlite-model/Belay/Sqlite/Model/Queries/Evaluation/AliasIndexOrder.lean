@@ -12,24 +12,24 @@ namespace Belay.Sqlite.Model
 open Resolved
 
 /-- For every sort relation and item, and every list in which each item is at most the new item: inserting the new
-item after its equals ({name}`insertStable`) puts it at the end. Proof sketch: induction on the list; the head is
+item after its equals ({name}`Bags.insertStable`) puts it at the end. Proof sketch: induction on the list; the head is
 at most the item, so the item goes after it. -/
 theorem insertStable_append {α : Type} (le : α → α → Bool) (item : α) :
-    ∀ items : List α, (∀ other ∈ items, le other item = true) → insertStable le item items = items ++ [item]
+    ∀ items : List α, (∀ other ∈ items, le other item = true) → Bags.insertStable le item items = items ++ [item]
   | [], _ => rfl
   | head :: tail, below => by
-    simp only [insertStable, below head (List.mem_cons_self ..), ite_true, List.cons_append, List.cons.injEq, true_and]
+    simp only [Bags.insertStable, below head (List.mem_cons_self ..), ite_true, List.cons_append, List.cons.injEq, true_and]
     exact insertStable_append le item tail fun other member => below other (List.mem_cons_of_mem _ member)
 
-/-- For every sort relation and list that is in order by it: {name}`stableSort` keeps the list. In plain words,
+/-- For every sort relation and list that is in order by it: {name}`Bags.stableSort` keeps the list. In plain words,
 sorting a sorted list changes nothing. Proof sketch: each item goes after the items before it
 ({name}`insertStable_append`), so the fold appends the items one after the other. -/
 theorem stableSort_of_sorted {α : Type} (le : α → α → Bool) (items : List α) (sorted : items.Pairwise (le · ·)) :
-    stableSort le items = items := by
+    Bags.stableSort le items = items := by
   suffices ∀ (items start : List α), (start ++ items).Pairwise (le · ·) →
-      items.foldl (fun sorted item => insertStable le item sorted) start = start ++ items from by
+      items.foldl (fun sorted item => Bags.insertStable le item sorted) start = start ++ items from by
     have := this items [] (by simpa using sorted)
-    simpa [stableSort] using this
+    simpa [Bags.stableSort] using this
   intro items
   induction items with
   | nil => intro start _; simp
@@ -44,7 +44,7 @@ theorem stableSort_of_sorted {α : Type} (le : α → α → Bool) (items : List
 integer, in the cell at a position: the order of the index on the cell at that position, ascending and under the
 default collation, over the scan of the table is the scan. In plain words, reading such a table by the index of its
 rowid alias gives the order of a full scan. Proof sketch: the scan is in order of the rowid
-({name}`stableSort_sorted`), which is the order of the key cells; sorting a sorted list keeps it
+({name}`Bags.stableSort_sorted`), which is the order of the key cells; sorting a sorted list keeps it
 ({name}`stableSort_of_sorted`), and every row is in the index. -/
 theorem Table.indexOrder_alias (table : Table) (position : Nat) (rowid : table.shape.withoutRowid = false)
     (aliased : ∀ row ∈ table.rows, row.values[position]? = some (.integer row.rowid)) :
@@ -52,7 +52,7 @@ theorem Table.indexOrder_alias (table : Table) (position : Nat) (rowid : table.s
   have scanSorted : table.scanRows.Pairwise (fun a b => decide (a.rowid ≤ b.rowid)) := by
     unfold Table.scanRows
     simp only [rowid, Bool.false_eq_true, ite_false]
-    exact stableSort_sorted _ (fun a b c ab bc => by simp at *; omega) (fun a b => by simp; omega) _
+    exact Bags.stableSort_sorted _ (fun a b c ab bc => by simp at *; omega) (fun a b => by simp; omega) _
   have inTable : ∀ row ∈ table.scanRows, row ∈ table.rows := fun row member => table.scanRows_perm.mem_iff.mp member
   have cell : ∀ row ∈ table.scanRows, [IndexKey.valueOf { term := .column position } row.values] = [.integer row.rowid] := by
     intro row member
@@ -61,7 +61,7 @@ theorem Table.indexOrder_alias (table : Table) (position : Nat) (rowid : table.s
   unfold Table.indexOrder
   have everyRow : table.scanRows.filter (fun _ => true) = table.scanRows := List.filter_eq_self.mpr (fun _ _ => rfl)
   simp only [Option.all_none, everyRow, List.map_cons, List.map_nil]
-  have keeps : stableSort (fun a b => (compareSort [(false, Collation.binary)]
+  have keeps : Bags.stableSort (fun a b => (compareSort [(false, Collation.binary)]
       [IndexKey.valueOf { term := .column position } a.values] [IndexKey.valueOf { term := .column position } b.values]).isLE)
       table.scanRows = table.scanRows := by
     apply stableSort_of_sorted

@@ -103,6 +103,6 @@ theorem count_run (context : Resolved.EvalContext) (database : Model.Database)
   rw [run]
   simp only [Resolved.Query.results, Resolved.Query.uniqueRecords, Resolved.Query.windowCertain, records]
   simp [Resolved.SubqueryRun.count, Resolved.certainCut, Resolved.Query.groupRecord, Resolved.Query.countOf,
-    Resolved.Aggregate.eval, Resolved.filtered, Resolved.outerCells, Resolved.stableSort, Resolved.insertStable, kept]
+    Resolved.Aggregate.eval, Resolved.filtered, Resolved.outerCells, Bags.stableSort, Bags.insertStable, kept]
 
 end BalanceExample

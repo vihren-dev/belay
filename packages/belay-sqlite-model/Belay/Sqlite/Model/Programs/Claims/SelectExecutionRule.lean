@@ -36,7 +36,7 @@ theorem resolvedStepOutput_select (clock : Option Clock) (index : Nat) (connecti
 one result has no repeat, and the sort of one item keeps it. -/
 theorem Output.ofResults_singleton (result : List (List Value)) : Output.ofResults [result] = .rows result := by
   have erased : [result].eraseDups = [result] := by simp [List.eraseDups_cons]
-  simp [Output.ofResults, erased, Resolved.stableSort, Resolved.insertStable]
+  simp [Output.ofResults, erased, Bags.stableSort, Bags.insertStable]
 
 /-- Unordered execution rule: for every clock, index, connection, values and query statement that
 is ready ({name}`Connection.SelectReady`) at its clock value with source rows {lit}`source` and a

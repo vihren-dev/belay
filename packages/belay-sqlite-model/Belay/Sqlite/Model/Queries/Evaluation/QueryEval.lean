@@ -1,6 +1,7 @@
 import Belay.Sqlite.Model.Queries.Evaluation.ExprEval
 import Belay.Sqlite.Model.Queries.Evaluation.Summation
-import Belay.Sqlite.Model.Shared.Execution.QueryEval
+import Belay.Sqlite.Model.Shared.Execution.Comparison
+import Belay.Sqlite.Model.Bags.Sample
 
 set_option doc.verso true
 
@@ -117,8 +118,8 @@ def _root_.Belay.Sqlite.Model.Table.scanRows (table : Table) : List Row :=
   if table.shape.withoutRowid then
     let directions := table.shape.primaryKey.map fun position =>
       (table.shape.primaryKeyDescending, (table.shape.columns[position]?.map (·.collation)).getD .binary)
-    stableSort (fun a b => (compareSort directions (table.keyCells a) (table.keyCells b)).isLE) table.rows
-  else stableSort (fun a b => decide (a.rowid ≤ b.rowid)) table.rows
+    Bags.stableSort (fun a b => (compareSort directions (table.keyCells a) (table.keyCells b)).isLE) table.rows
+  else Bags.stableSort (fun a b => decide (a.rowid ≤ b.rowid)) table.rows
 
 /-- The rows of the table in scan order ({name}`Belay.Sqlite.Model.Table.scanRows`), as the source of a query. -/
 def sourceRows (table : Table) : List (List Value) := table.scanRows.map Row.values

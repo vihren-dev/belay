@@ -39,7 +39,7 @@ theorem Table.indexOrder_perm (rows : List Row) (keys : List IndexKey) (filter :
   change (_ ++ rows.filter (fun row => !(rows.filter keep).any (·.rowid == row.rowid))).Perm rows
   rw [List.filter_congr (p := fun row => !(rows.filter keep).any (·.rowid == row.rowid))
     (q := fun row => !keep row) (fun row m => congrArg Bool.not (held row m))]
-  exact ((Resolved.stableSort_perm _ _).append_right _).trans (List.filter_append_perm keep rows)
+  exact ((Bags.stableSort_perm _ _).append_right _).trans (List.filter_append_perm keep rows)
 
 /-- For every {name}`Catalog`, position and table with distinct rowids, each member
 of {name}`Table.accessOrders` is a permutation of the table’s rows ({name}`List.Perm`). Proof

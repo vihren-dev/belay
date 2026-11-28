@@ -53,7 +53,7 @@ def compareResults : List (List Value) → List (List Value) → Ordering
 once, sorted by {name}`compareResults`, so that the output does not depend on the order in
 which the model finds the results. -/
 def Output.ofResults (results : List (List (List Value))) : Output :=
-  match Resolved.stableSort (fun a b => (compareResults a b).isLE) results.eraseDups with
+  match Bags.stableSort (fun a b => (compareResults a b).isLE) results.eraseDups with
   | [result] => .rows result
   | [] => .unmodeled "the model gives no result for this query"
   | first :: second :: rest => .oneOf (first :: second :: rest)

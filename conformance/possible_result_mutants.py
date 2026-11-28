@@ -21,8 +21,8 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
         "  else distinctLists ((choose (groupSlice start stop position group).length group).map normalForm)",
         "  else distinctLists ((choose ((groupSlice start stop position group).length + 1) group).map normalForm)"),
     "desc_not_reversed": (RESULTS,
-        "  stableSort (fun a b => (compareSort (query.orderBy.map fun term => (term.descending, term.collation)) a.2 b.2).isLE)",
-        "  stableSort (fun a b => (compareSort (query.orderBy.map fun term => (false, term.collation)) a.2 b.2).isLE)"),
+        "  Bags.stableSort (fun a b => (compareSort (query.orderBy.map fun term => (term.descending, term.collation)) a.2 b.2).isLE)",
+        "  Bags.stableSort (fun a b => (compareSort (query.orderBy.map fun term => (false, term.collation)) a.2 b.2).isLE)"),
 }
 """Each mutant: the file under `packages/`, the exact text it changes, and the replacement.
 The names follow the list in the task of slice 6: a list that ignores `OFFSET`, a list with only

@@ -63,6 +63,14 @@ prototype `experiments/bag-results/Bags/` is deleted),
   `meta`, and `import all`; Lean rejects `private import`. The regression header starts with
   `module`. Its expected list is the one that `lean --deps` printed for the header with Lean
   4.34.1. Tests: `tests/test_model_package.py`.
+- 2026-11-28: slice 2, one sort. The model sorts with the bag module's `Bags.stableSort` and
+  `Bags.insertStable`. `Shared/Execution/QueryEval.lean`, which held the model's copies, is
+  deleted, with the copies of their five laws in `QueryLaws.lean`. The callers, the surface,
+  the surface tests and the `without_rowid` and `possible_result` mutant texts use the bag
+  module's names. The model-only laws `stableSort_of_total`, `stableSort_map`,
+  `insertStable_length`, `insertStable_of_total` and `stableSort_eq_of_perm` keep their names.
+  The SELECT source map links the bag module's sort. Tests: `tests/mutant_guards_test.py`,
+  `tests/test_model_package.py`, `tests/docs_test.py`.
 - 2026-11-29: owner decision on the import test (the fix loop of the import reader had four
   review rounds with must findings): the pinned compiler reads the imports. The kernel test
   `tests/model_bag_imports_test.py` runs `lean --deps` on each file of `Bags/` with the built

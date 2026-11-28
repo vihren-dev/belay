@@ -108,7 +108,7 @@ theorem obligations : certificate.Obligations runContext lookupStatement initial
     rw [runScriptStep_query_eq resolved]
     simp [statementClock, calm.readsClock, calm.counterReads, ReadCertificate.query,
       Resolved.Query.simpleTable_checks parameters present calm, List.eraseDups_cons,
-      Resolved.stableSort, Resolved.insertStable]
+      Bags.stableSort, Bags.insertStable]
   obtain ⟨names, state, first⟩ := ReadAnalysis.resolvesOriginal (resolvesTo_sound resolves_original).choose_spec analysis
   refine ⟨scans certificate_valid _ first, ?_⟩
   obtain ⟨after, found⟩ := resolvesTo_sound resolves_reached

@@ -1,6 +1,6 @@
 # SELECT proof automation: source map
 
-Date: 2026-10-28; reconciled 2026-10-29 and 2026-11-06. Source baseline: main
+Date: 2026-10-28; reconciled 2026-10-29, 2026-11-06 and 2026-11-28 (the sort). Source baseline: main
 `84c0d779`, after ADR 0025, ADR 0026, ADR 0030 and ADR 0031.
 Audience: designers and reviewers. This inventory supports
 [ADR 0027](../adr/adr-0027-compositional-select-proofs.md) and its
@@ -70,8 +70,8 @@ special-case theorem elsewhere can help prove them.
 | Output construction | `Output.ofResults_listed`, `Output.listed_iff` in OutputResultsLaws ([Programs/Claims][output-laws-programs-claims], [Tooling/Counterexamples][output-laws-tooling-counterexamples]) | Successful-result predicates and their nonempty-alternative bridges |
 | Execution | `resolvedStepOutput_query`, `resolvedStepOutput_query_source` and `Query.described` in [QueryOutputFacts][output-facts]; `Sql.check_query_select` in [ReadStepRule][read-rule]; `Connection.SelectReady.of_faultless` in [SelectCalmRule][calm-rule]; `Run.query_returnsResult_faultless` in [SelectCalmExecution][calm-execution]; `Sql.check_query_of_step_rows` in [SelectContextExecution][context-execution], with `ExecutionContext.HasCatalog` and `select_resolution_of_same_catalog` for a read after a write | General phase-to-execution adapters retaining actual readiness and context |
 
-The pure pipeline already exists: QueryEval ([Shared/Execution][query-eval-shared-execution], [Queries/Evaluation][query-eval-queries-evaluation]) supplies filtering,
-grouping, aggregates and sorting; [QueryResults][query-results] supplies records,
+The pure pipeline already exists: [QueryEval][query-eval-queries-evaluation] supplies filtering,
+grouping and aggregates, and the bag module's [Sample][bag-sample] supplies sorting; [QueryResults][query-results] supplies records,
 DISTINCT and results. [QueryRun][query-run] supplies faults and window binding.
 New characterization lemmas can expose fused phases without replacing evaluators.
 
@@ -155,7 +155,7 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [output-laws-tooling-counterexamples]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Tooling/Counterexamples/OutputResultsLaws.lean
 [output-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/QueryOutputFacts.lean
 [read-rule]: ../../packages/belay/Belay/Sqlite/Programs/Claims/ReadStepRule.lean
-[query-eval-shared-execution]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/QueryEval.lean
+[bag-sample]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Sample.lean
 [query-eval-queries-evaluation]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/QueryEval.lean
 [query-results]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/QueryResults.lean
 [query-run]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/QueryRun.lean

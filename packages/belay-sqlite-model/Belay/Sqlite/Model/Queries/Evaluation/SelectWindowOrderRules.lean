@@ -43,7 +43,7 @@ theorem Query.length_of_mem_possibleResults {context : EvalContext} {query : Que
       ∀ limit, query.limit = some limit →
         result.length = min limit ((query.uniqueRecords context rows).length - query.offset) := by
   have sorted : (query.sortedRecords context rows).length = (query.uniqueRecords context rows).length :=
-    (stableSort_perm _ _).length_eq
+    (Bags.stableSort_perm _ _).length_eq
   rw [Query.possibleResults_length context query rows result member, Query.results_window]
   refine ⟨fun none => ?_, fun limit some => ?_⟩
   · simp [Query.stop, none, windowRows, sorted]

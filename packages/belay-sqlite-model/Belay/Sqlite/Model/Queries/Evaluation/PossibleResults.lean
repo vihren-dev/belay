@@ -71,7 +71,7 @@ def Query.stop (query : Query) : Option Nat := query.limit.map (query.offset + Â
 /-- The records of a query in the stable order of its {lit}`ORDER BY` terms, as
 {name}`Query.results` sorts them. -/
 def Query.sortedRecords (context : EvalContext) (query : Query) (rows : List (List Value)) : List Record :=
-  stableSort (fun a b => (compareSort (query.orderBy.map fun term => (term.descending, term.collation)) a.2 b.2).isLE)
+  Bags.stableSort (fun a b => (compareSort (query.orderBy.map fun term => (term.descending, term.collation)) a.2 b.2).isLE)
     (query.uniqueRecords context rows)
 
 /-- The result rows of the tie groups of a query's sorted records ({name}`tieGroups`). -/

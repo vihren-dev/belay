@@ -36,7 +36,7 @@ def Table.indexOrder (rows : List Row) (keys : List IndexKey) (filter : Option R
   let held := rows.filter fun row => filter.all fun condition =>
     Resolved.truthy (condition.eval (Resolved.EvalContext.plain 0) row.values)
   let directions := keys.map fun key => (key.descending, key.collation)
-  let sorted := Resolved.stableSort
+  let sorted := Bags.stableSort
     (fun a b => (Resolved.compareSort directions (keys.map (·.valueOf a.values)) (keys.map (·.valueOf b.values))).isLE) held
   sorted ++ rows.filter fun row => !(held.any (·.rowid == row.rowid))
 

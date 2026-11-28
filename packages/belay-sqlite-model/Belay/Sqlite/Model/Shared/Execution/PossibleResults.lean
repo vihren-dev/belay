@@ -1,5 +1,6 @@
 import Belay.Sqlite.Model.Shared.Execution.Execution
-import Belay.Sqlite.Model.Shared.Execution.QueryEval
+import Belay.Sqlite.Model.Shared.Execution.Comparison
+import Belay.Sqlite.Model.Bags.Sample
 
 set_option doc.verso true
 
@@ -31,6 +32,6 @@ def compareRows : List Value → List Value → Ordering
 
 /-- The normal form of rows whose order SQLite does not promise: sorted by {name}`compareRows`. -/
 def normalForm (rows : List (List Value)) : List (List Value) :=
-  stableSort (fun a b => (compareRows a b).isLE) rows
+  Bags.stableSort (fun a b => (compareRows a b).isLE) rows
 
 end Belay.Sqlite.Model.Resolved

@@ -75,7 +75,7 @@ theorem preserves_of_check (name : Identifier) {schema : Database} {migration qu
     rw [agrees clock index connection parameters, runScriptStep_query_eq resolved]
     simp [statementClock, calm.readsClock, calm.counterReads, ReadCertificate.query,
       Resolved.Query.simpleTable_checks parameters present calm, List.eraseDups_cons,
-      Resolved.stableSort, Resolved.insertStable]
+      Bags.stableSort, Bags.insertStable]
   apply preserves values readOnly (name := name) (by assumption) (by assumption) analyzed.1 analyzed.2.1
     ?_ place frame (by assumption) ?_
   · intro connection same

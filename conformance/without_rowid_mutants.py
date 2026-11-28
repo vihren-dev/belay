@@ -14,7 +14,7 @@ TABLE_OPTIONS = SQLITE + "Schema/Columns/TableOptions.lean"
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
     "without_rowid_insertion_order": (QUERY_EVAL,
-        "    stableSort (fun a b => (compareSort directions (table.keyCells a) (table.keyCells b)).isLE) table.rows",
+        "    Bags.stableSort (fun a b => (compareSort directions (table.keyCells a) (table.keyCells b)).isLE) table.rows",
         "    table.rows"),
     "without_rowid_null_key": (TABLE_OPTIONS,
         "    if table.primaryKey.contains position then { column with notNull := true } else column",

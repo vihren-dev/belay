@@ -10,15 +10,15 @@ namespace Belay.Sqlite.Model
 the list, once each and sorted: some list {lit}`listed` has exactly the members of {lit}`rs`, and
 the output is {name}`Output.rows` for one result, {name}`Output.oneOf` for more, and
 {name}`Output.unmodeled` for none. Proof sketch: sorting and removing repeats keep the members
-({name}`Resolved.stableSort_perm`, {name}`List.mem_eraseDups`). -/
+({name}`Bags.stableSort_perm`, {name}`List.mem_eraseDups`). -/
 theorem Output.ofResults_listed (rs : List (List (List Value))) :
     ∃ listed : List (List (List Value)), (∀ x, x ∈ listed ↔ x ∈ rs) ∧
       Output.ofResults rs = match listed with
         | [result] => .rows result
         | [] => .unmodeled "the model gives no result for this query"
         | first :: second :: rest => .oneOf (first :: second :: rest) := by
-  refine ⟨Resolved.stableSort (fun a b => (compareResults a b).isLE) rs.eraseDups, fun x => ?_, rfl⟩
-  rw [(Resolved.stableSort_perm _ _).mem_iff, List.mem_eraseDups]
+  refine ⟨Bags.stableSort (fun a b => (compareResults a b).isLE) rs.eraseDups, fun x => ?_, rfl⟩
+  rw [(Bags.stableSort_perm _ _).mem_iff, List.mem_eraseDups]
 
 /-- For every list of results, {name}`Output.ofResults` of it is no error ({name}`Output.isError`
 is false). Proof sketch: it is rows, a choice of results, or unmodeled. -/

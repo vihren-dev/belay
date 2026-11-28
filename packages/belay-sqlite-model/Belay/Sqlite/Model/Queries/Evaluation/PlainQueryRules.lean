@@ -76,7 +76,7 @@ theorem Query.possibleResults_unordered (context : EvalContext) {query : Query} 
   rw [sorted]
   simp only [unordered, List.map_nil]
   by_cases empty : query.uniqueRecords context rows = []
-  · simp [empty, results, tieGroups, windowChoices, choiceResults, distinctLists, normalForm, stableSort]
+  · simp [empty, results, tieGroups, windowChoices, choiceResults, distinctLists, normalForm, Bags.stableSort]
   · rw [tieGroups_nil_directions _ empty]
     simp [results, windowChoices, noOffset, Query.stop, noLimit, groupChoices, groupSlice, windowRows,
       choiceResults, distinctLists]

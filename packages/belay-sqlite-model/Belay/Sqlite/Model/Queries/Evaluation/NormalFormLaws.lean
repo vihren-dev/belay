@@ -50,13 +50,13 @@ theorem compareRows_eq_iff (first second : List Value) : compareRows first secon
   exact Std.LawfulEqCmp.compare_eq_iff_eq
 
 /-- For a total, transitive and antisymmetric Boolean order and two lists that are permutations,
-{name}`stableSort` returns identical lists. Proof sketch: the two sorted results are ordered permutations of one another. -/
+{name}`Bags.stableSort` returns identical lists. Proof sketch: the two sorted results are ordered permutations of one another. -/
 theorem stableSort_eq_of_perm {α : Type} (le : α → α → Bool)
     (total : ∀ a b, le a b || le b a) (trans : ∀ a b c, le a b → le b c → le a c)
     (antisymm : ∀ a b, le a b → le b a → a = b) {first second : List α} (same : first.Perm second) :
-    stableSort le first = stableSort le second :=
-  List.Perm.eq_of_pairwise (fun a b _ _ => antisymm a b) (stableSort_sorted le trans total first)
-    (stableSort_sorted le trans total second) (((stableSort_perm le first).trans same).trans (stableSort_perm le second).symm)
+    Bags.stableSort le first = Bags.stableSort le second :=
+  List.Perm.eq_of_pairwise (fun a b _ _ => antisymm a b) (Bags.stableSort_sorted le trans total first)
+    (Bags.stableSort_sorted le trans total second) (((Bags.stableSort_perm le first).trans same).trans (Bags.stableSort_perm le second).symm)
 
 /-- For two lists of rows, {name}`normalForm` gives the same list exactly when one is a permutation of the other.
 Proof sketch: sorting permutes each input. Conversely, the normal row comparator is a total

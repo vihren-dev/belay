@@ -70,19 +70,19 @@ theorem mem_distinctLists [BEq α] [LawfulBEq α] {item : α} : ∀ {items : Lis
     · simp [distinctLists, List.mem_filter, ih, same]
 
 /-- For every order, item and list, inserting the item adds one to the length. Proof sketch:
-induction on the list, following {name}`insertStable`. -/
+induction on the list, following {name}`Bags.insertStable`. -/
 theorem insertStable_length (le : α → α → Bool) (item : α) : ∀ items : List α,
-    (insertStable le item items).length = items.length + 1
+    (Bags.insertStable le item items).length = items.length + 1
   | [] => rfl
   | head :: tail => by
-    unfold insertStable
+    unfold Bags.insertStable
     split <;> simp [insertStable_length le item tail]
 
 /-- For every rows, the normal form has as many rows ({name}`normalForm`). Proof sketch: each
-step of the fold of {name}`stableSort` adds one row ({name}`insertStable_length`). -/
+step of the fold of {name}`Bags.stableSort` adds one row ({name}`insertStable_length`). -/
 theorem normalForm_length (rows : List (List Value)) : (normalForm rows).length = rows.length := by
-  unfold normalForm stableSort
-  suffices ∀ (sorted : List (List Value)), (rows.foldl (fun sorted item => insertStable _ item sorted) sorted).length =
+  unfold normalForm Bags.stableSort
+  suffices ∀ (sorted : List (List Value)), (rows.foldl (fun sorted item => Bags.insertStable _ item sorted) sorted).length =
       sorted.length + rows.length from by simpa using this []
   induction rows with
   | nil => simp

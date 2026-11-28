@@ -38,7 +38,7 @@ equation and the read-only frame determine the whole step. Expand the output on 
               else match query.possibleOn value counters parameters db subqueries with
                 | none => .ended "the model gives no result for this query"
                 | some candidates =>
-                  match Resolved.stableSort (fun a b => (compareResults a b).isLE) candidates.eraseDups with
+                  match Bags.stableSort (fun a b => (compareResults a b).isLE) candidates.eraseDups with
                   | [] => .ended "the model gives no result for this query"
                   | [rows] => .continued (.rows rows) connection []
                   | first :: second :: rest => .continued (.oneOf (first :: second :: rest)) connection []
@@ -83,7 +83,7 @@ equation and the read-only frame determine the whole step. Expand the output on 
           | none => rfl
           | some candidates =>
             simp only [Output.ofResults]
-            cases sorted : Resolved.stableSort (fun a b => (compareResults a b).isLE) candidates.eraseDups with
+            cases sorted : Bags.stableSort (fun a b => (compareResults a b).isLE) candidates.eraseDups with
             | nil => rfl
             | cons first rest => cases rest <;> rfl
 

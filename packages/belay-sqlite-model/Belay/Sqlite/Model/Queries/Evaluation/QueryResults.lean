@@ -84,7 +84,7 @@ def Query.distinctCertain (context : EvalContext) (query : Query) (rows : List (
 {lit}`Query.run` gives them with the fault of the query. -/
 def Query.results (context : EvalContext) (query : Query) (rows : List (List Value)) : List (List Value) :=
   let directions := query.orderBy.map fun term => (term.descending, term.collation)
-  let sorted := stableSort (fun a b => (compareSort directions a.2 b.2).isLE) (query.uniqueRecords context rows)
+  let sorted := Bags.stableSort (fun a b => (compareSort directions a.2 b.2).isLE) (query.uniqueRecords context rows)
   let window := sorted.drop query.offset
   (match query.limit with | some limit => window.take limit | none => window).map Prod.fst
 

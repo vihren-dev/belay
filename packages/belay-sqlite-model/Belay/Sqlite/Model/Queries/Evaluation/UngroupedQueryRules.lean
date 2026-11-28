@@ -42,7 +42,7 @@ theorem Query.possibleResults_ungrouped (context : EvalContext) {query : Query} 
   rw [Query.possibleResults_unordered context unordered noOffset noLimit,
     Query.results_unordered context single noDistinct unordered noOffset noLimit,
     records_ungrouped context aggregate ungrouped noHaving]
-  simp [normalForm, stableSort, insertStable]
+  simp [normalForm, Bags.stableSort, Bags.insertStable]
 
 /-- Ungrouped membership rule: for every context, query with the premises of
 {name}`Query.possibleResults_ungrouped`, rows and result that the model permits for the query over the

@@ -144,7 +144,7 @@ theorem Query.exists_sorted_of_mem_possibleResults {context : EvalContext} {quer
         rw [tieGroups_eq _ _ group inGroups a inA b inB]; rfl)
       result (mem_distinctLists.mp member)
   rw [flatten] at sublist
-  obtain ⟨other, otherPerm, otherSublist⟩ := List.exists_perm_sublist sublist (stableSort_perm _ _)
+  obtain ⟨other, otherPerm, otherSublist⟩ := List.exists_perm_sublist sublist (Bags.stableSort_perm _ _)
   exact ⟨ordered, ⟨other, otherSublist, perm.trans otherPerm.symm⟩, sorted, rfl⟩
 
 end Belay.Sqlite.Model.Resolved

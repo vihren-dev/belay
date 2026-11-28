@@ -44,94 +44,21 @@ theorem compareSort_transCmp : ∀ orders : List (Bool × Collation), Std.TransC
       funext a b; simp [compareSort, compareLex]
     rw [equal]; exact inferInstance
 
-/-- For every relation, item and list, {name}`insertStable` gives a permutation of the
-item followed by the list. Proof sketch: induction over the list; when the item goes
-after the head, the result is the head followed by a permutation of the item and the
-tail, which one swap turns into the item, the head and the tail. -/
-theorem insertStable_perm (le : α → α → Bool) (item : α) :
-    ∀ items : List α, (insertStable le item items).Perm (item :: items)
-  | [] => .refl _
-  | head :: tail => by
-    unfold insertStable
-    split
-    · exact ((insertStable_perm le item tail).cons head).trans (.swap item head tail)
-    · exact .refl _
-
-/-- For every relation, starting list and list of items, inserting the items one by
-one with {name}`insertStable` gives a permutation of the starting list followed by
-the items. Proof sketch: induction over the items, for every starting list; each
-insertion is a permutation of the item in front of the starting list
-({name}`insertStable_perm`), and moving the item from the front to the middle is a
-permutation too. -/
-theorem foldl_insertStable_perm (le : α → α → Bool) :
-    ∀ (items start : List α), (items.foldl (fun sorted item => insertStable le item sorted) start).Perm (start ++ items)
-  | [], start => by simp
-  | item :: items, start => by
-    simp only [List.foldl_cons]
-    refine (foldl_insertStable_perm le items _).trans ?_
-    exact ((insertStable_perm le item start).append_right items).trans List.perm_middle.symm
-
-/-- For every relation and list, {name}`stableSort` gives a permutation of the list:
-the sort neither adds, drops nor repeats an item. Proof sketch: the sort inserts the
-items into an empty list, so {name}`foldl_insertStable_perm` applies with an empty
-starting list. -/
-theorem stableSort_perm (le : α → α → Bool) (items : List α) : (stableSort le items).Perm items := by
-  simpa [stableSort] using foldl_insertStable_perm le items []
-
-/-- For every relation {lit}`le` that is transitive and total (for all {lit}`a` and
-{lit}`b`, {lit}`le a b` or {lit}`le b a`), every item and every list that is in order
-by {lit}`le`: the result of {name}`insertStable` is in order by {lit}`le`. Proof
-sketch: induction over the list. When the item goes after the head, the head is at
-most the item and every later item; when it goes before the head, totality puts the
-item at most the head, and transitivity at most every later item. -/
-theorem insertStable_sorted (le : α → α → Bool) (trans : ∀ a b c, le a b → le b c → le a c)
-    (total : ∀ a b, le a b || le b a) (item : α) :
-    ∀ items : List α, items.Pairwise (le · ·) → (insertStable le item items).Pairwise (le · ·)
-  | [], _ => by simp [insertStable]
-  | head :: tail, sorted => by
-    rw [List.pairwise_cons] at sorted
-    unfold insertStable
-    split
-    · rename_i before
-      refine List.pairwise_cons.2 ⟨fun x member => ?_, insertStable_sorted le trans total item tail sorted.2⟩
-      rcases List.mem_cons.1 ((insertStable_perm le item tail).mem_iff.1 member) with equal | later
-      · exact equal ▸ before
-      · exact sorted.1 x later
-    · rename_i after
-      have first : le item head := by simpa [after] using total head item
-      refine List.pairwise_cons.2 ⟨fun x member => ?_, List.pairwise_cons.2 sorted⟩
-      rcases List.mem_cons.1 member with equal | later
-      · exact equal ▸ first
-      · exact trans _ _ _ first (sorted.1 x later)
-
-/-- For every transitive and total relation {lit}`le` and every list, the result of
-{name}`stableSort` is in order by {lit}`le`: each item is at most every later item.
-Proof sketch: each insertion keeps the order ({name}`insertStable_sorted`). -/
-theorem stableSort_sorted (le : α → α → Bool) (trans : ∀ a b c, le a b → le b c → le a c)
-    (total : ∀ a b, le a b || le b a) (items : List α) : (stableSort le items).Pairwise (le · ·) := by
-  suffices ∀ (items start : List α), start.Pairwise (le · ·) →
-      (items.foldl (fun sorted item => insertStable le item sorted) start).Pairwise (le · ·) from
-    this items [] .nil
-  intro items
-  induction items with
-  | nil => exact fun _ sorted => sorted
-  | cons item items ih => exact fun start sorted => ih _ (insertStable_sorted le trans total item start sorted)
-
 /-- For every list of directions and records, the sorted records are a permutation
 of the records: the sort neither adds, drops nor repeats a record. -/
 theorem sort_perm (directions : List (Bool × Collation)) (items : List Record) :
-    (stableSort (fun a b => (compareSort directions a.2 b.2).isLE) items).Perm items :=
-  stableSort_perm _ _
+    (Bags.stableSort (fun a b => (compareSort directions a.2 b.2).isLE) items).Perm items :=
+  Bags.stableSort_perm _ _
 
 /-- For every list of directions and records, the sorted records are in order:
 each record compares as less than or equal to every later record by the
-{lit}`ORDER BY` terms. The proof uses {name}`stableSort_sorted` with the
+{lit}`ORDER BY` terms. The proof uses {name}`Bags.stableSort_sorted` with the
 transitivity and totality of {name}`compareSort`. -/
 theorem sort_sorted (directions : List (Bool × Collation)) (items : List Record) :
-    (stableSort (fun a b => (compareSort directions a.2 b.2).isLE) items).Pairwise
+    (Bags.stableSort (fun a b => (compareSort directions a.2 b.2).isLE) items).Pairwise
       fun a b => (compareSort directions a.2 b.2).isLE := by
   have := compareSort_transCmp directions
-  apply stableSort_sorted
+  apply Bags.stableSort_sorted
   · intro a b c first second
     exact Std.TransCmp.isLE_trans first second
   · intro a b
@@ -164,10 +91,10 @@ namespace Belay.Sqlite.Model.Table
 
 /-- For every table, the rows of a full scan ({name}`scanRows`) are a
 permutation of its rows, in rowid or in key order. Proof sketch: both branches of the scan
-are a {name}`Resolved.stableSort` of the rows, which {name}`Resolved.stableSort_perm` permutes. -/
+are a {name}`Bags.stableSort` of the rows, which {name}`Bags.stableSort_perm` permutes. -/
 theorem scanRows_perm (table : Table) : table.scanRows.Perm table.rows := by
   unfold Table.scanRows
-  split <;> exact Resolved.stableSort_perm _ _
+  split <;> exact Bags.stableSort_perm _ _
 
 open scoped _root_.List in
 /-- For every table and row predicate, scanning the filtered table returns a permutation of

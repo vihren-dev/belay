@@ -28,8 +28,8 @@ theorem sublist_of_mem_choose : ∀ {count : Nat} {items chosen : List α}, chos
     · exact (sublist_of_mem_choose inner).cons item
 
 /-- For every rows, the normal form ({name}`normalForm`) is a permutation of the rows. Proof sketch:
-the normal form is a stable sort, which permutes its list ({name}`stableSort_perm`). -/
-theorem normalForm_perm (rows : List (List Value)) : (normalForm rows).Perm rows := stableSort_perm _ _
+the normal form is a stable sort, which permutes its list ({name}`Bags.stableSort_perm`). -/
+theorem normalForm_perm (rows : List (List Value)) : (normalForm rows).Perm rows := Bags.stableSort_perm _ _
 
 /-- For every window, position, group and choice of the group ({name}`groupChoices`), the choice
 is a permutation of a sublist of the group. Proof sketch: the choice is the normal form of the
@@ -77,7 +77,7 @@ theorem Query.tieGroupRows_flatten (context : EvalContext) (query : Query) (rows
 ({name}`Query.uniqueRecords`) has the result as a permutation. This holds for every
 {lit}`ORDER BY`, {lit}`OFFSET` and {lit}`LIMIT`. Proof sketch: the result is a permutation of a
 sublist of the tie groups ({name}`exists_sublist_of_mem_choiceResults`), which are the sorted
-records, a permutation of the records ({name}`stableSort_perm`); a sublist of a permutation is a
+records, a permutation of the records ({name}`Bags.stableSort_perm`); a sublist of a permutation is a
 permutation of a sublist. -/
 theorem Query.exists_sublist_of_mem_possibleResults {context : EvalContext} {query : Query}
     {rows result : List (List Value)} (member : result ∈ query.possibleResults context rows) :
@@ -85,7 +85,7 @@ theorem Query.exists_sublist_of_mem_possibleResults {context : EvalContext} {que
   obtain ⟨picked, sublist, perm⟩ :=
     exists_sublist_of_mem_choiceResults query.offset query.stop 0 _ result (mem_distinctLists.mp member)
   rw [Query.tieGroupRows_flatten] at sublist
-  have sorted : (query.sortedRecords context rows).Perm (query.uniqueRecords context rows) := stableSort_perm _ _
+  have sorted : (query.sortedRecords context rows).Perm (query.uniqueRecords context rows) := Bags.stableSort_perm _ _
   obtain ⟨other, otherPerm, otherSublist⟩ := List.exists_perm_sublist sublist (sorted.map Prod.fst)
   exact ⟨other, otherSublist, perm.trans otherPerm.symm⟩
 
@@ -128,7 +128,7 @@ theorem Query.perm_of_mem_possibleResults {context : EvalContext} {query : Query
     (offset : query.offset = 0) (limit : query.limit = none) (member : result ∈ query.possibleResults context rows) :
     result.Perm ((query.uniqueRecords context rows).map Prod.fst) := by
   obtain ⟨picked, sublist, perm⟩ := Query.exists_sublist_of_mem_possibleResults member
-  have sorted : (query.sortedRecords context rows).Perm (query.uniqueRecords context rows) := stableSort_perm _ _
+  have sorted : (query.sortedRecords context rows).Perm (query.uniqueRecords context rows) := Bags.stableSort_perm _ _
   have length : result.length = (query.uniqueRecords context rows).length := by
     rw [Query.possibleResults_length context query rows result member, Query.results_window]
     simp [offset, Query.stop, limit, windowRows, sorted.length_eq]
@@ -137,21 +137,21 @@ theorem Query.perm_of_mem_possibleResults {context : EvalContext} {query : Query
 /-- For every order that holds between any two items, inserting an item puts it at the end of the list. Proof
 sketch: induction on the list; each leading item is at most the new item. -/
 theorem insertStable_of_total {α : Type} (le : α → α → Bool) (always : ∀ a b, le a b = true) (item : α) :
-    ∀ items : List α, insertStable le item items = items ++ [item]
+    ∀ items : List α, Bags.insertStable le item items = items ++ [item]
   | [] => rfl
-  | head :: tail => by simp [insertStable, always, insertStable_of_total le always item tail]
+  | head :: tail => by simp [Bags.insertStable, always, insertStable_of_total le always item tail]
 
 /-- For every order that holds between any two items, the stable sort keeps the list as it is. Proof sketch:
 each step of the fold appends the next item ({name}`insertStable_of_total`). -/
 theorem stableSort_of_total {α : Type} (le : α → α → Bool) (always : ∀ a b, le a b = true) (items : List α) :
-    stableSort le items = items := by
-  have step : ∀ (sorted items : List α), items.foldl (fun sorted item => insertStable le item sorted) sorted =
+    Bags.stableSort le items = items := by
+  have step : ∀ (sorted items : List α), items.foldl (fun sorted item => Bags.insertStable le item sorted) sorted =
       sorted ++ items := by
     intro sorted items
     induction items generalizing sorted with
     | nil => simp
     | cons head tail ih => rw [List.foldl_cons, insertStable_of_total le always, ih, List.append_assoc,
         List.singleton_append]
-  simpa [stableSort] using step [] items
+  simpa [Bags.stableSort] using step [] items
 
 end Belay.Sqlite.Model.Resolved

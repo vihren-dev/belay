@@ -79,7 +79,7 @@ theorem resolvedStepOutput_simpleTable (clock : Option Clock) (index : Nat) (con
   rw [resolvedStepOutput_query_at clock index connection parameters _ [] (value := 0)
     (by simp [statementClock, calm.readsClock]) (by simp [calm.counterReads])]
   simp [calm.counterReads, Query.simpleTable_checks parameters present calm, Query.outputOn,
-    Belay.Sqlite.Model.Output.ofResults, List.eraseDups_cons, stableSort, insertStable]
+    Belay.Sqlite.Model.Output.ofResults, List.eraseDups_cons, Bags.stableSort, Bags.insertStable]
 
 /-- At a common clock and with the same bound values, two calm scans have equal
 modeled outputs under the following conditions.
