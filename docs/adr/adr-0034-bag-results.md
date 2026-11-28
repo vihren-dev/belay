@@ -1,6 +1,7 @@
 # ADR 0034: Query results as bags
 
-Date: 2026-11-28. Status: PROPOSED. Audience: designers and reviewers.
+Date: 2026-11-28. Status: ACCEPTED (owner, 2026-11-28: "Implement the ADR"), with the
+recommended option of each owner decision. Audience: designers and reviewers.
 Evidence: the [experiment findings](../../experiments/bag-results/README.md), the
 [integration survey](../records/bag-results-integration-survey.md) and the
 [task file](../../plans/20261128-bag-results-adr.task.md).
@@ -460,18 +461,19 @@ it. A change would change predictions and verdicts, for no gain in the meaning o
 ## Owner decisions
 
 1. **Place of the module.** A directory of the model package with an import test (D2,
-   recommended), or a separate Lake package.
+   recommended), or a separate Lake package. **DECIDED 2026-11-28: the directory.**
 2. **Representation.** The quotient `Bag`, with its equality for rows decided through samples
-   (D4, recommended), or normal-form lists with tie groups.
+   (D4, recommended), or normal-form lists with tie groups. **DECIDED 2026-11-28: the
+   quotient.**
 3. **The primitive claim.** `returnsResult` reads the ranked result, with the list view as the
    helper `returnsLists` (D7, recommended), or `returnsResult` reads the permitted lists, and
-   `decide` enumerates the arrangements of each group.
+   `decide` enumerates the arrangements of each group. **DECIDED 2026-11-28: ranked results.**
 4. **Capability accounting.** Claims that a result without ORDER BY is one sorted list are
    restated on bags, and S04 and S06 count as retained (D10, recommended), or they count as a
-   loss that the owner approves.
+   loss that the owner approves. **DECIDED 2026-11-28: restated, retained.**
 5. **Line budget.** Accept a net increase of the goal's full scope of about 770 to 1,020 code
    lines and the change of the tests, from the revision before the experiment (`1fb455ac` on
    main) to the end of slice 2 (D10, recommended), or integrate a smaller module first: for
    example, without the uniqueness of the canonical form (`CanonicalUnique.lean`, 123 code
    lines), which only the equivalence of outputs (D6) needs, and add it with the work on
-   issue 489.
+   issue 489. **DECIDED 2026-11-28: accept the increase.**
