@@ -104,8 +104,9 @@ records the net change and the capability effects in the
   or review records needs no review.
 - **Module.** `just dev-build` builds the module with `--wfail`, so a `sorry` fails it. A test
   prints the axioms of the main theorems of the module (`#print axioms`). It fails when a
-  reported axiom is not `propext`, `Classical.choice` or `Quot.sound`, or when a requested
-  theorem has no report, as `experiments/bag-results/check.py` does for the prototype. A Python
+  reported axiom is not `propext`, `Classical.choice` or `Quot.sound` (the allowlist of
+  `experiments/bag-results/check.py`), or when a requested theorem, checked by its name, has
+  no report. A Python
   test in `tests/` fails when a file of `Bags/` imports a module outside the Lean core library
   and the directory. `tests/test_model_package.py` checks that the root module of the model
   imports each module of the core library. Lean tests of the
@@ -131,8 +132,9 @@ records the net change and the capability effects in the
 - The module also has an instance of decidable equality for every bag whose rows have
   decidable equality; it compares two lists of the bags with `List.isPerm`. The model's
   instance for bags of rows must win. In the benchmark of the findings, the decision by
-  `List.decidablePerm` through `Quotient.decidableEq` cost about 1.4 times the decision through
-  samples; the cost of `List.isPerm` is not measured.
+  `List.decidablePerm`, which evaluates `List.isPerm`, through `Quotient.decidableEq` cost about
+  1.4 times the decision through samples. The prototype's own instance has no separate
+  timing.
 - A ranked result in canonical form has no empty group, and a group whose rows are all equal
   is split into groups of one row. So a literal expectation such as one bag of two equal rows
   is not canonical, and a test that compares an output with a literal must use the canonical

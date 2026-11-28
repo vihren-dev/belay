@@ -20,5 +20,8 @@ Relevant sources: `experiments/bag-results/Bags/` (the prototype),
 - 2026-11-28: review 20261128T175826Z-a353f9bb (5 must, 1 should) of the task: slice 1 may
   register the new modules in `lakefile.toml` and the root module; `fits` passes when the model
   gives no possible results; the checks follow the cadence of `CLAUDE.md`; the axiom test
-  rejects each axiom outside the allowed three; the decision by `List.isPerm` is not measured;
+  rejects each axiom outside the allowed three; the prototype's own instance of bag equality has
+  no separate timing;
   predictions and verdicts are separate requirements.
+- 2026-11-28: review 20261128T175958Z-ed0186ce (1 must, 2 should): the axiom test checks each
+  requested theorem by its name; the benchmark timed `List.isPerm` through `List.decidablePerm`.
