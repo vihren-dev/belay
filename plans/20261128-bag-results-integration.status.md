@@ -109,9 +109,11 @@ prototype `experiments/bag-results/Bags/` is deleted),
   conditions of `arrange_rankLists`. Tests: `tests/test_model_package.py`, `tests/docs_test.py`.
 - 2026-11-28: review 20261128T192436Z-b00dd63c: no findings.
 - 2026-11-28: slice 2, the sublists of a length. `Bags.Bag.sublistsOfLength` gives no sublists
-  of the rest of the list when the rest has too few rows, so each branch ends in a sublist of the
-  requested length. `subBagsOf` takes a number of steps that grows with the number of these
-  sublists, before `eraseDups` removes the repeated bags, not with the number of all sublists:
+  of the rest of the list when the rest has too few rows: it skips each branch that leaves out a
+  row that a sublist needs. `subBagsOf` asks for at most as many rows as the list has
+  (`min n l.length`), so each of its branches ends in a sublist of the requested length, and it
+  takes a number of steps that grows with the number of these sublists, before `eraseDups`
+  removes the repeated bags, not with the number of all sublists:
   `LIMIT 20` on 40 equal rows still builds each sublist of 20 rows before it keeps one bag.
   `BagExamples.lean` decides that `LIMIT 40` on 40 rows has one result. Tests: `tests/test_model_package.py`,
   `tests/model_bag_axioms_test.py`, `tests/docs_test.py`.
@@ -120,6 +122,10 @@ prototype `experiments/bag-results/Bags/` is deleted),
   each branch without enough rows and that the cost grows with the sublists of the requested
   length, not with the number of results. Tests: `tests/test_model_package.py`,
   `tests/docs_test.py`.
+- 2026-11-28: review 20261128T193014Z-13de1861 (2 must): the docstring of
+  `Bags.Bag.sublistsOfLength` and this file say that each branch ends in a sublist only when the
+  request is at most the length of the list, which `subBagsOf` makes sure of with
+  `min n l.length`. Tests: `tests/test_model_package.py`, `tests/docs_test.py`.
 - 2026-11-29: owner decision on the import test (the fix loop of the import reader had four
   review rounds with must findings): the pinned compiler reads the imports. The kernel test
   `tests/model_bag_imports_test.py` runs `lean --deps` on each file of `Bags/` with the built
