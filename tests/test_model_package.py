@@ -2,11 +2,11 @@
 
 import os
 from pathlib import Path
+import re
 import tomllib
 
 import pytest
 
-from tests.lean_imports import imported_modules
 from tests.runtime_support import run_command
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,8 +21,6 @@ ALLOWED_EXTERNAL_IMPORT_ROOTS = {"Init"}
 ALLOWED_EXTERNAL_IMPORT_MODULES = {"Lean.Meta.Tactic.Simp.RegisterCommand"}
 """The one module outside the prelude that the core may import (ADR 0006, amendment of 2026-10-26): it gives
 `register_simp_attr`, for the named simp sets of the name-trace proofs. Any other `Lean` or `Std` import fails."""
-BAG_MODULE = "Belay.Sqlite.Model.Bags"
-"""The bag module of the model: the meaning of query results as bags, without SQLite values or syntax."""
 
 
 def module_path(module: str) -> Path:
@@ -79,11 +77,12 @@ def root_import_closure() -> tuple[set[str], list[tuple[str, str]]]:
         if module in reached:
             continue
         reached.add(module)
-        for dependency in imported_modules(module_path(module).read_text()):
-            if dependency == ROOT_MODULE or dependency.startswith(ROOT_MODULE + "."):
-                pending.append(dependency)
-            else:
-                external.append((module, dependency))
+        for line in re.findall(r"(?m)^import (.+)$", module_path(module).read_text()):
+            for dependency in line.split():
+                if dependency == ROOT_MODULE or dependency.startswith(ROOT_MODULE + "."):
+                    pending.append(dependency)
+                else:
+                    external.append((module, dependency))
     return reached, external
 
 
@@ -109,21 +108,6 @@ def test_root_imports_the_core_and_only_the_prelude() -> None:
     assert not reached - core, f"the root imports modules outside the core library: {sorted(reached - core)}"
     assert not core - reached, (f"core modules that `import Belay.Sqlite.Model` does not give; "
                                 f"import them in Belay/Sqlite/Model.lean: {sorted(core - reached)}")
-
-
-@pytest.mark.unit
-def test_bag_module_imports_only_itself_and_the_prelude() -> None:
-    """The bag module (`BAG_MODULE`) stands alone: each of its files, also in a subdirectory,
-    imports only other files of its directory and Lean's prelude (`Init`). So the meaning of bags does not depend on the rest of
-    the model, and the rest of the model can use it."""
-    directory = PACKAGE / BAG_MODULE.replace(".", "/")
-    files = sorted(directory.rglob("*.lean"))
-    assert files, f"the bag module {BAG_MODULE} has no files"
-    outside = [(str(path.relative_to(directory)), dependency) for path in files
-               for dependency in imported_modules(path.read_text())
-               if not dependency.startswith(BAG_MODULE + ".")
-               and dependency.split(".")[0] not in ALLOWED_EXTERNAL_IMPORT_ROOTS]
-    assert not outside, f"files of the bag module import modules outside it and the prelude: {outside}"
 
 
 @pytest.fixture(scope="module")
@@ -161,22 +145,3 @@ open Belay.Sqlite.Model
         environment={**os.environ, "LEAN_PATH": str(library), "LEAN_SRC_PATH": str(model_artifact)}, timeout=30)
     assert result.returncode == 0, result.diagnostic()
     assert result.stdout.splitlines().count("true") == 2, result.diagnostic()
-
-
-@pytest.mark.unit
-def test_imported_modules_reads_each_form_of_import() -> None:
-    """`imported_modules` (`tests/lean_imports.py`) reads each import of a header that Lean 4.34.1
-    accepts, so that the import checks of this file see each import and only the imports. The
-    header has `module`, an indented import, imports whose module name is on the next line or
-    after a block comment, the modifiers `public` and `meta`, `import all`, nested comments and
-    escaped names. The expected list is the one that `lean --deps` printed for this header with
-    Lean 4.34.1. Words in comments and the `import` after the header do not count."""
-    text = ("module\nimport Init.Data.List.Basic\n  import Init.Prelude -- import Std\nimport\n"
-            "  Init.Core\nimport /- import Std -/ Init.Data.Nat.Basic\npublic import Init.Data.Option.Basic\n"
-            "meta import Init.Data.Array.Basic\nimport all Init.Data.String.Basic\n"
-            "/- import Std /- nested -/ import Std.Data -/\nimport«Init».Data.Int.Basic\n"
-            "import «Init».«Data».Fin.Basic\npublic meta import Init.Data.Ord.Basic\ndef x := 1\nimport Std\n")
-    assert imported_modules(text) == [
-        "Init.Data.List.Basic", "Init.Prelude", "Init.Core", "Init.Data.Nat.Basic", "Init.Data.Option.Basic",
-        "Init.Data.Array.Basic", "Init.Data.String.Basic", "Init.Data.Int.Basic", "Init.Data.Fin.Basic",
-        "Init.Data.Ord.Basic"]

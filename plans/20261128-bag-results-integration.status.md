@@ -63,3 +63,15 @@ prototype `experiments/bag-results/Bags/` is deleted),
   `meta`, and `import all`; Lean rejects `private import`. The regression header starts with
   `module`. Its expected list is the one that `lean --deps` printed for the header with Lean
   4.34.1. Tests: `tests/test_model_package.py`.
+- 2026-11-29: owner decision on the import test (the fix loop of the import reader had four
+  review rounds with must findings): the pinned compiler reads the imports. The kernel test
+  `tests/model_bag_imports_test.py` runs `lean --deps` on each file of `Bags/` with the built
+  model on the search path. `lean --deps` prints the compiled file of each import, and of the
+  implicit import of `Init` two times before the explicit imports; the test maps each file to its
+  module below the search roots and allows only `Init`, its modules and the modules of `Bags/`.
+  The reader `tests/lean_imports.py` and its tests are deleted, and the root closure of
+  `tests/test_model_package.py` reads the import lines as before slice 1. The test is in the
+  `model` suite of `tests/nix_suites.json`. Review 20261128T184937Z-4ffa1770 (3 must, 1
+  should): the findings on the reader go with the reader, and this entry says what `lean --deps`
+  prints. Tests: `tests/model_bag_imports_test.py`, `tests/test_model_package.py`,
+  `tests/test_test_ownership.py`, `tests/test_ci_scope.py`.
