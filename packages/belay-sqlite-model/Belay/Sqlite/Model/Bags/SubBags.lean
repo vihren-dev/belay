@@ -17,16 +17,21 @@ variable {α : Type}
 
 /-- The sublists of {lit}`l` with {lit}`k` rows, each with its rows in the order of {lit}`l`. For
 example, the sublists of {lit}`[a, b, c]` with two rows are {lit}`[a, b]`, {lit}`[a, c]` and
-{lit}`[b, c]`. -/
+{lit}`[b, c]`. The sublists without the first row are only looked for when the rest of the list
+has enough rows, so the kernel takes a number of steps that grows with the number of sublists
+and the length of {lit}`l`, not with all the subsets of {lit}`l`: the sublists of {lit}`l` with
+all its rows take one pass. -/
 def sublistsOfLength : Nat → List α → List (List α)
   | 0, _ => [[]]
   | _ + 1, [] => []
-  | k + 1, x :: xs => (sublistsOfLength k xs).map (x :: ·) ++ sublistsOfLength (k + 1) xs
+  | k + 1, x :: xs =>
+    (sublistsOfLength k xs).map (x :: ·) ++ if xs.length ≤ k then [] else sublistsOfLength (k + 1) xs
 
 /-- For each number {lit}`k` and all lists {lit}`l` and {lit}`m`: {lit}`m` is in
 {lit}`sublistsOfLength k l` if and only if {lit}`m` is a sublist of {lit}`l` with {lit}`k` rows.
 Proof sketch: induction on {lit}`k` and {lit}`l`. A sublist of {lit}`x :: xs` either starts with
-{lit}`x` and continues with a sublist of {lit}`xs`, or is a sublist of {lit}`xs`. -/
+{lit}`x` and continues with a sublist of {lit}`xs`, or is a sublist of {lit}`xs`, which has at
+most as many rows as {lit}`xs`. -/
 theorem mem_sublistsOfLength : ∀ (k : Nat) (l m : List α),
     m ∈ sublistsOfLength k l ↔ m.Sublist l ∧ m.length = k
   | 0, l, m => by
@@ -37,8 +42,15 @@ theorem mem_sublistsOfLength : ∀ (k : Nat) (l m : List α),
     rintro rfl
     simp
   | k + 1, x :: xs, m => by
-    simp only [sublistsOfLength, List.mem_append, List.mem_map, mem_sublistsOfLength k xs,
-      mem_sublistsOfLength (k + 1) xs]
+    have later : m ∈ (if xs.length ≤ k then [] else sublistsOfLength (k + 1) xs) ↔
+        m.Sublist xs ∧ m.length = k + 1 := by
+      split
+      · simp only [List.not_mem_nil, false_iff, not_and]
+        intro s len
+        have := s.length_le
+        omega
+      · exact mem_sublistsOfLength (k + 1) xs m
+    simp only [sublistsOfLength, List.mem_append, List.mem_map, mem_sublistsOfLength k xs, later]
     constructor
     · rintro (⟨m', ⟨s, len⟩, rfl⟩ | ⟨s, len⟩)
       · exact ⟨s.cons_cons x, by simp [len]⟩
