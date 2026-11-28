@@ -37,8 +37,11 @@ Slice 2 makes the outputs of the model ranked results and changes all their call
    revision at which `nix-build experiments/bag-results/default.nix` audits the prototype. The
    experiment's build compiles `CurrentOutputs.lean`, runs the probes and measures the kernel
    cost.
-6. **No other change.** No other code of the packages changes. The verdict of each corpus is
-   the same as at the start of the slice.
+6. **No other change.** Besides the module, the model package changes only where it registers
+   the new modules: their entries in `lakefile.toml` and their imports in the root module
+   `Belay/Sqlite/Model.lean`. No other code of the packages changes. The predictions
+   (`nix-build integrity/judge.nix -A predictions`) are the same as at the start of the slice,
+   and so is the verdict of each corpus.
 
 ## What is true when slice 2 is done
 
@@ -65,8 +68,9 @@ Slice 2 makes the outputs of the model ranked results and changes all their call
 6. **Display.** `#eval` display, the `outputJson` functions of the tests, the counterexample
    replay and the text of each choice in checked SQL documentation blocks show the sample of
    each group (D4).
-7. **Conformance.** `NativeOutput.fits` checks that the native rows are a list that a possible
-   result permits (D5).
+7. **Conformance.** When the model gives possible results (`some results`),
+   `NativeOutput.fits` checks that the native rows are a list that one of them permits (D5).
+   When it gives none (`none`, for example for a write), the check passes, as today.
 8. **One sort.** The model's copy of the insertion sort and its laws is gone. The model uses
    the module's sort (D3).
 9. **Order claims.** Each test that claimed an order of the rows of a result without ORDER BY
@@ -79,7 +83,10 @@ Slice 2 makes the outputs of the model ranked results and changes all their call
 11. **Documentation.** `docs/semantic-subset.md`, `packages/belay/README.md`, the guide and the
     README examples describe ranked results and show them as the model gives them, in the same
     commits as the code that they describe.
-12. **Verdicts.** The verdict of each corpus is the same as at the start of the slice.
+12. **Predictions and verdicts.** The predictions (`nix-build integrity/judge.nix -A
+    predictions`) are the same as at the start of the slice. The verdict of each corpus is the
+    same too. The second check does not replace the first: the judge accepts other orders of
+    the rows of a tie group, so a changed prediction can keep its verdict.
 
 ## Line counts
 
@@ -91,13 +98,17 @@ records the net change and the capability effects in the
 
 ## Test suite
 
-- **Each commit.** `just dev-build`, the tests that touch the change, and `just review`.
+- **Cadence** (`CLAUDE.md`, "Checks and their cadence"). Each edit of `packages/`:
+  `just dev-build`, and `just dev-verdict` when the edit can change a prediction. Each commit:
+  the tests that touch the change, then `just review`; a commit that changes only status files
+  or review records needs no review.
 - **Module.** `just dev-build` builds the module with `--wfail`, so a `sorry` fails it. A test
-  prints the axioms of the main theorems of the module (`#print axioms`) and accepts only
-  `propext`, `Classical.choice` and `Quot.sound`, as `tests/conformance_laws_test.py` does for
-  the conformance laws. A Python test in `tests/` fails when a file of `Bags/` imports a module
-  outside the Lean core library and the directory. `tests/test_model_package.py` checks that
-  the root module of the model imports each module of the core library. Lean tests of the
+  prints the axioms of the main theorems of the module (`#print axioms`). It fails when a
+  reported axiom is not `propext`, `Classical.choice` or `Quot.sound`, or when a requested
+  theorem has no report, as `experiments/bag-results/check.py` does for the prototype. A Python
+  test in `tests/` fails when a file of `Bags/` imports a module outside the Lean core library
+  and the directory. `tests/test_model_package.py` checks that the root module of the model
+  imports each module of the core library. Lean tests of the
   module decide small examples with `decide +kernel`: the enumerations against literal bags,
   and the equality of bags through samples.
 - **Outputs.** The model test of P0 (slice 2, item 10). Tests of `Output.ofResults` for
@@ -117,9 +128,11 @@ records the net change and the capability effects in the
 - `Output` derives `DecidableEq`. So the order of rows for the sample, with its proofs of
   totality, transitivity and antisymmetry, must come before `Shared/Execution/Output.lean`.
   Today these proofs are in `Queries/Evaluation/NormalFormLaws.lean`, which imports much more.
-- The module also has an instance of decidable equality for every bag, by `List.Perm`. The
-  model's instance for bags of rows must win, because `decide +kernel` costs about 1.4 times
-  more with the other one (findings).
+- The module also has an instance of decidable equality for every bag whose rows have
+  decidable equality; it compares two lists of the bags with `List.isPerm`. The model's
+  instance for bags of rows must win. In the benchmark of the findings, the decision by
+  `List.decidablePerm` through `Quotient.decidableEq` cost about 1.4 times the decision through
+  samples; the cost of `List.isPerm` is not measured.
 - A ranked result in canonical form has no empty group, and a group whose rows are all equal
   is split into groups of one row. So a literal expectation such as one bag of two equal rows
   is not canonical, and a test that compares an output with a literal must use the canonical
@@ -128,8 +141,8 @@ records the net change and the capability effects in the
   the result rows, so the ranking starts from the records, not from `Query.results`, and maps
   each record to its row after the window. `compareSort_transCmp` gives the total and
   transitive order that `rank` and `rankLists` need.
-- The judge reads the prediction (`StatementOutput`), not `Output`. A change that reaches the
-  prediction changes verdicts, and the judge and the corpora must not change (ADR 0011).
+- The judge reads the prediction (`StatementOutput`), not `Output`. The prediction must not
+  change, and the judge and the corpora must not change (ADR 0011).
 - `conformance/possible_result_mutants.py` changes the text of
   `Queries/Evaluation/PossibleResults.lean` by exact lines, and its `GUARDS` name declarations
   that `conformance.mutant_guards` checks.
