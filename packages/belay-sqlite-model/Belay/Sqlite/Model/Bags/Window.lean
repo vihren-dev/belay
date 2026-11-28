@@ -1,23 +1,27 @@
-import Bags.Slice
+import Belay.Sqlite.Model.Bags.Slice
+
+set_option doc.verso true
 
 /-!
 # OFFSET and LIMIT over ranked rows
 
-`Ranked.window skip keep r` applies OFFSET `skip` and LIMIT `keep` to ranked rows group by
+{lit}`Ranked.window skip keep r` applies OFFSET {lit}`skip` and LIMIT {lit}`keep` to ranked rows group by
 group. Groups before the window are skipped, groups inside it are kept, and a group that the
 window cuts keeps a sub-bag of the right size. The lists that the window permits are the
-slices of the lists that `r` permits (`window_arrange`).
+slices of the lists that {lit}`r` permits ({lit}`window_arrange`).
 -/
 
-namespace BagResults
+namespace Belay.Sqlite.Model.Bags
 
 namespace Ranked
 variable {α : Type}
 
-/-- OFFSET `skip` and LIMIT `keep` over ranked rows. A group with at most `skip` rows is
-skipped. The first group with more rows keeps `card - skip` rows, or fewer when the limit
+/-- OFFSET {lit}`skip` and LIMIT {lit}`keep` over ranked rows. A group with at most {lit}`skip` rows is
+skipped. The first group with more rows keeps {lit}`card - skip` rows, or fewer when the limit
 ends inside it; SQLite chooses which rows. Without a limit the later groups are kept. With a
-limit the later groups get the rest of the limit. One group can be cut on both sides. -/
+limit the later groups get the rest of the limit. One group can be cut on both sides. For
+example, OFFSET 1 and LIMIT 1 over {lit}`[{a, b}, {c}]` permit {lit}`[{a}]` and {lit}`[{b}]`. Without
+OFFSET and LIMIT, use {lit}`skip := 0` and {lit}`keep := none`. -/
 def window : Nat → Option Nat → Ranked α → ND (Ranked α)
   | _, _, [] => pure []
   | skip, keep, g :: gs =>
@@ -32,12 +36,12 @@ def window : Nat → Option Nat → Ranked α → ND (Ranked α)
         let rest ← window 0 (some (n + 1 - min (n + 1) (g.card - skip))) gs
         pure (kept :: rest)
 
-/-- For each offset `skip`, limit `keep` and ranking `r`: the lists that the window of `r`
-permits are exactly the slices of the lists that `r` permits. The structural window agrees
+/-- For each offset {lit}`skip`, limit {lit}`keep` and ranking {lit}`r`: the lists that the window of {lit}`r`
+permits are exactly the slices of the lists that {lit}`r` permits. The structural window agrees
 with OFFSET and LIMIT applied to each list that SQLite may produce.
-Proof sketch: induction on `r`. A skipped group shifts the offset. In a cut group, the lists
+Proof sketch: induction on {lit}`r`. A skipped group shifts the offset. In a cut group, the lists
 of a sub-bag of the right size are the middle slices of the arrangements of the group
-(`Bag.take_bind_arrange`); the rest of the limit goes to the later groups. -/
+({name}`Bag.take_bind_arrange`); the rest of the limit goes to the later groups. -/
 theorem window_arrange (skip : Nat) (keep : Option Nat) (r : Ranked α) :
     (r.window skip keep >>= arrange) = (slice skip keep <$> r.arrange) := by
   induction r generalizing skip keep with
@@ -104,8 +108,7 @@ theorem window_arrange (skip : Nat) (keep : Option Nat) (r : Ranked α) :
         obtain ⟨kept, hk, h₁⟩ := (C _).mpr ⟨l, hl, rfl⟩
         obtain ⟨rest, hrest, hm'⟩ := (IH _).mpr ⟨m, hm, rfl⟩
         exact ⟨kept :: rest, ⟨kept, hk, rest, hrest, rfl⟩, _, h₁, _, hm', e l m hl⟩
-#print axioms window_arrange
 
 end Ranked
 
-end BagResults
+end Belay.Sqlite.Model.Bags

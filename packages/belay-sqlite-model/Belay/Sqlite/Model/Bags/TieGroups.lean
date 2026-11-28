@@ -1,4 +1,6 @@
-import Bags.Ranked
+import Belay.Sqlite.Model.Bags.Ranked
+
+set_option doc.verso true
 
 /-!
 # Tie groups of a sorted list
@@ -9,12 +11,13 @@ list: two sorted permutations of each other have the same tie groups up to the o
 each group.
 -/
 
-namespace BagResults
+namespace Belay.Sqlite.Model.Bags
 
 namespace Ranked
 variable {α : Type}
 
-/-- The longest runs of adjacent rows that tie. -/
+/-- The longest runs of adjacent rows that tie. For example, when equal numbers tie,
+{lit}`[1, 1, 2, 1]` gives {lit}`[[1, 1], [2], [1]]`. -/
 def tieGroups (tie : α → α → Bool) : List α → List (List α)
   | [] => []
   | x :: xs => match tieGroups tie xs with
@@ -22,7 +25,7 @@ def tieGroups (tie : α → α → Bool) : List α → List (List α)
     | [] :: gs => [x] :: gs
     | [] => [[x]]
 
-/-- For each `tie` and list `l`: the tie groups of `l`, concatenated, are `l`. -/
+/-- For each {lit}`tie` and list {lit}`l`: the tie groups of {lit}`l`, concatenated, are {lit}`l`. -/
 theorem flatten_tieGroups (tie : α → α → Bool) (l : List α) : (tieGroups tie l).flatten = l := by
   induction l with
   | nil => rfl
@@ -33,8 +36,8 @@ theorem flatten_tieGroups (tie : α → α → Bool) (l : List α) : (tieGroups 
     · simp_all
     · simp_all
 
-/-- For each `tie`, row `y` and list `rest`: the first tie group of `y :: rest` starts with
-`y`. -/
+/-- For each {lit}`tie`, row {lit}`y` and list {lit}`rest`: the first tie group of {lit}`y :: rest` starts with
+{lit}`y`. -/
 theorem tieGroups_cons_shape (tie : α → α → Bool) (y : α) (rest : List α) :
     ∃ g gs, tieGroups tie (y :: rest) = (y :: g) :: gs := by
   unfold tieGroups
@@ -45,9 +48,9 @@ theorem tieGroups_cons_shape (tie : α → α → Bool) (y : α) (rest : List α
   · exact ⟨[], _, rfl⟩
   · exact ⟨[], _, rfl⟩
 
-/-- For each `tie` and all lists `g` and `rest`: if `g` is not empty, all rows of `g` tie,
-and no row of `g` ties the first row of `rest`, then `g` is the first tie group of
-`g ++ rest`, and the other groups are the tie groups of `rest`. -/
+/-- For each {lit}`tie` and all lists {lit}`g` and {lit}`rest`: if {lit}`g` is not empty, all rows of {lit}`g` tie,
+and no row of {lit}`g` ties the first row of {lit}`rest`, then {lit}`g` is the first tie group of
+{lit}`g ++ rest`, and the other groups are the tie groups of {lit}`rest`. -/
 theorem tieGroups_append (tie : α → α → Bool) (rest : List α) :
     ∀ g : List α, g ≠ [] → (∀ u ∈ g, ∀ v ∈ g, tie u v = true) →
       (∀ u ∈ g, ∀ v ∈ rest.head?, tie u v = false) →
@@ -66,14 +69,13 @@ theorem tieGroups_append (tie : α → α → Bool) (rest : List α) :
       (fun u hu v hv => apart u (List.mem_cons_of_mem _ hu) v hv)
     rw [List.cons_append, tieGroups, ih]
     simp [ties a (by simp) b (by simp)]
-#print axioms tieGroups_append
 
-/-- Two rows tie under `le` when each is at most the other. -/
+/-- Two rows tie under {lit}`le` when each is at most the other. -/
 def ties (le : α → α → Bool) (x y : α) : Bool := le x y && le y x
 
-/-- For each condition `p` and list `l`: if along `l` a row that satisfies `p` never follows
-a row that fails `p`, then `l` is the rows that satisfy `p` followed by the rows that fail
-`p`. -/
+/-- For each condition {lit}`p` and list {lit}`l`: if along {lit}`l` a row that satisfies {lit}`p` never follows
+a row that fails {lit}`p`, then {lit}`l` is the rows that satisfy {lit}`p` followed by the rows that fail
+{lit}`p`. -/
 theorem eq_filter_append_filter (p : α → Bool) :
     ∀ l : List α, l.Pairwise (fun u v => p v = true → p u = true) →
       l = l.filter p ++ l.filter (fun x => !p x)
@@ -95,12 +97,12 @@ theorem eq_filter_append_filter (p : α → Bool) :
 
 variable (le : α → α → Bool)
 
-/-- For each total and transitive `le`, row `x` and list `xs` with `x :: xs` sorted by `le`:
-the first tie group of `x :: xs` is the rows that tie `x`, and the other groups are the tie
-groups of the rows that do not tie `x`.
+/-- For each total and transitive {lit}`le`, row {lit}`x` and list {lit}`xs` with {lit}`x :: xs` sorted by {lit}`le`:
+the first tie group of {lit}`x :: xs` is the rows that tie {lit}`x`, and the other groups are the tie
+groups of the rows that do not tie {lit}`x`.
 Proof sketch: in a sorted list the rows that tie the first row form a prefix, because a row
-between two rows that tie `x` also ties `x`. The rows of the prefix tie each other, and no
-row of the prefix ties the first row after it, so `tieGroups_append` applies. -/
+between two rows that tie {lit}`x` also ties {lit}`x`. The rows of the prefix tie each other, and no
+row of the prefix ties the first row after it, so {name}`tieGroups_append` applies. -/
 theorem tieGroups_sorted_cons (total : ∀ x y, (le x y || le y x) = true)
     (trans : ∀ x y z, le x y = true → le y z = true → le x z = true) (x : α) (xs : List α)
     (sorted : (x :: xs).Pairwise (fun u v => le u v = true)) :
@@ -133,8 +135,7 @@ theorem tieGroups_sorted_cons (total : ∀ x y, (le x y || le y x) = true)
           (ties_iff x v).mpr ⟨trans x u v hu.1 huv.1, trans v u x huv.2 hu.2⟩
         simp [this] at hv)
   rwa [← split] at h
-#print axioms tieGroups_sorted_cons
 
 end Ranked
 
-end BagResults
+end Belay.Sqlite.Model.Bags

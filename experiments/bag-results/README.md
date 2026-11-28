@@ -5,9 +5,10 @@ Task: [`plans/20261128-bag-results-adr.task.md`](../../plans/20261128-bag-result
 ADR: [`docs/adr/adr-0034-bag-results.md`](../../docs/adr/adr-0034-bag-results.md).
 Survey: [`docs/records/bag-results-integration-survey.md`](../../docs/records/bag-results-integration-survey.md).
 
-This directory holds the experiments for the ADR of query results as bags: a prototype of the
-bag module, a proof of what the model gives now, native SQLite probes, and a measurement of the
-kernel cost of three ways to decide the equality of two bags.
+This directory holds the experiments for the ADR of query results as bags: a proof of what the
+model gives now, native SQLite probes, and a measurement of the kernel cost of three ways to
+decide the equality of two bags. It also records the prototype of the bag module, which the
+model package now has as the module `Belay.Sqlite.Model.Bags`.
 
 ## How to reproduce
 
@@ -83,10 +84,19 @@ documentation for that.
 
 ## Prototype of the bag module
 
-`Bags/` is a prototype of the bag module. It imports only the Lean core library and no model
-code, and it proves its laws for any type of rows. The namespace is `BagResults`. Each audited
-theorem has a `#print axioms` line after it; the Nix build records the axioms of each in
+`Bags/` was a prototype of the bag module. It imported only the Lean core library and no model
+code, and it proved its laws for any type of rows. The namespace was `BagResults`. Each audited
+theorem had a `#print axioms` line after it; the Nix build recorded the axioms of each in
 `proofs.json`.
+
+Slice 1 of the ADR moved the definitions and laws of the prototype, without `Select.lean` and
+`Examples.lean`, into the model package
+([`Belay/Sqlite/Model/Bags/`](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/)) and
+deleted `Bags/`. Commit `8e2fffe7` of pull request #491 is the last revision whose Nix build
+audits the prototype: `/nix/store/pfpkd0hs585rf49ky2iqznc523qyz85f-bag-results-experiments`. The
+later commits before the deletion change no file of this directory and no file of the model
+package. This section describes the prototype at that revision. Since the deletion, the Nix
+build audits only the theorems of `CurrentOutputs.lean`.
 
 | File | Content |
 | --- | --- |
@@ -188,15 +198,15 @@ lists. For 10 rows the three are equal within the noise.
 
 The Nix build counts the code lines of the Lean files with scc 3.7.0, the counter of the
 [simplification goal](../../docs/development/lean-simplification-goal.md) (`lines.json`, the sum
-of the `Code` field): 1,343 lines in 19 files. `CurrentOutputs.lean` has 21 of them, and the
+of the `Code` field). At `8e2fffe7` it counted 1,343 lines in 19 files. `CurrentOutputs.lean` has 21 of them, and the
 prototype `Bags/` has 1,322 in 18 files. The largest files are `CanonicalUnique.lean` (123),
 `SqliteWindow.lean` (110), `Rank.lean` (102) and `TieGroups.lean` (102). `Sample.lean` has 86:
 about 58 for the sort and its laws, which the model has now, and 28 for the sort order and the
 sample.
 
 The simplification goal counts the code under `experiments/` as maintained code. Slice 1 of the
-ADR moves the prototype into the model package as the bag module and deletes `Bags/`; the
-commit that deletes it writes here the last revision at which this Nix build replays all of the
+ADR moved the prototype into the model package as the bag module and deleted `Bags/`; the
+section on the prototype gives the last revision at which this Nix build replays all of the
 evidence. Slice 2 deletes `CurrentOutputs.lean`, which a model test of P0 replaces, and keeps
 only the probes and the kernel cost in this Nix build. The findings, the probes and their script
 stay as the evidence of the ADR (ADR 0034, D8).
@@ -205,8 +215,8 @@ stay as the evidence of the ADR (ADR 0034, D8).
 
 - The probes show one build and one or two plans for each query; they do not show what SQLite
   promises.
-- The prototype uses Lean's `List.Perm` and its quotient, and it proves the laws for any type of
-  rows. It does not connect to the model's `Value` type or to its evaluator; slice 2 of the ADR
+- The prototype used Lean's `List.Perm` and its quotient, and it proved the laws for any type of
+  rows. It did not connect to the model's `Value` type or to its evaluator; slice 2 of the ADR
   does that.
 - The kernel cost is the cost of one equality of two bags. A model test that enumerates many
   choices decides many such equalities.

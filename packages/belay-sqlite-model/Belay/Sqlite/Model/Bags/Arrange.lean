@@ -1,41 +1,43 @@
-import Bags.Algebra
+import Belay.Sqlite.Model.Bags.Algebra
+
+set_option doc.verso true
 
 /-!
 # Arrangements of a bag
 
-SQLite produces the rows of a bag in some order that it does not promise. `Bag.arrange b`
+SQLite produces the rows of a bag in some order that it does not promise. {lit}`Bag.arrange b`
 is the set of these orders. It is the one source of nondeterminism in this model: LIMIT
 without ORDER BY, DISTINCT under a collation and order-sensitive aggregates are list
 functions applied to an arrangement.
 -/
 
-namespace BagResults
+namespace Belay.Sqlite.Model.Bags
 
 namespace Bag
 variable {α β : Type}
 
-/-- The lists in which SQLite may produce the bag: the one source of nondeterminism. -/
+/-- The lists in which SQLite may produce the bag: the one source of nondeterminism. For
+example, the bag of {lit}`[1, 2]` permits {lit}`[1, 2]` and {lit}`[2, 1]`. -/
 def arrange (b : Bag α) : ND (List α) := fun l => ofList l = b
 
-/-- For each bag `b` and list `l`: `l` is an arrangement of `b` if and only if the bag of `l`
-is `b`. -/
+/-- For each bag {lit}`b` and list {lit}`l`: {lit}`l` is an arrangement of {lit}`b` if and only if the bag of {lit}`l`
+is {lit}`b`. -/
 @[simp] theorem arrange_apply (b : Bag α) (l : List α) : b.arrange l ↔ ofList l = b := Iff.rfl
 
-/-- For each bag `b`: there is at least one arrangement of `b`. -/
+/-- For each bag {lit}`b`: there is at least one arrangement of {lit}`b`. -/
 theorem arrange_nonempty (b : Bag α) : ∃ l, b.arrange l :=
   Quotient.exists_rep b
-#print axioms arrange_nonempty
 
-/-- For all lists `l` and `m`: `m` is an arrangement of the bag of `l` if and only if `m` is
-a permutation of `l`. -/
+/-- For all lists {lit}`l` and {lit}`m`: {lit}`m` is an arrangement of the bag of {lit}`l` if and only if {lit}`m` is
+a permutation of {lit}`l`. -/
 theorem arrange_ofList_iff {l m : List α} : (ofList l).arrange m ↔ m.Perm l :=
   ofList_eq_iff
 
-/-- For each list function `f` that gives equal results on permutations, and each bag `b`:
-`f` applied to an arbitrary arrangement of `b` is deterministic. Its one result is the value
-of `f` on any list of `b`. Examples are `count` and the sum of integers without overflow.
-SQLite's `min` and `max` are examples only when the values that compare equal at the extremum
-are identical: under NOCASE, `max` of `a` and `A` depends on the order. -/
+/-- For each list function {lit}`f` that gives equal results on permutations, and each bag {lit}`b`:
+{lit}`f` applied to an arbitrary arrangement of {lit}`b` is deterministic. Its one result is the value
+of {lit}`f` on any list of {lit}`b`. Examples are {lit}`count` and the sum of integers without overflow.
+SQLite's {lit}`min` and {lit}`max` are examples only when the values that compare equal at the extremum
+are identical: under NOCASE, {lit}`max` of {lit}`a` and {lit}`A` depends on the order. -/
 theorem map_arrange_of_perm (f : List α → β) (h : ∀ l m, l.Perm m → f l = f m) (b : Bag α) :
     f <$> b.arrange = pure (Quotient.lift f h b) := by
   induction b using induction_on with
@@ -43,11 +45,10 @@ theorem map_arrange_of_perm (f : List α → β) (h : ∀ l m, l.Perm m → f l 
     refine ND.ext fun v => ⟨?_, fun eq => ⟨l, rfl, eq⟩⟩
     rintro ⟨m, eq, rfl⟩
     exact h _ _ (ofList_eq_iff.mp eq)
-#print axioms map_arrange_of_perm
 
-/-- For each function `f` and all lists `l` and `L`: if `L` is a permutation of `l.map f`,
-then `L` is the map of a permutation of `l`.
-Proof sketch: induction on the permutation from `l.map f` to `L`, for each source list whose
+/-- For each function {lit}`f` and all lists {lit}`l` and {lit}`L`: if {lit}`L` is a permutation of {lit}`l.map f`,
+then {lit}`L` is the map of a permutation of {lit}`l`.
+Proof sketch: induction on the permutation from {lit}`l.map f` to {lit}`L`, for each source list whose
 map is the start of the permutation. A step that keeps the first value keeps the first row; a
 swap of two values swaps the two rows that map to them, so rows with equal values are never
 confused; a composition of two steps composes the permutations of the rows. -/
@@ -74,10 +75,9 @@ theorem exists_perm_of_perm_map (f : α → β) {l : List α} {L : List β}
     obtain ⟨l₁, p₁, e₁⟩ := ih₁ l e
     obtain ⟨l₂, p₂, e₂⟩ := ih₂ l₁ e₁
     exact ⟨l₂, p₂.trans p₁, e₂⟩
-#print axioms exists_perm_of_perm_map
 
-/-- For each function `f` and bag `b`: the arrangements of the mapped bag are the maps of the
-arrangements of `b`. A projection commutes with the choice of an order. -/
+/-- For each function {lit}`f` and bag {lit}`b`: the arrangements of the mapped bag are the maps of the
+arrangements of {lit}`b`. A projection commutes with the choice of an order. -/
 theorem arrange_map (f : α → β) (b : Bag α) : (b.map f).arrange = List.map f <$> b.arrange := by
   induction b using induction_on with
   | of_list l =>
@@ -86,9 +86,8 @@ theorem arrange_map (f : α → β) (b : Bag α) : (b.map f).arrange = List.map 
       exact ⟨l', ofList_eq_iff.mpr p, rfl⟩
     · rintro ⟨l', eq, rfl⟩
       exact ofList_eq_iff.mpr ((ofList_eq_iff.mp eq).map f)
-#print axioms arrange_map
 
-/-- For each bag `b` and list `l` of `b`: every member of `l` is a member of `b`. -/
+/-- For each bag {lit}`b` and list {lit}`l` of {lit}`b`: every member of {lit}`l` is a member of {lit}`b`. -/
 theorem mem_of_arrange {b : Bag α} {l : List α} (h : b.arrange l) {a : α} (m : a ∈ l) :
     a ∈ b := by
   rw [← (arrange_apply b l).mp h]
@@ -96,4 +95,4 @@ theorem mem_of_arrange {b : Bag α} {l : List α} (h : b.arrange l) {a : α} (m 
 
 end Bag
 
-end BagResults
+end Belay.Sqlite.Model.Bags

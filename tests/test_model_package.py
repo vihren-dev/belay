@@ -21,6 +21,8 @@ ALLOWED_EXTERNAL_IMPORT_ROOTS = {"Init"}
 ALLOWED_EXTERNAL_IMPORT_MODULES = {"Lean.Meta.Tactic.Simp.RegisterCommand"}
 """The one module outside the prelude that the core may import (ADR 0006, amendment of 2026-10-26): it gives
 `register_simp_attr`, for the named simp sets of the name-trace proofs. Any other `Lean` or `Std` import fails."""
+BAG_MODULE = "Belay.Sqlite.Model.Bags"
+"""The bag module of the model: the meaning of query results as bags, without SQLite values or syntax."""
 
 
 def module_path(module: str) -> Path:
@@ -108,6 +110,21 @@ def test_root_imports_the_core_and_only_the_prelude() -> None:
     assert not reached - core, f"the root imports modules outside the core library: {sorted(reached - core)}"
     assert not core - reached, (f"core modules that `import Belay.Sqlite.Model` does not give; "
                                 f"import them in Belay/Sqlite/Model.lean: {sorted(core - reached)}")
+
+
+@pytest.mark.unit
+def test_bag_module_imports_only_itself_and_the_prelude() -> None:
+    """The bag module (`BAG_MODULE`) stands alone: each of its files imports only other files of its
+    directory and Lean's prelude (`Init`). So the meaning of bags does not depend on the rest of
+    the model, and the rest of the model can use it."""
+    files = sorted((PACKAGE / BAG_MODULE.replace(".", "/")).glob("*.lean"))
+    assert files, f"the bag module {BAG_MODULE} has no files"
+    outside = [(path.name, dependency) for path in files
+               for line in re.findall(r"(?m)^import (.+)$", path.read_text())
+               for dependency in line.split()
+               if not dependency.startswith(BAG_MODULE + ".")
+               and dependency.split(".")[0] not in ALLOWED_EXTERNAL_IMPORT_ROOTS]
+    assert not outside, f"files of the bag module import modules outside it and the prelude: {outside}"
 
 
 @pytest.fixture(scope="module")

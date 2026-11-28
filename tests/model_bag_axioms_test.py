@@ -1,0 +1,106 @@
+"""The main theorems of the model's bag module use only the standard axioms of Lean's logic.
+
+The module `Belay.Sqlite.Model.Bags` gives the meaning of query results as bags. Its proofs must
+not depend on `sorryAx`, on native evaluation (`Lean.ofReduceBool`) or on another axiom outside
+`ALLOWED_AXIOMS`. The kernel test prints the axioms of each theorem of `AUDITED_THEOREMS` against
+the built model package and checks each report by the name of its theorem. The unit tests check
+that the audit rejects a forbidden axiom and a missing report.
+"""
+
+from collections.abc import Sequence
+import os
+from pathlib import Path
+import re
+
+import pytest
+
+from tests.runtime_fixtures import require_file
+from tests.runtime_support import run_command
+
+ALLOWED_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
+"""The axioms that a theorem of the bag module may use: the standard axioms of Lean's logic."""
+
+AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
+    "Bag.filter_filter", "Bag.map_map", "Bag.filter_map", "Bag.filter_append", "Bag.map_append",
+    "Bag.append_comm", "Bag.append_assoc", "Bag.card_filter_le", "Bag.filter_product",
+    "Bag.card_product", "Bag.arrange_nonempty", "Bag.map_arrange_of_perm",
+    "Bag.exists_perm_of_perm_map", "Bag.arrange_map", "Bag.ofList_eq_iff",
+    "Bag.take_iff", "Bag.card_take", "Bag.take_of_card_le", "Bag.take_take",
+    "Bag.filter_take_not_comm", "Bag.aggregate_of_perm", "Bag.take_bind_arrange",
+    "Bag.distinct_deterministic", "Bag.distinct_beq_deterministic", "Bag.distinct_ofList_iff",
+    "Bag.ofList_sample", "Bag.sample_eq_iff", "stableSort_perm", "stableSort_sorted",
+    "SortOrder.stableSort_eq_of_perm",
+    "Ranked.arrange_append", "Ranked.arrange_toBag", "Ranked.arrange_map",
+    "Ranked.tieGroups_append", "Ranked.tieGroups_sorted_cons", "Ranked.tieGroups_bags_eq_of_perm",
+    "Ranked.rank_deterministic", "Ranked.toBag_rank", "Ranked.rank_arrange_of_all_tie",
+    "Ranked.observe_rank_trivial", "Ranked.window_arrange", "Ranked.card_window",
+    "Ranked.card_window_sqlite", "Ranked.card_window_sqlite_ofBag", "Ranked.window_ofBag_iff",
+    "Ranked.window_sqlite_ofBag_iff", "Ranked.arrange_canon", "Ranked.canon_canonical",
+    "Ranked.eq_of_arrange_eq_of_canonical", "Ranked.arrange_eq_iff_canon",
+    "Ranked.arrange_replicate_singletons", "Ranked.arrange_equal_rows",
+    "equivalent_equivalence", "equivalent_unordered", "equivalent_pure_iff",
+    "equivalent_but_canonical_results_differ",
+    "Ranked.rank_ofList", "Bag.mem_sublistsOfLength", "Bag.mem_subBagsOf",
+    "Ranked.mem_windowResults", "Ranked.mem_windowResults_sqlite", "Bag.mem_distinctResults",
+))
+"""The main theorems of the bag module: the laws of the bag operations, of ORDER BY, LIMIT, OFFSET
+and DISTINCT, of the canonical form, of equivalence and of the sample, and the laws that connect
+each enumeration of choices with its meaning."""
+
+COMPILE_DEADLINE_SECONDS = 60
+"""The deadline for the audit file, which imports the model's root module."""
+
+AXIOM_REPORT = re.compile(r"'([^']+)' (?:depends on axioms: \[(.*?)\]|does not depend on any axioms)",
+                          re.DOTALL)
+"""One report of `#print axioms`: the theorem and its axioms, if it has any."""
+
+
+def audit_source(names: Sequence[str]) -> str:
+    """The Lean source that prints the axioms of each named theorem of the model."""
+    return "import Belay.Sqlite.Model\n" + "".join(f"#print axioms {name}\n" for name in names)
+
+
+def axiom_problems(printed: str, names: Sequence[str]) -> list[str]:
+    """Each named theorem that has no report in `printed`, then each report with an axiom outside
+    `ALLOWED_AXIOMS`."""
+    reports = {name: {part.strip() for part in axioms.split(",") if part.strip()}
+               for name, axioms in AXIOM_REPORT.findall(printed)}
+    missing = [f"{name}: no axiom report" for name in names if name not in reports]
+    forbidden = [f"{name}: forbidden axioms {sorted(axioms - ALLOWED_AXIOMS)}"
+                 for name, axioms in reports.items() if axioms - ALLOWED_AXIOMS]
+    return missing + forbidden
+
+
+@pytest.mark.unit
+def test_audit_rejects_a_forbidden_axiom_and_a_missing_report() -> None:
+    """`axiom_problems` names a theorem without a report and a theorem with `sorryAx`."""
+    printed = ("'A.one' depends on axioms: [propext,\n sorryAx]\n"
+               "'A.two' does not depend on any axioms\n")
+    assert axiom_problems(printed, ("A.one", "A.two", "A.three")) == [
+        "A.three: no axiom report", "A.one: forbidden axioms ['sorryAx']"]
+
+
+@pytest.mark.unit
+def test_audit_accepts_the_allowed_axioms() -> None:
+    """`axiom_problems` accepts reports with the allowed axioms only, or with no axioms."""
+    printed = ("'A.one' depends on axioms: [propext, Classical.choice, Quot.sound]\n"
+               "'A.two' does not depend on any axioms\n")
+    assert axiom_problems(printed, ("A.one", "A.two")) == []
+
+
+@pytest.mark.integration
+@pytest.mark.kernel
+@pytest.mark.requires_lean("compiler")
+def test_bag_theorems_use_only_the_allowed_axioms(runtime_root: Path, lean_sysroot: Path,
+                                                   tmp_path: Path) -> None:
+    """Each theorem of `AUDITED_THEOREMS` in the built model has a report with allowed axioms only.
+    The audit imports only the model, so it needs the model's library and not the runtime's."""
+    source = tmp_path / "BagAxioms.lean"
+    source.write_text(audit_source(AUDITED_THEOREMS))
+    library = runtime_root / "packages/belay-sqlite-model/.lake/build/lib/lean"
+    require_file(library / "Belay/Sqlite/Model.olean")
+    result = run_command([str(lean_sysroot / "bin/lean"), str(source)], cwd=tmp_path,
+                         timeout=COMPILE_DEADLINE_SECONDS,
+                         environment={**os.environ, "LEAN_PATH": str(library)})
+    assert result.returncode == 0, result.diagnostic()
+    assert axiom_problems(result.stdout, AUDITED_THEOREMS) == [], result.stdout

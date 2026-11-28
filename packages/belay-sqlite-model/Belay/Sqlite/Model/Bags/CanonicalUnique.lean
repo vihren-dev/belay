@@ -1,41 +1,43 @@
-import Bags.Canonical
+import Belay.Sqlite.Model.Bags.Canonical
+
+set_option doc.verso true
 
 /-!
 # The canonical form is unique
 
 The set of lists that a ranking in canonical form permits determines the ranking. The first
-group is the bag of the first `n` rows of any permitted list, where `n` is the size of the
-group: a smaller `n` does not determine the bag, because a group with more than one row has
+group is the bag of the first {lit}`n` rows of any permitted list, where {lit}`n` is the size of the
+group: a smaller {lit}`n` does not determine the bag, because a group with more than one row has
 two different rows.
 -/
 
-namespace BagResults
+namespace Belay.Sqlite.Model.Bags
 
 namespace Ranked
 variable {α : Type}
 
-/-- For each group `g` in canonical form: `g` has at least one row. -/
+/-- For each group {lit}`g` in canonical form: {lit}`g` has at least one row. -/
 theorem GroupCanonical.card_pos {g : Bag α} (h : GroupCanonical g) : 0 < g.card := by
   rcases h with h | ⟨a, ha, _⟩
   · omega
   · obtain ⟨l, rfl⟩ := g.exists_ofList
     exact List.length_pos_of_mem ha
 
-/-- For each group `g`, groups `gs` and list `L` that `g :: gs` permits: the first `card g`
-rows of `L` are the rows of `g`. -/
+/-- For each group {lit}`g`, groups {lit}`gs` and list {lit}`L` that {lit}`g :: gs` permits: the first {lit}`card g`
+rows of {lit}`L` are the rows of {lit}`g`. -/
 theorem first_group_fixed {g : Bag α} {gs : Ranked α} {L : List α} (h : arrange (g :: gs) L) :
     Bag.ofList (L.take g.card) = g := by
   obtain ⟨l₁, h₁, l₂, _, rfl⟩ := h
   rw [List.take_left' (by rw [← h₁]; rfl)]
   exact h₁
 
-/-- For each group `g` with two different rows, groups `gs` and number `k` with
-`0 < k < card g`: there are two lists that `g :: gs` permits whose first `k` rows form
+/-- For each group {lit}`g` with two different rows, groups {lit}`gs` and number {lit}`k` with
+`0 < k < card g`: there are two lists that {lit}`g :: gs` permits whose first {lit}`k` rows form
 different bags.
-Proof sketch: write the rows of `g` as `a`, `b` and the rest `d`, with `a ≠ b`. One list
-starts with `a`, then `d`, then `b`; the other starts with `b`, then `d`, then `a`. Both
-continue with one list of `gs`. Their first `k` rows are `a` or `b` followed by the same `k - 1`
-rows of `d`, because `k < card g`, so their bags differ by `a` and `b`. -/
+Proof sketch: write the rows of {lit}`g` as {lit}`a`, {lit}`b` and the rest {lit}`d`, with {lit}`a ≠ b`. One list
+starts with {lit}`a`, then {lit}`d`, then {lit}`b`; the other starts with {lit}`b`, then {lit}`d`, then {lit}`a`. Both
+continue with one list of {lit}`gs`. Their first {lit}`k` rows are {lit}`a` or {lit}`b` followed by the same {lit}`k - 1`
+rows of {lit}`d`, because {lit}`k < card g`, so their bags differ by {lit}`a` and {lit}`b`. -/
 theorem first_group_varies {g : Bag α} (gs : Ranked α) (two : ∃ a ∈ g, ∃ b ∈ g, a ≠ b)
     {k : Nat} (pos : 0 < k) (lt : k < g.card) :
     ∃ L₁ L₂, arrange (g :: gs) L₁ ∧ arrange (g :: gs) L₂ ∧
@@ -68,11 +70,11 @@ theorem first_group_varies {g : Bag α} (gs : Ranked α) (two : ∃ a ∈ g, ∃
       List.singleton_perm_singleton] at eq
     exact ab eq
 
-/-- For all rankings `c` and `c'` whose groups are in canonical form: if `c` and `c'` permit
-the same lists, then `c = c'`.
-Proof sketch: induction on `c`. A ranking with a group permits a nonempty list, so both are
-empty or both are not. The first groups have the same size: else the smaller size `k` fixes
-the bag of the first `k` rows for one ranking but not for the other. Then the first groups
+/-- For all rankings {lit}`c` and {lit}`c'` whose groups are in canonical form: if {lit}`c` and {lit}`c'` permit
+the same lists, then {lit}`c = c'`.
+Proof sketch: induction on {lit}`c`. A ranking with a group permits a nonempty list, so both are
+empty or both are not. The first groups have the same size: else the smaller size {lit}`k` fixes
+the bag of the first {lit}`k` rows for one ranking but not for the other. Then the first groups
 are the bag of the first rows of a common list, and the other groups permit the same
 lists. -/
 theorem eq_of_arrange_eq_of_canonical : ∀ (c c' : Ranked α), (∀ g ∈ c, GroupCanonical g) →
@@ -122,19 +124,17 @@ theorem eq_of_arrange_eq_of_canonical : ∀ (c c' : Ranked α), (∀ g ∈ c, Gr
     rw [eq_of_arrange_eq_of_canonical gs gs'
       (fun h hh => hc h (List.mem_cons_of_mem _ hh))
       (fun h hh => hc' h (List.mem_cons_of_mem _ hh)) tails]
-#print axioms eq_of_arrange_eq_of_canonical
 
-/-- For all rankings `r` and `r'` of a type with decidable equality: `r` and `r'` permit the
+/-- For all rankings {lit}`r` and {lit}`r'` of a type with decidable equality: {lit}`r` and {lit}`r'` permit the
 same lists if and only if their canonical forms are equal. -/
 theorem arrange_eq_iff_canon [DecidableEq α] (r r' : Ranked α) :
     r.arrange = r'.arrange ↔ r.canon = r'.canon :=
   ⟨fun h => eq_of_arrange_eq_of_canonical _ _ (canon_canonical r) (canon_canonical r')
       (by rw [arrange_canon, arrange_canon, h]),
     fun h => by rw [← arrange_canon r, h, arrange_canon]⟩
-#print axioms arrange_eq_iff_canon
 
-/-- For each row `a` and number `n`: `n` groups that each hold the one row `a` permit the
-same lists as one group with `n` copies of `a`. A comparison of rankings by their data needs
+/-- For each row {lit}`a` and number {lit}`n`: {lit}`n` groups that each hold the one row {lit}`a` permit the
+same lists as one group with {lit}`n` copies of {lit}`a`. A comparison of rankings by their data needs
 the canonical form. -/
 theorem arrange_replicate_singletons (a : α) (n : Nat) :
     arrange (List.replicate n (Bag.ofList [a])) = arrange [Bag.ofList (List.replicate n a)] := by
@@ -153,15 +153,13 @@ theorem arrange_replicate_singletons (a : α) (n : Nat) :
     | succ n ih => rw [List.replicate_succ, List.flatMap_cons, one, ih]; rfl
   simp only [canon, List.flatMap_cons, List.flatMap_nil, List.append_nil, canonGroup_ofList,
     canonGroupOfList, all, ite_true, List.map_replicate, singles]
-#print axioms arrange_replicate_singletons
 
-/-- For each row `a`: two groups `{a}` and `{a}` permit the same lists as one group
-`{a, a}`. -/
+/-- For each row {lit}`a`: two groups {lit}`{a}` and {lit}`{a}` permit the same lists as one group
+{lit}`{a, a}`. -/
 theorem arrange_equal_rows (a : α) :
     arrange [Bag.ofList [a], Bag.ofList [a]] = arrange [Bag.ofList [a, a]] :=
   arrange_replicate_singletons a 2
-#print axioms arrange_equal_rows
 
 end Ranked
 
-end BagResults
+end Belay.Sqlite.Model.Bags

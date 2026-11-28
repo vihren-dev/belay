@@ -1,40 +1,43 @@
-import Bags.Choice
-import Bags.Ranked
+import Belay.Sqlite.Model.Bags.Choice
+import Belay.Sqlite.Model.Bags.Ranked
+
+set_option doc.verso true
 
 /-!
 # OFFSET and LIMIT on lists
 
-`slice skip keep l` is the part of a list that OFFSET `skip` and LIMIT `keep` take. This file
-also shows that the lists of a sub-bag of size `j` are exactly the middle slices of length `j`
-of the arrangements of the bag (`take_bind_arrange`).
+{lit}`slice skip keep l` is the part of a list that OFFSET {lit}`skip` and LIMIT {lit}`keep` take. This file
+also shows that the lists of a sub-bag of size {lit}`j` are exactly the middle slices of length {lit}`j`
+of the arrangements of the bag ({lit}`take_bind_arrange`).
 -/
 
-namespace BagResults
+namespace Belay.Sqlite.Model.Bags
 
 variable {α : Type}
 
-/-- The rows of a list that OFFSET `skip` and LIMIT `keep` take. `none` is no LIMIT. -/
+/-- The rows of a list that OFFSET {lit}`skip` and LIMIT {lit}`keep` take. {lit}`none` is no LIMIT.
+For example, OFFSET 1 and LIMIT 2 take {lit}`[2, 3]` from {lit}`[1, 2, 3, 4]`. -/
 def slice (skip : Nat) : Option Nat → List α → List α
   | none, l => l.drop skip
   | some n, l => (l.drop skip).take n
 
-/-- For each window and all lists `l` and `m`: if `l` has at most `skip` rows, then the slice
-of `l ++ m` is the slice of `m` with `skip - l.length` rows skipped. -/
+/-- For each window and all lists {lit}`l` and {lit}`m`: if {lit}`l` has at most {lit}`skip` rows, then the slice
+of {lit}`l ++ m` is the slice of {lit}`m` with {lit}`skip - l.length` rows skipped. -/
 theorem slice_append_of_length_le (skip : Nat) (keep : Option Nat) {l : List α} (m : List α)
     (h : l.length ≤ skip) : slice skip keep (l ++ m) = slice (skip - l.length) keep m := by
   have d : (l ++ m).drop skip = m.drop (skip - l.length) := by
     rw [List.drop_append, List.drop_of_length_le h, List.nil_append]
   cases keep <;> simp only [slice, d]
 
-/-- For each offset `skip` and all lists `l` and `m`: if `l` has at least `skip` rows, then
-OFFSET `skip` without LIMIT on `l ++ m` is the last `l.length - skip` rows of `l`, then `m`. -/
+/-- For each offset {lit}`skip` and all lists {lit}`l` and {lit}`m`: if {lit}`l` has at least {lit}`skip` rows, then
+OFFSET {lit}`skip` without LIMIT on {lit}`l ++ m` is the last {lit}`l.length - skip` rows of {lit}`l`, then {lit}`m`. -/
 theorem slice_none_append (skip : Nat) {l : List α} (m : List α) (h : skip ≤ l.length) :
     slice skip none (l ++ m) = (l.drop skip).take (l.length - skip) ++ m := by
   rw [slice, List.drop_append_of_le_length h, List.take_of_length_le (by simp)]
 
-/-- For each offset `skip`, limit `k` and all lists `l` and `m`: if `l` has at least `skip`
-rows, then the slice of `l ++ m` is a slice of `l` with `j = min k (l.length - skip)` rows,
-then the first `k - j` rows of `m`. -/
+/-- For each offset {lit}`skip`, limit {lit}`k` and all lists {lit}`l` and {lit}`m`: if {lit}`l` has at least {lit}`skip`
+rows, then the slice of {lit}`l ++ m` is a slice of {lit}`l` with {lit}`j = min k (l.length - skip)` rows,
+then the first {lit}`k - j` rows of {lit}`m`. -/
 theorem slice_some_append (skip k : Nat) {l : List α} (m : List α) (h : skip ≤ l.length) :
     slice skip (some k) (l ++ m) = (l.drop skip).take (min k (l.length - skip)) ++
       slice 0 (some (k - min k (l.length - skip))) m := by
@@ -46,11 +49,11 @@ theorem slice_some_append (skip k : Nat) {l : List α} (m : List α) (h : skip �
 
 namespace Bag
 
-/-- For each bag `g` and all numbers `skip` and `j` with `skip + j ≤ card g`: a list `l₁` is
-an arrangement of a possible result of LIMIT `j` on `g` if and only if `l₁` is the slice of
-`j` rows after `skip` rows of an arrangement of `g`.
-Proof sketch: from a list `l₁` of a sub-bag, build an arrangement of `g` that has `skip`
-other rows, then `l₁`, then the remaining rows. Conversely, a middle slice of an arrangement
+/-- For each bag {lit}`g` and all numbers {lit}`skip` and {lit}`j` with {lit}`skip + j ≤ card g`: a list {lit}`l₁` is
+an arrangement of a possible result of LIMIT {lit}`j` on {lit}`g` if and only if {lit}`l₁` is the slice of
+{lit}`j` rows after {lit}`skip` rows of an arrangement of {lit}`g`.
+Proof sketch: from a list {lit}`l₁` of a sub-bag, build an arrangement of {lit}`g` that has {lit}`skip`
+other rows, then {lit}`l₁`, then the remaining rows. Conversely, a middle slice of an arrangement
 is the start of the arrangement that moves the slice to the front. -/
 theorem take_bind_arrange (g : Bag α) (skip j : Nat) (fits : skip + j ≤ g.card)
     (l₁ : List α) :
@@ -84,8 +87,7 @@ theorem take_bind_arrange (g : Bag α) (skip j : Nat) (fits : skip + j ≤ g.car
           _ = l := by rw [List.take_append_drop, List.take_append_drop]
           List.Perm _ l₀ := ofList_eq_iff.mp hl
     · rw [List.take_left' hM]
-#print axioms take_bind_arrange
 
 end Bag
 
-end BagResults
+end Belay.Sqlite.Model.Bags

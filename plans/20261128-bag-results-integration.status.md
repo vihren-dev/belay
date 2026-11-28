@@ -4,7 +4,8 @@ Created 2026-11-28.
 Task: [20261128-bag-results-integration.task.md](20261128-bag-results-integration.task.md).
 Specification: [ADR 0034](../docs/adr/adr-0034-bag-results.md). Status: OPEN, slice 1.
 
-Relevant sources: `experiments/bag-results/Bags/` (the prototype),
+Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module; the
+prototype `experiments/bag-results/Bags/` is deleted),
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/Output.lean`,
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/PossibleResults.lean`,
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/PossibleResults.lean`,
@@ -27,3 +28,17 @@ Relevant sources: `experiments/bag-results/Bags/` (the prototype),
   requested theorem by its name; the benchmark timed `List.isPerm` through `List.decidablePerm`.
 - 2026-11-28: review 20261128T180046Z-89274596 (0 must, 1 should): the ratio of the two decisions
   with its row counts.
+- 2026-11-28: slice 1 starts at `7726574c`. Code lines (scc 3.7.0, `Code`): packages 78,290
+  (model 60,184, surface 14,985, SQL text 1,945, conformance 1,042, documentation tools 134),
+  tests 21,210, other maintained Lean code 1,915; total 101,415 in 2,020 files.
+- 2026-11-28: slice 1, the bag module. `Belay/Sqlite/Model/Bags/` has the 16 files of the
+  prototype without `Select.lean` and `Examples.lean`, in the namespace
+  `Belay.Sqlite.Model.Bags`, and 5 files of enumerations with their membership laws: `rankLists`
+  (`RankLists.lean`), `subBagsOf` (`SubBags.lean`), `windowResults` with its SQLite form
+  (`WindowResults.lean`), and `distinctResults` (`DistinctPicks.lean`, `DistinctResults.lean`).
+  `BagExamples.lean` decides small examples with `decide +kernel`. `lakefile.toml` and the root
+  module register the modules. `experiments/bag-results/Bags/` is deleted; the findings name
+  `8e2fffe7` as the last revision whose Nix build audits the prototype. Tests:
+  `tests/model_bag_axioms_test.py` (new, suite `model`), `tests/test_model_package.py`,
+  `tests/docs_test.py`, `tests/test_ci_scope.py`, `tests/test_nix_test_targets.py`,
+  `tests/test_test_ownership.py`, `tests/test_source_identity_derivations.py`.

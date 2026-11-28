@@ -123,6 +123,27 @@ import Belay.Sqlite.Model.Schema.Columns.SchemaFailureLaws
 import Belay.Sqlite.Model.Schema.Rows.PragmaStepLaws
 import Belay.Sqlite.Model.Schema.Ddl.DropTableResolution
 import Belay.Sqlite.Model.Programs.Scripts.ReadOnlyFrame
+import Belay.Sqlite.Model.Bags.Algebra
+import Belay.Sqlite.Model.Bags.Arrange
+import Belay.Sqlite.Model.Bags.Bag
+import Belay.Sqlite.Model.Bags.Canonical
+import Belay.Sqlite.Model.Bags.CanonicalUnique
+import Belay.Sqlite.Model.Bags.Choice
+import Belay.Sqlite.Model.Bags.Distinct
+import Belay.Sqlite.Model.Bags.DistinctPicks
+import Belay.Sqlite.Model.Bags.DistinctResults
+import Belay.Sqlite.Model.Bags.Equivalence
+import Belay.Sqlite.Model.Bags.ND
+import Belay.Sqlite.Model.Bags.Rank
+import Belay.Sqlite.Model.Bags.RankLists
+import Belay.Sqlite.Model.Bags.Ranked
+import Belay.Sqlite.Model.Bags.Sample
+import Belay.Sqlite.Model.Bags.Slice
+import Belay.Sqlite.Model.Bags.SqliteWindow
+import Belay.Sqlite.Model.Bags.SubBags
+import Belay.Sqlite.Model.Bags.TieGroups
+import Belay.Sqlite.Model.Bags.Window
+import Belay.Sqlite.Model.Bags.WindowResults
 
 /-! SQLite states, the facts of an admitted and of a valid database, the theorems of the statements
 that keep the unique keys, supported execution, the output of each statement and the results that
@@ -130,5 +151,6 @@ SQLite may give for it, the laws of the check pragmas and of {lit}`foreign_key_c
 statement syntax that continues after an error, the constraints that a failed write names,
 structural preservation facts, the effect of a plain INSERT and of a SELECT step, the bound of a
 unique lookup in a partial index, and name resolution from statement syntax to resolved statements
-with its specification and laws, the success of the derived-column migration, and the form checks of
-expressions and one-table reads. -/
+with its specification and laws, the success of the derived-column migration, the form checks of
+expressions and one-table reads, and query results as bags and ranked bags with the enumerations
+of their choices. -/

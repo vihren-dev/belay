@@ -1,4 +1,6 @@
-import Bags.Choice
+import Belay.Sqlite.Model.Bags.Choice
+
+set_option doc.verso true
 
 /-!
 # DISTINCT under a collation
@@ -9,29 +11,30 @@ on the order of the rows. When the collation identifies only equal rows, DISTINC
 deterministic.
 -/
 
-namespace BagResults
+namespace Belay.Sqlite.Model.Bags
 
 namespace Bag
 variable {α : Type}
 
-/-- One step of `firstOfEach`: keep `x` when no kept row is in the class of `x`. -/
+/-- One step of {lit}`firstOfEach`: keep {lit}`x` when no kept row is in the class of {lit}`x`. -/
 def keepFirst (same : α → α → Bool) (kept : List α) (x : α) : List α :=
   if kept.any (same · x) then kept else kept ++ [x]
 
-/-- One row of each class under `same`, in arrangement order: the first row of each class. -/
+/-- One row of each class under {lit}`same`, in arrangement order: the first row of each class. -/
 def firstOfEach (same : α → α → Bool) (l : List α) : List α :=
   l.foldl (keepFirst same) []
 
 /-- DISTINCT under a collation: one row of each class. Which row SQLite keeps depends on the
-arrangement that its plan produces. -/
+arrangement that its plan produces. For example, under NOCASE the bag of {lit}`['a', 'A']`
+gives the bag of {lit}`['a']` or the bag of {lit}`['A']`. Without a collation, use {lit}`(· == ·)`. -/
 def distinct (same : α → α → Bool) (b : Bag α) : ND (Bag α) :=
   (fun l => ofList (firstOfEach same l)) <$> b.arrange
 
-/-- For each `same`, each set of rows `inside` on which `same` is equality, and all lists `l`
-and `kept` of rows in `inside`: if `kept` has no duplicates, then the fold of `keepFirst`
-over `l` from `kept` has no duplicates, and its members are the members of `kept` and of `l`.
-Proof sketch: induction on `l`. A step keeps `x` only when no kept row equals `x`, so no
-duplicate appears, and a step that skips `x` skips a row that is already kept. -/
+/-- For each {lit}`same`, each set of rows {lit}`inside` on which {lit}`same` is equality, and all lists {lit}`l`
+and {lit}`kept` of rows in {lit}`inside`: if {lit}`kept` has no duplicates, then the fold of {name}`keepFirst`
+over {lit}`l` from {lit}`kept` has no duplicates, and its members are the members of {lit}`kept` and of {lit}`l`.
+Proof sketch: induction on {lit}`l`. A step keeps {lit}`x` only when no kept row equals {lit}`x`, so no
+duplicate appears, and a step that skips {lit}`x` skips a row that is already kept. -/
 theorem foldl_keepFirst (same : α → α → Bool) (inside : α → Prop)
     (identifies : ∀ x y, inside x → inside y → (same x y = true ↔ x = y)) :
     ∀ (l kept : List α), (∀ x ∈ kept, inside x) → (∀ x ∈ l, inside x) → kept.Nodup →
@@ -65,8 +68,8 @@ theorem foldl_keepFirst (same : α → α → Bool) (inside : α → Prop)
     refine ⟨ndr, fun a => ?_⟩
     rw [List.foldl_cons, memr, mem', List.mem_cons, or_assoc]
 
-/-- For each `same` and bag `b`: if `same` is equality on the rows of `b`, then DISTINCT
-under `same` on `b` is deterministic. -/
+/-- For each {lit}`same` and bag {lit}`b`: if {lit}`same` is equality on the rows of {lit}`b`, then DISTINCT
+under {lit}`same` on {lit}`b` is deterministic. -/
 theorem distinct_deterministic (same : α → α → Bool) (b : Bag α)
     (identifies : ∀ x ∈ b, ∀ y ∈ b, same x y = true ↔ x = y) :
     ∃ c, b.distinct same = pure c := by
@@ -81,15 +84,13 @@ theorem distinct_deterministic (same : α → α → Bool) (b : Bag α)
   obtain ⟨ndl, meml⟩ := facts l (.refl l)
   refine ofList_eq_iff.mpr ((List.perm_ext_iff_of_nodup ndm ndl).mpr fun a => ?_)
   simp only [memm, meml, pm.mem_iff]
-#print axioms distinct_deterministic
 
-/-- For a type with a lawful `==` and each bag `b`: DISTINCT under `==` on `b` is
+/-- For a type with a lawful {lit}`==` and each bag {lit}`b`: DISTINCT under {lit}`==` on {lit}`b` is
 deterministic. -/
 theorem distinct_beq_deterministic [BEq α] [LawfulBEq α] (b : Bag α) :
     ∃ c, b.distinct (· == ·) = pure c :=
   distinct_deterministic _ b fun _ _ _ _ => beq_iff_eq
-#print axioms distinct_beq_deterministic
 
 end Bag
 
-end BagResults
+end Belay.Sqlite.Model.Bags

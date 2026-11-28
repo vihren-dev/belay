@@ -1,6 +1,6 @@
-# Experiments for query results as bags: the prototype bag module, the current model outputs,
-# native SQLite probes and the kernel cost of three decisions of bag equality, against the pinned
-# toolchain, model package and SQLite.
+# Experiments for query results as bags: the current model outputs, native SQLite probes and the
+# kernel cost of three decisions of bag equality, against the pinned toolchain, model package and
+# SQLite.
 { system ? builtins.currentSystem }:
 let
   pkgs = import ../../build-support/locked-nixpkgs.nix { inherit system; };

@@ -1,25 +1,27 @@
-import Bags.TieGroups
+import Belay.Sqlite.Model.Bags.TieGroups
+
+set_option doc.verso true
 
 /-!
 # ORDER BY
 
-`rank le b` sorts an arrangement of `b` with a stable merge sort and splits the result into
+{lit}`rank le b` sorts an arrangement of {lit}`b` with a stable merge sort and splits the result into
 tie groups. For a total preorder the result does not depend on the arrangement
-(`rank_deterministic`). Without ORDER BY every pair of rows ties, and the rows form one
-group (`observe_rank_trivial`).
+({lit}`rank_deterministic`). Without ORDER BY every pair of rows ties, and the rows form one
+group ({lit}`observe_rank_trivial`).
 -/
 
-namespace BagResults
+namespace Belay.Sqlite.Model.Bags
 
 namespace Ranked
 variable {α : Type} (le : α → α → Bool)
 
-/-- For each total and transitive `le` and all lists `s` and `t` sorted by `le`: if `t` is a
-permutation of `s`, then the tie groups of `s` and `t` are equal as bags.
-Proof sketch: induction on a bound of the length. The first rows `x` of `s` and `y` of `t`
-tie, so the same rows tie `x` and `y`. The first groups are the rows that tie `x`, a
-permutation in `s` and `t`. The other groups are the tie groups of the sorted rows that do
-not tie `x`, which are shorter permutations. -/
+/-- For each total and transitive {lit}`le` and all lists {lit}`s` and {lit}`t` sorted by {lit}`le`: if {lit}`t` is a
+permutation of {lit}`s`, then the tie groups of {lit}`s` and {lit}`t` are equal as bags.
+Proof sketch: induction on a bound of the length. The first rows {lit}`x` of {lit}`s` and {lit}`y` of {lit}`t`
+tie, so the same rows tie {lit}`x` and {lit}`y`. The first groups are the rows that tie {lit}`x`, a
+permutation in {lit}`s` and {lit}`t`. The other groups are the tie groups of the sorted rows that do
+not tie {lit}`x`, which are shorter permutations. -/
 theorem tieGroups_bags_eq_of_perm (total : ∀ x y, (le x y || le y x) = true)
     (trans : ∀ x y z, le x y = true → le y z = true → le x z = true) :
     ∀ (n : Nat) (s t : List α), s.length ≤ n → s.Pairwise (fun u v => le u v = true) →
@@ -63,37 +65,37 @@ theorem tieGroups_bags_eq_of_perm (total : ∀ x y, (le x y || le y x) = true)
         simp only [List.filter_cons, this, Bool.not_true]
         simp only [List.length_cons] at hs
         exact Nat.le_trans (List.length_filter_le _ _) (by simpa using hs)
-#print axioms tieGroups_bags_eq_of_perm
 
-/-- ORDER BY with a total preorder `le`: a stable sort of an arrangement, split into tie
-groups. Without ORDER BY, every pair of rows ties and the bag is one group. -/
+/-- ORDER BY with a total preorder {lit}`le`: a stable sort of an arrangement, split into tie
+groups. For example, ORDER BY the first component on the bag of {lit}`[(2, a), (1, b), (2, c)]`
+gives {lit}`[{(1, b)}, {(2, a), (2, c)}]`. Without ORDER BY, use {lit}`fun _ _ => true`: every
+pair of rows ties and the bag is one group. -/
 def rank (b : Bag α) : ND (Ranked α) :=
   (fun l => (tieGroups (ties le) (l.mergeSort le)).map Bag.ofList) <$> b.arrange
 
-/-- For each total and transitive `le` and each bag `b`: there is one ranking `r` such that
-`rank le b` permits only `r`. The ranking does not depend on the arrangement. -/
+/-- For each total and transitive {lit}`le` and each bag {lit}`b`: there is one ranking {lit}`r` such that
+{lit}`rank le b` permits only {lit}`r`. The ranking does not depend on the arrangement. -/
 theorem rank_deterministic (total : ∀ x y, le x y || le y x)
     (trans : ∀ x y z, le x y → le y z → le x z) (b : Bag α) : ∃ r, rank le b = pure r :=
   ⟨_, Bag.map_arrange_of_perm _ (fun l m p =>
     tieGroups_bags_eq_of_perm le total trans _ (l.mergeSort le) (m.mergeSort le) (Nat.le_refl _)
       (List.pairwise_mergeSort trans total l) (List.pairwise_mergeSort trans total m)
       ((List.mergeSort_perm l le).trans (p.trans (List.mergeSort_perm m le).symm))) b⟩
-#print axioms rank_deterministic
 
-/-- For every list of lists `gs`: the union of the bags of the lists in `gs` is the bag of
-the concatenation of `gs`. -/
+/-- For every list of lists {lit}`gs`: the union of the bags of the lists in {lit}`gs` is the bag of
+the concatenation of {lit}`gs`. -/
 private theorem toBag_ofLists (gs : List (List α)) :
     toBag (gs.map Bag.ofList) = Bag.ofList gs.flatten := by
   induction gs with
   | nil => rfl
   | cons g gs ih => simp only [List.map_cons, toBag, List.foldr_cons] at ih ⊢; rw [ih]; rfl
 
-/-- For each `le` and bag `b`: `rank le b` gives at least one ranking, and the rows of each
-ranking that it gives are exactly the rows of `b`, with their duplicates. So a reader whose
+/-- For each {lit}`le` and bag {lit}`b`: {lit}`rank le b` gives at least one ranking, and the rows of each
+ranking that it gives are exactly the rows of {lit}`b`, with their duplicates. So a reader whose
 result is a function of the bag of rows gives the same result with and without ORDER BY. This
 says nothing about readers that see the order: a scalar subquery reads its first row (probe
-P11), and an outer `group_concat` can read the order of a FROM subquery (probe P12). The
-theorem does not model errors: in SQLite a sort key can fail, and `le` here is a total
+P11), and an outer {lit}`group_concat` can read the order of a FROM subquery (probe P12). The
+theorem does not model errors: in SQLite a sort key can fail, and {lit}`le` here is a total
 function. -/
 theorem toBag_rank (b : Bag α) : toBag <$> rank le b = pure b := by
   induction b using Bag.induction_on with
@@ -107,10 +109,9 @@ theorem toBag_rank (b : Bag α) : toBag <$> rank le b = pure b := by
       exact same m eq
     · rintro rfl
       exact ⟨_, ⟨l, rfl, rfl⟩, (same l rfl).symm⟩
-#print axioms toBag_rank
 
-/-- For each `le` and bag `b`: if `le x y` holds for all rows `x` and `y` of `b`, then the
-lists that the ranking permits are the arrangements of `b`. Every pair of rows ties, so the
+/-- For each {lit}`le` and bag {lit}`b`: if {lit}`le x y` holds for all rows {lit}`x` and {lit}`y` of {lit}`b`, then the
+lists that the ranking permits are the arrangements of {lit}`b`. Every pair of rows ties, so the
 ranking of a bag with rows is one group; the ranking of the empty bag has no group and permits
 only the empty list. -/
 theorem rank_arrange_of_all_tie (b : Bag α) (all_tie : ∀ x ∈ b, ∀ y ∈ b, le x y = true) :
@@ -133,15 +134,13 @@ theorem rank_arrange_of_all_tie (b : Bag α) (all_tie : ∀ x ∈ b, ∀ y ∈ b
   refine ND.ext fun L => ⟨?_, fun hL => ⟨_, ⟨L, hL, rfl⟩, by rw [key L hL]; exact hL⟩⟩
   rintro ⟨r, ⟨m, hm, rfl⟩, hr⟩
   rwa [key m hm] at hr
-#print axioms rank_arrange_of_all_tie
 
-/-- For each bag `b`: with `le := fun _ _ => true` the lists that the ranking permits are
-exactly the arrangements of `b`. A query without ORDER BY is one tie group. -/
+/-- For each bag {lit}`b`: with {lit}`le := fun _ _ => true` the lists that the ranking permits are
+exactly the arrangements of {lit}`b`. A query without ORDER BY is one tie group. -/
 theorem observe_rank_trivial (b : Bag α) :
     (rank (fun _ _ => true) b >>= arrange) = b.arrange :=
   rank_arrange_of_all_tie _ b fun _ _ _ _ => rfl
-#print axioms observe_rank_trivial
 
 end Ranked
 
-end BagResults
+end Belay.Sqlite.Model.Bags

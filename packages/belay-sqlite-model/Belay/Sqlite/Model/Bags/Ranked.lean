@@ -1,4 +1,6 @@
-import Bags.Arrange
+import Belay.Sqlite.Model.Bags.Arrange
+
+set_option doc.verso true
 
 /-!
 # Ranked rows
@@ -7,9 +9,10 @@ ORDER BY ranks a bag into tie groups. The groups are in order, and the rows of o
 a bag: SQLite may produce them in any order. A query without ORDER BY has one group.
 -/
 
-namespace BagResults
+namespace Belay.Sqlite.Model.Bags
 
-/-- Rows in the order of ORDER BY: tie groups in order, each a bag. -/
+/-- Rows in the order of ORDER BY: tie groups in order, each a bag. For example,
+{lit}`[{1}, {2, 3}]` gives 1 first, then 2 and 3 in either order. -/
 abbrev Ranked (α : Type) := List (Bag α)
 
 namespace Ranked
@@ -33,20 +36,20 @@ def arrange : Ranked α → ND (List α)
     let m ← arrange gs
     pure (l ++ m)
 
-/-- For each list `l`: the ranking without groups permits `l` if and only if `l` is empty. -/
+/-- For each list {lit}`l`: the ranking without groups permits {lit}`l` if and only if {lit}`l` is empty. -/
 @[simp] theorem arrange_nil_apply (l : List α) : arrange ([] : Ranked α) l ↔ l = [] := Iff.rfl
 
-/-- For each group `g`, groups `gs` and list `l`: `g :: gs` permits `l` if and only if `l` is
-an arrangement of `g` followed by a list that `gs` permits. -/
+/-- For each group {lit}`g`, groups {lit}`gs` and list {lit}`l`: {lit}`g :: gs` permits {lit}`l` if and only if {lit}`l` is
+an arrangement of {lit}`g` followed by a list that {lit}`gs` permits. -/
 @[simp] theorem arrange_cons_apply (g : Bag α) (gs : Ranked α) (l : List α) :
     arrange (g :: gs) l ↔ ∃ l₁, g.arrange l₁ ∧ ∃ l₂, arrange gs l₂ ∧ l = l₁ ++ l₂ := Iff.rfl
 
-/-- For each bag `g`: the ranking with the one group `g` permits the arrangements of `g`. -/
+/-- For each bag {lit}`g`: the ranking with the one group {lit}`g` permits the arrangements of {lit}`g`. -/
 theorem arrange_singleton (g : Bag α) : arrange [g] = g.arrange :=
   ND.ext fun l => by simp
 
-/-- For all rankings `r` and `r'` and each list `l`: `r ++ r'` permits `l` if and only if
-`l` is a list that `r` permits followed by a list that `r'` permits. -/
+/-- For all rankings {lit}`r` and {lit}`r'` and each list {lit}`l`: {lit}`r ++ r'` permits {lit}`l` if and only if
+{lit}`l` is a list that {lit}`r` permits followed by a list that {lit}`r'` permits. -/
 theorem arrange_append (r r' : Ranked α) (l : List α) :
     arrange (r ++ r') l ↔ ∃ l₁ l₂, arrange r l₁ ∧ arrange r' l₂ ∧ l = l₁ ++ l₂ := by
   induction r generalizing l with
@@ -58,9 +61,8 @@ theorem arrange_append (r r' : Ranked α) (l : List α) :
       exact ⟨a ++ m₁, m₂, ⟨a, ha, m₁, hm₁, rfl⟩, hm₂, (List.append_assoc ..).symm⟩
     · rintro ⟨_, m₂, ⟨a, ha, m₁, hm₁, rfl⟩, hm₂, rfl⟩
       exact ⟨a, ha, m₁ ++ m₂, ⟨m₁, m₂, hm₁, hm₂, rfl⟩, List.append_assoc ..⟩
-#print axioms arrange_append
 
-/-- For each ranking `r`: `r` permits at least one list. -/
+/-- For each ranking {lit}`r`: {lit}`r` permits at least one list. -/
 theorem arrange_nonempty (r : Ranked α) : ∃ l, r.arrange l := by
   induction r with
   | nil => exact ⟨[], rfl⟩
@@ -69,8 +71,8 @@ theorem arrange_nonempty (r : Ranked α) : ∃ l, r.arrange l := by
     obtain ⟨l₂, h₂⟩ := ih
     exact ⟨l₁ ++ l₂, l₁, h₁, l₂, h₂, rfl⟩
 
-/-- For each ranking `r` and list `l`: if `r` permits `l`, then `l` is an arrangement of the
-bag of all rows of `r`. -/
+/-- For each ranking {lit}`r` and list {lit}`l`: if {lit}`r` permits {lit}`l`, then {lit}`l` is an arrangement of the
+bag of all rows of {lit}`r`. -/
 theorem arrange_toBag {r : Ranked α} {l : List α} (h : r.arrange l) : r.toBag.arrange l := by
   induction r generalizing l with
   | nil => rw [(arrange_nil_apply l).mp h]; rfl
@@ -79,10 +81,9 @@ theorem arrange_toBag {r : Ranked α} {l : List α} (h : r.arrange l) : r.toBag.
     simp only [Bag.arrange_apply] at h₁ ih ⊢
     rw [← Bag.ofList_append, h₁, ih h₂]
     rfl
-#print axioms arrange_toBag
 
-/-- For each function `f` and ranking `r`: the lists of the mapped ranking are the maps of the
-lists of `r`. A projection commutes with the choice of an order. -/
+/-- For each function {lit}`f` and ranking {lit}`r`: the lists of the mapped ranking are the maps of the
+lists of {lit}`r`. A projection commutes with the choice of an order. -/
 theorem arrange_map (f : α → β) (r : Ranked α) :
     (r.map f).arrange = List.map f <$> r.arrange := by
   induction r with
@@ -99,8 +100,7 @@ theorem arrange_map (f : α → β) (r : Ranked α) :
       exact ⟨a ++ m, ⟨a, ha, m, hm, rfl⟩, (List.map_append ..).symm⟩
     · rintro ⟨_, ⟨a, ha, m, hm, rfl⟩, rfl⟩
       exact ⟨_, (hg _).mpr ⟨a, ha, rfl⟩, _, (hgs _).mpr ⟨m, hm, rfl⟩, List.map_append ..⟩
-#print axioms arrange_map
 
 end Ranked
 
-end BagResults
+end Belay.Sqlite.Model.Bags
