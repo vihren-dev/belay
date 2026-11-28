@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.QueryResults
-import Belay.Sqlite.Model.Shared.Execution.PossibleResults
+import Belay.Sqlite.Model.Shared.Execution.RowOrder
 
 set_option doc.verso true
 

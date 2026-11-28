@@ -27,8 +27,7 @@ def insertStable (le : α → α → Bool) (item : α) : List α → List α
   | head :: tail => if le head item then head :: insertStable le item tail else item :: head :: tail
 
 /-- The insertion sort by {lit}`le`: each row, in list order, goes after its equals. Unlike
-{name}`List.mergeSort`, it uses only structural recursion, so the kernel can evaluate it, for
-example in the proofs of conformance cases. -/
+{name}`List.mergeSort`, it uses only structural recursion, so the kernel can evaluate it. -/
 def stableSort (le : α → α → Bool) (items : List α) : List α :=
   items.foldl (fun sorted item => insertStable le item sorted) []
 

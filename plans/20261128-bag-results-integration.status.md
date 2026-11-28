@@ -2,7 +2,10 @@
 
 Created 2026-11-28.
 Task: [20261128-bag-results-integration.task.md](20261128-bag-results-integration.task.md).
-Specification: [ADR 0034](../docs/adr/adr-0034-bag-results.md). Status: OPEN, slice 1.
+Specification: [ADR 0034](../docs/adr/adr-0034-bag-results.md). Status: OPEN. Slice 1: the
+module is in place; the fix of the findings of review 20261128T184937Z-4ffa1770 (the reader of
+Lean imports) waits for an owner decision, and the end checks of the slice (`just test-full`,
+`just verdict`) are not run yet. Slice 2: in progress, in a second workspace.
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module; the
 prototype `experiments/bag-results/Bags/` is deleted),
@@ -63,6 +66,10 @@ prototype `experiments/bag-results/Bags/` is deleted),
   `meta`, and `import all`; Lean rejects `private import`. The regression header starts with
   `module`. Its expected list is the one that `lean --deps` printed for the header with Lean
   4.34.1. Tests: `tests/test_model_package.py`.
+- 2026-11-28: slice 2 starts at `4ffa1770`. Code lines (scc 3.7.0, `Code`): packages 79,910
+  (model 61,804, surface 14,985, SQL text 1,945, conformance 1,042, documentation tools 134),
+  tests 21,210, other maintained Lean code 593; total 101,713 in 2,024 files. The fix of the
+  last slice 1 review comes before slice 2 and changes no Lean file, so these counts stay.
 - 2026-11-28: slice 2, one sort. The model sorts with the bag module's `Bags.stableSort` and
   `Bags.insertStable`. `Shared/Execution/QueryEval.lean`, which held the model's copies, is
   deleted, with the copies of their five laws in `QueryLaws.lean`. The callers, the surface,
@@ -71,6 +78,16 @@ prototype `experiments/bag-results/Bags/` is deleted),
   `insertStable_length`, `insertStable_of_total` and `stableSort_eq_of_perm` keep their names.
   The SELECT source map links the bag module's sort. Tests: `tests/mutant_guards_test.py`,
   `tests/test_model_package.py`, `tests/docs_test.py`.
+- 2026-11-28: review 20261128T185722Z-2ceb9147 (3 must, 2 should) of the one sort: the duplicate
+  `Resolved.stableSort_eq_of_perm` is gone. `Shared/Execution/RowOrder.lean` replaces
+  `Shared/Execution/PossibleResults.lean` and `Queries/Evaluation/NormalFormLaws.lean`: it has
+  `compareNormal`, `compareRows`, their laws, the sort order `Resolved.rowOrder` of the bag
+  module and `normalForm`, whose law `normalForm_eq_iff_perm` uses
+  `Bags.SortOrder.stableSort_eq_of_perm`. The instance `Std.TransCmp Value.compare` moves to
+  `Shared/Execution/Comparison.lean`, next to `Value.compare`. The docstring of `Bags.stableSort`
+  names no consumer; the SELECT source map links the sort laws and `RowOrder.lean`; this file
+  gives the state of each slice and the counts at the start of slice 2. Tests:
+  `tests/test_model_package.py`, `tests/docs_test.py`, `tests/mutant_guards_test.py`.
 - 2026-11-29: owner decision on the import test (the fix loop of the import reader had four
   review rounds with must findings): the pinned compiler reads the imports. The kernel test
   `tests/model_bag_imports_test.py` runs `lean --deps` on each file of `Bags/` with the built

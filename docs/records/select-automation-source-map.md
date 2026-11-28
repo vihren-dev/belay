@@ -64,7 +64,7 @@ special-case theorem elsewhere can help prove them.
 | Projection | `Query.results_plain_unordered` in [SelectSubqueryRules][subquery-rules] | Characterization of general `records`, including HAVING and hidden sort keys |
 | DISTINCT/compound rows | `Resolved.mem_of_mem_distinctRows`, `CompoundOperator.except_combine_eq_nil` in [ExceptCombineLaws][except-laws]; `distinctRows_rules`, `mem_distinctRows_iff`, `combine_pairwise`, `mem_union_combine`, `mem_intersect_combine`, `mem_except_combine` in [SelectCompoundMembership][compound-membership] | Record DISTINCT and every compound operator, with certainty premises |
 | Compound runs | `Compound.ending_done`, `chainEnd_done`, `stepEnd_done`, `Compound.rows_unionAll` in [SelectCompoundRules][compound-rules]; `Query.perm_of_mem_possibleResults_compound`, `Connection.SelectReady.of_compound` in SelectCompoundReady ([Queries/Evaluation][compound-ready-queries-evaluation], [Programs/StatementRunLaws][compound-ready-programs-statementrunlaws]); `Run.query_returnsResult_compound` in [SelectCalmExecution][calm-execution] | Ending, readiness and result rules of a compound statement |
-| Sort | `stableSort_perm`, `sort_perm`, `sort_sorted` in [QueryLaws][query-laws] | Transfer of collection predicates and observable ordering facts |
+| Sort | `Bags.stableSort_perm` in [Sample][bag-sample]; `sort_perm`, `sort_sorted` in [QueryLaws][query-laws] | Transfer of collection predicates and observable ordering facts |
 | Window | `Query.bindWindow_literal`, `bindWindow_some` in [QueryWindow][window]; `windowRows_sublist` in [PossibleResultsLemmas][possible-lemmas]; `resolvedStepOutput_select_mismatch` in [SelectOverflowRule][overflow-rule]; `Run.query_mismatch` in [SelectOverflow][overflow-execution] | Parameter/error and tie-boundary rules, not only a representative list slice |
 | Alternatives | `Query.normalResult_mem`, `possibleResults_ne_nil`, `possibleResults_length` in [PossibleResultsLaws][possible-laws] | Transfer of arbitrary predicates to every permitted result |
 | Output construction | `Output.ofResults_listed`, `Output.listed_iff` in OutputResultsLaws ([Programs/Claims][output-laws-programs-claims], [Tooling/Counterexamples][output-laws-tooling-counterexamples]) | Successful-result predicates and their nonempty-alternative bridges |
@@ -106,8 +106,8 @@ New characterization lemmas can expose fused phases without replacing evaluators
   `run.fault ≠ .must`; this permits `.may`. Execution also needs statement
   readiness, including plain nested subqueries and no `.may` source/run faults.
   Missing source rows and missing bound windows require their actual branches.
-- PossibleResults ([Shared/Execution][possible-shared-execution], [Queries/Evaluation][possible-queries-evaluation], [Schema/Dispatch][possible-schema-dispatch]) normalizes tie groups and enumerates window
-  choices. The normal representative belongs to the alternatives, and all have
+- PossibleResults ([Queries/Evaluation][possible-queries-evaluation], [Schema/Dispatch][possible-schema-dispatch]), with the normal form of
+  [RowOrder][row-order], normalizes tie groups and enumerates window choices. The normal representative belongs to the alternatives, and all have
   its length. Neither fact transfers arbitrary collection predicates by itself.
   These observations do not enumerate every physical row permutation.
 - [OutputChoice][choices] includes the raw `.oneOf` wrapper and each concrete
@@ -165,7 +165,7 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [subqueries-schema-dispatch]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/Subqueries.lean
 [compound-run]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/CompoundRun.lean
 [output-cases]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Claims/QueryOutputCases.lean
-[possible-shared-execution]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/PossibleResults.lean
+[row-order]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/RowOrder.lean
 [possible-queries-evaluation]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/PossibleResults.lean
 [possible-schema-dispatch]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/PossibleResults.lean
 [choices]: ../../packages/belay/Belay/Sqlite/Programs/Claims/ExecutionBranches.lean
