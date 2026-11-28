@@ -69,6 +69,16 @@ def core_library_modules() -> set[str]:
     return {module for module in selected if not is_example_module(module)}
 
 
+IMPORT_DECLARATION = re.compile(r"(?m)^[ \t]*(?:(?:public|private|meta)[ \t]+)*import[ \t]+(?:all[ \t]+)?(.+)$")
+"""One import declaration of a Lean file: indentation, the modifiers `public`, `private`, `meta`
+and `all`, and the module names."""
+
+
+def imported_modules(text: str) -> list[str]:
+    """The modules that the import declarations of a Lean file name, in order."""
+    return [name for names in IMPORT_DECLARATION.findall(text) for name in names.split()]
+
+
 def root_import_closure() -> tuple[set[str], list[tuple[str, str]]]:
     """The model modules that the root reaches through imports, and each import from outside the model."""
     pending = [ROOT_MODULE]
@@ -79,12 +89,11 @@ def root_import_closure() -> tuple[set[str], list[tuple[str, str]]]:
         if module in reached:
             continue
         reached.add(module)
-        for line in re.findall(r"(?m)^import (.+)$", module_path(module).read_text()):
-            for dependency in line.split():
-                if dependency == ROOT_MODULE or dependency.startswith(ROOT_MODULE + "."):
-                    pending.append(dependency)
-                else:
-                    external.append((module, dependency))
+        for dependency in imported_modules(module_path(module).read_text()):
+            if dependency == ROOT_MODULE or dependency.startswith(ROOT_MODULE + "."):
+                pending.append(dependency)
+            else:
+                external.append((module, dependency))
     return reached, external
 
 
@@ -114,14 +123,14 @@ def test_root_imports_the_core_and_only_the_prelude() -> None:
 
 @pytest.mark.unit
 def test_bag_module_imports_only_itself_and_the_prelude() -> None:
-    """The bag module (`BAG_MODULE`) stands alone: each of its files imports only other files of its
-    directory and Lean's prelude (`Init`). So the meaning of bags does not depend on the rest of
+    """The bag module (`BAG_MODULE`) stands alone: each of its files, also in a subdirectory,
+    imports only other files of its directory and Lean's prelude (`Init`). So the meaning of bags does not depend on the rest of
     the model, and the rest of the model can use it."""
-    files = sorted((PACKAGE / BAG_MODULE.replace(".", "/")).glob("*.lean"))
+    directory = PACKAGE / BAG_MODULE.replace(".", "/")
+    files = sorted(directory.rglob("*.lean"))
     assert files, f"the bag module {BAG_MODULE} has no files"
-    outside = [(path.name, dependency) for path in files
-               for line in re.findall(r"(?m)^import (.+)$", path.read_text())
-               for dependency in line.split()
+    outside = [(str(path.relative_to(directory)), dependency) for path in files
+               for dependency in imported_modules(path.read_text())
                if not dependency.startswith(BAG_MODULE + ".")
                and dependency.split(".")[0] not in ALLOWED_EXTERNAL_IMPORT_ROOTS]
     assert not outside, f"files of the bag module import modules outside it and the prelude: {outside}"
@@ -162,3 +171,11 @@ open Belay.Sqlite.Model
         environment={**os.environ, "LEAN_PATH": str(library), "LEAN_SRC_PATH": str(model_artifact)}, timeout=30)
     assert result.returncode == 0, result.diagnostic()
     assert result.stdout.splitlines().count("true") == 2, result.diagnostic()
+
+
+@pytest.mark.unit
+def test_imported_modules_reads_each_form_of_import() -> None:
+    """`imported_modules` reads an indented import and the import modifiers of the Lean module
+    system, so that the import checks of this file see each import."""
+    text = "import A.B C\n  import D\npublic import E\nmeta import F\nimport all G\n-- import H\n"
+    assert imported_modules(text) == ["A.B", "C", "D", "E", "F", "G"]

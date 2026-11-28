@@ -22,7 +22,9 @@ def slice (skip : Nat) : Option Nat → List α → List α
   | some n, l => (l.drop skip).take n
 
 /-- For each window and all lists {lit}`l` and {lit}`m`: if {lit}`l` has at most {lit}`skip` rows, then the slice
-of {lit}`l ++ m` is the slice of {lit}`m` with {lit}`skip - l.length` rows skipped. -/
+of {lit}`l ++ m` is the slice of {lit}`m` with {lit}`skip - l.length` rows skipped.
+Proof sketch: OFFSET {lit}`skip` drops all of {lit}`l` and {lit}`skip - l.length` rows of {lit}`m`
+({name}`List.drop_append`); the limit then applies to the rest of {lit}`m`. -/
 theorem slice_append_of_length_le (skip : Nat) (keep : Option Nat) {l : List α} (m : List α)
     (h : l.length ≤ skip) : slice skip keep (l ++ m) = slice (skip - l.length) keep m := by
   have d : (l ++ m).drop skip = m.drop (skip - l.length) := by
@@ -30,14 +32,17 @@ theorem slice_append_of_length_le (skip : Nat) (keep : Option Nat) {l : List α}
   cases keep <;> simp only [slice, d]
 
 /-- For each offset {lit}`skip` and all lists {lit}`l` and {lit}`m`: if {lit}`l` has at least {lit}`skip` rows, then
-OFFSET {lit}`skip` without LIMIT on {lit}`l ++ m` is the last {lit}`l.length - skip` rows of {lit}`l`, then {lit}`m`. -/
+OFFSET {lit}`skip` without LIMIT on {lit}`l ++ m` is the last {lit}`l.length - skip` rows of {lit}`l`, then {lit}`m`.
+Proof sketch: OFFSET {lit}`skip` drops rows of {lit}`l` only, and without LIMIT the rest is kept. -/
 theorem slice_none_append (skip : Nat) {l : List α} (m : List α) (h : skip ≤ l.length) :
     slice skip none (l ++ m) = (l.drop skip).take (l.length - skip) ++ m := by
   rw [slice, List.drop_append_of_le_length h, List.take_of_length_le (by simp)]
 
 /-- For each offset {lit}`skip`, limit {lit}`k` and all lists {lit}`l` and {lit}`m`: if {lit}`l` has at least {lit}`skip`
 rows, then the slice of {lit}`l ++ m` is a slice of {lit}`l` with {lit}`j = min k (l.length - skip)` rows,
-then the first {lit}`k - j` rows of {lit}`m`. -/
+then the first {lit}`k - j` rows of {lit}`m`.
+Proof sketch: OFFSET {lit}`skip` drops rows of {lit}`l` only. LIMIT {lit}`k` then takes {lit}`j`
+rows of the rest of {lit}`l` and {lit}`k - j` rows of {lit}`m` ({name}`List.take_append`). -/
 theorem slice_some_append (skip k : Nat) {l : List α} (m : List α) (h : skip ≤ l.length) :
     slice skip (some k) (l ++ m) = (l.drop skip).take (min k (l.length - skip)) ++
       slice 0 (some (k - min k (l.length - skip))) m := by

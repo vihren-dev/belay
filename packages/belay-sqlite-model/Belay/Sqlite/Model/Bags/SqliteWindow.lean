@@ -28,22 +28,31 @@ def sliceCount (skip : Nat) : Option Nat → Nat → Nat
   | some k, n => min k (n - skip)
 
 /-- For each window and list {lit}`l`: the slice of {lit}`l` has {lit}`sliceCount skip keep l.length`
-rows. -/
+rows.
+Proof sketch: by the cases of {lit}`keep`: the lengths of {name}`List.drop` and {name}`List.take`. -/
 theorem length_slice (skip : Nat) (keep : Option Nat) (l : List α) :
     (slice skip keep l).length = sliceCount skip keep l.length := by
   cases keep <;> simp [slice, sliceCount]
 
 namespace Ranked
 
-/-- For each ranking {lit}`w` and list {lit}`L` that {lit}`w` permits: {lit}`w` has {lit}`L.length` rows. -/
+/-- For each ranking {lit}`w` and list {lit}`L` that {lit}`w` permits: {lit}`w` has {lit}`L.length` rows.
+Proof sketch: the list is an arrangement of the union of the groups ({name}`arrange_toBag`), and an
+arrangement of a bag has as many rows as the bag. -/
 theorem card_toBag_of_arrange {w : Ranked α} {L : List α} (h : w.arrange L) :
     w.toBag.card = L.length := by
   rw [← (Bag.arrange_apply _ _).mp (arrange_toBag h)]
   rfl
 
-/-- For each offset {lit}`skip`, limit {lit}`keep` and ranking {lit}`r`: every possible window of {lit}`r` has
-{lit}`sliceCount skip keep (card r)` rows. The rows of the window are not determined, their
-number is. -/
+/-- For each offset {lit}`skip`, limit {lit}`keep` and ranking {lit}`r`, where {lit}`card r` is the number of
+rows of all groups of {lit}`r`:
+- the window of {lit}`r` permits at least one ranking;
+- each ranking that it permits has {lit}`sliceCount skip keep (card r)` rows.
+
+The rows of the window are not determined, their number is.
+Proof sketch: the lists that the window permits are the slices of the lists that {lit}`r` permits
+({name}`window_arrange`). A ranking has as many rows as each list that it permits, and each
+ranking permits a list. -/
 theorem card_window (skip : Nat) (keep : Option Nat) (r : Ranked α) :
     (fun w => w.toBag.card) <$> r.window skip keep = pure (sliceCount skip keep r.toBag.card) := by
   have law := congrFun (window_arrange skip keep r)
@@ -61,10 +70,14 @@ theorem card_window (skip : Nat) (keep : Option Nat) (r : Ranked α) :
     show sliceCount skip keep r.toBag.card = w.toBag.card
     rw [card_toBag_of_arrange hL, card_toBag_of_arrange hL₀, length_slice]
 
-/-- For all integers {lit}`offset` and {lit}`limit` and each ranking {lit}`r`: every window of {lit}`r` under
-SQLite's OFFSET {lit}`offset` and LIMIT {lit}`limit` has a determined number of rows. For a negative
-limit it is the number of rows after the offset, {lit}`card r - max offset 0`. Otherwise it is the
-smaller of the limit and that number. -/
+/-- For all integers {lit}`offset` and {lit}`limit` and each ranking {lit}`r`, under SQLite's OFFSET
+{lit}`offset` and LIMIT {lit}`limit`:
+- the window of {lit}`r` permits at least one ranking;
+- each ranking that it permits has this number of rows: for a negative limit, the number of
+  rows after the offset, {lit}`card r - max offset 0`; otherwise the smaller of the limit and
+  that number.
+
+Proof sketch: {name}`card_window` with SQLite's values ({name}`sqliteOffset`, {name}`sqliteLimit`). -/
 theorem card_window_sqlite (offset limit : Int) (r : Ranked α) :
     (fun w => w.toBag.card) <$> r.window (sqliteOffset offset) (sqliteLimit limit) =
       pure (if limit < 0 then r.toBag.card - offset.toNat
@@ -73,9 +86,13 @@ theorem card_window_sqlite (offset limit : Int) (r : Ranked α) :
   unfold sqliteLimit sqliteOffset
   split <;> rfl
 
-/-- For all integers {lit}`offset` and {lit}`limit` and each bag {lit}`b` without ORDER BY: the window of
-{lit}`b` under SQLite's OFFSET and LIMIT has a determined number of rows: {lit}`card b - max offset 0`
-for a negative limit, else the smaller of the limit and that number. -/
+/-- For all integers {lit}`offset` and {lit}`limit` and each bag {lit}`b` without ORDER BY, under SQLite's
+OFFSET {lit}`offset` and LIMIT {lit}`limit`:
+- the window of {lit}`b` permits at least one ranking;
+- each ranking that it permits has this number of rows: {lit}`card b - max offset 0` for a
+  negative limit, else the smaller of the limit and that number.
+
+Proof sketch: {name}`card_window_sqlite`; the one group of {lit}`b` has the rows of {lit}`b`. -/
 theorem card_window_sqlite_ofBag (offset limit : Int) (b : Bag α) :
     (fun w => w.toBag.card) <$> (ofBag b).window (sqliteOffset offset) (sqliteLimit limit) =
       pure (if limit < 0 then b.card - offset.toNat
@@ -147,7 +164,9 @@ theorem window_ofBag_iff (skip : Nat) (keep : Option Nat) (b c : Bag α) :
 /-- For all integers {lit}`offset` and {lit}`limit` and all bags {lit}`b` and {lit}`c`: a window of the bag {lit}`b`
 without ORDER BY, under SQLite's OFFSET {lit}`offset` and LIMIT {lit}`limit`, can have the rows {lit}`c` if
 and only if {lit}`c` is a sub-bag of {lit}`b` with this number of rows: {lit}`card b - max offset 0` for a
-negative limit, else the smaller of the limit and that number. -/
+negative limit, else the smaller of the limit and that number.
+Proof sketch: {name}`window_ofBag_iff` with SQLite's values ({name}`sqliteOffset`,
+{name}`sqliteLimit`). -/
 theorem window_sqlite_ofBag_iff (offset limit : Int) (b c : Bag α) :
     (toBag <$> (ofBag b).window (sqliteOffset offset) (sqliteLimit limit)) c ↔
       c.Sub b ∧ c.card = (if limit < 0 then b.card - offset.toNat

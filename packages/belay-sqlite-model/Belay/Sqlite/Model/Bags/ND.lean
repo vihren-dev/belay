@@ -22,21 +22,25 @@ instance : Monad ND where
 namespace ND
 variable {α β γ : Type}
 
-/-- For all {lit}`a` and {lit}`b`: {lit}`pure a` permits {lit}`b` if and only if {lit}`b = a`. -/
+/-- For all {lit}`a` and {lit}`b`: {lit}`pure a` permits {lit}`b` if and only if {lit}`b = a`.
+Proof sketch: by the definition of {lit}`pure`. -/
 @[simp] theorem pure_apply (a b : α) : (pure a : ND α) b ↔ b = a := Iff.rfl
 
 /-- For all {lit}`m`, {lit}`f` and {lit}`b`: {lit}`m >>= f` permits {lit}`b` if and only if there is a result {lit}`a` of
-{lit}`m` such that {lit}`f a` permits {lit}`b`. -/
+{lit}`m` such that {lit}`f a` permits {lit}`b`.
+Proof sketch: by the definition of {lit}`>>=`. -/
 @[simp] theorem bind_apply (m : ND α) (f : α → ND β) (b : β) :
     (m >>= f) b ↔ ∃ a, m a ∧ f a b := Iff.rfl
 
 /-- For all {lit}`f`, {lit}`m` and {lit}`b`: {lit}`f <$> m` permits {lit}`b` if and only if {lit}`b = f a` for a result {lit}`a`
-of {lit}`m`. -/
+of {lit}`m`.
+Proof sketch: by definition, {lit}`f <$> m` is {lit}`m >>= fun a => pure (f a)`. -/
 @[simp] theorem map_apply (f : α → β) (m : ND α) (b : β) :
     (f <$> m) b ↔ ∃ a, m a ∧ b = f a := Iff.rfl
 
 /-- For all result sets {lit}`m₁` and {lit}`m₂`: if they permit the same results, then they are
-equal. -/
+equal.
+Proof sketch: function extensionality, and propositional extensionality for each result. -/
 theorem ext {m₁ m₂ : ND α} (same : ∀ a, m₁ a ↔ m₂ a) : m₁ = m₂ :=
   funext fun a => propext (same a)
 

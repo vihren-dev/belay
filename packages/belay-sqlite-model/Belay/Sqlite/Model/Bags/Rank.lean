@@ -74,7 +74,11 @@ def rank (b : Bag α) : ND (Ranked α) :=
   (fun l => (tieGroups (ties le) (l.mergeSort le)).map Bag.ofList) <$> b.arrange
 
 /-- For each total and transitive {lit}`le` and each bag {lit}`b`: there is one ranking {lit}`r` such that
-{lit}`rank le b` permits only {lit}`r`. The ranking does not depend on the arrangement. -/
+{lit}`rank le b` permits only {lit}`r`. The ranking does not depend on the arrangement.
+Proof sketch: the ranking of an arrangement is the tie groups of its merge sort. Two arrangements
+are permutations of each other, so their sorts are sorted permutations, whose tie groups are equal
+as bags ({name}`tieGroups_bags_eq_of_perm`). So the ranking is a function of the bag
+({name}`Bag.map_arrange_of_perm`). -/
 theorem rank_deterministic (total : ∀ x y, le x y || le y x)
     (trans : ∀ x y z, le x y → le y z → le x z) (b : Bag α) : ∃ r, rank le b = pure r :=
   ⟨_, Bag.map_arrange_of_perm _ (fun l m p =>
@@ -83,7 +87,8 @@ theorem rank_deterministic (total : ∀ x y, le x y || le y x)
       ((List.mergeSort_perm l le).trans (p.trans (List.mergeSort_perm m le).symm))) b⟩
 
 /-- For every list of lists {lit}`gs`: the union of the bags of the lists in {lit}`gs` is the bag of
-the concatenation of {lit}`gs`. -/
+the concatenation of {lit}`gs`.
+Proof sketch: induction on {lit}`gs`. -/
 private theorem toBag_ofLists (gs : List (List α)) :
     toBag (gs.map Bag.ofList) = Bag.ofList gs.flatten := by
   induction gs with
@@ -96,7 +101,10 @@ result is a function of the bag of rows gives the same result with and without O
 says nothing about readers that see the order: a scalar subquery reads its first row (probe
 P11), and an outer {lit}`group_concat` can read the order of a FROM subquery (probe P12). The
 theorem does not model errors: in SQLite a sort key can fail, and {lit}`le` here is a total
-function. -/
+function.
+Proof sketch: the tie groups of the sort of an arrangement, one after the other, are the sort
+({name}`flatten_tieGroups`), a permutation of the arrangement. So the union of the groups is the
+bag. -/
 theorem toBag_rank (b : Bag α) : toBag <$> rank le b = pure b := by
   induction b using Bag.induction_on with
   | of_list l =>
@@ -113,7 +121,10 @@ theorem toBag_rank (b : Bag α) : toBag <$> rank le b = pure b := by
 /-- For each {lit}`le` and bag {lit}`b`: if {lit}`le x y` holds for all rows {lit}`x` and {lit}`y` of {lit}`b`, then the
 lists that the ranking permits are the arrangements of {lit}`b`. Every pair of rows ties, so the
 ranking of a bag with rows is one group; the ranking of the empty bag has no group and permits
-only the empty list. -/
+only the empty list.
+Proof sketch: when all rows tie, the sort keeps each arrangement, and its tie groups are one group
+of all rows, or no group for the empty bag. So each ranking that {lit}`rank` gives permits the
+arrangements of {lit}`b`, and only them. -/
 theorem rank_arrange_of_all_tie (b : Bag α) (all_tie : ∀ x ∈ b, ∀ y ∈ b, le x y = true) :
     (rank le b >>= arrange) = b.arrange := by
   have key (m : List α) (hm : b.arrange m) :
@@ -136,7 +147,8 @@ theorem rank_arrange_of_all_tie (b : Bag α) (all_tie : ∀ x ∈ b, ∀ y ∈ b
   rwa [key m hm] at hr
 
 /-- For each bag {lit}`b`: with {lit}`le := fun _ _ => true` the lists that the ranking permits are
-exactly the arrangements of {lit}`b`. A query without ORDER BY is one tie group. -/
+exactly the arrangements of {lit}`b`. A query without ORDER BY is one tie group.
+Proof sketch: {name}`rank_arrange_of_all_tie`: every two rows tie. -/
 theorem observe_rank_trivial (b : Bag α) :
     (rank (fun _ _ => true) b >>= arrange) = b.arrange :=
   rank_arrange_of_all_tie _ b fun _ _ _ _ => rfl

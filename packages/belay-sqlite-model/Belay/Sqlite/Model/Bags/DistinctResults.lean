@@ -28,9 +28,12 @@ def picksWithin : Nat → List α → List (List α)
     (x :: xs.filter (same x)).flatMap fun y =>
       (picksWithin fuel (xs.filter fun z => !same x z)).map (y :: ·)
 
-/-- The results of DISTINCT under {lit}`same` on the bag of the rows of {lit}`l`, each once: the bags
-of the picks of {lit}`l`. Without a collation, use {lit}`(· == ·)`: each class then has equal rows,
-and the one result is the bag of the rows without duplicates. -/
+/-- The bags of the picks of {lit}`l` under {lit}`same`, each once. When {lit}`same` is an equivalence on
+the rows of {lit}`l` (reflexive, symmetric and transitive), these are the results of DISTINCT under
+{lit}`same` on the bag of the rows of {lit}`l` ({lit}`mem_distinctResults`). For another {lit}`same`, the
+list can miss results that other arrangements of the rows give. Without a collation, use
+{lit}`(· == ·)` of a type whose {lit}`==` is lawful: each class then has equal rows, and the one
+result is the bag of the rows without duplicates. -/
 def distinctResults [DecidableEq (Bag α)] (l : List α) : List (Bag α) :=
   ((picksWithin same l.length l).map ofList).eraseDups
 

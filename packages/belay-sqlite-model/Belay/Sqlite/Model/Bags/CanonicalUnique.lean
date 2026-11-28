@@ -16,7 +16,8 @@ namespace Belay.Sqlite.Model.Bags
 namespace Ranked
 variable {α : Type}
 
-/-- For each group {lit}`g` in canonical form: {lit}`g` has at least one row. -/
+/-- For each group {lit}`g` in canonical form: {lit}`g` has at least one row.
+Proof sketch: a canonical group is one row, or has a row. -/
 theorem GroupCanonical.card_pos {g : Bag α} (h : GroupCanonical g) : 0 < g.card := by
   rcases h with h | ⟨a, ha, _⟩
   · omega
@@ -24,7 +25,9 @@ theorem GroupCanonical.card_pos {g : Bag α} (h : GroupCanonical g) : 0 < g.card
     exact List.length_pos_of_mem ha
 
 /-- For each group {lit}`g`, groups {lit}`gs` and list {lit}`L` that {lit}`g :: gs` permits: the first {lit}`card g`
-rows of {lit}`L` are the rows of {lit}`g`. -/
+rows of {lit}`L` are the rows of {lit}`g`.
+Proof sketch: a list that {lit}`g :: gs` permits is a list of {lit}`g` followed by a list of
+{lit}`gs`, and a list of {lit}`g` has {lit}`card g` rows. -/
 theorem first_group_fixed {g : Bag α} {gs : Ranked α} {L : List α} (h : arrange (g :: gs) L) :
     Bag.ofList (L.take g.card) = g := by
   obtain ⟨l₁, h₁, l₂, _, rfl⟩ := h
@@ -32,7 +35,7 @@ theorem first_group_fixed {g : Bag α} {gs : Ranked α} {L : List α} (h : arran
   exact h₁
 
 /-- For each group {lit}`g` with two different rows, groups {lit}`gs` and number {lit}`k` with
-`0 < k < card g`: there are two lists that {lit}`g :: gs` permits whose first {lit}`k` rows form
+{lit}`0 < k < card g`: there are two lists that {lit}`g :: gs` permits whose first {lit}`k` rows form
 different bags.
 Proof sketch: write the rows of {lit}`g` as {lit}`a`, {lit}`b` and the rest {lit}`d`, with {lit}`a ≠ b`. One list
 starts with {lit}`a`, then {lit}`d`, then {lit}`b`; the other starts with {lit}`b`, then {lit}`d`, then {lit}`a`. Both
@@ -126,7 +129,11 @@ theorem eq_of_arrange_eq_of_canonical : ∀ (c c' : Ranked α), (∀ g ∈ c, Gr
       (fun h hh => hc' h (List.mem_cons_of_mem _ hh)) tails]
 
 /-- For all rankings {lit}`r` and {lit}`r'` of a type with decidable equality: {lit}`r` and {lit}`r'` permit the
-same lists if and only if their canonical forms are equal. -/
+same lists if and only if their canonical forms are equal.
+Proof sketch: the canonical form of a ranking permits the same lists as the ranking
+({name}`arrange_canon`). So equal canonical forms permit the same lists; and two rankings that
+permit the same lists have canonical forms that permit the same lists, which are equal because their
+groups are canonical ({name}`eq_of_arrange_eq_of_canonical`). -/
 theorem arrange_eq_iff_canon [DecidableEq α] (r r' : Ranked α) :
     r.arrange = r'.arrange ↔ r.canon = r'.canon :=
   ⟨fun h => eq_of_arrange_eq_of_canonical _ _ (canon_canonical r) (canon_canonical r')
@@ -135,7 +142,10 @@ theorem arrange_eq_iff_canon [DecidableEq α] (r r' : Ranked α) :
 
 /-- For each row {lit}`a` and number {lit}`n`: {lit}`n` groups that each hold the one row {lit}`a` permit the
 same lists as one group with {lit}`n` copies of {lit}`a`. A comparison of rankings by their data needs
-the canonical form. -/
+the canonical form.
+Proof sketch: by {name}`arrange_eq_iff_canon`, compare the canonical forms: each group of one row is
+its own canonical form, and the group of {lit}`n` copies of {lit}`a` splits into {lit}`n` groups of
+one row. -/
 theorem arrange_replicate_singletons (a : α) (n : Nat) :
     arrange (List.replicate n (Bag.ofList [a])) = arrange [Bag.ofList (List.replicate n a)] := by
   classical
@@ -155,7 +165,8 @@ theorem arrange_replicate_singletons (a : α) (n : Nat) :
     canonGroupOfList, all, ite_true, List.map_replicate, singles]
 
 /-- For each row {lit}`a`: two groups {lit}`{a}` and {lit}`{a}` permit the same lists as one group
-{lit}`{a, a}`. -/
+{lit}`{a, a}`.
+Proof sketch: {name}`arrange_replicate_singletons` with two copies. -/
 theorem arrange_equal_rows (a : α) :
     arrange [Bag.ofList [a], Bag.ofList [a]] = arrange [Bag.ofList [a, a]] :=
   arrange_replicate_singletons a 2

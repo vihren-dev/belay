@@ -37,8 +37,15 @@ prototype `experiments/bag-results/Bags/` is deleted),
   (`RankLists.lean`), `subBagsOf` (`SubBags.lean`), `windowResults` with its SQLite form
   (`WindowResults.lean`), and `distinctResults` (`DistinctPicks.lean`, `DistinctResults.lean`).
   `BagExamples.lean` decides small examples with `decide +kernel`. `lakefile.toml` and the root
-  module register the modules. `experiments/bag-results/Bags/` is deleted; the findings name
-  `8e2fffe7` as the last revision whose Nix build audits the prototype. Tests:
+  module register the modules. `experiments/bag-results/Bags/` is deleted. The findings name the
+  last recorded Nix build that audits the prototype, of `8e2fffe7`, and `7726574c` as the last
+  revision with the prototype, whose experiment and model package are those of `8e2fffe7`. Tests:
   `tests/model_bag_axioms_test.py` (new, suite `model`), `tests/test_model_package.py`,
   `tests/docs_test.py`, `tests/test_ci_scope.py`, `tests/test_nix_test_targets.py`,
   `tests/test_test_ownership.py`, `tests/test_source_identity_derivations.py`.
+- 2026-11-28: review 20261128T183354Z-d8ab4904 (7 must, 1 should) of the bag module: the import
+  test reads nested files and each form of import; `card_take` and the three window counts state
+  that a result exists; a proof sketch for each module theorem that other proofs use; the
+  docstrings of `windowResults` (leading empty groups) and `distinctResults` (an equivalence);
+  the findings name the recorded build and the last revision with the prototype. Tests:
+  `tests/test_model_package.py`, `tests/model_bag_axioms_test.py`, `tests/docs_test.py`.

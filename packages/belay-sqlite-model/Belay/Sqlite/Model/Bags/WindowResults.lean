@@ -23,7 +23,8 @@ with more rows gives each result of LIMIT on its rows with the number of rows th
 keeps; the later groups are kept, or get the rest of the limit. For example, OFFSET 1 and
 LIMIT 1 over the groups {lit}`[[a, b], [c]]` give the results {lit}`[{a}]` and {lit}`[{b}]`. With
 no OFFSET and no LIMIT, use {lit}`skip := 0` and {lit}`keep := none`: the one result is the
-groups as bags. -/
+groups as bags from the first group that is not empty on; the empty groups before it are
+skipped, as {name}`window` skips them. -/
 def windowResults [DecidableEq (Bag α)] : Nat → Option Nat → List (List α) → List (Ranked α)
   | _, _, [] => [[]]
   | skip, keep, g :: gs =>

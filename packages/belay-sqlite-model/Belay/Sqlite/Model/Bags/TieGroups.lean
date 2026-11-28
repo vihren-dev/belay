@@ -25,7 +25,9 @@ def tieGroups (tie : α → α → Bool) : List α → List (List α)
     | [] :: gs => [x] :: gs
     | [] => [[x]]
 
-/-- For each {lit}`tie` and list {lit}`l`: the tie groups of {lit}`l`, concatenated, are {lit}`l`. -/
+/-- For each {lit}`tie` and list {lit}`l`: the tie groups of {lit}`l`, concatenated, are {lit}`l`.
+Proof sketch: induction on {lit}`l`: each step puts the first row in front of the first group or in
+a new group before the others. -/
 theorem flatten_tieGroups (tie : α → α → Bool) (l : List α) : (tieGroups tie l).flatten = l := by
   induction l with
   | nil => rfl
@@ -37,7 +39,9 @@ theorem flatten_tieGroups (tie : α → α → Bool) (l : List α) : (tieGroups 
     · simp_all
 
 /-- For each {lit}`tie`, row {lit}`y` and list {lit}`rest`: the first tie group of {lit}`y :: rest` starts with
-{lit}`y`. -/
+{lit}`y`.
+Proof sketch: by the cases of {name}`tieGroups`: the first row joins the first group of the rest or
+starts a new group. -/
 theorem tieGroups_cons_shape (tie : α → α → Bool) (y : α) (rest : List α) :
     ∃ g gs, tieGroups tie (y :: rest) = (y :: g) :: gs := by
   unfold tieGroups
@@ -50,7 +54,10 @@ theorem tieGroups_cons_shape (tie : α → α → Bool) (y : α) (rest : List α
 
 /-- For each {lit}`tie` and all lists {lit}`g` and {lit}`rest`: if {lit}`g` is not empty, all rows of {lit}`g` tie,
 and no row of {lit}`g` ties the first row of {lit}`rest`, then {lit}`g` is the first tie group of
-{lit}`g ++ rest`, and the other groups are the tie groups of {lit}`rest`. -/
+{lit}`g ++ rest`, and the other groups are the tie groups of {lit}`rest`.
+Proof sketch: induction on {lit}`g`. The last row of {lit}`g` does not tie the first row of
+{lit}`rest`, so it starts a new group in front of the groups of {lit}`rest`; each earlier row of
+{lit}`g` ties the next one, so it joins that group. -/
 theorem tieGroups_append (tie : α → α → Bool) (rest : List α) :
     ∀ g : List α, g ≠ [] → (∀ u ∈ g, ∀ v ∈ g, tie u v = true) →
       (∀ u ∈ g, ∀ v ∈ rest.head?, tie u v = false) →
@@ -75,7 +82,10 @@ def ties (le : α → α → Bool) (x y : α) : Bool := le x y && le y x
 
 /-- For each condition {lit}`p` and list {lit}`l`: if along {lit}`l` a row that satisfies {lit}`p` never follows
 a row that fails {lit}`p`, then {lit}`l` is the rows that satisfy {lit}`p` followed by the rows that fail
-{lit}`p`. -/
+{lit}`p`.
+Proof sketch: induction on {lit}`l`. When the first row fails {lit}`p`, no later row satisfies
+{lit}`p`, so the first filter is empty and the second keeps all rows. When it satisfies {lit}`p`, it
+is the first row of the first filter. -/
 theorem eq_filter_append_filter (p : α → Bool) :
     ∀ l : List α, l.Pairwise (fun u v => p v = true → p u = true) →
       l = l.filter p ++ l.filter (fun x => !p x)

@@ -25,7 +25,8 @@ def Equivalent (m₁ m₂ : ND (Ranked α)) : Prop := observe m₁ = observe m�
 theorem equivalent_equivalence : Equivalence (@Equivalent α) :=
   ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂⟩
 
-/-- For each ranking {lit}`r`: the deterministic result {lit}`r` permits the lists that {lit}`r` permits. -/
+/-- For each ranking {lit}`r`: the deterministic result {lit}`r` permits the lists that {lit}`r` permits.
+Proof sketch: the one result of {lit}`pure r` is {lit}`r`. -/
 @[simp] theorem observe_pure (r : Ranked α) : observe (pure r) = r.arrange :=
   ND.ext fun _ => ⟨fun ⟨_, e, h⟩ => e ▸ h, fun h => ⟨r, rfl, h⟩⟩
 

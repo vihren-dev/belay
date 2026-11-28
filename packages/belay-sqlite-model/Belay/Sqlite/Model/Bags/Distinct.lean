@@ -69,7 +69,11 @@ theorem foldl_keepFirst (same : α → α → Bool) (inside : α → Prop)
     rw [List.foldl_cons, memr, mem', List.mem_cons, or_assoc]
 
 /-- For each {lit}`same` and bag {lit}`b`: if {lit}`same` is equality on the rows of {lit}`b`, then DISTINCT
-under {lit}`same` on {lit}`b` is deterministic. -/
+under {lit}`same` on {lit}`b` is deterministic.
+Proof sketch: on the bag of a list {lit}`l`. For each arrangement, the first row of each class has
+no duplicates and has the members of the arrangement, which are the members of {lit}`l`
+({lit}`foldl_keepFirst`). Two lists without duplicates and with the same members are permutations of
+each other, so each arrangement gives the bag of the result for {lit}`l`. -/
 theorem distinct_deterministic (same : α → α → Bool) (b : Bag α)
     (identifies : ∀ x ∈ b, ∀ y ∈ b, same x y = true ↔ x = y) :
     ∃ c, b.distinct same = pure c := by

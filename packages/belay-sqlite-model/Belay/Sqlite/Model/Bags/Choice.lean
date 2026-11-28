@@ -20,25 +20,33 @@ example, LIMIT 1 on the bag of {lit}`[a, b]` permits the bag of {lit}`[a]` and t
 def take (n : Nat) (b : Bag α) : ND (Bag α) := (fun l => ofList (l.take n)) <$> b.arrange
 
 /-- For each limit {lit}`n` and all bags {lit}`b` and {lit}`c`: LIMIT {lit}`n` on {lit}`b` permits {lit}`c` if and only if
-{lit}`c` is the bag of the first {lit}`n` rows of an arrangement of {lit}`b`. -/
+{lit}`c` is the bag of the first {lit}`n` rows of an arrangement of {lit}`b`.
+Proof sketch: by the definition of {name}`Bag.take`. -/
 theorem take_apply (n : Nat) (b c : Bag α) :
     b.take n c ↔ ∃ l, b.arrange l ∧ c = ofList (l.take n) := Iff.rfl
 
 /-- A sub-bag: {lit}`c` is a sub-bag of {lit}`b` when {lit}`b` is the union of {lit}`c` and some bag {lit}`d`. -/
 def Sub (c b : Bag α) : Prop := ∃ d, b = c ++ d
 
-/-- For each bag {lit}`b`: {lit}`b` is a sub-bag of itself. -/
+/-- For each bag {lit}`b`: {lit}`b` is a sub-bag of itself.
+Proof sketch: the rest is the empty bag ({name}`append_nil`). -/
 theorem Sub.refl (b : Bag α) : b.Sub b := ⟨ofList [], (append_nil b).symm⟩
 
 /-- For all bags {lit}`e`, {lit}`c` and {lit}`b`: if {lit}`e` is a sub-bag of {lit}`c` and {lit}`c` is a sub-bag of {lit}`b`,
-then {lit}`e` is a sub-bag of {lit}`b`. -/
+then {lit}`e` is a sub-bag of {lit}`b`.
+Proof sketch: the rest of {lit}`e` in {lit}`b` is the union of the two rests ({name}`append_assoc`). -/
 theorem Sub.trans {e c b : Bag α} (ec : e.Sub c) (cb : c.Sub b) : e.Sub b := by
   obtain ⟨d, rfl⟩ := ec
   obtain ⟨d', rfl⟩ := cb
   exact ⟨d ++ d', append_assoc e d d'⟩
 
 /-- For each limit {lit}`n` and all bags {lit}`b` and {lit}`c`: {lit}`c` is a possible result of LIMIT {lit}`n` on {lit}`b`
-if and only if {lit}`c` is a sub-bag of {lit}`b` with {lit}`min n (card b)` rows. -/
+if and only if {lit}`c` is a sub-bag of {lit}`b` with {lit}`min n (card b)` rows.
+Proof sketch: an arrangement of {lit}`b` splits at {lit}`n` into its first rows and the rest, so the
+bag of the first rows is a sub-bag with {lit}`min n (card b)` rows. Conversely, for a sub-bag
+{lit}`c` with the rest {lit}`d`, a list of {lit}`c` followed by a list of {lit}`d` is an arrangement
+of {lit}`b`. Its first {lit}`n` rows are the list of {lit}`c`, because {lit}`c` has
+{lit}`min n (card b)` rows. -/
 theorem take_iff (n : Nat) (b c : Bag α) : b.take n c ↔ c.Sub b ∧ c.card = min n b.card := by
   constructor
   · rintro ⟨l, eq, rfl⟩
@@ -57,8 +65,13 @@ theorem take_iff (n : Nat) (b c : Bag α) : b.take n c ↔ c.Sub b ∧ c.card = 
     · rw [Nat.sub_eq_zero_of_le short, List.take_zero, List.append_nil]
     · rw [List.length_eq_zero_iff.mp empty, List.take_nil, List.append_nil]
 
-/-- For each limit {lit}`n` and bag {lit}`b`: every possible result of LIMIT {lit}`n` on {lit}`b` has
-{lit}`min n (card b)` rows. The rows are not determined, their number is. -/
+/-- For each limit {lit}`n` and bag {lit}`b`:
+- LIMIT {lit}`n` on {lit}`b` permits at least one bag;
+- each bag that it permits has {lit}`min n (card b)` rows.
+
+The rows are not determined, their number is.
+Proof sketch: each permitted bag has that size by {name}`take_iff`, and the first {lit}`n` rows of a
+list of {lit}`b` give a permitted bag. -/
 theorem card_take (n : Nat) (b : Bag α) : card <$> b.take n = pure (min n b.card) := by
   refine ND.ext fun v => ⟨?_, ?_⟩
   · rintro ⟨c, hc, rfl⟩

@@ -92,10 +92,12 @@ theorem had a `#print axioms` line after it; the Nix build recorded the axioms o
 Slice 1 of the ADR moved the definitions and laws of the prototype, without `Select.lean` and
 `Examples.lean`, into the model package
 ([`Belay/Sqlite/Model/Bags/`](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/)) and
-deleted `Bags/`. Commit `8e2fffe7` of pull request #491 is the last revision whose Nix build
-audits the prototype: `/nix/store/pfpkd0hs585rf49ky2iqznc523qyz85f-bag-results-experiments`. The
-later commits before the deletion change no file of this directory and no file of the model
-package. This section describes the prototype at that revision. Since the deletion, the Nix
+deleted `Bags/`. The last recorded Nix build that audits the prototype is
+`/nix/store/pfpkd0hs585rf49ky2iqznc523qyz85f-bag-results-experiments`, of commit `8e2fffe7` of
+pull request #491. Commit `7726574c` is the last revision with the prototype. The commits from
+`8e2fffe7` to `7726574c` change no file of this directory and no file of the model package, so
+the build of `7726574c` is the same build. This section describes the prototype at these
+revisions. Since the deletion, the Nix
 build audits only the theorems of `CurrentOutputs.lean`.
 
 | File | Content |
@@ -198,11 +200,11 @@ lists. For 10 rows the three are equal within the noise.
 
 The Nix build counts the code lines of the Lean files with scc 3.7.0, the counter of the
 [simplification goal](../../docs/development/lean-simplification-goal.md) (`lines.json`, the sum
-of the `Code` field). At `8e2fffe7` it counted 1,343 lines in 19 files. `CurrentOutputs.lean` has 21 of them, and the
-prototype `Bags/` has 1,322 in 18 files. The largest files are `CanonicalUnique.lean` (123),
-`SqliteWindow.lean` (110), `Rank.lean` (102) and `TieGroups.lean` (102). `Sample.lean` has 86:
-about 58 for the sort and its laws, which the model has now, and 28 for the sort order and the
-sample.
+of the `Code` field). At `8e2fffe7` it counted 1,343 lines in 19 files. `CurrentOutputs.lean`
+had 21 of them, and the prototype `Bags/` had 1,322 in 18 files. The largest files were
+`CanonicalUnique.lean` (123), `SqliteWindow.lean` (110), `Rank.lean` (102) and `TieGroups.lean`
+(102). `Sample.lean` had 86: about 58 for the sort and its laws, which the model had too, and 28
+for the sort order and the sample.
 
 The simplification goal counts the code under `experiments/` as maintained code. Slice 1 of the
 ADR moved the prototype into the model package as the bag module and deleted `Bags/`; the
