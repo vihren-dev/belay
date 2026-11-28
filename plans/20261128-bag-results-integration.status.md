@@ -126,6 +126,7 @@ prototype `experiments/bag-results/Bags/` is deleted),
   `Bags.Bag.sublistsOfLength` and this file say that each branch ends in a sublist only when the
   request is at most the length of the list, which `subBagsOf` makes sure of with
   `min n l.length`. Tests: `tests/test_model_package.py`, `tests/docs_test.py`.
+- 2026-11-28: review 20261128T193219Z-b0f11b51: no findings.
 - 2026-11-29: owner decision on the import test (the fix loop of the import reader had four
   review rounds with must findings): the pinned compiler reads the imports. The kernel test
   `tests/model_bag_imports_test.py` runs `lean --deps` on each file of `Bags/` with the built
