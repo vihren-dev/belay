@@ -5,7 +5,9 @@ Task: [20261128-bag-results-integration.task.md](20261128-bag-results-integratio
 Specification: [ADR 0034](../docs/adr/adr-0034-bag-results.md). Status: OPEN. Slice 1: the
 module is in place; the fix of the findings of review 20261128T184937Z-4ffa1770 (the reader of
 Lean imports) waits for an owner decision, and the end checks of the slice (`just test-full`,
-`just verdict`) are not run yet. Slice 2: in progress, in a second workspace.
+`just verdict`) are not run yet. Slice 2: the code and its end checks are done, in a second
+workspace; the line counts of its end wait for the rebase onto `main`, and the owner decides on
+the measured increase against the line budget of owner decision 5.
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module; the
 prototype `experiments/bag-results/Bags/` is deleted),
@@ -275,6 +277,12 @@ prototype `experiments/bag-results/Bags/` is deleted),
   `tests/surface_select_rules_test.py`.
 - 2026-11-29: review 20261129T012252Z-071b78da (1 must): the entry of the first end checks cites
   no local timing.
+- 2026-11-29: slice 2 end checks at `071b78da`. `just test-full` passes
+  (`/nix/store/y2c49rfvcsbn3942gwzbasafl3sx3ah5-belay-test-reports`). The verdict and the
+  predictions of the entry before stay, because the fix of the import changes only a file of the
+  surface package. The mutant test
+  `tests/conformance_query_feature_mutants_test.py::test_every_possible_result_mutant_changes_a_verdict`
+  and `tests/mutant_guards_test.py` ran by name.
 - 2026-11-29: owner decision on the import test (the fix loop of the import reader had four
   review rounds with must findings): the pinned compiler reads the imports. The kernel test
   `tests/model_bag_imports_test.py` runs `lean --deps` on each file of `Bags/` with the built
