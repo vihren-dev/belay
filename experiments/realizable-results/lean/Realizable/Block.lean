@@ -97,7 +97,9 @@ theorem observed_map_of_observed {m : ND (Ranked α)} {g : List γ → List α} 
 /-- For each `p`, total and transitive `le`, `skip`, `keep`, aggregate `f` on lists and list
 `l`: the values of `f` that the meaning permits, when `f` reads the ranked rows of the block in
 a permitted order, are exactly the values of `f ∘ evalBlock` on the permutations of `l`. This
-is the reading in which the outer aggregate keeps the tie groups of the block. -/
+is the reading in which the outer aggregate keeps the tie groups of the block.
+Proof: map `f` over both sides of `observed_meaningBlock`; `observed_map_of_observed` gives
+the result. -/
 theorem observed_aggregate (p : α → Bool) (le : α → α → Bool)
     (total : ∀ x y, (le x y || le y x) = true)
     (trans : ∀ x y z, le x y = true → le y z = true → le x z = true)

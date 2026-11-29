@@ -30,10 +30,12 @@ permits are the image of a list evaluator over the arrangements of the table bag
 The general composition law `observed_bind_toBag` needs one extra fact: the outputs of the
 inner step over all stored orders are closed under permutation. For a block without ORDER BY
 this holds (`evalBlock_trivial_perm_closed`): permute the filtered rows so that the slice is any
-permutation of itself, then permute the table so that its filter is that list. With an inner
-ORDER BY the outputs are sorted lists, not closed under permutation, and the counterexample
-shows the law is then false. So closure under permutation is exactly where realizability of a
-`toBag` composition lives.
+permutation of itself, then permute the table so that its filter is that list. An inner block
+with ORDER BY can lose this closure, because its outputs are sorted lists: the two-row
+counterexample (`SELECT x FROM (SELECT x FROM t ORDER BY x)` over `1, 2`) shows it, and the
+law is false there. It does not always lose it: with `LIMIT 1` each output has at most one row,
+so the outputs are trivially closed. So closure under permutation is exactly where
+realizability of a `toBag` composition lives.
 
 ## Lemmas that belong in the bag module
 

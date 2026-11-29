@@ -2,7 +2,7 @@
 
 Usage: python3 steer.py > report.md   (run from this directory)
 
-The run is deterministic: items 1, 2, 4 and 5 are exhaustive over the small
+The run is deterministic: items 1, 2, 4, 5 and 6 are exhaustive over the small
 tables, and the sampled tables and the large sort use the fixed seed
 `SEED`. See RESULTS.md for a recorded run and its findings.
 """
@@ -10,26 +10,19 @@ from __future__ import annotations
 
 import sys
 import time
-from collections.abc import Iterable
 
 from extra_checks import HAND_PROBE_SQL, LARGE_ROWS, hand_probe, large_sort
 from fragment import SHAPES, TABLES
 from fragment_run import agreement, realizability, run_fragment, sampled_cases
 from indexed import query_plans, run_indexed
+from markdown import compact, table
+from nested_limit_report import item_six
 from slack import PROBES, first_unrealized, realized_set
-from sqlite_cli import VERSIONS, find_binary
+from sqlite_cli import VERSIONS, shell_path
 from steering import run_steering
 
 SEED = 20261129
 SAMPLED = sampled_cases(SEED, table_count=20, row_count=10, orders_per_table=40)
-
-
-def table(header: Iterable[str], rows: Iterable[Iterable[object]]) -> str:
-    """A Markdown table."""
-    head = list(header)
-    lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
-    lines += ["| " + " | ".join(str(cell).replace("|", "\\|") for cell in row) + " |" for row in rows]
-    return "\n".join(lines) + "\n"
 
 
 def item_one_and_two() -> str:
@@ -58,7 +51,7 @@ def item_one_and_two() -> str:
                f"(20 seeded random tables of 10 rows, 40 random stored orders each, seed {SEED}).\n\n")
     out.append(table(["shape", "SQL"] + list(VERSIONS), rows))
     out.append("\nMismatches of the evaluator, and variant evaluators:\n\n" + ("\n".join(mismatches) or "- none") + "\n")
-    out.append("\n## Item 2: realized set over all stored orders versus the bag meaning\n\n"
+    out.append("\n### Item 2: realized set over all stored orders versus the bag meaning\n\n"
                "Sizes are summed over the four tables. `perm` = bag meaning from its definition, "
                "`eval` = evaluator outputs over all stored orders, `native` = native outputs over all stored "
                "orders (same for every version unless marked). `tables equal` = tables where native = perm.\n\n")
@@ -86,13 +79,6 @@ def item_one_and_two() -> str:
         all(sampled[version] == sampled[VERSIONS[0]] for version in VERSIONS)
     out.append(f"\nNative outputs identical across the three versions (items 1, 2): {same}\n")
     return "".join(out)
-
-
-def compact(per_version: dict[str, object]) -> str:
-    """One value if all versions agree, else `version: value` pairs."""
-    values = list(per_version.values())
-    return str(values[0]) if all(value == values[0] for value in values) else \
-        ", ".join(f"{version}: {value}" for version, value in per_version.items())
 
 
 def extra() -> str:
@@ -176,9 +162,10 @@ def item_five() -> str:
 def main() -> None:
     """Run every item and print the report with the runtime."""
     started = time.monotonic()
-    paths = "\n".join(f"- {version}: `{find_binary(version)}`" for version in VERSIONS)
-    sections = [extra(), item_one_and_two(), item_three(), item_four(), item_five()]
-    print(f"## Native run\n\nCommand: `python3 steer.py` (in this directory)\n\nBinaries:\n\n{paths}\n")
+    paths = "\n".join(f"- {version}: `{shell_path(version)}`" for version in VERSIONS)
+    sections = [extra(), item_one_and_two(), item_three(), item_four(), item_five(), item_six()]
+    print("## Native run\n\nCommand: `python3 steer.py` (in this directory)\n\n"
+          f"Binaries (taken from PATH; each reports its `sqlite_version()`):\n\n{paths}\n")
     print("\n".join(sections))
     print(f"Runtime: {time.monotonic() - started:.1f} s")
     sys.stdout.flush()

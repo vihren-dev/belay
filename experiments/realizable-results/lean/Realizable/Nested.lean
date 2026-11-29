@@ -6,8 +6,10 @@ import Realizable.Block
 `SELECT … FROM (SELECT … FROM t WHERE p1 LIMIT …) WHERE p2 ORDER BY … LIMIT …`: an inner block
 without ORDER BY, read as a bag by an outer block. One stored order of the table serves both
 blocks. The key fact is that the outputs of the inner block on the stored orders are closed
-under permutation (`evalBlock_trivial_perm_closed`); with an inner ORDER BY they are not,
-and realizability fails (`Counterexample.lean`).
+under permutation (`evalBlock_trivial_perm_closed`). An inner block with ORDER BY can lose
+this closure: `Counterexample.lean` shows a two-row case where it fails, and realizability
+fails with it. It does not always lose it: with `LIMIT 1` each output has at most one row,
+so the outputs are trivially closed.
 -/
 
 namespace Belay.Experiments.Realizable

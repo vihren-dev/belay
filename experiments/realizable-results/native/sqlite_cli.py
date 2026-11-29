@@ -7,8 +7,9 @@ output into the results of the separate queries.
 """
 from __future__ import annotations
 
-import glob
+import functools
 import os
+import shutil
 import subprocess
 from collections.abc import Sequence
 
@@ -18,19 +19,32 @@ VERSIONS: tuple[str, ...] = ("3.46.0", "3.51.0", "3.53.4")
 MARKER = "@@"
 
 
-def find_binary(version: str) -> str:
-    """Return the first store path of the pinned build `version` (sorted, so stable)."""
-    paths = sorted(glob.glob(f"/nix/store/*-belay-sqlite-native-{version}"))
-    if not paths:
-        raise FileNotFoundError(f"no belay-sqlite-native-{version} in /nix/store")
-    return paths[0]
+# The repository development shell (`shell.nix`, which loads `nix/sqlite.nix`)
+# puts the pinned builds on PATH under these names: 3.51.0 is the default
+# `sqlite3`, the others carry their version in the name.
+SHELL_NAMES: dict[str, str] = {"3.46.0": "sqlite3-3.46.0", "3.51.0": "sqlite3", "3.53.4": "sqlite3-3.53.4"}
 
 
+@functools.cache
 def shell_path(version: str) -> str:
-    """Return the shell binary of `version`: `bin/sqlite3-<version>`, else `bin/sqlite3`."""
-    root = find_binary(version)
-    named = f"{root}/bin/sqlite3-{version}"
-    return named if os.path.exists(named) else f"{root}/bin/sqlite3"
+    """Return the resolved store path of the pinned shell of `version` from PATH.
+
+    The name comes from `SHELL_NAMES`, the executable is the one PATH gives,
+    and it must report `sqlite_version()` = `version`, so that a system
+    `sqlite3` earlier on PATH can not take the place of a pinned build.
+    """
+    found = shutil.which(SHELL_NAMES[version])
+    if found is None:
+        raise FileNotFoundError(f"`{SHELL_NAMES[version]}` (SQLite {version}) is not on PATH. Load the "
+                                "repository development shell: `cd` into the repository (direnv loads "
+                                "shell.nix), or run `nix-shell` in the repository root.")
+    resolved = os.path.realpath(found)
+    reported = subprocess.run([resolved, "-batch", ":memory:", "SELECT sqlite_version();"],
+                              capture_output=True, text=True, timeout=30, check=False).stdout.strip()
+    if reported != version:
+        raise RuntimeError(f"{resolved} reports SQLite {reported!r}, not {version}. Load the repository "
+                           "development shell so that its pinned builds come first on PATH.")
+    return resolved
 
 
 def quote(value: Value) -> str:
@@ -59,6 +73,7 @@ def run_labelled_script(version: str, script: str, timeout_seconds: float = 120)
         input=".mode quote\n" + script,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         timeout=timeout_seconds,
         check=False,
     )

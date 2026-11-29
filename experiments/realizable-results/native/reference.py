@@ -15,6 +15,7 @@ Values are INTEGER, TEXT or NULL and are compared in SQLite's order
 from __future__ import annotations
 
 import itertools
+import string
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import NamedTuple
@@ -34,13 +35,21 @@ class Row(NamedTuple):
 Predicate = Callable[[Row], bool]
 
 
+# SQLite's NOCASE folds only the ASCII letters A-Z; `Ä` and `ä` stay different.
+ASCII_TO_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
+
+
 def sqlite_sort_key(value: Value, nocase: bool = False) -> tuple[int, int | str]:
-    """Key that orders values like SQLite: NULL first, then numbers, then text."""
+    """Key that orders values like SQLite: NULL first, then numbers, then text.
+
+    With `nocase`, text compares as NOCASE does: ASCII A-Z folded to a-z, every
+    other character (also non-ASCII letters) compared by its code point.
+    """
     if value is None:
         return (0, 0)
     if isinstance(value, int):
         return (1, value)
-    return (2, value.lower() if nocase else value)
+    return (2, value.translate(ASCII_TO_LOWER) if nocase else value)
 
 
 @dataclass(frozen=True)
@@ -90,6 +99,7 @@ def tie_groups(rows: Sequence[Row], order: Sequence[OrderTerm]) -> list[list[Row
     if not order:
         return [list(rows)]
     def key_of(row: Row) -> tuple[tuple[int, int | str], ...]:
+        """The tuple of sort keys of `row` under all ORDER BY terms."""
         return tuple(sqlite_sort_key(term.column(row)) for term in order)
     groups: dict[tuple[tuple[int, int | str], ...], list[Row]] = {}
     for row in rows:

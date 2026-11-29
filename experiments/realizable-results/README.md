@@ -42,15 +42,17 @@ lacks, for example "the stable sort of a sorted list is the list".
 
 The composition law (`observed_bind_toBag`) needs one property of the inner step: its outputs
 over all stored orders are closed under permutation. A block without ORDER BY has the
-property. A block with ORDER BY does not have it. So a step that forgets an order makes the
-meaning wider than SQLite, and the theorem shows the exact place.
+property. A block with ORDER BY can lose it: the counterexample with two rows shows this. (With
+`LIMIT 1` each output has one row at most, and the property holds.) So a step that forgets an
+order can make the meaning wider than the composed evaluator, and the theorem shows the exact
+place.
 
-### B: SQLite equals the list evaluator on tables without indexes
+### B: SQLite equals the list evaluator for the tested shapes, with one exception
 
 [`native/RESULTS.md`](native/RESULTS.md) has the recorded run on SQLite 3.46.0, 3.51.0 and
 3.53.4. The three releases gave the same results in each item.
 
-- **Exact agreement.** 18 query shapes, each on every stored order of tables of 3 to 6 rows
+- **Exact agreement for 18 shapes.** 18 query shapes, each on every stored order of tables of 3 to 6 rows
   (870 cases) and on 800 random cases of 10 rows: no mismatch. The shapes are scans, WHERE,
   LIMIT and OFFSET, ORDER BY with ties (ASC and DESC), DISTINCT with `COLLATE NOCASE`,
   `group_concat`, nested FROM subqueries, and a bare column with GROUP BY (SQLite takes the
@@ -58,11 +60,23 @@ meaning wider than SQLite, and the theorem shows the exact place.
 - **Realized set = permitted set** for the 16 shapes of the fragment: the set of native outputs
   over all stored orders equals the set that the bag meaning permits, computed from its
   definition.
+- **A flattened subquery breaks the agreement.** With the rows stored as 3, 2, 1 and no
+  index, `SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x` gives `1, 2` in the three
+  releases. The composed list evaluator gives `2, 3`. The plan shows that SQLite merges the
+  subquery into the outer query and applies the LIMIT after the outer sort. An evaluator
+  "limit after the outer sort" matches 870 of 870 cases, and the composed evaluator matches 66.
+  SQLite realizes one output for each table, and the bag meaning permits more (4 of 31 in the
+  four tables). An outer LIMIT, an outer WHERE, DISTINCT, an inner OFFSET, an inner
+  `ORDER BY rowid` or a `MATERIALIZED` common table expression brings the composed evaluator
+  back to 870 of 870. The 18 shapes above had one of these, so they did not show the problem.
+  The bag meaning permits each native output of this item.
 - **An index breaks the agreement.** With an index on the ORDER BY column, `ORDER BY k DESC`
   gives ties in reverse stored order. With an index on `(k, x)`, ties come in `x` order, and
   the realized set becomes smaller (4 of 20 outputs). An evaluator that follows the index
   order matches all cases. So B holds for configurations without indexes, and the model's
-  list evaluator is not a prediction of SQLite's order on a database with indexes.
+  list evaluator is not a prediction of SQLite's order on a database with indexes. With these
+two exceptions, B is a claim about the tested shapes on tables without indexes, not about all
+queries of the fragment.
 - **Tables whose stored order is data.** For a table with INTEGER PRIMARY KEY, an added column
   `s`, an index on `(s, x)` and one more declared column make SQLite scan the index, and every
   order of the rows is reached (24 of 24 for 4 rows). Without the extra column, SQLite scans
@@ -79,10 +93,11 @@ meaning wider than SQLite, and the theorem shows the exact place.
 | `SELECT * FROM (SELECT * FROM a ORDER BY v)` | 6 | 1 |
 | `SELECT * FROM (SELECT v FROM a ORDER BY v), b` | 362,880 | 36 |
 | `group_concat` over an ordered subquery, order forgotten | 744 | 16 |
+| `SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x` (four tables) | 31 | 4 |
 
 Each row is a choice that the documentation leaves open and that the scan order of a table does
-not control: the pairing order of a join, the order of the groups of GROUP BY, and the ORDER BY
-of a subquery. A realizability test reports each of them as "permitted, not realized". The
+not control: the pairing order of a join, the order of the groups of GROUP BY, the ORDER BY
+of a subquery, and the point at which the LIMIT of a merged subquery applies. A realizability test reports each of them as "permitted, not realized". The
 report is correct, and the model permits these results on purpose.
 
 ## Conclusions
@@ -91,7 +106,11 @@ report is correct, and the model permits these results on purpose.
    is short when each step has the law "permitted lists = evaluator outputs over the stored
    orders". The laws compose through one condition, closure under permutation.
 2. The native part is cheap (12 seconds for the whole run) and exact. It needs tables without
-   indexes and without INTEGER PRIMARY KEY, or the index method for the other tables.
+   indexes and without INTEGER PRIMARY KEY, or the index method for the other tables. It also
+   found a query for which the composed list evaluator gives rows that SQLite gives for no
+   stored order. So the sample of a nested query cannot always be the composition of the
+   samples of its blocks: the evaluator must follow SQLite's query transformations there, or
+   the model must say that the sample is a permitted result and not SQLite's result.
 3. The approach does not bound the slack sources. They need a separate decision for each
    source: keep the wide meaning as documented behavior, or make the meaning narrower and
    follow SQLite.

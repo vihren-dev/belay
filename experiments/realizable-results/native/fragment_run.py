@@ -12,7 +12,7 @@ import random
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from fragment import TABLE_COLUMNS, TABLE_DDL, TABLES, Output, Shape
+from fragment import TABLE_COLUMNS, TABLE_DDL, TABLES, Evaluator, Output, PermittedSet, Shape
 from reference import Row
 from sqlite_cli import insert_in_stored_order, marker, run_labelled_script
 
@@ -36,16 +36,23 @@ def exhaustive_cases() -> Cases:
 
 
 def sampled_cases(seed: int, table_count: int, row_count: int, orders_per_table: int) -> Cases:
-    """Random larger tables (seeded) with random stored orders, for agreement only."""
+    """Random larger tables (seeded) with distinct random stored orders, for agreement only.
+
+    The orders of one table are distinct: a repeated order would repeat a
+    marker label in the script and join two outputs into one.
+    """
     generator = random.Random(seed)
     def value(top: int) -> int | None:
+        """A random integer in 0..top, or NULL with probability 0.15."""
         return None if generator.random() < 0.15 else generator.randint(0, top)
     cases: Cases = {}
     for number in range(table_count):
-        rows = [Row(value(5), value(2), value(2), generator.choice(["a", "A", "b", "B", None]))
+        rows = [Row(value(5), value(2), value(2), generator.choice(["a", "A", "b", "B", "Ä", "ä", None]))
                 for _ in range(row_count)]
-        orders = [tuple(generator.sample(range(row_count), row_count)) for _ in range(orders_per_table)]
-        cases[f"R{row_count}-{number}"] = (rows, orders)
+        orders: dict[tuple[int, ...], None] = {}
+        while len(orders) < orders_per_table:
+            orders[tuple(generator.sample(range(row_count), row_count))] = None
+        cases[f"R{row_count}-{number}"] = (rows, list(orders))
     return cases
 
 
@@ -77,14 +84,14 @@ class AgreementSummary:
     first_mismatch: str
 
 
-def agreement(shape_name: str, evaluator: object, native: dict[CaseKey, Output],
+def agreement(shape_name: str, evaluator: Evaluator, native: dict[CaseKey, Output],
               cases_run: Cases | None = None) -> AgreementSummary:
     """Compare native lists with `evaluator(rows in stored order)` for one shape."""
     cases = matches = 0
     first = ""
     for table_name, (rows, orders) in (cases_run or exhaustive_cases()).items():
         for order in orders:
-            expected = evaluator(rows_in_order(rows, order))  # type: ignore[operator]
+            expected = evaluator(rows_in_order(rows, order))
             actual = native[(table_name, order, shape_name)]
             cases += 1
             if actual == expected:
@@ -109,12 +116,12 @@ class RealizabilitySummary:
 
 
 def realizability(shape: Shape, table_name: str, native: dict[CaseKey, Output],
-                  permitted_override: object = None) -> RealizabilitySummary:
+                  permitted_override: PermittedSet | None = None) -> RealizabilitySummary:
     """Compare the native set over all stored orders with the bag meaning."""
     rows = TABLES[table_name]
     orders = stored_orders(len(rows))
     permitted_fn = permitted_override if permitted_override is not None else shape.permitted
-    permitted: set[Output] = permitted_fn(rows)  # type: ignore[operator]
+    permitted: set[Output] = permitted_fn(rows)
     evaluator_set = {shape.reference(rows_in_order(rows, order)) for order in orders}
     realized = {native[(table_name, order, shape.name)] for order in orders}
     missing = sorted(permitted - realized)

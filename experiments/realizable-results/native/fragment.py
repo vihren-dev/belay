@@ -22,12 +22,13 @@ TABLE_COLUMNS: tuple[str, ...] = ("x", "k", "g", "c")
 TABLE_DDL = "CREATE TABLE t(x INTEGER, k INTEGER, g INTEGER, c TEXT COLLATE NOCASE);\n"
 
 # Values: INTEGER and NULL in x, k, g; TEXT and NULL in c (one type per column).
+# D6 has `ä` and `Ä` in c: NOCASE folds only ASCII, so DISTINCT keeps both.
 TABLES: dict[str, list[Row]] = {
     "A3": [Row(5, 0, 1, "x"), Row(6, 0, 1, "X"), Row(7, 1, 2, "y")],
     "B4": [Row(1, 1, 1, "a"), Row(2, 1, 1, "A"), Row(3, None, 2, "b"), Row(None, 1, 2, "a")],
     "C5": [Row(1, 2, 1, "a"), Row(2, 1, 2, "A"), Row(2, 2, 1, "b"), Row(3, 1, 2, "B"), Row(None, None, 1, None)],
-    "D6": [Row(1, 1, 1, "a"), Row(2, 2, 2, "b"), Row(3, 1, 1, "A"), Row(4, 2, 2, "B"), Row(5, None, 1, "a"),
-           Row(6, None, 2, None)],
+    "D6": [Row(1, 1, 1, "a"), Row(2, 2, 2, "ä"), Row(3, 1, 1, "A"), Row(4, 2, 2, "B"), Row(5, None, 1, "a"),
+           Row(6, None, 2, "Ä")],
 }
 
 

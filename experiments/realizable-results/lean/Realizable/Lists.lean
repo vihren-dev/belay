@@ -16,7 +16,9 @@ variable {α : Type}
 
 /-- For each `le`, row `item` and list `items`: if `le y item` holds for every row `y` of
 `items`, then the stable insertion puts `item` at the end. No totality or transitivity is
-needed. -/
+needed.
+Proof sketch: induction on `items`; each row before the insertion point compares less than or
+equal to `item`, so the insertion passes it and continues with the tail. -/
 theorem insertStable_of_forall_le (le : α → α → Bool) (item : α) :
     ∀ items : List α, (∀ y ∈ items, le y item = true) →
       insertStable le item items = items ++ [item]
@@ -45,7 +47,9 @@ theorem stableSort_of_pairwise (le : α → α → Bool) (l : List α)
     rw [ih (start ++ [x]) (by simpa using h)]
     simp
 
-/-- For each list `l`: the stable sort of `l` by `fun _ _ => true` (no ORDER BY) is `l`. -/
+/-- For each list `l`: the stable sort of `l` by `fun _ _ => true` (no ORDER BY) is `l`.
+Every list is pairwise sorted under the always-true relation, so `stableSort_of_pairwise`
+applies. -/
 theorem stableSort_trivial (l : List α) : stableSort (fun _ _ => true) l = l :=
   stableSort_of_pairwise _ l (List.pairwise_of_forall_mem_list fun _ _ _ _ => rfl)
 

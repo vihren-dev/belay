@@ -3,7 +3,9 @@
 This directory tests, on three pinned native SQLite builds, the claim: **on a
 rearranged rowid table without indexes, SQLite returns exactly the output of
 the simple list evaluator** (read the rows in rowid order, keep the rows that
-pass WHERE, stable sort by ORDER BY, apply OFFSET and LIMIT). It also checks
+pass WHERE, stable sort by ORDER BY, apply OFFSET and LIMIT; a FROM subquery
+gives its list to the outer block). The claim holds for the shapes of item 1;
+item 6 shows a counterexample to the claim for all shapes. It also checks
 that the native outputs over all stored orders equal the bag meaning, lists
 known slack sources, tries index steering for tables whose stored order is
 data, and checks what an existing index does.
@@ -12,15 +14,21 @@ Files: `steer.py` (entry point and report), `sqlite_cli.py` (shell driver),
 `reference.py` (list evaluator and bag meaning), `fragment.py` (tables and
 shapes), `fragment_run.py` (items 1 and 2), `extra_checks.py` (hand probe,
 large sort), `slack.py` (item 3), `steering.py` (item 4), `indexed.py`
-(item 5). Re-run: `cd experiments/realizable-results/native && python3 steer.py`.
+(item 5), `nested_limit.py` and `nested_limit_report.py` (item 6),
+`markdown.py` (report tables). `sqlite_cli.py` takes each build from PATH, as
+the repository development shell (`shell.nix`, `nix/sqlite.nix`) sets it:
+`sqlite3-3.46.0`, `sqlite3` (3.51.0) and `sqlite3-3.53.4`. It stops if a
+name is missing or reports another `sqlite_version()`. Re-run: `cd experiments/realizable-results/native && python3 steer.py`.
 The rows are inserted in their original order with an explicit rowid, so the
 rowid alone sets the stored order. Values: one type per column (INTEGER and
 NULL in x, k, g; TEXT and NULL in the NOCASE column c); mixed-type columns were
-not tested.
+not tested. Table D6 has `ä` and `Ä` in c: NOCASE folds only ASCII A-Z, so
+DISTINCT keeps both. (An evaluator that folds with Unicode lowercasing
+matches only 150/870 cases of `SELECT DISTINCT c FROM t` on 3.51.0.)
 
 ## Findings
 
-1. **Claim B holds in every tested case.** 18 shapes, 870 exhaustive cases
+1. **Claim B holds for the 18 shapes of item 1.** 18 shapes, 870 exhaustive cases
    (every stored order of tables of 3, 4, 5 and 6 rows) and 800 seeded random
    cases (10-row tables) per shape and version: 0 mismatches with the list
    evaluator on 3.46.0, 3.51.0 and 3.53.4. This includes:
@@ -31,7 +39,8 @@ not tested.
    - `group_concat(x)`: stored order; over `(SELECT x FROM t ORDER BY k)`:
      the stable sort of the stored order;
    - nested FROM subqueries with LIMIT, OFFSET, WHERE and an outer ORDER BY:
-     the evaluator fed with the inner list;
+     the evaluator fed with the inner list. In these shapes the outer query
+     has a LIMIT or a WHERE. Without them the claim is false (item 6);
    - `SELECT g, x FROM t GROUP BY g` and `SELECT g, x, count(*) ... GROUP BY g`:
      groups in g order, the bare x is from the **first** row of the group in
      stored order (870/870); the "last row" variant matches 0/870. The bare
@@ -86,7 +95,42 @@ not tested.
    - the variant evaluator "index order" (sort by the index columns, ties by
      rowid, reverse for DESC, then WHERE and window) matches 870/870 in every
      configuration of item 5.
-6. **No differences between 3.46.0, 3.51.0 and 3.53.4** in any item.
+6. **Counterexample to claim B: a FROM subquery with LIMIT under an outer
+   ORDER BY, with no outer LIMIT and no outer WHERE** (item 6; same in all
+   versions). SQLite flattens the subquery into the outer block: the plan is
+   `SCAN t` + `USE TEMP B-TREE FOR ORDER BY`, and the inner LIMIT applies
+   after the outer sort. Matches over 870 cases, composed list evaluator /
+   evaluator "limit after the outer sort":
+   - `SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x`: 66 / 870;
+     `LIMIT 3`: 72 / 870; `ORDER BY x DESC`: 78 / 870; inner `WHERE x > 1`:
+     138 / 870.
+   - not flattened, so the composed evaluator matches 870/870 and the other
+     does not: inner `LIMIT 2 OFFSET 1` (78 / 870 for the other), and an
+     outer `WHERE x > 1` (66 / 870 for the other).
+   - aggregates over the subquery (`group_concat(x)`, `count(*), min(x)`):
+     870/870 with both (not flattened; the two evaluators agree here).
+   - realized versus permitted: for the four flattened shapes SQLite realizes
+     one output per table (4 in total, the first n rows of the sorted bag),
+     while the bag meaning permits 31, 32, 31 and 16. Every realized output is
+     permitted. For the shapes that are not flattened, realized = permitted
+     (31, 29, 55, 13).
+   - outer-query variations of `SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x`
+     that bring back 870/870 with the composed evaluator (the plan then has
+     `CO-ROUTINE` or `MATERIALIZE`): an outer `LIMIT 5`, an outer `LIMIT -1`,
+     an outer `WHERE 1`, an outer `WHERE x = x OR x IS NULL`, `SELECT DISTINCT`,
+     a join with `(SELECT 1 AS one)`, `WITH s AS MATERIALIZED (...)`, and an
+     inner `ORDER BY rowid`. Variations that keep the mismatch (66/870, plan
+     `SCAN t`): `ORDER BY x + 0`, a plain CTE, `WITH s AS NOT MATERIALIZED (...)`.
+7. **No differences between 3.46.0, 3.51.0 and 3.53.4** in any item.
+
+Minimal reproduction of the item 6 mismatch (one statement per line):
+
+```sql
+CREATE TABLE t(x INTEGER);
+INSERT INTO t(rowid, x) VALUES (1, 3), (2, 2), (3, 1);
+SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x;
+-- native 1,2; composed list evaluator 2,3
+```
 
 Minimal reproductions of the item 5 mismatches (one statement per line):
 
@@ -110,11 +154,11 @@ SELECT x FROM t ORDER BY k;
 
 Command: `python3 steer.py` (in this directory)
 
-Binaries:
+Binaries (taken from PATH; each reports its `sqlite_version()`):
 
-- 3.46.0: `/nix/store/02lh3r78q4m3wbp1z5kh9fjdi9w5ym8d-belay-sqlite-native-3.46.0`
-- 3.51.0: `/nix/store/dcbr80izkyhq2qkbljy4vfa0ga6ci80n-belay-sqlite-native-3.51.0`
-- 3.53.4: `/nix/store/rykcwmyfrfp9gf8l5df818pwi8ab50fc-belay-sqlite-native-3.53.4`
+- 3.46.0: `/nix/store/02lh3r78q4m3wbp1z5kh9fjdi9w5ym8d-belay-sqlite-native-3.46.0/bin/sqlite3-3.46.0`
+- 3.51.0: `/nix/store/dcbr80izkyhq2qkbljy4vfa0ga6ci80n-belay-sqlite-native-3.51.0/bin/sqlite3`
+- 3.53.4: `/nix/store/rykcwmyfrfp9gf8l5df818pwi8ab50fc-belay-sqlite-native-3.53.4/bin/sqlite3-3.53.4`
 
 ### Hand probe and large sort
 
@@ -130,7 +174,7 @@ Large sort: 100000 rows, k in 0..3, seeded random stored order; native ORDER BY 
 
 ### Item 1: exact agreement with the list evaluator
 
-Tables (x, k, g, c): {'A3': [Row(x=5, k=0, g=1, c='x'), Row(x=6, k=0, g=1, c='X'), Row(x=7, k=1, g=2, c='y')], 'B4': [Row(x=1, k=1, g=1, c='a'), Row(x=2, k=1, g=1, c='A'), Row(x=3, k=None, g=2, c='b'), Row(x=None, k=1, g=2, c='a')], 'C5': [Row(x=1, k=2, g=1, c='a'), Row(x=2, k=1, g=2, c='A'), Row(x=2, k=2, g=1, c='b'), Row(x=3, k=1, g=2, c='B'), Row(x=None, k=None, g=1, c=None)], 'D6': [Row(x=1, k=1, g=1, c='a'), Row(x=2, k=2, g=2, c='b'), Row(x=3, k=1, g=1, c='A'), Row(x=4, k=2, g=2, c='B'), Row(x=5, k=None, g=1, c='a'), Row(x=6, k=None, g=2, c=None)]}
+Tables (x, k, g, c): {'A3': [Row(x=5, k=0, g=1, c='x'), Row(x=6, k=0, g=1, c='X'), Row(x=7, k=1, g=2, c='y')], 'B4': [Row(x=1, k=1, g=1, c='a'), Row(x=2, k=1, g=1, c='A'), Row(x=3, k=None, g=2, c='b'), Row(x=None, k=1, g=2, c='a')], 'C5': [Row(x=1, k=2, g=1, c='a'), Row(x=2, k=1, g=2, c='A'), Row(x=2, k=2, g=1, c='b'), Row(x=3, k=1, g=2, c='B'), Row(x=None, k=None, g=1, c=None)], 'D6': [Row(x=1, k=1, g=1, c='a'), Row(x=2, k=2, g=2, c='ä'), Row(x=3, k=1, g=1, c='A'), Row(x=4, k=2, g=2, c='B'), Row(x=5, k=None, g=1, c='a'), Row(x=6, k=None, g=2, c='Ä')]}
 
 Exhaustive: every stored order of A3, B4, C5, D6 (6+24+120+720 = 870 cases per shape).
 
@@ -166,7 +210,7 @@ Mismatches of the evaluator, and variant evaluators:
 - variant `last row of group`, 3.51.0 group-bare-count: 0/870 match; first: A3 stored (0, 1, 2): native ['1,5,2', '2,7,1'], evaluator ['1,6,2', '2,7,1']
 - variant `last row of group`, 3.53.4 group-bare-count: 0/870 match; first: A3 stored (0, 1, 2): native ['1,5,2', '2,7,1'], evaluator ['1,6,2', '2,7,1']
 
-## Item 2: realized set over all stored orders versus the bag meaning
+### Item 2: realized set over all stored orders versus the bag meaning
 
 Sizes are summed over the four tables. `perm` = bag meaning from its definition, `eval` = evaluator outputs over all stored orders, `native` = native outputs over all stored orders (same for every version unless marked). `tables equal` = tables where native = perm.
 
@@ -182,7 +226,7 @@ Sizes are summed over the four tables. `perm` = bag meaning from its definition,
 | order-desc-limit1 | bag meaning | 8 | 8 | 4 | 8 | 4 | - | - |
 | order-window | bag meaning | 14 | 14 | 4 | 14 | 4 | - | - |
 | where-order-limit | bag meaning | 7 | 7 | 4 | 7 | 4 | - | - |
-| distinct-nocase | bag meaning | 56 | 56 | 4 | 56 | 4 | - | - |
+| distinct-nocase | bag meaning | 80 | 80 | 4 | 80 | 4 | - | - |
 | group-concat | bag meaning | 744 | 744 | 4 | 744 | 4 | - | - |
 | group-concat-sub-order | bag meaning | 16 | 16 | 4 | 16 | 4 | - | - |
 | group-concat-sub-order | subquery order forgotten | 744 | 16 | 0 | 16 | 0 | A3: ["'5,7,6'"] | - |
@@ -323,4 +367,68 @@ First mismatches with the evaluator (3.46.0):
 | index on (k, x DESC) | order-window | `--SCAN t USING COVERING INDEX t_k_xd |
 | index on (k, x DESC) | where-order-limit | `--SCAN t USING COVERING INDEX t_k_xd |
 
-Runtime: 12.0 s
+### Item 6: nested subquery with LIMIT under an outer ORDER BY
+
+Every stored order of A3, B4, C5, D6 (870 cases per shape). `composed` = list evaluator, inner block on the stored order, its list fed to the outer block; `limit after the outer sort` = both WHERE clauses, stable sort by the outer ORDER BY, DISTINCT, then the inner window, then the outer window. `perm` = bag meaning (inner block: any window of any arrangement; outer block filters and sorts that bag), `eval` = composed outputs over all stored orders, `realized` = native outputs over all stored orders; sizes summed over the four tables, `tables equal` of 4.
+
+| shape | SQL | composed | limit after the outer sort | perm | eval | realized | tables equal | permitted, not realized | realized, not permitted |
+|---|---|---|---|---|---|---|---|---|---|
+| limit2-order | `SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x` | 66/870 | 870/870 | 31 | 31 | 4 | 0 | A3: ['5', '7'] | - |
+| limit3-order | `SELECT x FROM (SELECT x FROM t LIMIT 3) ORDER BY x` | 72/870 | 870/870 | 32 | 32 | 4 | 1 | B4: ['1', '2', '3'] | - |
+| limit2-order-desc | `SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x DESC` | 78/870 | 870/870 | 31 | 31 | 4 | 0 | A3: ['6', '5'] | - |
+| window-order | `SELECT x FROM (SELECT x FROM t LIMIT 2 OFFSET 1) ORDER BY x` | 870/870 | 78/870 | 31 | 31 | 31 | 4 | - | - |
+| inner-where-order | `SELECT x FROM (SELECT x FROM t WHERE x > 1 LIMIT 2) ORDER BY x` | 138/870 | 870/870 | 16 | 16 | 4 | 1 | A3: ['5', '7'] | - |
+| outer-where-order | `SELECT x FROM (SELECT x FROM t LIMIT 3) WHERE x > 1 ORDER BY x` | 870/870 | 66/870 | 29 | 29 | 29 | 4 | - | - |
+| concat | `SELECT group_concat(x) FROM (SELECT x FROM t LIMIT 2)` | 870/870 | 870/870 | 55 | 55 | 55 | 4 | - | - |
+| count-min | `SELECT count(*), min(x) FROM (SELECT x FROM t LIMIT 2)` | 870/870 | 870/870 | 13 | 13 | 13 | 4 | - | - |
+
+First mismatches with the composed evaluator (3.46.0):
+
+- limit2-order: A3 stored (0, 2, 1): native ['5', '6'], evaluator ['5', '7']
+- limit3-order: B4 stored (0, 1, 2, 3): native ['NULL', '1', '2'], evaluator ['1', '2', '3']
+- limit2-order-desc: A3 stored (0, 1, 2): native ['7', '6'], evaluator ['6', '5']
+- inner-where-order: A3 stored (0, 2, 1): native ['5', '6'], evaluator ['5', '7']
+
+Variations of the outer query of `limit2-order` (inner block `SELECT x FROM t LIMIT 2`):
+
+| variation | SQL | composed | limit after the outer sort |
+|---|---|---|---|
+| outer LIMIT 5 | `SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x LIMIT 5` | 870/870 | 66/870 |
+| outer LIMIT -1 | `SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x LIMIT -1` | 870/870 | 66/870 |
+| outer WHERE 1 | `SELECT x FROM (SELECT x FROM t LIMIT 2) WHERE 1 ORDER BY x` | 870/870 | 66/870 |
+| outer WHERE x = x OR x IS NULL | `SELECT x FROM (SELECT x FROM t LIMIT 2) WHERE x = x OR x IS NULL ORDER BY x` | 870/870 | 66/870 |
+| outer DISTINCT | `SELECT DISTINCT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x` | 870/870 | 66/870 |
+| outer ORDER BY x + 0 | `SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x + 0` | 66/870 | 870/870 |
+| join with a one-row subquery | `SELECT s.x FROM (SELECT x FROM t LIMIT 2) AS s, (SELECT 1 AS one) ORDER BY s.x` | 870/870 | 66/870 |
+| plain CTE | `WITH s AS (SELECT x FROM t LIMIT 2) SELECT x FROM s ORDER BY x` | 66/870 | 870/870 |
+| CTE AS MATERIALIZED | `WITH s AS MATERIALIZED (SELECT x FROM t LIMIT 2) SELECT x FROM s ORDER BY x` | 870/870 | 66/870 |
+| CTE AS NOT MATERIALIZED | `WITH s AS NOT MATERIALIZED (SELECT x FROM t LIMIT 2) SELECT x FROM s ORDER BY x` | 66/870 | 870/870 |
+| inner ORDER BY rowid | `SELECT x FROM (SELECT x FROM t ORDER BY rowid LIMIT 2) ORDER BY x` | 870/870 | 66/870 |
+
+On `t(x INTEGER)` with rows stored as 3, 2, 1 (rowid 1, 2, 3): native output and EXPLAIN QUERY PLAN:
+
+| query | native output | EXPLAIN QUERY PLAN |
+|---|---|---|
+| limit2-order | 1 2 | \|--SCAN t / `--USE TEMP B-TREE FOR ORDER BY |
+| limit3-order | 1 2 3 | \|--SCAN t / `--USE TEMP B-TREE FOR ORDER BY |
+| limit2-order-desc | 3 2 | \|--SCAN t / `--USE TEMP B-TREE FOR ORDER BY |
+| window-order | 1 2 | \|--CO-ROUTINE (subquery-1) / \|  `--SCAN t / \|--SCAN (subquery-1) / `--USE TEMP B-TREE FOR ORDER BY |
+| inner-where-order | 2 3 | \|--SCAN t / `--USE TEMP B-TREE FOR ORDER BY |
+| outer-where-order | 2 3 | \|--CO-ROUTINE (subquery-1) / \|  `--SCAN t / \|--SCAN (subquery-1) / `--USE TEMP B-TREE FOR ORDER BY |
+| concat | '3,2' | \|--CO-ROUTINE (subquery-1) / \|  `--SCAN t / `--SCAN (subquery-1) |
+| count-min | 2,2 | \|--CO-ROUTINE (subquery-1) / \|  `--SCAN t / `--SCAN (subquery-1) |
+| outer LIMIT 5 | 2 3 | \|--CO-ROUTINE (subquery-1) / \|  `--SCAN t / \|--SCAN (subquery-1) / `--USE TEMP B-TREE FOR ORDER BY |
+| outer LIMIT -1 | 2 3 | \|--CO-ROUTINE (subquery-1) / \|  `--SCAN t / \|--SCAN (subquery-1) / `--USE TEMP B-TREE FOR ORDER BY |
+| outer WHERE 1 | 2 3 | \|--CO-ROUTINE (subquery-1) / \|  `--SCAN t / \|--SCAN (subquery-1) / `--USE TEMP B-TREE FOR ORDER BY |
+| outer WHERE x = x OR x IS NULL | 2 3 | \|--CO-ROUTINE (subquery-1) / \|  `--SCAN t / \|--SCAN (subquery-1) / `--USE TEMP B-TREE FOR ORDER BY |
+| outer DISTINCT | 2 3 | \|--CO-ROUTINE (subquery-1) / \|  `--SCAN t / \|--SCAN (subquery-1) / `--USE TEMP B-TREE FOR DISTINCT |
+| outer ORDER BY x + 0 | 1 2 | \|--SCAN t / `--USE TEMP B-TREE FOR ORDER BY |
+| join with a one-row subquery | 2 3 | \|--CO-ROUTINE s / \|  `--SCAN t / \|--MATERIALIZE (subquery-2) / \|  `--SCAN CONSTANT ROW / \|--SCAN (subquery-2) / \|--SCAN s / `--USE TEMP B-TREE FOR ORDER BY |
+| plain CTE | 1 2 | \|--SCAN t / `--USE TEMP B-TREE FOR ORDER BY |
+| CTE AS MATERIALIZED | 2 3 | \|--MATERIALIZE s / \|  `--SCAN t / \|--SCAN s / `--USE TEMP B-TREE FOR ORDER BY |
+| CTE AS NOT MATERIALIZED | 1 2 | \|--SCAN t / `--USE TEMP B-TREE FOR ORDER BY |
+| inner ORDER BY rowid | 2 3 | \|--CO-ROUTINE (subquery-1) / \|  `--SCAN t / \|--SCAN (subquery-1) / `--USE TEMP B-TREE FOR ORDER BY |
+
+Native outputs identical across the three versions (item 6): True
+
+Runtime: 11.6 s

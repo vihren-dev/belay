@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from fragment import BY_K, SHAPES, TABLES, Shape, x_column
+from fragment import BY_K, SHAPES, TABLES, Evaluator, Shape, x_column
 from fragment_run import AgreementSummary, agreement, realizability, run_fragment
 from reference import Block, OrderTerm, Row, stable_sort, window
 from sqlite_cli import run_labelled_script, marker
@@ -38,9 +38,10 @@ TIE_SHAPES: dict[str, tuple[Block, bool]] = {
 }
 
 
-def index_order_evaluator(index_terms: Sequence[OrderTerm], block: Block, descending: bool):  # type: ignore[no-untyped-def]
+def index_order_evaluator(index_terms: Sequence[OrderTerm], block: Block, descending: bool) -> Evaluator:
     """Variant: rows in index order (ties by rowid), reversed for DESC, then WHERE and window."""
     def evaluate(rows_in_stored_order: Sequence[Row]) -> tuple[str, ...]:
+        """The printed x column of `block` with the rows read in index order."""
         ordered = stable_sort(rows_in_stored_order, index_terms)
         if descending:
             ordered.reverse()
