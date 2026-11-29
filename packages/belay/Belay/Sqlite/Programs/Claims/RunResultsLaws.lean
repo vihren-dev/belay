@@ -1,5 +1,5 @@
 import Belay.Sqlite.Programs.Claims.RunResults
-import Belay.Sqlite.Model.Programs.Claims.OutputResultsLaws
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 
