@@ -211,9 +211,10 @@ The meaning is the wide meaning: it permits each result that the SQLite document
     the tied rows. With two or more calls, it is such a row of any of the calls. The
     documentation says that the choice can differ between the bare columns of one query.
   - When the operand of a call is NULL on every row of the group, each row of the group counts
-    as a row of that call. When a call has `FILTER`, each bare column reads any row of the
-    group, chosen independently. The documentation does not name `FILTER`, and the probes of
-    ADR 0030 D5 show that SQLite then does not follow the rule of the item before:
+    as a row of that call. When a `min` or `max` call has `FILTER`, each bare column reads any
+    row of the group, chosen independently. A `FILTER` on another aggregate, such as `count`,
+    does not change the rule of the first item. The documentation does not name `FILTER`, and
+    the probes of ADR 0030 D5 show that SQLite then does not follow the rule of the item before:
     `SELECT c, max(n), min(n) FILTER (WHERE n > 9)` gives `'a'`, not the maximum's `'A'`.
   - With a deciding call, a result column of `Query.firstRowColumns` reads the value of its
     grouping term on its own row of the group, any row, chosen independently of the other rows.
@@ -347,16 +348,18 @@ unmodeled: the `.may` faults of real fallible calls stay, for example the soften
 subquery (`Query.subqueryRun`) and a JSON call that may fail. The module has no error type, and
 this ADR adds none to it.
 
-A query for which one permitted order fails and another does not is unmodeled. An example is an
-integer `sum` over `MAX_INT, 1, -1` (ADR 0034 probe P16): one order overflows, and another gives
+A query whose failure depends on the permitted order is unmodeled: one order fails and another
+does not, or two orders fail with different errors. An example is an integer `sum` over
+`MAX_INT, 1, -1` (ADR 0034 probe P16): one order overflows, and another gives
 `9223372036854775807`. Today `Query.fails` reads only the groups of the sample order, so the model
 gives the outcome of that order, a failure or a value, as certain. The readiness check must
 refuse such a query. It may refuse more, as a conservative check. This can make a statement that
-is predicted today unsupported. For a query of this kind, that is a correction: the prediction
-of today gives one outcome as certain where SQLite can give another. A query for which every
-permitted order fails, such as `sum` over `MAX_INT, 1`, keeps its failure as certain. If the
-check refuses a statement that is predicted today and is not of this kind, the slice stops for
-an owner decision (D8).
+is predicted today unsupported. For a query whose failure depends on the order, that is a
+correction: the prediction of today gives one outcome as certain where SQLite can give another.
+A query for which every permitted order fails with the same error, such as `sum` over
+`MAX_INT, 1`, keeps its failure as certain. If the check refuses a statement that is predicted
+today and whose failure does not depend on the order, the slice stops for an owner decision
+(D8).
 
 ### D7. Outputs for users
 
@@ -386,19 +389,20 @@ an owner decision (D8).
   today. The judge pull request tests this, so the judge is valid before the runner writes the
   field. The fallback serves only the predictions of a runner before the runner change of slice
   2. After that change, the runner writes the field for each query output, and a runner test
-  checks this, so an omission fails that test.
+  checks this. A second judge pull request then removes the fallback: from then on the judge
+  rejects a query output prediction without the field, and a judge test checks the rejection.
 - **Limit.** The runner gives no prediction for an output (`null`, so `MODEL_UNSUPPORTED`) when an
   upper bound of the number of listed results is above a limit. The runner computes the bound
   before it lists the results. The slice fixes the limit from a measurement of the runner.
 - **Order of the pull requests.** This is a judge change. Per ADR 0011 and the rules for
   development claims in `CLAUDE.md`, it is its own pull request with a new
-  `integrity/judge.lock.json` and the owner's approval. It comes before the slices that make new
-  statements modeled. The reason: for a newly modeled statement, the sample can differ from the
-  native rows while the model is correct (the flattened LIMIT), and the rule of today then gives
-  `DISAGREE`.
+  `integrity/judge.lock.json` and the owner's approval, and so is the second judge pull request
+  that removes the fallback. Both come before the slices that make new statements modeled. The
+  reason: for a newly modeled statement, the sample can differ from the native rows while the
+  model is correct (the flattened LIMIT), and the rule of today then gives `DISAGREE`.
 - **Stability.** The sample part of a prediction does not change in any slice, because the rows
-  of the evaluator do not change. One exception: a statement for which one permitted order fails
-  and another does not becomes unsupported (D6), as a correction. The listed results of a
+  of the evaluator do not change. One exception: a statement whose failure depends on the order
+  becomes unsupported (D6), as a correction. The listed results of a
   statement modeled today can grow, for example the arrangements of `group_concat`. A listed
   result permits the sample (sample and listing theorems), and a native result that agrees with
   the sample today is expected to be permitted too. So, apart from the exception, the verdicts
@@ -418,12 +422,12 @@ updates `docs/semantic-subset.md` and the user documentation in the same commit.
 | Slice | Content |
 | --- | --- |
 | 1 | The additions to the bag module (D3). No other change. |
-| 2 | The judge rule and the prediction format (D8): the judge pull request with its lock, then the runner change that writes the possible results of today as the listed results. Slice 3 replaces them with the listing. |
+| 2 | The judge rule and the prediction format (D8): the judge pull request with its lock, then the runner change that writes the possible results of today as the listed results, then the judge pull request that removes the fallback. Slice 3 replaces the possible results with the listing. |
 | 3 | One block over table sources (D4): the meaning, the listing, the sample and listing theorems, `Output` from the listing, the order-reading values (#494 within one block, the group row of #309), the deletion of `Query.possibleResults` and of `Query.distinctCertain` from the query path, the readiness check for orders that fail (D6), the restated bridge laws and `sql_select` rules (D7). The mutants of `conformance/possible_result_mutants.py` target the new definitions. |
 | 4 | Derived sources, CTEs, views and compound terms (D5): the nested LIMIT becomes modeled; `sourceCertain`, `keepsCertain` and their rules are deleted from the query path. |
 | 5 | Expression subqueries (D5): the quantified contexts; `firstCertain`, `rowsCertain`, `windowCertain` and `certainCut` are deleted from the query path. |
 
-Slice 2 can run in parallel with slice 1. Its judge pull request merges before slice 3, which
+Slice 2 can run in parallel with slice 1. Its judge pull requests merge before slice 3, which
 is the first slice that makes new statements modeled.
 
 ### D10. What each slice shows
@@ -434,7 +438,8 @@ is the first slice that makes new statements modeled.
 - **Slice 2.** The judge tests cover both rules: one listed result with the rule of today, and
   several listed results with a native list that one of them permits and with a native list that
   none permits. A test shows that an output over the limit is `null` and gives
-  `MODEL_UNSUPPORTED`. The verdict of each corpus does not change.
+  `MODEL_UNSUPPORTED`. The first judge pull request tests a prediction without the field, and the
+  second tests its rejection. The verdict of each corpus does not change.
 - **Slice 3.** The sample and listing theorems hold for every query block over tables. Kernel
   examples show the outputs of `group_concat` over a tie, of a bare column whose group has rows
   that compare equal and differ (the #309 example), and of DISTINCT under `NOCASE`. Authored
@@ -481,7 +486,7 @@ decision 6).
   outputs, and the flags and their laws are deleted.
 - **One answer stays.** The rows of the sample evaluator do not change, so the runner keeps one
   prediction for each output. The predictions of today do not change, except that a statement
-  for which one permitted order fails and another does not becomes unsupported (D6).
+  whose failure depends on the order becomes unsupported (D6).
 - **Two-sided theorems.** The listing theorem bounds the listed results from both sides against
   the meaning, for every modeled query. The conformance evidence stays one-sided where the model
   lists more than one result (#495).
