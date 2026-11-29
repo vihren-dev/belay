@@ -185,9 +185,10 @@ theorem delete_last : deleteScript; bigScript ~ referenceScript on shop := by sq
 ```
 
 Both sides start from the same database with the shop catalog and the same complete
-environment. Their actual last outputs must be equal: the same tie groups of rows in the same
-order, each with the same rows and duplicates. The order of the rows inside a tie group does not
-count, because SQLite does not promise it.
+environment. Their actual last outputs must be equal: the same kind of output, the same error
+code or number of changed rows, and for a result with rows, the same tie groups of rows in the
+same order, each with the same rows and duplicates. The order of the rows inside a tie group does
+not count, because SQLite does not promise it.
 Each last output permitted on either side must also be permitted on the other.
 An earlier SQL error can be followed by a successful query. For example, if an
 overflowing `abs` reports an error and the next statement runs `SELECT 7`,

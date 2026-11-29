@@ -7,8 +7,9 @@ says that the run gives one statement output, which is one ranked result with th
 or a nonempty choice of ranked results that all have it. The helpers over it read the bag of the
 rows ({lit}`run.returnsBag rows`, {lit}`run.returnsRows P`) or each list that a result permits
 ({lit}`run.returnsLists P`). {lit}`run.returnsError E` says that the one output is an error with a
-code that satisfies {lit}`E`. Each one except {lit}`returnsLists` is decidable when its property
-is, so {lit}`decide` checks it on a concrete database. -/
+code that satisfies {lit}`E`. Each one is decidable when its property is, so {lit}`decide` checks
+it on a concrete database. For {lit}`returnsLists`, the decision checks each order of the rows of
+each tie group, so it suits only small groups. -/
 
 namespace Belay.Sqlite
 

@@ -4,8 +4,8 @@ set_option doc.verso true
 set_option sql.check false
 set_option maxRecDepth 8192
 
-/-! Checks of the run observations of ADR 0027 D2 ({lit}`Run.returnsResult`, {lit}`Run.returnsRows` and
-{lit}`Run.returnsError`) and of the claims {lit}`Holds`, {lit}`Empty` and {lit}`Fails`, which are
+/-! Checks of the run observations of ADR 0027 D2 ({lit}`Run.returnsResult`, {lit}`Run.returnsRows`,
+{lit}`Run.returnsLists` and {lit}`Run.returnsError`) and of the claims {lit}`Holds`, {lit}`Empty` and {lit}`Fails`, which are
 abbreviations of them. The probes run the model on a concrete database for each output shape: rows, a
 choice of results, an error, an unmodeled stop, an empty choice and more than one output. -/
 
@@ -24,6 +24,16 @@ theorem rows_observed :
     (sample.run (sql r"SELECT value FROM items")).returnsResult (·.toBag.card = 2) ∧
       (sample.run (sql r"SELECT value FROM items")).returnsRows (fun row => row.length = 1 ∧ ∀ cell ∈ row, cell ≠ .null) ∧
       Holds (sql r"SELECT value FROM items") sample := by
+  decide +kernel
+
+/-- Lists: without {lit}`ORDER BY`, SQLite may give the two rows in either order, so each list of rows
+that the run permits has two rows ({name}`Run.returnsLists`), but not each list is {lit}`[[1], [2]]`.
+With {lit}`ORDER BY value`, each list is {lit}`[[1], [2]]`. -/
+theorem lists_observed :
+    (sample.run (sql r"SELECT value FROM items")).returnsLists (·.length = 2) ∧
+      ¬ (sample.run (sql r"SELECT value FROM items")).returnsLists (· = [[.integer 1], [.integer 2]]) ∧
+      (sample.run (sql r"SELECT value FROM items ORDER BY value")).returnsLists
+        (· = [[.integer 1], [.integer 2]]) := by
   decide +kernel
 
 /-- A choice of results: the one-row window has two permitted results, so a property of every result

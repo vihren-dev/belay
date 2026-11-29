@@ -17,13 +17,13 @@ namespace Belay.Sqlite.Model.Bags
 variable {α : Type}
 
 /-- The lists that put {lit}`a` at one position of {lit}`l`, from the first position to the last.
-For example, {lit}`insertEverywhere 0 [1, 2]` is {lit}`[[0, 1, 2], [1, 0, 2], [1, 2, 0]]`. -/
+For example, {assert}`insertEverywhere 0 [1, 2] = [[0, 1, 2], [1, 0, 2], [1, 2, 0]]`. -/
 def insertEverywhere (a : α) : List α → List (List α)
   | [] => [[a]]
   | b :: l => (a :: b :: l) :: (insertEverywhere a l).map (b :: ·)
 
 /-- The permutations of a list: each permutation of the tail with the head at each position. For
-example, {lit}`permutationsOf [1, 2]` is {lit}`[[1, 2], [2, 1]]`. -/
+example, {assert}`permutationsOf [1, 2] = [[1, 2], [2, 1]]`. -/
 def permutationsOf : List α → List (List α)
   | [] => [[]]
   | a :: l => (permutationsOf l).flatMap (insertEverywhere a)

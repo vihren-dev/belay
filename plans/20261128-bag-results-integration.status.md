@@ -231,14 +231,25 @@ prototype `experiments/bag-results/Bags/` is deleted),
   `PossibleResultsLaws.lean` do not describe their consumers. `Output.beq` names each pair of
   different constructors. `canon_canon`, `toBag_canon` and `canon_eq_nil_iff` move to
   `Bags/CanonicalLaws.lean`, and the existence rules of a plain SELECT move to
-  `SelectExistenceRules.lean`, so each file has fewer than 200 lines. The ADR section on the
-  model before the ADR is in the past tense, the source map names the current result laws, and
+  `SelectExistenceRules.lean`, so each file has fewer than 200 lines. The heading and the first
+  paragraph of the ADR section on the model before the ADR say that it describes the model at the
+  revision of the ADR, the source map names the current result laws, and
   the guide and `Script.SameLastOn` say that the order of the rows in a tie group does not
   count. Tests: `tests/test_model_package.py`, `tests/model_bag_axioms_test.py`,
   `tests/docs_test.py`, `tests/mutant_guards_test.py`, and the surface tests of the SELECT
   rules, claims, guide and derived columns. The test of the example project of the guide in
   `tests/surface_derived_column_test.py` runs Lake without `git`, which this environment needs for
   the clone of `plausible`; `just test-full` runs it.
+- 2026-11-29: review 20261129T001941Z-878b5e19 (3 must, 1 should) of the decision of every
+  permitted list. The module docstring of `RunResults.lean` says that `decide` checks each run
+  observation, also `Run.returnsLists`, and `SelectRunObservations.lean` checks
+  `Run.returnsLists` with `decide +kernel` with and without `ORDER BY`. The docstring of
+  `Script.SameLastOn` lists what the comparison of two last outputs includes for each kind of
+  output, also the number of changed rows, and the guide says the same. The examples of
+  `insertEverywhere` and `permutationsOf` are checked `{assert}` spans. The entry of the last
+  review says what changed in the ADR section on the model before the ADR. Tests:
+  `tests/surface_select_rules_test.py`, `tests/surface_guide_test.py`,
+  `tests/guide_view_contract_test.py`, `tests/surface_claims_test.py`, `tests/docs_test.py`.
 - 2026-11-29: owner decision on the import test (the fix loop of the import reader had four
   review rounds with must findings): the pinned compiler reads the imports. The kernel test
   `tests/model_bag_imports_test.py` runs `lean --deps` on each file of `Bags/` with the built
