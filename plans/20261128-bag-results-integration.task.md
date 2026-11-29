@@ -127,9 +127,13 @@ records the net change and the capability effects in the
 
 ## Points to know
 
-- `Output` derives `DecidableEq`. So the order of rows for the sample, with its proofs of
-  totality, transitivity and antisymmetry, must come before `Shared/Execution/Output.lean`.
-  Today these proofs are in `Queries/Evaluation/NormalFormLaws.lean`, which imports much more.
+- `Output` has decidable equality, which `decide` evaluates in the kernel. So the order of rows
+  for the sample, with its proofs of totality, transitivity and antisymmetry, must come before
+  `Shared/Execution/Output.lean`. At the start of the task, `Output` derives `DecidableEq`, and
+  these proofs are in `Queries/Evaluation/NormalFormLaws.lean`, which imports much more. A
+  derived instance moves the proof that two arguments are equal into its result, and the kernel
+  cannot reduce that step for two equal bags with different lists of rows, so the instance of
+  `Output` decides through a Boolean comparison of the outputs (amended 2026-11-29).
 - The module also has an instance of decidable equality for every bag whose rows have
   decidable equality; it compares two lists of the bags with `List.isPerm`. The model's
   instance for bags of rows must win. In the benchmark of the findings, the decision by

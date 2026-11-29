@@ -257,6 +257,10 @@ prototype `experiments/bag-results/Bags/` is deleted),
   script gives an output, or when both give an output and the two are equal. The entry of the
   last review says which kinds of output the guide covers. Tests:
   `tests/surface_select_rules_test.py`, `tests/docs_test.py`, `tests/surface_guide_test.py`.
+- 2026-11-29: review 20261129T003940Z-d5113ad7: no findings. The point of the task file on the
+  equality of outputs says that `Output` does not derive `DecidableEq` any more: `Output.beq`
+  compares the outputs, because the kernel cannot reduce the derived instance for two equal bags
+  with different lists of rows (amended 2026-11-29).
 - 2026-11-29: owner decision on the import test (the fix loop of the import reader had four
   review rounds with must findings): the pinned compiler reads the imports. The kernel test
   `tests/model_bag_imports_test.py` runs `lean --deps` on each file of `Bags/` with the built
