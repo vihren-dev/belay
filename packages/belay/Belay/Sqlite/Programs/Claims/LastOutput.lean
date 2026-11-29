@@ -16,10 +16,10 @@ def Script.lastOutputProfile (s : Script) (start : ExecutionContext) :
     ((send s).Branch start.clock start.index start.connection)
     (fun run => run.outputs.getLast?)
 
-/-- For every database with the given catalog and every complete environment,
-the two scripts have equal actual last outputs and permit the same last outputs
-from the same fresh connection. Equality compares the entire final output: the two outputs are
-of the same kind, and
+/-- For every database with the given catalog and every complete environment, the two scripts
+permit the same last outputs from the same fresh connection, and their actual last outputs are
+equal: neither script gives an output, or both give an output and the two outputs are equal.
+Two outputs are equal when they are of the same kind, and
 
 * for rows, the tie groups in their order and the rows of each group, with their duplicates and
   without their order, are the same;

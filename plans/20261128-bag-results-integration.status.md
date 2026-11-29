@@ -245,11 +245,18 @@ prototype `experiments/bag-results/Bags/` is deleted),
   observation, also `Run.returnsLists`, and `SelectRunObservations.lean` checks
   `Run.returnsLists` with `decide +kernel` with and without `ORDER BY`. The docstring of
   `Script.SameLastOn` lists what the comparison of two last outputs includes for each kind of
-  output, also the number of changed rows, and the guide says the same. The examples of
+  output, also the number of changed rows, and the guide says it for rows, error codes and
+  numbers of changed rows. The examples of
   `insertEverywhere` and `permutationsOf` are checked `{assert}` spans. The entry of the last
   review says what changed in the ADR section on the model before the ADR. Tests:
   `tests/surface_select_rules_test.py`, `tests/surface_guide_test.py`,
   `tests/guide_view_contract_test.py`, `tests/surface_claims_test.py`, `tests/docs_test.py`.
+- 2026-11-29: review 20261129T003550Z-465fc667 (2 must, 1 should) of the run list claims.
+  `test_run_observations` checks the axioms of `lists_observed`, so it expects seven reports.
+  The docstring of `Script.SameLastOn` says that the actual last outputs are equal when neither
+  script gives an output, or when both give an output and the two are equal. The entry of the
+  last review says which kinds of output the guide covers. Tests:
+  `tests/surface_select_rules_test.py`, `tests/docs_test.py`, `tests/surface_guide_test.py`.
 - 2026-11-29: owner decision on the import test (the fix loop of the import reader had four
   review rounds with must findings): the pinned compiler reads the imports. The kernel test
   `tests/model_bag_imports_test.py` runs `lean --deps` on each file of `Bags/` with the built

@@ -77,6 +77,7 @@ theorem bridge_instance (db : Database) (env : Env) (property : List (List Value
   Run.returnsResult_query_iff rfl db env property
 
 #print axioms rows_observed
+#print axioms lists_observed
 #print axioms choice_observed
 #print axioms error_observed
 #print axioms unmodeled_observed
