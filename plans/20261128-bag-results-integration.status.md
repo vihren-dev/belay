@@ -3,11 +3,11 @@
 Created 2026-11-28.
 Task: [20261128-bag-results-integration.task.md](20261128-bag-results-integration.task.md).
 Specification: [ADR 0034](../docs/adr/adr-0034-bag-results.md). Status: OPEN. Slice 1: the
-module is in place; the fix of the findings of review 20261128T184937Z-4ffa1770 (the reader of
-Lean imports) waits for an owner decision, and the end checks of the slice (`just test-full`,
-`just verdict`) are not run yet. Slice 2: the code and its end checks are done, in a second
-workspace; the line counts of its end wait for the rebase onto `main`, and the owner decides on
-the measured increase against the line budget of owner decision 5.
+module is in place, and the compiler reads the imports of the bag module (owner decision of
+2026-11-29). Slice 2: the code and its end checks are done. The owner accepted the measured line
+increase on 2026-11-29, and the simplification goal records it. The slice 2 commits are rebased
+onto the fix of slice 1. The end checks of the rebased commits (`just test-full`, `just verdict`)
+and the checks of the task end (`just test-nix`, `just test-scheduled-checks`) are not run yet.
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module; the
 prototype `experiments/bag-results/Bags/` is deleted),
@@ -319,3 +319,10 @@ prototype `experiments/bag-results/Bags/` is deleted),
 - 2026-11-29: review 20261129T062539Z-4469b0c4 (1 should): when the bag module has no files in
   the runtime, the message tells the user to check that the runtime root contains the built model
   package with its sources. Tests: `tests/model_bag_imports_test.py`.
+- 2026-11-29: the slice 2 commits are rebased onto the fix of the import test of slice 1. The
+  status file of each rebased commit has the three entries of the fix at its end. The rebase
+  changes no Lean file, so the line counts of the entry of the slice 2 end stay: a count after
+  the rebase gives the same code lines for each file. Owner decision on the line budget
+  (2026-11-29): the owner accepted the measured increase of 1,952 lines. ADR 0034 (D10 and owner
+  decision 5) records it, and the simplification goal has a milestone row for change
+  `pmvpzukutqxx`. Tests: `tests/docs_test.py` (the links of the documentation).

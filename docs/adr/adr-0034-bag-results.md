@@ -399,6 +399,15 @@ The increase is not temporary, because the module stays, and it moves the count 
 the limit of the goal (45,000 lines). The ADR recommends it, because the module gives the
 meaning of results that the model states today only through normal forms (owner decision 5).
 
+Amended 2026-11-29, after slice 2: the measured increase is larger than the estimate. The
+slices end on `main` at `73f2ad80`, which is `1fb455ac` with #490 and without the experiment.
+From that revision to the end of slice 2, the full scope grows by 1,952 code lines: the packages
+by 1,864 and the tests by 88. Slice 1 adds 1,620 lines of packages. Slice 2 deletes the code that
+the module replaces, but it adds the permitted and the equivalent outputs (`Output.Permits`,
+`Output.Equivalent`), the decision of claims on every permitted list, the restated result laws
+and the row order, so it adds 244 lines. The owner accepted the measured increase on 2026-11-29
+(owner decision 5).
+
 Capability groups of the simplification goal:
 
 - **M07** (ordering and LIMIT/OFFSET alternatives) is retained and gains the tie groups in the
@@ -482,4 +491,5 @@ it. A change would change predictions and verdicts, for no gain in the meaning o
    main) to the end of slice 2 (D10, recommended), or integrate a smaller module first: for
    example, without the uniqueness of the canonical form (`CanonicalUnique.lean`, 123 code
    lines), which only the equivalence of outputs (D6) needs, and add it with the work on
-   issue 489. **DECIDED 2026-11-28: accept the increase.**
+   issue 489. **DECIDED 2026-11-28: accept the increase.** Amended 2026-11-29: the measured
+   increase is 1,952 lines (D10), and the owner accepted it.
