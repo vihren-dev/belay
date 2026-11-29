@@ -90,7 +90,8 @@ def test_bag_files_import_only_the_bag_module_and_the_prelude(runtime_root: Path
     search_roots = (library.resolve(), (lean_sysroot / "lib/lean").resolve())
     sources = runtime_root / BAG_SOURCES
     files = sorted(sources.rglob("*.lean"))
-    assert files, f"the bag module has no files in {sources}"
+    assert files, (f"the bag module has no files in {sources}; check that the runtime root contains the "
+                   "built model package with its sources (`--runtime-root`)")
     problems: list[str] = []
     for path in files:
         result = run_command([str(lean_sysroot / "bin/lean"), "--deps", str(path)], cwd=package,

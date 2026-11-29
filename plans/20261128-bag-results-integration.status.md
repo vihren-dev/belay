@@ -85,3 +85,6 @@ prototype `experiments/bag-results/Bags/` is deleted),
   compiler. The owner decided on 2026-11-29 that it reads the import lines as on `main`; the file
   is the same as on `main`. Tests: `tests/model_bag_imports_test.py`,
   `tests/test_model_package.py`, `tests/test_test_ownership.py`, `tests/test_ci_scope.py`.
+- 2026-11-29: review 20261129T062539Z-4469b0c4 (1 should): when the bag module has no files in
+  the runtime, the message tells the user to check that the runtime root contains the built model
+  package with its sources. Tests: `tests/model_bag_imports_test.py`.
