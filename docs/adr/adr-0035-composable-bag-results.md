@@ -23,7 +23,8 @@ query. Where a step inside the query reads an order that SQLite does not promise
 certainty check, or it has no check and gives one result as certain.
 
 This ADR gives each query a meaning that is composed from one step for each clause, over the bag
-module. It keeps the present list evaluator as the *sample*: one answer that the meaning permits.
+module. It keeps the rows of the present list evaluator as the *sample*: one answer that the
+meaning permits.
 It adds a *listing*: the computed list of all ranked results that the meaning permits. Two
 theorems connect the three. The work has two parts:
 
@@ -163,17 +164,21 @@ promises none of these orders.
   that SQLite may give. It is the composition of one step for each clause (D4, D5). Each step is
   a definition over the bags and ranked rows of the module, with a type of the form
   `… → ND (Ranked β)` or `… → ND (Bag β)`. The meaning is not computed.
-- **The sample.** The present list evaluator (`Query.results`, `Query.run`), without a change:
+- **The sample.** The rows of the present list evaluator (`Query.results`), without a change:
   scan order, stable sort, first rows. It gives one specific answer for each modeled query, and
-  the conformance runner predicts with it (D8).
-- **The listing.** A computed list of ranked results in canonical form (`Ranked.canon`).
+  the conformance runner predicts with it (D8). `Query.run` keeps these rows. Only its fault
+  changes: the deleted checks (D5) no longer give `.may`, and the readiness check of D6 refuses
+  more.
+- **The listing.** A computed list of ranked results in canonical form (`Ranked.canon`), without
+  duplicates, as `Output.listedResults` normalizes a list of results today.
 
 Two theorems connect them, for every modeled query:
 
 - **Sample theorem.** Some result `r` of the meaning permits the sample list:
   `∃ r, meaning r ∧ r.arrange sample`.
 - **Listing theorem.** A ranked result is in the listing exactly when it is the canonical form of
-  a result of the meaning: `r ∈ listing ↔ ∃ r', meaning r' ∧ r'.canon = r`.
+  a result of the meaning: `r ∈ listing ↔ ∃ r', meaning r' ∧ r'.canon = r`. The listing has no
+  duplicates (`listing.Nodup`).
 
 The output of a query is `Output.ofResults` of the listing. `Query.possibleResults` and its
 construction at the end of the outermost query are deleted. The sample is a result that the
@@ -192,11 +197,32 @@ The meaning is the wide meaning: it permits each result that the SQLite document
 - **No order from plans.** The pairing order of a join and the order of the groups of GROUP BY
   are not orders of the result.
 - **Values that read an order take each permitted order.** `group_concat`, `string_agg` and the
-  JSON group aggregates take each arrangement of the group. The row of a group for a bare column
-  is each row of the group; with a deciding `min` or `max`, it is each row whose operand compares
-  equal to the result, as SQLite documents for these two functions. `min` and `max` give each
-  value among the values that compare equal to the result. DISTINCT, `UNION`, `INTERSECT` and
-  `EXCEPT` keep each permitted row of a set of equal rows (`Bag.distinct`).
+  JSON group aggregates take each arrangement of the group. `min` and `max` give each value
+  among the values that compare equal to the result. DISTINCT, `UNION`, `INTERSECT` and `EXCEPT`
+  keep each permitted row of a set of equal rows (`Bag.distinct`).
+- **The row of a group.** The meaning permits each choice that the documentation of
+  [bare columns](https://sqlite.org/lang_select.html#bareagg) permits:
+  - Without a `min` or `max` call in the query, all result columns read one row of the group,
+    any row: "all such expressions are evaluated for the same row".
+  - With one or more `min` or `max` calls, each result column reads its own row, chosen
+    independently. It is a row at which one of the calls has its minimum or maximum. With tied
+    extrema, it is any of the tied rows. With two or more calls, it is such a row of any of the
+    calls. The documentation says that the choice can differ between the bare columns of one
+    query.
+  - When the operand of a call is NULL on every row of the group, each row of the group counts
+    as a row of that call. When a call has `FILTER`, each result column reads any row of the
+    group, chosen independently: ADR 0030 D5 does not know SQLite's rule for this case.
+  - A result column of `Query.firstRowColumns` reads the value of its grouping term on its own
+    row of the group, any row, chosen independently of the other rows. So the result `1.0` and
+    `1` of `SELECT a+0, a+0, max(n) ... GROUP BY 1` (ADR 0030 D5) stays permitted.
+  - A `HAVING` condition reads its own row of the group, any row, chosen independently: the
+    documentation says that it "is evaluated with respect to an arbitrarily selected row". An
+    `ORDER BY` expression follows the rule of a result column; the documentation names no row
+    for it.
+
+  The sample is one of these choices. The evaluator reads the first row of the group, or, with
+  a deciding call, the first row at which the call has its result, or the last row when its
+  operand is NULL on every row (ADR 0030 D5).
 
 The wide meaning permits results that the tested SQLite builds never gave (the slack table). This
 ADR accepts that: the documentation permits them, and a later SQLite build or another plan can
@@ -228,13 +254,11 @@ The module stays pure: its files import only the Lean core library and other fil
   - Sample lemmas: a result of `m` and a result of `f a` give a result of `m >>= f`, and each
     choice step permits the result of its list function on a list of the rows. Examples: LIMIT
     permits the first `n` rows, and DISTINCT permits the first row of each class.
-- **List laws that the experiment needed** (`experiments/realizable-results/lean/`):
-  `insertStable_of_forall_le`, `stableSort_of_pairwise`, `stableSort_trivial`,
-  `exists_perm_filter_eq`, `exists_perm_take_eq`, `exists_perm_drop_eq`, `exists_perm_slice_eq`,
-  and the composition laws `observed_map_of_observed` and `observed_bind_toBag`.
-- **Cleanups that the experiment found.** `stableSort_sorted` takes `(trans) (total)` and
-  `Ranked.rank_ofList` takes `(total) (trans)`: one order for both. `Ranked.rank` sorts with
-  `List.mergeSort` and `rankLists` with `stableSort`: one sort for both, if the laws allow it.
+- **List laws from the experiment.** A list law of the experiment
+  (`experiments/realizable-results/lean/`), for example `stableSort_of_pairwise` or
+  `exists_perm_take_eq`, moves to the module only when a named sample or listing proof of slices
+  3 to 5 needs it, in the slice of that proof. The realizability laws (`observed_*`,
+  `forgetful_not_realizable`) stay in the experiment.
 
 Each new enumeration has an `ND.Lists` law against its meaning, as ADR 0034 D3 required for the
 enumerations of that ADR. The module does not get `Ranked.filter` or a law for a window of a
@@ -252,13 +276,18 @@ clause, the present list function and the choice that the step adds.
 | WHERE | `filtered` | `Bag.filter` | none |
 | GROUP BY | `queryGroups` | `Bag.groupBy` | none (group order is gone) |
 | Aggregates | `Aggregate.eval` | a function of the bag; `Bag.aggregate` for order-reading ones | each arrangement of the group |
-| Group row | `Query.groupRow`, `Aggregate.decidingRow` | `Bag.pick` of the rows, or of the rows that `min`/`max` decide | each permitted row |
+| Group row | `Query.groupRow`, `Aggregate.decidingRow`, `Query.firstRowColumns` | a pick from a bag of rows of the group for each reader of D2 | each permitted row |
 | HAVING | inside `records` | `Bag.filter` of the groups | none |
 | DISTINCT | `distinctRecords` | `Bag.distinct` | which row of a class stays |
 | Compound | `CompoundOperator.combine` | `++`, `Bag.distinct`, `Bag.filter` | which row of a class stays |
 | ORDER BY | stable sort in `Query.results` | `Ranked.rank` | none |
 | OFFSET, LIMIT | `drop`, `take` in `Query.results` | `Ranked.window` | which rows of a cut group |
 | Result columns | inside `records` | `Ranked.map` | none |
+
+**Groups.** An aggregate query without GROUP BY has exactly one group, also over no rows, as
+`queryGroups` has today: `SELECT count(*) FROM t` over an empty table gives one row, `0`. The row
+of that empty group is the empty source row of the evaluator (`group.headD []`), not a pick. With
+GROUP BY, no rows give no groups.
 
 An order-free aggregate, such as `count` or an integer `sum` without overflow, is a function of the
 bag; `Bag.aggregate_of_perm` gives it from the list function. A REAL `sum`, `total` and `avg`
@@ -272,12 +301,19 @@ keys of `compareSort`) take them as arguments, as `Ranked.rank` takes its order 
   meaning, followed by `Ranked.toBag`.
 - **Expression subqueries.** A scalar subquery, `IN` and `EXISTS`, also correlated ones, keep the
   present form. The expression evaluator stays a deterministic function of an evaluation context:
-  `EvalContext.subqueries index outer` gives the rows of each call of a subquery for an outer
-  row (ADR 0018, D1). The meaning quantifies over the contexts whose answer for each call is a
-  list that the meaning of the subquery permits for that outer row. So expressions do not become
-  `ND`-valued, and the laws of the expression evaluator stay.
-- **Known limit.** One context gives one answer for each subquery and outer row. So two calls of
-  the same subquery for the same outer row read the same rows. Two uses of one CTE are
+  `EvalContext.subqueries index outer` gives the rows of subquery `index` for the values `outer`
+  of an outer row (ADR 0018, D1). So expressions do not become `ND`-valued, and the laws of the
+  expression evaluator stay. The meaning quantifies over the contexts with these answers:
+  - An uncorrelated subquery (`Query.outer = 0`: it reads no cell of an outer row) has one
+    answer for the whole statement, a list that its meaning permits. The context gives that
+    answer for every outer row, as `EvalContext.RowFree` states for all subqueries of a context.
+    SQLite evaluates such a subquery once and reuses the result
+    ([lang_expr](https://sqlite.org/lang_expr.html#cosub), ADR 0034 probe P10).
+  - A correlated subquery (`Query.outer > 0`) has an answer for each outer row: a list that its
+    meaning permits over the outer cells that it reads.
+- **Known limit.** One context gives one answer for each subquery and values of an outer row. So
+  two calls of the same correlated subquery for the same outer row read the same rows, and so
+  do two outer rows with the same values. Two uses of one CTE are
   different subqueries, because resolution copies a CTE for each use
   (`M/Queries/Select/CommonTableCopies.lean`), so they choose independently. This permits more
   than ADR 0034 probe P9 shows, where SQLite materializes the CTE once.
@@ -288,12 +324,28 @@ cause, are deleted. `EvalContext.Quiet` loses its two certainty conjuncts. "Cert
 proposition `ND.Certain`, proved where a proof needs it. The statements that are unmodeled today
 only because of a flag (Context) become modeled.
 
+**Writes keep their refusals.** `Resolved.Query.productions` and `Query.productionOver`
+(`M/Schema/Rows/InsertSelectSource.lean`) read `Query.source` and `Query.run`: a source with a
+fault gives no production, and a run with the fault `.none` gives its rows to the write. So the
+deletion of a check also changes `INSERT … SELECT`. Each slice that deletes a check from the
+query path keeps it as a check of the write path. A source query is accepted for a write only
+where it is accepted today, and a statement that is refused today stays refused.
+
 ### D6. Failures
 
 The meaning is defined for a run without a fault. A failure that can depend on a choice stays
 unmodeled: the `.may` faults of real fallible calls stay, for example the softened faults of a
 subquery (`Query.subqueryRun`) and a JSON call that may fail. The module has no error type, and
 this ADR adds none to it.
+
+A query for which one permitted order fails and another does not is unmodeled. An example is an
+integer `sum` over `MAX_INT, 1, -1` (ADR 0034 probe P16): one order overflows, and another gives
+`9223372036854775807`. Today `Query.fails` reads only the groups of the sample order, so the model
+gives the outcome of that order, a failure or a value, as certain. The readiness check must
+refuse such a query. It may refuse more: a conservative check, for example one that refuses each
+integer `sum` that overflows in some order, is allowed. This can make a statement that is
+predicted today unsupported. That is a correction: the prediction of today gives one outcome as
+certain where SQLite can give another.
 
 ### D7. Outputs for users
 
@@ -314,10 +366,14 @@ this ADR adds none to it.
 
 - **Prediction.** The prediction of a query output keeps the sample list and gains the listed
   results.
-- **Judge rule.** When the model lists one result, the rule of today applies: the sample against
-  the native rows, as a bag or by the recorded tie groups. When it lists more than one, the native
-  rows must be a list that one listed result permits. `matches_groups` in `judge/outputs.py`
-  has a check of the same form for the recorded tie groups.
+- **Judge rule.** The judge counts the different listed results; the listing has no duplicates
+  (D1). When the model lists one result, the rule of today applies: the sample against the native
+  rows, as a bag or by the recorded tie groups. When it lists more than one, the native rows must
+  be a list that one listed result permits. `matches_groups` in `judge/outputs.py` has a check of
+  the same form for the recorded tie groups.
+- **Predictions without the field.** A prediction without the listed results gets the rule of
+  today. The judge pull request tests this, so the judge is valid before the runner writes the
+  field.
 - **Limit.** The runner gives no prediction for an output (`null`, so `MODEL_UNSUPPORTED`) when an
   upper bound of the number of listed results is above a limit. The runner computes the bound
   before it lists the results. The slice fixes the limit from a measurement of the runner.
@@ -327,13 +383,15 @@ this ADR adds none to it.
   statements modeled. The reason: for a newly modeled statement, the sample can differ from the
   native rows while the model is correct (the flattened LIMIT), and the rule of today then gives
   `DISAGREE`.
-- **Stability.** The sample part of a prediction does not change in any slice, because the
-  evaluator does not change. The listed results of a statement modeled today can grow, for
-  example the arrangements of `group_concat`. A listed result permits the sample (sample and
-  listing theorems), and a native result that agrees with the sample today is expected to be
-  permitted too. So the verdicts of the corpora should not change, and each slice checks this
-  (D10). If the limit makes an output `null` that is predicted today, the slice stops for an
-  owner decision. New predictions appear only for newly modeled statements.
+- **Stability.** The sample part of a prediction does not change in any slice, because the rows
+  of the evaluator do not change. One exception: a statement for which one permitted order fails
+  and another does not becomes unsupported (D6), as a correction. The listed results of a
+  statement modeled today can grow, for example the arrangements of `group_concat`. A listed
+  result permits the sample (sample and listing theorems), and a native result that agrees with
+  the sample today is expected to be permitted too. So, apart from the exception, the verdicts
+  of the corpora should not change, and each slice checks this (D10). If the limit makes an
+  output `null` that is predicted today, the slice stops for an owner decision. New predictions
+  appear only for newly modeled statements.
 - **One-sided evidence.** Issue 495 stays open. Where the model lists more than one result, the
   check is one-sided: a model that lists too many results passes. Where the model lists one
   result, the check through the sample stays as strong as today. Part A of the experiment is
@@ -348,9 +406,9 @@ updates `docs/semantic-subset.md` and the user documentation in the same commit.
 | --- | --- |
 | 1 | The additions to the bag module (D3). No other change. |
 | 2 | The judge rule and the prediction format (D8): the judge pull request with its lock, then the runner change that writes the possible results of today as the listed results. Slice 3 replaces them with the listing. |
-| 3 | One block over table sources (D4): the meaning, the listing, the sample and listing theorems, `Output` from the listing, the order-reading values (#494 within one block, the group row of #309), the deletion of `Query.possibleResults` and of `Query.distinctCertain`, the restated bridge laws and `sql_select` rules (D7). The mutants of `conformance/possible_result_mutants.py` target the new definitions. |
-| 4 | Derived sources, CTEs, views and compound terms (D5): the nested LIMIT becomes modeled; `sourceCertain`, `keepsCertain` and their rules are deleted. |
-| 5 | Expression subqueries (D5): the quantified contexts; `firstCertain`, `rowsCertain`, `windowCertain` and `certainCut` are deleted. |
+| 3 | One block over table sources (D4): the meaning, the listing, the sample and listing theorems, `Output` from the listing, the order-reading values (#494 within one block, the group row of #309), the deletion of `Query.possibleResults` and of `Query.distinctCertain` from the query path, the readiness check for orders that fail (D6), the restated bridge laws and `sql_select` rules (D7). The mutants of `conformance/possible_result_mutants.py` target the new definitions. |
+| 4 | Derived sources, CTEs, views and compound terms (D5): the nested LIMIT becomes modeled; `sourceCertain`, `keepsCertain` and their rules are deleted from the query path. |
+| 5 | Expression subqueries (D5): the quantified contexts; `firstCertain`, `rowsCertain`, `windowCertain` and `certainCut` are deleted from the query path. |
 
 Slice 2 can run in parallel with slice 1. Its judge pull request merges before slice 3, which
 is the first slice that makes new statements modeled.
@@ -369,7 +427,8 @@ is the first slice that makes new statements modeled.
   that compare equal and differ (the #309 example), and of DISTINCT under `NOCASE`. Authored
   conformance cases, recorded from native SQLite, cover each newly modeled shape, the #309 index
   example and an indexed tie. The re-targeted mutants are killed. The verdict of each corpus is
-  the same as at the start of the slice (D8).
+  the same as at the start of the slice, except for the statements of D6, which the slice lists
+  (D8).
 - **Slice 4.** The theorems hold for nested blocks. Authored cases cover the nested LIMIT of #309,
   the flattened LIMIT, an ORDER BY in a derived source with an outer `group_concat` (#494), and
   `UNION` under a collation.
@@ -387,7 +446,7 @@ a local count with scc 3.7.0). The goal is at most 45,000.
 These are estimates, not measurements:
 
 - **Module.** +500 to +700 code lines for the operations, the `ND` relations, the enumerations,
-  their laws, and the list laws of the experiment.
+  their laws, and the list laws that the proofs need (D3).
 - **Integration.** About +1,000 to +2,000 code lines net, after the deletion of the flags, their
   rules and `Query.possibleResults`. The experiment needed 242 code lines for the block, the
   aggregate and the nested theorems over its own small evaluator. The model has more clauses
@@ -405,8 +464,9 @@ decision 6).
   #309 are corrected.
 - **More statements are modeled.** The statements that the certainty flags refuse today get
   outputs, and the flags and their laws are deleted.
-- **One answer stays.** The sample evaluator does not change, so the runner keeps one
-  prediction for each output, and the predictions of today do not change.
+- **One answer stays.** The rows of the sample evaluator do not change, so the runner keeps one
+  prediction for each output. The predictions of today do not change, except that a statement
+  for which one permitted order fails and another does not becomes unsupported (D6).
 - **Two-sided theorems.** The listing theorem bounds the listed results from both sides against
   the meaning, for every modeled query. The conformance evidence stays one-sided where the model
   lists more than one result (#495).
@@ -450,8 +510,9 @@ expressions deterministic over a context.
 
 ## Not decided here
 
-- **Writes that read the order of a query.** `INSERT … SELECT` and the writes with an order
-  (`Resolved.Query.productions`, `Table.accessOrders`, `Query.totallyOrdered`) keep their rules.
+- **Writes that read the order of a query.** A meaning for `INSERT … SELECT` and the writes with
+  an order (`Resolved.Query.productions`, `Table.accessOrders`, `Query.totallyOrdered`). They keep
+  their rules and their refusals (D5).
 - **Issue 495.** The one-sided evidence, and whether realizability (Part A) becomes a check of the
   model.
 - **The claim-proof tactic** of the pilot record of #488.
@@ -481,6 +542,6 @@ None of these is decided yet.
    fix a lower budget and narrow the slices.
 7. **The experiment.** `experiments/realizable-results` comes to the main line with this ADR as
    its evidence (recommended), or it stays out. Its Lean part (253 code lines with `Axioms.lean`)
-   counts in the goal. Slice 1 moves its list laws to the module, and slice 3 deletes its Lean
-   part when the model's own theorems replace it, and writes the last revision that builds it
-   into the findings.
+   counts in the goal. A slice moves a list law of it to the module only when a sample or
+   listing proof of that slice needs it (D3), and the realizability laws stay in it. Slice 5
+   deletes its Lean part and writes into the findings the last revision that builds it.
