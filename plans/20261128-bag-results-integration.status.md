@@ -283,6 +283,17 @@ prototype `experiments/bag-results/Bags/` is deleted),
   surface package. The mutant test
   `tests/conformance_query_feature_mutants_test.py::test_every_possible_result_mutant_changes_a_verdict`
   and `tests/mutant_guards_test.py` ran by name.
+- 2026-11-29: slice 2 ends at `d4d6ae20`; `main` is still at `73f2ad80`, so the rebase changes
+  nothing. Code lines (scc 3.7.0, `Code`): packages 80,154 (model 61,988, surface 15,033,
+  SQL text 1,945, conformance 1,054, documentation tools 134), tests 21,298, other maintained
+  Lean code 572; total 102,024. From `main` (100,072: packages 78,290, tests 21,210, other 572),
+  which is `1fb455ac` with #490 and without the experiment, the full scope grows by 1,952 lines:
+  packages +1,864 (model +1,804, surface +48, conformance +12) and tests +88. Owner decision 5
+  accepted about 770 to 1,020 lines and the change of the tests. Slice 1 adds 1,620 lines of
+  packages; slice 2 deletes the replaced code but adds `Output.Permits`, `Output.Equivalent`,
+  the decision of claims on every list, the restated result laws and `RowOrder.lean`, so it
+  adds 244 lines. The bag laws that no other declaration uses have about 126 code lines. The
+  record in the simplification goal waits for the owner's decision on the increase.
 - 2026-11-29: owner decision on the import test (the fix loop of the import reader had four
   review rounds with must findings): the pinned compiler reads the imports. The kernel test
   `tests/model_bag_imports_test.py` runs `lean --deps` on each file of `Bags/` with the built
