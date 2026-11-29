@@ -341,4 +341,7 @@ prototype `experiments/bag-results/Bags/` is deleted),
   file are DONE. The review records of `d380db59` come with this entry.
 - 2026-11-29: review 20261129T065421Z-25cc2ca5 (1 must): the header named a stacked pull request
   that was not open yet. The implementation pull request is now #492, with the base
-  `adr-0034-bag-results` of #491, in the stack 493. No tests: the commit changes only this file.
+  `adr-0034-bag-results` of #491, in the stack 493. No tests: the commit changes only this file
+  and the review records.
+- 2026-11-29: review 20261129T065545Z-22f6dc66 (1 should): the entry before says that the commit
+  also changes the review records.
