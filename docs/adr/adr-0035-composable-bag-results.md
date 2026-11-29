@@ -204,17 +204,22 @@ The meaning is the wide meaning: it permits each result that the SQLite document
   [bare columns](https://sqlite.org/lang_select.html#bareagg) permits:
   - Without a `min` or `max` call in the query, all result columns read one row of the group,
     any row: "all such expressions are evaluated for the same row".
-  - With one or more `min` or `max` calls, each result column reads its own row, chosen
-    independently. It is a row at which one of the calls has its minimum or maximum. With tied
-    extrema, it is any of the tied rows. With two or more calls, it is such a row of any of the
-    calls. The documentation says that the choice can differ between the bare columns of one
-    query.
+  - With one or more `min` or `max` calls, each bare column (a column of the source that an
+    expression reads outside an aggregate) reads its own row, chosen independently. So `a + b`
+    can read `a` and `b` from different rows; two references to `a` read the same row. It is a
+    row at which one of the calls has its minimum or maximum. With tied extrema, it is any of
+    the tied rows. With two or more calls, it is such a row of any of the calls. The
+    documentation says that the choice can differ between the bare columns of one query.
   - When the operand of a call is NULL on every row of the group, each row of the group counts
-    as a row of that call. When a call has `FILTER`, each result column reads any row of the
-    group, chosen independently: ADR 0030 D5 does not know SQLite's rule for this case.
-  - A result column of `Query.firstRowColumns` reads the value of its grouping term on its own
-    row of the group, any row, chosen independently of the other rows. So the result `1.0` and
-    `1` of `SELECT a+0, a+0, max(n) ... GROUP BY 1` (ADR 0030 D5) stays permitted.
+    as a row of that call. When a call has `FILTER`, each bare column reads any row of the
+    group, chosen independently. The documentation does not name `FILTER`, and the probes of
+    ADR 0030 D5 show that SQLite then does not follow the rule of the item before:
+    `SELECT c, max(n), min(n) FILTER (WHERE n > 9)` gives `'a'`, not the maximum's `'A'`.
+  - With a deciding call, a result column of `Query.firstRowColumns` reads the value of its
+    grouping term on its own row of the group, any row, chosen independently of the other rows.
+    So the result `1.0` and `1` of `SELECT a+0, a+0, max(n) ... GROUP BY 1` (ADR 0030 D5) stays
+    permitted. Without a deciding call, `Query.firstRowColumns` is empty, and the shared row of
+    the first item applies to all result columns.
   - A `HAVING` condition reads its own row of the group, any row, chosen independently: the
     documentation says that it "is evaluated with respect to an arbitrarily selected row". An
     `ORDER BY` expression follows the rule of a result column; the documentation names no row
@@ -304,13 +309,17 @@ keys of `compareSort`) take them as arguments, as `Ranked.rank` takes its order 
   `EvalContext.subqueries index outer` gives the rows of subquery `index` for the values `outer`
   of an outer row (ADR 0018, D1). So expressions do not become `ND`-valued, and the laws of the
   expression evaluator stay. The meaning quantifies over the contexts with these answers:
-  - An uncorrelated subquery (`Query.outer = 0`: it reads no cell of an outer row) has one
-    answer for the whole statement, a list that its meaning permits. The context gives that
-    answer for every outer row, as `EvalContext.RowFree` states for all subqueries of a context.
-    SQLite evaluates such a subquery once and reuses the result
+  - An uncorrelated subquery has one answer for the whole statement, a list that its meaning
+    permits. The context gives that answer for every outer row, as `EvalContext.RowFree` states
+    for all subqueries of a context. SQLite evaluates such a subquery once and reuses the result
     ([lang_expr](https://sqlite.org/lang_expr.html#cosub), ADR 0034 probe P10).
-  - A correlated subquery (`Query.outer > 0`) has an answer for each outer row: a list that its
-    meaning permits over the outer cells that it reads.
+  - A correlated subquery has an answer for each outer row: a list that its meaning permits over
+    the outer cells that it reads.
+  - A subquery is correlated when one of its column references, also in a nested subquery,
+    reads a cell of an outer row. `Query.outer` is not this test: it is the number of cells of
+    the queries around the subquery (`SubqueryShapes.outer` in
+    `M/Queries/Select/SubqueryShapes.lean`), also when the subquery reads none of them. Slice 5
+    decides correlation from the column references.
 - **Known limit.** One context gives one answer for each subquery and values of an outer row. So
   two calls of the same correlated subquery for the same outer row read the same rows, and so
   do two outer rows with the same values. Two uses of one CTE are
@@ -342,10 +351,12 @@ A query for which one permitted order fails and another does not is unmodeled. A
 integer `sum` over `MAX_INT, 1, -1` (ADR 0034 probe P16): one order overflows, and another gives
 `9223372036854775807`. Today `Query.fails` reads only the groups of the sample order, so the model
 gives the outcome of that order, a failure or a value, as certain. The readiness check must
-refuse such a query. It may refuse more: a conservative check, for example one that refuses each
-integer `sum` that overflows in some order, is allowed. This can make a statement that is
-predicted today unsupported. That is a correction: the prediction of today gives one outcome as
-certain where SQLite can give another.
+refuse such a query. It may refuse more, as a conservative check. This can make a statement that
+is predicted today unsupported. For a query of this kind, that is a correction: the prediction
+of today gives one outcome as certain where SQLite can give another. A query for which every
+permitted order fails, such as `sum` over `MAX_INT, 1`, keeps its failure as certain. If the
+check refuses a statement that is predicted today and is not of this kind, the slice stops for
+an owner decision (D8).
 
 ### D7. Outputs for users
 
@@ -373,7 +384,9 @@ certain where SQLite can give another.
   the same form for the recorded tie groups.
 - **Predictions without the field.** A prediction without the listed results gets the rule of
   today. The judge pull request tests this, so the judge is valid before the runner writes the
-  field.
+  field. The fallback serves only the predictions of a runner before the runner change of slice
+  2. After that change, the runner writes the field for each query output, and a runner test
+  checks this, so an omission fails that test.
 - **Limit.** The runner gives no prediction for an output (`null`, so `MODEL_UNSUPPORTED`) when an
   upper bound of the number of listed results is above a limit. The runner computes the bound
   before it lists the results. The slice fixes the limit from a measurement of the runner.
@@ -433,7 +446,9 @@ is the first slice that makes new statements modeled.
   the flattened LIMIT, an ORDER BY in a derived source with an outer `group_concat` (#494), and
   `UNION` under a collation.
 - **Slice 5.** The theorems hold with expression subqueries. Authored cases cover a scalar
-  subquery and an `IN` subquery over a tie, correlated and uncorrelated.
+  subquery and an `IN` subquery over a tie, correlated and uncorrelated. A kernel example shows
+  that an uncorrelated subquery in a query over another table, with outer cells in scope, has
+  one answer for all outer rows.
 
 Each authored case has a test timeout, as the repository requires. Each slice ends with
 `just test-full`, `just verdict` and the mutant tests that it changes.
