@@ -24,9 +24,8 @@ certainty check, or it has no check and gives one result as certain.
 
 This ADR gives each query a meaning that is composed from one step for each clause, over the bag
 module. It keeps the rows of the present list evaluator as the *sample*: one answer that the
-meaning permits.
-It adds a *listing*: the computed list of all ranked results that the meaning permits. Two
-theorems connect the three. The work has two parts:
+meaning permits. It adds a *listing*: the computed list of all ranked results that the meaning
+permits. Two theorems connect the three. The work has two parts:
 
 - **Part 1.** Add the missing operations and laws to the bag module.
 - **Part 2.** Integrate the module in the model: the meaning of a query block, its composition
@@ -201,7 +200,9 @@ The meaning is the wide meaning: it permits each result that the SQLite document
   among the values that compare equal to the result. DISTINCT, `UNION`, `INTERSECT` and `EXCEPT`
   keep each permitted row of a set of equal rows (`Bag.distinct`).
 - **The row of a group.** The meaning permits each choice that the documentation of
-  [bare columns](https://sqlite.org/lang_select.html#bareagg) permits:
+  [bare columns](https://sqlite.org/lang_select.html#bareagg) permits. An aggregate call with
+  `FILTER` is outside the modeled subset: the text frontend refuses it
+  (`packages/belay-sqlite-text/Belay/Sqlite/Frontend/Grammar/Queries.lean`).
   - Without a `min` or `max` call in the query, all result columns read one row of the group,
     any row: "all such expressions are evaluated for the same row".
   - With one or more `min` or `max` calls, each bare column (a column of the source that an
@@ -211,11 +212,7 @@ The meaning is the wide meaning: it permits each result that the SQLite document
     the tied rows. With two or more calls, it is such a row of any of the calls. The
     documentation says that the choice can differ between the bare columns of one query.
   - When the operand of a call is NULL on every row of the group, each row of the group counts
-    as a row of that call. When a `min` or `max` call has `FILTER`, each bare column reads any
-    row of the group, chosen independently. A `FILTER` on another aggregate, such as `count`,
-    does not change the rule of the first item. The documentation does not name `FILTER`, and
-    the probes of ADR 0030 D5 show that SQLite then does not follow the rule of the item before:
-    `SELECT c, max(n), min(n) FILTER (WHERE n > 9)` gives `'a'`, not the maximum's `'A'`.
+    as a row of that call.
   - With a deciding call, a result column of `Query.firstRowColumns` reads the value of its
     grouping term on its own row of the group, any row, chosen independently of the other rows.
     So the result `1.0` and `1` of `SELECT a+0, a+0, max(n) ... GROUP BY 1` (ADR 0030 D5) stays
@@ -323,16 +320,16 @@ keys of `compareSort`) take them as arguments, as `Ranked.rank` takes its order 
     decides correlation from the column references.
 - **Known limit.** One context gives one answer for each subquery and values of an outer row. So
   two calls of the same correlated subquery for the same outer row read the same rows, and so
-  do two outer rows with the same values. Two uses of one CTE are
-  different subqueries, because resolution copies a CTE for each use
-  (`M/Queries/Select/CommonTableCopies.lean`), so they choose independently. This permits more
-  than ADR 0034 probe P9 shows, where SQLite materializes the CTE once.
+  do two outer rows with the same values. Two uses of one CTE are different subqueries, because
+  resolution copies a CTE for each use (`M/Queries/Select/CommonTableCopies.lean`), so they
+  choose independently. This permits more than ADR 0034 probe P9 shows, where SQLite
+  materializes the CTE once.
 
 The flags `firstCertain`, `rowsCertain`, `sourceCertain`, `Query.windowCertain`, `certainCut`,
 `Query.distinctCertain` and `CompoundOperator.keepsCertain`, and the `.may` faults that only they
-cause, are deleted. `EvalContext.Quiet` loses its two certainty conjuncts. "Certain" becomes the
-proposition `ND.Certain`, proved where a proof needs it. The statements that are unmodeled today
-only because of a flag (Context) become modeled.
+cause, are deleted from the query path. `EvalContext.Quiet` loses its two certainty conjuncts.
+"Certain" becomes the proposition `ND.Certain`, proved where a proof needs it. The statements
+that are unmodeled today only because of a flag (Context) become modeled.
 
 **Writes keep their refusals.** `Resolved.Query.productions` and `Query.productionOver`
 (`M/Schema/Rows/InsertSelectSource.lean`) read `Query.source` and `Query.run`: a source with a
@@ -356,8 +353,10 @@ gives the outcome of that order, a failure or a value, as certain. The readiness
 refuse such a query. It may refuse more, as a conservative check. This can make a statement that
 is predicted today unsupported. For a query whose failure depends on the order, that is a
 correction: the prediction of today gives one outcome as certain where SQLite can give another.
-A query for which every permitted order fails with the same error, such as `sum` over
-`MAX_INT, 1`, keeps its failure as certain. If the check refuses a statement that is predicted
+A failure that the model gives as certain today (the fault `.must`, the overflow or the mismatch
+of `Query.run`) stays certain when every permitted order gives it with the same error, for
+example the overflow of `sum` over `MAX_INT, 1`. A `.may` fault, such as that of a JSON call that
+may fail, stays unmodeled (the paragraph before). If the check refuses a statement that is predicted
 today and whose failure does not depend on the order, the slice stops for an owner decision
 (D8).
 
@@ -378,26 +377,24 @@ today and whose failure does not depend on the order, the slice stops for an own
 
 ### D8. Conformance and the judge
 
-- **Prediction.** The prediction of a query output keeps the sample list and gains the listed
-  results.
+- **Prediction.** Each predicted query output keeps the sample list and gains the listed results
+  as an extra field.
 - **Judge rule.** The judge counts the different listed results; the listing has no duplicates
   (D1). When the model lists one result, the rule of today applies: the sample against the native
   rows, as a bag or by the recorded tie groups. When it lists more than one, the native rows must
   be a list that one listed result permits. `matches_groups` in `judge/outputs.py` has a check of
   the same form for the recorded tie groups.
-- **Predictions without the field.** A prediction without the listed results gets the rule of
-  today. The judge pull request tests this, so the judge is valid before the runner writes the
-  field. The fallback serves only the predictions of a runner before the runner change of slice
-  2. After that change, the runner writes the field for each query output, and a runner test
-  checks this. A second judge pull request then removes the fallback: from then on the judge
-  rejects a query output prediction without the field, and a judge test checks the rejection.
+- **Field required.** The judge rejects a predicted query output without the listed results.
 - **Limit.** The runner gives no prediction for an output (`null`, so `MODEL_UNSUPPORTED`) when an
   upper bound of the number of listed results is above a limit. The runner computes the bound
   before it lists the results. The slice fixes the limit from a measurement of the runner.
-- **Order of the pull requests.** This is a judge change. Per ADR 0011 and the rules for
-  development claims in `CLAUDE.md`, it is its own pull request with a new
-  `integrity/judge.lock.json` and the owner's approval, and so is the second judge pull request
-  that removes the fallback. Both come before the slices that make new statements modeled. The
+- **Order of the pull requests.** The runner change that writes the listed results comes first,
+  under the present judge and lock. The judge reads only `columns`, `rows` and `changes` of a
+  predicted output (`compare_outputs` in `judge/compare.py`, `matches_output` in
+  `judge/outputs.py`), so the extra field does not change a verdict. Then one judge pull request,
+  with a new `integrity/judge.lock.json` and the owner's approval (ADR 0011 and the rules for
+  development claims in `CLAUDE.md`), adds the rule for several listed results and requires the
+  field. It merges before slice 3, the first slice that makes new statements modeled. The
   reason: for a newly modeled statement, the sample can differ from the native rows while the
   model is correct (the flattened LIMIT), and the rule of today then gives `DISAGREE`.
 - **Stability.** The sample part of a prediction does not change in any slice, because the rows
@@ -422,24 +419,23 @@ updates `docs/semantic-subset.md` and the user documentation in the same commit.
 | Slice | Content |
 | --- | --- |
 | 1 | The additions to the bag module (D3). No other change. |
-| 2 | The judge rule and the prediction format (D8): the judge pull request with its lock, then the runner change that writes the possible results of today as the listed results, then the judge pull request that removes the fallback. Slice 3 replaces the possible results with the listing. |
+| 2 | The prediction format and the judge rule (D8): the runner change that writes the possible results of today as the listed results, then the judge pull request with its lock. Slice 3 replaces the possible results with the listing. |
 | 3 | One block over table sources (D4): the meaning, the listing, the sample and listing theorems, `Output` from the listing, the order-reading values (#494 within one block, the group row of #309), the deletion of `Query.possibleResults` and of `Query.distinctCertain` from the query path, the readiness check for orders that fail (D6), the restated bridge laws and `sql_select` rules (D7). The mutants of `conformance/possible_result_mutants.py` target the new definitions. |
 | 4 | Derived sources, CTEs, views and compound terms (D5): the nested LIMIT becomes modeled; `sourceCertain`, `keepsCertain` and their rules are deleted from the query path. |
 | 5 | Expression subqueries (D5): the quantified contexts; `firstCertain`, `rowsCertain`, `windowCertain` and `certainCut` are deleted from the query path. |
 
-Slice 2 can run in parallel with slice 1. Its judge pull requests merge before slice 3, which
-is the first slice that makes new statements modeled.
+Slice 2 can run in parallel with slice 1. Its judge pull request merges before slice 3.
 
 ### D10. What each slice shows
 
 - **Slice 1.** The module builds with no `sorry`, and the import test of ADR 0034 D2 passes. Small
   examples, decided by `decide +kernel`, show each new operation and each new enumeration, and
   each enumeration has its `ND.Lists` law. The predictions and the verdicts do not change.
-- **Slice 2.** The judge tests cover both rules: one listed result with the rule of today, and
-  several listed results with a native list that one of them permits and with a native list that
-  none permits. A test shows that an output over the limit is `null` and gives
-  `MODEL_UNSUPPORTED`. The first judge pull request tests a prediction without the field, and the
-  second tests its rejection. The verdict of each corpus does not change.
+- **Slice 2.** A runner test checks that each predicted query output has the listed results,
+  and a test shows that an output over the limit is `null` and gives `MODEL_UNSUPPORTED`. The
+  judge tests cover one listed result with the rule of today, several listed results with a
+  native list that one of them permits and with one that none permits, and the rejection of an
+  output without the field. The verdict of each corpus does not change.
 - **Slice 3.** The sample and listing theorems hold for every query block over tables. Kernel
   examples show the outputs of `group_concat` over a tie, of a bare column whose group has rows
   that compare equal and differ (the #309 example), and of DISTINCT under `NOCASE`. Authored
@@ -495,7 +491,8 @@ decision 6).
   restated for each permitted value.
 - **Large outputs.** An output can list many results. The surface proves claims with the laws of
   the steps, and the runner limits its predictions.
-- **A judge change.** The judge gets a second rule, with its own pull request and lock.
+- **A judge change.** The judge gets a second rule and requires the listed results, in one pull
+  request with its lock, after the runner writes the field.
 
 ## Alternatives considered
 
@@ -511,14 +508,11 @@ reorder is a permutation, so the meaning and the listing would go over arrangeme
 where one bag suffices. The laws that users prove with are the laws of bags, not of
 permutations.
 
-**A narrow meaning that follows SQLite's plans.** The meaning could permit only the results
-that SQLite realizes. That needs a model of the planner: indexes, the flattener, the deletion of
-an ORDER BY in a subquery. #496 shows two places where the list evaluator and SQLite differ
-(an index, a flattened LIMIT), and each SQLite release can change them.
-
-**A sample that follows SQLite's transformations.** The sample could apply the flattener, so that
-it is a result that SQLite realizes. It needs the same model of the planner, and it changes
-predictions of statements that are modeled today.
+**A meaning or a sample that follows SQLite's plans.** The meaning could permit only the
+results that SQLite realizes, or the sample could apply the flattener. Both need a model of the
+planner: indexes, the flattener, the deletion of an ORDER BY in a subquery. #496 shows two places
+where the list evaluator and SQLite differ (an index, a flattened LIMIT), and each SQLite release
+can change them. A new sample also changes predictions of statements that are modeled today.
 
 **A third `Output` form for large choices.** `Output` could get a form "one permitted result, and
 others exist" (the #309 proposal). The output would then depend on a size bound, and a claim
@@ -536,7 +530,7 @@ expressions deterministic over a context.
 - **Issue 495.** The one-sided evidence, and whether realizability (Part A) becomes a check of the
   model.
 - **The claim-proof tactic** of the pilot record of #488.
-- **ORDER BY inside aggregates and window functions.** The restrictions stay.
+- **ORDER BY and FILTER inside aggregates, and window functions.** The restrictions stay.
 - **Narrowing a slack source.** Each one needs native evidence and its own decision (D2).
 - **Shared choices.** Whether two uses of one CTE share one choice (D5, known limit).
 
@@ -548,9 +542,10 @@ None of these is decided yet.
    realizable meaning that follows SQLite's plans.
 2. **The sample.** The present evaluator, a result that the meaning permits (D1, recommended), or
    a sample that follows SQLite's transformations, such as the flattener.
-3. **The judge.** A second judge rule for outputs with more than one listed result, in its own
-   pull request before the slices that model new statements (D8, recommended), or no judge change,
-   and the newly modeled statements stay without a prediction.
+3. **The judge.** A second judge rule for outputs with more than one listed result, in one judge
+   pull request after the runner writes the listed results and before the slices that model new
+   statements (D8, recommended), or no judge change, and the newly modeled statements stay
+   without a prediction.
 4. **Large outputs.** An exact `Output` and a runner limit for predictions (D7, D8, recommended),
    or a third `Output` form for one permitted result of a large choice.
 5. **`pick` and emptiness.** As primitives of the module, or derived (recommended): the module
