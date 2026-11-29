@@ -74,10 +74,9 @@ place.
 - **An index breaks the agreement.** With an index on the ORDER BY column, `ORDER BY k DESC`
   gives ties in reverse stored order. With an index on `(k, x)`, ties come in `x` order, and
   the realized set becomes smaller (4 of 20 outputs). An evaluator that follows the index
-  order matches all cases. So the model's list evaluator is not a prediction of SQLite's order on a database with
-  indexes. With these two exceptions, B is a claim about the 18 tested shapes on the tested
-  tables without indexes, not about all
-queries of the fragment.
+  order matches all cases. So the model's list evaluator is not a prediction of SQLite's
+  order on a database with indexes. With these two exceptions, B is a claim about the 18
+  tested shapes on the tested tables without indexes, not about all queries of the fragment.
 - **Tables whose stored order is data.** For a table with INTEGER PRIMARY KEY, an added column
   `s`, an index on `(s, x)` and one more declared column make SQLite scan the index, and every
   order of the rows is reached (24 of 24 for 4 rows). Without the extra column, SQLite scans

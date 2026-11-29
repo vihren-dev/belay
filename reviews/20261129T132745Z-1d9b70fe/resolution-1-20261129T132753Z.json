@@ -1,0 +1,7 @@
+{
+  "date": "2026-11-29T13:27:53+00:00",
+  "finding": "20261129T132745Z-1d9b70fe#1",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "The experiment has no test suite and its scripts are not part of the repository's checks; the only call uses 40 orders of 10 rows. A test for the guard is supporting code without a present problem."
+}
