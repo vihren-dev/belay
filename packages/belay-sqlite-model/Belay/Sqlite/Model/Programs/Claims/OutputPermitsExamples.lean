@@ -1,5 +1,4 @@
 import Belay.Sqlite.Model.Programs.Claims.OutputPermitsLaws
-import Belay.Sqlite.Model.Bags.SqliteWindow
 import Belay.Sqlite.Model.Schema.Dispatch.PossibleResultsExamples
 
 set_option doc.verso true
@@ -59,20 +58,11 @@ example : (outputOf (customers ++ [selectT [name "name"]])).any (·.Permits [[te
       (·.Permits [[textValue "bob"], [textValue "ada"]]) := by
   decide +kernel
 
-/-- Each list that the bag of the rows 1 and 2 permits has two rows. -/
-example : unordered.returnsLists (·.length = 2) := fun rows arranged => by
-  show rows.length = 2
-  rw [← Bags.Ranked.card_toBag_of_arrange arranged]
-  decide +kernel
-
-/-- The ordered rows permit only the list 1, 2. -/
-example : ordered.returnsLists (· = [[.integer 1], [.integer 2]]) := fun rows arranged => by
-  rw [orderedResult, Bags.Ranked.arrange_singletons] at arranged
-  exact arranged
-
-/-- The bag of the rows 1 and 2 does not promise the list 1, 2: it also permits 2, 1. -/
-example : ¬ unordered.returnsLists (· = [[.integer 1], [.integer 2]]) := fun holds =>
-  absurd (holds [[.integer 2], [.integer 1]] (by decide +kernel)) (by decide)
+-- returnsLists is decided through the orders of each group: each list that the bag permits has two
+-- rows, the ordered rows permit only the list 1, 2, and the bag also permits 2, 1.
+example : unordered.returnsLists (·.length = 2) := by decide +kernel
+example : ordered.returnsLists (· = [[.integer 1], [.integer 2]]) := by decide +kernel
+example : ¬ unordered.returnsLists (· = [[.integer 1], [.integer 2]]) := by decide +kernel
 
 /-- The bag and the choices of its orders are equivalent outputs that are not equal
 ({name}`Output.equivalent_not_equal`). -/

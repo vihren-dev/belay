@@ -4,8 +4,8 @@ set_option doc.verso true
 
 /-! The results that SQLite may give for a statement that runs (ADR 0018, D6, ADR 0034): for a
 query, one ranked result ({name}`Belay.Sqlite.Model.Bags.Ranked`) for each choice of rows that a
-window may make, each tie group a bag. The conformance harness checks that one of them permits
-SQLite's rows, and the user surface shows them as one output (ADR 0017, D3). -/
+window may make, each tie group a bag. The rows that SQLite gives are a list that one of these
+results permits. -/
 
 namespace Belay.Sqlite.Model
 

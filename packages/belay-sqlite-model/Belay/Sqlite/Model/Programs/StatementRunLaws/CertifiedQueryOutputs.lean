@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Schema.Dispatch.TableSourceLaws
 import Belay.Sqlite.Model.Schema.Ddl.TableByName
 import Belay.Sqlite.Model.Programs.Scripts.QueryRule
 import Belay.Sqlite.Model.Programs.Claims.OutputResultsLaws
-import Belay.Sqlite.Model.Bags.CanonicalUnique
+import Belay.Sqlite.Model.Bags.CanonicalLaws
 
 set_option doc.verso true
 

@@ -14,7 +14,8 @@ inductive Output where
   /-- A statement that returns rows: a query, or a write with {lit}`RETURNING`. The rows are
   ranked ({name}`Bags.Ranked`): tie groups in the order that SQLite promises, each group a bag of
   rows whose order SQLite does not promise. The model gives them in canonical form
-  ({name}`Bags.Ranked.canon`), so two outputs that permit the same lists of rows are equal. -/
+  ({name}`Bags.Ranked.canon`), so two outputs {lit}`rows` that permit the same lists of rows are
+  equal. An output {lit}`oneOf` can permit the same lists as an output {lit}`rows`. -/
   | rows (result : Bags.Ranked (List Value))
   /-- A statement that returns no rows, with the number of rows that it changed: 0 for a
   statement that is not INSERT, UPDATE or DELETE. -/
@@ -38,7 +39,11 @@ def Output.beq : Output → Output → Bool
   | .error first, .error second => first == second
   | .oneOf first, .oneOf second => decide (first = second)
   | .unmodeled first, .unmodeled second => first == second
-  | .rows _, _ | .done _, _ | .error _, _ | .oneOf _, _ | .unmodeled _, _ => false
+  | .rows _, .done _ | .rows _, .error _ | .rows _, .oneOf _ | .rows _, .unmodeled _
+  | .done _, .rows _ | .done _, .error _ | .done _, .oneOf _ | .done _, .unmodeled _
+  | .error _, .rows _ | .error _, .done _ | .error _, .oneOf _ | .error _, .unmodeled _
+  | .oneOf _, .rows _ | .oneOf _, .done _ | .oneOf _, .error _ | .oneOf _, .unmodeled _
+  | .unmodeled _, .rows _ | .unmodeled _, .done _ | .unmodeled _, .error _ | .unmodeled _, .oneOf _ => false
 
 /-- For every two outputs, {name}`Output.beq` is true exactly when they are equal. Proof sketch:
 by the cases of the two outputs. -/

@@ -42,8 +42,9 @@ abbrev Run.returnsBag {α : Type} (run : Run α) (rows : List (List Value)) : Pr
 /-- {lit}`run.returnsLists P`: the run returns a result ({name}`Run.returnsResult`), and each list
 of rows that SQLite may give for it has the property {lit}`P`: each list that a ranked result
 permits ({name}`Bags.Ranked.arrange`). This is the claim of an application that reads the rows in
-the order that SQLite gives them. Use {name}`Run.returnsBag` or {name}`Run.returnsResult` when the
-claim does not depend on the order. -/
+the order that SQLite gives them. It is decidable when {lit}`P` is: the decision checks each order
+of each group, so {lit}`decide` suits it only for small groups. Use {name}`Run.returnsBag` or
+{name}`Run.returnsResult` when the claim does not depend on the order. -/
 abbrev Run.returnsLists {α : Type} (run : Run α) (property : List (List Value) → Prop) : Prop :=
   run.returnsResult fun result => ∀ rows, result.arrange rows → property rows
 

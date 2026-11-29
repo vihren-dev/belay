@@ -13,11 +13,11 @@ scripts), [ADR 0017](adr-0017-user-surface.md) D3 (`Output.oneOf`),
 ## Overview
 
 SQLite promises the order of the rows of a query only where ORDER BY gives them different keys.
-LIMIT and OFFSET then take rows that SQLite does not fix. The model gives the output of a query
-as one list of rows (`Output.rows`) or as a choice between such lists (`Output.oneOf`). Where
-SQLite promises no order, the list is in a normal form. The output does not record where SQLite
-promises the order. So the model gives equal outputs to queries from which an application reads
-different lists.
+LIMIT and OFFSET then take rows that SQLite does not fix. Before the implementation of this ADR,
+the model gave the output of a query as one list of rows (`Output.rows`) or as a choice between
+such lists (`Output.oneOf`). Where SQLite promises no order, the list was in a normal form. The
+output did not record where SQLite promises the order. So the model gave equal outputs to
+queries from which an application reads different lists.
 
 The owner proposed on 2026-11-28 that the rows of a result are a bag (a multiset), that ORDER BY
 can make a list of a bag, and that LIMIT of a bag is a bag that is not determined. This ADR
@@ -54,7 +54,10 @@ show what SQLite promises.
 | P12, P13 | ORDER BY in a FROM subquery | the outer query keeps the order; in a join, SQLite ignores it |
 | P15 | `1 IN (SELECT x … ORDER BY abs(-9223372036854775808))` | `integer overflow` for a column; `1` for the rowid |
 
-### What the model does now
+### What the model did before this ADR
+
+This section describes the model at the revision of this ADR. Slice 2 of the implementation
+replaces the normal form and deletes `CurrentOutputs.lean`.
 
 `Output` (`Shared/Execution/Output.lean` of the model package) has the constructors `rows`,
 `done`, `error`, `oneOf` and `unmodeled`. `Query.possibleResults`

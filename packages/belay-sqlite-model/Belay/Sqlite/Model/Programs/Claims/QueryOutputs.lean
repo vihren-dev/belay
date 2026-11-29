@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model.Programs.Scripts.Output
+import Belay.Sqlite.Model.Bags.ForallArrange
 
 set_option doc.verso true
 
@@ -119,7 +120,9 @@ each list of rows that SQLite may give for it has the property {lit}`Q`: each li
 result of the output permits ({name}`Bags.Ranked.arrange`). This is the claim of an application
 that reads the rows in the order that SQLite gives them. For example, an {lit}`ORDER BY` whose
 terms separate each two rows permits one list, and a result of two different rows without
-{lit}`ORDER BY` permits both orders of the rows. Use {name}`Output.returnsBag` or
+{lit}`ORDER BY` permits both orders of the rows. The claim is decidable when {lit}`Q` is: the
+decision checks each order of each group ({name}`Bags.Ranked.decidableForallArrange`), so
+{lit}`decide` suits it only for small groups. Use {name}`Output.returnsBag` or
 {name}`Output.returnsResult` when the claim does not depend on the order. -/
 abbrev Output.returnsLists (property : List (List Value) → Prop) (output : Output) : Prop :=
   output.returnsResult fun result => ∀ rows, result.arrange rows → property rows

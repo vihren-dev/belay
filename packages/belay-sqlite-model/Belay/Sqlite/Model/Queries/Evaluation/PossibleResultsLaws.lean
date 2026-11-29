@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Queries.Evaluation.PossibleResults
 import Belay.Sqlite.Model.Queries.Evaluation.QueryLaws
 import Belay.Sqlite.Model.Bags.WindowResultsLaws
-import Belay.Sqlite.Model.Bags.CanonicalUnique
+import Belay.Sqlite.Model.Bags.CanonicalLaws
 
 set_option doc.verso true
 
@@ -10,8 +10,7 @@ a list of rows is permitted by some result exactly when it is the window of {lit
 {lit}`LIMIT` over a permutation of the query's records that is in order by the {lit}`ORDER BY`
 terms ({lit}`Query.exists_arrange_possibleResults_iff`). So the one result that the model
 computes, {name}`Belay.Sqlite.Model.Resolved.Query.results`, is permitted, each result has as
-many rows, and the list of results is never empty. The corpora check {lit}`Query.results`
-against SQLite, so they check one permitted list. -/
+many rows, and the list of results is never empty. -/
 
 namespace Belay.Sqlite.Model.Resolved
 

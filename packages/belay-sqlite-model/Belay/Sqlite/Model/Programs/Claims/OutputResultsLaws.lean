@@ -1,18 +1,24 @@
 import Belay.Sqlite.Model.Programs.Claims.QueryOutputs
 import Belay.Sqlite.Model.Queries.Preparation.QueryOutputs
 import Belay.Sqlite.Model.Queries.Evaluation.QueryLaws
-import Belay.Sqlite.Model.Bags.CanonicalUnique
+import Belay.Sqlite.Model.Bags.CanonicalLaws
 import Belay.Sqlite.Model.Bags.RankedSample
 
 set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
-/-- For every list of results, the results of {name}`Output.ofResults` are the canonical forms of
-the results of the list ({name}`Bags.Ranked.canon`), once each and sorted: some list
-{lit}`listed` has exactly these members, and the output is {name}`Output.rows` for one result,
-{name}`Output.oneOf` for more, and {name}`Output.unmodeled` for none. Proof sketch: sorting and
-removing repeats keep the members ({name}`Bags.stableSort_perm`, {name}`List.mem_eraseDups`). -/
+/-- For every list of results, some list {lit}`listed` has these two properties:
+
+* its members are exactly the canonical forms of the results of the list
+  ({name}`Bags.Ranked.canon`);
+* {name}`Output.ofResults` gives {name}`Output.rows` of its result when it has one result,
+  {name}`Output.oneOf` of it when it has two or more, and {name}`Output.unmodeled` when it has
+  none.
+
+The formula does not say that {lit}`listed` is sorted or has each result once. The witness is
+{name}`Output.listedResults`, which removes repeats and sorts the results. Proof sketch: sorting
+and removing repeats keep the members ({name}`Bags.stableSort_perm`, {name}`List.mem_eraseDups`). -/
 theorem Output.ofResults_listed (rs : List (Bags.Ranked (List Value))) :
     ∃ listed : List (Bags.Ranked (List Value)), (∀ x, x ∈ listed ↔ ∃ result ∈ rs, result.canon = x) ∧
       Output.ofResults rs = match listed with

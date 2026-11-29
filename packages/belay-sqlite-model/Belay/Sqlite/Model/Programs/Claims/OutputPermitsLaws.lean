@@ -33,9 +33,10 @@ theorem Output.equivalent_equivalence : Equivalence Output.Equivalent where
 
 /-- For every two ranked results: the outputs of the two results ({name}`Output.rows`) are
 equivalent exactly when the canonical forms of the results are equal
-({name}`Bags.Ranked.canon`). The model gives each result in canonical form, so for two outputs of
-the model, equivalence is equality. Proof sketch: two rankings permit the same lists exactly when
-their canonical forms are equal ({name}`Bags.Ranked.arrange_eq_iff_canon`). -/
+({name}`Bags.Ranked.canon`). So two outputs {name}`Output.rows` of results in canonical form are
+equivalent exactly when they are equal. Other outputs of the model can be equivalent and not
+equal ({lit}`Output.equivalent_not_equal`, below). Proof sketch: two rankings permit the same
+lists exactly when their canonical forms are equal ({name}`Bags.Ranked.arrange_eq_iff_canon`). -/
 theorem Output.equivalent_rows_iff (first second : Bags.Ranked (List Value)) :
     (Output.rows first).Equivalent (.rows second) ↔ first.canon = second.canon := by
   rw [← Bags.Ranked.arrange_eq_iff_canon]

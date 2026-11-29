@@ -3,6 +3,7 @@ import Belay.Sqlite.Model.Bags.RankLists
 import Belay.Sqlite.Model.Bags.WindowResultsLaws
 import Belay.Sqlite.Model.Bags.Canonical
 import Belay.Sqlite.Model.Bags.Permits
+import Belay.Sqlite.Model.Bags.ForallArrange
 
 set_option doc.verso true
 
@@ -14,6 +15,7 @@ kernel evaluates it directly, so {lit}`decide +kernel` settles equalities of lit
 with a sort order, the sample gives a second decision: the kernel sorts both bags and compares
 the sorted lists. The enumerations of the choices compute on lists, so the kernel also checks
 their results on literal rows, and their laws turn these results into facts about the meaning.
+A property of every arrangement is decided through the permutations of each group.
 -/
 
 open Belay.Sqlite.Model.Bags
@@ -98,4 +100,11 @@ example : (Bag.ofList [1, 11, 2]).distinct sameDigit (Bag.ofList [2, 11]) :=
 
 example : Ranked.canon [Bag.ofList [1, 1], Bag.ofList [], Bag.ofList [2, 3]] =
     [Bag.ofList [1], Bag.ofList [1], Bag.ofList [2, 3]] := by
+  decide +kernel
+
+example : insertEverywhere 0 [1, 2] = [[0, 1, 2], [1, 0, 2], [1, 2, 0]] := by decide
+example : permutationsOf [1, 2] = [[1, 2], [2, 1]] := by decide
+example : ∀ l, (Bag.ofList [1, 2, 3]).arrange l → l.length = 3 := by decide +kernel
+example : ¬ ∀ l, (Bag.ofList [1, 2]).arrange l → l = [1, 2] := by decide +kernel
+example : ∀ l, Ranked.arrange [Bag.ofList [1, 2], Bag.ofList [3]] l → l.getLast? = some 3 := by
   decide +kernel

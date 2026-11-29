@@ -171,7 +171,7 @@ theorem affinity_premise_fails :
 #print axioms summed_lookup_not_translated
 #print axioms affinity_premise_fails
 
-open Lean Elab Meta in
+open Lean Elab Meta
 /-- Keep exact model value tags so the test can compare native observations. Show each ranked
 result as its sample ({name}`sampleRows`): the groups in order, each group as its sample. -/
 def outputJson : Output → Json
@@ -181,13 +181,11 @@ def outputJson : Output → Json
   | .oneOf results => Json.mkObj [("oneOf", toJson (results.map sampleRows))]
   | .unmodeled reason => Json.mkObj [("unmodeled", toJson reason)]
 
-open Lean Elab Meta in
 /-- Emit one replay of the S5 path: the SQL text, and the outputs that the model gives. -/
 def emitReplay (name : String) (report : Replay.Report) : Term.TermElabM Unit := do
   logInfo m!"REPLAY:{(Json.mkObj [("name", toJson name), ("sql", toJson report.sqlite),
     ("outputs", toJson (report.outputs.map outputJson))]).compress}"
 
-open Lean Elab Meta in
 /-- Replay each lookup on the database it reads: the original lookups before the migration, and the moved
 lookups after the migration script. -/
 elab "report_derived_column_replays" : command => Command.liftTermElabM do

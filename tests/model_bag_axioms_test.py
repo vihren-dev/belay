@@ -43,11 +43,13 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Ranked.rank_ofList", "Bag.mem_sublistsOfLength", "Bag.mem_subBagsOf",
     "Ranked.mem_windowResults", "Ranked.mem_windowResults_sqlite", "Bag.mem_distinctResults",
     "Ranked.arrange_map_ofList", "Ranked.mem_toBag_of_arrange", "Ranked.arrange_rankLists",
-    "Ranked.permits_iff",
+    "Ranked.permits_iff", "mem_permutationsOf", "Bag.forall_arrange_ofList_iff",
+    "Ranked.forall_arrange_cons_iff",
 ))
 """The main theorems of the bag module: the laws of the bag operations, of ORDER BY, LIMIT, OFFSET
 and DISTINCT, of the canonical form, of equivalence and of the sample, the laws that connect
-each enumeration of choices with its meaning, and the law of the decision of permitted lists."""
+each enumeration of choices with its meaning, the law of the decision of permitted lists, and the
+laws of the decision of a property of every permitted list."""
 
 COMPILE_DEADLINE_SECONDS = 60
 """The deadline for the audit file, which imports the model's root module."""

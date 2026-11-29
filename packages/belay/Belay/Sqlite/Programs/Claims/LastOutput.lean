@@ -18,8 +18,9 @@ def Script.lastOutputProfile (s : Script) (start : ExecutionContext) :
 
 /-- For every database with the given catalog and every complete environment,
 the two scripts have equal actual last outputs and permit the same last outputs
-from the same fresh connection. Equality compares the entire final output, including
-row order, error codes and stopping reasons. Earlier errors can precede another output.
+from the same fresh connection. Equality compares the entire final output: the tie groups of
+rows in their order, the rows of each group without their order, error codes and stopping
+reasons. Earlier errors can precede another output.
 Use {name}`Script.lastOutputProfile` to compare scripts at a supplied context. -/
 def Script.SameLastOn (a b : Script) (catalog : Database) : Prop :=
   ∀ db : Database, db.HasCatalog catalog → ∀ env : Env, env.Complete →

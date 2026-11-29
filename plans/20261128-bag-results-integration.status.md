@@ -145,7 +145,8 @@ prototype `experiments/bag-results/Bags/` is deleted),
   `CurrentOutputs.lean` and `check.py` of the experiment are deleted, and
   `Schema/Dispatch/PossibleResultsExamples.lean` has the model test of probe P0.
   `docs/semantic-subset.md`, `packages/belay/README.md` and `README.md` describe ranked results;
-  the guide (`docs/guide/agents.md`) shows only single rows and does not change. The SELECT
+  the guide (`docs/guide/agents.md`) and the docstring of `Script.SameLastOn` say that the order
+  of the rows inside a tie group does not count when two last outputs are compared. The SELECT
   source map names the window law `slice_sublist` of `SelectWindowRules.lean`, and the record of
   the query targets says that ADR 0034 removed `Queries/Evaluation/QueryOutputFacts.lean`.
 - 2026-11-28: slice 2, `sql_select` on bags. The row rules `Query.mem_of_mem_possibleResults`
@@ -218,6 +219,26 @@ prototype `experiments/bag-results/Bags/` is deleted),
   form of `Output.ofResults`, `Permits`, the claims on bags and `Equivalent` on small outputs
   with `decide +kernel`. Tests: `tests/test_model_package.py`, `tests/model_bag_axioms_test.py`,
   `tests/docs_test.py`.
+- 2026-11-29: review 20261128T235927Z-eafc59e3 (9 must, 4 should) of the ranked outputs.
+  `Bags/ForallArrange.lean` decides a property of every list that a bag or a ranked result
+  permits (`Bags.Bag.decidableForallArrange`, `Bags.Ranked.decidableForallArrange`), through the
+  permutations of each group (`permutationsOf`), so `decide` checks `returnsLists` as ADR D7
+  says. The README says that this suits only small groups. The examples of `returnsLists` in
+  `OutputPermitsExamples.lean` use `decide +kernel`. The docstrings of `Output.ofResults_listed`,
+  `Output.equivalent_rows_iff` and the constructor `rows` say only what the formulas say.
+  `docs/semantic-subset.md` and the README say that the canonical form drops empty groups and
+  splits a group of equal rows. The model docstrings of `PossibleOutput.lean` and
+  `PossibleResultsLaws.lean` do not describe their consumers. `Output.beq` names each pair of
+  different constructors. `canon_canon`, `toBag_canon` and `canon_eq_nil_iff` move to
+  `Bags/CanonicalLaws.lean`, and the existence rules of a plain SELECT move to
+  `SelectExistenceRules.lean`, so each file has fewer than 200 lines. The ADR section on the
+  model before the ADR is in the past tense, the source map names the current result laws, and
+  the guide and `Script.SameLastOn` say that the order of the rows in a tie group does not
+  count. Tests: `tests/test_model_package.py`, `tests/model_bag_axioms_test.py`,
+  `tests/docs_test.py`, `tests/mutant_guards_test.py`, and the surface tests of the SELECT
+  rules, claims, guide and derived columns. The test of the example project of the guide in
+  `tests/surface_derived_column_test.py` runs Lake without `git`, which this environment needs for
+  the clone of `plausible`; `just test-full` runs it.
 - 2026-11-29: owner decision on the import test (the fix loop of the import reader had four
   review rounds with must findings): the pinned compiler reads the imports. The kernel test
   `tests/model_bag_imports_test.py` runs `lean --deps` on each file of `Bags/` with the built

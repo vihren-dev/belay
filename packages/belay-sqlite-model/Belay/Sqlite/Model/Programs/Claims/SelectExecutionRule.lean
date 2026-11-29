@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Programs.Scripts.QueryOutputFacts
 import Belay.Sqlite.Model.Schema.Dispatch.SelectExecutionRule
 import Belay.Sqlite.Model.Programs.Claims.OutputResultsLaws
-import Belay.Sqlite.Model.Bags.CanonicalUnique
+import Belay.Sqlite.Model.Bags.CanonicalLaws
 
 set_option doc.verso true
 

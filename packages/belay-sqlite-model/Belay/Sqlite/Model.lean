@@ -67,6 +67,7 @@ import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectOverflowRule
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectTableOutput
 import Belay.Sqlite.Model.Queries.Evaluation.AggregateValueRules
 import Belay.Sqlite.Model.Queries.Evaluation.SelectWindowOrderRules
+import Belay.Sqlite.Model.Queries.Evaluation.SelectExistenceRules
 import Belay.Sqlite.Model.Queries.Select.SelectJoinRules
 import Belay.Sqlite.Model.Schema.Dispatch.SelectJoinRules
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectCompoundReady
@@ -129,11 +130,13 @@ import Belay.Sqlite.Model.Bags.Arrange
 import Belay.Sqlite.Model.Bags.Bag
 import Belay.Sqlite.Model.Bags.Canonical
 import Belay.Sqlite.Model.Bags.CanonicalUnique
+import Belay.Sqlite.Model.Bags.CanonicalLaws
 import Belay.Sqlite.Model.Bags.Choice
 import Belay.Sqlite.Model.Bags.Distinct
 import Belay.Sqlite.Model.Bags.DistinctPicks
 import Belay.Sqlite.Model.Bags.DistinctResults
 import Belay.Sqlite.Model.Bags.Equivalence
+import Belay.Sqlite.Model.Bags.ForallArrange
 import Belay.Sqlite.Model.Bags.ND
 import Belay.Sqlite.Model.Bags.Permits
 import Belay.Sqlite.Model.Bags.Rank

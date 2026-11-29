@@ -701,8 +701,10 @@ changes nothing; its result rows follow ADR 0012: rows in rowid order, the
 the `ORDER BY` terms with SQLite's comparison of values, then the window. As SQLite
 promises the order of `ORDER BY` only, the model also gives every result that SQLite may give
 (ADR 0018, D6, ADR 0034): each result is ranked rows, the tie groups of the `ORDER BY` terms in
-their order (all rows are one group without `ORDER BY`), each group a bag of rows whose order
-SQLite does not promise. A group that `LIMIT` or `OFFSET` cuts gives each choice of as many of its
+their order (without `ORDER BY`, all rows are one group), each group a bag of rows whose order
+SQLite does not promise. The model gives each result in a canonical form: it drops empty groups
+and writes a group whose rows are all equal as groups of one row, so a result without rows has
+no group. Two results in canonical form permit the same lists exactly when they are equal. A group that `LIMIT` or `OFFSET` cuts gives each choice of as many of its
 rows as the window takes. A result permits a list of rows when the list has the groups in their
 order, each group in some order of its rows. One result permits the list above, and the
 conformance runner checks that one result permits SQLite's rows. To show a result, the model
