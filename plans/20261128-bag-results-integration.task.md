@@ -1,6 +1,6 @@
 # Integration of query results as bags (ADR 0034)
 
-Created 2026-11-28. Status: OPEN.
+Created 2026-11-28. Status: DONE (2026-11-29).
 Specification: [ADR 0034](../docs/adr/adr-0034-bag-results.md), accepted on 2026-11-28 with the
 recommended option of each owner decision. Evidence: the
 [experiment findings](../experiments/bag-results/README.md) and the

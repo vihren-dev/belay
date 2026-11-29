@@ -2,12 +2,11 @@
 
 Created 2026-11-28.
 Task: [20261128-bag-results-integration.task.md](20261128-bag-results-integration.task.md).
-Specification: [ADR 0034](../docs/adr/adr-0034-bag-results.md). Status: OPEN. Slice 1: the
-module is in place, and the compiler reads the imports of the bag module (owner decision of
-2026-11-29). Slice 2: the code and its end checks are done. The owner accepted the measured line
-increase on 2026-11-29, and the simplification goal records it. The slice 2 commits are rebased
-onto the fix of slice 1. The end checks of the rebased commits (`just test-full`, `just verdict`)
-and the checks of the task end (`just test-nix`, `just test-scheduled-checks`) are not run yet.
+Specification: [ADR 0034](../docs/adr/adr-0034-bag-results.md). Status: DONE (2026-11-29).
+Slice 1 gives the bag module, and the compiler reads the imports of the module (owner decision of
+2026-11-29). Slice 2 gives ranked results in the model. The owner accepted the measured line
+increase on 2026-11-29, and the simplification goal records it. The end checks of the rebased
+commits and the checks of the task end pass. The implementation pull request is stacked on #491.
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module; the
 prototype `experiments/bag-results/Bags/` is deleted),
@@ -331,3 +330,11 @@ prototype `experiments/bag-results/Bags/` is deleted),
   `yvkuuqvrywwp` as the end of slice 2. It says that slice 2 adds 244 lines of packages and 88
   lines of tests and deletes the last 21 lines of the experiment, so the full scope grows by 311
   lines in slice 2 (101,713 at `4ffa1770` to 102,024). Tests: `tests/docs_test.py`.
+- 2026-11-29: checks of the end of the task at `d380db59`, after `just dev-build`. `just test-full`
+  passes (`/nix/store/gbqhq9f7zhij36hxpnnsk5zkdb2yxhc7-belay-test-reports`); its `model` suite
+  runs the three tests of `tests/model_bag_imports_test.py`, and the kernel test passes there.
+  `just verdict` gives `/nix/store/xi20br1ksambjjzl08lcdrb16lfj75ab-belay-verdict`, the verdict
+  of the slice 2 end, because the rebase changes no Lean file. `just test-nix` passes (99 tests),
+  and `just test-scheduled-checks` passes (53 tests,
+  `/nix/store/08dv5m1lxw40f3r7sv15k9y6ji9m8m2c-belay-scheduled-check-reports`). The task and this
+  file are DONE. The review records of `d380db59` come with this entry.
