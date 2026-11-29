@@ -93,7 +93,8 @@ as the certain result:
 judge (`judge/outputs.py`) compares it with the native rows as a bag, or by the recorded tie
 groups. The possible results reach only the Lean runner (`NativeOutput.fits` in `compareOutputs`,
 `packages/verifier-conformance/VerifierConformance/Tooling/Conformance/`), not the judge. A `null`
-output gives `MODEL_UNSUPPORTED` (`predicted_verdict` in `judge/compare.py`).
+output gives `MODEL_UNSUPPORTED` (`predicted_verdict` in `judge/compare.py`). Both checks apply only
+to the native record versions with outputs (`WITH_OUTPUTS` in `judge/records.py`).
 
 **Proofs.** The surface reads results through `Resolved.Query.returnsResult_possible`
 (`M/Tooling/Counterexamples/SelectExecutionRule.lean`): an output of `Output.ofResults` returns a
@@ -377,17 +378,21 @@ today and whose failure does not depend on the order, the slice stops for an own
 
 ### D8. Conformance and the judge
 
-- **Prediction.** Each predicted query output keeps the sample list and gains the listed results
-  as an extra field.
+- **Prediction.** The predicted output of a query that completes keeps the sample list and gains
+  the listed results as an extra field. The predicted output of a query that fails (the column
+  names and no rows) keeps its form of today and its comparison of today.
 - **Judge rule.** The judge counts the different listed results; the listing has no duplicates
   (D1). When the model lists one result, the rule of today applies: the sample against the native
   rows, as a bag or by the recorded tie groups. When it lists more than one, the native rows must
   be a list that one listed result permits. `matches_groups` in `judge/outputs.py` has a check of
   the same form for the recorded tie groups.
-- **Field required.** The judge rejects a predicted query output without the listed results.
-- **Limit.** The runner gives no prediction for an output (`null`, so `MODEL_UNSUPPORTED`) when an
-  upper bound of the number of listed results is above a limit. The runner computes the bound
-  before it lists the results. The slice fixes the limit from a measurement of the runner.
+- **Field required.** The judge rejects the predicted output of a query that completes when it
+  has no listed results. Like the comparison of outputs, the rules apply only to the native
+  record versions in `WITH_OUTPUTS`.
+- **Limit.** The runner gives no prediction for an output (`null`, so `MODEL_UNSUPPORTED` for a
+  record version in `WITH_OUTPUTS`) when an upper bound of the number of listed results is above
+  a limit. The runner computes the bound before it lists the results. The slice fixes the limit
+  from a measurement of the runner.
 - **Order of the pull requests.** The runner change that writes the listed results comes first,
   under the present judge and lock. The judge reads only `columns`, `rows` and `changes` of a
   predicted output (`compare_outputs` in `judge/compare.py`, `matches_output` in
@@ -431,8 +436,9 @@ Slice 2 can run in parallel with slice 1. Its judge pull request merges before s
 - **Slice 1.** The module builds with no `sorry`, and the import test of ADR 0034 D2 passes. Small
   examples, decided by `decide +kernel`, show each new operation and each new enumeration, and
   each enumeration has its `ND.Lists` law. The predictions and the verdicts do not change.
-- **Slice 2.** A runner test checks that each predicted query output has the listed results,
-  and a test shows that an output over the limit is `null` and gives `MODEL_UNSUPPORTED`. The
+- **Slice 2.** A runner test checks that the predicted output of each query that completes has
+  the listed results, and a test shows that an output over the limit is `null` and gives
+  `MODEL_UNSUPPORTED` for a record version in `WITH_OUTPUTS`. The
   judge tests cover one listed result with the rule of today, several listed results with a
   native list that one of them permits and with one that none permits, and the rejection of an
   output without the field. The verdict of each corpus does not change.
