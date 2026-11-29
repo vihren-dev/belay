@@ -6,7 +6,8 @@ Specification: [ADR 0034](../docs/adr/adr-0034-bag-results.md). Status: DONE (20
 Slice 1 gives the bag module, and the compiler reads the imports of the module (owner decision of
 2026-11-29). Slice 2 gives ranked results in the model. The owner accepted the measured line
 increase on 2026-11-29, and the simplification goal records it. The end checks of the rebased
-commits and the checks of the task end pass. The implementation pull request is stacked on #491.
+commits and the checks of the task end pass. The implementation pull request #492 is stacked on
+the ADR pull request #491 (stack 493).
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module; the
 prototype `experiments/bag-results/Bags/` is deleted),
@@ -338,3 +339,6 @@ prototype `experiments/bag-results/Bags/` is deleted),
   and `just test-scheduled-checks` passes (53 tests,
   `/nix/store/08dv5m1lxw40f3r7sv15k9y6ji9m8m2c-belay-scheduled-check-reports`). The task and this
   file are DONE. The review records of `d380db59` come with this entry.
+- 2026-11-29: review 20261129T065421Z-25cc2ca5 (1 must): the header named a stacked pull request
+  that was not open yet. The implementation pull request is now #492, with the base
+  `adr-0034-bag-results` of #491, in the stack 493. No tests: the commit changes only this file.
