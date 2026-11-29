@@ -400,13 +400,15 @@ the limit of the goal (45,000 lines). The ADR recommends it, because the module 
 meaning of results that the model states today only through normal forms (owner decision 5).
 
 Amended 2026-11-29, after slice 2: the measured increase is larger than the estimate. The
-slices end on `main` at `73f2ad80`, which is `1fb455ac` with #490 and without the experiment.
-From that revision to the end of slice 2, the full scope grows by 1,952 code lines: the packages
-by 1,864 and the tests by 88. Slice 1 adds 1,620 lines of packages. Slice 2 deletes the code that
-the module replaces, but it adds the permitted and the equivalent outputs (`Output.Permits`,
-`Output.Equivalent`), the decision of claims on every permitted list, the restated result laws
-and the row order, so it adds 244 lines. The owner accepted the measured increase on 2026-11-29
-(owner decision 5).
+slices are based on `main` at `73f2ad80`, which is `1fb455ac` with #490 and without the
+experiment. From that revision to the end of slice 2 (change `yvkuuqvrywwp`), the full scope
+grows by 1,952 code lines: the packages by 1,864 and the tests by 88. Slice 1 adds 1,620 lines of
+packages. Slice 2 deletes the code that the module replaces, but it adds the permitted and the
+equivalent outputs (`Output.Permits`, `Output.Equivalent`), the decision of claims on every
+permitted list, the restated result laws and the row order. So slice 2 adds 244 lines of packages
+and 88 lines of tests, and it deletes the last 21 lines of the experiment: the full scope grows
+by 311 lines in slice 2. The owner accepted the measured increase on 2026-11-29 (owner
+decision 5).
 
 Capability groups of the simplification goal:
 

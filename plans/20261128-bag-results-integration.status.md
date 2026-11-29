@@ -326,3 +326,8 @@ prototype `experiments/bag-results/Bags/` is deleted),
   (2026-11-29): the owner accepted the measured increase of 1,952 lines. ADR 0034 (D10 and owner
   decision 5) records it, and the simplification goal has a milestone row for change
   `pmvpzukutqxx`. Tests: `tests/docs_test.py` (the links of the documentation).
+- 2026-11-29: review 20261129T063558Z-cab9e16b (1 must, 1 should) of the record of the line
+  increase. The amendment of D10 names `73f2ad80` as the base revision of the slices and change
+  `yvkuuqvrywwp` as the end of slice 2. It says that slice 2 adds 244 lines of packages and 88
+  lines of tests and deletes the last 21 lines of the experiment, so the full scope grows by 311
+  lines in slice 2 (101,713 at `4ffa1770` to 102,024). Tests: `tests/docs_test.py`.
