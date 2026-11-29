@@ -43,7 +43,8 @@ def sqlite_sort_key(value: Value, nocase: bool = False) -> tuple[int, int | str]
     """Key that orders values like SQLite: NULL first, then numbers, then text.
 
     With `nocase`, text compares as NOCASE does: ASCII A-Z folded to a-z, every
-    other character (also non-ASCII letters) compared by its code point.
+    other character (also non-ASCII letters) compared by its code point. This holds
+    for the text values of the experiment, which have no NUL character.
     """
     if value is None:
         return (0, 0)

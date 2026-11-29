@@ -68,14 +68,15 @@ place.
   SQLite realizes one output for each table, and the bag meaning permits more (4 of 31 in the
   four tables). An outer LIMIT, an outer WHERE, DISTINCT, an inner OFFSET, an inner
   `ORDER BY rowid` or a `MATERIALIZED` common table expression brings the composed evaluator
-  back to 870 of 870. The 18 shapes above had one of these, so they did not show the problem.
+  back to 870 of 870. Each of the three shapes above that have a subquery with LIMIT had an outer LIMIT or an outer
+  WHERE, so they did not show the problem.
   The bag meaning permits each native output of this item.
 - **An index breaks the agreement.** With an index on the ORDER BY column, `ORDER BY k DESC`
   gives ties in reverse stored order. With an index on `(k, x)`, ties come in `x` order, and
   the realized set becomes smaller (4 of 20 outputs). An evaluator that follows the index
-  order matches all cases. So B holds for configurations without indexes, and the model's
-  list evaluator is not a prediction of SQLite's order on a database with indexes. With these
-two exceptions, B is a claim about the tested shapes on tables without indexes, not about all
+  order matches all cases. So the model's list evaluator is not a prediction of SQLite's order on a database with
+  indexes. With these two exceptions, B is a claim about the 18 tested shapes on the tested
+  tables without indexes, not about all
 queries of the fragment.
 - **Tables whose stored order is data.** For a table with INTEGER PRIMARY KEY, an added column
   `s`, an index on `(s, x)` and one more declared column make SQLite scan the index, and every

@@ -1,6 +1,6 @@
 """Item 6: a FROM subquery with LIMIT under an outer ORDER BY.
 
-Item 1's nested shapes all had an outer LIMIT. Without one, SQLite can
+Item 1's nested shapes each had an outer LIMIT or an outer WHERE. Without them, SQLite can
 flatten `SELECT x FROM (SELECT x FROM t LIMIT n) ORDER BY x` into one block
 that sorts first and applies the inner LIMIT after the sort. Two evaluators
 describe the shapes here:

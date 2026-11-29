@@ -8,6 +8,7 @@ stored orders with the bag meaning and with the evaluator's own set.
 from __future__ import annotations
 
 import itertools
+import math
 import random
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -41,6 +42,8 @@ def sampled_cases(seed: int, table_count: int, row_count: int, orders_per_table:
     The orders of one table are distinct: a repeated order would repeat a
     marker label in the script and join two outputs into one.
     """
+    if orders_per_table > math.factorial(row_count):
+        raise ValueError(f"{row_count} rows have fewer than {orders_per_table} stored orders")
     generator = random.Random(seed)
     def value(top: int) -> int | None:
         """A random integer in 0..top, or NULL with probability 0.15."""
