@@ -263,8 +263,7 @@ prototype `experiments/bag-results/Bags/` is deleted),
   with different lists of rows (amended 2026-11-29).
 - 2026-11-29: slice 2 end checks, first runs. `just test-full` failed twice. In the first run,
   `tests/conformance_generation_test.py::test_stateful_modes[True]` reached the 120-second limit
-  of its Lean compile while a build of the predictions ran in parallel. Run alone at the end of
-  slice 1 and of slice 2, the test takes the same time. In the second run, alone,
+  of its Lean compile while a build of the predictions ran in parallel. In the second run, alone,
   `tests/surface_layers_test.py` found that `RunResultsLaws.lean` of the surface imports
   `Belay.Sqlite.Model.Programs.Claims.OutputResultsLaws`, which is not a root of the model. It
   imports the root `Belay.Sqlite.Model` now. `just verdict` gives
@@ -274,6 +273,8 @@ prototype `experiments/bag-results/Bags/` is deleted),
   slices change no file of the judge, the integrity lock or the corpora, so each verdict is the
   same as at the start. Tests: `tests/surface_layers_test.py`, `tests/surface_claims_test.py`,
   `tests/surface_select_rules_test.py`.
+- 2026-11-29: review 20261129T012252Z-071b78da (1 must): the entry of the first end checks cites
+  no local timing.
 - 2026-11-29: owner decision on the import test (the fix loop of the import reader had four
   review rounds with must findings): the pinned compiler reads the imports. The kernel test
   `tests/model_bag_imports_test.py` runs `lean --deps` on each file of `Bags/` with the built
