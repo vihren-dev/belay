@@ -75,3 +75,13 @@ prototype `experiments/bag-results/Bags/` is deleted),
   should): the findings on the reader go with the reader, and this entry says what `lean --deps`
   prints. Tests: `tests/model_bag_imports_test.py`, `tests/test_model_package.py`,
   `tests/test_test_ownership.py`, `tests/test_ci_scope.py`.
+- 2026-11-29: review 20261129T062249Z-b127f23d (3 must) of the import test. The source tree of
+  the Nix `model` suite has no files of `Bags/`, so the test reads them in the built model
+  package of the runtime, which keeps its sources. A part of a module name can contain a dot:
+  `lean --deps` prints `Belay/Sqlite/Model/Bags.Other.olean` for
+  `import Belay.Sqlite.Model.«Bags.Other»`, so the test compares the path parts with the parts
+  of the bag module and of the prelude, and a unit test rejects that file and `Init.Extra`.
+  Rejected: the finding that the root closure of `tests/test_model_package.py` must ask the
+  compiler. The owner decided on 2026-11-29 that it reads the import lines as on `main`; the file
+  is the same as on `main`. Tests: `tests/model_bag_imports_test.py`,
+  `tests/test_model_package.py`, `tests/test_test_ownership.py`, `tests/test_ci_scope.py`.
