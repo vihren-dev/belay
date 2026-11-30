@@ -1,7 +1,9 @@
-"""The main theorems of the model's bag module use only the standard axioms of Lean's logic.
+"""The main theorems of the model's bag and certificate modules use only the standard axioms of
+Lean's logic.
 
-The module `Belay.Sqlite.Model.Bags` gives the meaning of query results as bags. Its proofs must
-not depend on `sorryAx`, on native evaluation (`Lean.ofReduceBool`) or on another axiom outside
+The module `Belay.Sqlite.Model.Bags` gives the meaning of query results as bags, and the module
+`Belay.Sqlite.Model.Certificates` composes steps that choose with the laws that connect each step
+with its meaning. Their proofs must not depend on `sorryAx`, on native evaluation (`Lean.ofReduceBool`) or on another axiom outside
 `ALLOWED_AXIOMS`. The kernel test prints the axioms of each theorem of `AUDITED_THEOREMS` against
 the built model package and checks each report by the name of its theorem. The unit tests check
 that the audit rejects a forbidden axiom and a missing report.
@@ -18,7 +20,8 @@ from tests.runtime_fixtures import require_file
 from tests.runtime_support import run_command
 
 ALLOWED_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
-"""The axioms that a theorem of the bag module may use: the standard axioms of Lean's logic."""
+"""The axioms that a theorem of the bag or the certificate module may use: the standard axioms of
+Lean's logic."""
 
 AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Bag.filter_filter", "Bag.map_map", "Bag.filter_map", "Bag.filter_append", "Bag.map_append",
@@ -49,12 +52,20 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Bag.traverse_sample", "Bag.pick_map_perm", "Bag.filter_same_eq", "Bag.mem_groupBy",
     "Bag.card_pos_of_mem_groupBy", "Bag.groupBy_eq_of_partition", "ND.certain_iff",
     "ND.certain_bind", "ND.bind_mono", "Bag.map_arrange_sample", "Ranked.window_sample",
+)) + tuple(f"Belay.Sqlite.Model.Certificates.{name}" for name in (
+    "Step.lawful_det", "Step.lawful_chain", "Step.lawful_each", "Step.lawful_pair",
+    "Step.lawful_all", "Step.lawful_keepInput", "Step.lawful_readBlock", "Step.once_meaning",
+    "Step.lawful_once", "CertaintyTest.meaning_eq_sample", "Step.checkWith_sound",
+    "Step.checkWith_complete", "search_found", "search_exhausted", "search_stopped",
+    "Step.searchWith_found", "Finder.search_found",
 ))
 """The main theorems of the bag module: the laws of the bag operations, of ORDER BY, LIMIT, OFFSET
 and DISTINCT, of the canonical form, of equivalence and of the sample, the laws that connect
 each enumeration of choices with its meaning, the law of the decision of permitted lists, and the
 laws of the decision of a property of every permitted list, and the laws of joins, groups, one
-choice for each row, certain results and the samples of the choice steps."""
+choice for each row, certain results and the samples of the choice steps. Then the main theorems
+of the certificate module: the law of each combinator of steps, of the certainty test, of the
+check with a certificate and of the bounded search."""
 
 COMPILE_DEADLINE_SECONDS = 60
 """The deadline for the audit file, which imports the model's root module."""
@@ -102,7 +113,8 @@ def test_audit_accepts_the_allowed_axioms() -> None:
 @pytest.mark.requires_lean("compiler")
 def test_bag_theorems_use_only_the_allowed_axioms(runtime_root: Path, lean_sysroot: Path,
                                                    tmp_path: Path) -> None:
-    """Each theorem of `AUDITED_THEOREMS` in the built model has a report with allowed axioms only.
+    """Each theorem of `AUDITED_THEOREMS`, of the bag and the certificate modules, in the built
+    model has a report with allowed axioms only.
     The audit imports only the model, so it needs the model's library and not the runtime's."""
     source = tmp_path / "BagAxioms.lean"
     source.write_text(audit_source(AUDITED_THEOREMS))

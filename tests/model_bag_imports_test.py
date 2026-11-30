@@ -38,17 +38,34 @@ def module_parts(compiled: Path, search_roots: Sequence[Path]) -> tuple[str, ...
     return None
 
 
-def import_problems(printed: str, search_roots: Sequence[Path]) -> list[str]:
-    """Each compiled file that `lean --deps` printed and that is not a module of the bag module or of
-    Lean's prelude, or that no search root contains."""
+def in_module(parts: tuple[str, ...], module: tuple[str, ...]) -> bool:
+    """Whether the module with the name parts `parts` is a file of the module with the parts
+    `module`, also in a subdirectory, and not the module itself."""
+    return parts[:len(module)] == module and len(parts) > len(module)
+
+
+def import_problems(printed: str, search_roots: Sequence[Path],
+                    allowed: Sequence[tuple[str, ...]]) -> list[str]:
+    """Each compiled file that `lean --deps` printed and that is not of Lean's prelude or of one of
+    the modules with the name parts in `allowed`, or that no search root contains. The bag module
+    gives `(BAG_PARTS,)`."""
     problems: list[str] = []
     for line in filter(None, (line.strip() for line in printed.splitlines())):
         parts = module_parts(Path(line).resolve(), search_roots)
         if parts is None:
             problems.append(f"{line}: outside the search path")
-        elif not (parts[0] == PRELUDE or (parts[:len(BAG_PARTS)] == BAG_PARTS and len(parts) > len(BAG_PARTS))):
+        elif not (parts[0] == PRELUDE or any(in_module(parts, module) for module in allowed)):
             problems.append("/".join(parts))
     return problems
+
+
+def printed_imports(path: Path, package: Path, library: Path, lean_sysroot: Path) -> str:
+    """The compiled files of the imports of the file `path`, one on each line, as the pinned
+    compiler prints them (`lean --deps`) with the model's library `library` as its search path."""
+    result = run_command([str(lean_sysroot / "bin/lean"), "--deps", str(path)], cwd=package,
+                         timeout=DEPS_DEADLINE_SECONDS, environment={**os.environ, "LEAN_PATH": str(library)})
+    assert result.returncode == 0, result.diagnostic()
+    return result.stdout
 
 
 @pytest.mark.unit
@@ -58,7 +75,7 @@ def test_problems_accept_the_prelude_and_the_bag_module() -> None:
     roots = (Path("/model/lib"), Path("/lean/lib"))
     printed = ("/lean/lib/Init.olean\n/lean/lib/Init.olean\n/lean/lib/Init/Data/List/Basic.olean\n"
                "/model/lib/Belay/Sqlite/Model/Bags/Arrange.olean\n")
-    assert import_problems(printed, roots) == []
+    assert import_problems(printed, roots, (BAG_PARTS,)) == []
 
 
 @pytest.mark.unit
@@ -71,7 +88,7 @@ def test_problems_name_each_other_module_and_each_unknown_file() -> None:
     printed = ("/lean/lib/Std.olean\n/model/lib/Belay/Sqlite/Model/Shared/Execution/Output.olean\n"
                "/model/lib/Belay/Sqlite/Model/BagsExtra.olean\n/model/lib/Belay/Sqlite/Model/Bags.Other.olean\n"
                "/lean/lib/Init.Extra.olean\n/other/Init.olean\n")
-    assert import_problems(printed, roots) == [
+    assert import_problems(printed, roots, (BAG_PARTS,)) == [
         "Std", "Belay/Sqlite/Model/Shared/Execution/Output", "Belay/Sqlite/Model/BagsExtra",
         "Belay/Sqlite/Model/Bags.Other", "Init.Extra", "/other/Init.olean: outside the search path"]
 
@@ -94,9 +111,7 @@ def test_bag_files_import_only_the_bag_module_and_the_prelude(runtime_root: Path
                    "built model package with its sources (`--runtime-root`)")
     problems: list[str] = []
     for path in files:
-        result = run_command([str(lean_sysroot / "bin/lean"), "--deps", str(path)], cwd=package,
-                             timeout=DEPS_DEADLINE_SECONDS, environment={**os.environ, "LEAN_PATH": str(library)})
-        assert result.returncode == 0, result.diagnostic()
+        printed = printed_imports(path, package, library, lean_sysroot)
         problems += [f"{path.relative_to(sources)}: {problem}"
-                     for problem in import_problems(result.stdout, search_roots)]
+                     for problem in import_problems(printed, search_roots, (BAG_PARTS,))]
     assert problems == [], f"files of the bag module import modules outside it and the prelude: {problems}"
