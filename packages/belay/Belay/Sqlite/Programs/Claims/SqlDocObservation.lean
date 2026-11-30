@@ -77,14 +77,13 @@ an output {name}`Model.Output.permitted`, whose results are not listed
 removes result-set boundaries; cell text is intact. -/
 def renderedAlternatives (outputs : List Output) : Except Failure (List String) := do
   validateOutputs outputs
-  for (output, index) in outputs.zipIdx do
-    if output matches .permitted _ then throw (.textNotListed index)
   let mut alternatives : List (List String) := [[]]
-  for output in outputs do
-    let rows := match output with
-      | .rows result => [rowLines (Model.sampleRows result)]
-      | .oneOf results => results.map (rowLines ∘ Model.sampleRows)
-      | .done _ | .error _ | .unmodeled _ | .permitted _ => [[]]
+  for (output, index) in outputs.zipIdx do
+    let rows ← match output with
+      | .rows result => pure [rowLines (Model.sampleRows result)]
+      | .oneOf results => pure (results.map (rowLines ∘ Model.sampleRows))
+      | .done _ | .error _ | .unmodeled _ => pure [[]]
+      | .permitted _ => throw (.textNotListed index)
     alternatives := alternatives.flatMap fun earlier => rows.map (earlier ++ ·)
   return alternatives.map ("\n".intercalate ·)
 
