@@ -81,14 +81,14 @@ def main() -> None:
         assert sums == sum_closed(T, k); cnt['sum (k-subset-sum with NULLs)'] += 1
     for _ in range(1500):
         T = rand_bag(rng, rng.randint(0, 7), range(6)); k = rng.randint(0, len(T))
-        br = set()
+        gb_results: set[Bag] = set()
         for c in subbags(T, k, k):
             by: defaultdict[int, list[int]] = defaultdict(list)
             for x in c: by[cls(x)].append(x)
             G = sorted(by)
             for reps in itertools.product(*[sorted(set(by[g])) for g in G]):
-                br.add(canon((rep, len(by[g])) for rep, g in zip(reps, G)))
-        assert br == gb_closed(T, k), (T, k); cnt['group by count'] += 1
+                gb_results.add(canon((rep, len(by[g])) for rep, g in zip(reps, G)))
+        assert gb_results == gb_closed(T, k), (T, k); cnt['group by count'] += 1
     # count(*) and count(x) over the plain family: intervals
     for _ in range(2000):
         parts = [rand_part(rng, 3, [0, 1, None], maxF=2) for _ in range(rng.randint(1, 3))]

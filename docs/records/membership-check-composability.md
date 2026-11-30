@@ -18,7 +18,7 @@ under ADR 0011. Statements that were only reasoned are marked "not tested" or "r
 
 ## Result in short
 
-1. **A check with a certificate composes across every modeled clause and function.** A certificate
+1. **A check with a certificate composes across the clauses and functions of Tool 1.** A certificate
    is the list of the choices that were made. Given the choices, evaluation is deterministic, so the
    check is one evaluation and one comparison.
 2. **An automatic check (no certificate from the client) composes across most clauses, not all.** A
@@ -60,12 +60,13 @@ result.
 | P3 | `UNION`, `INTERSECT`, `EXCEPT` | the same, for each class |
 | P4 | `group_concat`, `string_agg`, `json_group_array`, `json_group_object`, `sum`/`total`/`avg` with a double-class input (correction 2) | an arrangement of the rows of the group |
 | P5 | `min`/`max` | one member of the class equal to the extremum |
-| P6 | group row | one member for each grouping column whose values compare equal but differ |
+| P6 | group row | a row of the group for each reader (result column, `HAVING` condition, `ORDER BY` term); it changes a result only through a grouping term whose values compare equal but differ |
 | P7 | scalar subquery without a full order | one member of the first tie group of a permitted inner result (any row of it without ORDER BY); NULL when the inner result is empty |
 | P8 | final row order | an arrangement inside each tie group (always visible) |
 
-All scalar functions and operators of the model are deterministic, row by row. They add no choice.
-The clock and the connection counters are fixed per statement in the model.
+`Expr.eval` is a function of the evaluation context and the row, so a scalar function or
+operator adds no choice. The context holds the clock and the connection counters of the
+statement.
 
 ## Tool 1: check with a certificate
 
@@ -105,17 +106,15 @@ result shows the group:
 
 | Aggregate | Arrangement can be read from the value | Tested | Script |
 | --- | --- | --- | --- |
-| `json_group_array`, `json_group_object` | for a value that is not NULL: split the text at the commas outside strings and brackets, compare the items with the rendered inputs as bags, and compare the text with the text of the replayed order. A rendered input includes its JSON subtype (`Expr.givesJson`: a text with the subtype is written as JSON, without it as a string) and writes NULL as `null`. For `json_group_object`, a row with a NULL label adds no member (`Json.groupMembers`), so its position is not constrained; duplicate members are kept. An empty group gives `[]` or `{}`. A NULL value (an input that the model does not describe) has no decoding. Parsing and comparing values is not enough: it accepts `[ 1 ]`, which the aggregate never gives. | yes, with a stand-in renderer; NULL inputs, NULL labels and the subtype included | r18 |
+| `json_group_array`, `json_group_object` | for a value that is not NULL: split the text at the commas outside strings and brackets, compare the items with the rendered inputs as bags, and compare the text with the text of the replayed order. The rendered input is `Json.sqlValueText value json`: NULL as `null`, an INTEGER in decimal, a REAL by `jsonDoubleText`, a TEXT with the JSON subtype (`Expr.givesJson`) as it is and other TEXT as a JSON string, a BLOB that is valid JSONB as the text of its tree. A BLOB that is not valid JSONB makes the value NULL (`Json.groupArray`, `Json.groupObject`); this case has no decoding. For `json_group_object` a member is the label (`valueText`, cut at its first NUL byte, as a JSON string), `:` and the rendered value; a row with a NULL label adds no member (`Json.groupMembers`), so its position is not constrained; duplicate members are kept. A group without rows gives `[]`; an object without members gives `{}`. Parsing and comparing values is not enough: it accepts `[ 1 ]`, which the aggregate never gives. | yes, with a stand-in renderer over JSON values, TEXT and NULL (r18, r18_nulls_subtype); INTEGER, REAL, BLOB and the NUL cut are not tested | r18, r18_nulls_subtype |
 | `jsonb_group_array`, `jsonb_group_object` | not analyzed | no | none |
-| `group_concat`, `string_agg` | sufficient: the separator is constant, not NULL, and one character that no rendered value contains. A NULL operand adds nothing (`concatRows`). A NULL value is permitted exactly when no operand is a text (an empty group or every operand NULL, `groupConcatValue`). Otherwise split the text at the separator and compare the pieces with the rendered operands that are not NULL, as bags. "Constant, not empty and in no value" is not sufficient: `a`, `b` with `aa` gives `aaab`, whose first `aa` starts in a value. If not decodable: hard (see 2d) | yes; NULL operands, all-NULL and empty groups included | r18 |
+| `group_concat`, `string_agg` | sufficient: the separator is constant, not NULL, and one character that no `concatText` of an operand contains. `concatRows` skips a NULL operand (no text and no separator); `concatText` gives the decimal digits of an INTEGER, `realText` of a REAL, and the bytes of a TEXT or BLOB. `groupConcatValue` is NULL exactly when every operand is NULL, the empty group included. So a NULL value is permitted exactly then; a text value is permitted when its pieces at the separator are, as a bag, the `concatText` of the operands that are not NULL. "Constant, not empty and in no value" is not sufficient: `a`, `b` with `aa` gives `aaab`, whose first `aa` starts in a value. If not decodable: hard (see 2d) | yes, over TEXT and NULL operands; INTEGER, REAL and BLOB operands not tested | r18, r18_nulls_subtype |
 | `sum`, `total`, `avg` with a double-class input | no | | |
 
-An arrangement of P4 is no choice when all items are equal, because then every order gives the
-same text. For a JSON aggregate an item is the rendered value with its subtype and, for
-`json_group_object`, its label; rows with a NULL label are not items. For `group_concat` an item
-is the pair (value, separator) of an operand that is not NULL; NULL operands are not items. This
-is reasoned from the code, not tested. With `LIMIT 0` the query evaluates no aggregate and every
-certificate gives the empty result.
+An arrangement of P4 gives one text when the rows that emit something emit equal items: for a
+JSON aggregate the member or array item as above (a row with a NULL label emits none); for
+`group_concat` the pair of `concatText` of the operand and `concatSeparator` of the separator
+(a row with a NULL operand emits none). Reasoned from the functions above, not tested.
 
 ### 2b. Hidden choices: a compact description of the permitted set
 
@@ -145,7 +144,8 @@ flow over rows can split a block, so it does not decide membership for block par
 | `DISTINCT` over a certain bag (P2) | exact: one part for each class; NULL is one class (reasoned) | yes, values without NULL | r09_10 (rule 9) |
 | Scalar subquery, not correlated (P7), over a certain inner result | exact as one alternative for each value that can come first: any inner row without ORDER BY, a row of the first tie group with ORDER BY, NULL for an empty inner result | yes | r13_14 (rule 13a) |
 | Scalar subquery, correlated, in a result column or in WHERE | exact as block parts: one block part for each distinct outer context; the outer rows with equal values share the pick. Membership is not analyzed | yes, the description | r13_14 (rule 13c) |
-| `min`/`max` representative (P5), group row (P6) | one part for each group (pick of one member). `min` and `max` ignore NULL; a group without a value that is not NULL gives NULL and has no choice | not tested; same shape as `DISTINCT` over a certain bag | none |
+| `min`/`max` representative (P5) | one pick for each call and group from the values that compare equal to the extremum. `extremum` skips NULL, so a group whose values are all NULL gives NULL and this pick has no choice | not tested; same shape as `DISTINCT` over a certain bag | none |
+| group row (P6) | one pick of a row of the group for each reader, also when an aggregate of the group is NULL | not tested; same shape as `DISTINCT` over a certain bag | none |
 
 ### 2c. Steps that end the description, with a closed formula
 
@@ -163,22 +163,24 @@ bag T. "Plain family" is defined in 2b. A formula is shown only for the input fa
 | `count(*)`, `count(x)` | block parts (2b) | no formula: the interval rule fails (a choice between a block of one row and a block of three rows gives 1 and 3, not 2). Membership is not analyzed | the counterexample only | r11 |
 | `min`, `max` | one part of size k | counting test for each candidate | yes | r11 |
 | `GROUP BY g` with `count(*)` | one part of size k | counts c_g with 1 ≤ c_g ≤ size of the group and Σ c_g = k. Keys without NULL | yes | r11 |
-| `DISTINCT`, `GROUP BY` keys | one part of size k; several parts with hidden rows | one part: a set K of classes with \|K\| ≤ k ≤ the rows of T in K. Several parts: no pooled inequality (each part has its own bounds); `member_distinct_multi`, a flow that enforces the bounds of each part and one row of each class of the result. Values without NULL | yes | r09_10 (rule 10) |
-| `x IN (…)`, `NOT IN` (with NULLs) | one part of size k | `IN`: the outer rows that are not NULL whose class is in a set S of matched classes, with \|S\| ≤ k ≤ the rows of T in S plus the rows of T outside the classes of the outer rows (NULL included). `NOT IN`: for k = 0 every outer row; for k > 0 the empty result when T has a NULL (a chosen NULL makes each test NULL), and, when k ≤ the rows of T that are not NULL, the outer rows that are not NULL whose class is not in S, for each such S over those rows. An empty result can come from both cases, so both are tested | yes | r12 |
+| `DISTINCT`, `GROUP BY` keys | one part of size k; several parts with hidden rows | one part: a set K of classes and, for each class in K, the row of the result that is a member of T in that class, with \|K\| ≤ k ≤ the rows of T in K. Several parts: no pooled inequality (each part has its own bounds); `member_distinct_multi`, a flow that enforces the bounds of each part and one row of each class of the result. Values without NULL | yes | r09_10 (rule 10) |
+| `x IN (…)`, `NOT IN` (with NULLs) | one part of size k | From `inValue`: an empty inner result gives 0 (`NOT IN`: 1) also for a NULL operand; otherwise a NULL operand gives NULL, a match gives 1 (`NOT IN`: 0), else a NULL in the inner result gives NULL, else 0 (`NOT IN`: 1). `WHERE` keeps a row only for 1. `IN`: the outer rows that are not NULL whose class is in a set S of matched classes, with \|S\| ≤ k ≤ the rows of T in S plus the rows of T outside the classes of the outer rows (NULL included). `NOT IN`: for k = 0 every outer row. For k > 0: when T has a NULL, the empty result (with a chosen NULL no row gets 1); and, when k ≤ the rows of T that are not NULL, the outer rows that are not NULL whose class is not in S, for each such S over those rows | yes | r12 |
 | `EXISTS` | plain family with hidden rows, without a global constraint | from the smallest and largest size | yes | r13_14 (rule 14) |
 | `ORDER BY … LIMIT` | one part of size k; several parts with hidden rows (flow) | counting test on the keys of the rows left out | yes | r15 |
 | `INTERSECT`, `EXCEPT` | one part of size k on one side, or on each side | counting test; dynamic program when both sides are uncertain | yes | r17 |
-| decodable aggregates (2a) | one part of size k, or independent picks | decode, then test that the decoded bag is a sub-bag of T of size k, or match the decoded items with the picks. Over block parts not analyzed: the exact cover of 2d can remain | not tested | none |
+| decodable aggregates (2a) | one part of size k | decode the bag D of emitted items; a row that emits no item (2a) is still a chosen row. Permitted exactly when D is a sub-bag of the items that the rows of T emit and \|D\| ≤ k ≤ \|D\| + the rows of T that emit no item (reasoned). Independent picks and block parts: not analyzed | not tested | none |
 
-For each of these steps there is also a cheap exact test for "the output is the same for every
-choice". When it holds, the value is certain again and the composition continues as if no choice was
+For the steps that r16 tests (below) there is also a cheap exact test for "the output is the
+same for every choice"; for the other steps of the table such a test is not analyzed. When it
+holds, the value is certain again and the composition continues as if no choice was
 made. Example: `count(*)` over an inner `LIMIT 2` of at least two rows is 2. Tested over one part
-of size k for the main rows of the table (r16: DISTINCT, `count(x)`, `min`, `max`, integer `sum`
-without NULLs, `GROUP BY` with `count(*)`, `IN`, `NOT IN`, `ORDER BY … LIMIT`); derived for the
-others. r16 includes NULL for `count(x)`, `min`, `max`, `IN`, `NOT IN` and `ORDER BY … LIMIT`;
-it tests `DISTINCT`, `sum` and the `GROUP BY` keys without NULL, so their tests with NULL inputs
-are not analyzed. A test for an aggregate over a part that can be empty must include the
-empty result: `count` gives 0, the others give NULL.
+of size k (r16: DISTINCT, `count(x)`, `min`, `max`, integer `sum` without NULLs, `GROUP BY`
+with `count(*)`, `IN`, `NOT IN`, `ORDER BY … LIMIT`). r16 includes NULL for `count(x)`, `min`,
+`max`, `IN`, `NOT IN` and `ORDER BY … LIMIT`; it tests `DISTINCT`, `sum` and the `GROUP BY` keys
+without NULL, so their tests with NULL inputs are not analyzed. A test for an aggregate over a part
+that can be empty must include the value over no rows. From `Aggregate.eval`: `count(*)` and
+`count(x)` give 0; `sum`, `avg`, `min`, `max` and `group_concat` give NULL; `total` gives 0.0;
+`json_group_array` gives `[]` and `json_group_object` `{}`.
 
 The formulas of 2c decide the output of the step. When a later `HAVING`, `OFFSET` or `LIMIT`
 removes groups or classes from the output, the choices for the removed ones are hidden: the check
@@ -237,7 +239,8 @@ integer `sum` is the subset-sum row of this table.
    list of two or three such integers and a double (a search that finds nothing does not show that
    none exists).
 3. **Integer overflow has an exact linear test over a fixed input bag.** The failure depends on the
-   order if and only if all inputs are integer-class, the total is in range, and the sum of the
+   order if and only if all inputs are integer-class (NULL is not an input: `Value.sumInput?`
+   skips it), the total is in range, and the sum of the
    positive values is above the maximum or the sum of the negative values is below the minimum. So
    an exact test can replace a conservative one for a `sum` whose inputs no choice selects. It
    applies only where the query evaluates the aggregate: with `LIMIT 0`, `Query.fails` is false
@@ -267,12 +270,13 @@ integer `sum` is the subset-sum row of this table.
   searches and the kernel checks the certificate; this is a design idea, not tested.
 - How frequent each shape is in real client queries.
 - Membership over block parts (a join, rule 13c), also for `count` and the decodable aggregates.
-- `jsonb_group_array`, `jsonb_group_object`, and a BLOB input of a JSON aggregate (the value is
-  NULL with a fault).
+- `jsonb_group_array` and `jsonb_group_object`; a BLOB input of a text JSON aggregate (valid
+  JSONB renders as JSON text; another BLOB makes the value NULL).
 - Whether `total` or `avg` over integer-class inputs can read the order when an order overflows
   (`search7.py` found no case).
-- NULL inputs for integer `sum`, and NULL keys for `GROUP BY` with `count(*)`, in the formulas of
-  2c.
+- NULL keys for `GROUP BY` with `count(*)` in 2c, and the certainty tests of r16 for
+  `DISTINCT`, `sum` and the `GROUP BY` keys with NULL inputs. (The membership formula for integer
+  `sum` over one part of size k is tested with NULL inputs in r11.)
 
 ## Scripts
 
