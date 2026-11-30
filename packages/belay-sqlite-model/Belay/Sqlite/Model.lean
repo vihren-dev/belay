@@ -180,6 +180,7 @@ import Belay.Sqlite.Model.Certificates.Finder
 import Belay.Sqlite.Model.Certificates.FinderCombinators
 import Belay.Sqlite.Model.Certificates.Once
 import Belay.Sqlite.Model.Certificates.Pair
+import Belay.Sqlite.Model.Certificates.SameResults
 import Belay.Sqlite.Model.Certificates.Search
 import Belay.Sqlite.Model.Certificates.Step
 import Belay.Sqlite.Model.Certificates.Through

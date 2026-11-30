@@ -144,8 +144,9 @@ theorem maxStep_sample (context : EvalContext) (operand : Expr) (collation : Col
     (rows : List (List Value)) :
     (maxStep context operand collation).sample rows =
       (Aggregate.max operand collation).eval context rows := by
-  change extremum _ _ = extremum _ _
+  change extremum _ _ = CallChoice.pick {} (extremum _ _)
   rw [opposite_lt_eq_gt]
+  rfl
 
 /-- For each context, operand, collation and two lists of rows of which {lit}`arranged` is a
 permutation of {lit}`rows`: the value of {lit}`min` on {lit}`arranged` is a valid member for the

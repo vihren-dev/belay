@@ -71,7 +71,7 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Step.lawful_transport", "Step.lawful_through_iff", "Step.lawful_through", "Step.lawful_mapOut",
     "CertaintyTest.arrange", "CertaintyTest.chain", "CertaintyTest.each", "CertaintyTest.pair",
     "CertaintyTest.all", "CertaintyTest.once", "CertaintyTest.transport", "CertaintyTest.through",
-    "CertaintyTest.mapOut",
+    "CertaintyTest.mapOut", "Step.lawful_of_sameResults", "CertaintyTest.ofSameResults",
     "Step.lawful_distinct", "Step.lawful_distinctOr", "Step.windowLists_same",
     "Step.rankWindowInto_self", "Step.lawful_rankWindow", "Step.lawful_orderTail",
     "Step.orderTail_flatten", "CertaintyTest.rankWindow_test", "CertaintyTest.orderTail_test",
@@ -88,8 +88,10 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "inExtremumClass_iff_compare", "extremum_perm_inExtremumClass",
     "orderFreeStep_lawful", "arrangedStep_lawful", "CertaintyTest.arrangedBy",
     "minStep_lawful", "maxStep_lawful", "maxStep_sample", "minStep_valid_arranged",
-    "maxStep_valid_arranged", "callStep_lawful", "callStep_default", "callStep_stepWith",
-    "callStep_sample", "callStep_valid_of_arranged", "callTest", "callStep_meaning_of_test",
+    "maxStep_valid_arranged", "CallChoice.arrange_perm", "sameResults_arranged",
+    "sameResults_orderFree", "memberCheck_iff", "extremumMember_max", "sameResults_extremum",
+    "sameResults_min", "sameResults_max", "callStep_lawful", "callStep_sample", "callTest",
+    "callStep_meaning_of_test",
 ))
 """The main theorems of the bag module: the laws of the bag operations, of ORDER BY, LIMIT, OFFSET
 and DISTINCT, of the canonical form, of equivalence and of the sample, the laws that connect

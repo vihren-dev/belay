@@ -42,13 +42,13 @@ def minNocase : Aggregate := .min (.column 0) .nocase
 /-- {lit}`group_concat` permits {lit}`'a,b'`, the sample. -/
 example : (callStep context concat).meaning (Bag.ofList twoTexts) (.text [97, 44, 98]) :=
   ((callStep_lawful context concat).meaning_iff twoTexts _).mpr
-    ⟨(none, none), by decide +kernel, by decide +kernel⟩
+    ⟨{}, by decide +kernel, by decide +kernel⟩
 
 /-- {lit}`group_concat` also permits {lit}`'b,a'`, with the arrangement of the rows in the other
 order. -/
 example : (callStep context concat).meaning (Bag.ofList twoTexts) (.text [98, 44, 97]) :=
   ((callStep_lawful context concat).meaning_iff twoTexts _).mpr
-    ⟨(some [[lowerB], [lowerA]], none), by decide +kernel, by decide +kernel⟩
+    ⟨{ rows := some [[lowerB], [lowerA]] }, by decide +kernel, by decide +kernel⟩
 
 /-- The certainty test of {lit}`group_concat` is false on the two rows. -/
 example : (callTest context concat).test twoTexts = false := by decide +kernel
@@ -57,16 +57,16 @@ example : (callTest context concat).test twoTexts = false := by decide +kernel
 example : (callStep context minNocase).meaning (Bag.ofList twoCases) lowerA ∧
     minNocase.eval context twoCases = lowerA :=
   ⟨((callStep_lawful context minNocase).meaning_iff twoCases _).mpr
-    ⟨(none, none), by decide +kernel, by decide +kernel⟩, by decide +kernel⟩
+    ⟨{}, by decide +kernel, by decide +kernel⟩, by decide +kernel⟩
 
 /-- {lit}`min` under {lit}`NOCASE` also permits {lit}`'A'`, which compares equal to {lit}`'a'`,
 with the member as the choice. -/
 example : (callStep context minNocase).meaning (Bag.ofList twoCases) upperA :=
   ((callStep_lawful context minNocase).meaning_iff twoCases _).mpr
-    ⟨(none, some upperA), by decide +kernel, by decide +kernel⟩
+    ⟨{ member := some upperA }, by decide +kernel, by decide +kernel⟩
 
 /-- {lit}`'b'` is not a valid member: it is not a least value. -/
-example : (callStep context minNocase).valid twoTexts (none, some lowerB) = false := by
+example : (callStep context minNocase).valid twoTexts { member := some lowerB } = false := by
   decide +kernel
 
 /-- The certainty test of {lit}`min` under {lit}`NOCASE` is false on {lit}`'a'` and {lit}`'A'`,
