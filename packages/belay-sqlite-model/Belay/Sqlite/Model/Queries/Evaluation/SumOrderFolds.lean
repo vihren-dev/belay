@@ -10,8 +10,9 @@ namespace Belay.Sqlite.Model
 
 {lit}`SUM` reads each input through {name}`Value.sumInput?`. This file proves, for one order of the
 inputs: when each input is NULL or converts to an integer, {lit}`SUM` fails exactly when a running
-sum of the integers leaves the 64-bit range ({name}`StaysWithin`); when some input converts to a
-double, {lit}`SUM` does not fail. TEXT that reads as an integer counts as that integer.
+sum of the integers leaves the 64-bit range ({name}`StaysWithin`). TEXT that reads as an integer
+counts as that integer. {lit}`SumOrderTest.lean` proves that an input that converts to a double
+prevents the failure.
 -/
 
 /-- The integer that a value adds to the exact sum of {lit}`SUM`: the integer of
@@ -30,18 +31,22 @@ def Value.sumIntegerClass (value : Value) : Bool :=
   | some (.integer _) | none => true
 
 /-- For all values {lit}`value` and {lit}`other` with the same {name}`Value.sumInput?`, and each
-state: adding {lit}`value` gives the same state as adding {lit}`other`. -/
+state: adding {lit}`value` gives the same state as adding {lit}`other`. Proof sketch:
+{name}`SumState.add` reads its value only through {name}`Value.sumInput?`, so a rewrite with the
+premise makes the two states equal. -/
 theorem SumState.add_of_sumInput {value other : Value} (same : value.sumInput? = other.sumInput?)
     (state : SumState) : state.add value = state.add other := by
   unfold SumState.add; rw [same]
 
 /-- For each integer: {name}`fitsInt64Range` holds if and only if the integer is in the range from
-{name}`int64Minimum` to {name}`int64Maximum`. -/
+{name}`int64Minimum` to {name}`int64Maximum`. Proof sketch: unfold {name}`fitsInt64Range`; the
+Boolean test is the two inclusive bounds. -/
 theorem fitsInt64Range_iff (value : Int) :
     fitsInt64Range value = true ↔ int64Minimum ≤ value ∧ value ≤ int64Maximum := by
   simp [fitsInt64Range]
 
-/-- For all values that keep {lit}`SUM` exact and each approximate state with the overflow flag and
+/-- For all values each of which is NULL or converts to an integer
+({name}`Value.sumIntegerClass`), and each approximate state with the overflow flag and
 at least one input: after the values, the state is still approximate with the flag and at least
 one input. Proof sketch: induction on the values; NULL leaves the state, and an integer keeps the
 flag ({name}`SumState.add_integer_overflowed`). -/
@@ -69,7 +74,8 @@ theorem sumFold_overflowed_classes (values : List Value)
       rw [show state.add head = state by unfold SumState.add; rw [input]]
       exact later state approximate overflow count
 
-/-- {lit}`SUM` over integers, in one order. For all values that keep {lit}`SUM` exact and each
+/-- {lit}`SUM` over integers, in one order. For all values each of which is NULL or converts to an
+integer ({name}`Value.sumIntegerClass`), and each
 state that is not approximate and whose sum is in the 64-bit range: the value of {lit}`SUM` after
 the values is the {lit}`integer overflow` error if and only if some running sum of their
 {name}`Value.sumWeight` from the sum of the state leaves the 64-bit range.

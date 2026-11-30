@@ -11,7 +11,9 @@ namespace Belay.Sqlite.Model
 input converts to a double (the test does not apply: {lit}`SUM` is approximate and never
 fails); else {name}`rangeExit` over the 64-bit range from zero, with the
 {name}`Value.sumWeight` of each input. For example, the inputs
-{lit}`9223372036854775807, 1, -1` give {name}`RangeExit.sometimes`. -/
+{lit}`9223372036854775807, 1, -1` give {name}`RangeExit.sometimes`. The case that the test gives
+holds for the orders of the inputs only when each integer input is in the signed 64-bit range
+({lit}`sumOrderTest_describes`); the model does not check it. -/
 def sumOrderTest (values : List Value) : Option RangeExit :=
   if values.all Value.sumIntegerClass then
     some (rangeExit int64Minimum int64Maximum 0 (values.map Value.sumWeight))

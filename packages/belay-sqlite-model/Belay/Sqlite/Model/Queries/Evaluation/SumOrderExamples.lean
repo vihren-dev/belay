@@ -74,8 +74,17 @@ example : ¬ StaysWithin int64Minimum int64Maximum 0 [2 ^ 64, -(2 ^ 64)] ∧
   ⟨fun stays => absurd (stays 1) (by decide +kernel),
     fun stays => absurd (stays 1) (by decide +kernel)⟩
 
-/-- The test over a general range: from the start {lit}`5` in {lit}`[0, 10]`, the weights
-{lit}`[4, -6, 4]` stay in the order {lit}`-6, 4, 4` and leave in the order {lit}`4, 4, -6`. -/
-example : rangeExit 0 10 5 [4, -6, 4] = .sometimes := by decide +kernel
+/-- The test over a general range: from the start {lit}`5` in {lit}`[-6, 10]`, the weights
+{lit}`[4, -6, 4]` give {lit}`RangeExit.sometimes`. -/
+example : rangeExit (-6) 10 5 [4, -6, 4] = .sometimes := by decide +kernel
+
+/-- The order {lit}`-6, 4, 4` stays in the range: the running sums are 5, -1, 3 and 7. -/
+example : StaysWithin (-6) 10 5 [-6, 4, 4] := fun k =>
+  match k with
+  | 0 | 1 | 2 | 3 => by decide
+  | k + 4 => by simp [List.take_succ_cons]
+
+/-- The order {lit}`4, 4, -6` leaves the range: its second running sum is 13. -/
+example : ¬ StaysWithin (-6) 10 5 [4, 4, -6] := fun stays => absurd (stays 2) (by decide)
 
 end Belay.Sqlite.Model.SumOrderExamples
