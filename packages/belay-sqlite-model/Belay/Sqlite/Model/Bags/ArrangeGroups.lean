@@ -92,9 +92,9 @@ omit [LawfulBEq α] in
 /-- For each Boolean equality, all lists {lit}`arrangements` and {lit}`groups`, and each test
 {lit}`keep` that is true on each entry for which {name}`List.isPerm` is true with some group:
 the groups arranged by the entries that {lit}`keep` keeps are the groups arranged by all
-entries. An entry that is no permutation of a group changes nothing.
-Proof sketch: for each group, the first entry that is a permutation of it is kept, and the entries
-before it are no permutation of it. -/
+entries. So the entries for which {name}`List.isPerm` is false with each group can be removed.
+Proof sketch: for each group, the first entry for which {name}`List.isPerm` is true with the
+group is kept, and the entries before it are false with the group. -/
 theorem arrangeGroups_filter (keep : List α → Bool) (arrangements groups : List (List α))
     (keeps : ∀ a ∈ arrangements, ∀ g ∈ groups, a.isPerm g = true → keep a = true) :
     arrangeGroups (arrangements.filter keep) groups = arrangeGroups arrangements groups := by

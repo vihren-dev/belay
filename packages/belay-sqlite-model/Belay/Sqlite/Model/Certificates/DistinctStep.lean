@@ -32,9 +32,10 @@ namespace Step
 /-- The step that keeps all rows: a block without DISTINCT. It does not choose. -/
 def keepAll : Step (List α) Unit (List α) (Bag α) (Bag α) := det Bag.ofList Bag.ofList pure id
 
-/-- The step that keeps all rows is lawful: the bag of its run is its input bag.
-Proof sketch: {name}`lawful_det` with the identity run; the meaning {lit}`pure` of the bag is the
-bag of the run by definition. -/
+/-- The step that keeps all rows is lawful: for each list, its one choice is valid, and the
+meaning permits only the bag of the list, which the run, the list itself, shows.
+Proof sketch: {name}`lawful_det` with the identity run; the meaning is {lit}`pure` of the bag of
+the list by definition. -/
 theorem lawful_keepAll : (keepAll : Step (List α) _ _ _ _).Lawful :=
   (lawful_det ..).mpr fun _ => rfl
 
