@@ -37,7 +37,8 @@ def window (skip : Nat) (keep : Option Nat) :
   default gs := gs
   stepWith _ cs := Ranked.windowLists skip keep cs
 
-/-- For each offset {lit}`skip` and limit {lit}`keep`, the window step is lawful: for each list
+/-- For each row type whose Boolean equality agrees with equality ({name}`LawfulBEq`), offset
+{lit}`skip` and limit {lit}`keep`, the window step is lawful: for each list
 {lit}`gs` of tie groups, the window of the groups, each as a bag, permits a ranking {lit}`w` if
 and only if an arrangement of each group exists whose run shows {lit}`w`; and the groups as they
 are form a valid choice.

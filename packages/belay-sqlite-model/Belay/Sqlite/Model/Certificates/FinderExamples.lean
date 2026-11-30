@@ -40,9 +40,9 @@ theorem concat_213_permitted : concatStep.Permitted (· == ·) [3, 1, 2] 213 :=
   Finder.search_found concatStep_lawful concatDecoder (fails := fun _ => false) (limit := 1)
     (c := ([2, 1, 3], ())) (by decide +kernel)
 
-/-- The finder of {lit}`arrangeStep` with no decoder whose candidates are the rotations of the
+/-- The finder of {name}`Step.arrange` with no decoder whose candidates are the rotations of the
 input. -/
-def rotationFinder : Finder arrangeStep where
+def rotationFinder : Finder (Step.arrange : Step (List Nat) _ _ _ _) where
   decode _ _ := []
   candidates l := (List.range l.length).map fun k => l.rotateLeft k
 

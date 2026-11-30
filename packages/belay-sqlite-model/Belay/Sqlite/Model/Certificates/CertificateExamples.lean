@@ -2,6 +2,7 @@ import Belay.Sqlite.Model.Certificates.Chain
 import Belay.Sqlite.Model.Certificates.Each
 import Belay.Sqlite.Model.Certificates.Pair
 import Belay.Sqlite.Model.Certificates.Once
+import Belay.Sqlite.Model.Certificates.Arrange
 import Belay.Sqlite.Model.Bags.Arrange
 import Belay.Sqlite.Model.Bags.GroupBy
 
@@ -11,8 +12,9 @@ set_option doc.verso true
 # Toy steps and their composition
 
 Small steps over lists of natural numbers show each combinator with its law:
-- an arrangement of a bag ({lit}`arrangeStep`), and the number whose decimal digits are the rows
-  in that arrangement ({lit}`concatStep`), as {lit}`group_concat` reads its arrangement;
+- an arrangement of a bag ({name}`Belay.Sqlite.Model.Certificates.Step.arrange`), and the
+  number whose decimal digits are the rows in that arrangement ({lit}`concatStep`), as
+  {lit}`group_concat` reads its arrangement;
 - one member of each class of the last digit ({lit}`distinctStep`), as DISTINCT keeps one row of
   each class: a chain of the groups and {name}`Belay.Sqlite.Model.Certificates.Step.each`;
 - two independent arrangements ({lit}`pairStep`, {lit}`allStep`) and one arrangement that two
@@ -26,26 +28,6 @@ namespace Belay.Sqlite.Model.Certificates.ToySteps
 
 open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates.Step
 
-/-- The step that chooses an arrangement of a bag: a choice is valid when it is a permutation of
-the input list. -/
-def arrangeStep : Step (List Nat) (List Nat) (List Nat) (Bag Nat) (List Nat) where
-  form := Bag.ofList
-  shown := id
-  meaning := Bag.arrange
-  valid l c := c.isPerm l
-  default l := l
-  stepWith _ c := c
-
-/-- The arrangement step is lawful: its meaning permits exactly the permutations of the input.
-Proof: an arrangement of the bag of a list is a permutation of it ({name}`Bag.arrange_ofList_iff`),
-and {name}`List.isPerm_iff` decides it. -/
-theorem arrangeStep_lawful : arrangeStep.Lawful where
-  meaning_iff l out := by
-    show (Bag.ofList l).arrange out ↔ ∃ c, c.isPerm l = true ∧ out = c
-    rw [Bag.arrange_ofList_iff]
-    exact ⟨fun p => ⟨out, List.isPerm_iff.mpr p, rfl⟩, fun ⟨_, v, e⟩ => e ▸ List.isPerm_iff.mp v⟩
-  valid_default l := List.isPerm_iff.mpr (List.Perm.refl l)
-
 /-- The number whose decimal digits are the members of the list, in list order. -/
 def digits (l : List Nat) : Nat := l.foldl (fun acc d => acc * 10 + d) 0
 
@@ -58,12 +40,12 @@ theorem digitsStep_lawful : digitsStep.Lawful := (lawful_det ..).mpr fun _ => rf
 
 /-- An arrangement of a bag and then its digits: a chain. -/
 def concatStep : Step (List Nat) (List Nat × Unit) Nat (Bag Nat) Nat :=
-  arrangeStep.chain digitsStep
+  Step.arrange.chain digitsStep
 
 /-- The chain of the arrangement and the digits is lawful. Proof: {name}`lawful_chain`; the
 digits step reads the arrangement that the first step shows. -/
 theorem concatStep_lawful : concatStep.Lawful :=
-  lawful_chain arrangeStep_lawful digitsStep_lawful fun _ => rfl
+  lawful_chain lawful_arrange digitsStep_lawful fun _ => rfl
 
 /-- Two numbers are the same when their last digits are equal. -/
 def sameDigit (a b : Nat) : Bool := a % 10 == b % 10
@@ -145,12 +127,12 @@ def readTwice (r₀ : List Nat) : Step (List Nat) Unit (Nat × Nat) (Bag Nat) (N
 
 /-- One arrangement, chosen once, and read by both values of the block. -/
 def onceStep : Step (List Nat) (List Nat × Unit) (Nat × Nat) (Bag Nat) (Nat × Nat) :=
-  once arrangeStep id (fun t₀ _ => pure (digits t₀, digits t₀.reverse)) readTwice
+  once Step.arrange id (fun t₀ _ => pure (digits t₀, digits t₀.reverse)) readTwice
 
 /-- The arrangement that is chosen once and read twice is lawful. Proof: {name}`lawful_once`;
 each step of the block is lawful by {name}`lawful_det`. -/
 theorem onceStep_lawful : onceStep.Lawful :=
-  lawful_once arrangeStep_lawful
+  lawful_once lawful_arrange
     { lawful := fun _ => (lawful_det ..).mpr fun _ => rfl
       form_eq := fun _ _ => rfl
       shown_eq := fun _ _ => rfl
