@@ -62,12 +62,12 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   query-level option names the theorems, the Level 1 check and the readiness check. No code
   change.
 
-## Proposed deviation from ADR 0035 D3
+## Correction of ADR 0035 D3
 
-- Proposed deviation from D3, pending an owner decision: `Bag.groupBy` takes the proof that the
-  relation is an equivalence:
+- D3 gave a type without the proof; the ADR is corrected in the same commit as this note, and
+  the owner is told. `Bag.groupBy` takes the proof that the relation is an equivalence:
   `groupBy (same : α → α → Bool) (equivalence : Equivalence fun a b => same a b = true) :
-  Bag α → Bag (Bag α)`. D3 gives the type `(α → α → Bool) → Bag α → Bag (Bag α)`. A function on
+  Bag α → Bag (Bag α)`. D3 gave the type `(α → α → Bool) → Bag α → Bag (Bag α)`. A function on
   bags must give one value for each arrangement, and the groups of a relation that is not an
   equivalence depend on the arrangement, so the definition needs the proof. The kernel ignores
   the proof, so `decide +kernel` evaluates the groups.
@@ -123,7 +123,7 @@ are still checked, as for each other run.
 
 - A step whose meaning does not permit the result that a failing run of a valid choice shows,
   for example `shown none` for a valid choice with no run: the law is exact over the value of
-  each valid run, including failing runs. Such a step needs the run type above, or one of the
+  each valid run, including failing runs. Such a step needs one of the
   options of "How a failing step fits".
 - A step whose validity depends on a later step, or a choice shared across blocks that `once` does
   not index: `once` shares a choice only with one block on the same input.
