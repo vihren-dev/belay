@@ -1,6 +1,7 @@
 # ADR 0035: Query meaning composed over bags
 
-Date: 2026-11-29. Status: PROPOSED. Audience: designers and reviewers.
+Date: 2026-11-29. Status: PROPOSED; all owner decisions but decision 13 are made (2026-11-30).
+Audience: designers and reviewers.
 Changed 2026-11-30 after the owner's decisions of that day (Owner decisions), the reviews of
 the commits and one external review: the ADR decides contracts and leaves the analysed rule of
 each step to the record, and a function that finds a certificate carries no law (D7).
@@ -587,8 +588,8 @@ database with this schema, the result is permitted") needs a proof with the laws
 
 ### D9. Outputs for users
 
-The design of the output form and of programs that read it is owner decision 8. The
-recommendation:
+The design of the output form and of programs that read it is owner decision 8. The owner
+accepted the recommendation on 2026-11-30, with the program rule (p2):
 
 - **The listed forms stay where a listing exists today.** `Output.rows` and `Output.oneOf` come
   from `Output.ofResults` of `Query.possibleResults`, without a change of their definitions, when
@@ -908,7 +909,18 @@ reads an expression would change. D5 keeps the expressions deterministic over a 
 - The judge slice is removed: no change of the prediction format, the judge or the lock (D10).
 - The code-structure rule (D8).
 
-**Open.** The numbers continue the list of 2026-11-29.
+**Decided by the owner on 2026-11-30, after the third external review.** The recommended option
+of each of the decisions 1, 2, 5, 6, 7, 8, 10, 11 and 14 of the list below: for decision 8 the
+form (a) with the program rule (p2), and for decision 14 the option (a). Decisions 9 and 12 then
+do not apply. Decision 13 is open. Slice 1 changes no capability and can start; slice 2 does not
+start before decision 13 and its amendment (D13). These issues record the costs of the decisions:
+[498](https://github.com/vihren-dev/belay/issues/498) (no function shows that a result is not
+permitted), [499](https://github.com/vihren-dev/belay/issues/499) (program proofs with rule
+(p2)), [500](https://github.com/vihren-dev/belay/issues/500) (the wide meaning and the sample),
+[501](https://github.com/vihren-dev/belay/issues/501) (conservative certainty tests) and
+[502](https://github.com/vihren-dev/belay/issues/502) (failures that depend on a choice).
+
+**The list.** The numbers continue the list of 2026-11-29. Only decision 13 is open.
 
 1. **The meaning.** The wide meaning of the documentation (D2, recommended), or a realizable
    meaning that follows SQLite's plans.
