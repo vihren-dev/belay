@@ -2,7 +2,7 @@
 
 Created 2026-11-30.
 Task: [20261130-composable-bag-results.task.md](20261130-composable-bag-results.task.md).
-Specification: [ADR 0035](../docs/adr/adr-0035-composable-bag-results.md). Status: OPEN, slice 1
+Specification: [ADR 0035](../docs/adr/adr-0035-composable-bag-results.md). Status: OPEN, slice 2
 in progress.
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module),
@@ -63,6 +63,9 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   change.
 - 2026-11-30: slice 1 end. `just dev-build`, `just test-full` (78 passed) and `just verdict`
   (exit 0, no corpus gives `DISAGREE`) ran on the last commit of the slice.
+  The milestone record is in the
+  [simplification goal](../docs/development/lean-simplification-goal.md): 984 more code lines
+  in the packages, no change of a capability group.
 - 2026-11-30: slice 2 starts. A survey of the evaluator gave corrections of ADR 0035, made in
   the commit before this one and its refactor: `Bag.filterMap` in D3; the test of DISTINCT compares
   records (D5); the readiness check is one definition for `runStatement`, `Resolved.Query.described`
@@ -131,11 +134,12 @@ are still checked, as for each other run.
   certificate with no run through `fails`), and in the readiness check of D6.
 
 **Decision for slice 2** (2026-11-30): the second option. The law of a step stays exact, so
-D8 keeps one law for each step and no deviation is needed. `fails c` of a query is `Query.fails`
-with the certificate, and the theorems of D1, the Level 1 check and the readiness check read it.
-The value of a `sum` step that overflows stays the NULL of `Aggregate.eval`; the meaning can
-permit a result there, as D6 says for a failing certificate. In slice 2 only the overflow of
-`sum` depends on a choice.
+D8 keeps one law for each step and no deviation is needed. `fails c` of a query is as D1 defines it,
+read on the evaluator with the certificate: no run, a fault of the source rows or of the run, an
+overflow, or a mismatch; and the theorems of D1, the Level 1 check and the readiness check read it.
+The value of a `sum` step that overflows stays the NULL of `Aggregate.eval`; the meaning can permit
+a result there, as D6 says for a failing certificate. In slice 2 only the overflow of `sum` depends
+on a choice.
 
 ## Where the interface may not carry a step of D4 or D5
 
