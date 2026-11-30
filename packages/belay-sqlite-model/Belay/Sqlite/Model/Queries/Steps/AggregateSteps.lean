@@ -72,14 +72,17 @@ def CertaintyTest.arrangedBy [BEq α] [LawfulBEq α] {K : Type} [BEq K] [LawfulB
       (Step.eq_of_perm_of_allEqual ht p₂).symm)
 
 /-- For each context and two lists of rows that are permutations of each other: {lit}`count(*)`
-gives the same value on both. -/
+gives the same value on both. Proof sketch: the value is the length, and permutations have the
+same length. -/
 theorem Aggregate.countRows_perm (context : EvalContext) {l m : List (List Value)}
     (p : l.Perm m) : Aggregate.countRows.eval context l = Aggregate.countRows.eval context m := by
   change Value.integer l.length = Value.integer m.length
   rw [p.length_eq]
 
 /-- For each context, operand and two lists of rows that are permutations of each other:
-{lit}`count(x)` gives the same value on both. -/
+{lit}`count(x)` gives the same value on both. Proof sketch: the value is the length of the rows
+on which the operand is not NULL; the filter of a permutation is a permutation of the filter,
+so the lengths are equal. -/
 theorem Aggregate.count_perm (context : EvalContext) (operand : Expr) {l m : List (List Value)}
     (p : l.Perm m) : (Aggregate.count operand).eval context l =
       (Aggregate.count operand).eval context m := by
@@ -108,14 +111,17 @@ theorem minStep_lawful (context : EvalContext) (operand : Expr) (collation : Col
   Step.lawful_through (extremumStep_lawful _) fun _ => Bag.map_ofList _ _
 
 /-- For each context, operand and collation: {name}`maxStep` is lawful. Proof sketch: as
-{name}`minStep_lawful`; the opposite of a total order is a total order. -/
+{name}`minStep_lawful`; the opposite of an oriented, transitive comparison is
+oriented and transitive. -/
 theorem maxStep_lawful (context : EvalContext) (operand : Expr) (collation : Collation) :
     (maxStep context operand collation).Lawful :=
   haveI : Std.TransCmp fun a b => collation.compare b a := Std.TransCmp.opposite
   Step.lawful_through (extremumStep_lawful _) fun _ => Bag.map_ofList _ _
 
 /-- For each collation: the test {lit}`compare b a == .lt` of the opposite comparison is the test
-{lit}`compare a b == .gt` of {lit}`max`. -/
+{lit}`compare a b == .gt` of {lit}`max`. Proof sketch: orientation turns {lit}`compare b a` into
+the swap of {lit}`compare a b`, and the swap is {lean}`Ordering.lt` exactly when the comparison
+is {lean}`Ordering.gt`. -/
 theorem opposite_lt_eq_gt (collation : Collation) :
     (fun a b => collation.compare b a == .lt) = fun a b => collation.compare a b == .gt := by
   funext a b
@@ -123,14 +129,17 @@ theorem opposite_lt_eq_gt (collation : Collation) :
   cases collation.compare a b <;> rfl
 
 /-- For each context, operand, collation and list of rows: the sample of {name}`minStep` is the
-value of {lit}`min` that {name}`Aggregate.eval` gives on the rows. -/
+value of {lit}`min` that {name}`Aggregate.eval` gives on the rows. Proof sketch: both are the
+{name}`extremum` of the operand values under the test of the collation, by reduction. -/
 theorem minStep_sample (context : EvalContext) (operand : Expr) (collation : Collation)
     (rows : List (List Value)) :
     (minStep context operand collation).sample rows =
       (Aggregate.min operand collation).eval context rows := rfl
 
 /-- For each context, operand, collation and list of rows: the sample of {name}`maxStep` is the
-value of {lit}`max` that {name}`Aggregate.eval` gives on the rows. -/
+value of {lit}`max` that {name}`Aggregate.eval` gives on the rows. Proof sketch: both are the
+{name}`extremum` of the operand values; the test of the opposite comparison is the test of
+{lit}`max` ({name}`opposite_lt_eq_gt`). -/
 theorem maxStep_sample (context : EvalContext) (operand : Expr) (collation : Collation)
     (rows : List (List Value)) :
     (maxStep context operand collation).sample rows =

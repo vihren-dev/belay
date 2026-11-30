@@ -77,7 +77,9 @@ def callStep (context : EvalContext) :
   | call@(.jsonGroupObject ..) | call@(.groupConcat ..) => arrangedCall context call
 
 /-- For each context and call: the step of the call has the form {name}`Bag.ofList`. So the steps
-of the calls of a group meet the premise of {name}`Certificates.Step.lawful_all`. -/
+of the calls of a group meet the premise of {name}`Certificates.Step.lawful_all`. Proof sketch:
+for each constructor, the step is a transport of a step whose form is {name}`Bag.ofList`, so the
+equation holds by reduction. -/
 theorem callStep_form (context : EvalContext) (call : Aggregate) :
     (callStep context call).form = Bag.ofList := by
   cases call <;> rfl
@@ -108,7 +110,10 @@ theorem callStep_lawful (context : EvalContext) (call : Aggregate) :
   all_goals exact ordered _
 
 /-- For each context, call and list of rows: the default choice of the step of the call is
-{lit}`(none, none)`. -/
+{lit}`(none, none)`. Proof sketch: the selection of the default arrangement, the rows themselves,
+is {lit}`(none, none)` by {name}`arrangementSelection`; the default member of {lit}`min` and
+{lit}`max` is the value of the call ({name}`minStep_sample`, {name}`maxStep_sample`), so
+{name}`memberSelection` gives {lit}`(none, none)`; the first form gives it for each choice. -/
 theorem callStep_default (context : EvalContext) (call : Aggregate) (rows : List (List Value)) :
     (callStep context call).default rows = (none, none) := by
   cases call
@@ -123,12 +128,19 @@ def callRun (context : EvalContext) (call : Aggregate) (rows : List (List Value)
     (selection : CallSelection) : Value :=
   match call with
   | .min .. | .max .. => memberOf context call rows selection
-  | _ => call.eval context (selection.rowsOr rows)
+  | .countRows | .count _ | .sum _ | .avg _ | .total _ | .jsonGroupArray .. | .jsonGroupObject ..
+  | .groupConcat .. => call.eval context (selection.rowsOr rows)
 
 /-- For each context, call, list of rows and selection whose arrangement, if it has one, is a
-permutation of the rows: the run of the step of the call with the selection is {name}`callRun`,
-the value of the present list function on the chosen arrangement. Proof sketch: by the form; the
-first form does not read the arrangement, and its value is the same on each permutation. -/
+permutation of the rows: the run of the step of the call with the selection is {name}`callRun`:
+- for {lit}`min` and {lit}`max`: the member of the selection when it has one, also when the member
+  is not valid; else the value of the call on the chosen arrangement;
+- for each other call: the value of the call on the chosen arrangement.
+
+The theorem assumes only that a supplied arrangement is a permutation; it does not assume that
+the selection is valid. Proof sketch: by the form; the first form does not read the arrangement,
+and its value is the same on each permutation; the other forms run the list function on the
+arrangement by definition. -/
 theorem callStep_stepWith (context : EvalContext) (call : Aggregate) (rows : List (List Value))
     (selection : CallSelection) (arranged : selection.1.all (·.isPerm rows) = true) :
     (callStep context call).stepWith rows selection = callRun context call rows selection := by

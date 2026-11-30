@@ -45,7 +45,9 @@ def extremumClass (cmp : Value → Value → Ordering) (values : Bag Value) : ND
       ∀ other ∈ values, other.isNull = true ∨ (cmp value other).isLE = true)
 
 /-- For each comparison, list and value: the decision {name}`inExtremumClass` is true exactly when
-the extremum class of the bag of the list ({name}`extremumClass`) permits the value. -/
+the extremum class of the bag of the list ({name}`extremumClass`) permits the value. Proof
+sketch: unfold the Boolean test, and turn list membership, {lit}`List.all` and the Boolean
+connectives into propositions; this gives the two cases of {name}`extremumClass`. -/
 theorem inExtremumClass_iff (cmp : Value → Value → Ordering) (values : List Value)
     (value : Value) :
     inExtremumClass cmp values value = true ↔ extremumClass cmp (Bag.ofList values) value := by
@@ -60,10 +62,10 @@ theorem inExtremumClass_perm (cmp : Value → Value → Ordering) {first second 
     inExtremumClass cmp first value = inExtremumClass cmp second value :=
   Bool.eq_iff_iff.mpr (by rw [inExtremumClass_iff, inExtremumClass_iff, Bag.ofList_eq_iff.mpr p])
 
-/-- For each comparison that is a total order and each list: the {name}`extremum` of the list
-under the test {lit}`cmp a b == .lt` is in the extremum class of the list. Proof sketch: when the
-extremum is NULL, each value is NULL; else it is a value of the list at or before each value that
-is not NULL ({name}`extremum_spec`). -/
+/-- For each comparison that is oriented and transitive and each list: the {name}`extremum` of
+the list under the test {lit}`cmp a b == .lt` is in the extremum class of the list. Proof sketch:
+when the extremum is NULL, each value is NULL; else it is a value of the list at or before each
+value that is not NULL ({name}`extremum_spec`). -/
 theorem extremum_inExtremumClass (cmp : Value → Value → Ordering) [Std.TransCmp cmp]
     (values : List Value) :
     inExtremumClass cmp values (extremum (fun a b => cmp a b == .lt) values) = true := by
@@ -90,9 +92,9 @@ def extremumStep (cmp : Value → Value → Ordering) :
   default := extremum fun a b => cmp a b == .lt
   stepWith _ value := value
 
-/-- For each comparison that is a total order: the step of the extremum class is lawful. For each
-list of values, the class of its bag permits exactly the members that are valid, and the default
-member is valid. Proof sketch: the run of a member is the member, so the law is
+/-- For each comparison that is oriented and transitive: the step of the extremum class is
+lawful. For each list of values, the class of its bag permits exactly the members that are valid,
+and the default member is valid. Proof sketch: the run of a member is the member, so the law is
 {name}`inExtremumClass_iff`; the default is {name}`extremum_inExtremumClass`. -/
 theorem extremumStep_lawful (cmp : Value → Value → Ordering) [Std.TransCmp cmp] :
     (extremumStep cmp).Lawful where
@@ -103,17 +105,20 @@ theorem extremumStep_lawful (cmp : Value → Value → Ordering) [Std.TransCmp c
     exact ⟨fun h => ⟨out, h, rfl⟩, fun ⟨_, h, e⟩ => e ▸ h⟩
   valid_default := extremum_inExtremumClass cmp
 
-/-- Whether the extremum class of a list has one member: each least value of the list
-({name}`isLeastOf`) is the {name}`extremum`. Values that compare equal but differ, such as
-{lit}`'a'` and {lit}`'A'` under {lit}`NOCASE`, make the test false. -/
+/-- Whether each least value of the list ({name}`isLeastOf`) is the {name}`extremum`. Under an
+oriented, transitive comparison ({name}`Std.TransCmp`), the test is true exactly when the
+extremum class has one member (the next theorem gives one direction); for another
+comparison the class can be empty while the test is true. Two values that differ but compare
+equal make the test false only when they are least values, such as {lit}`'a'` and {lit}`'A'`
+under {lit}`NOCASE` as the minimum. -/
 def extremumCertain (cmp : Value → Value → Ordering) (values : List Value) : Bool :=
   values.all fun value =>
     !isLeastOf cmp values value || value == extremum (fun a b => cmp a b == .lt) values
 
-/-- For each comparison that is a total order, list on which {name}`extremumCertain` is true and
-member of the extremum class of the list: the member is the {name}`extremum`. Proof sketch: a NULL
-member means that each value is NULL, so the extremum is NULL ({name}`extremum_spec`); another
-member is a least value of the list, and the test names it. -/
+/-- For each comparison that is oriented and transitive, list on which {name}`extremumCertain` is
+true and member of the extremum class of the list: the member is the {name}`extremum`. Proof
+sketch: a NULL member means that each value is NULL, so the extremum is NULL
+({name}`extremum_spec`); another member is a least value of the list, and the test names it. -/
 theorem eq_extremum_of_certain (cmp : Value → Value → Ordering) [Std.TransCmp cmp]
     {values : List Value} (certain : extremumCertain cmp values = true) {value : Value}
     (member : inExtremumClass cmp values value = true) :
