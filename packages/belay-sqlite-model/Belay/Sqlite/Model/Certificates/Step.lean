@@ -64,7 +64,7 @@ structure Lawful (s : Step I C R S T) : Prop where
 
 /-- For each lawful step {lit}`s`, input {lit}`l` and choice {lit}`c` that is valid on {lit}`l`: the
 meaning of the form of {lit}`l` permits the result that the run with {lit}`c` shows (soundness).
-Proof sketch: the law {lit}`meaning_iff`, from right to left, with the choice {lit}`c`. -/
+Proof sketch: the law {name}`Lawful.meaning_iff`, from right to left, with the choice {lit}`c`. -/
 theorem Lawful.sound {s : Step I C R S T} (h : s.Lawful) {l : I} {c : C}
     (valid : s.valid l c = true) : s.meaning (s.form l) (s.shown (s.stepWith l c)) :=
   (h.meaning_iff l _).mpr ⟨c, valid, rfl⟩
@@ -72,7 +72,7 @@ theorem Lawful.sound {s : Step I C R S T} (h : s.Lawful) {l : I} {c : C}
 /-- For each lawful step {lit}`s`, input {lit}`l` and result {lit}`out` that the meaning of the form
 of {lit}`l` permits: a choice {lit}`c` that is valid on {lit}`l` has a run that shows {lit}`out`
 (completeness).
-Proof sketch: the law {lit}`meaning_iff`, from left to right. -/
+Proof sketch: the law {name}`Lawful.meaning_iff`, from left to right. -/
 theorem Lawful.complete {s : Step I C R S T} (h : s.Lawful) {l : I} {out : T}
     (permitted : s.meaning (s.form l) out) :
     ∃ c, s.valid l c = true ∧ out = s.shown (s.stepWith l c) :=

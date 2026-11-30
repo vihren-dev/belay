@@ -22,9 +22,10 @@ def decodeDigits : (fuel : Nat) → Nat → List Nat
   | 0, _ => []
   | fuel + 1, n => if n < 10 then [n] else decodeDigits fuel (n / 10) ++ [n % 10]
 
-/-- The finder of {lit}`concatStep` that reads the arrangement from the digits of the result. -/
+/-- The finder of {lit}`concatStep` that reads the arrangement from the digits of the result, at
+most one digit for each input row. -/
 def concatDecoder : Finder concatStep where
-  decode _ out := [(decodeDigits 20 out, ())]
+  decode l out := [(decodeDigits l.length out, ())]
   candidates _ := []
 
 example : concatDecoder.decode [3, 1, 2] 213 = [([2, 1, 3], ())] := by decide +kernel
@@ -73,6 +74,15 @@ example : distinctFinder.search (fun _ => false) (· == ·) [1, 2, 11]
 -- The pair finder decodes both parts of the result.
 example : (Finder.pair concatDecoder concatDecoder).search (fun _ => false) (· == ·) [1, 2]
     (12, 21) 1 = .found (([1, 2], ()), ([2, 1], ())) := by
+  decide +kernel
+
+/-- The finder of the three independent arrangements: the decoder of each arrangement. -/
+def allFinder : Finder allStep :=
+  Finder.all Bag.ofList (fun _ : Nat => concatStep) (fun _ => concatDecoder) [0, 1, 2]
+
+-- Each arrangement is decoded from its own number.
+example : allFinder.search (fun _ => false) (· == ·) [1, 2] [12, 21, 12] 1 =
+    .found [([1, 2], ()), ([2, 1], ()), ([1, 2], ())] := by
   decide +kernel
 
 end Belay.Sqlite.Model.Certificates.ToySteps

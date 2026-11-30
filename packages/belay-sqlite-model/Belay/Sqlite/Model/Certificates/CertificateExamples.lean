@@ -36,7 +36,9 @@ def arrangeStep : Step (List Nat) (List Nat) (List Nat) (Bag Nat) (List Nat) whe
   default l := l
   stepWith _ c := c
 
-/-- The arrangement step is lawful. -/
+/-- The arrangement step is lawful: its meaning permits exactly the permutations of the input.
+Proof: an arrangement of the bag of a list is a permutation of it ({name}`Bag.arrange_ofList_iff`),
+and {name}`List.isPerm_iff` decides it. -/
 theorem arrangeStep_lawful : arrangeStep.Lawful where
   meaning_iff l out := by
     show (Bag.ofList l).arrange out ↔ ∃ c, c.isPerm l = true ∧ out = c
@@ -51,14 +53,15 @@ def digits (l : List Nat) : Nat := l.foldl (fun acc d => acc * 10 + d) 0
 def digitsStep : Step (List Nat) Unit Nat (List Nat) Nat :=
   det id id (fun l => pure (digits l)) digits
 
-/-- The digits step is lawful. -/
+/-- The digits step is lawful. Proof: {name}`lawful_det`; both forms compute the same digits. -/
 theorem digitsStep_lawful : digitsStep.Lawful := (lawful_det ..).mpr fun _ => rfl
 
 /-- An arrangement of a bag and then its digits: a chain. -/
 def concatStep : Step (List Nat) (List Nat × Unit) Nat (Bag Nat) Nat :=
   arrangeStep.chain digitsStep
 
-/-- The chain of the arrangement and the digits is lawful. -/
+/-- The chain of the arrangement and the digits is lawful. Proof: {name}`lawful_chain`; the
+digits step reads the arrangement that the first step shows. -/
 theorem concatStep_lawful : concatStep.Lawful :=
   lawful_chain arrangeStep_lawful digitsStep_lawful fun _ => rfl
 
@@ -77,7 +80,8 @@ def groupStep : Step (List Nat) Unit (List (List Nat)) (Bag Nat) (Bag (Bag Nat))
     (fun b => pure (Bag.groupBy sameDigit sameDigit_equivalence b))
     (fun l => (Bag.firstOfEach sameDigit l).map fun r => l.filter (sameDigit r))
 
-/-- The grouping step is lawful. -/
+/-- The grouping step is lawful. Proof: {name}`lawful_det`; the groups of the bag of a list are
+the bags of the groups of the list ({name}`Bag.groupBy_ofList`). -/
 theorem groupStep_lawful : groupStep.Lawful :=
   (lawful_det ..).mpr fun l => by simp [Bag.groupBy_ofList, Function.comp_def]
 
@@ -94,7 +98,8 @@ def pickStep : Step (List Nat) (Option Nat) (Option Nat) (Bag Nat) (Option Nat) 
   default l := l.head?
   stepWith _ c := c
 
-/-- The step that keeps one member is lawful. -/
+/-- The step that keeps one member is lawful. Proof: a choice is valid exactly when the meaning
+permits it, for each case of the choice; the default is the first member, or none. -/
 theorem pickStep_lawful : pickStep.Lawful where
   meaning_iff l out := by
     refine ⟨fun m => ⟨out, ?_, rfl⟩, fun ⟨c, v, e⟩ => e ▸ ?_⟩
@@ -111,21 +116,22 @@ def distinctStep :
     Step (List Nat) (Unit × List (Option Nat)) (List (Option Nat)) (Bag Nat) (Bag (Option Nat)) :=
   groupStep.chain pickStep.each
 
-/-- The step that keeps one member of each class is lawful. -/
+/-- The step that keeps one member of each class is lawful. Proof: {name}`lawful_chain` of the
+grouping step and {name}`lawful_each` of the step that keeps one member. -/
 theorem distinctStep_lawful : distinctStep.Lawful :=
   lawful_chain groupStep_lawful (lawful_each pickStep_lawful) fun _ => rfl
 
 /-- Two digit numbers of independent arrangements of one bag. -/
 def pairStep := concatStep.pair concatStep
 
-/-- The pair of independent arrangements is lawful. -/
+/-- The pair of independent arrangements is lawful. Proof: {name}`lawful_pair`. -/
 theorem pairStep_lawful : pairStep.Lawful :=
   lawful_pair concatStep_lawful concatStep_lawful fun _ => rfl
 
 /-- Three digit numbers of independent arrangements of one bag. -/
 def allStep := Step.all Bag.ofList [concatStep, concatStep, concatStep]
 
-/-- The three independent arrangements are lawful. -/
+/-- The three independent arrangements are lawful. Proof: {name}`lawful_all`. -/
 theorem allStep_lawful : allStep.Lawful :=
   lawful_all Bag.ofList _ fun s hs => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
@@ -141,7 +147,8 @@ def readTwice (r₀ : List Nat) : Step (List Nat) Unit (Nat × Nat) (Bag Nat) (N
 def onceStep : Step (List Nat) (List Nat × Unit) (Nat × Nat) (Bag Nat) (Nat × Nat) :=
   once arrangeStep id (fun t₀ _ => pure (digits t₀, digits t₀.reverse)) readTwice
 
-/-- The arrangement that is chosen once and read twice is lawful. -/
+/-- The arrangement that is chosen once and read twice is lawful. Proof: {name}`lawful_once`;
+each step of the block is lawful by {name}`lawful_det`. -/
 theorem onceStep_lawful : onceStep.Lawful :=
   lawful_once arrangeStep_lawful
     { lawful := fun _ => (lawful_det ..).mpr fun _ => rfl

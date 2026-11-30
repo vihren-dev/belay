@@ -57,6 +57,7 @@ globs = ["Belay.Sqlite.Model", "Belay.Sqlite.Model.Schema.Columns.AddColumnFromV
   "Belay.Sqlite.Model.Certificates.CertificateExamples",
   "Belay.Sqlite.Model.Certificates.CheckExamples",
   "Belay.Sqlite.Model.Certificates.FinderExamples",
+  "Belay.Sqlite.Model.Certificates.FinderOnceExamples",
 ]
 
 [[lean_lib]]
