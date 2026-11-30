@@ -1,16 +1,40 @@
 """Rules 13 and 14: scalar subqueries that pick one row, and EXISTS.
 
-Rule 13: an uncorrelated pick in WHERE and in a result column (one alternative for each inner
-row), a correlated pick (one part for each outer row), and picks shared by outer rows with equal
-keys (block parts). Rule 14: EXISTS over WHERE over a described set, from the smallest and
-largest size.
+Rule 13a: an uncorrelated pick in WHERE and in a result column: one alternative for each row
+that can come first. Without ORDER BY in the subquery, that is each inner row; with an ORDER BY
+on a key, each row of the first tie group; NULL when the inner result is empty. Rule 13c: a
+correlated pick. The model gives one answer for each subquery and outer row values (ADR 0035
+D5), so outer rows with equal values share the pick: one block part for each distinct outer
+context, whose blocks are the rows of all outer rows of that context for one pick. The script
+checks it with the whole outer row as the context (the model), and with only the correlated
+column as the context. Rule 14: EXISTS over WHERE over a described set (plain family with hidden
+rows, no global constraint), from the smallest and largest size.
 """
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from r06_join_certain import denot_blocks
 rng = random.Random(13)
-def eq3(a, b): return None if a is None or b is None else a == b
-def firsts(A): return {p[0] for p in set(itertools.permutations(A))} if A else {None}
+
+
+def eq3(a: Row, b: Row) -> bool | None:
+    """SQL equality with three-valued logic: NULL when one side is NULL."""
+    return None if a is None or b is None else a == b
+
+
+def firsts(A: Bag) -> set[Row]:
+    """The first row of each arrangement of A, or NULL when A is empty: the brute force of a
+    scalar subquery without ORDER BY."""
+    return {p[0] for p in set(itertools.permutations(A))} if A else {None}
+
+
+def firsts_ordered(A: Bag) -> set[Row]:
+    """The first value of each arrangement of the rows (key, value) of A that is sorted by key,
+    or NULL when A is empty: the brute force of a scalar subquery with ORDER BY key."""
+    if not A: return {None}
+    out = set()
+    for p in set(itertools.permutations(A)):
+        if all(p[i][0] <= p[i + 1][0] for i in range(len(p) - 1)): out.add(p[0][1])
+    return out
 def main() -> None:
     """Run the checks of this script and print their counts."""
     cnt = Counter(); coincide = Counter()
@@ -24,21 +48,15 @@ def main() -> None:
         assert bc == {canon([(u, v) for u in U]) for v in alts}; cnt['13a column'] += 1
         if len(bw) < len(alts): coincide['13a WHERE alternatives coincide'] += 1
         if len(bc) < len(alts): coincide['13a column alternatives coincide (only when U empty)'] += 1; assert not U
+        # (a') the subquery has ORDER BY on a key: the alternatives are the first tie group
+        O = canon([(rng.randint(0, 2), rng.choice([0, 1, 2, 3, None])) for _ in range(rng.randint(0, 4))])
+        first_group = {v for kk, v in O if kk == min(k2 for k2, _ in O)} if O else {None}
+        assert firsts_ordered(O) == first_group; cnt['13a ORDER BY: first tie group'] += 1
     for _ in range(1500):
         # (b) correlated: outer rows (x, y); inner rows (x, val); A(u) = vals with inner.x = u.x
         U = canon([(rng.randint(0, 2), rng.choice([0, 1, None])) for _ in range(rng.randint(0, 4))])
         I = canon([(rng.randint(0, 2), rng.choice([0, 1, None])) for _ in range(rng.randint(0, 4))])
         A = lambda u: canon([v for x, v in I if x == u[0]])
-        col_b, wh_b = set(), set()
-        for picks in itertools.product(*[firsts(A(u)) for u in U]):
-            col_b.add(canon([(u, p) for u, p in zip(U, picks)]))
-            wh_b.add(canon([u for u, p in zip(U, picks) if eq3(u[1], p) is True]))
-        col_parts = [P(sorted({(u, v) for v in (A(u) or (None,))}, key=key), 1, 1) for u in U]
-        def lohi(u):
-            res = [eq3(u[1], v) is True for v in (A(u) or (None,))]; return (1 if all(res) else 0), (1 if any(res) else 0)
-        wh_parts = [P((u,), *lohi(u)) for u in U]
-        assert col_b == denot(col_parts); cnt['13b column'] += 1
-        assert wh_b == denot(wh_parts); cnt['13b WHERE'] += 1
         # (c) shared pick: key = whole outer row, then key = correlated column u.x only
         for keyf, nm in ((lambda u: u, 'row'), (lambda u: u[0], 'x')):
             groups = defaultdict(list)

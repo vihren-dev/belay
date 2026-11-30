@@ -1,0 +1,197 @@
+{
+  "caller": "claude",
+  "commit": "7bea913ef0d5feca08474bdde07b1099b1d9bdfa",
+  "date": "2026-11-30T09:08:45+00:00",
+  "exit": 1,
+  "files": [
+    "docs/records/membership-check-composability.md",
+    "experiments/membership-check/README.md",
+    "experiments/membership-check/functions/kbn.py",
+    "experiments/membership-check/functions/p1.sql",
+    "experiments/membership-check/functions/p2.sql",
+    "experiments/membership-check/functions/p3.sql",
+    "experiments/membership-check/functions/p4.sql",
+    "experiments/membership-check/functions/search2.py",
+    "experiments/membership-check/functions/search3.py",
+    "experiments/membership-check/functions/search4.py",
+    "experiments/membership-check/functions/search5.py",
+    "experiments/membership-check/functions/search6.py",
+    "experiments/membership-check/rules/common.py",
+    "experiments/membership-check/rules/r01_02_windows.py",
+    "experiments/membership-check/rules/r03_05_filter_map_union.py",
+    "experiments/membership-check/rules/r03_global_cex.py",
+    "experiments/membership-check/rules/r06_join_certain.py",
+    "experiments/membership-check/rules/r07_join_two_choices.py",
+    "experiments/membership-check/rules/r08_limit_over_choice.py",
+    "experiments/membership-check/rules/r09_10_distinct.py",
+    "experiments/membership-check/rules/r11_aggregates.py",
+    "experiments/membership-check/rules/r12_in_subquery.py",
+    "experiments/membership-check/rules/r13_14_scalar_exists.py",
+    "experiments/membership-check/rules/r15_orderby_limit_choice.py",
+    "experiments/membership-check/rules/r16_certainty.py",
+    "experiments/membership-check/rules/r17_set_ops.py"
+  ],
+  "findings": [
+    {
+      "id": "20261130T090845Z-7bea913e#1",
+      "line": 4,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The record says ADR 0035 has adopted the certificate evaluator and membership check, but D1 at this revision still requires a computed listing of all permitted results. Fix: Describe those decisions as proposed changes to the ADR."
+    },
+    {
+      "id": "20261130T090845Z-7bea913e#2",
+      "line": 25,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The polynomial membership claim includes lossy projection after a join with a certain source, which the same record shows can encode exact cover. Fix: Limit the claim to the shapes for which the record gives a polynomial check and state the join restriction in the summary."
+    },
+    {
+      "id": "20261130T090845Z-7bea913e#3",
+      "line": 29,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The record claims a general hardness result for all five shapes, but the floating-point sum row establishes order dependence and gives no hardness reduction. Fix: Describe floating-point sum as a case with no efficient check established here."
+    },
+    {
+      "id": "20261130T090845Z-7bea913e#4",
+      "line": 53,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "A scalar subquery with a partial `ORDER BY` can choose only a row from its first surviving tie group, whereas “one row of the inner result” also permits rows with later keys. Fix: Restrict the pick to the first surviving tie group and specify NULL for an empty result."
+    },
+    {
+      "id": "20261130T090845Z-7bea913e#5",
+      "line": 93,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Parsing JSON and comparing bags can accept an impossible aggregate value, such as the text `[ 1 ]` when the only input is integer `1` and the aggregate emits `[1]`. Fix: Preserve duplicate object members while decoding and compare the candidate with the exact text or JSONB bytes produced by replaying the recovered order."
+    },
+    {
+      "id": "20261130T090845Z-7bea913e#6",
+      "line": 94,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "A constant separator absent from every value can still overlap a value boundary, as joining `a` and `b` with `aa` yields `aaab`, whose first `aa` starts inside the first value. Fix: State a sufficient decoding condition, such as a single-character separator absent from all rendered values."
+    },
+    {
+      "id": "20261130T090845Z-7bea913e#7",
+      "line": 113,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The cited `UNION ALL` check concatenates parts with no global constraints, which loses an operand’s quota when both operands have their own total-size constraint. Fix: Restrict the tested rule to unconstrained operands or retain and check each operand’s quota separately."
+    },
+    {
+      "id": "20261130T090845Z-7bea913e#8",
+      "line": 118,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "One independent part per outer row permits identical outer rows to receive different scalar values, contrary to ADR 0035 D5 and the shared-pick case in rule 13c. Fix: Use one block choice per distinct outer context and apply it to every occurrence of that context."
+    },
+    {
+      "id": "20261130T090845Z-7bea913e#9",
+      "line": 130,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The interval claim for `count(*)` fails on the block descriptions admitted in section 2b, since choosing one join block of size one or three permits counts one and three while excluding two. Fix: Identify the input family tested by each formula and restrict the interval claim to the applicable family."
+    },
+    {
+      "id": "20261130T090845Z-7bea913e#10",
+      "line": 167,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Integer `sum` without overflow can still encode subset-sum over a chosen sub-bag, as the record’s own hard-shapes table states. Fix: Require a fixed input bag for the order-independence shortcut."
+    },
+    {
+      "id": "20261130T090845Z-7bea913e#11",
+      "line": 185,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The list of double-class inputs omits numeric TEXT such as `'0.5'`, which `Value.sumInput?` classifies as a double. Fix: Include numeric TEXT that does not convert to an integer under the model’s numeric-affinity rule."
+    },
+    {
+      "id": "20261130T090845Z-7bea913e#12",
+      "line": 44,
+      "path": "experiments/membership-check/README.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The table attributes a two-value search to `search6.py`, which generates two or three integers plus one double on every trial. Fix: Give `search6.py` its own description of the mixed three- and four-value search."
+    },
+    {
+      "id": "20261130T090845Z-7bea913e#13",
+      "line": 19,
+      "path": "experiments/membership-check/rules/r06_join_certain.py",
+      "rule": "R11",
+      "severity": "must",
+      "text": "`join_blocks` discards the hidden-row capacity `F`, so a part requiring one hidden row wrongly has no join result instead of the empty bag, and every generated test sets `F` to zero. Fix: Represent selectable hidden rows as empty blocks and check parts with positive hidden capacity against `denot`."
+    },
+    {
+      "id": "20261130T090845Z-7bea913e#14",
+      "line": 33,
+      "path": "experiments/membership-check/rules/r15_orderby_limit_choice.py",
+      "rule": "R11",
+      "severity": "must",
+      "text": "`member_multi` omits hidden rows from the flow that satisfies a part’s lower bound, so it rejects a permitted empty result when one hidden row is required. Fix: Add the hidden capacity to the flow and include positive hidden capacities in the brute-force comparison."
+    },
+    {
+      "id": "20261130T090845Z-7bea913e#15",
+      "line": 9,
+      "path": "experiments/membership-check/rules/r15_orderby_limit_choice.py",
+      "rule": "R11",
+      "severity": "must",
+      "text": "The oracle and the membership check both rank NULL as `-1`, so both can agree on the wrong first row when a key is `-2`. Fix: Represent NULL with a separate sort rank and check a negative integer against NULL using an independently specified expected order."
+    },
+    {
+      "id": "20261130T090845Z-7bea913e#16",
+      "line": 13,
+      "path": "experiments/membership-check/rules/common.py",
+      "rule": "R12",
+      "severity": "should",
+      "text": "The new Python helpers lack complete parameter and return annotations, including the shared bag operations and the rule-specific membership functions. Fix: Annotate the new helper signatures throughout the experiment with concrete types or type parameters."
+    },
+    {
+      "id": "20261130T090845Z-7bea913e#17",
+      "line": 52,
+      "path": "experiments/membership-check/rules/common.py",
+      "rule": "R9",
+      "severity": "should",
+      "text": "`maxflow` and several other new helpers have no docstring explaining their role in the experiment. Fix: Add short docstrings to the undocumented helpers that identify the operation and why the rule check needs it."
+    }
+  ],
+  "id": "20261130T090845Z-7bea913e",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "ntxrowtnslxk",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

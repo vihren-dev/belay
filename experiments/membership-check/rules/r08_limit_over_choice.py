@@ -6,12 +6,16 @@ the smallest one and a hand example.
 """
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
+from collections.abc import Callable
 rng = random.Random(8)
 DOM = [0, 1, 2, None]
-def limit_img(D, k): return {s for c in D for s in subbags(c, min(k, len(c)), min(k, len(c)))}
+def limit_img(D: set[Bag], k: int) -> set[Bag]:
+    """The results of LIMIT k without ORDER BY over each bag of D, by brute force."""
+    return {s for c in D for s in subbags(c, min(k, len(c)), min(k, len(c)))}
 
-def transfer(parts, keep, k):
-    """Returns list of (parts, globals) whose denotations' union is the output."""
+def transfer(parts: Sequence[Part], keep: Callable[[Row], bool], k: int) -> list[tuple[list[Part], list[Global]]]:
+    """Rule 8: WHERE keep, then LIMIT k, over a description: a list of (parts, globals) whose
+    sets together are the output."""
     fil = []
     for T, F, lo, hi in parts:
         Pv = canon([x for x in T if keep(x)]); fil.append((Pv, F + len(T) - len(Pv), lo, hi))

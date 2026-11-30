@@ -8,9 +8,13 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from math import gcd
 rng = random.Random(7)
-def cross(c1, c2): return canon([(a, x) for a in c1 for x in c2])
+def cross(c1: Bag, c2: Bag) -> Bag:
+    """The rows of the cross join of two bags."""
+    return canon([(a, x) for a in c1 for x in c2])
 
-def member_cross_allcols(r, S1, S2):
+def member_cross_allcols(r: Bag, S1: Sequence[Part], S2: Sequence[Part]) -> bool:
+    """Membership of r in the cross join of two described sets, when r keeps all columns: the
+    two projections of r must be members, and r must be their product."""
     if not r: return member_flow((), S1) or member_flow((), S2)
     m = Counter(r); A = sorted({a for a, _ in r}, key=key); B = sorted({x for _, x in r}, key=key)
     if any(m[(a, x)] == 0 for a in A for x in B): return False

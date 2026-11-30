@@ -21,18 +21,19 @@ checked cases, and some print the smallest example of a set without a compact de
 | Script | Checks | Run time |
 | --- | --- | ---: |
 | `r01_02_windows.py` | rules 1, 2: LIMIT and OFFSET, without and with ORDER BY, on a certain bag | 0.3 s |
-| `r03_05_filter_map_union.py` | rules 3 to 5: WHERE, row map with flow membership, UNION ALL | 1.4 s |
+| `r03_05_filter_map_union.py` | rules 3 to 5: WHERE, row map with flow membership, UNION ALL without and with a size constraint for each operand | 2.8 s |
 | `r03_global_cex.py` | rule 3: search for a WHERE image without a plain description | 0.5 s |
-| `r06_join_certain.py` | rule 6: join with a certain source, as blocks; two hand instances | 0.8 s |
+| `r06_join_certain.py` | rule 6: join with a certain source, as blocks, with hidden rows as empty blocks; two hand instances | 1.1 s |
 | `r07_join_two_choices.py` | rule 7: join of two choices; membership; the biclique equivalence | 2.2 s |
 | `r08_limit_over_choice.py` | rule 8: LIMIT over a described set, as two descriptions | 0.4 s |
 | `r09_10_distinct.py` | rules 9, 10: DISTINCT over a certain bag and over a chosen sub-bag | 1.1 s |
-| `r11_aggregates.py` | rule 11: `count`, `min`, `max`, integer `sum`, GROUP BY with `count(*)` | 0.2 s |
+| `r11_aggregates.py` | rule 11: `count`, `min`, `max`, integer `sum`, GROUP BY with `count(*)` over one part of fixed size; `count` intervals over the plain family | 0.3 s |
 | `r12_in_subquery.py` | rule 12: IN and NOT IN over a chosen sub-bag, with NULLs | 0.2 s |
-| `r13_14_scalar_exists.py` | rules 13, 14: scalar subquery picks, EXISTS | 0.4 s |
-| `r15_orderby_limit_choice.py` | rule 15: ORDER BY … LIMIT over a chosen sub-bag | 0.7 s |
-| `r16_certainty.py` | rule 16: the tests for "one permitted result" | 0.3 s |
+| `r13_14_scalar_exists.py` | rules 13, 14: scalar subquery picks (any row, or the first tie group), picks shared by equal outer rows, EXISTS | 0.3 s |
+| `r15_orderby_limit_choice.py` | rule 15: ORDER BY … LIMIT over a chosen sub-bag, with hidden rows and NULL keys | 0.9 s |
+| `r16_certainty.py` | rule 16: the tests for "one permitted result" | 0.4 s |
 | `r17_set_ops.py` | rule 17: INTERSECT and EXCEPT over chosen sub-bags | 0.8 s |
+| `r18_decoders.py` | rule 18: reading the arrangement from the value of a JSON group aggregate and of `group_concat` | 8.9 s |
 
 `functions/` has the order effects of `sum` and the native probes.
 
@@ -41,7 +42,8 @@ checked cases, and some print the smallest example of a set without a compact de
 | `kbn.py` | a port of SQLite's `sum` (as `Summation.lean`); three doubles, and two large integers with a double, whose sum depends on the order | 1 s |
 | `search2.py`, `search3.py` | three or four doubles whose sum depends on the order | 10 s, 50 s |
 | `search4.py` | two values whose sum depends on the order; the pairs found have an integer of magnitude at least 2^52 | 1 s |
-| `search5.py`, `search6.py` | no such pair of doubles, and no such integer below 2^52 with a double, in the searched cases | 21 s each |
+| `search5.py` | no pair of two doubles, and no pair of an integer below 2^52 and a double, whose sum depends on the order, in the searched cases | 21 s |
+| `search6.py` | no list of two or three integers below 2^52 and one double (three or four values) whose sum depends on the order, in the searched cases | 21 s |
 | `p1.sql`, `p2.sql` | `sum`, `total` and `avg` in two insertion orders on native SQLite | under 1 s |
 | `p3.sql`, `p4.sql` | `group_concat` separators, `min` and `max` with and without an index, the JSON aggregates | under 1 s |
 

@@ -6,6 +6,7 @@ each test is compared with the size of the brute-force set.
 """
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
+from collections.abc import Callable
 from r09_10_distinct import distinct_ops, rule10_closed
 from r11_aggregates import agg_closed, gb_closed
 from r12_in_subquery import brute as in_brute
@@ -14,19 +15,22 @@ def main() -> None:
     """Run the checks of this script and print their counts."""
     rng = random.Random(16); cnt = Counter()
     cls = lambda x: x // 2
-    def classes(T, c=cls):
+    def classes(T: Bag, c: Callable[[int], int] = cls) -> dict:
+        """The rows of T by class."""
         d = defaultdict(list)
         for x in T: d[c(x)].append(x)
         return d
     # 10 DISTINCT over (T,k,k)
-    def cert10(T, k):
+    def cert10(T: Bag, k: int) -> bool:
+        """Whether DISTINCT over the k-sub-bags of T has one result."""
         n = len(T); by = classes(T)
         return k == 0 or all(n - len(v) < k and len(set(v)) == 1 for v in by.values())
     for _ in range(1500):
         T = rand_bag(rng, rng.randint(0, 7), range(6)); k = rng.randint(0, len(T))
         assert (len(rule10_closed(T, k)) == 1) == cert10(T, k), (T, k); cnt['10'] += 1
     # 11 count(x), min, max, sum (no NULLs), group-by count
-    def cert_min(T, k, sign):
+    def cert_min(T: Bag, k: int, sign: int) -> bool:
+        """Whether min (sign 1) or max (sign -1) over the k-sub-bags of T has one result."""
         if k == 0: return True
         N = sum(x is None for x in T); nn = [x for x in T if x is not None]; n = len(T)
         if not nn: return True
@@ -48,7 +52,8 @@ def main() -> None:
         c = k2 == 0 or ((len(by) == 1 or k2 == len(T2)) and all(len(set(v)) == 1 for v in by.values()))
         assert (len(gb_closed(T2, k2)) == 1) == c, (T2, k2); cnt['11 group by count'] += 1
     # 12 IN / NOT IN with NULLs, classes x//2
-    def cert12(U, T, k, neg):
+    def cert12(U: Bag, T: Bag, k: int, neg: bool) -> bool:
+        """Whether IN (NOT IN when neg) over the k-sub-bags of T has one result."""
         if k == 0: return True
         V = {cls(u) for u in U if u is not None}
         if not neg:
@@ -66,7 +71,8 @@ def main() -> None:
         for neg in (False, True):
             assert (len(in_brute(U, T, k, neg, cls)) == 1) == cert12(U, T, k, neg), (U, T, k, neg); cnt['12 ' + ('NOT IN' if neg else 'IN')] += 1
     # 15 ORDER BY key LIMIT k over (T,m,m)
-    def cert15(T, m, k):
+    def cert15(T: Bag, m: int, k: int) -> bool:
+        """Whether ORDER BY key LIMIT k over the m-sub-bags of T has one result."""
         kk = min(k, m); p = len(T) - m
         if kk == 0: return True
         s = sorted(T, key=sk)

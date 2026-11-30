@@ -5,19 +5,24 @@ names the sets of matched classes that a choice can give; it is checked against 
 """
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
+from collections.abc import Callable
 rng = random.Random(12)
-def in3(v, c, cls):
+def in3(v: Row, c: Bag, cls: Callable[[Row], Row]) -> bool | None:
+    """`v IN c` with SQL three-valued logic, with equality of classes."""
     if not c: return False
     if v is None: return None
     if any(x is not None and cls(x) == cls(v) for x in c): return True
     return None if any(x is None for x in c) else False
-def not3(b): return None if b is None else (not b)
-def brute(U, T, k, neg, cls):
+def not3(b: bool | None) -> bool | None:
+    """NOT with SQL three-valued logic."""
+    return None if b is None else (not b)
+def brute(U: Bag, T: Bag, k: int, neg: bool, cls: Callable[[Row], Row]) -> set[Bag]:
+    """The outer rows U that pass `IN` (or `NOT IN` when neg) over each k-sub-bag of T."""
     out = set()
     for c in subbags(T, k, k):
         out.add(canon([u for u in U if (not3(in3(u, c, cls)) if neg else in3(u, c, cls)) is True]))
     return out
-def feasible_S(T, k, V, cls):
+def feasible_S(T: Bag, k: int, V: set, cls: Callable[[Row], Row]) -> list[frozenset]:
     """All S subset of V (classes) with |S| <= k <= |T_S| + |T_other|, T_other = rows whose class not in V (NULL included)."""
     other = sum(1 for x in T if x is None or cls(x) not in V)
     sz = Counter(cls(x) for x in T if x is not None and cls(x) in V)
@@ -25,7 +30,9 @@ def feasible_S(T, k, V, cls):
     for j in range(len(Vs) + 1):
         for S in itertools.combinations(Vs, j):
             if len(S) <= k <= sum(sz[s] for s in S) + other: yield set(S)
-def closed(U, T, k, neg, cls):
+def closed(U: Bag, T: Bag, k: int, neg: bool, cls: Callable[[Row], Row]) -> set[Bag]:
+    """The closed formula of rule 12: the outer rows that pass for each feasible set of matched
+    classes."""
     V = {cls(u) for u in U if u is not None}
     if not neg:
         return {canon([u for u in U if u is not None and cls(u) in S]) for S in feasible_S(T, k, V, cls)}

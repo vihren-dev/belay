@@ -13,28 +13,31 @@ import random
 B = 2 ** 52
 
 
-def tmod(v, m):
+def tmod(v: int, m: int) -> int:
     """The remainder of `v` by `m` with the sign of `v`, as C's `%`."""
     r = abs(v) % m
     return r if v >= 0 else -r
 
 
-def run(vals):
+def run(vals: list[int | float]) -> int | float | str:
     """The value of `sum` over the inputs in this order, or `'overflow'`."""
     st = dict(count=0, isum=0, approx=False, ovf=False, s=0.0, e=0.0)
 
-    def addD(v):
+    def addD(v: float) -> None:
+        """Add a double with its error term (kahanBabuskaNeumaierStep)."""
         t = st['s'] + v
         if abs(st['s']) > abs(v): st['e'] += (st['s'] - t) + v
         else: st['e'] += (v - t) + st['s']
         st['s'] = t
 
-    def addI(v):
+    def addI(v: int) -> None:
+        """Add an integer to the approximate sum, in two parts when it is large."""
         if v <= -B or v >= B:
             sm = tmod(v, 16384); addD(float(v - sm)); addD(float(sm))
         else: addD(float(v))
 
-    def start():
+    def start() -> None:
+        """Start the approximate sum from the exact integer sum."""
         v = st['isum']; st['approx'] = True
         if v <= -B or v >= B:
             sm = tmod(v, 16384); st['s'] = float(v - sm); st['e'] = float(sm)
@@ -56,7 +59,7 @@ def run(vals):
     return s if (math.isinf(e) or math.isnan(e)) else s + e
 
 
-def outcomes(vals):
+def outcomes(vals: list[int | float]) -> set[int | float | str]:
     """The set of results of `run` over all orders of the inputs."""
     return {repr(run(list(p))) for p in itertools.permutations(vals)}
 

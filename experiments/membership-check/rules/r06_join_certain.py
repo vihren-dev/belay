@@ -1,30 +1,40 @@
 """Rule 6: a join of a described set with a certain source, inner and left.
 
-The join is exact as parts whose members are blocks (the joined rows of one source row).
-Membership is polynomial when the result keeps all columns of the chosen row. A lossy
-projection after the join is the projected blocks. The last part prints two hand instances:
-two choices give one result, and a greedy membership test fails.
+The join is exact as parts whose members are blocks (the joined rows of one source row). A
+hidden row of a part joins nothing that a later step shows, so it is an empty block. Membership
+is polynomial (flow) when the result keeps all columns of the chosen row. A lossy projection
+after the join is the projected blocks; its membership is an exact-cover question (record, 2d),
+for which this script has no polynomial check. The parts have hidden rows in a part of the
+cases. The last part prints two hand instances: two choices give one result, and a greedy
+membership test fails.
 """
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
+from collections.abc import Callable
 rng = random.Random(6)
 
-def denot_blocks(parts):
-    """parts: (list of blocks, lo, hi); a block is a canonical bag; choose a sub-bag of blocks."""
+BlockPart = tuple[list[Bag], int, int]
+"""A part whose members are blocks: (blocks, lo, hi); choose between lo and hi of the blocks."""
+
+
+def denot_blocks(parts: Sequence[BlockPart]) -> set[Bag]:
+    """The bags that block parts permit: the union of the chosen blocks, by enumeration."""
     opts = [subbags(blocks, lo, hi) for blocks, lo, hi in parts]
     return {canon([x for ch in combo for b in ch for x in b]) for combo in itertools.product(*opts)}
 
-def join_blocks(parts, U, th, left):
+def join_blocks(parts: Sequence[Part], U: Bag, th: Callable[[Row, Row], bool], left: bool) -> list[BlockPart]:
+    """The block parts of the join of each part with the certain source U on th: one block of
+    joined rows for each visible row, and one empty block for each hidden row."""
     out = []
     for T, F, lo, hi in parts:
-        bl = []
+        bl = [()] * F
         for t in T:
             J = canon([(t, u) for u in U if th(t, u)])
             bl.append(J if (J or not left) else ((t, None),))
         out.append((bl, lo, hi))
     return out
 
-def member_allcols(r, parts, U, th, left):
+def member_allcols(r: Bag, parts: Sequence[Part], U: Bag, th: Callable[[Row, Row], bool], left: bool) -> bool:
     """Polynomial membership when all columns are kept: blocks of distinct t are disjoint."""
     rt = defaultdict(list)
     for row in r: rt[row[0]].append(row)
@@ -45,8 +55,8 @@ def main() -> None:
     """Run the checks of this script and print their counts."""
     cnt = Counter()
     for _ in range(1500):
-        parts = [(rand_bag(rng, rng.randint(0, 3), [0, 1, 2, 3]), 0, 0, 0) for _ in range(rng.randint(1, 2))]
-        parts = [(T, 0, (lo := rng.randint(0, len(T))), rng.randint(lo, len(T))) for T, *_ in parts]
+        parts = [rand_part(rng, 3, [0, 1, 2, 3], maxF=2) for _ in range(rng.randint(1, 2))]
+        if any(F for _, F, _, _ in parts): cnt['instances with hidden rows'] += 1
         U = rand_bag(rng, rng.randint(0, 3), ['x', 'y', 'z']); rel = {(t, u): rng.random() < .5 for t in range(4) for u in 'xyz'}
         th = lambda t, u: rel[(t, u)]
         for left in (False, True):
@@ -70,7 +80,8 @@ def main() -> None:
     print(dict(cnt))
 
     # Concrete instances (projection to u only).
-    def greedy(r, parts):
+    def greedy(r: Bag, parts: Sequence[BlockPart]) -> bool:
+        """A greedy membership test: cover each row with the first block that fits."""
         rem = Counter(r); used = [Counter() for _ in parts]; counts = [0] * len(parts)
         for row in sorted(r, key=key):
             if rem[row] <= 0: continue
@@ -94,7 +105,8 @@ def main() -> None:
     part = [(bl, 2, 2)]
     print("member", ('a', 'b', 'c', 'd') in denot_blocks(part), "greedy(first block containing the first uncovered row)", greedy(('a', 'b', 'c', 'd'), part))
     # greedy in the order rows a,b,c,d picks for 'a' block {a,b} - make the order bite: candidate order by rarest-first is fine; use b first
-    def greedy_order(r, parts, order):
+    def greedy_order(r: Bag, parts: Sequence[BlockPart], order: str) -> bool:
+        """The greedy test with a given order of the rows."""
         rem = Counter(r); cnt_ = 0
         for row in order:
             if rem[row] <= 0: continue

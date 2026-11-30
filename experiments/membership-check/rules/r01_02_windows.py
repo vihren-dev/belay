@@ -9,11 +9,13 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 rng = random.Random(1)
 
-def rule1(C, k, o):
+def rule1(C: Bag, k: int, o: int) -> list[Part]:
+    """Rule 1: LIMIT k OFFSET o without ORDER BY over a certain bag is one part of fixed size."""
     m = min(k, max(0, len(C) - o)); return [P(C, m, m)]
 
-def rule2(C, k, o):
-    """C rows (key, payload). Groups by key; window [o, o+k)."""
+def rule2(C: Bag, k: int, o: int) -> list[Part]:
+    """Rule 2: ORDER BY key LIMIT k OFFSET o over a certain bag of rows (key, payload): the
+    whole tie groups inside the window [o, o+k), and a part of fixed size for each cut group."""
     s = sorted(C, key=lambda r: (key(r[0]),)) ; s = sorted(C, key=lambda r: r[0])
     parts, pos = [], 0
     keys = sorted(set(r[0] for r in C))

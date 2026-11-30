@@ -7,8 +7,12 @@ part, and membership by flow for several parts. The script prints a set without 
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 rng = random.Random(9)
-cls = lambda x: x // 2
-def distinct_ops(c):
+def cls(x: int) -> int:
+    """The class of a row: x and y compare equal but differ when x // 2 == y // 2."""
+    return x // 2
+
+
+def distinct_ops(c: Bag) -> set[Bag]:
     """Operational: any order, keep the first row of each class."""
     out = set()
     for p in set(itertools.permutations(c)):
@@ -17,10 +21,13 @@ def distinct_ops(c):
             if cls(x) not in seen: seen.add(cls(x)); kept.append(x)
         out.add(canon(kept))
     return out
-def rule9(C):
+def rule9(C: Bag) -> list[Part]:
+    """Rule 9: DISTINCT over a certain bag is one pick of one row for each class."""
     return [P(sorted({x for x in C if cls(x) == k}), 1, 1) for k in sorted({cls(x) for x in C})]
 
-def rule10_closed(T, k):
+def rule10_closed(T: Bag, k: int) -> set[Bag]:
+    """Rule 10: the DISTINCT results over the sub-bags of size k of T: a set of classes K with
+    |K| <= k <= the rows of these classes, and one member of each class of K."""
     by = defaultdict(list)
     for x in T: by[cls(x)].append(x)
     out = set()
@@ -29,7 +36,9 @@ def rule10_closed(T, k):
             for reps in itertools.product(*[sorted(set(by[c])) for c in K]): out.add(canon(reps))
     return out
 
-def member_distinct_multi(r, parts):
+def member_distinct_multi(r: Bag, parts: Sequence[Part]) -> bool:
+    """Rule 10 over several parts: membership of r by flow, with the rows of the classes of r
+    as the only visible rows."""
     if len({cls(x) for x in r}) != len(r): return False
     E = []
     for i, (T, F, lo, hi) in enumerate(parts):

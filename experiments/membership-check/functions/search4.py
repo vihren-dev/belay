@@ -16,7 +16,8 @@ def main() -> None:
     rng = random.Random(4)
     c = 0
     for t in range(1000000):
-        def r():
+        def r() -> int | float:
+            """A random integer or double of a random magnitude."""
             k = rng.random()
             if k < 0.4: return rng.choice([1, -1])*rng.randint(0, 2**63-1) >> rng.randint(0, 62)
             return rng.choice([1.0, -1.0])*rng.random()*10.0**rng.randint(-30, 300)
