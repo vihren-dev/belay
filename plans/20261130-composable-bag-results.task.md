@@ -116,9 +116,9 @@ of a later slice keeps its evaluator, flags and output.
   (`Programs/Scripts/ScriptRun.lean`) and the migration laws of
   `packages/belay/Belay/Sqlite/Programs/Reasoning/` read outputs.
 - **Line counts.** The guesses of D13 are not a limit. Record the counts at each slice end. A
-  count above a guess does not stop a slice. The owner decisions that D6 and D10 require (a
-  statement that the readiness check newly refuses for a failure that does not depend on a
-  choice, and a `DISAGREE` of a newly modeled statement) still stop the affected work.
+  count above a guess does not stop a slice. The slice stops for an owner decision, as D6 and D10
+  require, if the readiness check newly refuses a statement that had a prediction and whose
+  failure does not depend on a choice, or if a newly modeled corpus statement gives `DISAGREE`.
 - **Files.** Each file stays below 200 lines. A finder is in its own sibling file, so no file
   of laws imports a finder. No `native_decide`. Guide examples stay in `tests/surface`.
 - **No compatibility path** (`CLAUDE.md`, "Replaced code"). A flag or helper that a slice
