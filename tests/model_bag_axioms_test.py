@@ -58,6 +58,8 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Bag.filterMap_filterMap", "Bag.map_filterMap", "Bag.filterMap_map", "Bag.filterMap_filter",
     "Bag.filter_filterMap", "Bag.filterMap_append", "Bag.take_iff_slice",
     "Ranked.flatten_windowLists", "Ranked.exists_lists", "Ranked.window_iff",
+    "Ranked.tieGroups_sorted_apart", "Ranked.rankLists_apart", "Ranked.rankLists_perm",
+    "Ranked.arrangeGroups_ofList", "Ranked.arrangeGroups_self", "Ranked.arrangeGroups_filter",
 )) + tuple(f"Belay.Sqlite.Model.Certificates.{name}" for name in (
     "Step.lawful_det", "Step.lawful_chain", "Step.lawful_each", "Step.lawful_pair",
     "Step.lawful_all", "Step.lawful_keepInput", "Step.lawful_readBlock", "Step.once_meaning",
@@ -70,6 +72,9 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "CertaintyTest.arrange", "CertaintyTest.chain", "CertaintyTest.each", "CertaintyTest.pair",
     "CertaintyTest.all", "CertaintyTest.once", "CertaintyTest.transport", "CertaintyTest.through",
     "CertaintyTest.mapOut",
+    "Step.lawful_distinct", "Step.lawful_distinctOr", "Step.windowLists_same",
+    "Step.rankWindowInto_self", "Step.lawful_rankWindow", "Step.lawful_orderTail",
+    "Step.orderTail_flatten", "CertaintyTest.rankWindow_test", "CertaintyTest.orderTail_test",
 )) + tuple(f"Belay.Sqlite.Model.{name}" for name in (
     "RangeExit.describes_unique", "rangeExit_describes", "rangeExit_eq_iff",
     "sumOrderTest_eq_none", "sumOrderTest_describes", "sumOrderTest_eq_some_iff",
