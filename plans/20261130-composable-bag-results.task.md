@@ -46,7 +46,8 @@ of a later slice keeps its evaluator, flags and output.
   list evaluator, the theorems Sound, Complete and Sample, the listing law, `Output.permitted`
   with the program rule (p2), the certainty tests, Level 1 and the finders, the readiness check
   of D6, the restated bridge laws with the tactic of D9, the `sql_select` rules, and the proof
-  of the exact `sum` test for inputs in the signed 64-bit range. The slice writes the list of
+  of the exact `sum` test for inputs of which each one that is not NULL converts through
+  `Value.sumInput?` to an integer in the signed 64-bit range. The slice writes the list of
   each claim and test that changes under D9, with its restatement over the meaning, into the
   findings, and records the measured capability losses in
   `docs/development/lean-simplification-goal.md`.
@@ -61,15 +62,16 @@ of a later slice keeps its evaluator, flags and output.
 
 - **Cadence** (`CLAUDE.md`, "Checks and their cadence"). Each edit of `packages/`:
   `just dev-build`, and `just dev-verdict` when the edit can change a prediction. Each commit:
-  the tests that touch the change, then `just review`. Slice end: `just dev-build`, then
-  `just test-full` and `just verdict`, and the mutant tests that the slice changes, by name.
+  the tests that touch the change, then `just review`. Slice end, after the review of its last
+  commit: `just test-full` and `just verdict`, and the mutant tests that the slice changes, by name.
   Task end: `just test-nix` and `just test-scheduled-checks`, once.
 - **Modules** (slice 1). `just dev-build` builds with `--wfail`, so a `sorry` fails. A Python
   test like `tests/model_bag_imports_test.py` checks the imports of `Certificates/` with
   `lean --deps`: only the prelude, the bag module and the directory. The axiom test of the bag
-  module (`tests/model_bag_axioms_test.py`) also names the main theorems of the slice. Lean examples, decided with
-  `decide +kernel`, show each new operation, each combinator on steps of the examples, Level 1,
-  and the bounded search with a search that stops at its limit. Each Python test has a timeout.
+  module (`tests/model_bag_axioms_test.py`) also names the main theorems of the slice. Lean
+  examples, decided with `decide +kernel`, show each new operation, each combinator on steps of the
+  examples, Level 1, and the bounded search with a search that stops at its limit. Each Python test
+  has a timeout.
 - **End-to-end** (named here, landed with their slice):
   - slice 2: the kernel examples of D12, among them `group_concat` over a tie (issue 494
     within one block), a proof that a result is not permitted, and a program proof that
@@ -96,9 +98,7 @@ of a later slice keeps its evaluator, flags and output.
   definition of the step's files (D8).
 - **A block is one composed step.** The meaning, the run, `Valid`, the default and the finders
   of a block come from one composition (D8). Slice 2 keeps a separate definition only for a
-  clause that the combinators do not carry, and writes the reason into the findings. If the
-  combinators of slice 1 do not carry a block of slice 2, that is a design signal: stop and
-  report.
+  clause that the combinators do not carry, and writes the reason into the findings.
 - **A missing run is not zero rows.** `Query.source` (`Schema/Dispatch/QueryFunctions.lean`)
   gives `none` for a failing derived source; `run c` is read only for a certificate that does
   not fail (D1, D6).
@@ -108,14 +108,17 @@ of a later slice keeps its evaluator, flags and output.
   (`Queries/Evaluation/StatementClock.lean`), which is false for a derived query with a
   fallible call. The check of D6 can replace a modeled sample result with `Output.unmodeled`.
 - **`Value.sumInput?` accepts each Lean integer.** The exact `sum` test needs the premise that
-  each input is in the signed 64-bit range, and the model shows that premise where it uses the
-  test.
-- **Programs.** `Model.Output.choosesResults` is true for `.permitted`, and the equal-step
+  each converted integer is in the signed 64-bit range, and the model shows that premise where it
+  uses the test.
+- **Programs.** Slice 2 makes `Model.Output.choosesResults` true for `.permitted`, which
+  it adds, and the equal-step
   premise of (p2) reads the predicates of permitted outputs. `ranScriptStep`
   (`Programs/Scripts/ScriptRun.lean`) and the migration laws of
   `packages/belay/Belay/Sqlite/Programs/Reasoning/` read outputs.
-- **Line counts.** The guesses of D13 are not a limit. Record the counts at each slice end.
-  Stop only on a design signal, not on a count.
+- **Line counts.** The guesses of D13 are not a limit. Record the counts at each slice end. A
+  count above a guess does not stop a slice. The owner decisions that D6 and D10 require (a
+  statement that the readiness check newly refuses for a failure that does not depend on a
+  choice, and a `DISAGREE` of a newly modeled statement) still stop the affected work.
 - **Files.** Each file stays below 200 lines. A finder is in its own sibling file, so no file
   of laws imports a finder. No `native_decide`. Guide examples stay in `tests/surface`.
 - **No compatibility path** (`CLAUDE.md`, "Replaced code"). A flag or helper that a slice
