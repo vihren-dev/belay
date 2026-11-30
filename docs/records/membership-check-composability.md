@@ -5,6 +5,10 @@ It was input for the revision of [ADR 0035](../adr/adr-0035-composable-bag-resul
 2026-11-30, which adopted the certificate evaluator and the membership check. The section
 [Corrections for ADR 0035](#corrections-for-adr-0035-found-on-the-way) refers to the ADR text
 before that revision; it is historical.
+A later revision of the ADR (2026-11-30, D7) uses the rules of Tool 2 only in *finders*:
+functions without laws that propose a certificate, which the check of Tool 1 then accepts or
+rejects. So an error in a rule of 2a to 2c can make a finder miss a certificate; it cannot make a
+result permitted that is not.
 
 This record answers one question for ADR 0035 (PR #497): if the model does not list the
 permitted results of a query, how well can it **check** that one given result is permitted, and
@@ -78,8 +82,8 @@ compares.
 | P1, P8 | an arrangement of the records inside each tie group | local: rearrange the list before the stable sort |
 | P2, P3 | the kept member of each class | local: rearrange the operand list |
 | P4, P5 | an arrangement of each group, per call | local, but one list feeds several readers today; independent choices need separate parameters |
-| P6 | a row for each reader of the group row | a real change in `records` (one composite row for each reader) |
-| P7 and every inner result (derived source, CTE, view, compound term, `IN`, `EXISTS`) | a permitted inner result for each subquery and distinct outer context, and for a scalar subquery the chosen first row; outer rows with equal values share it (ADR 0035 D5) | small: the seam exists (`EvalContext.subqueries`), and the evaluator builds it from the certificate |
+| P6 | a row for each reader of the group row; none for the one empty group of an aggregate query without `GROUP BY`, whose row is `group.headD []` | a real change in `records` (one composite row for each reader) |
+| P7 and every inner result (derived source, CTE, view, compound term, `IN`, `EXISTS`) | a permitted inner result for each subquery and distinct outer context, and for a scalar subquery the chosen first row; outer rows with equal values share it (ADR 0035 D5). The outer context is the list of cells that `Query.sourceAfter` makes: the first `Query.outer` cells of the outer row, filled with NULL | small: the seam exists (`EvalContext.subqueries`), and the evaluator builds it from the certificate |
 
 Properties:
 
@@ -106,9 +110,9 @@ result shows the group:
 
 | Aggregate | Arrangement can be read from the value | Tested | Script |
 | --- | --- | --- | --- |
-| `json_group_array`, `json_group_object` | for a value that is not NULL: split the text at the commas outside strings and brackets, compare the items with the rendered inputs as bags, and compare the text with the text of the replayed order. The rendered input is `Json.sqlValueText value json`: NULL as `null`, an INTEGER in decimal, a REAL by `jsonDoubleText`, a TEXT with the JSON subtype (`Expr.givesJson`) as it is and other TEXT as a JSON string, a BLOB that is valid JSONB as the text of its tree. A BLOB that is not valid JSONB makes the value NULL (`Json.groupArray`, `Json.groupObject`); this case has no decoding. For `json_group_object` a member is the label (`valueText`, cut at its first NUL byte, as a JSON string), `:` and the rendered value; a row with a NULL label adds no member (`Json.groupMembers`), so its position is not constrained; duplicate members are kept. A group without rows gives `[]`; an object without members gives `{}`. Parsing and comparing values is not enough: it accepts `[ 1 ]`, which the aggregate never gives. | yes, with a stand-in renderer over JSON values, TEXT and NULL (r18, r18_nulls_subtype); INTEGER, REAL, BLOB and the NUL cut are not tested | r18, r18_nulls_subtype |
+| `json_group_array`, `json_group_object` | for a value that is not NULL: split the text at the commas outside strings and brackets, compare the items with the rendered inputs as bags, and compare the text with the text of the replayed order. The rendered input is `Json.sqlValueText value json`: NULL as `null`, an INTEGER in decimal, a REAL by `jsonDoubleText`, a TEXT with the JSON subtype (`Expr.givesJson`) as it is and other TEXT as a JSON string, a BLOB that `Json.readBlob` reads as a tree as the text of that tree. Each other BLOB (not JSONB, or JSONB that the model does not describe, for example `X'C70161'`) makes the value NULL (`Json.groupArray`, `Json.groupObject`); this case has no decoding. Different inputs can render as the same bytes (the INTEGER 1 and the JSON text `1`; two labels that are equal up to the first NUL byte), so the text can fix the arrangement only up to such inputs. For `json_group_object` a member is the label (`valueText`, cut at its first NUL byte, as a JSON string), `:` and the rendered value; a row with a NULL label adds no member (`Json.groupMembers`), so its position is not constrained; duplicate members are kept. A group without rows gives `[]`; an object without members gives `{}`. Parsing and comparing values is not enough: it accepts `[ 1 ]`, which the aggregate never gives. | yes, with a stand-in renderer over JSON values, TEXT and NULL (r18, r18_nulls_subtype); INTEGER, REAL, BLOB and the NUL cut are not tested | r18, r18_nulls_subtype |
 | `jsonb_group_array`, `jsonb_group_object` | not analyzed | no | none |
-| `group_concat`, `string_agg` | sufficient: the separator is constant, not NULL, and one character that no `concatText` of an operand contains. `concatRows` skips a NULL operand (no text and no separator); `concatText` gives the decimal digits of an INTEGER, `realText` of a REAL, and the bytes of a TEXT or BLOB. `groupConcatValue` is NULL exactly when every operand is NULL, the empty group included. So a NULL value is permitted exactly then; a text value is permitted when its pieces at the separator are, as a bag, the `concatText` of the operands that are not NULL. "Constant, not empty and in no value" is not sufficient: `a`, `b` with `aa` gives `aaab`, whose first `aa` starts in a value. If not decodable: hard (see 2d) | yes, over TEXT and NULL operands; INTEGER, REAL and BLOB operands not tested | r18, r18_nulls_subtype |
+| `group_concat`, `string_agg` | sufficient: the separator is constant, not NULL, and one byte (`concatSeparator` gives `[b]`) that no `concatText` of an operand contains; texts and separators are byte strings, also of a BLOB or of text that is not UTF-8, and the pieces are compared as byte slices. `concatRows` skips a NULL operand (no text and no separator); `concatText` gives the decimal digits of an INTEGER, `realText` of a REAL, and the bytes of a TEXT or BLOB. `groupConcatValue` is NULL exactly when every operand is NULL, the empty group included. So a NULL value is permitted exactly then; a text value is permitted when its pieces at the separator are, as a bag, the `concatText` of the operands that are not NULL. "Constant, not empty and in no value" is not sufficient: `a`, `b` with `aa` gives `aaab`, whose first `aa` starts in a value. If not decodable: hard (see 2d) | yes, over TEXT and NULL operands; INTEGER, REAL and BLOB operands not tested | r18, r18_nulls_subtype |
 | `sum`, `total`, `avg` with a double-class input | no | | |
 
 An arrangement of P4 gives one text when the rows that emit something emit equal items: for a
@@ -162,9 +166,9 @@ bag T. "Plain family" is defined in 2b. A formula is shown only for the input fa
 | `count(*)`, `count(x)` | one part of size k; plain family | an interval | yes | r11 |
 | `count(*)`, `count(x)` | block parts (2b) | no formula: the interval rule fails (a choice between a block of one row and a block of three rows gives 1 and 3, not 2). Membership is not analyzed | the counterexample only | r11 |
 | `min`, `max` | one part of size k | counting test for each candidate | yes | r11 |
-| `GROUP BY g` with `count(*)` | one part of size k | counts c_g with 1 ≤ c_g ≤ size of the group and Σ c_g = k. Keys without NULL | yes | r11 |
+| `GROUP BY g` with `count(*)` | one part of size k | counts c_g with 1 ≤ c_g ≤ size of the group and Σ c_g = k. Keys without NULL. Only when the result shows the one grouping key of each group; without the keys the counts must be matched to the groups (not analyzed) | yes | r11 |
 | `DISTINCT`, `GROUP BY` keys | one part of size k; several parts with hidden rows | one part: a set K of classes and, for each class in K, the row of the result that is a member of T in that class, with \|K\| ≤ k ≤ the rows of T in K. Several parts: no pooled inequality (each part has its own bounds); `member_distinct_multi`, a flow that enforces the bounds of each part and one row of each class of the result. Values without NULL | yes | r09_10 (rule 10) |
-| `x IN (…)`, `NOT IN` (with NULLs) | one part of size k | From `inValue`: an empty inner result gives 0 (`NOT IN`: 1) also for a NULL operand; otherwise a NULL operand gives NULL, a match gives 1 (`NOT IN`: 0), else a NULL in the inner result gives NULL, else 0 (`NOT IN`: 1). `WHERE` keeps a row only for 1. `IN`: the outer rows that are not NULL whose class is in a set S of matched classes, with \|S\| ≤ k ≤ the rows of T in S plus the rows of T outside the classes of the outer rows (NULL included). `NOT IN`: for k = 0 every outer row. For k > 0: when T has a NULL, the empty result (with a chosen NULL no row gets 1); and, when k ≤ the rows of T that are not NULL, the outer rows that are not NULL whose class is not in S, for each such S over those rows | yes | r12 |
+| `x IN (…)`, `NOT IN` (with NULLs) | one part of size k | Only when the comparison of the operand with the inner values is an equivalence on these values (one affinity and collation for all of them; `comparisonOperands` with TEXT affinity on one side only can break this). From `inValue`: an empty inner result gives 0 (`NOT IN`: 1) also for a NULL operand; otherwise a NULL operand gives NULL, a match gives 1 (`NOT IN`: 0), else a NULL in the inner result gives NULL, else 0 (`NOT IN`: 1). `WHERE` keeps a row only for 1. `IN`: the outer rows that are not NULL whose class is in a set S of matched classes, with \|S\| ≤ k ≤ the rows of T in S plus the rows of T outside the classes of the outer rows (NULL included). `NOT IN`: for k = 0 every outer row. For k > 0: when T has a NULL, the empty result (with a chosen NULL no row gets 1); and, when k ≤ the rows of T that are not NULL, the outer rows that are not NULL whose class is not in S, for each such S over those rows | yes | r12 |
 | `EXISTS` | plain family with hidden rows, without a global constraint | from the smallest and largest size | yes | r13_14 (rule 14) |
 | `ORDER BY … LIMIT` | one part of size k; several parts with hidden rows (flow) | counting test on the keys of the rows left out | yes | r15 |
 | `INTERSECT`, `EXCEPT` | one part of size k on one side, or on each side | counting test; dynamic program when both sides are uncertain | yes | r17 |
@@ -272,8 +276,12 @@ integer `sum` is the subset-sum row of this table.
 - Membership over block parts (a join, rule 13c), also for `count` and the decodable aggregates.
 - `jsonb_group_array` and `jsonb_group_object`; a BLOB input of a text JSON aggregate (valid
   JSONB renders as JSON text; another BLOB makes the value NULL).
-- Whether `total` or `avg` over integer-class inputs can read the order when an order overflows
-  (`search7.py` found no case).
+- A proof that `total` and `avg` over integer-class inputs do not read the order when an order
+  overflows. `search7.py` and `search8.py` found no case. Reasoned, not proved: each
+  Kahan-Babuska-Neumaier step keeps the exact rounding error while the error term stays below
+  2^53, which holds for at most about 2^21 inputs, so each order gives the double nearest to the
+  exact sum. The model cannot prove this today: Lean's `Float` operations are opaque, and the
+  model has no law about them.
 - NULL keys for `GROUP BY` with `count(*)` in 2c, and the certainty tests of r16 for
   `DISTINCT`, `sum` and the `GROUP BY` keys with NULL inputs. (The membership formula for integer
   `sum` over one part of size k is tested with NULL inputs in r11.)
