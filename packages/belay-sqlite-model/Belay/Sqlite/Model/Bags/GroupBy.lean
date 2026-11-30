@@ -22,7 +22,7 @@ variable {α β : Type} (same : α → α → Bool)
 themselves: the rows that {name}`firstOfEach` keeps are a pick of {lit}`l` ({name}`IsPick`):
 - no two kept rows compare true, in list order,
 - each kept row is a row of {lit}`l`, and
-- each row of {lit}`l` compares true with a kept row, as the first argument of {lit}`same`.
+- for each row {lit}`z` of {lit}`l`, there is a kept row {lit}`w` for which {lit}`same w z` is true.
 
 Proof sketch: the fold invariant {name}`foldl_keepFirst_facts`, applied with an empty initial
 list, supplies the three properties of a pick. -/

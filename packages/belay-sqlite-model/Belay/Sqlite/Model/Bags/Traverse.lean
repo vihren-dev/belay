@@ -118,7 +118,9 @@ theorem traverse_ofList (f : α → ND β) (l : List α) :
 
 /-- For each {lit}`f` and all lists {lit}`l` and {lit}`outs`: if {lit}`l.mapM f` permits
 {lit}`outs`, then {name}`traverse` of the bag of {lit}`l` permits the bag of {lit}`outs`. The choice
-of each row in list order gives a permitted result. -/
+of each row in list order gives a permitted result.
+Proof sketch: after the rewrite with {name}`traverse_ofList`, the list {lit}`outs` itself is the
+witness of the permitted bag. -/
 theorem traverse_sample (f : α → ND β) {l : List α} {outs : List β} (h : l.mapM f outs) :
     (ofList l).traverse f (ofList outs) := by
   rw [traverse_ofList]
