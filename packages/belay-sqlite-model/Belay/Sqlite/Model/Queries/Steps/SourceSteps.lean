@@ -8,9 +8,11 @@ namespace Belay.Sqlite.Model.Resolved
 # FROM, joins and WHERE as steps that do not choose
 
 The source rows of a query block and its {lit}`WHERE` filter are steps without a choice
-({name}`Certificates.Step.det`). Each step is lawful: its list function gives a list of the bag
-that its bag function gives from the bags of its inputs. So a certificate has no choice for the
-order of a table scan, of the rows so far, or of the pairs of a join: later steps read only bags.
+({name}`Certificates.Step.det`). The join step and the {lit}`WHERE` step are lawful for all
+inputs; the step of all sources is lawful when no source is a derived source. A lawful step: its
+list function gives a list of the bag that its bag function gives from the bags of its inputs. So
+a certificate has no choice for the order of a table scan, of the rows so far, or of the pairs of
+a join: later steps read only bags.
 -/
 
 open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
@@ -34,8 +36,9 @@ theorem joinStep_lawful (context : EvalContext) (leftWidth : Nat) (join : QueryS
 
 /-- The sources of a block, joined in written order, as a step without a choice: its input is the
 source rows before the first source, its evaluator is the fold of {name}`QuerySource.join`, and its
-meaning is the fold of {name}`QuerySource.joinBag` from the bag form of the input. A run that gives
-none has the result none in the meaning too. -/
+meaning is the fold of {name}`QuerySource.joinBag` from the bag form of the input. The law
+({lit}`fromStep_lawful`) holds only when no source is a derived source: for a derived source the
+meaning gives none, but the evaluator can give rows. -/
 def fromStep (context : EvalContext) (database : Database) (initial : Option Database)
     (sources : List QuerySource) :
     Step SourceRows Unit (Option SourceRows) SourceBag (Option SourceBag) :=

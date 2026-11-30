@@ -8,6 +8,15 @@ namespace Belay.Sqlite.Model.Resolved
 
 open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
 
+/-!
+# Joins over bags
+
+This module gives the bag forms of the join functions of {lit}`QueryJoins`. The bag of each list
+that a list function gives is the bag function of the bags of its inputs ({lit}`ofList_joinRows`).
+So the order of the left rows and of the candidate rows does not change how many times each joined
+row occurs ({lit}`joinRows_perm`).
+-/
+
 /-- The rows of a join for one left row, over a bag of candidate rows: the concatenation of
 {lit}`row` with each candidate for which the {lit}`ON` condition is true. It is the bag form of
 {name}`joinMatches`. -/
