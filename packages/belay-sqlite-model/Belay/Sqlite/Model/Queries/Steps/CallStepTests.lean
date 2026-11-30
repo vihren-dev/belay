@@ -42,8 +42,10 @@ theorem callStep_lawful (context : EvalContext) (call : Aggregate) :
   case max => exact Step.lawful_of_sameResults (maxStep_lawful ..) (sameResults_max ..)
   all_goals exact ordered _ (fun _ => rfl) fun _ _ => rfl
 
-/-- The certainty test of a call of the second form whose value is {lit}`outer` of the keys of its
-rows: {name}`CertaintyTest.arrangedBy`, carried over by {name}`sameResults_arranged`. -/
+/-- The certainty test of a call of the second form: true when the keys {lit}`key` of all rows of
+the group are equal. The premise {lit}`factors` says that two lists of rows with equal lists of
+keys give the same value of the call. It is {name}`CertaintyTest.arrangedBy`, carried over by
+{name}`sameResults_arranged`. -/
 def arrangedCallTest (context : EvalContext) (call : Aggregate)
     (meaning : ∀ bag, callMeaning context call bag =
       (arrangedStep fun rows => call.eval context rows).meaning bag)

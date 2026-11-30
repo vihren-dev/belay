@@ -69,6 +69,11 @@ example : (callStep context minNocase).meaning (Bag.ofList twoCases) upperA :=
 example : (callStep context minNocase).valid twoTexts { member := some lowerB } = false := by
   decide +kernel
 
+/-- A member is not a valid choice of {lit}`count(*)`: only {lit}`min` and {lit}`max` have an
+extremum class. -/
+example : (callStep context .countRows).valid twoTexts { member := some (.integer 2) } = false := by
+  decide +kernel
+
 /-- The certainty test of {lit}`min` under {lit}`NOCASE` is false on {lit}`'a'` and {lit}`'A'`,
 and true on {lit}`'a'` and {lit}`'b'`. -/
 example : (callTest context minNocase).test twoCases = false ∧
