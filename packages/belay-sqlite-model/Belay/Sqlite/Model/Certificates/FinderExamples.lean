@@ -30,6 +30,11 @@ def concatDecoder : Finder concatStep where
 
 example : concatDecoder.decode [3, 1, 2] 213 = [([2, 1, 3], ())] := by decide +kernel
 
+-- The decoder reads one digit for each of 21 input rows.
+example : concatDecoder.decode (List.replicate 21 7) (digits (List.replicate 21 7)) =
+    [(List.replicate 21 7, ())] := by
+  decide +kernel
+
 /-- The decoder finds the certificate of {lean}`213` in one check, so {lean}`213` is permitted. -/
 theorem concat_213_permitted : concatStep.Permitted (· == ·) [3, 1, 2] 213 :=
   Finder.search_found concatStep_lawful concatDecoder (fails := fun _ => false) (limit := 1)
