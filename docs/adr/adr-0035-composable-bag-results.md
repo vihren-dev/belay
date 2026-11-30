@@ -847,9 +847,9 @@ result without ORDER BY is one sorted list were restated on bags, for ADR 0034 o
 decided on 2026-11-30 (decision 13): the capability score does not gate this ADR, and the losses
 of this section are accepted under the present rule, without a change of the rule or the thresholds
 of the goal document. The approval statement of that document records this decision with its date
-before slice 2 begins, and the milestone record of slice 2 there gives the measured losses. One
-requirement stays, for the users of the claims: slice 2 lists each claim and test that changes, with
-its restatement over the meaning.
+before slice 2 begins, and the milestone record of each slice there gives the losses measured by
+then. One requirement stays, for the users of the claims: slice 2 lists each claim and test that
+changes, with its restatement over the meaning.
 
 ## Consequences
 
