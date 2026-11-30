@@ -19,7 +19,8 @@ open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
 
 /-- For each list of rows and selection whose arrangement, if it has one, is a permutation of the
 rows: the arrangement of the selection ({name}`CallSelection.rowsOr`) is a permutation of the
-rows. -/
+rows. Proof sketch: without an arrangement, the rows are a permutation of themselves; with one,
+the premise gives the permutation ({name}`List.isPerm_iff`). -/
 theorem CallSelection.rowsOr_perm {rows : List (List Value)} {selection : CallSelection}
     (arranged : selection.1.all (·.isPerm rows) = true) : (selection.rowsOr rows).Perm rows := by
   unfold CallSelection.rowsOr
@@ -107,7 +108,8 @@ def callTest (context : EvalContext) : (call : Aggregate) → CertaintyTest (cal
       congrArg groupConcatValue h
 
 /-- For each context and operand: the certainty test of {lit}`count(x)` is true on each group, and
-so is the test of {lit}`count(*)`. -/
+so is the test of {lit}`count(*)`. Proof sketch: both tests are the test of a step that does
+not choose ({name}`Certificates.CertaintyTest.det`), which is true by reduction. -/
 theorem callTest_count (context : EvalContext) (operand : Expr) (rows : List (List Value)) :
     (callTest context (.count operand)).test rows = true ∧
       (callTest context .countRows).test rows = true := ⟨rfl, rfl⟩
