@@ -29,8 +29,11 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   that other proofs use, plain words for the order laws of `ND` and for `firstOfEach` and
   `distinct_sample`, docstring lines at most 100 characters, and the `groupBy` argument recorded
   as a proposed deviation. Tests: `just dev-build`.
+- 2026-11-30: refactor: findings of the review of ff15a74c. The coverage property of
+  `firstOfEach_isPick` in the order of `IsPick`, a proof sketch for `traverse_sample`, and a
+  heading for the proposed deviation. Tests: `just dev-build`.
 
-## Decisions of slice 1 that the ADR does not fix
+## Proposed deviation from ADR 0035 D3
 
 - Proposed deviation from D3, pending an owner decision: `Bag.groupBy` takes the proof that the
   relation is an equivalence:
