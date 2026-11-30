@@ -119,6 +119,15 @@ of a later slice keeps its evaluator, flags and output.
   count above a guess does not stop a slice. The slice stops for an owner decision, as D6 and D10
   require, if the readiness check newly refuses a statement that had a prediction and whose
   failure does not depend on a choice, or if a newly modeled corpus statement gives `DISAGREE`.
+- **Size of slice 2** (survey of 2026-11-30). `Query.results` has about 35 files that use it and
+  `Query.fails` about 50; the certificate arguments change their proofs. The Boolean checks that
+  replace the decidable instances of `OutputChoice` reach about 70 files that use `decide` on a
+  check.
+- **Mutants read exact lines.** `conformance/possible_result_mutants.py` matches lines of
+  `PossibleResults.lean` and `Bags/WindowResults.lean`. A change of such a line changes the mutant
+  in the same commit.
+- **`possibleOutput` keeps its type** (`Programs/Scripts/PossibleOutput.lean`):
+  `NativeOutput.fits` of the conformance package reads it.
 - **Files.** Each file stays below 200 lines. A finder is in its own sibling file, so no file
   of laws imports a finder. No `native_decide`. Guide examples stay in `tests/surface`.
 - **No compatibility path** (`CLAUDE.md`, "Replaced code"). A flag or helper that a slice
