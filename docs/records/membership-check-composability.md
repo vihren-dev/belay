@@ -213,7 +213,7 @@ row of this table.
    order if and only if all inputs are integer-class, the total is in range, and the sum of the
    positive values is above the maximum or the sum of the negative values is below the minimum. So
    an exact test can replace a conservative one for a `sum` whose inputs no choice selects.
-Reasoned, not tested by a script: the positive values first overflow
+   Reasoned, not tested by a script: the positive values first overflow
    when their sum is above the maximum; if the total is in range, adding a negative value while the
    running sum is not negative and a positive value while it is negative never leaves the range; one
    double-class input clears the overflow or prevents it. `p1.sql` shows one case (`i1`, `i2`).

@@ -5,7 +5,11 @@ Changed 2026-11-30, after the owner's decisions of that day: the listing of all 
 longer required (D1, D3); a certificate evaluator with two theorems (D1) and a membership check
 in three levels (D7) replace it; the judge slice is removed (D10, D11); a code-structure rule is
 added (D8); D2, D4 and D6 are corrected from the [membership-check
-record](../records/membership-check-composability.md).
+record](../records/membership-check-composability.md). After two reviews of the same day, these
+parts are corrected: failures (D1, D6), the aggregate steps, `INTERSECT` and the certainty tests
+(D3, D4), the certificate of expression subqueries and the write paths (D5), the visible choices
+(D7), programs that read `Output.permitted` (D9), the slices (D11, D12) and the capability
+effects (D13). Open owner decision 8 gets the program rule, and open decision 13 is new.
 Evidence: the [realizability experiment](../../experiments/realizable-results/README.md), with
 its [Lean notes](../../experiments/realizable-results/lean/NOTES.md) and its
 [native run](../../experiments/realizable-results/native/RESULTS.md); the report in
@@ -103,8 +107,11 @@ value as the certain result:
   `group_concat(x, sep)` reads pairs of a value and a separator, and drops the separator of the
   first row that it keeps (`concatRows` in `M/Queries/Evaluation/QueryEval.lean`).
 - `sum`, `total` and `avg` read the order when one input is double-class (`Value.sumInput?` in
-  `M/Queries/Evaluation/Summation.lean`: a REAL, a TEXT that is not integer-like, or a BLOB).
-  Two inputs are enough when one is an integer with an absolute value of at least 2^52.
+  `M/Queries/Evaluation/Summation.lean`: a REAL, a BLOB, or a TEXT that does not convert to an
+  integer, for example `'0.5'` or `'abc'`). Two inputs are enough when one is an integer with an
+  absolute value of at least 2^52. `total` and `avg` over integer inputs also read the order when
+  one order overflows: the overflow starts the approximate sum. Whether `sum` fails can depend on
+  the order (D6).
 - `min` and `max` over values that compare equal but differ give one of them. The member that
   SQLite gives depends on the plan: with an index, `max(x)` gives another tied member than
   without one (local probe `p3.sql` on SQLite 3.51.0).
@@ -200,10 +207,12 @@ findings, used in D1, D6 and D7:
 - A choice that the result shows (a *visible* choice) can be read from the result. A choice that
   a later step consumes (a *hidden* choice) needs a compact description of the permitted set
   (2b), a closed formula for the last hidden step (2c), or a search.
-- Five shapes are hard problems (2d): an integer `sum` over a chosen sub-bag (subset-sum), a
-  `sum` with double-class inputs, `group_concat` with a separator that a value contains, a lossy
-  projection after a join over a chosen sub-bag (exact cover), and a join of two chosen sources
-  (balanced biclique). The hardness is reasoned, not tested.
+- Four shapes contain a known hard problem (2d): an integer `sum` over a chosen sub-bag
+  (subset-sum), `group_concat` with a separator that a value contains or that is empty
+  (3-PARTITION), a lossy projection after a join over a chosen sub-bag (exact cover), and a join
+  of two chosen sources (balanced biclique). The reductions are reasoned, not tested. A fifth
+  shape, a `sum`, `total` or `avg` with double-class inputs, has no reduction and no known
+  efficient check.
 
 ## Decision
 
@@ -212,27 +221,45 @@ findings, used in D1, D6 and D7:
 - **The meaning.** A proposition over ranked results, `ND (Ranked (List Value))`: the results
   that SQLite may give. It is the composition of one step for each clause (D4, D5). Each step is
   a definition over the bags and ranked rows of the module, with a type of the form
-  `… → ND (Ranked β)` or `… → ND (Bag β)`. The meaning is not computed.
+  `… → ND (Ranked β)` or `… → ND (Bag β)`. The meaning is not computed. It has no error: it
+  describes the results of runs that do not fail (D6).
 - **The evaluator with a certificate.** The present list evaluator, with one more argument: a
   certificate `c` that gives the choice of each step that chooses (the record's table "Tool 1").
-  For one query, database and context, it is a deterministic function from certificates to a
-  run: a ranked result, or a fault (D6). A decidable predicate `Valid c` says that each choice in
-  `c` is one that its step permits, for example that an arrangement of a group is a permutation
-  of the group. The final order inside a tie group (P8) is not part of a certificate: a ranked
-  result keeps each tie group as a bag.
+  A certificate is finite data. For one query, database and context, the evaluator is a
+  deterministic function from certificates to a run: a ranked result, a fault, an overflow and a
+  mismatch, as `QueryRun` has them today (`M/Queries/Evaluation/QueryRun.lean`). A decidable
+  predicate `Valid c` says that each choice in `c` is one that its step permits, for example
+  that an arrangement of a group is a permutation of the group.
+- **What a certificate holds.** Each choice that a step of the query makes over a list that
+  SQLite does not order: an arrangement before a window (P1), the kept member of a class (P2,
+  P3), an arrangement of the rows of an aggregate call (P4), the member of an extremum class
+  (P5), the row of a group for each reader (P6), and the certificates of the subqueries with
+  the row that a scalar subquery reads (P7, D5). The order inside a tie group of the outermost
+  result (P8) is not part of a certificate: a ranked result keeps each tie group as a bag. A
+  derived source, a CTE, a view and a compound term give a bag to the outer block (D2), so an
+  outer step that reads an order over such a source reads its own arrangement (P1 or P4), not
+  an order of the inner result.
 - **The sample.** The evaluator with the default certificate `default`, which is valid. Its
   rows are the rows of `Query.results` today: scan order, stable sort, first rows. The present
   list functions get the certificate as an argument, and the sample is their call with
   `default`, so no second evaluator exists. The conformance runner predicts with the sample
   (D10). `Query.run` keeps these rows.
 
-The theorems, for every modeled query, where `run c` is the ranked result of a run without a
-fault:
+A run *fails* when one of these holds: its fault is not `.none`, its overflow is true, its
+mismatch is true, or the fault of its source rows is not `.none`. `run c` is the ranked result of
+the run with the certificate `c`. The theorems:
 
-- **Sound.** `∀ c, Valid c → run c has no fault → meaning (run c)`.
-- **Complete.** `∀ r, meaning r → ∃ c, Valid c ∧ run c has no fault ∧ (run c).canon = r.canon`.
-- **Sample.** `∃ r, meaning r ∧ r.arrange (Query.results …)`. It is a corollary of soundness,
-  of `Valid default`, and of the law that the sample list is an arrangement of `run default`.
+- **Sound**, for every modeled query: `∀ c, Valid c → ¬ fails c → meaning (run c)`.
+- **Complete**, for every modeled query on which no valid certificate fails (D6, first case):
+  `∀ r, meaning r → ∃ c, Valid c ∧ ¬ fails c ∧ (run c).canon = r.canon`.
+- **Sample**, for the same queries: `∃ r, meaning r ∧ r.arrange (Query.results …)`. It is a
+  corollary of soundness, of `Valid default`, and of the law that the sample list is an
+  arrangement of `run default`.
+
+On a query on which every valid certificate fails with the same error (D6, second case), the
+output is that error, and completeness and the sample theorem do not apply: the meaning can
+permit a result there, for example the NULL that `Aggregate.eval` gives for a `sum` that
+overflows, but SQLite gives the error.
 
 The sample is a result that the meaning permits, not a claim that SQLite gives it: for the
 flattened LIMIT, SQLite never gives the sample `2, 3` (Context). A list of all permitted results
@@ -251,11 +278,12 @@ The meaning is the wide meaning: it permits each result that the SQLite document
 - **No order from plans.** The pairing order of a join and the order of the groups of GROUP BY
   are not orders of the result.
 - **Values that read an order take each permitted order.** `group_concat`, `string_agg`, the
-  JSON group aggregates, and `sum`, `total` and `avg` with a double-class input take each
-  arrangement of the group, each call independently. For `group_concat(x, sep)` the arranged
-  items are pairs of a value and a separator. `min` and `max` give each value among the values
-  that compare equal to the result. DISTINCT, `UNION`, `INTERSECT` and `EXCEPT` keep each
-  permitted row of a set of equal rows (`Bag.distinct`).
+  JSON group aggregates, `sum`, `total` and `avg` with a double-class input, and `total` and
+  `avg` over integer inputs on which one order overflows (D4) take each arrangement of the group,
+  each call independently. For `group_concat(x, sep)` the arranged items are pairs of a value and
+  a separator. `min` and `max` give each value among the values that compare equal to the
+  result. DISTINCT and `UNION` keep each permitted row of a set of equal rows (`Bag.distinct`).
+  `INTERSECT` and `EXCEPT` keep a row of the left operand (D4).
 - **The row of a group.** The subset has no bare columns (Context). Each reader of the row of a
   group (each result column, the `HAVING` condition, each `ORDER BY` term) reads the grouping
   terms on a row of the group that it chooses, independently of the other readers. The
@@ -265,9 +293,14 @@ The meaning is the wide meaning: it permits each result that the SQLite document
   documentation; the subset has no case in which SQLite was seen to give a value that the
   interpretation does not permit. So the result `1.0` and `1` of
   `SELECT a+0, a+0, max(n) ... GROUP BY 1` (ADR 0030 D5) stays permitted. The choice changes a
-  result only when the rows of a group have grouping values that compare equal but differ. An
-  aggregate call with `FILTER` is outside the modeled subset: the text frontend refuses it
+  result only when a reader gives different values or JSON flags on the rows of a group, for
+  example when the rows have grouping values that compare equal but differ. An aggregate call
+  with `FILTER` is outside the modeled subset: the text frontend refuses it
   (`packages/belay-sqlite-text/Belay/Sqlite/Frontend/Grammar/Queries.lean`).
+
+A value is *double-class* when `Value.sumInput?` (`M/Queries/Evaluation/Summation.lean`) makes it
+a double: a REAL, a BLOB, or a TEXT that does not convert to an integer, for example `'0.5'` or
+`'abc'`. An input of the other values is *integer-class*.
 
 The wide meaning permits results that the tested SQLite builds never gave (the slack table). This
 ADR accepts that: the documentation permits them, and a later SQLite build or another plan can
@@ -286,9 +319,13 @@ The module stays pure: its files import only the Lean core library and other fil
 - **Operations.**
   - `Bag.flatMap : (α → Bag β) → Bag α → Bag β`, for joins.
   - `Bag.traverse : (α → ND β) → Bag α → ND (Bag β)`: an independent choice for each row, for
-    example a correlated subquery for each outer row, or a pick for each group.
-  - `Bag.groupBy`: the bag of groups of a bag, each group a key and a bag of rows, under an
-    equivalence that the caller gives.
+    example a pick for each group.
+  - `Bag.groupBy : (α → α → Bool) → Bag α → Bag (Bag α)`: the bag of the non-empty groups of a
+    bag, under an equivalence that the caller gives. It is the bag form of `groups`
+    (`M/Queries/Evaluation/QueryEval.lean`), which gives the same groups as a list in the order
+    of their first rows. A group has no key: a reader of the grouping values reads them on a
+    row of the group (P6). Its laws need that the relation is an equivalence; the comparison of
+    the grouping terms under their collations is one.
   - `Bag.pick : Bag α → ND α` (one member) and emptiness, if a proof needs them as names (owner
     decision 5).
 - **Relations on `ND`.**
@@ -316,15 +353,15 @@ that the step adds.
 
 | Clause | List evaluator today | Step of the meaning | Certificate |
 | --- | --- | --- | --- |
-| FROM table | `Table.scanRows` | `Bag.ofList` of the rows | none |
+| FROM, each source that is not a subquery | `Table.scanRows`, the rows of `before.t`, `json_each`, a pragma, the one empty row of a query without FROM | `Bag.ofList` of the rows | none |
 | Joins | `joinRows`, `joinRow` | `Bag.product`, `Bag.flatMap` | none (pairing order is gone) |
 | WHERE | `filtered` | `Bag.filter` | none |
 | GROUP BY | `queryGroups` | `Bag.groupBy` | none (group order is gone) |
-| Aggregates | `Aggregate.eval` | a function of the bag; `Bag.aggregate` for order-reading ones | an arrangement of the group for each order-reading call (P4); a member of the extremum class for each `min` and `max` call (P5) |
+| Aggregates | `Aggregate.eval` | a function of the bag for an order-free call; `Bag.aggregate` for an order-reading call; the extremum class and a pick for `min` and `max` | an arrangement of the group for each order-reading call (P4); a member of the extremum class for each `min` and `max` call (P5) |
 | Group row | `Query.groupRow`, `Aggregate.decidingRow`, `Query.firstRowColumns` | a pick from the rows of the group for each reader of D2 | a row of the group for each reader (P6) |
 | HAVING | inside `records` | `Bag.filter` of the groups | none |
 | DISTINCT | `distinctRecords` | `Bag.distinct` | the kept member of each class (P2) |
-| Compound | `CompoundOperator.combine` | `++`, `Bag.distinct`, `Bag.filter` | the kept member of each class (P3) |
+| Compound | `CompoundOperator.combine` | `UNION ALL`: `++`; `UNION`: `Bag.distinct` of `++`; `INTERSECT`, `EXCEPT`: `Bag.distinct` of the left operand, then `Bag.filter` by membership in the right operand | the kept member of each class: of both operands for `UNION`, of the left operand for `INTERSECT` and `EXCEPT` (P3) |
 | ORDER BY | stable sort in `Query.results` | `Ranked.rank` | none |
 | OFFSET, LIMIT | `drop`, `take` in `Query.results` | `Ranked.window` | an arrangement of the records of each tie group before the sort (P1) |
 | Result columns | inside `records` | `Ranked.map` | none |
@@ -334,23 +371,52 @@ that the step adds.
 of that empty group is the empty source row of the evaluator (`group.headD []`), not a pick. With
 GROUP BY, no rows give no groups.
 
-**Order-free and order-reading aggregates.** `count`, `min` and `max` (up to the member of P5),
-and `sum`, `total` and `avg` over integer-class inputs only are functions of the bag;
-`Bag.aggregate_of_perm` gives them from the list function. A `sum`, `total` or `avg` with a
-double-class input folds its values in the order of the rows (`SumState.add`, ADR 0034 probe P7),
-so it reads the order, as `group_concat`, `string_agg` and the JSON group aggregates do. The
-steps that read SQL values (comparisons, collations, the sort keys of `compareSort`) take them as
-arguments, as `Ranked.rank` takes its order today.
+**Order-free and order-reading aggregates.**
+
+- *Order-free.* `count(*)` and `count(x)`, and `sum`, `total` and `avg` over a group whose
+  inputs are all integer-class and on which no order overflows (the test of D6). Their list
+  function gives the same value on each permutation of the group, so `Bag.aggregate_of_perm`
+  gives the step from the list function.
+- *`min` and `max`.* `extremum` keeps the first of the values that compare equal to the
+  extremum, so it is not invariant under permutation, and `Bag.aggregate_of_perm` does not apply
+  to it. The step gives the extremum class of the bag (the non-NULL values that compare equal to
+  the extremum, NULL when there are none), and the choice P5 picks one member of it.
+- *Order-reading.* `group_concat`, `string_agg`, the JSON group aggregates, and `sum`, `total`
+  and `avg` over a group with a double-class input or on which one order overflows. `SumState.add`
+  folds the values in the order of the rows: a double-class input or an overflow starts the
+  approximate sum, and the point at which it starts changes the result (ADR 0034 probe P7, the
+  record's correction 2). The step is `Bag.aggregate`: each arrangement of the group, chosen by
+  P4. For `sum`, an order that overflows fails, and D6 decides whether the query is modeled;
+  `total` and `avg` never fail, so for them an overflow is only a choice.
+
+The steps that read SQL values (comparisons, collations, the sort keys of `compareSort`) take them
+as arguments, as `Ranked.rank` takes its order today.
+
+**`INTERSECT` and `EXCEPT`.** The meaning keeps a row of the left operand of each class, as
+`CompoundOperator.combine` and `CompoundOperator.keepsCertain`
+(`M/Queries/Evaluation/CompoundRows.lean`) do. `EXCEPT` removes each class that the right
+operand has, so it can never give a row of the right operand. Whether SQLite can give the right
+member of a class for `INTERSECT` is not verified (Not decided here). Until native evidence shows
+it, the meaning, the certificate, the evaluator and the certainty test all use the left operand
+only.
 
 **Certainty tests.** Each step that chooses gets a decidable test with the law: when the input
 of the step is certain and the test holds, every valid choice gives the same output. The tests
 may be conservative. The present flags of `distinctCertain`, `keepsCertain` and the window become
-these tests for their steps. New tests: an order-reading call whose items (values, and the
-separator for `group_concat`) are all identical, or that has at most one item; a `sum`, `total`
-or `avg` whose inputs are all integer-class and for which no order overflows (D6); a `min` or
-`max` whose extremum class has identical values; a group whose grouping values are identical on
-every row. D9 uses the tests to select the output form, and D7 uses them in the membership
-check.
+these tests for their steps. New tests:
+
+- an order-reading call whose items (values, and the separator for `group_concat`) are all
+  identical, or that has at most one item;
+- a `min` or `max` call whose extremum class has identical values;
+- the row of a group: each reader of it (each result column, the `HAVING` condition, each
+  `ORDER BY` term) gives the same value and the same JSON flag (`Expr.givesJson`) on every row
+  of the group. A test of the values alone is not enough: `json_extract(j, '$.a')` can give the
+  text `{}` as JSON on one row (an object) and as a string on another, and `json_array` of it
+  then gives `[{}]` or `["{}"]`. This is reasoned from `Expr.givesJson` and
+  `Json.extractGivesJson`, not tested.
+
+A `sum`, `total` or `avg` call that is order-free (above) chooses nothing and needs no test. D9
+uses the tests to select the output form, and D7 uses them in the membership check.
 
 ### D5. Composition across queries
 
@@ -359,21 +425,44 @@ check.
   certificate of the inner query.
 - **Expression subqueries.** A scalar subquery, `IN` and `EXISTS`, also correlated ones, keep the
   present form. The expression evaluator stays a deterministic function of an evaluation context:
-  `EvalContext.subqueries index outer` gives the rows of subquery `index` for the values `outer`
+  `EvalContext.subqueries index outer` gives the run of subquery `index` for the values `outer`
   of an outer row (ADR 0018, D1). So expressions do not become `ND`-valued, and the laws of the
-  expression evaluator stay. The context is the certificate of the subqueries (P7): the meaning
-  quantifies over the contexts with these answers:
-  - An uncorrelated subquery has one answer for the whole statement, a list that its meaning
+  expression evaluator stay.
+- **The meaning of an expression subquery.** The meaning quantifies over the contexts whose
+  answers its meaning permits:
+  - An uncorrelated subquery has one answer for the whole statement, a result that its meaning
     permits. The context gives that answer for every outer row, as `EvalContext.RowFree` states
     for all subqueries of a context. SQLite evaluates such a subquery once and reuses the result
     ([lang_expr](https://sqlite.org/lang_expr.html#cosub), ADR 0034 probe P10).
-  - A correlated subquery has an answer for each outer row: a list that its meaning permits over
-    the outer cells that it reads.
+  - A correlated subquery has an answer for each distinct value of `outer`: a result that its
+    meaning permits over the outer cells that it reads. Outer rows with equal values share the
+    answer (the record, rule 13c).
+  - A scalar subquery reads one row of the answer: a row of the first tie group of the ranked
+    result, any row when the subquery has no ORDER BY, and NULL when the result is empty. `IN`
+    reads the rows as a bag, and `EXISTS` reads only whether a row exists.
   - A subquery is correlated when one of its column references, also in a nested subquery,
     reads a cell of an outer row. `Query.outer` is not this test: it is the number of cells of
     the queries around the subquery (`SubqueryShapes.outer` in
     `M/Queries/Select/SubqueryShapes.lean`), also when the subquery reads none of them. Slice 4
     decides correlation from the column references.
+- **The certificate of expression subqueries (P7).** The context is not the certificate:
+  `EvalContext.subqueries` is a function over all indexes and outer values, and it holds no
+  inner certificates. The certificate is a finite table:
+  - one entry for each uncorrelated subquery, and one entry for each correlated subquery and
+    each distinct value of `outer` that the certificate gives a choice for;
+  - each entry holds a certificate of the inner query, and for a scalar subquery the position
+    of the chosen row in the first tie group of the inner result.
+
+  `Valid` of the table holds when the certificate of each entry is valid for its inner query
+  over its outer values, and each position is inside the first tie group. It is decidable by
+  recursion over the nesting of the subqueries, which is finite. A missing entry stands for the
+  default certificate, so the default table is empty and valid. The evaluator builds
+  `EvalContext.subqueries index outer` from the table: the run of the inner query with the
+  certificate of the entry for `index` and `outer` (the default when there is none), with the
+  chosen row of a scalar subquery as its first row, so the present scalar reading
+  (`rows.head?`) reads it. One run reads finitely many pairs of `index` and `outer`, so for
+  completeness the table needs one entry for each pair that the run reads, from the
+  completeness of the inner query.
 - **Known limit.** One context gives one answer for each subquery and values of an outer row. So
   two calls of the same correlated subquery for the same outer row read the same rows, and so
   do two outer rows with the same values. Two uses of one CTE are different subqueries, because
@@ -384,33 +473,50 @@ check.
 The flags `firstCertain`, `rowsCertain`, `sourceCertain`, `Query.windowCertain`, `certainCut`,
 `Query.distinctCertain` and `CompoundOperator.keepsCertain` stop giving the fault `.may` on the
 query path. Each becomes the certainty test of its step (D4), which selects the output form (D9).
-`EvalContext.Quiet` loses its two certainty conjuncts. "Certain" in a proof is the proposition
-`ND.Certain`. The statements that are unmodeled today only because of a flag (Context) become
-modeled.
+`EvalContext.Quiet` (`M/Queries/Evaluation/ExprFault.lean`) and `EvalContext.QuietAt`
+(`M/Queries/Evaluation/QueryPlainLaws.lean`) lose their two certainty conjuncts together.
+"Certain" in a proof is the proposition `ND.Certain`. The statements that are unmodeled today
+only because of a flag (Context) become modeled.
 
-**Writes keep their refusals.** `Resolved.Query.productions` and `Query.productionOver`
-(`M/Schema/Rows/InsertSelectSource.lean`) read `Query.source` and `Query.run`: a source with a
-fault gives no production, and a run with the fault `.none` gives its rows to the write. So a
-change of a flag on the query path also changes `INSERT … SELECT`. Each slice that changes a flag
-on the query path keeps it as a check of the write path. A source query is accepted for a write
-only where it is accepted today, and a statement that is refused today stays refused.
+**Writes keep their refusals.** These write paths read the flags today:
+
+- `INSERT … SELECT`: `Resolved.Query.productions` and `Query.productionOver`
+  (`M/Schema/Rows/InsertSelectSource.lean`) read `Query.source` and `Query.run`: a source with a
+  fault gives no production, and a run with the fault `.none` gives its rows to the write.
+- The expressions of a write: `cellsReady` (`M/Schema/Writes/StatementClock.lean`, for the rows
+  of `INSERT … VALUES` and of `UPSERT`), `updateJsonReady` and `deleteJsonReady`
+  (`M/Schema/Writes/JsonReady.lean`) call `anyMayFail`, which reads the fault of
+  `Expr.evaluate`. That fault is `.may` for a scalar subquery when `firstCertain` is false, and
+  for `IN` when `rowsCertain` is false (`M/Queries/Evaluation/ExprEval.lean`).
+
+`upsertJsonReady` (`M/Queries/Evaluation/JsonReady.lean`) reads no flag: it tests the conflict
+clauses only for fallible calls. Each slice that stops a flag from giving `.may` on the
+query path keeps the flag as a check on each of these write paths: a write is accepted only where
+it is accepted today, and a statement that is refused today stays refused. The laws of the write
+paths that use `EvalContext.Quiet` or `EvalContext.QuietAt` get the certainty of the subqueries
+as a separate premise.
 
 ### D6. Failures
 
-The meaning is defined for a run without a fault. The evaluator with a certificate can fail for
-one certificate and not for another. A query is modeled only when one of these holds:
+The meaning has no error (D1). The evaluator with a certificate can fail for one certificate and
+not for another (a run *fails* as D1 defines it). A query is modeled in two cases:
 
-- no valid certificate gives a fault;
-- every valid certificate gives the same error, for example the overflow of `sum` over
-  `MAX_INT, 1`.
+- **No valid certificate fails.** The output comes from the results (D9), and the three theorems
+  of D1 apply.
+- **Every valid certificate fails with the same error.** Examples: the overflow of `sum` over
+  `MAX_INT, 1`, a JSON call that certainly fails (`.must`), and a value bound to `LIMIT ?` that is
+  not an integer (the mismatch). The output is that error, as today. Soundness holds with no
+  case to check; completeness and the sample theorem do not apply (D1).
 
-Otherwise the readiness check refuses it. Today `Query.fails` reads only the groups of the sample
-order, so the model gives the outcome of that order as certain. A `.may` fault of a real fallible
-call stays unmodeled, for example the softened faults of a subquery (`Query.subqueryRun`) and a
-JSON call that may fail. The module has no error type, and this ADR adds none to it.
+In every other case the readiness check refuses the query, and its output is `Output.unmodeled`:
+some valid certificates fail and some do not, or they fail with different errors. Today
+`Query.fails` reads only the groups of the sample order, so the model gives the outcome of that
+order as certain. A `.may` fault of a real fallible call stays unmodeled, for example the
+softened faults of a subquery (`Query.subqueryRun`) and a JSON call that may fail. The module has
+no error type, and this ADR adds none to it.
 
-**Exact test for `sum` over a certain bag.** Only `sum` fails (`Aggregate.fails`); `total` and
-`avg` never fail. Over a bag of inputs that no choice selects:
+**Exact test for `sum` over a fixed input bag.** Only `sum` fails (`Aggregate.fails`); `total`
+and `avg` never fail. Over a bag of inputs that no choice selects:
 
 - if one input is double-class, no order fails: `SumState.add` sets the overflow only before
   the first double-class input, and a double-class input clears it;
@@ -423,8 +529,9 @@ JSON call that may fail. The module has no error type, and this ADR adds none to
   `9223372036854775807`.
 
 These items are reasoned from `SumState.add` and in the record (correction 3), not tested by a
-script. With this test the readiness check is exact for a `sum` over a certain bag, and it
-refuses exactly the queries of the third item.
+script. With this test the readiness check is exact for a `sum` over a fixed input bag, and it
+refuses exactly the queries of the third item. The same test tells, for `total` and `avg`,
+whether an order overflows and so whether the call reads the order (D4).
 
 **Conservative check.** Two cases have no exact test: a `sum` over a bag that an earlier choice
 selects (for example under an inner LIMIT), and the fault of a fallible call that reads rows that
@@ -435,29 +542,46 @@ whose failure does not depend on a choice, the slice stops for an owner decision
 ### D7. Membership check
 
 A membership check tells whether one given ranked result `r` is permitted: `∃ r', meaning r' ∧
-r'.canon = r.canon`. It has three levels. Each level is defined for every modeled query.
+r'.canon = r.canon`. It has three levels. Each level is defined for every modeled query on which
+no valid certificate fails (D6).
 
-- **Level 1: check with a certificate.** `checkWith c r := Valid c && run c has no fault &&
+- **Level 1: check with a certificate.** `checkWith c r := Valid c && !fails c &&
   (run c).canon == r.canon`. Its law follows from soundness: `checkWith c r = true` implies that
   `r` is permitted. By completeness, each permitted `r` has a `c` that passes. Required for each
   clause and function, in the slice that integrates it. The certificate of each step is in the
   table of D4 and in D5.
 - **Level 2: automatic check.** `check r` gives `permitted`, `notPermitted` or `unknown`.
-  - Visible choices are read from `r`: the outermost window and tie groups (P1, P8), the kept
-    member of the outermost DISTINCT or compound operator (P2, P3), the value of a `min` or
-    `max` call (P5), the arrangement of a JSON group aggregate (always) and of `group_concat`
-    and `string_agg` when the separator is constant, not empty and in no value (P4). The
-    choice of a call is read only from a result column that is the call itself.
-  - A hidden choice whose certainty test (D4) holds needs nothing.
+  - *Visible choices* are read from `r`. The choices of the outermost block are visible: its
+    window and tie groups (P1, P8), and the kept member of its DISTINCT or compound operator
+    (P2, P3).
+  - The choice of an aggregate call (P4, P5) is visible only when a result column of the
+    outermost block is the call itself, and no `HAVING` condition, `ORDER BY` term or DISTINCT
+    of that block reads the call. Otherwise a group that `HAVING` or the window drops, or that
+    DISTINCT merges with another, has a choice that `r` does not show. A visible choice is read
+    as follows:
+    - `min`, `max` (P5): the value in the result column.
+    - `json_group_array`, `json_group_object` (P4): split the text at the commas outside strings
+      and brackets, compare the items with the rendered inputs as bags (duplicate members of an
+      object kept), and compare the text with the text of the replayed order. A parse and compare
+      of the values is not enough: it accepts `[ 1 ]`, which the aggregate never gives. The
+      record tests this with a stand-in renderer (r18); slice 2 proves the law of the decoder
+      against the model's renderer. The `jsonb` forms are not analyzed and are hidden choices.
+    - `group_concat`, `string_agg` (P4): only when the separator is constant and one character
+      that no value contains; then split at it. "Constant, not empty and in no value" is not
+      enough: `a`, `b` with the separator `aa` gives `aaab`, whose first `aa` starts in a value
+      (the record, table 2a, r18).
+    - `sum`, `total`, `avg`: not visible.
+  - *Hidden choices* are all others. A hidden choice whose certainty test (D4) holds needs
+    nothing.
   - Any other hidden choice is found by a bounded search over certificates: at most `limit`
     evaluations of Level 1. The search runs over the valid choices of each step, so each step
     that chooses gives its candidates.
   - **Sound** (required): `check r = permitted` implies that `r` is permitted, and
     `check r = notPermitted` implies that it is not.
-  - **Complete** (required for the cases of the first bullet, when every hidden choice has a
-    certainty test that holds): `check r ≠ unknown`. It is also complete when the search covers
-    all valid certificates within `limit`. In other cases `unknown` is permitted, for example
-    for the row of a group (P6) when a result column maps two grouping values to one value.
+  - **Complete** (required when each choice is visible as above, or hidden with a certainty test
+    that holds): `check r ≠ unknown`. It is also complete when the search covers all valid
+    certificates within `limit`. In other cases `unknown` is permitted, for example for the row
+    of a group (P6) when a result column maps two grouping values to one value.
 - **Level 3: compact description and closed formulas.** The compact description of the record
   (2b), the closed formulas for the last hidden step (2c), and certainty recovery: a test that
   the output of a step is certain over an uncertain input, for example `count(*)` over an inner
@@ -465,9 +589,14 @@ r'.canon = r.canon`. It has three levels. Each level is defined for every modele
   the owner decides on it after slice 4 (owner decision 10). The idea that a tactic searches and
   the kernel checks only the certificate is not tested.
 
-**Hard shapes.** The five shapes of the record (2d) are a known weakness. Level 2 searches up to
-its limit and then gives `unknown`; the client then gives a certificate to Level 1. The limit is
-an argument of `check` with a default value (owner decision 9).
+**Hard shapes.** Four shapes of the record (2d) contain a known hard problem: an integer `sum`
+over a chosen sub-bag (subset-sum), `group_concat` with a separator that a value contains or
+that is empty (3-PARTITION), a lossy projection after a join over a chosen sub-bag (exact cover),
+and a join of two chosen sources (balanced biclique). The reductions are reasoned, not tested. A
+fifth shape, a `sum`, `total` or `avg` with double-class inputs, has no reduction and no known
+efficient check. These shapes are a known weakness. Level 2 searches up to its limit and then
+gives `unknown`; the client then gives a certificate to Level 1. The limit is an argument of
+`check` with a default value (owner decision 9).
 
 **Flexibility.** Level 1 is the primitive. Each automatic check is a helper over it: it finds a
 certificate and calls Level 1, or it proves that no certificate exists. No result that a
@@ -502,15 +631,16 @@ necessary for "not permitted" in a hard shape above the search limit.
   `M/Values/Json/Group.lean`), and `countRows` and `count` choose nothing. The end property is:
   each arm of a dispatch `match` calls one definition of the step's files, and has no logic of
   the choice. The arrangement of a call is an argument of `Aggregate.eval`, one for each call,
-  because one list feeds all calls of a group today.
+  because one list feeds all calls of a group today. The review of slice 2 checks the end
+  property; this ADR adds no permanent reviewer rule.
 - **Checks.** An import test like `tests/model_bag_imports_test.py` checks the imports of
-  `M/Certificates/`. A reviewer rule checks the end property of the dispatch. Each file stays
-  below the 200-line limit of the workspace rules; a step whose certificate material does not
-  fit in its file moves it to a sibling file.
+  `M/Certificates/`. Each file stays below the 200-line limit of the workspace rules; a step
+  whose certificate material does not fit in its file moves it to a sibling file.
 
 ### D9. Outputs for users
 
-The design of the output form is owner decision 8. The recommendation:
+The design of the output form and of programs that read it is owner decision 8. The
+recommendation:
 
 - **The listed forms stay where a listing exists today.** `Output.rows` and `Output.oneOf` come
   from `Output.ofResults` of `Query.possibleResults`, without a change of their definitions, when
@@ -521,31 +651,73 @@ The design of the output form is owner decision 8. The recommendation:
 - **A new form for the other queries.** `Output.permitted (result : Ranked (List Value))`: one
   permitted result, the canonical form of the run with the default certificate; the meaning
   gives the others.
-- **Consequences in the code.**
+- **Claims on outputs** (`M/Programs/Claims/QueryOutputs.lean` and `OutputPermits.lean`).
+  - `Output.returnsResult`, `Output.hasRows` and `Output.hasNoRows` are universal over the
+    results of an output, so they are false on `Output.permitted`, as they are on
+    `Output.unmodeled`. A universal claim about such a query is a claim over the meaning, proved
+    with the laws of the steps.
+  - `Output.Permits (.permitted r) list` is `r.arrange list`: the sample is a result that SQLite
+    may give, so this existential reading is sound.
+  - `Output.Equivalent` relates `Output.permitted` to no output, also not to itself: two queries
+    with different meanings can have the same sample. So `Output.Equivalent` is no longer
+    reflexive. `Output.equivalent_equivalence` becomes its symmetry and transitivity, and
+    reflexivity on each output that is not `Output.permitted`.
+- **Programs** (`packages/belay/Belay/Sqlite/Programs/`). The program layer is universal:
+  `Sql.Branch` (`Claims/ExecutionBranches.lean`) continues with each observation that
+  `OutputChoice` permits, `Sql.check` and `check_query` require the postcondition on each
+  branch, and `Sql.SucceedsFrom`, `Sql.ExecutionSucceeds` and `OutputChoice.Checked` require the
+  continuation on the actual output and on each listed result of `Output.oneOf`. If a program
+  continued with `Output.permitted` as one more observation, these rules would check the
+  continuation only on the sample, and a claim that is false for another permitted result would
+  become provable. So the program layer must not continue through `Output.permitted` by the
+  output alone. Two rules are sound (owner decision 8):
+  - **Stop.** A step with an execution whose output is `Output.permitted` acts as a stopped
+    step: `Sql.runFrom` and `Sql.Branch` record that output, keep the connection and return no
+    value, as for `.ended`. So `Sql.check`, `check_query` and `Sql.SucceedsFrom` are false at
+    it, and `Sql.ExecutionSucceeds` and `OutputChoice.Checked` are false on it. The decision
+    procedures stay. Cost: a claim about a later statement of such a program, also a claim that
+    does not depend on the result, is no longer provable. Two programs that stop at
+    `Output.permitted` outputs with the same sample have equal stopped branches, so
+    `Sql.EquivAt` compares them as it compares two programs that stop with the same unmodeled
+    reason today.
+  - **Continue over the meaning.** `Sql.Branch` continues from a `.permitted` execution with
+    the output itself and with `.rows r'` for each `r'` that the meaning of the statement
+    permits; `OutputChoice` gets the meaning of the statement as an argument for this case.
+    `Sql.ExecutionSucceeds` and `OutputChoice.Checked` require the continuation on
+    `.permitted r` and on each such `.rows r'`. `Sql.runFrom` continues with the output, which
+    the branches contain, so `Sql.Branch.actual` holds. Cost: the program layer reads the
+    meaning of a statement from the model; `Sql.decidableSucceedsFrom` and the decision of
+    `Sql.check` hold only for programs without a `.permitted` output, so they move to a Boolean
+    check with a law, and a claim that passes such a step is proved by hand over the meaning.
+  - The recommendation is the second rule (owner decision 8, D13).
+  - In both rules `runScriptStep` does not change. The conformance runner reads it directly
+    (`RunPass.lean` in `packages/verifier-conformance/VerifierConformance/Tooling/Conformance/`),
+    so its runs do not change.
+- **Other consequences in the code.**
   - `Query.possibleResults` keeps its definition. Outputs read it only for a listable query.
     The runner reads it for every query through `possibleOn` and `NativeOutput.fits`, as
     today; neither changes.
   - `Output.beq` grows from 25 to 36 cases, so `DecidableEq Output` keeps working. Each other
-    `match` over `Output`, for example `Output.endsRun`, gets one case.
-  - `Output.returnsResult`, `Output.hasRows` and `Output.hasNoRows` are universal over the
-    results of an output, so they are false on `Output.permitted`, as they are on
-    `Output.unmodeled`. A universal claim about such a query is a claim over the meaning, proved
-    with the laws of the steps. Existential claims, for example in
-    `packages/belay/Belay/Sqlite/Programs/Claims/ExecutionBranches.lean`, read the one result.
-    `StatementExecution.expand` (`M/Programs/Scripts/StatementExecution.lean`) gives one
-    execution for it.
-  - **Known limit.** A program that continues after a query with the output `Output.permitted`
-    cannot prove a universal claim through its output
-    (`packages/belay/Belay/Sqlite/Programs/Scripts/Success.lean`). It proves it over the
-    meaning.
+    `match` over `Output`, for example `Output.endsRun`, gets one case. `queryResult` gives the
+    sample rows for `Output.permitted`. `StatementExecution.expand`
+    (`M/Programs/Scripts/StatementExecution.lean`) gives one execution for it.
 - **Bridge laws.** `Resolved.Query.returnsResult_possible` and `Run.send_returnsResult_select`
   get the premise that the query is listable. The rules of `sql_select` are restated as laws of
   the steps of D4.
-- **Programs.** `query` keeps its rule of ADR 0034 D7: one list that the output permits.
 
-The statements that change their output are the statements that read an order that SQLite does
-not promise: #494, `min` and `max` over a tie, and the row of a group whose grouping values differ.
-They change from `Output.rows` to `Output.permitted`. Their sample does not change.
+A statement changes from `Output.rows` or `Output.oneOf` to `Output.permitted` when a step that
+chooses, other than the outermost window and tie groups, has a certainty test that fails:
+
+- `group_concat`, `string_agg` and the JSON group aggregates over a group with two or more
+  different items (#494 is one case);
+- `sum`, `total` and `avg` with a double-class input over two or more inputs that are not all
+  identical, and `total` and `avg` over integer inputs on which one order overflows;
+- `min` and `max` over an extremum class with different values;
+- a reader of the row of a group that differs between the rows of the group.
+
+The tests are conservative, so some statements whose result does not depend on the order also
+change. The sample of each such statement does not change. The statements that are unmodeled
+today only because of a flag become modeled, with one of the three forms.
 
 ### D10. Conformance
 
@@ -573,9 +745,9 @@ updates `docs/semantic-subset.md` and the user documentation in the same commit.
 | Slice | Content |
 | --- | --- |
 | 1 | The additions to the bag module (D3) and the generic module `M/Certificates/` with its import test (D8). No other change. |
-| 2 | One block over table sources (D4): the meaning, the certificate arguments, the sound and complete theorems, the listing law, `Output.permitted`, the certainty tests, Level 1 and Level 2 for the block (D7), the order-reading values (#494 within one block, the group row of #309), the readiness check of D6, the restated bridge laws and `sql_select` rules (D9), and the correction of `docs/semantic-subset.md` for the certainty flags. `Query.distinctCertain` stops giving `.may`. The mutants of `conformance/possible_result_mutants.py` target the new definitions. |
+| 2 | One block over every source that is not a subquery (D4): tables, the tables of the initial database (`Source.initialTable`), `json_each` (`Source.each`), pragma sources (`Source.pragma`) and a query without FROM. In it: the meaning, the certificate arguments, the sound and complete theorems, the listing law, `Output.permitted` and the program rule of owner decision 8 (D9), the certainty tests, Level 1 and Level 2 for the block (D7), the order-reading values (#494 within one block, the group row of #309), the readiness check of D6, the restated bridge laws and `sql_select` rules (D9), and the correction of `docs/semantic-subset.md` for the certainty flags. `Query.distinctCertain` stops giving `.may`. The existing mutants of `conformance/possible_result_mutants.py` stay: `Query.possibleResults`, `windowResults`, `possibleOn` and `NativeOutput.fits` do not change. |
 | 3 | Derived sources, CTEs, views and compound terms (D5): the nested LIMIT becomes modeled; `sourceCertain` and `keepsCertain` stop giving `.may`. |
-| 4 | Expression subqueries (D5): the quantified contexts; `firstCertain`, `rowsCertain`, `windowCertain` and `certainCut` stop giving `.may`. |
+| 4 | Expression subqueries (D5): the certificate table of P7 and the contexts that the evaluator builds from it; `firstCertain`, `rowsCertain`, `windowCertain` and `certainCut` stop giving `.may` on the query path and stay as checks on the write paths of D5; `EvalContext.Quiet` and `EvalContext.QuietAt` change together. If the owner accepts decision 7, slice 4 also deletes `experiments/realizable-results/lean/` and writes into the findings the last revision that builds it. |
 | 5 | Optional, if the owner decides it after slice 4: Level 3 (D7), with its own line budget. |
 
 ### D12. What each slice shows
@@ -585,22 +757,30 @@ updates `docs/semantic-subset.md` and the user documentation in the same commit.
   show Level 1 and the bounded search on a step of the examples. The predictions and the
   verdicts do not change.
 - **Slice 2.** The sound and complete theorems, the sample corollary and the listing law hold for
-  every query block over tables. Level 2 is sound, and complete in its required cases. Kernel
-  examples show the outputs of `group_concat` over a tie, of a grouping term over a group with
-  `'a'` and `'A'` under `NOCASE`, of DISTINCT under `NOCASE`, of `min` over a tie, and of `sum`
-  over `MAX_INT, 1, -1` (refused) and over `MAX_INT, 1` (the error). They also show Level 2
-  with a visible choice, with a search that finds a certificate, and with a search that stops at
-  its limit (`unknown`). Authored conformance cases, recorded from native SQLite, cover each
-  newly modeled shape. The re-targeted mutants are killed. The verdict of each corpus is the
+  every query block over sources that are not subqueries. Level 2 is sound, and complete in its
+  required cases. Kernel examples show the outputs of `group_concat` over a tie, of a grouping
+  term over a group with `'a'` and `'A'` under `NOCASE`, of a grouping term that gives JSON on
+  one row and text on another, of DISTINCT under `NOCASE`, of `min` over a tie, of `sum` over
+  `MAX_INT, 1, -1` (refused) and over `MAX_INT, 1` (the error), and of `total` over
+  `MAX_INT, 1, -1` (a choice). They also show Level 2 with a visible choice, with an aggregate
+  that `HAVING` reads (a hidden choice), with a search that finds a certificate, and with a search
+  that stops at its limit (`unknown`), and the program rule of owner decision 8 on a program
+  that continues after a statement with the output `Output.permitted`. Authored conformance
+  cases, recorded from native SQLite, cover each newly modeled shape. The existing mutants of
+  `conformance/possible_result_mutants.py` are still killed. The verdict of each corpus is the
   same as at the start of the slice, except for the statements of D6, which the slice lists.
+  The slice lists each test and claim that changes under D9 with its restatement (owner
+  decision 13).
 - **Slice 3.** The theorems hold for nested blocks. Authored cases cover the nested LIMIT of #309
   and `UNION` under a collation. A kernel example shows that Level 1, with a certificate, accepts
   SQLite's `1, 2` for the flattened LIMIT, and another shows an ORDER BY in a derived source with
   an outer `group_concat` (#494).
 - **Slice 4.** The theorems hold with expression subqueries. Authored cases cover a scalar
-  subquery and an `IN` subquery over a tie, correlated and uncorrelated. A kernel example shows
+  subquery and an `IN` subquery over a tie, correlated and uncorrelated. Kernel examples show
   that an uncorrelated subquery in a query over another table, with outer cells in scope, has
-  one answer for all outer rows.
+  one answer for all outer rows, and that a scalar subquery with a tie in its first tie group
+  gives each row of that group with a certificate. Each write path of D5 refuses the statements
+  that it refuses at the start of the slice.
 - **Slice 5.** Its evidence is decided with it.
 
 An authored case whose native rows differ from the sample gives `DISAGREE` (D10), so the authored
@@ -608,14 +788,19 @@ cases use data on which the tested builds give the sample, and a kernel example 
 results. Each authored case has a test timeout, as the repository requires. Each slice ends with
 `just test-full`, `just verdict` and the mutant tests that it changes.
 
-### D13. Line budget
+### D13. Line budget and capability effects
 
 The last recorded count of the simplification goal is 102,024 code lines (ADR 0034 milestone,
-a local count with scc 3.7.0). The goal is at most 45,000.
+change `pmvpzukutqxx`, a local count with scc 3.7.0). The goal is at most 45,000. The guesses
+below are net changes of the goal's full scope from the revision before the experiment of #496
+(change `qwynurnwwqnq`, the parent of the experiment commit `mukonmwuumqn`). Its Lean code is
+the code of that count. The experiment's Lean part (253 code lines) comes with this ADR (owner
+decision 7) and is not in the guesses; slice 4 deletes it, so from the revision with the
+experiment, the net change after slice 4 is 253 lines lower than the total below.
 
 These numbers are guesses, not measurements. The enumerations of a full listing and their laws
-are gone; the certificate arguments, the two theorems for each step, the certainty tests and
-Level 2 are new.
+are gone; the certificate arguments, the two theorems for each step, the certainty tests,
+Level 2 and the program rule of D9 are new.
 
 | Slice | Guess (code lines, net) |
 | --- | --- |
@@ -628,9 +813,39 @@ Level 2 are new.
 
 The experiment needed 242 code lines for the block, the aggregate and the nested theorems over
 its own small evaluator. The model has more clauses and the bridge laws of the surface. ADR 0034
-measured 1,952 lines against an estimate of 770 to 1,020, so these guesses can also be low. Each
-slice records measured counts with the counter of the goal, as ADR 0034 D10 did. If a slice ends
-above its part, the work stops for an owner decision (owner decision 6).
+measured 1,952 lines against an estimate of 770 to 1,020, so these guesses can also be low. The
+second program rule of owner decision 8 adds more than the first; the guesses do not include
+that difference. Each slice records measured counts with the counter of the goal, as ADR 0034
+D10 did. If a slice ends above its part, the work stops for an owner decision (owner decision
+6).
+
+**Capability groups of the simplification goal.** The goal requires each capability loss to
+have an owner decision, and it keeps every essential group (S01 to S04, S06).
+
+- **M07** (aggregation, grouping, DISTINCT, compounds, ordering, LIMIT and OFFSET alternatives):
+  retained and wider. Order-reading aggregates, `min` and `max` over a tie and the row of a
+  group give each permitted result; DISTINCT and `UNION` under a collation and the nested LIMIT
+  become modeled. Narrower in one place: a `sum` whose overflow depends on the order becomes
+  unsupported (D6); today the model gives the outcome of the sample order as certain.
+- **M08** (expression and correlated subqueries, derived sources, CTEs, views): retained and
+  wider. Subqueries over a tie become modeled.
+- **M10** (JSON aggregates): retained. `json_group_array` and `json_group_object` give each
+  arrangement of the group.
+- **S04** (claims over every database): a claim that an order-reading value, a `min` or `max`
+  member or a grouping term over a group with different values is one value stops being
+  provable, because SQLite does not promise it. The bridge laws get the premise that the query
+  is listable (D9). Each such claim has a restatement over the meaning.
+- **S03** (programs) and **S06** (complete-execution equivalence): depend on owner decision 8.
+  With the stop rule, a claim about a statement after a query with the output
+  `Output.permitted` is no longer provable, also when it does not depend on the result, and the
+  equivalence of two such programs compares only their stopped branches. That is a narrower
+  domain, which the goal counts as a loss of the group. With the rule that continues over the
+  meaning, each such claim has a restatement over the meaning, and the groups are retained.
+
+The ADR's view is the view of ADR 0034 D10: where the claims that stop being provable say that a
+value is certain that SQLite does not promise, the change restores SQLite semantics, which the
+goal makes mandatory, and the capability stays through the restatement. Slice 2 lists each
+affected test with its restatement. The owner decides the accounting (owner decision 13).
 
 ## Consequences
 
@@ -638,18 +853,19 @@ above its part, the work stops for an owner decision (owner decision 6).
   not promise gives each permitted result, not one result as certain. #494 and the group row of
   #309 are corrected.
 - **More statements are modeled.** The statements that the certainty flags refuse today get
-  outputs. The flags stay as certainty tests.
+  outputs. The flags stay as certainty tests, and as checks on the write paths (D5).
 - **One answer stays.** The rows of the sample evaluator do not change, so the runner keeps one
   prediction for each output. The predictions of today do not change, except that a statement
   whose failure depends on a choice becomes unsupported (D6).
 - **Two-sided theorems without a list.** Soundness and completeness bound the results of the
-  evaluator from both sides against the meaning, for every modeled query. The conformance
-  evidence stays one-sided (#495).
+  evaluator from both sides against the meaning, for every modeled query on which no valid
+  certificate fails. The conformance evidence stays one-sided (#495).
 - **Membership is checkable.** Each permitted result has a certificate that Level 1 checks.
   Level 2 decides the common cases; hard shapes need a certificate from the client.
 - **Claims become weaker where SQLite is free.** A claim that reads a value of `group_concat` or a
   grouping term over a group with different values stops being provable as a single value. It is
-  restated over the meaning.
+  restated over the meaning. A program that continues after such a query needs the rule of
+  owner decision 8 (D9).
 - **Newly modeled statements can disagree.** Where SQLite gives a permitted result other than the
   sample, the verdict is `DISAGREE` until a later judge change (D10).
 
@@ -695,8 +911,10 @@ expressions deterministic over a context.
   stay.
 - **Narrowing a slack source.** Each one needs native evidence and its own decision (D2).
 - **Shared choices.** Whether two uses of one CTE share one choice (D5, known limit).
-- **`INTERSECT` and `EXCEPT`.** The model keeps the left member of a class. Whether SQLite can
-  give the right member is not verified; the meaning permits each member until it is.
+- **The right member of `INTERSECT`.** The model and the meaning keep the left member of a class
+  (D4). Whether SQLite can give the right member is not verified. If native evidence shows it,
+  the meaning, the certificate, the evaluator and the certainty test of `INTERSECT` change
+  together to members of both operands. `EXCEPT` can never give a right row.
 
 ## Owner decisions
 
@@ -729,14 +947,26 @@ expressions deterministic over a context.
    counts in the goal. A slice moves a list law of it to the module only when a proof of that
    slice needs it (D3), and the realizability laws stay in it. Slice 4 deletes its Lean part and
    writes into the findings the last revision that builds it.
-8. **The output of a query that is not listable** (D9).
-   - (a) `Output.permitted` with the result of the default certificate; the listed forms stay
-     where a listing exists today (recommended). It needs the least code.
-   - (b) A form with a list of known permitted results, for example `possibleResults` over the
-     default choices of the inner steps. Existential claims see more results, at the cost of a
-     list in each output.
-   - (c) `Output.unmodeled`. No new form, but the statements of #494 that are modeled today
-     become unmodeled.
+8. **The output of a query that is not listable, and programs that read it** (D9).
+   - The form:
+     - (a) `Output.permitted` with the result of the default certificate; the listed forms stay
+       where a listing exists today (recommended). It needs the least code.
+     - (b) A form with a list of known permitted results, for example `possibleResults` over the
+       default choices of the inner steps. Existential claims see more results, at the cost of a
+       list in each output. The program rule below is still needed: the list is not all
+       permitted results.
+     - (c) `Output.unmodeled`. No new form and no program rule, but the statements of #494 that
+       are modeled today become unmodeled.
+   - The program rule for (a) and (b):
+     - (p1) Stop: a program does not continue through the output. It needs the least code, and
+       the decision procedures of programs stay. A claim about a later statement of such a
+       program is no longer provable, which narrows S03 and S06 (D13, decision 13).
+     - (p2) Continue over the meaning: the program continues with each result that the meaning
+       of the statement permits. The claims stay provable, by hand over the meaning, and S03 and
+       S06 are retained. It costs more code: the program layer reads the meaning, and the
+       decision procedures of programs need a premise that no step has a `.permitted` output.
+     - Recommended: (p2), because the goal keeps every essential group. (p1) fits only if the
+       owner approves the narrowing of S03 and S06 as a loss.
 9. **The default search limit of Level 2** (D7). Recommended: 1,000 evaluations of Level 1, as
    the default value of an argument of `check`. A client passes a larger limit or a certificate.
    Slice 2 measures the kernel time of a search at the default and reports it; the owner can
@@ -749,6 +979,12 @@ expressions deterministic over a context.
     first. The other option: the runner gives no prediction for a statement that a present flag
     would refuse, so it stays `MODEL_UNSUPPORTED`, and newly modeled statements get no
     conformance evidence.
-12. **The required cases of Level 2 completeness** (D7). The visible choices of the outermost
-    block when every hidden choice has a certainty test that holds (recommended), or a wider
-    set, for example the row of a group.
+12. **The required cases of Level 2 completeness** (D7). The cases in which each choice is
+    visible or hidden with a certainty test that holds (recommended), or a wider set, for
+    example the row of a group.
+13. **Capability accounting** (D13). Count M07, M08, M10 and S04 as retained, because each claim
+    that stops being provable says that a value is certain that SQLite does not promise and has
+    a restatement over the meaning, as in ADR 0034 decision 4 (recommended); or count them as
+    losses that the owner approves. S03 and S06 follow decision 8: retained with (p2); with (p1),
+    a loss of an essential group that the owner approves, with an amendment of the goal, or
+    rejects.
