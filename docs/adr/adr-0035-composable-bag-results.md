@@ -285,7 +285,7 @@ The module stays pure: its files import only the Lean core library and other fil
     collations is an equivalence.
   - `Bag.pick : Bag α → ND α` (one member) and emptiness, if a proof needs them as names (owner
     decision 5).
-  - `Bag.filterMap : (α → Option β) → Bag α → Bag β` (added in slice 2), for a step that keeps a
+  - `Bag.filterMap : (α → Option β) → Bag α → Bag β` (planned for slice 2), for a step that keeps a
     part of its input and changes the kept members.
 - **Relations on `ND`.** `ND.Certain m := ∃ a, m = pure a`; inclusion
   `m₁ ≤ m₂ := ∀ a, m₁ a → m₂ a` with a monotonic `bind`; and sample lemmas: a result of `m` and
@@ -463,13 +463,15 @@ subquery (`Query.subqueryRun`), stays unmodeled. The bag module gets no error ty
 database and a context: *none fails*, *each fails with the error `e`*, or *refused*. Its law:
 when it answers that none fails, no valid certificate fails; when it gives `e`, each valid
 certificate fails, and `e` is the error of each. It may refuse a query of the first two cases.
-The check is one definition. It replaces the formula that `runStatement`
+The check is one definition. It also gets the optional initial database that `runStatement` gives to
+`query.runOn` for the rows of `before.t`; `Resolved.Query.described` uses the default of `runOn`, no
+initial database. It replaces the formula that `runStatement`
 (`M/Schema/Dispatch/StatementStep.lean`) and `Resolved.Query.described`
-(`M/Schema/Dispatch/QueryOutputFacts.lean`) each write today, and
-`Connection.SelectReady` (`M/Schema/Dispatch/SelectExecutionRule.lean`) gets a field for its
-answer. This ADR fixes no algorithm: the slice that integrates a step extends the check and proves
-the law. The present code decides each failure from the sample order only, so the check must treat
-these cases as dependent on a choice until a law shows the opposite:
+(`M/Schema/Dispatch/QueryOutputFacts.lean`) each write today, and `Connection.SelectReady`
+(`M/Schema/Dispatch/SelectExecutionRule.lean`) gets a field for its answer. This ADR fixes no
+algorithm: the slice that integrates a step extends the check and proves the law. The present code
+decides each failure from the sample order only, so the check must treat these cases as dependent on
+a choice until a law shows the opposite:
 
 - **Rows that a choice selects.** A failing call over rows that an earlier choice selects, for
   example a `sum` over a group of a derived source with a window. `Query.mayFail` reads
@@ -690,20 +692,21 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   `Tooling/Counterexamples/` in `packages/belay`. The laws of a query step that fails get the
   premise that the readiness check of D6 gives the error: `resolvedStepOutput_select_overflow` and
   `resolvedStepOutput_select_mismatch` (`Programs/StatementRunLaws/SelectOverflowRule.lean`),
-  `resolvedStepOutput_select_mustFail` (`Programs/Claims/SelectFailureRule.lean`), and
-  `Run.query_overflow_calmTable` and `Run.query_mismatch` (`Programs/Claims/SelectOverflow.lean`
-  in `packages/belay`). With (p2), a check of `query` can hold on an
+  `resolvedStepOutput_select_mustFail` (`Programs/Claims/SelectFailureRule.lean`), and in
+  `packages/belay` its caller `Run.send_mustFail` (`Programs/StatementRunLaws/SelectExecution.lean`)
+  and `Run.query_overflow_calmTable` and `Run.query_mismatch`
+  (`Programs/Claims/SelectOverflow.lean`). With (p2), a check of `query` can hold on an
   `Output.permitted` while `Output.returnsResult` is false, so the laws that connect the two hold
   only for an output that is not `.permitted`. `OutputChoice.forall_queryResult_iff`
-  (`Programs/Claims/SelectResultBridge.lean`) has a premise on the shape of the output that
-  excludes `.permitted`, and keeps it. Its callers `check_query_returnsResult_iff` and
+  (`Programs/Claims/SelectResultBridge.lean`) has a premise on the shape of the output that excludes
+  `.permitted`, and keeps it. Its callers `check_query_returnsResult_iff` and
   `Run.returnsResult_query_iff`, and `mem_selectedValues`
   (`Programs/Claims/SingleStatementChecks.lean`), get the premise that the output is not
-  `.permitted`. For an `Output.permitted`, slice 2 adds the
-  bridge over the predicate, and a tactic that applies it to a goal about a program, so that a
-  proof that passes such a step does not unfold the program by hand (issue 499): the check of
-  `query` with a post on the rows holds exactly when the post holds on the sample rows of each
-  permitted output. The rules of `sql_select` are restated as laws of the steps of D4.
+  `.permitted`. For an `Output.permitted`, slice 2 adds the bridge over the predicate, and a tactic
+  that applies it to a goal about a program, so that a proof that passes such a step does not unfold
+  the program by hand (issue 499): the check of `query` with a post on the rows holds exactly when
+  the post holds on the sample rows of each permitted output. The rules of `sql_select` are restated
+  as laws of the steps of D4.
 
 ### D10. Conformance
 

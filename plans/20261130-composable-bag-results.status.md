@@ -61,6 +61,17 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   exact law is stated for a valid choice whose meaning excludes `shown none`, and the
   query-level option names the theorems, the Level 1 check and the readiness check. No code
   change.
+- 2026-11-30: slice 1 end. `just dev-build`, `just test-full` (78 passed) and `just verdict`
+  (exit 0, no corpus gives `DISAGREE`) ran on the last commit of the slice.
+- 2026-11-30: slice 2 starts. A survey of the evaluator gave corrections of ADR 0035, made in
+  the commit before this one and its refactor: `Bag.filterMap` in D3; the test of DISTINCT compares
+  records (D5); the readiness check is one definition for `runStatement`, `Resolved.Query.described`
+  and `Connection.SelectReady` (D6); the laws of a failing query step get the premise of the
+  readiness check (D9). The decision on "no run" is in "How a failing step fits". The work of the
+  slice runs in parallel jj workspaces, one for each coder: the generic additions to `Bags/` and
+  `Certificates/`; the certificate arguments of the list evaluator; `Output.permitted` with the
+  program rule (p2); the exact `sum` proof and the join laws. Their commits come back to this line
+  by rebase.
 
 ## Correction of ADR 0035 D3
 
@@ -111,13 +122,20 @@ are still checked, as for each other run.
   apart from a run with a fault and from a run with zero rows, and `fails` is true on `none`.
   `shown` must then give a result for `none`. When a valid choice gives `none` on an input,
   `Step.Lawful` makes the meaning permit `shown none` on that input. The exact law conflicts
-  with the meaning only when the meaning does not permit `shown none` there. How slice 2 or 3
-  handles "no run" is open. One option is a second law of a step, of the form of the theorems of
+  with the meaning only when the meaning does not permit `shown none` there. Two options
+  exist. One option is a second law of a step, of the form of the theorems of
   D1 (sound for the runs that do not fail, complete where no valid choice fails), with
   combinators for it; D8 gives one law for each step, so that option is a proposed deviation
   pending an owner decision. Another option keeps the exact law for the steps and handles "no
   run" at the level of the query: in the theorems of D1, in the Level 1 check (which rejects a
   certificate with no run through `fails`), and in the readiness check of D6.
+
+**Decision for slice 2** (2026-11-30): the second option. The law of a step stays exact, so
+D8 keeps one law for each step and no deviation is needed. `fails c` of a query is `Query.fails`
+with the certificate, and the theorems of D1, the Level 1 check and the readiness check read it.
+The value of a `sum` step that overflows stays the NULL of `Aggregate.eval`; the meaning can
+permit a result there, as D6 says for a failing certificate. In slice 2 only the overflow of
+`sum` depends on a choice.
 
 ## Where the interface may not carry a step of D4 or D5
 
