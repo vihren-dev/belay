@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateValid
+import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateValidity
 import Belay.Sqlite.Model.Queries.Evaluation.QueryRun
 
 set_option doc.verso true
@@ -83,6 +83,54 @@ example : BlockCertificate.Valid context bare named
 example : ¬ BlockCertificate.Valid context bare named
     { groups := [(named, { columnRows := [(0, [.integer 3, text "z"])] })] } := by
   decide +kernel
+
+/-- {lit}`SELECT count(*) HAVING c1 = 'y'` over {name}`named`. -/
+def havingY : Query :=
+  { block [.aggregate .countRows] true with
+    having := some (.compare .eq none (.column 1) (.literal (text "y"))) }
+
+-- HAVING reads the row of the group that the certificate gives, so the group can stay.
+example : havingY.results context named = [] := by decide +kernel
+example : havingY.results context named
+    { groups := [(named, { havingRow := some [.integer 2, text "y"] })] } = [[.integer 2]] := by
+  decide +kernel
+example : BlockCertificate.Valid context havingY named
+    { groups := [(named, { havingRow := some [.integer 2, text "y"] })] } := by decide +kernel
+
+/-- Rows in two groups by {lit}`c0`: the group of {lit}`1` has the names {lit}`'b'` and {lit}`'d'`,
+and the group of {lit}`2` has {lit}`'c'`. -/
+def paired : List (List Value) :=
+  [[.integer 1, text "b"], [.integer 1, text "d"], [.integer 2, text "c"]]
+
+/-- {lit}`SELECT c0 GROUP BY c0 ORDER BY c1 LIMIT 1` over {name}`paired`. -/
+def firstByName : Query :=
+  { block [.scalar (.column 0)] true (limit := some 1) with
+    groupBy := [(.column 0, .binary)], orderBy := [{ key := .expression (.column 1) }] }
+
+/-- The certificate that makes the {lit}`ORDER BY` term read {lit}`'d'` in the group of {lit}`1`. -/
+def sortByD : BlockCertificate :=
+  { groups := [([[.integer 1, text "b"], [.integer 1, text "d"]],
+      { orderRows := [(0, [.integer 1, text "d"])] })] }
+
+-- The ORDER BY term reads the row of the certificate, so LIMIT takes another group.
+example : firstByName.results context paired = [[.integer 1]] := by decide +kernel
+example : firstByName.results context paired sortByD = [[.integer 2]] := by decide +kernel
+example : sortByD.Valid context firstByName paired := by decide +kernel
+
+/-- {lit}`SELECT group_concat(c0)` over {name}`lettersAB`, in the form of an aggregate inside an
+expression: the column reads the call through {lit}`Query.aggregates`. -/
+def concatRead : Query :=
+  { block [.scalar (.aggregateValue 0)] true with aggregates := [.groupConcat (.column 0) none] }
+
+/-- The certificate that makes the call of {name}`concatRead` read {lit}`'b'` first. -/
+def callReversed : BlockCertificate :=
+  { groups := [(lettersAB, { calls := [(.groupConcat (.column 0) none,
+      { rows := some [[text "b"], [text "a"]] })] })] }
+
+-- An expression reads the value of the call in the arrangement of the certificate.
+example : concatRead.results context lettersAB = [[text "a,b"]] := by decide +kernel
+example : concatRead.results context lettersAB callReversed = [[text "b,a"]] := by decide +kernel
+example : callReversed.Valid context concatRead lettersAB := by decide +kernel
 
 /-- {lit}`SELECT DISTINCT c0` under {lit}`NOCASE` over {name}`lettersCase`. -/
 def distinctCase : Query := block [.scalar (.column 0)] false (distinct := some [.nocase])

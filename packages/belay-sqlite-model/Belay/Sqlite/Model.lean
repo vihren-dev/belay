@@ -37,7 +37,7 @@ import Belay.Sqlite.Model.Queries.Preparation.ScopeLaws
 import Belay.Sqlite.Model.Programs.Clock.OperandArmsMore
 import Belay.Sqlite.Model.Tooling.Counterexamples.QueryStatementOutput
 import Belay.Sqlite.Model.Queries.Evaluation.SimpleTableCalm
-import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateValid
+import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateValidity
 import Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnBackfill
 import Belay.Sqlite.Model.Schema.Dispatch.SelectColumnResolution
 import Belay.Sqlite.Model.Queries.Evaluation.DerivedLookupRows
