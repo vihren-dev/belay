@@ -1,6 +1,6 @@
 # ADR 0035: Query meaning composed over bags
 
-Date: 2026-11-29. Status: PROPOSED; all owner decisions but decision 13 are made (2026-11-30).
+Date: 2026-11-29. Status: ACCEPTED by the owner on 2026-11-30.
 Audience: designers and reviewers.
 Changed 2026-11-30 after the owner's decisions of that day (Owner decisions), the reviews of
 the commits and one external review: the ADR decides contracts and leaves the analysed rule of
@@ -341,7 +341,7 @@ form and proves its law. The record (correction 2, `search7.py`) gives analysed 
 
 The model has no law about the operations of `Float`, which are opaque in Lean, so no law of the
 first form can reason about an addition of doubles. For `sum` over integer-class inputs an exact
-test exists (reasoned, not proved in Lean). No order overflows exactly when the sum of the positive
+test exists, which slice 2 proves in Lean. No order overflows exactly when the sum of the positive
 inputs is at most MAX_INT and the sum of the negative inputs is at least MIN_INT. Each order
 overflows exactly when the exact sum is outside the 64-bit range. In each other case the outcome is
 a choice (D6). A sufficient case that slice 2 proves for `total` and `avg`: each input is
@@ -473,11 +473,14 @@ these cases as dependent on a choice until a law shows the opposite:
   sum(y) FROM v LIMIT 1` over `t` = 1, -1 and `v` = MAX_INT, 1 gives the row 1 when the inner
   window keeps 1, and the overflow error when it keeps -1.
 - **An overflow that some arrangements reach.** `sum` over `MAX_INT, 1, -1`.
-- **A derived source that fails.** A valid certificate for which `Query.source` gives `none`
-  has no run and no error (D1), and the present readiness check does not read it. The new check
-  refuses each query that has such a certificate, and its output is `Output.unmodeled`. This can
-  replace a result that is modeled today: a derived `sum(x)` over `MAX_INT, -1, 1` gives a result
-  in the scan order, and overflows in the valid order `MAX_INT, 1, -1` (D13, kind i).
+- **A derived source that fails.** Slice 3 gives the error of the source to the run of the outer
+  query for the shapes for which authored corpus cases show that SQLite runs the source and
+  reports that error. Until then, and for each other shape, a valid certificate for which
+  `Query.source` gives `none` has no run and no error (D1), and the present readiness check does not
+  read it. The new check refuses each query that has such a certificate, and its output is
+  `Output.unmodeled`. This can replace a result that is modeled today: a derived `sum(x)` over
+  `MAX_INT, -1, 1` gives a result in the scan order, and overflows in the valid order `MAX_INT, 1,
+  -1` (D13, kind i).
 - **A failure under `LIMIT 0`.** `Query.fails` is false there, but `Query.mayFail` still
   evaluates the kept expressions, and `Query.subqueryRun` makes the overflow of a subquery a
   `.may` fault. So a result column with a scalar subquery whose `sum` overflows only in some
@@ -679,9 +682,10 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   `Run.returnsResult_query_iff`, and `mem_selectedValues`
   (`Programs/Claims/SingleStatementChecks.lean`), get the premise that the output is not
   `.permitted`. For an `Output.permitted`, slice 2 adds the
-  bridge over the predicate: the check of `query` with a post on the rows holds exactly when the
-  post holds on the sample rows of each permitted output. The rules of `sql_select` are restated
-  as laws of the steps of D4.
+  bridge over the predicate, and a tactic that applies it to a goal about a program, so that a
+  proof that passes such a step does not unfold the program by hand (issue 499): the check of
+  `query` with a post on the rows holds exactly when the post holds on the sample rows of each
+  permitted output. The rules of `sql_select` are restated as laws of the steps of D4.
 
 ### D10. Conformance
 
@@ -689,6 +693,9 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   runner check do not change. The runner predicts with the sample, also for `Output.permitted`.
   A permitted native result that differs from the sample more than the judge accepts gives
   `DISAGREE`, which each corpus forbids; a change needs its own judge pull request.
+- **New cases.** Each slice adds authored cases for the statements that it newly models. A corpus
+  is part of the lock, so these cases, their claims and the new lock are the second pull request
+  of the task (ADR 0011), opened with the first when the task ends.
 - **Stability.** The rows of the sample do not change in any slice. A prediction of today changes
   only when the readiness check of D6 refuses the statement, and new predictions appear only for
   newly modeled statements. If a newly modeled statement of a corpus gives `DISAGREE`, the slice
@@ -704,8 +711,8 @@ updates `docs/semantic-subset.md` and the user documentation in the same commit.
 | Slice | Content |
 | --- | --- |
 | 1 | The additions to the bag module (D3) and the generic module `M/Certificates/` with its import test (D8). No other change. |
-| 2 | One block without a subquery (D4): its sources are tables, the tables of the initial database (`Source.initialTable`), `json_each` (`Source.each`), pragma sources (`Source.pragma`) or none, and no expression of it has a subquery. In it: the meaning, the certificate arguments, the theorems, the listing law, `Output.permitted` and the program rule (D9), the certainty tests, Level 1 and the finders (D7), the order-reading values (#494 within one block, the group row of #309), the readiness check (D6), the restated bridge laws and `sql_select` rules, and the correction of `docs/semantic-subset.md`. `Query.distinctCertain` stops giving `.may` on these blocks. |
-| 3 | Derived sources, CTEs, views and compound terms (D5): the nested LIMIT becomes modeled; `sourceCertain` stops removing the source rows and `keepsCertain` stops giving `.may`, on the queries that slices 2 and 3 cover. |
+| 2 | One block without a subquery (D4): its sources are tables, the tables of the initial database (`Source.initialTable`), `json_each` (`Source.each`), pragma sources (`Source.pragma`) or none, and no expression of it has a subquery. In it: the meaning, the certificate arguments, the theorems, the listing law, `Output.permitted` and the program rule (D9), the certainty tests, Level 1 and the finders (D7), the order-reading values (#494 within one block, the group row of #309), the readiness check (D6), the restated bridge laws with the tactic of D9 and the `sql_select` rules, the proof of the exact `sum` test (D4), and the correction of `docs/semantic-subset.md`. `Query.distinctCertain` stops giving `.may` on these blocks. |
+| 3 | Derived sources, CTEs, views and compound terms (D5): the nested LIMIT becomes modeled; `sourceCertain` stops removing the source rows and `keepsCertain` stops giving `.may`, on the queries that slices 2 and 3 cover. The error of a failing derived source (D6). |
 | 4 | Expression subqueries (D5): the certificate table of P7 and the contexts that the evaluator builds from it; `firstCertain`, `rowsCertain`, `windowCertain` and `certainCut` stop giving `.may` on the query path and stay as checks on the write paths of D5; `EvalContext.Quiet` and `EvalContext.QuietAt` change together. Slice 4 also deletes `experiments/realizable-results/lean/` and writes into the findings the last revision that builds it. |
 | 5 | Optional, if the owner decides it after slice 4: Level 3 (D7), with its own line budget. |
 
@@ -775,7 +782,10 @@ and the bridge laws of the surface. ADR 0034 measured 1,952 lines against an est
 1,020, so these guesses can also be low. An external review guessed +3,500 to +5,000 for the
 revision before this one, which had laws for the decoders and the search; this revision has
 none (D7). Each slice records measured counts with the counter of the
-goal. If a slice ends above its part, the work stops for an owner decision (owner decision 6).
+goal. The guesses are not a limit: the owner decided on 2026-11-30 that the
+simplification goal does not gate this ADR, so a slice that ends above its part records the
+count and continues. The three additions of that day (the tactic of D9, the proof of the `sum`
+test of D4, the error of a derived source of D6) are not in the guesses.
 
 **Capability groups of the simplification goal.** The goal's scoring rule: "A group receives
 one point only when its complete baseline capability remains. A partial loss, narrower supported
@@ -829,17 +839,19 @@ most 19 of 30 groups score and three essential groups are lost. With (p1), S02 a
 most 18 groups, and four essential groups are lost. The goal fails with each rule. A restatement
 over the meaning does not make the claims of (i) "remain derivable": they are false for SQLite. ADR
 0034 decision 4 is a related precedent: the owner counted S04 and S06 as retained when claims that a
-result without ORDER BY is one sorted list were restated on bags, for ADR 0034 only. Owner decision
-13 asks which kinds an amendment covers. Slice 1 changes no capability; slice 2 does not start
-before decision 13 and its amendment.
+result without ORDER BY is one sorted list were restated on bags, for ADR 0034 only. The owner
+decided on 2026-11-30 (decision 13): the capability score does not gate this ADR, and the losses
+of this section are accepted under the present rule, without a change of the goal document or
+its thresholds. One requirement stays, for the users of the claims: slice 2 lists each claim
+and test that changes, with its restatement over the meaning.
 
 ## Consequences
 
 - **More statements are modeled** (D5, D13 gains), and a statement whose failure depends on a
   choice becomes unsupported (D6).
 - **One answer stays.** The runner predicts the sample (D10).
-- **Claims become weaker where SQLite is free** (D9), and the capability accounting needs owner
-  decision 13.
+- **Claims become weaker where SQLite is free** (D9), and the capability losses of D13 are accepted
+  (owner decision 13).
 
 ## Alternatives considered
 
@@ -911,18 +923,22 @@ reads an expression would change. D5 keeps the expressions deterministic over a 
 - The code-structure rule (D8).
 
 **Decided by the owner on 2026-11-30, after the third external review.** The recommended option
-of each of the decisions 1, 2, 5, 6, 7, 8, 10, 11 and 14 of the list below: for decision 8 the
+of each of the decisions 1, 2, 5, 7, 8, 10, 11 and 14 of the list below: for decision 8 the
 form (a) with the program rule (p2), and for decision 14 the option (a). Decisions 9 and 12 then
-do not apply. Decision 13 is open. Slice 1 changes no capability and can start; slice 2 does not
-start before decision 13 and its amendment (D13). These issues record the costs of the decisions:
-[498](https://github.com/vihren-dev/belay/issues/498) (for a query that is not listable, no
-function shows that a result is not permitted),
+do not apply. Decision 6: the guesses of D13 are accepted, without a stop when a slice ends above
+its part. Decision 13: option (d) without a change of the threshold or of the essential groups.
+The simplification goal does not gate this ADR; the list of the changed claims with their
+restatements stays required (D13). Three additions to the slices: the tactic for the bridge law
+of `Output.permitted` (D9, slice 2), the proof of the exact `sum` test (D4, slice 2), and the
+error of a failing derived source (D6, slice 3). The owner accepted the ADR. These issues record the
+costs of the decisions: [498](https://github.com/vihren-dev/belay/issues/498) (for a query that is
+not listable, no function shows that a result is not permitted),
 [499](https://github.com/vihren-dev/belay/issues/499) (program proofs with rule (p2)),
 [500](https://github.com/vihren-dev/belay/issues/500) (the wide meaning and the sample),
 [501](https://github.com/vihren-dev/belay/issues/501) (conservative certainty tests) and
 [502](https://github.com/vihren-dev/belay/issues/502) (failures that depend on a choice).
 
-**The list.** The numbers continue the list of 2026-11-29. Only decision 13 is open.
+**The list.** The numbers continue the list of 2026-11-29. No decision is open.
 
 1. **The meaning.** The wide meaning of the documentation (D2, recommended), or a realizable
    meaning that follows SQLite's plans.
