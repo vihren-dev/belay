@@ -33,7 +33,7 @@ checked cases, and some print the smallest example of a set without a compact de
 | `r15_orderby_limit_choice.py` | rule 15: ORDER BY … LIMIT over a chosen sub-bag, with hidden rows and NULL keys | 0.9 s |
 | `r16_certainty.py` | rule 16: the tests for "one permitted result" | 0.4 s |
 | `r17_set_ops.py` | rule 17: INTERSECT and EXCEPT over chosen sub-bags | 0.8 s |
-| `r18_decoders.py` | rule 18: reading the arrangement from the value of a JSON group aggregate and of `group_concat` | 8.9 s |
+| `r18_decoders.py` | rule 18: reading the arrangement from the value of a JSON group aggregate and of `group_concat`, with NULL operands, NULL labels, empty and all-NULL groups, and the JSON subtype | 10.9 s |
 
 `functions/` has the order effects of `sum` and the native probes.
 
@@ -44,6 +44,7 @@ checked cases, and some print the smallest example of a set without a compact de
 | `search4.py` | two values whose sum depends on the order; the pairs found have an integer of magnitude at least 2^52 | 1 s |
 | `search5.py` | no pair of two doubles, and no pair of an integer below 2^52 and a double, whose sum depends on the order, in the searched cases | 21 s |
 | `search6.py` | no list of two or three integers below 2^52 and one double (three or four values) whose sum depends on the order, in the searched cases | 21 s |
+| `search7.py` | `total` over MAX_INT, 1, -1 is 2^63 in every order; no list of two to four integers whose `total` depends on the order, in the searched cases (lists with an order that overflows included) | 4 s |
 | `p1.sql`, `p2.sql` | `sum`, `total` and `avg` in two insertion orders on native SQLite | under 1 s |
 | `p3.sql`, `p4.sql` | `group_concat` separators, `min` and `max` with and without an index, the JSON aggregates | under 1 s |
 

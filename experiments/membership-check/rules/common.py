@@ -23,6 +23,8 @@ Global = tuple[str, int, int]
 """A global size constraint `(kind, L, H)` with kind `'total'` or `'visible'`."""
 Edge = tuple[Hashable, Hashable, int, int | None]
 """An edge `(u, v, lo, hi)` of a circulation problem; `hi = None` has no upper bound."""
+Capacities = defaultdict[Hashable, defaultdict[Hashable, int]]
+"""The residual capacity of each edge of a flow network, by its start node and end node."""
 
 
 def key(x: Row) -> str:
@@ -88,7 +90,7 @@ INF = 10 ** 9
 """The capacity of an edge without an upper bound."""
 
 
-def maxflow(cap: defaultdict, s: Hashable, t: Hashable) -> int:
+def maxflow(cap: Capacities, s: Hashable, t: Hashable) -> int:
     """The maximum flow from s to t (Edmonds-Karp) in the residual capacities `cap`, which it
     changes; `circulation_feasible` needs it to decide a flow with lower bounds."""
     flow = 0
@@ -109,7 +111,7 @@ def maxflow(cap: defaultdict, s: Hashable, t: Hashable) -> int:
 
 def circulation_feasible(edges: Sequence[Edge]) -> bool:
     """Whether a circulation exists that meets the lower and upper bound of each edge."""
-    cap = defaultdict(lambda: defaultdict(int)); exc = defaultdict(int)
+    cap: Capacities = defaultdict(lambda: defaultdict(int)); exc: defaultdict[Hashable, int] = defaultdict(int)
     for u, v, lo, hi in edges:
         hi = INF if hi is None else hi
         if lo > hi: return False

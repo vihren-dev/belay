@@ -9,16 +9,17 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from collections.abc import Iterator
 rng = random.Random(33)
-def set_partitions(xs: list) -> Iterator[list[list]]:
+def set_partitions(xs: list[Row]) -> Iterator[list[list[Row]]]:
     """Each partition of the list xs into blocks."""
     if not xs: yield []; return
     first, rest = xs[0], xs[1:]
     for p in set_partitions(rest):
         for i in range(len(p)): yield p[:i] + [[first] + p[i]] + p[i + 1:]
         yield [[first]] + p
-def representable(img: set[Bag], ground: list) -> bool:
-    """Whether some description without hidden rows and without a global constraint, with one
-    part for each block of a partition of the ground rows, has exactly the bags img."""
+def representable(img: set[Bag], ground: list[Row]) -> bool:
+    """Whether some description without hidden rows has exactly the bags img: one part for each
+    block of a partition of the ground rows, with all bounds of each part, and one global
+    constraint on the total size with all bounds."""
     for blocks in set_partitions(ground):
         for bounds in itertools.product(*[[(l, h) for l in range(len(T) + 1) for h in range(l, len(T) + 1)] for T in blocks]):
             mx = sum(h for _, h in bounds)

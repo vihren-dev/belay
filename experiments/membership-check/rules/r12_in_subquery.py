@@ -5,7 +5,7 @@ names the sets of matched classes that a choice can give; it is checked against 
 """
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 rng = random.Random(12)
 def in3(v: Row, c: Bag, cls: Callable[[Row], Row]) -> bool | None:
     """`v IN c` with SQL three-valued logic, with equality of classes."""
@@ -22,7 +22,7 @@ def brute(U: Bag, T: Bag, k: int, neg: bool, cls: Callable[[Row], Row]) -> set[B
     for c in subbags(T, k, k):
         out.add(canon([u for u in U if (not3(in3(u, c, cls)) if neg else in3(u, c, cls)) is True]))
     return out
-def feasible_S(T: Bag, k: int, V: set, cls: Callable[[Row], Row]) -> list[frozenset]:
+def feasible_S(T: Bag, k: int, V: set[Row], cls: Callable[[Row], Row]) -> Iterator[set[Row]]:
     """All S subset of V (classes) with |S| <= k <= |T_S| + |T_other|, T_other = rows whose class not in V (NULL included)."""
     other = sum(1 for x in T if x is None or cls(x) not in V)
     sz = Counter(cls(x) for x in T if x is not None and cls(x) in V)

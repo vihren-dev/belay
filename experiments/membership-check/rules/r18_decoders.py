@@ -13,12 +13,20 @@ object into a map loses duplicate members; the script counts both.
 compares the pieces with the bag of values. The script checks that this is exact when the
 separator is one character that no value contains, and prints a case in which a separator of
 two characters that no value contains gives a wrong answer (`a`, `b` with `aa`).
+
+NULL inputs and the JSON subtype, as the model has them (`concatRows`, `groupConcatValue`,
+`Json.groupMembers`, `Expr.givesJson`): `group_concat` skips a NULL operand, and gives NULL for an
+empty group or when every operand is NULL; `json_group_array` writes a NULL as `null`;
+`json_group_object` skips a row with a NULL label; a text with the JSON subtype is written as
+JSON, without it as a JSON string. The script checks the decoders with these rules against brute
+force, and counts the inputs on which two items with equal SQL values but different subtype flags
+give two texts, so that a certainty test on values alone is wrong.
 """
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 import json
 rng = random.Random(18)
-Json = int | str | list
+Json = int | str | list["Json"]
 """A JSON input value of the stand-in renderer."""
 
 
@@ -81,10 +89,84 @@ def rand_json(rng: random.Random, depth: int = 0) -> Json:
 
 
 def mutations(text: str) -> list[str]:
-    """Texts near a value: spaces added, one character removed, one item duplicated."""
+    """Texts near a value: a space after the first character, a space before the last
+    character, a space after each comma, and each text with one character removed."""
     out = ['[ ' + text[1:], text[:-1] + ' ' + text[-1], text.replace(',', ', ')]
     out += [text[:i] + text[i + 1:] for i in range(len(text))]
     return out
+
+
+SqlText = str | None
+"""A SQL value of the NULL checks: a text, or None for SQL NULL."""
+
+
+def concat_rows(values: Sequence[SqlText], sep: str) -> SqlText:
+    """`groupConcatValue` with a constant separator: NULL operands are skipped, and the result is
+    NULL when no operand is a text."""
+    texts = [v for v in values if v is not None]
+    return sep.join(texts) if texts else None
+
+
+def decode_concat(candidate: SqlText, values: Sequence[SqlText], sep: str) -> bool:
+    """The `group_concat` decoder with NULLs: a NULL candidate is permitted exactly when no
+    operand is a text; otherwise split it at the separator and compare the pieces with the bag
+    of the operands that are not NULL."""
+    texts = [v for v in values if v is not None]
+    if candidate is None: return not texts
+    return bool(texts) and Counter(candidate.split(sep)) == Counter(texts)
+
+
+Item = tuple[SqlText, bool]
+"""A JSON aggregate input: a text value or NULL, and whether it has the JSON subtype."""
+
+
+def render_item(item: Item) -> str:
+    """The JSON text of one input: `null` for NULL, the text itself with the subtype, else a
+    JSON string."""
+    value, subtype = item
+    if value is None: return 'null'
+    return value if subtype else render(value)
+
+
+def object_members(rows: Sequence[tuple[SqlText, Item]]) -> list[str]:
+    """The members of `json_group_object` in row order: a row with a NULL label adds none."""
+    return [render(label) + ':' + render_item(item) for label, item in rows if label is not None]
+
+
+def check_nulls_and_subtype(cnt: Counter) -> None:
+    """Check the decoders with NULL operands, NULL labels, empty and all-NULL groups, and the JSON
+    subtype, against brute force over all orders of the rows."""
+    alphabet = 'ab,'
+    for _ in range(1500):
+        sep = rng.choice(alphabet)
+        values = [None if rng.random() < 0.35 else ''.join(rng.choice([c for c in alphabet if c != sep]) for _ in range(rng.randint(0, 2))) for _ in range(rng.randint(0, 4))]
+        image = {concat_rows(p, sep) for p in itertools.permutations(values)}
+        cands: set[SqlText] = set(image) | {None, '', sep, 'a', 'a' + sep + 'b', 'b' + sep + 'a'}
+        for c in cands:
+            assert (c in image) == decode_concat(c, values, sep), (c, values, sep); cnt['18 group_concat with NULLs checks'] += 1
+        if values and all(v is None for v in values): cnt['18 group_concat all-NULL groups (NULL)'] += 1
+        if not values: cnt['18 group_concat empty groups (NULL)'] += 1
+    texts = ['{}', '[1]', 'a', '1']
+    for _ in range(1500):
+        items = [(None if rng.random() < 0.25 else rng.choice(texts), rng.random() < 0.5) for _ in range(rng.randint(0, 4))]
+        rendered = [render_item(i) for i in items]
+        image = {array_text(p) for p in itertools.permutations(rendered)}
+        cands = set(image) | {array_text(p) for p in itertools.permutations([render_item((v, not j)) for v, j in items])}
+        for t in list(cands): cands |= set(mutations(t))
+        for c in cands:
+            assert (c in image) == decode_exact(c, rendered, '[', ']'), (c, items); cnt['18 array with NULLs and subtype checks'] += 1
+        values_only = {v for v, _ in items}
+        if len(values_only) == 1 and len(image) > 1: cnt['18 equal values, different subtype, two texts'] += 1
+        labels = [None if rng.random() < 0.3 else rng.choice(['k', 'l']) for _ in items]
+        rows = list(zip(labels, items))
+        image_o = {object_text(object_members(p)) for p in itertools.permutations(rows)}
+        members = object_members(rows)
+        cands_o = set(image_o) | {'{}'}
+        for t in list(image_o): cands_o |= set(mutations(t))
+        for c in cands_o:
+            assert (c in image_o) == decode_exact(c, members, '{', '}'), (c, rows); cnt['18 object with NULL labels and subtype checks'] += 1
+        if rows and all(l is None for l in labels): cnt['18 objects with only NULL labels ({})'] += 1
+    assert array_text([render_item(('{}', True)), render_item(('{}', False))]) == '[{},"{}"]'
 
 
 def main() -> None:
@@ -127,8 +209,11 @@ def main() -> None:
             image = {sep.join(p) for p in itertools.permutations(values)}
             for c in sorted(image):
                 if Counter(c.split(sep)) != Counter(values): found = found or (list(values), sep, c)
+    assert found is not None
     print("two-character separator in no value, split decoder wrong:", found)
-    print(dict(cnt))
+    assert Counter('aaab'.split('aa')) != Counter(['a', 'b'])
+    check_nulls_and_subtype(cnt)
+    print(dict(sorted(cnt.items())))
 
 
 if __name__ == "__main__":

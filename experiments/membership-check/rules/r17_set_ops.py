@@ -8,13 +8,13 @@ from common import *
 from collections.abc import Iterator
 rng = random.Random(17)
 DOM = [0, 1, 2, 3, None]
-def feas(T: Bag, k: int, Sset: set) -> bool:
+def feas(T: Bag, k: int, Sset: set[Row]) -> bool:
     """Set Sset is set(c) for some k-sub-bag c of T, i.e. |S| <= k <= |T_S| and S subset of set(T)."""
     cT = Counter(T); return all(cT[v] for v in Sset) and len(Sset) <= k <= sum(cT[v] for v in Sset)
-def powerset(xs: Sequence) -> Iterator[tuple]:
+def powerset(xs: Sequence[Row]) -> Iterator[tuple[Row, ...]]:
     """Each subset of xs, as a tuple."""
     return itertools.chain.from_iterable(itertools.combinations(xs, j) for j in range(len(xs) + 1))
-def one_side(T: Bag, k: int, Rset: set, op: str) -> set[Bag]:
+def one_side(T: Bag, k: int, Rset: set[Row], op: str) -> set[Bag]:
     """Closed form when the other side is the certain set Rset. op in I (c INTERSECT R), E (c EXCEPT R), I2 (R INTERSECT c), E2 (R EXCEPT c)."""
     cT = Counter(T); inR = sum(m for v, m in cT.items() if v in Rset); outR = len(T) - inR
     if op in ('I', 'I2', 'E2'):
@@ -25,9 +25,9 @@ def one_side(T: Bag, k: int, Rset: set, op: str) -> set[Bag]:
         return res
     W = sorted({v for v in cT if v not in Rset}, key=key)
     return {canon(D) for D in powerset(W) if len(D) <= k <= sum(cT[v] for v in D) + inR}
-def dp_both(X: Sequence, T1: Bag, k1: int, T2: Bag, k2: int, op: str) -> set[Bag]:
-    """The INTERSECT (op I) or EXCEPT (op E) results when both sides choose a sub-bag of fixed
-    size: a dynamic program over the values X."""
+def dp_both(X: Iterable[Row], T1: Bag, k1: int, T2: Bag, k2: int, op: str) -> bool:
+    """Whether X is an INTERSECT (op I) or EXCEPT (op E) result when both sides choose a sub-bag
+    of fixed size: a dynamic program over the values."""
     c1, c2 = Counter(T1), Counter(T2); X = set(X); st = {(0, 0, 0, 0)}
     for v in set(c1) | set(c2) | X:
         if op == 'I': opts = [(1, 1)] if v in X else [(1, 0), (0, 1), (0, 0)]

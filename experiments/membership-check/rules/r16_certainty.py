@@ -15,9 +15,9 @@ def main() -> None:
     """Run the checks of this script and print their counts."""
     rng = random.Random(16); cnt = Counter()
     cls = lambda x: x // 2
-    def classes(T: Bag, c: Callable[[int], int] = cls) -> dict:
+    def classes(T: Sequence[int], c: Callable[[int], int] = cls) -> dict[int, list[int]]:
         """The rows of T by class."""
-        d = defaultdict(list)
+        d: defaultdict[int, list[int]] = defaultdict(list)
         for x in T: d[c(x)].append(x)
         return d
     # 10 DISTINCT over (T,k,k)

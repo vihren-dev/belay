@@ -13,8 +13,10 @@ def cross(c1: Bag, c2: Bag) -> Bag:
     return canon([(a, x) for a in c1 for x in c2])
 
 def member_cross_allcols(r: Bag, S1: Sequence[Part], S2: Sequence[Part]) -> bool:
-    """Membership of r in the cross join of two described sets, when r keeps all columns: the
-    two projections of r must be members, and r must be their product."""
+    """Membership of r in the cross join of two described sets, when r keeps all columns: search
+    for two operand bags whose multiplicities multiply to the multiplicities of r (each row of an
+    operand repeats once for each row of the other), and test that each is a member of its
+    described set."""
     if not r: return member_flow((), S1) or member_flow((), S2)
     m = Counter(r); A = sorted({a for a, _ in r}, key=key); B = sorted({x for _, x in r}, key=key)
     if any(m[(a, x)] == 0 for a in A for x in B): return False

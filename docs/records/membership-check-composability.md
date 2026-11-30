@@ -1,8 +1,10 @@
 # Membership check for permitted results: composability across clauses and functions
 
 Created 2026-11-30. Audience: the team. Status: analysis.
-It is input for a revision of [ADR 0035](../adr/adr-0035-composable-bag-results.md) on the
-certificate evaluator and the membership check.
+It was input for the revision of [ADR 0035](../adr/adr-0035-composable-bag-results.md) of
+2026-11-30, which adopted the certificate evaluator and the membership check. The section
+[Corrections for ADR 0035](#corrections-for-adr-0035-found-on-the-way) refers to the ADR text
+before that revision; it is historical.
 
 This record answers one question for ADR 0035 (PR #497): if the model does not list the
 permitted results of a query, how well can it **check** that one given result is permitted, and
@@ -22,10 +24,12 @@ under ADR 0011. Statements that were only reasoned are marked "not tested" or "r
 2. **An automatic check (no certificate from the client) composes across most clauses, not all.** A
    compact description of the permitted set exists that stays exact through WHERE, projection,
    scalar functions, `UNION ALL` (a size constraint of each operand stays over the parts of that
-   operand), a join with a certain source, `LIMIT`, and scalar subqueries (2b). Membership in it
-   is a flow problem, which is polynomial, with one exception: after a join with a certain source,
-   a projection that drops the columns of the chosen row makes membership an exact-cover question
-   (2d).
+   operand), a join with a certain source, `LIMIT`, and scalar subqueries (2b). Membership is a
+   flow problem, which is polynomial, for the plain family with scoped constraints (r03_05) and
+   for a join with a certain source when the result keeps all columns of the chosen row (r06).
+   A join and a correlated scalar pick (rule 13c) give block parts; for block parts in general
+   this record has no polynomial check, and after a join, a projection that drops the columns of
+   the chosen row makes membership an exact-cover question (2d).
 3. **Some steps end the compact description.** After them, a closed formula still decides membership
    when the step is the last hidden one, for the input family that table 2c names for the step.
    These steps are an aggregate, `DISTINCT`, `GROUP BY`, `IN`, `EXISTS`, `ORDER BY … LIMIT`,
@@ -92,15 +96,26 @@ The tool finds the certificate. Three mechanisms, from cheap to expensive.
 
 ### 2a. Visible choices: read the certificate from the result
 
-The outermost block's choices (P8, the outermost P1, P2, P3) are visible. The check is a bag
-comparison and a size test. P4 is visible when the aggregate value can be decoded:
+The outermost block's choices (P8, the outermost P1, P2, P3) are visible for the rows and
+classes that the result shows. A class of P2 or P3, or a group, that a later `OFFSET`, `LIMIT`
+or `HAVING` of the same block removes has a choice that the result does not show: it is hidden,
+and the check completes it as 2b to 2c describe, or searches it. The check of the visible part is
+a bag comparison and a size test. P4 is visible when the aggregate value can be decoded and the
+result shows the group:
 
 | Aggregate | Arrangement can be read from the value | Tested | Script |
 | --- | --- | --- | --- |
-| `json_group_array`, `json_group_object` | always: split the text at the commas outside strings and brackets, compare the items with the rendered inputs as bags (duplicate object members kept), and compare the text with the text of the replayed order. Parsing and comparing values is not enough: it accepts `[ 1 ]`, which the aggregate never gives. | yes, with a stand-in renderer | r18 |
+| `json_group_array`, `json_group_object` | for a value that is not NULL: split the text at the commas outside strings and brackets, compare the items with the rendered inputs as bags, and compare the text with the text of the replayed order. A rendered input includes its JSON subtype (`Expr.givesJson`: a text with the subtype is written as JSON, without it as a string) and writes NULL as `null`. For `json_group_object`, a row with a NULL label adds no member (`Json.groupMembers`), so its position is not constrained; duplicate members are kept. An empty group gives `[]` or `{}`. A NULL value (an input that the model does not describe) has no decoding. Parsing and comparing values is not enough: it accepts `[ 1 ]`, which the aggregate never gives. | yes, with a stand-in renderer; NULL inputs, NULL labels and the subtype included | r18 |
 | `jsonb_group_array`, `jsonb_group_object` | not analyzed | no | none |
-| `group_concat`, `string_agg` | sufficient: the separator is constant and one character that no value contains; then split at it. "Constant, not empty and in no value" is not sufficient: `a`, `b` with `aa` gives `aaab`, whose first `aa` starts in a value. If not decodable: hard (see 2d) | yes | r18 |
+| `group_concat`, `string_agg` | sufficient: the separator is constant, not NULL, and one character that no rendered value contains. A NULL operand adds nothing (`concatRows`). A NULL value is permitted exactly when no operand is a text (an empty group or every operand NULL, `groupConcatValue`). Otherwise split the text at the separator and compare the pieces with the rendered operands that are not NULL, as bags. "Constant, not empty and in no value" is not sufficient: `a`, `b` with `aa` gives `aaab`, whose first `aa` starts in a value. If not decodable: hard (see 2d) | yes; NULL operands, all-NULL and empty groups included | r18 |
 | `sum`, `total`, `avg` with a double-class input | no | | |
+
+An arrangement of P4 is no choice when all items are equal, because then every order gives the
+same text. For a JSON aggregate an item is the rendered value with its subtype and, for
+`json_group_object`, its label; rows with a NULL label are not items. For `group_concat` an item
+is the pair (value, separator) of an operand that is not NULL; NULL operands are not items. This
+is reasoned from the code, not tested. With `LIMIT 0` the query evaluates no aggregate and every
+certificate gives the empty result.
 
 ### 2b. Hidden choices: a compact description of the permitted set
 
@@ -109,11 +124,14 @@ of these rows with between lo and hi rows". A certain bag is a part with lo = hi
 of one row is a part with lo = hi = 1. For parts of rows, membership of a candidate bag is a flow
 problem (polynomial); when the parts share no rows it is linear.
 
-The family needs two small extensions (a count of hidden rows for each part, one constraint on the
-total size) and, for joins, parts whose elements are small bags of rows ("blocks"). This is the
-*plain family*; `rules/common.py` defines it. `UNION ALL` of two descriptions that each have a
-total-size constraint needs one constraint for each operand, over the parts of that operand (two
-disjoint scopes); membership stays a flow.
+The *plain family* is parts of rows with two small extensions: a count of hidden rows for each
+part, and one constraint on the total size. `rules/common.py` defines it. `UNION ALL` of two
+descriptions that each have a total-size constraint needs one constraint for each operand, over
+the parts of that operand (two disjoint scopes); membership stays a flow (r03_05).
+
+*Block parts* are a separate extension, not in the plain family: parts whose members are small
+bags of rows ("blocks"), from a join (r06) or a correlated scalar pick (r13_14, rule 13c). A
+flow over rows can split a block, so it does not decide membership for block parts.
 
 | Clause applied to a described set | Result | Tested | Script |
 | --- | --- | --- | --- |
@@ -124,10 +142,10 @@ disjoint scopes); membership stays a flow.
 | `UNION ALL` | exact: the parts of both operands; a size constraint of each operand stays over the parts of that operand | yes | r03_05 (rules 5, 5b) |
 | Join with a certain source (inner, left) | exact with blocks, a hidden row as an empty block; membership polynomial while all columns of the chosen row stay; after a projection that drops them, an exact-cover question (2d) | yes | r06 |
 | `LIMIT` without ORDER BY over a described set | exact as a union of two descriptions; each further nested `LIMIT` can double the count | yes, one level | r08 |
-| `DISTINCT` over a certain bag (P2) | exact: one part for each class | yes | r09_10 (rule 9) |
+| `DISTINCT` over a certain bag (P2) | exact: one part for each class; NULL is one class (reasoned) | yes, values without NULL | r09_10 (rule 9) |
 | Scalar subquery, not correlated (P7), over a certain inner result | exact as one alternative for each value that can come first: any inner row without ORDER BY, a row of the first tie group with ORDER BY, NULL for an empty inner result | yes | r13_14 (rule 13a) |
-| Scalar subquery, correlated, in a result column or in WHERE | exact: one block part for each distinct outer context; the outer rows with equal values share the pick | yes | r13_14 (rule 13c) |
-| `min`/`max` representative (P5), group row (P6) | one part for each group (pick of one member) | not tested; same shape as `DISTINCT` over a certain bag | none |
+| Scalar subquery, correlated, in a result column or in WHERE | exact as block parts: one block part for each distinct outer context; the outer rows with equal values share the pick. Membership is not analyzed | yes, the description | r13_14 (rule 13c) |
+| `min`/`max` representative (P5), group row (P6) | one part for each group (pick of one member). `min` and `max` ignore NULL; a group without a value that is not NULL gives NULL and has no choice | not tested; same shape as `DISTINCT` over a certain bag | none |
 
 ### 2c. Steps that end the description, with a closed formula
 
@@ -142,22 +160,29 @@ bag T. "Plain family" is defined in 2b. A formula is shown only for the input fa
 | Step over an uncertain input | Input family | Formula for the permitted outputs | Tested | Script |
 | --- | --- | --- | --- | --- |
 | `count(*)`, `count(x)` | one part of size k; plain family | an interval | yes | r11 |
-| `count(*)`, `count(x)` | block parts (2b, joins) | not an interval: a choice between a block of one row and a block of three rows gives 1 and 3, not 2 | yes, one case | r11 |
+| `count(*)`, `count(x)` | block parts (2b) | no formula: the interval rule fails (a choice between a block of one row and a block of three rows gives 1 and 3, not 2). Membership is not analyzed | the counterexample only | r11 |
 | `min`, `max` | one part of size k | counting test for each candidate | yes | r11 |
-| `GROUP BY g` with `count(*)` | one part of size k | counts c_g with 1 ≤ c_g ≤ size of the group and Σ c_g = k | yes | r11 |
-| `DISTINCT`, `GROUP BY` keys | one part of size k; several parts with hidden rows (flow) | a set K of classes with \|K\| ≤ k ≤ rows of these classes | yes | r09_10 (rule 10) |
-| `x IN (…)`, `NOT IN` (with NULLs) | one part of size k | the chosen classes are fixed by the result; counting test | yes | r12 |
+| `GROUP BY g` with `count(*)` | one part of size k | counts c_g with 1 ≤ c_g ≤ size of the group and Σ c_g = k. Keys without NULL | yes | r11 |
+| `DISTINCT`, `GROUP BY` keys | one part of size k; several parts with hidden rows | one part: a set K of classes with \|K\| ≤ k ≤ the rows of T in K. Several parts: no pooled inequality (each part has its own bounds); `member_distinct_multi`, a flow that enforces the bounds of each part and one row of each class of the result. Values without NULL | yes | r09_10 (rule 10) |
+| `x IN (…)`, `NOT IN` (with NULLs) | one part of size k | `IN`: the outer rows that are not NULL whose class is in a set S of matched classes, with \|S\| ≤ k ≤ the rows of T in S plus the rows of T outside the classes of the outer rows (NULL included). `NOT IN`: for k = 0 every outer row; for k > 0 the empty result when T has a NULL (a chosen NULL makes each test NULL), and, when k ≤ the rows of T that are not NULL, the outer rows that are not NULL whose class is not in S, for each such S over those rows. An empty result can come from both cases, so both are tested | yes | r12 |
 | `EXISTS` | plain family with hidden rows, without a global constraint | from the smallest and largest size | yes | r13_14 (rule 14) |
 | `ORDER BY … LIMIT` | one part of size k; several parts with hidden rows (flow) | counting test on the keys of the rows left out | yes | r15 |
 | `INTERSECT`, `EXCEPT` | one part of size k on one side, or on each side | counting test; dynamic program when both sides are uncertain | yes | r17 |
-| decodable aggregates over a chosen sub-bag or picks | any | decode, then bag inclusion or matching | not tested | none |
+| decodable aggregates (2a) | one part of size k, or independent picks | decode, then test that the decoded bag is a sub-bag of T of size k, or match the decoded items with the picks. Over block parts not analyzed: the exact cover of 2d can remain | not tested | none |
 
 For each of these steps there is also a cheap exact test for "the output is the same for every
 choice". When it holds, the value is certain again and the composition continues as if no choice was
 made. Example: `count(*)` over an inner `LIMIT 2` of at least two rows is 2. Tested over one part
 of size k for the main rows of the table (r16: DISTINCT, `count(x)`, `min`, `max`, integer `sum`
 without NULLs, `GROUP BY` with `count(*)`, `IN`, `NOT IN`, `ORDER BY … LIMIT`); derived for the
-others.
+others. r16 includes NULL for `count(x)`, `min`, `max`, `IN`, `NOT IN` and `ORDER BY … LIMIT`;
+it tests `DISTINCT`, `sum` and the `GROUP BY` keys without NULL, so their tests with NULL inputs
+are not analyzed. A test for an aggregate over a part that can be empty must include the
+empty result: `count` gives 0, the others give NULL.
+
+The formulas of 2c decide the output of the step. When a later `HAVING`, `OFFSET` or `LIMIT`
+removes groups or classes from the output, the choices for the removed ones are hidden: the check
+completes them with a certainty test or a search, or gives no answer.
 
 When such a step is **not** the last hidden step, the tool has these options, in order: the
 certainty test; a case split when the alternatives are few (a scalar pick has at most as many as the
@@ -169,7 +194,7 @@ inner rows); a bounded search over certificates; the certificate from the client
 | --- | --- | --- |
 | Integer `sum` or `avg` over a chosen sub-bag | `SELECT sum(x) FROM (SELECT x FROM t LIMIT 5)` | subset-sum (a dynamic program works for small numbers) |
 | `sum`/`total`/`avg` with a double-class input, more than about two values | `SELECT sum(r) FROM t` with REAL `r` | none shown: no reduction is given, and no efficient check is known; search over orders |
-| `group_concat` when a value contains the separator, the separator is empty, or it is an expression per row | `group_concat(x, '')` | 3-PARTITION (reasoned, not checked against the literature); practical to about 20 values |
+| `group_concat` when a value contains the separator, the separator is empty or NULL, or it is an expression per row | `group_concat(x, '')` | 3-PARTITION (reasoned, not checked against the literature); practical to about 20 values |
 | Lossy projection after a join that fans out, over a chosen sub-bag | `SELECT i.elem FROM (SELECT id FROM s LIMIT q) s JOIN i ON …` | exact cover |
 | Join of two uncertain sources with a predicate | `(… LIMIT a) JOIN (… LIMIT b) ON θ` — also "can it be empty" | balanced biclique |
 
@@ -183,8 +208,10 @@ reasoned, not tested. The double-class row has no reduction.
 
 For a `sum` over a fixed input bag (no choice selects the inputs), the check is cheap in the common
 cases: all inputs integer-class and no overflow in any order (the order has no effect), and the
-cases in which the certainty test holds. Over a chosen sub-bag, an integer `sum` is the subset-sum
-row of this table.
+cases in which the certainty test holds. For `total` and `avg` over integer-class inputs, an order
+that overflows starts the approximate sum; `search7.py` found no list of two to four integers on
+which this changes the value, which does not show that none exists. Over a chosen sub-bag, an
+integer `sum` is the subset-sum row of this table.
 
 ## What remains for a manual proof
 
@@ -212,7 +239,10 @@ row of this table.
 3. **Integer overflow has an exact linear test over a fixed input bag.** The failure depends on the
    order if and only if all inputs are integer-class, the total is in range, and the sum of the
    positive values is above the maximum or the sum of the negative values is below the minimum. So
-   an exact test can replace a conservative one for a `sum` whose inputs no choice selects.
+   an exact test can replace a conservative one for a `sum` whose inputs no choice selects. It
+   applies only where the query evaluates the aggregate: with `LIMIT 0`, `Query.fails` is false
+   and no group fails. Every other group counts, also one that `HAVING`, `OFFSET` or `LIMIT`
+   removes, because `Query.fails` reads all groups after `WHERE`.
    Reasoned, not tested by a script: the positive values first overflow
    when their sum is above the maximum; if the total is in range, adding a negative value while the
    running sum is not negative and a positive value while it is negative never leaves the range; one
@@ -236,6 +266,13 @@ row of this table.
 - Size and proof cost in Lean of each tool. The flow check needs no verified algorithm if a tactic
   searches and the kernel checks the certificate; this is a design idea, not tested.
 - How frequent each shape is in real client queries.
+- Membership over block parts (a join, rule 13c), also for `count` and the decodable aggregates.
+- `jsonb_group_array`, `jsonb_group_object`, and a BLOB input of a JSON aggregate (the value is
+  NULL with a fault).
+- Whether `total` or `avg` over integer-class inputs can read the order when an order overflows
+  (`search7.py` found no case).
+- NULL inputs for integer `sum`, and NULL keys for `GROUP BY` with `count(*)`, in the formulas of
+  2c.
 
 ## Scripts
 
