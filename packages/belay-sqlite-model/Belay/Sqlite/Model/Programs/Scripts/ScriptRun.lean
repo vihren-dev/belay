@@ -112,6 +112,21 @@ def runScriptStep (context : ResolveContext) (clock : Option Clock) (index : Nat
     (statement : Syntax.Statement) (parameters : List Value) : RunStep :=
   runScriptStepWith .ended (ranScriptStep index parameters connection) context clock index connection statement parameters
 
+/-- The results that a step permits besides its raw output, as ADR 0035 D9 rule (p2) asks: a
+program that reads the output continues with {name}`Output.rows` of each such result too. Only a
+step whose output is {name}`Output.permitted` permits such results; another step permits none.
+At this revision the predicate holds for every canonical result ({name}`Bags.Ranked.canon`) of
+such a step. This is a sound over-approximation: each result that the meaning of the query
+permits has a canonical form, so a proof that holds for each result here holds for each result
+that SQLite may give. The commit that produces {name}`Output.permitted` narrows it to the
+canonical forms of the results of the meaning. -/
+def runScriptPermits (context : ResolveContext) (clock : Option Clock) (index : Nat)
+    (connection : Connection) (statement : Syntax.Statement) (parameters : List Value)
+    (result : Bags.Ranked (List Value)) : Prop :=
+  match runScriptStep context clock index connection statement parameters with
+  | .continued (.permitted _) _ _ => result.canon = result
+  | .continued _ _ _ | .ended _ => False
+
 /-- The result of a run: the output of each statement that ran, in order, and the connection
 at the end. -/
 structure ScriptRun where

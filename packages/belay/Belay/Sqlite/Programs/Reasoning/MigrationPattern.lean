@@ -12,9 +12,12 @@ def Domain {μ : Type} (migration : Sql μ) (pre : ExecutionContext → Prop)
     (state : ExecutionContext) : Prop :=
   pre state ∧ migration.SucceedsFrom state.clock state.index state.connection
 
-/-- The domain of a migration is decidable when its predicate is and the migration is a finite program: the
-decision runs the model, so a closed claim about the domain is certified by evaluation. -/
-instance Domain.decidable {μ : Type} (migration : Sql μ) (pre : ExecutionContext → Prop)
+/-- The domain of a migration is decidable when its predicate is and the migration is a finite
+program: the decision runs the model, so a closed claim about the domain is certified by evaluation.
+The decision of success is classical at an output {name}`Model.Output.permitted`
+({name}`Sql.decidableSucceedsFrom`), so the instance is not compiled. -/
+noncomputable instance Domain.decidable {μ : Type} (migration : Sql μ)
+    (pre : ExecutionContext → Prop)
     [DecidablePred pre] (state : ExecutionContext) : Decidable (Domain migration pre state) :=
   inferInstanceAs (Decidable (pre state ∧ migration.SucceedsFrom state.clock state.index state.connection))
 

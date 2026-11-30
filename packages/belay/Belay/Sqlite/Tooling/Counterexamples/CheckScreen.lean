@@ -1,6 +1,7 @@
 import Belay.Sqlite.Tooling.Counterexamples.CounterexampleWitness
 import Belay.Sqlite.Tooling.Counterexamples.CheckCompiled
 import Belay.Sqlite.Tooling.Counterexamples.SampleShrink
+import Belay.Sqlite.Tooling.Counterexamples.SufficientTest
 
 set_option doc.verso true
 
@@ -37,15 +38,26 @@ def differenceTerm : Nat → Expr → Expr → MetaM Expr
     let some first := parts[0]? | throwError "the values do not differ in a decidable field"
     parts[1:].foldlM (fun found part => mkAppM ``or #[found, part]) first
 
+/-- The compiled test of a proposition ({name}`SufficientTest`). -/
+def testOf (proposition : Expr) : MetaM Expr :=
+  synthInstance (mkApp (mkConst ``SufficientTest) proposition)
+
+/-- The Boolean term that is true when the compiled test of a proposition is false
+({name}`SufficientTest.refutable`). -/
+def refutableTerm (proposition : Expr) : MetaM Expr := do
+  return mkApp2 (mkConst ``SufficientTest.refutable) proposition (← testOf proposition)
+
 /-- The Boolean term of a screen for a proposition, as {lit}`contradictAt` refutes it: a premise
-becomes a {name}`dite` on its decision, so that later binders can use its proof; an input comes
-from the selector; the conclusion must be false. An equivalence of programs compares its actual
+goes through its compiled test ({name}`SufficientTest.screenPremise`), so that later binders can
+use its proof; an input comes from the selector; the test of the conclusion must be false
+({name}`SufficientTest.refutable`). The compiled tests replace the decisions of programs, which
+are not compiled ({name}`SufficientTest.check`). An equivalence of programs compares its actual
 runs ({name}`refuteByActualRun?`). The fuel bounds the binders. -/
 def screenBody (choose : Name → Expr → MetaM Expr) : Nat → Expr → MetaM Expr
   | 0, _ => throwError "the claim has more binders than the screen follows"
   | fuel + 1, proposition => do
     if !proposition.isForall then
-      try return ← mkDecide (mkNot proposition) catch _ => pure ()
+      try return ← refutableTerm proposition catch _ => pure ()
       if programRelationNames.any proposition.getAppFn.isConstOf then
         return ← withLocalDeclD `claimed proposition fun claimed => do
           let actual ← mkAppM ``observationProfile_actual #[claimed]
@@ -57,15 +69,13 @@ def screenBody (choose : Name → Expr → MetaM Expr) : Nat → Expr → MetaM 
     match ← whnf proposition with
     | .forallE name domain body _ =>
       if ← isProp domain then
-        let decision ← try synthInstance (mkApp (mkConst ``Decidable) domain)
-          catch _ => synthInstance (mkApp (mkConst ``Decidable) (← whnf domain))
-        let accepted ← withLocalDeclD name domain fun premise => do
-          mkLambdaFVars #[premise] (← screenBody choose fuel (body.instantiate1 premise))
-        let rejected ← withLocalDeclD name (mkNot domain) fun premise =>
-          mkLambdaFVars #[premise] (mkConst ``false)
-        return mkApp5 (mkConst ``dite [1]) (mkConst ``Bool) domain decision accepted rejected
+        let (premise, test) ← try pure (domain, ← testOf domain)
+          catch _ => do let unfolded ← whnf domain; pure (unfolded, ← testOf unfolded)
+        let accepted ← withLocalDeclD name premise fun proof => do
+          mkLambdaFVars #[proof] (← screenBody choose fuel (body.instantiate1 proof))
+        return mkApp3 (mkConst ``SufficientTest.screenPremise) premise test accepted
       else screenBody choose fuel (body.instantiate1 (← choose name domain))
-    | conclusion => mkDecide (mkNot conclusion)
+    | conclusion => refutableTerm conclusion
 
 /-- The closed term of the screen ({name}`Screen`) of a claim, for the environment and the
 supplied named inputs of the check. A database binder gets the screen's database, a context the

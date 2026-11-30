@@ -30,7 +30,8 @@ theorem addCustomer_adds_by_sql_run (name email : String) :
   case modeled =>
     rename_i next found
     have mem : next ∈ selectedValues (runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
-        selectStatement []).output := mem_selectedValues choice found
+        selectStatement []).output :=
+          mem_selectedValues (site.selectListed env) choice found
     exact List.all_eq_true.1 (site.insertModeled env) next mem
   case success => exact fun _allOk => customer_named_after_insert site _ _ valid rfl
   case h_2 =>
@@ -59,7 +60,8 @@ theorem addCustomer_adds_by_rules (name email : String) :
     refine (Sql.check_bind _ _ _ _).2 ?_
     rw [insertCustomerAt_script]
     have mem : next ∈ selectedValues (runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
-        selectStatement []).output := mem_selectedValues choice found
+        selectStatement []).output :=
+          mem_selectedValues (site.selectListed env) choice found
     have rule := runScriptStep_plainInsert_eq (connection := db.raw.connection env.counters) (clock := env.clock)
       (index := 1) (parameters := [next, .text name.toUTF8.toList, .text email.toUTF8.toList]) site.insertResolves
     refine Sql.check_send_of_rule rule (ExecutionContext.initial_holds_valid db env)
@@ -89,7 +91,8 @@ theorem addCustomer_adds_triple (name email : String) (db : Database) (env : Env
   case modeled =>
     rename_i next found
     have mem : next ∈ selectedValues (runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
-        selectStatement []).output := mem_selectedValues choice found
+        selectStatement []).output :=
+          mem_selectedValues (site.selectListed env) choice found
     exact List.all_eq_true.1 (site.insertModeled env) next mem
   case success => exact fun _allOk => customer_named_after_insert site _ _ valid rfl
   case h_2 =>

@@ -10,13 +10,15 @@ is preserved. -/
 namespace Belay.Sqlite.DerivedColumnMigration
 open Belay.Sqlite.Model
 
-/-- For a database with a {name}`Site`, a migration that succeeds, and two statements whose steps have equal
-outputs on the original connection and on any connection with the migrated database, the first statement
-translates into the second after the migration, when neither statement is written as INSERT from a query
-(such a statement has one execution, and so has each statement of the migration). The equal-outputs premise
-must hold for every clock index after the migration and gets the table's row facts. The result covers the
-actual run and every raw or concrete branch. Proof sketch: success of the sent script gives the model run;
-{name}`derivedColumn_state` gives its reached connection; every branch reaches the same connection
+/-- For a database with a {name}`Site`, a migration that succeeds, and two statements whose steps
+have equal outputs on the original connection and on any connection with the migrated database, the
+first statement translates into the second after the migration, when neither statement is written as
+INSERT from a query (such a statement has one execution, and so has each statement of the
+migration). The equal-outputs premise must hold for every clock index after the migration and gets
+the table's row facts; so must the premise of equal predicates of permitted results
+({name}`runScriptPermits`, ADR 0035 D9). The result covers the actual run and every raw or concrete
+branch. Proof sketch: success of the sent script gives the model run; {name}`derivedColumn_state`
+gives its reached connection; every branch reaches the same connection
 ({name}`sendStatements_branch_shape`); and equal step outputs give equal observations
 ({name}`sendStatements_single_observations`, {name}`Migration.translatesAt_of_observations`). -/
 theorem translatesAt_of_outputs (tableName : Identifier) (definition : Syntax.ColumnDefinition)
@@ -29,7 +31,15 @@ theorem translatesAt_of_outputs (tableName : Identifier) (definition : Syntax.Co
       ∀ (migrated : Connection) (after : Nat),
         migrated.state.database = site.reached (triggers.map (·.1)) →
         (runScriptStep runContext env.clock 0 (db.raw.connection env.counters) original originalParameters).output =
-          (runScriptStep runContext env.clock after migrated replacement replacementParameters).output) :
+          (runScriptStep runContext env.clock after migrated replacement
+              replacementParameters).output)
+    (permits : site.table.RowsWide → site.table.RowsAliased → site.position < db.raw.rows.length →
+      ∀ (migrated : Connection) (after : Nat),
+        migrated.state.database = site.reached (triggers.map (·.1)) → ∀ result,
+        runScriptPermits runContext env.clock 0 (db.raw.connection env.counters) original
+            originalParameters result ↔
+          runScriptPermits runContext env.clock after migrated replacement replacementParameters
+              result) :
     Migration.TranslatesAt
       (send (migration tableName definition value addValues updateValues triggers))
       (fun _ => True) (send ⟨[(original, originalParameters)]⟩) (send ⟨[(replacement, replacementParameters)]⟩)
@@ -69,6 +79,7 @@ theorem translatesAt_of_outputs (tableName : Identifier) (definition : Syntax.Co
       obtain ⟨resolved, after, _, found, _⟩ := runScriptStep_execution_runs step
       exact runScriptStep_others step found (resolveStatement_single _ _ after replacement resolved replacementSingle found))
     (outputs wide aliased aligned run.connection (0 + run.outputs.length) database)
+    (permits wide aliased aligned run.connection (0 + run.outputs.length) database)
   have actualBranch := Sql.Branch.actual (send (migration tableName definition value addValues updateValues triggers))
     env.clock 0 (db.raw.connection env.counters)
   obtain ⟨sameConnection, sameCount⟩ := uniform _ actualBranch
@@ -81,16 +92,18 @@ theorem translatesAt_of_outputs (tableName : Identifier) (definition : Syntax.Co
     obtain ⟨oneConnection, oneCount⟩ := uniform _ ran
     exact ⟨result, by dsimp only [ExecutionContext.initial] at branch; rw [oneConnection, oneCount] at branch; exact branch, seen⟩
 
-/-- For every class of valid databases that each give a {name}`Site`, complete environment and read that is
-moved by {name}`Site.LookupMove` for the site of the database, if the migration succeeds, then the original statement and the replacement
-statement have equal actual values and traces and the same set of branch observations. The statements are
-read-only. The class of databases and its site for each database are arguments, so a caller can use a
-narrower description of a site than the general one, such as one that names the id and the source column.
-Plain words: for every such database and environment, if the
-migration succeeds, the read before it gives the same result as the moved read after it. The table, the
-column definition, the written expression, the triggers and the values bound to the statements are
-arbitrary within the premises of the site. Proof sketch: {name}`translatesAt_of_outputs` with
-{name}`Model.derivedColumn_lookup_outputs` for the supplied queries. -/
+/-- For every class of valid databases that each give a {name}`Site`, complete environment and read
+that is moved by {name}`Site.LookupMove` for the site of the database, if the migration succeeds,
+then the original statement and the replacement statement have equal actual values and traces and
+the same set of branch observations. The statements are read-only. The class of databases and its
+site for each database are arguments, so a caller can use a narrower description of a site than the
+general one, such as one that names the id and the source column. Plain words: for every such
+database and environment, if the migration succeeds, the read before it gives the same result as the
+moved read after it. The table, the column definition, the written expression, the triggers and the
+values bound to the statements are arbitrary within the premises of the site. Proof sketch:
+{name}`translatesAt_of_outputs` with {name}`Model.derivedColumn_lookup_outputs` for the supplied
+queries; equal outputs give equal predicates of permitted results
+({name}`runScriptPermits_iff_of_output_eq`). -/
 theorem queryTranslates (tableName : Identifier) (definition : Syntax.ColumnDefinition) (value : Syntax.Expr)
     (addValues updateValues : List Value) (triggers : List ((Identifier × CatalogTrigger) × List Value))
     (original replacement : Syntax.Statement) (parameters : List Value)
@@ -107,13 +120,18 @@ theorem queryTranslates (tableName : Identifier) (definition : Syntax.ColumnDefi
   have lookup := move db inside
   generalize siteOf db inside = site at lookup
   refine translatesAt_of_outputs tableName definition value addValues updateValues triggers db env site original
-    replacement parameters parameters originalSingle replacementSingle fun wide aliased aligned migrated after reached => ?_
-  exact lookup.outputs env.clock 0 after rfl aligned reached wide aliased
+    replacement parameters parameters originalSingle replacementSingle
+    (fun wide aliased aligned migrated after reached =>
+      lookup.outputs env.clock 0 after rfl aligned reached wide aliased)
+    fun wide aliased aligned migrated after reached =>
+      runScriptPermits_iff_of_output_eq
+          (lookup.outputs env.clock 0 after rfl aligned reached wide aliased)
 
 /-- For every class of valid databases that each give a {name}`Site`, complete environment and read that
 {name}`Site.ReadPreserved` keeps for the site of the database, if the migration succeeds, then the read gives the same actual
 value and trace and the same set of branch observations after the migration as before it. Proof sketch:
-{name}`translatesAt_of_outputs` with {name}`Model.derivedColumn_preserved_outputs`. -/
+{name}`translatesAt_of_outputs` with {name}`Model.derivedColumn_preserved_outputs` and
+{name}`runScriptPermits_iff_of_output_eq`. -/
 theorem queryPreserves (tableName : Identifier) (definition : Syntax.ColumnDefinition) (value : Syntax.Expr)
     (addValues updateValues : List Value) (triggers : List ((Identifier × CatalogTrigger) × List Value))
     (statement : Syntax.Statement) (parameters : List Value) (reads : statement.readsOnly = true)
@@ -127,7 +145,11 @@ theorem queryPreserves (tableName : Identifier) (definition : Syntax.ColumnDefin
   have read := kept db inside
   generalize siteOf db inside = site at read
   refine translatesAt_of_outputs tableName definition value addValues updateValues triggers db env site statement
-    statement parameters parameters single single fun wide aliased aligned migrated after reached => ?_
-  exact read.outputs parameters env.clock 0 after rfl aligned reached wide aliased
+    statement parameters parameters single single
+    (fun wide aliased aligned migrated after reached =>
+      read.outputs parameters env.clock 0 after rfl aligned reached wide aliased)
+    fun wide aliased aligned migrated after reached =>
+      runScriptPermits_iff_of_output_eq
+          (read.outputs parameters env.clock 0 after rfl aligned reached wide aliased)
 
 end Belay.Sqlite.DerivedColumnMigration

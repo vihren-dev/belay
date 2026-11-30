@@ -27,7 +27,9 @@ theorem Sql.check_single_select {ctx : ExecutionContext} {script : Script}
     (modeled : ∃ output next others,
       runScriptStep runContext ctx.clock ctx.index ctx.connection statement values = .continued output next others)
     (reached : ∀ selected : Output,
-      OutputChoice (runScriptStep runContext ctx.clock ctx.index ctx.connection statement values).output selected →
+      OutputChoice (runScriptPermits runContext ctx.clock ctx.index ctx.connection statement values)
+        (runScriptStep runContext ctx.clock ctx.index ctx.connection statement values).output
+            selected →
         post (singleValue (queryResult selected)) (ctx.next selected ctx.connection)) :
     (single script one).check post ctx := by
   refine (check_single_of_statement script one isStatement post ctx).2 ?_
@@ -53,7 +55,9 @@ theorem Sql.check_query_select {ctx : ExecutionContext} {script : Script}
     (modeled : ∃ output next others,
       runScriptStep runContext ctx.clock ctx.index ctx.connection statement values = .continued output next others)
     (reached : ∀ selected : Output,
-      OutputChoice (runScriptStep runContext ctx.clock ctx.index ctx.connection statement values).output selected →
+      OutputChoice (runScriptPermits runContext ctx.clock ctx.index ctx.connection statement values)
+        (runScriptStep runContext ctx.clock ctx.index ctx.connection statement values).output
+            selected →
         post (queryResult selected) (ctx.next selected ctx.connection)) :
     (query script one).check post ctx := by
   rw [check_query]
@@ -81,7 +85,9 @@ theorem Sql.check_send_select {ctx : ExecutionContext} {statement : Syntax.State
     (modeled : ∃ output next others,
       runScriptStep runContext ctx.clock ctx.index ctx.connection statement values = .continued output next others)
     (reached : ∀ selected : Output,
-      OutputChoice (runScriptStep runContext ctx.clock ctx.index ctx.connection statement values).output selected →
+      OutputChoice (runScriptPermits runContext ctx.clock ctx.index ctx.connection statement values)
+        (runScriptStep runContext ctx.clock ctx.index ctx.connection statement values).output
+            selected →
         post [selected] (ctx.next selected ctx.connection)) :
     (send ⟨[(statement, values)]⟩).check post ctx := by
   obtain ⟨output, next, others, step⟩ := modeled

@@ -31,7 +31,9 @@ def Context.next (state : Context) (output : Output) (connection : Connection) :
 each output must also be free of SQL errors. Pure programs check their value and current
 context. An unmodeled step requires false. A continuing step checks each of its executions
 ({name}`RunStep.executions`): the actual continuation from the connection of that execution and,
-for {name}`Output.oneOf`, every listed concrete result; an empty list adds no requirement.
+for {name}`Output.oneOf`, every listed concrete result (an empty list adds no requirement), and,
+for {name}`Output.permitted`, the rows of every result that {name}`Model.runScriptPermits` holds
+for.
 The model's existing step supplies every transition; this definition only adds proof obligations. -/
 def check (rejectErrors : Bool) {α : Type} : Sql α → (α → Context → Prop) → Context → Prop
   | .pure value, post, state => post value state
@@ -45,7 +47,10 @@ def check (rejectErrors : Bool) {α : Type} : Sql α → (α → Context → Pro
           match found.output with
           | .oneOf results => ∀ rows ∈ results,
             check rejectErrors (rest (.rows rows)) post (state.next (.rows rows) found.next)
-          | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => True
+          | .permitted _ => ∀ rows, Model.runScriptPermits runContext state.clock state.index
+              state.connection statement values rows →
+            check rejectErrors (rest (.rows rows)) post (state.next (.rows rows) found.next)
+          | .done _ | .rows _ | .error _ | .unmodeled _ => True
 
 /-- A finite program and decidable postcondition give a decidable check. This instance
 allows kernel reduction of the concrete fixtures without an unchecked evaluation axiom. -/
@@ -66,9 +71,14 @@ noncomputable instance checkDecidable {α : Type} (reject : Bool) (program : Sql
             match found.output with
             | .oneOf results => ∀ rows ∈ results,
               check reject (rest (.rows rows)) post (state.next (.rows rows) found.next)
-            | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => True) := by
+            | .permitted _ => ∀ rows, Model.runScriptPermits runContext state.clock state.index
+                state.connection statement values rows →
+              check reject (rest (.rows rows)) post (state.next (.rows rows) found.next)
+            | .done _ | .rows _ | .error _ | .unmodeled _ => True) := by
         rintro ⟨output, next⟩
-        cases output <;> dsimp <;> infer_instance
+        cases output <;> dsimp
+        case permitted => exact Classical.propDecidable _
+        all_goals infer_instance
       infer_instance
 
 /-- For either error policy and all programs, checking both postconditions together is
@@ -93,21 +103,31 @@ theorem check_and {α : Type} (reject : Bool) (program : Sql α) :
             match found.output with
             | .oneOf results => ∀ rows ∈ results, check reject (rest (.rows rows))
                 (fun value state => first value state ∧ second value state) (state.next (.rows rows) found.next)
-            | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => True) ↔
+            | .permitted _ => ∀ rows, Model.runScriptPermits runContext state.clock state.index
+                state.connection statement values rows → check reject (rest (.rows rows))
+                (fun value state => first value state ∧ second value state)
+                (state.next (.rows rows) found.next)
+            | .done _ | .rows _ | .error _ | .unmodeled _ => True) ↔
           ((reject = true → found.output.isError = false) ∧
             check reject (rest found.output) first (state.next found.output found.next) ∧
             match found.output with
             | .oneOf results => ∀ rows ∈ results, check reject (rest (.rows rows)) first
                 (state.next (.rows rows) found.next)
-            | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => True) ∧
+            | .permitted _ => ∀ rows, Model.runScriptPermits runContext state.clock state.index
+                state.connection statement values rows → check reject (rest (.rows rows)) first
+                (state.next (.rows rows) found.next)
+            | .done _ | .rows _ | .error _ | .unmodeled _ => True) ∧
           ((reject = true → found.output.isError = false) ∧
             check reject (rest found.output) second (state.next found.output found.next) ∧
             match found.output with
             | .oneOf results => ∀ rows ∈ results, check reject (rest (.rows rows)) second
                 (state.next (.rows rows) found.next)
-            | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => True) := by
+            | .permitted _ => ∀ rows, Model.runScriptPermits runContext state.clock state.index
+                state.connection statement values rows → check reject (rest (.rows rows)) second
+                (state.next (.rows rows) found.next)
+            | .done _ | .rows _ | .error _ | .unmodeled _ => True) := by
         obtain ⟨output, next⟩ := found
-        cases output <;> simp only [later, forall_and]
+        cases output <;> simp only [later, forall_and, imp_and]
         all_goals simp [and_assoc, and_left_comm, and_comm]
       simp only [each]
       exact ⟨fun all => ⟨fun found member => (all found member).1, fun found member => (all found member).2⟩,

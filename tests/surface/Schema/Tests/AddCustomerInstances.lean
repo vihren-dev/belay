@@ -42,6 +42,7 @@ def shopSite : AddCustomerSite shop "eve" "e@x" where
   alias := by decide +kernel
   insertResolves := by decide +kernel
   selectModeled := fun env => by with_unfolding_all rfl
+  selectListed := fun env => by with_unfolding_all rfl
   insertModeled := fun env => by with_unfolding_all rfl
 
 /-- The run of {name}`addCustomer` from the fresh start of a database, with no clock and the counters of a new

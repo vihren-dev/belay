@@ -26,7 +26,9 @@ theorem check_single_of_statement {statement : Syntax.Statement} {values : List 
       | .ended _ => False
       | .continued actual connection others =>
         ∀ found ∈ (RunStep.continued actual connection others).executions, ∀ selected,
-          OutputChoice found.output selected →
+          OutputChoice
+              (runScriptPermits runContext state.clock state.index state.connection statement
+                  values) found.output selected →
             post (singleValue (queryResult selected)) (state.next selected found.next) := by
   rw [check_single, check_query]
   obtain ⟨statements⟩ := script
@@ -42,15 +44,19 @@ def selectedValues (output : Output) : List Value :=
     | .oneOf alternatives => alternatives.map fun result => singleValue (.ok (sampleRows result))
     | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => []).filterMap id
 
-/-- For every output, every selected output of it and every value: if the selected output has the
-value as its single value, then {name}`selectedValues` of the output contains the value. Proof
+/-- For every predicate of permitted results, every output that is not {name}`Output.permitted`,
+every selected output of it and every value: if the selected output has the value as its single
+value, then {name}`selectedValues` of the output contains the value. An output
+{name}`Output.permitted` does not list the results that it permits, so the premise is needed. Proof
 sketch: a selected output is the output or one alternative of a choice. -/
-theorem mem_selectedValues {output selected : Output} {next : Value} (choice : OutputChoice output selected)
+theorem mem_selectedValues {permits : Bags.Ranked (List Value) → Prop} {output selected : Output}
+    {next : Value} (listed : output.isPermitted = false)
+        (choice : OutputChoice permits output selected)
     (single : singleValue (queryResult selected) = some next) : next ∈ selectedValues output := by
   unfold selectedValues
   rcases choice with rfl | choice
   · simp [single]
-  · cases output <;> simp at choice
+  · cases output <;> simp [Output.isPermitted] at choice listed
     rename_i alternatives
     obtain ⟨rows, mem, rfl⟩ := choice
     simp only [List.mem_filterMap, List.mem_cons, List.mem_map]
@@ -59,7 +65,9 @@ theorem mem_selectedValues {output selected : Output} {next : Value} (choice : O
 /-- For every output, every selected output of it and every value: if the selected output has a
 single value, the output is not an error. Proof sketch: an error has no single value, and a choice
 whose alternative has one is not an error. -/
-theorem not_error_of_single {output selected : Output} {next : Value} (choice : OutputChoice output selected)
+theorem not_error_of_single {permits : Bags.Ranked (List Value) → Prop} {output selected : Output}
+    {next : Value}
+    (choice : OutputChoice permits output selected)
     (single : singleValue (queryResult selected) = some next) : output.isError = false := by
   rcases choice with rfl | choice
   · cases selected <;> simp_all [queryResult, singleValue, Output.isError]

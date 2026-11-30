@@ -15,11 +15,12 @@ open Belay.Sqlite.Model
 an error with a code that satisfies {lit}`E`, exactly when the output is such an error
 ({name}`Output.returnsError`). A result, also an empty one, is no error. Proof sketch: by the three
 shapes. -/
-theorem OutputChoice.forall_queryError_iff {actual : Output}
+theorem OutputChoice.forall_queryError_iff {permits : Bags.Ranked (List Value) → Prop}
+    {actual : Output}
     (shape : (∃ rows, actual = .rows rows) ∨ (∃ code, actual = .error code) ∨
       ∃ first second rest, actual = .oneOf (first :: second :: rest))
     (property : Nat → Prop) :
-    (∀ selected, OutputChoice actual selected →
+    (∀ selected, OutputChoice permits actual selected →
       match queryResult selected with | .ok _ => False | .error code => property code) ↔
     actual.returnsError property := by
   rcases shape with ⟨rows, rfl⟩ | ⟨code, rfl⟩ | ⟨first, second, rest, rfl⟩
