@@ -43,8 +43,9 @@ def Query.orderTail (query : Query) :
     Prod.fst
 
 /-- For each query: the tail is lawful. For each list of records, the tail on their bag permits a
-ranking of result rows exactly when some choice of a DISTINCT arrangement and tie arrangements
-that is valid on the records runs to it, and the default choice is valid
+ranking of result rows exactly when it is the bags of result rows of the tie groups of the run
+of some valid choice of a DISTINCT arrangement and tie arrangements, in group order; and the
+default choice is valid
 ({name}`Step.lawful_orderTail`, with {name}`Query.recordOrder_total` and
 {name}`Query.recordOrder_trans`). -/
 theorem Query.orderTail_lawful (query : Query) : query.orderTail.Lawful :=

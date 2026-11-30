@@ -91,8 +91,8 @@ private theorem project_commutes (project : α → β) (r : List (List α)) :
 
 /-- For each Boolean equality that agrees with equality, optional relation {lit}`same?`, total
 and transitive order {lit}`le`, window and projection: the tail is lawful. The tail on the bag
-of a list permits a ranking exactly when some choice that is valid on the list runs to it, and
-the default choice is valid.
+of a list permits a ranking exactly when it is the bags of the tie groups of the run of some
+choice that is valid on the list, in group order; and the default choice is valid.
 Proof sketch: {name}`lawful_mapOut` of {name}`lawful_chain` with {name}`lawful_distinctOr` and
 {name}`lawful_rankWindow`; the run of DISTINCT is a list whose bag is the shown result. -/
 theorem lawful_orderTail (same? : Option (α → α → Bool)) {le : α → α → Bool}
