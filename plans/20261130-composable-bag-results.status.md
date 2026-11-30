@@ -1,0 +1,18 @@
+# Status: query meaning composed over bags
+
+Created 2026-11-30.
+Task: [20261130-composable-bag-results.task.md](20261130-composable-bag-results.task.md).
+Specification: [ADR 0035](../docs/adr/adr-0035-composable-bag-results.md). Status: OPEN, slice 1
+not started.
+
+Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module),
+`packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/` (new in slice 1),
+`packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/`,
+`packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/Output.lean`,
+`tests/model_bag_imports_test.py`, `experiments/realizable-results/lean/`,
+`experiments/membership-check/`.
+
+## Progress
+
+- 2026-11-30: the owner accepted ADR 0035 with the recommended option of each decision, and
+  decided that the capability score does not gate it (decision 13). Task and status files.
