@@ -71,7 +71,8 @@ outermost query, and each choice of a window that cuts a group. `Output.ofResult
 A false check gives the fault `.may` (`ExprEval.lean`, `QueryRun.lean`); the statement is then
 not ready (`M/Schema/Dispatch/StatementStep.lean`) and its output is `Output.unmodeled`. For a
 derived source, `QuerySource.join` (`M/Schema/Dispatch/QueryFunctions.lean`) gives no source rows
-instead. The query then has no run, the statement stays ready, and `Output.ofStep` gives
+instead. The query then has no run. The readiness check of the statement does not read a missing
+run (its `ran.all` holds), and when the statement is ready, `Output.ofStep` gives
 `Output.unmodeled` because the query has no result. Examples: the
 nested LIMIT of #309, a scalar subquery `(SELECT v FROM t ORDER BY k LIMIT 1)` with a tie on `k`
 between different values of `v`, and `SELECT DISTINCT c` or `UNION` under `COLLATE NOCASE` over
@@ -192,11 +193,13 @@ proves. Its decoders and formulas are input for finders, which have no law (D7).
   `default`, so no second evaluator exists. The conformance runner predicts with the sample
   (D10). `Query.run` keeps these rows.
 
-A run *fails* when one of these holds: its fault is not `.none`, its overflow is true, its
-mismatch is true, or the fault of its source rows is not `.none`. The evaluator gives no run when
-a source gives no rows: `QuerySource.join` gives `none` for a derived source whose run fails or
-does not end with `.done`. A certificate for which the evaluator gives no run also *fails*. `run
-c` is the ranked result of the run with the certificate `c`. The theorems:
+The evaluator gives an optional run. It gives no run when `Query.source` gives `none`, as
+`QuerySource.join` does for a derived source whose run fails or does not end with `.done`. A
+source with zero rows gives a run. A certificate *fails* when it has no run, or when one of
+these holds for its run: its fault is not `.none`, its overflow is true, its mismatch is true,
+or the fault of its source rows is not `.none`. For a certificate that does not fail, `run c` is
+the ranked result of its run; each theorem and the Level 1 check (D7) read `run c` only there.
+The theorems:
 
 - **Sound**, for every modeled query: `∀ c, Valid c → ¬ fails c → meaning (run c)`.
 - **Complete**, for every modeled query on which no valid certificate fails (D6, first case):
@@ -314,9 +317,11 @@ that the step adds.
 
 **Records.** The steps from the result columns to ORDER BY work on records, as the evaluator
 does (`records`, `M/Queries/Evaluation/QueryResults.lean`): an output row with its sort values.
-The class of DISTINCT and of a compound operator compares the output rows only (`sameOutput`),
-and the kept member brings its sort values. So `Bag.distinct` and `Ranked.rank` of the table
-are over records, and `Ranked.map` to the output rows is the last step.
+The class of DISTINCT compares the output rows only (`sameOutput`), and the kept member
+brings its sort values. So for a block, `Bag.distinct` and `Ranked.rank` of the table are over
+records, and `Ranked.map` to the output rows is the last step. A compound operator combines the
+output rows of its terms (`CompoundOperator.combine`), and the compound then makes its own
+records from the combined rows for its ORDER BY (`Query.compoundRecords`).
 
 **Groups.** An aggregate query without GROUP BY has exactly one group, also over no rows, as
 `queryGroups` has today: `SELECT count(*) FROM t` over an empty table gives one row, `0`. The row
@@ -467,8 +472,8 @@ these cases as dependent on a choice until a law shows the opposite:
   sum(y) FROM v LIMIT 1` over `t` = 1, -1 and `v` = MAX_INT, 1 gives the row 1 when the inner
   window keeps 1, and the overflow error when it keeps -1.
 - **An overflow that some arrangements reach.** `sum` over `MAX_INT, 1, -1`.
-- **A derived source that fails.** A valid certificate for which a derived source gives no rows
-  has no run and no error (D1), and the statement is ready in the present code. The check refuses
+- **A derived source that fails.** A valid certificate for which `Query.source` gives `none`
+  has no run and no error (D1), and the present readiness check does not read it. The check refuses
   each query that has such a certificate, so its output stays `Output.unmodeled`.
 - **A failure under `LIMIT 0`.** `Query.fails` is false there, but `Query.mayFail` still
   evaluates the kept expressions, and `Query.subqueryRun` makes the overflow of a subquery a
@@ -797,8 +802,8 @@ The effects against today's model, by kind:
   `Sql.runFrom_send` and `Database.run_script`.
 
 The goal also says: "Record both a direct loss and any consequential losses in other groups",
-and "Unverified retention is recorded as unknown and earns no point until checked". The last
-four rows of the table are consequential. They come from a reading of the laws that D9 names,
+and "Unverified retention is recorded as unknown and earns no point until checked". The rows
+from S02 to S05 of the table are consequential. They come from a reading of the laws that D9 names,
 not from a list of each claim of the group; slice 2 makes that list.
 
 | Group | Gains | (i) | (ii) | (iii) or (p1) |
@@ -808,6 +813,7 @@ not from a list of each claim of the group; slice 2 makes that list.
 | M10 (JSON) | none | JSON group aggregates | possible | none |
 | S04 (claims over every database, essential) | none | one-value claims | through M07, M08, M10 | listable premise |
 | S03 (programs), S06 (complete-execution equivalence), essential | none | claims through the `query` bridges on a query of (i) | through M07, M08, M10 | not-`.permitted` premise on the bridges of D9 and the (p2) premise, or (p1) narrower domain |
+| S02 (databases, essential) | none | none found | none found | with (p1): the premise on `Database.run_script`, so `Database.run` stops before a later write that the script does; with (p2): none found |
 | S07 (fresh-run claims) | none | `holdsSince` claims that read `Output.hasRows` on a query of (i) | through M07, M08, M10 | none found |
 | S08 (migration patterns) | none | none found | through M07, M08, M10 | laws that give `Migration.QueryPreserves` or `Migration.QueryTranslates` from equal outputs of two steps: equal predicates, or (p1) narrower domain |
 | S09 (effect rules and automation) | none | none found | through M07, M08, M10 | not-`.permitted` premise on `mem_selectedValues` |
@@ -815,13 +821,14 @@ not from a list of each claim of the group; slice 2 makes that list.
 | S05 (counterexamples) | unknown | unknown | unknown | unknown: the `Run.query_returnsResult_*` laws get the listable premise; the replay is not analysed |
 
 Under the rule as written, each group with an entry in (i), (ii) or (iii) scores zero: M07, M08,
-M10, S03, S04, S06 and S07 to S10. S05 is unknown and earns no point until checked. So at most
-20 of 30 groups score, three essential groups are lost, and the goal fails. A
-restatement over the meaning does not make the claims of (i) "remain derivable": they are false
-for SQLite. ADR 0034 decision 4 is a related precedent: the owner counted S04 and S06 as retained
-when claims that a result without ORDER BY is one sorted list were restated on bags, for ADR 0034
-only. Owner decision 13 asks which kinds an amendment covers. Slice 1 changes no capability;
-slice 2 does not start before decision 13 and its amendment.
+M10, S03, S04, S06 and S07 to S10. S05 is unknown and earns no point until checked. So with (p2) at
+most 19 of 30 groups score and three essential groups are lost. With (p1), S02 also scores zero: at
+most 18 groups, and four essential groups are lost. The goal fails with each rule. A restatement
+over the meaning does not make the claims of (i) "remain derivable": they are false for SQLite. ADR
+0034 decision 4 is a related precedent: the owner counted S04 and S06 as retained when claims that a
+result without ORDER BY is one sorted list were restated on bags, for ADR 0034 only. Owner decision
+13 asks which kinds an amendment covers. Slice 1 changes no capability; slice 2 does not start
+before decision 13 and its amendment.
 
 ## Consequences
 
