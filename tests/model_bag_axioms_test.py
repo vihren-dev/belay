@@ -1,11 +1,13 @@
-"""The main theorems of the model's bag and certificate modules use only the standard axioms of
-Lean's logic.
+"""The main theorems of the model's bag, certificate and query step modules use only the standard
+axioms of Lean's logic.
 
 The module `Belay.Sqlite.Model.Bags` gives the meaning of query results as bags, and the module
 `Belay.Sqlite.Model.Certificates` composes steps that choose with the laws that connect each step
-with its meaning. Their proofs must not depend on `sorryAx`, on native evaluation (`Lean.ofReduceBool`) or on another axiom outside
-`ALLOWED_AXIOMS`. The kernel test prints the axioms of each theorem of `AUDITED_THEOREMS` against
-the built model package and checks each report by the name of its theorem. The unit tests check
+with its meaning. The query steps of `Belay.Sqlite.Model.Queries.Steps` and the exact test for the
+overflow of SUM are steps and tests of this kind. Their proofs must not depend on `sorryAx`, on
+native evaluation (`Lean.ofReduceBool`) or on another axiom outside `ALLOWED_AXIOMS`. The kernel
+test prints the axioms of each theorem of `AUDITED_THEOREMS` against the built model package and
+checks each report by the name of its theorem. The unit tests check
 that the audit rejects a forbidden axiom and a missing report.
 """
 
@@ -68,6 +70,21 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "CertaintyTest.arrange", "CertaintyTest.chain", "CertaintyTest.each", "CertaintyTest.pair",
     "CertaintyTest.all", "CertaintyTest.once", "CertaintyTest.transport", "CertaintyTest.through",
     "CertaintyTest.mapOut",
+)) + tuple(f"Belay.Sqlite.Model.{name}" for name in (
+    "RangeExit.describes_unique", "rangeExit_describes", "rangeExit_eq_iff",
+    "sumOrderTest_eq_none", "sumOrderTest_describes", "sumOrderTest_eq_some_iff",
+    "Resolved.Aggregate.sum_fails_describes",
+)) + tuple(f"Belay.Sqlite.Model.Resolved.{name}" for name in (
+    "ofList_sourceRows", "join_toBag", "foldlM_join_toBag", "Query.source_toBag",
+    "ofList_joinMatches", "ofList_joinRow", "ofList_unmatchedRight", "ofList_joinRows",
+    "joinRows_perm", "joinStep_lawful", "fromStep_lawful", "whereStep_lawful",
+    "inExtremumClass_iff", "inExtremumClass_perm", "extremum_inExtremumClass",
+    "extremumStep_lawful", "eq_extremum_of_certain", "CertaintyTest.extremumStep",
+    "inExtremumClass_iff_compare", "extremum_perm_inExtremumClass",
+    "orderFreeStep_lawful", "arrangedStep_lawful", "CertaintyTest.arrangedBy",
+    "minStep_lawful", "maxStep_lawful", "maxStep_sample", "minStep_valid_arranged",
+    "maxStep_valid_arranged", "callStep_lawful", "callStep_default", "callStep_stepWith",
+    "callStep_sample", "callStep_valid_of_arranged", "callTest", "callStep_meaning_of_test",
 ))
 """The main theorems of the bag module: the laws of the bag operations, of ORDER BY, LIMIT, OFFSET
 and DISTINCT, of the canonical form, of equivalence and of the sample, the laws that connect
@@ -78,7 +95,9 @@ drops rows and of the window over arranged tie groups. Then the main theorems of
 module: the law of each combinator of steps, of the certainty test, of the check with a
 certificate and of the bounded search, the laws of the arrangement and the window steps, of a
 step with another type of choice, of a step on a part of an input and of a map of its output, and
-the certainty tests of the composed steps, whose definitions hold their laws."""
+the certainty tests of the composed steps, whose definitions hold their laws. Then the laws of
+the query steps: the exact test for the overflow of SUM over each order, the source, join and
+WHERE steps over bags, and the aggregate steps with their certainty tests."""
 
 COMPILE_DEADLINE_SECONDS = 60
 """The deadline for the audit file, which imports the model's root module."""
@@ -126,8 +145,8 @@ def test_audit_accepts_the_allowed_axioms() -> None:
 @pytest.mark.requires_lean("compiler")
 def test_bag_theorems_use_only_the_allowed_axioms(runtime_root: Path, lean_sysroot: Path,
                                                    tmp_path: Path) -> None:
-    """Each theorem of `AUDITED_THEOREMS`, of the bag and the certificate modules, in the built
-    model has a report with allowed axioms only.
+    """Each theorem of `AUDITED_THEOREMS`, of the bag, certificate and query step modules, in the
+    built model has a report with allowed axioms only.
     The audit imports only the model, so it needs the model's library and not the runtime's."""
     source = tmp_path / "BagAxioms.lean"
     source.write_text(audit_source(AUDITED_THEOREMS))

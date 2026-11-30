@@ -61,6 +61,11 @@ import Belay.Sqlite.Model.Queries.Evaluation.SumOrderTest
 import Belay.Sqlite.Model.Queries.Steps.JoinBags
 import Belay.Sqlite.Model.Queries.Steps.SourceBags
 import Belay.Sqlite.Model.Queries.Steps.SourceSteps
+import Belay.Sqlite.Model.Queries.Steps.ExtremumStep
+import Belay.Sqlite.Model.Queries.Steps.ExtremumClassLaws
+import Belay.Sqlite.Model.Queries.Steps.AggregateSteps
+import Belay.Sqlite.Model.Queries.Steps.CallSteps
+import Belay.Sqlite.Model.Queries.Steps.CallStepTests
 
 import Belay.Sqlite.Model.Queries.Evaluation.UngroupedQueryRules
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ShelterFrame
