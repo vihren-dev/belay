@@ -24,11 +24,16 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   `Bags/ChoiceSamples.lean` (the samples of the choice steps); examples in `BagExamples.lean`.
   No `Bag.pick` and no emptiness: no proof of the slice needs them. Tests: `just dev-build`,
   `python3 -m pytest tests/model_bag_imports_test.py tests/model_bag_axioms_test.py
-  tests/test_model_package.py -k "not installed"` (7 passed; local, not evidence).
+  tests/test_model_package.py -k "not installed"`.
+- 2026-11-30: refactor: findings of the review of 0ce352e6. Proof sketches for the bag lemmas
+  that other proofs use, plain words for the order laws of `ND` and for `firstOfEach` and
+  `distinct_sample`, docstring lines at most 100 characters, and the `groupBy` argument recorded
+  as a proposed deviation. Tests: `just dev-build`.
 
 ## Decisions of slice 1 that the ADR does not fix
 
-- `Bag.groupBy` takes the proof that the relation is an equivalence:
+- Proposed deviation from D3, pending an owner decision: `Bag.groupBy` takes the proof that the
+  relation is an equivalence:
   `groupBy (same : α → α → Bool) (equivalence : Equivalence fun a b => same a b = true) :
   Bag α → Bag (Bag α)`. D3 gives the type `(α → α → Bool) → Bag α → Bag (Bag α)`. A function on
   bags must give one value for each arrangement, and the groups of a relation that is not an

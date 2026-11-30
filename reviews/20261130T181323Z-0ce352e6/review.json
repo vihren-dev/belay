@@ -1,0 +1,125 @@
+{
+  "caller": "claude",
+  "commit": "0ce352e6a8789e1153417df2d3acffa2c9476f62",
+  "date": "2026-11-30T18:13:23+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/BagExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/ChoiceSamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/GroupBy.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/GroupByLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/NDOrder.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Traverse.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261130-composable-bag-results.status.md",
+    "tests/model_bag_axioms_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261130T181323Z-0ce352e6#1",
+      "line": 29,
+      "path": "plans/20261130-composable-bag-results.status.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The status treats the `Bag.groupBy` signature as an open implementation decision, but accepted ADR 0035 D3 explicitly gives a signature without an equivalence proof argument. Fix: Record the extra argument as a proposed deviation pending an owner decision."
+    },
+    {
+      "id": "20261130T181323Z-0ce352e6#2",
+      "line": 27,
+      "path": "plans/20261130-composable-bag-results.status.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The status cites a local pytest pass count even though the repository instructions allow status files to cite only Nix check results. Fix: Keep the test command and remove the local pass count."
+    },
+    {
+      "id": "20261130T181323Z-0ce352e6#3",
+      "line": 37,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/ChoiceSamples.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The `distinct_sample` docstring promises one row per class for every `same`, although the theorem permits an arbitrary Boolean comparison that need not define classes. Fix: State that the permitted bag contains the rows retained by `{name}``firstOfEach`, which skips a row when an earlier retained row compares true against it."
+    },
+    {
+      "id": "20261130T181323Z-0ce352e6#4",
+      "line": 21,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/GroupBy.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The `firstOfEach_isPick` docstring describes equivalence classes even though the only assumption on `same` is reflexivity on the input rows. Fix: Describe the retained rows as a pick and state its pairwise exclusion, input membership, and coverage properties."
+    },
+    {
+      "id": "20261130T181323Z-0ce352e6#5",
+      "line": 53,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/NDOrder.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstrings for `le_refl`, `le_trans`, and `le_antisymm` repeat the symbolic inequalities without explaining what they say about permitted results. Fix: Restate each law in terms of which results the computations permit."
+    },
+    {
+      "id": "20261130T181323Z-0ce352e6#6",
+      "line": 22,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/ChoiceSamples.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "Four sample proofs use `map_arrange_sample`, but its docstring gives no proof sketch. Fix: Explain that the given arrangement witnesses the mapped result and that applying `f` to it gives the claimed value by reflexivity."
+    },
+    {
+      "id": "20261130T181323Z-0ce352e6#7",
+      "line": 23,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/GroupBy.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "The grouping proofs use `firstOfEach_isPick`, but its docstring gives no proof sketch. Fix: Explain that applying the fold invariant with an empty initial list supplies the three pick properties."
+    },
+    {
+      "id": "20261130T181323Z-0ce352e6#8",
+      "line": 87,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/GroupBy.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "Both grouping laws and the quotient construction use `filter_same_eq`, but its docstring gives no proof sketch. Fix: Explain that symmetry and transitivity make the two filter predicates agree on every row."
+    },
+    {
+      "id": "20261130T181323Z-0ce352e6#9",
+      "line": 116,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/GroupBy.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "Both `mem_groupBy` and `groupBy_eq_of_partition` rewrite with `groupBy_ofList`, but its docstring gives no proof sketch. Fix: Explain that the quotient lift reduces to its list function on `ofList l`."
+    },
+    {
+      "id": "20261130T181323Z-0ce352e6#10",
+      "line": 42,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Traverse.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "The induction proof of `flatMap_ofList_ofList` uses `flatMap_ofList`, but the latter has no proof sketch. Fix: Explain that evaluating the quotient lift on a list representative gives the fold by definition."
+    }
+  ],
+  "id": "20261130T181323Z-0ce352e6",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
