@@ -55,7 +55,8 @@ theorem Sql.branch_iff_actual {α : Type} (program : Sql α) :
     | continued output next others =>
       simp only [Sql.hasOneBranch, step, Bool.and_eq_true, Bool.not_eq_true', List.isEmpty_iff] at one
       obtain ⟨⟨rfl, notChoice⟩, restOne⟩ := one
-      have only : ∀ selected, OutputChoice output selected → selected = output := by
+      have only : ∀ selected, OutputChoice (runScriptPermits runContext clock index connection
+          statement values) output selected → selected = output := by
         intro selected choice
         rcases choice with same | other
         · exact same

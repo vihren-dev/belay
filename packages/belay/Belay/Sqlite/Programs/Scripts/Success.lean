@@ -1,3 +1,4 @@
+import Belay.Sqlite.Programs.Claims.PermittedDecision
 import Belay.Sqlite.Programs.Scripts.ProgramRun
 import Belay.Sqlite.Programs.Claims.ProgramQueries
 
@@ -17,13 +18,17 @@ def Env.Complete (env : Env) : Prop :=
 
 /-- The condition on one execution of a continuing statement: its output is no error, and the
 continuation succeeds on that output. If the output is {name}`Output.oneOf`, the continuation must also
-succeed on {name}`Output.rows` for every listed result; an empty list adds no such requirement.
+succeed on {name}`Output.rows` for every listed result; an empty list adds no such requirement. If
+the output is {name}`Output.permitted`, the continuation must also succeed on {name}`Output.rows`
+of every result that {lit}`permits` holds for (ADR 0035 D9, rule (p2)).
 For example, the output {lean}`Output.done 1` needs only that the continuation succeeds on it. -/
-def Sql.ExecutionSucceeds (continuation : Output → Prop) (output : Output) : Prop :=
+def Sql.ExecutionSucceeds (permits : Bags.Ranked (List Value) → Prop) (continuation : Output → Prop)
+    (output : Output) : Prop :=
   output.isError = false ∧ continuation output ∧
     match output with
     | .oneOf results => ∀ rows ∈ results, continuation (.rows rows)
-    | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => True
+    | .permitted _ => ∀ rows, permits rows → continuation (.rows rows)
+    | .done _ | .rows _ | .error _ | .unmodeled _ => True
 
 /-- The program succeeds from this connection, clock and statement index:
 
@@ -31,8 +36,9 @@ def Sql.ExecutionSucceeds (continuation : Output → Prop) (output : Output) : P
 * A statement that ends the run never succeeds.
 * A continuing statement succeeds when each of its executions
   ({name}`RunStep.executions`) does ({name}`Sql.ExecutionSucceeds`): it has no error, and the
-  continuation, from the connection of that execution, succeeds on its output, and on every listed
-  result if the output is {name}`Output.oneOf`.
+  continuation, from the connection of that execution, succeeds on its output, on every listed
+  result if the output is {name}`Output.oneOf`, and on every result that {name}`runScriptPermits`
+  holds for if the output is {name}`Output.permitted`.
 
 Every continuation uses the next statement index and the exact connection left by the
 execution. This primitive also accepts incomplete environments. Use {lit}`Succeeds` for a
@@ -44,7 +50,8 @@ def Sql.SucceedsFrom {α : Type} (clock : Option Clock) (index : Nat) (connectio
     | .ended _ => False
     | .continued output next others =>
       ∀ found ∈ (RunStep.continued output next others).executions,
-        Sql.ExecutionSucceeds (fun seen => (rest seen).SucceedsFrom clock (index + 1) found.next) found.output
+        Sql.ExecutionSucceeds (runScriptPermits runContext clock index connection statement values)
+          (fun seen => (rest seen).SucceedsFrom clock (index + 1) found.next) found.output
 
 /-- For a continuing statement with no further execution ({lit}`others = []`, as for every statement
 that is no INSERT from a query), success is the condition on its one execution, the model's own,
@@ -55,7 +62,8 @@ theorem Sql.succeedsFrom_continued {α : Type} {clock : Option Clock} {index : N
     (step : runScriptStep runContext clock index connection statement values = .continued output next others)
     (single : others = []) :
     (Sql.exec statement values rest).SucceedsFrom clock index connection ↔
-      Sql.ExecutionSucceeds (fun seen => (rest seen).SucceedsFrom clock (index + 1) next) output := by
+      Sql.ExecutionSucceeds (runScriptPermits runContext clock index connection statement values)
+        (fun seen => (rest seen).SucceedsFrom clock (index + 1) next) output := by
   subst single
   simp only [Sql.SucceedsFrom, step, RunStep.executions, List.mem_singleton, forall_eq]
 
@@ -93,16 +101,23 @@ theorem Succeeds.not_of_failure {α : Type} {program : Sql α} {predicate : Data
     (failure : ¬ program.SucceedsFrom env.clock 0 (db.raw.connection env.counters)) :
     ¬ Succeeds program predicate := fun success => failure (success db holds env complete)
 
-/-- The condition {name}`Sql.ExecutionSucceeds` is decidable when the continuation is. -/
-instance Sql.decidableExecutionSucceeds (continuation : Output → Prop) [DecidablePred continuation]
-    (output : Output) : Decidable (Sql.ExecutionSucceeds continuation output) := by
+/-- The condition {name}`Sql.ExecutionSucceeds` is decidable when the continuation is: in the
+kernel for each output but {name}`Output.permitted`, whose condition quantifies over results that
+are not listed. That case uses classical logic, so the instance is not compiled;
+{lit}`Sql.succeedsFromWithoutPermitted` is the compiled check. -/
+noncomputable instance Sql.decidableExecutionSucceeds (permits : Bags.Ranked (List Value) → Prop)
+    (continuation : Output → Prop) [DecidablePred continuation] (output : Output) :
+    Decidable (Sql.ExecutionSucceeds permits continuation output) := by
   unfold Sql.ExecutionSucceeds
-  cases output <;> dsimp <;> infer_instance
+  cases output <;> dsimp
+  case permitted => exact PermittedResults.decideClassically _
+  all_goals infer_instance
 
 /-- Success from a fixed connection is decidable: each statement has finitely many executions, each
 with one actual output and finitely many listed alternatives. Use {lit}`decide +kernel` on a concrete
-program and state. -/
-instance Sql.decidableSucceedsFrom {α : Type} (clock : Option Clock) (index : Nat)
+program and state. At a step whose output is {name}`Output.permitted` the decision is classical, so
+{lit}`decide` does not close such a goal: prove it by hand over {name}`runScriptPermits`. -/
+noncomputable instance Sql.decidableSucceedsFrom {α : Type} (clock : Option Clock) (index : Nat)
     (connection : Connection) (program : Sql α) : Decidable (program.SucceedsFrom clock index connection) :=
   match program with
   | .pure _ => isTrue True.intro

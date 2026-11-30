@@ -12,10 +12,11 @@ private def countOrError : Output → Prop
   | .done _ | .error _ => True
   | .rows _ | .oneOf _ | .unmodeled _ | .permitted _ => False
 
-/-- Each permitted observation of a count or error is itself a count or error.
-Proof sketch: neither output has an alternative set of rows. -/
-private theorem choice_write {actual selected : Output} (write : countOrError actual)
-    (choice : OutputChoice actual selected) : countOrError selected := by
+/-- For every predicate of permitted results, each observation of a count or error is itself a count
+or error. Proof sketch: neither output has an alternative set of rows. -/
+private theorem choice_write {permits : Bags.Ranked (List Value) → Prop} {actual selected : Output}
+    (write : countOrError actual) (choice : OutputChoice permits actual selected) :
+    countOrError selected := by
   cases actual <;> simp_all [countOrError, OutputChoice]
 
 /-- A production returning a count on success gives a count or error on any write effect.

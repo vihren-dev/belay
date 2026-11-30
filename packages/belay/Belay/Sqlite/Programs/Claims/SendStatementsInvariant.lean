@@ -15,7 +15,9 @@ open Belay.Sqlite Model
 /-- For every output that a branch selects from an execution: if the selected output is no error, the output
 of the execution is no error. Proof sketch: the selected output is the output itself, or a listed result of
 a choice, and a choice is no error. -/
-theorem OutputChoice.not_error {actual selected : Output} (choice : OutputChoice actual selected)
+theorem OutputChoice.not_error {permits : Bags.Ranked (List Value) → Prop}
+    {actual selected : Output}
+    (choice : OutputChoice permits actual selected)
     (noError : selected.isError = false) : actual.isError = false := by
   rcases choice with rfl | choice
   · exact noError

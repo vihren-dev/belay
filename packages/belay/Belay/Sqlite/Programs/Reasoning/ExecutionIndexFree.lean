@@ -16,8 +16,8 @@ open Belay.Sqlite.Model
 indices and every connection: a result is a branch from the first index exactly when it is a branch from
 the second index. Plain words: a program that starts later, on the same connection, has the same set of
 outcomes. Proof sketch: induction on the program. One step runs the same at both indices
-({name}`runScriptStep_index`), so both sides continue with the same output, connection and choice, and
-the induction hypothesis applies to the rest. -/
+({name}`runScriptStep_index`), so both sides continue with the same output, connection, permitted
+results and choice, and the induction hypothesis applies to the rest. -/
 theorem Sql.branch_index_iff {α : Type} (program : Sql α) (clock : Option Clock)
     (constant : ∀ assignment ∈ clock, ∀ one other, assignment one = assignment other) :
     ∀ (first second : Nat) (connection : Connection) (result : SqlRun α),
@@ -35,12 +35,15 @@ theorem Sql.branch_index_iff {α : Type} (program : Sql α) (clock : Option Cloc
       rw [Sql.branch_stopped_iff step, Sql.branch_stopped_iff (same.symm.trans step)]
     | continued output next others =>
       rw [Sql.branch_continued_executions_iff step, Sql.branch_continued_executions_iff (same.symm.trans step)]
+      have permits : runScriptPermits runContext clock first connection statement values =
+          runScriptPermits runContext clock second connection statement values := by
+        funext result; unfold runScriptPermits; rw [same]
       constructor
       · rintro ⟨found, member, selected, tail, choice, branch, rfl⟩
-        exact ⟨found, member, selected, tail, choice,
+        exact ⟨found, member, selected, tail, permits ▸ choice,
           (later selected (first + 1) (second + 1) found.next tail).1 branch, rfl⟩
       · rintro ⟨found, member, selected, tail, choice, branch, rfl⟩
-        exact ⟨found, member, selected, tail, choice,
+        exact ⟨found, member, selected, tail, permits ▸ choice,
           (later selected (first + 1) (second + 1) found.next tail).2 branch, rfl⟩
 
 /-- For every program, every clock that gives one date at every index (or no clock), every pair of start

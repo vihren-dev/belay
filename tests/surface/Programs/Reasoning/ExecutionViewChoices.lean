@@ -45,12 +45,15 @@ theorem choices_member (swapped : Bool) (value : Nat) (member : value = 1 ∨ va
       (Sql.View.quiet (choices swapped)).observation result = (some value, []) := by
   let selected := if (swapped && value == 1) || (!swapped && value == 2)
     then Output.rows [Bags.Bag.ofList [[1]]] else .oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[2]]]]
-  have choice : OutputChoice (.oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[2]]]]) selected := by
+  have choice (permits : Bags.Ranked (List Value) → Prop) :
+      OutputChoice permits (.oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[2]]]])
+        selected := by
     dsimp [selected]
     split
     · exact OutputChoice.rows (by simp)
     · exact .actual _
-  refine ⟨_, Sql.Branch.continued_own choices_step choice (Sql.Branch.pure (selectedValue swapped selected) _ _ _), ?_⟩
+  refine ⟨_, Sql.Branch.continued_own choices_step (choice _)
+    (Sql.Branch.pure (selectedValue swapped selected) _ _ _), ?_⟩
   rcases member with rfl | rfl <;> cases swapped <;> rfl
 
 /-- Both programs have exactly the same weak projected branch-observation set.

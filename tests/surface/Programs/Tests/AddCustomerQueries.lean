@@ -89,6 +89,11 @@ structure AddCustomerSite (db : Database) (name email : String) where
   /-- The model runs the query, whatever the clock and the counters. -/
   selectModeled : ∀ env : Env,
     (runScriptStep runContext env.clock 0 (db.raw.connection env.counters) selectStatement []).continues = true
+  /-- The output of the query lists its results: it is not {name}`Output.permitted` (ADR 0035 D9),
+  so the values that the query can return are in {name}`selectedValues`. -/
+  selectListed : ∀ env : Env,
+    (runScriptStep runContext env.clock 0 (db.raw.connection env.counters) selectStatement
+      []).output.isPermitted = false
   /-- The model runs the insert, whatever the clock and the counters, with each value that the query can
   return. -/
   insertModeled : ∀ env : Env,

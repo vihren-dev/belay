@@ -15,8 +15,10 @@ open Belay.Sqlite Model
 /-- For every condition on outputs and the two ways to state it for one output: the conditions of
 {name}`Sql.ExecutionSucceeds` for two continuations that agree on every output are equivalent. Proof sketch: unfold
 and split on the output. -/
-theorem Sql.executionSucceeds_congr {first second : Output → Prop} (same : ∀ seen, first seen ↔ second seen)
-    (output : Output) : Sql.ExecutionSucceeds first output ↔ Sql.ExecutionSucceeds second output := by
+theorem Sql.executionSucceeds_congr {permits : Bags.Ranked (List Value) → Prop}
+    {first second : Output → Prop}
+    (same : ∀ seen, first seen ↔ second seen) (output : Output) :
+    Sql.ExecutionSucceeds permits first output ↔ Sql.ExecutionSucceeds permits second output := by
   unfold Sql.ExecutionSucceeds
   cases output <;> simp [same]
 

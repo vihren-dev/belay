@@ -37,11 +37,12 @@ a ranked result whose rows in the order of its sample ({name}`sampleRows`) have 
 ({name}`Output.returnsResult`). The raw choice reads the first result and each concrete choice one
 result of the list. Proof sketch: by the three shapes; an error is never a successful result, and
 the first result of a choice is a member of it. -/
-theorem OutputChoice.forall_queryResult_iff {actual : Output}
+theorem OutputChoice.forall_queryResult_iff {permits : Bags.Ranked (List Value) → Prop}
+    {actual : Output}
     (shape : (∃ rows, actual = .rows rows) ∨ (∃ code, actual = .error code) ∨
       ∃ first second rest, actual = .oneOf (first :: second :: rest))
     (property : List (List Value) → Prop) :
-    (∀ selected, OutputChoice actual selected →
+    (∀ selected, OutputChoice permits actual selected →
       match queryResult selected with | .ok rows => property rows | .error _ => False) ↔
     actual.returnsResult fun result => property (sampleRows result) := by
   rcases shape with ⟨rows, rfl⟩ | ⟨code, rfl⟩ | ⟨first, second, rest, rfl⟩
@@ -122,7 +123,8 @@ theorem check_send_returnsResult_iff {script : Script} (select : script.isSelect
         | oneOf results =>
           obtain ⟨rows, member, rfl⟩ := choice
           exact holds.2 rows member
-        | rows _ | done _ | error _ | unmodeled _ | permitted _ => exact choice.elim
+        | permitted _ => exact holds.elim
+        | rows _ | done _ | error _ | unmodeled _ => exact choice.elim
 
 /-- For every script of one SELECT, database, environment and property {lit}`Q` of a list of rows
 (the successful-result bridge of ADR 0027, D2): the run of the program {name}`query` of the script
