@@ -285,6 +285,8 @@ The module stays pure: its files import only the Lean core library and other fil
     collations is an equivalence.
   - `Bag.pick : Bag α → ND α` (one member) and emptiness, if a proof needs them as names (owner
     decision 5).
+  - `Bag.filterMap : (α → Option β) → Bag α → Bag β` (added in slice 2), for a step that keeps a
+    part of its input and changes the kept members.
 - **Relations on `ND`.** `ND.Certain m := ∃ a, m = pure a`; inclusion
   `m₁ ≤ m₂ := ∀ a, m₁ a → m₂ a` with a monotonic `bind`; and sample lemmas: a result of `m` and
   of `f a` give a result of `m >>= f`, and each choice step permits the result of its list
@@ -421,6 +423,9 @@ The flags `firstCertain`, `rowsCertain`, `Query.windowCertain`, `certainCut`,
 query path, and `sourceCertain` stops removing the source rows of a derived source, each in its
 slice and only for the queries that the meaning covers at that slice
 (D11). Each becomes the certainty test of its step (D4), which selects the output form (D9).
+The test of DISTINCT compares the records of a class, where `Query.distinctCertain` compares only
+their output rows: the step works on records, and the kept member brings its sort values to the
+ORDER BY step (D4, Records).
 `EvalContext.Quiet` (`M/Queries/Evaluation/ExprFault.lean`) and `EvalContext.QuietAt`
 (`M/Queries/Evaluation/QueryPlainLaws.lean`) lose their two certainty conjuncts together.
 "Certain" in a proof is the proposition `ND.Certain`.
@@ -458,8 +463,12 @@ subquery (`Query.subqueryRun`), stays unmodeled. The bag module gets no error ty
 database and a context: *none fails*, *each fails with the error `e`*, or *refused*. Its law:
 when it answers that none fails, no valid certificate fails; when it gives `e`, each valid
 certificate fails, and `e` is the error of each. It may refuse a query of the first two cases.
-This ADR fixes no algorithm: the slice that integrates a step extends the check and proves the
-law. The present code decides each failure from the sample order only, so the check must treat
+The check is one definition. It replaces the formula that `runStatement`
+(`M/Schema/Dispatch/StatementStep.lean`) and `Resolved.Query.described`
+(`M/Schema/Dispatch/QueryOutputFacts.lean`) each write today, and
+`Connection.SelectReady` (`M/Schema/Dispatch/SelectExecutionRule.lean`) gets a field for its
+answer. This ADR fixes no algorithm: the slice that integrates a step extends the check and proves
+the law. The present code decides each failure from the sample order only, so the check must treat
 these cases as dependent on a choice until a law shows the opposite:
 
 - **Rows that a choice selects.** A failing call over rows that an earlier choice selects, for
@@ -678,7 +687,12 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   premise that the query is listable: `resolvedStepOutput_select` and
   `resolvedStepOutput_select_unordered` (`Programs/Claims/SelectExecutionRule.lean`),
   `Run.send_returnsResult_select`, and the `Run.query_returnsResult_*` laws of
-  `Tooling/Counterexamples/` in `packages/belay`. With (p2), a check of `query` can hold on an
+  `Tooling/Counterexamples/` in `packages/belay`. The laws of a query step that fails get the
+  premise that the readiness check of D6 gives the error: `resolvedStepOutput_select_overflow` and
+  `resolvedStepOutput_select_mismatch` (`Programs/StatementRunLaws/SelectOverflowRule.lean`),
+  `resolvedStepOutput_select_mustFail` (`Programs/Claims/SelectFailureRule.lean`), and
+  `Run.query_overflow_calmTable` and `Run.query_mismatch` (`Programs/Claims/SelectOverflow.lean`
+  in `packages/belay`). With (p2), a check of `query` can hold on an
   `Output.permitted` while `Output.returnsResult` is false, so the laws that connect the two hold
   only for an output that is not `.permitted`. `OutputChoice.forall_queryResult_iff`
   (`Programs/Claims/SelectResultBridge.lean`) has a premise on the shape of the output that
