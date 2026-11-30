@@ -75,6 +75,27 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   `Certificates/`; the certificate arguments of the list evaluator; `Output.permitted` with the
   program rule (p2); the exact `sum` proof and the join laws. Their commits come back to this line
   by rebase.
+- 2026-11-30: slice 2, generic additions, in this line by rebase. `Bag.filterMap`
+  (`Bags/FilterMap.lean`); `Ranked.windowLists` with `Ranked.window_iff` (`Bags/WindowLists.lean`);
+  in `Certificates/`: `Step.arrange` with its law and `CertaintyTest.arrange` (`Arrange.lean`),
+  `Step.window` with `lawful_window` and the sample lemma (`WindowStep.lean`), `Step.transport`
+  with `TransportCovers` and `lawful_transport_iff` (`Transport.lean`), `Step.through` and
+  `Step.mapOut` (`Through.lean`), and the certainty tests of a chain and of parts
+  (`CertaintyChain.lean`, `CertaintyParts.lean`). The choice of the window step is one
+  arrangement for each tie group. Tests: `just dev-build`, the import and axiom tests of the bag
+  and certificate modules.
+- 2026-11-30: slice 2, exact `sum` test and source steps, in this line by rebase.
+  `Queries/Evaluation/RunningSumRange.lean`, `RunningSumOrders.lean`, `RunningSumExit.lean`,
+  `SumOrderFolds.lean`, `SumOrderTest.lean`: `sumOrderTest` says if no order, some orders or each
+  order of the integer inputs leaves the signed 64-bit range, with the law
+  `sumOrderTest_describes` (premise: each weight is in the range, which `Value.sumWeight_inRange`
+  shows for the model's values) and `Resolved.Aggregate.sum_fails_describes`. An input of the
+  REAL class gives no test result: such a sum does not fail. `Queries/Steps/JoinBags.lean`,
+  `SourceBags.lean`, `SourceSteps.lean`: the rows of a join as a bag (`joinRowsBag`,
+  `joinRows_perm`), and the steps `joinStep`, `fromStep` and `whereStep`, each a function of the
+  bag (`Step.det`). `fromStep_lawful` holds for a FROM clause without a derived source; a derived
+  source is a later commit of the slice. Tests: `just dev-build` on the joined line, the kernel
+  examples `SumOrderExamples.lean` and `SourceStepExamples.lean`.
 
 ## Correction of ADR 0035 D3
 
