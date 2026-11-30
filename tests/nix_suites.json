@@ -15,7 +15,8 @@
     "tests/valid_atoms_theorems_test.py",
     "tests/admitted_atoms_statement_theorems_test.py",
     "tests/model_bag_axioms_test.py",
-    "tests/model_bag_imports_test.py"
+    "tests/model_bag_imports_test.py",
+    "tests/model_certificate_imports_test.py"
   ],
   "columnDefaults": [
     "tests/column_default_resolution_test.py",

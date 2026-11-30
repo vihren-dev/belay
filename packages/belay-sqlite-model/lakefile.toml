@@ -44,6 +44,19 @@ globs = ["Belay.Sqlite.Model", "Belay.Sqlite.Model.Schema.Columns.AddColumnFromV
   "Belay.Sqlite.Model.Bags.Traverse",
   "Belay.Sqlite.Model.Bags.Window",
   "Belay.Sqlite.Model.Bags.WindowResults", "Belay.Sqlite.Model.Bags.WindowResultsLaws",
+  "Belay.Sqlite.Model.Certificates.Step",
+  "Belay.Sqlite.Model.Certificates.Chain",
+  "Belay.Sqlite.Model.Certificates.Certainty",
+  "Belay.Sqlite.Model.Certificates.Each",
+  "Belay.Sqlite.Model.Certificates.Pair",
+  "Belay.Sqlite.Model.Certificates.Once",
+  "Belay.Sqlite.Model.Certificates.Check",
+  "Belay.Sqlite.Model.Certificates.Search",
+  "Belay.Sqlite.Model.Certificates.Finder",
+  "Belay.Sqlite.Model.Certificates.FinderCombinators",
+  "Belay.Sqlite.Model.Certificates.CertificateExamples",
+  "Belay.Sqlite.Model.Certificates.CheckExamples",
+  "Belay.Sqlite.Model.Certificates.FinderExamples",
 ]
 
 [[lean_lib]]
