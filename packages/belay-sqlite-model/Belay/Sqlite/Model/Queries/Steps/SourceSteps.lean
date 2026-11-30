@@ -36,9 +36,9 @@ theorem joinStep_lawful (context : EvalContext) (leftWidth : Nat) (join : QueryS
 
 /-- The sources of a block, joined in written order, as a step without a choice: its input is the
 source rows before the first source, its evaluator is the fold of {name}`QuerySource.join`, and its
-meaning is the fold of {name}`QuerySource.joinBag` from the bag form of the input. The law
-({lit}`fromStep_lawful`) holds only when no source is a derived source: for a derived source the
-meaning gives none, but the evaluator can give rows. -/
+meaning is the fold of {name}`QuerySource.joinBag` from the bag form of the input.
+{lit}`fromStep_lawful` gives the law when no source is a derived source. For other lists the law
+can fail: for a derived source the meaning gives none, but the evaluator can give rows. -/
 def fromStep (context : EvalContext) (database : Database) (initial : Option Database)
     (sources : List QuerySource) :
     Step SourceRows Unit (Option SourceRows) SourceBag (Option SourceBag) :=
