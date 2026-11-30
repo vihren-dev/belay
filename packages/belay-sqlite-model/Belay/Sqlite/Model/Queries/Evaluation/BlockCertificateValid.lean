@@ -11,8 +11,8 @@ the step gets in the run of the certificate: an arrangement is a permutation of 
 step gets, a member is in its class, and a row is a row of its group. The input of a later step
 depends on the earlier choices, so the check follows the run. Each key must name a group of the
 run, or a call, a column or a term of the query that can read the choice. The check does not
-require that the run reads each entry: for example, the entries of a group that {lit}`HAVING`
-removes are valid and have no effect.
+require that the run reads each entry: for example, a valid row entry of a scalar column has no
+effect when {lit}`HAVING` removes its group.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -55,7 +55,7 @@ def Query.expressionTermAt (query : Query) (index : Nat) : Bool :=
   | some { key := .output _, .. } | none => false
 
 /-- Whether the choices of a group of an aggregate query are valid for the group:
-- each call entry names a call of {lit}`Query.aggregates`, and its choice is valid
+- each call entry names a call of {name}`Query.aggregates`, and its choice is valid
   ({name}`CallChoice.valid`);
 - each column entry names an aggregate result column ({name}`Query.aggregateColumnAt`), and its
   choice is valid for its call;

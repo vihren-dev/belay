@@ -48,25 +48,34 @@ theorem CallChoice.valid_iff (context : EvalContext) (group : List (List Value))
   simp [CallChoice.valid, CallChoice.Valid, Aggregate.extremumMember_iff, Option.all_eq_true,
     List.isPerm_iff]
 
+/-- For every query and position: {name}`Query.aggregateColumnAt` gives a call exactly when the
+result column at the position is an aggregate column of that call. Proof sketch: by cases on the
+column at the position. -/
+theorem Query.aggregateColumnAt_eq_some_iff (query : Query) (index : Nat) (call : Aggregate) :
+    query.aggregateColumnAt index = some call ↔ query.columns[index]? = some (.aggregate call) := by
+  unfold Query.aggregateColumnAt; split <;> simp_all
+
 /-- For every query and position: {name}`Query.scalarColumnAt` is true exactly when the result
-column at the position is a scalar column. -/
+column at the position is a scalar column. Proof sketch: by cases on the column at the position;
+only a scalar column makes the check true. -/
 theorem Query.scalarColumnAt_iff (query : Query) (index : Nat) :
     query.scalarColumnAt index = true ↔
       ∃ expression, query.columns[index]? = some (.scalar expression) := by
   unfold Query.scalarColumnAt; split <;> simp_all
 
 /-- For every query and position: {name}`Query.expressionTermAt` is true exactly when the
-{lit}`ORDER BY` term at the position has an expression key. -/
+{lit}`ORDER BY` term at the position has an expression key. Proof sketch: by cases on the term at
+the position; only an expression key makes the check true. -/
 theorem Query.expressionTermAt_iff (query : Query) (index : Nat) :
     query.expressionTermAt index = true ↔
       ∃ term expression, query.orderBy[index]? = some term ∧ term.key = .expression expression := by
   unfold Query.expressionTermAt; split <;> simp_all
 
 /-- The choices of a group of an aggregate query are valid for the group:
-- each call entry names a call of {lit}`Query.aggregates`, and its choice is valid for the call
+- each call entry names a call of {name}`Query.aggregates`, and its choice is valid for the call
   ({name}`CallChoice.Valid`);
-- each column entry names an aggregate result column ({name}`Query.aggregateColumnAt`), and its
-  choice is valid for the call of the column;
+- each column entry names an aggregate result column of some call, and its choice is valid for
+  that call;
 - each column row entry names a scalar result column, and its row is a row of the group;
 - if the choices have a row for {lit}`HAVING`, the query has {lit}`HAVING` and the row is a row of
   the group;
@@ -75,7 +84,7 @@ theorem Query.expressionTermAt_iff (query : Query) (index : Nat) :
 def GroupCertificate.Valid (context : EvalContext) (query : Query) (group : List (List Value))
     (choice : GroupCertificate) : Prop :=
   (∀ entry ∈ choice.calls, entry.1 ∈ query.aggregates ∧ entry.2.Valid context group entry.1) ∧
-    (∀ entry ∈ choice.columns, ∃ call, query.aggregateColumnAt entry.1 = some call ∧
+    (∀ entry ∈ choice.columns, ∃ call, query.columns[entry.1]? = some (.aggregate call) ∧
       entry.2.Valid context group call) ∧
     (∀ entry ∈ choice.columnRows,
       (∃ expression, query.columns[entry.1]? = some (.scalar expression)) ∧ entry.2 ∈ group) ∧
@@ -91,7 +100,8 @@ theorem GroupCertificate.valid_iff (context : EvalContext) (query : Query)
     choice.valid context query group = true ↔ choice.Valid context query group := by
   simp [GroupCertificate.valid, GroupCertificate.Valid, CallChoice.valid_iff,
     Query.scalarColumnAt_iff, Query.expressionTermAt_iff, Option.all_eq_true,
-    Option.isSome_iff_exists, Option.any_eq_true, and_assoc]
+    Option.isSome_iff_exists, Option.any_eq_true, Query.aggregateColumnAt_eq_some_iff,
+    and_assoc]
 
 /-- A certificate is valid for a query over its source rows, with {lit}`kept` the rows that
 {lit}`WHERE` keeps ({name}`filtered`):
