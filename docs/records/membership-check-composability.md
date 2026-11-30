@@ -277,7 +277,8 @@ integer `sum` is the subset-sum row of this table.
 - `jsonb_group_array` and `jsonb_group_object`; a BLOB input of a text JSON aggregate (valid
   JSONB renders as JSON text; another BLOB makes the value NULL).
 - A proof that `total` and `avg` over integer-class inputs do not read the order when an order
-  overflows. `search7.py` and `search8.py` found no case. Reasoned, not proved: each
+  overflows. `search7.py`, `search8.py` and, for five lists of 4.7 to 8.4 million integers in
+  three orders, `search9.py` found no case. Reasoned, not proved: each
   Kahan-Babuska-Neumaier step keeps the exact rounding error while the error term stays below
   2^53, which holds for at most about 2^21 inputs, so each order gives the double nearest to the
   exact sum. The model cannot prove this today: Lean's `Float` operations are opaque, and the

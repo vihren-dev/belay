@@ -305,7 +305,7 @@ that the step adds.
 | DISTINCT | `distinctRecords` | `Bag.distinct` | the kept member of each class (P2) |
 | Compound | `CompoundOperator.combine` | `UNION ALL`: `++`; `UNION`: `Bag.distinct` of `++`; `INTERSECT`, `EXCEPT`: `Bag.distinct` of the left operand, then `Bag.filter` by membership in the right operand | the kept member of each class: of both operands for `UNION`, of the left operand for `INTERSECT` and `EXCEPT` (P3) |
 | ORDER BY | stable sort in `Query.results` | `Ranked.rank` | none |
-| OFFSET, LIMIT | `drop`, `take` in `Query.results` | `Ranked.window` | an arrangement of the records of each tie group before the sort (P1) |
+| OFFSET, LIMIT | `drop`, `take` in `Query.results` | `Ranked.window` | an arrangement of the records of each tie group before the window (P1) |
 | Result columns | inside `records` | `Ranked.map` | none |
 
 **Groups.** An aggregate query without GROUP BY has exactly one group, also over no rows, as
@@ -362,8 +362,9 @@ and D7 uses them in the membership check.
   - An uncorrelated subquery has one answer for the whole statement, as `EvalContext.RowFree`
     states for all subqueries of a context. SQLite evaluates such a subquery once and reuses the
     result ([lang_expr](https://sqlite.org/lang_expr.html#cosub), ADR 0034 probe P10).
-  - A correlated subquery has one answer for each distinct value of `outer` (the record, rule
-    13c).
+  - A correlated subquery has one answer for each distinct value of the outer cells that it
+    gets (the record, rule 13c). These are the cells of `Query.sourceAfter`, so the meaning also
+    reads the answer through them, and two outer rows with the same cells read one answer.
   - A scalar subquery reads a row of the first tie group of the answer, or NULL when the answer
     is empty. `IN` reads the rows as a bag, and `EXISTS` reads only whether a row exists.
   - A subquery is correlated when one of its column references, also in a nested subquery,
@@ -394,7 +395,8 @@ and D7 uses them in the membership check.
 
 The flags `firstCertain`, `rowsCertain`, `sourceCertain`, `Query.windowCertain`, `certainCut`,
 `Query.distinctCertain` and `CompoundOperator.keepsCertain` stop giving the fault `.may` on the
-query path. Each becomes the certainty test of its step (D4), which selects the output form (D9).
+query path, each in its slice and only for the queries that the meaning covers at that slice
+(D11). Each becomes the certainty test of its step (D4), which selects the output form (D9).
 `EvalContext.Quiet` (`M/Queries/Evaluation/ExprFault.lean`) and `EvalContext.QuietAt`
 (`M/Queries/Evaluation/QueryPlainLaws.lean`) lose their two certainty conjuncts together.
 "Certain" in a proof is the proposition `ND.Certain`.
@@ -447,6 +449,10 @@ these cases as dependent on a choice until a law shows the opposite:
   sum(y) FROM v LIMIT 1` over `t` = 1, -1 and `v` = MAX_INT, 1 gives the row 1 when the inner
   window keeps 1, and the overflow error when it keeps -1.
 - **An overflow that some arrangements reach.** `sum` over `MAX_INT, 1, -1`.
+- **A failure under `LIMIT 0`.** `Query.fails` is false there, but `Query.mayFail` still
+  evaluates the kept expressions, and `Query.subqueryRun` makes the overflow of a subquery a
+  `.may` fault. So a result column with a scalar subquery whose `sum` overflows only in some
+  arrangements fails for some certificates, also under `LIMIT 0` (reasoned from the code).
 - **Which error SQLite reports** when two failures are possible, for example a failure of an
   operand of a compound and a window value that is not an integer.
 
@@ -467,8 +473,10 @@ A ranked result `r` is *permitted* when `∃ r', meaning r' ∧ r'.canon = r.can
   == r.canon`, with the law `checkWith c r = true → r is permitted`, from soundness. It is the
   primitive, and it is defined for every modeled query. The kernel evaluates it on concrete data
   (`decide +kernel`) where the run uses no operation of `Float`. The kernel cannot reduce these
-  operations, so for a run that adds or compares doubles Level 1 is a function to run, not a
-  proof, as each evaluation of REAL arithmetic in the model today. By completeness, on a query
+  operations, so for a run that calculates with doubles, for example `SumState.addDouble`,
+  Level 1 is a function to run, not a proof, as each such evaluation in the model today. A
+  comparison of REAL values is not such an operation: `Value.compare` reads the bits as exact
+  integers (`realScaled`). By completeness, on a query
   where no valid certificate fails (D6), each permitted result has a certificate that passes.
   Required for each clause and function, in the slice that integrates it.
 - **Level 2: finders.** A finder is a function that proposes a certificate for a result. It has
@@ -491,14 +499,16 @@ A ranked result `r` is *permitted* when `∃ r', meaning r' ∧ r'.canon = r.can
   permitted result has and `r` lacks. Where the certainty tests hold (a listable query, D9),
   `Output.rows` and `Output.oneOf` decide it as today.
 - **Level 3: an optional later slice** (owner decision 10), with its own line budget: the compact
-  description and the closed formulas of the record (2b, 2c), certainty recovery (a test that
-  the output of a step is certain over an uncertain input, for example `count(*)` over an inner
+  description and the closed formulas of the record (2b, 2c), certainty recovery (a test that the
+  output of a step is certain over an uncertain input, for example `count(*)` over an inner
   `LIMIT 2` of at least two rows), and checked refusals: a list of all valid choices of a step
-  with its law for an exhaustive check, or a short certificate that no choice gives `r` (a bound
-  that `r` breaks) with its law. Where the search is expensive, it stays a finder and only the
-  check of its certificate gets a law. The record's descriptions are bags of rows with size
-  constraints; whether one such form with one checker (a flow) can replace the separate formulas
-  is not analysed.
+  with its law for an exhaustive check, or a short certificate that no choice gives `r` with its
+  law: a bound that `r` breaks, or, for the record's descriptions with size limits (2b), a set of
+  rows of which `r` has more than the limits permit. An external review states that such a set
+  exists for each result that these descriptions do not permit; this is not analysed. Where the
+  search is expensive, it stays a finder and only the check of its certificate gets a law. The
+  record's descriptions are bags of rows with size constraints; whether one such form with one
+  checker (a flow) can replace the separate formulas is not analysed.
 
 **Hard shapes.** The record (2d) gives four shapes that contain a known hard problem (reductions
 reasoned, not tested) and a fifth with no known efficient check. There a finder can give no
@@ -517,8 +527,13 @@ database with this schema, the result is permitted") needs a proof with the laws
     step of the meaning, the step with a choice, and the one law of D1;
   - the optional parts of a step: a certainty test with its law (D4), and a decoder and search
     candidates, which have no law (D7);
-  - the two combinators of D1 (a chain of two steps, and one choice for each member of a bag)
-    with their theorems;
+  - the combinators with their theorems: the two of D1 (a chain of two steps, and one choice
+    for each member of a bag), a pair of independent steps, which the two sides of a join and
+    the terms of a compound need (slice 3), and a choice that is made once and read by each
+    step of a block, which the table of P7 needs (slice 4). Slice 1 gives all four, so a later
+    slice composes the steps of an earlier one without a change of them. Whether a block is
+    one composed step, from which its meaning, its run, `Valid`, the default and the finders
+    all come, is a decision of slice 2;
   - the Level 1 check with its law, and the composition of finders with the bounded search.
 - **One place for each step.** Each clause or function that chooses provides its instance of the
   interface in its own file or in a sibling file named after it. Its decoder is in a separate
@@ -582,7 +597,8 @@ recommendation:
     output and with each such output, and `Sql.ExecutionSucceeds` and `OutputChoice.Checked`
     require the continuation on each. `OutputChoice` takes the predicate as an argument, as
     `observationProfile` takes its branches, so `packages/belay/Belay/Sqlite/Programs/` reads
-    one predicate of the model and no meaning or resolved query. Cost: 15 files there name
+    one predicate of the model and no meaning or resolved query. Cost: 14 files there, 1 file
+    of `Tooling/Counterexamples/` and 13 files of `tests/surface/` name
     `OutputChoice`; `Sql.decidableSucceedsFrom` and the decision of `Sql.check` hold only
     without a `.permitted` output, so they move to a Boolean check with a law, and a claim that
     passes such a step is proved by hand over the predicate.
@@ -594,8 +610,15 @@ recommendation:
   `Output.endsRun`, `queryResult` (the sample rows) and `StatementExecution.expand` (one
   execution), gets one case.
 - **Bridge laws.** `Resolved.Query.returnsResult_possible` and `Run.send_returnsResult_select`
-  get the premise that the query is listable. The rules of `sql_select` are restated as laws of
-  the steps of D4.
+  get the premise that the query is listable. With (p2), a check of `query` can hold on an
+  `Output.permitted` while `Output.returnsResult` is false, so the laws that connect the two get
+  the premise that the output is not `.permitted`: `OutputChoice.forall_queryResult_iff`,
+  `check_query_returnsResult_iff` and `Run.returnsResult_query_iff`
+  (`Programs/Claims/SelectResultBridge.lean`), and `mem_selectedValues`
+  (`Programs/Claims/SingleStatementChecks.lean`). For an `Output.permitted`, slice 2 adds the
+  bridge over the predicate: the check of `query` with a post on the rows holds exactly when the
+  post holds on the sample rows of each permitted output. The rules of `sql_select` are restated
+  as laws of the steps of D4.
 
 ### D10. Conformance
 
@@ -618,14 +641,16 @@ updates `docs/semantic-subset.md` and the user documentation in the same commit.
 | Slice | Content |
 | --- | --- |
 | 1 | The additions to the bag module (D3) and the generic module `M/Certificates/` with its import test (D8). No other change. |
-| 2 | One block without a subquery (D4): its sources are tables, the tables of the initial database (`Source.initialTable`), `json_each` (`Source.each`), pragma sources (`Source.pragma`) or none, and no expression of it has a subquery. In it: the meaning, the certificate arguments, the theorems, the listing law, `Output.permitted` and the program rule (D9), the certainty tests, Level 1 and the finders (D7), the order-reading values (#494 within one block, the group row of #309), the readiness check (D6), the restated bridge laws and `sql_select` rules, and the correction of `docs/semantic-subset.md`. `Query.distinctCertain` stops giving `.may`. |
-| 3 | Derived sources, CTEs, views and compound terms (D5): the nested LIMIT becomes modeled; `sourceCertain` and `keepsCertain` stop giving `.may`. |
+| 2 | One block without a subquery (D4): its sources are tables, the tables of the initial database (`Source.initialTable`), `json_each` (`Source.each`), pragma sources (`Source.pragma`) or none, and no expression of it has a subquery. In it: the meaning, the certificate arguments, the theorems, the listing law, `Output.permitted` and the program rule (D9), the certainty tests, Level 1 and the finders (D7), the order-reading values (#494 within one block, the group row of #309), the readiness check (D6), the restated bridge laws and `sql_select` rules, and the correction of `docs/semantic-subset.md`. `Query.distinctCertain` stops giving `.may` on these blocks. |
+| 3 | Derived sources, CTEs, views and compound terms (D5): the nested LIMIT becomes modeled; `sourceCertain` and `keepsCertain` stop giving `.may` on the queries that slices 2 and 3 cover. |
 | 4 | Expression subqueries (D5): the certificate table of P7 and the contexts that the evaluator builds from it; `firstCertain`, `rowsCertain`, `windowCertain` and `certainCut` stop giving `.may` on the query path and stay as checks on the write paths of D5; `EvalContext.Quiet` and `EvalContext.QuietAt` change together. If the owner accepts decision 7, slice 4 also deletes `experiments/realizable-results/lean/` and writes into the findings the last revision that builds it. |
 | 5 | Optional, if the owner decides it after slice 4: Level 3 (D7), with its own line budget. |
 
 **What the meaning covers at a slice.** A query with a construct of a later slice is not covered
 before that slice: it keeps the present evaluator, flags and output without a change, and it
-does not get `Output.permitted`. For example, `SELECT group_concat(x), (SELECT 1) FROM t` keeps
+does not get `Output.permitted`. A flag that a slice changes keeps `.may` on each such query,
+so `SELECT DISTINCT c COLLATE NOCASE, (SELECT 1) FROM t` over `'a'` and `'A'` stays unmodeled
+until slice 4. For example, `SELECT group_concat(x), (SELECT 1) FROM t` keeps
 its output of today until slice 4. So each query has the theorems of D1 before its output form
 changes.
 
@@ -719,7 +744,7 @@ The effects against today's model, by kind:
 | M08 (subqueries, derived sources, CTEs, views) | nested LIMIT, ties in subqueries | order-reading values over a derived source (#494) | possible | none |
 | M10 (JSON) | none | JSON group aggregates | possible | none |
 | S04 (claims over every database, essential) | none | one-value claims | through M07, M08, M10 | listable premise |
-| S03 (programs), S06 (complete-execution equivalence), essential | none | none | none | (p2) premise, or (p1) narrower domain |
+| S03 (programs), S06 (complete-execution equivalence), essential | none | claims through the `query` bridges on a query of (i) | through M07, M08, M10 | not-`.permitted` premise on the bridges of D9 and the (p2) premise, or (p1) narrower domain |
 
 Under the rule as written, each group with an entry in (i), (ii) or (iii) scores zero: M07, M08,
 M10, S04, S03 and S06, so 24 of 30 groups and three essential groups lost, and the goal fails. A
@@ -779,7 +804,14 @@ reads an expression would change. D5 keeps the expressions deterministic over a 
   writes its certificate into the proof (D7).
 - **A model of doubles**, with which the model can prove laws of REAL arithmetic. Whether `total`
   and `avg` over integers read the order is tested only for lists of at most 200 inputs. Beyond
-  that size it is open: the reasoning of the record holds for at most about 2^21 inputs.
+  that size it is open: the reasoning of the record holds for at most about 2^21 inputs, an
+  external review reports two orders of about 8.4 million integers whose totals differ, and
+  `search9.py` finds no difference in five lists of 4.7 to 8.4 million integers. A candidate
+  for the model of doubles: addition and the other operations with round-to-nearest-even over
+  the bits that `Value.real` already holds, as `realScaled` reads them, checked against native
+  SQLite by the corpora. Then the kernel evaluates each run, and a law for `total` with a limit
+  of the number of inputs can be stated. Its size and its effect on the present `Float` code
+  are not analysed.
 - **One choice for equal aggregate calls** of a block (D2).
 - **ORDER BY and FILTER inside aggregates, window functions and bare columns.** The restrictions
   stay.
@@ -826,8 +858,8 @@ reads an expression would change. D5 keeps the expressions deterministic over a 
      result; its costs are in D9 and D13 (kind iii).
 9. **The default search limit of Level 2** (D7). Only without decision 14: with finders, the
    limit is an argument that no theorem reads. Recommended then: 1,000 evaluations of Level 1.
-10. **Level 3** (D7). Decide after slice 4, from the measured counts and the cases that Level 2
-    leaves `unknown` (recommended), or plan it now as slice 5 with a budget.
+10. **Level 3** (D7). Decide after slice 4, from the measured counts and the cases that the finders
+    give no certificate for (recommended), or plan it now as slice 5 with a budget.
 11. **A newly modeled statement of a corpus that gives `DISAGREE`** (D10). The owner chooses for
     its shape (recommended): it stays refused until a judge change, or a judge pull request comes
     first. Or: the runner gives no prediction where a present flag would refuse, so newly modeled

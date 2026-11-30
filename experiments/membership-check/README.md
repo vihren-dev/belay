@@ -47,6 +47,7 @@ checked cases, and some print the smallest example of a set without a compact de
 | `search6.py` | no list of two or three integers below 2^52 and one double (three or four values) whose sum depends on the order, in the searched cases | 21 s |
 | `search7.py` | `total` over MAX_INT, 1, -1 is 2^63 in every order; no list of two to four integers whose `total` depends on the order, in the searched cases (lists with an order that overflows included) | 4 s |
 | `search8.py` | `total` over 2 to 200 integers of the 64-bit range is the double nearest to the exact sum in every tried order (60,000 lists, 1.6 million orders with an overflow) | 67 s |
+| `search9.py` | `total` over five lists of 4.7 to 8.4 million integers is the same in three orders: large values around the small ones, large values cancelled first, small values first | 74 s |
 | `p1.sql`, `p2.sql` | `sum`, `total` and `avg` in two insertion orders on native SQLite | under 1 s |
 | `p3.sql`, `p4.sql` | `group_concat` separators, `min` and `max` with and without an index, the JSON aggregates | under 1 s |
 
