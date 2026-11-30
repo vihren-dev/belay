@@ -74,7 +74,7 @@ theorem Aggregate.eval_count_of_notNull (context : EvalContext) (rows : List (Li
     (Aggregate.count operand).eval context rows = Aggregate.countRows.eval context rows := by
   have keep : rows.filter (fun row => !(operand.eval context row).isNull) = rows :=
     List.filter_eq_self.mpr fun row member => by simp [present row member]
-  simp only [Aggregate.eval, keep]
+  simp only [Aggregate.eval, CallChoice.arrange_default, keep]
 
 /-- One step of the extremum fold keeps its invariant: for every comparison that is a total order,
 value that is not NULL, previous best and seen values, if the best is NULL with nothing seen, or a
@@ -171,7 +171,8 @@ theorem Aggregate.eval_groupConcat_of_notNull (context : EvalContext) (operand :
       simp only [List.map_cons, concatRows, notNull row (List.mem_cons_self ..), Bool.false_eq_true, ite_false]
       rw [ih _ fun other member => notNull other (List.mem_cons_of_mem _ member)]
       simp [concatSeparator]
-  simp only [Aggregate.eval, List.map_cons, groupConcatValue, concatRows, Option.map_none,
+  simp only [Aggregate.eval, CallChoice.arrange_default, List.map_cons, groupConcatValue,
+    concatRows, Option.map_none,
     present first (List.mem_cons_self ..), Bool.false_eq_true, ite_false]
   rw [joined _ rest fun row member => present row (List.mem_cons_of_mem _ member)]
 

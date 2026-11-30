@@ -32,6 +32,9 @@ attribute [sql_select_rule window] Resolved.Query.exists_sorted_of_mem_possibleR
 attribute [sql_select_simp] Resolved.Query.fails Resolved.filtered filter_const_true Resolved.Query.uniqueRecords
   Resolved.records_plain Resolved.records_aggregate Resolved.filterMap_ite_eq_map_filter Resolved.queryGroups_grouped
   Resolved.Query.keepsGroup_of_having Resolved.Query.groupRecord Resolved.Query.groupContext
+  Resolved.GroupCertificate.havingRowOr_default Resolved.GroupCertificate.call_default
+  Resolved.GroupCertificate.columnCall_default Resolved.GroupCertificate.columnRow_default
+  Resolved.GroupCertificate.orderRow_default Resolved.BlockCertificate.group_default
   Resolved.Query.groupRow_none Resolved.Query.rowOutput_eq Resolved.compareSort Resolved.compareTerm
   Ordering.then_eq List.pairwise_map List.map_map Function.comp_def NotNullCells
 
