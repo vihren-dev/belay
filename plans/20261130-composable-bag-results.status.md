@@ -96,6 +96,24 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   bag (`Step.det`). `fromStep_lawful` holds for a FROM clause without a derived source; a derived
   source is a later commit of the slice. Tests: `just dev-build` on the joined line, the kernel
   examples `SumOrderExamples.lean` and `SourceStepExamples.lean`.
+- 2026-11-30: slice 2, certificate arguments of the list evaluator for one block without a
+  subquery, in this line by rebase. New files in `Queries/Evaluation/`: `BlockCertificate.lean`
+  (`CallChoice`, `GroupCertificate`, `BlockCertificate`, `arrangeTies`),
+  `BlockCertificateValid.lean` (the Boolean check), `BlockCertificateValidity.lean` (the
+  proposition `BlockCertificate.Valid`, `valid_iff`, `valid_default`) and
+  `BlockCertificateExamples.lean`. `Aggregate.eval`, `Aggregate.fails`, `Query.groupRecord`,
+  `Query.keepsGroup`, `records`, `Query.uniqueRecords`, `Query.results`, `Query.fails` and
+  `Query.run` take the certificate as an argument with the default `{}`. Decisions that the ADR
+  does not fix: each choice is an entry of an association list with a default, so the default
+  certificate gives the present rows by reduction; the key of a group is the list of its rows
+  as `queryGroups` gives it; the choice of P1 is a list of arrangements, each for the tie group
+  of which it is a permutation; `Valid` requires that each key names a group, call, column or
+  term that can read the entry, but not that the run reads it; a compound query permits no
+  group entry and no DISTINCT arrangement. `Aggregate.eval` is still one `match`; the call of
+  one definition for each arm (D8) comes with the aggregate steps. Tests: `just dev-build` on
+  the joined line, the kernel examples of `BlockCertificateExamples.lean`,
+  `python3 -m pytest tests/test_model_package.py -k "not installed"`, and `just dev-verdict`
+  before and after the change with equal prediction files.
 
 ## Correction of ADR 0035 D3
 
