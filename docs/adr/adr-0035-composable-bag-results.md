@@ -340,16 +340,17 @@ form and proves its law. The record (correction 2, `search7.py`) gives analysed 
 `total` and `avg`.
 
 The model has no law about the operations of `Float`, which are opaque in Lean, so no law of the
-first form can reason about an addition of doubles. For `sum` over integer-class inputs an exact
-test exists, which slice 2 proves in Lean. No order overflows exactly when the sum of the positive
-inputs is at most MAX_INT and the sum of the negative inputs is at least MIN_INT. Each order
-overflows exactly when the exact sum is outside the 64-bit range. In each other case the outcome is
-a choice (D6). A sufficient case that slice 2 proves for `total` and `avg`: each input is
-integer-class and no order leaves the 64-bit range, by the same two sums. A group of identical
-inputs is another. `total` over `MAX_INT, 1, -1` is then a choice in the model, although each order
-gives 2^63 (`search7.py`; `search8.py` finds no other case in lists of at most 200 integers; D13
-kind ii). A law for such a case needs a model of doubles and a limit of the number of inputs (Not
-decided here).
+first form can reason about an addition of doubles. For `sum` over integer-class inputs that are
+each in the signed 64-bit range an exact test exists, which slice 2 proves in Lean; the model shows
+that range where it uses the test, because `Value.sumInput?` accepts each Lean integer. No order
+overflows exactly when the sum of the positive inputs is at most MAX_INT and the sum of the negative
+inputs is at least MIN_INT. Each order overflows exactly when the exact sum is outside the 64-bit
+range. In each other case the outcome is a choice (D6). A sufficient case that slice 2 proves for
+`total` and `avg`: each input is integer-class and no order leaves the 64-bit range, by the same two
+sums. A group of identical inputs is another. `total` over `MAX_INT, 1, -1` is then a choice in the
+model, although each order gives 2^63 (`search7.py`; `search8.py` finds no other case in lists of at
+most 200 integers; D13 kind ii). A law for such a case needs a model of doubles and a limit of the
+number of inputs (Not decided here).
 
 The steps that read SQL values (comparisons, collations, the sort keys of `compareSort`) take them
 as arguments, as `Ranked.rank` takes its order today.
@@ -474,13 +475,14 @@ these cases as dependent on a choice until a law shows the opposite:
   window keeps 1, and the overflow error when it keeps -1.
 - **An overflow that some arrangements reach.** `sum` over `MAX_INT, 1, -1`.
 - **A derived source that fails.** Slice 3 gives the error of the source to the run of the outer
-  query for the shapes for which authored corpus cases show that SQLite runs the source and
-  reports that error. Until then, and for each other shape, a valid certificate for which
-  `Query.source` gives `none` has no run and no error (D1), and the present readiness check does not
-  read it. The new check refuses each query that has such a certificate, and its output is
-  `Output.unmodeled`. This can replace a result that is modeled today: a derived `sum(x)` over
-  `MAX_INT, -1, 1` gives a result in the scan order, and overflows in the valid order `MAX_INT, 1,
-  -1` (D13, kind i).
+  query only where the outer query reaches the source: `SELECT * FROM (SELECT sum(x) FROM t) LIMIT
+  ?` reports the overflow with the limit 1 and gives no rows with the limit 0 (reasoned). The
+  slice states the condition as a law of the run and covers both sides with authored cases. Until
+  then, and for each other shape, a valid certificate for which `Query.source` gives `none` has no
+  run and no error (D1), and the present readiness check does not read it. The new check refuses
+  each query that has such a certificate, and its output is `Output.unmodeled`. This can replace a
+  result that is modeled today: a derived `sum(x)` over `MAX_INT, -1, 1` gives a result in the scan
+  order, and overflows in the valid order `MAX_INT, 1, -1` (D13, kind i).
 - **A failure under `LIMIT 0`.** `Query.fails` is false there, but `Query.mayFail` still
   evaluates the kept expressions, and `Query.subqueryRun` makes the overflow of a subquery a
   `.may` fault. So a result column with a scalar subquery whose `sum` overflows only in some
@@ -689,13 +691,15 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
 
 ### D10. Conformance
 
-- **No judge change.** The prediction format, the judge, `integrity/judge.lock.json` and the Lean
-  runner check do not change. The runner predicts with the sample, also for `Output.permitted`.
+- **No judge change in the model work.** The prediction format, the judge and the Lean runner
+  check do not change, and the pull request with the model work does not change
+  `integrity/judge.lock.json`. The runner predicts with the sample, also for `Output.permitted`.
   A permitted native result that differs from the sample more than the judge accepts gives
   `DISAGREE`, which each corpus forbids; a change needs its own judge pull request.
 - **New cases.** Each slice adds authored cases for the statements that it newly models. A corpus
-  is part of the lock, so these cases, their claims and the new lock are the second pull request
-  of the task (ADR 0011), opened with the first when the task ends.
+  is part of the lock, so these cases, their claims and the new lock are the first of the two
+  pull requests of the task (ADR 0011), and the model work is the second. Both are opened when
+  the task ends.
 - **Stability.** The rows of the sample do not change in any slice. A prediction of today changes
   only when the readiness check of D6 refuses the statement, and new predictions appear only for
   newly modeled statements. If a newly modeled statement of a corpus gives `DISAGREE`, the slice
@@ -841,9 +845,11 @@ over the meaning does not make the claims of (i) "remain derivable": they are fa
 0034 decision 4 is a related precedent: the owner counted S04 and S06 as retained when claims that a
 result without ORDER BY is one sorted list were restated on bags, for ADR 0034 only. The owner
 decided on 2026-11-30 (decision 13): the capability score does not gate this ADR, and the losses
-of this section are accepted under the present rule, without a change of the goal document or
-its thresholds. One requirement stays, for the users of the claims: slice 2 lists each claim
-and test that changes, with its restatement over the meaning.
+of this section are accepted under the present rule, without a change of the rule or the thresholds
+of the goal document. That document says "No losses are approved now", so the milestone record of
+slice 2 there names the approved losses with the date of this decision. One requirement stays, for
+the users of the claims: slice 2 lists each claim and test that changes, with its restatement over
+the meaning.
 
 ## Consequences
 
