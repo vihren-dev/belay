@@ -5,7 +5,10 @@ set_option doc.verso true
 
 /-! Checked examples of the certificate of one query block
 ({name}`Belay.Sqlite.Model.Resolved.BlockCertificate`). Each example checks the list evaluator
-with a certificate ({lit}`Query.results`, {lit}`Query.fails`, {lit}`Query.run`) and the check of
+with a certificate
+({name (full := Belay.Sqlite.Model.Resolved.Query.results)}`Query.results`,
+{name (full := Belay.Sqlite.Model.Resolved.Query.fails)}`Query.fails`,
+{name (full := Belay.Sqlite.Model.Resolved.Query.run)}`Query.run`) and the check of
 a certificate ({lit}`BlockCertificate.valid`): the default certificate gives the sample, a valid
 certificate gives another result that SQL permits, and an invalid certificate is rejected. -/
 
@@ -118,7 +121,7 @@ example : firstByName.results context paired sortByD = [[.integer 2]] := by deci
 example : sortByD.Valid context firstByName paired := by decide +kernel
 
 /-- {lit}`SELECT group_concat(c0)` over {name}`lettersAB`, in the form of an aggregate inside an
-expression: the column reads the call through {lit}`Query.aggregates`. -/
+expression: the column reads the call through {name}`Query.aggregates`. -/
 def concatRead : Query :=
   { block [.scalar (.aggregateValue 0)] true with aggregates := [.groupConcat (.column 0) none] }
 
