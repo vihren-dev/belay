@@ -1,0 +1,76 @@
+{
+  "caller": "claude",
+  "commit": "14e9a8daba3a5cb54179fbc4588b8901333678a8",
+  "date": "2026-11-30T10:52:48+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0035-composable-bag-results.md"
+  ],
+  "findings": [
+    {
+      "id": "20261130T105248Z-14e9a8da#1",
+      "line": 207,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The step law applies the input conversion `form` to the output, but `Bag.aggregate` takes a bag of rows and returns a scalar, so `Bag.ofList` cannot convert its output. Fix: Give the law separate input and output conversions and use the identity on scalar outputs."
+    },
+    {
+      "id": "20261130T105248Z-14e9a8da#2",
+      "line": 329,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The ADR cites `search8.py` for the result of every permutation of `MAX_INT, 1, -1`, but `search7.py` contains that exact assertion and `search8.py` samples other lists. Fix: Cite `search7.py` for the three-value example and `search8.py` for the broader search."
+    },
+    {
+      "id": "20261130T105248Z-14e9a8da#3",
+      "line": 386,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The completeness requirement calls for an entry per `(index, outer)` pair even for an uncorrelated subquery, contradicting the index-only key that makes all outer rows share its choice. Fix: Require at most one entry per uncorrelated index and one per distinct correlated key read by the run."
+    },
+    {
+      "id": "20261130T105248Z-14e9a8da#4",
+      "line": 442,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The ADR says an ordered compound uses `chainEnd` and inspects whether the first term yields a row, but `Compound.ending` calls `chainEnd` only without `ORDER BY` and its ordered branch never inspects row counts. Fix: State that the ordered branch reports a mismatch for an invalid window, returns `.done` for `LIMIT 0` or when every term ends in `.done`, and returns `.may` otherwise."
+    },
+    {
+      "id": "20261130T105248Z-14e9a8da#5",
+      "line": 781,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The ADR concludes that two orders give different `total` values because the error term passes 2^53, but crossing that threshold alone establishes neither a rounding difference nor a difference in the final totals. Fix: Give two permutations of the same inputs and derive their distinct totals, or mark order dependence beyond the tested sizes as open."
+    }
+  ],
+  "id": "20261130T105248Z-14e9a8da",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "kktzxlvl",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
