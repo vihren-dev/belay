@@ -611,11 +611,13 @@ recommendation:
   execution), gets one case.
 - **Bridge laws.** `Resolved.Query.returnsResult_possible` and `Run.send_returnsResult_select`
   get the premise that the query is listable. With (p2), a check of `query` can hold on an
-  `Output.permitted` while `Output.returnsResult` is false, so the laws that connect the two get
-  the premise that the output is not `.permitted`: `OutputChoice.forall_queryResult_iff`,
-  `check_query_returnsResult_iff` and `Run.returnsResult_query_iff`
-  (`Programs/Claims/SelectResultBridge.lean`), and `mem_selectedValues`
-  (`Programs/Claims/SingleStatementChecks.lean`). For an `Output.permitted`, slice 2 adds the
+  `Output.permitted` while `Output.returnsResult` is false, so the laws that connect the two hold
+  only for an output that is not `.permitted`. `OutputChoice.forall_queryResult_iff`
+  (`Programs/Claims/SelectResultBridge.lean`) has a premise on the shape of the output that
+  excludes `.permitted`, and keeps it. Its callers `check_query_returnsResult_iff` and
+  `Run.returnsResult_query_iff`, and `mem_selectedValues`
+  (`Programs/Claims/SingleStatementChecks.lean`), get the premise that the output is not
+  `.permitted`. For an `Output.permitted`, slice 2 adds the
   bridge over the predicate: the check of `query` with a post on the rows holds exactly when the
   post holds on the sample rows of each permitted output. The rules of `sql_select` are restated
   as laws of the steps of D4.
@@ -647,12 +649,13 @@ updates `docs/semantic-subset.md` and the user documentation in the same commit.
 | 5 | Optional, if the owner decides it after slice 4: Level 3 (D7), with its own line budget. |
 
 **What the meaning covers at a slice.** A query with a construct of a later slice is not covered
-before that slice: it keeps the present evaluator, flags and output without a change, and it
-does not get `Output.permitted`. A flag that a slice changes keeps `.may` on each such query,
-so `SELECT DISTINCT c COLLATE NOCASE, (SELECT 1) FROM t` over `'a'` and `'A'` stays unmodeled
-until slice 4. For example, `SELECT group_concat(x), (SELECT 1) FROM t` keeps
-its output of today until slice 4. So each query has the theorems of D1 before its output form
-changes.
+before that slice: it keeps the present evaluator, flags and output without a change, and it does
+not get `Output.permitted`. A flag that a slice changes keeps its present test on each such
+query, and gives `.may` there only when that test fails, as today. So `SELECT DISTINCT c COLLATE
+NOCASE, (SELECT 1) FROM t` over `'a'` and `'A'` stays unmodeled until slice 4, and `SELECT
+DISTINCT (SELECT 1)` stays modeled. For example, `SELECT group_concat(x), (SELECT 1) FROM t`
+keeps its output of today until slice 4. So each query has the theorems of D1 before its output
+form changes.
 
 ### D12. What each slice shows
 
@@ -803,10 +806,10 @@ reads an expression would change. D5 keeps the expressions deterministic over a 
 - **The claim-proof tactic** of the pilot record of #488, and a tactic that runs a finder and
   writes its certificate into the proof (D7).
 - **A model of doubles**, with which the model can prove laws of REAL arithmetic. Whether `total`
-  and `avg` over integers read the order is tested only for lists of at most 200 inputs. Beyond
-  that size it is open: the reasoning of the record holds for at most about 2^21 inputs, an
-  external review reports two orders of about 8.4 million integers whose totals differ, and
-  `search9.py` finds no difference in five lists of 4.7 to 8.4 million integers. A candidate
+  and `avg` over integers read the order is open. `search8.py` finds no case in lists of at most
+  200 inputs, and `search9.py` finds none in five lists of 4.7 to 8.4 million integers, three
+  orders each. The reasoning of the record holds for at most about 2^21 inputs, and an external
+  review reports two orders of about 8.4 million integers whose totals differ. A candidate
   for the model of doubles: addition and the other operations with round-to-nearest-even over
   the bits that `Value.real` already holds, as `realScaled` reads them, checked against native
   SQLite by the corpora. Then the kernel evaluates each run, and a law for `total` with a limit

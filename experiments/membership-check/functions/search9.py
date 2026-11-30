@@ -21,7 +21,11 @@ SHAPES: list[tuple[int, int, int]] = [
 
 
 def main() -> None:
-    """Print one line for each shape of `SHAPES`."""
+    """Compare `total` over three orders of the list of each shape of `SHAPES`.
+
+    A difference that is not 0.0 shows that `total` reads the order for a list longer than the
+    lists of `search8.py`. Print one line for each shape.
+    """
     rng = random.Random(7)
     for pairs, count, bits in SHAPES:
         small = [rng.randrange(1, 2**bits) | 1 for _ in range(count)]
