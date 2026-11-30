@@ -49,7 +49,7 @@ def numberOfOutput : Output → Nat
   | .rows result => match sampleRows result with
     | [[.integer n]] => n.toNat
     | _ => 0
-  | .done _ | .error _ | .oneOf _ | .unmodeled _ => 0
+  | .done _ | .error _ | .oneOf _ | .unmodeled _ | .permitted _ => 0
 
 /-- The number in the output of a call with one statement, or zero when the call has another shape. -/
 def numberOf : List Output → Nat

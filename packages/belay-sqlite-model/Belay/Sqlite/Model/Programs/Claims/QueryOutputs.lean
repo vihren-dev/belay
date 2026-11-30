@@ -10,18 +10,20 @@ propositions with them ({lit}`Holds`, {lit}`Empty` and {lit}`Fails`). -/
 namespace Belay.Sqlite.Model
 
 /-- Whether the output says that each result that SQLite may give has a row: ranked rows with
-at least one row ({name}`Bags.Ranked.toBag`), or at least one result, each with a row. -/
+at least one row ({name}`Bags.Ranked.toBag`), or at least one result, each with a row. It is false
+on {name}`Output.permitted`, which lists one result and not each result. -/
 def Output.hasRows : Output → Bool
   | .rows found => found.toBag.card != 0
   | .oneOf results => !results.isEmpty && results.all (·.toBag.card != 0)
-  | .done _ | .error _ | .unmodeled _ => false
+  | .done _ | .error _ | .unmodeled _ | .permitted _ => false
 
 /-- Whether the output says that each result that SQLite may give has no row: ranked rows
-without a row, or at least one result, of which none has a row. -/
+without a row, or at least one result, of which none has a row. It is false on
+{name}`Output.permitted`. -/
 def Output.hasNoRows : Output → Bool
   | .rows found => found.toBag.card == 0
   | .oneOf results => !results.isEmpty && results.all (·.toBag.card == 0)
-  | .done _ | .error _ | .unmodeled _ => false
+  | .done _ | .error _ | .unmodeled _ | .permitted _ => false
 
 /-- For each output, {name}`Output.hasRows` and {name}`Output.hasNoRows` are not both true. Proof
 sketch: by cases on the output; for {name}`Output.oneOf`, the first result is empty and not
@@ -34,7 +36,7 @@ theorem Output.hasRows_not_hasNoRows (output : Output) (rows : output.hasRows = 
     cases results with
     | nil => simp [Output.hasRows] at rows
     | cons first rest => simp_all [Output.hasRows, Output.hasNoRows]
-  | done _ | error _ | unmodeled _ => simp [Output.hasRows] at rows
+  | done _ | error _ | unmodeled _ | permitted _ => simp [Output.hasRows] at rows
 
 /-- For each output: if {name}`Output.hasRows` is true, then {name}`Output.isError` is false.
 Proof sketch: by cases on the output. -/
@@ -53,8 +55,10 @@ formula:
 * {name}`Output.rows` with the ranked rows {lit}`result`: {lit}`Q result`;
 * {name}`Output.oneOf` with the results {lit}`results`: the list is not empty and each result
   in it satisfies {lit}`Q`;
-* {name}`Output.done`, {name}`Output.error` and {name}`Output.unmodeled`: false, for every
-  {lit}`Q`, also for {lit}`fun _ => True`.
+* {name}`Output.done`, {name}`Output.error`, {name}`Output.unmodeled` and
+  {name}`Output.permitted`: false, for every {lit}`Q`, also for {lit}`fun _ => True`. An output
+  {name}`Output.permitted` gives one result of several, so a claim about each result is proved
+  over the meaning of the query.
 
 The property reads a ranked result ({name}`Bags.Ranked`): its tie groups, the bag of all its rows
 ({name}`Bags.Ranked.toBag`), or the lists that it permits ({name}`Bags.Ranked.arrange`). An empty
@@ -64,7 +68,7 @@ returns a result with one row, and {lean}`Output.error 1` returns no result. Use
 def Output.returnsResult (property : Bags.Ranked (List Value) → Prop) : Output → Prop
   | .rows found => property found
   | .oneOf results => results ≠ [] ∧ ∀ result ∈ results, property result
-  | .done _ | .error _ | .unmodeled _ => False
+  | .done _ | .error _ | .unmodeled _ | .permitted _ => False
 
 /-- {name}`Output.returnsResult` is decidable for each output when its property is decidable: the
 check decides the property of the ranked rows, or of each result of a choice. So {lit}`decide`
@@ -74,13 +78,13 @@ instance (property : Bags.Ranked (List Value) → Prop) [DecidablePred property]
   match output with
   | .rows found => inferInstanceAs (Decidable (property found))
   | .oneOf results => inferInstanceAs (Decidable (results ≠ [] ∧ ∀ result ∈ results, property result))
-  | .done _ | .error _ | .unmodeled _ => isFalse id
+  | .done _ | .error _ | .unmodeled _ | .permitted _ => isFalse id
 
 /-- {lit}`output.returnsError E`: the output is an error ({name}`Output.error`) whose result code
 satisfies {lit}`E`. Every other output is false. Use {lit}`fun _ => True` for any error. -/
 def Output.returnsError (property : Nat → Prop) : Output → Prop
   | .error code => property code
-  | .rows _ | .oneOf _ | .done _ | .unmodeled _ => False
+  | .rows _ | .oneOf _ | .done _ | .unmodeled _ | .permitted _ => False
 
 /-- {name}`Output.returnsError` is decidable for each output when its property is decidable: the
 check decides the property of the result code of an error. -/
@@ -88,7 +92,7 @@ instance (property : Nat → Prop) [DecidablePred property] (output : Output) :
     Decidable (output.returnsError property) :=
   match output with
   | .error code => inferInstanceAs (Decidable (property code))
-  | .rows _ | .oneOf _ | .done _ | .unmodeled _ => isFalse id
+  | .rows _ | .oneOf _ | .done _ | .unmodeled _ | .permitted _ => isFalse id
 
 /-- For each output: {name}`Output.hasRows` is true exactly when the output returns a result
 with at least one row ({name}`Output.returnsResult`). Proof sketch: by cases on the output. -/

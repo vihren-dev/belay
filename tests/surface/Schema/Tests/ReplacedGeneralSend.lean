@@ -31,7 +31,7 @@ theorem check_send_single_of_step {statement : Syntax.Statement} {values : List 
   simp only [List.mem_singleton, forall_eq]
   cases actual with
   | oneOf alternatives => exact absurd rfl (notChoice alternatives)
-  | done _ | rows _ | error _ | unmodeled _ =>
+  | done _ | rows _ | error _ | unmodeled _ | permitted _ =>
     simp [Sql.check_pure, Sql.map]
 
 #print axioms check_send_single_of_step

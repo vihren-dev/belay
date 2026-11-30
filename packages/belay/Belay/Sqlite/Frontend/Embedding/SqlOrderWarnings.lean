@@ -99,10 +99,11 @@ def orderRiskDiagnostic (item : Located Syntax.Statement) : Diagnostic :=
 def orderRiskWarnings (items : List (Located Syntax.Statement)) : List Diagnostic :=
   (items.filter (limitsWithoutOrder ·.value)).map orderRiskDiagnostic
 
-/-- The number of results of an output with several permitted results. -/
+/-- The number of results of an output with several listed permitted results. An output
+{name}`Output.permitted` lists one result of several, so it gives none. -/
 def permittedResults? : Output → Option Nat
   | .oneOf results => some results.length
-  | .rows _ | .done _ | .error _ | .unmodeled _ => none
+  | .rows _ | .done _ | .error _ | .unmodeled _ | .permitted _ => none
 
 /-- The evidence warnings of the statements that ran, each at its statement. The outputs pair with
 the statements by position; a statement that did not run has no output and gets none. -/

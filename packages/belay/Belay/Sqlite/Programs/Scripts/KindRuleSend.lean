@@ -59,7 +59,7 @@ theorem Sql.check_send_of_rule {ctx : ExecutionContext} {statement : Syntax.Stat
     refine ⟨by simpa [Sql.map, Sql.check_pure] using raw, ?_⟩
     cases output with
     | oneOf results => exact fun rows listed => by simpa [Sql.map, Sql.check_pure] using alternatives rows listed
-    | done _ | rows _ | error _ | unmodeled _ => trivial
+    | done _ | rows _ | error _ | unmodeled _ | permitted _ => trivial
 
 /-- For every postcondition, context and continued step with an output, next connection and further executions,
 suppose that for every member of its {name}`RunStep.executions` whose next state satisfies
@@ -93,7 +93,7 @@ theorem Sql.sendReached_single {post : List Output → ExecutionContext → Prop
   refine ⟨holds valid, ?_⟩
   cases output with
   | oneOf results => exact absurd rfl (plain results)
-  | done _ | rows _ | error _ | unmodeled _ => trivial
+  | done _ | rows _ | error _ | unmodeled _ | permitted _ => trivial
 
 /-- For every admitted database and environment: the connection of the fresh start satisfies the validity
 condition that the step rules ask of the connection of their context. In plain words, a run that starts from

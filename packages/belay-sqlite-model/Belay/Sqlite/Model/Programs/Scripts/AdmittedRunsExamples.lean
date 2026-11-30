@@ -24,7 +24,7 @@ def mixedRun : ScriptRun := runScriptFrom mixedContext none 0 start (bindValues 
 /-- Whether an output is an error or the end of the run. -/
 def Output.failed : Output → Bool
   | .error _ | .unmodeled _ => true
-  | .rows _ | .done _ | .oneOf _ => false
+  | .rows _ | .done _ | .oneOf _ | .permitted _ => false
 
 -- The run gives 13 outputs and none fails. It ends with the five objects of the catalog (the tables `p`, `c`
 -- and `t`, the index and the trigger), because ROLLBACK restores the table `t` that DROP TABLE dropped, and

@@ -10,7 +10,7 @@ open Belay.Sqlite Model
 /-- Writes without RETURNING report their change count or SQLite's primary error code. -/
 private def countOrError : Output → Prop
   | .done _ | .error _ => True
-  | .rows _ | .oneOf _ | .unmodeled _ => False
+  | .rows _ | .oneOf _ | .unmodeled _ | .permitted _ => False
 
 /-- Each permitted observation of a count or error is itself a count or error.
 Proof sketch: neither output has an alternative set of rows. -/

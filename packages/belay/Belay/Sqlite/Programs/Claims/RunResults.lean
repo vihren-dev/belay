@@ -104,7 +104,7 @@ theorem Run.returnsResult.mono {α : Type} {run : Run α} {stronger weaker : Bag
   cases output with
   | rows found => exact implies found returned
   | oneOf results => exact ⟨returned.1, fun result member => implies result (returned.2 result member)⟩
-  | done _ | error _ | unmodeled _ => exact returned
+  | done _ | error _ | unmodeled _ | permitted _ => exact returned
 
 /-- For every run and property, {name}`Run.returnsError` holds exactly when the value of the run is
 some value and the outputs are one output that is an error with a code that has the property. Proof

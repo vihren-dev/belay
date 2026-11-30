@@ -122,7 +122,7 @@ theorem check_send_returnsResult_iff {script : Script} (select : script.isSelect
         | oneOf results =>
           obtain ⟨rows, member, rfl⟩ := choice
           exact holds.2 rows member
-        | rows _ | done _ | error _ | unmodeled _ => exact choice.elim
+        | rows _ | done _ | error _ | unmodeled _ | permitted _ => exact choice.elim
 
 /-- For every script of one SELECT, database, environment and property {lit}`Q` of a list of rows
 (the successful-result bridge of ADR 0027, D2): the run of the program {name}`query` of the script

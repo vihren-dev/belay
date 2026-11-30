@@ -10,7 +10,7 @@ open Belay.Sqlite Model
 /-- An INSERT with RETURNING gives its caller rows or an SQLite error. -/
 private def rowsOrError : Output → Prop
   | .rows _ | .error _ => True
-  | .done _ | .oneOf _ | .unmodeled _ => False
+  | .done _ | .oneOf _ | .unmodeled _ | .permitted _ => False
 
 /-- Each selection from rows or an error keeps that output form.
 Proof sketch: neither constructor offers a choice of alternative row sets. -/

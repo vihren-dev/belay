@@ -50,7 +50,7 @@ def displayRanked (result : Bags.Ranked (List Value)) : Std.Format :=
 /-- An output as the constructor name and its argument, without the namespace, each result as
 {name}`displayRanked` shows it: for example {lit}`done 1`, {lit}`rows [[1, 10]]`,
 {lit}`rows [{["ada"], ["bob"]}]`, {lit}`error 19`, {lit}`oneOf [[["ada"]], [["bob"]]]` and
-{lit}`unmodeled "..."`. -/
+{lit}`unmodeled "..."` and {lit}`permitted [[["ada"]]]`. -/
 instance : Repr Output where
   reprPrec output _ := match output with
     | .rows result => "rows " ++ displayRanked result
@@ -58,5 +58,6 @@ instance : Repr Output where
     | .error code => "error " ++ repr code
     | .oneOf results => "oneOf " ++ Std.Format.bracket "[" (.joinSep (results.map displayRanked) ("," ++ .line)) "]"
     | .unmodeled reason => "unmodeled " ++ repr reason
+    | .permitted result => "permitted " ++ displayRanked result
 
 end Belay.Sqlite.Model

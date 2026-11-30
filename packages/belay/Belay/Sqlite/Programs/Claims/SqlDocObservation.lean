@@ -46,14 +46,22 @@ def Failure.message : Failure → String
   | .outputsMismatch expected actual =>
     s!"SQL output mismatch\nexpected outputs: {repr expected}\nactual outputs: {repr actual}"
 
+/-- The reason why a checked example fails at an output {name}`Model.Output.permitted`. -/
+def permittedNotListed : String :=
+  "SQLite may give more than one result, and the model does not list them"
+
 /-- Check that every output is a successful modeled observation. Errors, restrictions and
-empty alternative lists fail at their first statement. An empty output list succeeds. -/
+empty alternative lists fail at their first statement. An output
+{name}`Model.Output.permitted` fails as unmodeled: it gives one result of several and not each
+permitted result, so an expectation cannot be checked against each of them. An empty output list
+succeeds. -/
 def validateOutputs (outputs : List Output) : Except Failure Unit := do
   for (output, index) in outputs.zipIdx do
     match output with
     | .error code => throw (.sqlError index code)
     | .unmodeled reason => throw (.unmodeled index reason)
     | .oneOf [] => throw (.noAlternatives index)
+    | .permitted _ => throw (.unmodeled index permittedNotListed)
     | .rows _ | .done _ | .oneOf (_ :: _) => pure ()
 
 /-- Render each row without headers, padding or trimming. Keep an empty row as an empty
@@ -73,7 +81,7 @@ def renderedAlternatives (outputs : List Output) : Except Failure (List String) 
     let rows := match output with
       | .rows result => [rowLines (Model.sampleRows result)]
       | .oneOf results => results.map (rowLines ∘ Model.sampleRows)
-      | .done _ | .error _ | .unmodeled _ => [[]]
+      | .done _ | .error _ | .unmodeled _ | .permitted _ => [[]]
     alternatives := alternatives.flatMap fun earlier => rows.map (earlier ++ ·)
   return alternatives.map ("\n".intercalate ·)
 

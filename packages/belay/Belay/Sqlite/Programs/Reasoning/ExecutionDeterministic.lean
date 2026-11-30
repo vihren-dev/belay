@@ -13,9 +13,11 @@ namespace Belay.Sqlite
 
 open Belay.Sqlite.Model
 
-/-- Whether an output is a choice between results ({name}`Belay.Sqlite.Model.Output.oneOf`). -/
+/-- Whether an output stands for a choice between results: a list of results
+({name}`Belay.Sqlite.Model.Output.oneOf`), or one permitted result of a query whose results the
+model does not list ({name}`Belay.Sqlite.Model.Output.permitted`). -/
 def Model.Output.choosesResults : Output → Bool
-  | .oneOf _ => true
+  | .oneOf _ | .permitted _ => true
   | .rows _ | .done _ | .error _ | .unmodeled _ => false
 
 /-- Whether the program has one branch from the clock, index and connection: every continued step
