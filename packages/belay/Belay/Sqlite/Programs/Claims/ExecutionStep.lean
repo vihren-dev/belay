@@ -12,13 +12,13 @@ theorem OutputChoice.forall_iff (actual : Output) (predicate : Output → Prop) 
     (∀ selected, OutputChoice actual selected → predicate selected) ↔
       predicate actual ∧ match actual with
       | .oneOf alternatives => ∀ rows ∈ alternatives, predicate (.rows rows)
-      | .done _ | .rows _ | .error _ | .unmodeled _ => True := by
+      | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => True := by
   constructor
   · intro all
     refine ⟨all actual (.actual actual), ?_⟩
     cases actual with
     | oneOf alternatives => exact fun rows member => all (.rows rows) (.rows member)
-    | done _ | rows _ | error _ | unmodeled _ => trivial
+    | done _ | rows _ | error _ | unmodeled _ | permitted _ => trivial
   · rintro ⟨raw, alternatives⟩ selected choice
     rcases choice with same | concrete
     · cases same; exact raw
@@ -26,7 +26,7 @@ theorem OutputChoice.forall_iff (actual : Output) (predicate : Output → Prop) 
       | oneOf rows =>
         obtain ⟨result, member, rfl⟩ := concrete
         exact alternatives result member
-      | done _ | rows _ | error _ | unmodeled _ => exact concrete.elim
+      | done _ | rows _ | error _ | unmodeled _ | permitted _ => exact concrete.elim
 
 /-- A stopped step cannot satisfy any postcondition. The existing trace and reason do not
 make the obligation vacuous. Proof sketch: its actual stopped branch has no value. -/
@@ -66,7 +66,7 @@ condition). -/
 def OutputChoice.Checked (predicate : Output → Prop) (actual : Output) : Prop :=
   predicate actual ∧ match actual with
   | .oneOf alternatives => ∀ rows ∈ alternatives, predicate (.rows rows)
-  | .done _ | .rows _ | .error _ | .unmodeled _ => True
+  | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => True
 
 /-- The condition {name}`OutputChoice.Checked` is decidable when the predicate is. Use it through
 {lit}`Sql.decidableCheck`. -/
@@ -90,7 +90,7 @@ theorem Sql.check_exec {α : Type} (statement values) (rest : Output → Sql α)
           (rest found.output).check post (state.next found.output found.next) ∧ match found.output with
           | .oneOf alternatives => ∀ rows ∈ alternatives,
             (rest (.rows rows)).check post (state.next (.rows rows) found.next)
-          | .done _ | .rows _ | .error _ | .unmodeled _ => True := by
+          | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => True := by
   split
   · rename_i reason step
     exact iff_false_intro (Sql.check_stopped step post)

@@ -58,14 +58,16 @@ def RunStep.withOthers (output : Output) (next : Connection) : Except String (Li
 parameters, as resolved, with the resolution state {lit}`after` it, its clock value, its run and its
 transition: {name}`Output.ofStep` with the values; an output {name}`Output.unmodeled` ends the run,
 and every other output continues with {name}`Connection.afterStep` of the transition and the counts
-of the run. Each further execution of the run ({name}`StatementRun.alternatives`) advances from the
+of the run; an output {name}`Output.permitted` continues as an output {name}`Output.rows` does.
+Each further execution of the run ({name}`StatementRun.alternatives`) advances from the
 same connection with its own effect and counts ({name}`StatementExecution.ofAlternatives`), and one
 that has no output ends the run. -/
 def ranScriptStep (index : Nat) (parameters : List Value) (connection : Connection) (resolved : Resolved.Statement)
     (after : ResolveState) (value : Int) (run : StatementRun) (transition : SqlTransition) : RunStep :=
   match Output.ofStep value parameters resolved connection.state run transition with
   | .unmodeled reason => .ended reason
-  | output@(.rows _) | output@(.done _) | output@(.error _) | output@(.oneOf _) =>
+  | output@(.rows _) | output@(.done _) | output@(.error _) | output@(.oneOf _)
+  | output@(.permitted _) =>
     .withOthers output (connection.afterStep after run.counts transition)
       ((StatementExecution.ofAlternatives index parameters connection resolved after value run).map
         (List.map StatementExecution.Traced.execution))

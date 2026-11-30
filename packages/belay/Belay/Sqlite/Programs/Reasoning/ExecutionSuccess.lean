@@ -46,7 +46,7 @@ theorem Sql.check_allOk_iff {α : Type} (program : Sql α) : ∀ state : Executi
             | .oneOf alternatives => ∀ rows ∈ alternatives,
               (rest (.rows rows)).check (fun _ final => final.outputs.allOk = true)
                 (state.next (.rows rows) found.next)
-            | .done _ | .rows _ | .error _ | .unmodeled _ => True) ↔
+            | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => True) ↔
           state.outputs.allOk = true ∧ Sql.ExecutionSucceeds
             (fun seen => (rest seen).SucceedsFrom state.clock (state.index + 1) found.next) found.output := by
         intro found member

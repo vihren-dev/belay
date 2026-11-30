@@ -33,7 +33,8 @@ def StatementExecution.ofRun (parameters : List Value) (connection : Connection)
     Except String StatementExecution :=
   match Output.ofStep value parameters resolved connection.state run transition with
   | .unmodeled reason => .error reason
-  | output@(.rows _) | output@(.done _) | output@(.error _) | output@(.oneOf _) =>
+  | output@(.rows _) | output@(.done _) | output@(.error _) | output@(.oneOf _)
+  | output@(.permitted _) =>
     .ok { output, next := connection.afterStep after run.counts transition }
 
 /-- A further execution of a statement together with the run and the transition that gave it. A
@@ -64,13 +65,14 @@ def StatementExecution.ofAlternatives (index : Nat) (parameters : List Value) (c
 
 /-- The executions that an execution with several permitted results stands for: for the output
 {name}`Output.oneOf`, one execution with {name}`Output.rows` for each listed result, all with the
-same next connection; every other execution stands for itself. This is the correspondence between
+same next connection; every other execution stands for itself, also one with the output
+{name}`Output.permitted`, whose results the model does not list. This is the correspondence between
 the permitted results of a query on one unchanged state and executions that share their next state.
 For example, a query with the two permitted results {lit}`[[1]]` and {lit}`[[2]]` stands for two
 executions with the outputs {lit}`rows [[1]]` and {lit}`rows [[2]]` and the same connection. -/
 def StatementExecution.expand (execution : StatementExecution) : List StatementExecution :=
   match execution.output with
   | .oneOf results => results.map fun rows => { execution with output := .rows rows }
-  | .rows _ | .done _ | .error _ | .unmodeled _ => [execution]
+  | .rows _ | .done _ | .error _ | .unmodeled _ | .permitted _ => [execution]
 
 end Belay.Sqlite.Model

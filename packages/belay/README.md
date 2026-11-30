@@ -36,7 +36,8 @@ def closeAndCount : Sql (Option Value) := do
   gives its output to `rest`. All other programs are built from these two.
 - `send s : Sql (List Output)` sends each statement of `s`; the value is their outputs.
 - `query s : Sql (Except Nat (List (List Value)))` sends a script of exactly one statement; the
-  value is its rows, or its error code. For an output `oneOf`, it gives the first result.
+  value is its rows, or its error code. For an output `oneOf`, it gives the first result. For
+  an output `permitted`, it gives the rows of its one result.
 - `single s : Sql (Option Value)` sends a script of exactly one statement; the value is the only
   value of a result with one row of one column, and `none` otherwise.
 - A script on its own line in a `do` block is sent, and its value is dropped.
@@ -260,7 +261,9 @@ select counts as a library with no proofs, so the run fails.
 
 `Holds q db` says that every possible result of the query has a row. `Empty q db` says that
 all its possible results have no rows. `Fails q db` says that the query gives an error.
-An unmodeled query satisfies none of these claims. Use the query-form lemmas, such as
+An unmodeled query satisfies none of these claims. A query with the output `Output.permitted`
+satisfies none of them too: the output holds one result that SQLite may give, and SQLite may
+give other results. Use the query-form lemmas, such as
 `Holds.iff_selectOne_count`, to express a claim in terms of the catalog and stored rows.
 A free database cannot be evaluated with `decide`; supply its schema facts and use the laws.
 

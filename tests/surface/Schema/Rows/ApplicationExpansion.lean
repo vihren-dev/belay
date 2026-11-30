@@ -96,7 +96,8 @@ def lookupTwice (first second : Value) : Application lookupSignature Bool :=
   .call () first fun found =>
     match found with
     | [.rows (_ :: _)] => .pure true
-    | [] | [.rows []] | [.done _] | [.error _] | [.oneOf _] | [.unmodeled _] | _ :: _ :: _ =>
+    | [] | [.rows []] | [.done _] | [.error _] | [.oneOf _] | [.unmodeled _] | [.permitted _]
+    | _ :: _ :: _ =>
       .call () second fun other => .pure (other == [.rows []])
 
 /-- On the sample, every branch of the expansion gives an agreement of the application with original

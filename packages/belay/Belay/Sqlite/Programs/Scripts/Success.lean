@@ -23,7 +23,7 @@ def Sql.ExecutionSucceeds (continuation : Output → Prop) (output : Output) : P
   output.isError = false ∧ continuation output ∧
     match output with
     | .oneOf results => ∀ rows ∈ results, continuation (.rows rows)
-    | .done _ | .rows _ | .error _ | .unmodeled _ => True
+    | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => True
 
 /-- The program succeeds from this connection, clock and statement index:
 

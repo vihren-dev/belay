@@ -42,7 +42,7 @@ def countOfOutput : Output → Nat
   | .rows result => match sampleRows result with
     | [[.integer n]] => n.toNat
     | _ => 0
-  | .done _ | .error _ | .oneOf _ | .unmodeled _ => 0
+  | .done _ | .error _ | .oneOf _ | .unmodeled _ | .permitted _ => 0
 
 /-- Read the number from the output of a count query with one statement, or zero. -/
 def countOf : List Output → Nat

@@ -40,7 +40,7 @@ its sample ({name}`sampleRows`). -/
 def selectedValues (output : Output) : List Value :=
   (singleValue (queryResult output) :: match output with
     | .oneOf alternatives => alternatives.map fun result => singleValue (.ok (sampleRows result))
-    | .done _ | .rows _ | .error _ | .unmodeled _ => []).filterMap id
+    | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => []).filterMap id
 
 /-- For every output, every selected output of it and every value: if the selected output has the
 value as its single value, then {name}`selectedValues` of the output contains the value. Proof

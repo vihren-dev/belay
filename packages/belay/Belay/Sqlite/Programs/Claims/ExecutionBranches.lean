@@ -7,11 +7,12 @@ open Model
 
 /-- A permitted observation of one continued step is its actual raw output, or a concrete
 ranked result listed by an actual {name}`Output.oneOf`. Repetition does not add observations;
-an empty list still permits the raw wrapper. Other outputs permit only themselves. -/
+an empty list still permits the raw wrapper. Other outputs permit only themselves, also
+{name}`Output.permitted`, which no step gives yet. -/
 def OutputChoice (actual selected : Output) : Prop :=
   selected = actual ∨ match actual with
     | .oneOf alternatives => ∃ result ∈ alternatives, selected = .rows result
-    | .done _ | .rows _ | .error _ | .unmodeled _ => False
+    | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => False
 
 /-- A complete execution branch from the supplied clock, index and full connection.
 Pure returns immediately. A stopping model step retains its reason and connection and

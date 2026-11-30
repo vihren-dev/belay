@@ -36,14 +36,16 @@ def ViewObservationIssue.failureCode : ViewObservationIssue → Option Nat
   | .resolution (.value (.prepare _)) | .resolution (.noSuchTable _) => some sqlErrorCode
   | .resolution (.value (.restriction ..)) => none
   | .output (.error code) => some code
-  | .output (.rows _) | .output (.oneOf _) | .output (.done _) | .output (.unmodeled _) | .shape => none
+  | .output (.rows _) | .output (.oneOf _) | .output (.done _) | .output (.unmodeled _)
+  | .output (.permitted _) | .shape => none
 
 /-- Rows of a readable view: the sample of its one result ({name}`sampleRows`). All alternatives
 must have the same bag of rows ({name}`Bags.Ranked.toBag`), and the rows are the sample of the
-first. Different bags, an empty alternative list and a non-query output cannot supply one native
-snapshot. -/
+first. For an output {name}`Output.permitted`, the rows are the sample of its result, as the
+runner predicts the rows of such a query. Different bags, an empty alternative list and a
+non-query output cannot supply one native snapshot. -/
 def viewObservationRows : Output → Except ViewObservationIssue (List (List Value))
-  | .rows result => .ok (sampleRows result)
+  | .rows result | .permitted result => .ok (sampleRows result)
   | .oneOf (first :: rest) =>
     if rest.all (fun result => decide (result.toBag = first.toBag)) then .ok (sampleRows first)
     else .error (.output (.unmodeled "view observation has more than one possible row multiset"))

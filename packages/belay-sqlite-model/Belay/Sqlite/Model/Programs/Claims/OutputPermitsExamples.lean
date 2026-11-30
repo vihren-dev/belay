@@ -7,7 +7,8 @@ set_option doc.verso true
 {name}`Belay.Sqlite.Model.Output.ofResults` gives, the claims {lit}`returnsResult`,
 {lit}`returnsBag` and {lit}`returnsLists` on rows and on choices, the lists that an output
 permits ({name}`Belay.Sqlite.Model.Output.Permits`), with the lists that native SQLite gives for
-probe P0 of the experiment for bag results, and the equivalence of outputs. -/
+probe P0 of the experiment for bag results, the equivalence of outputs, and an output
+{name}`Belay.Sqlite.Model.Output.permitted`. -/
 
 namespace Belay.Sqlite.Model.OutputPermitsExamples
 
@@ -74,5 +75,17 @@ example : (Output.rows [Bags.Bag.ofList [[.integer 1], [.integer 2]]]).Equivalen
 example : ¬ unordered.Equivalent ordered := by
   rw [unordered, ordered, Output.bag, Output.ordered, Output.equivalent_rows_iff]
   decide +kernel
+
+/-- One permitted result, the rows 1 and 2 as one bag, of a query whose results the model does
+not list. -/
+def permittedBag : Output := .permitted [Bags.Bag.ofList [[.integer 1], [.integer 2]]]
+
+/-- The permitted result gives the lists that it permits, but no claim about each result holds,
+and the output is equal to itself and not equivalent to itself. -/
+example : permittedBag.Permits [[.integer 2], [.integer 1]] ∧
+    ¬ permittedBag.returnsResult (fun _ => True) ∧ ¬ permittedBag.hasRows ∧
+    ¬ permittedBag.hasNoRows ∧ permittedBag = permittedBag := by decide +kernel
+example : ¬ permittedBag.Equivalent permittedBag := Output.not_equivalent_permitted _ _
+example : permittedBag ≠ unordered := by decide +kernel
 
 end Belay.Sqlite.Model.OutputPermitsExamples

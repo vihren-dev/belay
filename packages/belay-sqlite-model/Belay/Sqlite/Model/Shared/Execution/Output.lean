@@ -29,6 +29,12 @@ inductive Output where
   | oneOf (results : List (Bags.Ranked (List Value)))
   /-- A statement that the model does not describe, with the reason. A run stops at it. -/
   | unmodeled (reason : String)
+  /-- A query that SQLite can answer with more than one result, and whose results the model does
+  not list: the argument is one result that SQLite may give, the result of the model's own run in
+  canonical form ({name}`Bags.Ranked.canon`). The meaning of the query gives the other results
+  that SQLite may give, so this output does not say that SQLite gives this result. A claim that
+  must hold for each result is proved over the meaning, not over this output. -/
+  | permitted (result : Bags.Ranked (List Value))
 
 /-- Whether two outputs are equal: the same constructor with equal arguments. Ranked results
 are equal when their groups are equal bags, which the kernel decides through the samples of the
@@ -39,11 +45,19 @@ def Output.beq : Output → Output → Bool
   | .error first, .error second => first == second
   | .oneOf first, .oneOf second => decide (first = second)
   | .unmodeled first, .unmodeled second => first == second
+  | .permitted first, .permitted second => decide (first = second)
   | .rows _, .done _ | .rows _, .error _ | .rows _, .oneOf _ | .rows _, .unmodeled _
+  | .rows _, .permitted _
   | .done _, .rows _ | .done _, .error _ | .done _, .oneOf _ | .done _, .unmodeled _
+  | .done _, .permitted _
   | .error _, .rows _ | .error _, .done _ | .error _, .oneOf _ | .error _, .unmodeled _
+  | .error _, .permitted _
   | .oneOf _, .rows _ | .oneOf _, .done _ | .oneOf _, .error _ | .oneOf _, .unmodeled _
-  | .unmodeled _, .rows _ | .unmodeled _, .done _ | .unmodeled _, .error _ | .unmodeled _, .oneOf _ => false
+  | .oneOf _, .permitted _
+  | .unmodeled _, .rows _ | .unmodeled _, .done _ | .unmodeled _, .error _
+  | .unmodeled _, .oneOf _ | .unmodeled _, .permitted _
+  | .permitted _, .rows _ | .permitted _, .done _ | .permitted _, .error _
+  | .permitted _, .oneOf _ | .permitted _, .unmodeled _ => false
 
 /-- For every two outputs, {name}`Output.beq` is true exactly when they are equal. Proof sketch:
 by the cases of the two outputs. -/
@@ -60,12 +74,18 @@ instance : DecidableEq Output := fun first second =>
 /-- Whether the output ends a run: only {name}`Output.unmodeled` does. -/
 def Output.endsRun : Output → Bool
   | .unmodeled _ => true
-  | .rows _ | .done _ | .error _ | .oneOf _ => false
+  | .rows _ | .done _ | .error _ | .oneOf _ | .permitted _ => false
 
 /-- Whether the output is a statement's error: only {name}`Output.error` is. -/
 def Output.isError : Output → Bool
   | .error _ => true
-  | .rows _ | .done _ | .oneOf _ | .unmodeled _ => false
+  | .rows _ | .done _ | .oneOf _ | .unmodeled _ | .permitted _ => false
+
+/-- Whether the output is one permitted result of a query whose results the model does not
+list: only {name}`Output.permitted` is. -/
+def Output.isPermitted : Output → Bool
+  | .permitted _ => true
+  | .rows _ | .done _ | .error _ | .oneOf _ | .unmodeled _ => false
 
 /-- The reason of a statement whose run the model does not describe on the database: its
 support check fails, or it writes to a position without a table. -/

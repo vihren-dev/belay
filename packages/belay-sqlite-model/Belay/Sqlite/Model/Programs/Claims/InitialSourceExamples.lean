@@ -22,7 +22,7 @@ def connectionOf (database : Database) (counters : Counters := {}) : Connection 
 output. -/
 def rows? : Output → Option (List (List Value))
   | .rows result => some (sampleRows result)
-  | .done _ | .error _ | .oneOf _ | .unmodeled _ => none
+  | .done _ | .error _ | .oneOf _ | .unmodeled _ | .permitted _ => none
 
 /-- The source {lit}`before.t` is at position 1 of the initial catalog, and {lit}`t` at position 0 of the
 current one. A table that the initial database lacks is no source. -/

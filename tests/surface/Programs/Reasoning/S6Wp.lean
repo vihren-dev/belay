@@ -45,7 +45,7 @@ def check (rejectErrors : Bool) {α : Type} : Sql α → (α → Context → Pro
           match found.output with
           | .oneOf results => ∀ rows ∈ results,
             check rejectErrors (rest (.rows rows)) post (state.next (.rows rows) found.next)
-          | .done _ | .rows _ | .error _ | .unmodeled _ => True
+          | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => True
 
 /-- A finite program and decidable postcondition give a decidable check. This instance
 allows kernel reduction of the concrete fixtures without an unchecked evaluation axiom. -/
@@ -66,7 +66,7 @@ noncomputable instance checkDecidable {α : Type} (reject : Bool) (program : Sql
             match found.output with
             | .oneOf results => ∀ rows ∈ results,
               check reject (rest (.rows rows)) post (state.next (.rows rows) found.next)
-            | .done _ | .rows _ | .error _ | .unmodeled _ => True) := by
+            | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => True) := by
         rintro ⟨output, next⟩
         cases output <;> dsimp <;> infer_instance
       infer_instance
@@ -93,19 +93,19 @@ theorem check_and {α : Type} (reject : Bool) (program : Sql α) :
             match found.output with
             | .oneOf results => ∀ rows ∈ results, check reject (rest (.rows rows))
                 (fun value state => first value state ∧ second value state) (state.next (.rows rows) found.next)
-            | .done _ | .rows _ | .error _ | .unmodeled _ => True) ↔
+            | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => True) ↔
           ((reject = true → found.output.isError = false) ∧
             check reject (rest found.output) first (state.next found.output found.next) ∧
             match found.output with
             | .oneOf results => ∀ rows ∈ results, check reject (rest (.rows rows)) first
                 (state.next (.rows rows) found.next)
-            | .done _ | .rows _ | .error _ | .unmodeled _ => True) ∧
+            | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => True) ∧
           ((reject = true → found.output.isError = false) ∧
             check reject (rest found.output) second (state.next found.output found.next) ∧
             match found.output with
             | .oneOf results => ∀ rows ∈ results, check reject (rest (.rows rows)) second
                 (state.next (.rows rows) found.next)
-            | .done _ | .rows _ | .error _ | .unmodeled _ => True) := by
+            | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => True) := by
         obtain ⟨output, next⟩ := found
         cases output <;> simp only [later, forall_and]
         all_goals simp [and_assoc, and_left_comm, and_comm]

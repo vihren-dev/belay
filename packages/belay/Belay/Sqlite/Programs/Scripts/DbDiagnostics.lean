@@ -61,7 +61,7 @@ def failureDiagnostic (bytes : ByteArray) (index : Nat) (connection : Connection
 def outputDiagnostics (bytes : ByteArray) (index : Nat) (connection : Connection)
     (item : Located Syntax.Statement) : Output → List Diagnostic
   | .error code => [failureDiagnostic bytes index connection item code]
-  | .rows _ | .done _ | .oneOf _ | .unmodeled _ => []
+  | .rows _ | .done _ | .oneOf _ | .unmodeled _ | .permitted _ => []
 
 /-- The error of the statement that ends the run, with the reason of the run: when the
 statement resolves to a restriction against the connection, the restriction at its node
