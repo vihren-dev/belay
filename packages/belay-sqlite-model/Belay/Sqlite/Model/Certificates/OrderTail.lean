@@ -31,7 +31,9 @@ def orderTail (same? : Option (α → α → Bool)) (le : α → α → Bool) (s
     (·.map Bag.ofList) (Ranked.map project)
 
 /-- For each optional DISTINCT, order, window, projection and list {lit}`l`: the default choice
-of the tail is {lit}`(none, [])`, the choice of the empty block certificate. -/
+of the tail is {lit}`(none, [])`, the choice of the empty block certificate.
+Proof sketch: in both cases of DISTINCT, the default of the transported DISTINCT step is
+{lit}`none`, and the default of {name}`rankWindow` is the empty list, by definition. -/
 theorem orderTail_default (same? : Option (α → α → Bool)) (le : α → α → Bool) (skip : Nat)
     (keep : Option Nat) (project : α → β) (l : List α) :
     (orderTail same? le skip keep project).default l = (none, []) := by
@@ -39,7 +41,9 @@ theorem orderTail_default (same? : Option (α → α → Bool)) (le : α → α 
 
 /-- For each optional DISTINCT, order, window, projection, list {lit}`l` and choice
 {lit}`(d, a)`, valid or not: the run is the window of the tie groups of the DISTINCT run,
-arranged by {lit}`a`, with each row projected. -/
+arranged by {lit}`a`, with each row projected.
+Proof sketch: the definitions of the map, the chain, the transport and the window unfold to this
+term. -/
 theorem orderTail_stepWith (same? : Option (α → α → Bool)) (le : α → α → Bool) (skip : Nat)
     (keep : Option Nat) (project : α → β) (l : List α) (d : Option (List α))
     (a : List (List α)) : (orderTail same? le skip keep project).stepWith l (d, a) =
@@ -62,7 +66,9 @@ variable [LawfulBEq α]
 /-- For each Boolean equality that agrees with equality, optional DISTINCT, order, window,
 projection, list {lit}`l` and choice {lit}`(d, a)`: the choice is valid if and only if {lit}`d`
 is a valid choice of DISTINCT ({name}`distinctOr_valid_iff`); each {lit}`a` is valid
-({name}`rankWindow_valid`). -/
+({name}`rankWindow_valid`).
+Proof sketch: the validity of the chain is the conjunction of the two validities, and the second
+is true by {name}`rankWindow_valid`. -/
 theorem orderTail_valid_iff (same? : Option (α → α → Bool)) (le : α → α → Bool) (skip : Nat)
     (keep : Option Nat) (project : α → β) (l : List α) (d : Option (List α))
     (a : List (List α)) : (orderTail same? le skip keep project).valid l (d, a) = true ↔
@@ -85,7 +91,8 @@ private theorem project_commutes (project : α → β) (r : List (List α)) :
 
 /-- For each Boolean equality that agrees with equality, optional relation {lit}`same?`, total
 and transitive order {lit}`le`, window and projection: the tail is lawful. The tail on the bag
-of a list permits a ranking exactly when some choice runs to it.
+of a list permits a ranking exactly when some choice that is valid on the list runs to it, and
+the default choice is valid.
 Proof sketch: {name}`lawful_mapOut` of {name}`lawful_chain` with {name}`lawful_distinctOr` and
 {name}`lawful_rankWindow`; the run of DISTINCT is a list whose bag is the shown result. -/
 theorem lawful_orderTail (same? : Option (α → α → Bool)) {le : α → α → Bool}

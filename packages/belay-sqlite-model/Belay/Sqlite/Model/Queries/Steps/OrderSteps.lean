@@ -44,7 +44,8 @@ def Query.orderTail (query : Query) :
 
 /-- For each query: the tail is lawful. For each list of records, the tail on their bag permits a
 ranking of result rows exactly when some choice of a DISTINCT arrangement and tie arrangements
-runs to it ({name}`Step.lawful_orderTail`, with {name}`Query.recordOrder_total` and
+that is valid on the records runs to it, and the default choice is valid
+({name}`Step.lawful_orderTail`, with {name}`Query.recordOrder_total` and
 {name}`Query.recordOrder_trans`). -/
 theorem Query.orderTail_lawful (query : Query) : query.orderTail.Lawful :=
   Step.lawful_orderTail _ query.recordOrder_total query.recordOrder_trans _ _ _

@@ -30,7 +30,9 @@ theorem arrangeTies_eq_arrangeGroups (tie : Record → Record → Bool) (ties : 
 
 /-- For each context, query that is not compound, source rows and certificate: the records that
 the sort reads ({name}`Query.uniqueRecords`) are the run of the DISTINCT step on the records with
-the choice {lit}`certificate.distinct`. -/
+the choice {lit}`certificate.distinct`.
+Proof sketch: without the compound case, {name}`Query.uniqueRecords` has one case for each case
+of DISTINCT, and in each case the evaluator and the step are equal by definition. -/
 theorem Query.uniqueRecords_eq (context : EvalContext) (query : Query) (rows : List (List Value))
     (certificate : BlockCertificate) (simple : query.compound = none) :
     query.uniqueRecords context rows certificate =
@@ -97,7 +99,7 @@ theorem Query.results_default_eq_sample (context : EvalContext) (query : Query)
   rw [query.results_eq_orderTail context rows {} simple, Step.sample, Query.orderTail,
     Step.orderTail_default]
 
-/-- For each context, query that is not compound, source rows and certificate: if the certificate
+/-- For each context, query, source rows and certificate: if the certificate
 is valid ({name}`BlockCertificate.Valid`), then its choice of the tail is valid on the records.
 Proof sketch: a valid choice of the tail is a valid DISTINCT choice
 ({name}`Step.orderTail_valid_iff`, {name}`Step.distinctOr_valid_iff`); a valid certificate has a
