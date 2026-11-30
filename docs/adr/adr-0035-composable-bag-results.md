@@ -960,9 +960,9 @@ reads an expression would change. D5 keeps the expressions deterministic over a 
       premise that a query is listable, that no step of a program has the output
       `Output.permitted`, or that two steps have equal predicates of permitted outputs, is no
       loss when each claim that loses it has a restatement over the meaning." With (p1), the claims
-      that (p1) removes are in none of the kinds, so S02, S03 and S06 still score zero. The
-      amendment says what is no loss; whether each group scores is checked when slice 2 lists the
-      affected claims.
+      that (p1) removes are in none of the kinds, so S02, S03, S06 and S08, and each other group
+      with a claim about a statement after such a step, still score zero. The amendment says what is
+      no loss; whether each group scores is checked when slice 2 lists the affected claims.
     - (d) Approve the losses under the present rule. The goal then fails unless the owner also
       changes the success threshold or the essential groups.
     - (e) Reject the losses. Slices 2 to 4 then do not start, and this ADR needs a meaning that
