@@ -52,7 +52,8 @@ theorem compare_eq_beq_comm (collation : Collation) (a b : Value) :
   cases collation.compare b a <;> rfl
 
 /-- For each context, operand, collation, list of rows and value: the check of a member of
-{lit}`min` in the certificate is {name}`memberCheck` under the comparison of the collation. -/
+{lit}`min` in the certificate is {name}`memberCheck` under the comparison of the collation. Proof
+sketch: both sides unfold to the same Boolean expression, by reduction. -/
 theorem extremumMember_min (context : EvalContext) (operand : Expr) (collation : Collation)
     (rows : List (List Value)) (value : Value) :
     (Aggregate.min operand collation).extremumMember context rows value =
@@ -73,6 +74,7 @@ theorem extremumMember_max (context : EvalContext) (operand : Expr) (collation :
 
 /-- For each context, call and extremum step {lit}`step` such that
 - the meaning of the call is the meaning of {lit}`step`,
+- the form of {lit}`step` is {name}`Bag.ofList`, and it shows each value as the value itself,
 - the run of {lit}`step` with a member is the member, and its check of a member on the rows is
   {name}`inExtremumClass` of the operand values under an oriented, transitive comparison
   {lit}`cmp`,
