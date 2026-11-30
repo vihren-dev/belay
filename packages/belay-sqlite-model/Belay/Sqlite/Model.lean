@@ -137,6 +137,7 @@ import Belay.Sqlite.Model.Bags.Distinct
 import Belay.Sqlite.Model.Bags.DistinctPicks
 import Belay.Sqlite.Model.Bags.DistinctResults
 import Belay.Sqlite.Model.Bags.Equivalence
+import Belay.Sqlite.Model.Bags.FilterMap
 import Belay.Sqlite.Model.Bags.ForallArrange
 import Belay.Sqlite.Model.Bags.GroupBy
 import Belay.Sqlite.Model.Bags.GroupByLaws
@@ -154,9 +155,13 @@ import Belay.Sqlite.Model.Bags.SubBags
 import Belay.Sqlite.Model.Bags.TieGroups
 import Belay.Sqlite.Model.Bags.Traverse
 import Belay.Sqlite.Model.Bags.Window
+import Belay.Sqlite.Model.Bags.WindowLists
 import Belay.Sqlite.Model.Bags.WindowResults
 import Belay.Sqlite.Model.Bags.WindowResultsLaws
+import Belay.Sqlite.Model.Certificates.Arrange
 import Belay.Sqlite.Model.Certificates.Certainty
+import Belay.Sqlite.Model.Certificates.CertaintyChain
+import Belay.Sqlite.Model.Certificates.CertaintyParts
 import Belay.Sqlite.Model.Certificates.Chain
 import Belay.Sqlite.Model.Certificates.Check
 import Belay.Sqlite.Model.Certificates.Each
@@ -166,6 +171,9 @@ import Belay.Sqlite.Model.Certificates.Once
 import Belay.Sqlite.Model.Certificates.Pair
 import Belay.Sqlite.Model.Certificates.Search
 import Belay.Sqlite.Model.Certificates.Step
+import Belay.Sqlite.Model.Certificates.Through
+import Belay.Sqlite.Model.Certificates.Transport
+import Belay.Sqlite.Model.Certificates.WindowStep
 
 /-! SQLite states, the facts of an admitted and of a valid database, the theorems of the statements
 that keep the unique keys, supported execution, the output of each statement and the results that
