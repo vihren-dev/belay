@@ -72,6 +72,8 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "CertaintyTest.arrange", "CertaintyTest.chain", "CertaintyTest.each", "CertaintyTest.pair",
     "CertaintyTest.all", "CertaintyTest.once", "CertaintyTest.transport", "CertaintyTest.through",
     "CertaintyTest.mapOut", "Step.lawful_of_sameResults", "CertaintyTest.ofSameResults",
+    "Step.all_shown_stepWith", "Step.validAll_map_iff", "Step.validEach_map", "Step.lawful_allMap",
+    "CertaintyTest.allMap",
     "Step.lawful_distinct", "Step.lawful_distinctOr", "Step.windowLists_same",
     "Step.rankWindowInto_self", "Step.lawful_rankWindow", "Step.lawful_orderTail",
     "Step.orderTail_flatten", "CertaintyTest.rankWindow_test", "CertaintyTest.orderTail_test",
@@ -91,7 +93,13 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "maxStep_valid_arranged", "CallChoice.arrange_perm", "sameResults_arranged",
     "sameResults_orderFree", "memberCheck_iff", "extremumMember_max", "sameResults_extremum",
     "sameResults_min", "sameResults_max", "callStep_lawful", "callStep_sample", "callTest",
-    "callStep_meaning_of_test",
+    "callStep_meaning_of_test", "readerStep_lawful", "fixedStep_lawful", "lookup_keyedEntries",
+    "groupBlock_lawful", "composedGroupStep_lawful", "composedGroupTest",
+    "composedGroupStep_run_stepChoice", "stepChoice_valid", "ofStepChoice_valid",
+    "groupRecordStep_sameResults", "groupRecordStep_lawful", "groupRecordTest",
+    "groupRecordStep_sample", "groupingStep_lawful", "recordsStep_lawful", "recordsTest",
+    "recordsStep_run", "BlockCertificate.group_valid", "recordsChoice_valid",
+    "recordsStep_permits", "recordsStep_sample",
 ))
 """The main theorems of the bag module: the laws of the bag operations, of ORDER BY, LIMIT, OFFSET
 and DISTINCT, of the canonical form, of equivalence and of the sample, the laws that connect
@@ -104,7 +112,8 @@ certificate and of the bounded search, the laws of the arrangement and the windo
 step with another type of choice, of a step on a part of an input and of a map of its output, and
 the certainty tests of the composed steps, whose definitions hold their laws. Then the laws of
 the query steps: the exact test for the overflow of SUM over each order, the source, join and
-WHERE steps over bags, and the aggregate steps with their certainty tests."""
+WHERE steps over bags, the aggregate steps with their certainty tests, the step of a group with
+its certificate, and the step from the kept rows to the records."""
 
 COMPILE_DEADLINE_SECONDS = 60
 """The deadline for the audit file, which imports the model's root module."""
