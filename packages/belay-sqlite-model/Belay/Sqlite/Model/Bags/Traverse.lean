@@ -37,13 +37,14 @@ with the rows of another source. For example, {lit}`fun a => ofList [a, a]` maps
 def flatMap (f : α → Bag β) : Bag α → Bag β :=
   Quotient.lift (fun l => (l.map f).foldr (· ++ ·) (ofList [])) fun _ _ p => union_perm f p
 
-/-- For each function {lit}`f` and list {lit}`l`: {name}`flatMap` of the bag of {lit}`l` is the union of
-the bags that {lit}`f` gives for the rows of {lit}`l`, in list order. -/
+/-- For each function {lit}`f` and list {lit}`l`: {name}`flatMap` of the bag of {lit}`l` is the
+union of the bags that {lit}`f` gives for the rows of {lit}`l`, in list order.
+Proof sketch: the quotient lift on a list representative is the fold by definition. -/
 @[simp] theorem flatMap_ofList (f : α → Bag β) (l : List α) :
     (ofList l).flatMap f = (l.map f).foldr (· ++ ·) (ofList []) := rfl
 
-/-- For each function {lit}`g` from rows to lists and each list {lit}`l`: {name}`flatMap` of the bags
-of {lit}`g` over the bag of {lit}`l` is the bag of the list {lit}`l.flatMap g`.
+/-- For each function {lit}`g` from rows to lists and each list {lit}`l`: {name}`flatMap` of the
+bags of {lit}`g` over the bag of {lit}`l` is the bag of the list {lit}`l.flatMap g`.
 Proof sketch: induction on {lit}`l`; the union of the bags of two lists is the bag of their
 concatenation. -/
 theorem flatMap_ofList_ofList (g : α → List β) (l : List α) :
@@ -67,14 +68,15 @@ theorem product_eq_flatMap (b : Bag α) (c : Bag β) :
 {lit}`f` permits for the rows of {lit}`b`, one result for each row. It is a bag of pairs (row,
 result) whose rows are the rows of {lit}`b`, each pair permitted by {lit}`f`, and whose results are
 the permitted bag. For example, with {lit}`f a` permitting {lit}`a` and {lit}`a + 10`, the bag of
-{lit}`[1, 2]` permits the bags of {lit}`[1, 2]`, {lit}`[11, 2]`, {lit}`[1, 12]` and {lit}`[11, 12]`. -/
+{lit}`[1, 2]` permits the bags of {lit}`[1, 2]`, {lit}`[11, 2]`, {lit}`[1, 12]` and {lit}`[11, 12]`.
+-/
 def traverse (f : α → ND β) (b : Bag α) : ND (Bag β) := fun out =>
   ∃ pairs : Bag (α × β), pairs.map Prod.fst = b ∧ pairs.map Prod.snd = out ∧
     ∀ p ∈ pairs, f p.1 p.2
 
-/-- For each {lit}`f`, list {lit}`l` and list {lit}`outs`: {lit}`l.mapM f` permits {lit}`outs` if and only
-if a list of pairs has the first parts {lit}`l`, the second parts {lit}`outs`, and {lit}`f` permits the
-second part of each pair for its first part.
+/-- For each {lit}`f`, list {lit}`l` and list {lit}`outs`: {lit}`l.mapM f` permits {lit}`outs` if
+and only if a list of pairs has the first parts {lit}`l`, the second parts {lit}`outs`, and {lit}`f`
+permits the second part of each pair for its first part.
 Proof sketch: induction on {lit}`l`, with {name}`List.mapM_cons`. -/
 theorem mapM_apply (f : α → ND β) (l : List α) (outs : List β) :
     l.mapM f outs ↔ ∃ ps : List (α × β), ps.map Prod.fst = l ∧ ps.map Prod.snd = outs ∧
@@ -94,8 +96,8 @@ theorem mapM_apply (f : α → ND β) (l : List α) (outs : List β) :
         exact ⟨b, hps _ (List.mem_cons_self ..), _, ⟨ps, rfl, rfl,
           fun p hp => hps p (List.mem_cons_of_mem _ hp)⟩, rfl⟩
 
-/-- For each {lit}`f` and list {lit}`l`: {name}`traverse` of the bag of {lit}`l` permits the bags of the
-lists that {lit}`l.mapM f` permits, and no other bag. So the choices of a bag are the choices of
+/-- For each {lit}`f` and list {lit}`l`: {name}`traverse` of the bag of {lit}`l` permits the bags of
+the lists that {lit}`l.mapM f` permits, and no other bag. So the choices of a bag are the choices of
 any list of it, in list order.
 Proof sketch: a bag of pairs has a list whose first parts are a permutation of {lit}`l`; a
 permutation of that list has the first parts {lit}`l` ({name}`exists_perm_of_perm_map`), and its
@@ -114,9 +116,9 @@ theorem traverse_ofList (f : α → ND β) (l : List α) :
     obtain ⟨ps, h₁, h₂, hps⟩ := (mapM_apply f l outs).mp hm
     exact ⟨ofList ps, by simp [h₁], by simp [h₂], hps⟩
 
-/-- For each {lit}`f` and all lists {lit}`l` and {lit}`outs`: if {lit}`l.mapM f` permits {lit}`outs`, then
-{name}`traverse` of the bag of {lit}`l` permits the bag of {lit}`outs`. The choice of each row in list
-order gives a permitted result. -/
+/-- For each {lit}`f` and all lists {lit}`l` and {lit}`outs`: if {lit}`l.mapM f` permits
+{lit}`outs`, then {name}`traverse` of the bag of {lit}`l` permits the bag of {lit}`outs`. The choice
+of each row in list order gives a permitted result. -/
 theorem traverse_sample (f : α → ND β) {l : List α} {outs : List β} (h : l.mapM f outs) :
     (ofList l).traverse f (ofList outs) := by
   rw [traverse_ofList]

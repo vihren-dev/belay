@@ -17,8 +17,9 @@ namespace Belay.Sqlite.Model.Bags
 namespace Bag
 variable {α : Type} (same : α → α → Bool) (equivalence : Equivalence fun a b => same a b = true)
 
-/-- For each equivalence {lit}`same`, bag {lit}`b` and bag {lit}`g`: {lit}`g` is a group of {lit}`b` if and only
-if {lit}`g` is the bag of the rows of {lit}`b` in the class of some row {lit}`x` of {lit}`b`.
+/-- For each equivalence {lit}`same`, bag {lit}`b` and bag {lit}`g`: {lit}`g` is a group of {lit}`b`
+if and only if {lit}`g` is the bag of the rows of {lit}`b` in the class of some row {lit}`x` of
+{lit}`b`.
 Proof sketch: on the bag of a list. The first row of a class is a row of the list, and each row
 {lit}`x` has the first row of its class, whose class has the rows of the class of {lit}`x`
 ({name}`filter_same_eq`). -/
@@ -35,19 +36,20 @@ theorem mem_groupBy (b g : Bag α) :
       obtain ⟨w, hw, wx⟩ := cov x hx
       exact ⟨w, hw, congrArg ofList (filter_same_eq same equivalence wx l)⟩
 
-/-- For each equivalence {lit}`same`, bag {lit}`b` and group {lit}`g` of {lit}`b`: {lit}`g` has at least one
-row. -/
-theorem card_pos_of_mem_groupBy {b g : Bag α} (h : g ∈ groupBy same equivalence b) : 0 < g.card := by
+/-- For each equivalence {lit}`same`, bag {lit}`b` and group {lit}`g` of {lit}`b`: {lit}`g` has at
+least one row. -/
+theorem card_pos_of_mem_groupBy {b g : Bag α} (h : g ∈ groupBy same equivalence b) :
+    0 < g.card := by
   obtain ⟨x, hx, rfl⟩ := (mem_groupBy same equivalence b g).mp h
   induction b using induction_on with
   | of_list l =>
     exact List.length_pos_iff_exists_mem.mpr ⟨x, List.mem_filter.mpr ⟨hx, equivalence.refl x⟩⟩
 
 include equivalence in
-/-- For each equivalence {lit}`same` and list of lists {lit}`gs` in which each list is non-empty, the
-rows of one list are pairwise the same, and the rows of two lists are never the same: the first
-rows of the lists are a pick of the concatenation, and the rows of the concatenation in the
-class of each first row are its list.
+/-- For each equivalence {lit}`same` and list of lists {lit}`gs` in which each list is non-empty,
+the rows of one list are pairwise the same, and the rows of two lists are never the same: the first
+rows of the lists are a pick of the concatenation, and the rows of the concatenation in the class of
+each first row are its list.
 Proof sketch: induction on {lit}`gs`. The rows of the first list are in the class of its first
 row, and no other row is; the first rows of the other lists are outside that class. -/
 private theorem heads_facts : ∀ gs : List (List α), (∀ G ∈ gs, G ≠ []) →
@@ -71,7 +73,8 @@ private theorem heads_facts : ∀ gs : List (List α), (∀ G ∈ gs, G ≠ []) 
       · rfl
       · exact absurd (equivalence.symm e') (by simp [e])
     simp only [List.filterMap_cons, List.head?_cons, List.flatten_cons, List.map_cons]
-    refine ⟨⟨List.pairwise_cons.mpr ⟨fun r hr => outside h (List.mem_cons_self ..) r (mem r hr), pw⟩,
+    refine ⟨⟨List.pairwise_cons.mpr
+      ⟨fun r hr => outside h (List.mem_cons_self ..) r (mem r hr), pw⟩,
       fun a ha => ?_, fun z hz => ?_⟩, ?_⟩
     · rcases List.mem_cons.mp ha with rfl | ha
       · exact List.mem_append_left _ (List.mem_cons_self ..)
@@ -103,7 +106,8 @@ theorem groupBy_eq_of_partition (l : List α) (gs : List (List α)) (nonempty : 
     (perm : l.Perm gs.flatten) :
     groupBy same equivalence (ofList l) = ofList (gs.map ofList) := by
   obtain ⟨pick, maps⟩ := heads_facts same equivalence gs nonempty within apart
-  have g_eq : (fun r => ofList (l.filter (same r))) = fun r => ofList (gs.flatten.filter (same r)) :=
+  have g_eq :
+      (fun r => ofList (l.filter (same r))) = fun r => ofList (gs.flatten.filter (same r)) :=
     funext fun r => ofList_eq_iff.mpr (perm.filter _)
   rw [groupBy_ofList, g_eq, ← maps]
   exact ofList_eq_iff.mpr (pick_map_perm same equivalence _
