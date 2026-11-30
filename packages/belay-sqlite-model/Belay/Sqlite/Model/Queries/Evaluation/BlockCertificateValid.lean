@@ -9,8 +9,10 @@ A certificate ({name}`Belay.Sqlite.Model.Resolved.BlockCertificate`) is valid fo
 context and source rows when each of its choices is one that its step permits on the input that
 the step gets in the run of the certificate: an arrangement is a permutation of the list that the
 step gets, a member is in its class, and a row is a row of its group. The input of a later step
-depends on the earlier choices, so the check follows the run. A key that the run does not read
-makes the certificate invalid, so a valid certificate names only choices of its run.
+depends on the earlier choices, so the check follows the run. Each key must name a group of the
+run, or a call, a column or a term of the query that can read the choice. The check does not
+require that the run reads each entry: for example, the entries of a group that {lit}`HAVING`
+removes are valid and have no effect.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -39,6 +41,13 @@ def Query.scalarColumnAt (query : Query) (index : Nat) : Bool :=
   | some (.scalar _) => true
   | some (.aggregate _) | none => false
 
+/-- The call of the aggregate result column at position {lit}`index`, or
+{lean}`(none : Option Aggregate)` for a scalar column or a position without a column. -/
+def Query.aggregateColumnAt (query : Query) (index : Nat) : Option Aggregate :=
+  match query.columns[index]? with
+  | some (.aggregate call) => some call
+  | some (.scalar _) | none => none
+
 /-- Whether the {lit}`ORDER BY` term at position {lit}`index` has an expression key. -/
 def Query.expressionTermAt (query : Query) (index : Nat) : Bool :=
   match query.orderBy[index]? with
@@ -48,7 +57,8 @@ def Query.expressionTermAt (query : Query) (index : Nat) : Bool :=
 /-- Whether the choices of a group of an aggregate query are valid for the group:
 - each call entry names a call of {lit}`Query.aggregates`, and its choice is valid
   ({name}`CallChoice.valid`);
-- each column entry names an aggregate result column, and its choice is valid for its call;
+- each column entry names an aggregate result column ({name}`Query.aggregateColumnAt`), and its
+  choice is valid for its call;
 - each row of a column entry is a row of the group, for a scalar result column
   ({name}`Query.scalarColumnAt`);
 - the row of {lit}`HAVING` is a row of the group, for a query with {lit}`HAVING`;
@@ -58,9 +68,8 @@ def GroupCertificate.valid (context : EvalContext) (query : Query) (group : List
     (choice : GroupCertificate) : Bool :=
   choice.calls.all (fun (call, callChoice) =>
       query.aggregates.contains call && callChoice.valid context group call) &&
-    choice.columns.all (fun (index, callChoice) => match query.columns[index]? with
-      | some (.aggregate call) => callChoice.valid context group call
-      | some (.scalar _) | none => false) &&
+    choice.columns.all (fun (index, callChoice) =>
+      (query.aggregateColumnAt index).any (callChoice.valid context group ·)) &&
     choice.columnRows.all (fun (index, row) => query.scalarColumnAt index && group.contains row) &&
     choice.havingRow.all (fun row => query.having.isSome && group.contains row) &&
     choice.orderRows.all (fun (index, row) => query.expressionTermAt index && group.contains row)
@@ -86,17 +95,5 @@ def BlockCertificate.valid (context : EvalContext) (query : Query) (rows : List 
       arranged.isPerm (records context query kept certificate)) &&
     certificate.ties.all fun arranged =>
       (Bags.Ranked.tieGroups (Bags.Ranked.ties query.recordOrder) sorted).any (arranged.isPerm ·)
-
-/-- A certificate is valid for a query over its source rows: {name}`BlockCertificate.valid` is
-true. The predicate is decidable. -/
-abbrev BlockCertificate.Valid (context : EvalContext) (query : Query) (rows : List (List Value))
-    (certificate : BlockCertificate) : Prop :=
-  certificate.valid context query rows = true
-
-/-- For every context, query and source rows, the default certificate is valid. Proof sketch: it
-has no entry, so each check is over an empty list or an absent value. -/
-theorem BlockCertificate.valid_default (context : EvalContext) (query : Query)
-    (rows : List (List Value)) : BlockCertificate.Valid context query rows {} :=
-  rfl
 
 end Belay.Sqlite.Model.Resolved

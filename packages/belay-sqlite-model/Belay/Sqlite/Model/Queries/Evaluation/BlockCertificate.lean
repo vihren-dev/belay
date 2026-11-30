@@ -14,9 +14,10 @@ flags of the evaluator without a choice: the scan order, the first row, the stab
 Each field is optional or a list of keyed entries, and a missing entry stands for the default
 choice. So a certificate names only the choices that differ from the default, and a later field,
 for example the certificates of the subqueries of a block, does not change the users of the
-present fields. The keys are values of the run (the rows of a group, the position of a result
-column), not positions in a list of the evaluator, so a certificate stays the same when a step
-lists its input in another order.
+present fields. The key of a group is the list of its rows in the order that the evaluator lists
+them ({lit}`queryGroups`), so an entry applies only to a group with exactly these rows in this
+order. The key of a call is the call, and the key of a reader is the position of its result column
+or {lit}`ORDER BY` term in the query.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -48,11 +49,13 @@ extremum {lit}`value` of the arrangement. -/
 def CallChoice.pick (choice : CallChoice) (value : Value) : Value :=
   choice.member.getD value
 
-/-- For every list of rows, the default choice reads the rows of the group. -/
+/-- For every list of rows, the default choice reads the rows of the group. Proof sketch: the
+choice has no arrangement, so {name}`Option.getD` gives the rows by reduction. -/
 @[simp] theorem CallChoice.arrange_default (rows : List (List Value)) :
     CallChoice.arrange {} rows = rows := rfl
 
-/-- For every value, the default choice gives the extremum of the arrangement. -/
+/-- For every value, the default choice gives the extremum of the arrangement. Proof sketch: the
+choice has no member, so {name}`Option.getD` gives the value by reduction. -/
 @[simp] theorem CallChoice.pick_default (value : Value) : CallChoice.pick {} value = value := rfl
 
 /-- The choices of one group of an aggregate query: the choice of each aggregate call, and the
@@ -99,33 +102,41 @@ def GroupCertificate.orderRow (choice : GroupCertificate) (index : Nat) (row : L
     List Value :=
   (choice.orderRows.lookup index).getD row
 
-/-- For every call, the default group certificate gives the default choice. -/
+/-- For every call, the default group certificate gives the default choice. Proof sketch: the
+lookup in the empty list of entries gives no entry, so the default is used by reduction. -/
 @[simp] theorem GroupCertificate.call_default (call : Aggregate) :
     GroupCertificate.call {} call = {} := rfl
 
-/-- For every position, the default group certificate gives the default choice. -/
+/-- For every position, the default group certificate gives the default choice. Proof sketch: the
+lookup in the empty list of entries gives no entry, so the default is used by reduction. -/
 @[simp] theorem GroupCertificate.columnCall_default (index : Nat) :
     GroupCertificate.columnCall {} index = {} := rfl
 
-/-- For every position and row, the default group certificate reads the row of the evaluator. -/
+/-- For every position and row, the default group certificate reads the row of the evaluator.
+Proof sketch: the lookup in the empty list of entries gives no entry, so the row is used by
+reduction. -/
 @[simp] theorem GroupCertificate.columnRow_default (index : Nat) (row : List Value) :
     GroupCertificate.columnRow {} index row = row := rfl
 
-/-- For every row, the default group certificate reads the row of the evaluator for HAVING. -/
+/-- For every row, the default group certificate reads the row of the evaluator for HAVING. Proof
+sketch: the certificate has no row for {lit}`HAVING`, so the row is used by reduction. -/
 @[simp] theorem GroupCertificate.havingRowOr_default (row : List Value) :
     GroupCertificate.havingRowOr {} row = row := rfl
 
-/-- For every position and row, the default group certificate reads the row of the evaluator. -/
+/-- For every position and row, the default group certificate reads the row of the evaluator.
+Proof sketch: the lookup in the empty list of entries gives no entry, so the row is used by
+reduction. -/
 @[simp] theorem GroupCertificate.orderRow_default (index : Nat) (row : List Value) :
     GroupCertificate.orderRow {} index row = row := rfl
 
 /-- The certificate of one query block without a subquery: each choice that a step of the block
 makes over a list that SQLite does not order (ADR 0035, D1, D4).
 
-The order inside a tie group of the result (P8) is not a choice of a certificate: a ranked result
-keeps each tie group as a bag. An arrangement of {lit}`ties` can change it, and two certificates
-that differ only there give the same ranked result. When the user does not need a choice, use
-{lean}`({} : BlockCertificate)`, which gives the sample. -/
+The order inside a tie group of the result (P8) is not a separate choice of a certificate: a
+ranked result keeps each tie group as a bag. An arrangement of {lit}`ties` also sets that order, and
+it can change which rows {lit}`OFFSET` and {lit}`LIMIT` take. Two certificates give the same ranked
+result when their results have the same rows in each tie group. When the user does not need a
+choice, use {lean}`({} : BlockCertificate)`, which gives the sample. -/
 structure BlockCertificate where
   /-- The choices of each group of an aggregate query, keyed by the rows of the group as the
   evaluator lists them ({lit}`queryGroups`). -/
@@ -147,7 +158,8 @@ def BlockCertificate.group (certificate : BlockCertificate) (group : List (List 
     GroupCertificate :=
   (certificate.groups.lookup group).getD {}
 
-/-- For every group, the default certificate gives the default choices. -/
+/-- For every group, the default certificate gives the default choices. Proof sketch: the lookup
+in the empty list of groups gives no entry, so the default choices are used by reduction. -/
 @[simp] theorem BlockCertificate.group_default (group : List (List Value)) :
     BlockCertificate.group {} group = {} := rfl
 
@@ -160,7 +172,8 @@ def arrangeTies (tie : Record → Record → Bool) : List (List Record) → List
   | ties@(_ :: _), sorted => ((Bags.Ranked.tieGroups tie sorted).map fun group =>
       (ties.find? (·.isPerm group)).getD group).flatten
 
-/-- For every tie relation, the records without an arrangement stay as they are. -/
+/-- For every tie relation, the records without an arrangement stay as they are. Proof sketch:
+the first case of {name}`arrangeTies` gives the records by reduction. -/
 @[simp] theorem arrangeTies_nil (tie : Record → Record → Bool) (sorted : List Record) :
     arrangeTies tie [] sorted = sorted := rfl
 
