@@ -19,7 +19,16 @@ ADRs 0025/0026 are the first workstreams, not evidence that they alone reach 45K
 Their current full-preservation requirements remain in force. The 90% floor
 does not authorize an implementer to remove features or weaken those contracts.
 Each capability loss needs an explicit owner decision and the corresponding
-specification amendment before implementation. No losses are approved now.
+specification amendment before implementation. One set of losses is approved,
+and no others.
+
+Approved on 2026-11-30 (ADR 0035, owner decision 13): the capability losses
+that ADR 0035 section D13 records for the program rule (p2). The groups M07,
+M08, M10, S03, S04 and S06 to S10 score zero, and S05 is not yet known. The
+owner decided that the capability score does not gate ADR 0035. The scoring
+rule and the thresholds of this document do not change, so the goal is not
+met while these losses stand. The milestone record of ADR 0035 slice 2 gives
+the measured losses.
 
 ## Fixed source baseline and counting scope
 

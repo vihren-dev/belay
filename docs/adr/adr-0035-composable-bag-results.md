@@ -846,10 +846,10 @@ over the meaning does not make the claims of (i) "remain derivable": they are fa
 result without ORDER BY is one sorted list were restated on bags, for ADR 0034 only. The owner
 decided on 2026-11-30 (decision 13): the capability score does not gate this ADR, and the losses
 of this section are accepted under the present rule, without a change of the rule or the thresholds
-of the goal document. That document says "No losses are approved now", so the milestone record of
-slice 2 there names the approved losses with the date of this decision. One requirement stays, for
-the users of the claims: slice 2 lists each claim and test that changes, with its restatement over
-the meaning.
+of the goal document. The approval statement of that document records this decision with its date
+before slice 2 begins, and the milestone record of slice 2 there gives the measured losses. One
+requirement stays, for the users of the claims: slice 2 lists each claim and test that changes, with
+its restatement over the meaning.
 
 ## Consequences
 
@@ -925,7 +925,8 @@ reads an expression would change. D5 keeps the expressions deterministic over a 
 - The certificate evaluator with its sound and complete theorems (D1), and the membership check
   in three levels (D7). Decision 14 (a) of the same day replaces
   Level 2 with finders without laws.
-- The judge slice is removed: no change of the prediction format, the judge or the lock (D10).
+- The judge slice is removed: no change of the prediction format or the judge. The pull request
+  with the model work does not change the lock; the pull request with the new cases does (D10).
 - The code-structure rule (D8).
 
 **Decided by the owner on 2026-11-30, after the third external review.** The recommended option
