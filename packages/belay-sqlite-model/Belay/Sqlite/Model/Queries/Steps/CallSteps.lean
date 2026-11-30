@@ -138,9 +138,10 @@ permutation of the rows: the run of the step of the call with the selection is {
 - for each other call: the value of the call on the chosen arrangement.
 
 The theorem assumes only that a supplied arrangement is a permutation; it does not assume that
-the selection is valid. Proof sketch: by the form; the first form does not read the arrangement,
-and its value is the same on each permutation; the other forms run the list function on the
-arrangement by definition. -/
+the selection is valid. Proof sketch: by the form. The first form does not read the arrangement,
+and its value is the same on each permutation. For {lit}`min` and {lit}`max`, both sides reduce
+to {name}`memberOf`. For each other call, both sides reduce to the value of the call on the
+chosen arrangement. -/
 theorem callStep_stepWith (context : EvalContext) (call : Aggregate) (rows : List (List Value))
     (selection : CallSelection) (arranged : selection.1.all (·.isPerm rows) = true) :
     (callStep context call).stepWith rows selection = callRun context call rows selection := by
