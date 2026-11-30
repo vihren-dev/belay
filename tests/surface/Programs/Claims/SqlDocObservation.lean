@@ -69,6 +69,8 @@ open Belay.Sqlite Belay.Sqlite.SqlDoc
 #guard match queryResult (.permitted (orderedResult [[1], [2]])) with
   | .ok rows => rows == [[1], [2]]
   | .error _ => false
+-- The table of such an output says that its result is one that SQLite may give, and shows the
+-- rows as the table of the same result does.
 #guard Model.Output.table ["x"] (.permitted (orderedResult [[1], [2]])) ==
   "a result that SQLite may give:\n\n" ++
     Model.Output.table ["x"] (.rows (orderedResult [[1], [2]]))
