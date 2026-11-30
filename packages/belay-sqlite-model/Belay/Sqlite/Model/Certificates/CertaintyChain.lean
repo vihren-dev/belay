@@ -8,9 +8,12 @@ set_option doc.verso true
 
 The test of a chain is true when the test of the first step is true on the input, and the test of
 the second step is true on the sample run of the first step. All valid choices of the first step
-show the result of its sample, and the second step reads only the form of its input, so its test on
-the sample run also covers the other runs. This needs the law of the second step and the link of
-the chain, and that the default choice of the first step is valid. A choice made once
+show the result of its sample, so by the link of the chain each of their runs has the form of the
+sample run. The test of the second step on the sample run shows that its meaning on that form has
+one result, and its law puts the result of each valid choice on each run of that form in this
+meaning. So the test on the sample run also covers the other runs, although the test itself can
+give another value on another run of the same form. This needs the law of the second step, the
+link of the chain, and that the default choice of the first step is valid. A choice made once
 ({name}`Belay.Sqlite.Model.Certificates.Step.once`) is a chain, so its test follows.
 -/
 
@@ -87,9 +90,12 @@ def once {s₀ : Step I C₀ R₀ S T₀} {shown : R → T} {meaningAt : T₀ �
     CertaintyTest (Step.once s₀ shown meaningAt block) :=
   t₀.keepInput.chain (readBlock tests h.shown_eq) default₀ (Step.lawful_readBlock h) fun _ => rfl
 
-/-- For each certainty test of a choice made once and input {lit}`l`: the test is true on
-{lit}`l` exactly when {lit}`t₀` is true on {lit}`l` and the test of the block of the sample run of
-{lit}`s₀` is true on {lit}`l`. -/
+/-- For each certainty test {lit}`t₀` of {lit}`s₀`, family {lit}`tests` of certainty tests of the
+block, proof {lit}`default₀` that the default choices of {lit}`s₀` are valid, proof {lit}`h` of the
+conditions {name}`Step.BlockLawful`, and input {lit}`l`: the test that {name}`once` builds from them
+is true on {lit}`l` exactly when {lit}`t₀` is true on {lit}`l` and the test of the block of the
+sample run of {lit}`s₀` is true on {lit}`l`. The theorem is about this test only, not about other
+certainty tests of the same step. -/
 theorem once_test {s₀ : Step I C₀ R₀ S T₀} {shown : R → T} {meaningAt : T₀ → S → ND T}
     {block : R₀ → Step I C R S T} (t₀ : CertaintyTest s₀) (tests : ∀ r₀, CertaintyTest (block r₀))
     (default₀ : ∀ l, s₀.valid l (s₀.default l) = true)

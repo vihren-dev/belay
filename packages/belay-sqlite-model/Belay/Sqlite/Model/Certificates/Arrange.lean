@@ -34,9 +34,9 @@ def arrange : Step (List α) (List α) (List α) (Bag α) (List α) where
   default l := l
   stepWith _ c := c
 
-/-- The step that chooses an arrangement is lawful: for each list {lit}`l`, the meaning of the
-bag of {lit}`l` permits exactly the permutations of {lit}`l`, and {lit}`l` is a permutation of
-itself.
+/-- For each row type whose Boolean equality agrees with equality ({name}`LawfulBEq`), the step
+that chooses an arrangement is lawful: for each list {lit}`l`, the meaning of the bag of {lit}`l`
+permits exactly the permutations of {lit}`l`, and {lit}`l` is a permutation of itself.
 Proof sketch: an arrangement of the bag of a list is a permutation of the list
 ({name}`Bag.arrange_ofList_iff`), and {name}`List.isPerm_iff` decides it. -/
 theorem lawful_arrange [LawfulBEq α] :
@@ -47,7 +47,8 @@ theorem lawful_arrange [LawfulBEq α] :
     exact ⟨fun p => ⟨out, List.isPerm_iff.mpr p, rfl⟩, fun ⟨_, v, e⟩ => e ▸ List.isPerm_iff.mp v⟩
   valid_default l := List.isPerm_iff.mpr (List.Perm.refl l)
 
-/-- For all lists of lists {lit}`gs` and {lit}`cs`: {lit}`cs` are valid arrangements of
+/-- For each row type whose Boolean equality agrees with equality ({name}`LawfulBEq`), and all
+lists of lists {lit}`gs` and {lit}`cs`: {lit}`cs` are valid arrangements of
 {lit}`gs` in list order ({name}`validEach` of {name}`arrange`) if and only if the bags of the
 members of {lit}`cs` are the bags of the members of {lit}`gs`, in order. Both say that the lists
 have the same length and that each member of {lit}`cs` is a permutation of its member of
@@ -71,8 +72,9 @@ def allEqual : List α → Bool
   | [] => true
   | a :: rest => rest.all (· == a)
 
-/-- For each list {lit}`l` whose members are all equal ({name}`allEqual`) and each permutation
-{lit}`c` of {lit}`l`: {lit}`c` is {lit}`l`.
+/-- For each row type whose Boolean equality agrees with equality ({name}`LawfulBEq`), each list
+{lit}`l` whose members are all equal under it ({name}`allEqual`) and each permutation {lit}`c` of
+{lit}`l`: {lit}`c` is {lit}`l`.
 Proof sketch: each member of {lit}`c` is a member of {lit}`l`, so both lists are the same number of
 copies of the first member of {lit}`l` ({name}`List.eq_replicate_iff`). -/
 theorem eq_of_perm_of_allEqual [LawfulBEq α] {l c : List α} (h : allEqual l = true)

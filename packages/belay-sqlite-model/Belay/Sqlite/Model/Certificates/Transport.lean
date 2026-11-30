@@ -10,9 +10,11 @@ function {lit}`into` gives the choice of {lit}`s` that a choice of {lit}`D` stan
 {lit}`back` gives a choice of {lit}`D` for a choice of {lit}`s`. For example, a composed step has
 nested pairs and lists of choices as its choice; a structure with a named field for each choice,
 in which {lit}`none` stands for the default choice, is easier to write and to read. The meaning
-and the runs do not change, so the law holds when each valid choice of {lit}`s` has a valid
-choice of {lit}`D` with the same result ({lit}`Step.lawful_transport_iff`), for example when
-{lit}`into` reverses {lit}`back` on the valid choices ({lit}`Step.lawful_transport`).
+does not change, and each choice of {lit}`D` runs as its image under {lit}`into`. A choice of
+{lit}`s` that is no image of {lit}`into` has no choice of {lit}`D`. So the law holds exactly when
+each valid choice of {lit}`s` has a valid choice of {lit}`D` that shows the same result, and the
+default choice of {lit}`D` stands for a valid choice ({lit}`Step.lawful_transport_iff`); for
+example, when {lit}`into` reverses {lit}`back` on the valid choices ({lit}`Step.lawful_transport`).
 -/
 
 namespace Belay.Sqlite.Model.Certificates
