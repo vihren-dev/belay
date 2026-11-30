@@ -7,6 +7,16 @@ namespace Belay.Sqlite.Model.Resolved
 
 open Belay.Sqlite.Model.Bags
 
+/-!
+# The source rows of a query block as a bag
+
+This module gives the bag form of the source state ({lit}`SourceBag`) and of the join of one more
+source ({lit}`QuerySource.joinBag`). For each list of sources without a derived source, the bag
+of the rows that {name}`Query.source` gives is the fold of {lit}`QuerySource.joinBag`
+({lit}`Query.source_toBag`). So the order of a table scan and the order of the rows so far do not
+change the bag of the source rows, and a certificate has no choice for them.
+-/
+
 /-- Whether the source is a derived source ({name}`Source.subquery`). -/
 def Source.isSubquery : Source → Bool
   | .subquery .. => true
@@ -52,8 +62,9 @@ def eachFails (context : EvalContext) (json : Expr) (path : Option Expr) (row : 
 
 /-- The bag rows so far joined with one more source: the bag form of {name}`QuerySource.join`. A
 table and a table of the initial database give the bag of their stored rows; {lit}`json_each`
-gives, for each row so far, {name}`joinRowBag` over its candidates, and the fault {lit}`may` when
-the call fails for some row; a pragma gives the bag of its rows. Each join is
+gives, for each row so far, {name}`joinRowBag` over its candidates; when the call fails for some
+row, the fault is the join of the incoming fault with {lit}`may`, else the incoming fault stays;
+a pragma gives the bag of its rows. Each join is
 {name}`joinRowsBag`. A derived source gives {lean}`(none : Option SourceBag)` here: its meaning
 binds the meaning of the inner query. -/
 def QuerySource.joinBag (context : EvalContext) (database : Database) (initial : Option Database)
@@ -117,8 +128,9 @@ theorem join_toBag (context : EvalContext) (database : Database) (initial : Opti
 
 /-- For each context, database, initial database, list of sources without a derived source and
 source rows {lit}`state`: the bag form of the fold of {name}`QuerySource.join` over the sources is
-the fold of {name}`QuerySource.joinBag` from the bag form of {lit}`state`. So the bag of the source
-rows depends only on the bag of the rows of {lit}`state` and on the bags of the rows of the sources.
+the fold of {name}`QuerySource.joinBag` from the bag form of {lit}`state`. So when the width, fault
+and outer cells of {lit}`state` and the other inputs stay the same, a permutation of the rows of
+{lit}`state` or of the rows of a source does not change the bag of the source rows.
 Proof sketch: induction on the sources with {name}`join_toBag`. -/
 theorem foldlM_join_toBag (context : EvalContext) (database : Database)
     (initial : Option Database) : ∀ (sources : List QuerySource) (state : SourceRows),

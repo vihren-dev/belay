@@ -43,6 +43,11 @@ example : Bag.ofList (joinRows (.plain 0) 1 leftRows (joinOf .left) 1 rightRows)
 example : Bag.ofList (joinRows (.plain 0) 1 leftRows (joinOf .full) 1 rightRows) =
     Bag.ofList (joinRows (.plain 0) 1 leftRows' (joinOf .full) 1 rightRows') := by decide +kernel
 
+/-- The bag of the full join contains the unmatched right row 4 with a NULL left cell. -/
+example : Bag.ofList (joinRows (.plain 0) 1 leftRows (joinOf .full) 1 rightRows) =
+    Bag.ofList [[.integer 1, .integer 1], [.integer 1, .integer 1], [.integer 2, .null],
+      [.integer 3, .null], [.null, .integer 4]] := by decide +kernel
+
 /-- The bag of a left join is the bag that {lit}`joinRowsBag` gives: the left row 1 pairs with two
 right rows 1, and the rows 2 and 3 get NULL. -/
 example :
@@ -52,7 +57,8 @@ example :
   rw [← ofList_joinRows]
   decide +kernel
 
-/-- The law of {lit}`joinStep` gives the permutation for each pair of orders. -/
+/-- The inner joins of the two orders of the inputs give two lists, each with the row 1, 1 two
+times; {name}`joinRows_perm` proves that the two lists are permutations of each other. -/
 example : (joinRows (.plain 0) 1 leftRows (joinOf .inner) 1 rightRows []).Perm
     (joinRows (.plain 0) 1 leftRows' (joinOf .inner) 1 rightRows' []) :=
   joinRows_perm _ _ _ _ _ (by decide +kernel) (by decide +kernel)
