@@ -706,7 +706,7 @@ updates `docs/semantic-subset.md` and the user documentation in the same commit.
 | 1 | The additions to the bag module (D3) and the generic module `M/Certificates/` with its import test (D8). No other change. |
 | 2 | One block without a subquery (D4): its sources are tables, the tables of the initial database (`Source.initialTable`), `json_each` (`Source.each`), pragma sources (`Source.pragma`) or none, and no expression of it has a subquery. In it: the meaning, the certificate arguments, the theorems, the listing law, `Output.permitted` and the program rule (D9), the certainty tests, Level 1 and the finders (D7), the order-reading values (#494 within one block, the group row of #309), the readiness check (D6), the restated bridge laws and `sql_select` rules, and the correction of `docs/semantic-subset.md`. `Query.distinctCertain` stops giving `.may` on these blocks. |
 | 3 | Derived sources, CTEs, views and compound terms (D5): the nested LIMIT becomes modeled; `sourceCertain` stops removing the source rows and `keepsCertain` stops giving `.may`, on the queries that slices 2 and 3 cover. |
-| 4 | Expression subqueries (D5): the certificate table of P7 and the contexts that the evaluator builds from it; `firstCertain`, `rowsCertain`, `windowCertain` and `certainCut` stop giving `.may` on the query path and stay as checks on the write paths of D5; `EvalContext.Quiet` and `EvalContext.QuietAt` change together. If the owner accepts decision 7, slice 4 also deletes `experiments/realizable-results/lean/` and writes into the findings the last revision that builds it. |
+| 4 | Expression subqueries (D5): the certificate table of P7 and the contexts that the evaluator builds from it; `firstCertain`, `rowsCertain`, `windowCertain` and `certainCut` stop giving `.may` on the query path and stay as checks on the write paths of D5; `EvalContext.Quiet` and `EvalContext.QuietAt` change together. Slice 4 also deletes `experiments/realizable-results/lean/` and writes into the findings the last revision that builds it. |
 | 5 | Optional, if the owner decides it after slice 4: Level 3 (D7), with its own line budget. |
 
 **What the meaning covers at a slice.** A query with a construct of a later slice is not covered
@@ -905,7 +905,8 @@ reads an expression would change. D5 keeps the expressions deterministic over a 
 
 - A listing of all permitted results is not required (D1, D3).
 - The certificate evaluator with its sound and complete theorems (D1), and the membership check
-  in three levels (D7). Open decision 14 proposes a change of Level 2.
+  in three levels (D7). Decision 14 (a) of the same day replaces
+  Level 2 with finders without laws.
 - The judge slice is removed: no change of the prediction format, the judge or the lock (D10).
 - The code-structure rule (D8).
 
@@ -914,9 +915,10 @@ of each of the decisions 1, 2, 5, 6, 7, 8, 10, 11 and 14 of the list below: for 
 form (a) with the program rule (p2), and for decision 14 the option (a). Decisions 9 and 12 then
 do not apply. Decision 13 is open. Slice 1 changes no capability and can start; slice 2 does not
 start before decision 13 and its amendment (D13). These issues record the costs of the decisions:
-[498](https://github.com/vihren-dev/belay/issues/498) (no function shows that a result is not
-permitted), [499](https://github.com/vihren-dev/belay/issues/499) (program proofs with rule
-(p2)), [500](https://github.com/vihren-dev/belay/issues/500) (the wide meaning and the sample),
+[498](https://github.com/vihren-dev/belay/issues/498) (for a query that is not listable, no
+function shows that a result is not permitted),
+[499](https://github.com/vihren-dev/belay/issues/499) (program proofs with rule (p2)),
+[500](https://github.com/vihren-dev/belay/issues/500) (the wide meaning and the sample),
 [501](https://github.com/vihren-dev/belay/issues/501) (conservative certainty tests) and
 [502](https://github.com/vihren-dev/belay/issues/502) (failures that depend on a choice).
 
