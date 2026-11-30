@@ -5,10 +5,11 @@ set_option doc.verso true
 /-!
 # Examples of the aggregate steps
 
-The kernel checks three cases. {lit}`group_concat` over two rows permits both orders of the text,
+The kernel checks four cases. {lit}`group_concat` over two rows permits both orders of the text,
 and its certainty test is false. {lit}`min` under {lit}`NOCASE` over {lit}`'a'` and {lit}`'A'`
 permits each of the two values, which compare equal and differ, and its certainty test is false.
-{lit}`count(x)` is certain: its meaning permits only the value of the evaluator.
+A member is not a valid choice of {lit}`count(*)`. {lit}`count(x)` is certain: its meaning
+permits only the value of the evaluator.
 -/
 
 namespace Belay.Sqlite.Model.AggregateStepExamples
