@@ -196,5 +196,4 @@ elab "report_derived_column_replays" : command => Command.liftTermElabM do
   emitReplay "summed-after" (← Replay.scriptReport (mkConst ``summed) (mkConst ``sumWitness))
 
 report_derived_column_replays
-
 end DerivedColumnExamples

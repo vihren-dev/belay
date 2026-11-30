@@ -36,13 +36,13 @@ def textTable (names : List String) (rows : List (List String)) : String :=
 /-- The output as text, with the names of the result columns: a result as a table
 ({name}`textTable`) of its rows in the order of {name}`sampleRows`; for {name}`Output.oneOf`, the
 number of results and each result as a table; for {name}`Output.permitted`, its one result as a
-table with a line that says that SQLite may give other results; another output as its
+table with a line that says that it is a result that SQLite may give; another output as its
 {lit}`Repr` writes it. -/
 def Output.table (names : List String) : Output → String
   | .rows found => textTable names ((sampleRows found).map (·.map Value.cellText))
   | .oneOf results => s!"one of {results.length} results:" ++
     String.join (results.map fun result => "\n\n" ++ textTable names ((sampleRows result).map (·.map Value.cellText)))
-  | .permitted found => "one of the results that SQLite may give:\n\n" ++
+  | .permitted found => "a result that SQLite may give:\n\n" ++
     textTable names ((sampleRows found).map (·.map Value.cellText))
   | output@(.done _) | output@(.error _) | output@(.unmodeled _) => toString (repr output)
 

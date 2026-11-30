@@ -262,8 +262,8 @@ select counts as a library with no proofs, so the run fails.
 `Holds q db` says that every possible result of the query has a row. `Empty q db` says that
 all its possible results have no rows. `Fails q db` says that the query gives an error.
 An unmodeled query satisfies none of these claims. A query with the output `Output.permitted`
-satisfies none of them too: the output holds one result that SQLite may give, and SQLite may
-give other results. Use the query-form lemmas, such as
+satisfies none of them too: the output holds one result that SQLite may give, and does not
+list the other results that SQLite may give. Use the query-form lemmas, such as
 `Holds.iff_selectOne_count`, to express a claim in terms of the catalog and stored rows.
 A free database cannot be evaluated with `decide`; supply its schema facts and use the laws.
 
