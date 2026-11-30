@@ -50,13 +50,17 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   `Finder.once` (new `FinderOnceExamples.lean`, a block whose choices depend on the chosen
   arrangement), the decoder of the examples reads at most one digit for each input row, the
   import test finds finder files in subdirectories, proof notes for the lawful toy steps,
-  checked references, and the two kinds of failure of D1 in this file. Tests: `just dev-build`, `lake build` of the
-  example modules, `python3 -m pytest tests/model_bag_imports_test.py
+  checked references, and the two kinds of failure of D1 in this file. Tests: `just dev-build`,
+  `lake build` of the example modules, `python3 -m pytest tests/model_bag_imports_test.py
   tests/model_certificate_imports_test.py tests/model_bag_axioms_test.py`.
 - 2026-11-30: refactor: findings of the review of b5fef12e. Plain words of the law of the prefix
   example, a decoder example with 21 rows, and in this file: a source with zero rows gives a
   present run whose flags are checked, and the handling of "no run" is open, with a second law of
   a step as a proposed deviation. Tests: `just dev-build`, `lake build` of the example modules.
+- 2026-11-30: refactor: findings of the review of 7f795422. The conflict of "no run" with the
+  exact law is stated for a valid choice whose meaning excludes `shown none`, and the
+  query-level option names the theorems, the Level 1 check and the readiness check. No code
+  change.
 
 ## Proposed deviation from ADR 0035 D3
 
@@ -104,20 +108,23 @@ are still checked, as for each other run.
   first case). In a chain, the run of the first step is the input of the second, so its fault
   reaches the second step, which can keep it in its own run.
 - **No run.** Slice 1 has no case for it. A run type with an option (`Option`) keeps "no run"
-  apart from a run with a fault and from a run with zero rows, and `fails` is true on `none`. But
-  `shown` must then give a result for `none`, and `Step.Lawful` makes the meaning permit that
-  result. So a step that can give no run does not fit the exact law. How slice 2 or 3 handles
-  "no run" is open. One option is a second law of a step, of the form of the theorems of D1
-  (sound for the runs that do not fail, complete where no valid choice fails), with combinators
-  for it; D8 gives one law for each step, so that option is a proposed deviation pending an
-  owner decision. Another option keeps the exact law for the steps and puts "no run" only into
-  the theorems of the query, as D1 does.
+  apart from a run with a fault and from a run with zero rows, and `fails` is true on `none`.
+  `shown` must then give a result for `none`. When a valid choice gives `none` on an input,
+  `Step.Lawful` makes the meaning permit `shown none` on that input. The exact law conflicts
+  with the meaning only when the meaning does not permit `shown none` there. How slice 2 or 3
+  handles "no run" is open. One option is a second law of a step, of the form of the theorems of
+  D1 (sound for the runs that do not fail, complete where no valid choice fails), with
+  combinators for it; D8 gives one law for each step, so that option is a proposed deviation
+  pending an owner decision. Another option keeps the exact law for the steps and handles "no
+  run" at the level of the query: in the theorems of D1, in the Level 1 check (which rejects a
+  certificate with no run through `fails`), and in the readiness check of D6.
 
 ## Where the interface may not carry a step of D4 or D5
 
-- A step whose meaning cannot give a result for a failing run, and each step that can give no
-  run: the law is exact over the value of each valid run, including failing runs. Such a step
-  needs the run type above, or the weaker law of D1 (see "How a failing step fits").
+- A step whose meaning does not permit the result that a failing run of a valid choice shows,
+  for example `shown none` for a valid choice with no run: the law is exact over the value of
+  each valid run, including failing runs. Such a step needs the run type above, or one of the
+  options of "How a failing step fits".
 - A step whose validity depends on a later step, or a choice shared across blocks that `once` does
   not index: `once` shares a choice only with one block on the same input.
 - `Step.pair` and `Step.all` need equal forms; for the operands of a compound with different
