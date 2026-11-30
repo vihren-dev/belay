@@ -39,9 +39,9 @@ variable [LawfulBEq α]
 
 /-- For each row type whose Boolean equality agrees with equality, all lists {lit}`c₁`,
 {lit}`c₂` and {lit}`g` such that {lit}`c₁` and {lit}`c₂` are permutations of {lit}`g`, each
-function {lit}`cut` of lists, and each condition {lit}`whole` that makes {lit}`cut` keep each
-list whole: if {lit}`whole` holds for {lit}`c₁` and {lit}`c₂` or the rows of {lit}`g` are all
-equal, then the cuts of {lit}`c₁` and {lit}`c₂` have the same bag.
+function {lit}`cut` of lists, and each condition {lit}`whole` such that, when it holds,
+{lit}`cut` keeps each permutation of {lit}`g` whole: if {lit}`whole` holds or the rows of
+{lit}`g` are all equal, then the cuts of {lit}`c₁` and {lit}`c₂` have the same bag.
 Proof sketch: whole lists have the bag of {lit}`g`; equal rows give {lit}`c₁ = g = c₂`
 ({name}`eq_of_perm_of_allEqual`). -/
 private theorem cut_same {c₁ c₂ g : List α} (p₁ : c₁.Perm g) (p₂ : c₂.Perm g)

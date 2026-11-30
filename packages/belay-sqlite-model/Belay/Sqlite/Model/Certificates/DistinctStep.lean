@@ -32,7 +32,9 @@ namespace Step
 /-- The step that keeps all rows: a block without DISTINCT. It does not choose. -/
 def keepAll : Step (List α) Unit (List α) (Bag α) (Bag α) := det Bag.ofList Bag.ofList pure id
 
-/-- The step that keeps all rows is lawful: the bag of its run is its input bag. -/
+/-- The step that keeps all rows is lawful: the bag of its run is its input bag.
+Proof sketch: {name}`lawful_det` with the identity run; the meaning {lit}`pure` of the bag is the
+bag of the run by definition. -/
 theorem lawful_keepAll : (keepAll : Step (List α) _ _ _ _).Lawful :=
   (lawful_det ..).mpr fun _ => rfl
 
@@ -92,7 +94,9 @@ theorem distinctOr_stepWith (same? : Option (α → α → Bool)) (l : List α)
 /-- For each row type whose Boolean equality agrees with equality ({name}`LawfulBEq`), optional
 relation {lit}`same?`, list {lit}`l` and optional arrangement {lit}`arranged`: the choice is valid
 on {lit}`l` if and only if there is no DISTINCT, or each arrangement in {lit}`arranged` is a
-permutation of {lit}`l`. -/
+permutation of {lit}`l`.
+Proof sketch: split on both options; the validity of an arrangement is {name}`List.isPerm`,
+which is a permutation ({name}`List.isPerm_iff`). -/
 theorem distinctOr_valid_iff [LawfulBEq α] (same? : Option (α → α → Bool)) (l : List α)
     (arranged : Option (List α)) : (distinctOr same?).valid l arranged = true ↔
       same? = none ∨ ∀ a ∈ arranged, a.Perm l := by

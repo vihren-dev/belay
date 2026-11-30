@@ -128,7 +128,9 @@ def CertaintyTest.rankWindow {α : Type} [BEq α] [LawfulBEq α] (le : α → α
 
 /-- For each Boolean equality that agrees with equality, order, window and list {lit}`l`: the
 certainty test of ORDER BY and then the window is the window test on the tie groups of {lit}`l`.
--/
+Proof sketch: unfolding the transport and the chain gives the test of the rank step, which is
+{lean}`true`, and the window test on the sample of the rank step, which is
+{name}`Ranked.rankLists`. -/
 theorem CertaintyTest.rankWindow_test {α : Type} [BEq α] [LawfulBEq α] (le : α → α → Bool)
     (skip : Nat) (keep : Option Nat) (l : List α) :
     (CertaintyTest.rankWindow le skip keep).test l =

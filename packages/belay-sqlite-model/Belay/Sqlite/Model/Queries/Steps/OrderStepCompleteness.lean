@@ -19,7 +19,9 @@ the run of the choice.
 open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
 
 /-- For each context, query, rows and certificates {lit}`c₁` and {lit}`c₂` with the same groups:
-the records are the same. -/
+the records are the same.
+Proof sketch: unfolding {name}`records` shows that it reads the certificate only through the
+lookup of a group in {lit}`groups`, which the equality rewrites. -/
 theorem records_groups_congr (context : EvalContext) (query : Query) (rows : List (List Value))
     {c₁ c₂ : BlockCertificate} (same : c₁.groups = c₂.groups) :
     records context query rows c₁ = records context query rows c₂ := by
@@ -27,7 +29,9 @@ theorem records_groups_congr (context : EvalContext) (query : Query) (rows : Lis
   rw [same]
 
 /-- For each context, query, source rows and certificates {lit}`c₁` and {lit}`c₂` with the same
-groups and the same DISTINCT arrangement: the records of the sort are the same. -/
+groups and the same DISTINCT arrangement: the records of the sort are the same.
+Proof sketch: unfolding {name}`Query.uniqueRecords` shows the records
+({name}`records_groups_congr`) and the DISTINCT field, which the equalities rewrite. -/
 theorem Query.uniqueRecords_congr (context : EvalContext) (query : Query)
     (rows : List (List Value)) {c₁ c₂ : BlockCertificate} (same : c₁.groups = c₂.groups)
     (sameDistinct : c₁.distinct = c₂.distinct) :

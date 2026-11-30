@@ -1,0 +1,136 @@
+{
+  "caller": "claude",
+  "commit": "726db58cc0b04c4aadee6a4888836b5dc34a7b69",
+  "date": "2026-11-30T23:15:36+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/ArrangeGroups.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/TieGroupsApart.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/DistinctStep.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/OrderTail.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/RankWindowStep.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/WindowCertainty.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/OrderStepAgreement.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/OrderStepCompleteness.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/OrderStepExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/OrderSteps.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "tests/model_bag_axioms_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261130T231536Z-726db58c#1",
+      "line": 88,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/OrderTail.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring says any choice that produces a ranking witnesses permission, but an invalid DISTINCT choice can supply rows absent from the input. Fix: State that the choice must be valid on the input and that the default choice is valid."
+    },
+    {
+      "id": "20261130T231536Z-726db58c#2",
+      "line": 46,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/OrderSteps.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The query-level restatement also omits the validity requirement, so it incorrectly includes rankings produced by invalid DISTINCT arrangements. Fix: State that a ranking is permitted exactly when a valid choice produces it and that the default choice is valid."
+    },
+    {
+      "id": "20261130T231536Z-726db58c#3",
+      "line": 100,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/OrderStepAgreement.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring restricts `Query.orderTail_valid_of_valid` to noncompound queries, but the theorem requires only a valid certificate and applies to compound queries too. Fix: Remove the noncompound qualification from this theorem’s docstring."
+    },
+    {
+      "id": "20261130T231536Z-726db58c#4",
+      "line": 92,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/ArrangeGroups.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring requires Boolean equality to agree with equality, although `arrangeGroups_filter` explicitly omits `LawfulBEq` and uses only the Boolean result of `isPerm`. Fix: State the guarantee for any `BEq` instance and describe the entries to keep as those for which `isPerm` returns `true` for some group."
+    },
+    {
+      "id": "20261130T231536Z-726db58c#5",
+      "line": 43,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/WindowCertainty.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring says `whole` makes `cut` preserve every list, but the `keeps` hypothesis requires preservation only for permutations of `g`. Fix: State that when `whole` holds, `cut` preserves every permutation of `g`."
+    },
+    {
+      "id": "20261130T231536Z-726db58c#6",
+      "line": 36,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/DistinctStep.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "`lawful_keepAll` and `distinctOr_valid_iff` are used in later proofs, but neither docstring explains its proof strategy. Fix: Explain that `lawful_keepAll` instantiates `lawful_det` with the identity run and that `distinctOr_valid_iff` splits on both options and reduces arrangement validity to permutation."
+    },
+    {
+      "id": "20261130T231536Z-726db58c#7",
+      "line": 35,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/OrderTail.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "The reused theorems `orderTail_default`, `orderTail_stepWith`, and `orderTail_valid_iff` state their results without explaining how the proofs obtain them. Fix: Add a sentence to each explaining the DISTINCT case split, definitional unfolding of the chain, and reduction of the validity conjunction using `rankWindow_valid`, respectively."
+    },
+    {
+      "id": "20261130T231536Z-726db58c#8",
+      "line": 34,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/OrderStepAgreement.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "`Query.uniqueRecords_eq` is used by both agreement and completeness proofs, but its docstring gives no proof sketch. Fix: Explain that removing the compound branch leaves two DISTINCT cases in which the evaluator and the step agree by definition."
+    },
+    {
+      "id": "20261130T231536Z-726db58c#9",
+      "line": 23,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/OrderStepCompleteness.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "`records_groups_congr` and `Query.uniqueRecords_congr` are both used in the completeness proof, but their docstrings give only their conclusions. Fix: Explain that unfolding `records` exposes the group lookup and that unfolding `uniqueRecords` then permits rewriting the records and the DISTINCT field."
+    },
+    {
+      "id": "20261130T231536Z-726db58c#10",
+      "line": 132,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/RankWindowStep.lean",
+      "rule": "R3",
+      "severity": "must",
+      "text": "`CertaintyTest.rankWindow_test` is used to prove `CertaintyTest.orderTail_test`, but its docstring gives no proof sketch. Fix: Explain that unfolding transport and chaining reduces the deterministic rank test to `true` and leaves the window test on the ranked groups."
+    },
+    {
+      "id": "20261130T231536Z-726db58c#11",
+      "line": 193,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model.lean",
+      "rule": "R12",
+      "severity": "should",
+      "text": "The added imports bring the public model module from 196 to 205 lines, above the 199-line maximum. Fix: Remove redundant imports already provided transitively by the new modules while preserving the public declarations."
+    }
+  ],
+  "id": "20261130T231536Z-726db58c",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

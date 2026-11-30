@@ -62,8 +62,6 @@ import Belay.Sqlite.Model.Queries.Steps.JoinBags
 import Belay.Sqlite.Model.Queries.Steps.SourceBags
 import Belay.Sqlite.Model.Queries.Steps.SourceSteps
 import Belay.Sqlite.Model.Queries.Steps.CallStepTests
-import Belay.Sqlite.Model.Queries.Steps.OrderSteps
-import Belay.Sqlite.Model.Queries.Steps.OrderStepAgreement
 import Belay.Sqlite.Model.Queries.Steps.OrderStepCompleteness
 
 import Belay.Sqlite.Model.Queries.Evaluation.UngroupedQueryRules
@@ -140,7 +138,6 @@ import Belay.Sqlite.Model.Schema.Ddl.DropTableResolution
 import Belay.Sqlite.Model.Programs.Scripts.ReadOnlyFrame
 import Belay.Sqlite.Model.Bags.Algebra
 import Belay.Sqlite.Model.Bags.Arrange
-import Belay.Sqlite.Model.Bags.ArrangeGroups
 import Belay.Sqlite.Model.Bags.Bag
 import Belay.Sqlite.Model.Bags.Canonical
 import Belay.Sqlite.Model.Bags.CanonicalUnique
@@ -167,7 +164,6 @@ import Belay.Sqlite.Model.Bags.Slice
 import Belay.Sqlite.Model.Bags.SqliteWindow
 import Belay.Sqlite.Model.Bags.SubBags
 import Belay.Sqlite.Model.Bags.TieGroups
-import Belay.Sqlite.Model.Bags.TieGroupsApart
 import Belay.Sqlite.Model.Bags.Traverse
 import Belay.Sqlite.Model.Bags.Window
 import Belay.Sqlite.Model.Bags.WindowLists
@@ -179,19 +175,15 @@ import Belay.Sqlite.Model.Certificates.CertaintyChain
 import Belay.Sqlite.Model.Certificates.CertaintyParts
 import Belay.Sqlite.Model.Certificates.Chain
 import Belay.Sqlite.Model.Certificates.Check
-import Belay.Sqlite.Model.Certificates.DistinctStep
 import Belay.Sqlite.Model.Certificates.Each
 import Belay.Sqlite.Model.Certificates.Finder
 import Belay.Sqlite.Model.Certificates.FinderCombinators
 import Belay.Sqlite.Model.Certificates.Once
-import Belay.Sqlite.Model.Certificates.OrderTail
 import Belay.Sqlite.Model.Certificates.Pair
-import Belay.Sqlite.Model.Certificates.RankWindowStep
 import Belay.Sqlite.Model.Certificates.Search
 import Belay.Sqlite.Model.Certificates.Step
 import Belay.Sqlite.Model.Certificates.Through
 import Belay.Sqlite.Model.Certificates.Transport
-import Belay.Sqlite.Model.Certificates.WindowCertainty
 import Belay.Sqlite.Model.Certificates.WindowStep
 
 /-! SQLite states, the facts of an admitted and of a valid database, the theorems of the statements
