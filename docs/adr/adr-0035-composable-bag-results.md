@@ -473,8 +473,10 @@ these cases as dependent on a choice until a law shows the opposite:
   window keeps 1, and the overflow error when it keeps -1.
 - **An overflow that some arrangements reach.** `sum` over `MAX_INT, 1, -1`.
 - **A derived source that fails.** A valid certificate for which `Query.source` gives `none`
-  has no run and no error (D1), and the present readiness check does not read it. The check refuses
-  each query that has such a certificate, so its output stays `Output.unmodeled`.
+  has no run and no error (D1), and the present readiness check does not read it. The new check
+  refuses each query that has such a certificate, and its output is `Output.unmodeled`. This can
+  replace a result that is modeled today: a derived `sum(x)` over `MAX_INT, -1, 1` gives a result
+  in the scan order, and overflows in the valid order `MAX_INT, 1, -1` (D13, kind i).
 - **A failure under `LIMIT 0`.** `Query.fails` is false there, but `Query.mayFail` still
   evaluates the kept expressions, and `Query.subqueryRun` makes the overflow of a subquery a
   `.may` fault. So a result column with a scalar subquery whose `sum` overflows only in some
@@ -958,9 +960,9 @@ reads an expression would change. D5 keeps the expressions deterministic over a 
       premise that a query is listable, that no step of a program has the output
       `Output.permitted`, or that two steps have equal predicates of permitted outputs, is no
       loss when each claim that loses it has a restatement over the meaning." With (p1), the claims
-      that (p1) removes are in none of the kinds, so S03 and S06 still score zero. The amendment
-      says what is no loss; whether each group scores is checked when slice 2 lists the affected
-      claims.
+      that (p1) removes are in none of the kinds, so S02, S03 and S06 still score zero. The
+      amendment says what is no loss; whether each group scores is checked when slice 2 lists the
+      affected claims.
     - (d) Approve the losses under the present rule. The goal then fails unless the owner also
       changes the success threshold or the essential groups.
     - (e) Reject the losses. Slices 2 to 4 then do not start, and this ADR needs a meaning that
