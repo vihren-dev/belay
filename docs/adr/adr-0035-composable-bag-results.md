@@ -204,15 +204,16 @@ the run with the certificate `c`. The theorems:
 **How the theorems are proved.** The meaning and the evaluator are two definitions, and the
 theorems are not proved for each shape of a query. Each step that chooses states one law, in its
 own file (D8): for each input `l` in the list form of the step and each output `out`,
-`stepMeaning (form l) out ↔ ∃ choice, valid l choice ∧ out = form (stepWith l choice)`. The list
-form of a step keeps what the step reads: a list for a step that reads a bag, with
-`Bag.ofList` as `form`, and the list of the tie groups, each as a list, for a step that reads a ranked
-result, such as the window. A step that does not choose states that its list function gives a
-list of the bag that its bag function gives. `M/Certificates/` proves once that a chain of two
-steps with the law has the law, with the pair of the choices as its choice and the validity of
-the second choice read on the output of the first, and that one choice for each member of a bag
-has it over
-`Bag.traverse`. Sound and Complete for a query are these laws composed along its clauses.
+`stepMeaning (form l) out ↔ ∃ choice, valid l choice ∧ out = shown (stepWith l choice)`. Each
+step has its own `form` and `shown`. The list form of the input keeps what the step reads: a list
+for a step that reads a bag, with `Bag.ofList` as `form`, and the list of the tie groups, each as
+a list, for a step that reads a ranked result, such as the window. `shown` does the same for the
+output, and is the identity for a value, such as the output of an aggregate. A step that does not
+choose states that its list function gives a list of the bag that its bag function gives.
+`M/Certificates/` proves once that a chain of two steps with the law has the law, with the pair
+of the choices as its choice and the validity of the second choice read on the output of the
+first, and that one choice for each member of a bag has it over `Bag.traverse`. Sound and
+Complete for a query are these laws composed along its clauses.
 
 The sample is a result that the meaning permits, not a claim that SQLite gives it: for the
 flattened LIMIT over the stored rows 3, 2, 1, the tested builds gave `1, 2`, not the sample
@@ -326,9 +327,9 @@ The model has no law about the operations of `Float`, which are opaque in Lean, 
 first form can reason about an addition of doubles. A sufficient case that slice 2 proves for
 `sum`, `total` and `avg`: each input is integer-class and no order leaves the 64-bit range, for
 example when the sum of the magnitudes fits. A group of identical inputs is another. `total` over
-`MAX_INT, 1, -1` is then a choice in the model, although each order gives 2^63 (`search8.py`,
-lists of at most 200 integers, D13 kind ii). A law for such a case needs a model of doubles and a
-limit of the number of inputs (Not decided here).
+`MAX_INT, 1, -1` is then a choice in the model, although each order gives 2^63 (`search7.py`;
+`search8.py` finds no other case in lists of at most 200 integers; D13 kind ii). A law for such a
+case needs a model of doubles and a limit of the number of inputs (Not decided here).
 
 The steps that read SQL values (comparisons, collations, the sort keys of `compareSort`) take them
 as arguments, as `Ranked.rank` takes its order today.
@@ -383,8 +384,9 @@ and D7 uses them in the membership check.
   finite nesting. A missing entry stands for the default certificate and, for a scalar subquery,
   the first row of its list (`rows.head?`), so the default table is empty and valid. The
   evaluator builds `EvalContext.subqueries` from the table with the chosen row first, so the
-  present reading (`rows.head?`) reads it. Completeness needs one entry for each pair of `index`
-  and `outer` that a run reads, and a run reads finitely many.
+  present reading (`rows.head?`) reads it. Completeness needs at most one entry for each
+  uncorrelated subquery and one for each key of a correlated subquery that a run reads, and a run
+  reads finitely many.
 - **Known limit.** Two calls of a correlated subquery with the same outer values read the same
   rows. Two uses of one CTE are different subqueries, because resolution copies a CTE for each
   use (`M/Queries/Select/CommonTableCopies.lean`), so they choose independently: more than ADR
@@ -439,12 +441,11 @@ these cases as dependent on a choice until a law shows the opposite:
 - **Terms that run only for some choices.** For a compound without `ORDER BY`, `Compound.ending`
   (`M/Queries/Evaluation/CompoundRun.lean`) does not run a term of a `UNION ALL` chain when the
   `LIMIT` is full, and does not run the right term of `EXCEPT` and `INTERSECT` when the left rows
-  are empty. A compound with `ORDER BY` has its own rule there (`chainEnd`), which reads the
-  ends of the terms and whether the first term gives a row. Reasoned from that code, not run
-  natively:
-  `SELECT x FROM (SELECT x FROM t LIMIT 1) WHERE x > 0 UNION ALL SELECT sum(y) FROM v LIMIT 1`
-  over `t` = 1, -1 and `v` = MAX_INT, 1 gives the row 1 when the inner window keeps 1, and the
-  overflow error when it keeps -1.
+  are empty. With `ORDER BY`, it gives a mismatch for a window value that is not an integer, no
+  failure for `LIMIT 0` or when no term fails, and `.may` in each other case. Reasoned from that
+  code, not run natively: `SELECT x FROM (SELECT x FROM t LIMIT 1) WHERE x > 0 UNION ALL SELECT
+  sum(y) FROM v LIMIT 1` over `t` = 1, -1 and `v` = MAX_INT, 1 gives the row 1 when the inner
+  window keeps 1, and the overflow error when it keeps -1.
 - **An overflow that some arrangements reach.** `sum` over `MAX_INT, 1, -1`.
 - **Which error SQLite reports** when two failures are possible, for example a failure of an
   operand of a compound and a window value that is not an integer.
@@ -777,9 +778,8 @@ reads an expression would change. D5 keeps the expressions deterministic over a 
 - **The claim-proof tactic** of the pilot record of #488, and a tactic that runs a finder and
   writes its certificate into the proof (D7).
 - **A model of doubles**, with which the model can prove laws of REAL arithmetic. Whether `total`
-  and `avg` over integers read the order is tested only for lists of at most 200 inputs. Reasoned,
-  not run: an order of more than 2^54 inputs changes `total`, because the error term then
-  passes 2^53.
+  and `avg` over integers read the order is tested only for lists of at most 200 inputs. Beyond
+  that size it is open: the reasoning of the record holds for at most about 2^21 inputs.
 - **One choice for equal aggregate calls** of a block (D2).
 - **ORDER BY and FILTER inside aggregates, window functions and bare columns.** The restrictions
   stay.
