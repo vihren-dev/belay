@@ -8,6 +8,8 @@ import Belay.Sqlite.Model.Bags.ChoiceSamples
 import Belay.Sqlite.Model.Bags.GroupByLaws
 import Belay.Sqlite.Model.Bags.NDOrder
 import Belay.Sqlite.Model.Bags.Traverse
+import Belay.Sqlite.Model.Bags.FilterMap
+import Belay.Sqlite.Model.Bags.WindowLists
 
 set_option doc.verso true
 
@@ -142,3 +144,17 @@ example : (Bag.ofList [1, 2]).take 1 ≤ fun c => c.card = 1 := fun c h => by
   simpa using h.2
 
 example : (Bag.ofList [2, 1]).take 1 (Bag.ofList [2]) := Bag.take_sample 1 [2, 1]
+
+/-! ## A map that drops rows, and the window over arranged tie groups -/
+
+example : Bag.filterMap (fun n => if n = 0 then none else some (n + 1)) (Bag.ofList [0, 1, 2]) =
+    Bag.ofList [3, 2] := by
+  decide +kernel
+
+-- HAVING keeps the records that are present.
+example : Bag.filterMap id (Bag.ofList [some 1, none, some 2]) = Bag.ofList [2, 1] := by
+  decide +kernel
+
+-- OFFSET 1 and LIMIT 2 over the arranged tie groups `[1, 2]` and `[3, 4]`.
+example : Ranked.windowLists 1 (some 2) [[1, 2], [3, 4]] = [[2], [3]] := by decide +kernel
+example : Ranked.windowLists 1 (some 2) [[2, 1], [4, 3]] = [[1], [4]] := by decide +kernel

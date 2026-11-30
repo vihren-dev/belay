@@ -52,20 +52,33 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Bag.traverse_sample", "Bag.pick_map_perm", "Bag.filter_same_eq", "Bag.mem_groupBy",
     "Bag.card_pos_of_mem_groupBy", "Bag.groupBy_eq_of_partition", "ND.certain_iff",
     "ND.certain_bind", "ND.bind_mono", "Bag.map_arrange_sample", "Ranked.window_sample",
+    "Bag.mem_filterMap", "Bag.card_filterMap_le", "Bag.filterMap_some", "Bag.filterMap_guard",
+    "Bag.filterMap_filterMap", "Bag.map_filterMap", "Bag.filterMap_map", "Bag.filterMap_filter",
+    "Bag.filter_filterMap", "Bag.filterMap_append", "Bag.take_iff_slice",
+    "Ranked.flatten_windowLists", "Ranked.exists_lists", "Ranked.window_iff",
 )) + tuple(f"Belay.Sqlite.Model.Certificates.{name}" for name in (
     "Step.lawful_det", "Step.lawful_chain", "Step.lawful_each", "Step.lawful_pair",
     "Step.lawful_all", "Step.lawful_keepInput", "Step.lawful_readBlock", "Step.once_meaning",
     "Step.lawful_once", "CertaintyTest.meaning_eq_sample", "Step.checkWith_sound",
     "Step.checkWith_complete", "search_found", "search_exhausted", "search_stopped",
     "Step.searchWith_found", "Finder.search_found",
+    "Step.lawful_arrange", "Step.validEach_arrange_iff", "Step.eq_of_perm_of_allEqual",
+    "Step.lawful_window", "Step.window_sample_flatten", "Step.lawful_transport_iff",
+    "Step.lawful_transport", "Step.lawful_through_iff", "Step.lawful_through", "Step.lawful_mapOut",
+    "CertaintyTest.arrange", "CertaintyTest.chain", "CertaintyTest.each", "CertaintyTest.pair",
+    "CertaintyTest.all", "CertaintyTest.once", "CertaintyTest.transport", "CertaintyTest.through",
+    "CertaintyTest.mapOut",
 ))
 """The main theorems of the bag module: the laws of the bag operations, of ORDER BY, LIMIT, OFFSET
 and DISTINCT, of the canonical form, of equivalence and of the sample, the laws that connect
 each enumeration of choices with its meaning, the law of the decision of permitted lists, and the
 laws of the decision of a property of every permitted list, and the laws of joins, groups, one
-choice for each row, certain results and the samples of the choice steps. Then the main theorems
-of the certificate module: the law of each combinator of steps, of the certainty test, of the
-check with a certificate and of the bounded search."""
+choice for each row, certain results and the samples of the choice steps, the laws of a map that
+drops rows and of the window over arranged tie groups. Then the main theorems of the certificate
+module: the law of each combinator of steps, of the certainty test, of the check with a
+certificate and of the bounded search, the laws of the arrangement and the window steps, of a
+step with another type of choice, of a step on a part of an input and of a map of its output, and
+the certainty tests of the composed steps, whose definitions hold their laws."""
 
 COMPILE_DEADLINE_SECONDS = 60
 """The deadline for the audit file, which imports the model's root module."""
