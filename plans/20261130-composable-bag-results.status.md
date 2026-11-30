@@ -14,5 +14,7 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
 
 ## Progress
 
-- 2026-11-30: the owner accepted ADR 0035 with the recommended option of each decision, and
-  decided that the capability score does not gate it (decision 13). Task and status files.
+- 2026-11-30: the owner accepted ADR 0035. Two outcomes differ from the recommended options:
+  the line guesses are no limit and do not stop the work (decision 6), and the capability score
+  does not gate the ADR, with the losses of D13 accepted (decision 13, option (d)). Task and
+  status files.
