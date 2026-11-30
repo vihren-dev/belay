@@ -149,6 +149,9 @@ an error at the block. A named header argument binds the parameter of the same n
 `(v := 5)` for `:v`. `(values := lists)` binds every parameter by number, `(env := environment)`
 gives the clock, `(expected := outputs)` states the exact `List Output`, and `+error` expects the
 first SQL failure. `Belay.Sqlite.Tooling.SqlCommands.SqlDocGuide` explains each option with checked examples.
+A statement with the output `Output.permitted` has results that the model does not list, so its
+expected text fails even when it equals the result of the model; `(expected := outputs)` can
+state the complete output, with the `Output.permitted`.
 
 
 ## Proof costs

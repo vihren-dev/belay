@@ -60,13 +60,18 @@ open Belay.Sqlite Belay.Sqlite.SqlDoc
 -- even when it equals the one result; a program reads the rows of that result.
 #guard (checkOutputs (.outputs [.permitted (orderedResult [[1], [2]])])
   [.permitted (orderedResult [[1], [2]])]).isOk
-#guard !(checkOutputs (.outputs [Output.ordered [[1], [2]]]) [.permitted (orderedResult [[1], [2]])]).isOk
+#guard !(checkOutputs (.outputs [Output.ordered [[1], [2]]])
+  [.permitted (orderedResult [[1], [2]])]).isOk
 #guard match checkOutputs (.text "1\n2") [.done 0, .permitted (orderedResult [[1], [2]])] with
-  | .error (.textNotListed 1) => true
-  | _ => false
+  | .error (.textNotListed index) => index == 1
+  | .error (.sqlError _ _) | .error (.unmodeled _ _) | .error (.noAlternatives _)
+  | .error (.textMismatch _ _) | .error (.outputsMismatch _ _) | .ok () => false
 #guard match queryResult (.permitted (orderedResult [[1], [2]])) with
   | .ok rows => rows == [[1], [2]]
   | .error _ => false
+#guard Model.Output.table ["x"] (.permitted (orderedResult [[1], [2]])) ==
+  "a result that SQLite may give:\n\n" ++
+    Model.Output.table ["x"] (.rows (orderedResult [[1], [2]]))
 
 /-- A closed starting database that lets the adapter exercise a real write and read. -/
 def start : Database := db! r"CREATE TABLE t(x INTEGER); INSERT INTO t VALUES(1)"
