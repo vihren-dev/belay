@@ -48,11 +48,15 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   tests/test_recipe_limits.py` for the new entry in `tests/nix_suites.json`.
 - 2026-11-30: refactor: findings of the review of 300626fe. Kernel examples for `Finder.all` and
   `Finder.once` (new `FinderOnceExamples.lean`, a block whose choices depend on the chosen
-  arrangement), the decoder of the examples reads one digit for each input row, the import test
-  finds finder files in subdirectories, proof notes for the lawful toy steps, checked references,
-  and the two kinds of failure of D1 in this file. Tests: `just dev-build`, `lake build` of the
+  arrangement), the decoder of the examples reads at most one digit for each input row, the
+  import test finds finder files in subdirectories, proof notes for the lawful toy steps,
+  checked references, and the two kinds of failure of D1 in this file. Tests: `just dev-build`, `lake build` of the
   example modules, `python3 -m pytest tests/model_bag_imports_test.py
   tests/model_certificate_imports_test.py tests/model_bag_axioms_test.py`.
+- 2026-11-30: refactor: findings of the review of b5fef12e. Plain words of the law of the prefix
+  example, a decoder example with 21 rows, and in this file: a source with zero rows gives a
+  present run whose flags are checked, and the handling of "no run" is open, with a second law of
+  a step as a proposed deviation. Tests: `just dev-build`, `lake build` of the example modules.
 
 ## Proposed deviation from ADR 0035 D3
 
@@ -90,7 +94,8 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
 
 D1 has two kinds of failure: a run with a fault (its fault, overflow or mismatch, or the fault of
 its source rows), and no run at all (`Query.source` gives `none`, for example for a derived source
-whose run fails). A source with zero rows gives a run, so it is neither kind.
+whose run fails). A source with zero rows gives a run that is present; the fault flags of that run
+are still checked, as for each other run.
 
 - **A run with a fault.** The fault is part of the run value. The plan for slice 2 is a run type
   that holds the fault and the value that the evaluator gives with it today. `checkWith` takes
@@ -101,10 +106,12 @@ whose run fails). A source with zero rows gives a run, so it is neither kind.
 - **No run.** Slice 1 has no case for it. A run type with an option (`Option`) keeps "no run"
   apart from a run with a fault and from a run with zero rows, and `fails` is true on `none`. But
   `shown` must then give a result for `none`, and `Step.Lawful` makes the meaning permit that
-  result. So a step that can give no run does not fit the exact law: it needs the law of D1
-  (sound for the runs that do not fail, complete where no valid choice fails), as a second law
-  next to `Step.Lawful`, with combinators for it. This is open for slice 2 or 3; it does not
-  change the interface of slice 1.
+  result. So a step that can give no run does not fit the exact law. How slice 2 or 3 handles
+  "no run" is open. One option is a second law of a step, of the form of the theorems of D1
+  (sound for the runs that do not fail, complete where no valid choice fails), with combinators
+  for it; D8 gives one law for each step, so that option is a proposed deviation pending an
+  owner decision. Another option keeps the exact law for the steps and puts "no run" only into
+  the theorems of the query, as D1 does.
 
 ## Where the interface may not carry a step of D4 or D5
 

@@ -1,0 +1,96 @@
+{
+  "caller": "claude",
+  "commit": "b5fef12e996f4d2a5392bc3b2e6ac2bcaa083bb0",
+  "date": "2026-11-30T18:39:12+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/CertificateExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/Each.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/Finder.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/FinderExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/FinderOnceExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/Pair.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/Step.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261130-composable-bag-results.status.md",
+    "reviews/20261130T183457Z-300626fe/resolution-1-20261130T183641Z.json",
+    "reviews/20261130T183457Z-300626fe/resolution-10-20261130T183646Z.json",
+    "reviews/20261130T183457Z-300626fe/resolution-2-20261130T183641Z.json",
+    "reviews/20261130T183457Z-300626fe/resolution-3-20261130T183642Z.json",
+    "reviews/20261130T183457Z-300626fe/resolution-4-20261130T183643Z.json",
+    "reviews/20261130T183457Z-300626fe/resolution-5-20261130T183643Z.json",
+    "reviews/20261130T183457Z-300626fe/resolution-6-20261130T183644Z.json",
+    "reviews/20261130T183457Z-300626fe/resolution-7-20261130T183644Z.json",
+    "reviews/20261130T183457Z-300626fe/resolution-8-20261130T183645Z.json",
+    "reviews/20261130T183457Z-300626fe/resolution-9-20261130T183645Z.json",
+    "reviews/20261130T183457Z-300626fe/review.json",
+    "tests/model_certificate_imports_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261130T183912Z-b5fef12e#1",
+      "line": 37,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/FinderOnceExamples.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring says a length is valid exactly when its prefix digits are permitted, but `take` at an invalid length returns the whole arrangement, whose digits are permitted. Fix: state that for every input a result is permitted exactly when some valid arrangement and prefix length produce it, and that the default choice is valid."
+    },
+    {
+      "id": "20261130T183912Z-b5fef12e#2",
+      "line": 28,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/FinderExamples.lean",
+      "rule": "R11",
+      "severity": "should",
+      "text": "Every decoder example still passes with the old fixed fuel of 20, so none checks the change to input-length fuel. Fix: add a kernel example that decodes a 21-digit arrangement and checks all 21 digits."
+    },
+    {
+      "id": "20261130T183912Z-b5fef12e#3",
+      "line": 51,
+      "path": "plans/20261130-composable-bag-results.status.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The status says the decoder reads one digit per input row, but `decodeDigits` stops early when the remaining number has one digit. Fix: say the decoder reads at most one digit per input row."
+    },
+    {
+      "id": "20261130T183912Z-b5fef12e#4",
+      "line": 93,
+      "path": "plans/20261130-composable-bag-results.status.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The status treats zero source rows as evidence that a run has no fault, but D1 checks the source fault and run failure flags independently of row count. Fix: say that zero source rows give a present run whose failure flags must still be checked."
+    },
+    {
+      "id": "20261130T183912Z-b5fef12e#5",
+      "line": 105,
+      "path": "plans/20261130-composable-bag-results.status.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The status presents a second step law and corresponding combinators as required by D1, but D1 places the failure conditions on query theorems and D8 specifies one exact law for each choosing step. Fix: record missing-run handling as open and mark the second step law as a proposed deviation pending an owner decision."
+    }
+  ],
+  "id": "20261130T183912Z-b5fef12e",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
