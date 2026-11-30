@@ -65,7 +65,9 @@ private theorem mapM_iff {s : Step I C R S T} (h : s.Lawful) : ∀ (ls : List I)
         exact ⟨_, ⟨c, v, rfl⟩, _, ⟨cs, vs, rfl⟩, rfl⟩
 
 /-- For each step {lit}`s` whose default choices are valid, and each list of inputs {lit}`ls`: the
-default choices of {lit}`ls` are valid for {lit}`ls` in list order. -/
+default choices of {lit}`ls` are valid for {lit}`ls` in list order.
+Proof sketch: induction on {lit}`ls`; the default choice of the first input is valid, and the
+induction hypothesis gives the other inputs. -/
 private theorem validEach_default {s : Step I C R S T} (h : ∀ l, s.valid l (s.default l) = true) :
     ∀ ls : List I, s.validEach ls (ls.map s.default) = true
   | [] => rfl

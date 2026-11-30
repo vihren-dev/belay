@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.model_bag_imports_test import BAG_PARTS, import_problems, module_parts, printed_imports
+from tests.model_bag_imports_test import BAG_PARTS, import_problems, in_module, module_parts, printed_imports
 from tests.runtime_fixtures import require_file
 
 CERTIFICATE_PARTS = ("Belay", "Sqlite", "Model", "Certificates")
@@ -31,15 +31,14 @@ FINDER_PREFIX = "Finder"
 
 def finder_problems(importer: str, printed: str, search_roots: Sequence[Path]) -> list[str]:
     """When the file with the name `importer` is a file of laws (its name does not begin with
-    `FINDER_PREFIX`), each file of finders of the certificate module that `lean --deps` printed
-    for it. A file of finders can import each file."""
+    `FINDER_PREFIX`), each file of finders of the certificate module, also in a subdirectory, that
+    `lean --deps` printed for it. A file of finders can import each file."""
     if importer.startswith(FINDER_PREFIX):
         return []
     problems: list[str] = []
     for line in filter(None, (line.strip() for line in printed.splitlines())):
         parts = module_parts(Path(line).resolve(), search_roots)
-        if (parts is not None and parts[:-1] == CERTIFICATE_PARTS
-                and parts[-1].startswith(FINDER_PREFIX)):
+        if parts is not None and in_module(parts, CERTIFICATE_PARTS) and parts[-1].startswith(FINDER_PREFIX):
             problems.append(f"imports the finder {'/'.join(parts)}")
     return problems
 
@@ -59,13 +58,15 @@ def test_problems_accept_the_bag_and_the_certificate_modules() -> None:
 
 @pytest.mark.unit
 def test_finder_problems_name_a_finder_import_of_a_file_of_laws() -> None:
-    """`finder_problems` names the finder files that a file of laws imports, and accepts each import
-    of a file of finders."""
+    """`finder_problems` names the finder files that a file of laws imports, also in a subdirectory,
+    and accepts each import of a file of finders."""
     roots = (Path("/model/lib"),)
     printed = ("/model/lib/Belay/Sqlite/Model/Certificates/Step.olean\n"
-               "/model/lib/Belay/Sqlite/Model/Certificates/FinderCombinators.olean\n")
+               "/model/lib/Belay/Sqlite/Model/Certificates/FinderCombinators.olean\n"
+               "/model/lib/Belay/Sqlite/Model/Certificates/Sub/FinderSub.olean\n")
     assert finder_problems("CheckExamples", printed, roots) == [
-        "imports the finder Belay/Sqlite/Model/Certificates/FinderCombinators"]
+        "imports the finder Belay/Sqlite/Model/Certificates/FinderCombinators",
+        "imports the finder Belay/Sqlite/Model/Certificates/Sub/FinderSub"]
     assert finder_problems("FinderExamples", printed, roots) == []
 
 

@@ -8,8 +8,9 @@ set_option doc.verso true
 {lit}`Step.pair` runs two steps on the same input, each with its own choice, for example two
 aggregates of one group. {lit}`Step.all` folds this over a list of steps of one type, for example
 the aggregates of a select list. The choices are independent: the meaning permits each
-combination of the results of the steps. Steps on different parts of an input are a chain of a
-projection step ({name}`Belay.Sqlite.Model.Certificates.Step.det`) and a pair.
+combination of the results of the steps. For steps on different parts of an input, each
+part of the pair is a chain of its own projection step
+({name}`Belay.Sqlite.Model.Certificates.Step.det`) from the common input and its step.
 -/
 
 namespace Belay.Sqlite.Model.Certificates

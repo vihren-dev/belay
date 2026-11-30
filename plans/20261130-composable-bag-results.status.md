@@ -46,6 +46,13 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   tests/test_model_package.py -k "not installed"`, and `python3 -m pytest -m "not mutants"
   tests/test_test_ownership.py tests/test_nix_test_targets.py tests/test_ci_scope.py
   tests/test_recipe_limits.py` for the new entry in `tests/nix_suites.json`.
+- 2026-11-30: refactor: findings of the review of 300626fe. Kernel examples for `Finder.all` and
+  `Finder.once` (new `FinderOnceExamples.lean`, a block whose choices depend on the chosen
+  arrangement), the decoder of the examples reads one digit for each input row, the import test
+  finds finder files in subdirectories, proof notes for the lawful toy steps, checked references,
+  and the two kinds of failure of D1 in this file. Tests: `just dev-build`, `lake build` of the
+  example modules, `python3 -m pytest tests/model_bag_imports_test.py
+  tests/model_certificate_imports_test.py tests/model_bag_axioms_test.py`.
 
 ## Proposed deviation from ADR 0035 D3
 
@@ -65,8 +72,9 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   forms of the inputs of the evaluator.
 - A combinator is a step: a certificate of a composed step is the tuple of the choices of its
   parts (pairs and lists), so `checkWith`, the search and the finders apply to each composed step.
-- `Step.pair` and `Step.all` take one input; their laws need the same form for the parts. A pair
-  over different parts of an input is a chain of a projection (`Step.det`) and a pair.
+- `Step.pair` and `Step.all` take one input; their laws need the same form for the parts. For
+  steps on different parts of an input, each part of the pair is a chain of its own projection
+  (`Step.det`) from the common input and its step.
 - `Step.once` is a chain of `Step.keepInput` and `Step.readBlock`. The block is a family of steps
   indexed by the run of the choosing step; its conditions (`Step.BlockLawful`) need one `form`,
   one `shown` and a meaning `meaningAt` of the chosen result for each member of the family.
@@ -80,23 +88,33 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
 
 ## How a failing step fits (D6)
 
-A run that fails is a run value, not a missing run. The plan for slice 2 is a run type that holds a
-fault and a value (for example the fallback value that the evaluator gives today with its fault), so
-the exact law of `Step.Lawful` holds for the value. `checkWith` takes `fails : R → Bool`, which
-reads the fault and rejects a failing run; `Step.checkWith_sound` holds for each `fails`, and
-`Step.checkWith_complete` needs that no valid choice fails (D6, first case). In a chain, the run of
-the first step is the input of the second, so its fault reaches the second step, which can keep it
-in its own run.
+D1 has two kinds of failure: a run with a fault (its fault, overflow or mismatch, or the fault of
+its source rows), and no run at all (`Query.source` gives `none`, for example for a derived source
+whose run fails). A source with zero rows gives a run, so it is neither kind.
+
+- **A run with a fault.** The fault is part of the run value. The plan for slice 2 is a run type
+  that holds the fault and the value that the evaluator gives with it today. `checkWith` takes
+  `fails : R → Bool`, which reads the fault and rejects a failing run; `Step.checkWith_sound`
+  holds for each `fails`, and `Step.checkWith_complete` needs that no valid choice fails (D6,
+  first case). In a chain, the run of the first step is the input of the second, so its fault
+  reaches the second step, which can keep it in its own run.
+- **No run.** Slice 1 has no case for it. A run type with an option (`Option`) keeps "no run"
+  apart from a run with a fault and from a run with zero rows, and `fails` is true on `none`. But
+  `shown` must then give a result for `none`, and `Step.Lawful` makes the meaning permit that
+  result. So a step that can give no run does not fit the exact law: it needs the law of D1
+  (sound for the runs that do not fail, complete where no valid choice fails), as a second law
+  next to `Step.Lawful`, with combinators for it. This is open for slice 2 or 3; it does not
+  change the interface of slice 1.
 
 ## Where the interface may not carry a step of D4 or D5
 
-- A step whose meaning cannot give a result for a failing run: the law is exact over the value of
-  each valid run, including failing runs. If the meaning of SQLite has no result for such a run,
-  the step needs the run type above, or a weaker law (soundness for runs that do not fail).
+- A step whose meaning cannot give a result for a failing run, and each step that can give no
+  run: the law is exact over the value of each valid run, including failing runs. Such a step
+  needs the run type above, or the weaker law of D1 (see "How a failing step fits").
 - A step whose validity depends on a later step, or a choice shared across blocks that `once` does
   not index: `once` shares a choice only with one block on the same input.
-- `Step.pair` and `Step.all` need equal forms; the operands of a compound with different inputs
-  need a projection chain first.
+- `Step.pair` and `Step.all` need equal forms; for the operands of a compound with different
+  inputs, each operand needs its own projection chain first.
 - Steps that differ in their choice type cannot be in one `Step.all` list; they need nested pairs.
 
 ## General forms of the new statements
@@ -123,4 +141,5 @@ in its own run.
 - `Step.checkWith_sound`: for each `fails` and `same`; `Step.checkWith_complete`: for each reflexive
   `same` and input on which no valid choice fails.
 - `search_found`, `search_exhausted`, `search_stopped`, `search_ne_stopped`: for each Boolean check,
-  limit and list of candidates. `Step.searchWith_found` and `Finder.search_found`: for each finder.
+  limit and list of candidates. `Step.searchWith_found`: for each list of candidates.
+  `Finder.search_found`: for each finder.

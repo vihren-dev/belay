@@ -35,8 +35,9 @@ def cartesian {α : Type} : List (List α) → List (List α)
 namespace Finder
 variable {s : Step I C R S T}
 
-/-- The finder with no decoder whose one candidate is the default choice. It finds a certificate
-only for the result of the sample. -/
+/-- The finder with no decoder whose one candidate is the default choice. Its search passes for
+the result {lit}`out` only when the run of the default choice does not fail and shows a result
+that compares the same as {lit}`out`. -/
 def default (s : Step I C R S T) : Finder s where
   decode _ _ := []
   candidates l := [s.default l]
