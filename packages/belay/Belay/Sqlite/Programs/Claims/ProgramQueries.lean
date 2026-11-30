@@ -16,8 +16,8 @@ open Belay.Sqlite.Model Lean Elab Tactic
 * {name}`Output.oneOf`: the rows of the first result in the order of {name}`compareRanked`, as for
   {name}`Output.rows`, so that the run of a program is one run that SQLite permits; no rows for a
   list without results;
-* {name}`Output.permitted`: the rows of its one result, in the order of {name}`sampleRows`; SQLite
-  may give other results;
+* {name}`Output.permitted`: the rows of its one result, in the order of {name}`sampleRows`; the
+  output does not say whether SQLite may give other results;
 * {name}`Output.unmodeled`: no rows. A run does not give this output to a program; it ends the
   program.
 

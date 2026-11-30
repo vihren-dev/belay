@@ -57,8 +57,8 @@ formula:
   in it satisfies {lit}`Q`;
 * {name}`Output.done`, {name}`Output.error`, {name}`Output.unmodeled` and
   {name}`Output.permitted`: false, for every {lit}`Q`, also for {lit}`fun _ => True`. An output
-  {name}`Output.permitted` gives one result of several, so a claim about each result is proved
-  over the meaning of the query.
+  {name}`Output.permitted` gives one result and does not list the others, so a claim about each
+  result is proved over the meaning of the query.
 
 The property reads a ranked result ({name}`Bags.Ranked`): its tie groups, the bag of all its rows
 ({name}`Bags.Ranked.toBag`), or the lists that it permits ({name}`Bags.Ranked.arrange`). An empty

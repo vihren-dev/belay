@@ -100,7 +100,7 @@ def orderRiskWarnings (items : List (Located Syntax.Statement)) : List Diagnosti
   (items.filter (limitsWithoutOrder ·.value)).map orderRiskDiagnostic
 
 /-- The number of results of an output with several listed permitted results. An output
-{name}`Output.permitted` lists one result of several, so it gives none. -/
+{name}`Output.permitted` gives one result and does not list the others, so it gives none. -/
 def permittedResults? : Output → Option Nat
   | .oneOf results => some results.length
   | .rows _ | .done _ | .error _ | .unmodeled _ | .permitted _ => none

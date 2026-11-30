@@ -29,11 +29,12 @@ inductive Output where
   | oneOf (results : List (Bags.Ranked (List Value)))
   /-- A statement that the model does not describe, with the reason. A run stops at it. -/
   | unmodeled (reason : String)
-  /-- A query that SQLite can answer with more than one result, and whose results the model does
-  not list: the argument is one result that SQLite may give, the result of the model's own run in
-  canonical form ({name}`Bags.Ranked.canon`). The meaning of the query gives the other results
-  that SQLite may give, so this output does not say that SQLite gives this result. A claim that
-  must hold for each result is proved over the meaning, not over this output. -/
+  /-- A query whose results the model does not list: the argument is one result that SQLite may
+  give, the result of the model's own run in canonical form ({name}`Bags.Ranked.canon`). The
+  output does not say whether SQLite may give other results: the meaning of the query gives all
+  of them, and a conservative test can leave a query with one result unlisted. So this output
+  does not say that SQLite gives this result. A claim that must hold for each result is proved
+  over the meaning, not over this output. -/
   | permitted (result : Bags.Ranked (List Value))
 
 /-- Whether two outputs are equal: the same constructor with equal arguments. Ranked results
