@@ -67,12 +67,14 @@ def meaningRead? (hints : Select.Hints) (goal : MVarId) (statement values : Term
 
 /-- Apply {name}`Sql.check_query_of_rows` to the check of a query of one SELECT statement with its
 values, when evaluation gives the output of the step as {name}`Output.rows` of one result: after
-the projections of the context are reduced, {name}`Select.closeSide` computes the output. The
+the projections of the context are reduced, the kernel computes the output
+({name}`Select.closeByEvaluation`). Only evaluation is tried: the elaborator cannot unfold the
+step of another output, such as {lit}`Output.oneOf`, within its depth limit. The
 result is the goal of the post for the rows of the result, with the next context unfolded
 ({name}`ExecutionContext.next`), so that the program continues at a concrete context. For example,
 a read that follows a permitted read in a program continues here. When evaluation does not give
 rows, the result is {lean}`(none : Option MVarId)` and the state is as before. -/
-def rowsRead? (hints : Select.Hints) (goal : MVarId) (statement values : Term) :
+def rowsRead? (goal : MVarId) (statement values : Term) :
     TacticM (Option MVarId) := do
   let saved ← Tactic.saveState
   try
@@ -88,7 +90,7 @@ def rowsRead? (hints : Select.Hints) (goal : MVarId) (statement values : Term) :
     let some reached ← goals.findM? (tagged `reached) | throwError "no last premise"
     setGoals [output]
     evalTactic (← `(tactic| try dsimp only))
-    unless ← Select.closeSide hints (← getMainGoal) do throwError "open premise"
+    unless ← Select.closeByEvaluation (← getMainGoal) do throwError "open premise"
     for other in goals do
       unless other == reached || (← other.isAssigned) do throwError "open argument"
     setGoals [reached]

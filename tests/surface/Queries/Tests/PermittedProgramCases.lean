@@ -32,8 +32,9 @@ theorem concat_one_row :
   all_goals sql_select
 
 /-- For each run of the program from the initial context, the second query, which runs after the
-permitted read, gives the count 2. {lit}`sql_run` gives the second read a goal over the meaning of
-the count query ({name}`Sql.check_query_meaning`), and {lit}`sql_select` proves it. -/
+permitted read, gives the count 2. {lit}`sql_run` reads the permitted read with
+{name}`Sql.check_query_meaning`; at the context after it, evaluation gives the rows of the count
+read ({name}`Sql.check_query_of_rows`), and {lit}`sql_select` proves the rest. -/
 theorem count_after_concat :
     concatThenCount.check (fun result _ => result.2 = .ok [[.integer 2]])
       (ExecutionContext.initial tie {}) := by
@@ -54,6 +55,29 @@ theorem outputs_without_error :
     rcases member with rfl | rfl
     · exact shows.isError_endsRun.1
     · rfl
+
+/-- One row of {lit}`t` in the order of the key: the two rows tie, so SQLite may give either. -/
+def firstScript : Script := sql r"SELECT v FROM t ORDER BY k LIMIT 1"
+
+/-- The program: the permitted read {name}`concatScript`, then one row of the tie. -/
+def concatThenFirst : Sql (Except Nat (List (List Value))) := do
+  let _ ← query concatScript
+  query firstScript
+
+/-- For each run of the program from the initial context, no output of the trace is an error.
+The output of the second read is a choice between two listed results
+({name}`Model.Output.oneOf`), so evaluation gives no rows of one result: {lit}`sql_run` reads it
+with {name}`Sql.check_query_meaning` too, and the post holds for each output that the rule allows
+({name}`Model.Output.Shows`). -/
+theorem first_without_error :
+    concatThenFirst.check (fun _ ctx => ∀ output ∈ ctx.outputs, output.isError = false)
+      (ExecutionContext.initial tie {}) := by
+  sql_run
+  all_goals
+    intro output member
+    simp only [ExecutionContext.initial, List.nil_append, List.mem_append, List.mem_singleton]
+      at member
+    rcases member with rfl | rfl <;> exact (Model.Output.Shows.isError_endsRun ‹_›).1
 
 /-- The resolved query {lit}`SELECT count(*), count(value) FROM t`: one group of all the rows of
 the first table, with two counts. -/
@@ -76,6 +100,7 @@ end PermittedProgramCases
 #print axioms PermittedProgramCases.concat_one_row
 #print axioms PermittedProgramCases.count_after_concat
 #print axioms PermittedProgramCases.outputs_without_error
+#print axioms PermittedProgramCases.first_without_error
 #print axioms PermittedProgramCases.counts_listed
 #print axioms Belay.Sqlite.Sql.check_exec_permitted
 #print axioms Belay.Sqlite.Sql.succeedsFrom_permitted
