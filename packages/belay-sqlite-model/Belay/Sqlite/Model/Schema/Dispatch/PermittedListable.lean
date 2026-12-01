@@ -23,7 +23,7 @@ theorem Resolved.Query.listableOn_of_ungrouped {context : Resolved.EvalContext}
   rw [Resolved.Query.listableOn_eq, certain, Bool.and_true]
   simp only [Resolved.Query.headTest, Certificates.CertaintyTest.chain,
     Certificates.CertaintyTest.det, Resolved.recordsTest_test_of_not_aggregate aggregate,
-    Bool.and_self]
+    Bool.and_self, Bool.or_true]
 
 /-- For each query statement: if for each source rows {lit}`source` that the sources of the query
 give in the context of the statement ({name}`Resolved.statementContext`), the query is listable on

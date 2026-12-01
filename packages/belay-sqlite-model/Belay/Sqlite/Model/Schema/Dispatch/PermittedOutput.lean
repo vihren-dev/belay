@@ -115,7 +115,7 @@ theorem Resolved.Query.listableOn_of_plain {context : Resolved.EvalContext} {que
   generalize Option.map Resolved.sameRecord query.distinct = same
   intro plain
   subst plain
-  rfl
+  exact Bool.or_true _
 
 /-- For each query statement whose query is not an aggregate query and has no {lit}`DISTINCT`:
 {name}`Resolved.Query.permittedOn` gives {lean}`(none : Option (Ranked (List Value)))`.

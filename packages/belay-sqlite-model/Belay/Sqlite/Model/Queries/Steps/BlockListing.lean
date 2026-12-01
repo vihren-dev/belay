@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model.Queries.Steps.BlockLaws
+import Belay.Sqlite.Model.Queries.Steps.WindowZero
 import Belay.Sqlite.Model.Certificates.OrderTailListing
 
 set_option doc.verso true
@@ -6,17 +7,17 @@ set_option doc.verso true
 /-!
 # Listable query blocks and the listing law
 
-A query block is *listable* on its source rows ({lit}`Query.listableOn`, ADR 0035, D9) when the
-certainty test of each step that chooses holds, except the window of OFFSET and LIMIT and the tie
-groups: the test of the records ({lit}`recordsTest`) and the test of DISTINCT. Then only the
-window chooses. For a listable query that is not compound and whose window binds
-({lit}`Query.bindWindow`) to a query {lit}`bound`, the list of the results that the evaluator
-enumerates for {lit}`bound` ({lit}`Query.possibleResults`) is exactly the canonical forms of the
-results that the meaning permits ({lit}`Query.mem_possibleResults_iff_meaningOn`). When the window
-does not bind, the meaning permits no result, and the law says nothing. The test of the whole block
-({lit}`Query.blockTest`) implies that the block is listable ({lit}`Query.listableOn_of_blockTest`).
-The test can be conservative: a block whose results depend on no choice can be not listable.
--/
+A query block is *listable* on its source rows ({lit}`Query.listableOn`, ADR 0035, D9) when its
+window keeps no row ({lit}`Query.windowEmpty`), or when the certainty test of each step that chooses
+holds, except the window of OFFSET and LIMIT and the tie groups: the test of the records
+({lit}`recordsTest`) and the test of DISTINCT. Then only the window chooses. For a listable query
+that is not compound and whose window binds ({lit}`Query.bindWindow`) to a query {lit}`bound`, the
+list of the results that the evaluator enumerates for {lit}`bound` ({lit}`Query.possibleResults`) is
+exactly the canonical forms of the results that the meaning permits
+({lit}`Query.mem_possibleResults_iff_meaningOn`). When the window does not bind, the meaning permits
+no result, and the law says nothing. The test of the whole block ({lit}`Query.blockTest`) implies
+that the block is listable ({lit}`Query.listableOn_of_blockTest`). The test can be conservative: a
+block whose results depend on no choice can be not listable. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -44,16 +45,16 @@ theorem Query.headStep_sample (context : EvalContext) (query : Query) (rows : Li
     (query.headStep context).sample rows = records context query (filtered context query rows) {} :=
   recordsStep_sample context query (filtered context query rows)
 
-/-- Whether a query block is listable on the source rows {lit}`rows` (ADR 0035, D9): the test of
-the records is true ({name}`Query.headTest`), and the test of the DISTINCT step
-({name}`CertaintyTest.distinctOr`) is true on the sample records. The window of OFFSET and LIMIT
-and the tie groups are not tested, and the test reads no field of the window, so a query and the
-query with its window bound ({name}`Query.bindWindow`) are listable on the same rows. For a
-compound query, the test reads only the fields of the block. -/
+/-- Whether a query block is listable on the source rows {lit}`rows` (ADR 0035, D9): the window
+keeps no row with the values of the context ({name}`Query.windowEmpty`), or the test of the
+records is true ({name}`Query.headTest`) and the test of the DISTINCT step
+({name}`CertaintyTest.distinctOr`) is true on the sample records. The tie groups and a window that
+keeps rows are not tested. For example, {lit}`SELECT group_concat(v) FROM t LIMIT 0` is listable
+on each rows. For a compound query, the test reads only the fields of the block. -/
 def Query.listableOn (context : EvalContext) (query : Query) (rows : List (List Value)) : Bool :=
-  (query.headTest context).test rows &&
+  query.windowEmpty context || ((query.headTest context).test rows &&
     (CertaintyTest.distinctOr (query.distinct.map sameRecord)).test
-      ((query.headStep context).sample rows)
+      ((query.headStep context).sample rows))
 
 /-- For each context, query and source rows: the test of the block is the test of the first two
 steps and the test of the tail on their sample. Proof sketch: by definition of the chain. -/
@@ -71,33 +72,43 @@ theorem Query.listableOn_of_blockTest {context : EvalContext} {query : Query}
     query.listableOn context rows = true := by
   rw [Query.blockTest_test, Query.orderTailCertainty, CertaintyTest.orderTail_test] at certain
   simp only [Bool.and_eq_true] at certain
-  exact Bool.and_eq_true_iff.mpr ⟨certain.1, certain.2.1⟩
+  rw [Query.listableOn, Bool.or_eq_true]
+  exact .inr (Bool.and_eq_true_iff.mpr ⟨certain.1, certain.2.1⟩)
 
-/-- For each list of values, query, query {lit}`bound` that {name}`Query.bindWindow` gives for it,
-context and source rows: {lit}`bound` is listable on the rows exactly when the query is.
-Proof sketch: {lit}`bound` is the query with other window fields ({name}`Query.bindWindow_some`),
-which the test does not read. -/
-theorem Query.listableOn_bound {parameters : List Value} {query bound : Query}
-    (found : query.bindWindow parameters = some bound) (context : EvalContext)
-    (rows : List (List Value)) : bound.listableOn context rows = query.listableOn context rows := by
+/-- For each context, query, query {lit}`bound` that {name}`Query.bindWindow` gives for it with the
+values of the context, and source rows: {lit}`bound` is listable on the rows exactly when the
+query is. Proof sketch: the windows of both keep no row together
+({name}`Query.windowEmpty_bound`), and {lit}`bound` is the query with other window fields
+({name}`Query.bindWindow_some`), which the other tests do not read. -/
+theorem Query.listableOn_bound {context : EvalContext} {query bound : Query}
+    (found : query.bindWindow context.parameters = some bound) (rows : List (List Value)) :
+    bound.listableOn context rows = query.listableOn context rows := by
+  have empty := Query.windowEmpty_bound found
   obtain ⟨limit, offset, rfl⟩ := Query.bindWindow_some _ query bound found
+  unfold Query.listableOn
+  rw [empty]
   rfl
 
-/-- For each context, query that is not compound, and source rows on which the query is listable
-({name}`Query.listableOn`): the meaning of the block step on the bag of the rows is the window of
-OFFSET and LIMIT over the tie groups of the records of the evaluator ({name}`Query.uniqueRecords`
-with the default certificate, in the order of {name}`Query.recordOrder`), each group the bag of
-its result rows.
-Proof sketch: the first two steps are certain, so they permit only the bag of their sample
-({name}`CertaintyTest.meaning_eq_sample`); the tail on a certain DISTINCT is the window of the tie
-groups ({name}`Step.orderTail_meaning_of_test`), and its DISTINCT sample is the records of the
-evaluator ({name}`Query.uniqueRecords_eq`). -/
+/-- For each context, query that is not compound and whose {lit}`LIMIT` is not a parameter, and
+source rows on which the query is listable ({name}`Query.listableOn`): the meaning of the block step
+on the bag of the rows is the window of OFFSET and LIMIT over the tie groups of the records of the
+evaluator ({name}`Query.uniqueRecords` with the default certificate, in the order of
+{name}`Query.recordOrder`), each group the bag of its result rows. Proof sketch: a window that keeps
+no row permits only the empty result ({name}`Query.blockStep_meaning_of_limit_zero`,
+{name}`Ranked.window_zero`). Else the first two steps are certain, so they permit only the bag of
+their sample ({name}`CertaintyTest.meaning_eq_sample`); the tail on a certain DISTINCT is the window
+of the tie groups ({name}`Step.orderTail_meaning_of_test`), and its DISTINCT sample is the records
+of the evaluator ({name}`Query.uniqueRecords_eq`). -/
 theorem Query.blockStep_meaning_of_listable {context : EvalContext} {query : Query}
     {rows : List (List Value)} (simple : query.compound = none)
-    (listable : query.listableOn context rows = true) :
+    (literal : query.limitParameter = none) (listable : query.listableOn context rows = true) :
     (query.blockStep context).meaning (Bag.ofList rows) =
       Ranked.window query.offset query.limit
         ((query.tieGroupRows context rows).map Bag.ofList) := by
+  rw [Query.listableOn, Bool.or_eq_true, Query.windowEmpty_literal context literal,
+    beq_iff_eq] at listable
+  rcases listable with zero | listable
+  · rw [Query.blockStep_meaning_of_limit_zero context rows zero, zero, Ranked.window_zero]
   obtain ⟨head, distinct⟩ := Bool.and_eq_true_iff.mp listable
   have first := (query.headTest context).meaning_eq_sample
     (Step.lawful_chain (whereStep_lawful context query) (recordsStep_lawful context query)
@@ -119,21 +130,23 @@ theorem Query.blockStep_meaning_of_listable {context : EvalContext} {query : Que
   rw [unarranged]
   rfl
 
-/-- The listing law over source rows (ADR 0035, D9): for each context, query that is not compound,
-source rows on which the query is listable ({name}`Query.listableOn`), and ranked result
-{lit}`result`: {lit}`result` is in the list of the results of the evaluator
-({name}`Query.possibleResults`) exactly when the meaning of the block step on the bag of the rows
-permits a result whose canonical form ({name}`Ranked.canon`) is {lit}`result`.
-Proof sketch: the meaning is the window of the tie groups
-({name}`Query.blockStep_meaning_of_listable`), and the list of the window results over these
-groups permits exactly the results of that window ({name}`Ranked.mem_windowResults`). -/
+/-- The listing law over source rows (ADR 0035, D9): for each context, query that is not compound
+and whose {lit}`LIMIT` is not a parameter, source rows on which the query is listable
+({name}`Query.listableOn`), and ranked result {lit}`result`: {lit}`result` is in the list of the
+results of the evaluator ({name}`Query.possibleResults`) exactly when the meaning of the block step
+on the bag of the rows permits a result whose canonical form ({name}`Ranked.canon`) is
+{lit}`result`. Proof sketch: the meaning is the window of the tie groups
+({name}`Query.blockStep_meaning_of_listable`), and the list of the window results over these groups
+permits exactly the results of that window ({name}`Ranked.mem_windowResults`). -/
 theorem Query.mem_possibleResults_iff_blockStep {context : EvalContext} {query : Query}
     {rows : List (List Value)} (simple : query.compound = none)
-    (listable : query.listableOn context rows = true) (result : Ranked (List Value)) :
+    (literal : query.limitParameter = none) (listable : query.listableOn context rows = true)
+    (result : Ranked (List Value)) :
     result ∈ query.possibleResults context rows ↔
       ∃ permitted, (query.blockStep context).meaning (Bag.ofList rows) permitted ∧
         permitted.canon = result := by
-  rw [Query.blockStep_meaning_of_listable simple listable, Query.possibleResults, List.mem_map]
+  rw [Query.blockStep_meaning_of_listable simple literal listable, Query.possibleResults,
+    List.mem_map]
   simp only [Ranked.mem_windowResults]
 
 /-- The listing law with the window bound (ADR 0035, D9): for each context, query that is not
@@ -151,8 +164,11 @@ theorem Query.mem_possibleResults_iff_meaningOn {context : EvalContext} {query b
     result ∈ bound.possibleResults context rows ↔
       ∃ permitted, query.meaningOn context (Bag.ofList rows) permitted ∧
         permitted.canon = result := by
-  rw [Query.mem_possibleResults_iff_blockStep (Query.bound_simple found simple)
-    ((Query.listableOn_bound found context rows).trans listable)]
+  have literal : bound.limitParameter = none := by
+    obtain ⟨limit, offset, rfl⟩ := Query.bindWindow_some _ query bound found
+    rfl
+  rw [Query.mem_possibleResults_iff_blockStep (Query.bound_simple found simple) literal
+    ((Query.listableOn_bound found rows).trans listable)]
   simp only [Query.meaningOn, found, Option.some.injEq, exists_eq_left']
 
 /-- Whether a query block is listable over a database: it is listable on the source rows that
@@ -165,27 +181,5 @@ def Query.listable (context : EvalContext) (query : Query) (database : Database)
   match query.source context database initial with
   | some source => query.listableOn context source.rows
   | none => false
-
-/-- The listing law over a database (ADR 0035, D9): for each context, query that is not compound
-and has no derived source, database, initial database, source rows {lit}`source` that
-{name}`Query.source` gives, query {lit}`bound` that {name}`Query.bindWindow` gives with the values
-of the context, and ranked result {lit}`result`, if the query is listable over the database
-({name}`Query.listable`): {lit}`result` is in the list of the results of {lit}`bound` on the
-source rows ({name}`Query.possibleResults`) exactly when the meaning of the query over the
-database ({name}`Query.meaning`) permits a result whose canonical form is {lit}`result`.
-Proof sketch: the meaning is the meaning on the bag of the source rows ({name}`Query.meaning_iff`),
-and {name}`Query.mem_possibleResults_iff_meaningOn`. -/
-theorem Query.mem_possibleResults_iff_meaning {context : EvalContext} {query bound : Query}
-    {database : Database} {initial : Option Database} (simple : query.compound = none)
-    (plain : query.sources.all (!·.source.isSubquery) = true) {source : SourceRows}
-    (found : query.source context database initial = some source)
-    (bound_found : query.bindWindow context.parameters = some bound)
-    (listable : query.listable context database initial = true) (result : Ranked (List Value)) :
-    result ∈ bound.possibleResults context source.rows ↔
-      ∃ permitted, query.meaning context database initial permitted ∧
-        permitted.canon = result := by
-  rw [Query.listable, found] at listable
-  rw [Query.mem_possibleResults_iff_meaningOn simple bound_found listable]
-  simp only [Query.meaning_iff plain found]
 
 end Belay.Sqlite.Model.Resolved
