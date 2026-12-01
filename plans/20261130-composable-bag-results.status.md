@@ -223,7 +223,7 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     test reads the imports with the pinned compiler (`lean --deps-json`) from the sources of
     the checkout. The root module and example files are exempt.
   - Limits of the finders: a proposal permutes at most one tie group. A candidate with an
-    arrangement before `DISTINCT` cannot pass while `Query.distinctCertain` is false for the
+    arrangement before `DISTINCT` cannot pass while the DISTINCT test of the evaluator is false for the
     query. Compiled code builds the full proposal list before the search reads it, so its cost
     grows with the factorial of the number of rows. Compiled runs of the finders and `ToExpr`
     for certificates are not done.
@@ -235,6 +235,32 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   `lake build` of the model package), `python3 -m pytest tests/model_finder_imports_test.py
   tests/test_model_package.py` without `test_installed_core_and_codec_consumer`,
   `tests/model_bag_axioms_test.py`.
+
+- 2026-12-01: slice 2, listable blocks, the listing law and the DISTINCT test over whole
+  records (D4, D9). The commits come from a parallel workspace and are now in the main line.
+  - `Query.listableOn` (over source rows) and `Query.listable` (over a database) are the
+    certainty test of the block. The listing law `Query.mem_possibleResults_iff_meaning`
+    says that, for a listable block, the members of `possibleResults` are the results that
+    the meaning permits. Its premises: `simple`, `plain`, the source is found, the window
+    binds, and the block is listable.
+  - `Query.distinctRecordsCertain` replaces `Query.distinctCertain` in the evaluator and in
+    each law that named it. The premise of these laws is stronger only when records with
+    equal output rows have different sort values. `Query.listableOn_eq` connects the test
+    with `Query.listableOn`.
+  - The predictions of `predict-all.sh` for the 59 corpus files are the same before and after
+    the change of the DISTINCT test (local comparison, not evidence).
+  - Open, from the owner's interim review of 2026-12-01: the test of a `sum`, `avg` or
+    `total` call is true only when all operand values are equal, so a block with an integer
+    `sum` over different values is not listable. D4 requires the exact test
+    (`sumOrderTest`) there. This must be repaired before a statement produces `.permitted`.
+  - Open: `tests/surface_select_rules_test.py::test_extremum_and_null_cases` fails
+    (`null_customers` in `tests/surface/Queries/Tests/SelectNullAggregateCases.lean`, the
+    proof of `safe`). The cause is not yet found.
+  Tests: `just dev-build`, `python3 -m pytest tests/model_bag_axioms_test.py
+  tests/model_finder_imports_test.py tests/model_certificate_imports_test.py
+  tests/model_bag_imports_test.py tests/test_model_package.py
+  tests/surface_select_rules_test.py tests/surface_select_sources_test.py` without
+  `test_installed_core_and_codec_consumer`: 39 passed, 1 failed (the open point above).
 
 ## Correction of ADR 0035 D3
 
