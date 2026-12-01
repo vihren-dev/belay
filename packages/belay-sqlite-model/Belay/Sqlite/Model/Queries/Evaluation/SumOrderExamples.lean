@@ -38,8 +38,13 @@ example : sumOrderTest [maxValue, .null, .integer 1] = some .always := by decide
 /-- TEXT that reads as an integer counts as that integer. -/
 example : sumOrderTest [maxValue, .text "1".toUTF8.toList] = some .always := by decide +kernel
 
-/-- A REAL input makes {lit}`SUM` approximate: the test does not apply, and no order fails. -/
-example : sumOrderTest [maxValue, .integer 1, .real 0] = none := by decide +kernel
+/-- A REAL input makes {lit}`SUM` approximate, so no order fails. -/
+example : sumOrderTest [maxValue, .integer 1, .real 0] = some .never := by decide +kernel
+
+/-- A weight outside the 64-bit range: the test gives no case. Each order of
+{lit}`2^64, -(2^64)` fails at its first input, but {name}`rangeExit` alone gives
+{name}`RangeExit.sometimes`. -/
+example : sumOrderTest [.integer (2 ^ 64), .integer (-(2 ^ 64))] = none := by decide +kernel
 
 /-- The model's {lit}`SUM` agrees with the test on one order: {lit}`MAX, 1, -1` fails, and
 {lit}`MAX, -1, 1` does not. -/
@@ -50,7 +55,6 @@ example : (sumOf [maxValue, .integer 1, .integer (-1)]).sumValue.isNone = true �
 example : ∀ arranged : List Value, arranged.Perm [maxValue, .integer 1] →
     (sumOf arranged).sumValue.isNone = true := by
   have holds := sumOrderTest_describes id [maxValue, .integer 1] .always (by decide +kernel)
-    (by decide +kernel)
   simpa [RangeExit.Describes] using holds
 
 /-- Some order of {lit}`MAX, 1, -1` fails and some order does not, by the law of the test. -/
@@ -59,7 +63,7 @@ example : (∃ arranged : List Value, arranged.Perm [maxValue, .integer 1, .inte
     ∃ arranged : List Value, arranged.Perm [maxValue, .integer 1, .integer (-1)] ∧
       ¬ (sumOf arranged).sumValue.isNone = true := by
   have holds := sumOrderTest_describes id [maxValue, .integer 1, .integer (-1)] .sometimes
-    (by decide +kernel) (by decide +kernel)
+    (by decide +kernel)
   simpa only [RangeExit.Describes, List.map_id] using holds
 
 /-- The range premise of {lit}`rangeExit_describes` is necessary. The weights
