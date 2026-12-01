@@ -238,17 +238,17 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
 
 - 2026-12-01: slice 2, listable blocks, the listing law and the DISTINCT test over whole
   records (D4, D9). The commits come from a parallel workspace and are now in the main line.
-  - `Query.listableOn` (over source rows) and `Query.listable` (over a database) are the
-    certainty test of the block. The listing law `Query.mem_possibleResults_iff_meaning`
-    says that, for a listable block, the members of `possibleResults` are the results that
-    the meaning permits. Its premises: `simple`, `plain`, the source is found, the window
-    binds, and the block is listable.
+  - `Query.listableOn` (over source rows) and `Query.listable` (over a database) say whether
+    the evaluator can list the possible results. They can be true when the window cuts a
+    tie group, where the test of the whole block (`Query.blockTest`) is false. The listing
+    law `Query.mem_possibleResults_iff_meaning` says that, for a listable block, the bound
+    query lists `r` exactly when the query permits some `p` with `p.canon = r`. Its
+    premises: `simple`, `plain`, the source is found, the window binds, and the block is
+    listable.
   - `Query.distinctRecordsCertain` replaces `Query.distinctCertain` in the evaluator and in
     each law that named it. The premise of these laws is stronger only when records with
     equal output rows have different sort values. `Query.listableOn_eq` connects the test
     with `Query.listableOn`.
-  - The predictions of `predict-all.sh` for the 59 corpus files are the same before and after
-    the change of the DISTINCT test (local comparison, not evidence).
   - Open, from the owner's interim review of 2026-12-01: the test of a `sum`, `avg` or
     `total` call is true only when all operand values are equal, so a block with an integer
     `sum` over different values is not listable. D4 requires the exact test
@@ -260,7 +260,8 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   tests/model_finder_imports_test.py tests/model_certificate_imports_test.py
   tests/model_bag_imports_test.py tests/test_model_package.py
   tests/surface_select_rules_test.py tests/surface_select_sources_test.py` without
-  `test_installed_core_and_codec_consumer`: 39 passed, 1 failed (the open point above).
+  `test_installed_core_and_codec_consumer`; the comparison of the predictions of
+  `predict-all.sh` before and after the change of the DISTINCT test.
 
 ## Correction of ADR 0035 D3
 
