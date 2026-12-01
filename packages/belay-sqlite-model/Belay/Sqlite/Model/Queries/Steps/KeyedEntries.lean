@@ -116,7 +116,9 @@ theorem nodup_zipIdx_zip_positions {β : Type} (l : List α) (choices : List β)
   exact List.nodup_range'
 
 /-- For each list of pairs {lit}`l`, key {lit}`k` and value {lit}`v` such that the lookup of
-{lit}`k` in {lit}`l` gives {lit}`v`: the pair of {lit}`k` and {lit}`v` is a member of {lit}`l`. -/
+{lit}`k` in {lit}`l` gives {lit}`v`: the pair of {lit}`k` and {lit}`v` is a member of {lit}`l`.
+Proof sketch: {name}`List.lookup_eq_some_iff` gives an entry of {lit}`l` whose key is equal to
+{lit}`k` and whose value is {lit}`v`. -/
 theorem mem_of_lookup_eq_some [BEq K] [LawfulBEq K] {l : List (K × V)} {k : K} {v : V}
     (found : l.lookup k = some v) : (k, v) ∈ l := by
   obtain ⟨_, _, rfl, _⟩ := List.lookup_eq_some_iff.mp found
@@ -131,8 +133,8 @@ theorem getElem?_of_mem_zipIdx {xs : List α} {x : α} {i : Nat} (member : (x, i
   obtain ⟨lt, e⟩ := List.mem_zipIdx' member
   rw [List.getElem?_eq_getElem lt, e]
 
-/-- For all lists {lit}`xs` and {lit}`cs` of the same length and functions {lit}`f` and
-{lit}`g` such that {lit}`g x` is {lit}`c` for each pair of an item {lit}`x` of {lit}`xs` and the
+/-- For each function {lit}`g` and all lists {lit}`xs` and {lit}`cs` of the same length such
+that {lit}`g x` is {lit}`c` for each pair of an item {lit}`x` of {lit}`xs` and the
 item {lit}`c` of {lit}`cs` at its position: the image of {lit}`xs` under {lit}`g` is {lit}`cs`.
 Proof sketch: induction on the two lists, with the hypothesis on the first pair. -/
 theorem map_eq_of_pointwise {β : Type} (g : α → β) :

@@ -21,7 +21,8 @@ namespace Step
 
 /-- For each function {lit}`form`, list of steps {lit}`steps`, input {lit}`l` and list of choices
 {lit}`choices`: the result that the run of all steps shows is the list of the result that each
-step shows for its run with its choice, in list order.
+step shows for its run with the choice at its position, in list order. The list stops at the
+end of the shorter of the two lists.
 Proof sketch: induction on the steps and the choices; each step shows its part of the run. -/
 theorem all_shown_stepWith (form : I → S) :
     ∀ (steps : List (Step I C R S T)) (l : I) (choices : List C),
