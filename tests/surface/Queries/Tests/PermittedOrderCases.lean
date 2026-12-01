@@ -84,7 +84,7 @@ the sample. -/
 theorem reversed_not_sample :
     (match (runScriptStep runContext none 0 (tie.raw.connection {}) concatStatement []).output with
       | .permitted sample => decide (sample ≠ reversed.canon)
-      | _ => false) = true := by
+      | .rows _ | .done _ | .error _ | .oneOf _ | .unmodeled _ => false) = true := by
   decide +kernel
 
 /-- The step of the query at the initial connection does not permit the result {lit}`'a,a'`.

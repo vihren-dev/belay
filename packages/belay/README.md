@@ -405,34 +405,20 @@ query.
 An execution rule applies only to a statement that lists the results of its query. Its premise
 `query.permittedOn clock counters parameters database subqueries initial = none` says this.
 `sql_select` proves it for a query without aggregates and without `DISTINCT`. For other queries,
-`sql_listed` proves it when the order of the rows cannot change a result, for example
-`count(*)` over any rows. Pass the definition of the query as a lemma:
+`sql_listed` tries a sufficient check: the certainty tests of the query hold on every list of
+source rows. It proves, for example, the premise of `count(*)` over any rows. Pass the
+definition of the query as a lemma:
 
 ```lean
 example : countsQuery.permittedOn clock counters parameters database [] initial = none := by
   sql_listed [countsQuery]
 ```
 
-A statement whose results the model permits in more than one order or value, for example
-`group_concat` over rows in any order, gives a permitted result. `sql_run` turns a read of such
-a result into a goal about the meaning of the query, and `#sql_check` reports a database with
-such a read as unknown.
-
-An execution rule applies only to a statement that lists the results of its query. Its premise
-`query.permittedOn clock counters parameters database subqueries initial = none` says this.
-`sql_select` proves it for a query without aggregates and without `DISTINCT`. For other queries,
-`sql_listed` proves it when the order of the rows cannot change a result, for example
-`count(*)` over any rows. Pass the definition of the query as a lemma:
-
-```lean
-example : countsQuery.permittedOn clock counters parameters database [] initial = none := by
-  sql_listed [countsQuery]
-```
-
-A statement whose results the model permits in more than one order or value, for example
-`group_concat` over rows in any order, gives a permitted result. `sql_run` turns a read of such
-a result into a goal about the meaning of the query, and `#sql_check` reports a database with
-such a read as unknown.
+When the certainty tests of a query fail on the rows of the database, for example for
+`group_concat` over rows in any order, the step of the statement gives a permitted result
+(`Output.permitted`): one sample, without the list of the other results. `sql_run` turns a read
+of such a result into a goal about the meaning of the query. `#sql_check` reports a database
+whose run reaches such a step as unknown.
 
 The rules of a grouped query state the row of a group that the model chooses. Where
 SQLite's query plan chooses that row, native SQLite can return another permitted row.
