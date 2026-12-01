@@ -1,5 +1,6 @@
 import Belay.Sqlite.Programs.Automation.SqlSelectEval
 import Belay.Sqlite.Queries.Automation.SqlSelectSteps
+import Belay.Sqlite.Queries.Automation.SqlListed
 
 set_option doc.verso true
 
@@ -11,14 +12,33 @@ fails leaves the goal and the metavariables as they were. -/
 namespace Belay.Sqlite.Select
 open Lean Meta Elab Tactic
 
+/-- Whether a premise states that a statement has no permitted output: an equation whose left side
+is {lit}`Resolved.Query.permittedOn` and whose right side is {lit}`none`. -/
+def isPermittedOnNone (type : Expr) : Bool :=
+  match type.eq? with
+  | some (_, left, right) =>
+    left.isAppOf ``Belay.Sqlite.Model.Resolved.Query.permittedOn && right.isAppOf ``Option.none
+  | none => false
+
+/-- Whether a premise states the overflow of a query in each arrangement: an equation whose left
+side is {lit}`Resolved.Query.overflowOutcome`. -/
+def isOverflowOutcome (type : Expr) : Bool :=
+  match type.eq? with
+  | some (_, left, _) => left.isAppOf ``Belay.Sqlite.Model.Resolved.Query.overflowOutcome
+  | none => false
+
 /-- Close a premise of a rule. The attempts are, in order: evaluation by the kernel of an equation
 whose left side is closed data, the hypotheses, each hint, {lit}`rfl`, {lit}`decide +kernel` for a
-premise without variables, and the simplifier with the evaluation laws ({lit}`sql_select_simp`) for a
-premise without metavariables. The hypotheses come before the hints: in a premise with a metavariable,
-such as the catalog in {lit}`db.HasCatalog ?schema`, a hypothesis names the instance of the claim, while
-a general hint such as {lit}`rfl` can choose an instance ({lit}`db` itself) that the next premises cannot
-use. The kernel checks each proof at once ({name}`closesChecked`). The result is {lean}`false`, with no
-change, when no attempt closes it. -/
+premise without variables, {lit}`sql_listed` for a premise without metavariables that a statement
+has no permitted output ({name}`isPermittedOnNone`), the rule of a query without {lit}`SUM`
+({name}`Model.Resolved.Query.overflowOutcome_of_sumFree`) for a premise without metavariables on
+the overflow of a query ({name}`isOverflowOutcome`), and the simplifier with the evaluation laws
+({lit}`sql_select_simp`) for a premise without metavariables. The hypotheses come before the hints:
+in a premise with a metavariable, such as the catalog in {lit}`db.HasCatalog ?schema`, a
+hypothesis names the instance of the claim, while a general hint such as {lit}`rfl` can choose an
+instance ({lit}`db` itself) that the next premises cannot use. The kernel checks each proof at
+once ({name}`closesChecked`). The result is {lean}`false`, with no change, when no attempt closes
+it. -/
 def closeSide (hints : Hints) (goal : MVarId) : TacticM Bool := goal.withContext do
   if ← goal.isAssigned then return true
   let type ← instantiateMVars (← goal.getType)
@@ -29,6 +49,14 @@ def closeSide (hints : Hints) (goal : MVarId) : TacticM Bool := goal.withContext
   if ← closesChecked goal (← `(tactic| exact rfl)) then return true
   if !type.hasFVar && !type.hasMVar then
     if ← closesWith goal (← `(tactic| decide +kernel)) then return true
+  if !type.hasMVar && isPermittedOnNone type then
+    if ← closesChecked goal
+        (← `(tactic| sql_listed [Belay.Sqlite.Model.Resolved.Query.listableOn_eq])) then
+      return true
+  if !type.hasMVar && isOverflowOutcome type then
+    if ← closesChecked goal
+        (← `(tactic| exact Belay.Sqlite.Model.Resolved.Query.overflowOutcome_of_sumFree rfl _)) then
+      return true
   if !type.hasMVar then
     if ← closesChecked goal (← `(tactic| (simp [sql_select_simp]; done))) then return true
   return false

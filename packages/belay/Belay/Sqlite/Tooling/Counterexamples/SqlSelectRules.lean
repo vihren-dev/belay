@@ -1,6 +1,7 @@
 import Belay.Sqlite.Queries.Automation.SqlSelectRule
 import Belay.Sqlite.Tooling.Counterexamples.SelectCatalogCheck
 import Belay.Sqlite.Programs.Claims.PermittedReadRule
+import Belay.Sqlite.Programs.Claims.ReadyCatalogRule
 
 set_option doc.verso true
 
@@ -17,7 +18,9 @@ attribute [sql_select_rule execution] Run.query_returns_catalog_rows Sql.check_q
   Sql.check_query_catalog_rows_at
 
 /- A ready query, with a listed or a permitted output: the goal becomes a goal over the meaning of
-the query, which the meaning rules of the other phases read. -/
-attribute [sql_select_rule execution] Sql.check_query_meaning
+the query, which the meaning rules of the other phases read. The rules are tried in the order of
+their names, so the catalog rule over the meaning applies only when the rules of listed results do
+not. -/
+attribute [sql_select_rule execution] Sql.check_query_meaning Sql.check_query_ready_catalog
 
 end Belay.Sqlite.Select

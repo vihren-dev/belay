@@ -5,7 +5,7 @@ set_option sql.check false
 set_option maxRecDepth 8192
 
 /-! Support of the A07 to A10 acceptance cases of ADR 0027: the table {lit}`orders`, the partition of
-rows by a key ({lit}`KeyPartition`), the record rule of a query with one grouping term, the truth of a
+rows by a key ({lit}`KeyPartition`), the truth of a
 count condition and the result rule of an ungrouped aggregate query. -/
 
 namespace SelectGroupCases
@@ -92,23 +92,6 @@ theorem KeyPartition.ne_nil {key : List Value → Value} {collation : Collation}
   obtain ⟨first, rest, rfl, -⟩ := partition.2.1 group member
   exact List.cons_ne_nil _ _
 
-/-- Record rule of a grouped query: for every aggregate query of the table at position 0 with one
-grouping term, no {lit}`WHERE`, no {lit}`DISTINCT` and no compound, and every rows, the records of
-the query ({name}`Resolved.Query.uniqueRecords`) are the records
-({name}`Resolved.Query.groupRecord`) of the groups by the term that {lit}`HAVING` keeps. Proof
-sketch: {name}`Resolved.filtered_of_filter_none`, {name}`Resolved.records_aggregate` and
-{name}`Resolved.queryGroups_grouped`. -/
-theorem uniqueRecords_grouped {query : Resolved.Query} {term : Resolved.Expr} {collation : Collation}
-    (aggregate : query.aggregate = true) (grouped : query.groupBy = [(term, collation)]) (noFilter : query.filter = none)
-    (noDistinct : query.distinct = none) (single : query.compound = none) (rows : List (List Value)) :
-    query.uniqueRecords (Resolved.EvalContext.bound []) rows =
-      ((Resolved.groups (Resolved.EvalContext.bound []) [(term, collation)] rows).filter
-        (query.keepsGroup (Resolved.EvalContext.bound []))).map (query.groupRecord (Resolved.EvalContext.bound [])) := by
-  rw [Resolved.Query.uniqueRecords, single]
-  dsimp only
-  rw [noDistinct, Resolved.filtered_of_filter_none _ noFilter, Resolved.records_aggregate _ aggregate,
-    Resolved.queryGroups_grouped _ (by simp [grouped]), grouped]
-
 /-- For every context of a group whose first aggregate value is the integer {lit}`count`, every row and
 threshold, the condition {lit}`count(*) > threshold` is true exactly when
 {lit}`count` is more than the threshold. Proof sketch: the comparison of two integers without affinity
@@ -155,5 +138,12 @@ theorem orders_state (db : Database) (env : Env) (schema : db.HasCatalog orders)
     (db.raw.connection env.counters).resolveState = (orders.raw.connection {}).resolveState := by
   simp only [Connection.resolveState, Database.Raw.connection]
   rw [show db.raw.catalog = orders.raw.catalog from schema]
+
+/-- For every database with the catalog of {name}`orders`, the scan of the table at position 0
+({name}`Database.scanAt`) is the stored rows of {lit}`orders` ({name}`ordersRows`). Proof sketch:
+{name}`Database.table_of_catalog`. -/
+theorem orders_scan (db : Database) (schema : db.HasCatalog orders) :
+    db.scanAt 0 = ordersRows db :=
+  (Database.table_of_catalog schema (shape := ordersShape) (by decide +kernel)).2
 
 end SelectGroupCases
