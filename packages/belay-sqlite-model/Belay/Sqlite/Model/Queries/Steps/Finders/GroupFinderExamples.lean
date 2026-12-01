@@ -40,14 +40,14 @@ def secondReversed : BlockCertificate :=
       (groupTwo, { columns := [(1, { rows := some groupTwo.reverse })] })] }
 
 -- The first proposal reads the first result row for both groups and fails the check. The second
--- arranges the one tie group of the records in the other order, which the result cannot show.
--- The third reads the second result row for the second group, and passes.
+-- reads the second result row for the second group, and passes. The window cuts no tie group, so
+-- no proposal arranges the tie group of the records.
 example : (concatByKey.finderOn context).search Prod.fst sameCanon (groupOne ++ groupTwo)
-    keyResult 3 = .found secondReversed := by decide +kernel
+    keyResult 2 = .found secondReversed := by decide +kernel
 
--- With the limit 2, the search stops before the third proposal.
+-- With the limit 1, the search stops before the second proposal.
 example : (concatByKey.finderOn context).search Prod.fst sameCanon (groupOne ++ groupTwo)
-    keyResult 2 = .stoppedAtLimit := by decide +kernel
+    keyResult 1 = .stoppedAtLimit := by decide +kernel
 
 -- A change of a reader also sets a decoded column: one choice gives the second column of the
 -- second group the default order back after a proposal decodes the reverse order.

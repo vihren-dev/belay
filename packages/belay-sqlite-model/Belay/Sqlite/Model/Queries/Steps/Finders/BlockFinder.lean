@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model.Queries.Steps.Finders.GroupFinder
+import Belay.Sqlite.Model.Queries.Steps.Finders.TieFinder
 import Belay.Sqlite.Model.Queries.Steps.BlockCheckIn
 import Belay.Sqlite.Model.Bags.ForallArrange
 
@@ -20,13 +21,15 @@ about the result. The limit bounds the number of proposals that the search check
 builds the proposals only as far as the search reads them; compiled code builds the full list
 first, also when the first proposal passes. The proposals are the decoder proposals, then the
 candidates ({lit}`Finder.proposals`). The list of the candidates has, for each product of one
-choice of each reader of each group and each arrangement before {lit}`DISTINCT`, one proposal with
-the default order of the tie groups, then one proposal for each other permutation of one tie
-group, with the default order of the other tie groups. So the candidates do not reach a result
-that needs another order in two tie groups. The list of the decoder proposals has the same over
-the decoded arrangements, and is empty when no result column decodes. The number of arrangements
-of a call, a result column, the records before {lit}`DISTINCT` or a tie group grows with the
-factorial of the number of its rows.
+choice of each reader of each group and each arrangement before {lit}`DISTINCT`, one proposal
+for each choice of the records that the window takes from the tie groups that it cuts, both cut
+groups together ({lit}`cutTieCandidates`); the first has the default order of the tie groups. The
+list of the decoder proposals has the same over the decoded arrangements of the columns, each
+first with the tie arrangement that the result rows show ({lit}`decodedCutTies`). It is empty when
+no result column decodes and the result rows show the default tie arrangement. The number of
+arrangements of a call, a result column or the records before {lit}`DISTINCT` grows with the
+factorial of the number of its rows; the number of choices of a cut tie group is a binomial
+coefficient of the number of its records.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -42,52 +45,72 @@ def Query.runGroups (context : EvalContext) (query : Query) (rows : List (List V
     queryGroups context query (filtered context query rows)
   else []
 
+/-- The tie groups of the sorted records of a query under a certificate
+({name}`Query.uniqueRecords` in the stable order of {name}`Query.recordOrder`), as the evaluator
+cuts them ({name}`Ranked.rankLists`). -/
+def Query.sortedTieGroups (context : EvalContext) (query : Query) (rows : List (List Value))
+    (certificate : BlockCertificate) : List (List Record) :=
+  Ranked.rankLists query.recordOrder (query.uniqueRecords context rows certificate)
+
+/-- The tie arrangements that the result rows {lit}`shown` give for the query under a certificate
+({name}`decodedCutTies` over {name}`Query.sortedTieGroups`), as a list with at most one entry: none
+when they give no arrangement or the default one. -/
+def Query.decodedTies (context : EvalContext) (query : Query) (rows : List (List Value))
+    (shown : List (List Value)) (certificate : BlockCertificate) : List (List (List Record)) :=
+  ((decodedCutTies Prod.fst query.offset query.limit
+    (query.sortedTieGroups context rows certificate) shown).filter (!·.isEmpty)).toList
+
 /-- The certificates to try over {lit}`certificate`, with each arrangement before {lit}`DISTINCT`
-and each arrangement of one tie group of the sorted records:
+and each arrangement of the tie groups that the window cuts:
 - the arrangement before {lit}`DISTINCT`, for a {lit}`SELECT DISTINCT` that is not compound: none,
   then each permutation of the records ({name}`records`);
-- the tie arrangements: none, then each other permutation of each tie group with more than one
-  record of the sorted records ({name}`Query.uniqueRecords`, {name}`Query.recordOrder`). -/
+- the tie arrangements: with the result rows {lit}`shown`, first the arrangement that they give
+  ({name}`Query.decodedTies`); then each choice of the records that the window takes from each
+  tie group that it cuts ({name}`cutTieCandidates` over {name}`Query.sortedTieGroups`), the default
+  order first. Use {lean}`(none : Option (List (List Value)))` for {lit}`shown` without a result. -/
 def Query.orderCandidates (context : EvalContext) (query : Query) (rows : List (List Value))
-    (certificate : BlockCertificate) : List BlockCertificate :=
+    (shown : Option (List (List Value))) (certificate : BlockCertificate) :
+    List BlockCertificate :=
   let found := records context query (filtered context query rows) certificate
   let distincts := if query.distinct.isSome && query.compound.isNone then
       none :: (permutationsOf found).map some
     else [none]
   distincts.flatMap fun distinct =>
     let arranged := { certificate with distinct }
-    let sorted := stableSort query.recordOrder (query.uniqueRecords context rows arranged)
-    let tieGroups := (Ranked.tieGroups (Ranked.ties query.recordOrder) sorted).filter (1 < ·.length)
-    ([] :: tieGroups.flatMap fun group => (permutationsOf group).tail.map ([·])).map
-      fun ties => { arranged with ties }
+    let decoded := (shown.map (query.decodedTies context rows · arranged)).getD []
+    (decoded ++ cutTieCandidates query.offset query.limit
+      (query.sortedTieGroups context rows arranged)).map fun ties => { arranged with ties }
 
 /-- The certificates to try over source rows, with the proposals {lit}`decoded` of the column
-choices of each group: each product of one choice of each group ({name}`Query.groupCandidates`,
-with {lean}`[[]]` for a group without proposals), each with the arrangements of
-{name}`Query.orderCandidates`. The first is the first proposal of each group with no other
-choice. -/
+choices of each group and the result rows {lit}`shown`: each product of one choice of each group
+({name}`Query.groupCandidates`, with {lean}`[[]]` for a group without proposals), each with the
+arrangements of {name}`Query.orderCandidates`. The first is the first proposal of each group with
+no other choice. -/
 def Query.blockCandidates (context : EvalContext) (query : Query) (rows : List (List Value))
-    (decoded : List (List Value) → List (List (Nat × CallChoice))) : List BlockCertificate :=
+    (decoded : List (List Value) → List (List (Nat × CallChoice)))
+    (shown : Option (List (List Value))) : List BlockCertificate :=
   let groups := query.runGroups context rows
   (cartesian (groups.map fun group => query.groupCandidates context group
     (if (decoded group).isEmpty then [[]] else decoded group))).flatMap
-    fun choices => query.orderCandidates context rows { groups := groups.zip choices }
+    fun choices => query.orderCandidates context rows shown { groups := groups.zip choices }
 
 /-- The finder of the check over source rows ({name}`Query.checkStepOn`):
 - the decoder reads the arrangements of the text aggregates of the result columns of each group
   from each row of the result in turn ({name}`Query.decodedColumns`, each tie group in the order
-  of {name}`rowOrder`), and proposes {name}`Query.blockCandidates` with these arrangements; it
-  proposes nothing when it decodes no column;
-- the candidates are {name}`Query.blockCandidates` without decoded columns. -/
+  of {name}`rowOrder`), and proposes {name}`Query.blockCandidates` with these arrangements and
+  the arrangements of the cut tie groups that the result rows give; it proposes nothing when it
+  decodes no column and the result rows give no tie arrangement for the default certificate;
+- the candidates are {name}`Query.blockCandidates` without decoded columns and result rows. -/
 def Query.finderOn (context : EvalContext) (query : Query) :
     Finder (query.checkStepOn context) where
   decode rows result :=
     let shown := result.flatMap (·.sample rowOrder)
     let decoded := fun group => query.decodedColumns context group shown
-    if (query.runGroups context rows).any fun group => !(decoded group).isEmpty then
-      query.blockCandidates context rows decoded
+    if (query.runGroups context rows).any (fun group => !(decoded group).isEmpty) ||
+        !(query.decodedTies context rows shown {}).isEmpty then
+      query.blockCandidates context rows decoded (some shown)
     else []
-  candidates rows := query.blockCandidates context rows fun _ => []
+  candidates rows := query.blockCandidates context rows (fun _ => []) none
 
 /-- The finder of the Level 1 check over a database ({name}`Query.checkStep`): the finder over the
 source rows that {name}`Query.source` gives ({name}`Query.finderOn`). Without source rows, the one
