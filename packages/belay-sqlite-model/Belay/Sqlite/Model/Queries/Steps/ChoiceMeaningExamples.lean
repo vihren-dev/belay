@@ -7,8 +7,10 @@ set_option doc.verso true
 # Examples of choices at the level of the block meaning
 
 The kernel checks, at the level of the meaning of a block ({lit}`Query.meaningOn`), that the
-meaning permits two different results for each of these blocks without {lit}`FROM` sources. Each
-result is the run of the evaluator with a valid certificate ({lit}`Query.meaningOn_rankedRun`):
+meaning permits two different results for each of the first three blocks without {lit}`FROM`
+sources. Each result is the run of the evaluator with a valid certificate
+({lit}`Query.meaningOn_rankedRun`). For the fourth block it checks the certificate that the search
+finds:
 
 - {lit}`SELECT c0, count(*) GROUP BY c0 COLLATE NOCASE` over {lit}`'a'` and {lit}`'A'`: the group
   key as a result column reads either row of the one group;
@@ -106,10 +108,12 @@ example : leastNocase.meaningOn context (Bag.ofList lettersCase)
     Query.meaningOn_rankedRun rfl rfl (by decide +kernel), by decide +kernel, by decide +kernel⟩
 
 open BlockFinderExamples BlockCheckExamples in
-/-- The certificate that the search finds for {name}`countIfReversed` (the arrangement
-{lit}`'b'`, {lit}`'a'` of the call that only {lit}`HAVING` reads) gives a result that the meaning
-permits: the result {name}`two` of one row, count 2 ({name}`Query.searchWithOn_found`). The run
-with the certificate is a result of the meaning too ({name}`Query.meaningOn_rankedRun`). -/
+/-- Two statements about {name}`countIfReversed` over the rows {lit}`'a'` and {lit}`'b'`:
+* the meaning permits a result whose canonical form is that of {name}`two`, the result of one row
+  with count 2: the search finds the certificate {name}`callReversed`, which arranges the call that
+  only {lit}`HAVING` reads as {lit}`'b'`, {lit}`'a'` ({name}`Query.searchWithOn_found`);
+* the run of the evaluator with {name}`callReversed` is a result that the meaning permits
+  ({name}`Query.meaningOn_rankedRun`). -/
 theorem having_call_permitted : (∃ permitted,
       countIfReversed.meaningOn context (Bag.ofList lettersAB) permitted ∧
         permitted.canon = two.canon) ∧
