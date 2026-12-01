@@ -19,8 +19,8 @@ finds shows that the result is permitted ({lit}`Query.searchWithOn_found`,
 about the result. The limit bounds the number of proposals that the search checks. The proposals are
 lazy lists ({lit}`Proposals`): the kernel and compiled code build them only as far as the search
 reads them, so a search that finds the first proposal does not build the permutations of a large
-group. The tie arrangements of one arrangement before {lit}`DISTINCT` are built together: one for
-each choice of the cut tie groups. The proposals are the decoder proposals, then the candidates
+group. The tie arrangements of one arrangement before {lit}`DISTINCT` are lazy too: one for each
+choice of the cut tie groups, each made when the search reads it. The proposals are the decoder proposals, then the candidates
 ({lit}`Finder.proposals`). The list of the candidates has, for each product of one choice of each
 reader of each group and each arrangement before {lit}`DISTINCT`, one proposal for each choice of
 the records that the window takes from the tie groups that it cuts, both cut groups together
@@ -54,8 +54,9 @@ def Query.sortedTieGroups (context : EvalContext) (query : Query) (rows : List (
   Ranked.rankLists query.recordOrder (query.uniqueRecords context rows certificate)
 
 /-- The {lit}`OFFSET` and the {lit}`LIMIT` of the run of a query: those of the query with its window
-bound to the values of the context ({name}`Query.bindWindow`), as the run binds them. When a value
-is not an integer, the run fails, and the window of the query itself is the result. -/
+bound to the values of the context ({name}`Query.bindWindow`), as the run binds them. When
+{name}`Query.bindWindow` cannot convert a value that it reads to an integer, the result is the
+literal window of the query. -/
 def Query.boundWindow (context : EvalContext) (query : Query) : Nat × Option Nat :=
   match query.bindWindow context.parameters with
   | some bound => (bound.offset, bound.limit)
