@@ -111,8 +111,8 @@ theorem null_customers (db : Database) (env : Env) (schema : db.HasCatalog nulla
     have := (Resolved.Aggregate.eval_allNull (Resolved.EvalContext.bound []) rows (.column 1) .binary nulls).2.2.1
     rw [Resolved.Query.fails, Resolved.filtered_of_filter_none _ (query := nullQuery) rfl,
       Resolved.queryGroups_ungrouped _ (query := nullQuery) rfl]
-    simp only [nullQuery, ungroupedQuery, List.any_cons, List.any_nil, this]
-    simp [Resolved.Aggregate.fails]
+    simp only [nullQuery, ungroupedQuery, List.any_cons, List.any_nil]
+    simpa [Resolved.Aggregate.fails] using this
   rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := nullCustomers) rfl nullCustomers_one db env
     (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable db.raw _ _ _ (nullable_found db schema)) (by unfold Resolved.Statement.Calm; decide)
