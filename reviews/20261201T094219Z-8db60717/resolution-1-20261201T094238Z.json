@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T09:42:38+00:00",
+  "finding": "20261201T094219Z-8db60717#1",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "A JSONB group aggregate can give TEXT: Json.groupOutput keeps the text when it does not parse as JSON (Json.textAsJsonb), so the decoder must read TEXT for these calls too. The docstring now says so."
+}
