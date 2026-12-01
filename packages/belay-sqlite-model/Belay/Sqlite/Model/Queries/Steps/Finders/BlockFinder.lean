@@ -18,9 +18,11 @@ that it finds shows that the result is permitted ({lit}`Query.searchWithOn_found
 {lit}`Query.searchWith_found`). A finder has no law: when it gives no certificate, nothing follows
 about the result. The limit bounds the number of proposals that the search checks. The kernel
 builds the proposals only as far as the search reads them; compiled code builds the full list
-first, also when the first proposal passes. Its length is the product of the numbers of choices
-of all readers of all groups, and the number of arrangements of a call, a result column or a tie
-group grows with the factorial of the size of its group.
+first, also when the first proposal passes. The proposals are the decoder proposals, then the
+candidates ({lit}`Finder.proposals`). Each list has, for each product of one choice of each
+reader of each group, one proposal for each arrangement before {lit}`DISTINCT` and of the tie
+groups. The number of arrangements of a call, a result column, the records before
+{lit}`DISTINCT` or a tie group grows with the factorial of the number of its rows.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
