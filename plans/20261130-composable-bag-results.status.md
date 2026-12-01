@@ -316,6 +316,24 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   `python3 -m pytest tests/model_bag_axioms_test.py tests/test_model_package.py
   tests/surface_select_rules_test.py` without `test_installed_core_and_codec_consumer`;
   the kernel examples in `BlockListingExamples.lean` and `SumOrderExamples.lean`.
+- 2026-12-01: slice 2, `sql_select` without hints on the meaning of a block. The commits come
+  from a parallel workspace and are now in the main line. This entry closes the open point
+  of the entry about the rules of `sql_select`.
+  - `phasesOfFact` gives a `Query.meaningOn` hypothesis the result phases (`resultPhases`),
+    as it does for a member of `Query.possibleResults`. A hypothesis of `Query.meaning` over
+    a database gets no result phase: rewrite it with `Query.meaning_iff` first.
+  - `ruleFact` names the key that stops a second application of a rule: the collection for
+    a membership, the type otherwise. Two permitted results of one block are two facts.
+  - `Query.mem_meaningOn_ungrouped` is not a registered rule. It gives an equation for the
+    result, and its substitution changes the `meaningOn` hypothesis, so that each rule
+    applies again. It works as a hint. `Query.arrange_meaningOn_ungrouped` is registered.
+  - The coder stopped at the rule "four review rounds in a row with new must findings". Each
+    round was about a replacement of `substVars` that kept the result as a variable. The
+    integrator deleted the replacement and unregistered the rule above; the next review had
+    two must findings (one fixed by a test of the hint, one rejected with a reason), and
+    the review after it had none.
+  Tests: `just dev-build`, `python3 -m pytest tests/surface_select_rules_test.py`
+  (`test_meaning_rules` runs `tests/surface/Queries/Tests/SelectMeaningCases.lean`).
 
 ## Correction of ADR 0035 D3
 
