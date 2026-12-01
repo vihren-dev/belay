@@ -5,6 +5,12 @@ import Belay.Sqlite.Model.Queries.Steps.CallSteps
 
 set_option doc.verso true
 
+/-! The overflow of an aggregate query over each valid certificate (ADR 0035, D6): the exact test
+of each {lit}`SUM` call over each group ({lit}`Aggregate.overflowExit`) decides whether the run
+with each certificate overflows, does not overflow, or depends on the certificate. The readiness
+laws use this to show that the answer of {lit}`Query.overflowOutcome` holds for each certificate
+whose arrangements are permutations of their groups. -/
+
 namespace Belay.Sqlite.Model.Resolved
 
 /-- Whether each arrangement of the calls of a certificate is a permutation of its group: for
@@ -44,7 +50,9 @@ theorem BlockCertificate.arrangesGroups_of_valid {context : EvalContext} {query 
         exact CallChoice.arrange_perm ((CallChoice.valid_iff _ _ _ _).mpr callValid)
 
 /-- For each context, group, choice and call: the call fails over the group with the choice
-exactly when it fails over the arrangement of the choice with the default choice. -/
+exactly when it fails over the arrangement of the choice with the default choice. Proof sketch:
+for each constructor of {name}`Aggregate`, {name}`Aggregate.fails` reads the group only through
+the arrangement of the choice, so both sides reduce to the same term. -/
 theorem Aggregate.fails_arrange (context : EvalContext) (group : List (List Value))
     (choice : CallChoice) (call : Aggregate) :
     call.fails context group choice = call.fails context (choice.arrange group) := by
@@ -55,8 +63,8 @@ gives {lit}`outcome`, then {lit}`outcome` describes the arrangements of the grou
 property "the call fails over this arrangement" ({name}`Aggregate.fails`). Proof sketch: for
 {lit}`SUM`, {name}`Aggregate.sum_fails_describes`; each other call never fails. -/
 theorem Aggregate.overflowExit_describes (context : EvalContext) (group : List (List Value))
-    (call : Aggregate) (outcome : RangeExit) (test : call.overflowExit context group = some outcome)
-      :
+    (call : Aggregate) (outcome : RangeExit)
+    (test : call.overflowExit context group = some outcome) :
     outcome.Describes (fun arranged => call.fails context arranged = true) group := by
   cases call
   case sum operand => exact Aggregate.sum_fails_describes context operand group outcome test
@@ -68,7 +76,11 @@ theorem Aggregate.overflowExit_describes (context : EvalContext) (group : List (
 
 /-- For each context, group, call, choice whose arrangement is a permutation of the group, and case
 {lit}`outcome` of {name}`Aggregate.overflowExit`: the call fails over the group with the choice
-when the case is {name}`RangeExit.always`, and does not fail when it is {name}`RangeExit.never`. -/
+when the case is {name}`RangeExit.always`, and does not fail when it is {name}`RangeExit.never`.
+Proof sketch: by {name}`Aggregate.fails_arrange`, the call with the choice fails exactly when the
+call with the default choice fails over the arrangement. The arrangement is a permutation of the
+group, so {name}`Aggregate.overflowExit_describes` applies to it: the case {lit}`always` says that
+the call fails over each permutation, and the case {lit}`never` that it fails over none. -/
 theorem Aggregate.fails_of_exit {context : EvalContext} {group : List (List Value)}
     {call : Aggregate} {choice : CallChoice} (perm : (choice.arrange group).Perm group) :
     (call.overflowExit context group = some .always → call.fails context group choice = true) ∧

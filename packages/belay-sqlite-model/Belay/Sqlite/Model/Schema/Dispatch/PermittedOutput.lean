@@ -4,6 +4,11 @@ import Belay.Sqlite.Model.Schema.Dispatch.SourceAgreement
 
 set_option doc.verso true
 
+/-! The producer of the output {lit}`Output.permitted` (ADR 0035, D9): a query that the meaning
+covers, that the readiness check says no certificate fails, and whose results the model does not
+list, gives the canonical result of the default run as a sample. The laws show that the meaning
+permits the sample, and that a listable or uncovered query gives no sample. -/
+
 namespace Belay.Sqlite.Model
 
 open Belay.Sqlite.Model.Bags
@@ -90,7 +95,8 @@ theorem Resolved.Query.permittedOn_of_not_covered {query : Resolved.Query} {cloc
 
 /-- For each context and query that is not an aggregate query ({name}`Resolved.Query.aggregate`
 is false), and each list of source rows: the certainty test of the records step
-({name}`Resolved.recordsTest`) is true on the rows. -/
+({name}`Resolved.recordsTest`) is true on the rows. Proof sketch: with the aggregate flag
+false, the records step is the step without choice, whose certainty test is true. -/
 theorem Resolved.recordsTest_test_of_not_aggregate {context : Resolved.EvalContext}
     {query : Resolved.Query} (aggregate : query.aggregate = false) (rows : List (List Value)) :
     (Resolved.recordsTest context query).test rows = true := by

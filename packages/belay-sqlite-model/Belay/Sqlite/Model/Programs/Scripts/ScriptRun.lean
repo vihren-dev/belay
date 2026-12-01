@@ -126,7 +126,10 @@ def Resolved.Statement.MeaningPermits (statement : Resolved.Statement) (value : 
   | .query selected nested => ∃ permitted, selected.meaning
       (Resolved.statementContext value (counters.view statement.counterReads) parameters database
         nested initial) database initial permitted ∧ permitted.canon = result
-  | _ => False
+  | .createTable .. | .addColumn .. | .createView .. | .createIndex .. | .createTrigger ..
+  | .drop .. | .rewrite _ | .dropColumn .. | .begin | .commit | .rollback | .insert ..
+  | .upsert .. | .insertSelect .. | .update .. | .delete .. | .prepareError _ | .setting .. =>
+    False
 
 /-- The results that a step permits besides its raw output, as ADR 0035 D9 rule (p2) asks: a
 program that reads the output continues with {name}`Output.rows` of each such result too. Only a

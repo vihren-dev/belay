@@ -8,12 +8,14 @@ overflow and the failing function of the run of the query over its source rows. 
 
 namespace Belay.Sqlite.Model
 
-/-- For every query and statement data whose query has source rows {lit}`source` and a bound window
-{lit}`bound`, when the run of the query has no window mismatch, no overflow and no failing
-function, and the query has no permitted sample ({name}`Resolved.Query.permittedOn` gives none, for
-example when the query is listable, {name}`Resolved.Query.permittedOn_of_listable`), the output of
-the query ({name}`Resolved.Query.outputOn`) is the output of the results that SQLite may give for
-the bound query. Proof sketch: unfold the output; the four conditions take the last branch. -/
+/-- For every query and statement data whose query has source rows {lit}`source` and a bound
+window {lit}`bound`, when the run of the query has no window mismatch, no overflow and a function
+fault that is not {lean}`Fault.must` (it is {lean}`Fault.none` or {lean}`Fault.may`; this
+theorem does not show that the query is ready), and the query has no permitted sample
+({name}`Resolved.Query.permittedOn` gives none, for example when the query is listable,
+{name}`Resolved.Query.permittedOn_of_listable`), the output of the query
+({name}`Resolved.Query.outputOn`) is the output of the results that SQLite may give for the
+bound query. Proof sketch: unfold the output; the four conditions take the last branch. -/
 theorem Resolved.Query.outputOn_clean (query : Resolved.Query) (clock : Int) (counters : Counters)
     (parameters : List Value) (database : Database) (subqueries : List Resolved.Query)
     (source : Resolved.SourceRows) (bound : Resolved.Query)

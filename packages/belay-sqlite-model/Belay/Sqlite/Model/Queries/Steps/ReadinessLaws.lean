@@ -2,6 +2,11 @@ import Belay.Sqlite.Model.Queries.Steps.OverflowOutcome
 
 set_option doc.verso true
 
+/-! The laws of the readiness check (ADR 0035, D6): what each answer of
+{lit}`Query.readinessOn` says about the run of the query with each certificate whose arrangements
+are permutations of their groups. Other proofs use them to show that the default certificate
+does not fail, or that each certificate fails with the same error. -/
+
 namespace Belay.Sqlite.Model.Resolved
 
 /-- For each context, query, source rows and certificate: the fault and the mismatch of the run
@@ -49,7 +54,8 @@ theorem Query.overflow_of_overflowOn {context : EvalContext} {query : Query}
       exact Query.fails_of_overflowOutcome outcome arranges
 
 /-- For each run with an error ({name}`QueryRun.error`): the run has a fault that is not
-{lean}`Fault.none`, an overflow or a mismatch. -/
+{lean}`Fault.none`, an overflow or a mismatch. Proof sketch: each branch of
+{name}`QueryRun.error` that gives an error reads one of the three flags. -/
 theorem QueryRun.fails_of_error {run : QueryRun} {error : ExecutionError}
     (failed : run.error = some error) :
     (run.fault != .none || run.overflow || run.mismatch) = true := by
@@ -63,7 +69,14 @@ groups ({name}`BlockCertificate.ArrangesGroups`):
 - the fault of the source rows is {lean}`Fault.none`;
 - the fault of the run with the certificate is {lean}`Fault.none`;
 - the run does not overflow;
-- the run is not a mismatch. -/
+- the run is not a mismatch.
+
+Proof sketch: the fault and the mismatch do not depend on the certificate
+({name}`Query.run_fault_mismatch`), so the checks of the readiness branches on the default run
+apply to the run with the certificate. The answer {lit}`noneFails` comes only from the branch in
+which the source and the run have no fault, there is no mismatch and the overflow test gives
+{lean}`some false`; {name}`Query.overflow_of_overflowOn` then gives no overflow for the
+certificate. -/
 theorem Query.readinessOn_noneFails {context : EvalContext} {query : Query}
     {source : SourceRows} (ready : query.readinessOn context source = .noneFails)
     {certificate : BlockCertificate} (arranges : certificate.ArrangesGroups) :
@@ -92,7 +105,13 @@ theorem Query.readinessOn_noneFails {context : EvalContext} {query : Query}
 /-- For each context, query and source rows on which {name}`Query.readinessOn` gives
 {lean}`Readiness.fails error`, and each certificate whose arrangements are permutations of their
 groups ({name}`BlockCertificate.ArrangesGroups`): the error of the run with the certificate
-({name}`QueryRun.error`) is {lit}`error`. -/
+({name}`QueryRun.error`) is {lit}`error`.
+
+Proof sketch: as for {name}`Query.readinessOn_noneFails`, the fault and the mismatch are those of
+the default run. A mismatch gives {lean}`ExecutionError.datatypeMismatch` in both. The overflow
+test gives {lean}`some true` only when the run with each certificate overflows
+({name}`Query.overflow_of_overflowOn`), which gives {lean}`ExecutionError.integerOverflow`; else
+the fault {lean}`Fault.must` gives {lean}`ExecutionError.functionError`. -/
 theorem Query.readinessOn_fails {context : EvalContext} {query : Query}
     {source : SourceRows} {error : ExecutionError}
     (ready : query.readinessOn context source = .fails error)
