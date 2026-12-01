@@ -20,9 +20,13 @@ def resultPhases : List SelectPhase :=
 - membership in the scanned rows of a table ({lit}`Database.scanAt`): the source phase;
 - any other fact: the filter and expression phases.
 
-A result that the meaning of a query over a database permits ({lit}`Resolved.Query.meaning`) gets
-no result phase: its rules need the source rows of the database, which evaluation cannot give for
-a database variable. Rewrite it with {lit}`Resolved.Query.meaning_iff` first. -/
+A result that the meaning of a query over a database permits
+({name}`Belay.Sqlite.Model.Resolved.Query.meaning`) gets no result phase: its rules need the source
+rows of the database, which evaluation cannot give for a database variable. To use the rules,
+rewrite the hypothesis with {name}`Belay.Sqlite.Model.Resolved.Query.meaning_iff` first. That law
+needs two premises: no source of the query is a subquery, and
+{name}`Belay.Sqlite.Model.Resolved.Query.source` gives the source
+rows for the database. -/
 def phasesOfFact (type : Expr) : List SelectPhase :=
   match type.getAppFnArgs with
   | (``Membership.mem, #[_, _, _, collection, _]) =>
@@ -32,16 +36,6 @@ def phasesOfFact (type : Expr) : List SelectPhase :=
     | _ => [.filter, .expression]
   | (``Belay.Sqlite.Model.Resolved.Query.meaningOn, #[_, _, _, _]) => resultPhases
   | _ => [.filter, .expression]
-
-/-- The fact of a hypothesis to which a forward rule applies at most once: for a membership, the
-collection; for a result that the meaning of a query block permits, the meaning without the result;
-otherwise the type. A substitution of the member or of the result does not change the fact, so a
-rule whose conclusion names the result does not apply again to the substituted hypothesis. -/
-def factOf (type : Expr) : Expr :=
-  match type.getAppFnArgs with
-  | (``Membership.mem, #[_, _, _, collection, _]) => collection
-  | (``Belay.Sqlite.Model.Resolved.Query.meaningOn, #[_, _, _, _]) => type.appFn!
-  | _ => type
 
 /-- Whether a term reads the query model: a declaration of the resolved query
 ({lit}`Belay.Sqlite.Model.Resolved`), such as {lit}`Resolved.Query.results`, a phase function such as
