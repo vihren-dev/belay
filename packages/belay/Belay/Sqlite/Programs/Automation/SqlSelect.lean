@@ -44,8 +44,9 @@ partial def splitFacts (goal : MVarId) : MetaM MVarId := goal.withContext do
   substVars goal
 
 /-- Apply forward rules to the hypotheses until no rule gives a new fact or the fuel ends, splitting the
-facts after each step. Each rule applies at most once to a fact ({name}`factOf`), so that a rule
-whose fact has a new witness does not repeat. The result is the goal and whether the fuel ended. -/
+facts after each step. Each rule applies at most once to a fact, so that a rule whose fact has a new
+witness does not repeat; for a membership the fact is the collection, which a substitution of the
+member does not change. The result is the goal and whether the fuel ended. -/
 partial def saturate (hints : Hints) (fuel : Nat) (applied : Std.HashSet (String × Expr)) (goal : MVarId) :
     TacticM (MVarId × Bool) := do
   if fuel == 0 then return (goal, true)
@@ -56,7 +57,9 @@ partial def saturate (hints : Hints) (fuel : Nat) (applied : Std.HashSet (String
   for hypothesis in hypotheses do
     let type ← instantiateMVars hypothesis.type
     let rules ← goal.withContext do candidates hints (phasesOfFact type)
-    let fact := factOf type
+    let fact := match type.getAppFnArgs with
+      | (``Membership.mem, #[_, _, _, collection, _]) => collection
+      | _ => type
     for rule in rules do
       let key := (ruleKey rule, fact)
       if applied.contains key then continue

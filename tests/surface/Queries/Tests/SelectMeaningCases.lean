@@ -37,6 +37,16 @@ theorem concat_one_row (rows : List (List Value)) (result : Ranked (List Value))
     (L : List (List Value)) (arranged : result.arrange L) : L.length = 1 := by
   sql_select
 
+/-- Aggregate phase, for two results: for every source rows, each two lists of two results that
+the meaning of {name}`concatOrdered` permits have the same number of rows. The procedure applies
+each rule to each of the two results. -/
+theorem concat_same_length (rows : List (List Value)) (first second : Ranked (List Value))
+    (firstPermitted : concatOrdered.meaningOn context (Bag.ofList rows) first)
+    (secondPermitted : concatOrdered.meaningOn context (Bag.ofList rows) second)
+    (firstList secondList : List (List Value)) (firstArranged : first.arrange firstList)
+    (secondArranged : second.arrange secondList) : firstList.length = secondList.length := by
+  sql_select
+
 /-- Project phase: for every source rows, each row of each result that the meaning of
 {lit}`SELECT c0 WHERE c0 IS NOT NULL` permits, without {lit}`FROM` sources and with the
 {lit}`INTEGER` affinity of the column, has a first cell that is not NULL. The hypothesis states the query as its fields, as the execution rule of a run gives
@@ -82,6 +92,7 @@ theorem first_at_most_one (rows : List (List Value)) (result : Ranked (List Valu
 
 #print axioms concatOrdered_not_listable
 #print axioms concat_one_row
+#print axioms concat_same_length
 #print axioms present_not_null
 #print axioms first_sorted
 #print axioms first_at_most_one
