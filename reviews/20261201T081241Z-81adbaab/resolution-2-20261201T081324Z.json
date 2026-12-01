@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T08:13:24+00:00",
+  "finding": "20261201T081241Z-81adbaab#2",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "Lean does not read a tab after the import keyword as a header import: lean --deps-json on a file with import, a tab and Belay.Sqlite.Model.Finders gives only Init, and the file then fails to compile, so no such file can depend on a finder"
+}

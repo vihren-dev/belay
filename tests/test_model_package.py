@@ -134,16 +134,17 @@ def test_finder_root_gives_each_finder_and_only_core_modules() -> None:
 @pytest.mark.requires_lean("compiler")
 @pytest.mark.timeout(120)
 def test_no_file_of_laws_of_another_package_imports_a_finder(lean_sysroot: Path) -> None:
-    """No Lean file of a package of `packages/` that is not a finder or an example file imports a
-    module that reaches a finder of the model (`finder_import_problems`), also not the finder
-    root, as the pinned compiler reads the headers of the checkout. The import test of the finders
+    """No Lean file of a package of `packages/`, also no Lake file, that is not a finder or an
+    example file imports a module that reaches a finder of the model (`finder_import_problems`),
+    also not the finder root, as the pinned compiler reads the headers of the checkout. The import test of the finders
     (`tests/model_finder_imports_test.py`) checks the built model package in its Nix suite."""
     imports: dict[str, list[str]] = {}
     for package in sorted(path for path in (ROOT / "packages").iterdir() if path.is_dir()):
-        files = sorted(path for path in package.rglob("*.lean")
-                       if ".lake" not in path.relative_to(package).parts and path.name != "lakefile.lean")
-        imports |= compiler_imports(package, files, lean_sysroot)
-    assert "Belay" in imports and FINDER_ROOT in imports
+        files = sorted(path for path in package.rglob("*.lean") if ".lake" not in path.relative_to(package).parts)
+        found = compiler_imports(package, files, lean_sysroot)
+        imports |= {(f"{package.name}/lakefile" if module == "lakefile" else module): names
+                    for module, names in found.items()}
+    assert {"Belay", FINDER_ROOT, "belay/lakefile"} <= set(imports)
     assert finder_import_problems(imports) == []
 
 
