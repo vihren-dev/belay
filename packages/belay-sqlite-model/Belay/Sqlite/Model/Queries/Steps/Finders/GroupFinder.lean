@@ -59,14 +59,16 @@ list with no change first:
 - the row of {lit}`HAVING`, for a query with {lit}`HAVING`: each row of the group;
 - the choice of each call of {lit}`Query.aggregates`: each choice of {name}`Aggregate.choices`;
 - the row of each scalar result column: each row of the group;
-- the choice of each aggregate result column: each choice of {name}`Aggregate.choices`, also for
-  a column whose choice a decoder proposes;
+- the choice of each aggregate result column: each choice of {name}`Aggregate.choices` but the
+  default; for a column whose index is in {lit}`decoded`, which a decoder can set, also the
+  default choice;
 - the row of each {lit}`ORDER BY` term with an expression: each row of the group. -/
-def Query.readerEdits (context : EvalContext) (query : Query) (group : List (List Value)) :
-    List (List (GroupCertificate → GroupCertificate)) :=
+def Query.readerEdits (context : EvalContext) (query : Query) (group : List (List Value))
+    (decoded : List Nat) : List (List (GroupCertificate → GroupCertificate)) :=
   let rowEdits (edit : List Value → GroupCertificate → GroupCertificate) := id :: group.map edit
-  let callEdits (call : Aggregate) (edit : CallChoice → GroupCertificate → GroupCertificate) :=
-    id :: ((call.choices context group).tail.map edit)
+  let callEdits (call : Aggregate) (edit : CallChoice → GroupCertificate → GroupCertificate)
+      (withDefault : Bool := false) :=
+    id :: (((call.choices context group).drop (if withDefault then 0 else 1)).map edit)
   (if query.having.isSome then [rowEdits fun row choice => { choice with havingRow := some row }]
     else []) ++
   query.aggregates.eraseDups.map (fun call => callEdits call fun callChoice choice =>
@@ -74,21 +76,24 @@ def Query.readerEdits (context : EvalContext) (query : Query) (group : List (Lis
   query.columns.zipIdx.filterMap (fun
     | (.scalar _, index) => some (rowEdits fun row choice =>
       { choice with columnRows := (index, row) :: choice.columnRows })
-    | (.aggregate call, index) => some (callEdits call fun callChoice choice =>
-        { choice with columns := (index, callChoice) :: choice.columns })) ++
+    | (.aggregate call, index) => some (callEdits call (withDefault := decoded.contains index)
+        fun callChoice choice =>
+          { choice with columns := (index, callChoice) :: choice.columns })) ++
   query.orderBy.zipIdx.filterMap fun (term, index) => match term.key with
     | .expression _ => some (rowEdits fun row choice =>
       { choice with orderRows := (index, row) :: choice.orderRows })
     | .output _ => none
 
 /-- The choices of a group to try: each product of one change of each reader
-({name}`Query.readerEdits`), each over each proposal of the column choices of {lit}`options`. The
+({name}`Query.readerEdits`, with the default choice for each column that {lit}`options` names),
+each over each proposal of the column choices of {lit}`options`. The
 first choices are the proposals of {lit}`options` with no other change. Use {lean}`[[]]` for
 {lit}`options` when no column choice is decoded. The number of choices is the number of proposals
 times the product of the numbers of changes of the readers. -/
 def Query.groupCandidates (context : EvalContext) (query : Query) (group : List (List Value))
     (options : List (List (Nat × CallChoice))) : List GroupCertificate :=
-  (cartesian (query.readerEdits context group)).flatMap fun edits =>
+  let decoded := (options.flatMap (·.map Prod.fst)).eraseDups
+  (cartesian (query.readerEdits context group decoded)).flatMap fun edits =>
     options.map fun columns => edits.foldl (fun choice edit => edit choice) { columns }
 
 end Belay.Sqlite.Model.Resolved
