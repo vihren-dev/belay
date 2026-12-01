@@ -49,10 +49,13 @@ def source_imports() -> dict[str, list[str]]:
 
 
 def imported_modules(source: str) -> list[str]:
-    """The modules that the `import` lines of a Lean source name, with any whitespace before and
-    after the keyword, and with the modifiers `public`, `meta` and `all`."""
-    lines = re.findall(r"(?m)^[ \t]*(?:public[ \t]+)?(?:meta[ \t]+)?import[ \t]+(.+)$", source)
-    return [name for line in lines for name in line.split() if name != "all"]
+    """The modules that the `import` commands of a Lean source name. Comments are removed first,
+    and the keywords `public`, `meta`, `import` and `all` and the module name may be separated
+    by any whitespace, line breaks included."""
+    code = re.sub(r"/-.*?-/", " ", source, flags=re.DOTALL)
+    code = re.sub(r"--[^\n]*", " ", code)
+    return re.findall(
+        r"(?m)^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([A-Za-z_][\w.]*)", code)
 
 
 @pytest.mark.unit
@@ -74,10 +77,16 @@ def test_problems_name_a_finder_import_of_a_file_of_laws() -> None:
 @pytest.mark.unit
 @pytest.mark.timeout(10)
 def test_imported_modules_reads_indented_imports() -> None:
-    """`imported_modules` reads an import line with whitespace before or after the keyword, and
-    with a modifier, so such a line cannot hide a finder import from the check."""
-    source = "  import\tA.B C\npublic import all D\n-- import E\nimportant F\n"
-    assert imported_modules(source) == ["A.B", "C", "D"]
+    """`imported_modules` reads an import command with whitespace or a line break before or after
+    the keyword, and with a modifier, so such a command cannot hide a finder import from the
+    check; it does not read an import in a comment."""
+    source = ("  import\tA.B\nimport\n  C\npublic import D\nimport all E\n"
+              "-- import F\n/- import G -/\nimportant H\n")
+    assert imported_modules(source) == ["A.B", "C", "D", "E"]
+    finder = FINDERS + ".BlockFinder"
+    law = "Belay.Sqlite.Model.Queries.Steps.BlockLaws"
+    assert finder_import_problems({law: imported_modules(f"import\n  {finder}\n")}) == [
+        f"{law} imports {finder}"]
 
 
 @pytest.mark.unit
