@@ -16,6 +16,8 @@ groups of two rows each: {lit}`'a'` and {lit}`'b'`, {lit}`'c'` and {lit}`'d'`, {
   of which arranges both groups. The second group, which the window takes fully, gets none.
 - The decoder reads the arrangement of both cut groups from the result rows, so the search finds
   the certificate with its first proposal.
+- With {lit}`LIMIT ?` and the value {lit}`4`, the finders read the bound window and give the same
+  proposals.
 -/
 
 namespace Belay.Sqlite.Model.TieFinderExamples
@@ -49,6 +51,20 @@ example : ((middleWindow.finderOn context).candidates threePairs).toList =
 
 -- The decoder reads both cut groups from the result rows, and the first proposal passes.
 example : (middleWindow.finderOn context).search Prod.fst sameCanon threePairs outerLetters 1 =
+    .found { ties := bothCut } := by decide +kernel
+
+/-- {lit}`SELECT c1 ORDER BY c0 LIMIT ? OFFSET 1`, with the parameter {lit}`1` for the limit. -/
+def parameterWindow : Query := { middleWindow with limit := none, limitParameter := some 1 }
+
+/-- The context of {name}`context` with the value {lit}`4` for the parameter {lit}`1`. -/
+def limitFour : EvalContext := { context with parameters := [.integer 4] }
+
+-- The finders read the window that the value binds: the candidates of the literal window.
+example : ((parameterWindow.finderOn limitFour).candidates threePairs).toList =
+    ((middleWindow.finderOn context).candidates threePairs).toList := by decide +kernel
+
+-- The decoder reads both cut groups of the bound window from the result rows.
+example : (parameterWindow.finderOn limitFour).search Prod.fst sameCanon threePairs outerLetters 1 =
     .found { ties := bothCut } := by decide +kernel
 
 end Belay.Sqlite.Model.TieFinderExamples

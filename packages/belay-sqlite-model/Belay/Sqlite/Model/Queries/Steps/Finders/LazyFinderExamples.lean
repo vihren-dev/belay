@@ -15,6 +15,9 @@ the search builds none of these permutations and ends fast:
   first arrangement before {lit}`DISTINCT`, one for each record that {lit}`LIMIT` can take.
 - {lit}`SELECT group_concat(c1)` with the rows in reverse order: the decoder reads the
   arrangement, and the changes of the readers arrange the rows of the call.
+- {lit}`SELECT c1 ORDER BY c0 LIMIT 20` over forty rows of one tie group: the window cuts the
+  group, and the candidates could choose the twenty rows that it takes in 137,846,528,820 ways.
+  The first candidate is the default order, and the search makes no other choice.
 
 A kernel example shows that the lazy permutations have the order of the strict ones, and a
 compiled search reads the first permutation of 2000 numbers fast.
@@ -50,6 +53,20 @@ def lettersReversed : BlockCertificate :=
 
 #guard (concatLetters.finderOn context).search Prod.fst sameCanon twelveRows
     [Bag.ofList [[text (String.intercalate "," twelveLetters.reverse)]]] 1 == .found lettersReversed
+
+/-- Forty source rows with the key {lit}`0` and the numbers {lit}`0` to {lit}`39`. -/
+def fortyRows : List (List Value) :=
+  (List.range 40).map fun number => [.integer 0, .integer (Int.ofNat number)]
+
+/-- The order {lit}`ORDER BY c0`. -/
+def byKey : List SortTerm := [{ key := .expression (.column 0) }]
+
+/-- {lit}`SELECT c1 ORDER BY c0 LIMIT 20`: the window cuts the one tie group. -/
+def firstTwenty : Query :=
+  { firstDistinct with orderBy := byKey, limit := some 20, distinct := none }
+
+#guard (firstTwenty.finderOn context).search Prod.fst sameCanon fortyRows
+    (firstTwenty.rankedRun context fortyRows {}) 1 == .found {}
 
 -- The lazy permutations have the order of `permutationsOf`.
 example : (Proposals.permutations [1, 2, 3]).toList = permutationsOf [1, 2, 3] := by decide +kernel

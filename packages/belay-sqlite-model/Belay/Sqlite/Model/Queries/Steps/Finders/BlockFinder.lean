@@ -53,13 +53,23 @@ def Query.sortedTieGroups (context : EvalContext) (query : Query) (rows : List (
     (certificate : BlockCertificate) : List (List Record) :=
   Ranked.rankLists query.recordOrder (query.uniqueRecords context rows certificate)
 
+/-- The {lit}`OFFSET` and the {lit}`LIMIT` of the run of a query: those of the query with its window
+bound to the values of the context ({name}`Query.bindWindow`), as the run binds them. When a value
+is not an integer, the run fails, and the window of the query itself is the result. -/
+def Query.boundWindow (context : EvalContext) (query : Query) : Nat × Option Nat :=
+  match query.bindWindow context.parameters with
+  | some bound => (bound.offset, bound.limit)
+  | none => (query.offset, query.limit)
+
 /-- The tie arrangements that the result rows {lit}`shown` give for the query under a certificate
-({name}`decodedCutTies` over {name}`Query.sortedTieGroups`), as a list with at most one entry: none
-when they give no arrangement or the default one. -/
+({name}`decodedCutTies` over {name}`Query.sortedTieGroups`, with the bound window
+{name}`Query.boundWindow`), as a list with at most one entry: none when they give no arrangement
+or the default one. -/
 def Query.decodedTies (context : EvalContext) (query : Query) (rows : List (List Value))
     (shown : List (List Value)) (certificate : BlockCertificate) : List (List (List Record)) :=
-  ((decodedCutTies Prod.fst query.offset query.limit
-    (query.sortedTieGroups context rows certificate) shown).filter (!·.isEmpty)).toList
+  let (skip, keep) := query.boundWindow context
+  ((decodedCutTies Prod.fst skip keep (query.sortedTieGroups context rows certificate)
+    shown).filter (!·.isEmpty)).toList
 
 /-- The certificates to try over {lit}`certificate`, with each arrangement before {lit}`DISTINCT`
 and each arrangement of the tie groups that the window cuts:
@@ -68,7 +78,9 @@ and each arrangement of the tie groups that the window cuts:
 - the tie arrangements: with the result rows {lit}`shown`, first the arrangement that they give
   ({name}`Query.decodedTies`); then each choice of the records that the window takes from each
   tie group that it cuts ({name}`cutTieCandidates` over {name}`Query.sortedTieGroups`), the default
-  order first. Use {lean}`(none : Option (List (List Value)))` for {lit}`shown` without a result. -/
+  order first. The window is the bound window ({name}`Query.boundWindow`). The choices are lazy:
+  the decoded arrangement comes before any choice is made.
+Use {lean}`(none : Option (List (List Value)))` for {lit}`shown` without a result. -/
 def Query.orderCandidates (context : EvalContext) (query : Query) (rows : List (List Value))
     (shown : Option (List (List Value))) (certificate : BlockCertificate) :
     Proposals BlockCertificate :=
@@ -80,8 +92,10 @@ def Query.orderCandidates (context : EvalContext) (query : Query) (rows : List (
   distincts.flatMap fun distinct =>
     let arranged := { certificate with distinct }
     let decoded := (shown.map (query.decodedTies context rows · arranged)).getD []
-    .ofList ((decoded ++ cutTieCandidates query.offset query.limit
-      (query.sortedTieGroups context rows arranged)).map fun ties => { arranged with ties })
+    let (skip, keep) := query.boundWindow context
+    ((Proposals.ofList decoded).append fun _ =>
+      cutTieCandidates skip keep (query.sortedTieGroups context rows arranged)).map
+      fun ties => { arranged with ties }
 
 /-- The certificates to try over source rows, with the proposals {lit}`decoded` of the column
 choices of each group and the result rows {lit}`shown`: each product of one choice of each group

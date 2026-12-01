@@ -46,28 +46,30 @@ def arrangeTaken {α : Type} [BEq α] (group taken : List α) (before : Nat) : L
 
 /-- The entries of the tie arrangement to try for one group of {name}`windowCuts`: none, the
 default order, then for a cut group the arrangement of each other choice of the rows that the
-window takes ({name}`Bag.sublistsOfLength`, without the choices with the rows that it takes in the
-default order). A group that the window does not cut gets only none. -/
-def cutGroupEntries {α : Type} [BEq α] : List α × Nat × Nat → List (Option (List α))
+window takes ({name}`Proposals.sublistsOfLength`, without the choices that are equal to an
+earlier one or have the rows that it takes in the default order). A group that the window does
+not cut gets only none. The entries are lazy: each is made only when it is read. -/
+def cutGroupEntries {α : Type} [BEq α] : List α × Nat × Nat → Proposals (Option (List α))
   | (group, before, taken) =>
     if 0 < taken && taken < group.length then
       let default := (group.drop before).take taken
-      none :: (((Bag.sublistsOfLength taken group).eraseDups.filter (!·.isPerm default)).map
-        fun chosen => some (arrangeTaken group chosen before))
-    else [none]
+      .cons none fun _ => ((((Proposals.sublistsOfLength taken group).eraseDupsFrom []).filter
+        (!·.isPerm default)).map fun chosen => some (arrangeTaken group chosen before))
+    else .ofList [none]
 
 /-- The tie arrangements to try for the sorted tie groups {lit}`groups` under {lit}`OFFSET`
 {lit}`skip` and {lit}`LIMIT` {lit}`keep`: each product of one entry of each cut group
-({name}`cutGroupEntries`), both cut groups together. The first is {lean}`([] : List (List Nat))`,
-the default order. The number is the product of the numbers of the choices of the rows that the
+({name}`cutGroupEntries`), both cut groups together. The first is {lean}`([] : List (List α))`,
+the default order. The list is lazy: a search that reads only the first arrangements does not
+make the others. The number is the product of the numbers of the choices of the rows that the
 window takes from each cut group: for each cut group at most the binomial coefficient of its rows
 and the rows that the window takes. Equal rows can make it less: choices that are the same list,
 and choices that are a permutation of the default choice, count once. Two other choices with
 the same rows in another order count twice. A group that the window does not cut adds no
 choice. -/
 def cutTieCandidates {α : Type} [BEq α] (skip : Nat) (keep : Option Nat) (groups : List (List α)) :
-    List (List (List α)) :=
-  (cartesian ((windowCuts skip keep groups).map cutGroupEntries)).map (·.filterMap id)
+    Proposals (List (List α)) :=
+  (Proposals.cartesian ((windowCuts skip keep groups).map cutGroupEntries)).map (·.filterMap id)
 
 /-- The tie arrangement that the result rows {lit}`shown` give for the sorted tie groups
 {lit}`groups` under {lit}`OFFSET` {lit}`skip` and {lit}`LIMIT` {lit}`keep`, with the result row
@@ -75,7 +77,7 @@ def cutTieCandidates {α : Type} [BEq α] (skip : Nat) (keep : Option Nat) (grou
 that the window takes fully, then takes for each cut group, in order, its first records whose
 result rows are in the rest of {lit}`shown`, each time without that row. It gives one entry for
 each cut group whose taken records differ from the default, and
-{lean}`(none : Option (List (List Nat)))` when a cut group gets too few records. Its cost grows
+{lean}`(none : Option (List (List α)))` when a cut group gets too few records. Its cost grows
 with the number of records times the number of result rows. When a result row can come from both
 cut groups, it can take the row for the wrong group; the candidates
 ({name}`cutTieCandidates`) cover that case. -/

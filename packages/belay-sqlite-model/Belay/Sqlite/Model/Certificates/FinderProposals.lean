@@ -1,5 +1,6 @@
 import Belay.Sqlite.Model.Certificates.Search
 import Belay.Sqlite.Model.Bags.ForallArrange
+import Belay.Sqlite.Model.Bags.SubBags
 
 set_option doc.verso true
 
@@ -78,6 +79,27 @@ of the list, and not with the number of the permutations. -/
 def permutations : List α → Proposals (List α)
   | [] => cons [] fun _ => nil
   | a :: l => (permutations l).flatMap (insertEverywhere a)
+
+/-- The members that pass {lit}`keep`, in order. -/
+def filter (keep : α → Bool) : Proposals α → Proposals α
+  | nil => nil
+  | cons a tail => if keep a then cons a fun _ => filter keep (tail ()) else filter keep (tail ())
+
+/-- The members that are not equal to a member of {lit}`seen` or to an earlier member, in order,
+as {name}`List.eraseDups` keeps them with {lean}`([] : List Nat)` for {lit}`seen`. -/
+def eraseDupsFrom [BEq α] (seen : List α) : Proposals α → Proposals α
+  | nil => nil
+  | cons a tail =>
+    if seen.contains a then eraseDupsFrom seen (tail ())
+    else cons a fun _ => eraseDupsFrom (a :: seen) (tail ())
+
+/-- The sublists of {lit}`l` with {lit}`k` members, in the order of
+{name}`Bags.Bag.sublistsOfLength`. Each sublist is made only when it is read. -/
+def sublistsOfLength : Nat → List α → Proposals (List α)
+  | 0, _ => cons [] fun _ => nil
+  | _ + 1, [] => nil
+  | k + 1, x :: xs => ((sublistsOfLength k xs).map (x :: ·)).append fun _ =>
+    if xs.length ≤ k then nil else sublistsOfLength (k + 1) xs
 
 /-- The search for a member that passes {lit}`check`, with at most {lit}`limit` checks, over the
 members in order, as {name}`Certificates.search` does over a list. What it reads of the list:
