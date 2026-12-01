@@ -13,12 +13,13 @@ pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_
 
 @pytest.mark.timeout(200)
 def test_screen_proposes_and_certification_decides(runtime_root: Path, tmp_path: Path) -> None:
-    """CheckSamples.visitCandidates and CheckScreen.compileScreen: an accept-all screen gives no false
-    result for a true claim; a claim with an implemented_by constant has no screen, so it is unknown
-    with the reason, and its supplied database still certifies; a slow screen stops at
-    sql.checkTimeLimit with the time-limit reason and no error. CheckOperation.check shrinks with the
-    screen and certifies only the result: a shrink that the kernel rejects keeps the original witness. A
-    disjunction with a claim about a program has a compiled screen (SufficientTest.or)."""
+    """CheckSamples.visitCandidates and CheckUndecided.compileScreens: an accept-all screen gives no
+    false result for a true claim; a claim with an implemented_by constant has no screen, so it is
+    unknown with the reason, and its supplied database still certifies; a slow screen stops at
+    sql.checkTimeLimit with the time-limit reason and no error. CheckOperation.check shrinks with
+    the screen and certifies only the result: a shrink that the kernel rejects keeps the original
+    witness. A disjunction with a claim about a program has a compiled screen
+    (SufficientTest.or)."""
     result = run_command(surface_command(runtime_root, fixture_file("CheckScreenFixture.lean"), tmp_path),
                          cwd=tmp_path, timeout=180)
     assert result.returncode == 0, result.diagnostic()

@@ -241,6 +241,7 @@
     "tests/surface_automatic_cancel_test.py"
   ],
   "surfaceSelect": [
+    "tests/surface_permitted_results_test.py",
     "tests/surface_select_automation_test.py",
     "tests/surface_select_procedure_test.py",
     "tests/surface_select_rules_test.py",

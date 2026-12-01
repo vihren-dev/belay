@@ -45,7 +45,7 @@ structure SampleConfig where
   /-- The time limit of the compiled work of the check, in milliseconds. -/
   timeLimit : Nat := defaultTimeLimit
   /-- The screen of the generated candidates. None uses the compiled screen of the claim
-  ({name}`compileScreen`); a caller can supply another one, for example one that accepts every
+  ({name}`compileScreens`); a caller can supply another one, for example one that accepts every
   database, which leaves every decision to certification. -/
   screen : Option Screen := none
 

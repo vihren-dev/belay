@@ -2,7 +2,7 @@ import Belay
 
 open Belay.Sqlite Lean Meta Elab
 
-/-! The compiled screen of {lit}`#sql_check` ({lit}`Belay.Sqlite.Check.compileScreen`): a screen
+/-! The compiled screen of {lit}`#sql_check` ({lit}`Belay.Sqlite.Check.compileScreens`): a screen
 that accepts every candidate gives no false result for a true claim, a claim with a compiled
 override has no screen and is unknown with the reason, and a slow screen stops at
 {lit}`sql.checkTimeLimit`. The test is {lit}`tests/surface_check_screen_test.py`. -/
@@ -62,8 +62,8 @@ def disjunctionClaim : Prop := ∀ db : Database,
 ({lit}`Belay.Sqlite.Check.SufficientTest.or`), so it compiles and selects the empty database
 for certification. -/
 elab "check_disjunction_screen" : command => Command.liftTermElabM do
-  let screen ← Check.compileScreen (mkConst ``disjunctionClaim) (mkConst ``Env.default) #[]
-  unless screen Database.empty .null do
+  let screens ← Check.compileScreens (mkConst ``disjunctionClaim) (mkConst ``Env.default) #[]
+  unless (screens Database.empty .null).1 do
     throwError "the compiled screen of the disjunction did not select the empty database"
   logInfo "disjunction screen: compiled; selects the empty database"
 

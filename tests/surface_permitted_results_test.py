@@ -23,5 +23,5 @@ def test_permitted_order(runtime_root: Path, tmp_path: Path) -> None:
     axiom report too. The tactic `sql_listed`
     (`Belay/Sqlite/Queries/Automation/SqlListed.lean`) proves that a count query gives no
     permitted result over any rows. Every proof has only logical axioms."""
-    check_module_chain(runtime_root, tmp_path, (("PermittedOrderCases", 4),
+    check_module_chain(runtime_root, tmp_path, (("PermittedOrderCases", 5),
                        ("PermittedProgramCases", 8)), timeout=120)

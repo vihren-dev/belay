@@ -42,9 +42,9 @@ def undecidedReason (database : Database) : String :=
     | some "" => " on the empty database"
     | some text => s!" on the database `{text}`"
     | none => ""
-  s!"the check cannot decide the claim{shown}: a query of the claim has a result whose rows the \
-    model permits in more than one order or value, for example group_concat over rows in any \
-    order, and the search decides only queries that list their results. Prove the claim with \
+  s!"the check cannot decide the claim{shown}: a run of the claim reaches a query step whose \
+    permitted results the check cannot list, for example group_concat over rows in any order, \
+    and the search decides only queries that list their results. Prove the claim with \
     sql_run or sql_select, or supply a counterexample with (db := ...)"
 
 end Belay.Sqlite.Check
