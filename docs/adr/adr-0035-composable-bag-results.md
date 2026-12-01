@@ -423,9 +423,10 @@ The flags `firstCertain`, `rowsCertain`, `Query.windowCertain`, `certainCut`,
 query path, and `sourceCertain` stops removing the source rows of a derived source, each in its
 slice and only for the queries that the meaning covers at that slice
 (D11). Each becomes the certainty test of its step (D4), which selects the output form (D9).
-The test of DISTINCT compares the records of a class, where `Query.distinctCertain` compares only
+The test of DISTINCT compares the records of a class, where `Query.distinctCertain` compared only
 their output rows: the step works on records, and the kept member brings its sort values to the
-ORDER BY step (D4, Records).
+ORDER BY step (D4, Records). Slice 2 replaces `Query.distinctCertain` by this test,
+`Query.distinctRecordsCertain`, in the evaluator and in each law that names it.
 `EvalContext.Quiet` (`M/Queries/Evaluation/ExprFault.lean`) and `EvalContext.QuietAt`
 (`M/Queries/Evaluation/QueryPlainLaws.lean`) lose their two certainty conjuncts together.
 "Certain" in a proof is the proposition `ND.Certain`.
