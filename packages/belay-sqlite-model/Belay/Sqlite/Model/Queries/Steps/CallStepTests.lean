@@ -16,8 +16,10 @@ for {lit}`count(*)` and {lit}`count(x)`; for {lit}`min` and {lit}`max`, it is tr
 extremum class has one member ({name}`extremumCertain`); for {lit}`sum`, {lit}`avg` and
 {lit}`total`, it is also true when each operand value is NULL or converts to an integer and no
 order of the values leaves the 64-bit range ({name}`sumStateCertain`); for each call that reads the
-order, it is true when the values that the call reads are equal on all rows of the group, so that
-each arrangement gives the same list of values. The tests are conservative: for example, a
+order, it is true when the values that the call reads are equal on all rows that it reads, so
+that each arrangement gives the same list of values. The rows that a call skips are not compared:
+a NULL operand of {lit}`sum`, {lit}`avg`, {lit}`total` and {lit}`group_concat`, and a NULL label of
+{lit}`json_group_object`. The tests are conservative: for example, a
 {lit}`total` over the REAL values {lit}`0.1, 0.2, 0.3` is not certain, because the model has no
 law of the addition of doubles.
 -/
@@ -47,19 +49,27 @@ theorem callStep_lawful (context : EvalContext) (call : Aggregate) :
   case max => exact Step.lawful_of_sameResults (maxStep_lawful ..) (sameResults_max ..)
   all_goals exact ordered _ (fun _ => rfl) fun _ _ => rfl
 
-/-- The certainty test of a call of the second form: true when the keys {lit}`key` of all rows of
-the group are equal. The premise {lit}`factors` says that two lists of rows with equal lists of
-keys give the same value of the call. It is {name}`CertaintyTest.arrangedBy`, carried over by
-{name}`sameResults_arranged`. -/
+/-- The certainty test of a call of the second form whose value is {lit}`finish` of the items
+{lit}`item` of its rows, and that skips each item for which {lit}`keep` is false: true when the
+items that the call keeps are equal on all rows of the group. The premise {lit}`value` gives the
+value of the call, and the premise {lit}`skips` says that {lit}`finish` gives the same value
+without the items that it skips. Use {lean}`fun (_ : Value) => true` for {lit}`keep` when the call
+reads each row. It is {name}`CertaintyTest.arrangedBy` with the kept items as keys, carried over
+by {name}`sameResults_arranged`. -/
 def arrangedCallTest (context : EvalContext) (call : Aggregate)
     (meaning : ∀ bag, callMeaning context call bag =
       (arrangedStep fun rows => call.eval context rows).meaning bag)
     (runs : ∀ rows (choice : CallChoice),
       call.eval context rows choice = call.eval context (choice.arrange rows))
-    {K : Type} [BEq K] [LawfulBEq K] (key : List Value → K)
-    (factors : ∀ l m : List (List Value), l.map key = m.map key →
-      call.eval context l = call.eval context m) : CertaintyTest (callStep context call) :=
-  (CertaintyTest.arrangedBy _ key factors).ofSameResults
+    {K : Type} [BEq K] [LawfulBEq K] (item : List Value → K) (keep : K → Bool)
+    (finish : List K → Value) (value : ∀ rows, call.eval context rows = finish (rows.map item))
+    (skips : ∀ items, finish (items.filter keep) = finish items) :
+    CertaintyTest (callStep context call) :=
+  have kept : ∀ rows : List (List Value),
+      rows.filterMap (fun row => Option.guard keep (item row)) = (rows.map item).filter keep :=
+    fun rows => by rw [← List.filterMap_eq_filter, List.filterMap_map]; rfl
+  (CertaintyTest.arrangedBy _ (fun row => Option.guard keep (item row)) fun l m same => by
+    rw [value, value, ← skips, ← skips (m.map item), ← kept, ← kept, same]).ofSameResults
     (sameResults_arranged context call meaning runs)
 
 /-- The certainty test of a call of the second form from a Boolean test {lit}`certain` of the
@@ -87,8 +97,10 @@ def arrangedCallWhen (context : EvalContext) (call : Aggregate)
 - {lit}`avg` and {lit}`total`: true when the values of the operand are equal on all rows, or when
   {name}`sumStateCertain` is true on them. Over integers with a REAL among them, the second test
   is false;
-- each other call: true when the values that the call reads on each row are equal on all rows of
-  the group. -/
+- each other call: true when the values that the call reads on each row are equal on all rows
+  that it reads. {lit}`group_concat` skips a row with a NULL operand, and
+  {lit}`json_group_object` skips a row with a NULL label; {lit}`json_group_array` reads each row.
+  The test of equal values of {lit}`sum`, {lit}`avg` and {lit}`total` also skips a NULL operand. -/
 def callTest (context : EvalContext) : (call : Aggregate) → CertaintyTest (callStep context call)
   | .countRows => (CertaintyTest.det ..).ofSameResults (sameResults_orderFree context _
     (fun _ => rfl) (fun _ _ => rfl) fun _ _ => Aggregate.countRows_perm _)
@@ -104,31 +116,37 @@ def callTest (context : EvalContext) : (call : Aggregate) → CertaintyTest (cal
       (fun rows : List (List Value) => rows.map (operand.eval context)) Bag.ofList
       (Bag.map (operand.eval context))).ofSameResults (sameResults_max ..)
   | .sum operand => (arrangedCallTest context (.sum operand) (fun _ => rfl) (fun _ _ => rfl)
-    (operand.eval context) fun _ _ h =>
-      congrArg (fun values => ((sumOf values).sumValue).getD .null) h).or
+    (operand.eval context) (!·.isNull) (fun values => ((sumOf values).sumValue).getD .null)
+    (fun _ => rfl) fun values => by rw [sumOf, sumOf, foldl_add_filter_notNull]).or
     (arrangedCallWhen context _ (fun _ => rfl) (fun _ _ => rfl)
       (fun rows => sumValueCertain (rows.map (operand.eval context)))
       fun _ certain => Aggregate.sum_perm_of_certain context operand certain)
   | .avg operand => (arrangedCallTest context (.avg operand) (fun _ => rfl) (fun _ _ => rfl)
-    (operand.eval context) fun _ _ h => congrArg (fun values => (sumOf values).averageValue) h).or
+    (operand.eval context) (!·.isNull) (fun values => (sumOf values).averageValue)
+    (fun _ => rfl) fun values => by rw [sumOf, sumOf, foldl_add_filter_notNull]).or
     (arrangedCallWhen context _ (fun _ => rfl) (fun _ _ => rfl)
       (fun rows => sumStateCertain (rows.map (operand.eval context)))
       fun _ certain m p => (Aggregate.avg_total_perm_of_certain context operand certain m p).1)
   | .total operand => (arrangedCallTest context (.total operand) (fun _ => rfl) (fun _ _ => rfl)
-    (operand.eval context) fun _ _ h => congrArg (fun values => (sumOf values).totalValue) h).or
+    (operand.eval context) (!·.isNull) (fun values => (sumOf values).totalValue)
+    (fun _ => rfl) fun values => by rw [sumOf, sumOf, foldl_add_filter_notNull]).or
     (arrangedCallWhen context _ (fun _ => rfl) (fun _ _ => rfl)
       (fun rows => sumStateCertain (rows.map (operand.eval context)))
       fun _ certain m p => (Aggregate.avg_total_perm_of_certain context operand certain m p).2)
   | .jsonGroupArray operand binary => arrangedCallTest context _ (fun _ => rfl) (fun _ _ => rfl)
-    (fun row => (operand.eval context row, operand.givesJson context row)) fun _ _ h =>
-      congrArg (fun items => Json.groupOutput binary (Json.groupArray items)) h
+    (fun row => (operand.eval context row, operand.givesJson context row)) (fun _ => true)
+    (fun items => Json.groupOutput binary (Json.groupArray items)) (fun _ => rfl)
+    fun items => by rw [List.filter_eq_self.mpr fun _ _ => rfl]
   | .jsonGroupObject label value binary => arrangedCallTest context _ (fun _ => rfl)
     (fun _ _ => rfl)
     (fun row => (label.eval context row, value.eval context row, value.givesJson context row))
-    fun _ _ h => congrArg (fun items => Json.groupOutput binary (Json.groupObject items)) h
+    (fun item => (Json.valueText item.1).isSome)
+    (fun items => Json.groupOutput binary (Json.groupObject items)) (fun _ => rfl)
+    fun items => by rw [Json.groupObject, Json.groupObject, Json.groupMembers_filter]
   | .groupConcat operand separator => arrangedCallTest context _ (fun _ => rfl) (fun _ _ => rfl)
-    (fun row => (operand.eval context row, separator.map (·.eval context row))) fun _ _ h =>
-      congrArg groupConcatValue h
+    (fun row => (operand.eval context row, separator.map (·.eval context row)))
+    (fun item => !item.1.isNull) groupConcatValue (fun _ => rfl)
+    fun items => by rw [groupConcatValue, groupConcatValue, concatRows_filter]
 
 /-- For each context, operand and list of rows: the certainty test of {lit}`count(x)` is true on
 the rows, and so is the test of {lit}`count(*)`. Proof sketch: both tests are the test of a step
