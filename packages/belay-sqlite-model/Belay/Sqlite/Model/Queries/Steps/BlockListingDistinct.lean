@@ -8,14 +8,12 @@ set_option doc.verso true
 # The DISTINCT test of the evaluator and listable blocks
 
 For a query that is not compound and whose window binds ({lit}`Query.bindWindow`) to a query
-{lit}`bound`, the evaluator ({lit}`Query.run`) reads the DISTINCT test of {lit}`bound`
-({lit}`Query.distinctRecordsCertain`): when the kept records can depend on the plan, it gives the
-fault {lit}`Fault.may`, unless it gives {lit}`Fault.must` because {lit}`bound` certainly fails
-({lit}`Query.mustFail`). A compound query and a window that does not bind do not read the test.
-The test is the certainty test of the DISTINCT step of the block on the records of the evaluator
-({lit}`Query.distinctRecordsCertain_eq_test`). So for a listable block ({lit}`Query.listableOn`)
-the test is true ({lit}`Query.distinctRecordsCertain_of_listableOn`). The bound query is listable
-on the same rows ({lit}`Query.listableOn_bound`), so DISTINCT is not a cause of {lit}`Fault.may`.
+{lit}`bound`, the readers that the meaning does not cover read the DISTINCT test of {lit}`bound`
+({lit}`Query.distinctRecordsCertain`, through {lit}`Query.distinctSettled`): when the kept records
+can depend on the plan, they refuse the run. The test is the certainty test of the DISTINCT step
+of the block on the records of the evaluator ({lit}`Query.distinctRecordsCertain_eq_test`). So for
+a listable block ({lit}`Query.listableOn`) the test is true
+({lit}`Query.distinctRecordsCertain_of_listableOn`).
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -57,8 +55,7 @@ theorem Query.listableOn_eq (context : EvalContext) (query : Query) (rows : List
 
 /-- For each context, query and source rows on which the query is listable
 ({name}`Query.listableOn`): the DISTINCT test of the evaluator
-({name}`Query.distinctRecordsCertain`) is true, so the evaluator gives no {lit}`Fault.may` for
-DISTINCT. Proof sketch: {name}`Query.listableOn_eq`. -/
+({name}`Query.distinctRecordsCertain`) is true. Proof sketch: {name}`Query.listableOn_eq`. -/
 theorem Query.distinctRecordsCertain_of_listableOn {context : EvalContext} {query : Query}
     {rows : List (List Value)} (listable : query.listableOn context rows = true) :
     query.distinctRecordsCertain context rows = true := by

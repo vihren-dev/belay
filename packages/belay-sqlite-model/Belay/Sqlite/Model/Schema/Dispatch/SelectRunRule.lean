@@ -6,8 +6,9 @@ set_option doc.verso true
 /-! The run rule of a SELECT (ADR 0027, D5): the run of a query that is no compound, with its
 window bound, splits into the obligations of its phases. It has no window mismatch; it overflows
 exactly when an aggregate fails ({lit}`Query.fails`); and it has no fault exactly when no
-expression certainly or possibly fails ({lit}`Query.mustFail`, {lit}`Query.mayFail`) and
-{lit}`SELECT DISTINCT` keeps the same records in every order ({lit}`Query.distinctRecordsCertain`). -/
+expression certainly or possibly fails ({lit}`Query.mustFail`, {lit}`Query.mayFail`). A statement
+that the meaning does not cover also needs {lit}`SELECT DISTINCT` to keep the same records in every
+order ({lit}`Query.distinctRecordsCertain`). -/
 
 namespace Belay.Sqlite.Model
 
@@ -26,8 +27,9 @@ rows and query {lit}`bound` that the window binds to with the values: the query 
 ({name}`Connection.SelectReady`) when each counter that it reads is known, it has the source rows,
 no nested subquery has a fallible call, the source does not possibly fail, and {lit}`bound` over
 the source rows overflows in no valid arrangement of its calls
-({name}`Resolved.Query.overflowOutcome` gives {lean}`some false`), does not certainly or possibly
-fail, and keeps the same whole records, with their sort values, for {lit}`DISTINCT` in every order
+({name}`Resolved.Query.overflowOutcome` gives {lean}`some false`) and does not certainly or possibly
+fail, and the meaning covers the statement ({name}`Resolved.Query.coveredWith`) or {lit}`bound`
+keeps the same whole records, with their sort values, for {lit}`DISTINCT` in every order
 ({name}`Resolved.Query.distinctRecordsCertain`). For a query that is not an aggregate query, the
 overflow premise holds by {lit}`rfl`. Proof sketch: {name}`Resolved.Query.run_clean_iff` in
 the context of the statement, whose values are the given ones
@@ -47,7 +49,8 @@ theorem Connection.SelectReady.of_phases {connection : Connection} {value : Int}
       source.rows = some false)
     (noMustFail : bound.mustFail (connection.queryContextAt value parameters query subqueries) source.rows = false)
     (noMayFail : bound.mayFail (connection.queryContextAt value parameters query subqueries) source.rows = false)
-    (distinct : bound.distinctRecordsCertain (connection.queryContextAt value parameters query subqueries) source.rows = true) :
+    (settled : (query.coveredWith subqueries || bound.distinctRecordsCertain
+      (connection.queryContextAt value parameters query subqueries) source.rows) = true) :
     connection.SelectReady value parameters query subqueries source bound := by
   have bound' : query.bindWindow (connection.queryContextAt value parameters query
     subqueries).parameters = some bound := by simpa using window
@@ -57,7 +60,7 @@ theorem Connection.SelectReady.of_phases {connection : Connection} {value : Int}
       (Resolved.BlockCertificate.arrangesGroups_of_valid
         (Resolved.BlockCertificate.valid_default (connection.queryContextAt value parameters query
           subqueries) bound source.rows)),
-      noMustFail, noMayFail, distinct⟩
+      noMustFail, noMayFail⟩
   have sourceNone : source.fault = .none := by
     cases fault : source.fault
     · rfl
@@ -68,10 +71,12 @@ theorem Connection.SelectReady.of_phases {connection : Connection} {value : Int}
     unfold Resolved.Query.overflowOn
     rw [single, bound']
     exact noOverflow
-  refine ⟨known, found, plain, window, ?_⟩
+  refine ⟨known, found, plain, window, ?_, ?_⟩
   unfold Resolved.Query.readiness
   rw [found]
   unfold Resolved.Query.readinessOn Resolved.Query.readinessWith
-  simp [sourceNone, clean.1, clean.2.2, overflowOn]
+  · simp [sourceNone, clean.1, clean.2.2, overflowOn]
+  · rw [Resolved.Query.distinctSettled_single source.rows single bound']
+    exact settled
 
 end Belay.Sqlite.Model

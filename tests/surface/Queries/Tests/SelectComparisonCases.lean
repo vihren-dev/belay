@@ -55,7 +55,7 @@ theorem amounts_above (db : Database) (env : Env) (minimum : Value) {position am
     amountFound resolves
   rw [Run.returnsRows, Run.query_returnsResult_calmTable (script := above minimum) rfl (above_one minimum) db env
     (runScriptStep_output_of_resolved resolved) rfl (Database.table_of_findTable _ _ _ _ found)
-    ?calm rfl rfl rfl ?noOverflow rfl
+    ?calm rfl rfl rfl ?noOverflow
     (Resolved.Query.permittedOn_of_plain rfl rfl)]
   · intro result member row inResult
     obtain ⟨source, -, kept, rfl⟩ := Resolved.Query.mem_possibleResults_plain rfl rfl rfl member inResult

@@ -22,8 +22,8 @@ def Query.sourceAfter (context : EvalContext) (outer : List Value) (query : Quer
   query.sources.foldlM (QuerySource.join context database initial)
     { rows := [cells], width := cells.length, fault := .none, outer := cells }
 
-/-- The run of a subquery for an outer row: the rows of {name}`Query.run` over its source rows
-({name}`Query.sourceAfter`), with the fault of the sources and of the run softened to
+/-- The run of a subquery for an outer row: the rows of {name}`Query.settledRun` over its source
+rows ({name}`Query.sourceAfter`), with the fault of the sources and of the run softened to
 {lean}`Fault.may`, because SQLite evaluates a subquery only when it needs its value. A missing
 table, an integer overflow and a value of its window that is not an integer
 ({name}`Query.bindWindow`), which the model does not describe inside a subquery, are
@@ -39,7 +39,7 @@ def Query.subqueryRun (context : EvalContext) (database : Database) (outer : Lis
   | some source => match query.bindWindow context.parameters with
     | none => { rows := [], fault := .may, ending := .mismatch }
     | some bound =>
-      let run := bound.run context source.rows
+      let run := bound.settledRun context source.rows
       { rows := run.rows, fault := if run.overflow then .may else (source.fault.join run.fault).soften,
         firstCertain := bound.windowCertain context source.rows (some (min 1 (bound.limit.getD 1))),
         rowsCertain := bound.windowCertain context source.rows bound.limit,

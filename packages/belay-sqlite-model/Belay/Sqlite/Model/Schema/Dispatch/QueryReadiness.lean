@@ -3,6 +3,7 @@ import Belay.Sqlite.Model.Queries.Evaluation.QueryRun
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderTest
 import Belay.Sqlite.Model.Shared.Execution.Execution
 import Belay.Sqlite.Model.Queries.Evaluation.StatementClock
+import Belay.Sqlite.Model.Queries.Steps.SourceBags
 
 set_option doc.verso true
 
@@ -161,16 +162,26 @@ theorem Query.readinessWith_ne_refused {context : EvalContext} {query : Query}
   · simp only [refused, ↓reduceIte, ne_eq, not_true_eq_false] at ready
   · simpa using refused
 
+/-- Whether the meaning of one query block covers a query statement at this revision (ADR 0035,
+D11, slice 2): the statement has no subqueries, its query is not compound, and no source of the
+query is a derived source. -/
+def Query.coveredWith (query : Query) (subqueries : List Query) : Bool :=
+  subqueries.isEmpty && query.compound.isNone && query.sources.all (!·.source.isSubquery)
+
 /-- The support check of a query statement with its subqueries, in its context, from the source
 rows and the run of the query ({lit}`Query.runOn`):
 - its subqueries (those that are no term of a compound) have no fallible call
   ({name}`subqueriesPlain`);
 - when the query has source rows, the readiness check ({name}`Query.readinessWith`) does not
-  refuse. A query without source rows passes, and its output is unmodeled. -/
+  refuse, and the meaning covers the statement ({name}`Query.coveredWith`) or the readers that
+  the meaning does not cover do not refuse the DISTINCT of the run ({name}`Query.refusesDistinct`).
+  So a statement that the meaning does not cover keeps the refusal of an uncertain DISTINCT
+  (ADR 0035, D11). A query without source rows passes, and its output is unmodeled. -/
 def Query.readyWith (query : Query) (subqueries : List Query) (context : EvalContext)
     (ran : Option (SourceRows × QueryRun)) : Bool :=
   subqueriesPlain (query.nestedSubqueries subqueries) &&
-    ran.all fun (source, run) => query.readinessWith context source run != .refused
+    ran.all fun (source, run) => query.readinessWith context source run != .refused &&
+      (query.coveredWith subqueries || !query.refusesDistinct context source.rows run)
 
 /-- Whether the model describes a query statement on a database, with the counters that it reads:
 {name}`Query.readyWith` in the context of the statement ({name}`statementContext`) with the run of

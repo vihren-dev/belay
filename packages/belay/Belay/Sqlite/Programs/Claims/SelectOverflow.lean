@@ -20,8 +20,7 @@ a result code: when the step output on the connection of the environment equals 
 ({name}`Resolved.Statement.Calm`) with no subqueries, whose sources are the first source at a
 catalog position where the database has a table, and which is no compound, has no window
 parameter, an aggregate that overflows in each arrangement ({name}`Resolved.Query.overflowOutcome`
-is {lean}`some true`) and a certain {lit}`DISTINCT` over the scan of the table
-({name}`Resolved.sourceRows`), then
+is {lean}`some true`) over the scan of the table ({name}`Resolved.sourceRows`), then
 
 * the run of the program {name}`query` of the script returns no result with {lit}`Q`, and
 * it returns an error with {lit}`E` exactly when {lit}`E` holds of the primary code of
@@ -40,7 +39,6 @@ theorem Run.query_overflow_calmTable {script : Script} {statement : Syntax.State
     (overflow : query.overflowOutcome (Resolved.EvalContext.bound parameters) (Resolved.sourceRows
       table) =
       some true)
-    (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
     (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop) :
     ¬ (db.run (Belay.Sqlite.query script one) env).returnsResult property ∧
       ((db.run (Belay.Sqlite.query script one) env).returnsError code ↔
@@ -55,7 +53,9 @@ theorem Run.query_overflow_calmTable {script : Script} {statement : Syntax.State
     (calm.firstUnknown _) (by rw [context]; exact Resolved.Query.source_first _ query _ position table sources present)
     calm.subqueries_plain (by simp) (Resolved.Query.bindWindow_literal parameters query limitParameter offsetParameter)
     (by rw [context]; exact overflow) (Resolved.Query.mustFail_of_faultless _ query _ faultless)
-    (Resolved.Query.mayFail_of_faultless _ query _ calm.query_plain faultless) (by rw [context]; exact distinct)]
+    (Resolved.Query.mayFail_of_faultless _ query _ calm.query_plain faultless)
+    (by simp [Resolved.Query.coveredWith, sources, single, Resolved.QuerySource.first,
+      Resolved.Source.isSubquery])]
   simp [Output.returnsResult, Output.returnsError]
 
 /-- Calm mismatch rule: for every script of one statement with its values, proof that it has one

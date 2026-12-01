@@ -60,7 +60,6 @@ theorem supportedSqlFrom_noWrites (guard : NoWrites (script.map (·.1)))
             | none => simp [Resolved.Query.run, single_select, window]
             | some bound =>
               obtain ⟨_, _, shape⟩ := Resolved.Query.bindWindow_some parameters query bound window
-              have boundSingle : bound.distinct = none := by rw [shape]; exact single
               have boundPlain : (bound.expressions.all fun x => !x.any Resolved.Expr.isFallibleCall)
                 = true := by
                 rw [shape]; exact plain
@@ -70,10 +69,20 @@ theorem supportedSqlFrom_noWrites (guard : NoWrites (script.map (·.1)))
                 simp [Resolved.Query.run, single_select, window, Resolved.Query.mayFail_of_plain
                     { Resolved.EvalContext.plain (state.clock position) with parameters, counters :=
                       {} } (fun _ _ => ⟨rfl, rfl, rfl⟩)
-                    bound _ boundPlain, must, Resolved.Query.distinctRecordsCertain, boundSingle]
-          dsimp only at overflow certain
+                    bound _ boundPlain, must]
+          have settled : query.distinctSettled { Resolved.EvalContext.plain (state.clock position)
+              with parameters, counters := {} } source.rows = true := by
+            cases window : query.bindWindow parameters with
+            | none => simp [Resolved.Query.distinctSettled, single_select, window]
+            | some bound =>
+              obtain ⟨_, _, shape⟩ := Resolved.Query.bindWindow_some parameters query bound window
+              subst shape
+              simp [Resolved.Query.distinctSettled, single_select, window,
+                Resolved.Query.distinctRecordsCertain, single]
+          dsimp only at overflow certain settled
           simp only [Option.map_some, Option.all_some, Resolved.Query.readinessWith, clean,
-            overflow]
+            overflow, Resolved.Query.refusesDistinct, settled, Bool.not_true, Bool.and_false,
+            Bool.not_false, Bool.or_true, Bool.and_true]
           split
           · rename_i refused
             simp [certain] at refused

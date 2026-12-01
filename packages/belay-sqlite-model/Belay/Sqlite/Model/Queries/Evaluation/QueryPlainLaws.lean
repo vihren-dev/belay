@@ -120,23 +120,22 @@ theorem Query.mayFail_of_plain (context : EvalContext) (quiet : context.Quiet) (
 /-- Faultless run rule: for every context, query that is no compound and has no window parameter,
 and rows, when no expression of the query has a fallible call, its expressions have no fault over
 the empty row and over each of the rows, it has no failing aggregate over the rows
-({name}`Query.fails`) and its {lit}`DISTINCT` is certain over them ({name}`Query.distinctRecordsCertain`),
-the run of the query ({name}`Query.run`) gives its result rows, no fault, no overflow and no window
-mismatch. A query without aggregation has no failing aggregate, and a query without
-{lit}`DISTINCT` has a certain one. Proof sketch: the window binds to the query
-({name}`Query.bindWindow_literal`), and expressions without a fault give no certain or possible
-failure ({name}`Query.mustFail_of_faultless`, {name}`Query.mayFail_of_faultless`). -/
+({name}`Query.fails`), the run of the query ({name}`Query.run`) gives its result rows, no fault, no
+overflow and no window mismatch. A query without aggregation has no failing aggregate. A
+{lit}`DISTINCT` whose kept records depend on the plan gives no fault. Proof sketch: the window binds
+to the query ({name}`Query.bindWindow_literal`), and expressions without a fault give no certain or
+possible failure ({name}`Query.mustFail_of_faultless`, {name}`Query.mayFail_of_faultless`). -/
 theorem Query.run_of_faultless (context : EvalContext) {query : Query} (single : query.compound = none)
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (plain : query.expressions.all (!·.any Expr.isFallibleCall) = true) {rows : List (List Value)}
     (faultless : ∀ row ∈ [] :: rows, ∀ expression ∈ query.expressions, (expression.evaluate context row).2 = .none)
-    (noOverflow : query.fails context rows = false) (distinct : query.distinctRecordsCertain context rows = true) :
+    (noOverflow : query.fails context rows = false) :
     query.run context rows =
       { rows := query.results context rows, fault := .none, overflow := false, mismatch := false } := by
   unfold Query.run
   simp [single, Query.bindWindow_literal context.parameters query limitParameter offsetParameter,
     Query.mustFail_of_faultless context query rows faultless,
-    Query.mayFail_of_faultless context query rows plain faultless, noOverflow, distinct]
+    Query.mayFail_of_faultless context query rows plain faultless, noOverflow]
 
 /-- Quiet run rule: {name}`Query.run_of_faultless` in a context whose subqueries have no fault
 ({name}`EvalContext.Quiet`), where no expression has a fault over any row. Proof sketch:
@@ -145,11 +144,11 @@ theorem Query.run_quiet (context : EvalContext) (quiet : context.Quiet) {query :
     (single : query.compound = none) (limitParameter : query.limitParameter = none)
     (offsetParameter : query.offsetParameter = none)
     (plain : query.expressions.all (!·.any Expr.isFallibleCall) = true) {rows : List (List Value)}
-    (noOverflow : query.fails context rows = false) (distinct : query.distinctRecordsCertain context rows = true) :
+    (noOverflow : query.fails context rows = false) :
     query.run context rows =
       { rows := query.results context rows, fault := .none, overflow := false, mismatch := false } := by
   refine Query.run_of_faultless context single limitParameter offsetParameter plain
-    (fun row _ expression member => ?_) noOverflow distinct
+    (fun row _ expression member => ?_) noOverflow
   simp only [List.all_eq_true, Bool.not_eq_true'] at plain
   exact Expr.fault_of_plain context quiet row expression (plain expression member)
 

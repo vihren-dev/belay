@@ -17,13 +17,15 @@ open Belay.Sqlite.Model
 
 /-- Faultless rule: for every script of one statement with its values, proof that it has one
 statement, database, environment, source rows {lit}`source`, query {lit}`bound` and property
-{lit}`Q` of a result: when the output of the statement on the connection of the environment equals the output of a calm
-query ({name}`Resolved.Statement.Calm`) with subqueries, the query's sources give {lit}`source` over
-the database in the statement context ({name}`Resolved.EvalContext.statement`), {lit}`source` has
-no possible fault, the query is no compound and its window binds to {lit}`bound` with the values
-({name}`Resolved.Query.bindWindow`), each expression of the query has no fault in the statement
-context over the empty row and over each source row, {lit}`bound` has no overflow in any
-arrangement of the rows ({lit}`Query.overflowOutcome`) and a certain {lit}`DISTINCT` over the source
+{lit}`Q` of a result: when the output of the statement on the connection of the environment equals
+the output of a calm query ({name}`Resolved.Statement.Calm`) with subqueries, the query's sources
+give {lit}`source` over the database in the statement context
+({name}`Resolved.EvalContext.statement`), {lit}`source` has no possible fault, the query is no
+compound and its window binds to {lit}`bound` with the values ({name}`Resolved.Query.bindWindow`),
+each expression of the query has no fault in the statement context over the empty row and over each
+source row, {lit}`bound` has no overflow in any arrangement of the rows
+({lit}`Query.overflowOutcome`), the meaning covers the statement
+({name}`Resolved.Query.coveredWith`) or {lit}`bound` has a certain {lit}`DISTINCT` over the source
 rows, and the statement has no permitted output ({name}`Resolved.Query.permittedOn`), then the run
 of the program {name}`query` of the script returns a result with {lit}`Q` exactly when every result
 that the model permits for {lit}`bound` over the source rows in the statement context has {lit}`Q`.
@@ -46,7 +48,8 @@ theorem Run.query_returnsResult_faultless {script : Script} {statement : Syntax.
     (noOverflow : bound.overflowOutcome (Resolved.EvalContext.statement parameters db.raw
       subqueries) source.rows =
       some false)
-    (distinct : bound.distinctRecordsCertain (Resolved.EvalContext.statement parameters db.raw subqueries) source.rows = true)
+    (settled : (query.coveredWith subqueries || bound.distinctRecordsCertain
+      (Resolved.EvalContext.statement parameters db.raw subqueries) source.rows) = true)
     (listed : query.permittedOn 0
       ((db.raw.connection env.counters).state.counters.view (Resolved.Statement.query query
         subqueries).counterReads)
@@ -56,7 +59,7 @@ theorem Run.query_returnsResult_faultless {script : Script} {statement : Syntax.
       ∀ result ∈ bound.possibleResults (Resolved.EvalContext.statement parameters db.raw subqueries) source.rows,
         property result := by
   have ready := Connection.SelectReady.of_faultless (db.raw.connection env.counters) parameters calm single window
-    found sourceCertain faultless noOverflow distinct
+    found sourceCertain faultless noOverflow settled
   have context : (db.raw.connection env.counters).queryContextAt 0 parameters query subqueries =
       Resolved.EvalContext.statement parameters db.raw subqueries :=
     Connection.queryContext_calm _ parameters query subqueries calm
@@ -104,16 +107,17 @@ theorem Run.query_returnsResult_compound {script : Script} {statement : Syntax.S
       property, context]
 
 /-- Calm rule: for every script of one statement with its values, proof that it has one statement,
-database, environment, source rows {lit}`source` and property {lit}`Q` of a result: when the
-step output on the connection of the environment equals the output of a calm query
-({name}`Resolved.Statement.Calm`) with no subqueries, the query's sources give {lit}`source` over the
-database with only the values as context, {lit}`source` has no possible fault, and the query is no
-compound and has no window parameter, no overflow in any arrangement of the rows
-({lit}`Query.overflowOutcome`) and a certain {lit}`DISTINCT` over the source rows, and has no
-permitted output ({name}`Resolved.Query.permittedOn`), then the run of the program {name}`query` of
-the script returns a result with {lit}`Q` exactly when every result that the model permits over the
-source rows has {lit}`Q`. The context has only the values ({name}`Resolved.EvalContext.bound`): the
-clock and the counters of the environment do not matter. Proof sketch:
+database, environment, source rows {lit}`source` and property {lit}`Q` of a result: when the step
+output on the connection of the environment equals the output of a calm query
+({name}`Resolved.Statement.Calm`) with no subqueries, the query's sources give {lit}`source` over
+the database with only the values as context, {lit}`source` has no possible fault, and the query is
+no compound and has no window parameter, no overflow in any arrangement of the rows
+({lit}`Query.overflowOutcome`) over the source rows, the meaning covers the statement
+({name}`Resolved.Query.coveredWith`) or the query has a certain {lit}`DISTINCT` over them, and has
+no permitted output ({name}`Resolved.Query.permittedOn`), then the run of the program {name}`query`
+of the script returns a result with {lit}`Q` exactly when every result that the model permits over
+the source rows has {lit}`Q`. The context has only the values ({name}`Resolved.EvalContext.bound`):
+the clock and the counters of the environment do not matter. Proof sketch:
 {name}`Run.query_returnsResult_faultless`; calm expressions have no fault in the context of the
 values ({name}`Resolved.Statement.Calm.faultless_nil`). -/
 theorem Run.query_returnsResult_calm {script : Script} {statement : Syntax.Statement} {parameters : List Value}
@@ -127,7 +131,8 @@ theorem Run.query_returnsResult_calm {script : Script} {statement : Syntax.State
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (noOverflow : query.overflowOutcome (Resolved.EvalContext.bound parameters) source.rows = some
       false)
-    (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) source.rows = true)
+    (settled : (query.coveredWith [] ||
+      query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) source.rows) = true)
     (listed : query.permittedOn 0
       ((db.raw.connection env.counters).state.counters.view (Resolved.Statement.query query
         []).counterReads)
@@ -138,15 +143,16 @@ theorem Run.query_returnsResult_calm {script : Script} {statement : Syntax.State
   have faultless := calm.faultless_nil (db.raw.connection env.counters) parameters (rows := source.rows)
   rw [Connection.queryContext_calm _ parameters query [] calm] at faultless
   exact Run.query_returnsResult_faultless head one db env observed found sourceCertain calm single
-    (Resolved.Query.bindWindow_literal parameters query limitParameter offsetParameter) faultless noOverflow distinct
-    listed property
+    (Resolved.Query.bindWindow_literal parameters query limitParameter offsetParameter) faultless
+    noOverflow settled listed property
 
 /-- Calm one-table rule: {name}`Run.query_returnsResult_calm` for a query whose sources are the
 first source at a catalog position where the database has a table: for every script of one
 statement with its values, database, environment and property {lit}`Q` of a result, under the same
-premises over the scan of the table ({name}`Resolved.sourceRows`), the run of the program
-{name}`query` of the script returns a result with {lit}`Q` exactly when every result that the model
-permits over the scan has {lit}`Q`. Proof sketch: {name}`Resolved.Query.source_first` gives the
+premises over the scan of the table ({name}`Resolved.sourceRows`) without the premise on
+{lit}`DISTINCT`, which the meaning covers here, the run of the program {name}`query` of the
+script returns a result with {lit}`Q` exactly when every result that the model permits over the
+scan has {lit}`Q`. Proof sketch: {name}`Resolved.Query.source_first` gives the
 source rows. -/
 theorem Run.query_returnsResult_calmTable {script : Script} {statement : Syntax.Statement} {parameters : List Value}
     (head : script.statements = [(statement, parameters)]) (one : script.statements.length = 1) (db : Database)
@@ -159,7 +165,6 @@ theorem Run.query_returnsResult_calmTable {script : Script} {statement : Syntax.
     (noOverflow : query.overflowOutcome (Resolved.EvalContext.bound parameters) (Resolved.sourceRows
       table) =
       some false)
-    (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
     (listed : query.permittedOn 0
       ((db.raw.connection env.counters).state.counters.view (Resolved.Statement.query query
         []).counterReads)
@@ -170,6 +175,8 @@ theorem Run.query_returnsResult_calmTable {script : Script} {statement : Syntax.
         property result :=
   Run.query_returnsResult_calm head one db env observed
     (Resolved.Query.source_first _ query _ position table sources present) (by simp) calm single limitParameter
-    offsetParameter noOverflow distinct listed property
+    offsetParameter noOverflow
+    (by simp [Resolved.Query.coveredWith, sources, single, Resolved.QuerySource.first,
+      Resolved.Source.isSubquery]) listed property
 
 end Belay.Sqlite

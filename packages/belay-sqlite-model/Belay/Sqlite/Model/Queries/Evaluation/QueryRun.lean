@@ -122,10 +122,11 @@ structure QueryRun where
   ({name}`Query.bindWindow`). For a query that is not compound and whose window binds, the tests
   read the bound query, in this order:
   - {lean}`Fault.must` when the query certainly fails ({name}`Query.mustFail`).
-  - Else {lean}`Fault.may` when it possibly fails ({name}`Query.mayFail`), or when its
-    {lit}`SELECT DISTINCT` keeps records that SQLite's plan chooses
-    ({name}`Query.distinctRecordsCertain`).
-  - Else {lean}`Fault.none`. -/
+  - Else {lean}`Fault.may` when it possibly fails ({name}`Query.mayFail`).
+  - Else {lean}`Fault.none`.
+
+  A {lit}`SELECT DISTINCT` whose kept records SQLite's plan chooses does not fail, so it
+  gives no fault here; the meaning of the block permits each kept record. -/
   fault : Fault
   /-- Whether SQLite stops the query with {lit}`integer overflow` ({name}`Query.fails`). -/
   overflow : Bool
@@ -155,8 +156,8 @@ def Query.compoundRun (context : EvalContext) (query : Query) (compound : Compou
     mismatch := ending == .mismatch }
 
 /-- Run the query over its source rows ({lit}`Query.source`) with its window bound to the values
-of the context ({name}`Query.bindWindow`): the result rows, the fault (also {lean}`Fault.may` for
-an uncertain {lit}`SELECT DISTINCT`) and the overflow of the bound query. When a bound value is
+of the context ({name}`Query.bindWindow`): the result rows, the fault and the overflow of the
+bound query. When a bound value is
 not an integer, the run has no rows, no fault and no overflow, and it is a mismatch. A compound
 query runs as {name}`Query.compoundRun`. The certificate gives the choices of the rows and of the
 overflow; the faults do not read it. Without a choice, use {lean}`({} : BlockCertificate)`. -/
@@ -169,7 +170,7 @@ def Query.run (context : EvalContext) (query : Query) (rows : List (List Value))
     | some bound =>
       { rows := bound.results context rows certificate,
         fault := if bound.mustFail context rows then .must
-          else if bound.mayFail context rows || !bound.distinctRecordsCertain context rows then .may else .none,
+          else if bound.mayFail context rows then .may else .none,
         overflow := bound.fails context rows certificate, mismatch := false }
 
 end Belay.Sqlite.Model.Resolved

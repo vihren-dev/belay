@@ -41,7 +41,7 @@ theorem customers_perm (db : Database) (env : Env) {position customerIndex : Nat
   rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := customers) rfl customers_one db env (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable _ _ _ _ found)
     (Resolved.Statement.simpleColumn_calm _ _ _ _ (by simp)) rfl rfl rfl
-    (Resolved.Query.overflowOutcome_of_sumFree rfl _) rfl
+    (Resolved.Query.overflowOutcome_of_sumFree rfl _)
     (Resolved.Query.permittedOn_of_plain rfl rfl)]
   intro result member listed arranged
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
@@ -96,7 +96,7 @@ theorem paying_length_le (db : Database) (env : Env) {position customerIndex amo
     { table := name! "invoices", alias := none } _ position table _ (name! "customer") "customer" rfl rfl rfl found
     customerFound resolves
   rw [Run.query_returnsResult_calmTable (script := payingCustomers) rfl payingCustomers_one db env (runScriptStep_output_of_resolved resolved) rfl
-    (Database.table_of_findTable _ _ _ _ found) ?calm rfl rfl rfl ?noOverflow rfl
+    (Database.table_of_findTable _ _ _ _ found) ?calm rfl rfl rfl ?noOverflow
     (Resolved.Query.permittedOn_of_plain rfl rfl)]
   · intro result member
     obtain ⟨listed, arranged⟩ := Bags.Ranked.arrange_nonempty result

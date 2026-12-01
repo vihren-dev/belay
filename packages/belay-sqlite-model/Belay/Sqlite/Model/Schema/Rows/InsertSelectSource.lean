@@ -48,7 +48,8 @@ structure SourceProduction where
 namespace Resolved
 
 /-- The production of a query over the source rows, in one order of reading them: a query that
-cannot fail gives its rows ({name}`Query.run`). A failure that SQLite finds before it gives a row is
+cannot fail gives its rows ({name}`Query.settledRun`, which refuses a {lit}`SELECT DISTINCT` whose
+kept records SQLite's plan chooses). A failure that SQLite finds before it gives a row is
 a production without rows: a window value that is no integer, the overflow of an aggregate without
 {lit}`GROUP BY`, which SQLite computes after all rows, and a failing query without {lit}`FROM`. A
 query that {name}`Query.scansRows` (after the binding of its window) and fails in one row gives the rows before that row when
@@ -56,7 +57,7 @@ query that {name}`Query.scansRows` (after the binding of its window) and fails i
 and so is a fault of reading the source rows themselves ({name}`SourceRows.fault`). -/
 def Query.productionOver (context : EvalContext) (query : Query) (source : SourceRows) (streaming : Bool) :
     Option SourceProduction :=
-  let run := query.run context source.rows
+  let run := query.settledRun context source.rows
   if source.fault != .none then none
   else if run.mismatch then some { rows := [], failure := some .datatypeMismatch }
   else if run.overflow then (if query.groupBy.isEmpty then some { rows := [], failure := some .integerOverflow } else none)

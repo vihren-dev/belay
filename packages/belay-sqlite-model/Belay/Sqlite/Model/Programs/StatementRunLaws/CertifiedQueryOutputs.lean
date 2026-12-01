@@ -67,7 +67,9 @@ theorem Resolved.Query.simpleTable_checks {db : Database} {position : Nat} {tabl
   refine ⟨?_, ran, mismatch, overflow, fault, ?_, Query.permittedOn_of_plain rfl rfl⟩
   · change query.described 0 {} parameters db [] = true
     simp only [Query.described, Query.readyWith, ran, Option.all_some]
-    simp [ready.plain, Query.readinessWith, source, fault, mismatch,
+    have covered : query.coveredWith [] = true := by
+      simp [query, Query.coveredWith, Query.simple, QuerySource.first, Source.isSubquery]
+    simp [ready.plain, Query.readinessWith, source, fault, mismatch, covered,
       Query.overflowOn_of_not_aggregate (query := query) rfl rfl]
   · change query.possibleOn 0 {} parameters db [] = _
     simp [Query.possibleOn, emptyContext, found, ready.window,

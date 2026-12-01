@@ -48,7 +48,7 @@ theorem zeroAmount_results (db : Database) {position index : Nat} {table : Catal
   exact Run.query_returnsResult_calmTable (script := zeroAmount) rfl zeroAmount_one db Env.default (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable _ _ _ _ found)
     (Resolved.Statement.Calm.selectOne position _ (by simp [zeroCondition, sql_simp])) rfl rfl rfl
-    (by simp [Resolved.Query.overflowOutcome, Resolved.Query.simple]) rfl
+    (by simp [Resolved.Query.overflowOutcome, Resolved.Query.simple])
     (Resolved.Query.permittedOn_of_plain rfl rfl) property
 
 /-- A04, existence and emptiness: for every database as in {name}`zeroAmount_results`,

@@ -49,7 +49,8 @@ theorem Connection.SelectReady.of_compound (connection : Connection) (parameters
     · rfl
     · exact absurd fault sourceCertain
     · exact absurd fault (Resolved.Query.source_fault_ne_must found)
-  refine ⟨calm.firstUnknown _, by rw [context]; exact found, calm.subqueries_plain, window, ?_⟩
+  refine ⟨calm.firstUnknown _, by rw [context]; exact found, calm.subqueries_plain, window, ?_,
+    by simp [Resolved.Query.distinctSettled, shape]⟩
   rw [context]
   unfold Resolved.Query.readiness
   rw [found]

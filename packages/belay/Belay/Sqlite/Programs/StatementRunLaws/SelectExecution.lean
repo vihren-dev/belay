@@ -10,7 +10,9 @@ open Belay.Sqlite.Model
 of a result and property {lit}`E` of a result code: when the output on the new connection equals the output of a query
 statement, the named query has a clock value at index zero with known counters and source
 rows {lit}`source`, and a nested subquery has a fallible call, or the readiness check
-({name}`Resolved.Query.readinessWith`) refuses the query on its source rows and run, then the run of
+({name}`Resolved.Query.readinessWith`) refuses the query on its source rows and run, or the meaning
+does not cover the statement ({name}`Resolved.Query.coveredWith`) and refuses the {lit}`DISTINCT`
+of the run ({name}`Resolved.Query.refusesDistinct`), then the run of
 the script returns neither a result with {lit}`Q` nor an error with {lit}`E`. Proof sketch:
 {name}`resolvedStepOutput_select_unready` gives an unmodeled output, which returns neither. -/
 theorem Run.send_unready {script : Script} {statement : Syntax.Statement} {parameters : List Value}
@@ -27,7 +29,12 @@ theorem Run.send_unready {script : Script} {statement : Syntax.Statement} {param
       query.readinessWith ((db.raw.connection env.counters).queryContextAt value parameters query
         subqueries) source
         (query.run ((db.raw.connection env.counters).queryContextAt value parameters query
-          subqueries) source.rows) = .refused)
+          subqueries) source.rows) = .refused ∨
+      query.coveredWith subqueries = false ∧
+        query.refusesDistinct ((db.raw.connection env.counters).queryContextAt value parameters
+          query subqueries) source.rows
+          (query.run ((db.raw.connection env.counters).queryContextAt value parameters query
+            subqueries) source.rows) = true)
     (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop) :
     ¬ (db.run script env).returnsResult property ∧ ¬ (db.run script env).returnsError code := by
   have one : script.statements.length = 1 := by rw [head]; rfl

@@ -13,12 +13,6 @@ namespace Belay.Sqlite.Model
 
 open Belay.Sqlite.Model.Bags
 
-/-- Whether the meaning of one query block covers a query statement at this revision (ADR 0035,
-D11, slice 2): the statement has no subqueries, its query is not compound, and no source of the
-query is a derived source. -/
-def Resolved.Query.coveredWith (query : Resolved.Query) (subqueries : List Resolved.Query) : Bool :=
-  subqueries.isEmpty && query.compound.isNone && query.sources.all (!·.source.isSubquery)
-
 /-- The one permitted result of a query statement whose results the model does not list (ADR 0035,
 D9), in the context of the statement ({name}`Resolved.statementContext`): the canonical form
 ({name}`Bags.Ranked.canon`) of the ranked result of the run with the default certificate
