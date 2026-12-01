@@ -83,7 +83,7 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Step.classesSingle_iff",
 )) + tuple(f"Belay.Sqlite.Model.{name}" for name in (
     "RangeExit.describes_unique", "rangeExit_describes", "rangeExit_eq_iff",
-    "sumOrderTest_eq_none", "sumOrderTest_describes", "sumOrderTest_eq_some_iff",
+    "sumOf_no_overflow_of_double", "sumOrderTest_describes", "sumOrderTest_eq_some_iff",
     "Resolved.Aggregate.sum_fails_describes",
 )) + tuple(f"Belay.Sqlite.Model.Resolved.{name}" for name in (
     "ofList_sourceRows", "join_toBag", "foldlM_join_toBag", "Query.source_toBag",
