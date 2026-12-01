@@ -58,6 +58,16 @@ theorem concat_same_length_shadowed (rows : List (List Value)) (result : Ranked 
     (L : List (List Value)) (arranged : result.arrange L) : L.length = first := by
   sql_select
 
+/-- Aggregate phase, a goal about the result with no list: for every source rows, each result that
+the meaning of {name}`concatOrdered` permits has one tie group. The procedure does not close the
+goal without a hint, because {name}`Query.mem_meaningOn_ungrouped` is not a registered rule; with
+the law as a hint it closes the goal. -/
+theorem concat_one_group (rows : List (List Value)) (result : Ranked (List Value))
+    (permitted : concatOrdered.meaningOn context (Bag.ofList rows) result) :
+    result.length = 1 := by
+  fail_if_success (solve | sql_select)
+  sql_select [Query.mem_meaningOn_ungrouped]
+
 /-- Project phase: for every source rows, each row of each result that the meaning of
 {lit}`SELECT c0 WHERE c0 IS NOT NULL` permits, without {lit}`FROM` sources and with the
 {lit}`INTEGER` affinity of the column, has a first cell that is not NULL. The hypothesis states the query as its fields, as the execution rule of a run gives
@@ -104,6 +114,7 @@ theorem first_at_most_one (rows : List (List Value)) (result : Ranked (List Valu
 #print axioms concatOrdered_not_listable
 #print axioms concat_one_row
 #print axioms concat_same_length
+#print axioms concat_one_group
 #print axioms concat_same_length_shadowed
 #print axioms present_not_null
 #print axioms first_sorted

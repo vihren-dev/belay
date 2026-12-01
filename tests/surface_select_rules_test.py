@@ -192,5 +192,7 @@ def test_meaning_rules(runtime_root: Path, tmp_path: Path) -> None:
     (`Query.meaningOn`, routed by `phasesOfFact` in `Belay/Sqlite/Schema/Dispatch/SqlSelect.lean`):
     one goal for each of the aggregate, project, order and window phases, over every source rows,
     with an aggregate block that is not listable, and two goals that need the rules for two
-    permitted results of one block, once with shadowed names. Every proof has only logical axioms."""
-    check_module_chain(runtime_root, tmp_path, (("SelectMeaningCases", 7),), timeout=60)
+    permitted results of one block, once with shadowed names. A goal about the result with no list
+    stays open without a hint and closes with the law `Query.mem_meaningOn_ungrouped` as a hint,
+    because that law is not a registered rule. Every proof has only logical axioms."""
+    check_module_chain(runtime_root, tmp_path, (("SelectMeaningCases", 8),), timeout=60)
