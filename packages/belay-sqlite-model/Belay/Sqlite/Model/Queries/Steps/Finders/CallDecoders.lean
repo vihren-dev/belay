@@ -66,18 +66,29 @@ def Aggregate.textLayout (context : EvalContext) : Aggregate → Option TextLayo
   | .jsonGroupArray _ true | .jsonGroupObject _ _ true | .countRows | .count _ | .min .. | .max ..
   | .sum _ | .avg _ | .total _ => none
 
+/-- The rows of {lit}`rows` that the layout can tell apart: of the rows with the same piece and the
+same separator, the first only, in list order. Two such rows give the same bytes at each position,
+so an arrangement needs to try only one of them at a position. -/
+def TextLayout.distinctRows (layout : TextLayout) (rows : List (List Value)) :
+    List (List Value) :=
+  (rows.foldl (init := ([], [])) fun (kept, keys) row =>
+    let key := (layout.piece row, layout.separator row)
+    if keys.contains key then (kept, keys) else (row :: kept, key :: keys)).1.reverse
+
 /-- An arrangement of {lit}`rows`, each of which has a piece, whose pieces give exactly the bytes
 {lit}`text`: the piece of the first row, without a separator when {lit}`first` is true, then the
-separator and the piece of each later row. The search tries the rows in list order, each value of a
-row once at each position, and goes back when the rest of the text does not match. It looks at most
-{lit}`fuel` rows deep. Its cost can grow exponentially with the number of rows, for example when
-many pieces are prefixes of other pieces. It gives {lean}`(none : Option (List (List Value)))` when
-no arrangement gives the text. -/
+separator and the piece of each later row. The search tries the rows in list order, at each
+position one row of each piece and separator ({name}`TextLayout.distinctRows`), and goes back when
+the rest of the text does not match. It looks at most {lit}`fuel` rows deep. Its cost can grow
+exponentially with the number of distinct pieces, for example when many pieces are prefixes of
+other pieces; rows with the same piece and separator, also when their other columns differ, do not
+add to it. It gives {lean}`(none : Option (List (List Value)))` when no arrangement gives the
+text. -/
 def TextLayout.arrangeRows (layout : TextLayout) :
     Nat → Bool → List (List Value) → List UInt8 → Option (List (List Value))
   | _, _, [], text => if text.isEmpty then some [] else none
   | 0, _, _ :: _, _ => none
-  | fuel + 1, first, rows@(_ :: _), text => rows.eraseDups.findSome? fun row => do
+  | fuel + 1, first, rows@(_ :: _), text => (layout.distinctRows rows).findSome? fun row => do
     let piece ← layout.piece row
     let bytes := (if first then [] else layout.separator row) ++ piece
     if bytes.isPrefixOf text then
