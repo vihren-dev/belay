@@ -10,7 +10,9 @@ them:
 * {lit}`sum(v)` over the largest integer, 1 and -1 overflows in some orders of the rows and not in
   others, so the run ends with {lit}`Output.unmodeled`;
 * {lit}`sum(v)` over the largest integer and 1 overflows in each order, so it fails with error 1;
-* the same query with {lit}`LIMIT 0` reads no row and gives the empty result;
+* the same query with {lit}`LIMIT 0` reads no row and gives the empty result, also over the
+  largest integer, 1 and -1, and so does {lit}`group_concat(v)` with {lit}`LIMIT 0` or with
+  {lit}`LIMIT ?1` bound to 0;
 * {lit}`group_concat(v)` over the rows {lit}`'a'` and {lit}`'b'` gives {lit}`Output.permitted`
   with the sample {lit}`'a,b'`, and the run permits the other order {lit}`'b,a'`;
 * the {lit}`sum` query that fails permits no result besides its error. -/
@@ -55,6 +57,13 @@ example : (outputs [createS, insertS [maxInt, .numeric "1"], aggregateOf "sum"] 
 /-- With {lit}`LIMIT 0` the query reads no row and gives the empty result. -/
 example : (outputs [createS, insertS [maxInt, .numeric "1"],
     aggregateOf "sum" (some (.numeric "0"))] == [.done 0, .done 2, Output.bag []]) = true := by
+  decide +kernel
+
+/-- {lit}`LIMIT 0` gives the empty result also when the rows without the window have more than
+one permitted result: {lit}`sum(v)` over the largest integer, 1 and -1, whose overflow depends on
+the order of the rows ({name}`Resolved.Query.listableOn`). -/
+example : (outputs [createS, insertS [maxInt, .numeric "1", minusOne],
+    aggregateOf "sum" (some (.numeric "0"))] == [.done 0, .done 3, Output.bag []]) = true := by
   decide +kernel
 
 /-- The statements before the {lit}`group_concat` query: the table and the rows {lit}`'a'` and
@@ -128,6 +137,18 @@ theorem concat_permits_reversed :
       { columns := [(0, { rows := some [[textValue "b"], [textValue "a"]] })] })] })
     (by decide +kernel) concatResolution_eq (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
+
+/-- {lit}`group_concat(v) … LIMIT 0` over the rows {lit}`'a'` and {lit}`'b'`, which SQLite may
+read in each order, gives the empty result. -/
+example : (outputs (lettersScript ++ [aggregateOf "group_concat" (some (.numeric "0"))]) ==
+    [.done 0, .done 2, Output.bag []]) = true := by
+  decide +kernel
+
+/-- {lit}`LIMIT ?1` with the value 0 bound to the parameter gives the empty result, as the literal
+{lit}`LIMIT 0` does. -/
+example : (outputs (lettersScript ++ [aggregateOf "group_concat" (some (.parameter 1))])
+    [[], [], [.integer 0]] == [.done 0, .done 2, Output.bag []]) = true := by
+  decide +kernel
 
 /-- The connection after the table and the rows of the largest integer and 1. -/
 def overflowConnection : Connection :=

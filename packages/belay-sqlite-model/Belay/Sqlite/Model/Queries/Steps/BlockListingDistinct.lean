@@ -5,15 +5,16 @@ import Belay.Sqlite.Model.Queries.Steps.MeaningAggregateRules
 set_option doc.verso true
 
 /-!
-# The DISTINCT test of the evaluator and listable blocks
+# The DISTINCT test of the evaluator, listable blocks and the listing law over a database
 
 For a query that is not compound and whose window binds ({lit}`Query.bindWindow`) to a query
 {lit}`bound`, the readers that the meaning does not cover read the DISTINCT test of {lit}`bound`
 ({lit}`Query.distinctRecordsCertain`, through {lit}`Query.distinctSettled`): when the kept records
 can depend on the plan, they refuse the run. The test is the certainty test of the DISTINCT step
-of the block on the records of the evaluator ({lit}`Query.distinctRecordsCertain_eq_test`). So for
-a listable block ({lit}`Query.listableOn`) the test is true
-({lit}`Query.distinctRecordsCertain_of_listableOn`).
+of the block on the records of the evaluator ({lit}`Query.distinctRecordsCertain_eq_test`), so a
+block is listable ({lit}`Query.listableOn`) when its window keeps no row, or when the test of its
+records and this test are true ({lit}`Query.listableOn_eq`). The listing law over a database
+({lit}`Query.mem_possibleResults_iff_meaning`) reads the meaning of a block over the database.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -43,23 +44,36 @@ theorem Query.distinctRecordsCertain_eq_test (context : EvalContext) (query : Qu
   cases query.distinct <;> rfl
 
 /-- For each context, query and source rows: the query is listable on the rows
-({name}`Query.listableOn`) exactly when the test of the first two steps of the block
-({name}`Query.headTest`) and the DISTINCT test of the evaluator
-({name}`Query.distinctRecordsCertain`) are true. Proof sketch: the sample of the first two steps
-is the records of the evaluator ({name}`Query.headStep_sample`), and
+({name}`Query.listableOn`) exactly when its window keeps no row ({name}`Query.windowEmpty`), or the
+test of the first two steps of the block ({name}`Query.headTest`) and the DISTINCT test of the
+evaluator ({name}`Query.distinctRecordsCertain`) are true. Proof sketch: the sample of the first two
+steps is the records of the evaluator ({name}`Query.headStep_sample`), and
 {name}`Query.distinctRecordsCertain_eq_test`. -/
 theorem Query.listableOn_eq (context : EvalContext) (query : Query) (rows : List (List Value)) :
-    query.listableOn context rows =
-      ((query.headTest context).test rows && query.distinctRecordsCertain context rows) := by
+    query.listableOn context rows = (query.windowEmpty context ||
+      ((query.headTest context).test rows && query.distinctRecordsCertain context rows)) := by
   rw [Query.listableOn, Query.headStep_sample, Query.distinctRecordsCertain_eq_test]
 
-/-- For each context, query and source rows on which the query is listable
-({name}`Query.listableOn`): the DISTINCT test of the evaluator
-({name}`Query.distinctRecordsCertain`) is true. Proof sketch: {name}`Query.listableOn_eq`. -/
-theorem Query.distinctRecordsCertain_of_listableOn {context : EvalContext} {query : Query}
-    {rows : List (List Value)} (listable : query.listableOn context rows = true) :
-    query.distinctRecordsCertain context rows = true := by
-  rw [Query.listableOn_eq] at listable
-  exact (Bool.and_eq_true_iff.mp listable).2
+/-- The listing law over a database (ADR 0035, D9): for each context, query that is not compound
+and has no derived source, database, initial database, source rows {lit}`source` that
+{name}`Query.source` gives, query {lit}`bound` that {name}`Query.bindWindow` gives with the values
+of the context, and ranked result {lit}`result`, if the query is listable over the database
+({name}`Query.listable`): {lit}`result` is in the list of the results of {lit}`bound` on the
+source rows ({name}`Query.possibleResults`) exactly when the meaning of the query over the
+database ({name}`Query.meaning`) permits a result whose canonical form is {lit}`result`.
+Proof sketch: the meaning is the meaning on the bag of the source rows ({name}`Query.meaning_iff`),
+and {name}`Query.mem_possibleResults_iff_meaningOn`. -/
+theorem Query.mem_possibleResults_iff_meaning {context : EvalContext} {query bound : Query}
+    {database : Database} {initial : Option Database} (simple : query.compound = none)
+    (plain : query.sources.all (!·.source.isSubquery) = true) {source : SourceRows}
+    (found : query.source context database initial = some source)
+    (bound_found : query.bindWindow context.parameters = some bound)
+    (listable : query.listable context database initial = true) (result : Ranked (List Value)) :
+    result ∈ bound.possibleResults context source.rows ↔
+      ∃ permitted, query.meaning context database initial permitted ∧
+        permitted.canon = result := by
+  rw [Query.listable, found] at listable
+  rw [Query.mem_possibleResults_iff_meaningOn simple bound_found listable]
+  simp only [Query.meaning_iff plain found]
 
 end Belay.Sqlite.Model.Resolved

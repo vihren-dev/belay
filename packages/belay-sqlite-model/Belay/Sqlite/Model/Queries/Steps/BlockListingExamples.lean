@@ -55,7 +55,7 @@ example : tieCut.possibleResults context tied =
 which is not the sample of the evaluator. -/
 example : ∃ permitted, (tieCut.blockStep context).meaning (Bag.ofList tied) permitted ∧
     permitted.canon = [Bag.ofList [[.integer 2]]] :=
-  (Query.mem_possibleResults_iff_blockStep rfl (by decide +kernel) _).mp (by decide +kernel)
+  (Query.mem_possibleResults_iff_blockStep rfl rfl (by decide +kernel) _).mp (by decide +kernel)
 
 /-- {lit}`SELECT group_concat(c0)`: one aggregate row over all rows, without {lit}`GROUP BY`. -/
 def concatenated : Query :=
