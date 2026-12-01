@@ -51,7 +51,8 @@ def proposals (f : Finder s) (l : I) (out : T) : Proposals C :=
   (f.decode l out).append fun _ => f.candidates l
 
 /-- The search with the Level 1 check over the proposals of the finder {lit}`f`, with at most
-{lit}`limit` checks. It builds the proposals only up to the last one that it checks. -/
+{lit}`limit` checks. It builds the proposals up to the one after the last that it checks
+({name}`Proposals.search`). -/
 def search (f : Finder s) (fails : R → Bool) (same : T → T → Bool) (l : I) (out : T)
     (limit : Nat) : SearchOutcome C :=
   (f.proposals l out).search (fun c => s.checkWith fails same l c out) limit
@@ -59,7 +60,10 @@ def search (f : Finder s) (fails : R → Bool) (same : T → T → Bool) (l : I)
 /-- For each lawful step {lit}`s`, finder {lit}`f` of {lit}`s`, functions {lit}`fails` and
 {lit}`same`, input {lit}`l`, result {lit}`out`, limit and choice {lit}`c`: if the search with
 {lit}`f` finds {lit}`c`, then {lit}`out` is permitted on {lit}`l` under {lit}`same`. The theorem
-holds for each finder, also for a finder with errors. -/
+holds for each finder, also for a finder with errors.
+Proof sketch: the search gives the outcome of the search over the list of the proposals
+({name}`Proposals.search_toList`), and {name}`Step.searchWith_found` gives the permission from
+it. -/
 theorem search_found (h : s.Lawful) (f : Finder s) {fails : R → Bool} {same : T → T → Bool}
     {l : I} {out : T} {limit : Nat} {c : C} (found : f.search fails same l out limit = .found c) :
     s.Permitted same l out :=

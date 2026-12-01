@@ -8,11 +8,15 @@ set_option doc.verso true
 Compiled code evaluates searches with the limit {lit}`1` over twelve source rows of one tie group.
 The finders could propose each of the 479,001,600 permutations of the twelve rows. Each search
 finds its certificate with the first proposal, and the proposals are lazy ({lit}`Proposals`), so
-the search builds no other proposal and ends fast:
+the search builds none of these permutations and ends fast:
 
 - {lit}`SELECT DISTINCT c1 LIMIT 1`: the candidates arrange the records before {lit}`DISTINCT`.
+  The search does not build these permutations; it builds the twelve tie arrangements of the
+  first arrangement before {lit}`DISTINCT`, one for each record that {lit}`LIMIT` can take.
 - {lit}`SELECT group_concat(c1)` with the rows in reverse order: the decoder reads the
   arrangement, and the changes of the readers arrange the rows of the call.
+
+A kernel example shows that the lazy permutations have the order of the strict ones.
 -/
 
 namespace Belay.Sqlite.Model.LazyFinderExamples
@@ -45,5 +49,8 @@ def lettersReversed : BlockCertificate :=
 
 #guard (concatLetters.finderOn context).search Prod.fst sameCanon twelveRows
     [Bag.ofList [[text (String.intercalate "," twelveLetters.reverse)]]] 1 == .found lettersReversed
+
+-- The lazy permutations have the order of `permutationsOf`.
+example : (Proposals.permutations [1, 2, 3]).toList = permutationsOf [1, 2, 3] := by decide +kernel
 
 end Belay.Sqlite.Model.LazyFinderExamples
