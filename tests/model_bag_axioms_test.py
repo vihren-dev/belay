@@ -127,12 +127,8 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Query.card_toBag_of_meaningOn", "Query.perm_of_meaningOn_plain", "Query.mem_meaningOn_plain",
     "Query.mem_meaningOn_ungrouped", "Query.arrange_meaningOn_ungrouped",
 ))
-"""The main theorems of the bag module (laws of the bag operations, ORDER BY, LIMIT, OFFSET,
-DISTINCT, the canonical form, equivalence, the sample, the enumerations and their decisions), of
-the certificate module (the step combinators and their certainty tests, checks and searches) and
-of the query steps (overflow of SUM, sources, joins, WHERE, aggregates, groups, records, the step
-of one query block with Sound, Complete and Sample, its Level 1 check, the listing law, and the
-rules of sql_select over the meaning of a block)."""
+"""The audit checks these theorems of the bag module, the certificate module and the query steps
+for forbidden axioms."""
 
 COMPILE_DEADLINE_SECONDS = 60
 """The deadline for the audit file, which imports the model's root module."""
