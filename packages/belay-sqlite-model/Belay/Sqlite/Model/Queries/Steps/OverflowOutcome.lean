@@ -6,10 +6,12 @@ import Belay.Sqlite.Model.Queries.Steps.CallSteps
 set_option doc.verso true
 
 /-! The overflow of an aggregate query over each valid certificate (ADR 0035, D6): the exact test
-of each {lit}`SUM` call over each group ({lit}`Aggregate.overflowExit`) decides whether the run
-with each certificate overflows, does not overflow, or depends on the certificate. The readiness
-laws use this to show that the answer of {lit}`Query.overflowOutcome` holds for each certificate
-whose arrangements are permutations of their groups. -/
+of each {lit}`SUM` call over each group ({lit}`Aggregate.overflowExit`) gives the answer of
+{lit}`Query.overflowOutcome`. The answer {lean}`some true` shows that the run with each
+certificate whose arrangements are permutations of their groups overflows, and
+{lean}`some false` that no such run overflows. The answer {lean}`(none : Option Bool)` gives no
+conclusion: the overflow depends on the certificate, or the test does not decide it, for example
+for a {lit}`SUM` input whose integer weight is out of range. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -77,6 +79,8 @@ theorem Aggregate.overflowExit_describes (context : EvalContext) (group : List (
 /-- For each context, group, call, choice whose arrangement is a permutation of the group, and case
 {lit}`outcome` of {name}`Aggregate.overflowExit`: the call fails over the group with the choice
 when the case is {name}`RangeExit.always`, and does not fail when it is {name}`RangeExit.never`.
+When the case is {name}`RangeExit.sometimes` or the test gives no case, the theorem says nothing
+about the call with the choice.
 Proof sketch: by {name}`Aggregate.fails_arrange`, the call with the choice fails exactly when the
 call with the default choice fails over the arrangement. The arrangement is a permutation of the
 group, so {name}`Aggregate.overflowExit_describes` applies to it: the case {lit}`always` says that
