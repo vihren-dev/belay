@@ -113,11 +113,13 @@ def Aggregate.decodeText (context : EvalContext) (call : Aggregate) (group : Lis
   else none
 
 /-- The arrangement of the rows of a group that the value {lit}`value` of the call shows
-({name}`Aggregate.decodeText`): of a TEXT value its bytes, and of a BLOB value of
+({name}`Aggregate.decodeText`): of a TEXT value its bytes, also for a JSONB call, whose value
+stays TEXT when its text does not parse as JSON ({name}`Json.textAsJsonb`); and of a BLOB value of
 {lit}`jsonb_group_array` or {lit}`jsonb_group_object` the minified JSON text of the JSONB tree
 ({name}`Json.readBlob`, {name}`Json.renderNode`). It gives
-{lean}`(none : Option (List (List Value)))` for another value, for example NULL, for a BLOB that
-is not JSONB of a tree, and when no arrangement of the rows gives the text. A JSONB tree whose
+{lean}`(none : Option (List (List Value)))` for another value, for example NULL, for a BLOB of
+another call or that is not JSONB of a tree, and when no arrangement of the rows gives the
+text. A JSONB tree whose
 minified text differs from the text of the call, for example a number in a JSON5 form, gives no
 arrangement either.
 
@@ -126,10 +128,12 @@ For example, for {lit}`group_concat` over the rows {lit}`'a'` and {lit}`'b'`, th
 def Aggregate.decodeArrangement (context : EvalContext) (call : Aggregate)
     (group : List (List Value)) : Value → Option (List (List Value))
   | .text bytes => call.decodeText context group bytes
-  | .blob bytes => match call, Json.readBlob bytes with
-    | .jsonGroupArray _ true, .tree node | .jsonGroupObject _ _ true, .tree node =>
-      call.decodeText context group (Json.renderNode node)
-    | _, _ => none
+  | .blob bytes => match call with
+    | .jsonGroupArray _ true | .jsonGroupObject _ _ true => match Json.readBlob bytes with
+      | .tree node => call.decodeText context group (Json.renderNode node)
+      | .notJsonb | .undescribed => none
+    | .jsonGroupArray _ false | .jsonGroupObject _ _ false | .groupConcat .. | .countRows
+    | .count _ | .min .. | .max .. | .sum _ | .avg _ | .total _ => none
   | .null | .integer _ | .real _ => none
 
 end Belay.Sqlite.Model.Resolved
