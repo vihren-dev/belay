@@ -61,6 +61,7 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Ranked.tieGroups_sorted_apart", "Ranked.rankLists_apart", "Ranked.rankLists_perm",
     "Ranked.arrangeGroups_ofList", "Ranked.arrangeGroups_self", "Ranked.arrangeGroups_filter",
     "exists_perm_map_eq", "Ranked.exists_lists_map", "Ranked.windowLists_map", "Ranked.window_map",
+    "Ranked.exists_sorted_of_arrange_windowLists",
 )) + tuple(f"Belay.Sqlite.Model.Certificates.{name}" for name in (
     "Step.lawful_det", "Step.lawful_chain", "Step.lawful_each", "Step.lawful_pair",
     "Step.lawful_all", "Step.lawful_keepInput", "Step.lawful_readBlock", "Step.once_meaning",
@@ -120,6 +121,11 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Query.mem_possibleResults_iff_meaning", "classesSingle_sameRecord_iff",
     "Query.distinctRecordsCertain_eq_test", "Query.listableOn_eq",
     "Query.distinctRecordsCertain_of_listableOn",
+    "Query.exists_sorted_of_meaningOn",
+    "Query.exists_sorted_perm_of_meaningOn", "Query.length_of_meaningOn",
+    "Query.perm_of_meaningOn", "Query.exists_sorted_of_meaningOn_window",
+    "Query.card_toBag_of_meaningOn", "Query.perm_of_meaningOn_plain", "Query.mem_meaningOn_plain",
+    "Query.mem_meaningOn_ungrouped", "Query.arrange_meaningOn_ungrouped",
 ))
 """The main theorems of the bag module: the laws of the bag operations, of ORDER BY, LIMIT, OFFSET
 and DISTINCT, of the canonical form, of equivalence and of the sample, the laws that connect
@@ -137,7 +143,8 @@ WHERE steps over bags, the aggregate steps with their certainty tests, the step 
 its certificate, the step from the kept rows to the records, and the step of one query block
 with its agreement with the evaluator and the theorems Sound, Complete and Sample, the laws
 of the Level 1 check of a block over source rows and over a database and of its bounded search,
-and the listing law of a listable block with its certain DISTINCT."""
+and the listing law of a listable block with its certain DISTINCT, and the laws of the order,
+window, projection and aggregate rules of a result that the meaning of a block permits."""
 
 COMPILE_DEADLINE_SECONDS = 60
 """The deadline for the audit file, which imports the model's root module."""
