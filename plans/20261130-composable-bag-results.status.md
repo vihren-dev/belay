@@ -424,6 +424,29 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     candidates, the inventory of the finder root. `docs/semantic-subset.md` follows part E.
   Tests: `just dev-build`, the `tests/surface_*_test.py` files except the tests named above.
 
+- 2026-12-01, part G of the owner review (findings 2, 4, 6b, 7), in the main line:
+  three-valued compiled tests for the screen of `#sql_check` (`TestOutcome`,
+  `SufficientTest` with `holds_of_outcome` and `false_of_outcome`, instances for
+  negation, conjunction, disjunction and implication; `screenPremise`); the block
+  finder reads the bound window (`Query.boundWindow`) and makes the tie choices
+  lazily (`Proposals.sublistsOfLength`, `cutTieCandidates`); the docstrings of
+  `TieFinder.lean` name the type `α`; `tools/public_doc_inventory.py` reads the
+  closures of `Belay.Sqlite.Model` and `Belay.Sqlite.Model.Finders`.
+  Tests: `tests/surface_check_screen_test.py`,
+  `tests/surface_permitted_results_test.py`, `tests/model_finder_imports_test.py`,
+  `tests/model_bag_axioms_test.py`, `tests/test_public_doc_inventory.py`.
+- 2026-12-01, after part G: the certificate of a counterexample
+  (`CounterexampleWitness.lean`) falls back to the compiled test of the claim
+  (`conclusionRefuted`, `premiseCertified`), so a false conjunction is refuted in
+  each order of its parts; cases `conjunction-reversed` and `tested-premise` of
+  `tests/surface_check_screen_test.py`. The default `BlockCertificate` instance has
+  its docstring, which the inventory of the finder root requires.
+  Open from part G: the README text about `#sql_check` must say that a
+  conjunction with a false part is refuted when another part is undecided
+  (after part F, which edits the README). Cost notes, no change planned:
+  `decodedCutTies` costs records times shown rows; the arrangements before
+  `DISTINCT` are lazy but factorial.
+
 ## Correction of ADR 0035 D3
 
 - D3 gave a type without the proof; the ADR is corrected in the same commit as this note, and
