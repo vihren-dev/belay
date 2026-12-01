@@ -117,12 +117,14 @@ aggregate overflows, and whether a value of its window is not an integer. -/
 structure QueryRun where
   /-- The result rows ({name}`Query.results`). -/
   rows : List (List Value)
-  /-- The fault of the run. For a query that is not compound and whose window binds
-  ({name}`Query.bindWindow`) to a query {lit}`bound`: {lean}`Fault.must` when {lit}`bound`
-  certainly fails ({name}`Query.mustFail`), else {lean}`Fault.may` when it possibly fails
-  ({name}`Query.mayFail`) or when its {lit}`SELECT DISTINCT` keeps records that SQLite's plan
-  chooses ({name}`Query.distinctRecordsCertain`), else {lean}`Fault.none`. When the window does
-  not bind, {lean}`Fault.none`. For a compound query, the fault of {lit}`Query.compoundRun`. -/
+  /-- The fault of the run. For a compound query, it is the fault of {lit}`Query.compoundRun`.
+  When the window does not bind ({name}`Query.bindWindow`), it is {lean}`Fault.none`. Otherwise
+  the tests read the bound query, in this order:
+  - {lean}`Fault.must` when the query certainly fails ({name}`Query.mustFail`).
+  - Else {lean}`Fault.may` when it possibly fails ({name}`Query.mayFail`), or when its
+    {lit}`SELECT DISTINCT` keeps records that SQLite's plan chooses
+    ({name}`Query.distinctRecordsCertain`).
+  - Else {lean}`Fault.none`. -/
   fault : Fault
   /-- Whether SQLite stops the query with {lit}`integer overflow` ({name}`Query.fails`). -/
   overflow : Bool
