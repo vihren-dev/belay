@@ -223,10 +223,10 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     test reads the imports with the pinned compiler (`lean --deps-json`) from the sources of
     the checkout. The root module and example files are exempt.
   - Limits of the finders: a proposal permutes at most one tie group. A candidate with an
-    arrangement before `DISTINCT` cannot pass while the DISTINCT test of the evaluator is false for the
-    query. Compiled code builds the full proposal list before the search reads it, so its cost
-    grows with the factorial of the number of rows. Compiled runs of the finders and `ToExpr`
-    for certificates are not done.
+    arrangement before `DISTINCT` cannot pass while the DISTINCT test of the evaluator is false
+    for the query. Compiled code builds the full proposal list before the search reads it, so
+    its cost grows with the factorial of the number of rows. Compiled runs of the finders and
+    `ToExpr` for certificates are not done.
   - The coder stopped at the rule "four review rounds in a row with new must findings". Each
     open finding was about a tokenizer of Lean headers that the import test had. The
     integrator replaced the tokenizer by the compiler call; the review of that change had two
@@ -287,6 +287,35 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     `20261201T081416Z-382530e7#1` and `#2` are deferred to it).
   Tests: `just dev-build`, `python3 -m pytest tests/model_bag_axioms_test.py`,
   `python3 -m pytest tests/test_model_package.py -k root_imports`.
+- 2026-12-01: slice 2, repair of the certainty tests of the calls, after the owner's interim
+  review. The commits come from a parallel workspace and are now in the main line. This entry
+  closes the two open points of the entry before the rules of `sql_select`.
+  - `sumOrderTest` now checks the signed 64-bit range of each weight. An input of the REAL
+    class gives `some .never`, because such a sum does not fail. Integer-class inputs with a
+    weight outside the range give `none`. `sumOrderTest_describes`,
+    `sumOrderTest_eq_some_iff` and `Resolved.Aggregate.sum_fails_describes` lose the premise
+    `inRange`. `Value.sumWeight_inRange` is removed, and `sumOrderTest_eq_none` is now
+    `sumOf_no_overflow_of_double`. This replaces the description in the entry of 2026-11-30.
+  - `callTest` of `sum`, `avg` and `total` is true when the operand values that are not NULL
+    are all equal, or when the exact test is true: `sumValueCertain` for `sum` (no order
+    leaves the range, or each order does and the value is NULL) and `sumStateCertain` for
+    `avg` and `total` (integer-class inputs and no order leaves the range). The failure of
+    `sum` is not part of the test: `Aggregate.fails` reports it. With a REAL among different
+    values the tests are false, because the model has no law for the order of REAL addition.
+  - The tests of `group_concat` and `json_group_object` skip the rows that the call skips
+    (a NULL operand, a NULL label). `json_group_array` reads each row.
+  - `CertaintyTest.or` and `CertaintyTest.arrangedWhen` are new and generic.
+    `CertaintyTest.arrangedBy` takes a key of type `Option K`.
+  - The surface test `test_extremum_and_null_cases` failed because `Query.fails` passes the
+    choice of the certificate to `Aggregate.fails`. The proof in the test now rewrites the
+    default choice. No law of the library changed for it.
+  - The docstrings of the group steps name the right `Option` types.
+  - Review finding `20261201T082304Z-9a94c422#4` (size of `Model.lean`) is rejected there; the
+    split of the root module into sub-roots is the next repair.
+  Tests: `just dev-build`, `just dev-verdict` before and after the change,
+  `python3 -m pytest tests/model_bag_axioms_test.py tests/test_model_package.py
+  tests/surface_select_rules_test.py` without `test_installed_core_and_codec_consumer`;
+  the kernel examples in `BlockListingExamples.lean` and `SumOrderExamples.lean`.
 
 ## Correction of ADR 0035 D3
 
