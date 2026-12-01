@@ -39,37 +39,13 @@ def phasesOfFact (type : Expr) : List SelectPhase :=
 
 /-- The fact of a hypothesis to which each forward rule applies at most once, so that a rule whose
 fact has a new witness does not apply again: for a membership, the collection, which a
-substitution of the member does not change; otherwise the type. The result of a hypothesis of
-{lit}`Resolved.Query.meaningOn` stays a variable ({lit}`substituteVariables`), so its type, and
-with it its fact, stays the same, and two results of one block are two facts. -/
+substitution of the member does not change; otherwise the type. So two results that the meaning
+of one block permits ({lit}`Resolved.Query.meaningOn`) are two facts. No registered rule gives an
+equation for such a result, so the rules do not change the type of its hypothesis. -/
 def ruleFact (type : Expr) : Expr :=
   match type.getAppFnArgs with
   | (``Membership.mem, #[_, _, _, collection, _]) => collection
   | _ => type
-
-/-- The variables that are the result of a hypothesis of {lit}`Resolved.Query.meaningOn`. -/
-def meaningResults (goal : MVarId) : MetaM (Array FVarId) := goal.withContext do
-  (← getLCtx).foldlM (init := #[]) fun found declaration => do
-    match (← instantiateMVars declaration.type).getAppFnArgs with
-    | (``Belay.Sqlite.Model.Resolved.Query.meaningOn, #[_, _, _, .fvar result]) =>
-      return found.push result
-    | _ => return found
-
-/-- Substitute each variable that a hypothesis equates to a term, as {lit}`substVars`, except the
-result of a hypothesis of {lit}`Resolved.Query.meaningOn` ({name}`meaningResults`). A rule such as
-{lit}`Resolved.Query.mem_meaningOn_ungrouped` gives an equation for the result; the equation stays
-a hypothesis, and the hypothesis of the meaning keeps its type, so that each rule applies to it
-once ({name}`ruleFact`). -/
-partial def substituteVariables (goal : MVarId) : MetaM MVarId := goal.withContext do
-  let kept ← meaningResults goal
-  for declaration in ← getLCtx do
-    if declaration.isImplementationDetail then continue
-    let some (_, left, right) := (← instantiateMVars declaration.type).eq? | continue
-    for (side, symm) in [(left, false), (right, true)] do
-      if side.isFVar && !kept.contains side.fvarId! then
-        if let some (_, next) ← substCore? goal declaration.fvarId symm (tryToSkip := true) then
-          return ← substituteVariables next
-  return goal
 
 /-- Whether a term reads the query model: a declaration of the resolved query
 ({lit}`Belay.Sqlite.Model.Resolved`), such as {lit}`Resolved.Query.results`, a phase function such as
