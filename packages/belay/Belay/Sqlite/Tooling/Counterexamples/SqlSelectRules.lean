@@ -16,8 +16,8 @@ namespace Belay.Sqlite.Select
 attribute [sql_select_rule execution] Run.query_returns_catalog_rows Sql.check_query_catalog_rows
   Sql.check_query_catalog_rows_at
 
-/- A query whose step gives a permitted result: the goal becomes a goal over the meaning of the
-query, which the meaning rules of the other phases read. -/
-attribute [sql_select_rule execution] Sql.check_query_permitted
+/- A ready query, with a listed or a permitted output: the goal becomes a goal over the meaning of
+the query, which the meaning rules of the other phases read. -/
+attribute [sql_select_rule execution] Sql.check_query_meaning
 
 end Belay.Sqlite.Select

@@ -32,21 +32,28 @@ theorem concat_one_row :
   all_goals sql_select
 
 /-- For each run of the program from the initial context, the second query, which runs after the
-permitted read, gives the count 2. {lit}`sql_run` leaves the choice of the output of the second
-read as a hypothesis; the proof evaluates that output and reads the choice by hand. -/
+permitted read, gives the count 2. {lit}`sql_run` gives the second read a goal over the meaning of
+the count query ({name}`Sql.check_query_meaning`), and {lit}`sql_select` proves it. -/
 theorem count_after_concat :
     concatThenCount.check (fun result _ => result.2 = .ok [[.integer 2]])
       (ExecutionContext.initial tie {}) := by
   sql_run
+  all_goals sql_select
+
+/-- For each run of the program from the initial context, no output of the trace is an error.
+The post reads the outputs of the context: the output of the permitted read shows a result that
+the meaning permits ({name}`Model.Output.Shows`), and the second read gives rows. -/
+theorem outputs_without_error :
+    concatThenCount.check (fun _ ctx => ∀ output ∈ ctx.outputs, output.isError = false)
+      (ExecutionContext.initial tie {}) := by
+  sql_run
   all_goals
-    dsimp only at choice
-    revert choice
-    generalize stepEq : (runScriptStep _ _ _ _ _ _).output = actual
-    obtain rfl : actual = .rows [Bags.Bag.ofList [[.integer 2]]] := by
-      rw [← stepEq]; decide +kernel
-    rintro (rfl | absurd)
+    intro output member
+    simp only [ExecutionContext.initial, List.nil_append, List.mem_append, List.mem_singleton]
+      at member
+    rcases member with rfl | rfl
+    · exact shows.isError_endsRun.1
     · rfl
-    · exact absurd.elim
 
 /-- The resolved query {lit}`SELECT count(*), count(value) FROM t`: one group of all the rows of
 the first table, with two counts. -/
@@ -68,9 +75,12 @@ end PermittedProgramCases
 
 #print axioms PermittedProgramCases.concat_one_row
 #print axioms PermittedProgramCases.count_after_concat
+#print axioms PermittedProgramCases.outputs_without_error
 #print axioms PermittedProgramCases.counts_listed
 #print axioms Belay.Sqlite.Sql.check_exec_permitted
 #print axioms Belay.Sqlite.Sql.succeedsFrom_permitted
 #print axioms Belay.Sqlite.check_query_permitted_iff
-#print axioms Belay.Sqlite.Sql.check_query_permitted
+#print axioms Belay.Sqlite.Sql.check_query_meaning
+#print axioms Belay.Sqlite.queryResult_of_shows
+#print axioms Belay.Sqlite.Sql.check_query_of_rows
 #print axioms Belay.Sqlite.Sql.listsOutputsFrom_iff

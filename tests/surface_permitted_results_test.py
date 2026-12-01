@@ -15,13 +15,14 @@ def test_permitted_order(runtime_root: Path, tmp_path: Path) -> None:
     (`Belay/Sqlite/Model/Programs/Scripts/PermittedMeaning.lean`) reads the permitted results of a
     `group_concat` query over a tie: the finder of the block gives a certificate for the order that
     is not the sample, the meaning refutes a value that no arrangement gives, and `sql_select`
-    proves a claim for each permitted result with the rule `Sql.check_query_permitted`
+    proves a claim for each permitted result with the rule `Sql.check_query_meaning`
     (`Belay/Sqlite/Programs/Claims/PermittedReadRule.lean`). A program continues after the
     permitted read in `sql_run` (`Belay/Sqlite/Programs/Automation/SqlRunPermitted.lean`), for a
-    claim about the permitted result and a claim about the next read. The read rules and
+    claim about the permitted result, a claim about the next read, whose rows evaluation gives
+    (`Sql.check_query_of_rows`), and a claim about the outputs of the trace. The read rules and
     `Sql.listsOutputsFrom_iff` (`Belay/Sqlite/Programs/Claims/ListsOutputsDecision.lean`) get an
     axiom report too. The tactic `sql_listed`
     (`Belay/Sqlite/Queries/Automation/SqlListed.lean`) proves that a count query gives no
     permitted result over any rows. Every proof has only logical axioms."""
     check_module_chain(runtime_root, tmp_path, (("PermittedOrderCases", 5),
-                       ("PermittedProgramCases", 8)), timeout=120)
+                       ("PermittedProgramCases", 11)), timeout=120)

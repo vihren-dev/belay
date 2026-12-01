@@ -87,8 +87,9 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Json.groupMembers_filter", "runScriptPermits_index",
     "runScriptPermits_of_output", "runScriptPermits_of_check", "not_runScriptPermits_of_listed",
     "runScriptPermits_iff_meaningPermits", "runScriptPermits_query_iff",
+    "Output.ofResults_of_ne_nil", "Output.Shows.isError_endsRun", "runScriptStep_query_meaning",
 )) + tuple(f"Belay.Sqlite.Model.Resolved.{name}" for name in (
-    "Query.readinessOn_noneFails", "Query.readinessOn_fails", "Query.certificateFails_of_noneFails",
+    "Query.meaning_of_noneFails", "Query.outputOn_of_noneFails", "Query.readinessOn_noneFails", "Query.readinessOn_fails", "Query.certificateFails_of_noneFails",
     "Query.certificateFails_of_fails", "Query.fails_of_overflowOutcome", "Aggregate.fails_arrange",
     "Query.run_fault_mismatch", "Query.readinessWith_ne_refused", "Query.permittedOn_sound",
     "Query.permittedOn_agrees", "Query.permittedOn_of_listable", "queryEffect_eq_error",

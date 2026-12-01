@@ -54,8 +54,10 @@ partial def runGoal (hints : Hints) (first : Bool) (fuel : Nat) (goal : MVarId) 
 where
   /-- Apply the rule of a read to a goal whose program is a single or a query of one SELECT
   statement. The procedure of {lit}`sql_select` proves the check of a query first. When it does not
-  close it and the output of the step is permitted, the rule {name}`Sql.check_query_permitted` gives
-  a goal over the meaning of the query ({name}`permittedRead?`), in which the program continues.
+  close it and evaluation gives the rows of one result, the program continues with these rows
+  ({name}`rowsRead?`). Else, when evaluation shows that the query is ready, the rule
+  {name}`Sql.check_query_meaning` gives a goal over the meaning of the query ({name}`meaningRead?`),
+  in which the program continues.
   Otherwise the goals of the rule are the model coverage and the post for every selected output. -/
   runRead (hints : Hints) (first : Bool) (fuel : Nat) (goal : MVarId) (script : Expr) (single : Bool) : TacticM (List MVarId) := do
     let some (statement, values, rest) ← firstStatement? script
@@ -66,7 +68,9 @@ where
     let (statement, values) := (← exprToSyntax statement, ← exprToSyntax values)
     unless single do
       if ← closesBySelect hints goal then return []
-      if let some entered ← permittedRead? hints goal statement values then
+      if let some entered ← rowsRead? hints goal statement values then
+        return ← runGoal hints false (fuel - 1) entered
+      if let some entered ← meaningRead? hints goal statement values then
         return ← runGoal hints false (fuel - 1) entered
     setGoals [goal]
     if single then

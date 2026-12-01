@@ -70,6 +70,8 @@ import Belay.Sqlite.Model.Schema.Columns.TwoStateKeptRows
 import Belay.Sqlite.Model.Programs.Scripts.SelectOutputShape
 import Belay.Sqlite.Model.Programs.Scripts.PermittedCheck
 import Belay.Sqlite.Model.Programs.Scripts.PermittedMeaning
+import Belay.Sqlite.Model.Programs.Claims.ReadyQueryOutput
+import Belay.Sqlite.Model.Programs.Scripts.ReadyQueryStep
 import Belay.Sqlite.Model.Schema.Dispatch.PermittedListable
 import Belay.Sqlite.Model.Schema.Dispatch.SelectOutputShape
 import Belay.Sqlite.Model.Tooling.Counterexamples.SelectExecutionRule

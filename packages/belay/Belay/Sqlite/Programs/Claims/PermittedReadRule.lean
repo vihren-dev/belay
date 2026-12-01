@@ -86,26 +86,38 @@ theorem check_query_permitted_iff {script : Script} {one : script.statements.len
   rw [OutputChoice.forall_iff]
   simp [OutputChoice.Checked, queryResult]
 
-/-- For every context, script of one SELECT statement with its values and post: if
+/-- For each output that shows a result ({name}`Output.Shows`), the query result of the output
+({name}`queryResult`) is the list of the rows of the result in the order of its sample
+({name}`sampleRows`). Proof sketch: by the three cases of the formula. -/
+theorem queryResult_of_shows {output : Output} {result : Bags.Ranked (List Value)}
+    (shows : output.Shows result) : queryResult output = .ok (sampleRows result) := by
+  rcases shows with rfl | rfl | ⟨rest, rfl⟩ <;> rfl
 
-* the output of the step of the statement is a permitted result ({name}`Output.isPermitted`),
-* the statement resolves to a query with its subqueries, and the clock of the statement at the
-  index of the context is a clock value ({name}`statementClock`),
-* no source of the query is a subquery, and the sources of the query give source rows in the
-  context of the statement ({name}`Connection.queryContextAt`) on the database of the
-  connection, and
+/-- The bridge rule of a ready read (ADR 0035, D9): for every context, script of one SELECT
+statement with its values and post, if
+
+* the statement resolves to a query with its subqueries, the clock of the statement at the index
+  of the context is a clock value ({name}`statementClock`), and the statement reads no unknown
+  counter,
+* the meaning covers the statement ({name}`Resolved.Query.coveredWith`), and the readiness check
+  of the query in the context of the statement ({name}`Connection.queryContextAt`) gives
+  {name}`Resolved.Readiness.noneFails`,
+* the sources of the query give source rows in that context on the database of the connection,
+  and
 * for each ranked result that the meaning of the query block on the bag of these rows permits
   ({name}`Resolved.Query.meaningOn`), each list of rows that it permits
-  ({name}`Bags.Ranked.arrange`) and each output, the post holds for the list at the context after
-  the step with that output and the connection of the start,
+  ({name}`Bags.Ranked.arrange`) and each output that shows its canonical form
+  ({name}`Output.Shows`, {name}`Bags.Ranked.canon`), the post holds for the list at the context
+  after the step with that output and the connection of the start,
 
-then the program {name}`query` of the script checks the post at the context. The rule reads only
-the meaning, so a proof of the last premise uses the meaning rules of {lit}`sql_select`. Proof
-sketch: the step permits the canonical form of each result of the meaning
-({name}`runScriptPermits_query_iff`, {name}`Resolved.Query.meaning_iff`), its raw sample among
-them ({name}`runScriptPermits_of_output`); the rows of a canonical form are a list that the result
-permits ({name}`Bags.Ranked.arrange_canon`); {name}`Sql.check_query_select` gives the rest. -/
-theorem Sql.check_query_permitted {ctx : ExecutionContext} {script : Script}
+then the program {name}`query` of the script checks the post at the context. The rule does not ask
+whether the model lists the results or gives a permitted result: it holds for both forms of the
+output, also on a database that is a variable. Proof sketch: {name}`runScriptStep_query_meaning`
+gives the step and its results; each output that a program can select shows one of them
+({name}`OutputChoice`, {name}`runScriptPermits_of_output`); the rows of a canonical form are a list
+that the result permits ({name}`Bags.Ranked.arrange_canon`); {name}`Sql.check_query_select` gives
+the rest. -/
+theorem Sql.check_query_meaning {ctx : ExecutionContext} {script : Script}
     {one : script.statements.length = 1} {statement : Syntax.Statement} {values : List Value}
     {columns source joins filter groupBy orderBy limit offset subqueries having distinct compound}
     {selected : Resolved.Query} {nested : List Resolved.Query} {after : ResolveState} {value : Int}
@@ -113,41 +125,54 @@ theorem Sql.check_query_permitted {ctx : ExecutionContext} {script : Script}
     (isStatement : script.statements = [(statement, values)])
     (isSelect : statement = .select columns source joins filter groupBy orderBy limit offset
       subqueries having distinct compound)
-    (permitted : (runScriptStep runContext ctx.clock ctx.index ctx.connection statement
-      values).output.isPermitted = true)
     (resolved : resolveStatement runContext ctx.connection.resolveState statement =
       .ok (.query selected nested, after))
     (clocked : statementClock ctx.clock ctx.index (.query selected nested) = some value)
-    (plain : selected.sources.all (!·.source.isSubquery) = true)
+    (known : ctx.connection.state.counters.firstUnknown
+      (Resolved.Statement.query selected nested).counterReads = none)
+    (covered : selected.coveredWith nested = true)
+    (ready : selected.readiness (ctx.connection.queryContextAt value values selected nested)
+      ctx.connection.state.database = .noneFails)
     (found : selected.source (ctx.connection.queryContextAt value values selected nested)
       ctx.connection.state.database = some rows)
     (reached : ∀ meant, selected.meaningOn (ctx.connection.queryContextAt value values selected
         nested) (Bags.Bag.ofList rows.rows) meant → ∀ list, meant.arrange list →
-      ∀ chosen, post (.ok list) (ctx.next chosen ctx.connection)) :
+      ∀ chosen : Output, chosen.Shows meant.canon →
+        post (.ok list) (ctx.next chosen ctx.connection)) :
     (query script one).check post ctx := by
-  have each : ∀ result, runScriptPermits runContext ctx.clock ctx.index ctx.connection statement
-      values result → ∀ chosen,
-        post (.ok (sampleRows result)) (ctx.next chosen ctx.connection) := by
-    intro result holds chosen
-    obtain ⟨meant, meaning, rfl⟩ := (runScriptPermits_query_iff permitted resolved clocked
-      result).mp holds
+  obtain ⟨output, next, others, step, ⟨first, shows⟩, admits⟩ :=
+    runScriptStep_query_meaning (parameters := values) resolved clocked known covered ready
+  have plain : selected.sources.all (!·.source.isSubquery) = true := by
+    simp only [Resolved.Query.coveredWith, Bool.and_eq_true] at covered
+    exact covered.2
+  have each : ∀ result, ((output = .rows result ∨
+        ∃ choices, output = .oneOf choices ∧ result ∈ choices) ∨
+      runScriptPermits runContext ctx.clock ctx.index ctx.connection statement values result) →
+      ∀ chosen : Output, chosen.Shows result →
+        post (queryResult chosen) (ctx.next chosen ctx.connection) := by
+    intro result holds chosen chosenShows
+    obtain ⟨meant, meaning, rfl⟩ := (admits result).mp holds
     rw [Resolved.Query.meaning_iff plain found] at meaning
-    refine reached meant meaning _ ?_ chosen
+    rw [queryResult_of_shows chosenShows]
+    refine reached meant meaning _ ?_ chosen chosenShows
     rw [← Bags.Ranked.arrange_canon]
     exact Bags.Ranked.arrange_flatMap_sample _ _
-  obtain ⟨sample, next, others, step⟩ : ∃ sample next others,
-      runScriptStep runContext ctx.clock ctx.index ctx.connection statement values =
-        .continued (.permitted sample) next others := by
-    revert permitted
-    cases runScriptStep runContext ctx.clock ctx.index ctx.connection statement values with
-    | ended _ => simp [RunStep.output, Output.isPermitted]
-    | continued out next others =>
-      cases out <;> simp [RunStep.output, Output.isPermitted]
-  have raw := runScriptPermits_of_output (congrArg RunStep.output step)
   refine Sql.check_query_select isStatement isSelect ⟨_, _, _, step⟩ fun chosen choice => ?_
   rw [step] at choice
-  rcases choice with rfl | ⟨result, holds, rfl⟩
-  · exact each sample raw _
-  · exact each result holds _
+  simp only [RunStep.output] at choice
+  rcases choice with rfl | choice
+  · refine each first ?_ _ shows
+    rcases shows with rfl | rfl | ⟨rest, rfl⟩
+    · exact Or.inl (Or.inl rfl)
+    · exact Or.inr (runScriptPermits_of_output (by rw [step]; rfl))
+    · exact Or.inl (Or.inr ⟨_, rfl, List.mem_cons_self⟩)
+  · cases output with
+    | oneOf choices =>
+      obtain ⟨result, member, rfl⟩ := choice
+      exact each result (Or.inl (Or.inr ⟨choices, rfl, member⟩)) _ (Or.inl rfl)
+    | permitted _ =>
+      obtain ⟨result, holds, rfl⟩ := choice
+      exact each result (Or.inr holds) _ (Or.inl rfl)
+    | rows _ | done _ | error _ | unmodeled _ => exact choice.elim
 
 end Belay.Sqlite
