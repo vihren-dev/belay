@@ -9,9 +9,11 @@ set_option doc.verso true
 A query block is *listable* on its source rows ({lit}`Query.listableOn`, ADR 0035, D9) when the
 certainty test of each step that chooses holds, except the window of OFFSET and LIMIT and the tie
 groups: the test of the records ({lit}`recordsTest`) and the test of DISTINCT. Then only the
-window chooses, so the list of the results that the evaluator enumerates
-({lit}`Query.possibleResults`) is exactly the canonical forms of the results that the meaning
-permits ({lit}`Query.mem_possibleResults_iff_meaningOn`). The test of the whole block
+window chooses. For a listable query that is not compound and whose window binds
+({lit}`Query.bindWindow`) to a query {lit}`bound`, the list of the results that the evaluator
+enumerates for {lit}`bound` ({lit}`Query.possibleResults`) is exactly the canonical forms of the
+results that the meaning permits ({lit}`Query.mem_possibleResults_iff_meaningOn`). When the window
+does not bind, the meaning permits no result, and the law says nothing. The test of the whole block
 ({lit}`Query.blockTest`) implies that the block is listable ({lit}`Query.listableOn_of_blockTest`).
 The test can be conservative: a block whose results depend on no choice can be not listable.
 -/
