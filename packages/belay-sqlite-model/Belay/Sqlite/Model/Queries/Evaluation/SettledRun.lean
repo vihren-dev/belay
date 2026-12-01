@@ -34,7 +34,8 @@ def Query.distinctSettled (context : EvalContext) (query : Query) (rows : List (
 /-- For each context, query that is not compound, source rows and query {lit}`bound` that the
 window binds to with the values of the context: the DISTINCT is settled
 ({name}`Query.distinctSettled`) exactly when the test of the evaluator on {lit}`bound`
-({name}`Query.distinctRecordsCertain`) holds. -/
+({name}`Query.distinctRecordsCertain`) holds. Proof sketch: unfold
+{name}`Query.distinctSettled` and rewrite with the two premises; the test of {lit}`bound` stays. -/
 theorem Query.distinctSettled_single {context : EvalContext} {query bound : Query}
     (rows : List (List Value)) (single : query.compound = none)
     (window : query.bindWindow context.parameters = some bound) :
@@ -60,7 +61,9 @@ def Query.settledRun (context : EvalContext) (query : Query) (rows : List (List 
   if query.refusesDistinct context rows run then { run with fault := .may } else run
 
 /-- For each context, query, source rows and certificate: when the DISTINCT is settled
-({name}`Query.distinctSettled`), the settled run is the run ({name}`Query.run`). -/
+({name}`Query.distinctSettled`), the settled run is the run ({name}`Query.run`). Proof sketch:
+a settled DISTINCT makes {name}`Query.refusesDistinct` false, so {name}`Query.settledRun` keeps
+the run. -/
 theorem Query.settledRun_of_settled {context : EvalContext} {query : Query}
     {rows : List (List Value)} (settled : query.distinctSettled context rows = true)
     (certificate : BlockCertificate := {}) :
@@ -86,7 +89,9 @@ result rows of {lit}`bound`; the fault {lean}`Fault.must` when {lit}`bound` cert
 ({name}`Query.mustFail`), else {lean}`Fault.may` when it possibly fails ({name}`Query.mayFail`)
 or its DISTINCT is uncertain ({name}`Query.distinctRecordsCertain`), else {lean}`Fault.none`;
 the overflow of {name}`Query.fails`; and no mismatch. This is the run that each reader of
-{name}`Query.settledRun` read before the meaning covered {lit}`SELECT DISTINCT`. -/
+{name}`Query.settledRun` read before the meaning covered {lit}`SELECT DISTINCT`. Proof sketch:
+rewrite the run with {lit}`bound` ({name}`Query.distinctSettled`), then split on the certain
+failure, the possible failure and the DISTINCT test. -/
 theorem Query.settledRun_single (context : EvalContext) (query : Query)
     (rows : List (List Value)) (certificate : BlockCertificate := {}) {bound : Query}
     (single : query.compound = none) (window : query.bindWindow context.parameters = some bound) :

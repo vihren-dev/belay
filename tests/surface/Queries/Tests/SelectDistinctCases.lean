@@ -8,7 +8,8 @@ set_option maxRecDepth 8192
 {lit}`Query.uniqueRecords_distinct`, {lit}`pairwise_sameOutput_perm`): over every database with the
 catalog of {lit}`orders` whose customers that compare equal under {lit}`NOCASE` are the same
 values, {lit}`SELECT DISTINCT customer` gives each customer once; when two such customers differ,
-as {lit}`'acme'` and {lit}`'ACME'`, the model fixes no representative and describes no result. -/
+as {lit}`'acme'` and {lit}`'ACME'`, the model permits each spelling, and the run lists no
+result, so a claim about the listed result ({lit}`Run.returnsResult`) does not hold. -/
 
 namespace SelectDistinctCases
 open Belay.Sqlite
@@ -130,8 +131,9 @@ def plain : Database := db! r"
 * on {name}`plain`, {name}`distinctCustomers` returns {lit}`acme` and {lit}`zeta`, each once, in
   an order that SQLite does not promise ({name}`Run.returnsBag`);
 * on {name}`mixed` and on {name}`swapped`, {lit}`'acme'` and {lit}`'ACME'` compare equal under
-  {lit}`NOCASE` but are different values: the model describes no result, because the kept
-  spelling depends on the order in which SQLite reads the rows. Native SQLite 3.51.0 gives
+  {lit}`NOCASE` but are different values: the kept spelling depends on the order in which
+  SQLite reads the rows, so the model permits each spelling and lists no result, and the claim
+  about the listed result ({name}`Run.returnsResult`) is false. Native SQLite 3.51.0 gives
   {lit}`acme` on {name}`mixed` and {lit}`ACME` on {name}`swapped`. -/
 example : (plain.run (query distinctCustomers distinctCustomers_one)).returnsBag
       [[.text "acme".toUTF8.toList], [.text "zeta".toUTF8.toList]] ∧
