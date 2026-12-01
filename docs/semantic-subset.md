@@ -153,8 +153,9 @@ aliased expression; SQLite documents the row as arbitrary, and the model follows
 of a full scan, except that with two or more grouping terms SQLite reads an associated column
 that `ORDER BY` names from the row of the group, where the model gives the first row (ADR 0030,
 D5), and `SELECT DISTINCT`, which keeps one row of each set of
-equal rows; when the rows of such a set differ, a query statement whose sources are tables
-and that has no subquery permits each row of the set (ADR 0035), and another query statement,
+equal rows; when the rows of such a set differ, a query statement of one query block that is
+not compound and has no subquery and no derived source permits each row of the set (ADR 0035,
+D11), and another query statement,
 `INSERT … SELECT`, a subquery, a derived source, a CTE, a view, a term of a compound query and
 a query step of a trigger are not described (ADR 0018, slice 3),
 `json_extract` with one or more paths and the operators `->` and `->>` (slice 6b), `json_type`,

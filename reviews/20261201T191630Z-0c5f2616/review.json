@@ -1,0 +1,55 @@
+{
+  "caller": "claude",
+  "commit": "0c5f2616f4ba1fad0de760b9a598ae596e2cbcf0",
+  "date": "2026-12-01T19:16:30+00:00",
+  "exit": 1,
+  "files": [
+    "docs/semantic-subset.md",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/DistinctReaderExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SettledRun.lean",
+    "reviews/20261201T191027Z-10ccc4db/resolution-1-20261201T191541Z.json",
+    "reviews/20261201T191027Z-10ccc4db/resolution-2-20261201T191542Z.json",
+    "reviews/20261201T191027Z-10ccc4db/resolution-3-20261201T191542Z.json",
+    "reviews/20261201T191027Z-10ccc4db/resolution-4-20261201T191543Z.json",
+    "reviews/20261201T191027Z-10ccc4db/resolution-5-20261201T191544Z.json",
+    "reviews/20261201T191027Z-10ccc4db/resolution-6-20261201T191545Z.json",
+    "reviews/20261201T191027Z-10ccc4db/resolution-7-20261201T191546Z.json",
+    "reviews/20261201T191027Z-10ccc4db/review.json",
+    "tests/surface/Queries/Tests/SelectDistinctCases.lean"
+  ],
+  "findings": [
+    {
+      "id": "20261201T191630Z-0c5f2616#1",
+      "line": 156,
+      "path": "docs/semantic-subset.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The guide limits the choice of DISTINCT representative to table sources, but `Query.coveredWith` also covers noncompound queries without subqueries that read `json_each` or a pragma source. Fix: Describe the scope as one noncompound query block with no subquery or derived source, as ADR 0035 D11 specifies."
+    }
+  ],
+  "id": "20261201T191630Z-0c5f2616",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
