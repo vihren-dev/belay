@@ -363,6 +363,39 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   tests/model_finder_imports_test.py tests/model_certificate_imports_test.py
   tests/model_bag_imports_test.py tests/model_bag_axioms_test.py tests/test_test_ownership.py
   tests/test_nix_test_targets.py tests/test_ci_scope.py tests/surface_layers_test.py`.
+- 2026-12-01: slice 2, the readiness check and the producer of `Output.permitted` (D6, D9).
+  The commits come from a parallel workspace and are now in the main line.
+  - `Resolved.Query.readiness` (`readinessWith`, `readinessOn`) has three answers: no valid
+    certificate fails, each fails with one error, or refused. `runStatement` and
+    `Query.described` call it through `Query.readyWith`; `Connection.SelectReady` has a field
+    for its answer. Laws: `Query.certificateFails_of_noneFails`,
+    `Query.certificateFails_of_fails`, `Query.fails_of_overflowOutcome`,
+    `queryEffect_eq_error`.
+  - The check refuses a `SUM` whose overflow depends on the arrangement, in each output
+    shape. A query without source rows passes, as before.
+  - `Resolved.Query.permittedOn` gives the sample of a covered query (no subquery, not
+    compound, no derived source) that is ready and not listable; `Output.ofStep` then gives
+    `Output.permitted`. `permittedOn_sound` states that the meaning permits the sample.
+  - `runScriptPermits` holds only at an output `.permitted`, and there it is
+    `Resolved.Statement.MeaningPermits`: the result is the canonical form of a result that
+    the meaning permits. Laws: `runScriptPermits_of_output`, `runScriptPermits_of_check`
+    (a Level 1 certificate), `not_runScriptPermits_of_listed`.
+  - Changed claims. The bridge laws of a `SELECT` step take the premise that
+    `permittedOn` gives none, or that the output is not `.permitted`; the overflow premises
+    name `Query.overflowOutcome`; the fault premises name `readinessWith`. The slice end
+    lists each claim with its old and new statement.
+  - `NoWrites` now excludes each aggregate query. This is wider than the readiness check
+    needs; the next part narrows it.
+  - Kernel examples: `Programs/Scripts/ReadinessExamples.lean`.
+  - The comparison of `just dev-verdict` before and after shows no changed prediction.
+  - Review findings rejected: the kernel proof that a `group_concat` step does not permit
+    `'a,a'` (the examples of D12 give it over the meaning, in the next part); the catch-all
+    arms in the extraction of an example. Deferred: `docs/semantic-subset.md`.
+  - Open points: the surface tests that use the changed laws do not compile yet (next
+    part); `Query.listableOn` does not read the window, so a `LIMIT 0` over a `SUM` whose
+    overflow depends on the order gives `.permitted` of the empty result.
+  Tests: `just dev-build`, `python3 -m pytest tests/test_model_package.py
+  tests/model_bag_axioms_test.py tests/surface_layers_test.py`.
 
 ## Correction of ADR 0035 D3
 
