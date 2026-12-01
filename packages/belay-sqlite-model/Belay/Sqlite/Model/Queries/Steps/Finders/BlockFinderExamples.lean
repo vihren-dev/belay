@@ -15,6 +15,7 @@ a block with the Level 1 check:
   value, and from values of {lit}`json_group_array` and {lit}`json_group_object`.
 - The search finds the row that {lit}`HAVING` reads, a choice that the result does not show.
 - With a smaller limit, the same search stops at its limit and gives no certificate.
+- The search finds the arrangement of a {lit}`group_concat` call that only {lit}`HAVING` reads.
 -/
 
 namespace Belay.Sqlite.Model.BlockFinderExamples
@@ -87,7 +88,8 @@ def havingB : BlockCertificate := { groups := [(lettersAB, { havingRow := some [
 example : (countIfB.finderOn context).search Prod.fst sameCanon lettersAB two 3 =
     .found havingB := by decide +kernel
 
-/-- So the meaning permits the result {name}`two`, which the sample does not give. -/
+/-- So the meaning over the rows permits a ranked result whose canonical form is the canonical
+form of {name}`two`. -/
 theorem two_permitted : ∃ permitted,
     countIfB.meaningOn context (Bag.ofList lettersAB) permitted ∧ permitted.canon = two.canon :=
   Query.searchWithOn_found (limit := 3) (c := havingB)
@@ -95,6 +97,26 @@ theorem two_permitted : ∃ permitted,
 
 -- With the limit 2, the search stops before the row `'b'` and gives no certificate.
 example : (countIfB.finderOn context).search Prod.fst sameCanon lettersAB two 2 =
+    .stoppedAtLimit := by decide +kernel
+
+/-- {lit}`SELECT count(*) HAVING group_concat(c0) = 'b,a'` over the source rows. In the order of
+the group the call gives {lit}`'a,b'`, so the default certificate gives no row. -/
+def countIfReversed : Query :=
+  { block [.aggregate .countRows]
+      (some (.compare .eq none (.aggregateValue 0) (.literal (text "b,a")))) with
+    aggregates := [.groupConcat (.column 0) none] }
+
+/-- The certificate whose call {lit}`group_concat(c0)` reads the rows in reverse order. -/
+def callReversed : BlockCertificate :=
+  { groups := [(lettersAB,
+      { calls := [(.groupConcat (.column 0) none, { rows := some [[text "b"], [text "a"]] })] })] }
+
+-- The search tries the default, then the reverse arrangement of the call, which passes.
+example : (countIfReversed.finderOn context).search Prod.fst sameCanon lettersAB two 2 =
+    .found callReversed := by decide +kernel
+
+-- With the limit 1, the search stops after the default and gives no certificate.
+example : (countIfReversed.finderOn context).search Prod.fst sameCanon lettersAB two 1 =
     .stoppedAtLimit := by decide +kernel
 
 end Belay.Sqlite.Model.BlockFinderExamples
