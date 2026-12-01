@@ -7,7 +7,8 @@ import subprocess
 
 import pytest
 
-from tools.public_doc_inventory import inventory, require_complete
+from tests.model_finder_imports_test import FINDER_ROOT
+from tools.public_doc_inventory import DEFAULT_ENTRIES, inventory, require_complete
 from tools.public_doc_coverage import mapping, module_coverage, position, sequence, text
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,8 +23,10 @@ def compiler(runtime_root: Path) -> Path:
 
 
 def fixture_report(tmp_path: Path, runtime_root: Path, source: str,
-                   dependencies: dict[str, str] | None = None) -> dict[str, object]:
-    """Compile original source and its reference file, then run the real metadata inventory."""
+                   dependencies: dict[str, str] | None = None,
+                   entries: tuple[str, ...] = ("InventoryFixture",)) -> dict[str, object]:
+    """Compile original source and its reference file, then run the real metadata inventory over
+    the closures of `entries`."""
     path = tmp_path / "InventoryFixture.lean"
     path.write_text(source)
     lean = compiler(runtime_root)
@@ -35,7 +38,7 @@ def fixture_report(tmp_path: Path, runtime_root: Path, source: str,
         for module in [*(dependencies or {}), "InventoryFixture"]:
             subprocess.run([str(lean), "-o", f"{module}.olean", "-i", f"{module}.ilean", f"{module}.lean"],
                            cwd=tmp_path, check=True, capture_output=True, text=True, timeout=15)
-        return inventory(tmp_path, "InventoryFixture", lean, tmp_path / "coverage.json",
+        return inventory(tmp_path, entries, lean, tmp_path / "coverage.json",
                          runtime_root / "packages/public-doc-tools")
     finally:
         if original is None:
@@ -128,6 +131,22 @@ def test_imported_public_module_is_discovered_from_compiler_closure(tmp_path: Pa
     assert report["complete"] is True
     assert {module["module"] for module in modules(report)} == {"InventoryFixture", "ImportedProofs"}
     assert "importedItem" in {row["name"] for row in rows(report, "authored")}
+
+
+def test_default_entries_cover_the_finder_root() -> None:
+    """`tools/public_doc_inventory.py` reads the finders by default: their root
+    `Belay.Sqlite.Model.Finders` is public API, and `Belay.Sqlite.Model` does not import it."""
+    assert DEFAULT_ENTRIES == ("Belay.Sqlite.Model", FINDER_ROOT)
+
+
+def test_several_entries_report_each_module_once(tmp_path: Path, runtime_root: Path) -> None:
+    """`inventory` over two entries whose closures share a module reports each module once."""
+    dependency = "set_option doc.verso true\n/-- An authored item in a shared module. -/\ndef sharedItem := 1\n"
+    report = fixture_report(tmp_path, runtime_root, "import ImportedProofs\n" + FIXTURE.read_text(),
+                            {"ImportedProofs": dependency}, ("InventoryFixture", "ImportedProofs"))
+    assert report["complete"] is True
+    assert sorted(module["module"] for module in modules(report)) == ["ImportedProofs", "InventoryFixture"]
+    assert report["entry"] == "InventoryFixture, ImportedProofs"
 
 
 def test_unrecognized_authored_command_fails_closed(tmp_path: Path, runtime_root: Path) -> None:
