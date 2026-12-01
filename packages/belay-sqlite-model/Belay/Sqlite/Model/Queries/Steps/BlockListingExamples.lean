@@ -122,8 +122,13 @@ example : (oneCall (.groupConcat (.column 0) none)).listableOn context
 example : (oneCall (.jsonGroupObject (.column 0) (.column 1) false)).listableOn context
     [[.null, .integer 1], [text "k", .integer 2]] = true := by decide +kernel
 
-/-- {lit}`total` skips NULL: over {lit}`NULL, 2.5` it reads one REAL, and the block is listable. -/
-example : (oneCall (.total (.column 0))).listableOn context
-    (column [.null, .real 0x4004000000000000]) = true := by decide +kernel
+/-- {lit}`sum`, {lit}`avg` and {lit}`total` skip NULL: over {lit}`NULL, 2.5` each reads one
+REAL, and each block is listable. -/
+example : (oneCall (.sum (.column 0))).listableOn context
+      (column [.null, .real 0x4004000000000000]) = true ∧
+    (oneCall (.avg (.column 0))).listableOn context
+      (column [.null, .real 0x4004000000000000]) = true ∧
+    (oneCall (.total (.column 0))).listableOn context
+      (column [.null, .real 0x4004000000000000]) = true := by decide +kernel
 
 end Belay.Sqlite.Model.BlockListingExamples
