@@ -61,7 +61,7 @@ example : (outputs [createS, insertS [maxInt, .numeric "1"],
 
 /-- {lit}`LIMIT 0` gives the empty result over the largest integer, 1 and -1, although without
 the window the same query overflows in some orders of the rows and the run ends with
-{lit}`Output.unmodeled`: a window that keeps no row makes the block listable
+{name}`Output.unmodeled`: a window that keeps no row makes the block listable
 ({name}`Resolved.Query.listableOn`). -/
 example : (outputs [createS, insertS [maxInt, .numeric "1", minusOne],
     aggregateOf "sum" (some (.numeric "0"))] == [.done 0, .done 3, Output.bag []]) = true := by
