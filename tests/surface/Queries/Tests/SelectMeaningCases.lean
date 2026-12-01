@@ -47,6 +47,17 @@ theorem concat_same_length (rows : List (List Value)) (first second : Ranked (Li
     (secondArranged : second.arrange secondList) : firstList.length = secondList.length := by
   sql_select
 
+/-- Aggregate phase, for two results whose hypotheses have the same names: as
+{name}`concat_same_length`, with the names of the first result, its hypothesis and its list
+shadowed by the names of the second. -/
+theorem concat_same_length_shadowed (rows : List (List Value)) (result : Ranked (List Value))
+    (permitted : concatOrdered.meaningOn context (Bag.ofList rows) result)
+    (L : List (List Value)) (arranged : result.arrange L) (first : Nat) (_ : L.length = first)
+    (result : Ranked (List Value))
+    (permitted : concatOrdered.meaningOn context (Bag.ofList rows) result)
+    (L : List (List Value)) (arranged : result.arrange L) : L.length = first := by
+  sql_select
+
 /-- Project phase: for every source rows, each row of each result that the meaning of
 {lit}`SELECT c0 WHERE c0 IS NOT NULL` permits, without {lit}`FROM` sources and with the
 {lit}`INTEGER` affinity of the column, has a first cell that is not NULL. The hypothesis states the query as its fields, as the execution rule of a run gives
@@ -93,6 +104,7 @@ theorem first_at_most_one (rows : List (List Value)) (result : Ranked (List Valu
 #print axioms concatOrdered_not_listable
 #print axioms concat_one_row
 #print axioms concat_same_length
+#print axioms concat_same_length_shadowed
 #print axioms present_not_null
 #print axioms first_sorted
 #print axioms first_at_most_one
