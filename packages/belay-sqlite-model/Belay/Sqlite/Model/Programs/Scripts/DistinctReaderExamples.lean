@@ -10,8 +10,8 @@ depends on its plan:
 * the query {lit}`SELECT DISTINCT customer FROM orders` gives {lit}`Output.permitted` with the
   sample {lit}`'acme'`, and the run permits the other result {lit}`'ACME'`;
 * the readers that the meaning does not cover yet keep their refusal: {lit}`INSERT … SELECT
-  DISTINCT`, a derived source {lit}`FROM (SELECT DISTINCT …)` (the same test as each subquery)
-  and a trigger program with a {lit}`SELECT DISTINCT` step end the run with
+  DISTINCT`, a derived source {lit}`FROM (SELECT DISTINCT …)` (the same test as each subquery),
+  a query statement with a {lit}`DISTINCT` over a derived source, and a trigger program with a {lit}`SELECT DISTINCT` step end the run with
   {lit}`Output.unmodeled`;
 * without {lit}`COLLATE NOCASE` the two rows are two classes, and each reader runs. -/
 
@@ -62,6 +62,15 @@ def derivedDistinct : Syntax.Statement :=
        groupBy := [], orderBy := [], limit := none, offset := none, parent := none,
        distinct := true }]
 
+/-- {lit}`SELECT DISTINCT customer FROM (SELECT customer FROM orders) AS d`: the derived source
+has no {lit}`DISTINCT`, and the query statement has one. -/
+def distinctOverDerived : Syntax.Statement :=
+  .select [customerColumn] (some { table := name! "", alias := some (name! "d"), query := some 0 })
+    [] none [] [] none none
+    [{ columns := [customerColumn], source := some ordersReference, joins := [], filter := none,
+       groupBy := [], orderBy := [], limit := none, offset := none, parent := none,
+       distinct := false }] none true
+
 /-- {lit}`CREATE TABLE log(x)` and a trigger {lit}`AFTER INSERT ON log` whose program is
 {lit}`SELECT DISTINCT customer FROM orders`, then an INSERT into {lit}`log`. -/
 def triggerScript : List Syntax.Statement :=
@@ -84,6 +93,13 @@ example : (outputs (ordersScript true ++ [createCopy, insertDistinct]) ==
 /-- A derived source keeps the refusal of each subquery: the query gives no result. -/
 example : (outputs (ordersScript true ++ [derivedDistinct]) ==
     [.done 0, .done 2, .unmodeled "the model gives no result for this query"]) = true := by
+  decide +kernel
+
+/-- A query statement with a derived source is outside the meaning, so it keeps the refusal of
+its own uncertain {lit}`DISTINCT` ({name}`Resolved.Query.readyWith`): the run ends with
+{lit}`Output.unmodeled`. -/
+example : (outputs (ordersScript true ++ [distinctOverDerived]) ==
+    [.done 0, .done 2, .unmodeled unmodeledHere]) = true := by
   decide +kernel
 
 /-- A trigger program keeps its refusal: the INSERT that fires it ends the run. -/

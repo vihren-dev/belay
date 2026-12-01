@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T19:15:46+00:00",
+  "finding": "20261201T191027Z-10ccc4db#7",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "The fallback is never reached: theorem distinctResolution_eq proves in the kernel that the resolution gives the query distinctQuery without subqueries, so a wrong resolution fails the build. The same pattern is in ReadinessExamples (concatResolution_eq). A directly written resolved query would repeat the resolver output by hand and could drift from it."
+}
