@@ -5,12 +5,11 @@ certificate that they propose (ADR 0035, D7, D8). They are the files of the dire
 `Belay/Sqlite/Model/Queries/Steps/Finders`, the files of `Belay/Sqlite/Model/Certificates` whose
 names begin with `Finder`, and their root `Belay.Sqlite.Model.Finders`, which a user imports to
 search. A file of the model that is not a finder may import a finder only when it is an example
-file. The root module `Belay.Sqlite.Model` has no exemption, so `import Belay.Sqlite.Model` gives no
-finder: each import path from it to a finder would have a first import of a finder by a file that
-is not a finder. The kernel test asks the pinned compiler for the imports of all source files of
+file, and it may not import an example file that reaches a finder. The root module
+`Belay.Sqlite.Model` has no exemption, so `import Belay.Sqlite.Model` gives no finder. The kernel test asks the pinned compiler for the imports of all source files of
 the built model package in one call (`lean --deps-json`), so it sees each import as Lean reads the
 header. The unit test checks the rule on a map of imports. `tests/test_model_package.py` checks
-the same rule for the Lean files of the other packages from their source lines.
+the same rule for the Lean files of the other packages.
 """
 
 from collections.abc import Mapping, Sequence
@@ -48,12 +47,21 @@ def is_finder_module(module: str) -> bool:
 
 
 def finder_import_problems(imports: Mapping[str, Sequence[str]]) -> list[str]:
-    """Each import of a finder (`is_finder_module`) by a module that is not a finder and not an
-    example module, as `importer imports imported`. `imports` maps each module to the modules that
-    its header imports."""
+    """Each import of a module that reaches a finder (`is_finder_module`) by a module that is not a
+    finder and not an example module, as `importer imports imported`. A module reaches a finder
+    when it is a finder or imports a module that reaches one, also through an example module.
+    `imports` maps each module to the modules that its header imports."""
+    reaching = {module for module in imports if is_finder_module(module)}
+    reaching |= {name for names in imports.values() for name in names if is_finder_module(name)}
+    grown = True
+    while grown:
+        added = {module for module, names in imports.items()
+                 if module not in reaching and any(name in reaching for name in names)}
+        reaching |= added
+        grown = bool(added)
     return [f"{module} imports {imported}" for module, names in sorted(imports.items())
             if not is_finder_module(module) and not is_example_module(module)
-            for imported in names if is_finder_module(imported)]
+            for imported in names if imported in reaching]
 
 
 def header_imports(path: Path, record: object) -> list[str]:
@@ -72,11 +80,11 @@ def header_imports(path: Path, record: object) -> list[str]:
     return modules
 
 
-def compiler_imports(package: Path, lean_sysroot: Path) -> dict[str, list[str]]:
-    """The modules that the header of each source file of the model package imports, as the pinned
-    compiler reads the headers (`lean --deps-json`, one result for each file in the order of the
-    files). A header that the compiler cannot read fails the test."""
-    files = sorted((package / "Belay").rglob("*.lean"))
+def compiler_imports(package: Path, files: Sequence[Path], lean_sysroot: Path) -> dict[str, list[str]]:
+    """The modules that the header of each file of `files`, Lean files of the package directory
+    `package`, imports, by the module name of the file in the package, as the pinned compiler reads
+    the headers (`lean --deps-json`, one result for each file in the order of the files). A header
+    that the compiler cannot read fails the test."""
     result = run_command([str(lean_sysroot / "bin/lean"), "--deps-json", *map(str, files)],
                          cwd=package, timeout=DEPS_DEADLINE_SECONDS)
     assert result.returncode == 0, result.diagnostic()
@@ -92,8 +100,8 @@ def compiler_imports(package: Path, lean_sysroot: Path) -> dict[str, list[str]]:
 @pytest.mark.timeout(10)
 def test_problems_name_a_finder_import_of_a_file_of_laws() -> None:
     """`finder_import_problems` names the import of a finder of each kind by a file of laws and by
-    the root module, and accepts the imports of a finder by a finder, the finder root and an
-    example file."""
+    the root module, and the import of an example file that imports a finder, and accepts the
+    imports of a finder by a finder, the finder root and an example file."""
     step_finder = STEP_FINDERS + ".BlockFinder"
     certificate_finder = CERTIFICATES + ".Sub.FinderParts"
     imports = {
@@ -104,11 +112,13 @@ def test_problems_name_a_finder_import_of_a_file_of_laws() -> None:
         STEP_FINDERS + ".Other": [step_finder],
         FINDER_ROOT: [step_finder, certificate_finder],
         "Belay.Sqlite.Model.Queries.Steps.BlockCheckExamples": [step_finder],
+        "Belay.Sqlite.Model.Queries.Steps.BlockMeaning": ["Belay.Sqlite.Model.Queries.Steps.BlockCheckExamples"],
     }
     assert finder_import_problems(imports) == [
         f"Belay.Sqlite.Model imports {FINDER_ROOT}",
         f"{CERTIFICATES}.Check imports {certificate_finder}",
-        f"Belay.Sqlite.Model.Queries.Steps.BlockLaws imports {step_finder}"]
+        f"Belay.Sqlite.Model.Queries.Steps.BlockLaws imports {step_finder}",
+        "Belay.Sqlite.Model.Queries.Steps.BlockMeaning imports Belay.Sqlite.Model.Queries.Steps.BlockCheckExamples"]
 
 
 @pytest.mark.integration
@@ -123,7 +133,7 @@ def test_no_file_of_laws_imports_a_finder(runtime_root: Path, lean_sysroot: Path
     library = package / ".lake/build/lib/lean"
     require_file(library / "Belay/Sqlite/Model.olean")
     require_file(library / "Belay/Sqlite/Model/Finders.olean")
-    imports = compiler_imports(package, lean_sysroot)
+    imports = compiler_imports(package, sorted((package / "Belay").rglob("*.lean")), lean_sysroot)
     assert {STEP_FINDERS + ".BlockFinder", CERTIFICATES + ".Finder", FINDER_ROOT} <= set(imports), (
         f"the finders are missing in {package}; check that the runtime root contains the built "
         "model package with its sources (`--runtime-root`)")
