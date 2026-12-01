@@ -29,7 +29,7 @@ first with the tie arrangement that the result rows show ({lit}`decodedCutTies`)
 no result column decodes and the result rows show the default tie arrangement. The number of
 arrangements of a call, a result column or the records before {lit}`DISTINCT` grows with the
 factorial of the number of its rows; the number of choices of a cut tie group is at most a
-binomial coefficient of the number of its records, and less when records are equal.
+binomial coefficient of the number of its records; equal records can make it less.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
