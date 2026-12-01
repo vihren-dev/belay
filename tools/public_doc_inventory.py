@@ -83,7 +83,9 @@ def main() -> int:
     Without `--entry`, the entry points are `DEFAULT_ENTRIES`; each `--entry` names one."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
-    parser.add_argument("--entry", action="append", dest="entries")
+    parser.add_argument("--entry", action="append", dest="entries",
+                        help="An entry module; repeat the option for more. Explicit entries replace "
+                             f"the defaults {' and '.join(DEFAULT_ENTRIES)}")
     parser.add_argument("--lean", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--tools", type=Path, required=True, help="Built packages/public-doc-tools package")
