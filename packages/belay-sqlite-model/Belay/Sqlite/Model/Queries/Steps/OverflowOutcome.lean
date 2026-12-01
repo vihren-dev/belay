@@ -7,9 +7,10 @@ set_option doc.verso true
 
 /-! The overflow of an aggregate query over each valid certificate (ADR 0035, D6): the exact test
 of each {lit}`SUM` call over each group ({lit}`Aggregate.overflowExit`) gives the answer of
-{lit}`Query.overflowOutcome`. The answer {lean}`some true` shows that the run with each
-certificate whose arrangements are permutations of their groups overflows, and
-{lean}`some false` that no such run overflows. The answer {lean}`(none : Option Bool)` gives no
+{lit}`Query.overflowOutcome`. The answer {lean}`some true` shows that the overflow test of the
+query ({lit}`Query.fails`) is true for each certificate whose arrangements are permutations of
+their groups, and {lean}`some false` that it is false for each such certificate. The run of the
+query reads this test only when its window binds. The answer {lean}`(none : Option Bool)` gives no
 conclusion: the overflow depends on the certificate, or the test does not decide it, for example
 for a {lit}`SUM` input whose integer weight is out of range. -/
 
