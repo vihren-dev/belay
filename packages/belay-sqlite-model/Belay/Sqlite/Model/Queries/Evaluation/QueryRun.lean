@@ -118,8 +118,9 @@ structure QueryRun where
   /-- The result rows ({name}`Query.results`). -/
   rows : List (List Value)
   /-- The fault of the run. For a compound query, it is the fault of {lit}`Query.compoundRun`.
-  When the window does not bind ({name}`Query.bindWindow`), it is {lean}`Fault.none`. Otherwise
-  the tests read the bound query, in this order:
+  For a query that is not compound, it is {lean}`Fault.none` when the window does not bind
+  ({name}`Query.bindWindow`). For a query that is not compound and whose window binds, the tests
+  read the bound query, in this order:
   - {lean}`Fault.must` when the query certainly fails ({name}`Query.mustFail`).
   - Else {lean}`Fault.may` when it possibly fails ({name}`Query.mayFail`), or when its
     {lit}`SELECT DISTINCT` keeps records that SQLite's plan chooses
