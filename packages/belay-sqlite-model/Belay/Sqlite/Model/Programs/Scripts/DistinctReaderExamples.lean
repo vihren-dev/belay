@@ -92,7 +92,7 @@ example : (outputs (ordersScript true ++ [distinctCustomers]) ==
   decide +kernel
 
 /-- {lit}`GROUP BY customer` under {lit}`NOCASE` makes one group of the two rows, and the
-result column reads either row: the query gives {lit}`Output.permitted` with the sample
+result column reads either row: the query gives {name}`Output.permitted` with the sample
 {lit}`'acme'` and the count 2. -/
 example : (outputs (ordersScript true ++ [groupCustomers]) ==
     [.done 0, .done 2, .permitted [Bags.Bag.ofList [[textValue "acme", .integer 2]]]]) = true := by
