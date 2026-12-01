@@ -105,9 +105,9 @@ private def contradictAt (choose : Name → Expr → MetaM Expr) (excluded : Arr
 Every implication premise must be certified true at those inputs. Its decision certifies it.
 When the decision cannot, its compiled test must have the certified outcome
 {name}`TestOutcome.holds`. The resulting conclusion must be certified false. The decision of
-its negation certifies that. When the decision cannot, the compiled test of the conclusion must
-have the certified outcome {name}`TestOutcome.fails`. For an equivalence of programs,
-different actual runs also certify that. The complete refutation is kernel checked and
+its negation certifies that. When the decision cannot, the next attempt is the compiled test of
+the conclusion with the certified outcome {name}`TestOutcome.fails`. When that attempt also
+gives no certificate, different actual runs certify that an equivalence of programs is false. The complete refutation is kernel checked and
 audited, so unsupported propositions and invalid candidates throw without proving anything.
 Use {lit}`refuteWitness` for the database/environment convenience record. -/
 def refuteWith (proposition : Expr) (choose : Name → Expr → MetaM Expr)
