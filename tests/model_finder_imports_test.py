@@ -48,14 +48,64 @@ def source_imports() -> dict[str, list[str]]:
     return imports
 
 
+def header_tokens(source: str) -> list[str]:
+    """The tokens of a Lean source in order, without comments: `--` comments to the end of the
+    line and nested `/-` `-/` comments. A name with `«»` parts is one token, with the guillemets
+    removed. A token is a maximal run of characters that is not whitespace."""
+    tokens: list[str] = []
+    current = ""
+    index = 0
+    while index < len(source):
+        comment = source.startswith("--", index) or source.startswith("/-", index)
+        if comment or source[index].isspace():
+            if current:
+                tokens.append(current)
+                current = ""
+            if source.startswith("--", index):
+                end = source.find("\n", index)
+                index = len(source) if end < 0 else end
+            elif source.startswith("/-", index):
+                depth, index = 1, index + 2
+                while index < len(source) and depth > 0:
+                    if source.startswith("/-", index):
+                        depth, index = depth + 1, index + 2
+                    elif source.startswith("-/", index):
+                        depth, index = depth - 1, index + 2
+                    else:
+                        index += 1
+            else:
+                index += 1
+        elif source[index] == "«":
+            end = source.find("»", index)
+            end = len(source) if end < 0 else end
+            current += source[index + 1:end]
+            index = end + 1
+        else:
+            current += source[index]
+            index += 1
+    return tokens + ([current] if current else [])
+
+
 def imported_modules(source: str) -> list[str]:
-    """The modules that the `import` commands of a Lean source name. Comments are removed first,
-    and the keywords `public`, `meta`, `import` and `all` and the module name may be separated
-    by any whitespace, line breaks included."""
-    code = re.sub(r"/-.*?-/", " ", source, flags=re.DOTALL)
-    code = re.sub(r"--[^\n]*", " ", code)
-    return re.findall(
-        r"(?m)^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([A-Za-z_][\w.]*)", code)
+    """The modules that the header of a Lean source imports: after an optional `module`, each
+    command `[public] [meta] import [all] Name`, with any whitespace, line breaks and comments
+    between the words. The header ends at the first other token."""
+    tokens = header_tokens(source)
+    index = 1 if tokens[:1] == ["module"] else 0
+    modules: list[str] = []
+    while True:
+        for keyword in ("public", "meta"):
+            if tokens[index:index + 1] == [keyword]:
+                index += 1
+        if tokens[index:index + 1] != ["import"]:
+            return modules
+        index += 1
+        if tokens[index:index + 1] == ["all"]:
+            index += 1
+        if index >= len(tokens):
+            return modules
+        modules.append(tokens[index])
+        index += 1
 
 
 @pytest.mark.unit
@@ -77,16 +127,18 @@ def test_problems_name_a_finder_import_of_a_file_of_laws() -> None:
 @pytest.mark.unit
 @pytest.mark.timeout(10)
 def test_imported_modules_reads_indented_imports() -> None:
-    """`imported_modules` reads an import command with whitespace or a line break before or after
-    the keyword, and with a modifier, so such a command cannot hide a finder import from the
-    check; it does not read an import in a comment."""
-    source = ("  import\tA.B\nimport\n  C\npublic import D\nimport all E\n"
-              "-- import F\n/- import G -/\nimportant H\n")
-    assert imported_modules(source) == ["A.B", "C", "D", "E"]
+    """`imported_modules` reads each import command of the header, with whitespace, line breaks or
+    comments between the words, several commands on one line, a modifier, and a name with `«»`
+    parts, so such a command cannot hide a finder import from the check. It does not read an
+    import in a comment or after the header."""
+    source = ("module\n  import\tA.B\nimport\n  C -- /- import X\npublic import D\n"
+              "import all E import «F».G\n/- /- nested -/ import Y -/ meta import H\n"
+              "-- import Z\nset_option doc.verso true\nimport W\n")
+    assert imported_modules(source) == ["A.B", "C", "D", "E", "F.G", "H"]
     finder = FINDERS + ".BlockFinder"
     law = "Belay.Sqlite.Model.Queries.Steps.BlockLaws"
-    assert finder_import_problems({law: imported_modules(f"import\n  {finder}\n")}) == [
-        f"{law} imports {finder}"]
+    hidden = f"import Init -- /-\nimport «Belay».{finder.removeprefix('Belay.')}\n/- end -/\n"
+    assert finder_import_problems({law: imported_modules(hidden)}) == [f"{law} imports {finder}"]
 
 
 @pytest.mark.unit
