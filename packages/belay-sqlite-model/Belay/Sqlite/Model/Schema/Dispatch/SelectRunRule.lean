@@ -26,7 +26,8 @@ rows and query {lit}`bound` that the window binds to with the values: the query 
 ({name}`Connection.SelectReady`) when each counter that it reads is known, it has the source rows,
 no nested subquery has a fallible call, the source does not possibly fail, and {lit}`bound` over
 the source rows has no failing aggregate, does not certainly or possibly fail, and keeps the same
-rows for {lit}`DISTINCT` in every order. Proof sketch: {name}`Resolved.Query.run_clean_iff` in
+whole records, with their sort values, for {lit}`DISTINCT` in every order
+({name}`Resolved.Query.distinctRecordsCertain`). Proof sketch: {name}`Resolved.Query.run_clean_iff` in
 the context of the statement, whose values are the given ones
 ({name}`Resolved.statementContext_parameters`). -/
 theorem Connection.SelectReady.of_phases {connection : Connection} {value : Int} {parameters : List Value}

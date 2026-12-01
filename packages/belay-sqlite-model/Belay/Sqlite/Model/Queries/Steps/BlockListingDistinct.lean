@@ -6,11 +6,13 @@ set_option doc.verso true
 /-!
 # The DISTINCT test of the evaluator and listable blocks
 
-The evaluator gives the fault {lit}`Fault.may` for a {lit}`SELECT DISTINCT` whose kept records can
-depend on the plan ({lit}`Query.distinctRecordsCertain`). This test is the certainty test of the
-DISTINCT step of the block on the records of the evaluator
-({lit}`Query.distinctRecordsCertain_eq_test`), so a listable block
-({lit}`Query.listableOn`) has a certain DISTINCT ({lit}`Query.distinctRecordsCertain_of_listableOn`).
+The evaluator ({lit}`Query.run`) gives the fault {lit}`Fault.may` for a {lit}`SELECT DISTINCT`
+whose kept records can depend on the plan ({lit}`Query.distinctRecordsCertain`), unless it gives
+{lit}`Fault.must` because the bound query certainly fails ({lit}`Query.mustFail`). The test is the
+certainty test of the DISTINCT step of the block on the records of the evaluator
+({lit}`Query.distinctRecordsCertain_eq_test`). So for a listable block ({lit}`Query.listableOn`)
+the test is true ({lit}`Query.distinctRecordsCertain_of_listableOn`), and DISTINCT is not a cause
+of {lit}`Fault.may`.
 -/
 
 namespace Belay.Sqlite.Model.Resolved

@@ -16,8 +16,9 @@ subqueries, source rows {lit}`source` and query {lit}`bound` that the window bin
 values, when the step runs the statement at a clock value ({name}`statementClock`), each counter
 that it reads is known, the query has the source rows, no nested subquery has a fallible call, the
 source does not possibly fail, and {lit}`bound` over the source rows has a failing aggregate
-({name}`Resolved.Query.fails`), does not certainly or possibly fail and keeps the same rows for
-{lit}`DISTINCT` in every order, then the output of the step ({name}`resolvedStepOutput`) is the
+({name}`Resolved.Query.fails`), does not certainly or possibly fail and keeps the same whole
+records, with their sort values, for {lit}`DISTINCT` in every order
+({name}`Resolved.Query.distinctRecordsCertain`), then the output of the step ({name}`resolvedStepOutput`) is the
 error {lit}`integer overflow`. Proof sketch: {name}`Resolved.Query.run_single` gives a run with no
 mismatch, the overflow and no fault, so the model describes the statement
 ({name}`resolvedStepOutput_query_at`) and its output is the error of the overflow. -/
