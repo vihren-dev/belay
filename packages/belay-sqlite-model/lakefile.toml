@@ -66,6 +66,7 @@ globs = ["Belay.Sqlite.Model", "Belay.Sqlite.Model.Schema.Columns.AddColumnFromV
   "Belay.Sqlite.Model.Certificates.Finder",
   "Belay.Sqlite.Model.Certificates.FinderCombinators",
   "Belay.Sqlite.Model.Finders", "Belay.Sqlite.Model.Certificates",
+  "Belay.Sqlite.Model.Queries.Steps.Finders.GroupFinderExamples",
   "Belay.Sqlite.Model.Certificates.Arrange",
   "Belay.Sqlite.Model.Certificates.WindowStep",
   "Belay.Sqlite.Model.Certificates.DistinctStep",
