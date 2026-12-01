@@ -7,7 +7,7 @@ import tomllib
 
 import pytest
 
-from tests.model_finder_imports_test import FINDER_ROOT, is_finder_module
+from tests.model_finder_imports_test import FINDER_ROOT, compiler_imports, finder_import_problems, is_finder_module
 from tests.runtime_support import run_command
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -130,36 +130,21 @@ def test_finder_root_gives_each_finder_and_only_core_modules() -> None:
     assert not reached - library_modules(), f"{FINDER_ROOT} imports examples or codec modules: {sorted(reached - library_modules())}"
 
 
-def outside_finder_imports(lean_imports: dict[str, list[str]]) -> list[str]:
-    """Each import of a finder of the model (`is_finder_module`) by a Lean file of another package
-    that is not an example file, as `file imports module`. `lean_imports` maps each file to the
-    modules of its `import` lines."""
-    return [f"{path} imports {module}" for path, modules in sorted(lean_imports.items())
-            if not is_example_module(Path(path).stem) for module in modules if is_finder_module(module)]
-
-
-@pytest.mark.unit
-def test_outside_finder_imports_name_each_import_of_a_finder_by_a_file_of_laws() -> None:
-    """`outside_finder_imports` names the imports of the finder root and of a finder module by a
-    file that is not an example file, and accepts an example file and the model root."""
-    found = outside_finder_imports({
-        "packages/belay/Belay/Sqlite/Laws.lean": [FINDER_ROOT, ROOT_MODULE],
-        "packages/belay/Belay/Sqlite/Search.lean": [ROOT_MODULE + ".Certificates.Finder"],
-        "packages/belay/Belay/Sqlite/SearchExamples.lean": [FINDER_ROOT]})
-    assert found == [f"packages/belay/Belay/Sqlite/Laws.lean imports {FINDER_ROOT}",
-                     f"packages/belay/Belay/Sqlite/Search.lean imports {ROOT_MODULE}.Certificates.Finder"]
-
-
-@pytest.mark.unit
-def test_no_file_of_laws_of_another_package_imports_a_finder() -> None:
-    """No Lean file of a package of `packages/` other than the model, except an example file,
-    imports a finder of the model, also not the finder root. The import test of the finders
-    (`tests/model_finder_imports_test.py`) checks the files of the model."""
-    lean_imports = {str(path.relative_to(ROOT)): " ".join(re.findall(r"(?m)^import (.+)$", path.read_text())).split()
-                    for package in (ROOT / "packages").iterdir() if package.is_dir() and package != PACKAGE
-                    for path in package.rglob("*.lean") if ".lake" not in path.relative_to(package).parts}
-    assert any(path.startswith("packages/belay/") for path in lean_imports)
-    assert outside_finder_imports(lean_imports) == []
+@pytest.mark.integration
+@pytest.mark.requires_lean("compiler")
+@pytest.mark.timeout(120)
+def test_no_file_of_laws_of_another_package_imports_a_finder(lean_sysroot: Path) -> None:
+    """No Lean file of a package of `packages/` that is not a finder or an example file imports a
+    module that reaches a finder of the model (`finder_import_problems`), also not the finder
+    root, as the pinned compiler reads the headers of the checkout. The import test of the finders
+    (`tests/model_finder_imports_test.py`) checks the built model package in its Nix suite."""
+    imports: dict[str, list[str]] = {}
+    for package in sorted(path for path in (ROOT / "packages").iterdir() if path.is_dir()):
+        files = sorted(path for path in package.rglob("*.lean")
+                       if ".lake" not in path.relative_to(package).parts and path.name != "lakefile.lean")
+        imports |= compiler_imports(package, files, lean_sysroot)
+    assert "Belay" in imports and FINDER_ROOT in imports
+    assert finder_import_problems(imports) == []
 
 
 @pytest.fixture(scope="module")
