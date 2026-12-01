@@ -16,8 +16,11 @@ the rows of the readers, the members of the extremum classes, the arrangement be
 search ({lit}`Finder.search`) checks at most {lit}`limit` proposals with the check; a certificate
 that it finds shows that the result is permitted ({lit}`Query.searchWithOn_found`,
 {lit}`Query.searchWith_found`). A finder has no law: when it gives no certificate, nothing follows
-about the result. The kernel builds the proposals only as far as the search reads them; compiled
-code builds the full list, whose length grows with the factorial of the size of a tie group.
+about the result. The limit bounds the number of proposals that the search checks. The kernel
+builds the proposals only as far as the search reads them; compiled code builds the full list
+first, also when the first proposal passes. Its length is the product of the numbers of choices
+of all readers of all groups, and the number of arrangements of a call, a result column or a tie
+group grows with the factorial of the size of its group.
 -/
 
 namespace Belay.Sqlite.Model.Resolved

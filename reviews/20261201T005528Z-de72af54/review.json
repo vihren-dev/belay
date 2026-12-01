@@ -1,0 +1,79 @@
+{
+  "caller": "claude",
+  "commit": "de72af54778685c3db647ec8e0c398ea8b0daaf8",
+  "date": "2026-12-01T00:55:28+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/BlockFinderExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/CallDecoders.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/GroupFinder.lean",
+    "reviews/20261201T005009Z-f77c5603/resolution-1-20261201T005421Z.json",
+    "reviews/20261201T005009Z-f77c5603/resolution-2-20261201T005422Z.json",
+    "reviews/20261201T005009Z-f77c5603/resolution-3-20261201T005423Z.json",
+    "reviews/20261201T005009Z-f77c5603/resolution-4-20261201T005424Z.json",
+    "reviews/20261201T005009Z-f77c5603/resolution-5-20261201T005426Z.json",
+    "reviews/20261201T005009Z-f77c5603/resolution-6-20261201T005427Z.json",
+    "reviews/20261201T005009Z-f77c5603/resolution-7-20261201T005429Z.json",
+    "reviews/20261201T005009Z-f77c5603/review.json",
+    "tests/model_finder_imports_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261201T005528Z-de72af54#1",
+      "line": 54,
+      "path": "tests/model_finder_imports_test.py",
+      "rule": "R11",
+      "severity": "must",
+      "text": "Lean accepts a newline between `import` and the module name, so a law module can import a finder while the boundary check reports no problem. Fix: Read imports across line breaks and add a regression case that reports the forbidden module."
+    },
+    {
+      "id": "20261201T005528Z-de72af54#2",
+      "line": 79,
+      "path": "tests/model_finder_imports_test.py",
+      "rule": "R11",
+      "severity": "should",
+      "text": "The test expects two modules from one `import` and combines `public import` with `all`, both of which the pinned Lean compiler rejects. Fix: Use one valid import per module and exercise `public import` and `import all` separately."
+    },
+    {
+      "id": "20261201T005528Z-de72af54#3",
+      "line": 70,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/GroupFinder.lean",
+      "rule": "R11",
+      "severity": "should",
+      "text": "Removing the new arrangement search for undecoded result columns would leave every example passing because the reversed `HAVING` example exercises `calls` and the reversed output example uses the decoder. Fix: Add a kernel example that finds a nondefault arrangement through `columns` for an aggregate without a decoder, such as `jsonb_group_array`."
+    },
+    {
+      "id": "20261201T005528Z-de72af54#4",
+      "line": 47,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/GroupFinder.lean",
+      "rule": "R13",
+      "severity": "should",
+      "text": "The block finder’s cost documentation mentions factorial growth for tie groups, but compiled search now builds every permutation of an aggregate input group even when a decoder supplies the first certificate and the search limit is one. Fix: Update the `BlockFinder` module documentation to explain this cost and which work the search limit bounds."
+    }
+  ],
+  "id": "20261201T005528Z-de72af54",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
