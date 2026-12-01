@@ -1,0 +1,73 @@
+{
+  "caller": "claude",
+  "commit": "70be0bead0b03914e5071eb6db4bb6019edfe108",
+  "date": "2026-12-01T18:41:20+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/FinderProposals.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/BlockFinder.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/LazyFinderExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/TieFinder.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/TieFinderExamples.lean",
+    "reviews/20261201T182951Z-52433e94/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261201T184120Z-70be0bea#1",
+      "line": 22,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/BlockFinder.lean",
+      "rule": "R13",
+      "severity": "must",
+      "text": "The module documentation says the finder builds all tie arrangements together, but `orderCandidates` now produces them on demand. Fix: State that the finder produces each tie arrangement when the search reads it."
+    },
+    {
+      "id": "20261201T184120Z-70be0bea#2",
+      "line": 14,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/LazyFinderExamples.lean",
+      "rule": "R13",
+      "severity": "should",
+      "text": "The example says the successful `LIMIT 1` search builds twelve tie arrangements, but it reads only the default arrangement. Fix: State that twelve arrangements are possible and the search builds only the first."
+    },
+    {
+      "id": "20261201T184120Z-70be0bea#3",
+      "line": 58,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/BlockFinder.lean",
+      "rule": "R9",
+      "severity": "must",
+      "text": "The `boundWindow` docstring says a noninteger value fails the run, but binding accepts numeric text such as `'2'` and skips the offset parameter when the limit is zero. Fix: Say that the finder uses the query’s literal window when `Query.bindWindow` fails to convert a parameter it reads."
+    },
+    {
+      "id": "20261201T184120Z-70be0bea#4",
+      "line": 57,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/TieFinderExamples.lean",
+      "rule": "R11",
+      "severity": "must",
+      "text": "The regression examples bind only `LIMIT`, so both would pass if the decoder or candidate generator still used the literal `query.offset` for `OFFSET ?`. Fix: Bind `OFFSET` to one with a literal offset of zero in the fixture and retain both the candidate-list and first-proposal assertions."
+    }
+  ],
+  "id": "20261201T184120Z-70be0bea",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

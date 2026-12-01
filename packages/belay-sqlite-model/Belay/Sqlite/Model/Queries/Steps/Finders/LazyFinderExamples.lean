@@ -11,8 +11,9 @@ finds its certificate with the first proposal, and the proposals are lazy ({lit}
 the search builds none of these permutations and ends fast:
 
 - {lit}`SELECT DISTINCT c1 LIMIT 1`: the candidates arrange the records before {lit}`DISTINCT`.
-  The search does not build these permutations; it builds the twelve tie arrangements of the
-  first arrangement before {lit}`DISTINCT`, one for each record that {lit}`LIMIT` can take.
+  The search does not build these permutations. The first arrangement before {lit}`DISTINCT`
+  has twelve tie arrangements, one for each record that {lit}`LIMIT` can take, and the search
+  builds only the first.
 - {lit}`SELECT group_concat(c1)` with the rows in reverse order: the decoder reads the
   arrangement, and the changes of the readers arrange the rows of the call.
 - {lit}`SELECT c1 ORDER BY c0 LIMIT 20` over forty rows of one tie group: the window cuts the
