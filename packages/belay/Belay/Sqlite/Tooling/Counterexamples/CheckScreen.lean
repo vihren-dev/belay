@@ -65,8 +65,8 @@ An input comes from the selector. A conclusion gives the outcome of its compiled
 are not compiled ({name}`SufficientTest.check`). An equivalence of programs compares its actual
 runs ({name}`refuteByActualRun?`): fails when they differ, else holds. Holds here means that
 the screen proposes nothing: the actual runs are its only test of such a relation, with a
-decided premise too, so the outcome undecided would give the reason of a permitted step at every
-database of such a claim. The fuel bounds the binders. -/
+decided premise too, and equal actual runs alone give no evidence that a step has permitted
+results. The fuel bounds the binders. -/
 def screenBody (choose : Name → Expr → MetaM Expr) : Nat → Expr → MetaM Expr
   | 0, _ => throwError "the claim has more binders than the screen follows"
   | fuel + 1, proposition => do
