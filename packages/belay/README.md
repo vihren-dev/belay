@@ -414,14 +414,18 @@ example : countsQuery.permittedOn clock counters parameters database [] initial 
   sql_listed [countsQuery]
 ```
 
-A query step gives a permitted result (`Output.permitted`) when three conditions hold: the
-meaning of one query block covers the statement, which has no subqueries, no compound and no
-derived source (`Resolved.Query.coveredWith`); no valid arrangement of the query fails on the
-database (its readiness is `noneFails`); and the certainty tests of the query fail on the rows of
-the database, for example for `group_concat` over rows in any order. Such an output has one sample, without the list of
-the other results. `sql_run` turns a read of such a result into a goal about the meaning of the
-query. When the search of `#sql_check` meets a database whose run reaches such a step, it
-records why it cannot decide the claim on that database and continues with the next candidate.
+A query step that reaches its query (the clock and counter values that it reads are known) gives
+a permitted result (`Output.permitted`) when three conditions hold: the meaning of one query block
+covers the statement, which has no subqueries, no compound and no derived source
+(`Resolved.Query.coveredWith`); no valid arrangement of the query fails on the database (its
+readiness is `noneFails`); and the certainty tests of the query fail on the rows of the database,
+for example for `group_concat` over rows in any order. Such an output has one sample, without
+the list of the other results. For a ready query, `sql_run` turns the read into a goal about the
+meaning of the query (`Sql.check_query_meaning`), for a listed output and for a permitted output
+alike. When the search of `#sql_check` meets a candidate database that satisfies the premises of
+the claim, and a permitted output leaves the test of the conclusion undecided, it records the
+reason and continues with the next candidate. It also records the reason when a permitted output
+leaves the test of a premise undecided.
 
 The rules of a grouped query state the row of a group that the model chooses. Where
 SQLite's query plan chooses that row, native SQLite can return another permitted row.
