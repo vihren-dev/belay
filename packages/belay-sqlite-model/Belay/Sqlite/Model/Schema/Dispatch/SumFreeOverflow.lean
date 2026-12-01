@@ -27,14 +27,19 @@ def Query.sumFree (query : Query) : Bool :=
       | .scalar _ => true
 
 /-- For each context, group and aggregate call that is not a {lit}`SUM` call: the overflow case
-of the call over the group ({name}`Aggregate.overflowExit`) is {lean}`some RangeExit.never`. -/
+of the call over the group ({name}`Aggregate.overflowExit`) is {lean}`some RangeExit.never`.
+Proof sketch: a case split on the call; the hypothesis excludes {lit}`SUM`, and every other call
+has the overflow case {lean}`some RangeExit.never` by definition. -/
 theorem Aggregate.overflowExit_of_not_sum (context : EvalContext) (group : List (List Value))
     {call : Aggregate} (notSum : call.isSum = false) :
     call.overflowExit context group = some .never := by
   cases call <;> simp_all [Aggregate.isSum, Aggregate.overflowExit]
 
 /-- For each context, query that calls no {lit}`SUM` ({name}`Query.sumFree`) and group: each
-overflow case that {name}`Query.overflowExits` gives is {lean}`some RangeExit.never`. -/
+overflow case that {name}`Query.overflowExits` gives is {lean}`some RangeExit.never`. Proof
+sketch: each case comes from an aggregate call of the query ({name}`Query.aggregates`) or from
+an aggregate result column; {name}`Query.sumFree` says that neither is a {lit}`SUM` call, so
+{name}`Aggregate.overflowExit_of_not_sum` applies. -/
 theorem Query.overflowExits_of_sumFree (context : EvalContext) {query : Query}
     (free : query.sumFree = true) (group : List (List Value)) :
     ∀ exit ∈ query.overflowExits context group, exit = some .never := by

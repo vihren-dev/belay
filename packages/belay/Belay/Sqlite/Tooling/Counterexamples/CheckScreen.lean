@@ -103,14 +103,6 @@ def screenTerm (proposition environment : Expr) (named : Array (Name × Expr)) (
       let body ← instantiateMVars (← screenBody choose undecided fuel proposition)
       mkLambdaFVars #[database, value] body
 
-/-- Build and compile the screen of a claim ({name}`screenTerm`), after the closure check of
-compiled code ({name}`checkCompiledClosure`). It throws when the claim has no screen. -/
-def compileScreen (proposition environment : Expr) (named : Array (Name × Expr)) : TermElabM Screen := do
-  let term ← screenTerm proposition environment named
-  checkCompiledClosure term
-  let type ← mkArrow (Lean.mkConst ``Database) (← mkArrow (Lean.mkConst ``Value) (Lean.mkConst ``Bool))
-  compileTerm Screen type term
-
 /-- Shrink a database with the screen: at most {lit}`steps` times, replace it with the first
 shrink proposal ({name}`Sampling.shrinkDatabase`) that the screen accepts with the value. The
 result is the database itself when no proposal is accepted. It is only a proposal: the checker

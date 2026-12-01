@@ -78,7 +78,19 @@ theorem reversed_permitted :
     (limit := 1) (c := bFirst) (candidates := ((concatQuery.finder concatContext none).proposals
       (tie.raw.connection {}).state.database reversed).toList) rfl rfl (by decide +kernel)
 
-/-- The step of the query at the initial connection does not permit the result {lit}`'a,a'`. -/
+/-- The permitted output of the step at the initial connection carries a sample that is not the
+canonical form of {name}`reversed`, so {name}`reversed_permitted` is about a result that is not
+the sample. -/
+theorem reversed_not_sample :
+    (match (runScriptStep runContext none 0 (tie.raw.connection {}) concatStatement []).output with
+      | .permitted sample => decide (sample ≠ reversed.canon)
+      | _ => false) = true := by
+  decide +kernel
+
+/-- The step of the query at the initial connection does not permit the result {lit}`'a,a'`.
+Proof sketch: the meaning of the query over the two source rows {lit}`'a'` and {lit}`'b'` is the
+concatenation in an order of the rows ({name}`Resolved.Query.mem_meaningOn_ungrouped`); each of
+the two orders gives {lit}`'a,b'` or {lit}`'b,a'`, never {lit}`'a,a'`. -/
 theorem doubled_not_permitted :
     ¬ runScriptPermits runContext none 0 (tie.raw.connection {}) concatStatement [] doubled := by
   rw [runScriptPermits_query_iff concat_permitted (query := concatQuery) (subqueries := []) rfl
@@ -132,5 +144,6 @@ end PermittedOrderCases
 
 #print axioms PermittedOrderCases.concat_permitted
 #print axioms PermittedOrderCases.reversed_permitted
+#print axioms PermittedOrderCases.reversed_not_sample
 #print axioms PermittedOrderCases.doubled_not_permitted
 #print axioms PermittedOrderCases.one_row

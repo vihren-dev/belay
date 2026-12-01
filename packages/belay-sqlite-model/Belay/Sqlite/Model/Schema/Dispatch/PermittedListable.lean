@@ -29,7 +29,8 @@ theorem Resolved.Query.listableOn_of_ungrouped {context : Resolved.EvalContext}
 give in the context of the statement ({name}`Resolved.statementContext`), the query is listable on
 the rows of {lit}`source` ({name}`Resolved.Query.listableOn`), then
 {name}`Resolved.Query.permittedOn` gives {lean}`(none : Option (Bags.Ranked (List Value)))`.
-When the sources give no rows, the premise requires nothing. A query without aggregates whose
+When the sources of the query give {lean}`(none : Option Resolved.SourceRows)`, the premise
+requires nothing; source rows with no row still need the test on the empty list. A query without aggregates whose
 {lit}`DISTINCT` is certain is listable ({name}`Resolved.Query.listableOn_of_ungrouped`). Proof
 sketch: with source rows the query is listable over the database
 ({name}`Resolved.Query.listable`); without them the readiness check refuses. -/

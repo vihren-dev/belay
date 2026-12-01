@@ -48,9 +48,10 @@
   ],
   "surfaceChecks": [
     "CandidateConstraints", "CandidateShares", "CheckConsumerSize", "CheckDefaultBudget",
-    "CheckRealSchemas", "CheckRunSchemas", "CheckSchemaNote", "CheckScreenFixture",
-    "CounterexampleCertificates", "CounterexampleCheckCommand", "CounterexampleCheckOptions",
-    "CounterexampleCheckTactic", "CounterexampleInference", "CounterexampleReadable",
+    "CheckPermittedScreen", "CheckRealSchemas", "CheckRunSchemas", "CheckSchemaNote",
+    "CheckScreenFixture", "CounterexampleCertificates", "CounterexampleCheckCommand",
+    "CounterexampleCheckOptions", "CounterexampleCheckTactic", "CounterexampleInference",
+    "CounterexampleReadable",
     "CounterexampleSamples", "CounterexampleSearch", "CounterexampleSearchBudget",
     "CounterexampleSearchCore", "SplitByAge"
   ],
@@ -84,7 +85,7 @@
     "SelectExpressionCases", "SelectExtremumCases", "SelectFilterCases", "SelectFunctionFaultCases",
     "SelectGroupCases", "SelectGroupSupport", "SelectHavingCases", "SelectInCases",
     "SelectJoinCases", "SelectJoinSupport", "SelectMeaningCases", "SelectNullAggregateCases",
-    "SelectOrderCases",
+    "PermittedOrderCases", "PermittedProgramCases", "SelectOrderCases",
     "SelectOutcomeCases", "SelectOuterJoinCases", "SelectParameterWindowCases",
     "SelectPrepareErrorCases", "SelectProcedureCases", "SelectProjectionCases",
     "SelectResidualCases", "SelectRuleRegistry", "SelectRunCases", "SelectRunObservations",

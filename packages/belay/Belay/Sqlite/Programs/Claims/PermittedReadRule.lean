@@ -86,22 +86,14 @@ theorem check_query_permitted_iff {script : Script} {one : script.statements.len
   rw [OutputChoice.forall_iff]
   simp [OutputChoice.Checked, queryResult]
 
-/-- The context of the meaning of a resolved query statement at a clock value with the values
-bound to its parameters, on a connection: {name}`Resolved.statementContext` with the counters of
-the connection that the statement reads, its database and the subqueries. -/
-abbrev permittedContext (connection : Connection) (value : Int) (values : List Value)
-    (selected : Resolved.Query) (nested : List Resolved.Query) : Resolved.EvalContext :=
-  Resolved.statementContext value
-    (connection.state.counters.view (Resolved.Statement.query selected nested).counterReads) values
-    connection.state.database nested
-
 /-- For every context, script of one SELECT statement with its values and post: if
 
 * the output of the step of the statement is a permitted result ({name}`Output.isPermitted`),
 * the statement resolves to a query with its subqueries, and the clock of the statement at the
   index of the context is a clock value ({name}`statementClock`),
 * no source of the query is a subquery, and the sources of the query give source rows in the
-  context of the statement ({name}`permittedContext`) on the database of the connection, and
+  context of the statement ({name}`Connection.queryContextAt`) on the database of the
+  connection, and
 * for each ranked result that the meaning of the query block on the bag of these rows permits
   ({name}`Resolved.Query.meaningOn`), each list of rows that it permits
   ({name}`Bags.Ranked.arrange`) and each output, the post holds for the list at the context after
@@ -127,9 +119,9 @@ theorem Sql.check_query_permitted {ctx : ExecutionContext} {script : Script}
       .ok (.query selected nested, after))
     (clocked : statementClock ctx.clock ctx.index (.query selected nested) = some value)
     (plain : selected.sources.all (!·.source.isSubquery) = true)
-    (found : selected.source (permittedContext ctx.connection value values selected nested)
+    (found : selected.source (ctx.connection.queryContextAt value values selected nested)
       ctx.connection.state.database = some rows)
-    (reached : ∀ meant, selected.meaningOn (permittedContext ctx.connection value values selected
+    (reached : ∀ meant, selected.meaningOn (ctx.connection.queryContextAt value values selected
         nested) (Bags.Bag.ofList rows.rows) meant → ∀ list, meant.arrange list →
       ∀ chosen, post (.ok list) (ctx.next chosen ctx.connection)) :
     (query script one).check post ctx := by
