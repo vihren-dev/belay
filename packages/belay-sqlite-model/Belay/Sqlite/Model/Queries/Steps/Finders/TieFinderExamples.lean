@@ -43,7 +43,7 @@ def outerLetters : Ranked (List Value) :=
   [Bag.ofList [[text "a"]], Bag.ofList [[text "c"], [text "d"]], Bag.ofList [[text "f"]]]
 
 -- The candidates are the default order, each cut group arranged alone, and both arranged.
-example : (middleWindow.finderOn context).candidates threePairs =
+example : ((middleWindow.finderOn context).candidates threePairs).toList =
     [{}, { ties := [[letter 3 "f", letter 3 "e"]] }, { ties := [[letter 1 "b", letter 1 "a"]] },
       { ties := bothCut }] := by decide +kernel
 

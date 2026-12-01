@@ -46,7 +46,7 @@ theorem reversed_permitted_on : ∃ permitted,
     concatRows.meaningOn context (Bag.ofList lettersAB) permitted ∧
       permitted.canon = reversed.canon :=
   Query.searchWithOn_found (limit := 1) (c := bFirst)
-    (candidates := (concatRows.finderOn context).proposals lettersAB reversed) rfl
+    (candidates := ((concatRows.finderOn context).proposals lettersAB reversed).toList) rfl
     (by decide +kernel)
 
 -- The finder over the database reads the source rows of the table, with the same result.
@@ -94,7 +94,8 @@ form of {name}`two`. -/
 theorem two_permitted : ∃ permitted,
     countIfB.meaningOn context (Bag.ofList lettersAB) permitted ∧ permitted.canon = two.canon :=
   Query.searchWithOn_found (limit := 3) (c := havingB)
-    (candidates := (countIfB.finderOn context).proposals lettersAB two) rfl (by decide +kernel)
+    (candidates := ((countIfB.finderOn context).proposals lettersAB two).toList) rfl
+    (by decide +kernel)
 
 -- With the limit 2, the search stops before the row `'b'` and gives no certificate.
 example : (countIfB.finderOn context).search Prod.fst sameCanon lettersAB two 2 =

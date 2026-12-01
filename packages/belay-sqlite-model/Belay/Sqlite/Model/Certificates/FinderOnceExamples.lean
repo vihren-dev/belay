@@ -50,8 +50,8 @@ theorem prefixOnceStep_lawful : prefixOnceStep.Lawful :=
 /-- The finder of the block of {lit}`r₀`: its decoder gives the lengths of the prefixes of
 {lit}`r₀` whose digits are the result, and its candidates are all lengths. -/
 def prefixFinder (r₀ : List Nat) : Finder (prefixBlock r₀) where
-  decode _ out := (List.range (r₀.length + 1)).filter fun k => digits (r₀.take k) == out
-  candidates _ := List.range (r₀.length + 1)
+  decode _ out := .ofList ((List.range (r₀.length + 1)).filter fun k => digits (r₀.take k) == out)
+  candidates _ := .ofList (List.range (r₀.length + 1))
 
 /-- The finder of the step: the rotations of the input, and for each rotation the finder of its
 block. -/

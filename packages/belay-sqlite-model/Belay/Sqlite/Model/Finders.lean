@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model.Certificates.Finder
+import Belay.Sqlite.Model.Certificates.FinderProposals
 import Belay.Sqlite.Model.Certificates.FinderCombinators
 import Belay.Sqlite.Model.Queries.Steps.Finders.CallDecoders
 import Belay.Sqlite.Model.Queries.Steps.Finders.GroupFinder

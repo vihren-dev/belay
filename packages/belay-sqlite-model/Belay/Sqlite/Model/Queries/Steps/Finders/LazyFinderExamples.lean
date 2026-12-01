@@ -1,0 +1,49 @@
+import Belay.Sqlite.Model.Queries.Steps.Finders.BlockFinderExamples
+
+set_option doc.verso true
+
+/-!
+# Examples of the lazy proposals of the finders of a block
+
+Compiled code evaluates searches with the limit {lit}`1` over twelve source rows of one tie group.
+The finders could propose each of the 479,001,600 permutations of the twelve rows. Each search
+finds its certificate with the first proposal, and the proposals are lazy ({lit}`Proposals`), so
+the search builds no other proposal and ends fast:
+
+- {lit}`SELECT DISTINCT c1 LIMIT 1`: the candidates arrange the records before {lit}`DISTINCT`.
+- {lit}`SELECT group_concat(c1)` with the rows in reverse order: the decoder reads the
+  arrangement, and the changes of the readers arrange the rows of the call.
+-/
+
+namespace Belay.Sqlite.Model.LazyFinderExamples
+
+open Belay.Sqlite.Model Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Resolved
+open Belay.Sqlite.Model.Certificates BlockCheckExamples BlockFinderExamples
+
+/-- The twelve letters {lit}`'a'` to {lit}`'l'`. -/
+def twelveLetters : List String := ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"]
+
+/-- The source rows: the key {lit}`0` with each of the twelve letters. -/
+def twelveRows : List (List Value) := twelveLetters.map fun letter => [.integer 0, text letter]
+
+/-- {lit}`SELECT DISTINCT c1 LIMIT 1` over the source rows, without {lit}`ORDER BY`: all records
+are one tie group. -/
+def firstDistinct : Query :=
+  { sources := [], filter := none, aggregate := false, groupBy := [],
+    columns := [.scalar (.column 1)], names := ["c"], orderBy := [], offset := 0,
+    limit := some 1, distinct := some [.binary] }
+
+#guard (firstDistinct.finderOn context).search Prod.fst sameCanon twelveRows
+    [Bag.ofList [[text "a"]]] 1 == .found {}
+
+/-- {lit}`SELECT group_concat(c1)` over the source rows. -/
+def concatLetters : Query := block [.aggregate (.groupConcat (.column 1) none)]
+
+/-- The certificate whose result column reads the rows in reverse order. -/
+def lettersReversed : BlockCertificate :=
+  { groups := [(twelveRows, { columns := [(0, { rows := some twelveRows.reverse })] })] }
+
+#guard (concatLetters.finderOn context).search Prod.fst sameCanon twelveRows
+    [Bag.ofList [[text (String.intercalate "," twelveLetters.reverse)]]] 1 == .found lettersReversed
+
+end Belay.Sqlite.Model.LazyFinderExamples
