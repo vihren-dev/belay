@@ -263,6 +263,30 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   tests/surface_select_rules_test.py tests/surface_select_sources_test.py` without
   `test_installed_core_and_codec_consumer`; the comparison of the predictions of
   `predict-all.sh` before and after the change of the DISTINCT test.
+- 2026-12-01: slice 2, the rules of `sql_select` as laws of the meaning (D9). The commits
+  come from a parallel workspace and are now in the main line.
+  - `Query.exists_sorted_of_meaningOn` is the order law over the meaning: for a block that
+    is not compound, each list of a permitted result is the window of `bound` over a sorted
+    permutation of the records of some valid certificate. The order and window rules
+    (`Query.exists_sorted_perm_of_meaningOn`, `Query.length_of_meaningOn`,
+    `Query.perm_of_meaningOn`, `Query.exists_sorted_of_meaningOn_window`,
+    `Query.card_toBag_of_meaningOn`) come from it or from the law of the block step.
+  - The projection rules (`Query.perm_of_meaningOn_plain`, `Query.mem_meaningOn_plain`) and
+    the rules of an aggregate query without `GROUP BY` (`Query.mem_meaningOn_ungrouped`,
+    `Query.arrange_meaningOn_ungrouped`) are in `MeaningRowRules.lean` and
+    `MeaningAggregateRules.lean`.
+  - The conclusions name some valid certificate, not the default certificate: for a block
+    that is not listable, a permitted result can come from another certificate.
+    `MeaningRuleExamples.lean` has such blocks (`DISTINCT` with `NOCASE`, `group_concat`
+    with `ORDER BY`).
+  - The rules over `Query.possibleResults` keep their statements and proofs.
+  - The laws are registered in `SqlSelectRules.lean`.
+  - Open: `phasesOfFact` gives a `Query.meaningOn` fact only the filter and expression
+    phases, so `sql_select` uses the new rules only through hints. The arm and a surface
+    test of `sql_select` without hints are the next commit (review findings
+    `20261201T081416Z-382530e7#1` and `#2` are deferred to it).
+  Tests: `just dev-build`, `python3 -m pytest tests/model_bag_axioms_test.py`,
+  `python3 -m pytest tests/test_model_package.py -k root_imports`.
 
 ## Correction of ADR 0035 D3
 
