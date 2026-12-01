@@ -77,6 +77,7 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Step.lawful_distinct", "Step.lawful_distinctOr", "Step.windowLists_same",
     "Step.rankWindowInto_self", "Step.lawful_rankWindow", "Step.lawful_orderTail",
     "Step.orderTail_flatten", "CertaintyTest.rankWindow_test", "CertaintyTest.orderTail_test",
+    "Step.validEach_iff",
 )) + tuple(f"Belay.Sqlite.Model.{name}" for name in (
     "RangeExit.describes_unique", "rangeExit_describes", "rangeExit_eq_iff",
     "sumOrderTest_eq_none", "sumOrderTest_describes", "sumOrderTest_eq_some_iff",
@@ -100,6 +101,14 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "groupRecordStep_sample", "groupingStep_lawful", "recordsStep_lawful", "recordsTest",
     "recordsStep_run", "BlockCertificate.group_valid", "recordsChoice_valid",
     "recordsStep_permits", "recordsStep_sample",
+    "Query.blockStep_lawful", "Query.blockStep_run", "Query.blockStep_valid_iff",
+    "BlockCertificate.blockChoice_valid", "Query.blockTest", "Query.blockTest_meaning",
+    "nodup_of_groupsApart", "queryGroups_nodup", "lookup_zip_of_nodup", "records_ofRecordsChoice",
+    "BlockCertificate.ofRecordsChoice_valid", "BlockCertificate.ofBlockChoice_valid",
+    "Query.rankedResults_arrange", "Query.rankedResults_eq_shown", "Query.rankedRun_arrange",
+    "BlockCertificate.valid_bound", "Query.meaningOn_rankedRun",
+    "Query.exists_certificate_of_meaningOn", "Query.sample_on", "Query.meaning_iff",
+    "Query.sound", "Query.complete", "Query.sample",
 ))
 """The main theorems of the bag module: the laws of the bag operations, of ORDER BY, LIMIT, OFFSET
 and DISTINCT, of the canonical form, of equivalence and of the sample, the laws that connect
@@ -113,7 +122,8 @@ step with another type of choice, of a step on a part of an input and of a map o
 the certainty tests of the composed steps, whose definitions hold their laws. Then the laws of
 the query steps: the exact test for the overflow of SUM over each order, the source, join and
 WHERE steps over bags, the aggregate steps with their certainty tests, the step of a group with
-its certificate, and the step from the kept rows to the records."""
+its certificate, the step from the kept rows to the records, and the step of one query block
+with its agreement with the evaluator and the theorems Sound, Complete and Sample."""
 
 COMPILE_DEADLINE_SECONDS = 60
 """The deadline for the audit file, which imports the model's root module."""
