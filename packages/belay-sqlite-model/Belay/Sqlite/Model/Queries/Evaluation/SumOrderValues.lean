@@ -90,24 +90,30 @@ theorem sumOf_perm_of_never {β : Type} (input : β → Value) (rows : List β)
 /-- Each order fails. For each function {lit}`input` from rows to values and each list
 {lit}`rows` on whose inputs {name}`sumOrderTest` gives {name}`RangeExit.always`: for each
 arrangement of {lit}`rows`, {lit}`SUM` over the inputs in that order is the
-{lit}`integer overflow` error. Proof sketch: {name}`sumOrderTest_describes`. -/
+{lit}`integer overflow` error. Proof sketch: for the case {name}`RangeExit.always`,
+{name}`sumOrderTest_describes` gives that the value of {lit}`SUM` is missing
+({name}`Option.isNone`) for each arrangement, and a missing option is
+{lean}`(none : Option Value)`. -/
 theorem sumOf_sumValue_of_always {β : Type} (input : β → Value) (rows : List β)
     (always : sumOrderTest (rows.map input) = some .always) :
     ∀ arranged : List β, arranged.Perm rows → (sumOf (arranged.map input)).sumValue = none :=
   fun arranged p => Option.isNone_iff_eq_none.mp
     (sumOrderTest_describes input rows .always always arranged p)
 
-/-- Whether {lit}`SUM`, {lit}`AVG` and {lit}`TOTAL` reach one state over each order of the values:
-each value is NULL or converts to an integer, and {name}`sumOrderTest` gives
+/-- A sufficient test that {lit}`SUM`, {lit}`AVG` and {lit}`TOTAL` reach one state over each order
+of the values: each value is NULL or converts to an integer, and {name}`sumOrderTest` gives
 {name}`RangeExit.never`. For example, it is true for {lit}`1, 2, 3`, and false for
-{lit}`9223372036854775807, 1, -1` and for a list with a REAL. -/
+{lit}`9223372036854775807, 1, -1` and for a list with a REAL. A false result does not decide: one
+REAL alone has one order, but the test is false. -/
 def sumStateCertain (values : List Value) : Bool :=
   values.all Value.sumIntegerClass && sumOrderTest values == some .never
 
-/-- Whether {lit}`SUM` gives one value over each order of the values: the state is certain
+/-- A sufficient test that {lit}`SUM` gives one value over each order of the values: the state is
+certain
 ({name}`sumStateCertain`), or {name}`sumOrderTest` gives {name}`RangeExit.always`, so that each
 order fails and the value of {lit}`SUM` is NULL. Whether the call fails is not part of the value:
-{name}`Resolved.Aggregate.fails` reports it. -/
+{name}`Resolved.Aggregate.fails` reports it. A false result does not decide, as for
+{name}`sumStateCertain`. -/
 def sumValueCertain (values : List Value) : Bool :=
   sumStateCertain values || sumOrderTest values == some .always
 
