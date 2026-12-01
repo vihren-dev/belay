@@ -240,7 +240,8 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   records (D4, D9). The commits come from a parallel workspace and are now in the main line.
   - `Query.listableOn` (over source rows) and `Query.listable` (over a database) say whether
     the evaluator can list the possible results. They can be true when the window cuts a
-    tie group, where the test of the whole block (`Query.blockTest`) is false. The listing
+    tie group with records that are not equal, where the test of the whole block
+    (`Query.blockTest`) is false. The listing
     law `Query.mem_possibleResults_iff_meaning` says that, for a listable block, the bound
     query lists `r` exactly when the query permits some `p` with `p.canon = r`. Its
     premises: `simple`, `plain`, the source is found, the window binds, and the block is
