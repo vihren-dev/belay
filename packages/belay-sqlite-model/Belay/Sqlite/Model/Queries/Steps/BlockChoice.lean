@@ -7,8 +7,9 @@ set_option doc.verso true
 
 A block certificate keys the choice of a group by the rows of the group
 ({name}`Belay.Sqlite.Model.Resolved.BlockCertificate.group`). The groups of the evaluator
-({name}`Belay.Sqlite.Model.Resolved.queryGroups`) are distinct lists: each group has a first row,
-and the first rows of two groups are not in one group. So the certificate with the pairs of the
+({name}`Belay.Sqlite.Model.Resolved.queryGroups`) are distinct lists. Without {lit}`GROUP BY`
+the list has one group, also an empty one. With {lit}`GROUP BY` each group has a first row, and
+the first rows of two groups are not in one group. So the certificate with the pairs of the
 groups and the choices of a valid records choice reads each choice back, and a valid choice of
 the whole block step gives a valid certificate with the same run
 ({lit}`BlockCertificate.ofBlockChoice`).

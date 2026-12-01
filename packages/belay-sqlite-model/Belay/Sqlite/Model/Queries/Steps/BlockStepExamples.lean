@@ -48,12 +48,15 @@ example : (countOrdered.run context named).rows = [[text "x", .integer 1]] := by
 example : (countOrdered.run context named yFirst).rows = [[text "y", .integer 1]] := by
   decide +kernel
 
-/-- The certificate {name}`yFirst` is valid, and no run of the two certificates fails. -/
+/-- The certificate {name}`yFirst` is valid, and no run of the two certificates fails: no fault,
+no overflow and no mismatch. -/
 example : yFirst.Valid context countOrdered named ∧
     (countOrdered.run context named yFirst).fault = .none ∧
     (countOrdered.run context named yFirst).overflow = false ∧
+    (countOrdered.run context named yFirst).mismatch = false ∧
     (countOrdered.run context named {}).fault = .none ∧
-    (countOrdered.run context named {}).overflow = false := by decide +kernel
+    (countOrdered.run context named {}).overflow = false ∧
+    (countOrdered.run context named {}).mismatch = false := by decide +kernel
 
 /-- The meaning permits the ranked result of the default certificate. -/
 example : countOrdered.meaningOn context (Bag.ofList named)

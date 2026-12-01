@@ -30,8 +30,9 @@ def Query.meaning (context : EvalContext) (query : Query) (database : Database)
     ⟨Bag.ofList [[]], 0, .none, []⟩ = some source ∧ query.meaningOn context source.rows result
 
 /-- Whether a certificate is valid for a query over a database: valid for the source rows that
-{name}`Query.source` gives ({name}`BlockCertificate.Valid`). Each certificate is valid when the
-query has no source rows. -/
+{name}`Query.source` gives ({name}`BlockCertificate.Valid`). When {name}`Query.source` gives
+{lean}`(none : Option SourceRows)`, each certificate is valid. A source with zero rows gives
+source rows, and the certificate must be valid for them. -/
 def BlockCertificate.ValidIn (context : EvalContext) (query : Query) (database : Database)
     (initial : Option Database) (certificate : BlockCertificate) : Prop :=
   ∀ source ∈ query.source context database initial, certificate.Valid context query source.rows
@@ -49,7 +50,9 @@ def Query.certificateFails (context : EvalContext) (query : Query) (database : D
     source.fault != .none || run.fault != .none || run.overflow || run.mismatch
 
 /-- The ranked result of a query over a database with a certificate: the ranked result of the run
-on the source rows ({name}`Query.rankedRun`), or no group when there are no source rows. The
+on the source rows ({name}`Query.rankedRun`), or no group when {name}`Query.source` gives
+{lean}`(none : Option SourceRows)`. Source rows with zero rows are run, so an aggregate query can
+give a group there, for example the count 0. The
 theorems read it only for a certificate that does not fail. -/
 def Query.rankedRunIn (context : EvalContext) (query : Query) (database : Database)
     (initial : Option Database) (certificate : BlockCertificate) : Ranked (List Value) :=
@@ -110,10 +113,9 @@ theorem Query.sound {context : EvalContext} {query : Query} {database : Database
 /-- Completeness (ADR 0035, D1): for each context, query that is not compound and has no derived
 source, database and initial database on which no valid certificate fails, and each ranked
 result that the meaning permits: some valid certificate does not fail, and the canonical form of
-the ranked result of its run is the canonical form of the result ({name}`Ranked.canon`). The
-ranked results are in fact equal.
+the ranked result of its run is the canonical form of the result ({name}`Ranked.canon`).
 Proof sketch: a permitted result needs source rows; {name}`Query.exists_certificate_of_meaningOn`
-gives a valid certificate with exactly this ranked result, and the premise excludes its
+gives a valid certificate whose ranked result is equal to the result, and the premise excludes its
 failure. -/
 theorem Query.complete {context : EvalContext} {query : Query} {database : Database}
     {initial : Option Database} (simple : query.compound = none)
