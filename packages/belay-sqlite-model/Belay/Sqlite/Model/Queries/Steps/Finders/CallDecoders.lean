@@ -12,8 +12,8 @@ membership-check record, 2a). {lit}`Aggregate.decodeArrangement` reads an arrang
 from such a value. A decoder has no law, and no theorem reads it: the Level 1 check
 ({lit}`Query.checkOn`, {lit}`Query.check`) checks each certificate that it helps to make. So an
 error here can lose a certificate, and it cannot make a result permitted that is not.
-The calls {lit}`jsonb_group_array` and {lit}`jsonb_group_object` have no decoder: their value is a
-BLOB.
+The value of {lit}`jsonb_group_array` and {lit}`jsonb_group_object` is the JSONB of such a text;
+the decoder reads the text back from the JSONB ({lit}`Json.readBlob`, {lit}`Json.renderNode`).
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -43,7 +43,7 @@ arrangement of the rows:
   ({name}`Json.groupMembers`), none for a NULL label, between braces, after a comma.
 
 A row whose JSON text the model cannot write has no piece here; the call then gives NULL, not a
-text. Each other call, and the JSONB forms, have no layout. -/
+text. The JSONB forms have the layout of the text forms. Each other call has no layout. -/
 def Aggregate.textLayout (context : EvalContext) : Aggregate → Option TextLayout
   | .groupConcat operand separator => some
     { start := [], stop := []
@@ -51,20 +51,19 @@ def Aggregate.textLayout (context : EvalContext) : Aggregate → Option TextLayo
         let value := operand.eval context row
         if value.isNull then none else some (concatText value)
       separator := fun row => concatSeparator (separator.map (·.eval context row)) }
-  | .jsonGroupArray operand false => some
+  | .jsonGroupArray operand _ => some
     { start := [91], stop := [93]
       piece := fun row =>
         (Json.sqlValueText (operand.eval context row) (operand.givesJson context row)).toOption
       separator := fun _ => [44] }
-  | .jsonGroupObject label value false => some
+  | .jsonGroupObject label value _ => some
     { start := [123], stop := [125]
       piece := fun row => match Json.groupMembers
           [(label.eval context row, value.eval context row, value.givesJson context row)] with
         | .ok [member] => some member
         | .ok _ | .error _ => none
       separator := fun _ => [44] }
-  | .jsonGroupArray _ true | .jsonGroupObject _ _ true | .countRows | .count _ | .min .. | .max ..
-  | .sum _ | .avg _ | .total _ => none
+  | .countRows | .count _ | .min .. | .max .. | .sum _ | .avg _ | .total _ => none
 
 /-- The rows of {lit}`rows` that the layout can tell apart: of the rows with the same piece and the
 same separator, the first only, in list order. Two such rows give the same bytes at each position,
@@ -96,28 +95,41 @@ def TextLayout.arrangeRows (layout : TextLayout) :
       (layout.arrangeRows fuel false (rows.erase row) (text.drop bytes.length)).map (row :: ·)
     else none
 
-/-- The arrangement of the rows of a group that the value {lit}`value` of the call shows, for a
+/-- The arrangement of the rows of a group that the text {lit}`bytes` of the call shows, for a
 call with a layout ({name}`Aggregate.textLayout`): the rows with a piece in an order whose pieces
 give the text between {lit}`start` and {lit}`stop` ({name}`TextLayout.arrangeRows`), then the rows
-without a piece in their order. When several arrangements give the value, it gives the first that
-the search finds. It gives {lean}`(none : Option (List (List Value)))` when
-- the call has no layout,
-- the value is not TEXT, for example NULL: the decoder reads only TEXT values, or
-- no arrangement of the rows gives the text, for example a text that the rows do not give.
+without a piece in their order. When several arrangements give the text, it gives the first that
+the search finds. It gives {lean}`(none : Option (List (List Value)))` when the call has no
+layout or no arrangement of the rows gives the text. -/
+def Aggregate.decodeText (context : EvalContext) (call : Aggregate) (group : List (List Value))
+    (bytes : List UInt8) : Option (List (List Value)) := do
+  let layout ← call.textLayout context
+  let body := bytes.drop layout.start.length
+  if layout.start.isPrefixOf bytes && layout.stop.isSuffixOf body then
+    let withPiece := group.filter (layout.piece · |>.isSome)
+    let arranged ← layout.arrangeRows withPiece.length true withPiece
+      (body.take (body.length - layout.stop.length))
+    some (arranged ++ group.filter (layout.piece · |>.isNone))
+  else none
+
+/-- The arrangement of the rows of a group that the value {lit}`value` of the call shows
+({name}`Aggregate.decodeText`): of a TEXT value its bytes, and of a BLOB value of
+{lit}`jsonb_group_array` or {lit}`jsonb_group_object` the minified JSON text of the JSONB tree
+({name}`Json.readBlob`, {name}`Json.renderNode`). It gives
+{lean}`(none : Option (List (List Value)))` for another value, for example NULL, for a BLOB that
+is not JSONB of a tree, and when no arrangement of the rows gives the text. A JSONB tree whose
+minified text differs from the text of the call, for example a number in a JSON5 form, gives no
+arrangement either.
 
 For example, for {lit}`group_concat` over the rows {lit}`'a'` and {lit}`'b'`, the value
 {lit}`'b,a'` gives the rows in reverse order. -/
 def Aggregate.decodeArrangement (context : EvalContext) (call : Aggregate)
     (group : List (List Value)) : Value → Option (List (List Value))
-  | .text bytes => do
-    let layout ← call.textLayout context
-    let body := bytes.drop layout.start.length
-    if layout.start.isPrefixOf bytes && layout.stop.isSuffixOf body then
-      let withPiece := group.filter (layout.piece · |>.isSome)
-      let arranged ← layout.arrangeRows withPiece.length true withPiece
-        (body.take (body.length - layout.stop.length))
-      some (arranged ++ group.filter (layout.piece · |>.isNone))
-    else none
-  | .null | .integer _ | .real _ | .blob _ => none
+  | .text bytes => call.decodeText context group bytes
+  | .blob bytes => match call, Json.readBlob bytes with
+    | .jsonGroupArray _ true, .tree node | .jsonGroupObject _ _ true, .tree node =>
+      call.decodeText context group (Json.renderNode node)
+    | _, _ => none
+  | .null | .integer _ | .real _ => none
 
 end Belay.Sqlite.Model.Resolved
