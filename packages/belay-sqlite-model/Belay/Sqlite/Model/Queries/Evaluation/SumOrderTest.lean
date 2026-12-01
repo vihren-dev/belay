@@ -100,7 +100,8 @@ theorem sumOf_no_overflow_of_double {β : Type} (input : β → Value) (rows : L
 case {lit}`outcome`: if {name}`sumOrderTest` of the inputs gives {lit}`outcome`, then
 {lit}`outcome` describes the arrangements of {lit}`rows` for the property "{lit}`SUM` over the
 inputs in this order is the {lit}`integer overflow` error". No premise on the inputs is
-necessary: the test gives no case when a weight is outside the 64-bit range. Proof sketch: with
+necessary: when no input converts to a double, the test gives no case for a weight outside the
+64-bit range. Proof sketch: with
 an input that converts to a double, no order fails ({name}`sumOf_no_overflow_of_double`). Else, in
 each order, {lit}`SUM` fails exactly when a running sum leaves the range
 ({name}`sumFold_fails_iff`), and {name}`rangeExit_describes` gives the case. -/
@@ -169,8 +170,10 @@ arrangement. An input that converts to a double makes {lit}`SUM` approximate, so
 ({name}`sumOf_no_overflow_of_double`), and the test gives {name}`RangeExit.never`.
 
 The model does not bound a stored integer: {name}`Value.integer` holds each Lean integer, and
-{name}`Value.sumInput?` gives it unchanged. So the test itself checks that each weight is in the
-64-bit range, and gives no case when one is outside.
+{name}`Value.sumInput?` gives it unchanged. So, when no input converts to a double, the test
+itself checks that each weight is in the 64-bit range, and gives no case when one is outside. An
+input that converts to a double comes first: then the test gives {name}`RangeExit.never` also when
+a weight is outside the range.
 -/
 
 end Belay.Sqlite.Model
