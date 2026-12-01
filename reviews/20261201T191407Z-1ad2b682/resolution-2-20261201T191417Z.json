@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T19:14:17+00:00",
+  "finding": "20261201T191407Z-1ad2b682#2",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "The sentence states the target of a parallel change (part G of slice 2 of ADR 0035), which records the reason for an undecided premise too; the task brief asks for this text."
+}
