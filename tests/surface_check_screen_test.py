@@ -42,7 +42,8 @@ def test_screen_reports_permitted_runs_as_undecided(runtime_root: Path, tmp_path
     whose step gives a permitted result, and no counterexample; a false claim about the same query
     is still refuted on a database whose run lists its results (SufficientTest.false_of_outcome).
     The outcomes of SufficientTest (SufficientTest.lean) combine as tables: a conjunction with a
-    false listed part and an undecided part is refuted (SufficientTest.and), a premise that the
+    false listed part and an undecided part is refuted in each order of the parts
+    (SufficientTest.and; CounterexampleWitness.conclusionRefuted certifies it), a premise that the
     tests cannot decide gives the reason (TestOutcome.implies in CheckScreen.screenBody), and a
     negation of a claim about a program has a compiled screen (SufficientTest.not)."""
     result = run_command(surface_command(runtime_root, fixture_file("CheckPermittedScreen.lean"),
@@ -57,6 +58,7 @@ def test_screen_reports_permitted_runs_as_undecided(runtime_root: Path, tmp_path
         " ".join(blocks["undecided"].split()), blocks["undecided"]
     false_answer(blocks["listed"])
     false_answer(blocks["conjunction"])
+    false_answer(blocks["conjunction-reversed"])
     assert blocks["undecided-premise"].startswith(
         "SQL check: unknown; the check cannot decide the claim on the database `"), \
         blocks["undecided-premise"]
