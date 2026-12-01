@@ -111,18 +111,25 @@ theorem Query.sound {context : EvalContext} {query : Query} {database : Database
       (Query.binds_of_run context _ certificate simple notFails.2) (valid source found)
 
 /-- Completeness (ADR 0035, D1): for each context, query that is not compound and has no derived
-source, database and initial database on which no valid certificate fails, and each ranked
-result that the meaning permits: some valid certificate does not fail, and the canonical form of
-the ranked result of its run is the canonical form of the result ({name}`Ranked.canon`).
+source, database, initial database and ranked result such that
+- the meaning permits the result, and
+- no valid certificate whose ranked result ({name}`Query.rankedRunIn`) is equal to the result
+  fails ({name}`Query.certificateFails`):
+
+some valid certificate does not fail, and the canonical form of the ranked result of its run is
+the canonical form of the result ({name}`Ranked.canon`). The premise of D1, that no valid
+certificate fails, implies the second premise. A valid certificate with another ranked result can
+fail.
 Proof sketch: a permitted result needs source rows; {name}`Query.exists_certificate_of_meaningOn`
 gives a valid certificate whose ranked result is equal to the result, and the premise excludes its
 failure. -/
 theorem Query.complete {context : EvalContext} {query : Query} {database : Database}
     {initial : Option Database} (simple : query.compound = none)
     (plain : query.sources.all (!·.source.isSubquery) = true)
+    (result : Ranked (List Value)) (permitted : query.meaning context database initial result)
     (noneFails : ∀ certificate, certificate.ValidIn context query database initial →
-      query.certificateFails context database initial certificate = false)
-    (result : Ranked (List Value)) (permitted : query.meaning context database initial result) :
+      query.rankedRunIn context database initial certificate = result →
+      query.certificateFails context database initial certificate = false) :
     ∃ certificate : BlockCertificate, certificate.ValidIn context query database initial ∧
       query.certificateFails context database initial certificate = false ∧
       (query.rankedRunIn context database initial certificate).canon = result.canon := by
@@ -136,14 +143,16 @@ theorem Query.complete {context : EvalContext} {query : Query} {database : Datab
     intro other member
     cases found.symm.trans member
     exact valid
-  refine ⟨certificate, validIn, noneFails certificate validIn, ?_⟩
-  rw [Query.rankedRunIn, found, Option.map_some, Option.getD_some, same]
+  have ranked : query.rankedRunIn context database initial certificate = result := by
+    rw [Query.rankedRunIn, found, Option.map_some, Option.getD_some, same]
+  exact ⟨certificate, validIn, noneFails certificate validIn ranked, by rw [ranked]⟩
 
 /-- The sample (ADR 0035, D1): for each context, query that is not compound and has no derived
 source, database and initial database on which the default certificate does not fail: the query
 has source rows, and its meaning permits a ranked result of which the rows of the run with the
 default certificate ({name}`Query.run`) are an arrangement. The default certificate is valid for
-each query, so the premise of {name}`Query.complete` implies the premise here.
+each query, so the premise of D1 for completeness, that no valid certificate fails, implies the
+premise here.
 Proof sketch: {name}`Query.sample_on` on the source rows, and {name}`Query.meaning_iff`. -/
 theorem Query.sample {context : EvalContext} {query : Query} {database : Database}
     {initial : Option Database} (simple : query.compound = none)
