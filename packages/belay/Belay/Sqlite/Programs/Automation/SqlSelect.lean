@@ -22,8 +22,7 @@ open Lean Meta Elab Tactic
 
 /-- Split a hypothesis that is an existential or a conjunction into its parts, and a hypothesis that a
 list variable has a fixed length into its elements, until none is left; then substitute each variable
-that a hypothesis equates to a term, except a result of the meaning of a block
-({name}`substituteVariables`). The length can be any closed term, which the kernel computes. -/
+that a hypothesis equates to a term. The length can be any closed term, which the kernel computes. -/
 partial def splitFacts (goal : MVarId) : MetaM MVarId := goal.withContext do
   for declaration in ← getLCtx do
     if declaration.isImplementationDetail then continue
@@ -42,7 +41,7 @@ partial def splitFacts (goal : MVarId) : MetaM MVarId := goal.withContext do
         let next ← next.clear declaration.fvarId
         let (_, next) ← next.intro1P
         return ← splitFacts next
-  substituteVariables goal
+  substVars goal
 
 /-- Apply forward rules to the hypotheses until no rule gives a new fact or the fuel ends, splitting the
 facts after each step. Each rule applies at most once to the fact of a hypothesis

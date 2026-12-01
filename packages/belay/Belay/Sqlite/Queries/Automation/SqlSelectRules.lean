@@ -29,9 +29,10 @@ attribute [sql_select_rule window] Resolved.Query.exists_sorted_of_mem_possibleR
   Resolved.Query.card_toBag_of_mem_possibleResults
 
 /- The same phases for a result that the meaning of a query block permits (`Query.meaningOn`), also
-when the query is not listable. -/
-attribute [sql_select_rule aggregate] Resolved.Query.mem_meaningOn_ungrouped
-  Resolved.Query.arrange_meaningOn_ungrouped
+when the query is not listable. `Query.mem_meaningOn_ungrouped` is not a rule: it gives an equation
+for the result, and its substitution changes the hypothesis of the meaning, so that each rule would
+apply again. Name it as a hint for a goal about the result with no list. -/
+attribute [sql_select_rule aggregate] Resolved.Query.arrange_meaningOn_ungrouped
 attribute [sql_select_rule project] Resolved.Query.perm_of_meaningOn_plain
   Resolved.Query.mem_meaningOn_plain
 attribute [sql_select_rule order] Resolved.Query.exists_sorted_perm_of_meaningOn
