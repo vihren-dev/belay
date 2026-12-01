@@ -62,6 +62,7 @@ import Belay.Sqlite.Model.Queries.Steps.JoinBags
 import Belay.Sqlite.Model.Queries.Steps.SourceBags
 import Belay.Sqlite.Model.Queries.Steps.SourceSteps
 import Belay.Sqlite.Model.Queries.Steps.Finders.BlockFinder
+import Belay.Sqlite.Model.Queries.Steps.BlockListing
 
 import Belay.Sqlite.Model.Queries.Evaluation.UngroupedQueryRules
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ShelterFrame
