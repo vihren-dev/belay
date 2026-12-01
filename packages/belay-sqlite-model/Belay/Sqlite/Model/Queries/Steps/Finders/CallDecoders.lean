@@ -90,7 +90,7 @@ give the text between {lit}`start` and {lit}`stop` ({name}`TextLayout.arrangeRow
 without a piece in their order. When several arrangements give the value, it gives the first that
 the search finds. It gives {lean}`(none : Option (List (List Value)))` when
 - the call has no layout,
-- the value is not TEXT, for example NULL (then each arrangement gives the value), or
+- the value is not TEXT, for example NULL: the decoder reads only TEXT values, or
 - no arrangement of the rows gives the text, for example a text that the rows do not give.
 
 For example, for {lit}`group_concat` over the rows {lit}`'a'` and {lit}`'b'`, the value

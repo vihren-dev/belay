@@ -44,9 +44,15 @@ def source_imports() -> dict[str, list[str]]:
     imports: dict[str, list[str]] = {}
     for path in (PACKAGE / "Belay").rglob("*.lean"):
         module = ".".join(path.relative_to(PACKAGE).with_suffix("").parts)
-        lines = re.findall(r"(?m)^import (.+)$", path.read_text(encoding="utf-8"))
-        imports[module] = [name for line in lines for name in line.split()]
+        imports[module] = imported_modules(path.read_text(encoding="utf-8"))
     return imports
+
+
+def imported_modules(source: str) -> list[str]:
+    """The modules that the `import` lines of a Lean source name, with any whitespace before and
+    after the keyword, and with the modifiers `public`, `meta` and `all`."""
+    lines = re.findall(r"(?m)^[ \t]*(?:public[ \t]+)?(?:meta[ \t]+)?import[ \t]+(.+)$", source)
+    return [name for line in lines for name in line.split() if name != "all"]
 
 
 @pytest.mark.unit
@@ -63,6 +69,15 @@ def test_problems_name_a_finder_import_of_a_file_of_laws() -> None:
     }
     assert finder_import_problems(imports) == [
         f"Belay.Sqlite.Model.Queries.Steps.BlockLaws imports {finder}"]
+
+
+@pytest.mark.unit
+@pytest.mark.timeout(10)
+def test_imported_modules_reads_indented_imports() -> None:
+    """`imported_modules` reads an import line with whitespace before or after the keyword, and
+    with a modifier, so such a line cannot hide a finder import from the check."""
+    source = "  import\tA.B C\npublic import all D\n-- import E\nimportant F\n"
+    assert imported_modules(source) == ["A.B", "C", "D"]
 
 
 @pytest.mark.unit
