@@ -79,13 +79,14 @@ where
       evalTactic (← `(tactic| refine Sql.check_query_select (statement := $statement) (values := $values) rfl rfl ?modeled ?reached))
     processPremises hints fuel (← getGoals)
   /-- Whether the procedure of {lit}`sql_select` closes the check of a query. When it does not, or when
-it stops at a limit of the elaborator, the state, the goal and the messages stay as they were, and the
+it stops at the depth limit of the elaborator, the state, the goal and the messages stay as they were, and the
 step rule of the read applies. -/
   closesBySelect (hints : Hints) (goal : MVarId) : TacticM Bool := do
     let saved ← Tactic.saveState
-    -- A runtime exception, such as the depth limit of the elaborator, also gives the step rule.
+    -- The depth limit of the elaborator also gives the step rule; other runtime limits stop.
     let closed ← tryCatchRuntimeEx
-      (return (← Select.selectGoal hints Select.selectFuel goal).isEmpty) (fun _ => pure false)
+      (return (← Select.selectGoal hints Select.selectFuel goal).isEmpty) fun error =>
+        if error.isRuntime && !error.isMaxRecDepth then throw error else pure false
     if closed then return true
     saved.restore
     return false
@@ -175,7 +176,9 @@ private def compareLastOutputs (left right catalog : Expr) : TacticM Unit := do
 
 /-- Compare the compiled plans of a last-output equivalence, or apply the step rules to the check
 of a SQL program. Leave any open obligations for the caller. The optional terms are hints: each is tried against each premise about the context, for
-example the resolution of a statement. For a plain DELETE on a fresh connection, a
+example the resolution of a statement. The rule of a read whose step gives rows
+({lit}`Sql.check_query_of_rows`) is the exception: the kernel must compute the output of the step,
+and the hints and the hypotheses do not give it. For a plain DELETE on a fresh connection, a
 catalog hint supplies the resolution and target table. The tactic also tries the DELETE coverage rule. -/
 syntax (name := sqlRun) "sql_run" (" [" term,* "]")? : tactic
 
