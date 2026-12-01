@@ -75,7 +75,7 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "CertaintyTest.all", "CertaintyTest.once", "CertaintyTest.transport", "CertaintyTest.through",
     "CertaintyTest.mapOut", "Step.lawful_of_sameResults", "CertaintyTest.ofSameResults",
     "Step.all_shown_stepWith", "Step.validAll_map_iff", "Step.validEach_map", "Step.lawful_allMap",
-    "CertaintyTest.allMap",
+    "CertaintyTest.allMap", "CertaintyTest.or",
     "Step.lawful_distinct", "Step.lawful_distinctOr", "Step.windowLists_same",
     "Step.rankWindowInto_self", "Step.lawful_rankWindow", "Step.lawful_orderTail",
     "Step.orderTail_flatten", "CertaintyTest.rankWindow_test", "CertaintyTest.orderTail_test",
@@ -84,7 +84,9 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
 )) + tuple(f"Belay.Sqlite.Model.{name}" for name in (
     "RangeExit.describes_unique", "rangeExit_describes", "rangeExit_eq_iff",
     "sumOf_no_overflow_of_double", "sumOrderTest_describes", "sumOrderTest_eq_some_iff",
-    "Resolved.Aggregate.sum_fails_describes",
+    "Resolved.Aggregate.sum_fails_describes", "sumFold_of_staysWithin", "sumOf_perm_of_never",
+    "sumOf_sumValue_of_always", "Resolved.Aggregate.sum_perm_of_certain",
+    "Resolved.Aggregate.avg_total_perm_of_certain",
 )) + tuple(f"Belay.Sqlite.Model.Resolved.{name}" for name in (
     "ofList_sourceRows", "join_toBag", "foldlM_join_toBag", "Query.source_toBag",
     "ofList_joinMatches", "ofList_joinRow", "ofList_unmatchedRight", "ofList_joinRows",
@@ -93,6 +95,7 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "extremumStep_lawful", "eq_extremum_of_certain", "CertaintyTest.extremumStep",
     "inExtremumClass_iff_compare", "extremum_perm_inExtremumClass",
     "orderFreeStep_lawful", "arrangedStep_lawful", "CertaintyTest.arrangedBy",
+    "CertaintyTest.arrangedWhen",
     "minStep_lawful", "maxStep_lawful", "maxStep_sample", "minStep_valid_arranged",
     "maxStep_valid_arranged", "CallChoice.arrange_perm", "sameResults_arranged",
     "sameResults_orderFree", "memberCheck_iff", "extremumMember_max", "sameResults_extremum",
