@@ -133,35 +133,32 @@ def test_imported_public_module_is_discovered_from_compiler_closure(tmp_path: Pa
     assert "importedItem" in {row["name"] for row in rows(report, "authored")}
 
 
-def test_default_entries_cover_the_finder_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_default_entries_cover_the_finder_root(monkeypatch: pytest.MonkeyPatch) -> None:
     """`main` of `tools/public_doc_inventory.py` without `--entry` reads the model root and the finder
     root `Belay.Sqlite.Model.Finders`: the finders are public API, and the model root does not
     import them."""
     seen: list[list[str]] = []
 
     def record(root: Path, entries: list[str], lean: Path, output: Path, tools: Path) -> dict[str, object]:
+        """Capture the entries that `main` passes, so the test checks them without Lean."""
         seen.append(list(entries))
         return {"complete": True, "counts": {}, "modules": []}
 
     monkeypatch.setattr(public_doc_inventory, "inventory", record)
-    monkeypatch.setattr("sys.argv", ["public_doc_inventory.py", "--lean", "lean", "--tools", "tools",
-                                     "--output", str(tmp_path / "coverage.json")])
+    monkeypatch.setattr("sys.argv", ["inventory", "--lean", "l", "--tools", "t", "--output", "c.json"])
     assert public_doc_inventory.main() == 0
     assert seen == [["Belay.Sqlite.Model", "Belay.Sqlite.Model.Finders"]]
 
 
 def test_several_entries_report_each_module_once(tmp_path: Path, runtime_root: Path) -> None:
-    """`inventory` over two entries that both import a third module reports each of the three
-    modules once."""
-    shared = "set_option doc.verso true\n/-- An authored item in a shared module. -/\ndef sharedItem := 1\n"
-    second = ("import SharedProofs\nset_option doc.verso true\n"
-              "/-- An authored item of the second entry. -/\ndef secondItem := 2\n")
+    """`inventory` over two entries that both import a third module reports each module once."""
+    item = "set_option doc.verso true\n/-- An authored item. -/\ndef {} := 1\n"
     report = fixture_report(tmp_path, runtime_root, "import SharedProofs\n" + FIXTURE.read_text(),
-                            {"SharedProofs": shared, "SecondEntry": second},
+                            {"SharedProofs": item.format("sharedItem"),
+                             "SecondEntry": "import SharedProofs\n" + item.format("secondItem")},
                             ("InventoryFixture", "SecondEntry"))
     assert report["complete"] is True
-    names = sorted(module["module"] for module in modules(report))
-    assert names == ["InventoryFixture", "SecondEntry", "SharedProofs"]
+    assert sorted(module["module"] for module in modules(report)) == ["InventoryFixture", "SecondEntry", "SharedProofs"]
     assert report["entry"] == "InventoryFixture, SecondEntry"
 
 
