@@ -15,8 +15,9 @@ listability premise is false.
 - {lit}`SELECT group_concat(c0)` over the rows {lit}`'x'` and {lit}`'y'`: the result depends on
   the order of the rows in the bag, so the block is not listable, and the law does not apply.
 - {lit}`SELECT sum(c0)`, {lit}`avg(c0)` and {lit}`total(c0)` over integers whose sums stay in the
-  64-bit range in each order: the blocks are listable. Over {lit}`MAX_INT, 1, -1` and over REAL
-  values, they are not.
+  64-bit range in each order: the blocks are listable. {lit}`sum` over {lit}`MAX_INT, 1, -1`,
+  {lit}`total` over the REAL values {lit}`0.1, 0.2, 0.3` and {lit}`avg` over {lit}`1, 2.5` are not.
+  {lit}`total` over the equal REAL values {lit}`2.5, 2.5` is listable.
 -/
 
 namespace Belay.Sqlite.Model.BlockListingExamples
