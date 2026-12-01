@@ -2,6 +2,7 @@ import Belay.Sqlite.Model.Certificates.Finder
 import Belay.Sqlite.Model.Certificates.FinderCombinators
 import Belay.Sqlite.Model.Queries.Steps.Finders.CallDecoders
 import Belay.Sqlite.Model.Queries.Steps.Finders.GroupFinder
+import Belay.Sqlite.Model.Queries.Steps.Finders.TieFinder
 import Belay.Sqlite.Model.Queries.Steps.Finders.BlockFinder
 
 /-! The finders of the model: the generic finders of the steps that choose and their combinators,
