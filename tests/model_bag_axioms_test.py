@@ -129,7 +129,7 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
 for forbidden axioms."""
 
 COMPILE_DEADLINE_SECONDS = 60
-"""The deadline for the audit file, which imports the model's root module."""
+"""The deadline for the audit file, which imports the root modules of the model and the finders."""
 
 AXIOM_REPORT = re.compile(r"'([^']+)' (?:depends on axioms: \[(.*?)\]|does not depend on any axioms)",
                           re.DOTALL)
@@ -137,8 +137,10 @@ AXIOM_REPORT = re.compile(r"'([^']+)' (?:depends on axioms: \[(.*?)\]|does not d
 
 
 def audit_source(names: Sequence[str]) -> str:
-    """The Lean source that prints the axioms of each named theorem of the model."""
-    return "import Belay.Sqlite.Model\n" + "".join(f"#print axioms {name}\n" for name in names)
+    """The Lean source that prints the axioms of each named theorem of the model. It imports the
+    root of the model and the root of the finders, which the root of the model does not import."""
+    imports = "import Belay.Sqlite.Model\nimport Belay.Sqlite.Model.Finders\n"
+    return imports + "".join(f"#print axioms {name}\n" for name in names)
 
 
 def axiom_problems(printed: str, names: Sequence[str]) -> list[str]:
