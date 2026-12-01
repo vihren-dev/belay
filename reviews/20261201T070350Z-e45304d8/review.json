@@ -1,0 +1,74 @@
+{
+  "caller": "claude",
+  "commit": "e45304d88656caa76e14f9a334c8711b0217bbf3",
+  "date": "2026-12-01T07:03:50+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/BlockFinder.lean",
+    "reviews/20261201T070147Z-02181529/resolution-1-20261201T070232Z.json",
+    "reviews/20261201T070147Z-02181529/resolution-2-20261201T070233Z.json",
+    "reviews/20261201T070147Z-02181529/resolution-3-20261201T070233Z.json",
+    "reviews/20261201T070147Z-02181529/resolution-4-20261201T070234Z.json",
+    "reviews/20261201T070147Z-02181529/review.json",
+    "tests/model_finder_imports_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261201T070350Z-e45304d8#1",
+      "line": 94,
+      "path": "tests/model_finder_imports_test.py",
+      "rule": "R11",
+      "severity": "must",
+      "text": "A valid Lean header beginning with `prelude` makes `imported_modules` return an empty list, so every subsequent finder import passes the check. Fix: Consume the optional `prelude` after the optional `module` and test that a finder import following it is reported."
+    },
+    {
+      "id": "20261201T070350Z-e45304d8#2",
+      "line": 81,
+      "path": "tests/model_finder_imports_test.py",
+      "rule": "R11",
+      "severity": "must",
+      "text": "Lean accepts `import«Belay».Sqlite.Model.Queries.Steps.Finders.BlockFinder`, but `header_tokens` merges `import` with the module name and the check misses the dependency. Fix: Recognize the token boundary before the quoted identifier and add this spelling to the regression test."
+    },
+    {
+      "id": "20261201T070350Z-e45304d8#3",
+      "line": 103,
+      "path": "tests/model_finder_imports_test.py",
+      "rule": "R11",
+      "severity": "must",
+      "text": "Stripping guillemets makes the module name in `import «all»` look like the `all` modifier, so the parser consumes the next `import` as a module name and misses the dependency that follows. Fix: Preserve the distinction between quoted identifiers and keywords and test a finder import immediately after `import «all»`."
+    },
+    {
+      "id": "20261201T070350Z-e45304d8#4",
+      "line": 22,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/BlockFinder.lean",
+      "rule": "R13",
+      "severity": "should",
+      "text": "The overview says each list contains a proposal for every reader-choice product, but `Query.finderOn` returns an empty decoder list when no column decodes, even when ordinary candidates exist. Fix: Apply the count to each call to `Query.blockCandidates` and state when the decoder makes that call."
+    }
+  ],
+  "id": "20261201T070350Z-e45304d8",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
