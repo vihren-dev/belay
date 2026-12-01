@@ -17,8 +17,8 @@ gives a value to each aggregate call that the expressions name, once for equal c
 ({lit}`groupBlock`): the result columns ({lit}`columnStep`), the {lit}`ORDER BY` terms with an
 expression ({lit}`termStep`) and the {lit}`HAVING` condition ({lit}`havingStep`), in the context
 of the values of the calls. {lit}`composedGroupStep` joins the two parts with
-{lit}`Step.once`. Its result is the record of the group, or {lean}`(none : Option Nat)` when
-{lit}`HAVING` removes the group.
+{lit}`Step.once`. Its result is the record of the group, or
+{lean}`(none : Option Belay.Sqlite.Model.Resolved.Record)` when {lit}`HAVING` removes the group.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -101,7 +101,7 @@ def Query.sortValues (query : Query) (output values : List Value) : List Value :
     | .output position => output.getD position .null) query.orderBy.zipIdx values
 
 /-- The result of the readers of a group: the record of the result row {lit}`output` with its
-sort values, when {lit}`keep` is true, else {lean}`(none : Option Nat)`. -/
+sort values, when {lit}`keep` is true, else {lean}`(none : Option Record)`. -/
 def Query.readersOutcome (query : Query) (parts : (List Value × List Value) × Bool) :
     Option Record :=
   if parts.2 then some (parts.1.1, query.sortValues parts.1.1 parts.1.2) else none

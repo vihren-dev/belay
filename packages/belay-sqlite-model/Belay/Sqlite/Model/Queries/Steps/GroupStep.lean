@@ -21,7 +21,7 @@ open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
 
 /-- The record of a group with the certificate {lit}`choice`: its record
 ({name}`Query.groupRecord`) when {lit}`HAVING` keeps the group ({name}`Query.keepsGroup`), else
-{lean}`(none : Option Nat)`. -/
+{lean}`(none : Option Record)`. -/
 def Query.groupOutcome (context : EvalContext) (query : Query) (group : GroupRows)
     (choice : GroupCertificate) : Option Record :=
   if query.keepsGroup context group choice then some (query.groupRecord context group choice)
