@@ -134,8 +134,8 @@ def test_finder_root_gives_each_finder_and_only_core_modules() -> None:
 @pytest.mark.requires_lean("compiler")
 @pytest.mark.timeout(120)
 def test_no_file_of_laws_of_another_package_imports_a_finder(lean_sysroot: Path) -> None:
-    """The test reads the headers of each Lean file of each package of `packages/`, also each
-    `lakefile.lean`, with the pinned compiler. Only a finder or an example module reaches a finder
+    """The test reads the headers of the Lean files of each package of `packages/` outside its
+    `.lake` folder, also each `lakefile.lean`, with the pinned compiler. Only a finder or an example module reaches a finder
     of the model, also the finder root, through its imports (`finder_import_problems`). The import test of the finders
     (`tests/model_finder_imports_test.py`) checks the built model package in its Nix suite."""
     imports: dict[str, list[str]] = {}
