@@ -28,6 +28,17 @@ attribute [sql_select_rule window] Resolved.Query.exists_sorted_of_mem_possibleR
   Resolved.Query.length_of_mem_possibleResults Resolved.Query.perm_of_mem_possibleResults
   Resolved.Query.card_toBag_of_mem_possibleResults
 
+/- The same phases for a result that the meaning of a query block permits (`Query.meaningOn`), also
+when the query is not listable. -/
+attribute [sql_select_rule aggregate] Resolved.Query.mem_meaningOn_ungrouped
+  Resolved.Query.arrange_meaningOn_ungrouped
+attribute [sql_select_rule project] Resolved.Query.perm_of_meaningOn_plain
+  Resolved.Query.mem_meaningOn_plain
+attribute [sql_select_rule order] Resolved.Query.exists_sorted_perm_of_meaningOn
+attribute [sql_select_rule window] Resolved.Query.exists_sorted_of_meaningOn_window
+  Resolved.Query.length_of_meaningOn Resolved.Query.perm_of_meaningOn
+  Resolved.Query.card_toBag_of_meaningOn
+
 /- The results of a query: the kept rows, the records, the groups and the order. -/
 attribute [sql_select_simp] Resolved.Query.fails Resolved.filtered filter_const_true Resolved.Query.uniqueRecords
   Resolved.records_plain Resolved.records_aggregate Resolved.filterMap_ite_eq_map_filter Resolved.queryGroups_grouped
