@@ -1,0 +1,91 @@
+import Belay.Sqlite.Model.Queries.Steps.Finders.GroupFinder
+import Belay.Sqlite.Model.Queries.Steps.BlockCheckIn
+import Belay.Sqlite.Model.Bags.ForallArrange
+
+set_option doc.verso true
+
+/-!
+# Finders of one query block
+
+A finder of a block ({lit}`Finder`) proposes block certificates for a ranked result: the decoded
+arrangements of the text aggregates of the result columns, and the choices of a bounded search, for
+the rows of the readers, the members of the extremum classes, the arrangement before
+{lit}`DISTINCT` and the arrangements of the tie groups before {lit}`OFFSET` and {lit}`LIMIT`.
+{lit}`Query.finderOn` is the finder of the check over source rows ({lit}`Query.checkStepOn`), and
+{lit}`Query.finder` the finder of the Level 1 check over a database ({lit}`Query.checkStep`). The
+search ({lit}`Finder.search`) checks at most {lit}`limit` proposals with the check; a certificate
+that it finds shows that the result is permitted ({lit}`Query.searchWithOn_found`,
+{lit}`Query.searchWith_found`). A finder has no law: when it gives no certificate, nothing follows
+about the result. The kernel builds the proposals only as far as the search reads them; compiled
+code builds the full list, whose length grows with the factorial of the size of a tie group.
+-/
+
+namespace Belay.Sqlite.Model.Resolved
+
+open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
+
+/-- The groups of the run of a query over source rows that a certificate can name: the groups of
+the rows that {lit}`WHERE` keeps ({name}`queryGroups`), for an aggregate query that is not
+compound; none for another query. -/
+def Query.runGroups (context : EvalContext) (query : Query) (rows : List (List Value)) :
+    List (List (List Value)) :=
+  if query.aggregate && query.compound.isNone then
+    queryGroups context query (filtered context query rows)
+  else []
+
+/-- The certificates to try over {lit}`certificate`, with each arrangement before {lit}`DISTINCT`
+and each arrangement of one tie group of the sorted records:
+- the arrangement before {lit}`DISTINCT`, for a {lit}`SELECT DISTINCT` that is not compound: none,
+  then each permutation of the records ({name}`records`);
+- the tie arrangements: none, then each other permutation of each tie group with more than one
+  record of the sorted records ({name}`Query.uniqueRecords`, {name}`Query.recordOrder`). -/
+def Query.orderCandidates (context : EvalContext) (query : Query) (rows : List (List Value))
+    (certificate : BlockCertificate) : List BlockCertificate :=
+  let found := records context query (filtered context query rows) certificate
+  let distincts := if query.distinct.isSome && query.compound.isNone then
+      none :: (permutationsOf found).map some
+    else [none]
+  distincts.flatMap fun distinct =>
+    let arranged := { certificate with distinct }
+    let sorted := stableSort query.recordOrder (query.uniqueRecords context rows arranged)
+    let tieGroups := (Ranked.tieGroups (Ranked.ties query.recordOrder) sorted).filter (1 < ·.length)
+    ([] :: tieGroups.flatMap fun group => (permutationsOf group).tail.map ([·])).map
+      fun ties => { arranged with ties }
+
+/-- The certificates to try over source rows, with the column choices {lit}`decoded` of each group:
+each product of one choice of each group ({name}`Query.groupCandidates`), each with the
+arrangements of {name}`Query.orderCandidates`. The first is the decoded columns with no other
+choice. -/
+def Query.blockCandidates (context : EvalContext) (query : Query) (rows : List (List Value))
+    (decoded : List (List Value) → List (Nat × CallChoice)) : List BlockCertificate :=
+  let groups := query.runGroups context rows
+  (cartesian (groups.map fun group => query.groupCandidates context group (decoded group))).flatMap
+    fun choices => query.orderCandidates context rows { groups := groups.zip choices }
+
+/-- The finder of the check over source rows ({name}`Query.checkStepOn`):
+- the decoder reads the arrangement of each text aggregate of the result columns of each group
+  from the rows of the result ({name}`Query.decodedColumns`, each tie group in the order of
+  {name}`rowOrder`), and proposes {name}`Query.blockCandidates` with these arrangements; it
+  proposes nothing when it decodes no column;
+- the candidates are {name}`Query.blockCandidates` without decoded columns. -/
+def Query.finderOn (context : EvalContext) (query : Query) :
+    Finder (query.checkStepOn context) where
+  decode rows result :=
+    let shown := result.flatMap (·.sample rowOrder)
+    let decoded := fun group => query.decodedColumns context group shown
+    if (query.runGroups context rows).any fun group => !(decoded group).isEmpty then
+      query.blockCandidates context rows decoded
+    else []
+  candidates rows := query.blockCandidates context rows fun _ => []
+
+/-- The finder of the Level 1 check over a database ({name}`Query.checkStep`): the finder over the
+source rows that {name}`Query.source` gives ({name}`Query.finderOn`). Without source rows, the one
+candidate is the default certificate. -/
+def Query.finder (context : EvalContext) (query : Query) (initial : Option Database) :
+    Finder (query.checkStep context initial) where
+  decode database result := ((query.source context database initial).map fun source =>
+    (query.finderOn context).decode source.rows result).getD []
+  candidates database := ((query.source context database initial).map fun source =>
+    (query.finderOn context).candidates source.rows).getD [{}]
+
+end Belay.Sqlite.Model.Resolved

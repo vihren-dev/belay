@@ -109,6 +109,9 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "BlockCertificate.valid_bound", "Query.meaningOn_rankedRun",
     "Query.exists_certificate_of_meaningOn", "Query.sample_on", "Query.meaning_iff",
     "Query.sound", "Query.complete", "Query.sample",
+    "sameCanon_iff", "Query.checkOn_iff", "Query.checkOn_sound", "Query.checkOn_complete",
+    "Query.searchWithOn_found", "BlockCertificate.validIn_iff", "Query.check_iff",
+    "Query.check_sound", "Query.check_complete", "Query.searchWith_found",
 ))
 """The main theorems of the bag module: the laws of the bag operations, of ORDER BY, LIMIT, OFFSET
 and DISTINCT, of the canonical form, of equivalence and of the sample, the laws that connect
@@ -123,7 +126,8 @@ the certainty tests of the composed steps, whose definitions hold their laws. Th
 the query steps: the exact test for the overflow of SUM over each order, the source, join and
 WHERE steps over bags, the aggregate steps with their certainty tests, the step of a group with
 its certificate, the step from the kept rows to the records, and the step of one query block
-with its agreement with the evaluator and the theorems Sound, Complete and Sample."""
+with its agreement with the evaluator and the theorems Sound, Complete and Sample, and the laws
+of the Level 1 check of a block over source rows and over a database and of its bounded search."""
 
 COMPILE_DEADLINE_SECONDS = 60
 """The deadline for the audit file, which imports the model's root module."""
