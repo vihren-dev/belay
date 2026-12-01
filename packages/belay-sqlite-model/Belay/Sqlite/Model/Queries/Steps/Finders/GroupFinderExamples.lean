@@ -52,7 +52,8 @@ example : (concatByKey.finderOn context).search Prod.fst sameCanon (groupOne ++ 
 -- A change of a reader also sets a decoded column: one choice gives the second column of the
 -- second group the default order back after a proposal decodes the reverse order.
 example : ((concatByKey.groupCandidates context groupTwo
-    [[(1, { rows := some groupTwo.reverse })]]).map (·.columns.lookup 1)).contains (some {}) := by
+    [[(1, { rows := some groupTwo.reverse })]]).toList.map (·.columns.lookup 1)).contains
+      (some {}) := by
   decide +kernel
 
 /-- {lit}`SELECT group_concat(c1), group_concat(c1, '-')` over the source rows: two aggregate

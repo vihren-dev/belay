@@ -1,7 +1,6 @@
 import Belay.Sqlite.Model.Queries.Steps.Finders.GroupFinder
 import Belay.Sqlite.Model.Queries.Steps.Finders.TieFinder
 import Belay.Sqlite.Model.Queries.Steps.BlockCheckIn
-import Belay.Sqlite.Model.Bags.ForallArrange
 
 set_option doc.verso true
 
@@ -10,26 +9,28 @@ set_option doc.verso true
 
 A finder of a block ({lit}`Finder`) proposes block certificates for a ranked result: the decoded
 arrangements of the text aggregates of the result columns, and the choices of a bounded search, for
-the rows of the readers, the members of the extremum classes, the arrangement before
-{lit}`DISTINCT` and the arrangements of the tie groups before {lit}`OFFSET` and {lit}`LIMIT`.
-{lit}`Query.finderOn` is the finder of the check over source rows ({lit}`Query.checkStepOn`), and
-{lit}`Query.finder` the finder of the Level 1 check over a database ({lit}`Query.checkStep`). The
-search ({lit}`Finder.search`) checks at most {lit}`limit` proposals with the check; a certificate
-that it finds shows that the result is permitted ({lit}`Query.searchWithOn_found`,
+the rows of the readers, the members of the extremum classes, the arrangement before {lit}`DISTINCT`
+and the arrangements of the tie groups before {lit}`OFFSET` and {lit}`LIMIT`. {lit}`Query.finderOn`
+is the finder of the check over source rows ({lit}`Query.checkStepOn`), and {lit}`Query.finder` the
+finder of the Level 1 check over a database ({lit}`Query.checkStep`). The search
+({lit}`Finder.search`) checks at most {lit}`limit` proposals with the check; a certificate that it
+finds shows that the result is permitted ({lit}`Query.searchWithOn_found`,
 {lit}`Query.searchWith_found`). A finder has no law: when it gives no certificate, nothing follows
-about the result. The limit bounds the number of proposals that the search checks. The kernel
-builds the proposals only as far as the search reads them; compiled code builds the full list
-first, also when the first proposal passes. The proposals are the decoder proposals, then the
-candidates ({lit}`Finder.proposals`). The list of the candidates has, for each product of one
-choice of each reader of each group and each arrangement before {lit}`DISTINCT`, one proposal
-for each choice of the records that the window takes from the tie groups that it cuts, both cut
-groups together ({lit}`cutTieCandidates`); the first has the default order of the tie groups. The
-list of the decoder proposals has the same over the decoded arrangements of the columns, each
-first with the tie arrangement that the result rows show ({lit}`decodedCutTies`). It is empty when
-no result column decodes and the result rows show the default tie arrangement. The number of
-arrangements of a call, a result column or the records before {lit}`DISTINCT` grows with the
-factorial of the number of its rows; the number of choices of a cut tie group is at most a
-binomial coefficient of the number of its records; equal records can make it less.
+about the result. The limit bounds the number of proposals that the search checks. The proposals are
+lazy lists ({lit}`Proposals`): the kernel and compiled code build them only as far as the search
+reads them, so a search that finds the first proposal does not build the permutations of a large
+group. The tie arrangements of one arrangement before {lit}`DISTINCT` are built together: one for
+each choice of the cut tie groups. The proposals are the decoder proposals, then the candidates
+({lit}`Finder.proposals`). The list of the candidates has, for each product of one choice of each
+reader of each group and each arrangement before {lit}`DISTINCT`, one proposal for each choice of
+the records that the window takes from the tie groups that it cuts, both cut groups together
+({lit}`cutTieCandidates`); the first has the default order of the tie groups. The list of the
+decoder proposals has the same over the decoded arrangements of the columns, each first with the tie
+arrangement that the result rows show ({lit}`decodedCutTies`). It is empty when no result column
+decodes and the result rows show the default tie arrangement. The number of arrangements of a call,
+a result column or the records before {lit}`DISTINCT` grows with the factorial of the number of its
+rows; the number of choices of a cut tie group is at most a binomial coefficient of the number of
+its records; equal records can make it less.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -70,16 +71,17 @@ and each arrangement of the tie groups that the window cuts:
   order first. Use {lean}`(none : Option (List (List Value)))` for {lit}`shown` without a result. -/
 def Query.orderCandidates (context : EvalContext) (query : Query) (rows : List (List Value))
     (shown : Option (List (List Value))) (certificate : BlockCertificate) :
-    List BlockCertificate :=
+    Proposals BlockCertificate :=
   let found := records context query (filtered context query rows) certificate
-  let distincts := if query.distinct.isSome && query.compound.isNone then
-      none :: (permutationsOf found).map some
-    else [none]
+  let distincts : Proposals (Option (List Record)) :=
+    if query.distinct.isSome && query.compound.isNone then
+      .cons none fun _ => (Proposals.permutations found).map some
+    else .ofList [none]
   distincts.flatMap fun distinct =>
     let arranged := { certificate with distinct }
     let decoded := (shown.map (query.decodedTies context rows · arranged)).getD []
-    (decoded ++ cutTieCandidates query.offset query.limit
-      (query.sortedTieGroups context rows arranged)).map fun ties => { arranged with ties }
+    .ofList ((decoded ++ cutTieCandidates query.offset query.limit
+      (query.sortedTieGroups context rows arranged)).map fun ties => { arranged with ties })
 
 /-- The certificates to try over source rows, with the proposals {lit}`decoded` of the column
 choices of each group and the result rows {lit}`shown`: each product of one choice of each group
@@ -89,9 +91,9 @@ no other choice of a group, and with the tie arrangement that {lit}`shown` gives
 ({name}`Query.decodedTies`), or the default tie order when it gives none. -/
 def Query.blockCandidates (context : EvalContext) (query : Query) (rows : List (List Value))
     (decoded : List (List Value) → List (List (Nat × CallChoice)))
-    (shown : Option (List (List Value))) : List BlockCertificate :=
+    (shown : Option (List (List Value))) : Proposals BlockCertificate :=
   let groups := query.runGroups context rows
-  (cartesian (groups.map fun group => query.groupCandidates context group
+  (Proposals.cartesian (groups.map fun group => query.groupCandidates context group
     (if (decoded group).isEmpty then [[]] else decoded group))).flatMap
     fun choices => query.orderCandidates context rows shown { groups := groups.zip choices }
 
@@ -110,7 +112,7 @@ def Query.finderOn (context : EvalContext) (query : Query) :
     if (query.runGroups context rows).any (fun group => !(decoded group).isEmpty) ||
         !(query.decodedTies context rows shown {}).isEmpty then
       query.blockCandidates context rows decoded (some shown)
-    else []
+    else .nil
   candidates rows := query.blockCandidates context rows (fun _ => []) none
 
 /-- The finder of the Level 1 check over a database ({name}`Query.checkStep`): the finder over the
@@ -119,8 +121,8 @@ candidate is the default certificate. -/
 def Query.finder (context : EvalContext) (query : Query) (initial : Option Database) :
     Finder (query.checkStep context initial) where
   decode database result := ((query.source context database initial).map fun source =>
-    (query.finderOn context).decode source.rows result).getD []
+    (query.finderOn context).decode source.rows result).getD .nil
   candidates database := ((query.source context database initial).map fun source =>
-    (query.finderOn context).candidates source.rows).getD [{}]
+    (query.finderOn context).candidates source.rows).getD (.ofList [{}])
 
 end Belay.Sqlite.Model.Resolved
