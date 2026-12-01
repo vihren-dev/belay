@@ -59,11 +59,7 @@ import Belay.Sqlite.Model.Queries.Evaluation.RunningSumExit
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderFolds
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderTest
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderValues
-import Belay.Sqlite.Model.Queries.Steps.JoinBags
-import Belay.Sqlite.Model.Queries.Steps.SourceBags
-import Belay.Sqlite.Model.Queries.Steps.SourceSteps
-import Belay.Sqlite.Model.Queries.Steps.Finders.BlockFinder
-import Belay.Sqlite.Model.Queries.Steps.BlockListingDistinct
+import Belay.Sqlite.Model.Queries.Steps
 
 import Belay.Sqlite.Model.Queries.Evaluation.UngroupedQueryRules
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ShelterFrame
@@ -137,56 +133,8 @@ import Belay.Sqlite.Model.Schema.Columns.SchemaFailureLaws
 import Belay.Sqlite.Model.Schema.Rows.PragmaStepLaws
 import Belay.Sqlite.Model.Schema.Ddl.DropTableResolution
 import Belay.Sqlite.Model.Programs.Scripts.ReadOnlyFrame
-import Belay.Sqlite.Model.Bags.Algebra
-import Belay.Sqlite.Model.Bags.Arrange
-import Belay.Sqlite.Model.Bags.Bag
-import Belay.Sqlite.Model.Bags.Canonical
-import Belay.Sqlite.Model.Bags.CanonicalUnique
-import Belay.Sqlite.Model.Bags.CanonicalLaws
-import Belay.Sqlite.Model.Bags.Choice
-import Belay.Sqlite.Model.Bags.ChoiceSamples
-import Belay.Sqlite.Model.Bags.Distinct
-import Belay.Sqlite.Model.Bags.DistinctPicks
-import Belay.Sqlite.Model.Bags.DistinctResults
-import Belay.Sqlite.Model.Bags.Equivalence
-import Belay.Sqlite.Model.Bags.FilterMap
-import Belay.Sqlite.Model.Bags.ForallArrange
-import Belay.Sqlite.Model.Bags.GroupBy
-import Belay.Sqlite.Model.Bags.GroupByLaws
-import Belay.Sqlite.Model.Bags.ND
-import Belay.Sqlite.Model.Bags.NDOrder
-import Belay.Sqlite.Model.Bags.Permits
-import Belay.Sqlite.Model.Bags.Rank
-import Belay.Sqlite.Model.Bags.RankLists
-import Belay.Sqlite.Model.Bags.Ranked
-import Belay.Sqlite.Model.Bags.RankedSample
-import Belay.Sqlite.Model.Bags.Sample
-import Belay.Sqlite.Model.Bags.Slice
-import Belay.Sqlite.Model.Bags.SqliteWindow
-import Belay.Sqlite.Model.Bags.SubBags
-import Belay.Sqlite.Model.Bags.TieGroups
-import Belay.Sqlite.Model.Bags.Traverse
-import Belay.Sqlite.Model.Bags.Window
-import Belay.Sqlite.Model.Bags.WindowLists
-import Belay.Sqlite.Model.Bags.WindowResults
-import Belay.Sqlite.Model.Bags.WindowResultsLaws
-import Belay.Sqlite.Model.Certificates.Arrange
-import Belay.Sqlite.Model.Certificates.Certainty
-import Belay.Sqlite.Model.Certificates.CertaintyChain
-import Belay.Sqlite.Model.Certificates.CertaintyParts
-import Belay.Sqlite.Model.Certificates.Chain
-import Belay.Sqlite.Model.Certificates.Check
-import Belay.Sqlite.Model.Certificates.Each
-import Belay.Sqlite.Model.Certificates.Finder
-import Belay.Sqlite.Model.Certificates.FinderCombinators
-import Belay.Sqlite.Model.Certificates.Once
-import Belay.Sqlite.Model.Certificates.Pair
-import Belay.Sqlite.Model.Certificates.SameResults
-import Belay.Sqlite.Model.Certificates.Search
-import Belay.Sqlite.Model.Certificates.Step
-import Belay.Sqlite.Model.Certificates.Through
-import Belay.Sqlite.Model.Certificates.Transport
-import Belay.Sqlite.Model.Certificates.WindowStep
+import Belay.Sqlite.Model.Bags
+import Belay.Sqlite.Model.Certificates
 
 /-! SQLite states, the facts of an admitted and of a valid database, the theorems of the statements
 that keep the unique keys, supported execution, the output of each statement and the results that
@@ -195,6 +143,8 @@ statement syntax that continues after an error, the constraints that a failed wr
 structural preservation facts, the effect of a plain INSERT and of a SELECT step, the bound of a
 unique lookup in a partial index, and name resolution from statement syntax to resolved statements
 with its specification and laws, the success of the derived-column migration, the form checks of
-expressions and one-table reads, and query results as bags and ranked bags with the enumerations
-of their choices, and steps that choose, with their combinators, the check with a certificate
-and finders. -/
+expressions and one-table reads, query results as bags and ranked bags with the enumerations of
+their choices ({lit}`Belay.Sqlite.Model.Bags`), steps that choose, with their combinators and the
+check with a certificate ({lit}`Belay.Sqlite.Model.Certificates`), and the steps of a query
+({lit}`Belay.Sqlite.Model.Queries.Steps`). The finders, which have no law, are not imported here;
+a search for a certificate imports {lit}`Belay.Sqlite.Model.Finders`. -/

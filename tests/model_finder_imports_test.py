@@ -1,12 +1,16 @@
-"""No file of laws of the model imports a finder of the query steps.
+"""No file of laws of the model imports a finder, and the root module of the model gives no finder.
 
-The directory `Belay/Sqlite/Model/Queries/Steps/Finders` of the model package holds the decoders and
-the finders of the query steps (ADR 0035, D7, D8). They have no law, and no theorem may read them:
-the Level 1 check checks each certificate that they propose. So a file outside this directory may
-import a file of it only when the file is an example file, or the root module, which gives each
-module of the model to `import Belay.Sqlite.Model`. The kernel test asks the pinned compiler for
-the imports of all source files in one call (`lean --deps-json`), so it sees each import as Lean
-reads the header. The unit test checks the rule on a map of imports.
+The finders of the model have no law, and no theorem may read them: the Level 1 check checks each
+certificate that they propose (ADR 0035, D7, D8). They are the files of the directory
+`Belay/Sqlite/Model/Queries/Steps/Finders`, the files of `Belay/Sqlite/Model/Certificates` whose
+names begin with `Finder`, and their root `Belay.Sqlite.Model.Finders`, which a user imports to
+search. A file of the model that is not a finder may import a finder only when it is an example
+file. The root module `Belay.Sqlite.Model` has no exemption, so `import Belay.Sqlite.Model` gives no
+finder: each import path from it to a finder would have a first import of a finder by a file that
+is not a finder. The kernel test asks the pinned compiler for the imports of all source files of
+the built model package in one call (`lean --deps-json`), so it sees each import as Lean reads the
+header. The unit test checks the rule on a map of imports. `tests/test_model_package.py` checks
+the same rule for the Lean files of the other packages from their source lines.
 """
 
 from collections.abc import Mapping, Sequence
@@ -15,14 +19,16 @@ from pathlib import Path
 
 import pytest
 
+from tests.runtime_fixtures import require_file
 from tests.runtime_support import run_command
 
-PACKAGE = Path(__file__).resolve().parents[1] / "packages/belay-sqlite-model"
-"""The model package of the checkout, whose sources the kernel test reads."""
-ROOT_MODULE = "Belay.Sqlite.Model"
-"""The root module of the model, which imports each module of the model's core."""
-FINDERS = "Belay.Sqlite.Model.Queries.Steps.Finders"
-"""The module prefix of the files of the decoders and the finders of the query steps."""
+FINDER_ROOT = "Belay.Sqlite.Model.Finders"
+"""The root module of the finders, which imports each finder of the model."""
+STEP_FINDERS = "Belay.Sqlite.Model.Queries.Steps.Finders"
+"""The module prefix of the decoders and the finders of the query steps."""
+CERTIFICATES = "Belay.Sqlite.Model.Certificates"
+"""The module prefix of the certificate module, whose finders have names that begin with
+`Finder`."""
 DEPS_DEADLINE_SECONDS = 60
 """The deadline of the one `lean --deps-json` call, which reads only the headers."""
 
@@ -34,14 +40,20 @@ def is_example_module(module: str) -> bool:
     return name.endswith("Examples") or name == "ExampleSupport"
 
 
+def is_finder_module(module: str) -> bool:
+    """Whether the module is a finder: `FINDER_ROOT`, a module below `STEP_FINDERS`, or a module
+    below `CERTIFICATES`, also in a subdirectory, whose last name part begins with `Finder`."""
+    return (module == FINDER_ROOT or module.startswith(STEP_FINDERS + ".")
+            or (module.startswith(CERTIFICATES + ".") and module.rsplit(".", 1)[-1].startswith("Finder")))
+
+
 def finder_import_problems(imports: Mapping[str, Sequence[str]]) -> list[str]:
-    """Each import of a module below `FINDERS` by a module that is not below `FINDERS`, not an
-    example module and not `ROOT_MODULE`, as `importer imports imported`. `imports` maps each
-    module to the modules that its header imports."""
+    """Each import of a finder (`is_finder_module`) by a module that is not a finder and not an
+    example module, as `importer imports imported`. `imports` maps each module to the modules that
+    its header imports."""
     return [f"{module} imports {imported}" for module, names in sorted(imports.items())
-            if not module.startswith(FINDERS + ".") and module != ROOT_MODULE
-            and not is_example_module(module)
-            for imported in names if imported.startswith(FINDERS + ".")]
+            if not is_finder_module(module) and not is_example_module(module)
+            for imported in names if is_finder_module(imported)]
 
 
 def header_imports(path: Path, record: object) -> list[str]:
@@ -79,29 +91,41 @@ def compiler_imports(package: Path, lean_sysroot: Path) -> dict[str, list[str]]:
 @pytest.mark.unit
 @pytest.mark.timeout(10)
 def test_problems_name_a_finder_import_of_a_file_of_laws() -> None:
-    """`finder_import_problems` names the import of a finder by a file of laws, and accepts the
-    imports of a finder by a finder, an example file and the root module."""
-    finder = FINDERS + ".BlockFinder"
+    """`finder_import_problems` names the import of a finder of each kind by a file of laws and by
+    the root module, and accepts the imports of a finder by a finder, the finder root and an
+    example file."""
+    step_finder = STEP_FINDERS + ".BlockFinder"
+    certificate_finder = CERTIFICATES + ".Sub.FinderParts"
     imports = {
-        "Belay.Sqlite.Model.Queries.Steps.BlockLaws": [finder, "Belay.Sqlite.Model.Bags.Bag"],
-        FINDERS + ".Other": [finder],
-        "Belay.Sqlite.Model.Queries.Steps.BlockCheckExamples": [finder],
-        ROOT_MODULE: [finder],
+        "Belay.Sqlite.Model.Queries.Steps.BlockLaws": [step_finder, "Belay.Sqlite.Model.Bags.Bag"],
+        CERTIFICATES + ".Check": [certificate_finder, CERTIFICATES + ".Step"],
+        "Belay.Sqlite.Model": [FINDER_ROOT],
+        CERTIFICATES + ".FinderCombinators": [CERTIFICATES + ".Finder"],
+        STEP_FINDERS + ".Other": [step_finder],
+        FINDER_ROOT: [step_finder, certificate_finder],
+        "Belay.Sqlite.Model.Queries.Steps.BlockCheckExamples": [step_finder],
     }
     assert finder_import_problems(imports) == [
-        f"Belay.Sqlite.Model.Queries.Steps.BlockLaws imports {finder}"]
+        f"Belay.Sqlite.Model imports {FINDER_ROOT}",
+        f"{CERTIFICATES}.Check imports {certificate_finder}",
+        f"Belay.Sqlite.Model.Queries.Steps.BlockLaws imports {step_finder}"]
 
 
 @pytest.mark.integration
 @pytest.mark.kernel
 @pytest.mark.requires_lean("compiler")
 @pytest.mark.timeout(90)
-def test_no_file_of_laws_imports_a_finder(lean_sysroot: Path) -> None:
-    """No source file of the model package of the checkout outside the finders, the example files
-    and the root module imports a file of the finders of the query steps (`finder_import_problems`
-    over `compiler_imports`). The runtime gives only the compiler."""
-    imports = compiler_imports(PACKAGE, lean_sysroot)
-    assert any(module.startswith(FINDERS + ".") for module in imports), (
-        f"no module below {FINDERS} in {PACKAGE}")
+def test_no_file_of_laws_imports_a_finder(runtime_root: Path, lean_sysroot: Path) -> None:
+    """No source file of the built model package that is not a finder or an example file, also the
+    root module, imports a finder (`finder_import_problems` over `compiler_imports`). The built
+    package has the compiled root module and the compiled finder root, and keeps its sources."""
+    package = runtime_root / "packages/belay-sqlite-model"
+    library = package / ".lake/build/lib/lean"
+    require_file(library / "Belay/Sqlite/Model.olean")
+    require_file(library / "Belay/Sqlite/Model/Finders.olean")
+    imports = compiler_imports(package, lean_sysroot)
+    assert {STEP_FINDERS + ".BlockFinder", CERTIFICATES + ".Finder", FINDER_ROOT} <= set(imports), (
+        f"the finders are missing in {package}; check that the runtime root contains the built "
+        "model package with its sources (`--runtime-root`)")
     problems = finder_import_problems(imports)
     assert problems == [], f"files of laws import finders: {problems}"
