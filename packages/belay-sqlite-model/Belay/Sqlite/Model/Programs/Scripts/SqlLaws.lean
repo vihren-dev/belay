@@ -27,31 +27,57 @@ theorem supportedSqlFrom_noWrites (guard : NoWrites (script.map (·.1)))
     have ready : (state.statementRun (state.clock position) parameters statement).ready = true := by
       cases statement with
       | query query subqueries =>
-        obtain ⟨none, single, plain, noEach, single_select, reads⟩ : subqueries = [] ∧ query.distinct = none ∧
+        obtain ⟨none, single, plain, noEach, single_select, reads, plainAggregate⟩ : subqueries = []
+          ∧
+            query.distinct = none ∧
             (query.expressions.all fun x => !x.any Resolved.Expr.isFallibleCall) = true ∧
             query.sources.all (!·.source.isEach) = true ∧ query.compound = none ∧
-            (Resolved.Statement.query query subqueries).counterReads = [] := first.2.2 query subqueries rfl
+            (Resolved.Statement.query query subqueries).counterReads = [] ∧ query.aggregate = false
+              :=
+          first.2.2 query subqueries rfl
         subst none
-        simp only [SqlState.statementRun, reads, Counters.view_nil, Counters.firstUnknown_nil, Option.isNone_none,
-          Bool.and_true, runStatement, Resolved.Query.runOn, Resolved.statementContext_nil,
-          Resolved.Query.nestedSubqueries, single_select, Resolved.subqueriesPlain, List.all_nil, Bool.true_and]
+        simp only [SqlState.statementRun, reads, Counters.view_nil, Counters.firstUnknown_nil,
+          Option.isNone_none, Bool.and_true, runStatement, Resolved.Query.runOn,
+          Resolved.statementContext_nil, Resolved.Query.readyWith, Resolved.Query.nestedSubqueries,
+          single_select, Resolved.subqueriesPlain, List.all_nil, Bool.true_and]
         cases found : query.source { Resolved.EvalContext.plain (state.clock position) with parameters, counters := {} }
             state.database with
         | none => rfl
         | some source =>
           have clean := Resolved.source_fault_of_plain _ state.database none query.sources _ source noEach rfl found
-          cases window : query.bindWindow parameters with
-          | none => simp [Resolved.Query.run, single_select, window, clean]
-          | some bound =>
-            obtain ⟨_, _, shape⟩ := Resolved.Query.bindWindow_some parameters query bound window
-            have boundSingle : bound.distinct = none := by rw [shape]; exact single
-            have boundPlain : (bound.expressions.all fun x => !x.any Resolved.Expr.isFallibleCall) = true := by
-              rw [shape]; exact plain
-            by_cases must : bound.mustFail { Resolved.EvalContext.plain (state.clock position) with parameters, counters := {} }
-                source.rows = true <;>
-              simp [Resolved.Query.run, single_select, window, Resolved.Query.mayFail_of_plain
-                  { Resolved.EvalContext.plain (state.clock position) with parameters, counters := {} } (fun _ _ => ⟨rfl, rfl, rfl⟩)
-                  bound _ boundPlain, clean, must, Resolved.Query.distinctRecordsCertain, boundSingle]
+          have overflow : query.overflowOn { Resolved.EvalContext.plain (state.clock position) with
+              parameters, counters := {} } source.rows = some false := by
+            cases window : query.bindWindow parameters with
+            | none => simp [Resolved.Query.overflowOn, single_select, window]
+            | some bound =>
+              obtain ⟨_, _, shape⟩ := Resolved.Query.bindWindow_some parameters query bound window
+              subst shape
+              simp [Resolved.Query.overflowOn, single_select, window,
+                Resolved.Query.overflowOutcome, plainAggregate]
+          have certain : (query.run { Resolved.EvalContext.plain (state.clock position) with
+              parameters, counters := {} } source.rows).fault ≠ .may := by
+            cases window : query.bindWindow parameters with
+            | none => simp [Resolved.Query.run, single_select, window]
+            | some bound =>
+              obtain ⟨_, _, shape⟩ := Resolved.Query.bindWindow_some parameters query bound window
+              have boundSingle : bound.distinct = none := by rw [shape]; exact single
+              have boundPlain : (bound.expressions.all fun x => !x.any Resolved.Expr.isFallibleCall)
+                = true := by
+                rw [shape]; exact plain
+              by_cases must : bound.mustFail { Resolved.EvalContext.plain (state.clock position)
+                with parameters, counters := {} }
+                  source.rows = true <;>
+                simp [Resolved.Query.run, single_select, window, Resolved.Query.mayFail_of_plain
+                    { Resolved.EvalContext.plain (state.clock position) with parameters, counters :=
+                      {} } (fun _ _ => ⟨rfl, rfl, rfl⟩)
+                    bound _ boundPlain, must, Resolved.Query.distinctRecordsCertain, boundSingle]
+          dsimp only at overflow certain
+          simp only [Option.map_some, Option.all_some, Resolved.Query.readinessWith, clean,
+            overflow]
+          split
+          · rename_i refused
+            simp [certain] at refused
+          · split <;> (try split) <;> decide
       | drop positions keys =>
         have none := first.2.1 positions keys rfl
         subst none

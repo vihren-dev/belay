@@ -25,11 +25,14 @@ the given values. Proof sketch: every depth of {name}`Resolved.subqueryContext` 
 rows and query {lit}`bound` that the window binds to with the values: the query is ready
 ({name}`Connection.SelectReady`) when each counter that it reads is known, it has the source rows,
 no nested subquery has a fallible call, the source does not possibly fail, and {lit}`bound` over
-the source rows has no failing aggregate, does not certainly or possibly fail, and keeps the same
-whole records, with their sort values, for {lit}`DISTINCT` in every order
-({name}`Resolved.Query.distinctRecordsCertain`). Proof sketch: {name}`Resolved.Query.run_clean_iff` in
+the source rows overflows in no valid arrangement of its calls
+({name}`Resolved.Query.overflowOutcome` gives {lean}`some false`), does not certainly or possibly
+fail, and keeps the same whole records, with their sort values, for {lit}`DISTINCT` in every order
+({name}`Resolved.Query.distinctRecordsCertain`). For a query that is not an aggregate query, the
+overflow premise holds by {lit}`rfl`. Proof sketch: {name}`Resolved.Query.run_clean_iff` in
 the context of the statement, whose values are the given ones
-({name}`Resolved.statementContext_parameters`). -/
+({name}`Resolved.statementContext_parameters`), gives the run of the default certificate; the
+readiness check then gives {name}`Resolved.Readiness.noneFails`. -/
 theorem Connection.SelectReady.of_phases {connection : Connection} {value : Int} {parameters : List Value}
     {query : Resolved.Query} {subqueries : List Resolved.Query} {source : Resolved.SourceRows} {bound : Resolved.Query}
     (single : query.compound = none)
@@ -39,13 +42,36 @@ theorem Connection.SelectReady.of_phases {connection : Connection} {value : Int}
     (plain : Resolved.subqueriesPlain (query.nestedSubqueries subqueries) = true)
     (sourceCertain : source.fault ≠ .may)
     (window : query.bindWindow parameters = some bound)
-    (noOverflow : bound.fails (connection.queryContextAt value parameters query subqueries) source.rows = false)
+    (noOverflow : bound.overflowOutcome (connection.queryContextAt value parameters query
+      subqueries)
+      source.rows = some false)
     (noMustFail : bound.mustFail (connection.queryContextAt value parameters query subqueries) source.rows = false)
     (noMayFail : bound.mayFail (connection.queryContextAt value parameters query subqueries) source.rows = false)
     (distinct : bound.distinctRecordsCertain (connection.queryContextAt value parameters query subqueries) source.rows = true) :
     connection.SelectReady value parameters query subqueries source bound := by
-  have clean := (Resolved.Query.run_clean_iff (connection.queryContextAt value parameters query subqueries) query
-    source.rows single (by simpa using window)).mpr ⟨noOverflow, noMustFail, noMayFail, distinct⟩
-  exact ⟨known, found, plain, sourceCertain, window, clean.1, clean.2.1, clean.2.2⟩
+  have bound' : query.bindWindow (connection.queryContextAt value parameters query
+    subqueries).parameters = some bound := by simpa using window
+  have clean := (Resolved.Query.run_clean_iff (connection.queryContextAt value parameters query
+    subqueries) query source.rows single bound').mpr
+    ⟨Resolved.Query.fails_of_overflowOutcome noOverflow
+      (Resolved.BlockCertificate.arrangesGroups_of_valid
+        (Resolved.BlockCertificate.valid_default (connection.queryContextAt value parameters query
+          subqueries) bound source.rows)),
+      noMustFail, noMayFail, distinct⟩
+  have sourceNone : source.fault = .none := by
+    cases fault : source.fault
+    · rfl
+    · exact absurd fault sourceCertain
+    · exact absurd fault (Resolved.Query.source_fault_ne_must found)
+  have overflowOn : query.overflowOn (connection.queryContextAt value parameters query subqueries)
+      source.rows = some false := by
+    unfold Resolved.Query.overflowOn
+    rw [single, bound']
+    exact noOverflow
+  refine ⟨known, found, plain, window, ?_⟩
+  unfold Resolved.Query.readiness
+  rw [found]
+  unfold Resolved.Query.readinessOn Resolved.Query.readinessWith
+  simp [sourceNone, clean.1, clean.2.2, overflowOn]
 
 end Belay.Sqlite.Model

@@ -9,36 +9,43 @@ namespace Belay.Sqlite.Model
 
 /-- Execution rule: for every clock, index, connection, values and query statement that the step
 runs at a clock value ({name}`statementClock`) and that is ready there
-({name}`Connection.SelectReady`) with source rows {lit}`source` and bound query {lit}`bound`, the
-output of the step ({name}`resolvedStepOutput`) is {name}`Output.ofResults` of every result that
-the model permits for {lit}`bound` over the source rows. Proof sketch:
+({name}`Connection.SelectReady`) with source rows {lit}`source` and bound query {lit}`bound`, and
+that has no permitted output ({name}`Resolved.Query.permittedOn`), the output of the step
+({name}`resolvedStepOutput`) is {name}`Output.ofResults` of every result that the model permits
+for {lit}`bound` over the source rows. A listable query ({name}`Resolved.Query.listable`) has no
+permitted output ({name}`Resolved.Query.permittedOn_of_listable`). Proof sketch:
 {name}`resolvedStepOutput_query_at`; the readiness gives {name}`Resolved.Query.described`, and
 {name}`Resolved.Query.outputOn_clean` the output. -/
 theorem resolvedStepOutput_select (clock : Option Clock) (index : Nat) (connection : Connection)
     (parameters : List Value) {query : Resolved.Query} {subqueries : List Resolved.Query} {value : Int}
     {source : Resolved.SourceRows} {bound : Resolved.Query}
     (clocked : statementClock clock index (.query query subqueries) = some value)
-    (ready : connection.SelectReady value parameters query subqueries source bound) :
+    (ready : connection.SelectReady value parameters query subqueries source bound)
+    (listed : query.permittedOn value
+      (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+      parameters connection.state.database subqueries = none) :
     resolvedStepOutput clock index connection parameters (.query query subqueries) =
       Output.ofResults (bound.possibleResults (connection.queryContextAt value parameters query subqueries) source.rows) := by
   rw [resolvedStepOutput_query_at clock index connection parameters query subqueries clocked ready.known]
   have described : query.described value
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads) parameters
       connection.state.database subqueries = true := by
-    have certain : (source.fault != .may) = true := by simpa using ready.sourceCertain
-    unfold Resolved.Query.described
+    have noneFails := ready.readiness
+    simp only [Resolved.Query.readiness, ready.found, Resolved.Query.readinessOn] at noneFails
+    unfold Resolved.Query.described Resolved.Query.readyWith
     simp only [Resolved.Query.runOn]
     rw [ready.found]
-    simp [ready.plain, certain, ready.fault]
+    simp [ready.plain, noneFails]
   simp only [described, ite_true]
   exact Resolved.Query.outputOn_clean query value _ parameters connection.state.database subqueries source bound
-    ready.found ready.window ready.mismatch ready.overflow (by rw [ready.fault]; decide)
+    ready.found ready.window ready.mismatch ready.overflow (by rw [ready.fault]; decide) listed
 
 /-- Unordered execution rule: for every clock, index, connection, values and query statement that
 is ready ({name}`Connection.SelectReady`) at its clock value with source rows {lit}`source` and a
-bound query {lit}`bound` without {lit}`ORDER BY`, {lit}`OFFSET` and {lit}`LIMIT`, the output of the
-step is the rows of {lit}`bound` over the source rows as one bag ({name}`Output.bag`). Proof
-sketch: {name}`resolvedStepOutput_select` with the one permitted result
+bound query {lit}`bound` without {lit}`ORDER BY`, {lit}`OFFSET` and {lit}`LIMIT`, and without a
+permitted output ({name}`Resolved.Query.permittedOn`), the output of the step is the rows of
+{lit}`bound` over the source rows as one bag ({name}`Output.bag`). Proof sketch:
+{name}`resolvedStepOutput_select` with the one permitted result
 ({name}`Resolved.Query.possibleResults_unordered`, {name}`Output.ofResults_singleton`), which is
 already in canonical form ({name}`Bags.Ranked.canon_canon`). -/
 theorem resolvedStepOutput_select_unordered (clock : Option Clock) (index : Nat) (connection : Connection)
@@ -46,19 +53,23 @@ theorem resolvedStepOutput_select_unordered (clock : Option Clock) (index : Nat)
     {source : Resolved.SourceRows} {bound : Resolved.Query}
     (clocked : statementClock clock index (.query query subqueries) = some value)
     (ready : connection.SelectReady value parameters query subqueries source bound)
+    (listed : query.permittedOn value
+      (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+      parameters connection.state.database subqueries = none)
     (unordered : bound.orderBy = []) (noOffset : bound.offset = 0) (noLimit : bound.limit = none) :
     resolvedStepOutput clock index connection parameters (.query query subqueries) =
       Output.bag (bound.results (connection.queryContextAt value parameters query subqueries)
         source.rows) := by
-  rw [resolvedStepOutput_select clock index connection parameters clocked ready,
+  rw [resolvedStepOutput_select clock index connection parameters clocked ready listed,
     Resolved.Query.possibleResults_unordered _ unordered noOffset noLimit, Output.ofResults_singleton,
     Bags.Ranked.canon_canon]
   rfl
 
 /-- Unready rule: for every clock, index, connection, values and query statement that the step
 runs at a clock value ({name}`statementClock`), with known counters and source rows
-{lit}`source`, when a nested subquery has a fallible call ({name}`Resolved.subqueriesPlain`), the
-source possibly fails, or the run possibly fails, the output of the step is
+{lit}`source`, when a nested subquery has a fallible call ({name}`Resolved.subqueriesPlain`), or
+the readiness check ({name}`Resolved.Query.readinessWith`) refuses the query on its source rows
+and run, the output of the step is
 {name}`Output.unmodeled`, whatever the values of the query. This holds also when
 {name}`Resolved.Query.outputOn` gives rows. Proof sketch: {name}`resolvedStepOutput_query_at`;
 each case makes {name}`Resolved.Query.described` false. -/
@@ -69,17 +80,19 @@ theorem resolvedStepOutput_select_unready (clock : Option Clock) (index : Nat) (
     (known : connection.state.counters.firstUnknown (Resolved.Statement.query query subqueries).counterReads = none)
     (found : query.source (connection.queryContextAt value parameters query subqueries) connection.state.database =
       some source)
-    (unready : Resolved.subqueriesPlain (query.nestedSubqueries subqueries) = false ∨ source.fault = .may ∨
-      (query.run (connection.queryContextAt value parameters query subqueries) source.rows).fault = .may) :
+    (unready : Resolved.subqueriesPlain (query.nestedSubqueries subqueries) = false ∨
+      query.readinessWith (connection.queryContextAt value parameters query subqueries) source
+        (query.run (connection.queryContextAt value parameters query subqueries) source.rows) =
+          .refused) :
     resolvedStepOutput clock index connection parameters (.query query subqueries) = .unmodeled unmodeledHere := by
   rw [resolvedStepOutput_query_at clock index connection parameters query subqueries clocked known]
   have described : query.described value
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads) parameters
       connection.state.database subqueries = false := by
-    unfold Resolved.Query.described
+    unfold Resolved.Query.described Resolved.Query.readyWith
     simp only [Resolved.Query.runOn]
     rw [found]
-    rcases unready with reason | reason | reason <;> simp [reason]
+    rcases unready with reason | reason <;> simp [reason]
   simp [described]
 
 end Belay.Sqlite.Model

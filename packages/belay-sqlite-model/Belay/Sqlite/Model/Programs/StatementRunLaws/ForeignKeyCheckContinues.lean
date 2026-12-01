@@ -19,7 +19,7 @@ theorem resolvedStepOutput_keyCheck_rows (index : Nat) (connection : Connection)
     found
   rw [show keyCheckQuery table = .query (pragmaQuery (.foreignKeyCheck table) foreignKeyCheckNames) [] from rfl,
     resolvedStepOutput_calm_unordered none index connection parameters (keyCheckQuery_calm table) rfl rfl rfl rfl
-      rfl rfl source (by simp) rfl rfl]
+      rfl rfl source (by simp) rfl rfl (Resolved.Query.permittedOn_of_plain rfl rfl)]
   exact ⟨rfl, fun _ => nofun⟩
 
 end Belay.Sqlite.Model

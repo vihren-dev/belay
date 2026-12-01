@@ -126,6 +126,7 @@ theorem queryTranslates (tableName : Identifier) (definition : Syntax.ColumnDefi
     fun wide aliased aligned migrated after reached =>
       runScriptPermits_iff_of_output_eq
           (lookup.outputs env.clock 0 after rfl aligned reached wide aliased)
+          (lookup.listed env.clock 0 rfl)
 
 /-- For every class of valid databases that each give a {name}`Site`, complete environment and read that
 {name}`Site.ReadPreserved` keeps for the site of the database, if the migration succeeds, then the read gives the same actual
@@ -151,5 +152,6 @@ theorem queryPreserves (tableName : Identifier) (definition : Syntax.ColumnDefin
     fun wide aliased aligned migrated after reached =>
       runScriptPermits_iff_of_output_eq
           (read.outputs parameters env.clock 0 after rfl aligned reached wide aliased)
+          (read.listed parameters env.clock 0 rfl)
 
 end Belay.Sqlite.DerivedColumnMigration

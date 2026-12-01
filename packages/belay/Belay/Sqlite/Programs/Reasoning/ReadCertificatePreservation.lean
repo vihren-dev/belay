@@ -29,7 +29,8 @@ can sit at a different position at each. At any other context the claim requires
 sketch: the obligations give equal step outputs for each branch ({name}`ReadCertificate.output_eq`),
 so the actual observations and the sets of branch observations are equal
 ({name}`sendStatements_single_observations`, with equal predicates of permitted results from
-{name}`runScriptPermits_iff_of_output_eq`), and {name}`Migration.translatesAt_of_observations` turns
+{name}`runScriptPermits_iff_of_output_eq`, since the scan is no permitted result,
+{name}`ReadCertificate.listed`), and {name}`Migration.translatesAt_of_observations` turns
 them into preservation. -/
 theorem ReadCertificate.preservesAt {μ : Type} (migration : Sql μ) {certificate : ReadCertificate}
     (valid : certificate.Valid) (statement : Syntax.Statement) (values : List Value)
@@ -57,7 +58,9 @@ theorem ReadCertificate.preservesAt {μ : Type} (migration : Sql μ) {certificat
       (ReadCertificate.output_eq valid cert state.clock state.index (state.index + branch.outputs.length) values)
       (runScriptPermits_iff_of_output_eq
         (ReadCertificate.output_eq valid cert state.clock state.index
-            (state.index + branch.outputs.length) values))
+            (state.index + branch.outputs.length) values)
+        (ReadCertificate.listed cert.originalScan (Database.tableNamed_some found).2 state.clock
+          state.index values))
   have actualBranch := Sql.Branch.actual migration state.clock state.index state.connection
   refine Migration.translatesAt_of_observations migration _ _ state domain.2
     (same _ actualBranch).1 fun observation => ⟨fun seen => ⟨_, actualBranch, ((same _ actualBranch).2 observation).mp seen⟩, ?_⟩

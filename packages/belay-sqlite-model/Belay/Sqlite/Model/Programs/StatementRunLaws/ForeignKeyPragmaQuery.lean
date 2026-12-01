@@ -28,12 +28,13 @@ theorem resolvedStepOutput_keyCheck_hasNoRows (index : Nat) (connection : Connec
       change (query.source (connection.queryContext parameters query []) connection.state.database).map _ = none
       rw [source]
       rfl
-    simp only [Resolved.Query.described, Resolved.Query.outputOn, ran]
+    simp only [Resolved.Query.described, Resolved.Query.readyWith, Resolved.Query.outputOn, ran]
     split <;> simp [Output.hasNoRows]
   | some rows =>
     have source := keyCheckQuery_source (Resolved.EvalContext.bound parameters) connection.state.database table rows found
     rw [resolvedStepOutput_calm_unordered none index connection parameters calm rfl rfl rfl rfl rfl rfl source
-      (by simp) rfl rfl, Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
+      (by simp) rfl rfl (Resolved.Query.permittedOn_of_plain rfl rfl),
+      Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
     simp [pragmaQuery, Resolved.filtered, List.eq_nil_iff_forall_not_mem]
 
 /-- For every clock, index, connection, values and table choice, the foreign-key pragma

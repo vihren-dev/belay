@@ -3,7 +3,8 @@ import Belay.Sqlite.Programs.StatementRunLaws.SelectExecution
 set_option doc.verso true
 
 /-! The error rules of a SELECT for the run of a script (ADR 0027, D5): a script of one SELECT
-over one table whose aggregate overflows ({lit}`Belay.Sqlite.Model.Resolved.Query.fails`) returns
+over one table whose aggregate overflows in each arrangement of its rows
+({lit}`Belay.Sqlite.Model.Resolved.Query.overflowOutcome`) returns
 the error {lit}`integer overflow` and no result, in every environment; a script of one calm SELECT
 whose {lit}`LIMIT ?` or {lit}`OFFSET ?` value is not an integer returns the error
 {lit}`datatype mismatch` and no result. The value rules of an aggregate do not hide the overflow:
@@ -18,8 +19,9 @@ has one statement, database, environment, property {lit}`Q` of a result and prop
 a result code: when the step output on the connection of the environment equals the output of a calm query
 ({name}`Resolved.Statement.Calm`) with no subqueries, whose sources are the first source at a
 catalog position where the database has a table, and which is no compound, has no window
-parameter, a failing aggregate ({name}`Resolved.Query.fails`) and a certain {lit}`DISTINCT` over the scan
-of the table ({name}`Resolved.sourceRows`), then
+parameter, an aggregate that overflows in each arrangement ({name}`Resolved.Query.overflowOutcome`
+is {lean}`some true`) and a certain {lit}`DISTINCT` over the scan of the table
+({name}`Resolved.sourceRows`), then
 
 * the run of the program {name}`query` of the script returns no result with {lit}`Q`, and
 * it returns an error with {lit}`E` exactly when {lit}`E` holds of the primary code of
@@ -35,7 +37,9 @@ theorem Run.query_overflow_calmTable {script : Script} {statement : Syntax.State
     (sources : query.sources = [.first position]) (present : db.raw.table position = some table)
     (calm : (Resolved.Statement.query query []).Calm) (single : query.compound = none)
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
-    (overflow : query.fails (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
+    (overflow : query.overflowOutcome (Resolved.EvalContext.bound parameters) (Resolved.sourceRows
+      table) =
+      some true)
     (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
     (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop) :
     ¬ (db.run (Belay.Sqlite.query script one) env).returnsResult property ∧

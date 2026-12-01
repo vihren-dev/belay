@@ -11,7 +11,9 @@ namespace Belay.Sqlite.Model
 /-- At any clock, index and connection with a table at the given position, the output of a calm
 one-table query returns a ranked result with a property ({name}`Output.returnsResult`) exactly when
 every result that the model permits for its scan has that property. The source is the first table, the query is simple, the window binds without
-parameters, and the scan rules out overflow and uncertain DISTINCT. Proof sketch:
+parameters, the scan rules out overflow in any arrangement of the rows
+({name}`Resolved.Query.overflowOutcome`) and uncertain DISTINCT, and the statement has no permitted
+output ({name}`Resolved.Query.permittedOn`). Proof sketch:
 {name}`Connection.SelectReady.of_faultless` supplies readiness and {name}`resolvedStepOutput_select`
 evaluates the output in the context of the bound parameter values. -/
 theorem resolvedStepOutput_calm_scan (clock : Option Clock) (index : Nat) (connection : Connection)
@@ -19,8 +21,13 @@ theorem resolvedStepOutput_calm_scan (clock : Option Clock) (index : Nat) (conne
     (sources : query.sources = [.first position]) (present : connection.state.database.table position = some table)
     (calm : (Resolved.Statement.query query []).Calm) (single : query.compound = none)
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
-    (noOverflow : query.fails (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = false)
+    (noOverflow : query.overflowOutcome (Resolved.EvalContext.bound parameters) (Resolved.sourceRows
+      table) =
+      some false)
     (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
+    (listed : query.permittedOn 0
+      (connection.state.counters.view (Resolved.Statement.query query []).counterReads)
+      parameters connection.state.database [] = none)
     (property : Bags.Ranked (List Value) → Prop) :
     (resolvedStepOutput clock index connection parameters (.query query [])).returnsResult property ↔
       ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table),
@@ -31,7 +38,8 @@ theorem resolvedStepOutput_calm_scan (clock : Option Clock) (index : Nat) (conne
     (Resolved.Query.bindWindow_literal parameters query limitParameter offsetParameter)
     (Resolved.Query.source_first _ query connection.state.database position _ sources present) (by simp)
     faultless noOverflow distinct
-  rw [resolvedStepOutput_select clock index connection parameters (by simp [statementClock, calm.readsClock]) ready,
+  rw [resolvedStepOutput_select clock index connection parameters (by simp [statementClock,
+    calm.readsClock]) ready listed,
     show connection.queryContextAt 0 parameters query [] = Resolved.EvalContext.bound parameters
       from Connection.queryContext_of_quiet _ _ _ calm.quiet]
   exact query.returnsResult_possible _ _ property

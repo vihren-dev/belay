@@ -31,13 +31,12 @@ theorem runScriptPermits_of_not_permitted {context : ResolveContext} {clock : Op
   | ended _ => simp
   | continued output _ _ => cases output <;> simp_all [RunStep.output, Output.isPermitted]
 
-/-- For two steps with equal outputs, at any inputs, the predicates of permitted results agree.
-This is the premise of equal predicates of the laws that compare two steps (ADR 0035 D9). It
-holds for the predicate of this revision, which reads only the output: no result for an output
-that is not {name}`Output.permitted`, and every canonical result for one that is. The commit that
-narrows {name}`runScriptPermits` to the meaning of the query must prove the premise again, from
-the equal meanings of the two steps, where it uses this law. Proof sketch: split both
-predicates on the step; equal outputs select the same case. -/
+/-- For two steps with equal outputs that are not {name}`Output.permitted`, at any inputs, the
+predicates of permitted results ({name}`runScriptPermits`) agree: both are false. This gives the
+premise of equal predicates of the laws that compare two steps (ADR 0035 D9) for such steps. For
+two steps whose output is {name}`Output.permitted`, equal outputs do not give equal predicates,
+because two queries with different meanings can have the same sample.
+Proof sketch: {name}`runScriptPermits_of_not_permitted` for each step. -/
 theorem runScriptPermits_iff_of_output_eq {context : ResolveContext}
     {firstClock secondClock : Option Clock} {firstIndex secondIndex : Nat}
     {firstConnection secondConnection : Connection} {first second : Syntax.Statement}
@@ -46,18 +45,14 @@ theorem runScriptPermits_iff_of_output_eq {context : ResolveContext}
         (runScriptStep context firstClock firstIndex firstConnection first firstParameters).output =
       (runScriptStep context secondClock secondIndex secondConnection second
           secondParameters).output)
+    (listed : (runScriptStep context firstClock firstIndex firstConnection first
+      firstParameters).output.isPermitted = false)
     (result : Bags.Ranked (List Value)) :
     runScriptPermits context firstClock firstIndex firstConnection first firstParameters result ↔
       runScriptPermits context secondClock secondIndex secondConnection second secondParameters
-        result := by
-  unfold runScriptPermits
-  revert same
-  generalize runScriptStep context firstClock firstIndex firstConnection first firstParameters =
-    firstStep
-  generalize runScriptStep context secondClock secondIndex secondConnection second
-    secondParameters = secondStep
-  intro same
-  split <;> split <;> simp only [RunStep.output] at same <;> (try subst same) <;> simp_all
+        result :=
+  iff_of_false (runScriptPermits_of_not_permitted listed result)
+    (runScriptPermits_of_not_permitted (same ▸ listed) result)
 
 /-- For every step with a row output, if each continuing result has the given
 connection and no further execution, the full step continues with those rows,

@@ -22,7 +22,8 @@ that binds to the query {lit}`bound`, the statement is ready at the clock value 
 - each operator keeps certain rows ({name}`Resolved.Compound.combined`).
 
 Proof sketch: the compound ends done ({name}`Resolved.Compound.ending_done`), so its run has no
-mismatch, no overflow and no fault. -/
+mismatch, no overflow and no fault, and the readiness check gives
+{name}`Resolved.Readiness.noneFails`. -/
 theorem Connection.SelectReady.of_compound (connection : Connection) (parameters : List Value)
     {query bound : Resolved.Query} {subqueries : List Resolved.Query} {source : Resolved.SourceRows}
     {compound : Resolved.Compound}
@@ -43,7 +44,16 @@ theorem Connection.SelectReady.of_compound (connection : Connection) (parameters
     (Resolved.EvalContext.statement parameters connection.state.database subqueries) compound
     (source.rows.headD []) (query := query) (by simpa [Resolved.statementContext_parameters] using window) done
   simp only [List.headD_eq_head?_getD] at ended certain
-  refine ⟨calm.firstUnknown _, by rw [context]; exact found, calm.subqueries_plain, sourceCertain, window, ?_, ?_, ?_⟩ <;>
-    simp [context, Resolved.Query.run, shape, Resolved.Query.compoundRun, ended, certain]
+  have sourceNone : source.fault = .none := by
+    cases fault : source.fault
+    · rfl
+    · exact absurd fault sourceCertain
+    · exact absurd fault (Resolved.Query.source_fault_ne_must found)
+  refine ⟨calm.firstUnknown _, by rw [context]; exact found, calm.subqueries_plain, window, ?_⟩
+  rw [context]
+  unfold Resolved.Query.readiness
+  rw [found]
+  unfold Resolved.Query.readinessOn Resolved.Query.readinessWith Resolved.Query.overflowOn
+  simp [shape, sourceNone, Resolved.Query.run, Resolved.Query.compoundRun, ended, certain]
 
 end Belay.Sqlite.Model

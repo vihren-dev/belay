@@ -10,8 +10,9 @@ namespace Belay.Sqlite.Model
 query is an error ({name}`Output.isError`) exactly when the run has a window mismatch, an overflow
 or a failing function. Proof sketch: the three error cases are {name}`Resolved.Query.outputOn_mismatch`,
 {name}`Resolved.Query.outputOn_overflow` and {name}`Resolved.Query.outputOn_function`; in the last
-case the bound window gives rows, which are no error ({name}`Output.isError_ofResults`), and a missing bound window
-gives {name}`Output.unmodeled`, which is no error either. -/
+case the output is a permitted result, or the bound window gives rows, which are no error
+({name}`Output.isError_ofResults`), and a missing bound window gives {name}`Output.unmodeled`,
+which is no error either. -/
 theorem Resolved.Query.outputOn_isError (query : Resolved.Query) (clock : Int) (counters : Counters)
     (parameters : List Value) (database : Database) (subqueries : List Resolved.Query)
     (source : Resolved.SourceRows)
@@ -30,6 +31,8 @@ theorem Resolved.Query.outputOn_isError (query : Resolved.Query) (clock : Int) (
   · simp [mismatch, overflow, fault, Output.isError]
   have mismatch' := Bool.eq_false_iff.mpr mismatch
   have overflow' := Bool.eq_false_iff.mpr overflow
+  rcases query.permittedOn clock counters parameters database subqueries with _ | sample
+  case some => simp [mismatch', overflow', fault, Output.isError]
   rcases query.possibleOn clock counters parameters database subqueries with _ | results
   · simp [mismatch', overflow', fault, Output.isError]
   · have noError := Output.isError_ofResults results

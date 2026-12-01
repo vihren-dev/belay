@@ -83,8 +83,12 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Resolved.Aggregate.sum_fails_describes", "sumFold_of_staysWithin", "sumOf_perm_of_never",
     "sumOf_sumValue_of_always", "Resolved.Aggregate.sum_perm_of_certain",
     "Resolved.Aggregate.avg_total_perm_of_certain", "foldl_add_filter_notNull",
-    "Json.groupMembers_filter",
+    "Json.groupMembers_filter", "runScriptPermits_index",
 )) + tuple(f"Belay.Sqlite.Model.Resolved.{name}" for name in (
+    "Query.readinessOn_noneFails", "Query.readinessOn_fails", "Query.certificateFails_of_noneFails",
+    "Query.certificateFails_of_fails", "Query.fails_of_overflowOutcome", "Aggregate.fails_arrange",
+    "Query.run_fault_mismatch", "Query.readinessWith_ne_refused", "Query.permittedOn_sound",
+    "Query.permittedOn_agrees", "Query.permittedOn_of_listable",
     "ofList_sourceRows", "join_toBag", "foldlM_join_toBag", "Query.source_toBag",
     "ofList_joinMatches", "ofList_joinRow", "ofList_unmatchedRight", "ofList_joinRows",
     "joinRows_perm", "joinStep_lawful", "fromStep_lawful", "whereStep_lawful",

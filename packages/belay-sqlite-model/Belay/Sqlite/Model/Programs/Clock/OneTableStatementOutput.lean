@@ -48,7 +48,8 @@ theorem resolvedStepOutput_oneTable_rows (clock : Option Clock) (index position 
       rw [← context]
       exact faultless row member expression inside) rfl rfl
   rw [resolvedStepOutput_select_unordered clock index connection parameters
-    (by simp [statementClock, calm.readsClock]) ready rfl rfl rfl,
+    (by simp [statementClock, calm.readsClock]) ready (Resolved.Query.permittedOn_of_plain rfl rfl)
+      rfl rfl rfl,
     Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
   unfold Resolved.Query.rowOutput
   simp [Resolved.filtered, Resolved.Query.oneTable, Resolved.Query.simple, Function.comp_def]

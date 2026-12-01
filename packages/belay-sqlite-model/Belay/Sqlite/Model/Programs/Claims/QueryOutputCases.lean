@@ -10,9 +10,10 @@ namespace Belay.Sqlite.Model
 
 /-- For every query and statement data whose query has source rows {lit}`source` and a bound window
 {lit}`bound`, when the run of the query has no window mismatch, no overflow and no failing
-function, the output of the query ({name}`Resolved.Query.outputOn`) is the output of the results
-that SQLite may give for the bound query. Proof sketch: unfold the output; the three conditions
-take the last branch. -/
+function, and the query has no permitted sample ({name}`Resolved.Query.permittedOn` gives none, for
+example when the query is listable, {name}`Resolved.Query.permittedOn_of_listable`), the output of
+the query ({name}`Resolved.Query.outputOn`) is the output of the results that SQLite may give for
+the bound query. Proof sketch: unfold the output; the four conditions take the last branch. -/
 theorem Resolved.Query.outputOn_clean (query : Resolved.Query) (clock : Int) (counters : Counters)
     (parameters : List Value) (database : Database) (subqueries : List Resolved.Query)
     (source : Resolved.SourceRows) (bound : Resolved.Query)
@@ -20,11 +21,13 @@ theorem Resolved.Query.outputOn_clean (query : Resolved.Query) (clock : Int) (co
     (window : query.bindWindow parameters = some bound)
     (mismatch : (query.run (Resolved.statementContext clock counters parameters database subqueries) source.rows).mismatch = false)
     (overflow : (query.run (Resolved.statementContext clock counters parameters database subqueries) source.rows).overflow = false)
-    (fault : (query.run (Resolved.statementContext clock counters parameters database subqueries) source.rows).fault ≠ .must) :
+    (fault : (query.run (Resolved.statementContext clock counters parameters database subqueries)
+      source.rows).fault ≠ .must)
+    (listed : query.permittedOn clock counters parameters database subqueries = none) :
     query.outputOn clock counters parameters database subqueries =
       Output.ofResults (bound.possibleResults (Resolved.statementContext clock counters parameters database subqueries) source.rows) := by
   unfold Resolved.Query.outputOn Resolved.Query.runOn Resolved.Query.possibleOn
-  simp [found, window, mismatch, overflow, fault]
+  simp [found, window, mismatch, overflow, fault, listed]
 
 /-- For every query and statement data whose query has source rows, a run with a window mismatch
 gives the error of a datatype mismatch. Proof sketch: the first branch of the output. -/
