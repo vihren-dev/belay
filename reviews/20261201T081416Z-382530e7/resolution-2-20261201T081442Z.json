@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T08:14:42+00:00",
+  "finding": "20261201T081416Z-382530e7#2",
+  "kind": "resolution",
+  "outcome": "deferred",
+  "reason": "a test of sql_select without hints needs the phasesOfFact arm in another part's file first; the integrator adds the surface test with that arm"
+}

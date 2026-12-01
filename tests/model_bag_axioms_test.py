@@ -127,24 +127,12 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Query.card_toBag_of_meaningOn", "Query.perm_of_meaningOn_plain", "Query.mem_meaningOn_plain",
     "Query.mem_meaningOn_ungrouped", "Query.arrange_meaningOn_ungrouped",
 ))
-"""The main theorems of the bag module: the laws of the bag operations, of ORDER BY, LIMIT, OFFSET
-and DISTINCT, of the canonical form, of equivalence and of the sample, the laws that connect
-each enumeration of choices with its meaning, the law of the decision of permitted lists, and the
-laws of the decision of a property of every permitted list, and the laws of joins, groups, one
-choice for each row, certain results and the samples of the choice steps, the laws of a map that
-drops rows, of the window over arranged tie groups and of a map of the rows after the window.
-Then the main theorems of the certificate module, with the meaning of the tail of a block on a
-certain DISTINCT: the law of each combinator of steps, of the certainty test, of the check with a
-certificate and of the bounded search, the laws of the arrangement and the window steps, of a
-step with another type of choice, of a step on a part of an input and of a map of its output, and
-the certainty tests of the composed steps, whose definitions hold their laws. Then the laws of
-the query steps: the exact test for the overflow of SUM over each order, the source, join and
-WHERE steps over bags, the aggregate steps with their certainty tests, the step of a group with
-its certificate, the step from the kept rows to the records, and the step of one query block
-with its agreement with the evaluator and the theorems Sound, Complete and Sample, the laws
-of the Level 1 check of a block over source rows and over a database and of its bounded search,
-and the listing law of a listable block with its certain DISTINCT, and the laws of the order,
-window, projection and aggregate rules of a result that the meaning of a block permits."""
+"""The main theorems of the bag module (laws of the bag operations, ORDER BY, LIMIT, OFFSET,
+DISTINCT, the canonical form, equivalence, the sample, the enumerations and their decisions), of
+the certificate module (the step combinators and their certainty tests, checks and searches) and
+of the query steps (overflow of SUM, sources, joins, WHERE, aggregates, groups, records, the step
+of one query block with Sound, Complete and Sample, its Level 1 check, the listing law, and the
+rules of sql_select over the meaning of a block)."""
 
 COMPILE_DEADLINE_SECONDS = 60
 """The deadline for the audit file, which imports the model's root module."""
