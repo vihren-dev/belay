@@ -61,8 +61,8 @@ that is no compound, source rows {lit}`source` of the query after the outer row
 ({name}`Query.sourceAfter`) without fault, and query {lit}`bound` that the window binds to with the
 values of the context: when {lit}`bound` over the source rows has no failing aggregate
 ({name}`Query.fails`), does not certainly or possibly fail ({name}`Query.mustFail`,
-{name}`Query.mayFail`) and keeps the same rows for {lit}`DISTINCT` in every order
-({name}`Query.distinctCertain`), the run of the query as a subquery for the outer row
+{name}`Query.mayFail`) and keeps the same records for {lit}`DISTINCT` in every order
+({name}`Query.distinctRecordsCertain`), the run of the query as a subquery for the outer row
 ({name}`Query.subqueryRun`) has
 
 * the result rows of {lit}`bound` over the source rows,
@@ -79,7 +79,7 @@ theorem Query.subqueryRun_clean (context : EvalContext) (database : Database) (o
     (window : query.bindWindow context.parameters = some bound)
     (noOverflow : bound.fails context source.rows = false) (noMustFail : bound.mustFail context source.rows = false)
     (noMayFail : bound.mayFail context source.rows = false)
-    (distinct : bound.distinctCertain context source.rows = true) :
+    (distinct : bound.distinctRecordsCertain context source.rows = true) :
     query.subqueryRun context database outer initial =
       { rows := bound.results context source.rows, fault := .none,
         firstCertain := bound.windowCertain context source.rows (some (min 1 (bound.limit.getD 1))),
@@ -112,7 +112,7 @@ theorem Query.subqueryRun_of_faultless (context : EvalContext) (database : Datab
     (faultless : ∀ row ∈ [] :: source.rows, ∀ expression ∈ query.expressions,
       (expression.evaluate context row).2 = .none)
     (noOverflow : query.fails context source.rows = false)
-    (distinct : query.distinctCertain context source.rows = true) :
+    (distinct : query.distinctRecordsCertain context source.rows = true) :
     query.subqueryRun context database outer initial =
       { rows := query.results context source.rows, fault := .none,
         firstCertain := query.windowCertain context source.rows (some (min 1 (query.limit.getD 1))),

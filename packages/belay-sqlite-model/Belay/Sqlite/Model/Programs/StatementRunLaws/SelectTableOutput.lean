@@ -20,7 +20,7 @@ theorem resolvedStepOutput_calm_scan (clock : Option Clock) (index : Nat) (conne
     (calm : (Resolved.Statement.query query []).Calm) (single : query.compound = none)
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (noOverflow : query.fails (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = false)
-    (distinct : query.distinctCertain (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
+    (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
     (property : Bags.Ranked (List Value) → Prop) :
     (resolvedStepOutput clock index connection parameters (.query query [])).returnsResult property ↔
       ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table),

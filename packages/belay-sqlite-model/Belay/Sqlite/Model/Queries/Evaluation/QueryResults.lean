@@ -1,5 +1,6 @@
 import Belay.Sqlite.Model.Queries.Evaluation.GroupRow
 import Belay.Sqlite.Model.Queries.Evaluation.CompoundRows
+import Belay.Sqlite.Model.Certificates.DistinctStep
 
 set_option doc.verso true
 
@@ -96,14 +97,24 @@ def Query.uniqueRecords (context : EvalContext) (query : Query) (rows : List (Li
     | some collations => distinctRecords collations (certificate.distinct.getD found)
     | none => found
 
-/-- Whether {lit}`SELECT DISTINCT` keeps the same rows in every order in which SQLite may read
-them: the rows of each set of equal rows ({name}`sameOutput`) are the same values; always for a
-query without {lit}`DISTINCT`. -/
-def Query.distinctCertain (context : EvalContext) (query : Query) (rows : List (List Value)) : Bool :=
+/-- Whether two records are in one class of {lit}`SELECT DISTINCT` under the collations
+{lit}`collations`: their result rows compare equal ({name}`sameOutput`). The sort values are not
+compared. -/
+def sameRecord (collations : List Collation) (first second : Record) : Bool :=
+  sameOutput collations first.1 second.1
+
+/-- Whether {lit}`SELECT DISTINCT` keeps the same records in every order in which SQLite may read
+them: the certainty test of the DISTINCT step ({name}`Certificates.Step.classesSingle` under
+{name}`sameRecord`) on the records of the rows that {lit}`WHERE` keeps. Two records of one class
+must be the same values, with their sort values, because the kept record brings its sort values
+to ORDER BY. Always {lean}`true` for a query without {lit}`DISTINCT`. -/
+def Query.distinctRecordsCertain (context : EvalContext) (query : Query)
+    (rows : List (List Value)) : Bool :=
   match query.distinct with
   | none => true
   | some collations =>
-    equalRowsIdentical collations ((records context query (filtered context query rows)).map Prod.fst)
+    Certificates.Step.classesSingle (sameRecord collations)
+      (records context query (filtered context query rows))
 
 /-- The result rows of a query over its source rows ({lit}`Query.source`): the records
 ({name}`Query.uniqueRecords`), a stable sort by the {lit}`ORDER BY` terms, the tie groups

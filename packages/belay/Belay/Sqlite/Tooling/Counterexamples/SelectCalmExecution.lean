@@ -42,7 +42,7 @@ theorem Run.query_returnsResult_faultless {script : Script} {statement : Syntax.
     (faultless : ∀ row ∈ [] :: source.rows, ∀ expression ∈ query.expressions,
       (expression.evaluate (Resolved.EvalContext.statement parameters db.raw subqueries) row).2 = .none)
     (noOverflow : bound.fails (Resolved.EvalContext.statement parameters db.raw subqueries) source.rows = false)
-    (distinct : bound.distinctCertain (Resolved.EvalContext.statement parameters db.raw subqueries) source.rows = true)
+    (distinct : bound.distinctRecordsCertain (Resolved.EvalContext.statement parameters db.raw subqueries) source.rows = true)
     (property : Bags.Ranked (List Value) → Prop) :
     (db.run (Belay.Sqlite.query script one) env).returnsResult property ↔
       ∀ result ∈ bound.possibleResults (Resolved.EvalContext.statement parameters db.raw subqueries) source.rows,
@@ -116,7 +116,7 @@ theorem Run.query_returnsResult_calm {script : Script} {statement : Syntax.State
     (calm : (Resolved.Statement.query query []).Calm) (single : query.compound = none)
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (noOverflow : query.fails (Resolved.EvalContext.bound parameters) source.rows = false)
-    (distinct : query.distinctCertain (Resolved.EvalContext.bound parameters) source.rows = true)
+    (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) source.rows = true)
     (property : Bags.Ranked (List Value) → Prop) :
     (db.run (Belay.Sqlite.query script one) env).returnsResult property ↔
       ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters) source.rows, property result := by
@@ -142,7 +142,7 @@ theorem Run.query_returnsResult_calmTable {script : Script} {statement : Syntax.
     (calm : (Resolved.Statement.query query []).Calm) (single : query.compound = none)
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (noOverflow : query.fails (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = false)
-    (distinct : query.distinctCertain (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
+    (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
     (property : Bags.Ranked (List Value) → Prop) :
     (db.run (Belay.Sqlite.query script one) env).returnsResult property ↔
       ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table),

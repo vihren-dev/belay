@@ -120,7 +120,7 @@ theorem Query.mayFail_of_plain (context : EvalContext) (quiet : context.Quiet) (
 /-- Faultless run rule: for every context, query that is no compound and has no window parameter,
 and rows, when no expression of the query has a fallible call, its expressions have no fault over
 the empty row and over each of the rows, it has no failing aggregate over the rows
-({name}`Query.fails`) and its {lit}`DISTINCT` is certain over them ({name}`Query.distinctCertain`),
+({name}`Query.fails`) and its {lit}`DISTINCT` is certain over them ({name}`Query.distinctRecordsCertain`),
 the run of the query ({name}`Query.run`) gives its result rows, no fault, no overflow and no window
 mismatch. A query without aggregation has no failing aggregate, and a query without
 {lit}`DISTINCT` has a certain one. Proof sketch: the window binds to the query
@@ -130,7 +130,7 @@ theorem Query.run_of_faultless (context : EvalContext) {query : Query} (single :
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (plain : query.expressions.all (!·.any Expr.isFallibleCall) = true) {rows : List (List Value)}
     (faultless : ∀ row ∈ [] :: rows, ∀ expression ∈ query.expressions, (expression.evaluate context row).2 = .none)
-    (noOverflow : query.fails context rows = false) (distinct : query.distinctCertain context rows = true) :
+    (noOverflow : query.fails context rows = false) (distinct : query.distinctRecordsCertain context rows = true) :
     query.run context rows =
       { rows := query.results context rows, fault := .none, overflow := false, mismatch := false } := by
   unfold Query.run
@@ -145,7 +145,7 @@ theorem Query.run_quiet (context : EvalContext) (quiet : context.Quiet) {query :
     (single : query.compound = none) (limitParameter : query.limitParameter = none)
     (offsetParameter : query.offsetParameter = none)
     (plain : query.expressions.all (!·.any Expr.isFallibleCall) = true) {rows : List (List Value)}
-    (noOverflow : query.fails context rows = false) (distinct : query.distinctCertain context rows = true) :
+    (noOverflow : query.fails context rows = false) (distinct : query.distinctRecordsCertain context rows = true) :
     query.run context rows =
       { rows := query.results context rows, fault := .none, overflow := false, mismatch := false } := by
   refine Query.run_of_faultless context single limitParameter offsetParameter plain

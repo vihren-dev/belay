@@ -112,6 +112,24 @@ rows. -/
 def Step.classesSingle [BEq α] (same : α → α → Bool) (l : List α) : Bool :=
   l.all fun a => l.all fun b => same a b == (a == b)
 
+/-- For each Boolean equality that agrees with equality ({name}`LawfulBEq`), reflexive relation
+{lit}`same` and list {lit}`l`: the test {name}`Step.classesSingle` is true on {lit}`l` exactly
+when each two rows of {lit}`l` that {lit}`same` relates are equal.
+Proof sketch: a related pair must be equal; an unrelated pair is not equal, because
+{lit}`same` relates each row to itself. -/
+theorem Step.classesSingle_iff [BEq α] [LawfulBEq α] {same : α → α → Bool}
+    (refl : ∀ a, same a a = true) (l : List α) :
+    Step.classesSingle same l = true ↔ ∀ a ∈ l, ∀ b ∈ l, same a b = true → a = b := by
+  simp only [Step.classesSingle, List.all_eq_true, beq_iff_eq]
+  constructor
+  · intro all a inA b inB related
+    exact beq_iff_eq.mp ((all a inA b inB).symm.trans related)
+  · intro all a inA b inB
+    by_cases related : same a b = true
+    · rw [related, all a inA b inB related, beq_self_eq_true]
+    · have different : a ≠ b := fun equal => related (equal ▸ refl a)
+      simp [related, different]
+
 /-- The certainty test of DISTINCT: true on a list whose classes each have one distinct row
 ({name}`Step.classesSingle`). Then each arrangement keeps the same rows. -/
 def CertaintyTest.distinct [BEq α] [LawfulBEq α] (same : α → α → Bool) :

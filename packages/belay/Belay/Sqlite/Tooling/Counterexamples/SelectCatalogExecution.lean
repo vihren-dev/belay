@@ -43,7 +43,7 @@ theorem Run.query_returns_catalog_rows {script : Script} {statement : Syntax.Sta
     (calm : (Resolved.Statement.query query []).Calm) (single : query.compound = none)
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (noOverflow : query.fails (Resolved.EvalContext.bound parameters) (db.scanAt position) = false)
-    (distinct : query.distinctCertain (Resolved.EvalContext.bound parameters) (db.scanAt position) = true)
+    (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) (db.scanAt position) = true)
     {property : Bags.Ranked (List Value) → Prop}
     (each : ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters) (db.scanAt position),
       property result) :

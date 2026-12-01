@@ -68,7 +68,7 @@ theorem big_run (db : Database) (orders : db.raw.table 1 = some { shape := order
       simp [bigQuery, Resolved.Query.expressions, Resolved.Query.keptExpressions,
         Resolved.QuerySource.expressions, Resolved.QuerySource.first, Resolved.Output.scalars, Resolved.Output.operands] at member
       rcases member with rfl | rfl | rfl <;> rfl)
-    (by simp [Resolved.Query.fails, bigQuery]) (by simp [Resolved.Query.distinctCertain, bigQuery])
+    (by simp [Resolved.Query.fails, bigQuery]) (by simp [Resolved.Query.distinctRecordsCertain, bigQuery])
   rw [run]
   refine ⟨?_, rfl, rfl, by dsimp only; exact Resolved.Query.windowCertain_unwindowed _ rfl _ _⟩
   rw [Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
@@ -118,7 +118,7 @@ theorem derived_returns (catalog : Database) (innerQuery : Resolved.Query) (scri
         Resolved.QuerySource.expressions, Resolved.Output.scalars, Resolved.Output.operands] at member
       subst member
       rfl)
-    (by simp [Resolved.Query.fails, derivedQuery]) (by simp [Resolved.Query.distinctCertain, derivedQuery])]
+    (by simp [Resolved.Query.fails, derivedQuery]) (by simp [Resolved.Query.distinctRecordsCertain, derivedQuery])]
   intro _ member result arranged
   apply holds
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged

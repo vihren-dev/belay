@@ -60,7 +60,7 @@ theorem witness_run (db : Database) (schema : db.HasCatalog shop) (outer : List 
     (Resolved.Query.sourceAfter_first _ db.raw none witnessQuery 1 _ outer rfl (orders_present db schema)) rfl plain
     (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet []) row expression
       (by simpa using List.all_eq_true.mp plain expression member))
-    (by simp [Resolved.Query.fails, witnessQuery]) (by simp [Resolved.Query.distinctCertain, witnessQuery])
+    (by simp [Resolved.Query.fails, witnessQuery]) (by simp [Resolved.Query.distinctRecordsCertain, witnessQuery])
   rw [run]
   exact ⟨rfl, rfl⟩
 
@@ -118,7 +118,7 @@ theorem customersWhere_returns (condition : Resolved.Expr) (subqueries : List Re
       rcases member with rfl | rfl
       · exact quiet row
       · rfl)
-    (by simp [Resolved.Query.fails, customersWhere]) (by simp [Resolved.Query.distinctCertain, customersWhere])]
+    (by simp [Resolved.Query.fails, customersWhere]) (by simp [Resolved.Query.distinctRecordsCertain, customersWhere])]
   intro _ member result arranged
   apply holds
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged

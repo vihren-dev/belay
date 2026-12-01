@@ -80,7 +80,7 @@ under {lit}`NOCASE` are the same values, and every environment, {name}`distinctC
 result, and in each list of rows that SQLite may give for it ({name}`Run.returnsLists`) no two rows
 compare equal under {lit}`NOCASE`, each row is the customer of a stored row ({name}`ordersRows`),
 and the customer of each stored row is a row. Proof sketch: the premise
-makes the {lit}`DISTINCT` certain ({name}`Resolved.Query.distinctCertain`), so
+makes the {lit}`DISTINCT` certain ({name}`Resolved.Query.distinctRecordsCertain`), so
 {name}`Run.query_returnsResult_calmTable` applies; then {name}`distinct_rule`. -/
 theorem distinct_customers (db : Database) (env : Env) (schema : db.HasCatalog orders)
     (identical : ∀ a ∈ ordersRows db, ∀ b ∈ ordersRows db,
@@ -94,17 +94,18 @@ theorem distinct_customers (db : Database) (env : Env) (schema : db.HasCatalog o
       .ok (.query distinctQuery [], (db.raw.connection env.counters).resolveState) := by
     rw [orders_state db env schema]
     decide +kernel
-  have certain : distinctQuery.distinctCertain (Resolved.EvalContext.bound []) (ordersRows db) = true := by
-    change Resolved.equalRowsIdentical [.nocase] ((Resolved.records (Resolved.EvalContext.bound []) distinctQuery
-      (Resolved.filtered (Resolved.EvalContext.bound []) distinctQuery (ordersRows db))).map Prod.fst) = true
-    rw [Resolved.filtered_of_filter_none _ (query := distinctQuery) rfl, distinctQuery_outputs]
-    simp only [Resolved.equalRowsIdentical, List.all_map, List.all_eq_true]
-    intro a inA
-    simp only [List.all_map, List.all_eq_true, Function.comp_apply]
-    intro b inB
-    by_cases equal : Collation.nocase.compare (cell 1 a) (cell 1 b) = .eq
-    · simp [identical a inA b inB equal]
-    · simp [Resolved.sameOutput, equal]
+  have certain : distinctQuery.distinctRecordsCertain (Resolved.EvalContext.bound []) (ordersRows db) = true := by
+    have records : Resolved.records (Resolved.EvalContext.bound []) distinctQuery (ordersRows db) =
+        (ordersRows db).map fun row => ([cell 1 row], []) := rfl
+    show Certificates.Step.classesSingle (Resolved.sameRecord [.nocase]) (Resolved.records (Resolved.EvalContext.bound [])
+      distinctQuery (Resolved.filtered (Resolved.EvalContext.bound []) distinctQuery (ordersRows db))) = true
+    rw [Resolved.filtered_of_filter_none _ (query := distinctQuery) rfl, Resolved.classesSingle_sameRecord_iff, records]
+    intro a inA b inB same
+    obtain ⟨storedA, inStoredA, rfl⟩ := List.mem_map.mp inA
+    obtain ⟨storedB, inStoredB, rfl⟩ := List.mem_map.mp inB
+    by_cases equal : Collation.nocase.compare (cell 1 storedA) (cell 1 storedB) = .eq
+    · rw [identical storedA inStoredA storedB inStoredB equal]
+    · simp [Resolved.sameRecord, Resolved.sameOutput, equal] at same
   rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := distinctCustomers) rfl distinctCustomers_one db env (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)) (by unfold Resolved.Statement.Calm; decide)
     rfl rfl rfl rfl certain]

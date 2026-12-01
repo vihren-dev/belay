@@ -44,7 +44,7 @@ theorem Resolved.Query.productions_scan (context : Resolved.EvalContext) (query 
       some { rows := query.results context (order.map Row.values), failure := none } := by
     intro order
     simp [Resolved.Query.productionOver, Resolved.Query.run_quiet context quiet single limitParameter offsetParameter plain
-      (by simp [Resolved.Query.fails, noAggregate]) (by simp [Resolved.Query.distinctCertain, noDistinct])]
+      (by simp [Resolved.Query.fails, noAggregate]) (by simp [Resolved.Query.distinctRecordsCertain, noDistinct])]
   rw [ordered]
   simp only [single, present, Option.bind_some, unordered, ungrouped, List.isEmpty_nil,
     Bool.not_false, Bool.true_and, Bool.not_true, noChoice, Bool.false_eq_true, ite_false]

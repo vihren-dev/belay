@@ -43,7 +43,7 @@ theorem sum_returns (db : Database) (env : Env) :
         Resolved.Output.scalars, Resolved.Output.operands] at member
       subst member
       rfl)
-    (by simp [Resolved.Query.fails, sumQuery]) (by simp [Resolved.Query.distinctCertain, sumQuery])]
+    (by simp [Resolved.Query.fails, sumQuery]) (by simp [Resolved.Query.distinctRecordsCertain, sumQuery])]
   intro _ member result arranged
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   rw [Resolved.filtered_of_filter_none _ rfl] at perm
@@ -96,7 +96,7 @@ theorem names_returns (db : Database) (env : Env) (schema : db.HasCatalog shop) 
         Resolved.QuerySource.expressions, Resolved.Output.scalars, Resolved.Output.operands] at member
       subst member
       rfl)
-    (by simp [Resolved.Query.fails, namesQuery]) (by simp [Resolved.Query.distinctCertain, namesQuery])]
+    (by simp [Resolved.Query.fails, namesQuery]) (by simp [Resolved.Query.distinctRecordsCertain, namesQuery])]
   intro _ member result arranged
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   rwa [Resolved.filtered_of_filter_none _ rfl] at perm
@@ -134,7 +134,7 @@ theorem values_returns (value : Value) (rows : List (List Value))
       simp [valuesQuery, Resolved.Query.expressions, Resolved.Query.keptExpressions,
         Resolved.QuerySource.expressions, Resolved.Output.scalars, Resolved.Output.operands] at member
       rcases member with rfl | rfl <;> rfl)
-    (by simp [Resolved.Query.fails, valuesQuery]) (by simp [Resolved.Query.distinctCertain, valuesQuery])]
+    (by simp [Resolved.Query.fails, valuesQuery]) (by simp [Resolved.Query.distinctRecordsCertain, valuesQuery])]
   intro _ member result arranged
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   have output : valuesQuery.rowOutput (Resolved.EvalContext.statement [value] db.raw []) = fun row => [cell 1 row] := by
