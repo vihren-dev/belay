@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T09:36:33+00:00",
+  "finding": "20261201T093622Z-71a77f85#1",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "sql_select reports an error when it cannot close a goal, so a direct call would fail the proof; fail_if_success is the form the neighbour tests use for a goal that the procedure must not close."
+}
