@@ -67,7 +67,8 @@ def Query.windowEmpty (context : EvalContext) (query : Query) : Bool :=
   query.boundLimit context.parameters == some (some 0)
 
 /-- For each context and query without a {lit}`LIMIT` parameter: the window keeps no row
-({name}`Query.windowEmpty`) exactly when the {lit}`LIMIT` is 0. -/
+({name}`Query.windowEmpty`) exactly when the {lit}`LIMIT` is 0. Proof sketch: without a parameter,
+the bound {lit}`LIMIT` ({name}`Query.boundLimit`) is the literal {lit}`LIMIT`. -/
 theorem Query.windowEmpty_literal (context : EvalContext) {query : Query}
     (literal : query.limitParameter = none) :
     query.windowEmpty context = (query.limit == some 0) := by
