@@ -79,11 +79,12 @@ def TextLayout.distinctRows (layout : TextLayout) (rows : List (List Value)) :
 {lit}`text`: the piece of the first row, without a separator when {lit}`first` is true, then the
 separator and the piece of each later row. The search tries the rows in list order, at each
 position one row of each piece and separator ({name}`TextLayout.distinctRows`), and goes back when
-the rest of the text does not match. It looks at most {lit}`fuel` rows deep. Its cost can grow
-exponentially with the number of distinct pieces, for example when many pieces are prefixes of
-other pieces; rows with the same piece and separator, also when their other columns differ, do not
-add to it. It gives {lean}`(none : Option (List (List Value)))` when no arrangement gives the
-text. -/
+the rest of the text does not match. It looks at most {lit}`fuel` rows deep. So rows with the
+same piece and separator, also when their other columns differ, give one branch at a position, not
+one branch for each row. The cost still can grow exponentially with the number of rows, for
+example when pieces are prefixes of other pieces: the pieces {lit}`'a'` and {lit}`'aa'`, each on
+many rows, with an empty separator, give many orders of the pairs to try. It gives
+{lean}`(none : Option (List (List Value)))` when no arrangement gives the text. -/
 def TextLayout.arrangeRows (layout : TextLayout) :
     Nat → Bool → List (List Value) → List UInt8 → Option (List (List Value))
   | _, _, [], text => if text.isEmpty then some [] else none
