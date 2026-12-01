@@ -4,22 +4,27 @@ The directory `Belay/Sqlite/Model/Queries/Steps/Finders` of the model package ho
 the finders of the query steps (ADR 0035, D7, D8). They have no law, and no theorem may read them:
 the Level 1 check checks each certificate that they propose. So a file outside this directory may
 import a file of it only when the file is an example file, or the root module, which gives each
-module of the model to `import Belay.Sqlite.Model`. The test reads the `import` lines of the
-sources, so it runs with the source checks of each pull request.
+module of the model to `import Belay.Sqlite.Model`. The kernel test asks the pinned compiler for
+the imports of all source files in one call (`lean --deps-json`), so it sees each import as Lean
+reads the header. The unit test checks the rule on a map of imports.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+import json
 from pathlib import Path
-import re
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-PACKAGE = ROOT / "packages/belay-sqlite-model"
+from tests.runtime_support import run_command
+
+PACKAGE = Path("packages/belay-sqlite-model")
+"""The model package below the runtime root."""
 ROOT_MODULE = "Belay.Sqlite.Model"
 """The root module of the model, which imports each module of the model's core."""
 FINDERS = "Belay.Sqlite.Model.Queries.Steps.Finders"
 """The module prefix of the files of the decoders and the finders of the query steps."""
+DEPS_DEADLINE_SECONDS = 60
+"""The deadline of the one `lean --deps-json` call, which reads only the headers."""
 
 
 def is_example_module(module: str) -> bool:
@@ -29,83 +34,32 @@ def is_example_module(module: str) -> bool:
     return name.endswith("Examples") or name == "ExampleSupport"
 
 
-def finder_import_problems(imports: Mapping[str, list[str]]) -> list[str]:
+def finder_import_problems(imports: Mapping[str, Sequence[str]]) -> list[str]:
     """Each import of a module below `FINDERS` by a module that is not below `FINDERS`, not an
     example module and not `ROOT_MODULE`, as `importer imports imported`. `imports` maps each
-    module to the modules that its `import` lines name."""
+    module to the modules that its header imports."""
     return [f"{module} imports {imported}" for module, names in sorted(imports.items())
             if not module.startswith(FINDERS + ".") and module != ROOT_MODULE
             and not is_example_module(module)
             for imported in names if imported.startswith(FINDERS + ".")]
 
 
-def source_imports() -> dict[str, list[str]]:
-    """The modules that the `import` lines of each source file of the model package name."""
+def compiler_imports(package: Path, lean_sysroot: Path) -> dict[str, list[str]]:
+    """The modules that the header of each source file of the model package imports, as the pinned
+    compiler reads the headers (`lean --deps-json`, one result for each file in the order of the
+    files). A header that the compiler cannot read fails the test."""
+    files = sorted((package / "Belay").rglob("*.lean"))
+    result = run_command([str(lean_sysroot / "bin/lean"), "--deps-json", *map(str, files)],
+                         cwd=package, timeout=DEPS_DEADLINE_SECONDS)
+    assert result.returncode == 0, result.diagnostic()
+    headers = json.loads(result.stdout)["imports"]
+    assert len(headers) == len(files), f"{len(headers)} results for {len(files)} files"
     imports: dict[str, list[str]] = {}
-    for path in (PACKAGE / "Belay").rglob("*.lean"):
-        module = ".".join(path.relative_to(PACKAGE).with_suffix("").parts)
-        imports[module] = imported_modules(path.read_text(encoding="utf-8"))
+    for path, header in zip(files, headers, strict=True):
+        assert header["errors"] == [], f"{path}: {header['errors']}"
+        module = ".".join(path.relative_to(package).with_suffix("").parts)
+        imports[module] = [entry["module"] for entry in header["result"]["imports"]]
     return imports
-
-
-def header_tokens(source: str) -> list[str]:
-    """The tokens of a Lean source in order, without comments: `--` comments to the end of the
-    line and nested `/-` `-/` comments. A name with `«»` parts is one token, with the guillemets
-    removed. A token is a maximal run of characters that is not whitespace."""
-    tokens: list[str] = []
-    current = ""
-    index = 0
-    while index < len(source):
-        comment = source.startswith("--", index) or source.startswith("/-", index)
-        if comment or source[index].isspace():
-            if current:
-                tokens.append(current)
-                current = ""
-            if source.startswith("--", index):
-                end = source.find("\n", index)
-                index = len(source) if end < 0 else end
-            elif source.startswith("/-", index):
-                depth, index = 1, index + 2
-                while index < len(source) and depth > 0:
-                    if source.startswith("/-", index):
-                        depth, index = depth + 1, index + 2
-                    elif source.startswith("-/", index):
-                        depth, index = depth - 1, index + 2
-                    else:
-                        index += 1
-            else:
-                index += 1
-        elif source[index] == "«":
-            end = source.find("»", index)
-            end = len(source) if end < 0 else end
-            current += source[index + 1:end]
-            index = end + 1
-        else:
-            current += source[index]
-            index += 1
-    return tokens + ([current] if current else [])
-
-
-def imported_modules(source: str) -> list[str]:
-    """The modules that the header of a Lean source imports: after an optional `module`, each
-    command `[public] [meta] import [all] Name`, with any whitespace, line breaks and comments
-    between the words. The header ends at the first other token."""
-    tokens = header_tokens(source)
-    index = 1 if tokens[:1] == ["module"] else 0
-    modules: list[str] = []
-    while True:
-        for keyword in ("public", "meta"):
-            if tokens[index:index + 1] == [keyword]:
-                index += 1
-        if tokens[index:index + 1] != ["import"]:
-            return modules
-        index += 1
-        if tokens[index:index + 1] == ["all"]:
-            index += 1
-        if index >= len(tokens):
-            return modules
-        modules.append(tokens[index])
-        index += 1
 
 
 @pytest.mark.unit
@@ -124,30 +78,17 @@ def test_problems_name_a_finder_import_of_a_file_of_laws() -> None:
         f"Belay.Sqlite.Model.Queries.Steps.BlockLaws imports {finder}"]
 
 
-@pytest.mark.unit
-@pytest.mark.timeout(10)
-def test_imported_modules_reads_indented_imports() -> None:
-    """`imported_modules` reads each import command of the header, with whitespace, line breaks or
-    comments between the words, several commands on one line, a modifier, and a name with `«»`
-    parts, so such a command cannot hide a finder import from the check. It does not read an
-    import in a comment or after the header."""
-    source = ("module\n  import\tA.B\nimport\n  C -- /- import X\npublic import D\n"
-              "import all E import «F».G\n/- /- nested -/ import Y -/ meta import H\n"
-              "-- import Z\nset_option doc.verso true\nimport W\n")
-    assert imported_modules(source) == ["A.B", "C", "D", "E", "F.G", "H"]
-    finder = FINDERS + ".BlockFinder"
-    law = "Belay.Sqlite.Model.Queries.Steps.BlockLaws"
-    hidden = f"import Init -- /-\nimport «Belay».{finder.removeprefix('Belay.')}\n/- end -/\n"
-    assert finder_import_problems({law: imported_modules(hidden)}) == [f"{law} imports {finder}"]
-
-
-@pytest.mark.unit
-@pytest.mark.timeout(30)
-def test_no_file_of_laws_imports_a_finder() -> None:
+@pytest.mark.integration
+@pytest.mark.kernel
+@pytest.mark.requires_lean("compiler")
+@pytest.mark.timeout(90)
+def test_no_file_of_laws_imports_a_finder(runtime_root: Path, lean_sysroot: Path) -> None:
     """No source file of the model package outside the finders, the example files and the root
-    module imports a file of the finders of the query steps."""
-    imports = source_imports()
+    module imports a file of the finders of the query steps (`finder_import_problems` over
+    `compiler_imports`)."""
+    imports = compiler_imports(runtime_root / PACKAGE, lean_sysroot)
     assert any(module.startswith(FINDERS + ".") for module in imports), (
-        f"no module below {FINDERS}; check the path {PACKAGE}")
+        f"no module below {FINDERS}; check that the runtime root contains the sources of "
+        f"{PACKAGE} (`--runtime-root`)")
     problems = finder_import_problems(imports)
     assert problems == [], f"files of laws import finders: {problems}"
