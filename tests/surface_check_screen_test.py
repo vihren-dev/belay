@@ -40,7 +40,11 @@ def test_screen_reports_permitted_runs_as_undecided(runtime_root: Path, tmp_path
     """CheckSamples.visitCandidates with CheckUndecided.compileScreens: a true claim about a
     group_concat query is unknown with the reason that the check cannot decide it on a database
     whose step gives a permitted result, and no counterexample; a false claim about the same query
-    is still refuted on a database whose run lists its results (SufficientTest.refutable)."""
+    is still refuted on a database whose run lists its results (SufficientTest.false_of_outcome).
+    The outcomes of SufficientTest (SufficientTest.lean) combine as tables: a conjunction with a
+    false listed part and an undecided part is refuted (SufficientTest.and), a premise that the
+    tests cannot decide gives the reason (TestOutcome.implies in CheckScreen.screenBody), and a
+    negation of a claim about a program has a compiled screen (SufficientTest.not)."""
     result = run_command(surface_command(runtime_root, fixture_file("CheckPermittedScreen.lean"),
                                          tmp_path), cwd=tmp_path, timeout=180)
     assert result.returncode == 0, result.diagnostic()
@@ -52,4 +56,9 @@ def test_screen_reports_permitted_runs_as_undecided(runtime_root: Path, tmp_path
     assert "reaches a query step whose permitted results the check cannot list" in \
         " ".join(blocks["undecided"].split()), blocks["undecided"]
     false_answer(blocks["listed"])
+    false_answer(blocks["conjunction"])
+    assert blocks["undecided-premise"].startswith(
+        "SQL check: unknown; the check cannot decide the claim on the database `"), \
+        blocks["undecided-premise"]
+    false_answer(blocks["negation"])
     assert "error" not in result.stdout.lower(), result.stdout
