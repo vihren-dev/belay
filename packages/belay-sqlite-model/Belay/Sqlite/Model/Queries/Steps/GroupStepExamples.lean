@@ -144,8 +144,8 @@ def countGroup : Query := block [.aggregate .countRows] [(.column 0, .nocase)]
 /-- {lit}`SELECT c0` with no aggregate: the record of each row. -/
 def plainRows : Query := { block [.scalar (.column 0)] [] with aggregate := false }
 
-/-- The certainty test of the records is false when a group is uncertain, true when each group is
-certain, and true for a query that is not an aggregate query. -/
+/-- On the rows {name}`lettersCase`, the certainty test of the records is false for
+{name}`nocaseGroup`, true for {name}`countGroup` and true for {name}`plainRows`. -/
 example : (recordsTest context nocaseGroup).test lettersCase = false ∧
     (recordsTest context countGroup).test lettersCase = true ∧
     (recordsTest context plainRows).test lettersCase = true := by decide +kernel
