@@ -125,7 +125,8 @@ def runScriptPermits (context : ResolveContext) (clock : Option Clock) (index : 
     (result : Bags.Ranked (List Value)) : Prop :=
   match runScriptStep context clock index connection statement parameters with
   | .continued (.permitted _) _ _ => result.canon = result
-  | .continued _ _ _ | .ended _ => False
+  | .continued (.done _) _ _ | .continued (.rows _) _ _ | .continued (.error _) _ _
+  | .continued (.oneOf _) _ _ | .continued (.unmodeled _) _ _ | .ended _ => False
 
 /-- The result of a run: the output of each statement that ran, in order, and the connection
 at the end. -/

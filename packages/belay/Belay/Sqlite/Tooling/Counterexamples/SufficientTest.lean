@@ -49,6 +49,15 @@ instance SufficientTest.and (first second : Prop) [firstTest : SufficientTest fi
     simp only [Bool.and_eq_true] at passes
     exact ⟨firstTest.sound passes.1, secondTest.sound passes.2⟩⟩
 
+/-- The test of a disjunction is the disjunction of the tests of its parts. Without it, a
+disjunction with a claim about a program falls back to its decision, which is not compiled.
+Proof sketch: a true disjunction of tests has a true test, which proves its part. -/
+instance SufficientTest.or (first second : Prop) [firstTest : SufficientTest first]
+    [secondTest : SufficientTest second] : SufficientTest (first ∨ second) :=
+  ⟨firstTest.passes || secondTest.passes, fun passes => by
+    simp only [Bool.or_eq_true] at passes
+    exact passes.imp firstTest.sound secondTest.sound⟩
+
 /-- The test of the domain of a migration ({name}`Migration.Domain`) is the test of its predicate
 and the test of success of the migration. -/
 instance SufficientTest.domain {μ : Type} (migration : Sql μ) (pre : ExecutionContext → Prop)
