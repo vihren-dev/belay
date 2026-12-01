@@ -76,8 +76,9 @@ private def conclusionRefuted (claimed proposition : Expr) (excluded : Array Nam
 /-- Apply a claimed universal fact to concrete inputs and checked preconditions until a
 false conclusion is reached. The fuel bounds the number of binders traversed.
 This helper creates no evidence from sampling: each precondition passes
-{name}`premiseCertified` and each negated conclusion passes {name}`conclusionRefuted`, and
-the kernel checks both. -/
+{name}`premiseCertified`, and each false conclusion passes {name}`conclusionRefuted` or, for an
+equivalence of programs, the comparison of its actual runs ({name}`refuteByActualRun?`). The
+kernel checks each of them. -/
 private def contradictAt (choose : Name → Expr → MetaM Expr) (excluded : Array Name)
     (excludedLocals : Array FVarId) :
     Nat → Expr → MetaM Expr
@@ -101,9 +102,12 @@ private def contradictAt (choose : Name → Expr → MetaM Expr) (excluded : Arr
     | _ => conclusionRefuted claimed proposition excluded excludedLocals
 
 /-- Refute a proposition by instantiating its universal binders with a caller's selector.
-Every implication premise must be decidable and true at those inputs; the resulting
-conclusion must be decidable and false. The complete refutation is kernel checked and
-audited, so unsupported propositions and invalid candidates throw without proving anything.
+Every implication premise must be certified true at those inputs: by its decision, or by its
+compiled test with the outcome {name}`TestOutcome.holds` when the decision is not compiled.
+The resulting conclusion must be certified false: by the decision of its negation, by its
+compiled test with the outcome {name}`TestOutcome.fails`, or by different actual runs of an
+equivalence of programs. The complete refutation is kernel checked and audited, so unsupported
+propositions and invalid candidates throw without proving anything.
 Use {lit}`refuteWitness` for the database/environment convenience record. -/
 def refuteWith (proposition : Expr) (choose : Name → Expr → MetaM Expr)
     (excluded : Array Name := #[]) (excludedLocals : Array FVarId := #[])

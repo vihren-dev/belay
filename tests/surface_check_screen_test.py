@@ -45,7 +45,8 @@ def test_screen_reports_permitted_runs_as_undecided(runtime_root: Path, tmp_path
     false listed part and an undecided part is refuted in each order of the parts
     (SufficientTest.and; CounterexampleWitness.conclusionRefuted certifies it), a premise that the
     tests cannot decide gives the reason (TestOutcome.implies in CheckScreen.screenBody), and a
-    negation of a claim about a program has a compiled screen (SufficientTest.not)."""
+    negation of a claim about a program has a compiled screen (SufficientTest.not). A premise
+    about a program that holds is certified by its test (CounterexampleWitness.premiseCertified)."""
     result = run_command(surface_command(runtime_root, fixture_file("CheckPermittedScreen.lean"),
                                          tmp_path), cwd=tmp_path, timeout=180)
     assert result.returncode == 0, result.diagnostic()
@@ -62,5 +63,6 @@ def test_screen_reports_permitted_runs_as_undecided(runtime_root: Path, tmp_path
     assert blocks["undecided-premise"].startswith(
         "SQL check: unknown; the check cannot decide the claim on the database `"), \
         blocks["undecided-premise"]
+    false_answer(blocks["tested-premise"])
     false_answer(blocks["negation"])
     assert "error" not in result.stdout.lower(), result.stdout

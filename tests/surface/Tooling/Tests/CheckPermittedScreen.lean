@@ -82,6 +82,15 @@ def oneRowGivesSameLetters : Prop := ∀ db : Database, db.HasCatalog lettersSch
 
 labelled_sql "undecided-premise" in #sql_check oneRowGivesSameLetters
 
+/-- A false claim with a premise that holds where its conclusion is false, on a table with two
+different values. The first part of the premise is undecided there, so the decision of the
+premise is not compiled, and its second part holds. The certificate of the premise comes from
+its compiled test ({lit}`Belay.Sqlite.Check.SufficientTest.holds_of_outcome`). -/
+def oneRowOrDifferentGivesSame : Prop := ∀ db : Database, db.HasCatalog lettersSchema →
+  oneConcatRowAt db ∨ ¬ sameLetters db → sameLetters db
+
+labelled_sql "tested-premise" in #sql_check oneRowOrDifferentGivesSame
+
 /-- A false negation of a claim about a program
 ({lit}`Belay.Sqlite.Check.SufficientTest.not`): the count query always gives one row. -/
 def noPairsRow : Prop := ∀ db : Database, db.HasCatalog lettersSchema →
