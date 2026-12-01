@@ -24,7 +24,8 @@ variable {α β : Type}
 
 /-- For each total and transitive order {lit}`le`, window and list {lit}`l`: ORDER BY and then the
 window on the bag of {lit}`l` permit exactly the results of the window of the tie groups of
-{lit}`l` ({name}`Ranked.rankLists`), each as a bag. The step needs no Boolean equality for this.
+{lit}`l` ({name}`Ranked.rankLists`), each as a bag. This holds for each {lit}`BEq α` instance;
+the theorem does not assume that it agrees with equality ({lit}`LawfulBEq α`).
 Proof sketch: the meaning of the step is the rank of the bag and then the window, and the rank of
 the bag of a list is one ranking ({name}`Ranked.rank_ofList`). -/
 theorem rankWindow_meaning [BEq α] {le : α → α → Bool} (total : ∀ x y, (le x y || le y x) = true)

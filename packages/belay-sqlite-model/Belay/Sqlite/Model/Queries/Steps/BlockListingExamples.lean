@@ -5,8 +5,9 @@ set_option doc.verso true
 /-!
 # Examples of listable query blocks
 
-The kernel checks the listing law ({lit}`Query.mem_possibleResults_iff_blockStep`) on two queries
-without {lit}`FROM` sources.
+The kernel checks two queries without {lit}`FROM` sources. The first example applies the listing
+law ({lit}`Query.mem_possibleResults_iff_blockStep`); the second example shows a query whose
+listability premise is false.
 
 - {lit}`SELECT c0 ORDER BY c1 LIMIT 1` over the rows {lit}`(1, 0)` and {lit}`(2, 0)`: the two
   rows tie in the order, and {lit}`LIMIT 1` cuts the tie. The block is listable, the evaluator
