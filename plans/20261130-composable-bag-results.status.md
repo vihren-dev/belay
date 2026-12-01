@@ -194,10 +194,10 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     `Sql.succeedsFromWithoutPermitted` have the law `= true ↔ claim ∧ Sql.ListsOutputsFrom`.
     The screen of `#sql_check` uses them through `Check.SufficientTest`. The ADR text of D9
     has this form now; it said "a Boolean check with a law" before.
-  - Laws with a new premise: `sendStatements_single_observations` (the same permitted
-    results), `translatesAt_of_outputs`, the equality of `ExecutionIndexFree`,
-    `mem_selectedValues` and `sendReached_single` (the outputs list their results). The list
-    of changed claims at the end of the slice includes them.
+  - Laws with a new premise: `sendStatements_single_observations` and
+    `translatesAt_of_outputs` (the two steps permit the same results); `mem_selectedValues`
+    and `sendReached_single` (the output is not `.permitted`). The list of changed claims at
+    the end of the slice includes them. `Sql.branch_index_iff` keeps its statement.
   - Open: the producer of `.permitted`, a general proof of `Sql.ListsOutputsFrom`, and a
     screen for a negated claim about a program.
   - The ADR text of D8 now gives the direction that the code has: the run of the step of a

@@ -597,8 +597,9 @@ database with this schema, the result is permitted") needs a proof with the laws
 - **Dispatch.** `Aggregate.eval` and `Aggregate.fails` (`M/Queries/Evaluation/QueryEval.lean`)
   and `Aggregate.decidingRow` (`GroupRow.lean`) are each one `match` over all aggregates. The end
   property: one definition gives the value of each arm. The evaluator keeps the definition, and
-  the run of the step of a call is the evaluator by definition (`callStep_stepWith`), so the
-  step files add no second logic of the choice.
+  the run of the step of a call is the evaluator by definition (the field `stepWith` of
+  `callStep` in `Queries/Steps/CallSteps.lean`), so the step files add no second logic of the
+  choice.
   The arrangement of each call (D2) is an argument of `Aggregate.eval`, because one list feeds
   all calls of a group today. The review of slice 2 checks it; no permanent reviewer rule is
   added.
