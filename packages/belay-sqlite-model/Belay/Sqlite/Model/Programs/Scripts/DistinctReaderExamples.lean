@@ -9,10 +9,12 @@ depends on its plan:
 
 * the query {lit}`SELECT DISTINCT customer FROM orders` gives {lit}`Output.permitted` with the
   sample {lit}`'acme'`, and the run permits the other result {lit}`'ACME'`;
+* the query {lit}`SELECT customer, count(*) FROM orders GROUP BY customer` gives
+  {lit}`Output.permitted` too;
 * the readers that the meaning does not cover yet keep their refusal: {lit}`INSERT … SELECT
   DISTINCT`, a derived source {lit}`FROM (SELECT DISTINCT …)` (the same test as each subquery),
-  a query statement with a {lit}`DISTINCT` over a derived source, and a trigger program with a {lit}`SELECT DISTINCT` step end the run with
-  {lit}`Output.unmodeled`;
+  a query statement with a {lit}`DISTINCT` over a derived source, and a trigger program with a
+  {lit}`SELECT DISTINCT` step end the run with {lit}`Output.unmodeled`;
 * without {lit}`COLLATE NOCASE` the two rows are two classes, and each reader runs. -/
 
 namespace Belay.Sqlite.Model.DistinctReaderExamples
@@ -71,6 +73,11 @@ def distinctOverDerived : Syntax.Statement :=
        groupBy := [], orderBy := [], limit := none, offset := none, parent := none,
        distinct := false }] none true
 
+/-- {lit}`SELECT customer, count(*) FROM orders GROUP BY customer`. -/
+def groupCustomers : Syntax.Statement :=
+  .select [customerColumn, .expression (.callStar "count") none ""] (some ordersReference) [] none
+    [.identifier (name! "customer") .none] [] none none
+
 /-- {lit}`CREATE TABLE log(x)` and a trigger {lit}`AFTER INSERT ON log` whose program is
 {lit}`SELECT DISTINCT customer FROM orders`, then an INSERT into {lit}`log`. -/
 def triggerScript : List Syntax.Statement :=
@@ -82,6 +89,13 @@ def triggerScript : List Syntax.Statement :=
 /-- The owner's example: the query gives {lit}`Output.permitted` with the sample {lit}`'acme'`. -/
 example : (outputs (ordersScript true ++ [distinctCustomers]) ==
     [.done 0, .done 2, .permitted [Bags.Bag.ofList [[textValue "acme"]]]]) = true := by
+  decide +kernel
+
+/-- {lit}`GROUP BY customer` under {lit}`NOCASE` makes one group of the two rows, and the
+result column reads either row: the query gives {lit}`Output.permitted` with the sample
+{lit}`'acme'` and the count 2. -/
+example : (outputs (ordersScript true ++ [groupCustomers]) ==
+    [.done 0, .done 2, .permitted [Bags.Bag.ofList [[textValue "acme", .integer 2]]]]) = true := by
   decide +kernel
 
 /-- {lit}`INSERT … SELECT DISTINCT` keeps its refusal: the run ends with
