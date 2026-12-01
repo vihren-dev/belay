@@ -191,6 +191,6 @@ def test_meaning_rules(runtime_root: Path, tmp_path: Path) -> None:
     """`sql_select` without hints applies the rules over the meaning of a query block
     (`Query.meaningOn`, routed by `phasesOfFact` in `Belay/Sqlite/Schema/Dispatch/SqlSelect.lean`):
     one goal for each of the aggregate, project, order and window phases, over every source rows,
-    with an aggregate block that is not listable, and one goal that needs the rules for two
-    permitted results of one block. Every proof has only logical axioms."""
-    check_module_chain(runtime_root, tmp_path, (("SelectMeaningCases", 6),), timeout=60)
+    with an aggregate block that is not listable, and two goals that need the rules for two
+    permitted results of one block, once with shadowed names. Every proof has only logical axioms."""
+    check_module_chain(runtime_root, tmp_path, (("SelectMeaningCases", 7),), timeout=60)
