@@ -59,12 +59,13 @@ def disjunctionClaim : Prop := ∀ db : Database,
     (db.raw.connection Env.default.counters) ∨ False
 
 /-- The screen of a disjunction uses the compiled tests of its parts
-({lit}`Belay.Sqlite.Check.SufficientTest.or`), so it compiles and refutes the empty database. -/
+({lit}`Belay.Sqlite.Check.SufficientTest.or`), so it compiles and selects the empty database
+for certification. -/
 elab "check_disjunction_screen" : command => Command.liftTermElabM do
   let screen ← Check.compileScreen (mkConst ``disjunctionClaim) (mkConst ``Env.default) #[]
   unless screen Database.empty .null do
-    throwError "the compiled screen of the disjunction did not refute the empty database"
-  logInfo "disjunction screen: compiled; refutes the empty database"
+    throwError "the compiled screen of the disjunction did not select the empty database"
+  logInfo "disjunction screen: compiled; selects the empty database"
 
 check_disjunction_screen
 
