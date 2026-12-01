@@ -16,7 +16,8 @@ the search builds none of these permutations and ends fast:
 - {lit}`SELECT group_concat(c1)` with the rows in reverse order: the decoder reads the
   arrangement, and the changes of the readers arrange the rows of the call.
 
-A kernel example shows that the lazy permutations have the order of the strict ones.
+A kernel example shows that the lazy permutations have the order of the strict ones, and a
+compiled search reads the first permutation of 2000 numbers fast.
 -/
 
 namespace Belay.Sqlite.Model.LazyFinderExamples
@@ -52,5 +53,10 @@ def lettersReversed : BlockCertificate :=
 
 -- The lazy permutations have the order of `permutationsOf`.
 example : (Proposals.permutations [1, 2, 3]).toList = permutationsOf [1, 2, 3] := by decide +kernel
+
+-- The first permutation of 2000 numbers takes a number of steps that grows with the length of the
+-- list. An insertion that made each position of a list at once would take about a billion steps.
+#guard (Proposals.permutations (List.range 2000)).search (fun _ => true) 1 ==
+  .found (List.range 2000)
 
 end Belay.Sqlite.Model.LazyFinderExamples

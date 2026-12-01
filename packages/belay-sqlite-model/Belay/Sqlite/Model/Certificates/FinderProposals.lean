@@ -80,10 +80,12 @@ def permutations : List α → Proposals (List α)
   | a :: l => (permutations l).flatMap (insertEverywhere a)
 
 /-- The search for a member that passes {lit}`check`, with at most {lit}`limit` checks, over the
-members in order, as {name}`Certificates.search` does over a list. It reads the list up to the
-member after the last that it checks: when the limit ends the checks, it reads whether one more
-member follows, to tell a search at its limit from a search that tried each member. With the
-limit {lean}`0`, it reads only whether the list has a member. -/
+members in order, as {name}`Certificates.search` does over a list. What it reads of the list:
+- when a member passes, the members up to that member;
+- when the list ends before a member passes, all members;
+- when the limit ends the checks, the members that it checks and whether one more member follows,
+  to tell a search at its limit from a search that tried each member. With the limit {lean}`0`,
+  it reads only whether the list has a member. -/
 def search (check : α → Bool) : Nat → Proposals α → SearchOutcome α
   | _, nil => .exhausted
   | 0, cons _ _ => .stoppedAtLimit
