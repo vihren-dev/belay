@@ -442,8 +442,9 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   `tests/surface_check_screen_test.py`. The default `BlockCertificate` instance has
   its docstring, which the inventory of the finder root requires.
   Open from part G: the README text about `#sql_check` must say that a
-  conjunction with a false part is refuted when another part is undecided
-  (after part F, which edits the README). Cost notes, no change planned:
+  certified outcome `TestOutcome.fails` of the test of one part refutes a
+  conjunction, also when the test of the other part is undecided (after part F,
+  which edits the README). Cost notes, no change planned:
   `decodedCutTies` costs records times shown rows; the arrangements before
   `DISTINCT` are lazy but factorial.
 
