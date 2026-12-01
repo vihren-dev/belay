@@ -151,6 +151,35 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   Tests: `just dev-build` on the joined line, the kernel examples of the example files, and
   `python3 -m pytest tests/model_bag_axioms_test.py tests/model_bag_imports_test.py
   tests/model_certificate_imports_test.py`.
+- 2026-12-01: slice 2, the step of one block with its meaning and the theorems of D1. Files in
+  `Queries/Steps/`: `BlockStep` (`Query.blockStep`, the chain of `whereStep`, `recordsStep` and
+  `Query.orderTail`; `Query.blockStep_lawful`; `Query.blockTest`), `BlockChoice`
+  (`queryGroups_nodup`, `BlockCertificate.ofBlockChoice_valid`), `BlockMeaning`
+  (`Query.rankedResults`, `Query.rankedRun`, `Query.meaningOn`, soundness, completeness and the
+  sample over source rows), `BlockLaws` (`Query.meaning`, `BlockCertificate.ValidIn`,
+  `Query.certificateFails`, `Query.rankedRunIn`, `Query.sound`, `Query.complete`,
+  `Query.sample`) and `BlockStepExamples`. Decisions that the ADR does not fix:
+  - The meaning over a database folds `QuerySource.joinBag` over the sources and does not read
+    `Query.source`. `Query.meaning_iff` links it to the source rows for a query without a
+    derived source. `fromStep` is not a part of the chain, because it gives optional source
+    rows with a fault and the block step reads a bag of rows.
+  - `Query.meaningOn` binds the window as `Query.run` does. Without a bound window the meaning
+    permits no result.
+  - `run c` of D1 is `Query.rankedResults`, a definition over the functions of the evaluator.
+    `fails c` of D1 is `Query.certificateFails`; the name `Query.fails` is the overflow
+    predicate.
+  - Completeness over source rows gives a certificate whose ranked result is equal to the
+    result, with no premise about failures. The form of D1 adds the premise only for the one
+    certificate that the proof builds.
+  - The sample theorem has the premise that the default certificate does not fail, which is
+    weaker than the premise of D1.
+  - `queryGroups` gives no two equal lists of rows, so a certificate with one entry for each
+    group reads each entry back.
+  - `Step.validEach_iff` is a general lemma in `BlockChoice.lean`; it can move to
+    `Certificates/Each.lean`.
+  Tests: `just dev-build`, the kernel examples of `BlockStepExamples.lean`, and
+  `python3 -m pytest tests/model_bag_axioms_test.py tests/model_bag_imports_test.py
+  tests/model_certificate_imports_test.py`.
 
 ## Correction of ADR 0035 D3
 
