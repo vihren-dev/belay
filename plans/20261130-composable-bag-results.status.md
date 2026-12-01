@@ -397,6 +397,33 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   Tests: `just dev-build`, `python3 -m pytest tests/test_model_package.py
   tests/model_bag_axioms_test.py tests/surface_layers_test.py`.
 
+- Slice 2, the clients of the permitted output (stopped before its end; local, not pushed).
+  - Model: `Query.sumFree` with `Query.overflowOutcome_of_sumFree`
+    (`Schema/Dispatch/SumFreeOverflow.lean`); `Query.listableOn_of_ungrouped` and
+    `Query.permittedOn_of_listableOn` (`Schema/Dispatch/PermittedListable.lean`);
+    `runScriptPermits_query_iff` (`Programs/Scripts/PermittedMeaning.lean`). `NoWrites` now
+    excludes only a query with `SUM`.
+  - Package `belay`: `Sql.check_query_permitted` (`Programs/Claims/PermittedReadRule.lean`),
+    `sql_run` at a permitted read (`SqlRunPermitted.lean`), the tactic `sql_listed`, and the
+    screen of `#sql_check` with an undecided result (`SufficientTest.listed`,
+    `CheckUndecided.lean`).
+  - The comparison of `just dev-verdict` before and after shows no changed prediction.
+  - Stopped: some surface claims are false under the model, because a query that is not
+    listable gives `.permitted` (grouped bare columns under `NOCASE`, `SUM` whose overflow
+    depends on the order, `SUM` over REAL, extremum rows). Seven true claims have no restored
+    proof. The fourth review round had two "must" findings on `packages/belay/README.md`
+    (deferred to the next part). The surface tests `surface_select_rules_test`,
+    `surface_select_procedure_test`, `surface_group_values_test`,
+    `surface_expression_grouping_test` and one test of `surface_success_test` fail.
+  - Owner review of 2026-12-01, seven findings. Three parts work on them in parallel:
+    (E) an uncertain `SELECT DISTINCT` gives `.permitted` on the statement path and keeps its
+    refusal on the write and nested paths, `LIMIT 0` is listable, the missing kernel examples
+    of D12; (F) one bridge rule over the meaning for both output forms, a constrained output
+    in its premise, `sql_run` after a permitted read, the restated claims; (G) the
+    three-valued screen of `#sql_check`, the block finder with a bound window and lazy tie
+    candidates, the inventory of the finder root. `docs/semantic-subset.md` follows part E.
+  Tests: `just dev-build`, the `tests/surface_*_test.py` files except the tests named above.
+
 ## Correction of ADR 0035 D3
 
 - D3 gave a type without the proof; the ADR is corrected in the same commit as this note, and
