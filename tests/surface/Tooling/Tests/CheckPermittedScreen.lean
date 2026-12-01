@@ -6,7 +6,9 @@ open Belay.Sqlite Lean Elab
 ({lit}`Output.permitted`). The compiled tests cannot decide a claim about such a run, so the
 search does not report a counterexample there: it reports that it cannot decide, on which
 database, and what to do next. A run whose outputs list their results is screened in full, also
-in a claim whose other runs are undecided. The test is
+in a claim whose other runs are undecided. A conjunction is refuted when one part is false and
+the other is undecided, a premise that the tests cannot decide is reported with the reason, and
+a negation of a claim about a program has a compiled test. The test is
 {lit}`tests/surface_check_screen_test.py`. -/
 
 /-- Mark the message of one command, so the test reads each block. -/
@@ -38,3 +40,41 @@ def noConcatRow : Prop := ∀ db : Database, db.HasCatalog lettersSchema →
     | .ok rows => rows.length == 0 | .error _ => true) = true) (ExecutionContext.initial db {})
 
 labelled_sql "listed" in #sql_check noConcatRow
+
+/-- The number of pairs of rows of {lit}`t` whose values in {lit}`v` are not NULL and differ: a
+query whose step lists its result. -/
+def differentPairs : Script := sql "SELECT count(*) FROM t AS a, t AS b WHERE a.v < b.v"
+
+/-- The check that no two values in column {lit}`v` that are not NULL differ. It is false exactly
+on the databases at which {name}`concat` gives a permitted result. -/
+abbrev sameLetters (db : Database) : Prop :=
+  (query differentPairs).check (fun result _ => (match result with
+    | .ok [[.integer count]] => count == 0 | _ => false) = true) (ExecutionContext.initial db {})
+
+/-- The check of {name}`oneConcatRow` at one database: true, and undecided where two rows differ. -/
+abbrev oneConcatRowAt (db : Database) : Prop :=
+  (query concat).check (fun result _ => (match result with
+    | .ok rows => rows.length == 1 | .error _ => true) = true) (ExecutionContext.initial db {})
+
+/-- A false conjunction: its first part is false where its second part is undecided. The test of
+the conjunction fails there ({lit}`Belay.Sqlite.Check.SufficientTest.and`), so the search
+refutes the claim. -/
+def sameLettersAndOneRow : Prop := ∀ db : Database, db.HasCatalog lettersSchema →
+  sameLetters db ∧ oneConcatRowAt db
+
+labelled_sql "conjunction" in #sql_check sameLettersAndOneRow
+
+/-- A false claim with a premise that is undecided where its conclusion is false. The search
+cannot decide it and gives the reason. -/
+def oneRowGivesSameLetters : Prop := ∀ db : Database, db.HasCatalog lettersSchema →
+  oneConcatRowAt db → sameLetters db
+
+labelled_sql "undecided-premise" in #sql_check oneRowGivesSameLetters
+
+/-- A false negation of a claim about a program
+({lit}`Belay.Sqlite.Check.SufficientTest.not`): the count query always gives one row. -/
+def noPairsRow : Prop := ∀ db : Database, db.HasCatalog lettersSchema →
+  ¬ (query differentPairs).check (fun result _ => (match result with
+    | .ok rows => rows.length == 1 | .error _ => true) = true) (ExecutionContext.initial db {})
+
+labelled_sql "negation" in #sql_check noPairsRow

@@ -5,31 +5,32 @@ set_option doc.verso true
 
 /-! The databases that the compiled tests of a claim cannot decide. A query whose result the model
 permits in more than one way gives an output {name}`Belay.Sqlite.Model.Output.permitted`, and the
-compiled tests of programs are false at such an output whether the claim holds or not. The search
-does not certify such a database and records why. -/
+compiled tests of programs can be undecided at such an output
+({name}`Belay.Sqlite.Check.TestOutcome.undecided`). The search does not certify a database at
+which the claim is undecided, and records why. -/
 
 namespace Belay.Sqlite.Check
 
 open Lean Meta Elab Term
 
-/-- The compiled screens of a claim, from one compilation: for a database and a value, the screen
-of the claim ({name}`screenTerm`) and the screen of the databases at which the tests of the claim
-cannot decide it ({name}`screenTerm` with {lit}`undecided`). A database of the second screen
-satisfies the premises of the claim, and a run of its conclusion reaches a permitted output. The
-second screen is false everywhere when it does not build. It throws when the claim has no
-screen. -/
+/-- The two flags of a screen: whether the outcome fails, and whether it is undecided. -/
+def TestOutcome.flags (outcome : TestOutcome) : Bool × Bool :=
+  (outcome == .fails, outcome == .undecided)
+
+/-- The compiled screens of a claim, from one compilation of its outcome ({name}`screenTerm`):
+for a database and a value, the flags of the outcome ({name}`TestOutcome.flags`). The first flag
+is true when the outcome fails: the database satisfies the premises of the claim and falsifies
+its conclusion. The second flag is true when the outcome is undecided: the tests cannot decide a
+premise or the conclusion there, because a run reaches a permitted output, and no premise fails.
+It throws when the claim has no screen. -/
 def compileScreens (proposition environment : Expr) (named : Array (Name × Expr)) :
     TermElabM (Database → Value → Bool × Bool) := do
-  let refutes ← screenTerm proposition environment named
+  let outcome ← screenTerm proposition environment named
   let database := Lean.mkConst ``Database
   let value := Lean.mkConst ``Value
-  let never := mkLambda `database .default database (mkLambda `value .default value
-    (Lean.mkConst ``false))
-  let undecided ← try screenTerm proposition environment named (undecided := true)
-    catch _ => pure never
   let term ← withLocalDeclD `database database fun row => withLocalDeclD `value value fun cell =>
-    do mkLambdaFVars #[row, cell] (← mkAppM ``Prod.mk
-      #[(mkApp2 refutes row cell).headBeta, (mkApp2 undecided row cell).headBeta])
+    do mkLambdaFVars #[row, cell] (mkApp (Lean.mkConst ``TestOutcome.flags)
+      (mkApp2 outcome row cell).headBeta)
   checkCompiledClosure term
   let pair ← mkAppM ``Prod #[Lean.mkConst ``Bool, Lean.mkConst ``Bool]
   let type ← mkArrow database (← mkArrow value pair)
