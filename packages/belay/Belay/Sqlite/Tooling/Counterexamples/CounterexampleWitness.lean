@@ -108,8 +108,8 @@ When the decision cannot, its compiled test must have the certified outcome
 its negation certifies that. When the decision cannot, the next attempt is the compiled test of
 the conclusion with the certified outcome {name}`TestOutcome.fails`. When that attempt also
 gives no certificate, the last attempt applies to the equivalences of programs that
-{name}`refuteByActualRun?` supports: the claim gives equal actual runs at its concrete context,
-and a certified difference between those runs contradicts it. The complete refutation is kernel checked and
+{name}`refuteByActualRun?` supports: it refutes the claim when it certifies a difference
+between the two observed values of the claim at the concrete context. The complete refutation is kernel checked and
 audited, so unsupported propositions and invalid candidates throw without proving anything.
 Use {lit}`refuteWitness` for the database/environment convenience record. -/
 def refuteWith (proposition : Expr) (choose : Name → Expr → MetaM Expr)
