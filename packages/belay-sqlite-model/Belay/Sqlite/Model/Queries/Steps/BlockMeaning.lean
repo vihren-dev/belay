@@ -8,8 +8,8 @@ set_option doc.verso true
 {lit}`Query.meaningOn context query rows` is the meaning of the block step
 ({lit}`Query.blockStep`) on a bag of source rows, with the window of the query bound to the
 values of the context ({lit}`Query.bindWindow`), as {lit}`Query.run` binds it. When
-{lit}`Query.bindWindow` gives no query, the run is a mismatch, and the meaning permits no
-result.
+{lit}`Query.bindWindow` gives no query, the meaning permits no result; for a query that is not
+compound, the run is then a mismatch.
 {lit}`Query.rankedResults` is the ranked result that the evaluator computes with a certificate:
 its tie groups after the window, each as a bag. The theorems of ADR 0035, D1 hold over a list of
 source rows for each query that is not compound: when the window binds, each valid certificate
@@ -76,8 +76,9 @@ theorem Query.rankedResults_eq_shown (context : EvalContext) (query : Query)
 
 /-- The meaning of one query block on a bag of source rows {lit}`rows`: the results of the block
 step of the query with its window bound to the values of the context ({name}`Query.bindWindow`).
-When {name}`Query.bindWindow` gives {lean}`(none : Option Query)`, no result is permitted:
-SQLite stops the query with {lit}`datatype mismatch`. -/
+When {name}`Query.bindWindow` gives {lean}`(none : Option Query)`, no result is permitted.
+For a query that is not compound, {name}`Query.run` then reports a mismatch: SQLite stops the
+query with {lit}`datatype mismatch`. -/
 def Query.meaningOn (context : EvalContext) (query : Query) (rows : Bag (List Value)) :
     ND (Ranked (List Value)) :=
   fun result => ∃ bound, query.bindWindow context.parameters = some bound ∧
