@@ -7,9 +7,12 @@ set_option doc.verso true
 /-! The successful-result bridge of a SELECT (ADR 0027, D2): for a script of one SELECT, the
 observation {lit}`returnsResult` of a run is the claim {lit}`Sql.check` that every branch returns a
 successful result with the property. Both read the same step. A SELECT step that continues the run
-gives rows, an error, or a choice of at least two results
-({name}`Belay.Sqlite.Model.runScriptStep_select_output`), so a universal claim over the choices is
-never true without a result; a step that ends the run makes both sides false. -/
+gives rows, an error, a choice of at least two results or a permitted result
+({name}`Belay.Sqlite.Model.runScriptStep_select_output`). For the first three shapes a universal
+claim over the choices is never true without a result; a step that ends the run makes both sides
+false. A permitted result ({name}`Belay.Sqlite.Model.Output.permitted`) returns no result, but the
+results that it permits can each satisfy the claim, so the equivalence needs a step output that is
+not permitted. -/
 
 namespace Belay.Sqlite
 
@@ -59,16 +62,49 @@ theorem OutputChoice.forall_queryResult_iff {permits : Bags.Ranked (List Value) 
       · exact all first List.mem_cons_self
       · exact all rows member
 
+/-- For every output {lit}`a`, predicate of permitted results and property {lit}`Q` of a list of
+rows: if {lit}`a` returns a ranked result whose rows in the order of its sample have {lit}`Q`
+({name}`Output.returnsResult`), then each output that may be selected from {lit}`a`
+({name}`OutputChoice`) has a {name}`queryResult` that is a successful list of rows with {lit}`Q`.
+This direction of {name}`OutputChoice.forall_queryResult_iff` needs no shape of {lit}`a`: an output
+that returns no result, for example a permitted result, makes the premise false. Proof sketch: by
+cases on the selected output; the first result of a non-empty choice is a member of it. -/
+theorem OutputChoice.forall_queryResult_of_returnsResult {permits : Bags.Ranked (List Value) → Prop}
+    {actual : Output} (property : List (List Value) → Prop)
+    (returns : actual.returnsResult fun result => property (sampleRows result)) :
+    ∀ selected, OutputChoice permits actual selected →
+      match queryResult selected with | .ok rows => property rows | .error _ => False := by
+  rintro selected (rfl | choice)
+  · cases selected with
+    | rows found => exact returns
+    | oneOf results =>
+      cases results with
+      | nil => exact (returns.1 rfl).elim
+      | cons first _ => exact returns.2 first List.mem_cons_self
+    | done _ | error _ | unmodeled _ | permitted _ => exact returns.elim
+  · cases actual with
+    | oneOf results =>
+      obtain ⟨rows, member, rfl⟩ := choice
+      exact returns.2 rows member
+    | done _ | rows _ | error _ | unmodeled _ | permitted _ =>
+      first | exact returns.elim | exact choice.elim
+
 /-- For every script of one SELECT and every context and property {lit}`Q` of a list of rows: the
 program {name}`query` of the script checks the post "a successful list of rows with {lit}`Q`" at the
 context exactly when the output of the step of the statement at the context returns a ranked result
 whose rows in the order of its sample ({name}`sampleRows`) have {lit}`Q`
-({name}`Output.returnsResult`). A step that ends the run gives {name}`Output.unmodeled`, which returns
-nothing, and fails the check. Proof sketch: {name}`check_query` reads the step; a SELECT has one
-execution ({name}`runScriptStep_select_keeps`), and its output has one of the shapes of
-{name}`runScriptStep_select_output`, so {name}`OutputChoice.forall_queryResult_iff` applies. -/
+({name}`Output.returnsResult`), if the output of the step is not a permitted result
+({name}`Output.isPermitted` is false). A step that ends the run gives {name}`Output.unmodeled`,
+which returns nothing, and fails the check. Proof sketch: {name}`check_query` reads the step; a
+SELECT has one execution ({name}`runScriptStep_select_keeps`), and its output has one of the
+shapes of {name}`runScriptStep_select_output`; the premise excludes the permitted shape, so
+{name}`OutputChoice.forall_queryResult_iff` applies. -/
 theorem check_query_returnsResult_iff {script : Script} {one : script.statements.length = 1}
-    (select : script.isSelect = true) (property : List (List Value) → Prop) (state : ExecutionContext) :
+    (select : script.isSelect = true) (property : List (List Value) → Prop) (state :
+      ExecutionContext)
+    (listed : (runScriptStep runContext state.clock state.index state.connection
+      (script.statements[0]'(by rw [one]; exact Nat.one_pos)).1
+      (script.statements[0]'(by rw [one]; exact Nat.one_pos)).2).output.isPermitted = false) :
     (query script one).check (fun result _ => match result with | .ok rows => property rows | .error _ => False) state ↔
       (runScriptStep runContext state.clock state.index state.connection (script.statements[0]'(by rw [one]; exact Nat.one_pos)).1
         (script.statements[0]'(by rw [one]; exact Nat.one_pos)).2).output.returnsResult
@@ -85,7 +121,12 @@ theorem check_query_returnsResult_iff {script : Script} {one : script.statements
   | continued actual next others =>
     obtain ⟨rfl, rfl⟩ := runScriptStep_select_keeps step
     simp only [RunStep.output, RunStep.executions, List.mem_singleton, forall_eq]
-    exact OutputChoice.forall_queryResult_iff (runScriptStep_select_output step) property
+    simp only [List.getElem_cons_zero, step, RunStep.output] at listed
+    rcases runScriptStep_select_output step with rows | error | choice | ⟨sample, rfl⟩
+    · exact OutputChoice.forall_queryResult_iff (.inl rows) property
+    · exact OutputChoice.forall_queryResult_iff (.inr (.inl error)) property
+    · exact OutputChoice.forall_queryResult_iff (.inr (.inr choice)) property
+    · simp [Output.isPermitted] at listed
 
 /-- For every script of one SELECT and every context and property {lit}`Q` of a result: the program
 {name}`send` of the script checks the post "the one output returns a result with {lit}`Q`" at the
@@ -132,14 +173,21 @@ returns a ranked result whose rows in the order of its sample ({name}`sampleRows
 exactly when the program checks the post "a successful list of rows with {lit}`Q`" from the new
 connection of the environment ({name}`ExecutionContext.initial`). The program reads the rows of a
 result in the order of its sample, so both sides say nothing about the other orders of a tie group.
-An error, which {name}`query` gives as {lit}`.error code`, satisfies neither side. Proof sketch:
-{name}`Run.query_returnsResult_iff` and {name}`check_query_returnsResult_iff` read the same step. -/
+An error, which {name}`query` gives as {lit}`.error code`, satisfies neither side. The step on
+the new connection must not give a permitted result ({name}`Output.isPermitted` is false). Proof
+sketch: {name}`Run.query_returnsResult_iff` and {name}`check_query_returnsResult_iff` read the
+same step. -/
 theorem Run.returnsResult_query_iff {script : Script} {one : script.statements.length = 1}
-    (select : script.isSelect = true) (db : Database) (env : Env) (property : List (List Value) → Prop) :
+    (select : script.isSelect = true) (db : Database) (env : Env)
+    (listed : (runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
+      (script.statements[0]'(by rw [one]; exact Nat.one_pos)).1
+      (script.statements[0]'(by rw [one]; exact Nat.one_pos)).2).output.isPermitted = false)
+    (property : List (List Value) → Prop) :
     (db.run (query script one) env).returnsResult (fun result => property (sampleRows result)) ↔
       (query script one).check (fun result _ => match result with
         | .ok rows => property rows | .error _ => False) (ExecutionContext.initial db env) := by
-  rw [Run.query_returnsResult_iff one, check_query_returnsResult_iff select]
+  rw [Run.query_returnsResult_iff one, check_query_returnsResult_iff select property
+    (ExecutionContext.initial db env) listed]
   rfl
 
 end Belay.Sqlite

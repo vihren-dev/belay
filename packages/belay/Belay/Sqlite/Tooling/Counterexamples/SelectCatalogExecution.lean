@@ -25,7 +25,8 @@ position, catalog table {lit}`shape` and property {lit}`Q` of a ranked result ({
 * the query is calm ({name}`Resolved.Statement.Calm`), no compound, and binds no {lit}`LIMIT` or
   {lit}`OFFSET` parameter;
 * over the scanned rows of the table in {lit}`db` ({name}`Database.scanAt`), with the values of the
-  statement, the query has no overflow ({lit}`Query.fails`) and a certain {lit}`DISTINCT`;
+  statement, the query has no overflow in any arrangement ({lit}`Query.overflowOutcome`), a certain
+  {lit}`DISTINCT`, and gives no permitted result ({lit}`Query.permittedOn`);
 * every result that the model permits for the query over these rows has {lit}`Q`.
 
 The clock and the counters of the environment do not matter. The rule requires no row: an empty table
@@ -42,8 +43,14 @@ theorem Run.query_returns_catalog_rows {script : Script} {statement : Syntax.Sta
     (present : catalog.raw.catalog.tableAt position = some shape)
     (calm : (Resolved.Statement.query query []).Calm) (single : query.compound = none)
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
-    (noOverflow : query.fails (Resolved.EvalContext.bound parameters) (db.scanAt position) = false)
+    (noOverflow : query.overflowOutcome (Resolved.EvalContext.bound parameters) (db.scanAt position)
+      =
+      some false)
     (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) (db.scanAt position) = true)
+    (listed : query.permittedOn 0
+      ((db.raw.connection env.counters).state.counters.view (Resolved.Statement.query query
+        []).counterReads)
+      parameters db.raw [] = none)
     {property : Bags.Ranked (List Value) → Prop}
     (each : ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters) (db.scanAt position),
       property result) :
@@ -54,6 +61,6 @@ theorem Run.query_returns_catalog_rows {script : Script} {statement : Syntax.Sta
   have entry : script.statements[0]'(by rw [one]; decide) = (statement, parameters) := by simp [head]
   rw [entry, runScriptStep_output_at (Database.resolveState_of_catalog db catalog schema env.counters), observed]
   exact (resolvedStepOutput_calm_scan _ _ _ _ sources table calm single limitParameter offsetParameter
-    noOverflow distinct property).2 each
+    noOverflow distinct listed property).2 each
 
 end Belay.Sqlite

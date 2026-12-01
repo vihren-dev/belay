@@ -71,7 +71,8 @@ private theorem selectStep {catalog : Database} {stmt : Syntax.Statement} {args 
         ∃ f cs ns, q = Resolved.Query.simple [.first pos] f cs ns := ⟨_, _, _, simple⟩
     rw [resolvedStepOutput_calm_unordered _ _ _ _ calm rfl rfl rfl rfl rfl rfl
       (Resolved.Query.source_first _ _ _ _ _ rfl present) (by intro impossible; cases impossible)
-      (by simp [Resolved.Query.fails, Resolved.Query.simple]) rfl,
+      (by simp [Resolved.Query.overflowOutcome, Resolved.Query.simple]) rfl
+      (Resolved.Query.permittedOn_of_plain rfl rfl),
       Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
     rw [selectPlan_eq]
     exact (Output.bag_eq_iff_perm _ _).mpr perm

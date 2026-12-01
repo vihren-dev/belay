@@ -14,9 +14,10 @@ reads and the values bound to its parameters, over the database and the subqueri
 statement: the error of a window value that is not an integer
 ({name}`Resolved.QueryRun.mismatch`), of an integer overflow ({name}`Resolved.QueryRun.overflow`) or
 of a failing function ({name}`Resolved.Fault.must`), in this order; otherwise
-{name}`Output.ofResults` of the results that SQLite may give
-({name}`Resolved.Query.possibleOn`). It is {name}`Output.unmodeled` when the model has no source
-rows for the query. -/
+{name}`Output.permitted` of the sample when the model does not list the results
+({name}`Resolved.Query.permittedOn`), and else {name}`Output.ofResults` of the results that
+SQLite may give ({name}`Resolved.Query.possibleOn`). It is {name}`Output.unmodeled` when the model
+has no source rows for the query. -/
 def Resolved.Query.outputOn (query : Resolved.Query) (clock : Int) (counters : Counters) (parameters : List Value)
     (database : Database) (subqueries : List Resolved.Query) : Belay.Sqlite.Model.Output :=
   match query.runOn clock counters parameters database subqueries with
@@ -25,9 +26,11 @@ def Resolved.Query.outputOn (query : Resolved.Query) (clock : Int) (counters : C
     if run.mismatch then Belay.Sqlite.Model.Output.error ExecutionError.datatypeMismatch.primaryCode
     else if run.overflow then Belay.Sqlite.Model.Output.error ExecutionError.integerOverflow.primaryCode
     else if run.fault == .must then Belay.Sqlite.Model.Output.error ExecutionError.functionError.primaryCode
-    else match query.possibleOn clock counters parameters database subqueries with
-      | some results => Belay.Sqlite.Model.Output.ofResults results
-      | none => Belay.Sqlite.Model.Output.unmodeled "the model gives no result for this query"
+    else match query.permittedOn clock counters parameters database subqueries with
+      | some sample => Belay.Sqlite.Model.Output.permitted sample
+      | none => match query.possibleOn clock counters parameters database subqueries with
+        | some results => Belay.Sqlite.Model.Output.ofResults results
+        | none => Belay.Sqlite.Model.Output.unmodeled "the model gives no result for this query"
 
 /-- For every query, subqueries, clock value, index, values and state, and every run of the statement
 whose effect is that of the query ({name}`queryEffect`), the output of the statement from its run and
@@ -53,7 +56,11 @@ theorem Output.ofStep_query (query : Resolved.Query) (subqueries : List Resolved
     have possible : query.possibleOn clock counters parameters state.database subqueries = none := by
       simp [Resolved.Query.possibleOn, Resolved.Query.runOn] at ran ⊢
       simp [ran]
-    simp [queryEffect, SqlState.publish, SqlTransition.counted, haltError, possible]
+    have permitted : query.permittedOn clock counters parameters state.database subqueries = none :=
+      Resolved.Query.permittedOn_of_not_noneFails (by
+        simp only [Resolved.Query.runOn, Option.map_eq_none_iff] at ran
+        simp [Resolved.Query.readiness, ran])
+    simp [queryEffect, SqlState.publish, SqlTransition.counted, haltError, possible, permitted]
   | some pair =>
     obtain ⟨source, run⟩ := pair
     by_cases mismatch : run.mismatch = true

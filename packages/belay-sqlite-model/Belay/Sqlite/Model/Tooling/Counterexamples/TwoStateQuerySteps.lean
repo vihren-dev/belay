@@ -12,13 +12,15 @@ clean and the one result of the query has a row. -/
 
 namespace Belay.Sqlite.Model
 
-/-- For every calm query statement observed with an initial database, whose query has source rows without a fault
-and a bound window, and whose run has no window mismatch, no overflow and no fault, and whose one result has a row,
-the output of its step has rows. In plain words: when the model runs the query cleanly and the result is not
-empty, the observation sees rows, whatever the other sources are. Proof sketch: unfold the step; the statement
-reads no clock and no unknown counter, the model describes the run (no fault {lit}`may`), the run is no error, so
-the output is that of the results SQLite may give for the bound query, which has rows exactly when its one result
-has ({name}`Output.hasRows_possibleResults`). -/
+/-- For every calm query statement observed with an initial database, whose query has source rows
+and a bound window, whose run has no window mismatch, no overflow and no fault, whose readiness
+check ({name}`Resolved.Query.readinessWith`) does not refuse it, that has no permitted output
+({name}`Resolved.Query.permittedOn`), and whose one result has a row, the output of its step has
+rows. In plain words: when the model runs the query cleanly and the result is not empty, the
+observation sees rows, whatever the other sources are. Proof sketch: unfold the step; the statement
+reads no clock and no unknown counter, the model describes the run (the check does not refuse), the
+run is no error, so the output is that of the results SQLite may give for the bound query, which has
+rows exactly when its one result has ({name}`Output.hasRows_possibleResults`). -/
 theorem resolvedStepOutput_query_hasRows_of_clean_from (index : Nat) (connection : Connection)
     (parameters : List Value) (query bound : Resolved.Query) (subqueries : List Resolved.Query) (initial : Database)
     (source : Resolved.SourceRows) (run : Resolved.QueryRun)
@@ -27,8 +29,14 @@ theorem resolvedStepOutput_query_hasRows_of_clean_from (index : Nat) (connection
       connection.state.database (some initial) = some source)
     (window : query.bindWindow parameters = some bound)
     (ran : query.run (connection.queryContextFrom parameters query subqueries initial) source.rows = run)
-    (sourceClean : source.fault = .none) (mismatch : run.mismatch = false) (overflow : run.overflow = false)
+    (mismatch : run.mismatch = false) (overflow : run.overflow = false)
     (fault : run.fault = .none)
+    (ready : query.readinessWith (connection.queryContextFrom parameters query subqueries initial)
+      source run ≠
+      .refused)
+    (listed : query.permittedOn 0
+      (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+      parameters connection.state.database subqueries (some initial) = none)
     (results : bound.results (connection.queryContextFrom parameters query subqueries initial) source.rows ≠ []) :
     (resolvedStepOutput none index connection parameters (.query query subqueries) (some initial)).hasRows = true := by
   have hrun : query.runOn 0 (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
@@ -41,11 +49,13 @@ theorem resolvedStepOutput_query_hasRows_of_clean_from (index : Nat) (connection
     simp [Resolved.Query.possibleOn, found, window]
   unfold resolvedStepOutput
   simp only [statementClock, calm.readsClock, Bool.false_eq_true, ite_false, calm.firstUnknown]
-  simp only [SqlState.statementRun, runStatement, hrun, calm.subqueries_plain, sourceClean, fault, calm.firstUnknown,
-    Option.all_some, Bool.and_self, Bool.and_true, Option.isNone_none]
+  simp only [SqlState.statementRun, runStatement, hrun, Resolved.Query.readyWith,
+    calm.subqueries_plain,
+    calm.firstUnknown, Option.all_some, Bool.true_and, Option.isNone_none]
+  simp only [show (query.readinessWith _ source run != .refused) = true by simpa using ready]
   unfold Output.ofStep advanceRun advanceWith
   simp only [possibleOutput, queryEffect, mismatch, overflow, fault]
-  simp [SqlState.publish, SqlTransition.counted, haltError, possible]
+  simp [SqlState.publish, SqlTransition.counted, haltError, possible, listed]
   exact (Output.hasRows_possibleResults _ _ _).mpr results
 
 end Belay.Sqlite.Model

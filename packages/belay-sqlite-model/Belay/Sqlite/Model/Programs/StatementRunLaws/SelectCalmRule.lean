@@ -10,8 +10,9 @@ fallible call and read no clock and no counter ({lit}`Resolved.Statement.Calm`) 
 statement context of its values and subqueries ({lit}`Resolved.EvalContext.statement`), which is
 the context of its values alone when it has no subqueries. Without subqueries its expressions have
 no fault, and it is ready ({lit}`Connection.SelectReady`) when its source does not possibly fail,
-it does not overflow, and its {lit}`DISTINCT` is certain. With subqueries it is ready under an
-explicit premise that its expressions have no fault, when its window binds to the values. -/
+no aggregate overflows in any arrangement of the rows, and its {lit}`DISTINCT` is certain. With
+subqueries it is ready under an explicit premise that its expressions have no fault, when its window
+binds to the values. -/
 
 namespace Belay.Sqlite.Model
 
@@ -57,8 +58,9 @@ theorem Resolved.Statement.Calm.faultless_nil {query : Resolved.Query} (calm : (
 the query is no compound and its window binds to the query {lit}`bound` with the values
 ({name}`Resolved.Query.bindWindow`): when its source rows {lit}`source` in the statement context
 ({name}`Resolved.EvalContext.statement`) do not possibly fail, each expression of the query has no
-fault in that context over the empty row and over each source row, {lit}`bound` has no failing
-aggregate over them ({name}`Resolved.Query.fails`), and its {lit}`DISTINCT` is certain over them
+fault in that context over the empty row and over each source row, no aggregate of {lit}`bound`
+overflows over them in any arrangement of the rows ({name}`Resolved.Query.overflowOutcome` gives
+{lean}`some false`), and its {lit}`DISTINCT` is certain over them
 ({name}`Resolved.Query.distinctRecordsCertain`), the statement is ready at the clock value 0 with
 {lit}`bound` as the bound query ({name}`Connection.SelectReady`). For a query without a window
 parameter, {lit}`bound` is the query ({name}`Resolved.Query.bindWindow_literal`). The subqueries
@@ -78,8 +80,9 @@ theorem Connection.SelectReady.of_faultless (connection : Connection) (parameter
     (faultless : ∀ row ∈ [] :: source.rows, ∀ expression ∈ query.expressions,
       (expression.evaluate (Resolved.EvalContext.statement parameters connection.state.database subqueries) row).2 =
         .none)
-    (noOverflow : bound.fails (Resolved.EvalContext.statement parameters connection.state.database subqueries)
-      source.rows = false)
+    (noOverflow : bound.overflowOutcome
+      (Resolved.EvalContext.statement parameters connection.state.database subqueries) source.rows =
+        some false)
     (distinct : bound.distinctRecordsCertain (Resolved.EvalContext.statement parameters connection.state.database subqueries)
       source.rows = true) :
     connection.SelectReady 0 parameters query subqueries source bound := by
@@ -98,8 +101,9 @@ theorem Connection.SelectReady.of_faultless (connection : Connection) (parameter
 
 /-- For every connection, values and calm statement of a query that is no compound, has no
 window parameter and has no subqueries: when its source rows {lit}`source` in the context of the
-values ({name}`Resolved.EvalContext.bound`) do not possibly fail, it has no failing aggregate over
-them ({name}`Resolved.Query.fails`), and its {lit}`DISTINCT` is certain over them
+values ({name}`Resolved.EvalContext.bound`) do not possibly fail, no aggregate overflows over them
+in any arrangement of the rows ({name}`Resolved.Query.overflowOutcome` gives {lean}`some false`),
+and its {lit}`DISTINCT` is certain over them
 ({name}`Resolved.Query.distinctRecordsCertain`), the statement is ready at the clock value 0 with the
 query itself as the bound query ({name}`Connection.SelectReady`). Proof sketch:
 {name}`Connection.SelectReady.of_faultless`; calm expressions have no fault in the context of the
@@ -110,7 +114,8 @@ theorem Connection.SelectReady.of_calm (connection : Connection) (parameters : L
     (offsetParameter : query.offsetParameter = none)
     (found : query.source (Resolved.EvalContext.bound parameters) connection.state.database = some source)
     (sourceCertain : source.fault ≠ .may)
-    (noOverflow : query.fails (Resolved.EvalContext.bound parameters) source.rows = false)
+    (noOverflow : query.overflowOutcome (Resolved.EvalContext.bound parameters) source.rows = some
+      false)
     (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) source.rows = true) :
     connection.SelectReady 0 parameters query [] source query := by
   have faultless := calm.faultless_nil connection parameters (rows := source.rows)
@@ -122,9 +127,11 @@ theorem Connection.SelectReady.of_calm (connection : Connection) (parameters : L
 /-- Calm unordered output rule: for every clock, index, connection, values and calm statement of a
 query without subqueries that is no compound and has no window parameter, no {lit}`ORDER BY`, no
 {lit}`OFFSET` and no {lit}`LIMIT`: when its source rows {lit}`source` in the context of the values
-({name}`Resolved.EvalContext.bound`) do not possibly fail, it has no failing aggregate over them
-({name}`Resolved.Query.fails`), and its {lit}`DISTINCT` is certain over them
-({name}`Resolved.Query.distinctRecordsCertain`), the output of its step is the result rows of the query
+({name}`Resolved.EvalContext.bound`) do not possibly fail, no aggregate overflows over them in any
+arrangement of the rows ({name}`Resolved.Query.overflowOutcome` gives {lean}`some false`), its
+{lit}`DISTINCT` is certain over them ({name}`Resolved.Query.distinctRecordsCertain`), and the
+statement has no permitted output ({name}`Resolved.Query.permittedOn`), the output of its step is
+the result rows of the query
 over the source rows as one bag ({name}`Output.bag`), whatever the clock. Proof sketch:
 {name}`Connection.SelectReady.of_calm` and {name}`resolvedStepOutput_select_unordered`; a calm
 statement runs at the clock value 0, in the context of the values
@@ -136,14 +143,19 @@ theorem resolvedStepOutput_calm_unordered (clock : Option Clock) (index : Nat) (
     (unordered : query.orderBy = []) (noOffset : query.offset = 0) (noLimit : query.limit = none)
     (found : query.source (Resolved.EvalContext.bound parameters) connection.state.database = some source)
     (sourceCertain : source.fault ≠ .may)
-    (noOverflow : query.fails (Resolved.EvalContext.bound parameters) source.rows = false)
-    (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) source.rows = true) :
+    (noOverflow : query.overflowOutcome (Resolved.EvalContext.bound parameters) source.rows = some
+      false)
+    (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) source.rows =
+      true)
+    (listed : query.permittedOn 0
+      (connection.state.counters.view (Resolved.Statement.query query []).counterReads)
+      parameters connection.state.database [] = none) :
     resolvedStepOutput clock index connection parameters (.query query []) =
       Output.bag (query.results (Resolved.EvalContext.bound parameters) source.rows) := by
   have ready := Connection.SelectReady.of_calm connection parameters calm single limitParameter offsetParameter
     found sourceCertain noOverflow distinct
   rw [resolvedStepOutput_select_unordered clock index connection parameters
-    (by simp [statementClock, calm.readsClock]) ready unordered noOffset noLimit]
+    (by simp [statementClock, calm.readsClock]) ready listed unordered noOffset noLimit]
   have context := Connection.queryContext_of_quiet connection parameters query calm.quiet
   exact congrArg (fun context => Output.bag (query.results context source.rows)) context
 

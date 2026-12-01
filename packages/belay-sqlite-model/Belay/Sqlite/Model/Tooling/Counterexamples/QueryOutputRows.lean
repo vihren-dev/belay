@@ -51,7 +51,8 @@ theorem Output.hasNoRows_possibleResults (context : Resolved.EvalContext) (query
     rfl
 
 /-- For every query and statement data whose query has source rows {lit}`source` and a bound window
-{lit}`bound`, the output of the query has rows exactly when the run has no window mismatch, no
+{lit}`bound`, and no permitted sample ({name}`Resolved.Query.permittedOn` gives none), the output of
+the query has rows exactly when the run has no window mismatch, no
 overflow and no failing function, and the one result of the bound query has a row. Proof sketch:
 the three cases of an error give an error output, which has no rows; the last case is
 {name}`Resolved.Query.outputOn_clean` and {name}`Output.hasRows_possibleResults`. -/
@@ -59,7 +60,8 @@ theorem Resolved.Query.outputOn_hasRows (query : Resolved.Query) (clock : Int) (
     (parameters : List Value) (database : Database) (subqueries : List Resolved.Query)
     (source : Resolved.SourceRows) (bound : Resolved.Query)
     (found : query.source (Resolved.statementContext clock counters parameters database subqueries) database = some source)
-    (window : query.bindWindow parameters = some bound) :
+    (window : query.bindWindow parameters = some bound)
+    (listed : query.permittedOn clock counters parameters database subqueries = none) :
     (query.outputOn clock counters parameters database subqueries).hasRows = true ↔
       (query.run (Resolved.statementContext clock counters parameters database subqueries) source.rows).mismatch = false ∧
       (query.run (Resolved.statementContext clock counters parameters database subqueries) source.rows).overflow = false ∧
@@ -78,12 +80,14 @@ theorem Resolved.Query.outputOn_hasRows (query : Resolved.Query) (clock : Int) (
   by_cases fault : (query.run (Resolved.statementContext clock counters parameters database subqueries) source.rows).fault = .must
   · rw [Resolved.Query.outputOn_function query clock counters parameters database subqueries source found mismatch' overflow' fault]
     simp [Output.hasRows, mismatch', overflow', fault]
-  rw [Resolved.Query.outputOn_clean query clock counters parameters database subqueries source bound found window mismatch' overflow' fault,
+  rw [Resolved.Query.outputOn_clean query clock counters parameters database subqueries source bound
+    found window mismatch' overflow' fault listed,
     Output.hasRows_possibleResults]
   simp [mismatch', overflow', fault]
 
 /-- For every query and statement data whose query has source rows {lit}`source` and a bound window
-{lit}`bound`, the output of the query has no rows exactly when the run has no window mismatch, no
+{lit}`bound`, and no permitted sample ({name}`Resolved.Query.permittedOn` gives none), the output of
+the query has no rows exactly when the run has no window mismatch, no
 overflow and no failing function, and the one result of the bound query has no row. Proof sketch:
 the three cases of an error give an error output, which is no output without rows; the last case is
 {name}`Resolved.Query.outputOn_clean` and {name}`Output.hasNoRows_possibleResults`. -/
@@ -91,7 +95,8 @@ theorem Resolved.Query.outputOn_hasNoRows (query : Resolved.Query) (clock : Int)
     (parameters : List Value) (database : Database) (subqueries : List Resolved.Query)
     (source : Resolved.SourceRows) (bound : Resolved.Query)
     (found : query.source (Resolved.statementContext clock counters parameters database subqueries) database = some source)
-    (window : query.bindWindow parameters = some bound) :
+    (window : query.bindWindow parameters = some bound)
+    (listed : query.permittedOn clock counters parameters database subqueries = none) :
     (query.outputOn clock counters parameters database subqueries).hasNoRows = true ↔
       (query.run (Resolved.statementContext clock counters parameters database subqueries) source.rows).mismatch = false ∧
       (query.run (Resolved.statementContext clock counters parameters database subqueries) source.rows).overflow = false ∧
@@ -110,7 +115,8 @@ theorem Resolved.Query.outputOn_hasNoRows (query : Resolved.Query) (clock : Int)
   by_cases fault : (query.run (Resolved.statementContext clock counters parameters database subqueries) source.rows).fault = .must
   · rw [Resolved.Query.outputOn_function query clock counters parameters database subqueries source found mismatch' overflow' fault]
     simp [Output.hasNoRows, mismatch', overflow', fault]
-  rw [Resolved.Query.outputOn_clean query clock counters parameters database subqueries source bound found window mismatch' overflow' fault,
+  rw [Resolved.Query.outputOn_clean query clock counters parameters database subqueries source bound
+    found window mismatch' overflow' fault listed,
     Output.hasNoRows_possibleResults]
   simp [mismatch', overflow', fault]
 

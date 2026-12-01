@@ -61,7 +61,9 @@ theorem Resolved.Query.simpleTable_checks {db : Database} {position : Nat} {tabl
     simp [Query.runOn, emptyContext, found]
   refine ⟨?_, ran, mismatch, overflow, fault, ?_⟩
   · change query.described 0 {} parameters db [] = true
-    simp [Query.described, ran, ready.plain, fault, source]
+    simp only [Query.described, Query.readyWith, ran, Option.all_some]
+    simp [ready.plain, Query.readinessWith, source, fault, mismatch,
+      Query.overflowOn_of_not_aggregate (query := query) rfl rfl]
   · change query.possibleOn 0 {} parameters db [] = _
     simp [Query.possibleOn, emptyContext, found, ready.window,
       Query.possibleResults_unordered (query := query) _ rfl rfl rfl]
@@ -82,6 +84,8 @@ theorem resolvedStepOutput_simpleTable (clock : Option Clock) (index : Nat) (con
   rw [resolvedStepOutput_query_at clock index connection parameters _ [] (value := 0)
     (by simp [statementClock, calm.readsClock]) (by simp [calm.counterReads])]
   simp [calm.counterReads, Query.simpleTable_checks parameters present calm, Query.outputOn,
+    Query.permittedOn_of_plain (query := Query.simple [QuerySource.first position] filter columns
+      names) rfl rfl,
     Output.ofResults_singleton, Bags.Ranked.canon_canon, Output.bag]
 
 /-- At a common clock and with the same bound values, two calm scans have equal

@@ -41,7 +41,9 @@ attribute [sql_select_rule window] Resolved.Query.exists_sorted_of_meaningOn_win
   Resolved.Query.card_toBag_of_meaningOn
 
 /- The results of a query: the kept rows, the records, the groups and the order. -/
-attribute [sql_select_simp] Resolved.Query.fails Resolved.filtered filter_const_true Resolved.Query.uniqueRecords
+attribute [sql_select_simp] Resolved.Query.fails Resolved.Query.overflowOutcome
+  Resolved.Query.permittedOn_of_plain Resolved.filtered filter_const_true
+    Resolved.Query.uniqueRecords
   Resolved.records_plain Resolved.records_aggregate Resolved.filterMap_ite_eq_map_filter Resolved.queryGroups_grouped
   Resolved.Query.keepsGroup_of_having Resolved.Query.groupRecord Resolved.Query.groupContext
   Resolved.GroupCertificate.havingRowOr_default Resolved.GroupCertificate.call_default
