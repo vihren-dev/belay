@@ -19,9 +19,10 @@ that it finds shows that the result is permitted ({lit}`Query.searchWithOn_found
 about the result. The limit bounds the number of proposals that the search checks. The kernel
 builds the proposals only as far as the search reads them; compiled code builds the full list
 first, also when the first proposal passes. The proposals are the decoder proposals, then the
-candidates ({lit}`Finder.proposals`). Each list has, for each product of one choice of each
-reader of each group, one proposal for each arrangement before {lit}`DISTINCT` and of the tie
-groups. The number of arrangements of a call, a result column, the records before
+candidates ({lit}`Finder.proposals`). The list of the candidates has, for each product of one
+choice of each reader of each group, one proposal for each arrangement before {lit}`DISTINCT` and
+of the tie groups. The list of the decoder proposals has the same over the decoded arrangements,
+and is empty when no result column decodes. The number of arrangements of a call, a result column, the records before
 {lit}`DISTINCT` or a tie group grows with the factorial of the number of its rows.
 -/
 
