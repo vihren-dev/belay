@@ -114,6 +114,43 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   the joined line, the kernel examples of `BlockCertificateExamples.lean`,
   `python3 -m pytest tests/test_model_package.py -k "not installed"`, and `just dev-verdict`
   before and after the change with equal prediction files.
+- 2026-12-01: slice 2, steps of the aggregate calls, of a group, of the records and of the
+  order tail, in this line by rebase. Files: `Queries/Steps/` (`ExtremumStep`,
+  `ExtremumClassLaws`, `AggregateSteps`, `CallSteps`, `CallStepExtrema`, `CallStepTests`,
+  `RowReader`, `KeyedEntries`, `AllStepLists`, `GroupBlock`, `GroupBlockLaws`, `GroupStep`,
+  `GroupStepRun`, `GroupStepValid`, `GroupStepCovers`, `GroupStepLaws`, `GroupingStep`,
+  `RecordsStep`, `RecordsStepValid`, `OrderSteps`, `OrderStepAgreement`,
+  `OrderStepCompleteness` and their example files), `Certificates/` (`SameResults`,
+  `DistinctStep`, `WindowCertainty`, `RankWindowStep`, `OrderTail`) and `Bags/`
+  (`TieGroupsApart`, `ArrangeGroups`). Main statements: `callStep_lawful`,
+  `groupRecordStep_lawful`, `recordsStep_lawful`, `recordsStep_run`, `recordsStep_permits`,
+  `recordsStep_sample`, `Query.orderTail_lawful`, `Query.results_eq_orderTail`,
+  `Query.results_default_eq_sample` and `Query.exists_valid_of_orderTail_valid`.
+  Decisions that the ADR does not fix:
+  - The step of a call and the step of a group take the choice type of the certificate
+    (`CallChoice`, `GroupCertificate`), with the check and the run of the evaluator. Their
+    meaning is the meaning of a step that the combinators compose. `Step.SameResults` links the
+    two: each valid choice of one step shows a result of a valid choice of the other. So the law
+    and each certainty test carry over.
+  - Difference from the letter of D8: the arms of `Aggregate.eval` do not call the definitions of
+    the step files. The run of the step of a call is the evaluator, by definition
+    (`callStep_stepWith`). The direction is step to evaluator, not evaluator to step. One
+    definition still gives the value. The ADR text gets this correction with the next change of
+    the ADR.
+  - Equal calls of a query share one choice: the group step chooses once for each call of
+    `query.groupCalls`, which is the list of the calls without repetitions.
+  - A reader of a row (result column, ORDER BY term, HAVING) chooses its row without regard to a
+    `min` or `max` call beside it, as D4 says for readers. The resolver refuses a bare column,
+    so this choice reaches only the readers that the resolver passes.
+  - The choice of the order tail is the pair of the DISTINCT arrangement and the list of the tie
+    arrangements of the certificate. Each list of tie arrangements is a valid choice.
+  - `Step.classesSingle` is the certainty test of DISTINCT over whole records, for the listing
+    work.
+  Not done by these steps: the direction from a valid choice of the records step to a block
+  certificate (the order tail has it), compound queries and subqueries.
+  Tests: `just dev-build` on the joined line, the kernel examples of the example files, and
+  `python3 -m pytest tests/model_bag_axioms_test.py tests/model_bag_imports_test.py
+  tests/model_certificate_imports_test.py`.
 
 ## Correction of ADR 0035 D3
 
