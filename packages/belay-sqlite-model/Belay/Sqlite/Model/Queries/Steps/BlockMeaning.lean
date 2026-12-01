@@ -7,13 +7,15 @@ set_option doc.verso true
 
 {lit}`Query.meaningOn context query rows` is the meaning of the block step
 ({lit}`Query.blockStep`) on a bag of source rows, with the window of the query bound to the
-values of the context ({lit}`Query.bindWindow`), as {lit}`Query.run` binds it. A value of the
-window that is not an integer is a mismatch, and the meaning then permits no result.
+values of the context ({lit}`Query.bindWindow`), as {lit}`Query.run` binds it. When
+{lit}`Query.bindWindow` gives no query, the run is a mismatch, and the meaning permits no
+result.
 {lit}`Query.rankedResults` is the ranked result that the evaluator computes with a certificate:
 its tie groups after the window, each as a bag. The theorems of ADR 0035, D1 hold over a list of
-source rows for each query that is not compound: each valid certificate gives a permitted
-result, each permitted result comes from a valid certificate, and the default certificate gives
-a permitted result of which the rows of the run are an arrangement.
+source rows for each query that is not compound: when the window binds, each valid certificate
+gives a permitted result; each permitted result comes from a valid certificate; and when the
+window binds, the default certificate gives a permitted result of which the rows of the run are an
+arrangement.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -74,8 +76,8 @@ theorem Query.rankedResults_eq_shown (context : EvalContext) (query : Query)
 
 /-- The meaning of one query block on a bag of source rows {lit}`rows`: the results of the block
 step of the query with its window bound to the values of the context ({name}`Query.bindWindow`).
-When a bound value is not an integer, no result is permitted: SQLite stops the query with
-{lit}`datatype mismatch`. -/
+When {name}`Query.bindWindow` gives {lean}`(none : Option Query)`, no result is permitted:
+SQLite stops the query with {lit}`datatype mismatch`. -/
 def Query.meaningOn (context : EvalContext) (query : Query) (rows : Bag (List Value)) :
     ND (Ranked (List Value)) :=
   fun result => ∃ bound, query.bindWindow context.parameters = some bound ∧
