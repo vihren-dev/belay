@@ -46,6 +46,10 @@ example : sumOrderTest [maxValue, .integer 1, .real 0] = some .never := by decid
 {name}`RangeExit.sometimes`. -/
 example : sumOrderTest [.integer (2 ^ 64), .integer (-(2 ^ 64))] = none := by decide +kernel
 
+/-- An input that converts to a double comes before the range check: with a REAL input, a weight
+outside the 64-bit range still gives {name}`RangeExit.never`, because {lit}`SUM` is approximate. -/
+example : sumOrderTest [.integer (2 ^ 64), .real 0] = some .never := by decide +kernel
+
 /-- The model's {lit}`SUM` agrees with the test on one order: {lit}`MAX, 1, -1` fails, and
 {lit}`MAX, -1, 1` does not. -/
 example : (sumOf [maxValue, .integer 1, .integer (-1)]).sumValue.isNone = true ∧
