@@ -49,7 +49,8 @@ def absFilter : Syntax.Expr := .compare .eq (.call "abs" [.identifier (name! "x"
 of a result code: when {name}`absCondition` may fail on a source row of the table, the run of
 {name}`absScript` returns neither a result with {lit}`Q` nor an error with {lit}`E`. Proof sketch:
 {name}`Run.send_unready`; the run of the query possibly fails ({name}`Resolved.Query.run_single`),
-because the filter may fail on the row and a query with a source does not certainly fail. -/
+because the filter may fail on the row and a query with a source does not certainly fail, so the
+readiness check refuses ({name}`Resolved.Query.readinessWith`). -/
 theorem abs_where_unmodeled (db : Database) (env : Env) (position : Nat) (table : CatalogTable)
     (found : db.raw.catalog.findTable (name! "t") = some (position, table))
     (resolves : FilterResolves runContext.profile.dqsDml
@@ -69,7 +70,7 @@ theorem abs_where_unmodeled (db : Database) (env : Env) (position : Nat) (table 
   refine Run.send_unready rfl db env (runScriptStep_output_of_resolved resolved) (value := 0) (by simp [statementClock, quiet.readsClock])
     (quiet.firstUnknown _)
     (Resolved.Query.source_first _ _ _ position _ rfl (Database.table_of_findTable db.raw _ position table found))
-    (.inr (.inr ?_)) property code
+    (.inr ?_) property code
   rw [context, Resolved.Query.run_single _ _ _ rfl (Resolved.Query.bindWindow_literal _ _ rfl rfl)]
   have mayFail :
       (Resolved.Query.simple [.first position] (some absCondition) [.scalar (.literal (.integer 1))] ["1"]).mayFail
@@ -84,7 +85,9 @@ theorem abs_where_unmodeled (db : Database) (env : Env) (position : Nat) (table 
         (Resolved.EvalContext.bound []) (Resolved.sourceRows { shape := table, rows := db.raw.rows.getD position [] }) =
         false := by
     simp [Resolved.Query.mustFail, Resolved.Query.simple]
-  simp only [mustFail, mayFail, Bool.false_eq_true, ite_false, Bool.true_or, ite_true]
+  simp only [Resolved.Query.readinessWith, mustFail, mayFail, Bool.false_eq_true, ite_false,
+    Bool.true_or, ite_true, true_or]
+  simp
 
 /-- The catalog position and the table of {lit}`t` in {name}`numbers`. -/
 def numbersTable : Nat × CatalogTable := (numbers.raw.catalog.findTable (name! "t")).get (by decide +kernel)

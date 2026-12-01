@@ -1,6 +1,6 @@
 import Belay.Sqlite.Tooling.Counterexamples.CheckDomain
 import Belay.Sqlite.Tooling.Counterexamples.CheckData
-import Belay.Sqlite.Tooling.Counterexamples.CheckScreen
+import Belay.Sqlite.Tooling.Counterexamples.CheckUndecided
 import Belay.Sqlite.Tooling.Counterexamples.SampleCandidates
 import Belay.Sqlite.Tooling.Counterexamples.ReplayDatabaseSql
 
@@ -84,7 +84,9 @@ that the claim's equality premises name ({name}`domainDatabases`) and the genera
 ({name}`Sampling.candidates`) that the screen accepts, in order, stopping at the first accepted
 result. The generated candidates of a value are at most its share of the candidate count that
 is left ({name}`valueShare`). The screen is {name}`SampleConfig.screen`, else the compiled screen of the claim
-({name}`compileScreen`). A claim without a screen gets only the explicit witnesses, the empty
+({name}`compileScreens`). A database at which the tests cannot decide the claim, because a run
+reaches a permitted output, is not certified, and its reason is recorded
+({name}`undecidedReason`). A claim without a screen gets only the explicit witnesses, the empty
 database and the named databases, and the reason is recorded ({name}`recordReason`). A schema without
 SQL text ({name}`schemaText?`) that a replay cannot build from its catalog ({name}`Replay.databaseSql`)
 records its reason too. The
@@ -97,13 +99,14 @@ The callback can demand a certificate plus replay, or impose another acceptance 
 Finite search failure supplies no evidence for a universal proposition. -/
 def visitCandidates (proposition : Expr) (config : SampleConfig)
     (accept : Witness → Option (Screen × Value) → TermElabM α) : TermElabM (Option α) := do
-  let screen ← match config.screen with
-    | some screen => pure (some screen)
+  let screens ← match config.screen with
+    | some screen => pure (some fun database value => (screen database value, false))
     | none =>
-      try some <$> speculative (compileScreen proposition config.environment config.named)
+      try some <$> speculative (compileScreens proposition config.environment config.named)
       catch error =>
         recordReason s!"the search could not compile a screen for this claim ({← error.toMessageData.toString}), so it tried only the supplied databases, the empty database and the databases that the claim names; supply a counterexample with (db := ...)"
         pure none
+  let screen : Option Screen := screens.map fun both database value => (both database value).1
   let mut tried := 0
   for witness in config.witnesses do
     if tried >= config.candidates then return none
@@ -123,10 +126,11 @@ def visitCandidates (proposition : Expr) (config : SampleConfig)
     let some witness ← attempt (fillValueInputs proposition initial value) | continue
     tried := tried + 1
     -- The kernel certifies the empty database only when the screen accepts it.
-    let some screensEmpty ← match screen with
-        | some screen => attempt (awaitCompiled fun _ => screen Database.empty value)
-        | none => pure (some true)
+    let some (screensEmpty, undecidedEmpty) ← match screens with
+        | some both => attempt (awaitCompiled fun _ => both Database.empty value)
+        | none => pure (some (true, false))
       | return none
+    if undecidedEmpty then recordReason (undecidedReason Database.empty)
     if screensEmpty then
       if let some result ← attempt (accept witness (screen.map (·, value))) then return some result
     for database in domain do
@@ -136,7 +140,7 @@ def visitCandidates (proposition : Expr) (config : SampleConfig)
         return some result
     -- No inferred Value binder means later parameter values would repeat this sequence.
     let last := witness.named == config.named
-    let some screen := screen | if last then return none else continue
+    let some both := screens | if last then return none else continue
     let sites := (← attempt (querySites proposition witness.choose witness.database)).getD {}
     let scripts ← sites.sites.filterMapM fun site => do
       if (← attempt (scriptValue site.script)).isSome then return some site.script
@@ -165,19 +169,28 @@ def visitCandidates (proposition : Expr) (config : SampleConfig)
       let limit := start + (valueEnd - tried)
       -- The screen of the last candidate also runs in the timed task: the list can end at the
       -- limit without the stop test.
-      let some (candidates, accepted) ← attempt do
+      -- The search stops at a database that the tests refute or cannot decide.
+      let stops := fun database =>
+        let (refutes, undecided) := both database value; refutes || undecided
+      let some (candidates, accepted, refutes) ← attempt do
           awaitCompiled fun _ =>
             let candidates := Sampling.candidates baseDatabase constants touched config.maxRows
-              config.randomSamples config.seed config.size limit fun index database => start ≤ index && screen database value
-            (candidates, candidates.size > start && candidates.back?.any (screen · value))
+              config.randomSamples config.seed config.size limit
+              fun index database => start ≤ index && stops database
+            (candidates, candidates.size > start && candidates.back?.any stops,
+              candidates.back?.any fun database => (both database value).1)
         | return none
       tried := tried + (candidates.size - start)
       let some candidate := candidates.back? | break
       unless accepted do break
       position := candidates.size
+      -- A database that the tests cannot decide is not certified; its reason is recorded.
+      unless refutes do
+        recordReason (undecidedReason candidate)
+        continue
       let proposal := if candidate.raw == base then { witness with database := baseExpression, value := some candidate }
         else witness.generated candidate schemaText
-      if let some result ← attempt (accept proposal (some (screen, value))) then
+      if let some result ← attempt (accept proposal (screen.map (·, value))) then
         return some result
     if last then return none
   return none

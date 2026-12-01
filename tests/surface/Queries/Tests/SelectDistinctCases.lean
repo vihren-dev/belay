@@ -108,7 +108,11 @@ theorem distinct_customers (db : Database) (env : Env) (schema : db.HasCatalog o
     · simp [Resolved.sameRecord, Resolved.sameOutput, equal] at same
   rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := distinctCustomers) rfl distinctCustomers_one db env (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)) (by unfold Resolved.Statement.Calm; decide)
-    rfl rfl rfl rfl certain]
+    rfl rfl rfl rfl certain
+    (Resolved.Query.permittedOn_of_listableOn fun source found => by
+      obtain rfl := Option.some.inj (found.symm.trans (Resolved.Query.source_first _ _ _ _ _ rfl
+        (Database.table_of_findTable db.raw _ _ _ (orders_found db schema))))
+      exact Resolved.Query.listableOn_of_ungrouped rfl certain)]
   exact fun result member _ arranged => distinct_rule identical member arranged
 
 /-- {name}`mixed` with the two spellings of {lit}`acme` in the other order. -/

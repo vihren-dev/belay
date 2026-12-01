@@ -32,3 +32,21 @@ def test_screen_proposes_and_certification_decides(runtime_root: Path, tmp_path:
     assert blocks["slow"].startswith(
         "SQL check: unknown; the search reached its time limit; increase sql.checkTimeLimit"), blocks["slow"]
     assert "error" not in result.stdout.lower(), result.stdout
+
+
+@pytest.mark.timeout(200)
+def test_screen_reports_permitted_runs_as_undecided(runtime_root: Path, tmp_path: Path) -> None:
+    """CheckSamples.visitCandidates with CheckUndecided.compileScreens: a true claim about a
+    group_concat query is unknown with the reason that the check cannot decide it on a database
+    whose step gives a permitted result, and no counterexample; a false claim about the same query
+    is still refuted on a database whose run lists its results (SufficientTest.refutable)."""
+    result = run_command(surface_command(runtime_root, fixture_file("CheckPermittedScreen.lean"),
+                                         tmp_path), cwd=tmp_path, timeout=180)
+    assert result.returncode == 0, result.diagnostic()
+    blocks = split_blocks(result.stdout)
+    assert blocks["undecided"].startswith(
+        "SQL check: unknown; the check cannot decide the claim on the database `"), \
+        blocks["undecided"]
+    assert "Prove the claim with sql_run or sql_select" in blocks["undecided"], blocks["undecided"]
+    false_answer(blocks["listed"])
+    assert "error" not in result.stdout.lower(), result.stdout

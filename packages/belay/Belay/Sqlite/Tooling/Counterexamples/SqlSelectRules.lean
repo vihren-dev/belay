@@ -1,5 +1,6 @@
 import Belay.Sqlite.Queries.Automation.SqlSelectRule
 import Belay.Sqlite.Tooling.Counterexamples.SelectCatalogCheck
+import Belay.Sqlite.Programs.Claims.PermittedReadRule
 
 set_option doc.verso true
 
@@ -14,5 +15,9 @@ namespace Belay.Sqlite.Select
 
 attribute [sql_select_rule execution] Run.query_returns_catalog_rows Sql.check_query_catalog_rows
   Sql.check_query_catalog_rows_at
+
+/- A query whose step gives a permitted result: the goal becomes a goal over the meaning of the
+query, which the meaning rules of the other phases read. -/
+attribute [sql_select_rule execution] Sql.check_query_permitted
 
 end Belay.Sqlite.Select

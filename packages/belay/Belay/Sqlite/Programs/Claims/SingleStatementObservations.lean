@@ -78,8 +78,11 @@ theorem sendStatements_single_branch (statement : Syntax.Statement) (values : Li
 /-- For two programs that each send one statement, at any inputs, when each continuing step has no
 further execution, if the steps have equal outputs and equal predicates of permitted results
 ({name}`runScriptPermits`, ADR 0035 D9) then the actual observations are equal and the sets of
-branch observations are equal. At this revision equal outputs give the second premise
-({name}`runScriptPermits_iff_of_output_eq`). Proof sketch: {name}`sendStatements_single_actual` and
+branch observations are equal. When the output of the first step is not
+{name}`Output.permitted`, equal outputs give the second premise
+({name}`runScriptPermits_iff_of_output_eq`); for a permitted output they do not, because two
+queries with different meanings can have the same sample. Proof sketch:
+{name}`sendStatements_single_actual` and
 {name}`sendStatements_single_branch` depend on the step only through its output and its predicate.
 -/
 theorem sendStatements_single_observations (first second : Syntax.Statement) (firstValues secondValues : List Value)

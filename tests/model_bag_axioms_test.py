@@ -85,6 +85,7 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Resolved.Aggregate.avg_total_perm_of_certain", "foldl_add_filter_notNull",
     "Json.groupMembers_filter", "runScriptPermits_index",
     "runScriptPermits_of_output", "runScriptPermits_of_check", "not_runScriptPermits_of_listed",
+    "runScriptPermits_iff_meaningPermits", "runScriptPermits_query_iff",
 )) + tuple(f"Belay.Sqlite.Model.Resolved.{name}" for name in (
     "Query.readinessOn_noneFails", "Query.readinessOn_fails", "Query.certificateFails_of_noneFails",
     "Query.certificateFails_of_fails", "Query.fails_of_overflowOutcome", "Aggregate.fails_arrange",
@@ -129,6 +130,8 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Query.perm_of_meaningOn", "Query.exists_sorted_of_meaningOn_window",
     "Query.card_toBag_of_meaningOn", "Query.perm_of_meaningOn_plain", "Query.mem_meaningOn_plain",
     "Query.mem_meaningOn_ungrouped", "Query.arrange_meaningOn_ungrouped",
+    "Query.overflowExits_of_sumFree", "Query.overflowOutcome_of_sumFree",
+    "Query.listableOn_of_ungrouped", "Query.permittedOn_of_listableOn",
 ))
 """The audit checks these theorems of the bag module, the certificate module and the query steps
 for forbidden axioms."""

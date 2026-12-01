@@ -38,7 +38,9 @@ theorem schema_projection (script : Script) (db : Database)
   have output := Script.outputOn_resolved script db statement parameters [] _ after head resolved
   rw [resolvedStepOutput_calm_unordered none 0 db.raw.connection parameters
     (source := { rows := Resolved.sourceRows table, width := table.shape.columns.length, fault := .none }) calm
-    rfl rfl rfl rfl rfl rfl (Resolved.Query.source_first _ _ _ position table rfl present) (by simp) rfl rfl] at output
+    rfl rfl rfl rfl rfl rfl (Resolved.Query.source_first _ _ _ position table rfl present)
+    (by simp) rfl rfl
+    (Resolved.Query.permittedOn_of_plain rfl rfl)] at output
   rw [Script.query_outputs isQuery db, output]
   refine ⟨_, rfl, ?_⟩
   intro row member

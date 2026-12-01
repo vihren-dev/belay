@@ -10,19 +10,19 @@ open Lean Meta Elab Tactic
 /-- The hints that the user passes: rules and facts, for example a catalog premise {lit}`schema`. -/
 abbrev Hints := Array (TSyntax `term)
 
-/-- Run a tactic on one goal. The result is {lean}`true` when the tactic closes the goal; otherwise the
-state is restored and the result is {lean}`false`. The list of goals stays as it was. -/
+/-- Run a tactic on one goal. The result is {lean}`true` when the tactic closes the goal; otherwise,
+also when the tactic reaches a limit of recursion depth or heartbeats, the state is restored and the
+result is {lean}`false`. The list of goals stays as it was. -/
 def closesWith (goal : MVarId) (tactic : TSyntax `tactic) : TacticM Bool := do
   let saved ← Tactic.saveState
-  try
+  tryCatchRuntimeEx (do
     setGoals [goal]
     withoutRecover (Term.withoutErrToSorry (evalTactic tactic))
     if (← getGoals).isEmpty then
       setGoals saved.tactic.goals
       return true
     saved.restore
-    return false
-  catch _ =>
+    return false) fun _ => do
     saved.restore
     return false
 

@@ -1,5 +1,6 @@
 import Belay.Sqlite.Programs.Automation.SqlRunDelete
 import Belay.Sqlite.Programs.Automation.SqlSelect
+import Belay.Sqlite.Programs.Automation.SqlRunPermitted
 import Belay.Sqlite.Programs.Claims.CompileSelect
 
 set_option doc.verso true
@@ -51,18 +52,22 @@ partial def runGoal (hints : Hints) (first : Bool) (fuel : Nat) (goal : MVarId) 
       let goal ← goal.replaceTargetDefEq (mkAppN target.getAppFn (target.getAppArgs.set! 1 unfolded))
       runGoal hints first (fuel - 1) goal
 where
-  /-- Apply the rule of a read to a goal whose program is a single or a query of one SELECT statement. The
-  procedure of {lit}`sql_select` proves the check of a query first; when it does not close it, the goals of
-  the rule are the model coverage and the post for every selected output. -/
+  /-- Apply the rule of a read to a goal whose program is a single or a query of one SELECT
+  statement. The procedure of {lit}`sql_select` proves the check of a query first. When it does not
+  close it and the output of the step is permitted, the rule {name}`Sql.check_query_permitted` gives
+  a goal over the meaning of the query ({name}`permittedRead?`), in which the program continues.
+  Otherwise the goals of the rule are the model coverage and the post for every selected output. -/
   runRead (hints : Hints) (first : Bool) (fuel : Nat) (goal : MVarId) (script : Expr) (single : Bool) : TacticM (List MVarId) := do
     let some (statement, values, rest) ← firstStatement? script
       | stuck first goal "the script is not a list of statements that Lean can read."
     unless ← isLast rest do return ← stuck first goal "a query reads one statement, and the script has more."
     unless (← statementKind? statement) == some ``Model.Syntax.Statement.select do
       return ← stuck first goal "only a SELECT statement has a rule for its rows."
+    let (statement, values) := (← exprToSyntax statement, ← exprToSyntax values)
     unless single do
       if ← closesBySelect hints goal then return []
-    let (statement, values) := (← exprToSyntax statement, ← exprToSyntax values)
+      if let some entered ← permittedRead? hints goal statement values then
+        return ← runGoal hints false (fuel - 1) entered
     setGoals [goal]
     if single then
       evalTactic (← `(tactic| refine Sql.check_single_select (statement := $statement) (values := $values) rfl rfl ?modeled ?reached))
@@ -133,7 +138,7 @@ the goal and the messages stay as they were, and the step rule of the read appli
           let (_, entered) ← new.introN names.length names
           open_ := open_ ++ (← runGoal hints false (fuel - 1) entered)
       else
-        unless ← closeSide hints tag new do
+        unless (← closeSide hints tag new) || (← closesModeledByEvaluation hints tag new) do
           open_ := open_ ++ [new]
           blocked := blocked || blockingPremises.contains tag
     return (← variables.filterM fun data => return !(← data.isAssigned)) ++ open_

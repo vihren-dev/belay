@@ -82,8 +82,9 @@ theorem whereOne_claims {script : Script} {isQuery : script.isQuery = true} (sta
         have empty : row = [] := by simpa using member
         subst empty
         exact Resolved.Query.selectOneWhere_faultless _ main quiet expression inside)
-      (by simp [Resolved.Query.fails, Resolved.Query.simple])
-      (by simp [Resolved.Query.distinctRecordsCertain, Resolved.Query.simple]) property)
+      (by simp [Resolved.Query.overflowOutcome, Resolved.Query.simple])
+      (by simp [Resolved.Query.distinctRecordsCertain, Resolved.Query.simple])
+      (Resolved.Query.permittedOn_of_not_covered rfl) property)
   have holds : Holds script db isQuery ↔
       Resolved.truthy (main.eval (Resolved.EvalContext.statement parameters db.raw [inner]) []) = true :=
     (rule _).trans ((Resolved.Query.forall_possibleResults_ne_nil_plain rfl rfl rfl rfl rfl).trans
