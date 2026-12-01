@@ -1,6 +1,5 @@
 import Belay.Sqlite.Programs.StatementRunLaws.DerivedColumnMigration
 import Belay.Sqlite.Schema.Columns.DerivedColumnReads
-import Belay.Sqlite.Model.Programs.Scripts.PermittedSample
 
 set_option doc.verso true
 
