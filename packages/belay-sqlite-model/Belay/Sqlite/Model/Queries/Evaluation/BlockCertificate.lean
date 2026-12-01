@@ -150,6 +150,9 @@ structure BlockCertificate where
   ties : List (List Record) := []
   deriving Repr, DecidableEq
 
+/-- The default certificate has no choices: each group has its default choices, the records
+stay in the order of the evaluator before {lit}`SELECT DISTINCT`, and no tie group is
+rearranged. -/
 instance : Inhabited BlockCertificate := ⟨{}⟩
 
 /-- The choices of the group with the rows {lit}`group`, or the default choices without an

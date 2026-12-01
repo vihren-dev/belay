@@ -66,6 +66,15 @@ def sameLettersAndOneRow : Prop := ∀ db : Database, db.HasCatalog lettersSchem
 
 labelled_sql "conjunction" in #sql_check sameLettersAndOneRow
 
+/-- The same false conjunction with its parts in the other order: the undecided part is first.
+The certificate of the counterexample comes from the compiled test
+({lit}`Belay.Sqlite.Check.SufficientTest.false_of_outcome`), so the order of the parts does not
+change the answer. -/
+def oneRowAndSameLetters : Prop := ∀ db : Database, db.HasCatalog lettersSchema →
+  oneConcatRowAt db ∧ sameLetters db
+
+labelled_sql "conjunction-reversed" in #sql_check oneRowAndSameLetters
+
 /-- A false claim with a premise that is undecided where its conclusion is false. The search
 cannot decide it and gives the reason. -/
 def oneRowGivesSameLetters : Prop := ∀ db : Database, db.HasCatalog lettersSchema →

@@ -20,7 +20,8 @@ about the result. The limit bounds the number of proposals that the search check
 lazy lists ({lit}`Proposals`): the kernel and compiled code build them only as far as the search
 reads them, so a search that finds the first proposal does not build the permutations of a large
 group. The tie arrangements of one arrangement before {lit}`DISTINCT` are lazy too: one for each
-choice of the cut tie groups, each made when the search reads it. The proposals are the decoder proposals, then the candidates
+choice of the cut tie groups, each made when the search reads it. The proposals are the
+decoder proposals, then the candidates
 ({lit}`Finder.proposals`). The list of the candidates has, for each product of one choice of each
 reader of each group and each arrangement before {lit}`DISTINCT`, one proposal for each choice of
 the records that the window takes from the tie groups that it cuts, both cut groups together
