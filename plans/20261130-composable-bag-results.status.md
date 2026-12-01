@@ -334,6 +334,35 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     the review after it had none.
   Tests: `just dev-build`, `python3 -m pytest tests/surface_select_rules_test.py`
   (`test_meaning_rules` runs `tests/surface/Queries/Tests/SelectMeaningCases.lean`).
+- 2026-12-01: slice 2, repair of the finders and of the roots of the model (interim review of
+  the owner, findings 3, 4 and 5). The commits come from a parallel workspace and are now in
+  the main line.
+  - The finders have their own root, `Belay.Sqlite.Model.Finders`, which the root of the
+    model does not import. The root of the model imports the sub-roots `Model/Bags.lean`,
+    `Model/Certificates.lean` and `Model/Queries/Steps.lean`.
+  - `Finder.decode` and `Finder.candidates` give lazy lists (`Proposals`). A search builds
+    them only as far as it reads them; `Proposals.search_toList` states that the lazy search
+    is the search of the list.
+  - The decoder of a group reads each result row in turn (`Query.decodedColumns`), and a
+    decoded column can get its default choice back (`Query.readerEdits`).
+  - The finders arrange only the tie groups that the window cuts (`windowCuts`,
+    `cutTieCandidates`), and decode the cut that the result rows show (`decodedCutTies`).
+  - `TextLayout.arrangeRows` tries one row of each piece and separator
+    (`TextLayout.distinctRows`). `Aggregate.decodeArrangement` reads the JSONB group
+    aggregates.
+  - `tests/model_finder_imports_test.py` is in the model suite of `tests/nix_suites.json`. It
+    uses `runtime_root`, follows imports transitively, has no exemption for a root, and reads
+    the two prefixes of finder modules. The owner asked for `runtime_root`; an earlier review
+    finding asked for the opposite, and the request of the owner applies.
+  - The axiom audit (`tests/model_bag_axioms_test.py`) imports the two roots, because it
+    names `Finder.search_found`.
+  - Open points: `tools/public_doc_inventory.py --entry Belay.Sqlite.Model` does not reach the
+    finder modules; the cost of `decodedCutTies` grows with the records times the shown rows;
+    the permutations before `DISTINCT` are lazy, but their number is a factorial.
+  Tests: `just dev-build`, `python3 -m pytest tests/test_model_package.py
+  tests/model_finder_imports_test.py tests/model_certificate_imports_test.py
+  tests/model_bag_imports_test.py tests/model_bag_axioms_test.py tests/test_test_ownership.py
+  tests/test_nix_test_targets.py tests/test_ci_scope.py tests/surface_layers_test.py`.
 
 ## Correction of ADR 0035 D3
 
