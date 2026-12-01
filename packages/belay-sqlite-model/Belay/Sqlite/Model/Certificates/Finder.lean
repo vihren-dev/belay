@@ -51,8 +51,9 @@ def proposals (f : Finder s) (l : I) (out : T) : Proposals C :=
   (f.decode l out).append fun _ => f.candidates l
 
 /-- The search with the Level 1 check over the proposals of the finder {lit}`f`, with at most
-{lit}`limit` checks. It builds the proposals up to the one after the last that it checks
-({name}`Proposals.search`). -/
+{lit}`limit` checks. It reads the proposals as {name}`Proposals.search` does: up to the proposal
+that passes, or, when the limit ends the checks, also whether one more proposal follows. The
+finder can build several proposals together when it builds one of them. -/
 def search (f : Finder s) (fails : R → Bool) (same : T → T → Bool) (l : I) (out : T)
     (limit : Nat) : SearchOutcome C :=
   (f.proposals l out).search (fun c => s.checkWith fails same l c out) limit
