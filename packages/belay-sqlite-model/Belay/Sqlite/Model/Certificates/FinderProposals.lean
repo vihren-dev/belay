@@ -58,22 +58,32 @@ def drop1 : Proposals α → Proposals α
   | nil => nil
   | cons _ tail => tail ()
 
-/-- The products of a list of lazy lists, as {name}`cartesian` of the lists of their members: each
-list with one member of each lazy list, in order. -/
+/-- The products of a list of lazy lists: each list with one member of each lazy list. The member
+of the first lazy list changes slowest and the member of the last changes fastest, so the first
+product has the first member of each lazy list. -/
 def cartesian : List (Proposals α) → Proposals (List α)
   | [] => cons [] fun _ => nil
   | first :: rest => first.flatMap fun a => (cartesian rest).map (a :: ·)
 
+/-- The lists of {lit}`l` with {lit}`a` inserted at each position, in the order of
+{name}`Bags.insertEverywhere`: {lit}`a` first, then {lit}`a` one position later, and so on. Each
+list is made only when it is read. -/
+def insertEverywhere (a : α) : List α → Proposals (List α)
+  | [] => cons [a] fun _ => nil
+  | b :: l => cons (a :: b :: l) fun _ => (insertEverywhere a l).map (b :: ·)
+
 /-- The permutations of a list, in the order of {name}`Bags.permutationsOf`: the list itself
-first. Compiled code makes the first permutation in a number of steps that grows with the square
-of the length of the list, and not with the number of the permutations. -/
+first. Compiled code makes the first permutation in a number of steps that grows with the length
+of the list, and not with the number of the permutations. -/
 def permutations : List α → Proposals (List α)
   | [] => cons [] fun _ => nil
-  | a :: l => (permutations l).flatMap fun p => ofList (Bags.insertEverywhere a p)
+  | a :: l => (permutations l).flatMap (insertEverywhere a)
 
 /-- The search for a member that passes {lit}`check`, with at most {lit}`limit` checks, over the
-members in order, as {name}`Certificates.search` does over a list. It reads the list only up to
-the member that it checks last. -/
+members in order, as {name}`Certificates.search` does over a list. It reads the list up to the
+member after the last that it checks: when the limit ends the checks, it reads whether one more
+member follows, to tell a search at its limit from a search that tried each member. With the
+limit {lean}`0`, it reads only whether the list has a member. -/
 def search (check : α → Bool) : Nat → Proposals α → SearchOutcome α
   | _, nil => .exhausted
   | 0, cons _ _ => .stoppedAtLimit
