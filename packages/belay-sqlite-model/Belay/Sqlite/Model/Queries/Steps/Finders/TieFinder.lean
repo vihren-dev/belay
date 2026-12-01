@@ -60,7 +60,9 @@ def cutGroupEntries {α : Type} [BEq α] : List α × Nat × Nat → List (Optio
 {lit}`skip` and {lit}`LIMIT` {lit}`keep`: each product of one entry of each cut group
 ({name}`cutGroupEntries`), both cut groups together. The first is {lean}`([] : List (List Nat))`,
 the default order. The number is the product of the numbers of the choices of the rows that the
-window takes from each cut group; a group that the window does not cut adds no choice. -/
+window takes from each cut group: for each cut group at most the binomial coefficient of its rows
+and the rows that the window takes, and less when rows are equal, because equal choices count
+once. A group that the window does not cut adds no choice. -/
 def cutTieCandidates {α : Type} [BEq α] (skip : Nat) (keep : Option Nat) (groups : List (List α)) :
     List (List (List α)) :=
   (cartesian ((windowCuts skip keep groups).map cutGroupEntries)).map (·.filterMap id)

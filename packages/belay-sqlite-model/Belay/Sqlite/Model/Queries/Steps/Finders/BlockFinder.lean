@@ -28,8 +28,8 @@ list of the decoder proposals has the same over the decoded arrangements of the 
 first with the tie arrangement that the result rows show ({lit}`decodedCutTies`). It is empty when
 no result column decodes and the result rows show the default tie arrangement. The number of
 arrangements of a call, a result column or the records before {lit}`DISTINCT` grows with the
-factorial of the number of its rows; the number of choices of a cut tie group is a binomial
-coefficient of the number of its records.
+factorial of the number of its rows; the number of choices of a cut tie group is at most a
+binomial coefficient of the number of its records, and less when records are equal.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -85,7 +85,8 @@ def Query.orderCandidates (context : EvalContext) (query : Query) (rows : List (
 choices of each group and the result rows {lit}`shown`: each product of one choice of each group
 ({name}`Query.groupCandidates`, with {lean}`[[]]` for a group without proposals), each with the
 arrangements of {name}`Query.orderCandidates`. The first is the first proposal of each group with
-no other choice. -/
+no other choice of a group, and with the tie arrangement that {lit}`shown` gives
+({name}`Query.decodedTies`), or the default tie order when it gives none. -/
 def Query.blockCandidates (context : EvalContext) (query : Query) (rows : List (List Value))
     (decoded : List (List Value) → List (List (Nat × CallChoice)))
     (shown : Option (List (List Value))) : List BlockCertificate :=
