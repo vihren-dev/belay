@@ -91,7 +91,7 @@ noncomputable instance OutputChoice.decidableChecked (permits : Bags.Ranked (Lis
   case permitted => exact PermittedResults.decideClassically _
   all_goals infer_instance
 
-/-- The exact finite proof obligations for an execution step: an unmodeled step fails; a continued
+/-- The exact proof obligations for an execution step: an unmodeled step fails; a continued
 step checks, for each of its executions, the raw continuation, all listed concrete alternatives and,
 after {name}`Output.permitted`, the rows of each result that {name}`runScriptPermits` holds for,
 each with the next connection of that execution. Modeled SQL errors impose no separate restriction.

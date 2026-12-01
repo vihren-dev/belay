@@ -53,6 +53,21 @@ elab "check_screened_shrinking" : command => Command.liftTermElabM do
 
 check_screened_shrinking
 
+/-- A false claim about a program in a disjunction: an insert into a missing table fails. -/
+def disjunctionClaim : Prop := ∀ db : Database,
+  (send (sql "INSERT INTO absent VALUES (1)")).SucceedsFrom none 0
+    (db.raw.connection Env.default.counters) ∨ False
+
+/-- The screen of a disjunction uses the compiled tests of its parts
+({lit}`Belay.Sqlite.Check.SufficientTest.or`), so it compiles and refutes the empty database. -/
+elab "check_disjunction_screen" : command => Command.liftTermElabM do
+  let screen ← Check.compileScreen (mkConst ``disjunctionClaim) (mkConst ``Env.default) #[]
+  unless screen Database.empty .null do
+    throwError "the compiled screen of the disjunction did not refute the empty database"
+  logInfo "disjunction screen: compiled; refutes the empty database"
+
+check_disjunction_screen
+
 /-- The logical value of the flag. -/
 def plainFlag : Bool := true
 

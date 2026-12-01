@@ -305,6 +305,10 @@ with the catalog of the database `shop` (`Database.HasCatalog`), or
 read-only statement. `program succeeds on shop where query` needs both.
 
 Success checks the actual continuation and every concrete result listed by `Output.oneOf`.
+After `Output.permitted`, it checks every result that the predicate `runScriptPermits` holds
+for, which are not listed. `decide` and the compiled screen do not close such a claim: prove it
+by hand over the predicate. The compiled checks `Sql.checkWithoutPermitted` and
+`Sql.succeedsFromWithoutPermitted` are false at a permitted output and exact elsewhere.
 This matters when a later statement depends on a `LIMIT` query without a fixed order:
 the first result can select a successful branch while another result selects a failure.
 Raw `Sql.exec` continuations can also distinguish `oneOf` from `rows`, so both are checked.

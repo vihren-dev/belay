@@ -23,8 +23,9 @@ def OutputChoice.checkedWithoutPermitted (test : Output → Bool) (actual : Outp
   | .permitted _ => false
   | .done _ | .rows _ | .error _ | .unmodeled _ => true
 
-/-- The observations of an output that list their results: no observation is a permitted output.
-This is the premise under which the compiled checks are exact. -/
+/-- An output lists its results when the output is not a permitted output and the predicate
+{lit}`listed` holds for each observation of the output. This is the premise under which the
+compiled checks are exact. -/
 def OutputChoice.Listed (permits : Bags.Ranked (List Value) → Prop) (actual : Output)
     (listed : Output → Prop) : Prop :=
   actual.isPermitted = false ∧ ∀ selected, OutputChoice permits actual selected → listed selected
@@ -34,8 +35,9 @@ predicate {lit}`listed` of outputs and every output: when the test of each obser
 is true exactly when the proposition and {lit}`listed` hold for it, the compiled check is true
 exactly when {name}`OutputChoice.Checked` holds and the output lists its results
 ({name}`OutputChoice.Listed`). Plain words: the compiled check is exact for an output that is not
-permitted, and false for a permitted output. Proof sketch: cases on the output; the observations
-are the output and, after {name}`Output.oneOf`, the rows of each listed result. -/
+permitted when {lit}`listed` holds on each observation, and false for a permitted output. Proof
+sketch: cases on the output; the observations are the output and, after {name}`Output.oneOf`, the
+rows of each listed result. -/
 theorem OutputChoice.checkedWithoutPermitted_iff {permits : Bags.Ranked (List Value) → Prop}
     {predicate listed : Output → Prop} {test : Output → Bool} {actual : Output}
     (each : ∀ selected, OutputChoice permits actual selected →

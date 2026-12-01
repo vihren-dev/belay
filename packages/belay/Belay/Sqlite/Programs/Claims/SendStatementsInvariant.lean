@@ -12,9 +12,11 @@ connection that a migration with such a statement reaches. -/
 namespace Belay.Sqlite
 open Belay.Sqlite Model
 
-/-- For every output that a branch selects from an execution: if the selected output is no error, the output
-of the execution is no error. Proof sketch: the selected output is the output itself, or a listed result of
-a choice, and a choice is no error. -/
+/-- For every output that a branch selects from an execution: if the selected output is no
+error, the output of the execution is no error. Proof sketch: the selected output is the output
+itself, or the rows of a result that {name}`Output.oneOf` lists or that the predicate holds for
+after {name}`Output.permitted`; rows are no error, and neither of these two outputs is an
+error. -/
 theorem OutputChoice.not_error {permits : Bags.Ranked (List Value) → Prop}
     {actual selected : Output}
     (choice : OutputChoice permits actual selected)
