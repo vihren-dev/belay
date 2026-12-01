@@ -180,6 +180,32 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   Tests: `just dev-build`, the kernel examples of `BlockStepExamples.lean`, and
   `python3 -m pytest tests/model_bag_axioms_test.py tests/model_bag_imports_test.py
   tests/model_certificate_imports_test.py`.
+- 2026-12-01: slice 2, the output form `Output.permitted` (D9) and rule (p2). The commits
+  come from a parallel workspace and are now in the main line.
+  - `runScriptPermits` is the predicate of the results that a step permits besides its raw
+    output. `OutputChoice` takes the predicate as an argument, and `Sql.Branch` gives it
+    `runScriptPermits`.
+  - At this revision `runScriptPermits` holds for each canonical result of a step whose output
+    is `.permitted`. This is a sound over-approximation. No statement produces `.permitted`
+    yet. The commit that produces it narrows the predicate to the results of the meaning.
+  - Decision on the decisions of programs: they keep their `Decidable` instances, which are
+    classical only at `.permitted` (`PermittedResults.decideClassically`). So each existing
+    proof by `decide` still closes. The compiled checks `Sql.checkWithoutPermitted` and
+    `Sql.succeedsFromWithoutPermitted` have the law `= true ↔ claim ∧ Sql.ListsOutputsFrom`.
+    The screen of `#sql_check` uses them through `Check.SufficientTest`. The ADR text of D9
+    has this form now; it said "a Boolean check with a law" before.
+  - Laws with a new premise: `sendStatements_single_observations` (the same permitted
+    results), `translatesAt_of_outputs`, the equality of `ExecutionIndexFree`,
+    `mem_selectedValues` and `sendReached_single` (the outputs list their results). The list
+    of changed claims at the end of the slice includes them.
+  - Open: the producer of `.permitted`, a general proof of `Sql.ListsOutputsFrom`, and a
+    screen for a negated claim about a program.
+  - The ADR text of D8 now gives the direction that the code has: the run of the step of a
+    call is the evaluator by definition.
+  Tests: `just dev-build`, `python3 -m pytest tests/model_bag_axioms_test.py
+  tests/model_bag_imports_test.py tests/model_certificate_imports_test.py
+  tests/surface_check_screen_test.py tests/surface_execution_test.py
+  tests/surface_migration_patterns_test.py tests/surface_s6_foundations_test.py`.
 
 ## Correction of ADR 0035 D3
 

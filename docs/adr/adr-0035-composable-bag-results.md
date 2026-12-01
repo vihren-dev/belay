@@ -596,7 +596,9 @@ database with this schema, the result is permitted") needs a proof with the laws
   sibling file, so no file of laws imports a finder.
 - **Dispatch.** `Aggregate.eval` and `Aggregate.fails` (`M/Queries/Evaluation/QueryEval.lean`)
   and `Aggregate.decidingRow` (`GroupRow.lean`) are each one `match` over all aggregates. The end
-  property: each arm calls one definition of the step's files and has no logic of the choice.
+  property: one definition gives the value of each arm. The evaluator keeps the definition, and
+  the run of the step of a call is the evaluator by definition (`callStep_stepWith`), so the
+  step files add no second logic of the choice.
   The arrangement of each call (D2) is an argument of `Aggregate.eval`, because one list feeds
   all calls of a group today. The review of slice 2 checks it; no permanent reviewer rule is
   added.
@@ -658,9 +660,15 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
     `observationProfile` takes its branches, so `packages/belay/Belay/Sqlite/Programs/` reads
     one predicate of the model and no meaning or resolved query. Cost: 14 files there, 1 file
     of `Tooling/Counterexamples/` and 13 files of `tests/surface/` name
-    `OutputChoice`; `Sql.decidableSucceedsFrom` and the decision of `Sql.check` hold only
-    without a `.permitted` output, so they move to a Boolean check with a law, and a claim that
-    passes such a step is proved by hand over the predicate.
+    `OutputChoice`. Claims about programs keep their `Decidable` instances: each is classical
+    only at `Output.permitted` (`PermittedResults.decideClassically`), so `decide` still closes
+    a claim whose steps list their results and fails, with that name in the message, at a
+    permitted output. A claim that passes such a step is proved by hand over the predicate.
+    The compiled checks are `Sql.checkWithoutPermitted` and
+    `Sql.succeedsFromWithoutPermitted`, with the law
+    `= true ↔ claim ∧ Sql.ListsOutputsFrom`: a true check always proves the claim, and the
+    check is exact when no branch reaches a permitted output. The screen of `#sql_check` uses
+    these checks through `Check.SufficientTest`.
   - **Laws of (p2) that compare two steps.** A law whose premise is the equality of the outputs
     of two steps is false with that premise for two queries with the same sample and different
     meanings: `sendStatements_single_observations`
