@@ -17,8 +17,8 @@ import pytest
 
 from tests.runtime_support import run_command
 
-PACKAGE = Path("packages/belay-sqlite-model")
-"""The model package below the runtime root."""
+PACKAGE = Path(__file__).resolve().parents[1] / "packages/belay-sqlite-model"
+"""The model package of the checkout, whose sources the kernel test reads."""
 ROOT_MODULE = "Belay.Sqlite.Model"
 """The root module of the model, which imports each module of the model's core."""
 FINDERS = "Belay.Sqlite.Model.Queries.Steps.Finders"
@@ -44,6 +44,22 @@ def finder_import_problems(imports: Mapping[str, Sequence[str]]) -> list[str]:
             for imported in names if imported.startswith(FINDERS + ".")]
 
 
+def header_imports(path: Path, record: object) -> list[str]:
+    """The module names in the result of `lean --deps-json` for one file. A result with errors of
+    the header, or with a form other than `{"errors": [], "result": {"imports": [{"module":
+    NAME}, ...]}}`, fails the test."""
+    assert isinstance(record, dict) and record.get("errors") == [], f"{path}: {record}"
+    result = record.get("result")
+    entries = result.get("imports") if isinstance(result, dict) else None
+    assert isinstance(entries, list), f"{path}: {record}"
+    modules: list[str] = []
+    for entry in entries:
+        module = entry.get("module") if isinstance(entry, dict) else None
+        assert isinstance(module, str), f"{path}: {entry}"
+        modules.append(module)
+    return modules
+
+
 def compiler_imports(package: Path, lean_sysroot: Path) -> dict[str, list[str]]:
     """The modules that the header of each source file of the model package imports, as the pinned
     compiler reads the headers (`lean --deps-json`, one result for each file in the order of the
@@ -52,14 +68,12 @@ def compiler_imports(package: Path, lean_sysroot: Path) -> dict[str, list[str]]:
     result = run_command([str(lean_sysroot / "bin/lean"), "--deps-json", *map(str, files)],
                          cwd=package, timeout=DEPS_DEADLINE_SECONDS)
     assert result.returncode == 0, result.diagnostic()
-    headers = json.loads(result.stdout)["imports"]
-    assert len(headers) == len(files), f"{len(headers)} results for {len(files)} files"
-    imports: dict[str, list[str]] = {}
-    for path, header in zip(files, headers, strict=True):
-        assert header["errors"] == [], f"{path}: {header['errors']}"
-        module = ".".join(path.relative_to(package).with_suffix("").parts)
-        imports[module] = [entry["module"] for entry in header["result"]["imports"]]
-    return imports
+    decoded: object = json.loads(result.stdout)
+    headers = decoded.get("imports") if isinstance(decoded, dict) else None
+    assert isinstance(headers, list) and len(headers) == len(files), (
+        f"no one result for each of {len(files)} files: {result.stdout[:200]}")
+    return {".".join(path.relative_to(package).with_suffix("").parts): header_imports(path, header)
+            for path, header in zip(files, headers, strict=True)}
 
 
 @pytest.mark.unit
@@ -82,13 +96,12 @@ def test_problems_name_a_finder_import_of_a_file_of_laws() -> None:
 @pytest.mark.kernel
 @pytest.mark.requires_lean("compiler")
 @pytest.mark.timeout(90)
-def test_no_file_of_laws_imports_a_finder(runtime_root: Path, lean_sysroot: Path) -> None:
-    """No source file of the model package outside the finders, the example files and the root
-    module imports a file of the finders of the query steps (`finder_import_problems` over
-    `compiler_imports`)."""
-    imports = compiler_imports(runtime_root / PACKAGE, lean_sysroot)
+def test_no_file_of_laws_imports_a_finder(lean_sysroot: Path) -> None:
+    """No source file of the model package of the checkout outside the finders, the example files
+    and the root module imports a file of the finders of the query steps (`finder_import_problems`
+    over `compiler_imports`). The runtime gives only the compiler."""
+    imports = compiler_imports(PACKAGE, lean_sysroot)
     assert any(module.startswith(FINDERS + ".") for module in imports), (
-        f"no module below {FINDERS}; check that the runtime root contains the sources of "
-        f"{PACKAGE} (`--runtime-root`)")
+        f"no module below {FINDERS} in {PACKAGE}")
     problems = finder_import_problems(imports)
     assert problems == [], f"files of laws import finders: {problems}"

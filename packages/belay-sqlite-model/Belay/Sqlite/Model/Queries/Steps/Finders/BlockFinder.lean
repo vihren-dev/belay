@@ -20,10 +20,13 @@ about the result. The limit bounds the number of proposals that the search check
 builds the proposals only as far as the search reads them; compiled code builds the full list
 first, also when the first proposal passes. The proposals are the decoder proposals, then the
 candidates ({lit}`Finder.proposals`). The list of the candidates has, for each product of one
-choice of each reader of each group, one proposal for each arrangement before {lit}`DISTINCT` and
-of the tie groups. The list of the decoder proposals has the same over the decoded arrangements,
-and is empty when no result column decodes. The number of arrangements of a call, a result column, the records before
-{lit}`DISTINCT` or a tie group grows with the factorial of the number of its rows.
+choice of each reader of each group and each arrangement before {lit}`DISTINCT`, one proposal with
+the default order of the tie groups, then one proposal for each other permutation of one tie
+group, with the default order of the other tie groups. So the candidates do not reach a result
+that needs another order in two tie groups. The list of the decoder proposals has the same over
+the decoded arrangements, and is empty when no result column decodes. The number of arrangements
+of a call, a result column, the records before {lit}`DISTINCT` or a tie group grows with the
+factorial of the number of its rows.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
