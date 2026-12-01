@@ -45,11 +45,13 @@ labelled_sql "listed" in #sql_check noConcatRow
 query whose step lists its result. -/
 def differentPairs : Script := sql "SELECT count(*) FROM t AS a, t AS b WHERE a.v < b.v"
 
-/-- The check that no two values in column {lit}`v` that are not NULL differ. It is false exactly
-on the databases at which {name}`concat` gives a permitted result. -/
+/-- The check that no two values in column {lit}`v` that are not NULL differ. A query error makes
+it false. On a database with {name}`lettersSchema` and two different values, it is false, and
+{name}`concat` can give a permitted result there. -/
 abbrev sameLetters (db : Database) : Prop :=
   (query differentPairs).check (fun result _ => (match result with
-    | .ok [[.integer count]] => count == 0 | _ => false) = true) (ExecutionContext.initial db {})
+    | .ok [[.integer count]] => count == 0 | .ok _ => false | .error _ => false) = true)
+    (ExecutionContext.initial db {})
 
 /-- The check of {name}`oneConcatRow` at one database: true, and undecided where two rows differ. -/
 abbrev oneConcatRowAt (db : Database) : Prop :=

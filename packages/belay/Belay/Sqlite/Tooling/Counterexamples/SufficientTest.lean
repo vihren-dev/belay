@@ -49,7 +49,7 @@ undecided. The second part is computed only when the first part does not fail. F
   | .holds => second
   | .undecided => match second with
     | .fails => .fails
-    | _ => .undecided
+    | .holds | .undecided => .undecided
 
 /-- The outcome of a disjunction: holds when one part holds, fails when both parts fail, else
 undecided. The second part is computed only when the first part does not hold. For example,
@@ -60,7 +60,7 @@ undecided. The second part is computed only when the first part does not hold. F
   | .fails => second
   | .undecided => match second with
     | .holds => .holds
-    | _ => .undecided
+    | .fails | .undecided => .undecided
 
 /-- The outcome of an implication: holds when the premise fails or the conclusion holds, fails
 when the premise holds and the conclusion fails, else undecided. The conclusion is computed only
@@ -69,11 +69,13 @@ when the premise does not fail. For example,
 @[macro_inline] def implies (premise conclusion : TestOutcome) : TestOutcome :=
   premise.not.or conclusion
 
-/-- For all flags: {name}`ofTests` holds exactly when the test passes. -/
+/-- For all flags: {name}`ofTests` holds exactly when the test passes. Proof sketch: check the
+four values of the two flags. -/
 theorem ofTests_eq_holds {passes exact : Bool} : ofTests passes exact = .holds ↔ passes = true := by
   cases passes <;> cases exact <;> decide
 
-/-- For all flags: {name}`ofTests` fails exactly when the test does not pass and is exact. -/
+/-- For all flags: {name}`ofTests` fails exactly when the test does not pass and is exact. Proof
+sketch: check the four values of the two flags. -/
 theorem ofTests_eq_fails {passes exact : Bool} :
     ofTests passes exact = .fails ↔ passes = false ∧ exact = true := by
   cases passes <;> cases exact <;> decide
