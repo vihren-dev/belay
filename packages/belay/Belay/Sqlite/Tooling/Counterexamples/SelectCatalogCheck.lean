@@ -24,8 +24,8 @@ and post {lit}`P`, the program {name}`query` of the script checks {lit}`P` at {l
 * the query is calm ({name}`Resolved.Statement.Calm`), no compound, and binds no {lit}`LIMIT` or
   {lit}`OFFSET` parameter;
 * over the source rows of the table in the database of {lit}`state`, with the values of the statement,
-  the query has no overflow in any arrangement ({lit}`Query.overflowOutcome`), a certain
-  {lit}`DISTINCT`, and gives no permitted result ({lit}`Query.permittedOn`);
+  the query has no overflow in any arrangement ({lit}`Query.overflowOutcome`) and gives
+  no permitted result ({lit}`Query.permittedOn`);
 * for every result that the model permits for the query over these rows and every list of rows
   that the result permits ({name}`Bags.Ranked.arrange`), {lit}`P` holds for the list and every
   context whose connection is the connection of {lit}`state`.
@@ -57,8 +57,6 @@ theorem Sql.check_query_catalog_rows_at {script : Script} {one : script.statemen
       (Resolved.sourceRows { shape, rows := state.connection.state.database.rows.getD position [] })
         =
         some false)
-    (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters)
-      (Resolved.sourceRows { shape, rows := state.connection.state.database.rows.getD position [] }) = true)
     (listed : query.permittedOn 0
       (state.connection.state.counters.view (Resolved.Statement.query query []).counterReads)
       parameters state.connection.state.database [] = none)
@@ -89,7 +87,7 @@ theorem Sql.check_query_catalog_rows_at {script : Script} {one : script.statemen
       simp [h, k, Except.map] at equal ⊢ <;> simp [equal]
   rw [out, observed]
   exact (resolvedStepOutput_calm_scan _ _ _ _ sources table calm single limitParameter offsetParameter
-    noOverflow distinct listed _).2 fun result member => ⟨result, member, arrange_sampleRows result⟩
+    noOverflow listed _).2 fun result member => ⟨result, member, arrange_sampleRows result⟩
 
 /-- Catalog check rule: for every script of one SELECT ({name}`Script.isSelect`) with its values, proof
 that it has one statement, context {lit}`state`, database {lit}`db` with counters such that the
@@ -102,8 +100,8 @@ program {name}`query` of the script checks {lit}`P` at {lit}`state` when:
 * the query is calm ({name}`Resolved.Statement.Calm`), no compound, and binds no {lit}`LIMIT` or
   {lit}`OFFSET` parameter;
 * over the scanned rows of the table in {lit}`db` ({name}`Database.scanAt`), with the values of the
-  statement, the query has no overflow in any arrangement ({lit}`Query.overflowOutcome`), a certain
-  {lit}`DISTINCT`, and gives no permitted result ({lit}`Query.permittedOn`);
+  statement, the query has no overflow in any arrangement ({lit}`Query.overflowOutcome`) and gives
+  no permitted result ({lit}`Query.permittedOn`);
 * for every result that the model permits for the query over these rows and every list of rows
   that the result permits ({name}`Bags.Ranked.arrange`), {lit}`P` holds for the list and every
   context whose connection is the connection of {lit}`state`.
@@ -131,7 +129,6 @@ theorem Sql.check_query_catalog_rows {script : Script} {one : script.statements.
     (noOverflow : query.overflowOutcome (Resolved.EvalContext.bound parameters) (db.scanAt position)
       =
       some false)
-    (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) (db.scanAt position) = true)
     (listed : query.permittedOn 0
       ((db.raw.connection counters).state.counters.view (Resolved.Statement.query query
         []).counterReads)
@@ -142,14 +139,13 @@ theorem Sql.check_query_catalog_rows {script : Script} {one : script.statements.
         post (.ok rows) final) :
     (Belay.Sqlite.query script one).check post state := by
   obtain ⟨_, scan⟩ := Database.table_of_catalog schema present
-  rw [scan] at noOverflow distinct each
+  rw [scan] at noOverflow each
   have database : state.connection.state.database = db.raw := by rw [connected]; rfl
   refine Sql.check_query_catalog_rows_at select head ?_ observed sources present calm single limitParameter
-    offsetParameter ?_ ?_ ?_ ?_
+    offsetParameter ?_ ?_ ?_
   · change state.connection.state.database.catalog = catalog.raw.catalog
     rw [database]
     exact schema
-  · rw [database]; assumption
   · rw [database]; assumption
   · rw [connected]; exact listed
   · rw [database]; assumption

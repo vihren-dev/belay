@@ -67,7 +67,8 @@ theorem resolvedStepOutput_select_mustFail (clock : Option Clock) (index : Nat) 
     unfold Resolved.Query.described Resolved.Query.readyWith
     simp only [Resolved.Query.runOn]
     rw [found]
-    simp [plain, Resolved.Query.readinessWith, sourceNone, run, mustFail, overflowOn]
+    simp [plain, Resolved.Query.readinessWith, sourceNone, run, mustFail, overflowOn,
+      Resolved.Query.refusesDistinct]
   simp only [described, ite_true]
   exact Resolved.Query.outputOn_function query value _ parameters connection.state.database subqueries source found
     (by rw [run]) (by rw [run]; exact overflow) (by rw [run]; simp [mustFail])

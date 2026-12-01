@@ -18,9 +18,10 @@ values, when the step runs the statement at a clock value ({name}`statementClock
 that it reads is known, the query has the source rows, no nested subquery has a fallible call, the
 source does not possibly fail, and {lit}`bound` over the source rows has an aggregate that
 overflows in each arrangement of the rows ({name}`Resolved.Query.overflowOutcome` gives
-{lean}`some true`), does not certainly or possibly fail and keeps the same whole
-records, with their sort values, for {lit}`DISTINCT` in every order
-({name}`Resolved.Query.distinctRecordsCertain`), then the output of the step ({name}`resolvedStepOutput`) is the
+{lean}`some true`) and does not certainly or possibly fail, and the meaning covers the statement
+({name}`Resolved.Query.coveredWith`) or {lit}`bound` keeps the same whole records, with their sort
+values, for {lit}`DISTINCT` in every order ({name}`Resolved.Query.distinctRecordsCertain`), then
+the output of the step ({name}`resolvedStepOutput`) is the
 error {lit}`integer overflow`. Proof sketch: {name}`Resolved.Query.run_single` gives a run with no
 mismatch, the overflow ({name}`Resolved.Query.fails_of_overflowOutcome`) and no fault, so the
 readiness check gives the error, the model describes the statement
@@ -40,7 +41,8 @@ theorem resolvedStepOutput_select_overflow (clock : Option Clock) (index : Nat) 
       source.rows = some true)
     (noMustFail : bound.mustFail (connection.queryContextAt value parameters query subqueries) source.rows = false)
     (noMayFail : bound.mayFail (connection.queryContextAt value parameters query subqueries) source.rows = false)
-    (distinct : bound.distinctRecordsCertain (connection.queryContextAt value parameters query subqueries) source.rows = true) :
+    (settled : (query.coveredWith subqueries || bound.distinctRecordsCertain
+      (connection.queryContextAt value parameters query subqueries) source.rows) = true) :
     resolvedStepOutput clock index connection parameters (.query query subqueries) =
       .error ExecutionError.integerOverflow.primaryCode := by
   have run := Resolved.Query.run_single (connection.queryContextAt value parameters query subqueries) query
@@ -50,7 +52,7 @@ theorem resolvedStepOutput_select_overflow (clock : Option Clock) (index : Nat) 
     Resolved.Query.fails_of_overflowOutcome overflows
       (Resolved.BlockCertificate.arrangesGroups_of_valid (Resolved.BlockCertificate.valid_default
         (connection.queryContextAt value parameters query subqueries) bound source.rows))
-  rw [noMustFail, noMayFail, distinct, overflow] at run
+  rw [noMustFail, noMayFail, overflow] at run
   have sourceNone : source.fault = .none := by
     cases fault : source.fault
     · rfl
@@ -70,7 +72,15 @@ theorem resolvedStepOutput_select_overflow (clock : Option Clock) (index : Nat) 
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads) parameters
       connection.state.database subqueries) connection.state.database = some source := found
   simp only [foundAt, Option.map_some]
-  simp [plain, Resolved.Query.readinessWith, sourceNone, run, overflowOn]
+  have settledHere : (query.coveredWith subqueries || query.distinctSettled
+      (connection.queryContextAt value parameters query subqueries) source.rows) = true := by
+    rw [Resolved.Query.distinctSettled_single
+      (context := connection.queryContextAt value parameters query subqueries) source.rows single
+      (by simpa using window)]
+    exact settled
+  simp only [Connection.queryContextAt] at settledHere
+  simp [plain, Resolved.Query.readinessWith, sourceNone, run, overflowOn, settledHere,
+    Resolved.Query.refusesDistinct]
 
 /-- Mismatch rule: for every clock, index, connection, values, query that is no compound,
 subqueries and source rows {lit}`source`, when the step runs the statement at a clock value
@@ -105,6 +115,7 @@ theorem resolvedStepOutput_select_mismatch (clock : Option Clock) (index : Nat) 
     · exact absurd fault (Resolved.Query.source_fault_ne_must found)
   unfold Resolved.Query.described Resolved.Query.readyWith Resolved.Query.outputOn
   simp only [Resolved.Query.runOn, foundAt, Option.map_some]
-  simp [plain, sourceNone, Resolved.Query.readinessWith, Resolved.Query.run, single, mismatch]
+  simp [plain, sourceNone, Resolved.Query.readinessWith, Resolved.Query.run, single, mismatch,
+    Resolved.Query.refusesDistinct, Resolved.Query.distinctSettled]
 
 end Belay.Sqlite.Model

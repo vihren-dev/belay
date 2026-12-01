@@ -45,7 +45,7 @@ theorem calm_table (script : Script) (db : Database) (env : Env) {statement : Sy
         property result := by
   have ready := Connection.SelectReady.of_calm (db.raw.connection env.counters) parameters calm single
     limitParameter offsetParameter (Resolved.Query.source_first _ query _ position table sources present)
-    (by simp) noOverflow distinct
+    (by simp) noOverflow (by simp [distinct])
   have context : (db.raw.connection env.counters).queryContextAt 0 parameters query [] =
       Resolved.EvalContext.bound parameters :=
     Connection.queryContext_of_quiet _ parameters query calm.quiet

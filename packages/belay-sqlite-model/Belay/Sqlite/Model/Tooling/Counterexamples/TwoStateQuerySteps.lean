@@ -14,7 +14,9 @@ namespace Belay.Sqlite.Model
 
 /-- For every calm query statement observed with an initial database, whose query has source rows
 and a bound window, whose run has no window mismatch, no overflow and no fault, whose readiness
-check ({name}`Resolved.Query.readinessWith`) does not refuse it, that has no permitted output
+check ({name}`Resolved.Query.readinessWith`) does not refuse it, whose meaning covers the statement
+({name}`Resolved.Query.coveredWith`) or whose {lit}`DISTINCT` is settled
+({name}`Resolved.Query.distinctSettled`), that has no permitted output
 ({name}`Resolved.Query.permittedOn`), and whose one result has a row, the output of its step has
 rows. In plain words: when the model runs the query cleanly and the result is not empty, the
 observation sees rows, whatever the other sources are. Proof sketch: unfold the step; the statement
@@ -34,6 +36,8 @@ theorem resolvedStepOutput_query_hasRows_of_clean_from (index : Nat) (connection
     (ready : query.readinessWith (connection.queryContextFrom parameters query subqueries initial)
       source run ≠
       .refused)
+    (settled : (query.coveredWith subqueries || query.distinctSettled
+      (connection.queryContextFrom parameters query subqueries initial) source.rows) = true)
     (listed : query.permittedOn 0
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
       parameters connection.state.database subqueries (some initial) = none)
@@ -52,7 +56,14 @@ theorem resolvedStepOutput_query_hasRows_of_clean_from (index : Nat) (connection
   simp only [SqlState.statementRun, runStatement, hrun, Resolved.Query.readyWith,
     calm.subqueries_plain,
     calm.firstUnknown, Option.all_some, Bool.true_and, Option.isNone_none]
-  simp only [show (query.readinessWith _ source run != .refused) = true by simpa using ready]
+  have unrefused : (query.coveredWith subqueries || !query.refusesDistinct
+      (Resolved.statementContext 0
+        (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+        parameters connection.state.database subqueries (some initial)) source.rows run) =
+      true := by
+    simpa [Resolved.Query.refusesDistinct, fault] using settled
+  simp only [show (query.readinessWith _ source run != .refused) = true by simpa using ready,
+    unrefused, Bool.and_true]
   unfold Output.ofStep advanceRun advanceWith
   simp only [possibleOutput, queryEffect, mismatch, overflow, fault]
   simp [SqlState.publish, SqlTransition.counted, haltError, possible, listed]

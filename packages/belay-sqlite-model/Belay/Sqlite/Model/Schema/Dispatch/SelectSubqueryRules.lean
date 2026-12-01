@@ -72,7 +72,9 @@ for {lit}`DISTINCT` in every order ({name}`Query.distinctRecordsCertain`), the r
 * the end {lean}`RunEnd.done`.
 
 Proof sketch: {lit}`bound` has no window parameter and is no compound
-({name}`Query.bindWindow_some`), so {name}`Query.run_single` gives its run, whose fault is {lean}`Fault.none`. -/
+({name}`Query.bindWindow_some`), so {name}`Query.settledRun_single` gives its run, whose fault is
+{lean}`Fault.none`. The {lit}`DISTINCT` premise is needed: a subquery refuses a {lit}`DISTINCT`
+whose kept records depend on the plan ({name}`Query.settledRun`). -/
 theorem Query.subqueryRun_clean (context : EvalContext) (database : Database) (outer : List Value)
     (initial : Option Database) {query bound : Query} {source : SourceRows} (single : query.compound = none)
     (found : query.sourceAfter context outer database initial = some source) (clean : source.fault = .none)
@@ -91,7 +93,8 @@ theorem Query.subqueryRun_clean (context : EvalContext) (database : Database) (o
     Query.bindWindow_literal _ bound (by rw [shape]) (by rw [shape])
   unfold Query.subqueryRun
   rw [found]
-  simp only [window, Query.run_single context bound source.rows boundSingle boundWindow, noOverflow, noMustFail,
+  simp only [window, Query.settledRun_single context bound source.rows (single := boundSingle)
+      (window := boundWindow), noOverflow, noMustFail,
     noMayFail, distinct, clean]
   simp [Fault.join, Fault.soften]
 

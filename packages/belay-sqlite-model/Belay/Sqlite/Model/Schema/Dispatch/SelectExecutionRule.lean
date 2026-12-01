@@ -85,6 +85,12 @@ structure Connection.SelectReady (connection : Connection) (value : Int) (parame
   certificate fails. -/
   readiness : query.readiness (connection.queryContextAt value parameters query subqueries)
     connection.state.database = .noneFails
+  /-- The meaning covers the statement ({name}`Resolved.Query.coveredWith`), or the records that
+  {lit}`SELECT DISTINCT` keeps over the source rows do not depend on the plan
+  ({name}`Resolved.Query.distinctSettled`). -/
+  settled : (query.coveredWith subqueries ||
+    query.distinctSettled (connection.queryContextAt value parameters query subqueries)
+      source.rows) = true
 
 /-- For each query statement that is ready ({name}`Connection.SelectReady`), with {lit}`run` the run
 of the query over the source rows with the default certificate:

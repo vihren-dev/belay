@@ -58,8 +58,10 @@ theorem resolvedStepOutput_query (index : Nat) (connection : Connection) (parame
 
 /-- For each clock-free query with known counters and an existing source, the complete output:
 - if a nested subquery has a fallible call ({name}`Resolved.subqueriesPlain`), or the readiness
-  check ({name}`Resolved.Query.readinessWith`) refuses the query on its source rows and run, the
-  output is {name}`Output.unmodeled`;
+  check ({name}`Resolved.Query.readinessWith`) refuses the query on its source rows and run, or the
+  meaning does not cover the statement ({name}`Resolved.Query.coveredWith`) and refuses its
+  {lit}`DISTINCT` ({name}`Resolved.Query.refusesDistinct`), the output is
+  {name}`Output.unmodeled`;
 - else a datatype mismatch, an overflow and a function failure of the run give their errors, in
   that order;
 - else a permitted result ({name}`Resolved.Query.permittedOn`) gives {name}`Output.permitted`;
@@ -77,7 +79,8 @@ theorem resolvedStepOutput_query_source (index : Nat) (connection : Connection) 
     let run := query.run context source.rows
     resolvedStepOutput none index connection parameters (.query query subqueries) =
       if Resolved.subqueriesPlain (query.nestedSubqueries subqueries) &&
-          query.readinessWith context source run != .refused then
+          (query.readinessWith context source run != .refused &&
+            (query.coveredWith subqueries || !query.refusesDistinct context source.rows run)) then
         if run.mismatch then .error ExecutionError.datatypeMismatch.primaryCode
         else if run.overflow then .error ExecutionError.integerOverflow.primaryCode
         else if run.fault == .must then .error ExecutionError.functionError.primaryCode

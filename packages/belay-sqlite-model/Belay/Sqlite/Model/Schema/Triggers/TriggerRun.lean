@@ -131,7 +131,7 @@ def runStep (catalog : Catalog) (nested : NestedRun) (frame : RowFrame) (cells :
     let database := state.database catalog
     let context := Resolved.statementContext frame.clock {} [] database subqueries
     let some source := query.sourceAfter context cells database | throw .undescribed
-    let run := query.run context source.rows
+    let run := query.settledRun context source.rows
     if source.fault == .may || run.fault == .may || !Resolved.subqueriesPlain subqueries then throw .undescribed
     if run.mismatch then throw (.error .datatypeMismatch state)
     if run.overflow then throw (.error .integerOverflow state)

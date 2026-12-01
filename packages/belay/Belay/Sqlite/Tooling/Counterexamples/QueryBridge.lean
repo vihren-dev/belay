@@ -16,9 +16,11 @@ open Belay.Sqlite.Model
 {lit}`query` (without a clock read and without a counter read that is unknown), whose source rows
 {lit}`source` and bound window {lit}`bound` exist: {lit}`Holds` of the script on the database means
 that the model describes the query (its subqueries are plain and the readiness check
-{name}`Resolved.Query.readinessWith` does not refuse it), the run of the query has no window
-mismatch, no overflow and no fault, and the one result of the bound query has a row. The query must
-have no permitted output ({name}`Resolved.Query.permittedOn`). Proof sketch: the observed output
+{name}`Resolved.Query.readinessWith` does not refuse it, and the meaning covers it,
+{name}`Resolved.Query.coveredWith`, or its {lit}`DISTINCT` is settled,
+{name}`Resolved.Query.distinctSettled`), the run of the query has no window mismatch, no
+overflow and no fault, and the one result of the bound query has a row. The query must have no
+permitted output ({name}`Resolved.Query.permittedOn`). Proof sketch: the observed output
 equation and {name}`resolvedStepOutput_query_hasRows`. -/
 theorem Holds.iff_query {script : Script} {db : Database} {isQuery : script.isQuery = true}
     {parameters : List Value}
@@ -39,6 +41,8 @@ theorem Holds.iff_query {script : Script} {db : Database} {isQuery : script.isQu
         query.readinessWith (db.raw.connection.queryContext parameters query subqueries) source
           (query.run (db.raw.connection.queryContext parameters query subqueries) source.rows) ≠
             .refused ∧
+        (query.coveredWith subqueries || query.distinctSettled
+          (db.raw.connection.queryContext parameters query subqueries) source.rows) = true ∧
         (query.run (db.raw.connection.queryContext parameters query subqueries) source.rows).mismatch = false ∧
         (query.run (db.raw.connection.queryContext parameters query subqueries) source.rows).overflow = false ∧
         (query.run (db.raw.connection.queryContext parameters query subqueries) source.rows).fault = .none ∧
@@ -72,6 +76,8 @@ theorem Empty.iff_query {script : Script} {db : Database} {isQuery : script.isQu
         query.readinessWith (db.raw.connection.queryContext parameters query subqueries) source
           (query.run (db.raw.connection.queryContext parameters query subqueries) source.rows) ≠
             .refused ∧
+        (query.coveredWith subqueries || query.distinctSettled
+          (db.raw.connection.queryContext parameters query subqueries) source.rows) = true ∧
         (query.run (db.raw.connection.queryContext parameters query subqueries) source.rows).mismatch = false ∧
         (query.run (db.raw.connection.queryContext parameters query subqueries) source.rows).overflow = false ∧
         (query.run (db.raw.connection.queryContext parameters query subqueries) source.rows).fault = .none ∧
@@ -83,9 +89,10 @@ theorem Empty.iff_query {script : Script} {db : Database} {isQuery : script.isQu
 
 /-- For every query script whose observed output equals the output of the query
 {lit}`query` (as for {name}`Holds.iff_query`, without a bound window): {lit}`Fails` of the script on
-the database means that the model describes the query and the run has a window mismatch, an
-overflow or a failing function. Proof sketch: the observed output equation and
-{name}`resolvedStepOutput_query_isError`. -/
+the database means that the model describes the query (with the test
+{name}`Resolved.Query.refusesDistinct` for a statement that the meaning does not cover) and the
+run has a window mismatch, an overflow or a failing function. Proof sketch: the observed output
+equation and {name}`resolvedStepOutput_query_isError`. -/
 theorem Fails.iff_query {script : Script} {db : Database} {isQuery : script.isQuery = true}
     {parameters : List Value}
     {query : Resolved.Query} {subqueries : List Resolved.Query}
@@ -100,6 +107,10 @@ theorem Fails.iff_query {script : Script} {db : Database} {isQuery : script.isQu
         query.readinessWith (db.raw.connection.queryContext parameters query subqueries) source
           (query.run (db.raw.connection.queryContext parameters query subqueries) source.rows) ≠
             .refused ∧
+        (query.coveredWith subqueries || !query.refusesDistinct
+          (db.raw.connection.queryContext parameters query subqueries) source.rows
+          (query.run (db.raw.connection.queryContext parameters query subqueries) source.rows)) =
+            true ∧
         ((query.run (db.raw.connection.queryContext parameters query subqueries) source.rows).mismatch = true ∨
         (query.run (db.raw.connection.queryContext parameters query subqueries) source.rows).overflow = true ∨
         (query.run (db.raw.connection.queryContext parameters query subqueries) source.rows).fault = .must) := by
