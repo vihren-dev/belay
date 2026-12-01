@@ -207,6 +207,35 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   tests/surface_check_screen_test.py tests/surface_execution_test.py
   tests/surface_migration_patterns_test.py tests/surface_s6_foundations_test.py`.
 
+- 2026-12-01: slice 2, the Level 1 check of a block, the decoders and the finders (D7, D8).
+  The commits come from a parallel workspace and are now in the main line.
+  - `Query.checkOn` (over source rows) and `Query.check` (over a database) check a block
+    certificate against a ranked result, with soundness and completeness
+    (`Query.checkOn_sound`, `Query.checkOn_complete`, `Query.check_sound`,
+    `Query.check_complete`). The premises of the check over a database are `simple` and
+    `plain`.
+  - Decision: the two check steps (`Query.checkStepOn`, `Query.checkStep`) carry no
+    `Step.Lawful` instance. Their laws are the four theorems above.
+  - `Query.complete` is more general: its premise `noneFails` is needed only for the
+    certificates that give the result in question.
+  - The decoders and the finders are in `Queries/Steps/Finders/`. They have no law. A new
+    test, `tests/model_finder_imports_test.py`, checks that no file of laws imports them. The
+    test reads the imports with the pinned compiler (`lean --deps-json`) from the sources of
+    the checkout. The root module and example files are exempt.
+  - Limits of the finders: a proposal permutes at most one tie group. A candidate with an
+    arrangement before `DISTINCT` cannot pass while `Query.distinctCertain` is false for the
+    query. Compiled code builds the full proposal list before the search reads it, so its cost
+    grows with the factorial of the number of rows. Compiled runs of the finders and `ToExpr`
+    for certificates are not done.
+  - The coder stopped at the rule "four review rounds in a row with new must findings". Each
+    open finding was about a tokenizer of Lean headers that the import test had. The
+    integrator replaced the tokenizer by the compiler call; the review of that change had two
+    must findings, and the review of their fix had none.
+  Tests: `just dev-build` (before the lakefile entry of the five new core modules; after it,
+  `lake build` of the model package), `python3 -m pytest tests/model_finder_imports_test.py
+  tests/test_model_package.py` without `test_installed_core_and_codec_consumer`,
+  `tests/model_bag_axioms_test.py`.
+
 ## Correction of ADR 0035 D3
 
 - D3 gave a type without the proof; the ADR is corrected in the same commit as this note, and
