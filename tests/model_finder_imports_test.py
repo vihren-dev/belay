@@ -4,10 +4,11 @@ The finders of the model have no law, and no theorem may read them: the Level 1 
 certificate that they propose (ADR 0035, D7, D8). They are the files of the directory
 `Belay/Sqlite/Model/Queries/Steps/Finders`, the files of `Belay/Sqlite/Model/Certificates` whose
 names begin with `Finder`, and their root `Belay.Sqlite.Model.Finders`, which a user imports to
-search. A file of the model that is not a finder may import a finder only when it is an example
-file, and it may not import an example file that reaches a finder. The root module
-`Belay.Sqlite.Model` has no exemption, so `import Belay.Sqlite.Model` gives no finder. The kernel test asks the pinned compiler for the imports of all source files of
-the built model package in one call (`lean --deps-json`), so it sees each import as Lean reads the
+search. A finder or an example file may reach a finder through its imports; each other file of
+the model has no import path to a finder, also through an example file. The root module
+`Belay.Sqlite.Model` has no exemption, so `import Belay.Sqlite.Model` gives no finder. The kernel
+test asks the pinned compiler for the imports of all source files of the built model package in
+one call (`lean --deps-json`), so it sees each import as Lean reads the
 header. The unit test checks the rule on a map of imports. `tests/test_model_package.py` checks
 the same rule for the Lean files of the other packages.
 """
