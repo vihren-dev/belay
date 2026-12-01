@@ -95,7 +95,8 @@ theorem a_customer_has_the_id_and_name_iff (db : Database) (id : Int64) (name : 
     Run.query_returnsResult_calmTable (script := aCustomerHasTheIdAndName id name) rfl rfl db Env.default (runScriptStep_output_of_resolved resolved) rfl
       (Database.table_of_findTable _ _ _ _ found)
       (Resolved.Statement.Calm.selectOne position _ (by simp [sql_simp, equalsParameter])) rfl rfl rfl
-      (by simp [Resolved.Query.fails, Resolved.Query.simple]) rfl,
+      (Resolved.Query.overflowOutcome_of_sumFree rfl _) rfl
+      (Resolved.Query.permittedOn_of_plain rfl rfl),
     Resolved.Query.forall_possibleResults_ne_nil_plain rfl rfl rfl rfl rfl]
   simp [Resolved.Query.simple, sql_simp]
 

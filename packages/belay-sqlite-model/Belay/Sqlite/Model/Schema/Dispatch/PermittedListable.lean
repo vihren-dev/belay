@@ -1,0 +1,54 @@
+import Belay.Sqlite.Model.Schema.Dispatch.PermittedOutput
+import Belay.Sqlite.Model.Queries.Steps.BlockListingDistinct
+
+set_option doc.verso true
+
+/-! Premises under which a query statement has no permitted output
+({name}`Belay.Sqlite.Model.Resolved.Query.permittedOn`): the query is listable on each list of
+its source rows. A query that is not an aggregate query is listable when its {lit}`DISTINCT` is
+certain. -/
+
+namespace Belay.Sqlite.Model
+
+/-- For each context, query that is not an aggregate query, and list of source rows on which the
+{lit}`DISTINCT` test of the evaluator ({name}`Resolved.Query.distinctRecordsCertain`) is true:
+the query is listable on the rows ({name}`Resolved.Query.listableOn`). A query without
+{lit}`DISTINCT` passes the test on all rows. Proof sketch: {name}`Resolved.Query.listableOn_eq`;
+the test of the records step is true without aggregates
+({name}`Resolved.recordsTest_test_of_not_aggregate`). -/
+theorem Resolved.Query.listableOn_of_ungrouped {context : Resolved.EvalContext}
+    {query : Resolved.Query} {rows : List (List Value)} (aggregate : query.aggregate = false)
+    (certain : query.distinctRecordsCertain context rows = true) :
+    query.listableOn context rows = true := by
+  rw [Resolved.Query.listableOn_eq, certain, Bool.and_true]
+  simp only [Resolved.Query.headTest, Certificates.CertaintyTest.chain,
+    Certificates.CertaintyTest.det, Resolved.recordsTest_test_of_not_aggregate aggregate,
+    Bool.and_self]
+
+/-- For each query statement: if for each source rows {lit}`source` that the sources of the query
+give in the context of the statement ({name}`Resolved.statementContext`), the query is listable on
+the rows of {lit}`source` ({name}`Resolved.Query.listableOn`), then
+{name}`Resolved.Query.permittedOn` gives {lean}`(none : Option (Bags.Ranked (List Value)))`.
+When the sources give no rows, the premise requires nothing. A query without aggregates whose
+{lit}`DISTINCT` is certain is listable ({name}`Resolved.Query.listableOn_of_ungrouped`). Proof
+sketch: with source rows the query is listable over the database
+({name}`Resolved.Query.listable`); without them the readiness check refuses. -/
+theorem Resolved.Query.permittedOn_of_listableOn {query : Resolved.Query} {clock : Int}
+    {counters : Counters} {parameters : List Value} {database : Database}
+    {subqueries : List Resolved.Query} {initial : Option Database}
+    (listable : ∀ source, query.source
+      (Resolved.statementContext clock counters parameters database subqueries initial) database
+        initial = some source →
+      query.listableOn
+        (Resolved.statementContext clock counters parameters database subqueries initial)
+        source.rows = true) :
+    query.permittedOn clock counters parameters database subqueries initial = none := by
+  unfold Resolved.Query.permittedOn Resolved.Query.readiness Resolved.Query.listable
+  dsimp only
+  cases found : query.source
+      (Resolved.statementContext clock counters parameters database subqueries initial) database
+        initial with
+  | none => simp
+  | some source => simp [listable source found]
+
+end Belay.Sqlite.Model

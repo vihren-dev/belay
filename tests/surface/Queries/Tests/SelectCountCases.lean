@@ -43,7 +43,8 @@ theorem count_rows (db : Database) (env : Env) (schema : db.HasCatalog orders) :
   rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := countAll) rfl countAll_one db env
     (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)) (by unfold Resolved.Statement.Calm; decide)
-    rfl rfl rfl (by simp [Resolved.Query.fails, ungroupedQuery, Resolved.Aggregate.fails_countRows]) rfl]
+    rfl rfl rfl (Resolved.Query.overflowOutcome_of_sumFree rfl _) rfl
+    (by sql_listed [ungroupedQuery])]
   intro result member listed arranged
   rw [result_ungrouped rfl rfl rfl rfl rfl rfl rfl rfl member arranged]
   simp [Resolved.Query.groupRecord, ungroupedQuery, Resolved.countRows_eval]
@@ -100,7 +101,7 @@ theorem count_customers (db : Database) (env : Env) (schema : db.HasCatalog orde
   rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := countCustomers) rfl countCustomers_one db env
     (runScriptStep_output_of_resolved resolved) rfl present
     (by unfold Resolved.Statement.Calm; decide) rfl rfl rfl
-    (by simp [Resolved.Query.fails, ungroupedQuery, Resolved.Aggregate.fails]) rfl]
+    (Resolved.Query.overflowOutcome_of_sumFree rfl _) rfl (by sql_listed [ungroupedQuery])]
   intro result member listed arranged
   rw [result_ungrouped rfl rfl rfl rfl rfl rfl rfl rfl member arranged]
   have notNull : ∀ row ∈ ordersRows db, ((Resolved.Expr.column 1).eval (Resolved.EvalContext.bound []) row).isNull =

@@ -128,7 +128,9 @@ theorem scalar_amounts (db : Database) (env : Env) (schema : db.HasCatalog shop)
       · rfl
       · simp [Resolved.Expr.evaluate, Resolved.EvalContext.statement_one, certain row member,
           (amount_run db schema row).2.1])
-    (by simp [Resolved.Query.fails, amountsQuery]) (by simp [Resolved.Query.distinctRecordsCertain, amountsQuery])]
+    (Resolved.Query.overflowOutcome_of_sumFree rfl _)
+    (by simp [Resolved.Query.distinctRecordsCertain, amountsQuery])
+    (Resolved.Query.permittedOn_of_plain rfl rfl)]
   intro _ member result arranged
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   rw [Resolved.filtered_of_filter_none _ rfl] at perm

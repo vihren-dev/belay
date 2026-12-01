@@ -80,7 +80,7 @@ theorem ids_descending (db : Database) (env : Env) (schema : db.HasCatalog order
     decide +kernel
   rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := idsDescending) rfl idsDescending_one db env (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)) (by unfold Resolved.Statement.Calm; decide)
-    rfl rfl rfl rfl rfl]
+    rfl rfl rfl rfl rfl (Resolved.Query.permittedOn_of_plain rfl rfl)]
   intro result member listed arranged
   change result ∈ (idsByAmount true 0 none).possibleResults _ (ordersRows db) at member
   have length :=
@@ -121,7 +121,7 @@ theorem ids_window (db : Database) (env : Env) (schema : db.HasCatalog orders) :
     decide +kernel
   rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := idsWindow) rfl idsWindow_one db env (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)) (by unfold Resolved.Statement.Calm; decide)
-    rfl rfl rfl rfl rfl]
+    rfl rfl rfl rfl rfl (Resolved.Query.permittedOn_of_plain rfl rfl)]
   intro result member listed arranged
   change result ∈ (idsByAmount false 1 (some 2)).possibleResults _ (ordersRows db) at member
   have length := (Resolved.Query.length_of_mem_possibleResults member arranged).2 2 rfl

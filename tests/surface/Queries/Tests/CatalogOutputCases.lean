@@ -31,7 +31,7 @@ theorem update_returns_empty :
   refine Run.query_returns_catalog_rows (script := updateRows) rfl rfl Env.default
     (catalog := emptyTable) rfl (query := scan) (position := 0) (shape := shape)
     (by decide +kernel) rfl (by decide +kernel) (by decide +kernel) rfl rfl rfl
-    (by decide +kernel) (by decide +kernel) ?_
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro result member
   rw [← Resolved.Query.canon_of_mem_possibleResults member, Bags.Ranked.canon_eq_nil_iff,
     Resolved.Query.card_toBag_of_mem_possibleResults member]

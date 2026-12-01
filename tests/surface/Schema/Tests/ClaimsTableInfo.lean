@@ -65,7 +65,8 @@ theorem tableInfo_results {script : Script} (db : Database) (argument bytes : Li
   exact Run.query_returnsResult_calm head one db Env.default (runScriptStep_output_of_resolved resolved)
     (Resolved.Query.source_pragma _ _ none _ _ _ rfl rfl) (by simp)
     (Resolved.Statement.Calm.selectOne_pragma _ _ (by simp [nameCondition, sql_simp])) rfl rfl rfl
-    (by simp [Resolved.Query.fails, Resolved.Query.simple]) rfl property
+    (by simp [Resolved.Query.overflowOutcome, Resolved.Query.simple]) rfl
+    (Resolved.Query.permittedOn_of_plain rfl rfl) property
 
 /-- The claim behind the three below, for every script that is `SELECT 1 FROM pragma_table_info('t') WHERE name = 'c'`:
 over every database that has a table, found by the name of the argument, and no table or view named like the function, the

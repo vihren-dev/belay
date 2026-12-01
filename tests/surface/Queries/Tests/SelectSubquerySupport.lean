@@ -118,7 +118,9 @@ theorem customersWhere_returns (condition : Resolved.Expr) (subqueries : List Re
       rcases member with rfl | rfl
       · exact quiet row
       · rfl)
-    (by simp [Resolved.Query.fails, customersWhere]) (by simp [Resolved.Query.distinctRecordsCertain, customersWhere])]
+    (Resolved.Query.overflowOutcome_of_sumFree rfl _)
+    (by simp [Resolved.Query.distinctRecordsCertain, customersWhere])
+    (Resolved.Query.permittedOn_of_plain rfl rfl)]
   intro _ member result arranged
   apply holds
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged

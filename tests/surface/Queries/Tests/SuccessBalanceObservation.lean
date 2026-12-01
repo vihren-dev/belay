@@ -140,7 +140,8 @@ theorem guard_holds (db : Database) (position index : Nat) (table : CatalogTable
       exact faultless expression inside) rfl rfl
   refine ⟨inner, ?_⟩
   rw [Holds.iff_of_outputOn output, resolvedStepOutput_select_unordered none 0 _ _
-    (by simp [statementClock, calm.readsClock]) ready rfl rfl rfl,
+    (by simp [statementClock, calm.readsClock]) ready
+    (Resolved.Query.permittedOn_of_plain rfl rfl) rfl rfl rfl,
     Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
   unfold Resolved.Query.rowOutput
   simp [Output.hasRows_bag, Resolved.filtered]

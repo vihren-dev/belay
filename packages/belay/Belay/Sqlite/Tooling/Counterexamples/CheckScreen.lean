@@ -42,23 +42,28 @@ def differenceTerm : Nat → Expr → Expr → MetaM Expr
 def testOf (proposition : Expr) : MetaM Expr :=
   synthInstance (mkApp (mkConst ``SufficientTest) proposition)
 
-/-- The Boolean term that is true when the compiled test of a proposition is false
-({name}`SufficientTest.refutable`). -/
-def refutableTerm (proposition : Expr) : MetaM Expr := do
-  return mkApp2 (mkConst ``SufficientTest.refutable) proposition (← testOf proposition)
+/-- The Boolean term that is true when the compiled test of a proposition is false and its runs
+list their results ({name}`SufficientTest.refutable`), or, with {lit}`undecided`, when the test is
+false at a run that reaches a permitted output ({name}`SufficientTest.undecided`). -/
+def refutableTerm (undecided : Bool) (proposition : Expr) : MetaM Expr := do
+  let screen := if undecided then ``SufficientTest.undecided else ``SufficientTest.refutable
+  return mkApp2 (mkConst screen) proposition (← testOf proposition)
 
 /-- The Boolean term of a screen for a proposition, as {lit}`contradictAt` refutes it: a premise
 goes through its compiled test ({name}`SufficientTest.screenPremise`), so that later binders can
 use its proof; an input comes from the selector; the test of the conclusion must be false
 ({name}`SufficientTest.refutable`). The compiled tests replace the decisions of programs, which
 are not compiled ({name}`SufficientTest.check`). An equivalence of programs compares its actual
-runs ({name}`refuteByActualRun?`). The fuel bounds the binders. -/
-def screenBody (choose : Name → Expr → MetaM Expr) : Nat → Expr → MetaM Expr
+runs ({name}`refuteByActualRun?`). The fuel bounds the binders. With {lit}`undecided`, the
+conclusion is the screen of a test that cannot decide ({name}`SufficientTest.undecided`), which is
+false for an equivalence of programs. -/
+def screenBody (choose : Name → Expr → MetaM Expr) (undecided : Bool) : Nat → Expr → MetaM Expr
   | 0, _ => throwError "the claim has more binders than the screen follows"
   | fuel + 1, proposition => do
     if !proposition.isForall then
-      try return ← refutableTerm proposition catch _ => pure ()
+      try return ← refutableTerm undecided proposition catch _ => pure ()
       if programRelationNames.any proposition.getAppFn.isConstOf then
+        if undecided then return mkConst ``false
         return ← withLocalDeclD `claimed proposition fun claimed => do
           let actual ← mkAppM ``observationProfile_actual #[claimed]
           let some (_, left, right) := (← inferType actual).eq?
@@ -72,17 +77,19 @@ def screenBody (choose : Name → Expr → MetaM Expr) : Nat → Expr → MetaM 
         let (premise, test) ← try pure (domain, ← testOf domain)
           catch _ => do let unfolded ← whnf domain; pure (unfolded, ← testOf unfolded)
         let accepted ← withLocalDeclD name premise fun proof => do
-          mkLambdaFVars #[proof] (← screenBody choose fuel (body.instantiate1 proof))
+          mkLambdaFVars #[proof] (← screenBody choose undecided fuel (body.instantiate1 proof))
         return mkApp3 (mkConst ``SufficientTest.screenPremise) premise test accepted
-      else screenBody choose fuel (body.instantiate1 (← choose name domain))
-    | conclusion => refutableTerm conclusion
+      else screenBody choose undecided fuel (body.instantiate1 (← choose name domain))
+    | conclusion => refutableTerm undecided conclusion
 
 /-- The closed term of the screen ({name}`Screen`) of a claim, for the environment and the
 supplied named inputs of the check. A database binder gets the screen's database, a context the
 initial context of that database and the environment, and a {name}`Value` binder without a
-supplied value the screen's value. Another binder without a supplied value has no screen. -/
-def screenTerm (proposition environment : Expr) (named : Array (Name × Expr)) (fuel : Nat := 64) :
-    MetaM Expr :=
+supplied value the screen's value. Another binder without a supplied value has no screen. With
+{lit}`undecided`, the screen accepts the databases at which the test of the conclusion cannot
+decide ({name}`screenBody`). -/
+def screenTerm (proposition environment : Expr) (named : Array (Name × Expr)) (fuel : Nat := 64)
+    (undecided : Bool := false) : MetaM Expr :=
   withLocalDeclD `database (mkConst ``Database) fun database =>
     withLocalDeclD `value (mkConst ``Value) fun value => do
       let choose (name : Name) (type : Expr) : MetaM Expr := do
@@ -93,7 +100,7 @@ def screenTerm (proposition environment : Expr) (named : Array (Name × Expr)) (
           return mkApp2 (mkConst ``ExecutionContext.initial) database environment
         if ← isDefEq type (mkConst ``Value) then return value
         throwError "the screen has no input for {name} : {type}"
-      let body ← instantiateMVars (← screenBody choose fuel proposition)
+      let body ← instantiateMVars (← screenBody choose undecided fuel proposition)
       mkLambdaFVars #[database, value] body
 
 /-- Build and compile the screen of a claim ({name}`screenTerm`), after the closure check of

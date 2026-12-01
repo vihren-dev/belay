@@ -57,7 +57,8 @@ theorem abs_one_returns (db : Database) (env : Env) :
   rw [Run.send_returnsResult_select (script := sql r"SELECT abs(1)") rfl db env (runScriptStep_output_of_resolved resolved) clocked
     (Connection.SelectReady.of_phases rfl (quiet.firstUnknown _) (Resolved.Query.source_none _ _ _ rfl) rfl (by simp)
       (Resolved.Query.bindWindow_literal _ _ rfl rfl) (by rw [context]; decide +kernel) (by rw [context]; decide +kernel)
-      (by rw [context]; decide +kernel) (by rw [context]; decide +kernel)), context]
+      (by rw [context]; decide +kernel) (by rw [context]; decide +kernel))
+    (Resolved.Query.permittedOn_of_plain rfl rfl), context]
   decide +kernel
 
 /-- B01 with a function error: for every database, environment, property {lit}`Q` of a ranked result
@@ -104,7 +105,8 @@ theorem abs_least_skipped (db : Database) (env : Env) :
     (script := sql r"SELECT abs(-9223372036854775808) WHERE 0") rfl db env (runScriptStep_output_of_resolved resolved) clocked
     (Connection.SelectReady.of_phases rfl (quiet.firstUnknown _) (Resolved.Query.source_none _ _ _ rfl) rfl (by simp)
       (Resolved.Query.bindWindow_literal _ _ rfl rfl) (by rw [context]; decide +kernel) (by rw [context]; decide +kernel)
-      (by rw [context]; decide +kernel) (by rw [context]; decide +kernel)), context]
+      (by rw [context]; decide +kernel) (by rw [context]; decide +kernel))
+    (Resolved.Query.permittedOn_of_plain rfl rfl), context]
   decide +kernel
 
 /-- A database with one empty table, on which the instances check each claim against the run. -/

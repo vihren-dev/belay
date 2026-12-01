@@ -27,12 +27,12 @@ theorem supportedSqlFrom_noWrites (guard : NoWrites (script.map (·.1)))
     have ready : (state.statementRun (state.clock position) parameters statement).ready = true := by
       cases statement with
       | query query subqueries =>
-        obtain ⟨none, single, plain, noEach, single_select, reads, plainAggregate⟩ : subqueries = []
+        obtain ⟨none, single, plain, noEach, single_select, reads, noSum⟩ : subqueries = []
           ∧
             query.distinct = none ∧
             (query.expressions.all fun x => !x.any Resolved.Expr.isFallibleCall) = true ∧
             query.sources.all (!·.source.isEach) = true ∧ query.compound = none ∧
-            (Resolved.Statement.query query subqueries).counterReads = [] ∧ query.aggregate = false
+            (Resolved.Statement.query query subqueries).counterReads = [] ∧ query.sumFree = true
               :=
           first.2.2 query subqueries rfl
         subst none
@@ -52,8 +52,8 @@ theorem supportedSqlFrom_noWrites (guard : NoWrites (script.map (·.1)))
             | some bound =>
               obtain ⟨_, _, shape⟩ := Resolved.Query.bindWindow_some parameters query bound window
               subst shape
-              simp [Resolved.Query.overflowOn, single_select, window,
-                Resolved.Query.overflowOutcome, plainAggregate]
+              simp only [Resolved.Query.overflowOn, single_select, window]
+              exact Resolved.Query.overflowOutcome_of_sumFree (by exact noSum) _
           have certain : (query.run { Resolved.EvalContext.plain (state.clock position) with
               parameters, counters := {} } source.rows).fault ≠ .may := by
             cases window : query.bindWindow parameters with

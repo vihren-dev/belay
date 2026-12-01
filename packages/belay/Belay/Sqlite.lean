@@ -37,6 +37,7 @@ import Belay.Sqlite.Programs.Reasoning.ApplicationQuerySimulation
 import Belay.Sqlite.Programs.Reasoning.ScopedRowSteps
 import Belay.Sqlite.Programs.Reasoning.ApplicationSyntax
 import Belay.Sqlite.Programs.Claims.SucceedsWithoutPermitted
+import Belay.Sqlite.Programs.Claims.ListsOutputsDecision
 
 /-! The SQLite surface. It reads SQL text while a Lean file elaborates, with the SQLite parser
 library in the Lean process, and translates the parse tree to the model's statement syntax with

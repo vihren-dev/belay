@@ -126,7 +126,8 @@ theorem a_customer_named_iff (db : Database) (name : String) (position : Nat) (t
     Run.query_returnsResult_calmTable (script := customerNamed name) rfl rfl db Env.default (runScriptStep_output_of_resolved resolved) rfl
       (Database.table_of_findTable _ _ _ _ found)
       (Resolved.Statement.Calm.selectOne position _ (by simp [sql_simp, equalsParameter])) rfl rfl rfl
-      (by simp [Resolved.Query.fails, Resolved.Query.simple]) rfl,
+      (by simp [Resolved.Query.overflowOutcome, Resolved.Query.simple]) rfl
+      (Resolved.Query.permittedOn_of_plain rfl rfl),
     Resolved.Query.forall_possibleResults_ne_nil_plain rfl rfl rfl rfl rfl]
   simp [Resolved.Query.simple]
 
