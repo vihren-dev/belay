@@ -8,11 +8,12 @@ set_option doc.verso true
 
 A reader of the row of a group (P6) reads one row that it chooses from the rows of the group
 (ADR 0035, D2): a result column, the {lit}`HAVING` condition or an {lit}`ORDER BY` term.
-{lit}`readerStep fallback empty read` is this step. Its choice is an optional row: a row of the
-group, or {lean}`(none : Option Nat)` for the row that {lit}`fallback` gives, the row of the
-evaluator. Its meaning permits the value that {lit}`read` gives on each row of the group, and on
-a group of no rows the value on the row {lit}`empty`. {lit}`fixedStep value` is the step of a
-reader that is not in the query: it permits only {lit}`value`, and only the choice without a row.
+{lit}`readerStep fallback empty read` is this step. Its choice is an optional row, of type
+{lit}`Option α` for rows of type {lit}`α`: a row of the group, or {lit}`none` for the row that
+{lit}`fallback` gives, the row of the evaluator. Its meaning permits the value that {lit}`read`
+gives on each row of the group, and on a group of no rows the value on the row {lit}`empty`.
+{lit}`fixedStep value` is the step of a reader that is not in the query: it permits only
+{lit}`value`, and only the choice without a row.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
