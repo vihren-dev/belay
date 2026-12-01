@@ -61,20 +61,22 @@ def Query.orderCandidates (context : EvalContext) (query : Query) (rows : List (
     ([] :: tieGroups.flatMap fun group => (permutationsOf group).tail.map ([·])).map
       fun ties => { arranged with ties }
 
-/-- The certificates to try over source rows, with the column choices {lit}`decoded` of each group:
-each product of one choice of each group ({name}`Query.groupCandidates`), each with the
-arrangements of {name}`Query.orderCandidates`. The first is the decoded columns with no other
+/-- The certificates to try over source rows, with the proposals {lit}`decoded` of the column
+choices of each group: each product of one choice of each group ({name}`Query.groupCandidates`,
+with {lean}`[[]]` for a group without proposals), each with the arrangements of
+{name}`Query.orderCandidates`. The first is the first proposal of each group with no other
 choice. -/
 def Query.blockCandidates (context : EvalContext) (query : Query) (rows : List (List Value))
-    (decoded : List (List Value) → List (Nat × CallChoice)) : List BlockCertificate :=
+    (decoded : List (List Value) → List (List (Nat × CallChoice))) : List BlockCertificate :=
   let groups := query.runGroups context rows
-  (cartesian (groups.map fun group => query.groupCandidates context group (decoded group))).flatMap
+  (cartesian (groups.map fun group => query.groupCandidates context group
+    (if (decoded group).isEmpty then [[]] else decoded group))).flatMap
     fun choices => query.orderCandidates context rows { groups := groups.zip choices }
 
 /-- The finder of the check over source rows ({name}`Query.checkStepOn`):
-- the decoder reads the arrangement of each text aggregate of the result columns of each group
-  from the rows of the result ({name}`Query.decodedColumns`, each tie group in the order of
-  {name}`rowOrder`), and proposes {name}`Query.blockCandidates` with these arrangements; it
+- the decoder reads the arrangements of the text aggregates of the result columns of each group
+  from each row of the result in turn ({name}`Query.decodedColumns`, each tie group in the order
+  of {name}`rowOrder`), and proposes {name}`Query.blockCandidates` with these arrangements; it
   proposes nothing when it decodes no column;
 - the candidates are {name}`Query.blockCandidates` without decoded columns. -/
 def Query.finderOn (context : EvalContext) (query : Query) :

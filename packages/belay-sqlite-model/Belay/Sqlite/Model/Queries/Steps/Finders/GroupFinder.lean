@@ -9,7 +9,7 @@ set_option doc.verso true
 # Proposals for the choices of one group
 
 The choices of a group of an aggregate query ({lit}`GroupCertificate`) that a finder of a block
-proposes: the arrangement of each aggregate result column whose value shows it
+proposes: the arrangements of the aggregate result columns that one result row shows
 ({lit}`Query.decodedColumns`), and for each reader, each row of the group, member of an extremum
 class or arrangement of the rows ({lit}`Query.readerEdits`). These functions have no law: the
 Level 1 check checks each certificate that they help to make.
@@ -19,17 +19,24 @@ namespace Belay.Sqlite.Model.Resolved
 
 open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
 
-/-- The choices of the aggregate result columns of a group that the result rows {lit}`shown` show:
-for each aggregate result column whose call has a decoder ({name}`Aggregate.decodeArrangement`),
-the arrangement that the value of the column in the first result row that decodes gives. The
-decoder does not know which result row belongs to the group, so it tries each row in order. -/
-def Query.decodedColumns (context : EvalContext) (query : Query) (group : List (List Value))
-    (shown : List (List Value)) : List (Nat × CallChoice) :=
+/-- The choices of the aggregate result columns of a group that the one result row {lit}`row`
+shows: for each aggregate result column whose call has a decoder
+({name}`Aggregate.decodeArrangement`) and whose value in {lit}`row` decodes, the arrangement that
+the value gives. -/
+def Query.decodedRow (context : EvalContext) (query : Query) (group : List (List Value))
+    (row : List Value) : List (Nat × CallChoice) :=
   query.columns.zipIdx.filterMap fun
-    | (.aggregate call, index) =>
-      (shown.findSome? fun row => row[index]?.bind (call.decodeArrangement context group)).map
+    | (.aggregate call, index) => (row[index]?.bind (call.decodeArrangement context group)).map
         fun arranged => (index, { rows := some arranged })
     | (.scalar _, _) => none
+
+/-- The proposals of the choices of the aggregate result columns of a group, one for each result
+row of {lit}`shown` that shows a choice ({name}`Query.decodedRow`), in the order of the rows and
+without repeats. The decoder does not know which result row belongs to the group, so it reads
+each row in turn, and all columns of a proposal come from the same row. -/
+def Query.decodedColumns (context : EvalContext) (query : Query) (group : List (List Value))
+    (shown : List (List Value)) : List (List (Nat × CallChoice)) :=
+  ((shown.map (query.decodedRow context group)).filter (!·.isEmpty)).eraseDups
 
 /-- The choices of one call over a group to try, the default choice first:
 - for {lit}`min` and {lit}`max`: each member of the extremum class
@@ -52,11 +59,11 @@ list with no change first:
 - the row of {lit}`HAVING`, for a query with {lit}`HAVING`: each row of the group;
 - the choice of each call of {lit}`Query.aggregates`: each choice of {name}`Aggregate.choices`;
 - the row of each scalar result column: each row of the group;
-- the choice of each aggregate result column that {lit}`columns` does not name: each choice of
-  {name}`Aggregate.choices`;
+- the choice of each aggregate result column: each choice of {name}`Aggregate.choices`, also for
+  a column whose choice a decoder proposes;
 - the row of each {lit}`ORDER BY` term with an expression: each row of the group. -/
-def Query.readerEdits (context : EvalContext) (query : Query) (group : List (List Value))
-    (columns : List (Nat × CallChoice)) : List (List (GroupCertificate → GroupCertificate)) :=
+def Query.readerEdits (context : EvalContext) (query : Query) (group : List (List Value)) :
+    List (List (GroupCertificate → GroupCertificate)) :=
   let rowEdits (edit : List Value → GroupCertificate → GroupCertificate) := id :: group.map edit
   let callEdits (call : Aggregate) (edit : CallChoice → GroupCertificate → GroupCertificate) :=
     id :: ((call.choices context group).tail.map edit)
@@ -67,20 +74,21 @@ def Query.readerEdits (context : EvalContext) (query : Query) (group : List (Lis
   query.columns.zipIdx.filterMap (fun
     | (.scalar _, index) => some (rowEdits fun row choice =>
       { choice with columnRows := (index, row) :: choice.columnRows })
-    | (.aggregate call, index) => if (columns.lookup index).isSome then none else
-      some (callEdits call fun callChoice choice =>
+    | (.aggregate call, index) => some (callEdits call fun callChoice choice =>
         { choice with columns := (index, callChoice) :: choice.columns })) ++
   query.orderBy.zipIdx.filterMap fun (term, index) => match term.key with
     | .expression _ => some (rowEdits fun row choice =>
       { choice with orderRows := (index, row) :: choice.orderRows })
     | .output _ => none
 
-/-- The choices of a group to try: the column choices {lit}`columns`, with each product of one
-change of each reader ({name}`Query.readerEdits`). The first is {lit}`columns` with no other
-choice. The number of choices is the product of the numbers of changes of the readers. -/
+/-- The choices of a group to try: each product of one change of each reader
+({name}`Query.readerEdits`), each over each proposal of the column choices of {lit}`options`. The
+first choices are the proposals of {lit}`options` with no other change. Use {lean}`[[]]` for
+{lit}`options` when no column choice is decoded. The number of choices is the number of proposals
+times the product of the numbers of changes of the readers. -/
 def Query.groupCandidates (context : EvalContext) (query : Query) (group : List (List Value))
-    (columns : List (Nat × CallChoice)) : List GroupCertificate :=
-  (cartesian (query.readerEdits context group columns)).map fun edits =>
-    edits.foldl (fun choice edit => edit choice) { columns }
+    (options : List (List (Nat × CallChoice))) : List GroupCertificate :=
+  (cartesian (query.readerEdits context group)).flatMap fun edits =>
+    options.map fun columns => edits.foldl (fun choice edit => edit choice) { columns }
 
 end Belay.Sqlite.Model.Resolved
