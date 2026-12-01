@@ -1,4 +1,5 @@
 import SelectGroupCases
+import SelectCallChoices
 
 set_option doc.verso true
 set_option sql.check false
@@ -43,7 +44,7 @@ theorem count_rows (db : Database) (env : Env) (schema : db.HasCatalog orders) :
   rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := countAll) rfl countAll_one db env
     (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)) (by unfold Resolved.Statement.Calm; decide)
-    rfl rfl rfl (Resolved.Query.overflowOutcome_of_sumFree rfl _) rfl
+    rfl rfl rfl (Resolved.Query.overflowOutcome_of_sumFree rfl _)
     (by sql_listed [ungroupedQuery])]
   intro result member listed arranged
   rw [result_ungrouped rfl rfl rfl rfl rfl rfl rfl rfl member arranged]
@@ -51,14 +52,16 @@ theorem count_rows (db : Database) (env : Env) (schema : db.HasCatalog orders) :
   rfl
 
 /-- A08 for a grouped query: for every database with the catalog of {name}`orders` and no stored row of
-{lit}`orders`, and every environment, {name}`byCustomer` returns a result, and each list of rows that
-SQLite may give for it ({name}`Run.returnsLists`) has no row: an empty table has no group. Proof
-sketch: each list of {name}`customer_counts` has a row for each group, because the groups are a
-partition of the rows and each group has a row ({name}`KeyPartition.ne_nil`). -/
+{lit}`orders`, and every environment, the program {name}`query` of {name}`byCustomer`, run at the
+initial context, ends with the empty list of rows: an empty table has no group. Proof sketch: each
+list of {name}`customer_counts` has a row for each group ({name}`Sql.check_mono`), because the
+groups are a partition of the rows and each group has a row ({name}`KeyPartition.ne_nil`). -/
 theorem grouped_empty (db : Database) (env : Env) (schema : db.HasCatalog orders) (empty : ordersRows db = []) :
-    (db.run (query byCustomer byCustomer_one) env).returnsLists (· = []) := by
-  refine (customer_counts db env schema).mono fun result counts listed arranged => ?_
-  obtain ⟨found, partition, ⟨pick, -, rfl⟩, -⟩ := counts listed arranged
+    (query byCustomer byCustomer_one).check (fun result _ => result = .ok [])
+      (ExecutionContext.initial db env) := by
+  refine Sql.check_mono (customer_counts db env schema) fun _ _ ⟨rows, isRows, counts⟩ => ?_
+  obtain ⟨found, partition, ⟨pick, -, rfl⟩, -⟩ := counts
+  rw [isRows]
   rw [empty] at partition
   cases found with
   | nil => rfl
@@ -101,7 +104,7 @@ theorem count_customers (db : Database) (env : Env) (schema : db.HasCatalog orde
   rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := countCustomers) rfl countCustomers_one db env
     (runScriptStep_output_of_resolved resolved) rfl present
     (by unfold Resolved.Statement.Calm; decide) rfl rfl rfl
-    (Resolved.Query.overflowOutcome_of_sumFree rfl _) rfl (by sql_listed [ungroupedQuery])]
+    (Resolved.Query.overflowOutcome_of_sumFree rfl _) (by sql_listed [ungroupedQuery])]
   intro result member listed arranged
   rw [result_ungrouped rfl rfl rfl rfl rfl rfl rfl rfl member arranged]
   have notNull : ∀ row ∈ ordersRows db, ((Resolved.Expr.column 1).eval (Resolved.EvalContext.bound []) row).isNull =

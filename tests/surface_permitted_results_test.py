@@ -20,10 +20,11 @@ def test_permitted_order(runtime_root: Path, tmp_path: Path) -> None:
     permitted read in `sql_run` (`Belay/Sqlite/Programs/Automation/SqlRunPermitted.lean`), for a
     claim about the permitted result, a claim about the next read, whose rows evaluation gives
     (`Sql.check_query_of_rows`), and claims about the outputs of the trace, also after a later read
-    with a choice of listed results (`Output.oneOf`). The read rules and
+    with a choice of listed results (`Output.oneOf`). The read rules, the ready catalog rule
+    `Sql.check_query_ready_catalog` (`Belay/Sqlite/Programs/Claims/ReadyCatalogRule.lean`) and
     `Sql.listsOutputsFrom_iff` (`Belay/Sqlite/Programs/Claims/ListsOutputsDecision.lean`) get an
     axiom report too. The tactic `sql_listed`
     (`Belay/Sqlite/Queries/Automation/SqlListed.lean`) proves that a count query gives no
     permitted result over any rows. Every proof has only logical axioms."""
     check_module_chain(runtime_root, tmp_path, (("PermittedOrderCases", 5),
-                       ("PermittedProgramCases", 12)), timeout=120)
+                       ("PermittedProgramCases", 13)), timeout=120)

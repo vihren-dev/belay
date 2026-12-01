@@ -14,8 +14,10 @@ def test_run_observations(runtime_root: Path, tmp_path: Path) -> None:
     """`Run.returnsResult`, `Run.returnsRows` and `Run.returnsError` read rows, a nonempty choice and
     errors, and refuse unmodeled stops, empty choices and several outputs, also through `Holds`, `Empty`
     and `Fails`; `decide` checks `Run.returnsLists` with and without `ORDER BY`; the successful-result
-    bridge applies to a concrete SELECT. Every proof has only logical axioms."""
-    check_module_chain(runtime_root, tmp_path, (("SelectRunObservations", 7),), timeout=60)
+    bridge applies to a concrete SELECT over every database with a catalog whose resolution has no
+    aggregate and no DISTINCT, so that the output lists the results. Every proof has only logical
+    axioms."""
+    check_module_chain(runtime_root, tmp_path, (("SelectRunObservations", 8),), timeout=60)
 
 
 def test_execution_rule(runtime_root: Path, tmp_path: Path) -> None:
@@ -94,8 +96,9 @@ def test_group_cases(runtime_root: Path, tmp_path: Path) -> None:
     every database with the catalog of `orders`; collated key equality is not value equality, a grouping key
     that can fail blocks the claim, a NULL condition keeps no group, and a condition on the row of a group is
     a model claim. Every proof has only logical axioms."""
-    check_module_chain(runtime_root, tmp_path, (("SelectGroupSupport", 0), ("SelectGroupCases", 6),
-                       ("SelectHavingCases", 6)), timeout=90)
+    check_module_chain(runtime_root, tmp_path, (("SelectGroupSupport", 0), ("SelectGroupChoices", 0), ("SelectGroupMeaning", 0),
+                       ("SelectGroupCases", 6), ("SelectHavingCases", 4),
+                       ("SelectHavingWitness", 3)), timeout=90)
 
 
 def test_count_cases(runtime_root: Path, tmp_path: Path) -> None:
@@ -105,30 +108,37 @@ def test_count_cases(runtime_root: Path, tmp_path: Path) -> None:
     `GROUP BY` returns one row with the number of stored rows, also 0 for no row, a grouped query over no row
     returns no row, and `count(customer)` equals `count(*)` for a NOT NULL column; without NOT NULL a NULL
     customer is not counted. Every proof has only logical axioms."""
-    check_module_chain(runtime_root, tmp_path, (("SelectGroupSupport", 0), ("SelectGroupCases", 6),
+    check_module_chain(runtime_root, tmp_path, (("SelectGroupSupport", 0), ("SelectGroupChoices", 0), ("SelectGroupMeaning", 0),
+                       ("SelectGroupCases", 6), ("SelectCallChoices", 3),
                        ("SelectCountCases", 5)), timeout=90)
 
 
 def test_sum_cases(runtime_root: Path, tmp_path: Path) -> None:
-    """Acceptance case A09 for `sum` through the aggregate rules and the overflow rule
-    (`Run.query_overflow_calmTable`): over every database whose catalog has a table `ledger` with a column
-    `cents`, `SELECT sum(cents) FROM ledger` returns the one row of the sum when the sum does not fail, and
-    the `integer overflow` error when it fails; `Fails`, `Holds` and `Empty` follow. Kernel instances check
-    an overflow, a fitting sum, no row, a cancellation that comes too late and texts that `sum` reads as
-    integers. Every proof has only logical axioms."""
-    check_module_chain(runtime_root, tmp_path, (("SelectSumCases", 4), ("SelectSumInstances", 3)), timeout=90)
+    """Acceptance case A09 for `sum` through the meaning rule (`Sql.check_query_ready_catalog`) and the
+    overflow rule (`Run.query_overflow_calmTable`): over every database whose catalog has a table `ledger`
+    with a column `cents`, `SELECT sum(cents) FROM ledger` fails with `integer overflow` when each order of
+    the rows overflows (`sumOrderTest`), and ends with one row, the sum over some order of the rows, when
+    no order overflows; `Fails` follows for an overflow, and the exact integer sum for integer cents.
+    Kernel instances check an overflow, a fitting sum, no row, texts that `sum` reads as integers, and a
+    ledger whose overflow depends on the order, for which no claim applies. Every proof has only logical
+    axioms."""
+    check_module_chain(runtime_root, tmp_path, (("SelectCallChoices", 3), ("SelectSumCases", 5),
+                       ("SelectSumInstances", 0),
+                       ("SelectSumIntegerCases", 3)), timeout=90)
 
 
 def test_extremum_and_null_cases(runtime_root: Path, tmp_path: Path) -> None:
     """Acceptance case A09 for `min`, `group_concat` and the empty and NULL inputs through the aggregate
     rules (`Resolved.extremum_spec`, `Aggregate.eval_allNull`): over every database with the catalog of
     `orders`, `min(amount)` is NULL exactly for no row and else the least amount of a row, `group_concat`
-    joins the customers with commas, the row of a grouped `min` is the deciding row, and over no row or
-    only NULL operands `min`, `max`, `sum`, `avg` and `group_concat` are NULL, `total` is 0.0 and
-    `count` is 0. Every proof has only logical axioms."""
-    check_module_chain(runtime_root, tmp_path, (("SelectGroupSupport", 0), ("SelectGroupCases", 6),
-                       ("SelectCountCases", 5), ("SelectExtremumCases", 4), ("SelectNullAggregateCases", 3)),
-                       timeout=90)
+    joins the customers with commas in an order of the rows that SQLite does not promise, the model lets a
+    bare column next to a grouped `min` read any row of the group, and over no row or only NULL operands
+    `min`, `max`, `sum`, `avg` and `group_concat` are NULL, `total` is 0.0 and `count` is 0. Every proof
+    has only logical axioms."""
+    check_module_chain(runtime_root, tmp_path, (("SelectGroupSupport", 0), ("SelectGroupChoices", 0), ("SelectGroupMeaning", 0),
+                       ("SelectGroupCases", 6), ("SelectCallChoices", 3),
+                       ("SelectCountCases", 5), ("SelectExtremumCases", 3), ("SelectDecidingRow", 1),
+                       ("SelectNullAggregateCases", 4)), timeout=90)
 
 
 def test_distinct_order_and_window_cases(runtime_root: Path, tmp_path: Path) -> None:
@@ -153,7 +163,8 @@ def test_procedure_core_set(runtime_root: Path, tmp_path: Path) -> None:
     logical axioms."""
     check_module_chain(runtime_root, tmp_path, (("SelectProjectionCases", 6), ("SelectFilterCases", 3),
                        ("SelectComparisonCases", 5), ("SelectCardinalityCases", 5), ("SelectGroupSupport", 0),
-                       ("SelectGroupCases", 6), ("SelectCountCases", 5), ("SelectHavingCases", 6),
+                       ("SelectGroupChoices", 0), ("SelectGroupMeaning", 0), ("SelectGroupCases", 6),
+                       ("SelectCallChoices", 3), ("SelectCountCases", 5), ("SelectHavingCases", 4),
                        ("SelectOrderCases", 4), ("SelectProcedureCases", 9), ("SelectAutoCases", 8)),
                        timeout=90)
 
@@ -166,7 +177,8 @@ def test_run_delegation(runtime_root: Path, tmp_path: Path) -> None:
     proof has only logical axioms."""
     check_module_chain(runtime_root, tmp_path, (("SelectProjectionCases", 6), ("SelectFilterCases", 3),
                        ("SelectComparisonCases", 5), ("SelectCardinalityCases", 5), ("SelectGroupSupport", 0),
-                       ("SelectGroupCases", 6), ("SelectCountCases", 5), ("SelectHavingCases", 6),
+                       ("SelectGroupChoices", 0), ("SelectGroupMeaning", 0), ("SelectGroupCases", 6),
+                       ("SelectCallChoices", 3), ("SelectCountCases", 5), ("SelectHavingCases", 4),
                        ("SelectOrderCases", 4), ("SelectProcedureCases", 9), ("SelectRunCases", 4)),
                        timeout=90)
 

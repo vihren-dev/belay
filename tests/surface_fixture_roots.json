@@ -83,14 +83,16 @@
     "SelectCounterContextCases", "SelectCountCases", "SelectDerivedCases", "SelectDerivedSupport",
     "SelectDistinctCases", "SelectExecutionRules", "SelectExistenceCases", "SelectExistsCases",
     "SelectExpressionCases", "SelectExtremumCases", "SelectFilterCases", "SelectFunctionFaultCases",
-    "SelectGroupCases", "SelectGroupSupport", "SelectHavingCases", "SelectInCases",
+    "SelectCallChoices", "SelectDecidingRow", "SelectGroupCases", "SelectGroupChoices",
+    "SelectGroupMeaning", "SelectGroupSupport", "SelectHavingCases", "SelectHavingWitness",
+    "SelectInCases",
     "SelectJoinCases", "SelectJoinSupport", "SelectMeaningCases", "SelectNullAggregateCases",
     "PermittedOrderCases", "PermittedProgramCases", "SelectOrderCases",
     "SelectOutcomeCases", "SelectOuterJoinCases", "SelectParameterWindowCases",
     "SelectPrepareErrorCases", "SelectProcedureCases", "SelectProjectionCases",
     "SelectResidualCases", "SelectRuleRegistry", "SelectRunCases", "SelectRunObservations",
     "SelectScalarCases", "SelectSourceCases", "SelectSubquerySupport", "SelectSumCases",
-    "SelectSumInstances", "SelectTrustCases"
+    "SelectSumInstances", "SelectSumIntegerCases", "SelectTrustCases"
   ],
   "surfaceProofCost": [
     "ProofCostCases", "ProofCostCompareChecks", "ProofCostOtherHandler", "ProofCostReader",

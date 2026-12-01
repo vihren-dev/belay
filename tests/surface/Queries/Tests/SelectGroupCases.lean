@@ -1,4 +1,4 @@
-import SelectGroupSupport
+import SelectGroupMeaning
 
 set_option doc.verso true
 set_option sql.check false
@@ -11,14 +11,6 @@ of collated keys and of a grouping key that can fail. -/
 namespace SelectGroupCases
 open Belay.Sqlite
 open Belay.Sqlite.Model hiding Database
-
-/-- The count query of a grouping term: the rows of the table at catalog position 0 grouped by the
-term under the collation, with the term's value and {lit}`count(*)` of each group, sorted by the
-count, descending. -/
-def countQuery (term : Resolved.Expr) (collation : Collation) (names : List String) : Resolved.Query :=
-  { sources := [.first 0], filter := none, aggregate := true, groupBy := [(term, collation)],
-    columns := [.scalar term, .aggregate .countRows], names,
-    orderBy := [{ key := .output 1, descending := true }], offset := 0, limit := none }
 
 /-- The A07 result of a grouping by a key with the count of each group, most rows first, over the
 rows {lit}`rows`: there are groups {lit}`found`, in the order of the result, such that
@@ -36,44 +28,19 @@ def KeyCounts (key : List Value → Value) (collation : Collation) (rows result 
       result = found.map fun group => [key (pick group), .integer group.length]) ∧
     found.Pairwise fun earlier later => later.length ≤ earlier.length
 
-/-- Group rule of A07 for every term: for every grouping term, collation, names, rows, result that
-the model permits for the count query of the term ({name}`countQuery`) in the context without
-parameters, and list {lit}`L` that the result permits ({name}`Bags.Ranked.arrange`), {lit}`L` is
-{name}`KeyCounts` of the term's value. Proof sketch:
-{name}`Resolved.Query.exists_sorted_perm_of_mem_possibleResults` gives the sorted records, a
-permutation of the records of the groups ({name}`uniqueRecords_grouped`);
-{name}`Resolved.exists_perm_map_eq` moves the groups into the order of the result;
-{name}`keyPartition_groups` and {name}`Resolved.Query.groupRow_mem` give the partition and the row of
-each group, and the sort values are the counts. -/
-theorem keyCounts_of_mem (term : Resolved.Expr) (collation : Collation) (names : List String)
+/-- The meaning form of {name}`KeyCounts`: for every grouping term, collation, names, rows,
+result that the meaning of the count query permits and list {lit}`L` that the result permits,
+{lit}`L` is {name}`KeyCounts` of the term's value. Proof sketch: {name}`countLists_of_meaning`
+and the partition of the groups ({name}`keyPartition_groups`). -/
+theorem keyCounts_of_meaning (term : Resolved.Expr) (collation : Collation) (names : List String)
     {rows L : List (List Value)} {result : Bags.Ranked (List Value)}
-    (member : result ∈ (countQuery term collation names).possibleResults (Resolved.EvalContext.bound []) rows)
+    (permitted : (countQuery term collation names).meaningOn (Resolved.EvalContext.bound [])
+      (Bags.Bag.ofList rows) result)
     (arranged : result.arrange L) :
     KeyCounts (term.eval (Resolved.EvalContext.bound [])) collation rows L := by
-  obtain ⟨ordered, perm, sorted, rfl⟩ := Resolved.Query.exists_sorted_perm_of_mem_possibleResults rfl rfl member arranged
-  rw [uniqueRecords_grouped rfl rfl rfl rfl rfl,
-    (List.filter_eq_self (p := (countQuery term collation names).keepsGroup _)).mpr (fun _ _ => rfl)] at perm
-  obtain ⟨moved, movedPerm, rfl⟩ := Resolved.exists_perm_map_eq _ perm
-  have partition := (keyPartition_groups term collation rows).perm movedPerm
-  refine ⟨moved, partition, ⟨(countQuery term collation names).groupRow (Resolved.EvalContext.bound []),
-    fun group member => Resolved.Query.groupRow_mem _ _ (partition.ne_nil member), ?_⟩, ?_⟩
-  · simp only [List.map_map]
-    refine List.map_congr_left fun group _ => ?_
-    rfl
-  · rw [List.pairwise_map] at sorted
-    refine sorted.imp fun {earlier later} le => ?_
-    have isLE : (compare (later.length : Int) earlier.length).isLE = true := by
-      simpa [Resolved.Query.groupRecord, countQuery, Resolved.compareSort, Resolved.compareTerm,
-        Collation.compare_integer, Resolved.countRows_eval] using le
-    exact Int.ofNat_le.mp (Int.isLE_compare.mp isLE)
-
-/-- For every term, collation, names and rows, the count query has no failing aggregate
-({name}`Resolved.Query.fails`): {lit}`count(*)` cannot fail. Proof sketch: the only aggregate is
-{lit}`count(*)`, whose failure is false ({name}`Resolved.Aggregate.fails_countRows`). -/
-theorem countQuery_fails (term : Resolved.Expr) (collation : Collation) (names : List String)
-    (rows : List (List Value)) :
-    (countQuery term collation names).fails (Resolved.EvalContext.bound []) rows = false := by
-  simp [Resolved.Query.fails, countQuery, Resolved.Aggregate.fails_countRows]
+  obtain ⟨moved, perm, chosen, sorted⟩ :=
+    countLists_of_meaning term collation names permitted arranged
+  exact ⟨moved, (keyPartition_groups term collation rows).perm perm, chosen, sorted⟩
 
 /-- The A07 query with a column term: the number of orders of each customer, most orders first. -/
 def byCustomer : Script := sql r"SELECT customer, count(*) FROM orders GROUP BY customer ORDER BY 2 DESC"
@@ -82,26 +49,25 @@ def byCustomer : Script := sql r"SELECT customer, count(*) FROM orders GROUP BY 
 theorem byCustomer_one : byCustomer.statements.length = 1 := rfl
 
 /-- A07 with a column term: for every database with the catalog of {name}`orders` and every
-environment, {name}`byCustomer` returns a result, and each list of rows that SQLite may give for it
-({name}`Run.returnsLists`) is {name}`KeyCounts` of the customer cell under {lit}`NOCASE` over the
-stored rows of {lit}`orders` ({name}`ordersRows`). The table can have any rows, also none: then
-there is no group and the result is empty. Proof sketch:
-for the catalog the statement resolves to {name}`countQuery` of the column, which is calm;
-{name}`Run.query_returnsResult_calmTable` reduces the claim to the possible results over the scan,
-and {name}`keyCounts_of_mem` gives it. -/
+environment, the program {name}`query` of {name}`byCustomer`, run at the initial context, ends with
+a list of rows, and each list of rows that SQLite may give for it is {name}`KeyCounts` of the
+customer cell under {lit}`NOCASE` over the stored rows of {lit}`orders` ({name}`ordersRows`). The
+table can have any rows, also none: then there is no group and the result is empty. The model
+lists the results on some databases and gives a permitted result on others, for example when two
+customer cells of one group differ; the claim covers both. Proof sketch: for the catalog the
+statement resolves to {name}`countQuery` of the column, which is calm;
+{name}`Sql.check_query_ready_catalog` reduces the claim to the meaning of the query over the scan,
+and {name}`keyCounts_of_meaning` gives it. -/
 theorem customer_counts (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query byCustomer byCustomer_one) env).returnsLists
-      (KeyCounts (·.getD 1 .null) .nocase (ordersRows db)) := by
-  have resolved : resolveStatement runContext (db.raw.connection env.counters).resolveState
-      (match byCustomer.statements with | (statement, _) :: _ => statement | [] => .begin) =
-      .ok (.query (countQuery (.column 1) .nocase ["customer", "count(*)"]) [],
-        (db.raw.connection env.counters).resolveState) := by
-    rw [orders_state db env schema]
-    decide +kernel
-  rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := byCustomer) rfl byCustomer_one db env (runScriptStep_output_of_resolved resolved) rfl
-    (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)) (by unfold Resolved.Statement.Calm; decide)
-    rfl rfl rfl (countQuery_fails _ _ _ _) rfl]
-  exact fun result member _ arranged => keyCounts_of_mem _ _ _ member arranged
+    (query byCustomer byCustomer_one).check (fun result _ => ∃ rows, result = .ok rows ∧
+      KeyCounts (·.getD 1 .null) .nocase (ordersRows db) rows)
+      (ExecutionContext.initial db env) := by
+  refine Sql.check_query_ready_catalog (selected := countQuery (.column 1) .nocase
+    ["customer", "count(*)"]) (position := 0) (shape := ordersShape) rfl rfl rfl schema
+    rfl rfl (by decide +kernel) (by unfold Resolved.Statement.Calm; decide) rfl rfl
+    rfl (countQuery_noOverflow _ _ _ _) fun _ meaning list arranged _ _ => ⟨list, rfl, ?_⟩
+  rw [orders_scan db schema] at meaning
+  exact keyCounts_of_meaning _ _ _ meaning arranged
 
 /-- The A07 query with an expression term: the number of orders above 5 and of the others, the larger
 number first. -/
@@ -114,36 +80,52 @@ theorem byLarge_one : byLarge.statements.length = 1 := rfl
 def largeTerm : Resolved.Expr := .compare .gt (some .integer) (.column 2) (.literal (.integer 5))
 
 /-- A07 with an expression term: for every database with the catalog of {name}`orders` and every
-environment, {name}`byLarge` returns a result, and each list of rows that SQLite may give for it
-({name}`Run.returnsLists`) is {name}`KeyCounts` of the value of {lit}`amount > 5`
-({name}`largeTerm`) over the stored rows. Proof sketch: as
+environment, the program {name}`query` of {name}`byLarge`, run at the initial context, ends with a
+list of rows, and each list of rows that SQLite may give for it is {name}`KeyCounts` of the value
+of {lit}`amount > 5` ({name}`largeTerm`) over the stored rows. Proof sketch: as
 {name}`customer_counts`, with the count query of the expression. -/
 theorem large_counts (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query byLarge byLarge_one) env).returnsLists
-      (KeyCounts (largeTerm.eval (Resolved.EvalContext.bound [])) .binary (ordersRows db)) := by
-  have resolved : resolveStatement runContext (db.raw.connection env.counters).resolveState
-      (match byLarge.statements with | (statement, _) :: _ => statement | [] => .begin) =
-      .ok (.query (countQuery largeTerm .binary ["amount > 5", "count(*)"]) [],
-        (db.raw.connection env.counters).resolveState) := by
-    rw [orders_state db env schema]
-    decide +kernel
-  rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := byLarge) rfl byLarge_one db env (runScriptStep_output_of_resolved resolved) rfl
-    (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)) (by unfold Resolved.Statement.Calm; decide)
-    rfl rfl rfl (countQuery_fails _ _ _ _) rfl]
-  exact fun result member _ arranged => keyCounts_of_mem _ _ _ member arranged
+    (query byLarge byLarge_one).check (fun result _ => ∃ rows, result = .ok rows ∧
+      KeyCounts (largeTerm.eval (Resolved.EvalContext.bound [])) .binary (ordersRows db) rows)
+      (ExecutionContext.initial db env) := by
+  refine Sql.check_query_ready_catalog (selected := countQuery largeTerm .binary
+    ["amount > 5", "count(*)"]) (position := 0) (shape := ordersShape) rfl rfl rfl schema
+    rfl rfl (by decide +kernel) (by unfold Resolved.Statement.Calm; decide) rfl rfl
+    rfl (countQuery_noOverflow _ _ _ _) fun _ meaning list arranged _ _ => ⟨list, rfl, ?_⟩
+  rw [orders_scan db schema] at meaning
+  exact keyCounts_of_meaning _ _ _ meaning arranged
 
-/-- A07 witness: {name}`mixed` has the catalog of {name}`orders`; {name}`byCustomer` returns the two
-customers with 2 and 1 orders, and {name}`byLarge` returns the two values of {lit}`amount > 5` with
-2 and 1 orders, each in this order ({name}`orderedResult`): the counts differ, so {lit}`ORDER BY 2 DESC`
-puts each row in its own group. The customer of the group of {lit}`acme` is the cell of its first
-row in the model. -/
-theorem counts_witness :
+/-- A07 witness: {name}`mixed` has the catalog of {name}`orders`, and for every environment:
+- each list of rows that SQLite may give for {name}`byCustomer`, run at the initial context, is the
+  customer of the two orders of {lit}`acme` with the count 2, then {lit}`zeta` with the count 1;
+  the customer cell is {lit}`'acme'` or {lit}`'ACME'`, as SQLite may read either row of the group;
+- {name}`byLarge` returns the two values of {lit}`amount > 5` with 2 and 1 orders, in this order
+  ({name}`orderedResult`).
+
+The counts differ, so {lit}`ORDER BY 2 DESC` fixes the order of the rows. Proof sketch: each
+list is one of {name}`countCandidates` ({name}`countList_mem_candidates`), and the kernel checks
+the candidates. -/
+theorem counts_witness (env : Env) :
     mixed.HasCatalog orders ∧
-      (mixed.run (query byCustomer byCustomer_one)).returnsResult
-        (· = orderedResult [[.text [97, 99, 109, 101], .integer 2], [.text [122, 101, 116, 97], .integer 1]]) ∧
+      (query byCustomer byCustomer_one).check (fun result _ =>
+        result = .ok [[.text [97, 99, 109, 101], .integer 2],
+          [.text [122, 101, 116, 97], .integer 1]] ∨
+        result = .ok [[.text [65, 67, 77, 69], .integer 2],
+          [.text [122, 101, 116, 97], .integer 1]])
+        (ExecutionContext.initial mixed env) ∧
       (mixed.run (query byLarge byLarge_one)).returnsResult
-        (· = orderedResult [[.integer 1, .integer 2], [.integer 0, .integer 1]]) :=
-  ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
+        (· = orderedResult [[.integer 1, .integer 2], [.integer 0, .integer 1]]) := by
+  have schema : mixed.HasCatalog orders := by decide +kernel
+  refine ⟨schema, ?_, by decide +kernel⟩
+  refine Sql.check_query_ready_catalog (selected := countQuery (.column 1) .nocase
+    ["customer", "count(*)"]) (position := 0) (shape := ordersShape) rfl rfl rfl schema
+    rfl rfl (by decide +kernel) (by unfold Resolved.Statement.Calm; decide) rfl rfl
+    rfl (countQuery_noOverflow _ _ _ _) fun _ meaning list arranged _ _ => ?_
+  have candidates : ∀ found ∈ countCandidates (.column 1) .nocase (mixed.scanAt 0),
+      found = [[.text [97, 99, 109, 101], .integer 2], [.text [122, 101, 116, 97], .integer 1]] ∨
+      found = [[.text [65, 67, 77, 69], .integer 2], [.text [122, 101, 116, 97], .integer 1]] := by
+    decide +kernel
+  simpa using candidates list (countList_mem_candidates _ _ _ meaning arranged)
 
 /-- A07 contrast: collated key equality does not make equal values. The first two stored rows of
 {name}`mixed` have the same customer under {lit}`NOCASE`, so they are in one group, but their
@@ -174,7 +156,7 @@ theorem fallible_key_contrast :
       ¬ (extreme.run (query byAbsolute byAbsolute_one)).returnsError (fun _ => True) :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
 
-#print axioms keyCounts_of_mem
+#print axioms keyCounts_of_meaning
 #print axioms customer_counts
 #print axioms large_counts
 #print axioms counts_witness
