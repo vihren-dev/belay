@@ -185,3 +185,11 @@ def test_rule_registry(runtime_root: Path, tmp_path: Path) -> None:
 def test_query_checks_cover_scan_outputs_and_choices(runtime_root: Path, tmp_path: Path) -> None:
     """CatalogOutputCases tests catalog checks on a scan and a write with RETURNING. QuerySendClaims checks every selected output."""
     check_module_chain(runtime_root, tmp_path, (("CatalogOutputCases", 3), ("QuerySendClaims", 1)), timeout=60)
+
+
+def test_meaning_rules(runtime_root: Path, tmp_path: Path) -> None:
+    """`sql_select` without hints applies the rules over the meaning of a query block
+    (`Query.meaningOn`, routed by `phasesOfFact` in `Belay/Sqlite/Schema/Dispatch/SqlSelect.lean`):
+    one goal for each of the aggregate, project, order and window phases, over every source rows,
+    with an aggregate block that is not listable. Every proof has only logical axioms."""
+    check_module_chain(runtime_root, tmp_path, (("SelectMeaningCases", 5),), timeout=60)
