@@ -113,10 +113,15 @@ def Aggregate.decodeText (context : EvalContext) (call : Aggregate) (group : Lis
   else none
 
 /-- The arrangement of the rows of a group that the value {lit}`value` of the call shows
-({name}`Aggregate.decodeText`): of a TEXT value its bytes, also for a JSONB call, whose value
-stays TEXT when its text does not parse as JSON ({name}`Json.textAsJsonb`); and of a BLOB value of
-{lit}`jsonb_group_array` or {lit}`jsonb_group_object` the minified JSON text of the JSONB tree
-({name}`Json.readBlob`, {name}`Json.renderNode`). It gives
+({name}`Aggregate.decodeText`).
+- For a TEXT value, the decoder reads its bytes. It does this also for {lit}`jsonb_group_array`
+  and {lit}`jsonb_group_object`: their value stays TEXT when the text does not parse as JSON
+  ({name}`Json.textAsJsonb`).
+- For a BLOB value of {lit}`jsonb_group_array` or {lit}`jsonb_group_object`, the decoder reads
+  the JSONB tree ({name}`Json.readBlob`) and reads its minified JSON text
+  ({name}`Json.renderNode`).
+
+It gives
 {lean}`(none : Option (List (List Value)))` for another value, for example NULL, for a BLOB of
 another call or that is not JSONB of a tree, and when no arrangement of the rows gives the
 text. A JSONB tree whose
