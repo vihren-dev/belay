@@ -43,15 +43,16 @@ def mixed : List (List Value) := [[text "a"], [text "A"]]
 def upperFirst : BlockCertificate := { distinct := some [([text "A"], []), ([text "a"], [])] }
 
 /-- The block is not listable, and the meaning permits two different results: the sample
-{lit}`'a'` and the result {lit}`'A'` of {name}`upperFirst`. -/
+{lit}`'a'` of the default certificate and the result {lit}`'A'` of {name}`upperFirst`. -/
 example : distinctNocase.listableOn context mixed = false ∧
     distinctNocase.meaningOn context (Bag.ofList mixed)
       (distinctNocase.rankedRun context mixed {}) ∧
     distinctNocase.meaningOn context (Bag.ofList mixed)
       (distinctNocase.rankedRun context mixed upperFirst) ∧
-    distinctNocase.rankedRun context mixed {} ≠ distinctNocase.rankedRun context mixed upperFirst :=
+    distinctNocase.rankedRun context mixed {} = [Bag.ofList [[text "a"]]] ∧
+    distinctNocase.rankedRun context mixed upperFirst = [Bag.ofList [[text "A"]]] :=
   ⟨by decide +kernel, Query.meaningOn_rankedRun rfl rfl (BlockCertificate.valid_default ..),
-    Query.meaningOn_rankedRun rfl rfl (by decide +kernel), by decide +kernel⟩
+    Query.meaningOn_rankedRun rfl rfl (by decide +kernel), by decide +kernel, by decide +kernel⟩
 
 /-- The row rule: each row of each permitted result is {lit}`'a'` or {lit}`'A'`. -/
 example (result : Ranked (List Value))
