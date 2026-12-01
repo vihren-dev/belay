@@ -15,7 +15,9 @@ the step of the records ({lit}`recordsStep`).
 - A bare column next to {lit}`min` reads the deciding row of {lit}`min` in the sample, and any
   other row of the group with a certificate: each reader chooses its row independently.
 
-In each case the certainty test of the group is false.
+In each case the certainty test of the group is false. The certainty test of the records is
+false over the uncertain group, and true over a certain group and for a query that is not an
+aggregate query.
 -/
 
 namespace Belay.Sqlite.Model.GroupStepExamples
@@ -135,5 +137,17 @@ example : (groupRecordStep context bareMin).meaning (Bag.ofList valued)
 
 /-- The certainty test of the group is false. -/
 example : (groupRecordTest context bareMin).test valued = false := by decide +kernel
+
+/-- {lit}`SELECT count(*) GROUP BY c0 COLLATE NOCASE`: no reader of the group reads a row. -/
+def countGroup : Query := block [.aggregate .countRows] [(.column 0, .nocase)]
+
+/-- {lit}`SELECT c0` with no aggregate: the record of each row. -/
+def plainRows : Query := { block [.scalar (.column 0)] [] with aggregate := false }
+
+/-- The certainty test of the records is false when a group is uncertain, true when each group is
+certain, and true for a query that is not an aggregate query. -/
+example : (recordsTest context nocaseGroup).test lettersCase = false ∧
+    (recordsTest context countGroup).test lettersCase = true ∧
+    (recordsTest context plainRows).test lettersCase = true := by decide +kernel
 
 end Belay.Sqlite.Model.GroupStepExamples

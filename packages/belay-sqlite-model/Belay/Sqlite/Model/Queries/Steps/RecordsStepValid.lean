@@ -83,8 +83,9 @@ theorem recordsStep_permits {context : EvalContext} {query : Query} {rows : List
 
 /-- For each context, query and list of kept rows: the sample of the step of the records is the
 list of the records that the evaluator gives with the default certificate.
-Proof sketch: the default choice is the choice of the default certificate, so
-{name}`recordsStep_run` applies. -/
+Proof sketch: {name}`recordsStep_run` with the default certificate, then by cases on the flag of
+the query. For an aggregate query, the default choice is the choice of the default certificate;
+for any other query, the step does not read its choice. -/
 theorem recordsStep_sample (context : EvalContext) (query : Query) (kept : List (List Value)) :
     (recordsStep context query).sample kept = records context query kept {} := by
   rw [← recordsStep_run]
