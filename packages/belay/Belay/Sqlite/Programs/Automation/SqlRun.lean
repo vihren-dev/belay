@@ -68,7 +68,7 @@ where
     let (statement, values) := (← exprToSyntax statement, ← exprToSyntax values)
     unless single do
       if ← closesBySelect hints goal then return []
-      if let some entered ← rowsRead? hints goal statement values then
+      if let some entered ← rowsRead? goal statement values then
         return ← runGoal hints false (fuel - 1) entered
       if let some entered ← meaningRead? hints goal statement values then
         return ← runGoal hints false (fuel - 1) entered
@@ -78,13 +78,15 @@ where
     else
       evalTactic (← `(tactic| refine Sql.check_query_select (statement := $statement) (values := $values) rfl rfl ?modeled ?reached))
     processPremises hints fuel (← getGoals)
-  /-- Whether the procedure of {lit}`sql_select` closes the check of a query. When it does not, the state,
-the goal and the messages stay as they were, and the step rule of the read applies. -/
+  /-- Whether the procedure of {lit}`sql_select` closes the check of a query. When it does not, or when
+it stops at a limit of the elaborator, the state, the goal and the messages stay as they were, and the
+step rule of the read applies. -/
   closesBySelect (hints : Hints) (goal : MVarId) : TacticM Bool := do
     let saved ← Tactic.saveState
-    try
-      if (← Select.selectGoal hints Select.selectFuel goal).isEmpty then return true
-    catch _ => pure ()
+    -- A runtime exception, such as the depth limit of the elaborator, also gives the step rule.
+    let closed ← tryCatchRuntimeEx
+      (return (← Select.selectGoal hints Select.selectFuel goal).isEmpty) (fun _ => pure false)
+    if closed then return true
     saved.restore
     return false
   /-- Apply the rule of a sent script to a goal. A script of several statements is split after its first
