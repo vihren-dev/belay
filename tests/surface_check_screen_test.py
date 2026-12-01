@@ -24,7 +24,7 @@ def test_screen_proposes_and_certification_decides(runtime_root: Path, tmp_path:
     assert result.returncode == 0, result.diagnostic()
     assert "accept-all screen: unknown" in result.stdout, result.stdout
     assert "screened shrinking: original kept; shrunk to NULL" in result.stdout, result.stdout
-    assert "disjunction screen: compiled; refutes the empty database" in result.stdout, result.stdout
+    assert "disjunction screen: compiled; selects the empty database" in result.stdout, result.stdout
     blocks = split_blocks(result.stdout)
     assert blocks["override"].startswith("SQL check: unknown; the search could not compile a screen"), blocks
     assert "(db := ...)" in blocks["override"], blocks["override"]
