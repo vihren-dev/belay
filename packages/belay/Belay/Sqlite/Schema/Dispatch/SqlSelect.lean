@@ -40,8 +40,10 @@ def phasesOfFact (type : Expr) : List SelectPhase :=
 /-- The fact of a hypothesis to which each forward rule applies at most once, so that a rule whose
 fact has a new witness does not apply again: for a membership, the collection, which a
 substitution of the member does not change; otherwise the type. So two results that the meaning
-of one block permits ({lit}`Resolved.Query.meaningOn`) are two facts. No registered rule gives an
-equation for such a result, so the rules do not change the type of its hypothesis. -/
+of one block permits ({lit}`Resolved.Query.meaningOn`) are two facts. A substitution of a
+variable in the type of such a hypothesis changes its fact, and the rules can then apply to it
+again. No registered rule gives an equation for the result; the aggregate rule gives one for the
+list of the result. -/
 def ruleFact (type : Expr) : Expr :=
   match type.getAppFnArgs with
   | (``Membership.mem, #[_, _, _, collection, _]) => collection
