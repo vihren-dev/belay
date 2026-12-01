@@ -55,6 +55,17 @@ def arrangedStep [BEq α] (f : List α → β) : Step (List α) (List α) β (Ba
 theorem arrangedStep_lawful [BEq α] [LawfulBEq α] (f : List α → β) : (arrangedStep f).Lawful :=
   Step.lawful_mapOut Step.lawful_arrange fun _ => rfl
 
+/-- The certainty test of {name}`arrangedStep` of {lit}`f` from a Boolean test {lit}`certain` of
+the list, with the premise {lit}`same`: on each list on which {lit}`certain` is true, {lit}`f`
+gives the same value on each permutation of the list as on the list. -/
+def CertaintyTest.arrangedWhen [BEq α] [LawfulBEq α] (f : List α → β) (certain : List α → Bool)
+    (same : ∀ l, certain l = true → ∀ m, m.Perm l → f m = f l) :
+    CertaintyTest (arrangedStep f) where
+  test := certain
+  same_result l ht c₁ c₂ v₁ v₂ := by
+    change f c₁ = f c₂
+    exact (same l ht c₁ (List.isPerm_iff.mp v₁)).trans (same l ht c₂ (List.isPerm_iff.mp v₂)).symm
+
 /-- The certainty test of {name}`arrangedStep` of {lit}`f`, for a list function that reads only the
 list of the keys of its rows: true when the keys of all rows are equal. Then each arrangement has
 the same list of keys, so the same value. It is conservative: it is false on rows with different

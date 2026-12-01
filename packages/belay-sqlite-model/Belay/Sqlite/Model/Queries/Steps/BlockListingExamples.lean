@@ -14,6 +14,9 @@ listability premise is false.
   lists two results, and the law gives that the meaning permits each of them.
 - {lit}`SELECT group_concat(c0)` over the rows {lit}`'x'` and {lit}`'y'`: the result depends on
   the order of the rows in the bag, so the block is not listable, and the law does not apply.
+- {lit}`SELECT sum(c0)`, {lit}`avg(c0)` and {lit}`total(c0)` over integers whose sums stay in the
+  64-bit range in each order: the blocks are listable. Over {lit}`MAX_INT, 1, -1` and over REAL
+  values, they are not.
 -/
 
 namespace Belay.Sqlite.Model.BlockListingExamples
@@ -62,5 +65,47 @@ def named : List (List Value) := [[text "x"], [text "y"]]
 /-- The block of {name}`concatenated` is not listable on {name}`named`: the concatenation
 depends on the order of the rows. -/
 example : concatenated.listableOn context named = false := by decide +kernel
+
+/-- One aggregate column {lit}`call` over all rows, without {lit}`GROUP BY`. -/
+def oneCall (call : Aggregate) : Query :=
+  { sources := [], filter := none, aggregate := true, groupBy := [],
+    columns := [.aggregate call], names := ["a"], orderBy := [], offset := 0, limit := none }
+
+/-- One row for each value, with the value in column 0. -/
+def column (values : List Value) : List (List Value) := values.map fun value => [value]
+
+/-- The rows {lit}`1`, {lit}`2` and {lit}`3`. -/
+def small : List (List Value) := column [.integer 1, .integer 2, .integer 3]
+
+/-- {lit}`sum`, {lit}`avg` and {lit}`total` over {lit}`1, 2, 3` are listable: each order gives the
+exact sum 6. -/
+example : (oneCall (.sum (.column 0))).listableOn context small = true ∧
+    (oneCall (.avg (.column 0))).listableOn context small = true ∧
+    (oneCall (.total (.column 0))).listableOn context small = true := by decide +kernel
+
+/-- The rows {lit}`9223372036854775807`, {lit}`1` and {lit}`-1`. -/
+def nearMax : List (List Value) :=
+  column [.integer 9223372036854775807, .integer 1, .integer (-1)]
+
+/-- {lit}`sum` over {lit}`MAX_INT, 1, -1` is not listable: the order {lit}`MAX_INT, 1, -1` fails,
+and the order {lit}`MAX_INT, -1, 1` gives {lit}`MAX_INT`. -/
+example : (oneCall (.sum (.column 0))).listableOn context nearMax = false := by decide +kernel
+
+/-- {lit}`sum` over {lit}`MAX_INT, 1` is listable: each order fails, and the value is NULL. -/
+example : (oneCall (.sum (.column 0))).listableOn context
+    (column [.integer 9223372036854775807, .integer 1]) = true := by decide +kernel
+
+/-- {lit}`total` over the REAL values {lit}`0.1, 0.2, 0.3` is not listable: the addition of doubles
+is not associative, and the model has no law of it. -/
+example : (oneCall (.total (.column 0))).listableOn context
+    (column [.real 0x3FB999999999999A, .real 0x3FC999999999999A, .real 0x3FD3333333333333]) =
+      false := by decide +kernel
+
+/-- A REAL among integers: {lit}`avg` over {lit}`1, 2.5` is not listable. Equal REAL values are:
+{lit}`total` over {lit}`2.5, 2.5`. -/
+example : (oneCall (.avg (.column 0))).listableOn context
+      (column [.integer 1, .real 0x4004000000000000]) = false ∧
+    (oneCall (.total (.column 0))).listableOn context
+      (column [.real 0x4004000000000000, .real 0x4004000000000000]) = true := by decide +kernel
 
 end Belay.Sqlite.Model.BlockListingExamples

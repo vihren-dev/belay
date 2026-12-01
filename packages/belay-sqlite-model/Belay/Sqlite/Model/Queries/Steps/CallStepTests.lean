@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model.Queries.Steps.CallStepExtrema
+import Belay.Sqlite.Model.Queries.Evaluation.SumOrderValues
 
 set_option doc.verso true
 
@@ -12,9 +13,13 @@ The step of each call has the results of the step of its form ({lit}`CallSteps.l
 ({name}`Certificates.Step.lawful_of_sameResults`,
 {name}`Certificates.CertaintyTest.ofSameResults`). The certainty test ({lit}`callTest`) is true
 for {lit}`count(*)` and {lit}`count(x)`; for {lit}`min` and {lit}`max`, it is true when the
-extremum class has one member ({name}`extremumCertain`); for each other call, it is true when
-the values that the call reads are equal on all rows of the group, so that each arrangement
-gives the same list of values. The last test is conservative.
+extremum class has one member ({name}`extremumCertain`); for {lit}`sum`, {lit}`avg` and
+{lit}`total`, it is also true when each operand value is NULL or converts to an integer and no
+order of the values leaves the 64-bit range ({name}`sumStateCertain`); for each call that reads the
+order, it is true when the values that the call reads are equal on all rows of the group, so that
+each arrangement gives the same list of values. The tests are conservative: for example, a
+{lit}`total` over the REAL values {lit}`0.1, 0.2, 0.3` is not certain, because the model has no
+law of the addition of doubles.
 -/
 
 open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
@@ -57,10 +62,31 @@ def arrangedCallTest (context : EvalContext) (call : Aggregate)
   (CertaintyTest.arrangedBy _ key factors).ofSameResults
     (sameResults_arranged context call meaning runs)
 
+/-- The certainty test of a call of the second form from a Boolean test {lit}`certain` of the
+rows of the group. The premise {lit}`same` says that on rows on which {lit}`certain` is true, the
+call gives the same value on each permutation of the rows. It is
+{name}`CertaintyTest.arrangedWhen`, carried over by {name}`sameResults_arranged`. -/
+def arrangedCallWhen (context : EvalContext) (call : Aggregate)
+    (meaning : ∀ bag, callMeaning context call bag =
+      (arrangedStep fun rows => call.eval context rows).meaning bag)
+    (runs : ∀ rows (choice : CallChoice),
+      call.eval context rows choice = call.eval context (choice.arrange rows))
+    (certain : List (List Value) → Bool)
+    (same : ∀ l, certain l = true → ∀ m, m.Perm l → call.eval context m = call.eval context l) :
+    CertaintyTest (callStep context call) :=
+  (CertaintyTest.arrangedWhen _ certain same).ofSameResults
+    (sameResults_arranged context call meaning runs)
+
 /-- The certainty test of an aggregate call, for the step {name}`callStep`:
 - {lit}`count(*)` and {lit}`count(x)`: true on each group;
 - {lit}`min` and {lit}`max`: true when the extremum class of the operand values has one member
   ({name}`extremumCertain`);
+- {lit}`sum`: true when the values of the operand are equal on all rows of the group, or when
+  {name}`sumValueCertain` is true on them: each order gives one state, or each order fails and
+  gives NULL. Whether the call fails is not part of this test ({name}`Aggregate.fails`);
+- {lit}`avg` and {lit}`total`: true when the values of the operand are equal on all rows, or when
+  {name}`sumStateCertain` is true on them. Over integers with a REAL among them, the second test
+  is false;
 - each other call: true when the values that the call reads on each row are equal on all rows of
   the group. -/
 def callTest (context : EvalContext) : (call : Aggregate) → CertaintyTest (callStep context call)
@@ -77,13 +103,22 @@ def callTest (context : EvalContext) : (call : Aggregate) → CertaintyTest (cal
     ((CertaintyTest.extremumStep fun a b => collation.compare b a).through
       (fun rows : List (List Value) => rows.map (operand.eval context)) Bag.ofList
       (Bag.map (operand.eval context))).ofSameResults (sameResults_max ..)
-  | .sum operand => arrangedCallTest context _ (fun _ => rfl) (fun _ _ => rfl)
+  | .sum operand => (arrangedCallTest context (.sum operand) (fun _ => rfl) (fun _ _ => rfl)
     (operand.eval context) fun _ _ h =>
-      congrArg (fun values => ((sumOf values).sumValue).getD .null) h
-  | .avg operand => arrangedCallTest context _ (fun _ => rfl) (fun _ _ => rfl)
-    (operand.eval context) fun _ _ h => congrArg (fun values => (sumOf values).averageValue) h
-  | .total operand => arrangedCallTest context _ (fun _ => rfl) (fun _ _ => rfl)
-    (operand.eval context) fun _ _ h => congrArg (fun values => (sumOf values).totalValue) h
+      congrArg (fun values => ((sumOf values).sumValue).getD .null) h).or
+    (arrangedCallWhen context _ (fun _ => rfl) (fun _ _ => rfl)
+      (fun rows => sumValueCertain (rows.map (operand.eval context)))
+      fun _ certain => Aggregate.sum_perm_of_certain context operand certain)
+  | .avg operand => (arrangedCallTest context (.avg operand) (fun _ => rfl) (fun _ _ => rfl)
+    (operand.eval context) fun _ _ h => congrArg (fun values => (sumOf values).averageValue) h).or
+    (arrangedCallWhen context _ (fun _ => rfl) (fun _ _ => rfl)
+      (fun rows => sumStateCertain (rows.map (operand.eval context)))
+      fun _ certain m p => (Aggregate.avg_total_perm_of_certain context operand certain m p).1)
+  | .total operand => (arrangedCallTest context (.total operand) (fun _ => rfl) (fun _ _ => rfl)
+    (operand.eval context) fun _ _ h => congrArg (fun values => (sumOf values).totalValue) h).or
+    (arrangedCallWhen context _ (fun _ => rfl) (fun _ _ => rfl)
+      (fun rows => sumStateCertain (rows.map (operand.eval context)))
+      fun _ certain m p => (Aggregate.avg_total_perm_of_certain context operand certain m p).2)
   | .jsonGroupArray operand binary => arrangedCallTest context _ (fun _ => rfl) (fun _ _ => rfl)
     (fun row => (operand.eval context row, operand.givesJson context row)) fun _ _ h =>
       congrArg (fun items => Json.groupOutput binary (Json.groupArray items)) h
