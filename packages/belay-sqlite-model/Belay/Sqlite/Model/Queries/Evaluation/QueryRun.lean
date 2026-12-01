@@ -119,7 +119,7 @@ structure QueryRun where
   rows : List (List Value)
   /-- {lean}`Fault.must` when SQLite certainly reports a JSON failure ({name}`Query.mustFail`),
   else {lean}`Fault.may` when a JSON call may fail ({name}`Query.mayFail`) or when
-  {lit}`SELECT DISTINCT` keeps rows that SQLite's plan chooses ({name}`Query.distinctRecordsCertain`),
+  {lit}`SELECT DISTINCT` keeps records that SQLite's plan chooses ({name}`Query.distinctRecordsCertain`),
   else {lean}`Fault.none`. -/
   fault : Fault
   /-- Whether SQLite stops the query with {lit}`integer overflow` ({name}`Query.fails`). -/

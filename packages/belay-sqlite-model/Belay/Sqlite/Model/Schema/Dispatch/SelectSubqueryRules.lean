@@ -61,8 +61,8 @@ that is no compound, source rows {lit}`source` of the query after the outer row
 ({name}`Query.sourceAfter`) without fault, and query {lit}`bound` that the window binds to with the
 values of the context: when {lit}`bound` over the source rows has no failing aggregate
 ({name}`Query.fails`), does not certainly or possibly fail ({name}`Query.mustFail`,
-{name}`Query.mayFail`) and keeps the same records for {lit}`DISTINCT` in every order
-({name}`Query.distinctRecordsCertain`), the run of the query as a subquery for the outer row
+{name}`Query.mayFail`) and keeps the same whole records, with their sort values,
+for {lit}`DISTINCT` in every order ({name}`Query.distinctRecordsCertain`), the run of the query as a subquery for the outer row
 ({name}`Query.subqueryRun`) has
 
 * the result rows of {lit}`bound` over the source rows,

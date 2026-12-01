@@ -25,8 +25,8 @@ theorem Query.run_single (context : EvalContext) (query : Query) (rows : List (L
 /-- For every context, query that is no compound, rows and query {lit}`bound` that the window
 binds to: the run has no mismatch, no overflow and no fault exactly when {lit}`bound` has no
 failing aggregate ({name}`Query.fails`), does not certainly fail ({name}`Query.mustFail`), does
-not possibly fail ({name}`Query.mayFail`), and keeps the same records for {lit}`DISTINCT` in every
-order ({name}`Query.distinctRecordsCertain`). Proof sketch: {name}`Query.run_single` and a case split
+not possibly fail ({name}`Query.mayFail`), and keeps the same whole records, with their sort values,
+for {lit}`DISTINCT` in every order ({name}`Query.distinctRecordsCertain`). Proof sketch: {name}`Query.run_single` and a case split
 on the three Booleans of the fault. -/
 theorem Query.run_clean_iff (context : EvalContext) (query : Query) (rows : List (List Value)) {bound : Query}
     (single : query.compound = none) (window : query.bindWindow context.parameters = some bound) :
