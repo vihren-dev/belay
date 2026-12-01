@@ -177,7 +177,7 @@ private def compareLastOutputs (left right catalog : Expr) : TacticM Unit := do
 /-- Compare the compiled plans of a last-output equivalence, or apply the step rules to the check
 of a SQL program. Leave any open obligations for the caller. The optional terms are hints: each is tried against each premise about the context, for
 example the resolution of a statement. The rule of a read whose step gives rows
-({lit}`Sql.check_query_of_rows`) is the exception: the kernel must compute the output of the step,
+({name}`Sql.check_query_of_rows`) is the exception: the kernel must compute the output of the step,
 and the hints and the hypotheses do not give it. For a plain DELETE on a fresh connection, a
 catalog hint supplies the resolution and target table. The tactic also tries the DELETE coverage rule. -/
 syntax (name := sqlRun) "sql_run" (" [" term,* "]")? : tactic
