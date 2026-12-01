@@ -6,6 +6,11 @@ import Belay.Sqlite.Model.Queries.Evaluation.StatementClock
 
 set_option doc.verso true
 
+/-! The readiness check of a query (ADR 0035, D6): before the model gives an output for a query,
+the check says whether no valid certificate fails, each valid certificate fails with one error,
+or the model does not decide the query. The check reads the faults of the source rows and of the
+default run, the mismatch, and the exact overflow test of each {lit}`SUM` call. -/
+
 namespace Belay.Sqlite.Model.Resolved
 
 /-- The answer of the readiness check of a query ({lit}`Query.readiness`, ADR 0035, D6):
@@ -29,6 +34,18 @@ def QueryRun.error (run : QueryRun) : Option ExecutionError :=
   if run.mismatch then some .datatypeMismatch
   else if run.overflow then some .integerOverflow
   else if run.fault == .must then some .functionError else none
+
+/-- For each database, source rows and run: the effect of the query ({name}`queryEffect`) is the
+error of the run ({name}`QueryRun.error`) with the database, or the database when the run has no
+error. So the readiness laws, which speak of {name}`QueryRun.error`, speak of the error that the
+statement gives. Proof sketch: both definitions test the same flags in the same order. -/
+theorem queryEffect_eq_error (database : Database) (source : SourceRows) (run : QueryRun) :
+    queryEffect database (some (source, run)) =
+      match run.error with
+      | some error => .error (error, database)
+      | none => .ok database := by
+  unfold queryEffect QueryRun.error
+  cases m : run.mismatch <;> cases o : run.overflow <;> cases f : run.fault <;> simp [m, o, f]
 
 /-- The overflow case of an aggregate call over the rows of one group, over each arrangement of
 the rows: the exact test ({name}`sumOrderTest`) of the operand values for {lit}`SUM`, and
@@ -131,7 +148,10 @@ theorem Query.overflowOn_of_not_aggregate {context : EvalContext} {query : Query
 
 /-- For each context, query, source rows and run on which the readiness check
 ({name}`Query.readinessWith`) does not refuse: the source rows have the fault
-{lean}`Fault.none`, and the fault of the run is not {lean}`Fault.may`. -/
+{lean}`Fault.none`, and the fault of the run is not {lean}`Fault.may`. Proof sketch: the first
+branch of {name}`Query.readinessWith` refuses when the source has a fault or the run has the fault
+{lean}`Fault.may`; an answer that is not {lit}`refused` rules out that branch, which gives both
+facts. -/
 theorem Query.readinessWith_ne_refused {context : EvalContext} {query : Query}
     {source : SourceRows} {run : QueryRun} (ready : query.readinessWith context source run ≠
       .refused) :

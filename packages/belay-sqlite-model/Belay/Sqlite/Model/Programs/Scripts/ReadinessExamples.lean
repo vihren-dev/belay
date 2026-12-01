@@ -12,7 +12,8 @@ them:
 * {lit}`sum(v)` over the largest integer and 1 overflows in each order, so it fails with error 1;
 * the same query with {lit}`LIMIT 0` reads no row and gives the empty result;
 * {lit}`group_concat(v)` over the rows {lit}`'a'` and {lit}`'b'` gives {lit}`Output.permitted`
-  with the sample {lit}`'a,b'`, and the run permits the other order {lit}`'b,a'`. -/
+  with the sample {lit}`'a,b'`, and the run permits the other order {lit}`'b,a'`;
+* the {lit}`sum` query that fails permits no result besides its error. -/
 
 namespace Belay.Sqlite.Model.ReadinessExamples
 
@@ -127,5 +128,17 @@ theorem concat_permits_reversed :
       { columns := [(0, { rows := some [[textValue "b"], [textValue "a"]] })] })] })
     (by decide +kernel) concatResolution_eq (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel)
+
+/-- The connection after the table and the rows of the largest integer and 1. -/
+def overflowConnection : Connection :=
+  (runScriptFrom runContext none 0 { state := { database := {} } }
+    (bindValues [createS, insertS [maxInt, .numeric "1"]] [])).connection
+
+/-- A step whose output is not {lit}`Output.permitted` permits no other result: the {lit}`sum`
+query that fails with error 1 permits no result, also not the one that SQLite would give
+without the overflow ({name}`not_runScriptPermits_of_listed`). -/
+theorem overflow_permits_nothing (result : Bags.Ranked (List Value)) :
+    ¬ runScriptPermits runContext none 2 overflowConnection (aggregateOf "sum") [] result :=
+  not_runScriptPermits_of_listed (by decide +kernel)
 
 end Belay.Sqlite.Model.ReadinessExamples

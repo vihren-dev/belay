@@ -71,4 +71,21 @@ theorem runScriptPermits_of_check {context : ResolveContext} {clock : Option Clo
       cases shown
     · exact Resolved.Query.check_sound simple plain check
 
+/-- For each context, clock, index, connection, statement, values and ranked result: if the
+output of the step is not a permitted result ({name}`Output.isPermitted` is false), the step
+permits no result besides its output ({name}`runScriptPermits` is false). Proof sketch: each
+branch of {name}`runScriptPermits` for such an output is {lean}`False`. -/
+theorem not_runScriptPermits_of_listed {context : ResolveContext} {clock : Option Clock}
+    {index : Nat} {connection : Connection} {statement : Syntax.Statement}
+    {parameters : List Value} {result : Bags.Ranked (List Value)}
+    (listed : (runScriptStep context clock index connection statement
+      parameters).output.isPermitted = false) :
+    ¬ runScriptPermits context clock index connection statement parameters result := by
+  unfold runScriptPermits
+  revert listed
+  cases runScriptStep context clock index connection statement parameters with
+  | ended _ => simp
+  | continued out next others =>
+    cases out <;> simp [RunStep.output, Output.isPermitted]
+
 end Belay.Sqlite.Model
