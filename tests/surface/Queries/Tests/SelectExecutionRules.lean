@@ -30,7 +30,7 @@ theorem calm_table (script : Script) (db : Database) (env : Env) {statement : Sy
     (calm : (Resolved.Statement.query query []).Calm) (single : query.compound = none)
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (noOverflow : query.fails (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = false)
-    (distinct : query.distinctCertain (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
+    (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
     (property : Bags.Ranked (List Value) → Prop) :
     (db.run script env).returnsResult property ↔
       ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table),

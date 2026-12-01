@@ -51,7 +51,7 @@ theorem supportedSqlFrom_noWrites (guard : NoWrites (script.map (·.1)))
                 source.rows = true <;>
               simp [Resolved.Query.run, single_select, window, Resolved.Query.mayFail_of_plain
                   { Resolved.EvalContext.plain (state.clock position) with parameters, counters := {} } (fun _ _ => ⟨rfl, rfl, rfl⟩)
-                  bound _ boundPlain, clean, must, Resolved.Query.distinctCertain, boundSingle]
+                  bound _ boundPlain, clean, must, Resolved.Query.distinctRecordsCertain, boundSingle]
       | drop positions keys =>
         have none := first.2.1 positions keys rfl
         subst none

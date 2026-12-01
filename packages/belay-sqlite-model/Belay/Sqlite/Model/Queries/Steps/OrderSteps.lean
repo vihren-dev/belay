@@ -21,12 +21,6 @@ and each tie group that the window cuts has equal records.
 
 open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
 
-/-- Whether two records are in one class of {lit}`SELECT DISTINCT` under the collations
-{lit}`collations`: their result rows compare equal ({name}`sameOutput`). The sort values are not
-compared. -/
-def sameRecord (collations : List Collation) (first second : Record) : Bool :=
-  sameOutput collations first.1 second.1
-
 /-- For all collations and records: the records of {lit}`SELECT DISTINCT`
 ({name}`distinctRecords`) are the first record of each class under {name}`sameRecord`
 ({name}`Bag.firstOfEach`). Both are the same fold. -/

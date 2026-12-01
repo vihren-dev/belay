@@ -45,7 +45,7 @@ theorem tableOne_run (db : Database) (parameters : List Value) (name : Identifie
     (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet parameters)
       row expression (by simpa using List.all_eq_true.mp plain expression member))
     (by simp [Resolved.Query.fails, Resolved.Query.simple])
-    (by simp [Resolved.Query.distinctCertain, Resolved.Query.simple])
+    (by simp [Resolved.Query.distinctRecordsCertain, Resolved.Query.simple])
   rw [run]
   refine ⟨rfl, Bool.eq_iff_iff.mpr ?_⟩
   rw [List.isEmpty_iff, Resolved.Query.results_eq_nil_iff_plain _ rfl rfl rfl rfl (by simp [Resolved.Query.simple])]
@@ -83,7 +83,7 @@ theorem whereOne_claims {script : Script} {isQuery : script.isQuery = true} (sta
         subst empty
         exact Resolved.Query.selectOneWhere_faultless _ main quiet expression inside)
       (by simp [Resolved.Query.fails, Resolved.Query.simple])
-      (by simp [Resolved.Query.distinctCertain, Resolved.Query.simple]) property)
+      (by simp [Resolved.Query.distinctRecordsCertain, Resolved.Query.simple]) property)
   have holds : Holds script db isQuery ↔
       Resolved.truthy (main.eval (Resolved.EvalContext.statement parameters db.raw [inner]) []) = true :=
     (rule _).trans ((Resolved.Query.forall_possibleResults_ne_nil_plain rfl rfl rfl rfl rfl).trans

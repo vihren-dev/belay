@@ -54,7 +54,7 @@ theorem Sql.check_query_catalog_rows_at {script : Script} {one : script.statemen
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (noOverflow : query.fails (Resolved.EvalContext.bound parameters)
       (Resolved.sourceRows { shape, rows := state.connection.state.database.rows.getD position [] }) = false)
-    (distinct : query.distinctCertain (Resolved.EvalContext.bound parameters)
+    (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters)
       (Resolved.sourceRows { shape, rows := state.connection.state.database.rows.getD position [] }) = true)
     {post : Except Nat (List (List Value)) → ExecutionContext → Prop}
     (each : ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters)
@@ -122,7 +122,7 @@ theorem Sql.check_query_catalog_rows {script : Script} {one : script.statements.
     (calm : (Resolved.Statement.query query []).Calm) (single : query.compound = none)
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (noOverflow : query.fails (Resolved.EvalContext.bound parameters) (db.scanAt position) = false)
-    (distinct : query.distinctCertain (Resolved.EvalContext.bound parameters) (db.scanAt position) = true)
+    (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters) (db.scanAt position) = true)
     {post : Except Nat (List (List Value)) → ExecutionContext → Prop}
     (each : ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters) (db.scanAt position),
       ∀ rows, result.arrange rows → ∀ final : ExecutionContext, final.connection = state.connection →

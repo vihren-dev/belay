@@ -35,7 +35,7 @@ theorem resolvedStepOutput_select_overflow (clock : Option Clock) (index : Nat) 
     (overflow : bound.fails (connection.queryContextAt value parameters query subqueries) source.rows = true)
     (noMustFail : bound.mustFail (connection.queryContextAt value parameters query subqueries) source.rows = false)
     (noMayFail : bound.mayFail (connection.queryContextAt value parameters query subqueries) source.rows = false)
-    (distinct : bound.distinctCertain (connection.queryContextAt value parameters query subqueries) source.rows = true) :
+    (distinct : bound.distinctRecordsCertain (connection.queryContextAt value parameters query subqueries) source.rows = true) :
     resolvedStepOutput clock index connection parameters (.query query subqueries) =
       .error ExecutionError.integerOverflow.primaryCode := by
   have run := Resolved.Query.run_single (connection.queryContextAt value parameters query subqueries) query

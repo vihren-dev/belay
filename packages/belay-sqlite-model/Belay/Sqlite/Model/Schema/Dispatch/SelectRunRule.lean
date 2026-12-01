@@ -7,7 +7,7 @@ set_option doc.verso true
 window bound, splits into the obligations of its phases. It has no window mismatch; it overflows
 exactly when an aggregate fails ({lit}`Query.fails`); and it has no fault exactly when no
 expression certainly or possibly fails ({lit}`Query.mustFail`, {lit}`Query.mayFail`) and
-{lit}`SELECT DISTINCT` keeps the same rows in every order ({lit}`Query.distinctCertain`). -/
+{lit}`SELECT DISTINCT` keeps the same records in every order ({lit}`Query.distinctRecordsCertain`). -/
 
 namespace Belay.Sqlite.Model
 
@@ -41,7 +41,7 @@ theorem Connection.SelectReady.of_phases {connection : Connection} {value : Int}
     (noOverflow : bound.fails (connection.queryContextAt value parameters query subqueries) source.rows = false)
     (noMustFail : bound.mustFail (connection.queryContextAt value parameters query subqueries) source.rows = false)
     (noMayFail : bound.mayFail (connection.queryContextAt value parameters query subqueries) source.rows = false)
-    (distinct : bound.distinctCertain (connection.queryContextAt value parameters query subqueries) source.rows = true) :
+    (distinct : bound.distinctRecordsCertain (connection.queryContextAt value parameters query subqueries) source.rows = true) :
     connection.SelectReady value parameters query subqueries source bound := by
   have clean := (Resolved.Query.run_clean_iff (connection.queryContextAt value parameters query subqueries) query
     source.rows single (by simpa using window)).mpr ⟨noOverflow, noMustFail, noMayFail, distinct⟩

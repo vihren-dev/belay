@@ -79,6 +79,7 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Step.rankWindowInto_self", "Step.lawful_rankWindow", "Step.lawful_orderTail",
     "Step.orderTail_flatten", "CertaintyTest.rankWindow_test", "CertaintyTest.orderTail_test",
     "Step.validEach_iff", "Step.rankWindow_meaning", "Step.orderTail_meaning_of_test",
+    "Step.classesSingle_iff",
 )) + tuple(f"Belay.Sqlite.Model.{name}" for name in (
     "RangeExit.describes_unique", "rangeExit_describes", "rangeExit_eq_iff",
     "sumOrderTest_eq_none", "sumOrderTest_describes", "sumOrderTest_eq_some_iff",
@@ -116,7 +117,9 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Query.listableOn_of_blockTest",
     "Query.listableOn_bound", "Query.blockStep_meaning_of_listable",
     "Query.mem_possibleResults_iff_blockStep", "Query.mem_possibleResults_iff_meaningOn",
-    "Query.mem_possibleResults_iff_meaning",
+    "Query.mem_possibleResults_iff_meaning", "classesSingle_sameRecord_iff",
+    "Query.distinctRecordsCertain_eq_test", "Query.listableOn_eq",
+    "Query.distinctRecordsCertain_of_listableOn",
 ))
 """The main theorems of the bag module: the laws of the bag operations, of ORDER BY, LIMIT, OFFSET
 and DISTINCT, of the canonical form, of equivalence and of the sample, the laws that connect
@@ -134,7 +137,7 @@ WHERE steps over bags, the aggregate steps with their certainty tests, the step 
 its certificate, the step from the kept rows to the records, and the step of one query block
 with its agreement with the evaluator and the theorems Sound, Complete and Sample, the laws
 of the Level 1 check of a block over source rows and over a database and of its bounded search,
-and the listing law of a listable block."""
+and the listing law of a listable block with its certain DISTINCT."""
 
 COMPILE_DEADLINE_SECONDS = 60
 """The deadline for the audit file, which imports the model's root module."""

@@ -95,7 +95,7 @@ theorem count_run (context : Resolved.EvalContext) (database : Model.Database)
     (Resolved.Query.sourceAfter_first _ database none _ position _ [] rfl found) rfl (by rw [empty]; rfl)
     (fun _ _ expression member => by simp [empty] at member)
     (by simp [Resolved.Query.fails, Resolved.Query.countOf, Resolved.Aggregate.fails])
-    (by simp [Resolved.Query.distinctCertain, Resolved.Query.countOf])
+    (by simp [Resolved.Query.distinctRecordsCertain, Resolved.Query.countOf])
   have records := fun rows => Resolved.records_ungrouped context
     (query := Resolved.Query.countOf [.first position] none "count(*)") rfl rfl rfl rows
   have kept : (Resolved.sourceRows table).filter (fun _ => true) = Resolved.sourceRows table :=

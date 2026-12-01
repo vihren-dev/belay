@@ -43,7 +43,7 @@ theorem changes_at (state : ExecutionContext) (count : Nat) (known : state.conne
         simp [changesQuery, Resolved.Query.simple, Resolved.Query.expressions, Resolved.Query.keptExpressions,
           Resolved.Output.scalars, Resolved.Output.operands] at member
         subst member; rfl)
-      (by simp [Resolved.Query.distinctCertain, changesQuery, Resolved.Query.simple])
+      (by simp [Resolved.Query.distinctRecordsCertain, changesQuery, Resolved.Query.simple])
   refine Sql.check_query_of_step_rows rfl rfl state (property := fun rows => ∃ result ∈ changesQuery.possibleResults
     (state.connection.queryContextAt 0 [] changesQuery []) [[]], result.arrange rows) ?_ ?_
   · simp only [runScriptStep_output, resolved]

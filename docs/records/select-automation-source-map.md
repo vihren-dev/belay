@@ -89,7 +89,8 @@ New characterization lemmas can expose fused phases without replacing evaluators
   can differ (ADR 0030 D5, issue #309). Collation-equivalent keys need not be equal raw
   values; no raw-equality or permutation-invariance premise follows from that
   equivalence alone. See [QueryResults][query-results].
-- `distinctCertain` requires SQL-equal output rows to be identical values.
+- `distinctRecordsCertain` requires the records of SQL-equal output rows to be identical
+  values, with their sort values.
   [CompoundRows][compound-rows] has corresponding `keepsCertain` checks.
   Uncertain representatives become `.may`; pure chosen rows do not certify
   a successful statement.

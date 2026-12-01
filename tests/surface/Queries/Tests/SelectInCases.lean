@@ -37,7 +37,7 @@ theorem customerIds_run (db : Database) (schema : db.HasCatalog shop) (outer : L
     (Resolved.Query.sourceAfter_first _ db.raw none customerIdsQuery 1 _ outer rfl (orders_present db schema)) rfl plain
     (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet []) row expression
       (by simpa using List.all_eq_true.mp plain expression member))
-    (by simp [Resolved.Query.fails, customerIdsQuery]) (by simp [Resolved.Query.distinctCertain, customerIdsQuery])
+    (by simp [Resolved.Query.fails, customerIdsQuery]) (by simp [Resolved.Query.distinctRecordsCertain, customerIdsQuery])
   have width := Resolved.outerCells_length 2 outer
   rw [run]
   refine ⟨?_, rfl, by simp [Resolved.Query.windowCertain, Resolved.certainCut, customerIdsQuery]⟩

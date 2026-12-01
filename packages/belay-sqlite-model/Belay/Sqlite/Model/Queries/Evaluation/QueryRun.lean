@@ -119,7 +119,7 @@ structure QueryRun where
   rows : List (List Value)
   /-- {lean}`Fault.must` when SQLite certainly reports a JSON failure ({name}`Query.mustFail`),
   else {lean}`Fault.may` when a JSON call may fail ({name}`Query.mayFail`) or when
-  {lit}`SELECT DISTINCT` keeps rows that SQLite's plan chooses ({name}`Query.distinctCertain`),
+  {lit}`SELECT DISTINCT` keeps rows that SQLite's plan chooses ({name}`Query.distinctRecordsCertain`),
   else {lean}`Fault.none`. -/
   fault : Fault
   /-- Whether SQLite stops the query with {lit}`integer overflow` ({name}`Query.fails`). -/
@@ -164,7 +164,7 @@ def Query.run (context : EvalContext) (query : Query) (rows : List (List Value))
     | some bound =>
       { rows := bound.results context rows certificate,
         fault := if bound.mustFail context rows then .must
-          else if bound.mayFail context rows || !bound.distinctCertain context rows then .may else .none,
+          else if bound.mayFail context rows || !bound.distinctRecordsCertain context rows then .may else .none,
         overflow := bound.fails context rows certificate, mismatch := false }
 
 end Belay.Sqlite.Model.Resolved

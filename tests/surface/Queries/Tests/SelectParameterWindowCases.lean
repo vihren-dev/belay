@@ -83,7 +83,7 @@ theorem ids_parameter_window {limitValue offsetValue : Value} {limit offset : Na
         Resolved.QuerySource.expressions, Resolved.QuerySource.first, Resolved.Output.scalars, Resolved.Output.operands,
         Resolved.SortKey.expressions] at member
       rcases member with rfl | rfl <;> rfl)
-    (by simp [Resolved.Query.fails, idsByAmount]) (by simp [Resolved.Query.distinctCertain, idsByAmount])]
+    (by simp [Resolved.Query.fails, idsByAmount]) (by simp [Resolved.Query.distinctRecordsCertain, idsByAmount])]
   intro result member listed arranged
   have length := (Resolved.Query.length_of_mem_possibleResults member arranged).2 limit rfl
   rw [idsByAmount_records, List.length_map] at length
