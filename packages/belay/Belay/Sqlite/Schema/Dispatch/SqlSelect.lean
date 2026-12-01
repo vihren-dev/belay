@@ -37,6 +37,23 @@ def phasesOfFact (type : Expr) : List SelectPhase :=
   | (``Belay.Sqlite.Model.Resolved.Query.meaningOn, #[_, _, _, _]) => resultPhases
   | _ => [.filter, .expression]
 
+/-- The fact of a hypothesis, of the given declaration and type, to which each forward rule applies
+at most once, so that a rule whose fact has a new witness does not apply again:
+- for a membership, the collection, which a substitution of the member does not change;
+- for a result that the meaning of a query block permits ({lit}`Resolved.Query.meaningOn`), in a
+  hypothesis that the user names, the meaning without the result and the name of the hypothesis. A
+  rule such as {lit}`Resolved.Query.mem_meaningOn_ungrouped` gives an equation that substitutes the
+  result, which keeps the name, and two named results of one block are two facts. Two hypotheses
+  with the same name share their fact, so a rule applies to only one of them;
+- otherwise the type. -/
+def ruleFact (declaration : LocalDecl) (type : Expr) : Expr :=
+  match type.getAppFnArgs with
+  | (``Membership.mem, #[_, _, _, collection, _]) => collection
+  | (``Belay.Sqlite.Model.Resolved.Query.meaningOn, #[_, _, _, _]) =>
+    if declaration.userName.hasMacroScopes then type
+    else .app type.appFn! (mkStrLit declaration.userName.toString)
+  | _ => type
+
 /-- Whether a term reads the query model: a declaration of the resolved query
 ({lit}`Belay.Sqlite.Model.Resolved`), such as {lit}`Resolved.Query.results`, a phase function such as
 {lit}`Resolved.filtered`, or the scanned rows of a table ({lit}`Database.scanAt`). -/
