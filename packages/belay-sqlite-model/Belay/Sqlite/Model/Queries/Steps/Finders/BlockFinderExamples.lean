@@ -16,7 +16,8 @@ a block with the Level 1 check:
 - The search finds the row that {lit}`HAVING` reads, a choice that the result does not show.
 - With a smaller limit, the same search stops at its limit and gives no certificate.
 - The search finds the arrangement of a {lit}`group_concat` call that only {lit}`HAVING` reads,
-  and the arrangement of a {lit}`jsonb_group_array` result column, which has no decoder.
+  and the decoder reads the arrangement of a {lit}`jsonb_group_array` result column from its
+  JSONB.
 -/
 
 namespace Belay.Sqlite.Model.BlockFinderExamples
@@ -121,7 +122,7 @@ example : (countIfReversed.finderOn context).search Prod.fst sameCanon lettersAB
 example : (countIfReversed.finderOn context).search Prod.fst sameCanon lettersAB two 1 =
     .stoppedAtLimit := by decide +kernel
 
-/-- {lit}`SELECT jsonb_group_array(c0)` over the source rows. The decoders read no JSONB. -/
+/-- {lit}`SELECT jsonb_group_array(c0)` over the source rows. -/
 def binaryArray : Query := block [.aggregate (.jsonGroupArray (.column 0) true)]
 
 /-- The certificate whose result column reads the rows in reverse order. -/
@@ -132,9 +133,9 @@ def columnReversed : BlockCertificate :=
 {lit}`'b'` and {lit}`'a'`. -/
 def binaryReversed : Ranked (List Value) := binaryArray.rankedRun context lettersAB columnReversed
 
--- The decoder proposes nothing, and the search tries the default, then the reverse arrangement
--- of the result column, which passes.
-example : (binaryArray.finderOn context).search Prod.fst sameCanon lettersAB binaryReversed 2 =
+-- The decoder reads the reverse arrangement of the result column from the JSONB, and its first
+-- proposal passes.
+example : (binaryArray.finderOn context).search Prod.fst sameCanon lettersAB binaryReversed 1 =
     .found columnReversed := by decide +kernel
 
 end Belay.Sqlite.Model.BlockFinderExamples
