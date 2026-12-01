@@ -67,20 +67,17 @@ def CertaintyTest.arrangedWhen [BEq α] [LawfulBEq α] (f : List α → β) (cer
     exact (same l ht c₁ (List.isPerm_iff.mp v₁)).trans (same l ht c₂ (List.isPerm_iff.mp v₂)).symm
 
 /-- The certainty test of {name}`arrangedStep` of {lit}`f`, for a list function that reads only the
-list of the keys of its rows: true when the keys of all rows are equal. Then each arrangement has
-the same list of keys, so the same value. It is conservative: it is false on rows with different
-keys also when each arrangement gives the same value, for example {lit}`sum` over the integers
-{lit}`1` and {lit}`2`. -/
+keys of the rows that it reads: {lit}`key` gives the key of a row, or
+{lit}`none` for a row that {lit}`f` skips. The test is true when the keys of all
+rows that {lit}`f` reads are equal. Then each arrangement has the same list of keys, so the same
+value. Use {lit}`fun row => some (k row)` when {lit}`f` reads each row. It is conservative: it is
+false on rows with different keys also when each arrangement gives the same value. -/
 def CertaintyTest.arrangedBy [BEq α] [LawfulBEq α] {K : Type} [BEq K] [LawfulBEq K]
-    (f : List α → β) (key : α → K) (factors : ∀ l m, l.map key = m.map key → f l = f m) :
-    CertaintyTest (arrangedStep f) where
-  test l := Step.allEqual (l.map key)
-  same_result l ht c₁ c₂ v₁ v₂ := by
-    change f c₁ = f c₂
-    have p₁ := (List.isPerm_iff.mp v₁).map key
-    have p₂ := (List.isPerm_iff.mp v₂).map key
-    exact factors _ _ ((Step.eq_of_perm_of_allEqual ht p₁).trans
-      (Step.eq_of_perm_of_allEqual ht p₂).symm)
+    (f : List α → β) (key : α → Option K)
+    (factors : ∀ l m, l.filterMap key = m.filterMap key → f l = f m) :
+    CertaintyTest (arrangedStep f) :=
+  CertaintyTest.arrangedWhen f (fun l => Step.allEqual (l.filterMap key)) fun _ ht _ p =>
+    factors _ _ (Step.eq_of_perm_of_allEqual ht (p.filterMap key))
 
 /-- For each context and two lists of rows that are permutations of each other: {lit}`count(*)`
 gives the same value on both. Proof sketch: the value is the length, and permutations have the

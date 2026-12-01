@@ -18,6 +18,9 @@ listability premise is false.
   64-bit range in each order: the blocks are listable. {lit}`sum` over {lit}`MAX_INT, 1, -1`,
   {lit}`total` over the REAL values {lit}`0.1, 0.2, 0.3` and {lit}`avg` over {lit}`1, 2.5` are not.
   {lit}`total` over the equal REAL values {lit}`2.5, 2.5` is listable.
+- A call that skips a row compares only the rows that it reads: {lit}`group_concat` over
+  {lit}`NULL, 'a'`, {lit}`json_group_object` with the labels {lit}`NULL` and {lit}`'k'`, and
+  {lit}`total` over {lit}`NULL, 2.5` are listable.
 -/
 
 namespace Belay.Sqlite.Model.BlockListingExamples
@@ -108,5 +111,19 @@ example : (oneCall (.avg (.column 0))).listableOn context
       (column [.integer 1, .real 0x4004000000000000]) = false ∧
     (oneCall (.total (.column 0))).listableOn context
       (column [.real 0x4004000000000000, .real 0x4004000000000000]) = true := by decide +kernel
+
+/-- {lit}`group_concat` skips NULL, so over {lit}`NULL, 'a'` it reads one row, and the block is
+listable. Over {lit}`'x', 'y'` it is not ({name}`named`). -/
+example : (oneCall (.groupConcat (.column 0) none)).listableOn context
+    (column [.null, text "a"]) = true := by decide +kernel
+
+/-- {lit}`json_group_object` skips a row with a NULL label: over the rows {lit}`(NULL, 1)` and
+{lit}`('k', 2)` it reads one row, and the block is listable. -/
+example : (oneCall (.jsonGroupObject (.column 0) (.column 1) false)).listableOn context
+    [[.null, .integer 1], [text "k", .integer 2]] = true := by decide +kernel
+
+/-- {lit}`total` skips NULL: over {lit}`NULL, 2.5` it reads one REAL, and the block is listable. -/
+example : (oneCall (.total (.column 0))).listableOn context
+    (column [.null, .real 0x4004000000000000]) = true := by decide +kernel
 
 end Belay.Sqlite.Model.BlockListingExamples

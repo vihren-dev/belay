@@ -100,6 +100,19 @@ theorem sumOf_sumValue_of_always {β : Type} (input : β → Value) (rows : List
   fun arranged p => Option.isNone_iff_eq_none.mp
     (sumOrderTest_describes input rows .always always arranged p)
 
+/-- For each list of values and each state: adding the values that are not NULL gives the same
+state as adding all values, because {lit}`SUM` skips NULL. Proof sketch: induction on the values;
+NULL has no input of {name}`Value.sumInput?`, so {name}`SumState.add` keeps the state. -/
+theorem foldl_add_filter_notNull : ∀ (values : List Value) (state : SumState),
+    (values.filter fun value => !value.isNull).foldl SumState.add state =
+      values.foldl SumState.add state
+  | [], _ => rfl
+  | value :: rest, state => by
+    cases null : value.isNull
+    · simp [null, foldl_add_filter_notNull rest]
+    · cases value <;> simp [Value.isNull] at null
+      simpa [Value.isNull, SumState.add, Value.sumInput?] using foldl_add_filter_notNull rest state
+
 /-- A sufficient test that {lit}`SUM`, {lit}`AVG` and {lit}`TOTAL` reach one state over each order
 of the values: each value is NULL or converts to an integer, and {name}`sumOrderTest` gives
 {name}`RangeExit.never`. For example, it is true for {lit}`1, 2, 3`, and false for
