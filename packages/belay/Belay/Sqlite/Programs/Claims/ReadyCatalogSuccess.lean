@@ -3,13 +3,6 @@ import Belay.Sqlite.Programs.Claims.QuerySuccess
 
 set_option doc.verso true
 
-/-! The success rule of a calm SELECT over one table, over a catalog (ADR 0035, D9): when the read
-has the premises of {lit}`Script.outputOn_ready_catalog` below, which include an overflow test
-that gives {lean}`some false`, the output of the read neither fails nor ends the run, whether the
-model lists its results or gives a permitted result ({name}`Belay.Sqlite.Model.Output.permitted`).
-With
-{name}`Belay.Sqlite.Succeeds.of_query` it gives the success of the read. -/
-
 namespace Belay.Sqlite
 
 open Belay.Sqlite.Model
@@ -55,5 +48,12 @@ theorem Script.outputOn_ready_catalog {script : Script} (query : script.isQuery 
   refine ⟨fun fails => ?_, by simp [found, notEnds]⟩
   rw [Fails, Script.returnsError_of_outputOn query found] at fails
   cases output <;> simp_all [Output.returnsError, Output.isError]
+
+/-! The success rule of a calm SELECT over one table, over a catalog (ADR 0035, D9): when the read
+has the premises of {name}`Belay.Sqlite.Script.outputOn_ready_catalog` above, which include an overflow test
+that gives {lean}`some false`, the output of the read neither fails nor ends the run, whether the
+model lists its results or gives a permitted result ({name}`Belay.Sqlite.Model.Output.permitted`).
+With
+{name}`Belay.Sqlite.Succeeds.of_query` it gives the success of the read. -/
 
 end Belay.Sqlite
