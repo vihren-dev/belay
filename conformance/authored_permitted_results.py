@@ -33,8 +33,6 @@ DISTINCT = "R-14442-41305"
 """SQLite: SELECT DISTINCT removes duplicate rows from the result rows."""
 DISTINCT_COLLATION = "R-47709-27231"
 """SQLite: the usual rules select the collation that compares text values for DISTINCT."""
-NUMERIC_EQUAL = "R-51848-06142"
-"""SQLite: INTEGER and REAL values that are numerically equal are equal when they are grouped."""
 ORDER_COLLATION = "R-27301-09658"
 """SQLite: an ORDER BY column sorts with the column's collation."""
 LIMIT = "R-37911-51642"
@@ -75,7 +73,7 @@ def definitions() -> list[QueryCase]:
              (DISTINCT, ORDER_COLLATION), "distinct", "order-by"),
         case("distinct-limit", "SELECT DISTINCT c FROM t LIMIT 2; "
              "SELECT DISTINCT c FROM t ORDER BY c LIMIT 1 OFFSET 1;", (DISTINCT, LIMIT), "distinct", "limit"),
-        case("distinct-integer-real", "SELECT DISTINCT n FROM t;", (DISTINCT, NUMERIC_EQUAL), "distinct",
+        case("distinct-integer-real", "SELECT DISTINCT n FROM t;", (DISTINCT,), "distinct",
              "storage-class"),
         case("group-grouping-column", "SELECT c, count(*) FROM t GROUP BY c;", (GROUP_COLLATION, GROUP_ROW),
              "group-by", "nocase"),

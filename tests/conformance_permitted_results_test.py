@@ -23,9 +23,10 @@ PREDICT_TIMEOUT_SECONDS = 300
 def test_permitted_result_verdicts_of_the_judge(runtime_root: Path) -> None:
     """The subject's prediction of every case (the sample of `Output.permitted` and the refusals of
     the readiness check), judged as the judge does it: each case of a newly permitted shape agrees
-    with native SQLite, so the sample is a result that SQLite gives, and each control case, whose
-    `DISTINCT` is in a statement or a source that the model does not cover at this slice, stays
-    `MODEL_UNSUPPORTED`."""
+    with native SQLite, so the sample is a result that SQLite gives, and each control case stays
+    `MODEL_UNSUPPORTED`: its `DISTINCT` is in a statement or a source that the model does not cover
+    at this slice, or it has a result column outside `GROUP BY` next to an aggregate, which the
+    model does not model."""
     records = authored_permitted_results.records()
     assert [record["name"] for record in records] == [case.name for case in
                                                      authored_permitted_results.definitions()
