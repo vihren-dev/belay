@@ -631,7 +631,8 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
 - **A new form for the other queries.** `Output.permitted (result : Ranked (List Value))`: one
   permitted result, the canonical form of the run with the default certificate; the meaning
   gives the others. Only a query that the meaning covers at that slice gets this form (D11).
-- **Claims on outputs.** Amendment accepted by the owner on 2026-12-02.
+- **Claims on outputs.** Amendment accepted by the owner on 2026-12-02. Slice 2 implements this
+  amendment to replace its first rule, which refused universal claims at a permitted output.
   - The primitive `Output.returnsResult` takes the statement's predicate of permitted canonical
     ranked results. At `.permitted sample`, a property holds if it holds for each result the
     predicate permits. D1 supplies the sample as a witness on a ready query. At `.rows` it
@@ -723,7 +724,9 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   and a universal result claim therefore needs no listability premise. A post that reads the
   selected output in its execution context still distinguishes the raw output from a concrete
   branch. A rule for a single selected value must cover each permitted value. A finite list of
-  values extracted from a sample suffices only for a listed output. The rules of `sql_select` are restated
+  values extracted from a sample suffices only for a listed output. For issue 499,
+  the tactic applies the bridge to a program goal and exposes the obligations on the raw output
+  and the permitted branches. The rules of `sql_select` are restated
   as laws of the steps of D4.
 
 ### D10. Conformance
