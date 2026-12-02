@@ -32,13 +32,16 @@ theorem Script.outputOn_ready_catalog {script : Script} (query : script.isQuery 
     (noOverflow : selected.overflowOutcome (Resolved.EvalContext.bound parameters)
       (db.scanAt position) = some false) :
     ¬ Fails script db query ∧ (script.outputOn db).any Output.endsRun = false := by
-  obtain ⟨_, _, resolvedHere, covered, _, ready, _, _⟩ :=
-    Connection.readyRead_of_catalog (connection := db.raw.connection) (counters := {}) rfl
-      schema select resolved sources present calm single limitParameter offsetParameter
-      noOverflow
+  have covered : selected.coveredWith [] = true := by
+    simp [Resolved.Query.coveredWith, single, sources, Resolved.QuerySource.first]; rfl
+  obtain ⟨_, resolvedHere, _, ready⟩ :=
+    Connection.readyRead_of_catalog (connection := db.raw.connection) (catalog := catalog) schema
+      select resolved calm covered
+      (Resolved.Query.bindWindow_literal parameters selected limitParameter offsetParameter)
+      (Database.source_first_of_catalog schema present sources _) (by simp) noOverflow
   obtain ⟨output, next, others, step, ⟨_, shows⟩, -⟩ :=
     runScriptStep_query_meaning (clock := none) (index := 0) resolvedHere
-      (by simp [statementClock, calm.readsClock]) (calm.firstUnknown _) covered ready
+      (by simp [statementClock, calm.readsClock]) (calm.firstUnknown _) covered ready.readiness
   obtain ⟨statement', values', one, found⟩ := Script.outputOn_isQuery query db
   rw [isStatement, List.cons.injEq, Prod.mk.injEq] at one
   obtain ⟨⟨rfl, rfl⟩, -⟩ := one

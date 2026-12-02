@@ -22,5 +22,6 @@ the query, which the meaning rules of the other phases read. The rules are tried
 their names, so the catalog rule over the meaning applies only when the rules of listed results do
 not. -/
 attribute [sql_select_rule execution] Sql.check_query_meaning Sql.check_query_ready_catalog
+  Sql.check_query_ready_catalog_sources
 
 end Belay.Sqlite.Select
