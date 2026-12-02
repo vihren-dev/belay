@@ -23,22 +23,22 @@ pytestmark = [pytest.mark.integration, pytest.mark.conformance,
               pytest.mark.requires_native("translation-program", "sqlite3")]
 
 
-@pytest.mark.parametrize(("evidence", "cases", "count", "version"), [
-    (conditional_creation_evidence, authored_conditional_creation, len(authored_conditional_creation.definitions()), 56),
-    (group_value_evidence, authored_group_values, len(authored_group_values.definitions()), 57),
+@pytest.mark.parametrize(("evidence", "cases", "count", "version", "native_version"), [
+    (conditional_creation_evidence, authored_conditional_creation, len(authored_conditional_creation.definitions()), 56, 7),
+    (group_value_evidence, authored_group_values, len(authored_group_values.definitions()), 57, 7),
     (expression_grouping_evidence, authored_expression_grouping,
-     len(authored_expression_grouping.definitions()) + len(authored_expression_grouping.date_cases()), 58),
+     len(authored_expression_grouping.definitions()) + len(authored_expression_grouping.date_cases()), 58, 7),
     (permitted_result_evidence, authored_permitted_results,
-     len(authored_permitted_results.definitions()) + len(authored_permitted_results.bound_cases()), 59)],
+     len(authored_permitted_results.definitions()) + len(authored_permitted_results.bound_cases()), 59, 5)],
     ids=["conditional-creation", "group-values", "expression-grouping", "permitted-results"])
 def test_grouping_corpus_round_trips(tmp_path: Path, evidence: ModuleType, cases: ModuleType, count: int,
-                                     version: int) -> None:
+                                     version: int, native_version: int) -> None:
     """Each writer publishes its corpus version, one record for each case of its module (version 7
     records; version 5 records with outputs for the permitted results), which reads back unchanged
     and replays natively, and refuses to replace an existing directory."""
     assert evidence.CORPUS.records is cases.records
     manifest = evidence.publish(tmp_path / "corpus")
-    assert manifest["nativeVersion"] == (5 if version == 59 else 7) and manifest["corpusVersion"] == version
+    assert manifest["nativeVersion"] == native_version and manifest["corpusVersion"] == version
     assert manifest["recordedCases"] == count
     assert load(tmp_path / "corpus")[0] == manifest
     with pytest.raises(ValueError, match="already exists"):
