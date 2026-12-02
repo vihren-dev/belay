@@ -13,6 +13,8 @@ namespace Belay.Sqlite.Check
 
 open Lean Meta Elab Term
 
+initialize registerTraceClass `sql.check.samples
+
 /-- Finite search controls. The order is explicit witnesses first, then for each configured
 parameter value the databases that the claim names and the generated candidates that the screen
 accepts ({name}`Sampling.candidates`). A finite candidate set has no implication for a universal
@@ -162,7 +164,6 @@ def visitCandidates (proposition : Expr) (config : SampleConfig)
       recordReason "the checker could not reconstruct this computed schema. Supply its original SQL with db! \
         or as the database at the end of a run of SQL text"
     let baseExpression := suppliedSchema.getD (databaseExpr base)
-    -- Generate and screen up to the first accepted candidate; after a rejected certificate, go on.
     let valueEnd := tried + valueShare (config.candidates - tried) (config.values.length - valueIndex) last
     let mut position := 0
     repeat
@@ -170,8 +171,7 @@ def visitCandidates (proposition : Expr) (config : SampleConfig)
       checkSystem "SQL candidate screening"
       let start := position
       let limit := start + (valueEnd - tried)
-      -- Stop at a database that the tests refute, or at the first one that they cannot decide.
-      -- The last screen also runs in the timed task: the list can end at the limit without it.
+      trace[sql.check.samples] "Generate candidates from index {position}."
       let stops := fun database =>
         let (refutes, undecided) := both database value; refutes || (!undecidedSeen && undecided)
       let some (candidates, accepted, refutes) ← attempt do
