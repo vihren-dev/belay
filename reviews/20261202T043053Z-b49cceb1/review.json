@@ -1,0 +1,81 @@
+{
+  "caller": "claude",
+  "commit": "b49cceb179cb40738c255387deb373f5288f320a",
+  "date": "2026-12-02T04:30:53+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay/Belay/Sqlite/Programs/Claims/ReadyCatalogRule.lean",
+    "packages/belay/Belay/Sqlite/Programs/Claims/ReadyCatalogSuccess.lean",
+    "packages/belay/Belay/Sqlite.lean",
+    "packages/belay/lakefile.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SumRangeLaws.lean",
+    "reviews/20261202T040759Z-7e03e545/review.json",
+    "tests/model_bag_axioms_test.py",
+    "tests/surface/Queries/Evaluation/ClaimsGroupValues.lean",
+    "tests/surface/Queries/Tests/ClaimsExpressionGrouping.lean",
+    "tests/surface/Queries/Tests/PermittedProgramCases.lean",
+    "tests/surface/Queries/Tests/SuccessBalanceSuccess.lean",
+    "tests/surface_expression_grouping_test.py",
+    "tests/surface_group_values_test.py",
+    "tests/surface_permitted_results_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261202T043053Z-b49cceb1#1",
+      "line": 76,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SumRangeLaws.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The plain-words statement of `sumOrderTest_never_of_between` omits both the per-value comparison premise and the limit on list length times the bound. Fix: State that no value makes the direct `NOT BETWEEN` comparison true and that list length times the bound is at most the signed 64-bit maximum."
+    },
+    {
+      "id": "20261202T043053Z-b49cceb1#2",
+      "line": 23,
+      "path": "packages/belay/Belay/Sqlite/Programs/Claims/ReadyCatalogRule.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The docstring describes the premise as absence of overflow in every arrangement, but the formula requires `overflowOutcome` to return `some false` and gives no guarantee when the test returns `none`. Fix: State that the query’s overflow check on the scanned rows with the supplied parameters must return `some false`."
+    },
+    {
+      "id": "20261202T043053Z-b49cceb1#3",
+      "line": 6,
+      "path": "packages/belay/Belay/Sqlite/Programs/Claims/ReadyCatalogSuccess.lean",
+      "rule": "R9",
+      "severity": "must",
+      "text": "The module docstring says every calm single-table SELECT succeeds, although a calm integer `SUM` can overflow. Fix: Limit the success claim to reads that meet the premises of `Script.outputOn_ready_catalog`, including the overflow check."
+    },
+    {
+      "id": "20261202T043053Z-b49cceb1#4",
+      "line": 84,
+      "path": "tests/model_bag_axioms_test.py",
+      "rule": "R12",
+      "severity": "should",
+      "text": "The added audit entry brings the file to 201 lines, above the required limit of 199. Fix: Reflow the theorem-name list to bring the file below 200 lines while retaining every audit entry."
+    }
+  ],
+  "id": "20261202T043053Z-b49cceb1",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
