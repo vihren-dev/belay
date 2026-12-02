@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import threading
 
 import pytest
 
@@ -22,11 +23,10 @@ ALLOWED_EXTERNAL_IMPORT_ROOTS = {"Init"}
 """The core model uses only Lean's prelude, without `Std` or the Lean compiler API."""
 PROJECT_MODULE_PREFIXES = ("Belay.Sqlite.Model",)
 """Follow the model package namespace only."""
-COMPILE_WORKERS = min(4, os.cpu_count() or 1)
+COMPILE_WORKERS = 4
 """Bound the parallel `lean` processes, so that the check does not crowd out other suites."""
 MODULE_TIMEOUT_SECONDS = 90
 """`Queries.Evaluation.Scalar` alone took 26 s with four parallel compilations on a loaded host."""
-pytestmark = [pytest.mark.integration, pytest.mark.requires_lean("compiler")]
 
 
 def model_closure() -> dict[str, set[str]]:
@@ -60,8 +60,8 @@ def model_closure() -> dict[str, set[str]]:
 def compile_in_import_order(imports: dict[str, set[str]], compile_module: Callable[[str], None]) -> None:
     """Compile each module once all of its imports are compiled, up to `COMPILE_WORKERS` at a time.
 
-    Modules that do not depend on each other compile at the same time. The first failure stops
-    the scheduling of new modules and propagates.
+    Modules that do not depend on each other compile at the same time. When the scheduler sees a
+    failure, it submits no further modules, waits for the submitted ones and raises the failure.
     """
     waiting = dict(imports)  # `imports` lists each module after all of its imports.
     done: set[str] = set()
@@ -102,6 +102,29 @@ def isolated_model(tmp_path_factory: pytest.TempPathFactory,
     return directory
 
 
+def test_independent_modules_compile_at_the_same_time() -> None:
+    """`compile_in_import_order` overlaps independent modules and starts a module after its imports.
+
+    Both leaves wait at one barrier, so the test fails with a barrier timeout if they run one after
+    the other; the consumer must see both leaves finished.
+    """
+    leaves = threading.Barrier(2, timeout=10)
+    finished: list[str] = []
+
+    def compile_module(module: str) -> None:
+        """Record the order; the leaves wait for each other."""
+        if module != "consumer":
+            leaves.wait()
+        else:
+            assert sorted(finished) == ["left", "right"], finished
+        finished.append(module)
+
+    compile_in_import_order({"left": set(), "right": set(), "consumer": {"left", "right"}}, compile_module)
+    assert finished[-1] == "consumer"
+
+
+@pytest.mark.integration
+@pytest.mark.requires_lean("compiler")
 def test_neutral_consumer_uses_structural_facts(isolated_model: Path,
                                               lean_sysroot: Path) -> None:
     """Lookup, updates, projections and conformance laws remain usable without a logical contract."""
