@@ -558,6 +558,33 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     the import closure of the case classification now has laws of `Queries/Steps` about the
     code that the mutants change (through `Schema/Dispatch/PermittedOutput.lean`). The next
     change separates the definitions that the classification runs from these laws.
+- 2026-12-02, end of slice 2 in the main line. Not yet recorded above:
+  - Parts P and Q: the split of the definitions that the case classification runs from the
+    laws of `Queries/Steps`, so that the mutants `count_counts_null`, `having_keeps_null` and
+    `aggregate_first_row` build again, and the corrections after the external review.
+  - Part T, test timing: the model ownership check compiles in parallel; the `packages` suite
+    takes the Lean sources of the model as input; the installed-consumer test is in
+    `tests/lean_packages_test.py`; the surface suites are `surfaceAssertions`,
+    `surfaceSchemaChecks` and `surfaceAutomation`; each comparison mutant is its own test item.
+    The proof change for `tests/surface/Schema/Tests/AddCustomerInstances.lean` from this part
+    is not applied: the amendment of D9 changed that proof.
+  - `Shared/Execution/RowOrder.lean`: the tie-break of `compareNormal` compares integers, and
+    the proof uses no fact about the scale of integers, so the mutant `integer_as_double`
+    builds. The same change is pull request 504 on `main`.
+  - Amendment of D9 (accepted by the owner on 2026-12-02): a claim about a query at
+    `Output.permitted` reads the meaning of the statement. `Output.returnsResult`,
+    `Output.Permits` and `Output.Equivalent` take the predicate of the statement;
+    `Run.permits` holds it for the first statement (`Sql.firstPermits`). Restored:
+    `balance_of_bounds` with `Holds`, the SELECT result bridges without a premise on the
+    catalog, the row-presence assertions of S07, the equivalence laws of outputs for a fixed
+    meaning. Weaker: `AddCustomerSite`. Not restored: the aggregate claims (group counts,
+    HAVING, extrema, NULL aggregates, the ledger instances); each needs a proof over each
+    permitted row order. Lost: compiled code cannot decide a claim about a query; the kernel
+    decides it on listed outputs. This loss needs an owner decision.
+    Record: `docs/records/adr-0035-slice-2-changed-claims.md`.
+  - The line is on the head of pull request 503 (slice 1).
+  - Milestone row "End of ADR 0035 slice 2" in `docs/development/lean-simplification-goal.md`.
+  - The owner decided on 2026-12-02: finish slice 2 and then stop. Slice 3 does not start.
 
 ## Correction of ADR 0035 D3
 
