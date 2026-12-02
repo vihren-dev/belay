@@ -616,13 +616,17 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
 - **The listed forms stay where a listing exists today.** `Output.rows` and `Output.oneOf` come
   from `Output.ofResults` of `Query.possibleResults`, without a change of their definitions, when
   the query is *listable*: the certainty test (D4) of each step that chooses holds, except the
-  outermost window and tie groups. A query whose bound `LIMIT` is 0 is also listable: its
-  window takes no row, so each choice gives the empty result (`Query.windowEmpty`, owner
-  review of 2026-12-01). A test may be conservative, so a query whose result depends
-  on no choice can be not listable (D13, kind ii). For a listable query the inputs of the
-  window are certain or the window is empty, and the listing law holds:
-  `listable → (r ∈ possibleResults ↔ ∃ r', meaning r' ∧ r'.canon = r)`, from the theorems of D1,
-  the certainty laws of D4 and `mem_windowResults`.
+  outermost window and tie groups. A query whose bound `LIMIT` is 0 is also listable on each
+  source rows: its window takes no row, so each choice gives the empty result
+  (`Query.windowEmpty` in `Query.listableOn`, owner review of 2026-12-01). Over a database, a
+  query is listable only when the lookup of its source rows succeeds (`Query.listable`). A
+  test may be conservative, so a query whose result depends on no choice can be not listable
+  (D13, kind ii). For a listable query the inputs of the window are certain or the window is
+  empty, and the listing law holds for the query `bound` that `Query.bindWindow` gives with
+  the values of the context, because `possibleResults` reads only a literal window:
+  `listable → (r ∈ bound.possibleResults ↔ ∃ r', meaning r' ∧ r'.canon = r)`
+  (`Query.mem_possibleResults_iff_meaning`), from the theorems of D1, the certainty laws of D4
+  and `mem_windowResults`.
 - **A new form for the other queries.** `Output.permitted (result : Ranked (List Value))`: one
   permitted result, the canonical form of the run with the default certificate; the meaning
   gives the others. Only a query that the meaning covers at that slice gets this form (D11).
