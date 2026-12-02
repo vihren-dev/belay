@@ -616,9 +616,11 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
 - **The listed forms stay where a listing exists today.** `Output.rows` and `Output.oneOf` come
   from `Output.ofResults` of `Query.possibleResults`, without a change of their definitions, when
   the query is *listable*: the certainty test (D4) of each step that chooses holds, except the
-  outermost window and tie groups. A test may be conservative, so a query whose result depends
-  on no choice can be not listable (D13, kind ii). Then the inputs of the window are certain,
-  and the listing law holds:
+  outermost window and tie groups. A query whose bound `LIMIT` is 0 is also listable: its
+  window takes no row, so each choice gives the empty result (`Query.windowEmpty`, owner
+  review of 2026-12-01). A test may be conservative, so a query whose result depends
+  on no choice can be not listable (D13, kind ii). For a listable query the inputs of the
+  window are certain or the window is empty, and the listing law holds:
   `listable → (r ∈ possibleResults ↔ ∃ r', meaning r' ∧ r'.canon = r)`, from the theorems of D1,
   the certainty laws of D4 and `mem_windowResults`.
 - **A new form for the other queries.** `Output.permitted (result : Ranked (List Value))`: one
