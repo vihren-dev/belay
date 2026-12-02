@@ -90,8 +90,8 @@ theorem deciding_row_contrast (env : Env) :
 
 /-- Witness of the model gap of {name}`deciding_row_contrast`: on {name}`mixed`, the meaning of
 {name}`minByQuery` over the stored rows permits the result whose group of {lit}`acme` has the
-customer {lit}`'acme'` of the first row next to the least amount 5 of the second row, and then
-{lit}`zeta` with 7. SQLite reads {lit}`'ACME'`, the row of the least amount. Proof sketch: a
+customer {lit}`'acme'` of the first row next to the least amount 5 of the second row, and the
+row of {lit}`zeta` with 7, in either order: the result is one tie group. SQLite reads {lit}`'ACME'`, the row of the least amount. Proof sketch: a
 certificate that reads the customer of the first row of the group passes the check over the rows
 ({name}`Resolved.Query.checkOn`), which the kernel evaluates, and
 {name}`Resolved.Query.checkOn_sound` gives a permitted result. -/
