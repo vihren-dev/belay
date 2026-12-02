@@ -1,5 +1,7 @@
 """Structural model facts compile from the model's own sources and Lean's prelude alone."""
 
+from collections.abc import Callable
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 import os
 from pathlib import Path
 import re
@@ -20,33 +22,59 @@ ALLOWED_EXTERNAL_IMPORT_ROOTS = {"Init"}
 """The core model uses only Lean's prelude, without `Std` or the Lean compiler API."""
 PROJECT_MODULE_PREFIXES = ("Belay.Sqlite.Model",)
 """Follow the model package namespace only."""
+COMPILE_WORKERS = min(4, os.cpu_count() or 1)
+"""Bound the parallel `lean` processes, so that the check does not crowd out other suites."""
+MODULE_TIMEOUT_SECONDS = 90
+"""`Queries.Evaluation.Scalar` alone took 26 s with four parallel compilations on a loaded host."""
 pytestmark = [pytest.mark.integration, pytest.mark.requires_lean("compiler")]
 
 
-def model_closure() -> list[str]:
-    """Order actual imports for compilation and reject Lean dependencies beyond the prelude."""
-    ordered: list[str] = []
+def model_closure() -> dict[str, set[str]]:
+    """Map each model module of the closure to its model imports; reject other Lean dependencies."""
+    imports: dict[str, set[str]] = {}
     active: set[str] = set()
 
     def visit(module: str) -> None:
         """Follow source imports once and fail on a cycle instead of truncating the closure."""
-        if module in ordered:
+        if module in imports:
             return
         assert module not in active, f"Model import cycle: {module}"
         active.add(module)
         source = PACKAGE / (module.replace(".", "/") + ".lean")
+        dependencies: set[str] = set()
         for line in re.findall(r"(?m)^import (.+)$", source.read_text()):
             for dependency in line.split():
                 if dependency.startswith(PROJECT_MODULE_PREFIXES):
                     visit(dependency)
+                    dependencies.add(dependency)
                 else:
                     assert dependency.split(".")[0] in ALLOWED_EXTERNAL_IMPORT_ROOTS, (module, dependency)
         active.remove(module)
-        ordered.append(module)
+        imports[module] = dependencies
 
     for module in MODEL_ROOTS:
         visit(module)
-    return ordered
+    return imports
+
+
+def compile_in_import_order(imports: dict[str, set[str]], compile_module: Callable[[str], None]) -> None:
+    """Compile each module once all of its imports are compiled, up to `COMPILE_WORKERS` at a time.
+
+    Modules that do not depend on each other compile at the same time. The first failure stops
+    the scheduling of new modules and propagates.
+    """
+    waiting = dict(imports)  # `imports` lists each module after all of its imports.
+    done: set[str] = set()
+    with ThreadPoolExecutor(max_workers=COMPILE_WORKERS) as pool:
+        running: dict[Future[None], str] = {}
+        while waiting or running:
+            for module in [module for module, needed in waiting.items() if needed <= done]:
+                del waiting[module]
+                running[pool.submit(compile_module, module)] = module
+            finished, _ = wait(running, return_when=FIRST_COMPLETED)
+            for future in finished:
+                future.result()
+                done.add(running.pop(future))
 
 
 @pytest.fixture(scope="module")
@@ -56,14 +84,21 @@ def isolated_model(tmp_path_factory: pytest.TempPathFactory,
     directory = tmp_path_factory.mktemp("model-ownership") / "model"
     directory.mkdir()
     environment = {**os.environ, "LEAN_PATH": str(directory), "LEAN_SRC_PATH": str(directory)}
-    for module in model_closure():
+    imports = model_closure()
+    for module in imports:
         relative = Path(module.replace(".", "/") + ".lean")
-        source = directory / relative
-        source.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(PACKAGE / relative, source)
+        (directory / relative).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(PACKAGE / relative, directory / relative)
+
+    def compile_module(module: str) -> None:
+        """Compile one copied module against the artifacts of its imports."""
+        source = directory / (module.replace(".", "/") + ".lean")
         result = run_command([str(lean_sysroot / "bin/lean"), "-o", str(source.with_suffix(".olean")),
-                              str(source)], cwd=directory, environment=environment, timeout=30)
+                              str(source)], cwd=directory, environment=environment,
+                             timeout=MODULE_TIMEOUT_SECONDS)
         assert result.returncode == 0, result.diagnostic()
+
+    compile_in_import_order(imports, compile_module)
     return directory
 
 
