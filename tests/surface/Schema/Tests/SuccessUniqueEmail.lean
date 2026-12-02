@@ -82,7 +82,7 @@ theorem missing_email (db : Database) (position : Nat) (table : CatalogTable)
   change noDuplicateEmails.outputOn db = some (match resolveStatement runContext db.raw.connection.resolveState noDuplicateEmails.statements[0].1 with | .error restriction => .unmodeled restriction.reason | .ok (resolved, _) => resolvedStepOutput none 0 db.raw.connection [] resolved) at output
   rw [failed] at output
   rw [Holds.iff_of_outputOn output] at holds
-  simp [resolvedStepOutput_prepareError, Output.hasRows] at holds
+  simp [resolvedStepOutput_prepareError, Output.hasRows, Output.returnsResult] at holds
 
 /-- The unique email index of the guide. -/
 def uniqueEmail : Script := sql r"CREATE UNIQUE INDEX customers_email ON customers (email COLLATE NOCASE)"

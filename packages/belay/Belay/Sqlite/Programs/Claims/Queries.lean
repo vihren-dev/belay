@@ -5,9 +5,10 @@ set_option doc.verso true
 
 /-! Queries as propositions over one database (ADR 0017, S2): {lit}`Holds q db`, {lit}`Empty q db`
 and {lit}`Fails q db` state what the query {lit}`q` gives on {lit}`db`, for every result that
-SQLite may give for it. Each one is decidable, so {lit}`decide` proves it, or its negation, for
-a concrete database and query. The query is a script of one read-only statement: the argument
-{lit}`query` checks it when the term elaborates, also for a query with parameters. -/
+SQLite may give for it. On listed outputs, the kernel can decide these claims with {lit}`decide`
+or {lit}`decide +kernel`. Compiled code cannot call the result-claim decision instances because
+they use classical decision at {name}`Belay.Sqlite.Model.Output.permitted`. The argument
+{lit}`query` checks that the script has one read-only statement, also when it has parameters. -/
 
 namespace Belay.Sqlite
 
@@ -61,7 +62,8 @@ for every result that SQLite may give for it. In terms of the formula: the run o
 {lit}`db` in the default environment returns a result whose bag of rows ({name}`Bags.Ranked.toBag`)
 is not empty ({name}`Run.returnsResult`): the run does not stop, and its one output is
 {name}`Output.rows` with at least one row, or a nonempty {name}`Output.oneOf` in which each result
-has at least one row. It does not hold when the
+has at least one row, or {name}`Output.permitted` whose meaning gives at least one row in
+each result. It does not hold when the
 output is {name}`Output.unmodeled`, for example for a query that reads the clock. For example, on a
 table {lit}`invoices` with a row of amount 0, {lit}`Holds (sql r"SELECT 1 FROM invoices WHERE amount = 0") db`. -/
 abbrev Holds (q : Script) (db : Database) (_query : q.isQuery = true := by check_query) : Prop :=
@@ -72,7 +74,8 @@ result that SQLite may give for it. In terms of the formula: the run of {lit}`q`
 default environment returns a result whose bag of rows ({name}`Bags.Ranked.toBag`) is empty
 ({name}`Run.returnsResult`): the run does not stop, and its one output is {name}`Output.rows`
 without rows, or a nonempty {name}`Output.oneOf` in which each
-result has no row. It does not hold when the output is {name}`Output.unmodeled`. -/
+result has no row, or {name}`Output.permitted` whose meaning admits only empty results.
+It does not hold when the output is {name}`Output.unmodeled`. -/
 abbrev Empty (q : Script) (db : Database) (_query : q.isQuery = true := by check_query) : Prop :=
   (db.run q).returnsResult (·.toBag.card = 0)
 
@@ -82,10 +85,12 @@ default environment does not stop, and its one output is {name}`Output.error`, w
 abbrev Fails (q : Script) (db : Database) (_query : q.isQuery = true := by check_query) : Prop :=
   (db.run q).returnsError fun _ => True
 
-instance (q : Script) (db : Database) (query : q.isQuery = true) : Decidable (Holds q db query) :=
+noncomputable instance (q : Script) (db : Database) (query : q.isQuery = true) :
+    Decidable (Holds q db query) :=
   inferInstanceAs (Decidable ((db.run q).returnsResult (·.toBag.card ≠ 0)))
 
-instance (q : Script) (db : Database) (query : q.isQuery = true) : Decidable (Empty q db query) :=
+noncomputable instance (q : Script) (db : Database) (query : q.isQuery = true) :
+    Decidable (Empty q db query) :=
   inferInstanceAs (Decidable ((db.run q).returnsResult (·.toBag.card = 0)))
 
 instance (q : Script) (db : Database) (query : q.isQuery = true) : Decidable (Fails q db query) :=

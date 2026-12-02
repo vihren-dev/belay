@@ -22,10 +22,9 @@ def test_run_observations(runtime_root: Path, tmp_path: Path) -> None:
     """`Run.returnsResult`, `Run.returnsRows` and `Run.returnsError` read rows, a nonempty choice and
     errors, and refuse unmodeled stops, empty choices and several outputs, also through `Holds`, `Empty`
     and `Fails`; `decide` checks `Run.returnsLists` with and without `ORDER BY`; the successful-result
-    bridge applies to a concrete SELECT over every database with a catalog whose resolution has no
-    aggregate and no DISTINCT, so that the output lists the results. Every proof has only logical
+    bridge applies to a concrete SELECT over every database. Every proof has only logical
     axioms."""
-    check_module_chain(runtime_root, tmp_path, (("SelectRunObservations", 8),), timeout=60)
+    check_module_chain(runtime_root, tmp_path, (("SelectRunObservations", 7),), timeout=60)
 
 
 def test_execution_rule(runtime_root: Path, tmp_path: Path) -> None:
@@ -101,7 +100,7 @@ def test_distinct_order_and_window_cases(runtime_root: Path, tmp_path: Path) -> 
     (`distinctRecords_rules`, `Query.exists_sorted_of_mem_possibleResults`,
     `Query.length_of_mem_possibleResults`): over every database with the catalog of `orders`,
     `SELECT DISTINCT customer` gives each customer once when NOCASE-equal customers are the same values,
-    and no described result for `'acme'` and `'ACME'`; a sort by `amount`, no result column, gives the ids
+    and a permitted output for `'acme'` and `'ACME'`; a sort by `amount`, no result column, gives the ids
     of all the rows in order; `LIMIT 2 OFFSET 1` gives as many rows as the window takes, with zero, one,
     many and past-end instances, and both tied winners of `LIMIT 1`. Every proof has only logical
     axioms."""

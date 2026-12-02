@@ -13,10 +13,12 @@ namespace Belay.Sqlite
 open Belay.Sqlite.Model
 
 /-- For every start database and two model results with valid final databases, equal
-outputs, value, database, snapshot and settings give equal bundled runs. Connection counters
+predicates of permitted results, outputs, value, database, snapshot and settings give equal runs.
+Connection counters
 and clock functions do not occur in the bundle. Proof sketch: replace the equal fields;
 proof irrelevance identifies the validity certificates. -/
 theorem Run.ofValid_congr {α : Type} (start : Database) {first second : SqlRun α}
+    {left right : Bags.Ranked (List Value) → Prop} (meanings : left = right)
     (firstValid : first.connection.state.database.Valid Profile.pinned)
     (secondValid : second.connection.state.database.Valid Profile.pinned)
     (outputs : first.outputs = second.outputs) (value : first.value = second.value)
@@ -24,11 +26,11 @@ theorem Run.ofValid_congr {α : Type} (start : Database) {first second : SqlRun 
     (snapshot : first.connection.state.snapshot = second.connection.state.snapshot)
     (foreignKeys : first.connection.foreignKeys = second.connection.foreignKeys)
     (recursiveTriggers : first.connection.recursiveTriggers = second.connection.recursiveTriggers) :
-    Run.ofValid start first firstValid = Run.ofValid start second secondValid := by
+    Run.ofValid start first firstValid left = Run.ofValid start second secondValid right := by
   rcases first with ⟨⟨firstOutputs, ⟨⟨firstDatabase, firstSnapshot, firstClock, firstCounters⟩, firstForeign, firstRecursive⟩⟩, firstValue⟩
   rcases second with ⟨⟨secondOutputs, ⟨⟨secondDatabase, secondSnapshot, secondClock, secondCounters⟩, secondForeign, secondRecursive⟩⟩, secondValue⟩
   simp only at outputs value database snapshot foreignKeys recursiveTriggers
-  subst outputs value database snapshot foreignKeys recursiveTriggers
+  subst outputs value database snapshot foreignKeys recursiveTriggers right
   rfl
 
 /-- For every program, optional clock, index and two connections where the first knows fewer
@@ -81,6 +83,48 @@ theorem Sql.runFrom_counters {α : Type} (program : Sql α) (clock : Option Cloc
             (fun found member => modeled found (List.mem_cons_of_mem _ member))
           exact ⟨by simp only [inner.1], inner.2.1, inner.2.2⟩
 
+/-- Equal first outputs from a clockless connection and one with more known counters give the
+same permitted predicate for the same statement, database and settings. Proof sketch: a
+permitted output on the first connection implies that the resolved statement reads no clock
+and all counters that it reads are known. Its meaning then sees identical inputs. -/
+private theorem firstPermits_env (context : ResolveContext) (clock : Option Clock) (index : Nat)
+    {first second : Connection} (same : first.LessKnown second)
+    (statement : Syntax.Statement) (values : List Value)
+    (outputs : (runScriptStep context none index first statement values).output =
+      (runScriptStep context clock index second statement values).output) :
+    runScriptPermits context none index first statement values =
+      runScriptPermits context clock index second statement values := by
+  funext result
+  apply propext
+  by_cases permitted : (runScriptStep context none index first statement values).output.isPermitted
+  · have step := runScriptStep_output context none index first statement values
+    have observed := permitted
+    rw [step] at observed
+    have state : first.resolveState = second.resolveState := by
+      simp only [Connection.resolveState, same.1.1, same.1.2.1, same.2.1, same.2.2]
+    cases resolved : resolveStatement context first.resolveState statement with
+    | error _ => simp [resolved, Output.isPermitted] at observed
+    | ok pair =>
+      obtain ⟨resolvedStatement, after⟩ := pair
+      simp only [resolved, resolvedStepOutput] at observed
+      cases reads : resolvedStatement.readsClock with
+      | true => simp [statementClock, reads, Output.isPermitted] at observed
+      | false =>
+        have firstClock : statementClock none index resolvedStatement = some 0 := by
+          simp [statementClock, reads]
+        have secondClock : statementClock clock index resolvedStatement = some 0 := by
+          simp [statementClock, reads]
+        rw [firstClock] at observed
+        cases known : first.state.counters.firstUnknown resolvedStatement.counterReads with
+        | some kind => simp [known, Output.isPermitted] at observed
+        | none =>
+          rw [runScriptPermits_iff_meaningPermits permitted resolved firstClock,
+            runScriptPermits_iff_meaningPermits (outputs ▸ permitted)
+                (state ▸ resolved) secondClock]
+          have view := (same.1.2.2.2.view_eq known).1
+          cases resolvedStatement <;> simp only [Resolved.Statement.MeaningPermits, view, same.1.1]
+  · exact runScriptPermits_iff_of_output_eq outputs (Bool.eq_false_iff.mpr permitted) result
+
 /-- For every program, database and environment: if no output of the run under
 {name}`Env.default` is {name}`Output.unmodeled` with the reason {name}`clockUnmodeled`, which a
 statement that reads the clock gives in a run without a clock, and none ends at an unknown counter
@@ -103,13 +147,25 @@ theorem Sql.run_env {α : Type} (program : Sql α) (db : Database) (env : Env)
     exact clockFree)
   obtain ⟨sameOutputs, sameValue, ⟨sameDatabase, sameSnapshot, _, _⟩, sameForeign, sameRecursive⟩ := counters
   unfold Sql.run
-  exact Run.ofValid_congr db _ _
+  refine Run.ofValid_congr db ?_ _ _
     (by simpa only [clock, Env.default] using sameOutputs.symm)
     (by simpa only [clock, Env.default] using sameValue.symm)
     (by simpa only [clock, Env.default] using sameDatabase.symm)
     (by simpa only [clock, Env.default] using sameSnapshot.symm)
     (by simpa only [clock, Env.default] using sameForeign.symm)
     (by simpa only [clock, Env.default] using sameRecursive.symm)
+  cases program with
+  | pure _ => rfl
+  | exec st values rest =>
+    apply Eq.symm
+    apply firstPermits_env runContext env.clock 0 lessKnown
+    have eq := congrArg List.head? (sameOutputs.trans
+      (congrArg (fun run : SqlRun α => run.outputs) clock.symm))
+    simp only [Sql.runFrom] at eq
+    revert eq
+    cases runScriptStep runContext none 0 db.raw.connection st values <;>
+      cases runScriptStep runContext env.clock 0 (db.raw.connection env.counters) st values <;>
+      simp [RunStep.output]
 
 /-- {lit}`Script.run_env`: for every script, database and environment, if no output of the run of
 the script under {name}`Env.default` is {name}`Output.unmodeled` with the reason

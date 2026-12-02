@@ -80,15 +80,18 @@ script result with its validity proof, preserving every field. Proof sketch:
 theorem Database.run_script (db : Database) (script : Script) (env : Env) :
     db.run script env = Run.ofValid db
       (SqlRun.ofScript (runScriptFrom runContext env.clock 0 (db.raw.connection env.counters) script.statements))
-      (Script.run_database_valid script db env) := by
+      (Script.run_database_valid script db env)
+      ((send script).firstPermits env.clock 0 (db.raw.connection env.counters)) := by
   unfold Database.run Sql.run
-  simp only [show Runnable.toSql script = sendStatements script.statements from rfl, Sql.runFrom_send]
+  simp only [show Runnable.toSql script = sendStatements script.statements from rfl,
+      Sql.runFrom_send, send]
 
 /-- For every database and script, its public default run bundles the model's default run
 with its validity proof. Proof sketch: specialize {name}`Database.run_script` to the default environment. -/
 theorem Database.run_script_default (db : Database) (script : Script) :
     db.run script = Run.ofValid db (SqlRun.ofScript (db.raw.run script))
-      (Script.run_database_valid script db Env.default) :=
+      (Script.run_database_valid script db Env.default)
+      ((send script).firstPermits none 0 db.raw.connection) :=
   Database.run_script db script Env.default
 
 /-- For every program, database and environment, the public run's outputs are exactly the

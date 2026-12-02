@@ -46,15 +46,19 @@ theorem Script.outputOn_eq_outputIn (script : Script) (db : Database) :
 result that SQLite may give for it, when it runs from the supplied context. In terms of the
 formula, the output of the query at the context ({name}`Script.outputIn`) is {name}`Output.rows`
 with at least one row, or {name}`Output.oneOf` with at least one result and a row in each result.
-It uses the actual clock at the context's next statement index, the actual counters, the settings
+For {name}`Output.permitted`, each result that the statement permits must have a row.
+A missing output, a completion and an empty choice give false. The query uses the actual clock at
+the context's next statement index, the actual counters, the settings
 and the open transaction. It does not hold when the output is empty, an error or unmodeled, for
 example for a clock read in a context without a clock. It runs no step of the program: the
 context keeps its index and trace. Use {lit}`Holds.reached` for the default observation. -/
 def Holds.inContext (script : Script) (context : ExecutionContext)
     (_query : script.isQuery = true := by check_query) : Prop :=
-  (script.outputIn context).any Output.hasRows = true
+  (script.outputIn context).any (·.hasRows ((send script).firstPermits
+    context.clock context.index context.connection)) = true
 
-instance (script : Script) (context : ExecutionContext) (query : script.isQuery = true) :
+noncomputable instance (script : Script) (context : ExecutionContext)
+    (query : script.isQuery = true) :
     Decidable (Holds.inContext script context query) :=
   inferInstanceAs (Decidable (_ = true))
 
@@ -68,7 +72,8 @@ def Holds.reached (script : Script) (context : ExecutionContext)
     (query : script.isQuery = true := by check_query) : Prop :=
   Holds.inContext script context.defaultObservation query
 
-instance (script : Script) (context : ExecutionContext) (query : script.isQuery = true) :
+noncomputable instance (script : Script) (context : ExecutionContext)
+    (query : script.isQuery = true) :
     Decidable (Holds.reached script context query) :=
   inferInstanceAs (Decidable (_ = true))
 

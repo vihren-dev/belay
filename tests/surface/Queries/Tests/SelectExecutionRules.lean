@@ -82,7 +82,8 @@ def queryOutput (db : Database) (script : Script) : Option Output :=
 filter may fail on the row, so the run returns neither a result nor an error, not even with the
 property {lean}`fun (_ : Bags.Ranked (List Value)) => True`. -/
 theorem possible_fault_blocks_success :
-    (queryOutput extreme possibleFault).any Output.hasNoRows = true ∧
+    (queryOutput extreme possibleFault).any
+      (·.hasNoRows ((send possibleFault).firstPermits none 0 extreme.raw.connection)) = true ∧
       ¬ (extreme.run possibleFault).returnsResult (fun _ => True) ∧
       ¬ (extreme.run possibleFault).returnsError (fun _ => True) := by
   decide +kernel

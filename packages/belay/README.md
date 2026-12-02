@@ -264,9 +264,9 @@ select counts as a library with no proofs, so the run fails.
 
 `Holds q db` says that every possible result of the query has a row. `Empty q db` says that
 all its possible results have no rows. `Fails q db` says that the query gives an error.
-An unmodeled query satisfies none of these claims. A query with the output `Output.permitted`
-satisfies none of them too: the output holds one result that SQLite may give, and does not
-list the other results that SQLite may give. Use the query-form lemmas, such as
+An unmodeled query satisfies none of these claims. For `Output.permitted`, the statement meaning supplies every
+result. For example, an ungrouped aggregate can give one row for every permitted order while
+the value in that row varies. Such a query satisfies `Holds`. Use the query-form lemmas, such as
 `Holds.iff_selectOne_count`, to express a claim in terms of the catalog and stored rows.
 A free database cannot be evaluated with `decide`; supply its schema facts and use the laws.
 
@@ -350,9 +350,12 @@ the result. Five observations state what a run returns:
 - `run.returnsError property`: the run has one output, an error whose result code
   satisfies `property`. Use `fun _ => True` for any error.
 
-On a concrete database, `decide` checks `returnsResult`, `returnsLists`, `returnsRows` and
-`returnsError` with a decidable property, and `returnsBag`. For `returnsLists`, it checks each
-order of each group, so it suits only small groups.
+On a concrete database with listed results, the kernel checks `returnsResult`, `returnsLists`
+and `returnsRows` with a decidable property, and `returnsBag`, using `decide` or `decide +kernel`.
+For `returnsLists`, it checks each order of each group, so it suits only small groups. At a
+permitted output, prove the property for each result of the statement meaning. Compiled code
+cannot call these result-claim decision instances. The error claim `returnsError` has a
+computable decision for a decidable property of the error code.
 
 `Holds`, `Empty` and `Fails` are these observations of the default run of a query. An
 unmodeled stop, no output and more than one output satisfy no observation.

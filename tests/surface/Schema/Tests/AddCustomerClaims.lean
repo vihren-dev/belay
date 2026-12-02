@@ -53,11 +53,7 @@ theorem addCustomer_adds (name email : String) :
       subst kept
       have stepEq : runScriptStep runContext env.clock 0 (db.raw.connection env.counters) selectStatement [] =
           .continued output (db.raw.connection env.counters) [] := step
-      have mem : next ∈ selectedValues (runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
-          selectStatement []).output := by
-        rw [stepEq]
-        exact mem_selectedValues (stepEq ▸ site.selectListed env) choice found
-      have continues := List.all_eq_true.1 (site.insertModeled env) next mem
+      have continues := site.insertModeled env selected (by rw [stepEq]; exact choice) next found
       have resolves : resolveStatement runContext (db.raw.connection env.counters).resolveState insertStatement =
           .ok (.insert site.position [[.expression (.parameter 1), .expression (.parameter 2),
             .expression (.parameter 3)]] [] [] none, site.after) := by

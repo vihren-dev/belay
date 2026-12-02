@@ -11,6 +11,8 @@ term, which reads the current table. -/
 
 namespace Belay.Sqlite.Model
 
+variable {permits : Bags.Ranked (List Value) → Prop}
+
 /-- For every statement {name}`Resolved.notExistsExcept` as in {name}`Resolved.notExistsExcept_calm`, every connection,
 values and initial database such that the initial table and the current table are present, every row of the first
 term is a row of the second term (in the context of the values), and the rows of the first term are identical where
@@ -36,7 +38,7 @@ theorem resolvedStepOutput_notExistsExcept_hasRows (index : Nat) (connection : C
     (identical : Resolved.equalRowsIdentical collations ((Resolved.initialTerm position condition columns names).results
       (Resolved.EvalContext.bound parameters) (Resolved.sourceRows initialTable)) = true) :
     (resolvedStepOutput none index connection parameters (Resolved.notExistsExcept compound position condition columns names)
-      (some initial)).hasRows = true := by
+      (some initial)).hasRows permits = true := by
   have calm := Resolved.notExistsExcept_calm compound position condition columns names collations shape conditionOk columnsOk
   obtain ⟨empty, quiet⟩ := Resolved.notExistsExcept_context_zero
     (connection.state.counters.view (Resolved.notExistsExcept compound position condition columns names).counterReads)

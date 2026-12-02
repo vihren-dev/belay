@@ -12,6 +12,8 @@ them: {name}`Belay.Sqlite.Model.Resolved.Query.outputOn_clean` alone permits a p
 
 namespace Belay.Sqlite.Model
 
+variable {permits : Bags.Ranked (List Value) → Prop}
+
 /-- For every bound query, context, rows and property of a ranked result: the output of the
 results that the query permits ({name}`Output.ofResults`) returns a result with the property
 ({name}`Output.returnsResult`) exactly when every result that the query permits has the property.
@@ -20,7 +22,8 @@ Proof sketch: {name}`Output.returnsResult_ofResults`; the query permits at least
 ({name}`Resolved.Query.canon_of_mem_possibleResults`). -/
 theorem Resolved.Query.returnsResult_possible (bound : Resolved.Query) (context : Resolved.EvalContext)
     (rows : List (List Value)) (property : Bags.Ranked (List Value) → Prop) :
-    (Belay.Sqlite.Model.Output.ofResults (bound.possibleResults context rows)).returnsResult property ↔
+    (Belay.Sqlite.Model.Output.ofResults (bound.possibleResults context rows)).returnsResult
+        permits property ↔
       ∀ result ∈ bound.possibleResults context rows, property result := by
   rw [Output.returnsResult_ofResults, and_iff_right (Resolved.Query.possibleResults_ne_nil _ _ _)]
   constructor

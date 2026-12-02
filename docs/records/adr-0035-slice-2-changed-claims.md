@@ -19,6 +19,8 @@ Kind legend: restated (meaning) / weakened / strengthened / deleted / renamed / 
 generalized (an extra universally quantified parameter, same content). **[WEAKER]** marks a claim
 that is now strictly weaker as a statement about SQLite or the model.
 
+Sections 1 to 3 describe slice 2 before the D9 amendment. Section 4 records the amendment.
+
 ## 1. Changed claims of slice 2
 
 ### 1a. tests/surface
@@ -226,3 +228,36 @@ milestone record gives them the status unknown, with no point, until they are ch
   slice 2.
 - Docs: rows A07, A09 and A10 of `docs/records/select-automation-acceptance.md` still describe the
   old `returnsLists` claims (status file says so).
+
+## 4. D9 amendment check on 2026-12-02
+
+| Claim | Outcome after amendment |
+| --- | --- |
+| `Run.returnsResult_query_iff`, `check_query_returnsResult_iff`, `bridge_instance` | Restored. Each applies to a single SELECT without a premise that the output lists the results. The bridge checks the row list in sample order for each ranked result. |
+| `balance_of_bounds` | Restored. Each permitted result of the ungrouped SUM has one row. Lean checked the conclusion `Holds (balance a) db` with the ledger, column and bounds premises. |
+| `addCustomer_*` | Restored in a weaker form. The site no longer requires `selectListed`. Its insertion premise must cover every permitted customer selection. The claim over every database and its site instance compile. |
+| `holdsSince` and the context row assertions | Restored for row presence over the meaning. The two-state assertions read the statement meaning at the start and the reached database. The law comparing two contexts needs agreement of their meanings at a permitted output. |
+| `Output.equivalent_equivalence`, `Output.Equivalent.of_eq` | Restored for a fixed statement meaning. Each output is equivalent to itself. For two distinct meanings, equality of raw outputs alone is insufficient. |
+| `sumCents_results`, `sumCents_claims`, `sumCents_overflow`, cancellation example | Still lost in their original generality. Row presence does not determine the numeric value or whether every summation order overflows. |
+| Stable representative row claims and `mem_selectedValues` for all outputs | Still lost in their original generality. Different legal orders can select different rows. A sample need not list every permitted result. |
+| `Holds.iff_query`, `Empty.iff_query` and laws reading a finite list of selected values | Still require a listing. Their conclusions read the finite evaluator, which can omit permitted results. |
+| `Output.Shows`, `Sql.check_query_meaning`, and the issue 499 tactic | Retained. A trace post can inspect the selected output. The tactic introduces the result, arrangement and chosen output with their proofs. The row-only bridge now suffices for its former one-way corollary. |
+
+For the DISTINCT spelling examples, Lean checks the bag on the listed database and the success
+of both permitted runs. A stable spelling would depend on the input order.
+
+### Aggregate claims kept in slice 2 form
+
+- Group counts — not restored: needs a proof over each permitted row order.
+- HAVING — not restored: needs a proof over each permitted row order.
+- Extrema — not restored: needs a proof over each permitted row order.
+- NULL aggregates — not restored: needs a proof over each permitted row order.
+- Integer SUM — not restored: needs a proof over each permitted row order.
+- Concrete ledger instances — not restored: needs a proof over each permitted row order.
+
+### Compiled decision audit
+
+Compiled code cannot decide a query result claim. The kernel can decide it on listed outputs.
+The decision instance uses classical decision only at `Output.permitted`. The filtered
+duplicate-key report projects each Boolean from a pair with a kernel proof that the value is
+true exactly when its query holds. The six cases compare these values with native SQLite.

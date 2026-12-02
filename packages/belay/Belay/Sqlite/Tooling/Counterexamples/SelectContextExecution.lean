@@ -27,6 +27,7 @@ theorem Sql.check_query_of_step_rows {script : Script} {one : script.statements.
     (head : script.statements = [(statement, parameters)]) (state : ExecutionContext)
     {property : List (List Value) → Prop}
     (returns : (runScriptStep runContext state.clock state.index state.connection statement parameters).output.returnsResult
+      (runScriptPermits runContext state.clock state.index state.connection statement parameters)
       fun result => property (sampleRows result))
     {post : Except Nat (List (List Value)) → ExecutionContext → Prop}
     (holds : ∀ rows, property rows → ∀ final : ExecutionContext, final.connection = state.connection →
@@ -43,34 +44,11 @@ theorem Sql.check_query_of_step_rows {script : Script} {one : script.statements.
   | continued output next others =>
     refine Sql.check_query_select head rfl ⟨output, next, others, step⟩ fun selected choice => ?_
     rw [step] at returns choice
-    have each := OutputChoice.forall_queryResult_of_returnsResult _ returns selected choice
+    have each := OutputChoice.forall_queryResult_of_returnsResult
+      (fun r eq => runScriptPermits_of_output (by rw [step]; exact eq)) _ returns selected choice
     revert each
     cases queryResult selected with
     | ok rows => exact fun member => holds rows member _ rfl
     | error _ => exact False.elim
-
-/-- For every script of one SELECT, database, environment and property {lit}`Q` of a list of rows:
-if the run of {name}`query` of the script returns a ranked result whose rows in the order of its
-sample ({name}`sampleRows`) have {lit}`Q`, then the program checks the post "a successful list of
-rows with {lit}`Q`" from the new connection of the environment. This direction of
-{name}`Run.returnsResult_query_iff` holds also when the step gives a permitted result, because
-such a run returns no result. Proof sketch: {name}`Run.query_returnsResult_iff` and
-{name}`Sql.check_query_of_step_rows`. -/
-theorem Run.check_query_of_returnsResult {script : Script} {one : script.statements.length = 1}
-    (select : script.isSelect = true) (db : Database) (env : Env)
-    {property : List (List Value) → Prop}
-    (returns : (db.run (query script one) env).returnsResult fun result => property (sampleRows
-      result)) :
-    (query script one).check (fun result _ => match result with
-      | .ok rows => property rows | .error _ => False) (ExecutionContext.initial db env) := by
-  obtain ⟨values, columns, source, joins, filter, groupBy, orderBy, limit, offset, subqueries,
-    having,
-    distinct, compound, same⟩ := Script.select_shape select
-  have entry : script.statements[0]'(by rw [one]; exact Nat.one_pos) = (.select columns source joins
-      filter groupBy orderBy limit offset subqueries having distinct compound, values) := by
-    simp [same]
-  rw [Run.query_returnsResult_iff one, entry] at returns
-  exact Sql.check_query_of_step_rows (state := ExecutionContext.initial db env) select same
-    returns fun rows member _ _ => member
 
 end Belay.Sqlite

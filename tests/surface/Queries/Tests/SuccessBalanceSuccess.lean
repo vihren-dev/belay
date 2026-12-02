@@ -13,10 +13,10 @@ namespace BalanceExample
 
 /-- For every database and account value, if the ledger has both needed columns, all
 cents values make direct NOT BETWEEN false and the table has fewer than one million rows, the
-balance query does not fail and its output does not end the run. Its result can be a permitted
-result: a SUM over REAL cells depends on the order of the rows, so the model does not list it.
+balance query returns a row in every permitted result.
 Proof sketch: resolve the account filter and cents aggregate
-({name}`resolveStatement_select_aggregate`), then apply {name}`Script.outputOn_ready_catalog`;
+({name}`resolveStatement_select_aggregate`), then use the single result row of an ungrouped
+aggregate. In this case,
 the SUM overflows in no order of the filtered cents ({name}`sumOrderTest_never_of_between`). -/
 theorem balance_of_bounds (db : Database) (a : Value) (position cents account : Nat)
     (table : CatalogTable) (collation : Collation)
@@ -29,7 +29,7 @@ theorem balance_of_bounds (db : Database) (a : Value) (position cents account : 
         (Comparison.le.apply (row[cents]?.getD .null) (.integer 1000000000000) collation)).not =
         false)
     (small : (db.raw.rows.getD position []).length < 1000000) :
-    ¬ Fails (balance a) db rfl ∧ ((balance a).outputOn db).any Output.endsRun = false := by
+    Holds (balance a) db := by
   obtain ⟨accountCell, accountAt, -⟩ := (columnPosition_eq_some_iff _ _ _).mp accountColumn
   let predicate := Resolved.Expr.compare .eq (some accountCell.affinity) (.column account)
     (.parameter 1) accountCell.collation
@@ -51,8 +51,19 @@ theorem balance_of_bounds (db : Database) (a : Value) (position cents account : 
     (by simp [Resolved.Output.operands, Resolved.Expr.calm_column])
   have present := Catalog.tableAt_of_findTable found
   have scan := (Database.table_of_catalog (db := db) (catalog := db) rfl present).2
-  refine Script.outputOn_ready_catalog rfl rfl rfl (catalog := db) rfl resolved rfl present calm
-    rfl rfl rfl ?_
+  rw [Holds, Run.send_returnsResult_iff_query rfl]
+  refine Run.returnsResult.mono ((Run.returnsResult_query_iff rfl db Env.default
+    (fun rows => rows.length = 1)).mpr ?_) fun result length => ?_
+  case refine_2 =>
+    rw [Bags.Ranked.card_toBag_of_arrange (arrange_sampleRows result), length]
+    decide
+  refine Sql.check_query_ready_catalog rfl rfl rfl (catalog := db) rfl resolved rfl present calm
+    rfl rfl rfl ?_ ?_
+  case refine_1.refine_2 =>
+    intro meant meaning list arranged chosen shows
+    obtain ⟨choice, _, rfl⟩ :=
+      Resolved.Query.arrange_meaningOn_ungrouped rfl rfl rfl rfl rfl rfl rfl meaning arranged
+    rfl
   rw [scan]
   unfold Resolved.Query.overflowOutcome
   simp [Resolved.Query.aggregateOf, Resolved.Query.overflowExits,
@@ -104,7 +115,7 @@ theorem shadowed_pragma (db : Database) (position : Nat) (table : CatalogTable)
   rw [resolved] at output
   rw [Holds.iff_of_outputOn output] at holds
   by_cases view : (db.raw.catalog.findView pragmaRef.table).isSome = true <;>
-    simp [view, resolvedStepOutput_prepareError, Output.hasRows] at holds
+    simp [view, resolvedStepOutput_prepareError, Output.hasRows, Output.returnsResult] at holds
 
 /-- For every database with the ledger and unshadowed pragma but without cents, the guard
 does not hold because resolution gives a prepare error.
@@ -134,7 +145,7 @@ account column and numeric row bounds from the guard, then apply {name}`balance_
 {name}`Succeeds.of_query`. -/
 theorem balance_ok (a : Value) : Succeeds (balance a) (fun db =>
     (db.catalog.findTable ledgerRef.table).isSome = true ∧ Holds balanceGuard db) := by
-  apply Succeeds.of_query (query := by rfl)
+  apply Succeeds.of_holds (query := by rfl)
   rintro db ⟨tablePresent, holds⟩
   cases found : db.raw.catalog.findTable ledgerRef.table with
   | none => simp [Belay.Sqlite.Database.catalog, found] at tablePresent

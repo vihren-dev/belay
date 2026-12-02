@@ -169,9 +169,11 @@ def deleteZeta : Script := sql r"DELETE FROM invoices WHERE id = 2" ++ ids
 example : broken.Admitted Profile.pinned ∧ ¬broken.NotNull ∧ ¬broken.Valid Profile.pinned := by decide +kernel
 example : (broken.run deleteZeta).outputs = [.done 1, Output.ordered [[1]]] := by decide +kernel
 -- Deleting the invalid row repairs the database, which can then be bundled with its proof.
-example : (Run.ofValid shop
-    (SqlRun.ofScript (broken.run (sql r"DELETE FROM invoices WHERE id = 1" ++ ids)))
-    (by decide +kernel)).outputs = [.done 1, Output.ordered [[2]]] := by decide +kernel
+example :
+    let repair := sql r"DELETE FROM invoices WHERE id = 1" ++ ids
+    (Run.ofValid shop (SqlRun.ofScript (broken.run repair)) (by decide +kernel)
+      ((send repair).firstPermits none 0 broken.connection)).outputs =
+      [.done 1, Output.ordered [[2]]] := by decide +kernel
 example : (broken.run (sql r"INSERT INTO invoices (id, customer, amount) VALUES (3, 'kay', 5)")).outputs =
     [.unmodeled Belay.Sqlite.Model.unmodeledHere] := by decide +kernel
 

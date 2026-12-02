@@ -3,87 +3,60 @@ import Belay.Sqlite.Model.Bags.Equivalence
 
 set_option doc.verso true
 
-/-! Laws of the lists that an application can read from an output ({lit}`Output.Permits`) and of
-the equivalence of outputs ({lit}`Output.Equivalent`, ADR 0034, D6, ADR 0035, D9): it is
-symmetric and transitive, and reflexive on each output that is not {lit}`Output.permitted`; equal
-outputs that are not {lit}`Output.permitted` are equivalent, two outputs of one ranked result
-each are equivalent exactly when their canonical forms are equal, and two outputs of the model
-can be equivalent and not equal. -/
+/-! Equivalence compares the observable lists of each successful query. -/
 
 namespace Belay.Sqlite.Model
 
-/-- For every two outputs: if they are equal and the first is not {name}`Output.permitted`
-({name}`Output.isPermitted` is false), they are equivalent ({name}`Output.Equivalent`). -/
-theorem Output.Equivalent.of_eq {first second : Output} (equal : first = second)
-    (listed : first.isPermitted = false) : first.Equivalent second :=
-  .inl ⟨equal, listed⟩
+/-- Each output with its statement's meaning is equivalent to itself. Proof sketch: each
+observation agrees with itself. -/
+theorem Output.Equivalent.refl (permits : Bags.Ranked (List Value) → Prop) (output : Output) :
+    output.Equivalent permits permits output := ⟨rfl, fun _ => Iff.rfl⟩
 
-/-- For every output that is not {name}`Output.permitted` ({name}`Output.isPermitted` is false):
-it is equivalent to itself. An output {name}`Output.permitted` is equivalent to no output
-({lit}`Output.not_equivalent_permitted`, below). -/
-theorem Output.Equivalent.refl {output : Output} (listed : output.isPermitted = false) :
-    output.Equivalent output :=
-  .inl ⟨rfl, listed⟩
+/-- Equal outputs with the same meaning are equivalent. Proof sketch: substitute the equality. -/
+theorem Output.Equivalent.of_eq (permits : Bags.Ranked (List Value) → Prop) {first second : Output}
+    (equal : first = second) : first.Equivalent permits permits second :=
+  equal ▸ Output.Equivalent.refl permits first
 
-/-- For every two outputs: if the first is equivalent to the second, the second is equivalent to
-the first. Proof sketch: equal outputs that are not {name}`Output.permitted`, or the same lists of
-permitted rows in the other order. -/
-theorem Output.Equivalent.symm {first second : Output} :
-    first.Equivalent second → second.Equivalent first
-  | .inl ⟨equal, listed⟩ => .inl ⟨equal.symm, equal ▸ listed⟩
-  | .inr ⟨first, second, same⟩ => .inr ⟨second, first, fun list => (same list).symm⟩
+/-- Equivalent observations are equivalent in the reverse direction, with each output's own
+predicate. Proof sketch: reverse both observation equalities. -/
+theorem Output.Equivalent.symm {left right : Bags.Ranked (List Value) → Prop}
+    {first second : Output} (same : first.Equivalent left right second) :
+    second.Equivalent right left first := ⟨same.1.symm, fun list => (same.2 list).symm⟩
 
-/-- For every three outputs: if the first is equivalent to the second and the second to the
-third, the first is equivalent to the third. Proof sketch: an equality moves the other relation;
-two equal sets of permitted lists compose. -/
-theorem Output.Equivalent.trans {first second third : Output} :
-    first.Equivalent second → second.Equivalent third → first.Equivalent third
-  | .inl ⟨equal, _⟩, later => equal ▸ later
-  | .inr earlier, .inl ⟨equal, _⟩ => equal ▸ .inr earlier
-  | .inr ⟨first, _, same⟩, .inr ⟨_, third, other⟩ =>
-    .inr ⟨first, third, fun list => (same list).trans (other list)⟩
+/-- If the first two observations and the last two observations are equivalent, the first and
+last are equivalent. Proof sketch: compose both observation equalities. -/
+theorem Output.Equivalent.trans {left middle right : Bags.Ranked (List Value) → Prop}
+    {first second third : Output} (a : first.Equivalent left middle second)
+    (b : second.Equivalent middle right third) : first.Equivalent left right third :=
+  ⟨a.1.trans b.1, fun list => (a.2 list).trans (b.2 list)⟩
 
-/-- For every ranked result and every output: the output {name}`Output.permitted` of the result
-is not equivalent to the output. Two queries whose results that SQLite may give differ can have
-the same permitted result, so an application can tell them apart. Proof sketch: the output is not
-{name}`Output.permitted` by the first case, and it returns no result by the second. -/
-theorem Output.not_equivalent_permitted (result : Bags.Ranked (List Value)) (output : Output) :
-    ¬ (Output.permitted result).Equivalent output := by
-  rintro (⟨_, listed⟩ | ⟨returns, _⟩)
-  · exact Bool.false_ne_true listed.symm
-  · exact returns
+/-- For a fixed meaning, output equivalence is reflexive, symmetric and transitive.
+Proof sketch: use the three observation laws. -/
+theorem Output.equivalent_equivalence (permits : Bags.Ranked (List Value) → Prop) :
+    Equivalence (Output.Equivalent permits permits) :=
+  ⟨Output.Equivalent.refl permits, Output.Equivalent.symm, Output.Equivalent.trans⟩
 
-/-- For every two ranked results: the outputs of the two results ({name}`Output.rows`) are
-equivalent exactly when the canonical forms of the results are equal
-({name}`Bags.Ranked.canon`). So two outputs {name}`Output.rows` of results in canonical form are
-equivalent exactly when they are equal. Other outputs of the model can be equivalent and not
-equal ({lit}`Output.equivalent_not_equal`, below). Proof sketch: two rankings permit the same
-lists exactly when their canonical forms are equal ({name}`Bags.Ranked.arrange_eq_iff_canon`). -/
-theorem Output.equivalent_rows_iff (first second : Bags.Ranked (List Value)) :
-    (Output.rows first).Equivalent (.rows second) ↔ first.canon = second.canon := by
+/-- Two single ranked results are equivalent exactly when their canonical forms agree.
+Proof sketch: two rankings permit the same lists exactly when their canonical forms agree. -/
+theorem Output.equivalent_rows_iff (left right : Bags.Ranked (List Value) → Prop)
+    (first second : Bags.Ranked (List Value)) :
+    (Output.rows first).Equivalent left right (.rows second) ↔ first.canon = second.canon := by
   rw [← Bags.Ranked.arrange_eq_iff_canon]
-  constructor
-  · rintro (⟨equal, _⟩ | ⟨_, _, same⟩)
-    · cases equal
-      rfl
-    · exact Bags.ND.ext fun list => same list
-  · intro same
-    exact .inr ⟨trivial, trivial, fun list => by rw [Output.Permits, Output.Permits, same]⟩
+  exact ⟨fun same => Bags.ND.ext same.2, fun same =>
+    ⟨rfl, fun list => iff_of_eq (congrFun same list)⟩⟩
 
-/-- The output of one bag of the rows {lit}`[1]` and {lit}`[2]` and the choice between the two
-orders of these rows ({name}`orderedResult`) are equivalent ({name}`Output.Equivalent`) and not
-equal. Both are in the form that the model gives. So an application cannot tell apart all
-outputs that differ, and a proof of equivalence of such outputs uses the laws of the bags, not
-{lit}`decide`. Proof sketch: both outputs permit exactly the two orders of the rows
-({name}`Bags.equivalent_but_canonical_results_differ`). -/
-theorem Output.equivalent_not_equal :
-    (Output.rows [Bags.Bag.ofList [[.integer 1], [.integer 2]]]).Equivalent
-        (.oneOf [orderedResult [[.integer 1], [.integer 2]], orderedResult [[.integer 2], [.integer 1]]]) ∧
+/-- An unordered pair and a choice of its two orders permit the same lists, although the
+outputs differ. Proof sketch: the arrangements of the pair are its two orders. -/
+theorem Output.equivalent_not_equal (left right : Bags.Ranked (List Value) → Prop) :
+    (Output.rows [Bags.Bag.ofList [[.integer 1], [.integer 2]]]).Equivalent left right
+        (.oneOf [orderedResult [[.integer 1], [.integer 2]],
+          orderedResult [[.integer 2], [.integer 1]]]) ∧
       Output.rows [Bags.Bag.ofList [[.integer 1], [.integer 2]]] ≠
-        .oneOf [orderedResult [[.integer 1], [.integer 2]], orderedResult [[.integer 2], [.integer 1]]] := by
+        .oneOf [orderedResult [[.integer 1], [.integer 2]],
+          orderedResult [[.integer 2], [.integer 1]]] := by
   have same := (Bags.equivalent_but_canonical_results_differ (α := List Value)
     (a := [.integer 1]) (b := [.integer 2]) (by decide)).1
-  refine ⟨.inr ⟨trivial, ⟨by simp, fun _ _ => trivial⟩, fun list => ?_⟩, Output.noConfusion⟩
+  refine ⟨⟨rfl, fun list => ?_⟩, Output.noConfusion⟩
   have reads := congrFun same list
   simp only [Bags.observe_pure] at reads
   simp only [Output.Permits, List.mem_cons, List.not_mem_nil, or_false, orderedResult, List.map]
