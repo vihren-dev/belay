@@ -75,8 +75,9 @@ def Query.decodedTies (context : EvalContext) (query : Query) (rows : List (List
 
 /-- Arrangements that keep one member of each equivalence class of {lit}`same`.
 Choose one distinct value per class. If any member passes {lit}`preferred`, choose only
-among those members. Use {lean}`fun (_ : Nat) => false` to try every value of a numeric class.
-The default representatives give {lean}`(none : Option (List Nat))` on numeric inputs.
+among those members. To try every member, use a predicate that is always false, for example
+{lean}`fun (_ : Nat) => false` for natural numbers. For any input, choosing the first member
+of each class gives {lit}`none`.
 Each other choice moves one copy of each representative to the front of the input. -/
 def representativeOrders {α : Type} [BEq α] (same : α → α → Bool) (preferred : α → Bool)
     (input : List α) : Proposals (Option (List α)) :=
@@ -91,8 +92,9 @@ def representativeOrders {α : Type} [BEq α] (same : α → α → Bool) (prefe
 /-- The certificates to try over {lit}`certificate`, with each arrangement before {lit}`DISTINCT`
 and each arrangement of the tie groups that the window cuts:
 - the arrangement before {lit}`DISTINCT`, for a {lit}`SELECT DISTINCT` that is not compound:
-  one member of each class ({name}`representativeOrders`), restricted to the shown output
-  cells for a class that contains a shown row. Without shown rows, the first proposal is
+  one member of each class ({name}`representativeOrders`). If the class contains a member
+  whose output row occurs in the target, choose only among such members.
+  Without a target, the first proposal is
   the default and does not construct the classes;
 - the tie arrangements: with the result rows {lit}`shown`, first the arrangement that they give
   ({name}`Query.decodedTies`); then each choice of the records that the window takes from each
