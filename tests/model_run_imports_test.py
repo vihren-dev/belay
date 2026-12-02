@@ -46,14 +46,15 @@ CHARACTER = re.compile(r"'(?:\\.|[^\\'\n])'")
 """A character literal, which can hold a quotation mark."""
 RAW_STRING = re.compile(r'r(#*)"')
 """The start of a raw string `r#"…"#`, which ends at a quotation mark and the same hashes."""
-NAME_END = re.compile(r"[\w'!?]")
-"""A character that can end a name: a prime or an `r` after it is part of the name."""
+NAME_END = re.compile(r"(?:[\w']|(?<=[\w'])[!?])$")
+"""The end of a name before a position: a word character, a prime, or a `!` or `?` after one. A
+`!` alone is the prefix operator. A prime or an `r` after a name end is part of the name."""
 
 
 def skipped_token_end(text: str, index: int) -> int | None:
     """The end of the comment, string, character literal or quoted name that starts at `index` in
     the Lean source `text`, or `None` when no such token starts there. Block comments nest."""
-    after_name = index > 0 and NAME_END.match(text[index - 1]) is not None
+    after_name = NAME_END.search(text[max(index - 2, 0):index]) is not None
     if text.startswith("/-", index):
         depth, index = 1, index + 2
         while depth and index < len(text):
@@ -149,7 +150,8 @@ def test_problems_name_a_new_law_module_and_a_stale_entry() -> None:
 @pytest.mark.timeout(10)
 def test_theorem_match_sees_attributes_and_modifiers() -> None:
     """`declares_theorem` finds a theorem after attributes and modifiers and at any indentation,
-    and not the word in a docstring, a nested block comment, a line comment, a string, a quoted name or a name."""
+    and not the word in a docstring, a nested block comment, a line comment, a string, a quoted
+    name or a name."""
     assert declares_theorem("@[simp] theorem a : True := trivial")
     assert declares_theorem("def b := 1\nprivate theorem c : True := trivial")
     assert declares_theorem("section\n  @[simp]\n  protected theorem d : True := trivial")
@@ -158,7 +160,9 @@ def test_theorem_match_sees_attributes_and_modifiers() -> None:
     assert not declares_theorem("/- /- nested -/\ntheorem h : True := trivial -/\ndef i := 1")
     assert not declares_theorem("def j := \"theorem\" -- theorem\ndef theorem_k := j.theorems")
     assert declares_theorem("private/- note -/theorem l : True := trivial")
-    assert declares_theorem('def m := r#"a "quote""#\ntheorem n : True := trivial')
+    assert declares_theorem('def m := r#"""#\ntheorem n : True := trivial')
+    assert declares_theorem('def o := !r#"""#.isEmpty\ntheorem p : True := trivial')
+    assert not declares_theorem("def q! := 'x'\ndef r? := q!'")
     assert not declares_theorem("def «a theorem name» := 1")
 
 
