@@ -450,8 +450,10 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
 
 - 2026-12-02, part E of the owner review (findings 1 and 5, and the missing D12
   examples), in the main line: `Query.run` has no fault for an uncertain
-  `SELECT DISTINCT`, so a covered query statement gives `Output.permitted`
-  (`Query.coveredWith`: no subquery, not compound, no derived source). The other
+  `SELECT DISTINCT`. A query statement gives `Output.permitted` when the query is
+  covered (`Query.coveredWith`: no subquery, not compound, no derived source), its
+  readiness check gives no failure and it is not listable (`Query.permittedOn`). A
+  ready `SELECT DISTINCT` with a bound `LIMIT` of 0 is listable and gives no rows. The other
   readers keep the refusal through `Query.settledRun` and `Query.refusesDistinct`:
   `INSERT … SELECT`, subqueries (derived sources, CTEs, views, compound terms) and
   trigger steps. A bound `LIMIT` of 0 makes a block listable (`Query.windowEmpty`);
