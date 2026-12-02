@@ -432,8 +432,11 @@ candidate database, the search of `#sql_check` continues with the next candidate
 undecided; the reason of an undecided test is reported only when the whole claim stays
 undecided.
 
-The rules of a grouped query state the row of a group that the model chooses. Where
-SQLite's query plan chooses that row, native SQLite can return another permitted row.
+In a grouped query, SQLite's query plan chooses the row of a group that a column outside an
+aggregate reads. For a query statement that the meaning covers, the model permits each row of
+the group, for each reader independently, also next to `min` or `max`; when the rows give
+different values, the output is `Output.permitted` and a claim about each result is a claim
+over the meaning (`Sql.check_query_meaning`).
 
 ## Check a claim before proving it
 
