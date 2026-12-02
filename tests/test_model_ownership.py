@@ -1,4 +1,8 @@
-"""Structural model facts compile from the model's own sources and Lean's prelude alone."""
+"""Structural model facts compile from the model's own sources and Lean's prelude alone.
+
+The `packages` Nix suite runs this file, so the result is reused until the model sources or the
+compiler change (R20 of docs/development/review-checklist.md).
+"""
 
 from collections.abc import Callable
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait

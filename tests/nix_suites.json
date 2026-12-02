@@ -133,7 +133,8 @@
     "tests/conformance_locked_corpora_test.py"
   ],
   "packages": [
-    "tests/lean_packages_test.py"
+    "tests/lean_packages_test.py",
+    "tests/test_model_ownership.py"
   ],
   "documentation": [
     "tests/test_public_doc_inventory.py"
