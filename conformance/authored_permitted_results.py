@@ -1,20 +1,16 @@
 """Authored coverage cases of the queries whose result is one permitted result (ADR 0035, slice 2).
 
-A query of one block that is not compound, has no subquery and no derived source gives one
-permitted result where its result depends on a choice of SQLite: `DISTINCT` over rows that are
-equal and differ, also under `RTRIM`, with two columns, with `ORDER BY`, with `LIMIT` and over
-the integer 1 and the real 1.0; `GROUP BY` under `NOCASE` with the grouping column in the
-result, alone and next to `min` or `max` over rows that tie; `group_concat`, `string_agg` and
-`json_group_array` without `ORDER BY`; `min` and `max` over ties; a `HAVING` that reads such an
-aggregate; and `LIMIT 0`, literal and bound, over such an aggregate. The control cases put the same
-`DISTINCT` where the model keeps its refusal at this slice: in `INSERT ... SELECT`, a derived
-source, a common table, a view, a compound term, a trigger step and next to a subquery; a
-`DISTINCT` whose `ORDER BY` key is not a result column, over an index that makes SQLite keep
-another row of a class than the first one, in each reader of its rows; and a result column outside
-`GROUP BY` next to an aggregate, which the model does not model. The
-data has real ties, so that a wrong choice changes the rows. Native SQLite is the only source of
-outcomes. The cases use `conformance.authored_queries.QueryCase`, and the bound cases
-`conformance.authored_parameters.ParameterCase`.
+Native SQLite supplies the outcomes. The cases cover DISTINCT under NOCASE, RTRIM and numeric
+equality, including multi-column results, sorting and windows. Grouped queries project grouping
+columns and read ties through min, max and HAVING. The order-sensitive aggregates include
+group_concat, string_agg, json_group_array, json_group_object, jsonb_group_array and
+jsonb_group_object. Literal and bound zero limits cover empty windows. SUM over two positive
+integers records an overflow in every order. A third, negative integer makes the overflow
+depend on the order.
+
+The controls cover order-dependent overflow, bare columns and DISTINCT in writes, sources,
+compound terms, trigger steps and subqueries. An index changes which sort key SQLite keeps
+for duplicate outputs. The cases use QueryCase for literal SQL and ParameterCase for bindings.
 """
 
 from conformance.authored_parameters import ParameterCase, integer, records as parameter_records
@@ -128,7 +124,8 @@ def control_cases() -> list[QueryCase]:
     """The control cases, where the model keeps its refusal at this slice: a `DISTINCT` over ties
     in a statement or a source that slice 2 does not cover; a `DISTINCT` whose `ORDER BY` key is
     not a result column, which the model does not resolve, in a reader that sees the order of the
-    kept rows (a scalar subquery, `IN` with `LIMIT`, a derived source with an outer `LIMIT` and
+    kept rows (a scalar subquery, `IN` with `LIMIT`, a derived source read by an outer `LIMIT`
+    or `group_concat`, and
     `INSERT ... SELECT`, where SQLite's result differs from the first row of each class) and in a
     reader that does not (`IN` without `LIMIT`, `EXISTS` and a trigger step); and a result column
     outside `GROUP BY` next to an aggregate, which the model does not model. The SUM control
