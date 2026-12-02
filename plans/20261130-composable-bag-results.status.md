@@ -448,6 +448,30 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   `decodedCutTies` costs records times shown rows; the arrangements before
   `DISTINCT` are lazy but factorial.
 
+- 2026-12-02, part E of the owner review (findings 1 and 5, and the missing D12
+  examples), in the main line: `Query.run` has no fault for an uncertain
+  `SELECT DISTINCT`, so a covered query statement gives `Output.permitted`
+  (`Query.coveredWith`: no subquery, not compound, no derived source). The other
+  readers keep the refusal through `Query.settledRun` and `Query.refusesDistinct`:
+  `INSERT … SELECT`, subqueries (derived sources, CTEs, views, compound terms) and
+  trigger steps. A bound `LIMIT` of 0 makes a block listable (`Query.windowEmpty`);
+  ADR 0035 D9 now says so. New kernel examples: `DistinctReaderExamples.lean`
+  (owner example, script level), `ChoiceMeaningExamples.lean` (GROUP BY under
+  NOCASE, JSON and text in one group, `min` tie, HAVING certificate),
+  `ReadinessExamples.lean` (three zero-limit cases).
+  Laws that changed: the list is in the report of part E, and goes into the list of
+  changed claims at the end of the slice.
+  The runner predicts the sample for `Output.permitted` (D10). No corpus has a case
+  whose only refusal was an uncertain DISTINCT of a covered query, so the authored
+  cases of the judge pull request must add one.
+  Tests: `tests/test_model_package.py`, `tests/model_bag_axioms_test.py`,
+  `tests/model_finder_imports_test.py`, `tests/surface_layers_test.py`,
+  `tests/surface_permitted_results_test.py`, `tests/surface_check_screen_test.py`,
+  `tests/surface_select_sources_test.py`, `tests/surface_claims_test.py`.
+  Open: part E removed the DISTINCT argument of `Run.query_returnsResult_calmTable`,
+  `Run.query_overflow_calmTable` and `Run.query_returns_catalog_rows`; the surface
+  fixtures of part F need the same edit.
+
 ## Correction of ADR 0035 D3
 
 - D3 gave a type without the proof; the ADR is corrected in the same commit as this note, and
