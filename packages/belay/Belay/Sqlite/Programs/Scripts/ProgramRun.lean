@@ -93,16 +93,6 @@ structure Run (α : Type) where
   /-- Whether {lit}`PRAGMA recursive_triggers` is on at the end. -/
   recursiveTriggers : Bool
 
-/-- Bundle a model result whose final database is valid. The supplied proof certifies the
-result's database; its value, outputs, transaction and settings are preserved. Use the
-valid-run theorem when constructing this result from a program. -/
-def Run.ofValid {α : Type} (start : Database) (result : SqlRun α)
-    (valid : result.connection.state.database.Valid Profile.pinned)
-    (permits : Bags.Ranked (List Value) → Prop) : Run α :=
-  { value := result.value, outputs := result.outputs, permits, db := ⟨_, valid⟩, start,
-    transaction := result.connection.state.snapshot, foreignKeys := result.connection.foreignKeys,
-    recursiveTriggers := result.connection.recursiveTriggers }
-
 /-- The extra results of the first statement, from the supplied starting connection and clock
 at the given index. A pure program has no statement, so it admits no extra result. -/
 def Sql.firstPermits {α : Type} (program : Sql α) (clock : Option Clock) (index : Nat)
@@ -111,6 +101,16 @@ def Sql.firstPermits {α : Type} (program : Sql α) (clock : Option Clock) (inde
   | .pure _ => fun _ => False
   | .exec statement parameters _ => runScriptPermits runContext clock index connection
       statement parameters
+
+/-- Bundle a model run using the proof that its final database is valid. The supplied
+predicate becomes {name}`Run.permits`. Pass {name}`Sql.firstPermits` for the program at its
+starting clock, index and connection. For example, a pure program admits no result. -/
+def Run.ofValid {α : Type} (start : Database) (result : SqlRun α)
+    (valid : result.connection.state.database.Valid Profile.pinned)
+    (permits : Bags.Ranked (List Value) → Prop) : Run α :=
+  { value := result.value, outputs := result.outputs, permits, db := ⟨_, valid⟩, start,
+    transaction := result.connection.state.snapshot, foreignKeys := result.connection.foreignKeys,
+    recursiveTriggers := result.connection.recursiveTriggers }
 
 /-- Run the program on the database in the environment, from the idle connection to the
 database, from the counters of the environment. The final database carries the proof from
