@@ -8,8 +8,10 @@ result, alone and next to `min` or `max` over rows that tie; `group_concat`, `st
 `json_group_array` without `ORDER BY`; `min` and `max` over ties; a `HAVING` that reads such an
 aggregate; and `LIMIT 0`, literal and bound, over such an aggregate. The control cases put the same
 `DISTINCT` where the model keeps its refusal at this slice: in `INSERT ... SELECT`, a derived
-source, a common table, a view, a compound term, a trigger step and next to a subquery; and a
-result column outside `GROUP BY` next to an aggregate, which the model does not model. The
+source, a common table, a view, a compound term, a trigger step and next to a subquery; a
+`DISTINCT` whose `ORDER BY` key is not a result column, over an index that makes SQLite keep
+another row of a class than the first one, in each reader of its rows; and a result column outside
+`GROUP BY` next to an aggregate, which the model does not model. The
 data has real ties, so that a wrong choice changes the rows. Native SQLite is the only source of
 outcomes. The cases use `conformance.authored_queries.QueryCase`, and the bound cases
 `conformance.authored_parameters.ParameterCase`.
@@ -25,6 +27,15 @@ TIES = ("CREATE TABLE t(id INTEGER PRIMARY KEY, c TEXT COLLATE NOCASE, r TEXT CO
 """Three groups `g` of two rows each, whose `c` values are equal under `NOCASE`, whose `r` values
 are equal under `RTRIM`, and whose `n` values are an integer and an equal real (the last group
 has two integers)."""
+ORDERED = ("CREATE TABLE s(id INTEGER PRIMARY KEY, c INTEGER, g INTEGER); "
+           "INSERT INTO s VALUES (1, 1, 3), (2, 2, 2), (3, 1, 1); CREATE INDEX s_g ON s(g);")
+"""Two rows with the same `c` and different `g`, and an index on `g`. SQLite reads the rows of
+`SELECT DISTINCT c FROM s ORDER BY g` through the index and keeps the row `(1, 1)` of the class
+`c = 1`, not the first row `(1, 3)` in the order of the table. So the order of the kept rows is
+`1, 2`, and in the order of the table it is `2, 1`."""
+ORDER_TRIGGER = ORDERED + (" CREATE TABLE w(k); "
+                           "CREATE TRIGGER w_read AFTER INSERT ON w BEGIN SELECT DISTINCT c FROM s ORDER BY g; END;")
+"""The rows of `ORDERED`, with a trigger whose step reads the `DISTINCT` of `c` in the order of `g`."""
 TRIGGER = TIES + (" CREATE TABLE w(k); CREATE TABLE log(c TEXT); "
                   "CREATE TRIGGER w_log AFTER INSERT ON w BEGIN INSERT INTO log SELECT DISTINCT c FROM t; END;")
 """The ties, with a trigger whose step inserts a `DISTINCT` of `c`."""
@@ -53,6 +64,12 @@ MAX = "R-52585-35928"
 """SQLite: the max() aggregate returns the maximum value of the group."""
 HAVING = "R-04132-09474"
 """SQLite: an aggregate HAVING clause is evaluated across all rows of the group."""
+IN_SUBQUERY = "R-15810-56691"
+"""SQLite: the IN and NOT IN operators take a list of values or a subquery on the right."""
+EXISTS = "R-58553-63740"
+"""SQLite: EXISTS is 1 if the SELECT would return one or more rows."""
+FIRST_ROW = "R-18318-14995"
+"""SQLite: the value of a subquery expression is the first row of the result."""
 RESULTS = "R-08669-22397"
 """SQLite: a simple SELECT returns one column for each result expression; the JSON functions have
 no requirement marks of their own."""
@@ -97,8 +114,12 @@ def definitions() -> list[QueryCase]:
 
 def control_cases() -> list[QueryCase]:
     """The control cases, where the model keeps its refusal at this slice: a `DISTINCT` over ties
-    in a statement or a source that slice 2 does not cover, and a result column outside `GROUP BY`
-    next to an aggregate, which the model does not model."""
+    in a statement or a source that slice 2 does not cover; a `DISTINCT` whose `ORDER BY` key is
+    not a result column, which the model does not resolve, in a reader that sees the order of the
+    kept rows (a scalar subquery, `IN` with `LIMIT`, a derived source with an outer `LIMIT` and
+    `INSERT ... SELECT`, where SQLite's result differs from the first row of each class) and in a
+    reader that does not (`IN` without `LIMIT`, `EXISTS` and a trigger step); and a result column
+    outside `GROUP BY` next to an aggregate, which the model does not model."""
     def case(name: str, sql: str, requirements: tuple[str, ...], *features: str, setup: str = TIES) -> QueryCase:
         """Give a control case its name prefix and the control feature."""
         return QueryCase("permitted-control-" + name, setup, sql, requirements, ("control", *features))
@@ -113,6 +134,20 @@ def control_cases() -> list[QueryCase]:
         case("compound-term", "SELECT DISTINCT c FROM t UNION ALL SELECT 'z';", distinct, "compound"),
         case("trigger-step", "INSERT INTO w VALUES (1); SELECT c FROM log;", distinct, "trigger", setup=TRIGGER),
         case("subquery", "SELECT DISTINCT c, (SELECT 1) FROM t;", distinct, "subquery"),
+        case("order-unread-subquery", "SELECT 1 IN (SELECT DISTINCT c FROM s ORDER BY g); "
+             "SELECT EXISTS (SELECT DISTINCT c FROM s ORDER BY g LIMIT 1 OFFSET 1);",
+             (DISTINCT, IN_SUBQUERY, EXISTS), "subquery", "order-unread", setup=ORDERED),
+        case("order-unread-trigger", "INSERT INTO w VALUES (1); SELECT k FROM w;", (DISTINCT,), "trigger",
+             "order-unread", setup=ORDER_TRIGGER),
+        case("order-scalar", "SELECT (SELECT DISTINCT c FROM s ORDER BY g);", (DISTINCT, FIRST_ROW), "subquery",
+             "order-read", setup=ORDERED),
+        case("order-in-limit", "SELECT 1 IN (SELECT DISTINCT c FROM s ORDER BY g LIMIT 1);",
+             (DISTINCT, IN_SUBQUERY, LIMIT), "subquery",
+             "order-read", setup=ORDERED),
+        case("order-derived-limit", "SELECT c FROM (SELECT DISTINCT c FROM s ORDER BY g) LIMIT 1;", (DISTINCT, LIMIT),
+             "derived-source", "order-read", setup=ORDERED),
+        case("order-insert-select", "INSERT INTO u(c) SELECT DISTINCT c FROM s ORDER BY g; SELECT rowid, c FROM u;",
+             (DISTINCT,), "insert-select", "order-read", setup=ORDERED + " CREATE TABLE u(c INTEGER);"),
         case("bare-column-group", "SELECT r, count(*) FROM t GROUP BY c;", (GROUP_COLLATION, GROUP_ROW),
              "bare-column", "group-by"),
         case("bare-column-max", "SELECT id, max(c) FROM t;", (MAX, DATASET_ROW), "bare-column", "max"),

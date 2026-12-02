@@ -74,8 +74,9 @@ for {lit}`DISTINCT` in every order ({name}`Query.distinctRecordsCertain`), the r
 
 Proof sketch: {lit}`bound` has no window parameter and is no compound
 ({name}`Query.bindWindow_some`), so {name}`Query.settledRun_single` gives its run, whose fault is
-{lean}`Fault.none`. The {lit}`DISTINCT` premise is needed: a subquery refuses a {lit}`DISTINCT`
-whose kept records depend on the plan ({name}`Query.settledRun`). -/
+{lean}`Fault.none`. The {lit}`DISTINCT` premise is needed: the flags of a subquery read it, and
+it gives the test of the result rows that the fault reads
+({name}`Query.distinctRowsCertain_of_records`). -/
 theorem Query.subqueryRun_clean (context : EvalContext) (database : Database) (outer : List Value)
     (initial : Option Database) {query bound : Query} {source : SourceRows} (single : query.compound = none)
     (found : query.sourceAfter context outer database initial = some source) (clean : source.fault = .none)
@@ -92,11 +93,12 @@ theorem Query.subqueryRun_clean (context : EvalContext) (database : Database) (o
   have boundSingle : bound.compound = none := by rw [shape]; exact single
   have boundWindow : bound.bindWindow context.parameters = some bound :=
     Query.bindWindow_literal _ bound (by rw [shape]) (by rw [shape])
+  have rowsDistinct := Query.distinctRowsCertain_of_records distinct
   unfold Query.subqueryRun
   rw [found]
   simp only [window, Query.settledRun_single context bound source.rows (single := boundSingle)
-      (window := boundWindow), noOverflow, noMustFail,
-    noMayFail, distinct, clean]
+      (window := boundWindow) (readsOrder := false), noOverflow, noMustFail,
+    noMayFail, distinct, rowsDistinct, clean]
   simp [Fault.join, Fault.soften]
 
 /-- Faultless subquery rule: {name}`Query.subqueryRun_clean` for a query without a window
