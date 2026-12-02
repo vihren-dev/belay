@@ -3,10 +3,10 @@ import Belay.Sqlite.Model.Schema.Dispatch.QueryReadiness
 set_option doc.verso true
 
 /-! Laws of the readiness check of a query ({name}`Belay.Sqlite.Model.Resolved.Query.readiness`):
-the effect of a query is the error of its run, a query that is not an aggregate query does not
-overflow, and a check that does not refuse rules out a fault of the source rows. The definitions
-are in {lit}`QueryReadiness.lean`, which imports no law, so that a run reads them without these
-proofs. -/
+the effect of a query is the error of its run, a query that is not compound and not an aggregate
+query does not overflow, and a check that does not refuse rules out a fault of the source rows.
+The definitions are in {lit}`QueryReadiness.lean`, so that the conformance run imports them
+without these laws. -/
 
 namespace Belay.Sqlite.Model.Resolved
 

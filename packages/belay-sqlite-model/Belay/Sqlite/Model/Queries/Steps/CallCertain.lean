@@ -7,9 +7,10 @@ set_option doc.verso true
 /-!
 # The certainty decisions of the readers and the calls of a group
 
-These Boolean functions decide, for the rows of one group, that each valid choice of a reader of
-one row or of an aggregate call gives the same value (ADR 0035, D2, P4, P5). They are plain
-functions with no law. The certainty tests of the steps ({lit}`CertaintyTest.readerStep`,
+These Boolean functions are sufficient tests, for the rows of one group, that each valid choice of
+a reader of one row or of an aggregate call gives the same value (ADR 0035, D2, P4, P5): a true
+result gives one value, and a false result leaves the question open. They are plain functions
+with no law. The certainty tests of the steps ({lit}`CertaintyTest.readerStep`,
 {lit}`callTest`) have these functions as their tests, and their laws are in the files of the
 steps. So a run reads the decisions without the proofs of the steps.
 -/
@@ -48,7 +49,10 @@ def keptEqual {K : Type} [BEq K] (item : List Value → K) (keep : K → Bool)
     (rows : List (List Value)) : Bool :=
   Step.allEqual (rows.filterMap fun row => Option.guard keep (item row))
 
-/-- Whether an aggregate call gives one value on the rows of a group, for each valid choice:
+/-- A sufficient test that an aggregate call gives one value on the rows of a group, for each
+valid choice. A false result leaves the question open: for example, {lit}`sum` over the REAL
+values {lit}`1.0` and {lit}`2.0` gives {lit}`3.0` in each order, but the test is false. The test
+for each call:
 - {lit}`count(*)` and {lit}`count(x)`: true;
 - {lit}`min` and {lit}`max`: the extremum class of the operand values has one member
   ({name}`extremumCertain`);
