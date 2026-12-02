@@ -1,0 +1,63 @@
+{
+  "caller": "claude",
+  "commit": "82ab143523a905fcdcd06207cffdd25ca2c62b61",
+  "date": "2026-12-02T04:05:19+00:00",
+  "exit": 1,
+  "files": [
+    "reviews/20261202T035457Z-8b5995b8/resolution-1-20261202T040420Z.json",
+    "reviews/20261202T035457Z-8b5995b8/resolution-2-20261202T040421Z.json",
+    "reviews/20261202T035457Z-8b5995b8/resolution-3-20261202T040422Z.json",
+    "reviews/20261202T035457Z-8b5995b8/resolution-4-20261202T040422Z.json",
+    "reviews/20261202T035457Z-8b5995b8/resolution-5-20261202T040423Z.json",
+    "reviews/20261202T035457Z-8b5995b8/review.json",
+    "tests/nix_suites.json",
+    "tests/surface/Queries/Evaluation/SelectSumInstances.lean",
+    "tests/surface/Queries/Tests/SelectAutoCases.lean",
+    "tests/surface/Queries/Tests/SelectDecidingRow.lean",
+    "tests/surface_select_aggregate_test.py",
+    "tests/surface_select_rules_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261202T040519Z-82ab1435#1",
+      "line": 84,
+      "path": "tests/surface/Queries/Evaluation/SelectSumInstances.lean",
+      "rule": "R11",
+      "severity": "must",
+      "text": "The cancellation test also passes if the run completes with `.done 0`, because that output satisfies neither `returnsResult` nor `returnsError`. Fix: Assert that the run has no value and its only output is `.unmodeled` with some reason."
+    },
+    {
+      "id": "20261202T040519Z-82ab1435#2",
+      "line": 93,
+      "path": "tests/surface/Queries/Tests/SelectDecidingRow.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The witness docstring says `zeta` comes after `acme`, but the theorem puts both rows in one unordered tie group. Fix: State that the permitted result contains `('acme', 5)` and `('zeta', 7)` in either order."
+    }
+  ],
+  "id": "20261202T040519Z-82ab1435",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

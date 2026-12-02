@@ -75,13 +75,13 @@ example : (query sumCents sumCents_one).check (fun result _ => result = .ok [[.n
 
 -- The largest integer, then 1, then -1: the order 1, largest integer, -1 overflows, and the
 -- order -1, largest integer, 1 does not. The overflow test gives `sometimes`, so neither
--- `sumCents_fails` nor `sumCents_check` applies, and the run stops as unmodeled: it returns
--- neither a result nor an error.
+-- `sumCents_fails` nor `sumCents_check` applies, and the run stops as unmodeled: it has no
+-- value, and its only output is an unmodeled stop.
 example : sumOrderTest (centsOf (scanOf cancelLedger 0 (ledgerOf cancelLedger)) 1) =
     some .sometimes := by
   decide +kernel
-example : ¬ (cancelLedger.run sumCents).returnsResult (fun _ => True) ∧
-    ¬ (cancelLedger.run sumCents).returnsError (fun _ => True) := by
+example : (cancelLedger.run sumCents).value.isNone ∧
+    (cancelLedger.run sumCents).outputs.map (· matches .unmodeled _) = [true] := by
   decide +kernel
 
 -- Eleven texts that read as 999999999999999999: each order overflows, and the run fails.
