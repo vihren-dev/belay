@@ -136,9 +136,9 @@ the latest comparable `main` run, and a big increase (starting threshold: 20 % o
 2 minutes for a job) is explained before the merge (ADR 0010 section 11).
 
 The frozen corpora are the numbered corpora and the synthetic workload corpus that
-`judge/claims.json` claims. The judge lock protects their bytes (ADR 0011,
-"Verdict of the development claims" below). A new corpus gets its lock entry in its
-judge pull request.
+`judge/claims.json` claims. The judge lock protects the bytes of a corpus once its
+judge pull request adds the lock entry (ADR 0011, "Verdict of the development claims"
+below).
 `conformance.corpus.load` decodes a locked corpus without validating it again.
 Any other directory, such as a copy, a capture or a new freeze, gets the
 complete validation (`conformance.corpus.validated_load`). `tests.corpora`
