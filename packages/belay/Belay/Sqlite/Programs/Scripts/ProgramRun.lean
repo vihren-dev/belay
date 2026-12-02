@@ -82,7 +82,8 @@ structure Run (α : Type) where
   run with one {name}`Output.permitted` output reads the predicate of that same statement. -/
   permits : Bags.Ranked (List Value) → Prop
   /-- For every sample, if the first output displays that sample as
-  {name}`Output.permitted`, the first statement permits it. Other outputs impose no condition. -/
+  {name}`Output.permitted`, this run's predicate {name}`Run.permits` admits it.
+  Other first outputs impose no condition. -/
   sampled : ∀ r, outputs.head? = some (.permitted r) → permits r
   /-- The valid database that the connection sees at the end. -/
   db : Database
