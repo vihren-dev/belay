@@ -30,7 +30,7 @@ def number_mutant_table(arithmetic: bool) -> tuple[Mutants, Targets]:
 
 
 INTEGER_BATCH = 1
-"""Integer and cast builds together took up to 312 seconds on macOS."""
+"""Maximum integer or cast builds per test. Three builds took up to 312 seconds on macOS."""
 
 
 ARITHMETIC, _ = number_mutant_table(True)

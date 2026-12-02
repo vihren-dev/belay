@@ -32,7 +32,7 @@ def test_every_text_function_mutant_changes_a_verdict(runtime_root: Path) -> Non
 
 
 NUMERIC_FUNCTION_BATCH = 1
-"""Three numeric function builds in one test took up to 338 seconds."""
+"""Maximum numeric function builds per test. Three builds in one test took up to 338 seconds."""
 
 
 @pytest.mark.parametrize(("cases", "group"),
