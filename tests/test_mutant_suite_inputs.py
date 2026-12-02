@@ -70,8 +70,8 @@ def test_every_mutant_suite_has_a_module_list() -> None:
 
 
 def source_files(source: Path) -> set[str]:
-    """The files of a Nix source tree, as paths relative to its root, so that the test can
-    compare the trees of two suites, which have different store paths."""
+    """Return the file paths of a Nix source tree relative to its root. This lets the test
+    compare suites that have different Nix store paths."""
     return {str(path.relative_to(source)) for path in source.rglob("*") if path.is_file()}
 
 
