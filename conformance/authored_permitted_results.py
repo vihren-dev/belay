@@ -64,6 +64,10 @@ MAX = "R-52585-35928"
 """SQLite: the max() aggregate returns the maximum value of the group."""
 HAVING = "R-04132-09474"
 """SQLite: an aggregate HAVING clause is evaluated across all rows of the group."""
+SUM_OVERFLOW = "R-08904-24719"
+"""SQLite reports an integer overflow if an intermediate integer sum overflows."""
+SUM_PAIR = "CREATE TABLE s(x); INSERT INTO s VALUES (9223372036854775807), (1);"
+"""Two integers whose sum overflows in either order."""
 IN_SUBQUERY = "R-15810-56691"
 """SQLite: the IN and NOT IN operators take a list of values or a subquery on the right."""
 EXISTS = "R-58553-63740"
@@ -104,6 +108,14 @@ def definitions() -> list[QueryCase]:
              (MIN, MAX, GROUP_ROW), "min", "max", "group-by", "group-row"),
         case("json-group-array", "SELECT json_group_array(c) FROM t; SELECT g, json_group_array(c) FROM t GROUP BY g;",
              (RESULTS,), "json_group_array"),
+        case("json-group-object", "SELECT json_group_object(c, g) FROM t;",
+             (RESULTS,), "json_group_object"),
+        case("jsonb-group-array", "SELECT jsonb_group_array(c) FROM t;",
+             (RESULTS,), "jsonb_group_array"),
+        case("jsonb-group-object", "SELECT jsonb_group_object(c, g) FROM t;",
+             (RESULTS,), "jsonb_group_object"),
+        case("sum-always-overflows", "SELECT sum(x) FROM s;", (SUM_OVERFLOW,), "sum",
+             setup=SUM_PAIR),
         case("having-reads-choice", "SELECT g FROM t GROUP BY g HAVING group_concat(c) = 'acme,ACME'; "
              "SELECT g FROM t GROUP BY g HAVING max(c) = 'A';", (HAVING, GROUP_CONCAT, MAX), "having"),
         case("limit-zero-aggregate", "SELECT group_concat(c) FROM t LIMIT 0; "
@@ -119,7 +131,8 @@ def control_cases() -> list[QueryCase]:
     kept rows (a scalar subquery, `IN` with `LIMIT`, a derived source with an outer `LIMIT` and
     `INSERT ... SELECT`, where SQLite's result differs from the first row of each class) and in a
     reader that does not (`IN` without `LIMIT`, `EXISTS` and a trigger step); and a result column
-    outside `GROUP BY` next to an aggregate, which the model does not model."""
+    outside `GROUP BY` next to an aggregate, which the model does not model. The SUM control
+    overflows in only some orders."""
     def case(name: str, sql: str, requirements: tuple[str, ...], *features: str, setup: str = TIES) -> QueryCase:
         """Give a control case its name prefix and the control feature."""
         return QueryCase("permitted-control-" + name, setup, sql, requirements, ("control", *features))
@@ -139,6 +152,11 @@ def control_cases() -> list[QueryCase]:
              (DISTINCT, IN_SUBQUERY, EXISTS), "subquery", "order-unread", setup=ORDERED),
         case("order-unread-trigger", "INSERT INTO w VALUES (1); SELECT k FROM w;", (DISTINCT,), "trigger",
              "order-unread", setup=ORDER_TRIGGER),
+        case("sum-order-overflow", "SELECT sum(x) FROM s;", (SUM_OVERFLOW,), "sum",
+             setup=SUM_PAIR + " INSERT INTO s VALUES (-1);"),
+        case("distinct-hidden-sort", "SELECT group_concat(c) FROM "
+             "(SELECT DISTINCT c FROM s ORDER BY g);", (DISTINCT, GROUP_CONCAT),
+             "distinct", "order-read", setup=ORDERED),
         case("order-scalar", "SELECT (SELECT DISTINCT c FROM s ORDER BY g);", (DISTINCT, FIRST_ROW), "subquery",
              "order-read", setup=ORDERED),
         case("order-in-limit", "SELECT 1 IN (SELECT DISTINCT c FROM s ORDER BY g LIMIT 1);",
