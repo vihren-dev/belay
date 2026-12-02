@@ -765,7 +765,7 @@ DISTINCT (SELECT 1)` stays modeled. For example, `SELECT group_concat(x), (SELEC
 keeps its output of today until slice 4. So each query has the theorems of D1 before its output
 form changes.
 
-**Correction: the DISTINCT test of a reader that sees the order.** The present test of DISTINCT
+**Correction of 2026-12-02.** The DISTINCT test before slice 2
 (`Query.distinctCertain`) compares only the result rows of a class. It is not sufficient where
 the reader sees the order or the sort values of the kept rows: SQLite keeps the member of a class
 that its plan reads first, and that member brings its sort values to `ORDER BY`. Probe with
@@ -781,17 +781,17 @@ SQLite 3.51.0, table `s(c, g)` with the rows `(1, 3)`, `(2, 2)`, `(1, 1)` and an
 | `INSERT INTO u(c) SELECT DISTINCT c FROM s ORDER BY g` (rowids) | `1:1`, `2:2` | `1:2`, `2:1` |
 
 The model resolves none of these queries: resolution refuses an `ORDER BY` key of `SELECT
-DISTINCT` that is not a result column (`RestrictionKind.distinctOrderBy`, ADR 0018, slice 3). On
-each query that resolution gives, each sort value of a record is a cell of its result row, so the
-two tests agree, and the old test gives no result that differs from SQLite. The tests differ only
-on a query that is not made from SQL, and there the test of the records is the correct one for
-these readers. So from slice 2 on, these readers read the test of the records
+DISTINCT` that is not a result column (`RestrictionKind.distinctOrderBy`, ADR 0018, slice 3).
+The two tests agree when the output cells determine the sort values. Resolution alone does
+not guarantee this for a grouped query. A grouping expression in a result column can read
+the first row of the group while its sort expression reads the row selected by an extremum.
+From slice 2 on, these readers read the test of the records
 (`Query.distinctRecordsCertain`) also on the queries that the meaning does not cover: a query
 statement, `INSERT … SELECT`, a derived source, a CTE, a view, a scalar subquery and `IN` with
 `LIMIT` or `OFFSET`. The readers that see only the kept rows as a bag keep the test of the rows
 (`Query.distinctRowsCertain`): `EXISTS`, `IN` without `LIMIT` and `OFFSET`, and the query step
 of a trigger program. For a term of a compound the two tests agree, because a term has no `ORDER
-BY`. No prediction changes. The control cases of corpus 59 record the scalar subquery, `IN` with
+BY`. The control cases of corpus 59 record the scalar subquery, `IN` with
 `LIMIT`, the derived source with `LIMIT` and `INSERT … SELECT` of the table, and `IN` without a
 window, `EXISTS` and a trigger step over the same rows, all refused by resolution. The recorder
 cannot record a query statement whose `ORDER BY` key is not a result column, so the statement of
@@ -875,8 +875,8 @@ The effects against today's model, by kind:
   differ, the row of a group, and the outcome of a `sum` whose overflow depends on the order. The
   first three get `Output.permitted` and a restatement over the meaning; the last becomes
   unsupported (D6).
-  The correction of the DISTINCT test of D11 has no effect here: resolution already refuses each
-  query on which the two tests differ.
+  The correction in D11 can narrow a claim when equal outputs carry different sort values
+  and the reader observes their order. The indexed probes in D11 already fail resolution.
 - **(ii) Losses from conservative tests.** A statement whose result depends on no choice gets
   `Output.permitted` or becomes unsupported because a certainty test (D4) or the readiness check
   (D6) is conservative. Example: `total` over `MAX_INT, 1, -1` gives 2^63 in each order
