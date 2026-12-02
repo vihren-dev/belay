@@ -7,7 +7,8 @@ set_option sql.check false
 {name}`SelectSumCases.sumCents_fails` and {name}`SelectSumCases.sumCents_check` on the ledgers
 below, where {lit}`decide +kernel` checks the premise, and the free-input laws of {lit}`count(*)`
 in the simp set {lit}`sql_simp`. When only some orders of the rows overflow, as in
-{lit}`cancelLedger`, the model gives no output, and no claim of A09 follows. -/
+{lit}`cancelLedger`, the run has no value, its one output is
+{name}`Belay.Sqlite.Model.Output.unmodeled`, and no claim of A09 follows. -/
 
 namespace SelectSumCases
 open Belay.Sqlite
@@ -81,7 +82,7 @@ example : sumOrderTest (centsOf (scanOf cancelLedger 0 (ledgerOf cancelLedger)) 
     some .sometimes := by
   decide +kernel
 example : (cancelLedger.run sumCents).value.isNone ∧
-    (cancelLedger.run sumCents).outputs.map (· matches .unmodeled _) = [true] := by
+    (cancelLedger.run sumCents).outputs.map Output.endsRun = [true] := by
   decide +kernel
 
 -- Eleven texts that read as 999999999999999999: each order overflows, and the run fails.
