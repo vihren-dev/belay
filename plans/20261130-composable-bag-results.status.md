@@ -2,11 +2,11 @@
 
 Created 2026-11-30.
 Task: [20261130-composable-bag-results.task.md](20261130-composable-bag-results.task.md).
-Specification: [ADR 0035](../docs/adr/adr-0035-composable-bag-results.md). Status: OPEN. The
-implementation of slice 2 is complete in the local line. Outstanding: the checks of the end of the
-slice and of the task, the two pull requests, and the owner decision on the loss in group S02
-(compiled decisions of query claims). The owner decided on 2026-12-02 to stop after slice 2: slice 3
-does not start.
+Specification: [ADR 0035](../docs/adr/adr-0035-composable-bag-results.md). Status: OPEN. Slice 2 is
+complete, and its two pull requests are open: the model work on top of pull request 503, and the
+judge change (corpus 59, its claims and the lock) on top of the model work. Outstanding: the owner
+decision on the loss in group S02 (compiled decisions of query claims). The owner decided on
+2026-12-02 to stop after slice 2: slice 3 does not start.
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module),
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/` (new in slice 1),
@@ -694,3 +694,24 @@ on a choice.
 - `search_found`, `search_exhausted`, `search_stopped`, `search_ne_stopped`: for each Boolean check,
   limit and list of candidates. `Step.searchWith_found`: for each list of candidates.
   `Finder.search_found`: for each finder.
+- 2026-12-02, the end of slice 2 and of the work before the stop.
+  - `Run.sampled`: a run records that its predicate admits the sample of its first output, so
+    the test that refutes a claim about a successful result (`SufficientTest.returnsResult`)
+    gives `fails` for a permitted sample that fails the property. Without it the screen did not
+    decide the GROUP BY claim of `tests/surface_sampling_test.py`.
+  - `tests/query_claims_theorems_test.py` states the row laws with the predicate of the
+    statement. The Nix claims suite has the fixture `PermittedOutputs.lean`.
+  - Pull request layout: the commits of the corpus are divided. The authored cases
+    (`conformance/authored_permitted_results.py`) and their test with the judge's comparison are
+    in the model work. Corpus 59, its claims, the writer `conformance/permitted_result_evidence.py`,
+    its writer test and `integrity/judge.lock.json` are one commit on top, the judge pull
+    request, as in the pull requests of ADR 0030.
+  - Checks run locally before the pull requests: `just dev-build`, `just test-full`,
+    `just dev-verdict`, and by name the mutant tests of the changed tables
+    (`test_every_comparison_mutant_changes_a_verdict[integer_as_double]`,
+    `test_each_query_mutant_changes_a_verdict[aggregates]`,
+    `test_every_distinct_having_mutant_changes_a_verdict`), then `just verdict`,
+    `just test-nix` and `just test-scheduled-checks`. The pull requests cite the Nix results.
+  - Open for the owner: compiled code cannot decide a claim about a query (group S02), which
+    the amendment of D9 causes and which is not among the losses approved on 2026-11-30.
+    The proof change of part T for `AddCustomerInstances.lean` is not applied.
