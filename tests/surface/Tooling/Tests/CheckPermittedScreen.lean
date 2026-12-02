@@ -122,5 +122,4 @@ def lateCounterexample : Prop := ∀ db : Database, db.HasCatalog twoTablesSchem
 
 set_option sql.checkMaxRows 3 in
 set_option trace.sql.check.samples true in
-set_option sql.checkTimeLimit 30000 in
 labelled_sql "late-counterexample" in #sql_check lateCounterexample

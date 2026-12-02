@@ -523,6 +523,7 @@ of `shop`: `M preserves Q on shop`.
 | `sql.checkSize` | 2 | Plausible size parameter; fixed-bound SQL draws are size-independent |
 | `sql.checkShrinkAttempts` | 16 | Shrink steps of a counterexample; zero keeps the first witness |
 | `sql.checkTimeLimit` | 10000 | Milliseconds of compiled work (candidates, data) for one check |
+| `trace.sql.check.samples` | false | Print the start index of each candidate-generation pass |
 
 Use `set_option sql.checkBudget 500000 in` before a command or tactic for a
 larger search. A heartbeat budget is not a wall-clock deadline: the checker
