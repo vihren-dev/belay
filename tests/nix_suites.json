@@ -50,7 +50,8 @@
     "tests/conformance_query_sources_test.py",
     "tests/conformance_insert_queries_test.py",
     "tests/conformance_group_values_test.py",
-    "tests/conformance_expression_grouping_test.py"
+    "tests/conformance_expression_grouping_test.py",
+    "tests/conformance_permitted_results_test.py"
   ],
   "coverageStatements": [
     "tests/conformance_query_coverage_test.py"
