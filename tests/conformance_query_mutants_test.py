@@ -8,7 +8,7 @@ mutants within the per-test deadline. The ownership inventory is
 `tests/nix_suites.json`; all owners retain the same harness and deadlines.
 """
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING
@@ -31,23 +31,21 @@ AGGREGATE_GUARDS = {"rule:Aggregate.eval", "rule:extremum", "rule:queryGroups"}
 """Aggregate evaluation is measured separately from ordering and windowing."""
 
 
-def query_mutant_table(selected: Callable[[str], bool]) -> tuple[Mutants, Targets]:
-    """The query mutants of `conformance.query_mutants` whose edited model file satisfies
-    `selected`, with their original target mappings."""
-    mutants = {name: mutant for name, mutant in query_mutants.MUTANTS.items()
-               if selected(source_edits(mutant)[0][0])}
-    return mutants, {name: query_mutants.TARGETS[name] for name in mutants}
+COMPARISON_BATCH = 1
+"""Maximum comparison builds per item. The representation group took up to 266 seconds."""
+
+COMPARISON_NAMES = tuple(name for name, mutant in query_mutants.MUTANTS.items()
+                         if source_edits(mutant)[0][0] in query_mutants.COMPARISON_SOURCES)
+"""The edits of value representations or SQL comparison operators."""
 
 
-@pytest.mark.parametrize("null_operator", [True, False], ids=["null-operator", "representations"])
-def test_every_comparison_mutant_changes_a_verdict(runtime_root: Path, null_operator: bool) -> None:
-    """The authored query cases notice every changed rule of the comparison of two values
-    (the mutants of `conformance.query_mutants` in `Comparison.lean`)."""
-    mutants, targets = query_mutant_table(
-        lambda path: path in query_mutants.COMPARISON_SOURCES)
-    selected = {name: mutant for name, mutant in mutants.items()
-                if (query_mutants.GUARDS[name] == "rule:Comparison.apply") == null_operator}
-    measure_set(runtime_root, [authored_queries], [(selected, {name: targets[name] for name in selected})])
+@pytest.mark.parametrize(("cases", "group"),
+                         mutant_groups(authored_queries, query_mutants, COMPARISON_NAMES,
+                                       COMPARISON_BATCH))
+def test_every_comparison_mutant_changes_a_verdict(
+        runtime_root: Path, cases: ModuleType, group: tuple[Mutants, Targets]) -> None:
+    """The authored query cases detect each change to SQL comparison and value representations."""
+    measure_set(runtime_root, [cases], [group])
 
 
 ALIAS_BATCH = 2
