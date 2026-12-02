@@ -785,6 +785,16 @@ DISTINCT` that is not a result column (`RestrictionKind.distinctOrderBy`, ADR 00
 The two tests agree when the output cells determine the sort values. Resolution alone does
 not guarantee this for a grouped query. A grouping expression in a result column can read
 the first row of the group while its sort expression reads the row selected by an extremum.
+
+Corpus 59 includes a query that passes resolution. Table `s(c TEXT COLLATE NOCASE, g, n)`
+contains `('A',2,2), ('A',1,0), ('a',1,2), ('B',3,2)` in rowid order. The inner query is
+`SELECT DISTINCT +c AS k, max(n) FROM s GROUP BY 1,g ORDER BY +c COLLATE BINARY`.
+The two A groups project the same cells. Their maximum rows give different binary sort keys.
+An outer `SELECT group_concat(k)` reads the order. The pre-slice model gives `A,B`.
+SQLite 3.51.0 gives `B,A`. When the two rows of group 1 are inserted before group 2,
+both give `B,A`. The test of whole records refuses the order claim in both cases.
+An outer `EXISTS` over the same query still gives 1.
+
 From slice 2 on, these readers read the test of the records
 (`Query.distinctRecordsCertain`) also on the queries that the meaning does not cover: a query
 statement, `INSERT … SELECT`, a derived source, a CTE, a view, a scalar subquery and `IN` with
@@ -876,7 +886,7 @@ The effects against today's model, by kind:
   first three get `Output.permitted` and a restatement over the meaning; the last becomes
   unsupported (D6).
   The correction in D11 can narrow a claim when equal outputs carry different sort values
-  and the reader observes their order. The indexed probes in D11 already fail resolution.
+  and the reader observes their order. The grouped probe in D11 corrects such a claim.
 - **(ii) Losses from conservative tests.** A statement whose result depends on no choice gets
   `Output.permitted` or becomes unsupported because a certainty test (D4) or the readiness check
   (D6) is conservative. Example: `total` over `MAX_INT, 1, -1` gives 2^63 in each order

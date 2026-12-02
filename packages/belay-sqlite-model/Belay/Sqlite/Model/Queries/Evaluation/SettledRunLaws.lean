@@ -8,9 +8,8 @@ set_option doc.verso true
 
 The settled run ({name}`Belay.Sqlite.Model.Resolved.Query.settledRun`) is the run when the
 DISTINCT is settled, it keeps the overflow and the mismatch of the run, and for a query that is
-not compound it is the run that its readers read before the meaning covered {lit}`SELECT
-DISTINCT`. The definitions are in {lit}`SettledRun.lean`, which has no theorems, so that a run
-reads them without these proofs.
+not compound its fault depends on the certainty test of its reader. The definitions are in
+{lit}`SettledRun.lean`, which has no theorems, so a run reads them without these proofs.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -84,8 +83,7 @@ run is the result rows of {lit}`bound`; the fault {lean}`Fault.must` when {lit}`
 fails ({name}`Query.mustFail`), else {lean}`Fault.may` when it possibly fails
 ({name}`Query.mayFail`) or its DISTINCT is uncertain ({name}`Query.distinctRecordsCertain` with
 {lit}`readsOrder`, the default, else {name}`Query.distinctRowsCertain`), else {lean}`Fault.none`;
-the overflow of {name}`Query.fails`; and no mismatch. This is the run that each reader of
-{name}`Query.settledRun` read before the meaning covered {lit}`SELECT DISTINCT`. Proof sketch:
+the overflow of {name}`Query.fails`; and no mismatch. Proof sketch:
 rewrite the run with {lit}`bound` ({name}`Query.distinctSettled`), then split on the certain
 failure, the possible failure and the DISTINCT test. -/
 theorem Query.settledRun_single (context : EvalContext) (query : Query)
