@@ -631,19 +631,25 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
 - **A new form for the other queries.** `Output.permitted (result : Ranked (List Value))`: one
   permitted result, the canonical form of the run with the default certificate; the meaning
   gives the others. Only a query that the meaning covers at that slice gets this form (D11).
-- **Claims on outputs** (`M/Programs/Claims/QueryOutputs.lean` and `OutputPermits.lean`).
-  - `Output.returnsResult`, `Output.hasRows` and `Output.hasNoRows` are universal over the
-    results of an output, so they are false on `Output.permitted`, as on `Output.unmodeled`. A
-    universal claim about such a query is proved over the meaning.
-  - `Output.Permits (.permitted r) list` is `r.arrange list`: the sample is a permitted result,
-    so this existential reading is sound.
-  - `Output.Equivalent` relates `Output.permitted` to no output, also not to itself, because two
-    queries with different meanings can have the same sample. `Output.equivalent_equivalence`
-    becomes symmetry, transitivity, and reflexivity on each other output. At this revision only
-    `M/Programs/Claims/OutputPermits*.lean` use `Output.Equivalent`. The equivalence of programs
-    (`Sql.EquivAt`, `packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionEquivalence.lean`)
-    is the equality of the profiles of their branches (`observationProfile`), so it stays
-    reflexive, symmetric and transitive under both rules below.
+- **Claims on outputs.** Amendment accepted by the owner on 2026-12-02.
+  - The primitive `Output.returnsResult` takes the statement's predicate of permitted canonical
+    ranked results. At `.permitted sample`, a property holds if it holds for each result the
+    predicate permits. D1 supplies the sample as a witness on a ready query. At `.rows` it
+    holds for the given result. At `.oneOf` the list must be nonempty and each member must
+    satisfy the property. At a completion, error or unmodeled output it is false.
+  - Row presence, row absence, bag, row and list claims apply this primitive to their respective
+    properties. Decision instances compute on listed outputs and may use classical decision at
+    a permitted output.
+  - `Output.Permits` admits each list arranged by some permitted ranked result.
+    `Output.Equivalent` takes a predicate for each operand. Successful query outputs are
+    equivalent when they permit the same lists. Other outputs keep their equality rule.
+    Reflexivity uses the same predicate on both sides. Equal samples alone give no such law.
+  - A result claim on a run reads its single statement's predicate. `Sql.run` has the first
+    statement and parameters of the program from `Runnable.toSql`, the starting connection and
+    the environment. It supplies `runScriptPermits` for that step when it bundles the run.
+    The claim on zero or multiple outputs is false. Context observations use the observed step.
+    A two-state observation supplies its initial database to the resolved statement's
+    `MeaningPermits`. Outputs, replay and conformance predictions keep their data representation.
 - **Programs** (`packages/belay/Belay/Sqlite/Programs/`). `Sql.Branch`
   (`Claims/ExecutionBranches.lean`) continues with each observation that `OutputChoice` permits,
   and `Sql.check`, `check_query`, `Sql.SucceedsFrom`, `Sql.ExecutionSucceeds` and
@@ -712,17 +718,12 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   `resolvedStepOutput_select_mustFail` (`Programs/Claims/SelectFailureRule.lean`), and in
   `packages/belay` its caller `Run.send_mustFail` (`Programs/StatementRunLaws/SelectExecution.lean`)
   and `Run.query_overflow_calmTable` and `Run.query_mismatch`
-  (`Programs/Claims/SelectOverflow.lean`). With (p2), a check of `query` can hold on an
-  `Output.permitted` while `Output.returnsResult` is false, so the laws that connect the two hold
-  only for an output that is not `.permitted`. `OutputChoice.forall_queryResult_iff`
-  (`Programs/Claims/SelectResultBridge.lean`) has a premise on the shape of the output that excludes
-  `.permitted`, and keeps it. Its callers `check_query_returnsResult_iff` and
-  `Run.returnsResult_query_iff`, and `mem_selectedValues`
-  (`Programs/Claims/SingleStatementChecks.lean`), get the premise that the output is not
-  `.permitted`. For an `Output.permitted`, slice 2 adds the bridge over the predicate, and a tactic
-  that applies it to a goal about a program, so that a proof that passes such a step does not unfold
-  the program by hand (issue 499): the check of `query` with a post on the rows holds exactly when
-  the post holds on the sample rows of each permitted output. The rules of `sql_select` are restated
+  (`Programs/Claims/SelectOverflow.lean`). With (p2), the query-result bridges quantify over the same results as
+  the branch check. The raw sample branch is covered by D1. A SELECT bridge between a row post
+  and a universal result claim therefore needs no listability premise. A post that reads the
+  selected output in its execution context still distinguishes the raw output from a concrete
+  branch. A rule for a single selected value must cover each permitted value. A finite list of
+  values extracted from a sample suffices only for a listed output. The rules of `sql_select` are restated
   as laws of the steps of D4.
 
 ### D10. Conformance
@@ -908,16 +909,22 @@ not from a list of each claim of the group; slice 2 makes that list.
 | M07 (aggregation, grouping, DISTINCT, compounds, ordering, windows) | DISTINCT and compounds over equal rows that differ | order-reading aggregates, `min`/`max`, group row, `sum` overflow | possible | none |
 | M08 (subqueries, derived sources, CTEs, views) | nested LIMIT, ties in subqueries | order-reading values over a derived source (#494) | possible | none |
 | M10 (JSON) | none | JSON group aggregates | possible | none |
-| S04 (claims over every database, essential) | none | one-value claims | through M07, M08, M10 | listable premise |
-| S03 (programs), S06 (complete-execution equivalence), essential | none | claims through the `query` bridges on a query of (i) | through M07, M08, M10 | not-`.permitted` premise on the bridges of D9 and the (p2) premise, or (p1) narrower domain |
+| S04 (claims over every database, essential) | none | one-value claims | through M07, M08, M10 | bridges to a finite listing still need listability |
+| S03 (programs), S06 (complete-execution equivalence), essential | none | claims through the `query` bridges on a query of (i) | through M07, M08, M10 | equal predicates for (p2) laws that compare two steps, or (p1) narrower domain |
 | S02 (databases, essential) | none | none found | none found | with (p1): the premise on `Database.run_script`, so `Database.run` stops before a later write that the script does; with (p2): none found |
-| S07 (fresh-run claims) | none | `holdsSince` claims that read `Output.hasRows` on a query of (i) | through M07, M08, M10 | none found |
+| S07 (fresh-run claims) | none | only if the permitted results invalidate row presence | through M07, M08, M10 | none found |
 | S08 (migration patterns) | none | none found | through M07, M08, M10 | laws that give `Migration.QueryPreserves` or `Migration.QueryTranslates` from equal outputs of two steps: equal predicates, or (p1) narrower domain |
-| S09 (effect rules and automation) | none | none found | through M07, M08, M10 | not-`.permitted` premise on `mem_selectedValues` |
+| S09 (effect rules and automation) | none | none found | through M07, M08, M10 | a rule using a finite list of selected values needs listability |
 | S10 (query laws) | none | none found | through M07, M08, M10 | equal predicates on `DerivedColumnMigration.translatesAt_of_outputs` |
 | S05 (counterexamples) | unknown | unknown | unknown | unknown: the `Run.query_returnsResult_*` laws get the listable premise; the replay is not analysed |
 
-Under the rule as written, each group with an entry in (i), (ii) or (iii) scores zero: M07, M08,
+The amendment removes the loss caused solely by refusing a universal claim at a permitted
+output. It restores the design of the SELECT result bridge for S03 and of row presence for S04
+and S07. For S08 it restores equivalence of an output with itself under the same meaning.
+S09 can state insert readiness for every permitted ID without a listability premise.
+These are design effects. The slice record counts a restored claim after its proof compiles.
+
+Before the amendment, under the rule as written, each group with an entry in (i), (ii) or (iii) scores zero: M07, M08,
 M10, S03, S04, S06 and S07 to S10. S05 is unknown and earns no point until checked. So with (p2) at
 most 19 of 30 groups score and three essential groups are lost. With (p1), S02 also scores zero: at
 most 18 groups, and four essential groups are lost. The goal fails with each rule. A restatement
