@@ -540,6 +540,21 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   `tests/model_bag_axioms_test.py`, `tests/model_finder_imports_test.py`,
   `tests/test_model_package.py`, `tests/test_public_doc_inventory.py`,
   `tests/test_nix_test_targets.py`, `tests/test_test_ownership.py`.
+- 2026-12-02, owner finding 6a, in the main line: the README of package `belay` and
+  `docs/semantic-subset.md` describe the row of a group, the aggregates that read the rows in
+  each order, and the output of a covered query for each readiness answer. Five review rounds;
+  the owner decided on 2026-12-02 to correct the sentence a fifth time after the stop of the
+  four-round rule. Tests: `tests/docs_test.py`, `tests/restriction_registry_test.py`.
+- 2026-12-02, records of the end of slice 2: `docs/records/adr-0035-slice-2-changed-claims.md`
+  lists each changed claim with its restatement (owner decision 13) and the evidence for each
+  capability group. The milestone row of slice 2 is in
+  `docs/development/lean-simplification-goal.md`. Open at the end of slice 2:
+  - `just verdict` stops, because corpus 59 and the judge differ from
+    `integrity/judge.lock.json`. The lock change belongs to the judge pull request.
+  - The mutants `count_counts_null`, `having_keeps_null` and `aggregate_first_row` do not build:
+    the import closure of the case classification now has laws of `Queries/Steps` about the
+    code that the mutants change (through `Schema/Dispatch/PermittedOutput.lean`). The next
+    change separates the definitions that the classification runs from these laws.
 
 ## Correction of ADR 0035 D3
 
