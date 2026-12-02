@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-02T09:51:52+00:00",
+  "finding": "20261202T093616Z-400f1fff#1",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "The search has no observable pass count without new instrumentation in the checker, which no other caller needs. The case now uses the default limit of 10 s. Measured on this host: the fixed search needs about 2 s of compiled work; the earlier search made 1117 passes in 60 s and did not reach the counterexample. The margins are 5x and more than 6x."
+}
