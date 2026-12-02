@@ -30,6 +30,9 @@ RESULTS = SQLITE + "Queries/Evaluation/QueryResults.lean"
 GROUPING = SQLITE + "Queries/Select/QueryAggregates.lean"
 """The aggregates and the grouping terms of a query."""
 
+COMPARISON_SOURCES = {COMPARISON, OPERATORS}
+"""Model files whose edits change value representations or SQL comparison operators."""
+
 RESOLUTION_SOURCES = {EXPRESSIONS, FORMS, TABLE_REFERENCES, ORDER_TERMS, GROUPING}
 """Model files whose query edits belong to the resolution suite."""
 

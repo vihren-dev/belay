@@ -44,7 +44,7 @@ def test_every_comparison_mutant_changes_a_verdict(runtime_root: Path, null_oper
     """The authored query cases notice every changed rule of the comparison of two values
     (the mutants of `conformance.query_mutants` in `Comparison.lean`)."""
     mutants, targets = query_mutant_table(
-        lambda path: path in (query_mutants.COMPARISON, query_mutants.OPERATORS))
+        lambda path: path in query_mutants.COMPARISON_SOURCES)
     selected = {name: mutant for name, mutant in mutants.items()
                 if (query_mutants.GUARDS[name] == "rule:Comparison.apply") == null_operator}
     measure_set(runtime_root, [authored_queries], [(selected, {name: targets[name] for name in selected})])
@@ -62,7 +62,7 @@ def query_groups() -> Iterator["ParameterSet"]:
     aggregates = []
     for name, mutant in query_mutants.MUTANTS.items():
         path = source_edits(mutant)[0][0]
-        if path in (query_mutants.COMPARISON, query_mutants.OPERATORS):
+        if path in query_mutants.COMPARISON_SOURCES:
             continue
         if path in query_mutants.RESOLUTION_SOURCES:
             continue
