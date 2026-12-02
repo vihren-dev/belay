@@ -7,11 +7,12 @@ larger groups exceeded or nearly exhausted the unchanged 300-second test limit.
 """
 
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
 from conformance import authored_fromless, authored_numbers, fromless_mutants, number_mutants
-from tests.mutant_sets import Mutants, Targets, measure_set
+from tests.mutant_sets import Mutants, Targets, measure_set, mutant_groups
 
 pytestmark = [pytest.mark.integration, pytest.mark.conformance, pytest.mark.requires_mutant_base, pytest.mark.requires_lean,
               pytest.mark.requires_native("translation-program", "sqlite3")]
@@ -28,14 +29,24 @@ def number_mutant_table(arithmetic: bool) -> tuple[Mutants, Targets]:
     return mutants, {name: number_mutants.TARGETS[name] for name in mutants}
 
 
-@pytest.mark.parametrize("real", [False, True], ids=["integer-and-cast", "real"])
-def test_every_arithmetic_mutant_changes_a_verdict(runtime_root: Path, real: bool) -> None:
-    """The authored number cases notice every changed rule of arithmetic and `CAST` to INTEGER
-    (`conformance.number_mutants` in `Arithmetic.lean`), in two disjoint measurements."""
-    mutants, targets = number_mutant_table(True)
-    selected = {name: mutant for name, mutant in mutants.items()
-                if (number_mutants.GUARDS[name] in REAL_ARITHMETIC_GUARDS) == real}
-    measure_set(runtime_root, [authored_numbers], [(selected, {name: targets[name] for name in selected})])
+ARITHMETIC, _ = number_mutant_table(True)
+"""The edits of Arithmetic.lean, partitioned by rule below."""
+
+
+@pytest.mark.parametrize(("cases", "group"), [
+    *mutant_groups(authored_numbers, number_mutants,
+                   (name for name in ARITHMETIC
+                    if number_mutants.GUARDS[name] in REAL_ARITHMETIC_GUARDS),
+                   len(ARITHMETIC), "real"),
+    *mutant_groups(authored_numbers, number_mutants,
+                   (name for name in ARITHMETIC
+                    if number_mutants.GUARDS[name] not in REAL_ARITHMETIC_GUARDS),
+                   1),
+])
+def test_every_arithmetic_mutant_changes_a_verdict(
+        runtime_root: Path, cases: ModuleType, group: tuple[Mutants, Targets]) -> None:
+    """The authored number cases detect each change to arithmetic and integer casts."""
+    measure_set(runtime_root, [cases], [group])
 
 
 @pytest.mark.parametrize("source", [number_mutants.SUMMATION, number_mutants.NUMBER_TEXT, None],

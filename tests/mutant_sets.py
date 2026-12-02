@@ -4,9 +4,12 @@ The scheduled owners in `tests/nix_mutant_suites.json` contain only their own te
 and inputs. This module is an input of each, so no test file imports another.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
+from itertools import batched
 from pathlib import Path
 from types import ModuleType
+
+import pytest
 
 from conformance.native_replay import prepare
 from conformance.sql_text import runtime_translator
@@ -21,6 +24,20 @@ Mutants = Mapping[str, Mutation]
 """A mutant table of single source edits and explicitly grouped logical faults."""
 Targets = dict[str, tuple[str, ...]]
 """The target cases of each mutant."""
+
+
+def mutant_groups(cases: ModuleType, table: ModuleType, names: Iterable[str], size: int,
+                  label: str = "") -> list:
+    """Build disjoint pytest parameters with at most size mutant builds per item.
+
+    Use the original target mapping for each selected edit. An unsplit group can keep its label.
+    """
+    parameters = []
+    for group in batched(names, size):
+        mutants = {name: table.MUTANTS[name] for name in group}
+        targets = {name: table.TARGETS[name] for name in group}
+        parameters.append(pytest.param(cases, (mutants, targets), id=label or "+".join(group)))
+    return parameters
 
 
 def measure_set(runtime_root: Path, modules: list[ModuleType], tables: list[tuple[Mutants, Targets]]) -> None:

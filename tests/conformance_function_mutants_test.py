@@ -11,13 +11,14 @@ copy classifies the case that the mutant names as its target. The tests run in t
 """
 
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
 from conformance import (aggregate_mutants, authored_aggregates, authored_json_edits, authored_jsonb, authored_numeric_functions, authored_text_functions,
                          function_mutants, json_edit_mutants, jsonb_mutants, numeric_function_mutants,
                          authored_printf, printf_mutants)
-from tests.mutant_sets import measure_set
+from tests.mutant_sets import Mutants, Targets, measure_set, mutant_groups
 
 pytestmark = [pytest.mark.integration, pytest.mark.conformance, pytest.mark.requires_mutant_base, pytest.mark.requires_lean,
               pytest.mark.requires_native("translation-program", "sqlite3")]
@@ -30,12 +31,15 @@ def test_every_text_function_mutant_changes_a_verdict(runtime_root: Path) -> Non
     measure_set(runtime_root, [authored_text_functions], [(function_mutants.MUTANTS, function_mutants.TARGETS)])
 
 
-def test_every_numeric_function_mutant_changes_a_verdict(runtime_root: Path) -> None:
+@pytest.mark.parametrize(("cases", "group"),
+                         mutant_groups(authored_numeric_functions, numeric_function_mutants,
+                                       numeric_function_mutants.MUTANTS, 1))
+def test_every_numeric_function_mutant_changes_a_verdict(
+        runtime_root: Path, cases: ModuleType, group: tuple[Mutants, Targets]) -> None:
     """The authored cases of the exact numeric functions notice every changed rule
     (`conformance.numeric_function_mutants`): `round` that rounds half to even, `floor` that
     truncates toward zero, and `mod` that keeps an integer result (ADR 0015, slice 2)."""
-    measure_set(runtime_root, [authored_numeric_functions],
-                [(numeric_function_mutants.MUTANTS, numeric_function_mutants.TARGETS)])
+    measure_set(runtime_root, [cases], [group])
 
 
 def test_every_json_edit_mutant_changes_a_verdict(runtime_root: Path) -> None:
