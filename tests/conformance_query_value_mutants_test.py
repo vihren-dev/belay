@@ -29,6 +29,10 @@ def number_mutant_table(arithmetic: bool) -> tuple[Mutants, Targets]:
     return mutants, {name: number_mutants.TARGETS[name] for name in mutants}
 
 
+INTEGER_BATCH = 1
+"""Integer and cast builds together took up to 312 seconds on macOS."""
+
+
 ARITHMETIC, _ = number_mutant_table(True)
 """The edits of Arithmetic.lean, partitioned by rule below."""
 
@@ -41,11 +45,11 @@ ARITHMETIC, _ = number_mutant_table(True)
     *mutant_groups(authored_numbers, number_mutants,
                    (name for name in ARITHMETIC
                     if number_mutants.GUARDS[name] not in REAL_ARITHMETIC_GUARDS),
-                   1),
+                   INTEGER_BATCH),
 ])
 def test_every_arithmetic_mutant_changes_a_verdict(
         runtime_root: Path, cases: ModuleType, group: tuple[Mutants, Targets]) -> None:
-    """The authored number cases detect each change to arithmetic and integer casts."""
+    """The authored cases detect each edit of Arithmetic.lean in conformance.number_mutants."""
     measure_set(runtime_root, [cases], [group])
 
 
