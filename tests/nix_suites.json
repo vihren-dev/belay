@@ -243,6 +243,7 @@
   ],
   "surfaceSelect": [
     "tests/surface_permitted_results_test.py",
+    "tests/surface_select_aggregate_test.py",
     "tests/surface_select_automation_test.py",
     "tests/surface_select_procedure_test.py",
     "tests/surface_select_rules_test.py",
