@@ -6,8 +6,8 @@ set_option doc.verso true
 /-!
 # The certainty decisions of a group and of the records of a query
 
-These Boolean functions decide, for the rows that {lit}`WHERE` keeps, that each valid choice of
-the steps of the records gives the same records (ADR 0035, D2, D4, P4, P5, P6): each call of a
+These Boolean functions are sufficient tests, for the rows that {lit}`WHERE` keeps, that each
+valid choice of the steps of the records gives the same records (ADR 0035, D2, D4, P4, P5, P6): each call of a
 group gives one value ({name}`Belay.Sqlite.Model.Resolved.callCertain`), and each reader of a
 group reads one value ({name}`Belay.Sqlite.Model.Resolved.readerCertain`) in the context of
 the values of the calls. They are plain functions with no law. The certainty tests of the steps

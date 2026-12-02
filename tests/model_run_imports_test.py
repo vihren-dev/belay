@@ -39,13 +39,48 @@ EARLIER_LAW_MODULES = frozenset(MODEL + name for name in (
     "Schema.Dispatch.ViewTableInfo"))
 """The modules that were in the closure with a theorem before slice 2 of ADR 0035: evaluator and
 dispatch definitions with a few lemmas, mostly `simp` lemmas, beside them."""
-THEOREM = re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|nonrec)\s+)*theorem\s", re.M)
-"""A theorem declaration at the start of a line, also after attributes and modifiers."""
+THEOREM = re.compile(r"(?<![\w.'«])theorem(?![\w'!?»])")
+"""The keyword `theorem`, which no identifier can be without `«»`."""
+CHARACTER = re.compile(r"'(?:\\.|[^\\'\n])'")
+"""A character literal, which can hold a quotation mark."""
+NAME_END = re.compile(r"[\w'!?]")
+"""A character that can end a name; a prime after it is part of the name."""
+
+
+def lean_code(text: str) -> str:
+    """The Lean source `text` without comments, docstrings, strings and character literals,
+    which can hold the word `theorem`. Block comments nest; a prime after a name character is
+    part of the name."""
+    kept: list[str] = []
+    index, depth = 0, 0
+    while index < len(text):
+        pair = text[index:index + 2]
+        if depth:
+            depth += 1 if pair == "/-" else -1 if pair == "-/" else 0
+            index += 2 if pair in ("/-", "-/") else 1
+        elif pair == "/-":
+            depth, index = 1, index + 2
+        elif pair == "--":
+            end = text.find("\n", index)
+            index = len(text) if end < 0 else end
+        elif text[index] == '"':
+            index += 1
+            while index < len(text) and text[index] != '"':
+                index += 2 if text[index] == "\\" else 1
+            index += 1
+        elif text[index] == "'" and not (index and NAME_END.match(text[index - 1])):
+            literal = CHARACTER.match(text, index)
+            index = literal.end() if literal else index + 1
+        else:
+            kept.append(text[index])
+            index += 1
+    return "".join(kept)
 
 
 def declares_theorem(text: str) -> bool:
-    """Whether the Lean source `text` declares a theorem (`THEOREM`)."""
-    return THEOREM.search(text) is not None
+    """Whether the Lean source `text` declares a theorem: the keyword `theorem` (`THEOREM`) is in
+    its code (`lean_code`), at any indentation and after any attributes and modifiers."""
+    return THEOREM.search(lean_code(text)) is not None
 
 
 def import_closure(imports: Mapping[str, Sequence[str]], start: str) -> dict[str, str]:
@@ -62,19 +97,19 @@ def import_closure(imports: Mapping[str, Sequence[str]], start: str) -> dict[str
     return parents
 
 
-def run_law_problems(imports: Mapping[str, Sequence[str]],
-                     law_modules: Collection[str]) -> list[str]:
+def run_law_problems(imports: Mapping[str, Sequence[str]], law_modules: Collection[str],
+                     exempt: Collection[str] = EARLIER_LAW_MODULES) -> list[str]:
     """Each module in the closure of `CLASSIFY` below a prefix of `LAW_FREE_DIRECTORIES` that is in
-    `law_modules`, the modules that declare a theorem, and not in `EARLIER_LAW_MODULES`, with the
-    module that imports it; and each entry of `EARLIER_LAW_MODULES` that is no longer in the
-    closure or declares no theorem. `imports` maps each module to the modules of its header."""
+    `law_modules`, the modules that declare a theorem, and not in `exempt`, with the module that
+    imports it; and each module of `exempt` that is no longer in the closure or declares no
+    theorem. `imports` maps each module to the modules of its header."""
     parents = import_closure(imports, CLASSIFY)
     restricted = {module for module in parents if module.startswith(MODEL)
                   and module[len(MODEL):].startswith(LAW_FREE_DIRECTORIES)}
     problems = [f"{module} declares a theorem and {parents[module]} imports it"
-                for module in sorted(restricted & set(law_modules) - EARLIER_LAW_MODULES)]
+                for module in sorted(restricted & set(law_modules) - set(exempt))]
     problems += [f"{module} is not a law module of the closure; remove it from EARLIER_LAW_MODULES"
-                 for module in sorted(EARLIER_LAW_MODULES - (restricted & set(law_modules)))]
+                 for module in sorted(set(exempt) - (restricted & set(law_modules)))]
     return problems
 
 
@@ -85,23 +120,27 @@ def test_problems_name_a_new_law_module_and_a_stale_entry() -> None:
     definition file, and an earlier entry that the closure no longer reaches; it accepts a law
     module outside the closure, a law module of another directory and the earlier entries."""
     steps, laws = MODEL + "Queries.Steps.Block", MODEL + "Queries.Steps.BlockLaws"
-    earlier = sorted(EARLIER_LAW_MODULES)
-    imports = {CLASSIFY: [steps, MODEL + "Bags.BagLaws", *earlier[1:]], steps: [laws],
+    kept, stale = MODEL + "Queries.Evaluation.Kept", MODEL + "Schema.Dispatch.Stale"
+    imports = {CLASSIFY: [steps, MODEL + "Bags.BagLaws", kept], steps: [laws],
                MODEL + "Queries.Steps.Other": [MODEL + "Queries.Steps.OtherLaws"]}
-    law_modules = {laws, MODEL + "Bags.BagLaws", MODEL + "Queries.Steps.OtherLaws", *earlier}
-    assert run_law_problems(imports, law_modules) == [
+    law_modules = {laws, MODEL + "Bags.BagLaws", MODEL + "Queries.Steps.OtherLaws", kept, stale}
+    assert run_law_problems(imports, law_modules, {kept, stale}) == [
         f"{laws} declares a theorem and {steps} imports it",
-        f"{earlier[0]} is not a law module of the closure; remove it from EARLIER_LAW_MODULES"]
+        f"{stale} is not a law module of the closure; remove it from EARLIER_LAW_MODULES"]
 
 
 @pytest.mark.unit
 @pytest.mark.timeout(10)
 def test_theorem_match_sees_attributes_and_modifiers() -> None:
-    """`declares_theorem` finds a theorem after attributes and modifiers, and not a theorem in a
-    docstring, an indented `have` or a definition."""
+    """`declares_theorem` finds a theorem after attributes and modifiers and at any indentation,
+    and not the word in a docstring, a nested block comment, a line comment, a string or a name."""
     assert declares_theorem("@[simp] theorem a : True := trivial")
     assert declares_theorem("def b := 1\nprivate theorem c : True := trivial")
-    assert not declares_theorem("/-- The theorem says. -/\ndef d := 1\n  have e : True := trivial")
+    assert declares_theorem("section\n  @[simp]\n  protected theorem d : True := trivial")
+    assert declares_theorem("def e := '\"'\ntheorem f : True := trivial")
+    assert not declares_theorem("/-- A doc.\ntheorem says. -/\ndef g := 1")
+    assert not declares_theorem("/- /- nested -/\ntheorem h : True := trivial -/\ndef i := 1")
+    assert not declares_theorem("def j := \"theorem\" -- theorem\ndef theorem_k := j.theorems")
 
 
 def package_modules(package: Path) -> dict[str, Path]:
