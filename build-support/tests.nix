@@ -355,7 +355,9 @@ in {
   surfaceSelect = surfaceSuite "surfaceSelect";
   surfaceProofCost = surfaceSuite "surfaceProofCost";
   packages = suite "packages" {
-    inputs = [ ];
+    # tests/test_model_ownership.py compiles the model's own sources with the bare compiler.
+    inputs = [ (fs.difference (fs.fileFilter (file: file.hasExt "lean") (root + /packages/belay-sqlite-model))
+      (fs.maybeMissing (root + /packages/belay-sqlite-model/.lake))) ];
     runtime = packageRoot;
   };
   documentation = suite "documentation" {
