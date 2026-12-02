@@ -1,16 +1,16 @@
 """Authored coverage cases of the queries whose result is one permitted result (ADR 0035, slice 2).
 
-Native SQLite supplies the outcomes. The cases cover DISTINCT under NOCASE, RTRIM and numeric
-equality, including multi-column results, sorting and windows. Grouped queries project grouping
-columns and read ties through min, max and HAVING. The order-sensitive aggregates include
-group_concat, string_agg, json_group_array, json_group_object, jsonb_group_array and
-jsonb_group_object. Literal and bound zero limits cover empty windows. SUM over two positive
-integers records an overflow in every order. A third, negative integer makes the overflow
-depend on the order.
+Native SQLite supplies the outcomes. The cases cover `DISTINCT` under `NOCASE`, `RTRIM`
+and numeric equality. They include multi-column results, `ORDER BY`, `LIMIT` and `OFFSET`.
+Grouped queries project grouping columns and read ties through `min`, `max` and `HAVING`.
+The order-sensitive aggregates include `group_concat`, `string_agg`, `json_group_array`,
+`json_group_object`, `jsonb_group_array` and `jsonb_group_object`. A literal or bound
+`LIMIT 0` gives no rows. The `sum` of two positive integers overflows in every order.
+A third, negative integer makes the overflow depend on the order.
 
-The controls cover order-dependent overflow, bare columns and DISTINCT in writes, sources,
+The controls cover order-dependent overflow, bare columns and `DISTINCT` in writes, sources,
 compound terms, trigger steps and subqueries. An index changes which sort key SQLite keeps
-for duplicate outputs. The cases use QueryCase for literal SQL and ParameterCase for bindings.
+for duplicate outputs. The cases use `QueryCase` for literal SQL and `ParameterCase` for bindings.
 """
 
 from conformance.authored_parameters import ParameterCase, integer, records as parameter_records
