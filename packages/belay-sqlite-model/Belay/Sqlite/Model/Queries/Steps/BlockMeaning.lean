@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model.Queries.Steps.BlockChoice
+import Belay.Sqlite.Model.Queries.Steps.RankedRun
 
 set_option doc.verso true
 
@@ -21,18 +22,6 @@ arrangement.
 namespace Belay.Sqlite.Model.Resolved
 
 open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
-
-/-- The ranked result that the evaluator gives with a certificate: the tie groups of the records
-of the sort ({name}`Query.uniqueRecords`) in the stable order of {name}`Query.recordOrder`
-({name}`Ranked.rankLists`), each arranged by the {lit}`ties` field
-({name}`Ranked.arrangeGroups`), the window of {lit}`OFFSET` and {lit}`LIMIT` over the groups
-({name}`Ranked.windowLists`), and the result row of each record, each group as a bag. Without a
-choice, use {lean}`({} : BlockCertificate)`. -/
-def Query.rankedResults (context : EvalContext) (query : Query) (rows : List (List Value))
-    (certificate : BlockCertificate := {}) : Ranked (List Value) :=
-  (Ranked.windowLists query.offset query.limit (Ranked.arrangeGroups certificate.ties
-    (Ranked.rankLists query.recordOrder (query.uniqueRecords context rows certificate)))).map
-    fun group => Bag.ofList (group.map Prod.fst)
 
 /-- For each context, query, source rows and certificate, valid or not, compound or not: the
 result rows of the evaluator ({name}`Query.results`) are an arrangement of the ranked result
@@ -83,13 +72,6 @@ def Query.meaningOn (context : EvalContext) (query : Query) (rows : Bag (List Va
     ND (Ranked (List Value)) :=
   fun result => ∃ bound, query.bindWindow context.parameters = some bound ∧
     (bound.blockStep context).meaning rows result
-
-/-- The ranked result of the run of a query with a certificate, as {name}`Query.run` binds the
-window: the ranked result of the bound query ({name}`Query.rankedResults`), or no group for a
-mismatch. -/
-def Query.rankedRun (context : EvalContext) (query : Query) (rows : List (List Value))
-    (certificate : BlockCertificate := {}) : Ranked (List Value) :=
-  ((query.bindWindow context.parameters).map (·.rankedResults context rows certificate)).getD []
 
 /-- For each context, query that is not compound, source rows and certificate, valid or not: the
 rows of the run ({name}`Query.run`) are an arrangement of its ranked result

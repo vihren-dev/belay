@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model.Queries.Steps.CallStepTests
+import Belay.Sqlite.Model.Queries.Steps.GroupCertain
 import Belay.Sqlite.Model.Queries.Steps.RowReader
 import Belay.Sqlite.Model.Queries.Steps.AllStepLists
 import Belay.Sqlite.Model.Queries.Steps.KeyedEntries
@@ -25,9 +26,6 @@ namespace Belay.Sqlite.Model.Resolved
 
 open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
 
-/-- The rows of one group, in the order of the evaluator. -/
-abbrev GroupRows := List (List Value)
-
 /-- The choice of a result column: the choice of an aggregate column, and the row of a scalar
 column. Each column reads only its part. -/
 abbrev ColumnChoice := CallChoice × Option (List Value)
@@ -35,24 +33,6 @@ abbrev ColumnChoice := CallChoice × Option (List Value)
 /-- The choice of the readers of a group: the choices of the result columns, of the
 {lit}`ORDER BY` terms and of {lit}`HAVING`. -/
 abbrev ReadersChoice := (List ColumnChoice × List (Option (List Value))) × Option (List Value)
-
-/-- The calls of a group: the calls of {lit}`Query.aggregates`, each call once. Equal calls have
-one choice, as the certificate of a group keys a call choice by the call. -/
-def Query.groupCalls (query : Query) : List Aggregate := query.aggregates.eraseDups
-
-/-- The context in which the readers of a group read: the context with the value of each call of
-{lit}`Query.aggregates`, which {lit}`values` gives in the order of {name}`Query.groupCalls`. -/
-def Query.readersContext (context : EvalContext) (query : Query) (values : List Value) :
-    EvalContext :=
-  { context with aggregates := query.aggregates.map fun call =>
-      ((query.groupCalls.zip values).lookup call).getD .null }
-
-/-- The row of the evaluator for the scalar result column at position {lit}`index`: the first
-row of the group for a column of {lit}`Query.firstRowColumns`, else the row of the group
-({name}`Query.groupRow`). -/
-def Query.columnFallback (context : EvalContext) (query : Query) (index : Nat)
-    (group : GroupRows) : List Value :=
-  if query.firstRowColumns.contains index then group.headD [] else query.groupRow context group
 
 /-- The step of the scalar result column {lit}`expression` at position {lit}`index`: a reader of
 one row in the context {lit}`readers`, which reads the row part of its choice. -/

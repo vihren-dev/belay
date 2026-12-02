@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateLaws
 import Belay.Sqlite.Model.Queries.Steps.OrderSteps
 import Belay.Sqlite.Model.Queries.Evaluation.QueryRun
 import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateValidity

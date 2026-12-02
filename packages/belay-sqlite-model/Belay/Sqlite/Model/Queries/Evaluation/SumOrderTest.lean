@@ -7,24 +7,6 @@ set_option doc.verso true
 namespace Belay.Sqlite.Model
 
 
-/-- The exact test for the overflow of {lit}`SUM` over each order of its inputs:
-- {name}`RangeExit.never` when some input converts to a double: {lit}`SUM` is then approximate and
-  never fails;
-- else {lean}`(none : Option RangeExit)` when the {name}`Value.sumWeight` of some input is outside
-  the signed 64-bit range: the test does not decide this case;
-- else {name}`rangeExit` over the 64-bit range from zero, with the {name}`Value.sumWeight` of each
-  input.
-
-For example, the inputs {lit}`9223372036854775807, 1, -1` give {name}`RangeExit.sometimes`, and
-the inputs {lit}`2^64, -(2^64)` give {lean}`(none : Option RangeExit)`. When the test gives a case,
-the case describes the orders of the inputs ({lit}`sumOrderTest_describes`). -/
-def sumOrderTest (values : List Value) : Option RangeExit :=
-  if values.all Value.sumIntegerClass then
-    if values.all fun value => fitsInt64Range value.sumWeight then
-      some (rangeExit int64Minimum int64Maximum 0 (values.map Value.sumWeight))
-    else none
-  else some .never
-
 /-- For each state that is not approximate only without the overflow flag, and each value: the
 state after the value has the same property. Proof sketch: only an integer overflow sets the
 flag, and it also makes the state approximate. -/

@@ -49,15 +49,6 @@ def Query.certificateFails (context : EvalContext) (query : Query) (database : D
     let run := query.run context source.rows certificate
     source.fault != .none || run.fault != .none || run.overflow || run.mismatch
 
-/-- The ranked result of a query over a database with a certificate: the ranked result of the run
-on the source rows ({name}`Query.rankedRun`), or no group when {name}`Query.source` gives
-{lean}`(none : Option SourceRows)`. Source rows with zero rows are run, so an aggregate query can
-give a group there, for example the count 0. The
-theorems read it only for a certificate that does not fail. -/
-def Query.rankedRunIn (context : EvalContext) (query : Query) (database : Database)
-    (initial : Option Database) (certificate : BlockCertificate) : Ranked (List Value) :=
-  ((query.source context database initial).map (query.rankedRun context ·.rows certificate)).getD []
-
 /-- For each context, query without a derived source, database, initial database and source rows
 that {name}`Query.source` gives: the meaning of the query is the meaning of the block on the bag
 of the source rows.

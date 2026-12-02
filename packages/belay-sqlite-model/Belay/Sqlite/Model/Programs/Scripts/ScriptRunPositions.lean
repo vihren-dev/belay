@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Programs.Scripts.ScriptPermits
 import Belay.Sqlite.Model.Programs.Scripts.ScriptRunSingleton
 
 set_option doc.verso true

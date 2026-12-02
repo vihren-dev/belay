@@ -32,12 +32,13 @@ abbrev Query.headStep (context : EvalContext) (query : Query) :
 /-- The certainty test of the first two steps of a block: the {lit}`WHERE` step does not choose,
 and the test of the records ({name}`recordsTest`) on the kept rows, chained
 ({name}`CertaintyTest.chain`). It is the first part of the test of the block
-({name}`Query.blockTest`). -/
+({name}`Query.blockTest`). Its decision is {name}`Query.headCertain`. -/
 def Query.headTest (context : EvalContext) (query : Query) :
     CertaintyTest (query.headStep context) :=
-  (show CertaintyTest (whereStep context query) from CertaintyTest.det _ _ _ _).chain
+  ((show CertaintyTest (whereStep context query) from CertaintyTest.det _ _ _ _).chain
     (recordsTest context query) (whereStep_lawful context query).valid_default
-    (recordsStep_lawful context query) (Query.blockStep_links₁ context query)
+    (recordsStep_lawful context query) (Query.blockStep_links₁ context query)).withTest
+    (query.headCertain context) fun _ => rfl
 
 /-- For each context, query and source rows: the sample of the first two steps of the block is
 the list of the records that the evaluator gives with the default certificate on the kept rows.
@@ -46,16 +47,22 @@ theorem Query.headStep_sample (context : EvalContext) (query : Query) (rows : Li
     (query.headStep context).sample rows = records context query (filtered context query rows) {} :=
   recordsStep_sample context query (filtered context query rows)
 
-/-- Whether a query block is listable on the source rows {lit}`rows` (ADR 0035, D9): the window
-keeps no row with the values of the context ({name}`Query.windowEmpty`), or the test of the
-records is true ({name}`Query.headTest`) and the test of the DISTINCT step
-({name}`CertaintyTest.distinctOr`) is true on the sample records. The tie groups and a window that
-keeps rows are not tested. For example, {lit}`SELECT group_concat(v) FROM t LIMIT 0` is listable
-on each rows. For a compound query, the test reads only the fields of the block. -/
-def Query.listableOn (context : EvalContext) (query : Query) (rows : List (List Value)) : Bool :=
-  query.windowEmpty context || ((query.headTest context).test rows &&
-    (CertaintyTest.distinctOr (query.distinct.map sameRecord)).test
-      ((query.headStep context).sample rows))
+/-- For each context, query and source rows: the query is listable on the rows
+({name}`Query.listableOn`) exactly when its window keeps no row ({name}`Query.windowEmpty`), or
+the test of the first two steps ({name}`Query.headTest`) is true on the rows and the test of the
+DISTINCT step ({name}`CertaintyTest.distinctOr`) is true on their sample. Proof sketch: the sample
+is the records of the evaluator ({name}`Query.headStep_sample`), and the DISTINCT test of the
+evaluator ({name}`Query.distinctRecordsCertain`) is the test of the DISTINCT step on them, by
+cases on {lit}`DISTINCT`. -/
+theorem Query.listableOn_eq_steps (context : EvalContext) (query : Query)
+    (rows : List (List Value)) :
+    query.listableOn context rows = (query.windowEmpty context ||
+      ((query.headTest context).test rows &&
+        (CertaintyTest.distinctOr (query.distinct.map sameRecord)).test
+          ((query.headStep context).sample rows))) := by
+  rw [Query.headStep_sample]
+  unfold Query.listableOn Query.distinctRecordsCertain
+  cases query.distinct <;> rfl
 
 /-- For each context, query and source rows: the test of the block is the test of the first two
 steps and the test of the tail on their sample. Proof sketch: by definition of the chain. -/
@@ -73,7 +80,7 @@ theorem Query.listableOn_of_blockTest {context : EvalContext} {query : Query}
     query.listableOn context rows = true := by
   rw [Query.blockTest_test, Query.orderTailCertainty, CertaintyTest.orderTail_test] at certain
   simp only [Bool.and_eq_true] at certain
-  rw [Query.listableOn, Bool.or_eq_true]
+  rw [Query.listableOn_eq_steps, Bool.or_eq_true]
   exact .inr (Bool.and_eq_true_iff.mpr ⟨certain.1, certain.2.1⟩)
 
 /-- For each context, query, query {lit}`bound` that {name}`Query.bindWindow` gives for it with the
@@ -106,7 +113,7 @@ theorem Query.blockStep_meaning_of_listable {context : EvalContext} {query : Que
     (query.blockStep context).meaning (Bag.ofList rows) =
       Ranked.window query.offset query.limit
         ((query.tieGroupRows context rows).map Bag.ofList) := by
-  rw [Query.listableOn, Bool.or_eq_true, Query.windowEmpty_literal context literal,
+  rw [Query.listableOn_eq_steps, Bool.or_eq_true, Query.windowEmpty_literal context literal,
     beq_iff_eq] at listable
   rcases listable with zero | listable
   · rw [Query.blockStep_meaning_of_limit_zero context rows zero, zero, Ranked.window_zero]
@@ -171,16 +178,5 @@ theorem Query.mem_possibleResults_iff_meaningOn {context : EvalContext} {query b
   rw [Query.mem_possibleResults_iff_blockStep (Query.bound_simple found simple) literal
     ((Query.listableOn_bound found rows).trans listable)]
   simp only [Query.meaningOn, found, Option.some.injEq, exists_eq_left']
-
-/-- Whether a query block is listable over a database: it is listable on the source rows that
-{name}`Query.source` gives ({name}`Query.listableOn`). It is {lean}`false` when
-{name}`Query.source` gives {lean}`(none : Option SourceRows)`. {lit}`initial` is the database
-that the sources of the initial origin read; use {lean}`(none : Option Database)` outside a
-two-state observation. -/
-def Query.listable (context : EvalContext) (query : Query) (database : Database)
-    (initial : Option Database := none) : Bool :=
-  match query.source context database initial with
-  | some source => query.listableOn context source.rows
-  | none => false
 
 end Belay.Sqlite.Model.Resolved

@@ -105,10 +105,10 @@ theorem recordsStep_lawful (context : EvalContext) (query : Query) :
     (recordsStep context query).Lawful :=
   recordsStepOf_lawful context query query.aggregate
 
-/-- The certainty test of the step of the records: for an aggregate query, true when the test of
-the step of a group ({name}`groupRecordTest`) is true on each group; always true for any other
-query. -/
-def recordsTestOf (context : EvalContext) (query : Query) :
+/-- The certainty test of the step of the records by the kind of the query: for an aggregate
+query, true when the test of the step of a group ({name}`groupRecordTest`) is true on each group;
+always true for any other query. -/
+def recordsTestCases (context : EvalContext) (query : Query) :
     ∀ aggregate, CertaintyTest (recordsStepOf context query aggregate)
   | true => (show CertaintyTest
         ((groupingStep context query).chain (groupRecordStep context query).each) from
@@ -120,7 +120,15 @@ def recordsTestOf (context : EvalContext) (query : Query) :
     (show CertaintyTest (rowRecordsMap context query) from CertaintyTest.det _ _ _ _).transport
       (fun _ _ => ()) fun _ _ => ((), [])
 
-/-- The certainty test of the step of the records of the query: {name}`recordsTestOf`. -/
+/-- The certainty test of the step of the records: {name}`recordsTestCases`, whose decision is
+{name}`recordsCertainOf`. -/
+def recordsTestOf (context : EvalContext) (query : Query) (aggregate : Bool) :
+    CertaintyTest (recordsStepOf context query aggregate) :=
+  (recordsTestCases context query aggregate).withTest (recordsCertainOf context query aggregate)
+    fun _ => by cases aggregate <;> rfl
+
+/-- The certainty test of the step of the records of the query: {name}`recordsTestOf`. Its
+decision is {name}`recordsCertain`. -/
 def recordsTest (context : EvalContext) (query : Query) :
     CertaintyTest (recordsStep context query) :=
   recordsTestOf context query query.aggregate

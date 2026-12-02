@@ -113,23 +113,6 @@ theorem foldl_add_filter_notNull : ∀ (values : List Value) (state : SumState),
     · cases value <;> simp [Value.isNull] at null
       simpa [Value.isNull, SumState.add, Value.sumInput?] using foldl_add_filter_notNull rest state
 
-/-- A sufficient test that {lit}`SUM`, {lit}`AVG` and {lit}`TOTAL` reach one state over each order
-of the values: each value is NULL or converts to an integer, and {name}`sumOrderTest` gives
-{name}`RangeExit.never`. For example, it is true for {lit}`1, 2, 3`, and false for
-{lit}`9223372036854775807, 1, -1` and for a list with a REAL. A false result does not decide: one
-REAL alone has one order, but the test is false. -/
-def sumStateCertain (values : List Value) : Bool :=
-  values.all Value.sumIntegerClass && sumOrderTest values == some .never
-
-/-- A sufficient test that {lit}`SUM` gives one value over each order of the values: the state is
-certain
-({name}`sumStateCertain`), or {name}`sumOrderTest` gives {name}`RangeExit.always`, so that each
-order fails and the value of {lit}`SUM` is NULL. Whether the call fails is not part of the value:
-{name}`Resolved.Aggregate.fails` reports it. A false result does not decide, as for
-{name}`sumStateCertain`. -/
-def sumValueCertain (values : List Value) : Bool :=
-  sumStateCertain values || sumOrderTest values == some .always
-
 namespace Resolved
 
 /-- For each context, operand and list of rows on whose operand values {name}`sumValueCertain` is

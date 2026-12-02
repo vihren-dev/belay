@@ -109,10 +109,12 @@ theorem groupRecordStep_lawful (context : EvalContext) (query : Query) :
   Step.lawful_of_sameResults (composedGroupStep_lawful ..) (groupRecordStep_sameResults ..)
 
 /-- The certainty test of the step of a group: the test of the composed step
-({name}`composedGroupTest`), true when the test of each call and of each reader is true. -/
+({name}`composedGroupTest`), true when the test of each call and of each reader is true. Its
+decision is {name}`groupRecordCertain`. -/
 def groupRecordTest (context : EvalContext) (query : Query) :
     CertaintyTest (groupRecordStep context query) :=
-  (composedGroupTest context query).ofSameResults (groupRecordStep_sameResults ..)
+  ((composedGroupTest context query).ofSameResults (groupRecordStep_sameResults ..)).withTest
+    (groupRecordCertain context query) fun _ => rfl
 
 /-- For each context, query and list of rows: the sample of the step of a group is the record
 that the evaluator gives with the default certificate. -/

@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.RunningSumOrders
+import Belay.Sqlite.Model.Queries.Evaluation.SumCertain
 
 set_option doc.verso true
 
@@ -13,17 +14,6 @@ the rows, when the start and each weight are in the range. This file has no SQL 
 namespace Belay.Sqlite.Model
 
 variable {α : Type}
-
-/-- The three cases for the arrangements of a list: in no arrangement, in some arrangements but
-not all, or in each arrangement a running sum leaves the range. -/
-inductive RangeExit where
-  /-- No arrangement leaves the range. -/
-  | never
-  /-- Some arrangement leaves the range, and some arrangement does not. -/
-  | sometimes
-  /-- Each arrangement leaves the range. -/
-  | always
-  deriving DecidableEq, Repr
 
 /-- The proposition that a case states about the arrangements of {lit}`rows`, for a property
 {lit}`leaves` of a list:
@@ -66,20 +56,6 @@ theorem RangeExit.describes_congr (outcome : RangeExit) {first second : List α 
   · exact and_congr (exists_congr fun a => and_congr_right fun p => same a p)
       (exists_congr fun a => and_congr_right fun p => not_congr (same a p))
   · exact forall_congr' fun a => forall_congr' fun p => same a p
-
-/-- The test. For bounds {lit}`low` and {lit}`high`, a start and a list of weights, it gives:
-- {name}`RangeExit.always` when the start plus the sum of the weights is outside the range;
-- else {name}`RangeExit.never` when the start plus the {name}`negativePart` is at least
-  {lit}`low` and the start plus the {name}`positivePart` is at most {lit}`high`;
-- else {name}`RangeExit.sometimes`.
-
-For example, over the range of 64-bit integers from zero, the weights
-{lit}`[9223372036854775807, 1, -1]` give {name}`RangeExit.sometimes`. -/
-def rangeExit (low high start : Int) (weights : List Int) : RangeExit :=
-  if low ≤ start + weights.sum ∧ start + weights.sum ≤ high then
-    if low ≤ start + negativePart weights ∧ start + positivePart weights ≤ high then .never
-    else .sometimes
-  else .always
 
 /-- The law of the test. For all bounds, start, weight function and list {lit}`rows`: if the start
 is in the range and the weight of each row is in the range, then {name}`rangeExit` of the weights

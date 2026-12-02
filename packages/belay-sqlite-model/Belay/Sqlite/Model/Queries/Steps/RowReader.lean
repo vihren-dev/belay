@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model.Certificates.Certainty
+import Belay.Sqlite.Model.Queries.Steps.CallCertain
 import Belay.Sqlite.Model.Bags.Bag
 
 set_option doc.verso true
@@ -88,7 +89,7 @@ theorem readerStep_run_cases {fallback : List α → α} {empty : α} {read : α
 group as on the fallback row. Then each valid choice reads that value. -/
 def CertaintyTest.readerStep [BEq β] [LawfulBEq β] (fallback : List α → α) (empty : α)
     (read : α → β) : CertaintyTest (Resolved.readerStep fallback empty read) where
-  test rows := rows.all fun row => read row == read (fallback rows)
+  test := readerCertain fallback read
   same_result rows ht c₁ c₂ v₁ v₂ := by
     have same : ∀ c, (Resolved.readerStep fallback empty read).valid rows c = true →
         (Resolved.readerStep fallback empty read).stepWith rows c = read (fallback rows) := by

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SelectCalmRule
 import Belay.Sqlite.Model.Queries.Evaluation.SelectProjectionRules
 import Belay.Sqlite.Model.Queries.Evaluation.ExprContextLaws

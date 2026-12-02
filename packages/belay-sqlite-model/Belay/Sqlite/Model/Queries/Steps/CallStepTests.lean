@@ -87,7 +87,8 @@ def arrangedCallWhen (context : EvalContext) (call : Aggregate)
   (CertaintyTest.arrangedWhen _ certain same).ofSameResults
     (sameResults_arranged context call meaning runs)
 
-/-- The certainty test of an aggregate call, for the step {name}`callStep`:
+/-- The certainty test of an aggregate call by its form, for the step {name}`callStep`; its
+decision is {name}`callCertain` ({lit}`callTest`):
 - {lit}`count(*)` and {lit}`count(x)`: true on each group;
 - {lit}`min` and {lit}`max`: true when the extremum class of the operand values has one member
   ({name}`extremumCertain`);
@@ -101,7 +102,8 @@ def arrangedCallWhen (context : EvalContext) (call : Aggregate)
   that it reads. {lit}`group_concat` skips a row with a NULL operand, and
   {lit}`json_group_object` skips a row with a NULL label; {lit}`json_group_array` reads each row.
   The test of equal values of {lit}`sum`, {lit}`avg` and {lit}`total` also skips a NULL operand. -/
-def callTest (context : EvalContext) : (call : Aggregate) → CertaintyTest (callStep context call)
+def callTestCases (context : EvalContext) :
+    (call : Aggregate) → CertaintyTest (callStep context call)
   | .countRows => (CertaintyTest.det ..).ofSameResults (sameResults_orderFree context _
     (fun _ => rfl) (fun _ _ => rfl) fun _ _ => Aggregate.countRows_perm _)
   | .count _ => (CertaintyTest.det ..).ofSameResults (sameResults_orderFree context _
@@ -147,6 +149,11 @@ def callTest (context : EvalContext) : (call : Aggregate) → CertaintyTest (cal
     (fun row => (operand.eval context row, separator.map (·.eval context row)))
     (fun item => !item.1.isNull) groupConcatValue (fun _ => rfl)
     fun items => by rw [groupConcatValue, groupConcatValue, concatRows_filter]
+
+/-- The certainty test of an aggregate call, for the step {name}`callStep`: the test of its form
+({name}`callTestCases`), whose decision is {name}`callCertain`. -/
+def callTest (context : EvalContext) (call : Aggregate) : CertaintyTest (callStep context call) :=
+  (callTestCases context call).withTest (callCertain context call) fun _ => by cases call <;> rfl
 
 /-- For each context, operand and list of rows: the certainty test of {lit}`count(x)` is true on
 the rows, and so is the test of {lit}`count(*)`. Proof sketch: both tests are the test of a step

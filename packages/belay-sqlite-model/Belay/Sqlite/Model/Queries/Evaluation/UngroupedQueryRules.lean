@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateLaws
 import Belay.Sqlite.Model.Queries.Evaluation.PlainQueryRules
 import Belay.Sqlite.Model.Queries.Evaluation.SelectSubqueryRules
 import Belay.Sqlite.Model.Queries.Evaluation.SelectAggregateRules

@@ -1,16 +1,15 @@
 import Belay.Sqlite.Model.Queries.Steps.GroupBlock
-import Belay.Sqlite.Model.Certificates.CertaintyChain
 
 set_option doc.verso true
 
 /-!
-# The law and the certainty test of the composed step of a group
+# The law of the composed step of a group
 
 The readers of a group read rows of the group: the row of the evaluator
 ({name}`Belay.Sqlite.Model.Resolved.Query.groupRow`) is a row of the group, or the empty row of a
 group without rows. So each reader is lawful ({lit}`readerStep_lawful`), and the combinators give
-the law of {lit}`composedGroupStep` ({lit}`composedGroupStep_lawful`). Its certainty test
-({lit}`composedGroupTest`) is true when the test of each call and of each reader is true.
+the law of {lit}`composedGroupStep` ({lit}`composedGroupStep_lawful`). Its certainty test is in
+{lit}`GroupBlockTests.lean`.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -127,47 +126,5 @@ and of the readers. -/
 theorem composedGroupStep_lawful (context : EvalContext) (query : Query) :
     (composedGroupStep context query).Lawful :=
   Step.lawful_once (groupCallsStep_lawful ..) (groupBlock_blockLawful ..)
-
-/-- The certainty test of the step of a result column: the test of its reader or of its call. -/
-def columnTest (context : EvalContext) (query : Query) (readers : EvalContext) :
-    ∀ column, CertaintyTest (columnStep context query readers column)
-  | (.scalar expression, index) =>
-    (CertaintyTest.readerStep (query.columnFallback context index) []
-      (expression.eval readers ·)).transport _ _
-  | (.aggregate call, _) => show CertaintyTest (aggregateColumnStep context call) from
-    (callTest context call).transport (fun _ (choice : ColumnChoice) => choice.1)
-      fun _ choice => (choice, none)
-
-/-- The certainty test of the step of an {lit}`ORDER BY` term: the test of its reader. -/
-def termTest (context : EvalContext) (query : Query) (readers : EvalContext) :
-    ∀ term, CertaintyTest (termStep context query readers term)
-  | ({ key := .expression expression, .. }, _) =>
-    CertaintyTest.readerStep (query.groupRow context) [] (expression.eval readers ·)
-  | ({ key := .output _, .. }, _) => CertaintyTest.fixedStep _
-
-/-- The certainty test of the step of an optional condition: the test of its reader. -/
-def havingTest (context : EvalContext) (query : Query) (readers : EvalContext) :
-    ∀ having, CertaintyTest (havingStep context query readers having)
-  | some condition => CertaintyTest.readerStep (query.groupRow context) []
-      fun row => truthy (condition.eval readers row)
-  | none => CertaintyTest.fixedStep _
-
-/-- The certainty test of the readers of a group: true when the test of each reader is true. -/
-def groupBlockTest (context : EvalContext) (query : Query) (values : List Value) :
-    CertaintyTest (groupBlock context query values) :=
-  (((CertaintyTest.allMap Bag.ofList _ (columnTest context query (query.readersContext context
-      values)) query.columns.zipIdx).pair
-    (CertaintyTest.allMap Bag.ofList _ (termTest context query (query.readersContext context
-      values)) query.orderBy.zipIdx)).pair
-    (havingTest context query (query.readersContext context values) query.having)).mapOut
-    fun _ => rfl
-
-/-- The certainty test of the composed step of a group: true on a group when the test of each
-call is true on it and the test of each reader is true on it after the calls of the sample. -/
-def composedGroupTest (context : EvalContext) (query : Query) :
-    CertaintyTest (composedGroupStep context query) :=
-  CertaintyTest.once (CertaintyTest.allMap Bag.ofList _ (callTest context) query.groupCalls)
-    (fun run => groupBlockTest context query ((groupCallsStep context query).shown run))
-    (groupCallsStep_lawful ..).valid_default (groupBlock_blockLawful ..)
 
 end Belay.Sqlite.Model.Resolved

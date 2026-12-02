@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Schema.Dispatch.PermittedOutput
 import Belay.Sqlite.Model.Programs.Scripts.QueryStepOutput
 import Belay.Sqlite.Model.Schema.Dispatch.TwoStateStatementLaws
 

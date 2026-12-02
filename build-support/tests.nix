@@ -374,8 +374,11 @@ in {
   # The old `model` suite is four suites, one for each area of the model: on hosted macOS it took
   # more than its 1200 s limit (#353). Each suite should take at most half of the limit there.
   # `compile_checks` is in `tests/shared_table_shape_test.py`, a test file of `schemaChanges`.
+  # tests/model_run_imports_test.py reads the imports of the conformance package's Lean files.
   model = suite "model" {
-    inputs = modelInputs ++ [ (root + /tests/shared_table_shape_test.py) ];
+    inputs = modelInputs ++ [ (root + /tests/shared_table_shape_test.py) (fs.difference
+      (fs.fileFilter (file: file.hasExt "lean") (root + /packages/verifier-conformance))
+      (fs.maybeMissing (root + /packages/verifier-conformance/.lake))) ];
     runtime = conformance;
     tools = modelTools;
   };

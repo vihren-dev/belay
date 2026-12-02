@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.QueryReadiness
+import Belay.Sqlite.Model.Schema.Dispatch.QueryReadinessLaws
 import Belay.Sqlite.Model.Queries.Steps.BlockLaws
 import Belay.Sqlite.Model.Queries.Steps.KeyedEntries
 import Belay.Sqlite.Model.Queries.Steps.CallSteps

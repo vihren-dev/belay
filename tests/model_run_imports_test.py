@@ -1,0 +1,138 @@
+"""The conformance run imports no file of laws of the query steps, the evaluation or the dispatch.
+
+The run of the conformance harness classifies each case with the module
+`VerifierConformance.Tooling.Conformance.Classify`, and each mutant of the mutant suites builds
+only the import closure of that module. A law file in the closure makes each mutant build longer
+and lets an edit of a law break the run. So no module of the directories `Queries/Steps`,
+`Queries/Evaluation` and `Schema/Dispatch` of the model in the closure declares a theorem (ADR
+0035, slice 2): the definitions that the run evaluates are in definition files, and their laws
+are in other files. The modules in `EARLIER_LAW_MODULES` were in the closure with their small
+lemmas before slice 2; the list only gets shorter, and the test names an entry that the rule no
+longer needs. The kernel test asks the pinned compiler for the imports of all source files of the
+built model package and of the conformance package in one call (`lean --deps-json`); the unit
+tests check the rule on a map of imports and the theorem match on text.
+"""
+
+from collections.abc import Collection, Mapping, Sequence
+from pathlib import Path
+import json
+import re
+
+import pytest
+
+from tests.model_finder_imports_test import DEPS_DEADLINE_SECONDS, header_imports
+from tests.runtime_fixtures import require_file
+from tests.runtime_support import run_command
+
+ROOT = Path(__file__).resolve().parents[1]
+CLASSIFY = "VerifierConformance.Tooling.Conformance.Classify"
+"""The module of the conformance run whose import closure the rule restricts."""
+MODEL = "Belay.Sqlite.Model."
+"""The module prefix of the model package."""
+LAW_FREE_DIRECTORIES = ("Queries.Steps.", "Queries.Evaluation.", "Schema.Dispatch.")
+"""The module prefixes, below `MODEL`, of the directories whose modules in the closure declare
+no theorem."""
+EARLIER_LAW_MODULES = frozenset(MODEL + name for name in (
+    "Queries.Evaluation.Comparison", "Queries.Evaluation.ExprFault", "Queries.Evaluation.GroupRow",
+    "Queries.Evaluation.QueryWindow", "Queries.Evaluation.Scalar", "Queries.Evaluation.Truth",
+    "Schema.Dispatch.QueryFunctions", "Schema.Dispatch.Subqueries",
+    "Schema.Dispatch.ViewTableInfo"))
+"""The modules that were in the closure with a theorem before slice 2 of ADR 0035: evaluator and
+dispatch definitions with a few lemmas, mostly `simp` lemmas, beside them."""
+THEOREM = re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|nonrec)\s+)*theorem\s", re.M)
+"""A theorem declaration at the start of a line, also after attributes and modifiers."""
+
+
+def declares_theorem(text: str) -> bool:
+    """Whether the Lean source `text` declares a theorem (`THEOREM`)."""
+    return THEOREM.search(text) is not None
+
+
+def import_closure(imports: Mapping[str, Sequence[str]], start: str) -> dict[str, str]:
+    """Each module that `start` reaches through `imports`, with the module that imports it first
+    in a search from `start` (`start` maps to itself)."""
+    parents = {start: start}
+    pending = [start]
+    while pending:
+        module = pending.pop()
+        for imported in imports.get(module, ()):
+            if imported not in parents:
+                parents[imported] = module
+                pending.append(imported)
+    return parents
+
+
+def run_law_problems(imports: Mapping[str, Sequence[str]],
+                     law_modules: Collection[str]) -> list[str]:
+    """Each module in the closure of `CLASSIFY` below a prefix of `LAW_FREE_DIRECTORIES` that is in
+    `law_modules`, the modules that declare a theorem, and not in `EARLIER_LAW_MODULES`, with the
+    module that imports it; and each entry of `EARLIER_LAW_MODULES` that is no longer in the
+    closure or declares no theorem. `imports` maps each module to the modules of its header."""
+    parents = import_closure(imports, CLASSIFY)
+    restricted = {module for module in parents if module.startswith(MODEL)
+                  and module[len(MODEL):].startswith(LAW_FREE_DIRECTORIES)}
+    problems = [f"{module} declares a theorem and {parents[module]} imports it"
+                for module in sorted(restricted & set(law_modules) - EARLIER_LAW_MODULES)]
+    problems += [f"{module} is not a law module of the closure; remove it from EARLIER_LAW_MODULES"
+                 for module in sorted(EARLIER_LAW_MODULES - (restricted & set(law_modules)))]
+    return problems
+
+
+@pytest.mark.unit
+@pytest.mark.timeout(10)
+def test_problems_name_a_new_law_module_and_a_stale_entry() -> None:
+    """`run_law_problems` names a law module of the query steps that the closure reaches through a
+    definition file, and an earlier entry that the closure no longer reaches; it accepts a law
+    module outside the closure, a law module of another directory and the earlier entries."""
+    steps, laws = MODEL + "Queries.Steps.Block", MODEL + "Queries.Steps.BlockLaws"
+    earlier = sorted(EARLIER_LAW_MODULES)
+    imports = {CLASSIFY: [steps, MODEL + "Bags.BagLaws", *earlier[1:]], steps: [laws],
+               MODEL + "Queries.Steps.Other": [MODEL + "Queries.Steps.OtherLaws"]}
+    law_modules = {laws, MODEL + "Bags.BagLaws", MODEL + "Queries.Steps.OtherLaws", *earlier}
+    assert run_law_problems(imports, law_modules) == [
+        f"{laws} declares a theorem and {steps} imports it",
+        f"{earlier[0]} is not a law module of the closure; remove it from EARLIER_LAW_MODULES"]
+
+
+@pytest.mark.unit
+@pytest.mark.timeout(10)
+def test_theorem_match_sees_attributes_and_modifiers() -> None:
+    """`declares_theorem` finds a theorem after attributes and modifiers, and not a theorem in a
+    docstring, an indented `have` or a definition."""
+    assert declares_theorem("@[simp] theorem a : True := trivial")
+    assert declares_theorem("def b := 1\nprivate theorem c : True := trivial")
+    assert not declares_theorem("/-- The theorem says. -/\ndef d := 1\n  have e : True := trivial")
+
+
+def package_modules(package: Path) -> dict[str, Path]:
+    """The Lean source files of the package directory `package` outside `.lake`, by module name."""
+    return {".".join(path.relative_to(package).with_suffix("").parts): path
+            for path in sorted(package.rglob("*.lean"))
+            if ".lake" not in path.relative_to(package).parts}
+
+
+@pytest.mark.integration
+@pytest.mark.kernel
+@pytest.mark.requires_lean("compiler")
+@pytest.mark.timeout(120)
+def test_conformance_run_imports_no_new_law_module(runtime_root: Path, lean_sysroot: Path) -> None:
+    """No module of the query steps, the evaluation or the dispatch in the closure of `CLASSIFY`
+    declares a theorem, except `EARLIER_LAW_MODULES` (`run_law_problems`). The imports come from
+    `lean --deps-json` over the built model package of the runtime root and the conformance
+    package of the repository, which has no copy in the runtime root."""
+    model = runtime_root / "packages/belay-sqlite-model"
+    require_file(model / ".lake/build/lib/lean/Belay/Sqlite/Model.olean")
+    conformance = ROOT / "packages/verifier-conformance"
+    files = {**package_modules(model), **package_modules(conformance)}
+    assert CLASSIFY in files and MODEL + "Queries.Steps.BlockListable" in files, (
+        f"the sources are missing in {model} or {conformance}; check `--runtime-root`")
+    result = run_command([str(lean_sysroot / "bin/lean"), "--deps-json", *map(str, files.values())],
+                         cwd=ROOT, timeout=DEPS_DEADLINE_SECONDS)
+    assert result.returncode == 0, result.diagnostic()
+    headers = json.loads(result.stdout).get("imports")
+    assert isinstance(headers, list) and len(headers) == len(files), result.stdout[:200]
+    imports = {module: header_imports(path, header)
+               for (module, path), header in zip(files.items(), headers, strict=True)}
+    law_modules = {module for module, path in files.items() if declares_theorem(path.read_text())}
+    problems = run_law_problems(imports, law_modules)
+    assert problems == [], f"the conformance run imports law modules: {problems}"
