@@ -4,9 +4,10 @@ Created 2026-11-30.
 Task: [20261130-composable-bag-results.task.md](20261130-composable-bag-results.task.md).
 Specification: [ADR 0035](../docs/adr/adr-0035-composable-bag-results.md). Status: OPEN. Slice 2 is
 complete, and its two pull requests are open: the model work on top of pull request 503, and the
-judge change (corpus 59, its claims and the lock) on top of the model work. This order is a
-deviation: D10 and the task file name the judge change as the first pull request. Outstanding: the
-owner decision on this order, and the owner decision on the loss in group S02 (compiled decisions
+judge change (corpus 59, its claims and the lock) on top of the model work. This layout has two
+deviations: D10 and the task file name the judge change as the first pull request, and the task
+file puts the authored cases in it, but the authored cases are in the model work. Outstanding: the
+owner decision on this layout, and the owner decision on the loss in group S02 (compiled decisions
 of query claims). The owner decided on
 2026-12-02 to stop after slice 2: slice 3 does not start.
 
@@ -710,7 +711,9 @@ on a choice.
     its writer test and `integrity/judge.lock.json` are one commit on top, the judge pull
     request, as in the pull requests of ADR 0030. The claims of corpus 59 need the model of
     slice 2: the verdict of the judge change alone, on the model of slice 1, fails. The owner
-    decides if this order stays or if the task file changes.
+    decides between two options: to stack the pull requests again as D10 and the task file
+    specify (the judge change first, with the authored cases), or to approve an exception to
+    D10 with its date, which the task file then records.
   - Checks run locally before the pull requests: `just dev-build`, `just test-full`,
     `just dev-verdict`, and by name the mutant tests of the changed tables
     (`test_every_comparison_mutant_changes_a_verdict[integer_as_double]`,
