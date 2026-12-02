@@ -5,8 +5,8 @@ set_option doc.verso true
 /-! Laws of the readiness check of a query ({name}`Belay.Sqlite.Model.Resolved.Query.readiness`):
 the effect of a query is the error of its run, a query that is not compound and not an aggregate
 query does not overflow, and a check that does not refuse rules out a fault of the source rows.
-The definitions are in {lit}`QueryReadiness.lean`, so that the conformance run imports them
-without these laws. -/
+The definitions are in {lit}`QueryReadiness.lean`, which gives them independently of these
+proofs. -/
 
 namespace Belay.Sqlite.Model.Resolved
 

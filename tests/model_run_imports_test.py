@@ -39,41 +39,57 @@ EARLIER_LAW_MODULES = frozenset(MODEL + name for name in (
     "Schema.Dispatch.ViewTableInfo"))
 """The modules that were in the closure with a theorem before slice 2 of ADR 0035: evaluator and
 dispatch definitions with a few lemmas, mostly `simp` lemmas, beside them."""
-THEOREM = re.compile(r"(?<![\w.'«])theorem(?![\w'!?»])")
-"""The keyword `theorem`, which no identifier can be without `«»`."""
+THEOREM = re.compile(r"(?<![\w.'])theorem(?![\w'!?])")
+"""The keyword `theorem`, which no identifier can be; `lean_code` removes the quoted names
+`«…»`."""
 CHARACTER = re.compile(r"'(?:\\.|[^\\'\n])'")
 """A character literal, which can hold a quotation mark."""
+RAW_STRING = re.compile(r'r(#*)"')
+"""The start of a raw string `r#"…"#`, which ends at a quotation mark and the same hashes."""
 NAME_END = re.compile(r"[\w'!?]")
-"""A character that can end a name; a prime after it is part of the name."""
+"""A character that can end a name: a prime or an `r` after it is part of the name."""
+
+
+def skipped_token_end(text: str, index: int) -> int | None:
+    """The end of the comment, string, character literal or quoted name that starts at `index` in
+    the Lean source `text`, or `None` when no such token starts there. Block comments nest."""
+    after_name = index > 0 and NAME_END.match(text[index - 1]) is not None
+    if text.startswith("/-", index):
+        depth, index = 1, index + 2
+        while depth and index < len(text):
+            pair = text[index:index + 2]
+            depth += 1 if pair == "/-" else -1 if pair == "-/" else 0
+            index += 2 if pair in ("/-", "-/") else 1
+        return index
+    if text.startswith("--", index):
+        end = text.find("\n", index)
+        return len(text) if end < 0 else end
+    raw = None if after_name else RAW_STRING.match(text, index)
+    if raw:
+        end = text.find('"' + raw.group(1), raw.end())
+        return len(text) if end < 0 else end + 1 + len(raw.group(1))
+    if text[index] == '"':
+        index += 1
+        while index < len(text) and text[index] != '"':
+            index += 2 if text[index] == "\\" else 1
+        return index + 1
+    if text[index] == "«":
+        end = text.find("»", index)
+        return len(text) if end < 0 else end + 1
+    literal = None if after_name else CHARACTER.match(text, index)
+    return literal.end() if literal else None
 
 
 def lean_code(text: str) -> str:
-    """The Lean source `text` without comments, docstrings, strings and character literals,
-    which can hold the word `theorem`. Block comments nest; a prime after a name character is
-    part of the name."""
+    """The Lean source `text` with a space for each comment, docstring, string, character literal
+    and quoted name (`skipped_token_end`), which can hold the word `theorem`; the space keeps the
+    tokens on its two sides apart."""
     kept: list[str] = []
-    index, depth = 0, 0
+    index = 0
     while index < len(text):
-        pair = text[index:index + 2]
-        if depth:
-            depth += 1 if pair == "/-" else -1 if pair == "-/" else 0
-            index += 2 if pair in ("/-", "-/") else 1
-        elif pair == "/-":
-            depth, index = 1, index + 2
-        elif pair == "--":
-            end = text.find("\n", index)
-            index = len(text) if end < 0 else end
-        elif text[index] == '"':
-            index += 1
-            while index < len(text) and text[index] != '"':
-                index += 2 if text[index] == "\\" else 1
-            index += 1
-        elif text[index] == "'" and not (index and NAME_END.match(text[index - 1])):
-            literal = CHARACTER.match(text, index)
-            index = literal.end() if literal else index + 1
-        else:
-            kept.append(text[index])
-            index += 1
+        end = skipped_token_end(text, index)
+        kept.append(text[index] if end is None else " ")
+        index = index + 1 if end is None else end
     return "".join(kept)
 
 
@@ -133,7 +149,7 @@ def test_problems_name_a_new_law_module_and_a_stale_entry() -> None:
 @pytest.mark.timeout(10)
 def test_theorem_match_sees_attributes_and_modifiers() -> None:
     """`declares_theorem` finds a theorem after attributes and modifiers and at any indentation,
-    and not the word in a docstring, a nested block comment, a line comment, a string or a name."""
+    and not the word in a docstring, a nested block comment, a line comment, a string, a quoted name or a name."""
     assert declares_theorem("@[simp] theorem a : True := trivial")
     assert declares_theorem("def b := 1\nprivate theorem c : True := trivial")
     assert declares_theorem("section\n  @[simp]\n  protected theorem d : True := trivial")
@@ -141,6 +157,9 @@ def test_theorem_match_sees_attributes_and_modifiers() -> None:
     assert not declares_theorem("/-- A doc.\ntheorem says. -/\ndef g := 1")
     assert not declares_theorem("/- /- nested -/\ntheorem h : True := trivial -/\ndef i := 1")
     assert not declares_theorem("def j := \"theorem\" -- theorem\ndef theorem_k := j.theorems")
+    assert declares_theorem("private/- note -/theorem l : True := trivial")
+    assert declares_theorem('def m := r#"a "quote""#\ntheorem n : True := trivial')
+    assert not declares_theorem("def «a theorem name» := 1")
 
 
 def package_modules(package: Path) -> dict[str, Path]:
