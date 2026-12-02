@@ -53,7 +53,8 @@ private def integerValue : Value → Option Int
 
 /-- The normal comparator orders SQL values first, the real representation second and the
 integer value third. Values of different storage ranks are already ordered before the
-tie-breaks. -/
+tie-breaks. Proof sketch: the proof splits on the constructors of both values; the cases with a
+real remain, and each closes by a split on whether {name}`realScaled` gives a value. -/
 private theorem compareNormal_lex : compareNormal =
     compareLex Value.compare (compareLex (compareOn realBits) (compareOn integerValue)) := by
   funext a b
