@@ -474,6 +474,27 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   `Run.query_overflow_calmTable` and `Run.query_returns_catalog_rows`; the surface
   fixtures of part F need the same edit.
 
+- 2026-12-02, part C, the authored cases of slice 2, in the main line: corpus 59
+  (`conformance/corpus-v59`, 25 cases, recorded from native SQLite by
+  `conformance/permitted_result_evidence.py` from
+  `conformance/authored_permitted_results.py`) with its claim in `judge/claims.json`.
+  15 cases are in `mustAgree`: DISTINCT over rows that are equal and differ (NOCASE,
+  RTRIM, two columns, ORDER BY, LIMIT, integer and real), the grouping column under
+  NOCASE, `group_concat`, `string_agg`, `json_group_array`, `min` and `max` over ties,
+  HAVING over such an aggregate, and a literal and a bound `LIMIT` of 0. 10 control
+  cases record the boundary of the slice: the DISTINCT in `INSERT … SELECT`, a derived
+  source, a common table, a view, a compound term, a trigger step and next to a
+  subquery, and a bare column next to an aggregate, which ADR 0035 leaves refused.
+  The trigger control is refused by the rule for the source of an `INSERT` in a
+  trigger, before the DISTINCT check.
+  These commits belong to the judge pull request. The judge lock is not made yet
+  (`just judge-lock` when the pull request is assembled), so the lock check of Nix
+  fails until then.
+  Tests: `tests/conformance_permitted_results_test.py`,
+  `tests/conformance_grouping_corpus_writers_test.py`, `tests/test_judge.py`,
+  `tests/test_locked_corpora_inventory.py`, `tests/test_nix_test_targets.py`,
+  `tests/test_test_ownership.py`.
+
 ## Correction of ADR 0035 D3
 
 - D3 gave a type without the proof; the ADR is corrected in the same commit as this note, and
