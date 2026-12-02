@@ -7,12 +7,16 @@ namespace Belay.Sqlite
 
 open Belay.Sqlite.Model
 
-/-- Success rule of a ready read: for every query script of one SELECT statement with its values,
-database {lit}`db`, database {lit}`catalog` whose catalog {lit}`db` has, query {lit}`selected`,
-catalog position and catalog table {lit}`shape`, under the premises of
-{name}`Connection.readyRead_of_catalog`, the script does not fail on {lit}`db` ({name}`Fails`),
-and its output on {lit}`db` ({name}`Script.outputOn`) does not end the run
-({name}`Output.endsRun`). The output can be a permitted result.
+/-- For every one-statement query script, parameter values and databases with the same catalog,
+suppose the following conditions hold:
+* Its SELECT statement resolves on the catalog to a calm query without subqueries or a compound.
+* The only source is the table at a position where the catalog contains the given table shape.
+* Neither LIMIT nor OFFSET is a parameter.
+* The overflow test in the context of the values gives {lean}`some false` on the scanned rows
+  at that position in the database ({name}`Database.scanAt`).
+
+Then the script does not fail on that database ({name}`Fails`), and the test for an output that
+ends the run gives false ({name}`Script.outputOn`, {name}`Output.endsRun`).
 Proof sketch: {name}`Connection.readyRead_of_catalog` gives the readiness on the connection of
 {lit}`db`, so the step continues with an output that shows a result
 ({name}`runScriptStep_query_meaning`); such an output is no error and does not end the run
@@ -53,10 +57,9 @@ theorem Script.outputOn_ready_catalog {script : Script} (query : script.isQuery 
   cases output <;> simp_all [Output.returnsError, Output.isError]
 
 /-! The success rule of a calm SELECT over one table, over a catalog (ADR 0035, D9): when the read
-has the premises of {name}`Belay.Sqlite.Script.outputOn_ready_catalog` above, which include an overflow test
-that gives {lean}`some false`, the output of the read neither fails nor ends the run, whether the
-model lists its results or gives a permitted result ({name}`Belay.Sqlite.Model.Output.permitted`).
-With
+meets the premises of {name}`Belay.Sqlite.Script.outputOn_ready_catalog`, its output neither
+fails nor ends the run. This holds for listed and permitted results
+({name}`Belay.Sqlite.Model.Output.permitted`). With
 {name}`Belay.Sqlite.Succeeds.of_query` it gives the success of the read. -/
 
 end Belay.Sqlite
