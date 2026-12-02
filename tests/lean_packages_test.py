@@ -78,7 +78,11 @@ def test_package_output_compiles_nothing(package: str, runtime_root: Path, tmp_p
 
 
 def test_installed_core_and_codec_consumer(runtime_root: Path, tmp_path: Path) -> None:
-    """An unrelated consumer imports both libraries and checks a syntax roundtrip and a refusal."""
+    """Import the core and codec from the model output of build-support/lean-package.nix.
+
+    A consumer outside Lake checks that the installed libraries suffice for a syntax roundtrip
+    and for the rejection of a JSON integer outside the UInt8 range.
+    """
     source = tmp_path / "Consumer.lean"
     source.write_text('''import Belay.Sqlite.Model
 import Belay.Sqlite.Model.Frontend.Codecs.Resolution

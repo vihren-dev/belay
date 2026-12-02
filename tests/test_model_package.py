@@ -1,4 +1,4 @@
-"""The standalone model and codec build independently, and the core imports only Lean's prelude and one Lean module."""
+"""Check the model import boundaries for the core, finders and other packages."""
 
 from pathlib import Path
 import re
