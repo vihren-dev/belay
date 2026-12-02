@@ -9,9 +9,8 @@ propositions with them ({lit}`Holds`, {lit}`Empty` and {lit}`Fails`). -/
 
 namespace Belay.Sqlite.Model
 
-/-- {lit}`output.returnsResult Q`: the output is one successful ranked result that has the
-property {lit}`Q`, or a nonempty choice of ranked results that all have it. In terms of the
-formula:
+/-- {lit}`output.returnsResult permits Q` tests the property of the ranked results. At a
+permitted output, every result admitted by {lit}`permits` must satisfy {lit}`Q`.
 
 * {name}`Output.rows` with the ranked rows {lit}`result`: {lit}`Q result`;
 * {name}`Output.oneOf` with the results {lit}`results`: the list is not empty and each result
@@ -79,14 +78,16 @@ noncomputable def Output.hasNoRows (permits : Bags.Ranked (List Value) → Prop)
     (output : Output) : Bool :=
   decide (output.returnsResult permits (·.toBag.card = 0))
 
-/-- The row-presence decision holds exactly when each result has a row.
+/-- For every output and statement predicate, {name}`Output.hasRows` is true exactly when
+{name}`Output.returnsResult` holds with that predicate for a nonzero row count.
 Proof sketch: unfold the decision. -/
 theorem Output.hasRows_iff_returnsResult (output : Output)
     (permits : Bags.Ranked (List Value) → Prop) :
     output.hasRows permits = true ↔ output.returnsResult permits (·.toBag.card ≠ 0) := by
   simp [Output.hasRows]
 
-/-- The row-absence decision holds exactly when each result has zero rows.
+/-- For every output and statement predicate, {name}`Output.hasNoRows` is true exactly when
+{name}`Output.returnsResult` holds with that predicate for a zero row count.
 Proof sketch: unfold the decision. -/
 theorem Output.hasNoRows_iff_returnsResult (output : Output)
     (permits : Bags.Ranked (List Value) → Prop) :
@@ -122,27 +123,28 @@ theorem Output.hasNoRows_not_isError (output : Output) (permits : Bags.Ranked (L
   cases output <;>
     simp_all [Output.hasNoRows_iff_returnsResult, Output.returnsResult, Output.isError]
 
-/-- {lit}`output.returnsBag rows`: the output returns a result ({name}`Output.returnsResult`), and
-each ranked result that SQLite may give has the rows {lit}`rows` in some order: the bag of all its
-rows ({name}`Bags.Ranked.toBag`) is the bag of {lit}`rows`. The claim says nothing about the
-order of the rows. For example, {lean}`Output.bag [[.integer 2], [.integer 1]]` returns the bag
+/-- {lit}`output.returnsBag permits rows` uses {name}`Output.returnsResult` to require that
+the bag of each result ({name}`Bags.Ranked.toBag`) equals the bag of {lit}`rows`. At
+{name}`Output.permitted`, the property must hold for every result admitted by {lit}`permits`.
+For example, {lean}`Output.bag [[.integer 2], [.integer 1]]` returns the bag
 of {lit}`[[.integer 1], [.integer 2]]`. -/
 def Output.returnsBag (permits : Bags.Ranked (List Value) → Prop)
     (rows : List (List Value)) (output : Output) : Prop :=
   output.returnsResult permits fun result => result.toBag = Bags.Bag.ofList rows
 
-/-- {name}`Output.returnsBag` is decidable: the check compares the bags of rows by their
-samples ({name}`Resolved.rowBagDecEq`). -/
+/-- On listed outputs, the kernel checks {name}`Output.returnsBag` by comparing the bags with
+{name}`Resolved.rowBagDecEq`. A permitted output uses classical decision. -/
 noncomputable instance (permits : Bags.Ranked (List Value) → Prop) (rows : List (List Value))
     (output : Output) : Decidable (output.returnsBag permits rows) :=
   inferInstanceAs (Decidable (output.returnsResult permits _))
 
-/-- {lit}`output.returnsLists Q`: the output returns a result ({name}`Output.returnsResult`), and
-each list of rows that SQLite may give for it has the property {lit}`Q`: each list that a ranked
-result of the output permits ({name}`Bags.Ranked.arrange`). This is the claim of an application
+/-- {lit}`output.returnsLists permits Q` uses {name}`Output.returnsResult` to require that
+each list of rows permitted by each ranked result ({name}`Bags.Ranked.arrange`) satisfies
+{lit}`Q`. At {name}`Output.permitted`, apply
+this test to each ranked result admitted by {lit}`permits`. This is the claim of an application
 that reads the rows in the order that SQLite gives them. For example, an {lit}`ORDER BY` whose
 terms separate each two rows permits one list, and a result of two different rows without
-{lit}`ORDER BY` permits both orders of the rows. The claim is decidable when {lit}`Q` is: the
+{lit}`ORDER BY` permits both orders of the rows. On listed outputs with decidable {lit}`Q`, the
 decision checks each order of each group ({name}`Bags.Ranked.decidableForallArrange`), so
 {lit}`decide` suits it only for small groups. Use {name}`Output.returnsBag` or
 {name}`Output.returnsResult` when the claim does not depend on the order. -/
