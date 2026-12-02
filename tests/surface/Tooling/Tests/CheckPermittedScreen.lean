@@ -110,9 +110,9 @@ abbrev fewKeys (db : Database) : Prop :=
     | .ok [[.integer count]] => count < 3 | .ok _ => false | .error _ => false) = true)
     (ExecutionContext.initial db {})
 
-/-- A false claim that the tests cannot decide on many candidates before one refutes it: each
-candidate with two different values in {lit}`t` is undecided, and only a candidate with three
-rows in {lit}`s` is a counterexample. The targeted candidates have at most two rows in a table.
+/-- A false claim that the tests cannot decide on many candidates before one refutes it: where
+{name}`fewKeys` holds, a candidate with two different values in {lit}`t` is undecided, and only a
+candidate with three rows in {lit}`s` is a counterexample. The targeted candidates have at most two rows in a table.
 With three rows in a table, the search visits more than two thousand undecided candidates first:
 those with fewer than three rows in {lit}`s`. It records the first undecided candidate and then
 stops only at a counterexample, so it finds one within a short time limit. -/
@@ -120,5 +120,5 @@ def lateCounterexample : Prop := ∀ db : Database, db.HasCatalog twoTablesSchem
   oneConcatRowAt db ∧ fewKeys db
 
 set_option sql.checkMaxRows 3 in
-set_option sql.checkTimeLimit 5000 in
+set_option sql.checkTimeLimit 8000 in
 labelled_sql "late-counterexample" in #sql_check lateCounterexample

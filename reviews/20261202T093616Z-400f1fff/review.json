@@ -1,0 +1,54 @@
+{
+  "caller": "claude",
+  "commit": "400f1fff8224ec64f551ef761dc70562b5acf3d1",
+  "date": "2026-12-02T09:36:16+00:00",
+  "exit": 0,
+  "files": [
+    "packages/belay/Belay/Sqlite/Tooling/Counterexamples/CheckSamples.lean",
+    "tests/surface/Tooling/Tests/CheckPermittedScreen.lean",
+    "tests/surface_check_screen_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261202T093616Z-400f1fff#1",
+      "line": 123,
+      "path": "tests/surface/Tooling/Tests/CheckPermittedScreen.lean",
+      "rule": "R11",
+      "severity": "should",
+      "text": "The regression test distinguishes the two search algorithms by a five-second wall-clock deadline, so host load can make the fixed search fail and a faster host can let the old search pass. Fix: test the generated stop predicate on a fixed sequence and assert that it skips a second undecided candidate and stops at the later refutation."
+    },
+    {
+      "id": "20261202T093616Z-400f1fff#2",
+      "line": 114,
+      "path": "tests/surface/Tooling/Tests/CheckPermittedScreen.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The docstring says every candidate with two different values in `t` is undecided, but three rows in `s` make `fewKeys` false and refute the conjunction even when `oneConcatRowAt` is undecided. Fix: say that an undecided `oneConcatRowAt` leaves the conjunction undecided while `fewKeys` holds."
+    }
+  ],
+  "id": "20261202T093616Z-400f1fff",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
