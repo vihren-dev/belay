@@ -12,11 +12,11 @@ RESULTS = SQLITE + "Queries/Evaluation/QueryResults.lean"
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
     "having_keeps_null": (RESULTS,
-        "      if query.having.all fun condition => truthy (condition.eval inGroup source) then\n",
-        "      if query.having.all fun condition => !falsy (condition.eval inGroup source) then\n"),
+        "  query.having.all fun condition => truthy (condition.eval (query.groupContext context group choice)\n",
+        "  query.having.all fun condition => !falsy (condition.eval (query.groupContext context group choice)\n"),
     "aggregate_first_row": (RESULTS,
-        "  { context with aggregates := query.aggregates.map (·.eval context group) }\n",
-        "  { context with aggregates := query.aggregates.map (·.eval context (group.take 1)) }\n"),
+        "    aggregates := query.aggregates.map fun call => call.eval context group (choice.call call) }\n",
+        "    aggregates := query.aggregates.map fun call => call.eval context (group.take 1) (choice.call call) }\n"),
     "distinct_keeps_nulls": (RESULTS,
         "  found.foldl (fun kept record => if kept.any (sameOutput collations ·.1 record.1) then kept else kept ++ [record]) []\n",
         "  found.foldl (fun kept record => if !record.1.any (·.isNull) && kept.any (sameOutput collations ·.1 record.1) then\n"
@@ -35,7 +35,7 @@ TARGETS: dict[str, tuple[str, ...]] = {
 """The authored case of `conformance.authored_distinct_having` that each mutant changes."""
 
 GUARDS: dict[str, str] = {
-    "having_keeps_null": "rule:records",
+    "having_keeps_null": "rule:Query.keepsGroup",
     "aggregate_first_row": "rule:Query.groupContext",
     "distinct_keeps_nulls": "rule:distinctRecords",
 }
