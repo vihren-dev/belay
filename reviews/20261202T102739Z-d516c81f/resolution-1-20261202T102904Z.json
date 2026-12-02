@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-02T10:29:04+00:00",
+  "finding": "20261202T102739Z-d516c81f#1",
+  "kind": "resolution",
+  "outcome": "deferred",
+  "reason": "The integrator can add surfaceAssertions, surfaceSchemaChecks and surfaceAutomation to the overview in build-support/README.md. Part T owns the suite definitions and ownership tables."
+}
