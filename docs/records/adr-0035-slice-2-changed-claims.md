@@ -10,8 +10,8 @@ read. Prefixes: `B/` = `packages/belay/Belay/Sqlite/`, `M/` =
 
 Notation: `listed(q)` = `query.permittedOn … = none`: the statement has no permitted sample. This
 is true for a listable query, and also for a query that the meaning does not cover or whose
-readiness is not `noneFails`; it shows that the query is listable only together with those two
-premises. `notPermitted(o)` =
+readiness is not `noneFails`. Thus `permittedOn … = none` shows that the query is listable only
+when `coveredWith` is true and the readiness is `noneFails`. `notPermitted(o)` =
 `o.isPermitted = false`. `check P` = `(query s one).check (fun result _ => P)
 (ExecutionContext.initial db env)`.
 
@@ -174,7 +174,7 @@ DISAGREE/HARNESS_ERROR). No existing entry is changed or removed.
 | Group | Verdict | Evidence |
 | --- | --- | --- |
 | M07 aggregation/grouping/DISTINCT/HAVING/order/LIMIT | **(c) loses/weakens** | Order-reading aggregates (`group_concat`, JSON group aggs), `min`/`max` over equal values and the group row now give `.permitted`. The claims are restated over the meaning and are weaker: `repeat_customers`, `counts_witness`, `repeat_witness`, `group_row_claim`, `joined_customers`, `deciding_row_contrast`, ClaimsGroupValues ×4, `numbers_of_a_term`. A `sum` whose overflow depends on the order is now unmodeled: cancelLedger `Fails` is lost, and `sumCents_claims` iffs are lost. Gains: DISTINCT over equal rows that differ is described in a covered block (semantic-subset.md), corpus-v59. |
-| M08 subqueries/derived/CTE/views | **(c) loses by rule; instances intact** | The scoring rule gives zero for a stronger premise, and both subquery laws get one (see the end of this row). `coveredWith` excludes subqueries, compounds and derived sources, so those keep the old first-row semantics. SelectDerivedSupport, SelectSubquerySupport and SuccessBalanceSubqueries changed in proof only. But `Query.subqueryRun_clean` / `_of_faultless` now require `distinctRecordsCertain` (it also compares sort values), which is stricter than `distinctCertain`. A DISTINCT … ORDER BY subquery whose classes differ only in sort values may now be refused. Not checked whether any pre-existing claim or corpus case hits this. |
+| M08 subqueries/derived/CTE/views | **(c) loses by rule; three test files intact** | The scoring rule gives zero for a stronger premise, and both subquery laws get one (see the end of this row). `coveredWith` excludes subqueries, compounds and derived sources, so those keep the old first-row semantics. SelectDerivedSupport, SelectSubquerySupport and SuccessBalanceSubqueries changed in proof only; the effect on other instances of the group is not verified. But `Query.subqueryRun_clean` / `_of_faultless` now require `distinctRecordsCertain` (it also compares sort values), which is stricter than `distinctCertain`. A DISTINCT … ORDER BY subquery whose classes differ only in sort values may now be refused. Not checked whether any pre-existing claim or corpus case hits this. |
 | M10 JSON | **(c) weakens (by construction); evidence of tests intact** | `json_group_array`/`json_group_object` over rows in different orders now give `.permitted` (semantic-subset.md, corpus-v59 `permitted-json-group-array`). No JSON test statement changed in the diff, so existing JSON claims still check. Not verified: whether older conformance corpora with JSON group aggregates still give `.rows`. The agreement of those cases is not verified here. |
 | S03 programs | **(c)** | `Run.returnsResult_query_iff`, `check_query_returnsResult_iff` gain `notPermitted`; `mem_selectedValues`, `sendReached_single` gain premises; `Sql.decidableCheck`/`decidableSucceedsFrom` noncomputable; `queryResult` reads only the sample of `.permitted`. `customer_present` moved to the premise-free direction `Run.check_query_of_returnsResult`. |
 | S04 claims over every database | **(c)** | `Holds`/`Empty` are false at `.permitted` (`Output.returnsResult`): `balance_of_bounds` weakened, `sumCents_claims` iffs lost, `Holds.iff_query`/`Empty.iff_query` gain `listed`, `bridge_instance` gains a catalog premise. `Succeeds` is restated over `runScriptPermits` (`balance_ok` unchanged). |
@@ -190,9 +190,11 @@ unknown). For M08, the loss measured in slice 2 is the stricter premise
 `distinctRecordsCertain` of the two subquery laws. D13 expects more M08 losses (issue 494,
 derived sources) in slice 3; those are not measured here.
 
-The table has the 11 groups that D13 names. For the other 19 groups (S01, S02, S11 to S17, M01
-to M06, M09, M11 to M13), the comparison of section 1 found no changed claim in their evidence.
-No separate audit of each of these groups was made, so their retention has this evidence only.
+The table has the 11 groups for which D13 predicts a score of zero or the status unknown under
+rule (p2). The table of D13 has one more row, S02, for which it reports no loss. For the other 19
+groups (S01, S02, S11 to S17, M01 to M06, M09, M11 to M13), the comparison of section 1 found no
+changed claim in their evidence. No separate audit of each of these groups was made, so the
+milestone record gives them the status unknown, with no point, until they are checked.
 
 ## 3. Other observations
 
