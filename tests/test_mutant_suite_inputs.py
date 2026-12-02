@@ -84,8 +84,10 @@ def test_mutant_suite_sources_hold_only_their_modules_and_the_lean_packages() ->
                          cwd=ROOT, timeout=120)
     assert result.returncode == 0, result.diagnostic()
     sources = {name: Path(path) for name, path in json.loads(result.stdout).items()}
-    common = {str(path.relative_to(sources["packages"])) for path in sources["packages"].rglob("*")
-              if path.is_file()} - set(suite_files("packages"))
+    # The `packages` suite also holds the Lean sources of the model, for its ownership check.
+    common = {name for path in sources["packages"].rglob("*") if path.is_file()
+              for name in [str(path.relative_to(sources["packages"]))]
+              if not name.startswith("packages/")} - set(suite_files("packages"))
     for suite in SUITES:
         files = {str(path.relative_to(sources[suite])) for path in sources[suite].rglob("*") if path.is_file()}
         outside = {name for name in files if not name.startswith("packages/")}
