@@ -649,6 +649,9 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   - A result claim on a run reads its single statement's predicate. `Sql.run` has the first
     statement and parameters of the program from `Runnable.toSql`, the starting connection and
     the environment. It supplies `runScriptPermits` for that step when it bundles the run.
+    Each run carries a proof that its first statement permits any sample in its first output.
+    The successful-result screen refutes a property that fails on that sample and stays
+    undecided when the sample satisfies it.
     The claim on zero or multiple outputs is false. Context observations use the observed step.
     A two-state observation supplies its initial database to the resolved statement's
     `MeaningPermits`. Outputs, replay and conformance predictions keep their data representation.

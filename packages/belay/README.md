@@ -58,7 +58,8 @@ of a program. A script runs as the program `send s`. The result is a `Run α`:
 
 The preservation theorem supplies the final database's validity proof. A run preserves the
 model's outputs and result fields directly; it does not decide validity at runtime.
-`Run.ofValid` also bundles any model result for which the caller supplies this proof.
+`Run.ofValid` takes this proof and a proof that the supplied predicate admits the sample
+when the first output is `Output.permitted`.
 
 The last argument of a run is the environment, `env := e`, with `Env.default` when it is not
 given. `Env.default` has no clock: a statement that reads the clock, such as
