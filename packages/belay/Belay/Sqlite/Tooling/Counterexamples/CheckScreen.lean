@@ -1,3 +1,4 @@
+import Belay.Sqlite.Programs.Claims.RunResults
 import Belay.Sqlite.Tooling.Counterexamples.CounterexampleWitness
 import Belay.Sqlite.Tooling.Counterexamples.CheckCompiled
 import Belay.Sqlite.Tooling.Counterexamples.SampleShrink
@@ -13,6 +14,30 @@ a wrong result. -/
 namespace Belay.Sqlite.Check
 
 open Lean Meta Elab Term
+
+/-- The screen of a successful-result claim decides listed results and rejects a run with
+no value or without exactly one result output. It is undecided for a permitted output.
+Proof sketch: inspect the value and outputs, then use the decision of the row property
+for the single result or each result of the choice. -/
+instance SufficientTest.returnsResult {α : Type} (run : Run α)
+    (property : Model.Bags.Ranked (List Value) → Prop) [DecidablePred property] :
+    SufficientTest (run.returnsResult property) := by
+  unfold Run.returnsResult
+  cases run.value.isSome with
+  | false => exact ⟨.fails, by simp, fun _ h => Bool.noConfusion h.1⟩
+  | true =>
+    simp only [true_and]
+    cases run.outputs with
+    | nil => exact SufficientTest.ofDecidable False
+    | cons first rest =>
+      cases rest with
+      | cons _ _ => exact SufficientTest.ofDecidable False
+      | nil =>
+        cases first with
+        | rows r => exact SufficientTest.ofDecidable (property r)
+        | oneOf rs => exact SufficientTest.ofDecidable (rs ≠ [] ∧ ∀ r ∈ rs, property r)
+        | permitted _ => exact ⟨.undecided, by simp, by simp⟩
+        | done _ | error _ | unmodeled _ => exact SufficientTest.ofDecidable False
 
 /-- A screen: true when a database and a value of the value pool, with the other inputs of the
 check, satisfy every premise of the claim and falsify its conclusion. The value goes to each

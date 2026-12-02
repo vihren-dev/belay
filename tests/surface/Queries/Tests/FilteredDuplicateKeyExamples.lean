@@ -53,17 +53,26 @@ theorem filtered_duplicate_cases :
 
 #print axioms filtered_duplicate_cases
 
+/-- A Boolean for the native comparison, with a proof that it reports the query claim. -/
+private abbrev Decided (claim : Prop) := { value : Bool // value = true ↔ claim }
+
 open Lean Elab Meta in
 /-- The SQL of each database and query, with the result that the model gives, for the native check: one JSON line for
 each case. The examples above check the same results in the kernel. -/
 elab "report_filtered_duplicates" : command => Command.liftTermElabM do
   let cases : List (String × Name × Name × Bool) := [
-    ("noLiveDuplicate", ``noLiveDuplicate, ``oneLive, decide (Holds oneLive noLiveDuplicate)),
-    ("liveDuplicate", ``liveDuplicate, ``oneLive, decide (Holds oneLive liveDuplicate)),
-    ("deletedDuplicate", ``deletedDuplicate, ``oneLive, decide (Holds oneLive deletedDuplicate)),
-    ("nullKeys", ``nullKeys, ``oneLive, decide (Holds oneLive nullKeys)),
-    ("nocaseBinary", ``nocaseDuplicate, ``oneLive, decide (Holds oneLive nocaseDuplicate)),
-    ("nocaseNocase", ``nocaseDuplicate, ``oneLiveNocase, decide (Holds oneLiveNocase nocaseDuplicate))]
+    ("noLiveDuplicate", ``noLiveDuplicate, ``oneLive,
+      (⟨true, by decide +kernel⟩ : Decided (Holds oneLive noLiveDuplicate)).val),
+    ("liveDuplicate", ``liveDuplicate, ``oneLive,
+      (⟨false, by decide +kernel⟩ : Decided (Holds oneLive liveDuplicate)).val),
+    ("deletedDuplicate", ``deletedDuplicate, ``oneLive,
+      (⟨true, by decide +kernel⟩ : Decided (Holds oneLive deletedDuplicate)).val),
+    ("nullKeys", ``nullKeys, ``oneLive,
+      (⟨false, by decide +kernel⟩ : Decided (Holds oneLive nullKeys)).val),
+    ("nocaseBinary", ``nocaseDuplicate, ``oneLive,
+      (⟨true, by decide +kernel⟩ : Decided (Holds oneLive nocaseDuplicate)).val),
+    ("nocaseNocase", ``nocaseDuplicate, ``oneLiveNocase,
+      (⟨false, by decide +kernel⟩ : Decided (Holds oneLiveNocase nocaseDuplicate)).val)]
   for (label, database, query, holds) in cases do
     let (_, setup) ← Replay.construction (mkConst database)
     let script ← Replay.scriptText (mkConst query)

@@ -42,8 +42,16 @@ def shopSite : AddCustomerSite shop "eve" "e@x" where
   alias := by decide +kernel
   insertResolves := by decide +kernel
   selectModeled := fun env => by with_unfolding_all rfl
-  selectListed := fun env => by with_unfolding_all rfl
-  insertModeled := fun env => by with_unfolding_all rfl
+  insertModeled := by
+    intro env selected choice next found
+    have observed : (runScriptStep runContext env.clock 0 (shop.raw.connection env.counters)
+      selectStatement []).output = .rows (orderedResult [[.integer 2]]) := by with_unfolding_all rfl
+    rw [observed] at choice
+    rcases choice with rfl | impossible
+    · change some (.integer 2 : Value) = some next at found
+      cases found
+      with_unfolding_all rfl
+    · exact impossible.elim
 
 /-- The run of {name}`addCustomer` from the fresh start of a database, with no clock and the counters of a new
 connection. -/

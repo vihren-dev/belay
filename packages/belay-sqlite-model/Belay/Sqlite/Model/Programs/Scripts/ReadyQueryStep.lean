@@ -23,7 +23,9 @@ result {lit}`result`. In terms of the formula, the output is one of these:
 * {name}`Output.oneOf` of a list whose first result is {lit}`result`.
 
 For example, {lean}`Output.rows []` shows the empty result. An error, {name}`Output.done` and
-{name}`Output.unmodeled` show no result. -/
+{name}`Output.unmodeled` show no result. An empty choice also shows no result. A postcondition can
+inspect the chosen
+output in the trace, so it can distinguish rows from a permitted output with the same sample. -/
 def Output.Shows (output : Output) (result : Ranked (List Value)) : Prop :=
   output = .rows result ∨ output = .permitted result ∨ ∃ rest, output = .oneOf (result :: rest)
 

@@ -132,14 +132,17 @@ def plain : Database := db! r"
   an order that SQLite does not promise ({name}`Run.returnsBag`);
 * on {name}`mixed` and on {name}`swapped`, {lit}`'acme'` and {lit}`'ACME'` compare equal under
   {lit}`NOCASE` but are different values: the kept spelling depends on the order in which
-  SQLite reads the rows, so the model permits each spelling and lists no result, and the claim
-  about the listed result ({name}`Run.returnsResult`) is false. Native SQLite 3.51.0 gives
-  {lit}`acme` on {name}`mixed` and {lit}`ACME` on {name}`swapped`. -/
+  SQLite reads the rows. Both runs succeed with a permitted output. Native SQLite 3.51.0
+  gives {lit}`acme` on {name}`mixed` and {lit}`ACME` on {name}`swapped`. -/
 example : (plain.run (query distinctCustomers distinctCustomers_one)).returnsBag
       [[.text "acme".toUTF8.toList], [.text "zeta".toUTF8.toList]] ∧
-    ¬ (mixed.run (query distinctCustomers distinctCustomers_one)).returnsResult (fun _ => True) ∧
-    ¬ (swapped.run (query distinctCustomers distinctCustomers_one)).returnsResult (fun _ => True) := by
-  decide +kernel
+    (mixed.run distinctCustomers).outputs.map Output.isPermitted = [true] ∧
+    (swapped.run distinctCustomers).outputs.map Output.isPermitted = [true] ∧
+    (mixed.run (query distinctCustomers distinctCustomers_one)).returnsResult (fun _ => True) ∧
+    (swapped.run (query distinctCustomers distinctCustomers_one)).returnsResult
+      (fun _ => True) := by
+  refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, ?_, ?_⟩
+  all_goals exact ⟨by decide +kernel, fun _ _ => trivial⟩
 
 #print axioms distinctQuery_outputs
 #print axioms distinct_rule

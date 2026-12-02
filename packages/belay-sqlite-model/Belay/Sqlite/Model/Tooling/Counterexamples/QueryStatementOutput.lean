@@ -8,6 +8,8 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
+variable {permits : Bags.Ranked (List Value) → Prop}
+
 /-- For every query statement that reads no clock and no unknown counter, whose source rows
 {lit}`source` and bound window {lit}`bound` exist, the output of its step has rows exactly when
 all of these hold: the subqueries of the query are plain, the readiness check
@@ -29,7 +31,8 @@ theorem resolvedStepOutput_query_hasRows (index : Nat) (connection : Connection)
     (listed : query.permittedOn 0
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
       parameters connection.state.database subqueries = none) :
-    (resolvedStepOutput none index connection parameters (.query query subqueries)).hasRows = true ↔
+    (resolvedStepOutput none index connection parameters (.query query subqueries)).hasRows
+        permits = true ↔
       Resolved.subqueriesPlain (query.nestedSubqueries subqueries) = true ∧
         query.readinessWith (connection.queryContext parameters query subqueries) source
           (query.run (connection.queryContext parameters query subqueries) source.rows) ≠ .refused ∧
@@ -52,10 +55,10 @@ theorem resolvedStepOutput_query_hasRows (index : Nat) (connection : Connection)
   · by_cases ready : query.readinessWith (connection.queryContext parameters query subqueries)
         source (query.run (connection.queryContext parameters query subqueries) source.rows) =
           .refused
-    · simp [plain, ready, Output.hasRows]
+    · simp [plain, ready, Output.hasRows_iff_returnsResult, Output.returnsResult]
     · obtain ⟨-, runFault⟩ := Resolved.Query.readinessWith_ne_refused ready
       rw [context]
-      have unmodeled : (Output.unmodeled unmodeledHere).hasRows = false := rfl
+      have unmodeled : (Output.unmodeled unmodeledHere).hasRows permits = false := rfl
       by_cases settled : (query.coveredWith subqueries ||
           query.distinctSettled (connection.queryContext parameters query subqueries) source.rows) =
             true
@@ -65,7 +68,7 @@ theorem resolvedStepOutput_query_hasRows (index : Nat) (connection : Connection)
         | exact absurd fault runFault
         | simp_all [Resolved.Query.refusesDistinct,
             Resolved.Query.outputOn_hasRows _ _ _ _ _ _ _ _ found window listed]
-  · simp [plain, Output.hasRows]
+  · simp [plain, Output.hasRows_iff_returnsResult, Output.returnsResult]
 
 /-- For every query statement that reads no clock and no unknown counter, whose source rows
 {lit}`source` and bound window {lit}`bound` exist, the output of its step has no rows exactly when
@@ -88,7 +91,8 @@ theorem resolvedStepOutput_query_hasNoRows (index : Nat) (connection : Connectio
     (listed : query.permittedOn 0
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
       parameters connection.state.database subqueries = none) :
-    (resolvedStepOutput none index connection parameters (.query query subqueries)).hasNoRows = true ↔
+    (resolvedStepOutput none index connection parameters (.query query subqueries)).hasNoRows
+        permits = true ↔
       Resolved.subqueriesPlain (query.nestedSubqueries subqueries) = true ∧
         query.readinessWith (connection.queryContext parameters query subqueries) source
           (query.run (connection.queryContext parameters query subqueries) source.rows) ≠ .refused ∧
@@ -111,10 +115,10 @@ theorem resolvedStepOutput_query_hasNoRows (index : Nat) (connection : Connectio
   · by_cases ready : query.readinessWith (connection.queryContext parameters query subqueries)
         source (query.run (connection.queryContext parameters query subqueries) source.rows) =
           .refused
-    · simp [plain, ready, Output.hasNoRows]
+    · simp [plain, ready, Output.hasNoRows_iff_returnsResult, Output.returnsResult]
     · obtain ⟨-, runFault⟩ := Resolved.Query.readinessWith_ne_refused ready
       rw [context]
-      have unmodeled : (Output.unmodeled unmodeledHere).hasNoRows = false := rfl
+      have unmodeled : (Output.unmodeled unmodeledHere).hasNoRows permits = false := rfl
       by_cases settled : (query.coveredWith subqueries ||
           query.distinctSettled (connection.queryContext parameters query subqueries) source.rows) =
             true
@@ -124,6 +128,6 @@ theorem resolvedStepOutput_query_hasNoRows (index : Nat) (connection : Connectio
         | exact absurd fault runFault
         | simp_all [Resolved.Query.refusesDistinct,
             Resolved.Query.outputOn_hasNoRows _ _ _ _ _ _ _ _ found window listed]
-  · simp [plain, Output.hasNoRows]
+  · simp [plain, Output.hasNoRows_iff_returnsResult, Output.returnsResult]
 
 end Belay.Sqlite.Model

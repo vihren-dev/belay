@@ -28,27 +28,6 @@ def anyResult (result : Except Nat (List (List Value))) (_ : ExecutionContext) :
 def errorWith (expected : Nat) (result : Except Nat (List (List Value))) (_ : ExecutionContext) : Prop :=
   match result with | .ok _ => False | .error code => code = expected
 
-/-- For every database and environment whose catalog has no table and no view {lit}`missing`, the
-statement of {name}`missingQuery` resolves to the preparation error {lit}`no such table`
-({name}`PrepareError.noSuchTable`), and so its step does not give a permitted result
-({name}`Output.isPermitted` is false). Proof sketch: {name}`resolveStatement_select_missing_table`
-and {name}`runScriptStep_output_of_resolved`. -/
-theorem missing_not_permitted (db : Database) (env : Env)
-    (missing : db.raw.catalog.findTable (name! "missing") = none)
-    (notView : db.raw.catalog.findView (name! "missing") = none) :
-    (runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
-      (missingQuery.statements[0]'(by rw [missingQuery_one]; exact Nat.one_pos)).1
-      (missingQuery.statements[0]'(by rw [missingQuery_one]; exact Nat.one_pos)).2
-      ).output.isPermitted = false := by
-  have resolved := resolveStatement_select_missing_table runContext
-    (db.raw.connection env.counters).resolveState
-    { columns := [.expression (.identifier (name! "absent") .none) none "absent"],
-      source := some { table := name! "missing", alias := none }, joins := [], filter := none,
-      groupBy := [], orderBy := [], limit := none, offset := none, parent := none, having := none,
-      distinct := false, compound := none } _ rfl rfl rfl rfl rfl missing notView rfl rfl
-  erw [runScriptStep_output_of_resolved resolved]
-  rfl
-
 /-- B11: for every database and environment whose catalog has no table and no view
 {lit}`missing`, the query of the missing table
 
@@ -81,8 +60,7 @@ theorem missing_table_error (db : Database) (env : Env)
 * it does not satisfy the success post {name}`anyResult`.
 
 Proof sketch: the bridges {name}`Run.returnsError_query_iff` and {name}`Run.returnsResult_query_iff`
-turn each post into an observation of {name}`missing_table_error`; the step gives no permitted
-result ({name}`missing_not_permitted`). -/
+turn each post into an observation of {name}`missing_table_error`. -/
 theorem missing_table_check (db : Database) (env : Env)
     (missing : db.raw.catalog.findTable (name! "missing") = none)
     (notView : db.raw.catalog.findView (name! "missing") = none) :
@@ -98,7 +76,7 @@ theorem missing_table_check (db : Database) (env : Env)
   refine ⟨(errorPost 1).mpr rfl, fun holds => absurd ((errorPost 19).mp holds) (by decide), fun holds => ?_⟩
   exact noResult (fun _ => True)
     ((Run.returnsResult_query_iff (script := missingQuery) (one := missingQuery_one) rfl db env
-      (missing_not_permitted db env missing notView) _).mpr holds)
+      _).mpr holds)
 
 /-- Two non-NULL values, for a query whose one-row window has two permitted results. -/
 def sample : Database := db! r"
@@ -128,7 +106,7 @@ the clock
 
 Proof sketch: {name}`resolveStatement_selectNoFrom` resolves the statement to a query that reads
 the clock, so without a clock its step ends the run ({name}`Sql.check_stopped`); the bridges
-{name}`Run.check_query_of_returnsResult` and {name}`Run.returnsError_query_iff` turn both
+{name}`Run.returnsResult_query_iff` and {name}`Run.returnsError_query_iff` turn both
 observations into checks. A result with a property is also a result with the property that always
 holds ({name}`Run.returnsResult.mono`), which the result bridge reads. -/
 theorem unmodeled_stop (db : Database) (env : Env) (noClock : env.clock = none) :
@@ -147,7 +125,7 @@ theorem unmodeled_stop (db : Database) (env : Env) (noClock : env.clock = none) 
       ¬ (query clockQuery clockQuery_one).check post (ExecutionContext.initial db env) :=
     Sql.check_stopped (state := ExecutionContext.initial db env) step post
   exact ⟨stopped _, fun _ holds => stopped _
-      (Run.check_query_of_returnsResult rfl db env (property := fun _ => True)
+      ((Run.returnsResult_query_iff rfl db env (fun _ => True)).mp
       (holds.mono fun _ _ => trivial)),
     fun code holds => stopped _ ((Run.returnsError_query_iff rfl db env code).mp holds)⟩
 
@@ -182,10 +160,10 @@ theorem choice_check :
       (match after.outputs with | [.rows _] => true | _ => false) = true) (ExecutionContext.initial sample {}) := by
   decide +kernel
 
-/-- B02, nonempty alternatives: for every property of a ranked result, a choice of no results does
-not return a result with the property, so an empty choice cannot satisfy a claim vacuously. -/
-theorem empty_choice (property : Bags.Ranked (List Value) → Prop) :
-    ¬ (Output.oneOf []).returnsResult property := by
+/-- For every statement predicate and ranked-result property, an empty choice fails the
+result claim. Proof sketch: unfold {name}`Output.returnsResult` on the empty choice. -/
+theorem empty_choice (permits property : Bags.Ranked (List Value) → Prop) :
+    ¬ (Output.oneOf []).returnsResult permits property := by
   simp [Output.returnsResult]
 
 #print axioms missing_table_error

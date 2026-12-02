@@ -20,7 +20,13 @@ theorem Holds.not_empty {q : Script} {db : Database} {query : q.isQuery = true}
     (Script.returnsResult_iff_outputOn query db _).mp holds
   rw [Empty, Script.returnsResult_of_outputOn query found]
   cases output <;> simp_all [Output.returnsResult]
-  exact List.exists_mem_of_ne_nil _ holds.1
+  · exact List.exists_mem_of_ne_nil _ holds.1
+  · rename_i r
+    obtain ⟨st, values, one, step⟩ := Script.outputOn_isQuery query db
+    rw [found] at step
+    refine ⟨r, ?_⟩
+    simp only [send, one, sendStatements, Sql.firstPermits]
+    exact runScriptPermits_of_output (Option.some.inj step).symm
 
 /-- For every query {lit}`q` and database {lit}`db`: if {name}`Holds` of {lit}`q` on {lit}`db`
 holds, then {name}`Fails` of {lit}`q` on {lit}`db` does not. Proof sketch: both read the same output

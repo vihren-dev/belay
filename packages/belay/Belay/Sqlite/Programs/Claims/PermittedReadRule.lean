@@ -110,9 +110,10 @@ statement with its values and post, if
   ({name}`Output.Shows`, {name}`Bags.Ranked.canon`), the post holds for the list at the context
   after the step with that output and the connection of the start,
 
-then the program {name}`query` of the script checks the post at the context. The rule does not ask
-whether the model lists the results or gives a permitted result: it holds for both forms of the
-output, also on a database that is a variable. Proof sketch: {name}`runScriptStep_query_meaning`
+then the program {name}`query` of the script checks the post at the context. A post can inspect
+the chosen output in the
+trace through {name}`Output.Shows`. The rule covers both listed and permitted outputs, also
+on a database that is a variable. Proof sketch: {name}`runScriptStep_query_meaning`
 gives the step and its results; each output that a program can select shows one of them
 ({name}`OutputChoice`, {name}`runScriptPermits_of_output`); the rows of a canonical form are a list
 that the result permits ({name}`Bags.Ranked.arrange_canon`); {name}`Sql.check_query_select` gives

@@ -12,6 +12,8 @@ clean and the one result of the query has a row. -/
 
 namespace Belay.Sqlite.Model
 
+variable {permits : Bags.Ranked (List Value) → Prop}
+
 /-- For every calm query statement observed with an initial database, whose query has source rows
 and a bound window, whose run has no window mismatch, no overflow and no fault, whose readiness
 check ({name}`Resolved.Query.readinessWith`) does not refuse it, whose meaning covers the statement
@@ -42,7 +44,8 @@ theorem resolvedStepOutput_query_hasRows_of_clean_from (index : Nat) (connection
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
       parameters connection.state.database subqueries (some initial) = none)
     (results : bound.results (connection.queryContextFrom parameters query subqueries initial) source.rows ≠ []) :
-    (resolvedStepOutput none index connection parameters (.query query subqueries) (some initial)).hasRows = true := by
+    (resolvedStepOutput none index connection parameters (.query query subqueries)
+      (some initial)).hasRows permits = true := by
   have hrun : query.runOn 0 (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
       parameters connection.state.database subqueries (some initial) = some (source, run) := by
     simp [Resolved.Query.runOn, found, ran]

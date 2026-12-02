@@ -29,8 +29,9 @@ def meaningNames : List Name := [`meant, `meaning, `rows, `arranged, `chosen, `s
 its values, and close each premise in {name}`meaningPremises` with the procedure of
 {lit}`sql_select` ({name}`Select.closeSide`), after the projections of the context are reduced,
 so that a premise at the context after an earlier read has no free variable. The result is the
-goal of the last premise with its
-hypotheses introduced ({name}`meaningNames`), and the next context unfolded
+goal for each permitted ranked result, each arrangement and each output that shows its
+canonical form. A post that reads the trace can use that last hypothesis. The hypotheses are
+introduced ({name}`meaningNames`), and the next context unfolded
 ({name}`ExecutionContext.next`) in the goal and in each hypothesis: its clock, index and
 connection do not depend on the output, so evaluation can read them in the facts of the meaning
 and in the later steps. When a premise stays open, for example because the

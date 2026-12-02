@@ -29,10 +29,7 @@ theorem addCustomer_adds_by_sql_run (name email : String) :
     RunStep.continues_iff.1 (site.selectModeled env)]
   case modeled =>
     rename_i next found
-    have mem : next ∈ selectedValues (runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
-        selectStatement []).output :=
-          mem_selectedValues (site.selectListed env) choice found
-    exact List.all_eq_true.1 (site.insertModeled env) next mem
+    exact site.insertModeled env _ choice next found
   case success => exact fun _allOk => customer_named_after_insert site _ _ valid rfl
   case h_2 =>
     intro impossible
@@ -59,13 +56,10 @@ theorem addCustomer_adds_by_rules (name email : String) :
     simp only []
     refine (Sql.check_bind _ _ _ _).2 ?_
     rw [insertCustomerAt_script]
-    have mem : next ∈ selectedValues (runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
-        selectStatement []).output :=
-          mem_selectedValues (site.selectListed env) choice found
     have rule := runScriptStep_plainInsert_eq (connection := db.raw.connection env.counters) (clock := env.clock)
       (index := 1) (parameters := [next, .text name.toUTF8.toList, .text email.toUTF8.toList]) site.insertResolves
     refine Sql.check_send_of_rule rule (ExecutionContext.initial_holds_valid db env)
-      (RunStep.continues_of_rule rule (List.all_eq_true.1 (site.insertModeled env) next mem)) ?_
+      (RunStep.continues_of_rule rule (site.insertModeled env _ choice next found)) ?_
     dsimp only
     erw [Database.table_of_findTable db.raw _ site.position site.table site.found]
     dsimp only
@@ -90,10 +84,7 @@ theorem addCustomer_adds_triple (name email : String) (db : Database) (env : Env
     RunStep.continues_iff.1 (site.selectModeled env)]
   case modeled =>
     rename_i next found
-    have mem : next ∈ selectedValues (runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
-        selectStatement []).output :=
-          mem_selectedValues (site.selectListed env) choice found
-    exact List.all_eq_true.1 (site.insertModeled env) next mem
+    exact site.insertModeled env _ choice next found
   case success => exact fun _allOk => customer_named_after_insert site _ _ valid rfl
   case h_2 =>
     intro impossible

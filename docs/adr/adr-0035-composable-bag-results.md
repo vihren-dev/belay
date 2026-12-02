@@ -639,8 +639,9 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
     holds for the given result. At `.oneOf` the list must be nonempty and each member must
     satisfy the property. At a completion, error or unmodeled output it is false.
   - Row presence, row absence, bag, row and list claims apply this primitive to their respective
-    properties. Decision instances compute on listed outputs and may use classical decision at
-    a permitted output.
+    properties. The kernel can decide a query result claim on listed outputs with `decide` or
+    `decide +kernel`. The instance uses classical decision only at `Output.permitted`.
+    Compiled code cannot call this instance, even for a query with listed results.
   - `Output.Permits` admits each list arranged by some permitted ranked result.
     `Output.Equivalent` takes a predicate for each operand. Successful query outputs are
     equivalent when they permit the same lists. Other outputs keep their equality rule.
@@ -725,8 +726,9 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   selected output in its execution context still distinguishes the raw output from a concrete
   branch. A rule for a single selected value must cover each permitted value. A finite list of
   values extracted from a sample suffices only for a listed output. For issue 499,
-  the tactic applies the bridge to a program goal and exposes the obligations on the raw output
-  and the permitted branches. The rules of `sql_select` are restated
+  `sql_run` applies `Sql.check_query_meaning` when its side conditions close. Its goal covers
+  each ranked result of the meaning, each arrangement and each output that `Output.Shows`
+  relates to its canonical form. A post can read that output in the trace. The rules of `sql_select` are restated
   as laws of the steps of D4.
 
 ### D10. Conformance
@@ -896,7 +898,8 @@ The effects against today's model, by kind:
   (D6) is conservative. Example: `total` over `MAX_INT, 1, -1` gives 2^63 in each order
   (`search7.py`), but a test that treats an order that overflows as a choice fails. Slice 2
   lists each such statement of the tests and corpora.
-- **(iii) Stronger premises.** The bridge laws get the premise that the query is listable (D9).
+- **(iii) Stronger premises.** A law that extracts a finite list of all selected values needs listability
+  (D9). The SELECT bridge for a property of the returned rows covers permitted outputs.
   With (p2), the decision procedures of programs get the premise that no step has the output
   `Output.permitted`, and the laws that compare two steps get the premise of equal predicates;
   (p1) instead removes claims about the statements after such a step and adds a premise to
@@ -914,7 +917,7 @@ not from a list of each claim of the group; slice 2 makes that list.
 | M10 (JSON) | none | JSON group aggregates | possible | none |
 | S04 (claims over every database, essential) | none | one-value claims | through M07, M08, M10 | bridges to a finite listing still need listability |
 | S03 (programs), S06 (complete-execution equivalence), essential | none | claims through the `query` bridges on a query of (i) | through M07, M08, M10 | equal predicates for (p2) laws that compare two steps, or (p1) narrower domain |
-| S02 (databases, essential) | none | none found | none found | with (p1): the premise on `Database.run_script`, so `Database.run` stops before a later write that the script does; with (p2): none found |
+| S02 (databases, essential) | none | none found | none found | with (p1): the premise on `Database.run_script`, so `Database.run` stops before a later write that the script does; with (p2): query result decisions reduce in the kernel on listed outputs, but compiled callers must use checked evidence |
 | S07 (fresh-run claims) | none | only if the permitted results invalidate row presence | through M07, M08, M10 | none found |
 | S08 (migration patterns) | none | none found | through M07, M08, M10 | laws that give `Migration.QueryPreserves` or `Migration.QueryTranslates` from equal outputs of two steps: equal predicates, or (p1) narrower domain |
 | S09 (effect rules and automation) | none | none found | through M07, M08, M10 | a rule using a finite list of selected values needs listability |

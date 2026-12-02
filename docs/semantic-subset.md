@@ -155,7 +155,11 @@ before the outermost window does not hold, and the bound `LIMIT` is not 0) gives
 permitted result, and its meaning gives the others, and a listable query lists its results;
 when it finds that each choice fails with the same error, the query gives that error; when
 it refuses, for example for a `SUM` that overflows in some orders of the rows, the query is
-not described. For that one permitted result, and in each other query, a column reference outside an aggregate is evaluated,
+not described. At a permitted output, a result claim applies to every canonical ranked result of
+the statement meaning. `Holds` requires a row in each result. `Empty` requires zero rows in each
+result. Output equivalence compares the lists that the two meanings permit.
+
+For that one permitted result, and in each other query, a column reference outside an aggregate is evaluated,
 in a group that has a row, on the first row of the group in the order of the source (an
 aggregate query without `GROUP BY` over no rows evaluates it on a row of NULL values), or,
 when the query has `min` or `max`,

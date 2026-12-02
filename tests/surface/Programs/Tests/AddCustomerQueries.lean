@@ -89,17 +89,16 @@ structure AddCustomerSite (db : Database) (name email : String) where
   /-- The model runs the query, whatever the clock and the counters. -/
   selectModeled : ∀ env : Env,
     (runScriptStep runContext env.clock 0 (db.raw.connection env.counters) selectStatement []).continues = true
-  /-- The output of the query lists its results: it is not {name}`Output.permitted` (ADR 0035 D9),
-  so the values that the query can return are in {name}`selectedValues`. -/
-  selectListed : ∀ env : Env,
-    (runScriptStep runContext env.clock 0 (db.raw.connection env.counters) selectStatement
-      []).output.isPermitted = false
-  /-- The model runs the insert, whatever the clock and the counters, with each value that the query can
-  return. -/
-  insertModeled : ∀ env : Env,
-    (selectedValues (runScriptStep runContext env.clock 0 (db.raw.connection env.counters) selectStatement []).output).all
-      (fun next => (runScriptStep runContext env.clock 1 (db.raw.connection env.counters) insertStatement
-        [next, .text name.toUTF8.toList, .text email.toUTF8.toList]).continues) = true
+  /-- For each environment and each permitted observation, if the query gives a single ID,
+  the insert with that ID continues. -/
+  insertModeled : ∀ (env : Env) (selected : Output),
+    OutputChoice (runScriptPermits runContext env.clock 0 (db.raw.connection env.counters)
+      selectStatement [])
+      (runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
+        selectStatement []).output selected →
+    ∀ next, singleValue (queryResult selected) = some next →
+      (runScriptStep runContext env.clock 1 (db.raw.connection env.counters) insertStatement
+        [next, .text name.toUTF8.toList, .text email.toUTF8.toList]).continues = true
 
 /-- For every database with a table {lit}`customers` whose second column is {lit}`name`: a customer with the
 name exists exactly when one row of the table has the cell equal to the name. Proof sketch:

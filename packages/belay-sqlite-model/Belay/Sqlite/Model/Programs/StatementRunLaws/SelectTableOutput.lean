@@ -8,6 +8,8 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
+variable {permits : Bags.Ranked (List Value) → Prop}
+
 /-- At any clock, index and connection with a table at the given position, the output of a calm
 one-table query returns a ranked result with a property ({name}`Output.returnsResult`) exactly when
 every result that the model permits for its scan has that property. The source is the first table, the query is simple, the window binds without
@@ -29,7 +31,8 @@ theorem resolvedStepOutput_calm_scan (clock : Option Clock) (index : Nat) (conne
       (connection.state.counters.view (Resolved.Statement.query query []).counterReads)
       parameters connection.state.database [] = none)
     (property : Bags.Ranked (List Value) → Prop) :
-    (resolvedStepOutput clock index connection parameters (.query query [])).returnsResult property ↔
+    (resolvedStepOutput clock index connection parameters (.query query [])).returnsResult
+        permits property ↔
       ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table),
         property result := by
   have faultless := calm.faultless_nil connection parameters (rows := Resolved.sourceRows table)
