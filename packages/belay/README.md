@@ -420,14 +420,17 @@ covers the statement, which has no subqueries, no compound and no derived source
 (`Resolved.Query.coveredWith`); no valid arrangement of the query fails on the database (its
 readiness is `noneFails`); and the certainty tests of the query fail on the rows of the database,
 for example for `group_concat` over rows in any order. Such an output has one sample, without
-the list of the other results. For a read with `query` in a program, `sql_run` first tries `sql_select`, then
-the rows of the step when evaluation gives one result. When neither applies and evaluation proves
-the premises of `Sql.check_query_meaning` (for example, the query is ready), `sql_run` turns the
-read into a goal about the meaning of the query, for a listed output and for a permitted output
-alike. When the search of `#sql_check` meets a candidate database that satisfies the premises of
-the claim, and a permitted output leaves the test of the conclusion undecided, it records the
-reason and continues with the next candidate. It also records the reason when a permitted output
-leaves the test of a premise undecided.
+the list of the other results. For a read with `query` in a program, `sql_run` first tries
+`sql_select`, then the rows of the step when evaluation gives one result. When neither applies
+and evaluation proves the premises of `Sql.check_query_meaning` (for example, the query is
+ready), `sql_run` turns the read into a goal about the meaning of the query, for a listed output
+and for a permitted output alike.
+
+When a permitted output leaves the test of a premise or of the conclusion undecided at a
+candidate database, the search of `#sql_check` continues with the next candidate. A certified
+`TestOutcome.fails` of one part refutes a conjunction also when the test of the other part is
+undecided; the reason of an undecided test is reported only when the whole claim stays
+undecided.
 
 The rules of a grouped query state the row of a group that the model chooses. Where
 SQLite's query plan chooses that row, native SQLite can return another permitted row.
