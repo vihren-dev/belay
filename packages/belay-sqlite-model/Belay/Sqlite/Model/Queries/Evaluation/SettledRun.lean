@@ -27,10 +27,8 @@ Two tests, by what the reader sees of the kept records:
   number of classes does not depend on the kept members), {lit}`IN` over a subquery without
   {lit}`LIMIT` and {lit}`OFFSET`, and the query step of a trigger program, whose rows nobody
   reads. This is the test of these readers before the meaning covered {lit}`SELECT DISTINCT`.
-For a term of a compound the two tests agree, because a term has no {lit}`ORDER BY`. Resolution
-refuses an {lit}`ORDER BY` key of {lit}`SELECT DISTINCT` that is not a result column
-({lit}`RestrictionKind.distinctOrderBy`), so on each query made from SQL each sort value of a
-record is a cell of its result row, and the two tests agree. They differ on other queries.
+For a term of a compound the two tests agree, because a term has no {lit}`ORDER BY`.
+In other queries the tests agree when the output cells determine the sort values.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
