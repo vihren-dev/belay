@@ -145,11 +145,15 @@ expressions of the result columns, `HAVING` and `ORDER BY` of a query, such as `
 `HAVING` with and without `GROUP BY`, where a column outside an aggregate reads one row of
 the group. In a query statement of one query block that is not compound and has no subquery
 and no derived source, each such reader may read each row of the group, and the aggregates
-`group_concat`, `string_agg`, `json_group_array` and `json_group_object` may read the rows
+`group_concat`, `string_agg`, `json_group_array`, `json_group_object`, `jsonb_group_array`
+and `jsonb_group_object` may read the rows
 of the group in each order, as a `sum`, `avg` or `total` over REAL values may; `min` and
-`max` may give each of the values that compare equal to their result; when these choices give different results, the output is one
-permitted result and the meaning of the query gives the others (ADR 0035, D9, D11). The one
-result, and the row in each other query, is the first row in the order of the source, or,
+`max` may give each of the values that compare equal to their result; when these choices give different results and none of them fails, the output is one
+permitted result and the meaning of the query gives the others (ADR 0035, D9, D11); when
+only some of them fail, for example a `SUM` that overflows in some orders of the rows, the
+query is not described. For that
+one result, and in each other query, a column reference outside an aggregate is evaluated
+on the first row of the group in the order of the source, or,
 when the query has `min` or `max`,
 the first row that gives the last distinct such call in the order result columns, `ORDER BY`,
 `HAVING` (the last row when the call's operand is NULL on every row); the result column

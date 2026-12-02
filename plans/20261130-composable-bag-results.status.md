@@ -500,7 +500,8 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   the output; `Sql.check_query_permitted` is deleted. `Connection.readyRead_of_catalog`
   and `Script.outputOn_ready_catalog` (a ready read over a catalog does not fail and
   does not end the run, also with a permitted output); `sumOrderTest_never_of_between`.
-  `sql_run` turns a read into a goal over the meaning when the premises of the rule
+  `sql_run` tries `sql_select` first, then the rows of a step with one result, and
+  then turns the read into a goal over the meaning when the premises of the rule
   evaluate. The check for `sorry` in `closesChecked` is new. The README of package
   `belay` and `docs/semantic-subset.md` describe the choice of the row of a group and
   of the order of the rows that an aggregate reads.
@@ -524,13 +525,12 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     (ClaimsGroupValues) and `numbers_of_a_term` (ClaimsExpressionGrouping):
     `Output.bag` or `Output.ranked` → `Output.permitted` with the sample.
   - `balance_of_bounds`: `Holds (balance a) db` → the query does not fail and no
-    output ends the run. `Holds` is false there: a SUM over REAL cells depends on
-    the order of the rows, so the output is permitted. `balance_ok` (`Succeeds`)
-    still holds.
+    output ends the run. The bounds do not give `Holds`: a SUM over REAL cells
+    depends on the order of the rows, so some ledgers that meet the bounds give a
+    permitted output. `balance_ok` (`Succeeds`) still holds.
   Not changed, and now out of date: rows A07, A09 and A10 of
   `docs/records/select-automation-acceptance.md` (a record of an earlier state).
-  Open: the closers of `sql_select` cover the listed and the overflow premises only;
-  `sql_listed` without its list argument gives `unsupportedSyntax`.
+  Open: the closers of `sql_select` cover the listed and the overflow premises only.
   Tests: `tests/surface_success_test.py`, `tests/surface_permitted_results_test.py`,
   `tests/surface_group_values_test.py`, `tests/surface_expression_grouping_test.py`,
   `tests/surface_select_aggregate_test.py`, `tests/surface_select_rules_test.py`,
