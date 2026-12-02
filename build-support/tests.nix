@@ -224,23 +224,9 @@ let
   authoredCorpora = builtins.filter (path: (builtins.fromJSON (builtins.readFile (path + "/manifest.json"))) ? evidenceKind)
     lockedCorpora;
   modelTools = [ native.sqlite native.sqlite346 native.sqlite3534 ];
-  # One suite took 1130 s of its 1200 s limit, so the
-  # checker, proof-search and sampling tests were moved to `surfaceChecks`. The two then took 1039 s
-  # and 939 s, and one run ended at the limit under shared load, so the tests are in three suites:
-  # `surfaceChecks` (the check command, proof search, sampling), `surfaceS6` (the S6 tests, the
-  # automatic checks and the SQL-file checks) and `surface` (the rest). The first full run after the
-  # split took 817 s (377 tests), 398 s (15) and 591 s (59). The sums of the per-test times of the
-  # earlier report predicted 692 s, 676 s and 608 s; the tests of `surfaceChecks` had been slowed by
-  # parallel load then. Keep each suite below about 840 s, 70% of its limit. The SELECT tests of
-  # ADR 0027 are in `surfaceSelect`: with them, `surfaceS6` took 959 s of its limit (98 tests).
-  # The proof-cost tests are in `surfaceProofCost`: with them, `surface` took 982 s on main CI
-  # (377 tests), and a pull request run ended at the limit. `surface_proof_cost_layers_test.py`
-  # stays in `surface`: it imports `surface_layers_test.py`. On hosted macOS `surface` ended at its
-  # limit after 135 of 348 tests (1155 s; 720 s for all of them locally), so the claim, execution,
-  # migration and application tests are in `surfaceClaims` (366 s locally) and the rest stays in
-  # `surface` (355 s).
-  # Three support modules are test files of the `surface` suite: two of the checker tests, and the module
-  # with the fixture-chain helper that the derived-column tests import.
+  # Keep the Linux suites below 840 s of their 1200 s limit. The earlier surface and checker
+  # suites reached 1158 s and 1170 s. Separate the assertion fixtures and schema checker tests.
+  # The S6 suite reached 914 s at p90. Its automatic checks and schema tests run separately.
   surfaceFixtures = import ./surface-fixtures.nix { inherit (pkgs) lib; inherit root; };
   surfaceSuite = name: suite name {
     # The example project: the surface tests elaborate its files and build it with Lake.
@@ -349,9 +335,12 @@ in {
     runtime = parserLibrary;
   };
   surface = surfaceSuite "surface";
+  surfaceAssertions = surfaceSuite "surfaceAssertions";
   surfaceClaims = surfaceSuite "surfaceClaims";
   surfaceChecks = surfaceSuite "surfaceChecks";
+  surfaceSchemaChecks = surfaceSuite "surfaceSchemaChecks";
   surfaceS6 = surfaceSuite "surfaceS6";
+  surfaceAutomation = surfaceSuite "surfaceAutomation";
   surfaceSelect = surfaceSuite "surfaceSelect";
   surfaceProofCost = surfaceSuite "surfaceProofCost";
   packages = suite "packages" {
