@@ -69,6 +69,18 @@ def test_every_mutant_suite_has_a_module_list() -> None:
     assert sorted(declared_modules()) == sorted(SUITES)
 
 
+def source_files(source: Path) -> set[str]:
+    """The files of a Nix source tree, as paths relative to its root."""
+    return {str(path.relative_to(source)) for path in source.rglob("*") if path.is_file()}
+
+
+def outside_lean_packages(files: set[str]) -> set[str]:
+    """The files that are not in the Lean package tree `packages/`. A mutant suite holds the two
+    Lean packages that it builds, and the `packages` suite holds the Lean sources of the model
+    for its ownership check; the comparison of harness files leaves both out."""
+    return {name for name in files if not name.startswith("packages/")}
+
+
 @pytest.mark.integration
 @pytest.mark.environment
 @pytest.mark.requires_nix
@@ -84,13 +96,10 @@ def test_mutant_suite_sources_hold_only_their_modules_and_the_lean_packages() ->
                          cwd=ROOT, timeout=120)
     assert result.returncode == 0, result.diagnostic()
     sources = {name: Path(path) for name, path in json.loads(result.stdout).items()}
-    # The `packages` suite also holds the Lean sources of the model, for its ownership check.
-    common = {name for path in sources["packages"].rglob("*") if path.is_file()
-              for name in [str(path.relative_to(sources["packages"]))]
-              if not name.startswith("packages/")} - set(suite_files("packages"))
+    common = outside_lean_packages(source_files(sources["packages"])) - set(suite_files("packages"))
     for suite in SUITES:
-        files = {str(path.relative_to(sources[suite])) for path in sources[suite].rglob("*") if path.is_file()}
-        outside = {name for name in files if not name.startswith("packages/")}
+        files = source_files(sources[suite])
+        outside = outside_lean_packages(files)
         modules = {name.replace(".", "/") + ".py" for name in declared_modules()[suite]}
         assert outside == common | set(suite_files(suite)) | modules, (
             suite, sorted(outside ^ (common | set(suite_files(suite)) | modules)))
