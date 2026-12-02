@@ -43,19 +43,19 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Ranked.eq_of_arrange_eq_of_canonical", "Ranked.arrange_eq_iff_canon",
     "Ranked.arrange_replicate_singletons", "Ranked.arrange_equal_rows", "equivalent_equivalence",
     "equivalent_unordered", "equivalent_pure_iff", "equivalent_but_canonical_results_differ",
-    "Ranked.rank_ofList", "Bag.mem_sublistsOfLength", "Bag.mem_subBagsOf",
-    "Ranked.window_zero", "Ranked.windowLists_zero", "Ranked.windowResults_zero",
-    "Ranked.mem_windowResults", "Ranked.mem_windowResults_sqlite", "Bag.mem_distinctResults",
-    "Ranked.arrange_map_ofList", "Ranked.mem_toBag_of_arrange", "Ranked.arrange_rankLists",
-    "Ranked.permits_iff", "mem_permutationsOf", "Bag.forall_arrange_ofList_iff",
-    "Ranked.forall_arrange_cons_iff", "Bag.flatMap_ofList_ofList", "Bag.product_eq_flatMap",
-    "Bag.mapM_apply", "Bag.traverse_ofList", "Bag.traverse_sample", "Bag.pick_map_perm",
-    "Bag.filter_same_eq", "Bag.mem_groupBy", "Bag.card_pos_of_mem_groupBy",
-    "Bag.groupBy_eq_of_partition", "ND.certain_iff", "ND.certain_bind", "ND.bind_mono",
-    "Bag.map_arrange_sample", "Ranked.window_sample", "Bag.mem_filterMap", "Bag.card_filterMap_le",
-    "Bag.filterMap_some", "Bag.filterMap_guard", "Bag.filterMap_filterMap", "Bag.map_filterMap",
-    "Bag.filterMap_map", "Bag.filterMap_filter", "Bag.filter_filterMap", "Bag.filterMap_append",
-    "Bag.take_iff_slice", "Ranked.flatten_windowLists", "Ranked.exists_lists", "Ranked.window_iff",
+    "Ranked.rank_ofList", "Bag.mem_sublistsOfLength", "Bag.mem_subBagsOf", "Ranked.window_zero",
+    "Ranked.windowLists_zero", "Ranked.windowResults_zero", "Ranked.mem_windowResults",
+    "Ranked.mem_windowResults_sqlite", "Bag.mem_distinctResults", "Ranked.arrange_map_ofList",
+    "Ranked.mem_toBag_of_arrange", "Ranked.arrange_rankLists", "Ranked.permits_iff",
+    "mem_permutationsOf", "Bag.forall_arrange_ofList_iff", "Ranked.forall_arrange_cons_iff",
+    "Bag.flatMap_ofList_ofList", "Bag.product_eq_flatMap", "Bag.mapM_apply", "Bag.traverse_ofList",
+    "Bag.traverse_sample", "Bag.pick_map_perm", "Bag.filter_same_eq", "Bag.mem_groupBy",
+    "Bag.card_pos_of_mem_groupBy", "Bag.groupBy_eq_of_partition", "ND.certain_iff",
+    "ND.certain_bind", "ND.bind_mono", "Bag.map_arrange_sample", "Ranked.window_sample",
+    "Bag.mem_filterMap", "Bag.card_filterMap_le", "Bag.filterMap_some", "Bag.filterMap_guard",
+    "Bag.filterMap_filterMap", "Bag.map_filterMap", "Bag.filterMap_map", "Bag.filterMap_filter",
+    "Bag.filter_filterMap", "Bag.filterMap_append", "Bag.take_iff_slice",
+    "Ranked.flatten_windowLists", "Ranked.exists_lists", "Ranked.window_iff",
     "Ranked.tieGroups_sorted_apart", "Ranked.rankLists_apart", "Ranked.rankLists_perm",
     "Ranked.arrangeGroups_ofList", "Ranked.arrangeGroups_self", "Ranked.arrangeGroups_filter",
     "exists_perm_map_eq", "Ranked.exists_lists_map", "Ranked.windowLists_map", "Ranked.window_map",
@@ -89,7 +89,8 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "runScriptPermits_iff_meaningPermits", "runScriptPermits_query_iff",
     "Output.ofResults_of_ne_nil", "Output.Shows.isError_endsRun", "runScriptStep_query_meaning",
 )) + tuple(f"Belay.Sqlite.Model.Resolved.{name}" for name in (
-    "Query.meaning_of_noneFails", "Query.outputOn_of_noneFails", "Query.readinessOn_noneFails", "Query.readinessOn_fails", "Query.certificateFails_of_noneFails",
+    "Query.meaning_of_noneFails", "Query.outputOn_of_noneFails", "Query.readinessOn_noneFails",
+    "Query.readinessOn_fails", "Query.certificateFails_of_noneFails",
     "Query.certificateFails_of_fails", "Query.fails_of_overflowOutcome", "Aggregate.fails_arrange",
     "Query.run_fault_mismatch", "Query.readinessWith_ne_refused", "Query.permittedOn_sound",
     "Query.permittedOn_agrees", "Query.permittedOn_of_listable", "queryEffect_eq_error",
@@ -135,8 +136,7 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Query.overflowOutcome_of_sumFree", "Query.listableOn_of_ungrouped",
     "Query.permittedOn_of_listableOn",
 ))
-"""The audit checks these theorems of the bag module, the certificate module and the query steps
-for forbidden axioms."""
+"""The theorems of the bag, certificate and query step modules that the audit checks."""
 
 COMPILE_DEADLINE_SECONDS = 60
 """The deadline for the audit file, which imports the root modules of the model and the finders."""
@@ -147,8 +147,7 @@ AXIOM_REPORT = re.compile(r"'([^']+)' (?:depends on axioms: \[(.*?)\]|does not d
 
 
 def audit_source(names: Sequence[str]) -> str:
-    """The Lean source that prints the axioms of each named theorem of the model. It imports the
-    root of the model and the root of the finders, which the root of the model does not import."""
+    """The Lean source that prints the axioms of each named theorem, over the model and finders."""
     imports = "import Belay.Sqlite.Model\nimport Belay.Sqlite.Model.Finders\n"
     return imports + "".join(f"#print axioms {name}\n" for name in names)
 
