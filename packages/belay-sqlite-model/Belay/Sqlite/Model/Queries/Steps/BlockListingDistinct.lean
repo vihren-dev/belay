@@ -46,13 +46,12 @@ theorem Query.distinctRecordsCertain_eq_test (context : EvalContext) (query : Qu
 /-- For each context, query and source rows: the query is listable on the rows
 ({name}`Query.listableOn`) exactly when its window keeps no row ({name}`Query.windowEmpty`), or the
 test of the first two steps of the block ({name}`Query.headTest`) and the DISTINCT test of the
-evaluator ({name}`Query.distinctRecordsCertain`) are true. Proof sketch: the sample of the first two
-steps is the records of the evaluator ({name}`Query.headStep_sample`), and
-{name}`Query.distinctRecordsCertain_eq_test`. -/
+evaluator ({name}`Query.distinctRecordsCertain`) are true. Proof sketch: by definition, because
+the decision of {name}`Query.headTest` is {name}`Query.headCertain`. -/
 theorem Query.listableOn_eq (context : EvalContext) (query : Query) (rows : List (List Value)) :
     query.listableOn context rows = (query.windowEmpty context ||
       ((query.headTest context).test rows && query.distinctRecordsCertain context rows)) := by
-  rw [Query.listableOn, Query.headStep_sample, Query.distinctRecordsCertain_eq_test]
+  rfl
 
 /-- The listing law over a database (ADR 0035, D9): for each context, query that is not compound
 and has no derived source, database, initial database, source rows {lit}`source` that

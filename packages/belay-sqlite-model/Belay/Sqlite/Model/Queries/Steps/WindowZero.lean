@@ -1,5 +1,6 @@
 import Belay.Sqlite.Model.Queries.Steps.BlockStep
 import Belay.Sqlite.Model.Queries.Evaluation.PossibleResults
+import Belay.Sqlite.Model.Queries.Steps.BlockListable
 
 set_option doc.verso true
 
@@ -59,12 +60,6 @@ end Belay.Sqlite.Model.Bags.Ranked
 namespace Belay.Sqlite.Model.Resolved
 
 open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
-
-/-- Whether the window of a query keeps no row with the values of the context: the bound
-{lit}`LIMIT` ({name}`Query.boundLimit`) is 0. This holds for {lit}`LIMIT 0` and for
-{lit}`LIMIT ?` with the value 0. SQLite then does not read the {lit}`OFFSET`. -/
-def Query.windowEmpty (context : EvalContext) (query : Query) : Bool :=
-  query.boundLimit context.parameters == some (some 0)
 
 /-- For each context and query without a {lit}`LIMIT` parameter: the window keeps no row
 ({name}`Query.windowEmpty`) exactly when the {lit}`LIMIT` is 0. Proof sketch: without a parameter,

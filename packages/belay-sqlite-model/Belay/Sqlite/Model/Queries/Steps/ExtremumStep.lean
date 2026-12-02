@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.AggregateValueRules
+import Belay.Sqlite.Model.Queries.Steps.CallCertain
 import Belay.Sqlite.Model.Certificates.Certainty
 
 set_option doc.verso true
@@ -20,11 +21,6 @@ comparison.
 -/
 
 open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
-
-/-- Whether {lit}`value` is a least value of {lit}`values` under {lit}`cmp`: it is not NULL, and
-{lit}`cmp` puts it at or before each value of {lit}`values` that is not NULL. -/
-def isLeastOf (cmp : Value → Value → Ordering) (values : List Value) (value : Value) : Bool :=
-  !value.isNull && values.all fun other => other.isNull || (cmp value other).isLE
 
 /-- Whether {lit}`value` is a member of the extremum class of {lit}`values` under {lit}`cmp`:
 NULL when each value is NULL (also for no value), else a value of the list that is a least value
@@ -104,16 +100,6 @@ theorem extremumStep_lawful (cmp : Value → Value → Ordering) [Std.TransCmp c
     rw [← inExtremumClass_iff]
     exact ⟨fun h => ⟨out, h, rfl⟩, fun ⟨_, h, e⟩ => e ▸ h⟩
   valid_default := extremum_inExtremumClass cmp
-
-/-- Whether each least value of the list ({name}`isLeastOf`) is the {name}`extremum`. Under an
-oriented, transitive comparison ({name}`Std.TransCmp`), the test is true exactly when the
-extremum class has one member (the next theorem gives one direction); for another
-comparison the class can be empty while the test is true. Two values that differ but compare
-equal make the test false only when they are least values, such as {lit}`'a'` and {lit}`'A'`
-under {lit}`NOCASE` as the minimum. -/
-def extremumCertain (cmp : Value → Value → Ordering) (values : List Value) : Bool :=
-  values.all fun value =>
-    !isLeastOf cmp values value || value == extremum (fun a b => cmp a b == .lt) values
 
 /-- For each comparison that is oriented and transitive, list on which {name}`extremumCertain` is
 true and member of the extremum class of the list: the member is the {name}`extremum`. Proof

@@ -1,5 +1,6 @@
 import Belay.Sqlite.Model.Queries.Steps.JoinBags
 import Belay.Sqlite.Model.Schema.Dispatch.QueryFunctions
+import Belay.Sqlite.Model.Queries.Steps.SourceKind
 
 set_option doc.verso true
 
@@ -16,11 +17,6 @@ of the rows that {name}`Query.source` gives is the fold of {lit}`QuerySource.joi
 ({lit}`Query.source_toBag`). So the order of a table scan and the order of the rows so far do not
 change the bag of the source rows, and a certificate has no choice for them.
 -/
-
-/-- Whether the source is a derived source ({name}`Source.subquery`). -/
-def Source.isSubquery : Source → Bool
-  | .subquery .. => true
-  | .table _ | .initialTable _ | .each .. | .pragma _ => false
 
 /-- The source rows of a query as a bag: the bag form of {name}`SourceRows`, with the same width,
 fault and outer cells. -/

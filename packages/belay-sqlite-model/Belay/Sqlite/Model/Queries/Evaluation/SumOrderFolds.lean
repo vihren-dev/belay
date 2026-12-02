@@ -15,21 +15,6 @@ counts as that integer. {lit}`SumOrderTest.lean` proves that an input that conve
 prevents the failure.
 -/
 
-/-- The integer that a value adds to the exact sum of {lit}`SUM`: the integer of
-{name}`Value.sumInput?`, or zero for NULL and for a value that converts to a double. A zero weight
-does not change a running sum, so NULL has the effect of an input that {lit}`SUM` skips. -/
-def Value.sumWeight (value : Value) : Int :=
-  match value.sumInput? with
-  | some (.integer number) => number
-  | some (.double _) | none => 0
-
-/-- Whether a value keeps {lit}`SUM` exact: NULL, or a value that {name}`Value.sumInput?` converts
-to an integer. A REAL, a BLOB and TEXT that does not read as an integer convert to a double. -/
-def Value.sumIntegerClass (value : Value) : Bool :=
-  match value.sumInput? with
-  | some (.double _) => false
-  | some (.integer _) | none => true
-
 /-- For all values {lit}`value` and {lit}`other` with the same {name}`Value.sumInput?`, and each
 state: adding {lit}`value` gives the same state as adding {lit}`other`. Proof sketch:
 {name}`SumState.add` reads its value only through {name}`Value.sumInput?`, so a rewrite with the

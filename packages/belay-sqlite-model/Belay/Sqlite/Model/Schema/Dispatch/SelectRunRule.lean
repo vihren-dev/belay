@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Evaluation.SettledRunLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SelectExecutionRule
 import Belay.Sqlite.Model.Queries.Evaluation.SelectRunRule
 

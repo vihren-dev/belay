@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Evaluation.SettledRunLaws
 import Belay.Sqlite.Model.Schema.Dispatch.PlainQueryRules
 import Belay.Sqlite.Model.Schema.Dispatch.TableSourceLaws
 import Belay.Sqlite.Model.Queries.Evaluation.ExceptSubqueryRun

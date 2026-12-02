@@ -14,16 +14,19 @@ namespace Belay.Sqlite.Model
 {lit}`DISTINCT` test of the evaluator ({name}`Resolved.Query.distinctRecordsCertain`) is true:
 the query is listable on the rows ({name}`Resolved.Query.listableOn`). A query without
 {lit}`DISTINCT` passes the test on all rows. Proof sketch: {name}`Resolved.Query.listableOn_eq`;
-the test of the records step is true without aggregates
-({name}`Resolved.recordsTest_test_of_not_aggregate`). -/
+the decision of the test of the records step is true without aggregates
+({name}`Resolved.recordsCertainOf`). -/
 theorem Resolved.Query.listableOn_of_ungrouped {context : Resolved.EvalContext}
     {query : Resolved.Query} {rows : List (List Value)} (aggregate : query.aggregate = false)
     (certain : query.distinctRecordsCertain context rows = true) :
     query.listableOn context rows = true := by
   rw [Resolved.Query.listableOn_eq, certain, Bool.and_true]
-  simp only [Resolved.Query.headTest, Certificates.CertaintyTest.chain,
-    Certificates.CertaintyTest.det, Resolved.recordsTest_test_of_not_aggregate aggregate,
-    Bool.and_self, Bool.or_true]
+  have head : (query.headTest context).test rows = true := by
+    show Resolved.recordsCertain context query _ = true
+    unfold Resolved.recordsCertain
+    rw [aggregate]
+    rfl
+  rw [head, Bool.or_true]
 
 /-- For each query statement: if for each source rows {lit}`source` that the sources of the query
 give in the context of the statement ({name}`Resolved.statementContext`), the query is listable on

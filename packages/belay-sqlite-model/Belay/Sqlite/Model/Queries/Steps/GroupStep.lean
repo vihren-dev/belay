@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Steps.GroupBlockLaws
+import Belay.Sqlite.Model.Queries.Steps.GroupBlockTests
 
 set_option doc.verso true
 

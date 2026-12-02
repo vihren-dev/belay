@@ -46,15 +46,6 @@ def concatRows : Option (List UInt8) → List (Value × Option Value) → Option
       | none => concatText value
       | some text => text ++ concatSeparator separator ++ concatText value)) rest
 
-/-- For each text and list of rows: {name}`concatRows` gives the same text over the rows whose
-operand is not NULL as over all rows, because it skips a NULL operand and its separator. Proof
-sketch: induction on the rows; a NULL operand is skipped on both sides. -/
-theorem concatRows_filter : ∀ (text : Option (List UInt8)) (rows : List (Value × Option Value)),
-    concatRows text (rows.filter fun row => !row.1.isNull) = concatRows text rows
-  | _, [] => rfl
-  | text, (value, separator) :: rest => by
-    cases null : value.isNull <;> simp [concatRows, null, concatRows_filter]
-
 /-- The value of {lit}`group_concat` ({lit}`groupConcatFinalize`): the TEXT of {name}`concatRows`,
 or NULL when every operand is NULL. -/
 def groupConcatValue (rows : List (Value × Option Value)) : Value :=

@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Queries.Evaluation.SumCertain
+
 set_option doc.verso true
 
 /-!
@@ -18,14 +20,6 @@ The start itself ({lit}`k = 0`) and the start plus the whole sum (each {lit}`k` 
 length) are such running sums. -/
 def StaysWithin (low high start : Int) (weights : List Int) : Prop :=
   ∀ k, low ≤ start + (weights.take k).sum ∧ start + (weights.take k).sum ≤ high
-
-/-- The sum of the positive integers of a list. For example, it is {lit}`3` for
-{lit}`[2, -5, 1]`. -/
-def positivePart (weights : List Int) : Int := (weights.filter (0 < ·)).sum
-
-/-- The sum of the negative integers of a list. For example, it is {lit}`-5` for
-{lit}`[2, -5, 1]`. -/
-def negativePart (weights : List Int) : Int := (weights.filter (· < 0)).sum
 
 /-- For all lists {lit}`l` and {lit}`m` of integers: if {lit}`m` is a permutation of {lit}`l`, the
 two sums are equal. Proof sketch: induction on the permutation. -/

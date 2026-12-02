@@ -59,6 +59,11 @@ import Belay.Sqlite.Model.Queries.Evaluation.RunningSumExit
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderFolds
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderTest
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderValues
+import Belay.Sqlite.Model.Queries.Evaluation.SumCertain
+import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateLaws
+import Belay.Sqlite.Model.Queries.Evaluation.SettledRunLaws
+import Belay.Sqlite.Model.Schema.Dispatch.QueryReadinessLaws
+import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun
 import Belay.Sqlite.Model.Queries.Steps
 
 import Belay.Sqlite.Model.Queries.Evaluation.UngroupedQueryRules
