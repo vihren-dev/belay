@@ -11,14 +11,14 @@ open Belay.Sqlite Belay.Sqlite.Model ExecutionViewComparisonExamples
 on this fixture's connection. Proof sketch: invert its deterministic output and pure tail. -/
 theorem one_unique (clock : Option Clock) (index : Nat) (result : SqlRun Nat) :
     one.Branch clock index initial.connection result ↔
-      result = { outputs := [.rows [[1]]], connection := initial.connection, value := some 7 } := by
+      result = { outputs := [Output.bag [[1]]], connection := initial.connection, value := some 7 } := by
   have step : let (statement, values) := (sql r"SELECT 1").statements[0]
       runScriptStep runContext clock index initial.connection statement values =
-        .continued (.rows [[1]]) initial.connection [] := rfl
+        .continued (Output.bag [[1]]) initial.connection [] := rfl
   constructor
   · intro branch
     obtain ⟨selected, later, choice, tail, rfl⟩ := (Sql.branch_continued_iff step result).mp branch
-    have selectedEq : selected = .rows [[1]] := by simpa [OutputChoice] using choice
+    have selectedEq : selected = Output.bag [[1]] := by simpa [OutputChoice, Output.bag] using choice
     subst selected
     have laterEq := (Sql.branch_pure_iff 7 _ _ _ later).mp tail
     subst later
@@ -30,7 +30,7 @@ theorem one_unique (clock : Option Clock) (index : Nat) (result : SqlRun Nat) :
 Proof sketch: split bind and use the one-step classification for both segments. -/
 theorem two_unique (clock : Option Clock) (index : Nat) (result : SqlRun Nat) :
     (Migration.after one one).Branch clock index initial.connection result ↔
-      result = { outputs := [.rows [[1]], .rows [[1]]], connection := initial.connection, value := some 7 } := by
+      result = { outputs := [Output.bag [[1]], Output.bag [[1]]], connection := initial.connection, value := some 7 } := by
   rw [Migration.after, Sql.branch_bind_iff]
   simp only [one_unique, exists_eq_left]
   rfl

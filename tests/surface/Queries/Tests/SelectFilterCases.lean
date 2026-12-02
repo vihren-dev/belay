@@ -26,8 +26,8 @@ result, and each of its rows has a first cell that is not NULL. The column can a
 table can have any constraints, other columns and rows, also none. Proof sketch: the resolution laws
 give the simple query of the table with the condition {lit}`note IS NOT NULL`;
 {name}`Run.query_returnsResult_calmTable` reduces the claim to the possible results over the scan;
-{name}`Resolved.Query.mem_possibleResults_plain` gives the source row of each result row, where the
-condition is true, and {name}`Resolved.truthy_isNot_null` makes its cell non-NULL. -/
+{name}`Resolved.Query.mem_possibleResults_plain` gives the source row of each row of the bag of a
+result, where the condition is true, and {name}`Resolved.truthy_isNot_null` makes its cell non-NULL. -/
 theorem present_notes (db : Database) (env : Env) {position noteIndex : Nat} {table : CatalogTable}
     (found : db.raw.catalog.findTable (name! "notes") = some (position, table))
     (noteFound : columnPosition table.columns (name! "note") = some noteIndex) :
@@ -68,9 +68,10 @@ def allNotes : Script := sql r"SELECT note FROM notes"
 /-- The contrast query has one statement. -/
 theorem allNotes_one : allNotes.statements.length = 1 := rfl
 
-/-- A02 witness: on {name}`notes`, the present notes are one row, whose first cell is not NULL. -/
+/-- A02 witness: on {name}`notes`, the present notes are one row (the bag of the rows of the result
+has one row), whose first cell is not NULL. -/
 theorem present_witness :
-    (notes.run (query presentNotes presentNotes_one)).returnsResult (·.length = 1) ∧
+    (notes.run (query presentNotes presentNotes_one)).returnsResult (·.toBag.card = 1) ∧
       (notes.run (query presentNotes presentNotes_one)).returnsRows firstCellPresent :=
   ⟨by decide +kernel, by decide +kernel⟩
 

@@ -37,7 +37,7 @@ theorem Run.query_overflow_calmTable {script : Script} {statement : Syntax.State
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (overflow : query.fails (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
     (distinct : query.distinctCertain (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
-    (property : List (List Value) → Prop) (code : Nat → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop) :
     ¬ (db.run (Belay.Sqlite.query script one) env).returnsResult property ∧
       ((db.run (Belay.Sqlite.query script one) env).returnsError code ↔
         code ExecutionError.integerOverflow.primaryCode) := by
@@ -77,7 +77,7 @@ theorem Run.query_mismatch {script : Script} {statement : Syntax.Statement} {par
     (calm : (Resolved.Statement.query query subqueries).Calm) (single : query.compound = none)
     (found : query.source (Resolved.EvalContext.statement parameters db.raw subqueries) db.raw = some source)
     (sourceCertain : source.fault ≠ .may) (mismatch : query.bindWindow parameters = none)
-    (property : List (List Value) → Prop) (code : Nat → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop) :
     ¬ (db.run (Belay.Sqlite.query script one) env).returnsResult property ∧
       ((db.run (Belay.Sqlite.query script one) env).returnsError code ↔
         code ExecutionError.datatypeMismatch.primaryCode) := by

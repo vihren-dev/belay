@@ -1,0 +1,7 @@
+{
+  "date": "2026-11-29T06:25:05+00:00",
+  "finding": "20261129T062249Z-b127f23d#3",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "The owner decided on 2026-11-29 that the root closure of tests/test_model_package.py reads the import lines as on main; the file is byte-identical to main 73f2ad80, so this commit adds no defect. The compiler reads the imports of the bag module in tests/model_bag_imports_test.py."
+}

@@ -1,0 +1,7 @@
+{
+  "date": "2026-11-29T13:27:02+00:00",
+  "finding": "20261129T132632Z-ad5cd427#1",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "The shells are found by the names that the development shell pins, as the repository's tests do (requires_native), and the report records each resolved store path. A check against the Nix derivation needs a Nix evaluation in an experiment whose results are local and are not evidence."
+}

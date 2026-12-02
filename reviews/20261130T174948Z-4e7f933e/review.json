@@ -1,0 +1,68 @@
+{
+  "caller": "claude",
+  "commit": "4e7f933e4aedc89a013c96e55d84b74d6cdd7465",
+  "date": "2026-11-30T17:49:48+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0035-composable-bag-results.md"
+  ],
+  "findings": [
+    {
+      "id": "20261130T174948Z-4e7f933e#1",
+      "line": 344,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The proposed `sum` theorem assumes that integer-class inputs fit in 64 bits, but `Value.sumInput?` accepts arbitrary Lean integers, so both orders of `[2^64, -(2^64)]` overflow even though the exact sum is zero. Fix: Require each converted integer to fit in the signed 64-bit range and establish that premise where the model uses the theorem."
+    },
+    {
+      "id": "20261130T174948Z-4e7f933e#2",
+      "line": 477,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "A corpus case that reports a source error does not establish that SQLite evaluates the source for every execution of that query shape, since `SELECT * FROM (SELECT sum(x) FROM t) LIMIT ?` can report overflow with limit 1 and return no rows with limit 0 on the same data. Fix: Condition propagation on the outer query reaching the failing source and cover both bindings in the authored cases."
+    },
+    {
+      "id": "20261130T174948Z-4e7f933e#3",
+      "line": 697,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "D10 puts the corpus, claims and lock in the second pull request, while `AGENTS.md` and ADR 0011 put the owner-approved judge change first so that it grades the model change. Fix: Put the corpus, claims and lock in the first pull request and scope D10’s unchanged-lock guarantee to the second pull request containing the model work."
+    },
+    {
+      "id": "20261130T174948Z-4e7f933e#4",
+      "line": 844,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Decision 13 says the goal document needs no change, but that document still says “No losses are approved now” while D13 records the owner’s approval of specific losses. Fix: Require a dated record of the approved losses in the goal document while preserving its scoring rule and thresholds."
+    }
+  ],
+  "id": "20261130T174948Z-4e7f933e",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

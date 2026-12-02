@@ -23,7 +23,7 @@ def database : Database := db! r"
 theorem late_table : (Database.empty.run (sql r"
     CREATE VIEW v(a) AS SELECT x FROM t;
     CREATE TABLE t(x INTEGER); INSERT INTO t VALUES(7); SELECT a FROM v;
-  ")).outputs = [.done 0, .done 0, .done 1, .rows [[.integer 7]]] := by decide +kernel
+  ")).outputs = [.done 0, .done 0, .done 1, Output.bag [[.integer 7]]] := by decide +kernel
 
 /-- Creation stores no rows for a view, even when its SELECT reads stored rows. -/
 theorem empty_storage : database.raw.rows[2]? = some [] ∧
@@ -65,7 +65,8 @@ theorem rollback : (database.run (sql r"BEGIN; CREATE VIEW fresh AS SELECT 1; RO
 theorem counters : (Database.empty.run (sql r"
     CREATE TABLE t(x); INSERT INTO t VALUES(1); CREATE VIEW v AS SELECT x FROM t;
     CREATE VIEW IF NOT EXISTS v AS SELECT 2; SELECT changes(), total_changes();
-  ") Env.newConnection).outputs = [.done 0, .done 1, .done 0, .done 0, .rows [[.integer 1, .integer 1]]] := by decide +kernel
+  ") Env.newConnection).outputs = [.done 0, .done 1, .done 0, .done 0, Output.bag [[.integer 1, .integer 1]]] := by
+  decide +kernel
 
 /-- Every initial valid database remains valid after any written CREATE VIEW,
 including prepare errors and unresolved bodies. The actual public runner carries the proof. -/

@@ -39,8 +39,8 @@ def actualFails : Sql (List Output) :=
   let (statement, values) := (sql r"SELECT x FROM t LIMIT 1").statements[0]
   .exec statement values rawRest
 
-example (rows : List (List Value)) :
-    (rawRest (.rows rows)).SucceedsFrom full.clock 1 (sample.raw.connection full.counters) := True.intro
+example (result : Model.Bags.Ranked (List Value)) :
+    (rawRest (.rows result)).SucceedsFrom full.clock 1 (sample.raw.connection full.counters) := True.intro
 example : (sample.run actualFails full).outputs.allOk = false := by decide +kernel
 example : ¬ actualFails.SucceedsFrom full.clock 0 (sample.raw.connection full.counters) := by decide +kernel
 

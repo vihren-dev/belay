@@ -67,8 +67,8 @@ theorem counters_disagree :
 
 /-- A pragma query gives different outputs after the setting changed and in the default observation. -/
 theorem pragma_outputs_differ :
-    (sql r"PRAGMA foreign_keys").outputIn afterPragma = some (.rows [[1]]) ∧
-      (sql r"PRAGMA foreign_keys").outputIn afterPragma.defaultObservation = some (.rows [[0]]) := by
+    (sql r"PRAGMA foreign_keys").outputIn afterPragma = some (Output.bag [[1]]) ∧
+      (sql r"PRAGMA foreign_keys").outputIn afterPragma.defaultObservation = some (Output.bag [[0]]) := by
   decide +kernel
 
 /-- Inside an open transaction the default assertion sees the uncommitted row, as the context's database. -/

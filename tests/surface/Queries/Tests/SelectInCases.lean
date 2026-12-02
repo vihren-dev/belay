@@ -56,7 +56,8 @@ def KeptByIn (db : Database) (negated : Bool) (customer : List Value) : Bool :=
 
 /-- For every negation, script of {name}`customersWhere` with {name}`idIn` and subquery
 {name}`customerIdsQuery`, database with the catalog of {name}`shop` and environment, the script
-returns a result that is a permutation of the names of the customers that {name}`KeptByIn` keeps.
+returns a result, and each list of rows that SQLite may give for it ({name}`Run.returnsLists`) is a
+permutation of the names of the customers that {name}`KeptByIn` keeps.
 Proof sketch: {name}`customersWhere_returns`; the run of the subquery has no fault and certain rows,
 and its first column is the {lit}`customer_id` of every order ({name}`customerIds_run`). -/
 theorem in_returns (negated : Bool) (script : Script) (one : script.statements.length = 1)
@@ -64,8 +65,8 @@ theorem in_returns (negated : Bool) (script : Script) (one : script.statements.l
     (resolves : resolveStatement runContext (shop.raw.connection {}).resolveState statement =
       .ok (.query (customersWhere (idIn negated)) [customerIdsQuery], (shop.raw.connection {}).resolveState))
     (db : Database) (env : Env) (schema : db.HasCatalog shop) :
-    (db.run (query script one) env).returnsResult fun result =>
-      result.Perm (((customerRows db).filter (KeptByIn db negated)).map fun customer => [cell 1 customer]) :=
+    (db.run (query script one) env).returnsLists fun rows =>
+      rows.Perm (((customerRows db).filter (KeptByIn db negated)).map fun customer => [cell 1 customer]) :=
   customersWhere_returns (idIn negated) [customerIdsQuery] script one statement head resolves
     (by unfold Resolved.Statement.Calm; cases negated <;> decide +kernel) db env schema
     (fun row => by
@@ -86,24 +87,26 @@ def notInScript : Script :=
   sql r"SELECT c.name FROM customers c WHERE c.id NOT IN (SELECT o.customer_id FROM orders o)"
 
 /-- A19 with {lit}`IN`: for every database with the catalog of {name}`shop` and every environment,
-the query returns a result that is a permutation of the names of the customers whose id is among
-the {lit}`customer_id` values of the orders under {lit}`IN` ({name}`KeptByIn`). -/
+the query returns a result, and each list of rows that SQLite may give for it is a permutation of
+the names of the customers whose id is among the {lit}`customer_id` values of the orders under
+{lit}`IN` ({name}`KeptByIn`). -/
 theorem in_subquery (db : Database) (env : Env) (schema : db.HasCatalog shop) :
-    (db.run (query inScript rfl) env).returnsResult fun result =>
-      result.Perm (((customerRows db).filter (KeptByIn db false)).map fun customer => [cell 1 customer]) :=
+    (db.run (query inScript rfl) env).returnsLists fun rows =>
+      rows.Perm (((customerRows db).filter (KeptByIn db false)).map fun customer => [cell 1 customer]) :=
   in_returns false inScript rfl _ rfl (by decide +kernel) db env schema
 
 /-- A19 with {lit}`NOT IN`: as {name}`in_subquery` with the negated value of {lit}`IN`. -/
 theorem not_in_subquery (db : Database) (env : Env) (schema : db.HasCatalog shop) :
-    (db.run (query notInScript rfl) env).returnsResult fun result =>
-      result.Perm (((customerRows db).filter (KeptByIn db true)).map fun customer => [cell 1 customer]) :=
+    (db.run (query notInScript rfl) env).returnsLists fun rows =>
+      rows.Perm (((customerRows db).filter (KeptByIn db true)).map fun customer => [cell 1 customer]) :=
   in_returns true notInScript rfl _ rfl (by decide +kernel) db env schema
 
 /-- A19 contrast for {lit}`IN`: on {name}`partial_` the orders have the {lit}`customer_id` values
 1, 9 and NULL. {lit}`IN` keeps {lit}`acme`; {lit}`NOT IN` keeps no customer, because
-{lit}`2 NOT IN (1, 9, NULL)` is NULL, not true. Native SQLite 3.51.0 gives the same rows. -/
-example : (partial_.run (query inScript rfl)).returnsResult (· = [[.text "acme".toUTF8.toList]]) ∧
-    (partial_.run (query notInScript rfl)).returnsResult (· = []) := by
+{lit}`2 NOT IN (1, 9, NULL)` is NULL, not true. The claims are on the bag of the rows
+({name}`Run.returnsBag`). Native SQLite 3.51.0 gives the same rows. -/
+example : (partial_.run (query inScript rfl)).returnsBag [[.text "acme".toUTF8.toList]] ∧
+    (partial_.run (query notInScript rfl)).returnsBag [] := by
   decide +kernel
 
 example : Resolved.inValue (some .numeric) .binary true (.integer 2) [.integer 1, .integer 9, .null] = .null := by

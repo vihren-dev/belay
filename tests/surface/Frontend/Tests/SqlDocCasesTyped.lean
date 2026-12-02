@@ -12,23 +12,25 @@ def start : Database := db! r"CREATE TABLE t(x INTEGER); INSERT INTO t VALUES(1)
 /-- A database with the rows 1 and '1', which differ in type and render alike. -/
 def sameText : Database := db! r"CREATE TABLE m(x); INSERT INTO m VALUES(1); INSERT INTO m VALUES('1')"
 
-/-- The exact outputs of one query that returns NULL. -/
-def nullOutputs : List Output := [.rows [[.null]]]
+/-- The exact outputs of one query that returns NULL: the bag of one row ({name}`Output.bag`). -/
+def nullOutputs : List Output := [Output.bag [[.null]]]
 
-/-- The exact outputs of one query that returns the text NULL. -/
-def textOutputs : List Output := [.rows [["NULL"]]]
+/-- The exact outputs of one query that returns the text NULL: the bag of one row. -/
+def textOutputs : List Output := [Output.bag [["NULL"]]]
 
-/-- The outputs of two writes and then one query that returns 7. -/
-def writeThenRows : List Output := [.done 1, .done 1, .rows [[7]]]
+/-- The outputs of two writes and then one query that returns 7 in the bag of one row. -/
+def writeThenRows : List Output := [.done 1, .done 1, Output.bag [[7]]]
 
-/-- The outputs of two queries that return one row each. -/
-def separateSets : List Output := [.rows [[1]], .rows [[2]]]
+/-- The outputs of two queries that return one row each, each the bag of its row. -/
+def separateSets : List Output := [Output.bag [[1]], Output.bag [[2]]]
 
 /-- The outputs of one query that returns no row. -/
 def noRows : List Output := [.rows []]
 
-/-- The outputs of a query whose first row can be 1 or the text 1. -/
-def alternatives : List Output := [.oneOf [[[1]], [["1"]]]]
+/-- The outputs of a query whose first row can be 1 or the text 1: the choice
+({name}`Model.Output.ofResults`) of the result of the one row 1 and the result of the one row '1'
+({name}`orderedResult`). -/
+def alternatives : List Output := [Model.Output.ofResults [orderedResult [[1]], orderedResult [["1"]]]]
 
 --! case typed-null
 /-- A typed expectation separates NULL from text.
@@ -67,7 +69,7 @@ SELECT 2;
 def typedSeparateSets : Unit := ()
 
 --! case typed-one-set-is-not-two-sets
---! error 4:0 actual outputs: [rows [[1], [2]]]
+--! error 4:0 actual outputs: [rows [{[1], [2]}]]
 /-- One result set with two rows is not two result sets.
 ```sql (db := start) (expected := separateSets)
 SELECT 1 UNION ALL SELECT 2;

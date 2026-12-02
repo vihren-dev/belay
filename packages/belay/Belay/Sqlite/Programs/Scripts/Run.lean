@@ -15,6 +15,7 @@ how runs compose. -/
 namespace Belay.Sqlite
 
 export Belay.Sqlite.Model (Output Output.rows Output.done Output.error Output.oneOf Output.unmodeled
+  Output.bag Output.ranked Output.ordered orderedResult sampleRows
   Output.endsRun Output.isError Connection ScriptRun ScriptRun.ended ScriptRun.andThen)
 
 /-- The model's run of the script on the connection, each statement with its values

@@ -47,17 +47,18 @@ example (db : Database) (env : Env) (schema : db.HasCatalog orders) :
   schema : db.HasCatalog orders -/
 #guard_msgs (warning, substring := true) in
 /-- Arithmetic of the user that the evaluation laws do not prove: for every database with the catalog of
-{name}`orders` and every environment, {lit}`count(*)` returns one row with the square of the number of
-scanned rows divided by that number. The procedure stops in the result phase. The goal that stays is
-the claim of the user about the result, under the facts of the rules: with the fact of the aggregate
-rule and the evaluation laws, it is the arithmetic alone, which the proof then gives. -/
+{name}`orders` and every environment, {lit}`count(*)` returns a result, and each list of rows that
+SQLite may give for it ({name}`Run.returnsLists`) is one row with the square of the number of scanned
+rows divided by that number. The procedure stops in the result phase. The goal that stays is the claim
+of the user about the list, under the facts of the rules: with the fact of the aggregate rule and the
+evaluation laws, it is the arithmetic alone, which the proof then gives. -/
 theorem count_arithmetic (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query SelectCountCases.countAll SelectCountCases.countAll_one) env).returnsResult
+    (db.run (query SelectCountCases.countAll SelectCountCases.countAll_one) env).returnsLists
       (· = [[.integer ((db.scanAt 0).length ^ 2 / (db.scanAt 0).length)]]) := by
   sql_select [schema]
   show List.map Prod.fst _ = [[Value.integer ((db.scanAt 0).length ^ 2 / (db.scanAt 0).length)]]
-  rename_i fact _ _ _
-  rw [fact]
+  rename_i outputs _ _ _ _ _
+  rw [outputs]
   simp [sql_select_simp]
   show ((db.scanAt 0).length : Int) = ((db.scanAt 0).length : Int) ^ 2 / ((db.scanAt 0).length : Int)
   generalize (db.scanAt 0).length = count

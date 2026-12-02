@@ -62,24 +62,25 @@ def innerScript : Script := sql r"SELECT o.id, c.name FROM orders o JOIN custome
 theorem innerScript_one : innerScript.statements.length = 1 := rfl
 
 /-- A05: for every database with the catalog of {name}`shop` and every environment, the inner join
-returns a result that is a permutation of {name}`matchedPairs`: each order once for each customer
-that matches it, and no order without a match. Proof sketch: {name}`Run.query_returnsResult_calm`
+returns a result, and each list of rows that SQLite may give for it ({name}`Run.returnsLists`) is a
+permutation of {name}`matchedPairs`: each order once for each customer that matches it, and no
+order without a match. Proof sketch: {name}`Run.query_returnsResult_calm`
 through {name}`joined_returns`, then {name}`Resolved.joinRows_inner` and
 {name}`matched_map`. -/
 theorem inner_join (db : Database) (env : Env) (schema : db.HasCatalog shop) :
-    (db.run (query innerScript innerScript_one) env).returnsResult fun result => result.Perm (matchedPairs db) :=
-  joined_returns .inner innerScript innerScript_one _ rfl (by decide +kernel) db env schema _ fun result perm => by
+    (db.run (query innerScript innerScript_one) env).returnsLists fun rows => rows.Perm (matchedPairs db) :=
+  joined_returns .inner innerScript innerScript_one _ rfl (by decide +kernel) db env schema _ fun rows perm => by
     rwa [Resolved.joinRows_inner _ rfl, matched_map .inner db schema] at perm
 
 /-- A05 cardinality: for every database with the catalog of {name}`shop` and every environment, when
-exactly one customer matches each order, the inner join returns a result with as many rows as
-orders. Proof sketch: {name}`inner_join` gives a permutation of the join, whose length
-{name}`Resolved.joinRows_inner_length_of_unique` gives. -/
+exactly one customer matches each order, the inner join returns a result, and each list of rows
+that SQLite may give for it has as many rows as orders. Proof sketch: {name}`inner_join` gives a
+permutation of the join, whose length {name}`Resolved.joinRows_inner_length_of_unique` gives. -/
 theorem inner_join_unique (db : Database) (env : Env) (schema : db.HasCatalog shop)
     (unique : ∀ order ∈ orderRows db, (customerRows db).countP (Matches order) = 1) :
-    (db.run (query innerScript innerScript_one) env).returnsResult fun result => result.length = (orderRows db).length := by
-  refine (inner_join db env schema).mono fun result perm => ?_
-  rw [perm.length_eq, ← matched_map .inner db schema, List.length_map, ← Resolved.joinRows_inner _ rfl 3 _ 2 _ [],
+    (db.run (query innerScript innerScript_one) env).returnsLists fun rows => rows.length = (orderRows db).length := by
+  refine (inner_join db env schema).mono fun _ each rows arranged => show rows.length = _ from ?_
+  rw [(each rows arranged).length_eq, ← matched_map .inner db schema, List.length_map, ← Resolved.joinRows_inner _ rfl 3 _ 2 _ [],
     Resolved.joinRows_inner_length_of_unique _ rfl 3 2 [] unique]
 
 /-- An order whose customer exists, one whose customer is missing, one without a customer, and a
@@ -95,11 +96,12 @@ def atMostScript : Script := sql r"SELECT o.id, c.name FROM orders o JOIN custom
 
 /-- A05 contrast: a missing match removes rows, and multiple matches multiply them. On
 {name}`partial_` the inner join returns only order 1 of three orders; the join on
-{lit}`c.id <= o.customer_id` returns order 2 twice, once for each customer. Native SQLite 3.51.0
-gives the same rows. -/
-example : (partial_.run (query innerScript innerScript_one)).returnsResult (· = [[.integer 1, .text "acme".toUTF8.toList]]) ∧
-    (partial_.run (query atMostScript rfl)).returnsResult (· = [[.integer 1, .text "acme".toUTF8.toList],
-      [.integer 2, .text "acme".toUTF8.toList], [.integer 2, .text "zeta".toUTF8.toList]]) := by
+{lit}`c.id <= o.customer_id` returns order 2 twice, once for each customer. Each claim is on the bag
+of the rows ({name}`Run.returnsBag`), because the queries have no {lit}`ORDER BY`. Native SQLite
+3.51.0 gives the same rows. -/
+example : (partial_.run (query innerScript innerScript_one)).returnsBag [[.integer 1, .text "acme".toUTF8.toList]] ∧
+    (partial_.run (query atMostScript rfl)).returnsBag [[.integer 1, .text "acme".toUTF8.toList],
+      [.integer 2, .text "acme".toUTF8.toList], [.integer 2, .text "zeta".toUTF8.toList]] := by
   decide +kernel
 
 #print axioms matched_map

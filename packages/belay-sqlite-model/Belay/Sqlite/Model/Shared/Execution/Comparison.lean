@@ -47,6 +47,12 @@ the same value, or TEXT or BLOB values with the same bytes. -/
 def Value.compare : Value → Value → Ordering :=
   compareLex (compareOn Value.rank) (compareLex (compareOn Value.scaled) (compareOn Value.bytes))
 
+/-- For all values, {name}`Value.compare` is a transitive, oriented comparison: a total
+preorder, as a sort and a grouping need. The proof is the core instance for a
+lexicographic combination of keyed comparisons. -/
+instance : Std.TransCmp Value.compare := by
+  unfold Value.compare; exact inferInstance
+
 /-- A collating sequence of SQLite (ADR 0014, D3): how TEXT values compare. {lit}`BINARY`
 compares bytes, {lit}`NOCASE` compares with ASCII letters folded, and {lit}`RTRIM` compares
 without trailing spaces. Values of other storage classes compare the same under each. Use

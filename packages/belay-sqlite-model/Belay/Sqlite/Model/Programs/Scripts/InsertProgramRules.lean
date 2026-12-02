@@ -36,7 +36,7 @@ executions. Proof sketch: apply {name}`runScriptStep_of_single_write` and evalua
                 Resolved.subqueriesPlain subqueries && Resolved.cellsReady eval rows &&
                 !(returningExpressions (head :: tail)).any (·.any Resolved.Expr.isFallibleCall) && result.ready then
               match result.effect with
-              | .ok database => .continued (.rows (Resolved.normalForm (returnedRows eval (head :: tail) (result.written.map (·.values)))))
+              | .ok database => .continued (Output.bag (returnedRows eval (head :: tail) (result.written.map (·.values))))
                 (connection.afterWrite database result.counts) []
               | .error (reason, reached) => if reason = .unmodeled then .ended unmodeledHere
                 else .continued (.error reason.primaryCode) (connection.afterWriteError index reason reached result.counts) []

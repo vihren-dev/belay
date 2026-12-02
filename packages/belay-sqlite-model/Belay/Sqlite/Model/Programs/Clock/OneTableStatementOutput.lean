@@ -6,8 +6,8 @@ set_option doc.verso true
 
 /-! The output of a statement of one table with subqueries (task 20261027): {lit}`SELECT p1, p2, … FROM t WHERE
 condition` with one subquery, as {name}`Belay.Sqlite.Model.Resolved.Query.oneTable` with the width 0. The output is
-the rows of {lit}`t` that the condition keeps, with the result expressions, in normal form: the model sorts the rows
-({name}`Belay.Sqlite.Model.Resolved.normalForm`) because SQLite does not promise an order for a query without
+the rows of {lit}`t` that the condition keeps, with the result expressions, as one bag
+({name}`Belay.Sqlite.Model.Output.bag`) because SQLite does not promise an order for a query without
 {lit}`ORDER BY`. Two such statements with conditions that keep the same rows give the same output. -/
 
 namespace Belay.Sqlite.Model
@@ -15,8 +15,8 @@ namespace Belay.Sqlite.Model
 /-- For every connection, values, table at a position of the database, condition, result expressions and subquery, when
 the expressions of the statement are calm and have no fault over the empty row and over each row of the table in the
 context of the statement, the output of the step of {name}`Resolved.Query.oneTable` with the subquery, with any clock and
-index, is the rows of the table that the condition keeps, with the values of the result expressions, sorted into normal form
-({name}`Resolved.normalForm`).
+index, is the rows of the table that the condition keeps, with the values of the result expressions, as one bag
+({name}`Output.bag`).
 The condition and the result expressions are evaluated in the context of the statement. Proof sketch:
 {name}`resolvedStepOutput_select_unordered`, ready by {name}`Connection.SelectReady.of_faultless` with the source
 rows of the table ({name}`Resolved.Query.source_first`), and the result rows of
@@ -33,11 +33,11 @@ theorem resolvedStepOutput_oneTable_rows (clock : Option Clock) (index position 
         (Resolved.Query.oneTable position 0 condition projections names) [inner]) row).2 = .none) :
     resolvedStepOutput clock index connection parameters
         (.query (Resolved.Query.oneTable position 0 condition projections names) [inner]) =
-      .rows (Resolved.normalForm (((Resolved.sourceRows table).filter (Resolved.conditionKeeps condition
+      Output.bag (((Resolved.sourceRows table).filter (Resolved.conditionKeeps condition
         (connection.queryContext parameters (Resolved.Query.oneTable position 0 condition projections names)
           [inner]))).map fun row => projections.map fun expression =>
         expression.eval (connection.queryContext parameters
-          (Resolved.Query.oneTable position 0 condition projections names) [inner]) row)) := by
+          (Resolved.Query.oneTable position 0 condition projections names) [inner]) row) := by
   have calm := Resolved.Query.oneTable_calm position condition projections names inner conditionCalm projectionsCalm
     innerCalm
   have context := Connection.queryContext_calm connection parameters _ [inner] calm
@@ -58,7 +58,7 @@ theorem resolvedStepOutput_oneTable_rows (clock : Option Clock) (index position 
 conditions, positions of result columns, and two subqueries, when the expressions of both statements are calm and have
 no fault over the empty row and over each row of the table (each in the context of its own statement), and the two
 conditions keep the same rows of the table (each in its own context), the steps of the two statements with any clock
-and index both give rows, and the same rows ({lit}`Output.rows` of one list). The result expressions are the cells of the table at the positions, which do not
+and index both give rows, and the same rows ({name}`Output.bag` of one list). The result expressions are the cells of the table at the positions, which do not
 depend on the context. Proof sketch: {name}`resolvedStepOutput_oneTable_rows` gives each output as the kept rows with
 the cells; the lists of kept rows are equal by {name}`List.filter_congr`. -/
 theorem resolvedStepOutput_oneTable_congr (clock : Option Clock) (index position : Nat) (connection : Connection)
@@ -83,10 +83,11 @@ theorem resolvedStepOutput_oneTable_congr (clock : Option Clock) (index position
       Resolved.conditionKeeps conditionSecond (connection.queryContext parameters
         (Resolved.Query.oneTable position 0 conditionSecond (columns.map .column) namesSecond) [innerSecond]) row) :
     ∃ rows : List (List Value), resolvedStepOutput clock index connection parameters
-        (.query (Resolved.Query.oneTable position 0 conditionFirst (columns.map .column) namesFirst) [innerFirst]) = .rows rows ∧
+        (.query (Resolved.Query.oneTable position 0 conditionFirst (columns.map .column) namesFirst) [innerFirst]) =
+          Output.bag rows ∧
       resolvedStepOutput clock index connection parameters
         (.query (Resolved.Query.oneTable position 0 conditionSecond (columns.map .column) namesSecond)
-          [innerSecond]) = .rows rows := by
+          [innerSecond]) = Output.bag rows := by
   have columnsCalm : ∀ expression ∈ columns.map Resolved.Expr.column, expression.Calm := by
     intro expression member
     obtain ⟨column, _, rfl⟩ := List.mem_map.mp member
@@ -96,7 +97,7 @@ theorem resolvedStepOutput_oneTable_congr (clock : Option Clock) (index position
     resolvedStepOutput_oneTable_rows clock index position connection parameters table conditionSecond
       (columns.map .column) namesSecond innerSecond present calmSecond columnsCalm innerCalmSecond ?_]
   · refine ⟨_, rfl, Eq.symm ?_⟩
-    congr 3
+    congr 2
     · funext row
       simp [Resolved.Expr.eval_column]
     · exact List.filter_congr sameKept

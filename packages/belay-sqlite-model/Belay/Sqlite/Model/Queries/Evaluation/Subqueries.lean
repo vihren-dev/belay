@@ -32,7 +32,7 @@ def Query.windowCertain (context : EvalContext) (query : Query) (rows : List (Li
     Bool :=
   limit == some 0 ||
     let directions := query.orderBy.map fun term => (term.descending, term.collation)
-    let sorted := stableSort (fun a b => (compareSort directions a.2 b.2).isLE)
+    let sorted := Bags.stableSort (fun a b => (compareSort directions a.2 b.2).isLE)
       (query.uniqueRecords context rows)
     certainCut directions sorted query.offset wholeRows &&
       limit.all (fun count => certainCut directions sorted (query.offset + count) wholeRows)

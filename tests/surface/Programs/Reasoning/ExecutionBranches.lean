@@ -3,6 +3,7 @@ import Belay.Sqlite.Tooling.SqlCommands.DbBang
 
 set_option doc.verso true
 set_option maxRecDepth 4096
+set_option exponentiation.threshold 2048
 
 namespace ExecutionExamples
 open Belay.Sqlite Belay.Sqlite.Model
@@ -28,19 +29,26 @@ def observe : Sql Output :=
 theorem raw_branch : observe.Branch daily.clock 0 initial.connection
     (observe.runFrom daily.clock 0 initial.connection) := Sql.Branch.actual observe _ _ _
 
-/-- Each permitted concrete rows result also becomes the value and the trace observation. -/
+/-- Each permitted concrete rows result also becomes the value and the trace observation. The
+actual output is the choice between the bags of the row 1 and of the row 2, and the branch selects
+the bag of the row 2. -/
 theorem second_branch : observe.Branch daily.clock 0 initial.connection
-    { outputs := [.rows [[2]]], connection := initial.connection, value := some (.rows [[2]]) } := by
+    { outputs := [Output.bag [[2]]], connection := initial.connection, value := some (Output.bag [[2]]) } := by
   unfold observe
-  apply Sql.Branch.continued_own (rest := Sql.pure) (actual := .oneOf [[[1]], [[2]]]) (next := initial.connection)
-    (selected := .rows [[2]]) (result := { outputs := [], connection := initial.connection, value := some (.rows [[2]]) })
+  apply Sql.Branch.continued_own (rest := Sql.pure)
+    (actual := .oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[2]]]]) (next := initial.connection)
+    (selected := Output.bag [[2]])
+    (result := { outputs := [], connection := initial.connection, value := some (Output.bag [[2]]) })
   · rfl
-  · exact OutputChoice.rows (by simp)
+  · exact OutputChoice.rows (by decide +kernel)
   · exact .pure _ _ _ _
 
-/-- Repeating a listed result changes no concrete rows choices; the actual wrappers remain distinct. -/
-theorem repeated_choices (rows : List (List Value)) :
-    OutputChoice (.oneOf [[[1]], [[1]]]) (.rows rows) ↔ OutputChoice (.oneOf [[[1]]]) (.rows rows) := by
+/-- Repeating a listed result changes no concrete rows choices; the actual wrappers remain distinct.
+Plain words: for every ranked result, it is a permitted choice of the list with the bag of the row 1
+two times exactly when it is a permitted choice of the list with this bag one time. -/
+theorem repeated_choices (result : Bags.Ranked (List Value)) :
+    OutputChoice (.oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[1]]]]) (.rows result) ↔
+      OutputChoice (.oneOf [[Bags.Bag.ofList [[1]]]]) (.rows result) := by
   simp [OutputChoice]
 
 /-- An empty alternative list retains exactly the actual raw wrapper. -/

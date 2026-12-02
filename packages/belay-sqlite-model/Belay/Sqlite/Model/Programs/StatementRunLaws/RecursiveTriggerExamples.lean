@@ -25,7 +25,7 @@ example : (outputsWith shallow (tables ++ [recursiveOn, chain "4", insertOne])).
 -- The query gives one row with the column recursive_triggers: 0 on an idle connection, and 1
 -- after the pragma turns the setting on.
 example : outputsWith defaults [.pragma (.setting .recursiveTriggers none), recursiveOn,
-    .pragma (.setting .recursiveTriggers none)] = [.rows [[.integer 0]], .done 0, .rows [[.integer 1]]] := by
+    .pragma (.setting .recursiveTriggers none)] = [Output.bag [[.integer 0]], .done 0, Output.bag [[.integer 1]]] := by
   decide +kernel
 
 end Belay.Sqlite.Model.RecursiveTriggerExamples

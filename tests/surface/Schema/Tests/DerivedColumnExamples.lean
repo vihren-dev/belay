@@ -91,12 +91,13 @@ def joinedWitness : Script := sql r"
   UPDATE t SET c = a || b;
   SELECT id FROM t WHERE c = lower('ALPHA');"
 
-/-- Both lookups find the row. Proof sketch: kernel evaluation of the two runs. -/
+/-- Both lookups find the row: the value of each run is one output, the bag of the one row {lit}`[1]`
+({name}`Output.bag`). Proof sketch: kernel evaluation of the two runs. -/
 theorem joined_outputs :
     ((send joinedBefore).runFrom joinedInitial.clock joinedInitial.index joinedInitial.connection).value =
-      some [.rows [[.integer 1]]] ∧
+      some [Output.bag [[.integer 1]]] ∧
     ((Migration.after (send joinMigration) (send joinedAfter)).runFrom joinedInitial.clock joinedInitial.index
-      joinedInitial.connection).value = some [.rows [[.integer 1]]] := by
+      joinedInitial.connection).value = some [Output.bag [[.integer 1]]] := by
   decide +kernel
 
 /-- One row of integers, before the TEXT column exists. -/
@@ -128,11 +129,12 @@ def sumWitness : Script := sql r"
 theorem summed_domain : Migration.Domain (send sumMigration) (fun _ => True) summedInitial :=
   ⟨True.intro, by decide +kernel⟩
 
-/-- The lookup before the migration finds the row, and the lookup after it finds nothing. Proof sketch: kernel
-evaluation of the two runs. -/
+/-- The lookup before the migration finds the row, and the lookup after it finds nothing: the value of the
+first run is one output, the bag of the one row {lit}`[1]` ({name}`Output.bag`), and the value of the second
+run is one output without rows. Proof sketch: kernel evaluation of the two runs. -/
 theorem summed_outputs :
     ((send sumBefore).runFrom summedInitial.clock summedInitial.index summedInitial.connection).value =
-      some [.rows [[.integer 1]]] ∧
+      some [Output.bag [[.integer 1]]] ∧
     ((Migration.after (send sumMigration) (send sumAfter)).runFrom summedInitial.clock summedInitial.index
       summedInitial.connection).value = some [.rows []] := by
   decide +kernel
@@ -148,7 +150,7 @@ theorem summed_lookup_not_translated :
     ((Migration.after (send sumMigration) (send sumAfter)).runFrom summedInitial.clock summedInitial.index
       summedInitial.connection).value at same
   rw [summed_outputs.1, summed_outputs.2] at same
-  cases same
+  exact absurd same (by decide +kernel)
 
 /-- The premise of the general move law fails for this example: the comparison of the stored cell with the
 probe differs from the comparison of the computed value with the probe. The stored cell is the integer 5 after
@@ -169,22 +171,21 @@ theorem affinity_premise_fails :
 #print axioms summed_lookup_not_translated
 #print axioms affinity_premise_fails
 
-open Lean Elab Meta in
-/-- Keep exact model value tags so the test can compare native observations. -/
+open Lean Elab Meta
+/-- Keep exact model value tags so the test can compare native observations. Show each ranked
+result as its sample ({name}`sampleRows`): the groups in order, each group as its sample. -/
 def outputJson : Output → Json
-  | .rows rows => Json.mkObj [("rows", toJson rows)]
+  | .rows result => Json.mkObj [("rows", toJson (sampleRows result))]
   | .done changes => Json.mkObj [("done", toJson changes)]
   | .error code => Json.mkObj [("error", toJson code)]
-  | .oneOf results => Json.mkObj [("oneOf", toJson results)]
+  | .oneOf results => Json.mkObj [("oneOf", toJson (results.map sampleRows))]
   | .unmodeled reason => Json.mkObj [("unmodeled", toJson reason)]
 
-open Lean Elab Meta in
 /-- Emit one replay of the S5 path: the SQL text, and the outputs that the model gives. -/
 def emitReplay (name : String) (report : Replay.Report) : Term.TermElabM Unit := do
   logInfo m!"REPLAY:{(Json.mkObj [("name", toJson name), ("sql", toJson report.sqlite),
     ("outputs", toJson (report.outputs.map outputJson))]).compress}"
 
-open Lean Elab Meta in
 /-- Replay each lookup on the database it reads: the original lookups before the migration, and the moved
 lookups after the migration script. -/
 elab "report_derived_column_replays" : command => Command.liftTermElabM do

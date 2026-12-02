@@ -65,9 +65,9 @@ labelled_sql "view-false" in
   Sql.View.EquivAt (Sql.View.quiet (send bump)) (Sql.View.identity (send bump)) (ExecutionContext.initial db env)
 
 -- Shrinking gets half of what is left, and the certificate of the smaller witness needs more, so it runs
--- out (it finishes with 45000, and runs out with 35000 and 25000). The refutation that was certified and
+-- out (it finishes with 30000, and runs out with 14000 and 26000). The refutation that was certified and
 -- explained before the shrinking stays as the result.
-set_option sql.checkBudget 30000 in
+set_option sql.checkBudget 20000 in
 labelled_sql "equiv-shrink-exhausted" in
 #sql_check Sql.Equiv (send bump) (send bumpTwice) with (db := sample)
 

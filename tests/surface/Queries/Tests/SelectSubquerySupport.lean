@@ -85,9 +85,10 @@ abbrev whereContext (db : Database) (subqueries : List Resolved.Query) : Resolve
 
 /-- For every condition, subqueries, script of {name}`customersWhere` with that condition and
 those subqueries, database with the catalog of {name}`shop`, environment and property {lit}`Q` of a
-result: when the statement is calm, the condition has no fault for any row, and every permutation
-of the names of the customers for which the condition is true has {lit}`Q`, the script returns a
-result with {lit}`Q`. Proof sketch: {name}`Run.query_returnsResult_faultless` with the scan of
+list of rows: when the statement is calm, the condition has no fault for any row, and every
+permutation of the names of the customers for which the condition is true has {lit}`Q`, the script
+returns a result, and each list of rows that SQLite may give for it has {lit}`Q`
+({name}`Run.returnsLists`). Proof sketch: {name}`Run.query_returnsResult_faultless` with the scan of
 {lit}`customers` ({name}`Resolved.Query.source_first`), then
 {name}`Resolved.Query.perm_of_mem_possibleResults_plain`. -/
 theorem customersWhere_returns (condition : Resolved.Expr) (subqueries : List Resolved.Query) (script : Script)
@@ -101,13 +102,14 @@ theorem customersWhere_returns (condition : Resolved.Expr) (subqueries : List Re
     (holds : ∀ result, result.Perm (((customerRows db).filter fun customer =>
       Resolved.truthy (condition.eval (whereContext db subqueries) customer)).map fun customer => [cell 1 customer]) →
         property result) :
-    (db.run (query script one) env).returnsResult property := by
+    (db.run (query script one) env).returnsLists property := by
   have resolved : resolveStatement runContext (db.raw.connection env.counters).resolveState statement =
       .ok (.query (customersWhere condition) subqueries, (db.raw.connection env.counters).resolveState) := by
     rw [shop_state db env schema]
     exact resolves
   have found := Resolved.Query.source_first (whereContext db subqueries) (customersWhere condition) db.raw 0 _ rfl
     (Database.table_of_findTable db.raw _ _ _ (shop_found db schema).1)
+  unfold Run.returnsLists
   rw [Run.query_returnsResult_faultless head one db env (runScriptStep_output_of_resolved resolved) found (by simp) calm rfl
     (Resolved.Query.bindWindow_literal _ _ rfl rfl)
     (fun row _ expression member => by
@@ -117,9 +119,9 @@ theorem customersWhere_returns (condition : Resolved.Expr) (subqueries : List Re
       · exact quiet row
       · rfl)
     (by simp [Resolved.Query.fails, customersWhere]) (by simp [Resolved.Query.distinctCertain, customersWhere])]
-  intro result member
+  intro _ member result arranged
   apply holds
-  have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member
+  have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   have output : (customersWhere condition).rowOutput (whereContext db subqueries) = fun customer => [cell 1 customer] := by
     funext customer
     simp [Resolved.Query.rowOutput, customersWhere, Resolved.Expr.eval_column]

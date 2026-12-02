@@ -1,109 +1,171 @@
-import Belay.Sqlite.Model.Queries.Evaluation.PossibleResultsLemmas
+import Belay.Sqlite.Model.Queries.Evaluation.PossibleResults
+import Belay.Sqlite.Model.Queries.Evaluation.QueryLaws
+import Belay.Sqlite.Model.Bags.WindowResultsLaws
+import Belay.Sqlite.Model.Bags.CanonicalLaws
 
 set_option doc.verso true
 
-/-! The laws of the results that SQLite may give (ADR 0018, D6): the one result that the model
-computes, {name}`Belay.Sqlite.Model.Resolved.Query.results`, is the rows that the window takes of each
-tie group, so with each group in normal form it is in the list
-({lit}`Query.normalResult_mem`); every result of the list has as many
-rows; and the list is never empty. The corpora check {lit}`Query.results` against SQLite, so they
-check one element of the list. -/
+/-! The laws of the results that SQLite may give ({name}`Belay.Sqlite.Model.Resolved.Query.possibleResults`):
+a list of rows is permitted by some result exactly when it is the window of {lit}`OFFSET` and
+{lit}`LIMIT` over a permutation of the query's records that is in order by the {lit}`ORDER BY`
+terms ({lit}`Query.exists_arrange_possibleResults_iff`). So the one result that the model
+computes, {name}`Belay.Sqlite.Model.Resolved.Query.results`, is permitted, each result has as
+many rows, and the list of results is never empty. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
-/-- For every directions and records, the tie groups of the records, one after the other, are
-the records. Proof sketch: induction on the records; each record joins the first group or
-starts one. -/
-theorem tieGroups_flatten (directions : List (Bool × Collation)) : ∀ records : List Record,
-    (tieGroups directions records).flatten = records
-  | [] => rfl
-  | record :: rest => by
-    have ih := tieGroups_flatten directions rest
-    unfold tieGroups
-    split
-    · rename_i first group groups same
-      rw [same] at ih
-      split <;> simp_all
-    · rename_i groups same
-      rw [same] at ih
-      simp_all
-    · rename_i same
-      rw [same] at ih
-      simp_all
+/-- For every query and records {lit}`a` and {lit}`b`: {lit}`a` comes before {lit}`b`, or
+{lit}`b` before {lit}`a`, or both, by {name}`Query.recordOrder`. Proof sketch: the comparison of
+the sort values is oriented ({name}`compareSort_transCmp`). -/
+theorem Query.recordOrder_total (query : Query) (a b : Record) :
+    (query.recordOrder a b || query.recordOrder b a) = true := by
+  have := compareSort_transCmp (query.orderBy.map fun term => (term.descending, term.collation))
+  unfold Query.recordOrder
+  rw [Std.OrientedCmp.eq_swap (cmp := compareSort _) (a := b.2)]
+  cases compareSort (query.orderBy.map fun term => (term.descending, term.collation)) a.2 b.2 <;> rfl
 
-/-- For every window, position and groups, the slices that the window takes of the groups, one
-after the other, are the window, moved by the position, over the groups one after the other.
-Proof sketch: induction on the groups with {name}`windowRows_append`. -/
-theorem windowSlices_flatten (start : Nat) (stop : Option Nat) :
-    ∀ (position : Nat) (groups : List (List (List Value))),
-      (windowSlices start stop position groups).flatten =
-        windowRows (start - position) (stop.map (· - position)) groups.flatten
-  | _, [] => by cases stop <;> simp [windowSlices, windowRows]
-  | position, group :: groups => by
-    simp only [windowSlices, List.flatten_cons, windowRows_append, windowSlices_flatten start stop (position + group.length),
-      groupSlice, Option.map_map]
-    congr 2
-    · omega
-    · cases stop <;> simp [Function.comp_def, Nat.sub_sub]
+/-- For every query and records {lit}`a`, {lit}`b` and {lit}`c`: if {lit}`a` comes before
+{lit}`b` and {lit}`b` before {lit}`c` by {name}`Query.recordOrder`, then {lit}`a` comes before
+{lit}`c`. Proof sketch: the comparison of the sort values is transitive
+({name}`compareSort_transCmp`). -/
+theorem Query.recordOrder_trans (query : Query) (a b c : Record) :
+    query.recordOrder a b = true → query.recordOrder b c = true → query.recordOrder a c = true := by
+  have := compareSort_transCmp (query.orderBy.map fun term => (term.descending, term.collation))
+  exact Std.TransCmp.isLE_trans
 
-/-- For every context, query and rows, {name}`Query.results` is the window of the query over its
-sorted records. Proof sketch: unfold both and compare the take of {lit}`LIMIT` with the window's
-end, case by case on {lit}`LIMIT`. -/
-theorem Query.results_window (context : EvalContext) (query : Query) (rows : List (List Value)) :
-    query.results context rows = (windowRows query.offset query.stop (query.sortedRecords context rows)).map Prod.fst := by
-  unfold Query.results Query.stop Query.sortedRecords
-  cases query.limit <;> simp [windowRows]
+/-- For every window and function, the window over the images of a list is the images of the
+window over the list. Proof sketch: a map commutes with a drop and a take. -/
+theorem slice_map {α β : Type} (skip : Nat) (keep : Option Nat) (f : α → β) (items : List α) :
+    Bags.slice skip keep (items.map f) = (Bags.slice skip keep items).map f := by
+  cases keep <;> simp [Bags.slice, List.map_drop, List.map_take]
 
-/-- For every context, query and rows, the slices that the window takes of the tie groups, one
-after the other, are {name}`Query.results`. Proof sketch: the groups are the sorted records
-({name}`tieGroups_flatten`), and the window over them splits into the slices
-({name}`windowSlices_flatten`). -/
-theorem Query.slices_results (context : EvalContext) (query : Query) (rows : List (List Value)) :
-    (windowSlices query.offset query.stop 0 (query.tieGroupRows context rows)).flatten = query.results context rows := by
-  rw [windowSlices_flatten, Query.results_window, Query.tieGroupRows, ← List.map_flatten, tieGroups_flatten, ← windowRows_map]
-  cases query.stop <;> simp
+/-- Results law: for every context, query, rows and list {lit}`L` of rows, some result that the
+model permits for the query over the rows ({name}`Query.possibleResults`) permits {lit}`L`
+({name}`Bags.Ranked.arrange`) if and only if there is a list {lit}`sorted` of records such that:
+- {lit}`sorted` is a permutation of the query's records ({name}`Query.uniqueRecords`);
+- each record of {lit}`sorted` comes before each later one by {name}`Query.recordOrder`;
+- {lit}`L` is the result rows of the records that the window of {lit}`OFFSET` and {lit}`LIMIT`
+  takes from {lit}`sorted` ({name}`Bags.slice`).
 
-/-- For every window, position and groups, the normal form of each slice is a choice of its
-group, slice by slice. Proof sketch: induction on the groups with
-{name}`normalForm_slice_mem`. -/
-theorem slices_forall₂ (start : Nat) (stop : Option Nat) : ∀ (position : Nat) (groups : List (List (List Value))),
-    Paired (· ∈ ·) ((windowSlices start stop position groups).map normalForm) (windowChoices start stop position groups)
-  | _, [] => .nil
-  | position, group :: groups => .cons (normalForm_slice_mem start stop position group)
-      (slices_forall₂ start stop (position + group.length) groups)
+Without {lit}`ORDER BY`, every permutation of the records is in order. Proof sketch: a result is
+the canonical form of a window over the tie groups ({name}`Bags.Ranked.mem_windowResults`), which
+permits the same lists ({name}`Bags.Ranked.arrange_canon`); the lists of a window are the
+windows over the lists of the groups ({name}`Bags.Ranked.window_arrange`), and the groups of the
+records permit exactly their sorted permutations ({name}`Bags.Ranked.arrange_rankLists`). -/
+theorem Query.exists_arrange_possibleResults_iff (context : EvalContext) (query : Query)
+    (rows : List (List Value)) (L : List (List Value)) :
+    (∃ result ∈ query.possibleResults context rows, result.arrange L) ↔
+      ∃ sorted : List Record, sorted.Perm (query.uniqueRecords context rows) ∧
+        sorted.Pairwise (fun a b => query.recordOrder a b = true) ∧
+        L = (Bags.slice query.offset query.limit sorted).map Prod.fst := by
+  have groups : (query.tieGroupRows context rows).map Bags.Bag.ofList =
+      Bags.Ranked.map Prod.fst ((Bags.Ranked.rankLists query.recordOrder (query.uniqueRecords context rows)).map
+        Bags.Bag.ofList) := by
+    simp [Query.tieGroupRows, Bags.Ranked.map, Function.comp_def]
+  have windows := congrFun (Bags.Ranked.window_arrange query.offset query.limit
+    ((query.tieGroupRows context rows).map Bags.Bag.ofList)) L
+  have sortedLists (whole : List (List Value)) :
+      Bags.Ranked.arrange ((query.tieGroupRows context rows).map Bags.Bag.ofList) whole ↔
+        ∃ sorted : List Record, (sorted.Perm (query.uniqueRecords context rows) ∧
+          sorted.Pairwise (fun a b => query.recordOrder a b = true)) ∧ whole = sorted.map Prod.fst := by
+    rw [groups, Bags.Ranked.arrange_map, Bags.ND.map_apply]
+    have ranked := Bags.Ranked.arrange_rankLists query.recordOrder query.recordOrder_total query.recordOrder_trans
+      (query.uniqueRecords context rows)
+    constructor
+    · rintro ⟨sorted, arranged, rfl⟩
+      exact ⟨sorted, (ranked sorted).mp arranged, rfl⟩
+    · rintro ⟨sorted, ordered, rfl⟩
+      exact ⟨sorted, (ranked sorted).mpr ordered, rfl⟩
+  constructor
+  · rintro ⟨result, member, arranged⟩
+    obtain ⟨window, inWindows, rfl⟩ := List.mem_map.mp member
+    rw [Bags.Ranked.arrange_canon] at arranged
+    have permitted : (Bags.slice query.offset query.limit <$>
+        Bags.Ranked.arrange ((query.tieGroupRows context rows).map Bags.Bag.ofList)) L :=
+      windows ▸ ⟨window, (Bags.Ranked.mem_windowResults _ _ _ _).mp inWindows, arranged⟩
+    obtain ⟨whole, wholeArranged, rfl⟩ := permitted
+    obtain ⟨sorted, ⟨perm, pairwise⟩, rfl⟩ := (sortedLists whole).mp wholeArranged
+    exact ⟨sorted, perm, pairwise, slice_map ..⟩
+  · rintro ⟨sorted, perm, pairwise, rfl⟩
+    have permitted : (Bags.slice query.offset query.limit <$>
+        Bags.Ranked.arrange ((query.tieGroupRows context rows).map Bags.Bag.ofList))
+          ((Bags.slice query.offset query.limit sorted).map Prod.fst) :=
+      ⟨sorted.map Prod.fst, (sortedLists _).mpr ⟨sorted, ⟨perm, pairwise⟩, rfl⟩, (slice_map ..).symm⟩
+    obtain ⟨window, windowed, arranged⟩ := windows ▸ permitted
+    exact ⟨window.canon, List.mem_map.mpr ⟨window, (Bags.Ranked.mem_windowResults _ _ _ _).mpr windowed, rfl⟩,
+      (Bags.Ranked.arrange_canon window).symm ▸ arranged⟩
 
-/-- For every window, position and groups, the choices of each group have the length of its
-slice. Proof sketch: induction on the groups with {name}`length_of_mem_groupChoices`. -/
-theorem choices_lengths (start : Nat) (stop : Option Nat) : ∀ (position : Nat) (groups : List (List (List Value))),
-    Paired (fun group length => ∀ chosen ∈ group, chosen.length = length)
-      (windowChoices start stop position groups) ((windowSlices start stop position groups).map List.length)
-  | _, [] => .nil
-  | position, group :: groups => .cons (fun _ member => length_of_mem_groupChoices member)
-      (choices_lengths start stop (position + group.length) groups)
+/-- For every context, query, rows, result {lit}`result` that the model permits and list
+{lit}`L` that the result permits: {lit}`L` is the result rows of the window of {lit}`OFFSET` and
+{lit}`LIMIT` over a permutation of the query's records that is in order by
+{name}`Query.recordOrder`. Proof sketch: one direction of
+{name}`Query.exists_arrange_possibleResults_iff`. -/
+theorem Query.exists_sorted_of_arrange {context : EvalContext} {query : Query} {rows : List (List Value)}
+    {result : Bags.Ranked (List Value)} {L : List (List Value)} (member : result ∈ query.possibleResults context rows)
+    (arranged : result.arrange L) :
+    ∃ sorted : List Record, sorted.Perm (query.uniqueRecords context rows) ∧
+      sorted.Pairwise (fun a b => query.recordOrder a b = true) ∧
+      L = (Bags.slice query.offset query.limit sorted).map Prod.fst :=
+  (Query.exists_arrange_possibleResults_iff context query rows L).mp ⟨result, member, arranged⟩
 
-/-- For every context, query and rows, the one result of the model ({name}`Query.results`) with
-the rows of each tie group in normal form ({name}`Query.normalResult`) is a result that SQLite may
-give ({name}`Query.possibleResults`). Proof sketch: each normalized slice is a choice of its group
-({name}`normalForm_slice_mem`), so the slices one after the other are a result of the choices
-({name}`flatten_mem_choiceResults`), which the removal of repetitions keeps. -/
-theorem Query.normalResult_mem (context : EvalContext) (query : Query) (rows : List (List Value)) :
-    query.normalResult context rows ∈ query.possibleResults context rows :=
-  mem_distinctLists.mpr (flatten_mem_choiceResults (slices_forall₂ query.offset query.stop 0 (query.tieGroupRows context rows)))
+/-- For every context, query and rows, {name}`Query.results` is the result rows of the window of
+{lit}`OFFSET` and {lit}`LIMIT` over the records in the stable order of
+{name}`Query.recordOrder`. Proof sketch: unfold both, case by case on {lit}`LIMIT`. -/
+theorem Query.results_slice (context : EvalContext) (query : Query) (rows : List (List Value)) :
+    query.results context rows =
+      (Bags.slice query.offset query.limit (Bags.stableSort query.recordOrder (query.uniqueRecords context rows))).map
+        Prod.fst := by
+  unfold Query.results Query.recordOrder
+  cases query.limit <;> rfl
 
-/-- For every context, query, rows and result that SQLite may give, the result has as many rows
-as the model's one result ({name}`Query.results`). Proof sketch: the choices of each group have
-the length of its slice ({name}`choices_lengths`), and the slices one after the other are
-{name}`Query.results` ({name}`Query.slices_results`). -/
-theorem Query.possibleResults_length (context : EvalContext) (query : Query) (rows : List (List Value))
-    (result : List (List Value)) (member : result ∈ query.possibleResults context rows) :
-    result.length = (query.results context rows).length := by
-  rw [← Query.slices_results, List.length_flatten]
-  exact length_of_mem_choiceResults (choices_lengths query.offset query.stop 0 (query.tieGroupRows context rows)) result
-    (mem_distinctLists.mp member)
+/-- For every context, query and rows, some result that the model permits for the query
+({name}`Query.possibleResults`) permits the one result that the model computes
+({name}`Query.results`). Proof sketch: the stable sort of the records is a permutation of them
+in order ({name}`sort_sorted`), so {name}`Query.exists_arrange_possibleResults_iff` applies to it. -/
+theorem Query.exists_arrange_results (context : EvalContext) (query : Query) (rows : List (List Value)) :
+    ∃ result ∈ query.possibleResults context rows, result.arrange (query.results context rows) :=
+  (Query.exists_arrange_possibleResults_iff context query rows _).mpr
+    ⟨_, Bags.stableSort_perm _ _, sort_sorted _ _, Query.results_slice context query rows⟩
 
-/-- For every context, query and rows, SQLite may give at least one result. -/
+/-- For every context, query and rows, SQLite may give at least one result
+({name}`Query.possibleResults`). Proof sketch: a result permits {name}`Query.results`
+({name}`Query.exists_arrange_results`). -/
 theorem Query.possibleResults_ne_nil (context : EvalContext) (query : Query) (rows : List (List Value)) :
-    query.possibleResults context rows ≠ [] :=
-  List.ne_nil_of_mem (Query.normalResult_mem context query rows)
+    query.possibleResults context rows ≠ [] := by
+  obtain ⟨result, member, -⟩ := Query.exists_arrange_results context query rows
+  exact List.ne_nil_of_mem member
+
+/-- For every context, query, rows, result that the model permits and list {lit}`L` that the
+result permits: {lit}`L` has as many rows as the one result of the model
+({name}`Query.results`). Proof sketch: both are windows over permutations of the records
+({name}`Query.exists_sorted_of_arrange`, {name}`Query.results_slice`), and a window over a list
+has a length that depends only on the length of the list ({name}`Bags.length_slice`). -/
+theorem Query.length_of_arrange {context : EvalContext} {query : Query} {rows : List (List Value)}
+    {result : Bags.Ranked (List Value)} {L : List (List Value)} (member : result ∈ query.possibleResults context rows)
+    (arranged : result.arrange L) : L.length = (query.results context rows).length := by
+  obtain ⟨sorted, perm, -, rfl⟩ := Query.exists_sorted_of_arrange member arranged
+  rw [Query.results_slice, List.length_map, List.length_map, Bags.length_slice, Bags.length_slice, perm.length_eq,
+    (Bags.stableSort_perm _ _).length_eq]
+
+/-- For every context, query, rows and result that the model permits: the bag of all the rows
+of the result ({name}`Bags.Ranked.toBag`) has as many rows as the one result of the model
+({name}`Query.results`). Proof sketch: the result permits some list
+({name}`Bags.Ranked.arrange_nonempty`), which has the rows of the bag
+({name}`Bags.Ranked.mem_toBag_of_arrange`) and the length of {name}`Query.results`
+({name}`Query.length_of_arrange`). -/
+theorem Query.card_toBag_of_mem_possibleResults {context : EvalContext} {query : Query} {rows : List (List Value)}
+    {result : Bags.Ranked (List Value)} (member : result ∈ query.possibleResults context rows) :
+    result.toBag.card = (query.results context rows).length := by
+  obtain ⟨L, arranged⟩ := Bags.Ranked.arrange_nonempty result
+  rw [(Bags.Ranked.mem_toBag_of_arrange arranged (L.headD [])).2, Query.length_of_arrange member arranged]
+
+/-- For every context, query and rows, each result that the model permits is in canonical form:
+it is its own canonical form ({name}`Bags.Ranked.canon`). Proof sketch: each result is the
+canonical form of a window ({name}`Bags.Ranked.canon_canon`). -/
+theorem Query.canon_of_mem_possibleResults {context : EvalContext} {query : Query} {rows : List (List Value)}
+    {result : Bags.Ranked (List Value)} (member : result ∈ query.possibleResults context rows) :
+    result.canon = result := by
+  obtain ⟨window, -, rfl⟩ := List.mem_map.mp member
+  exact Bags.Ranked.canon_canon window
 
 end Belay.Sqlite.Model.Resolved

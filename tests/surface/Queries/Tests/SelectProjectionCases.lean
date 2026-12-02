@@ -34,8 +34,8 @@ motivating query returns a result, and each of its rows has a first cell that is
 table can have other columns in any order, and any rows, also none: an empty result satisfies the
 claim. Proof sketch: the resolution laws give the simple query of the table;
 {name}`Run.query_returnsResult_calmTable` reduces the claim to the possible results over the
-scan; {name}`Resolved.Query.mem_possibleResults_plain` traces each row to a stored row, whose
-cell the validity of the database ({name}`Database.notNull`) keeps non-NULL. -/
+scan; {name}`Resolved.Query.mem_possibleResults_plain` traces each row of the bag of a result to a
+stored row, whose cell the validity of the database ({name}`Database.notNull`) keeps non-NULL. -/
 theorem customer_present_of_columns (db : Database) (env : Env) {position idIndex customerIndex : Nat}
     {table : CatalogTable} {customer : CatalogColumn}
     (found : db.raw.catalog.findTable (name! "invoices") = some (position, table))
@@ -109,12 +109,15 @@ theorem customer_present (db : Database) (env : Env) (schema : db.HasCatalog inv
 
 /-- A01 as a {name}`Sql.check` claim at the initial context: for every database with the catalog of
 {name}`invoices` and every environment, the program {name}`query` of the motivating query gives a
-successful result whose rows each have a non-NULL first cell. Proof sketch: the successful-result
-bridge {name}`Run.returnsResult_query_iff` of {name}`customer_present`. -/
+successful result whose rows each have a non-NULL first cell. Proof sketch: each list that a
+result permits has only rows of its bag ({name}`Run.returnsRows_iff_returnsLists`), so the rows
+that the program gets do ({name}`Run.returnsLists.sample`); then the successful-result bridge
+{name}`Run.returnsResult_query_iff` of {name}`customer_present`. -/
 theorem customer_present_check (db : Database) (env : Env) (schema : db.HasCatalog invoices) :
     (query customerOfFirst customerOfFirst_one).check (fun result _ => match result with
       | .ok rows => ∀ row ∈ rows, firstCellPresent row | .error _ => False) (ExecutionContext.initial db env) :=
-  (Run.returnsResult_query_iff rfl db env _).mp (customer_present db env schema)
+  (Run.returnsResult_query_iff rfl db env _).mp
+    ((Run.returnsRows_iff_returnsLists _ _).mp (customer_present db env schema)).sample
 
 /-- The empty witness: {name}`invoices` has its own catalog, and the query returns an empty result
 there, which the claim allows. -/
@@ -123,10 +126,10 @@ theorem empty_witness :
   ⟨rfl, by decide +kernel⟩
 
 /-- The populated witness: {name}`shop` has the catalog of {name}`invoices`, and the query returns
-one row, which has a non-NULL first cell. -/
+one row (the bag of the rows of the result has one row), which has a non-NULL first cell. -/
 theorem populated_witness :
     shop.HasCatalog invoices ∧
-      (shop.run (query customerOfFirst customerOfFirst_one)).returnsResult (·.length = 1) ∧
+      (shop.run (query customerOfFirst customerOfFirst_one)).returnsResult (·.toBag.card = 1) ∧
       (shop.run (query customerOfFirst customerOfFirst_one)).returnsRows firstCellPresent :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
 

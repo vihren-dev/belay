@@ -20,7 +20,7 @@ def RunStep.output : RunStep → Output
 connection and no further execution, the full step continues with those rows,
 that connection and no further executions. Proof sketch: a stopped step gives an
 unmodeled output. In the continuing case substitute the specified frame and rows. -/
-theorem RunStep.eq_of_rows {step : RunStep} {connection : Connection} {rows : List (List Value)}
+theorem RunStep.eq_of_rows {step : RunStep} {connection : Connection} {rows : Bags.Ranked (List Value)}
     (frame : ∀ output next others, step = .continued output next others → others = [] ∧ next = connection)
     (output : step.output = .rows rows) : step = .continued (.rows rows) connection [] := by
   cases step with

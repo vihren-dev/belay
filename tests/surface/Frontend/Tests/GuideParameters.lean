@@ -83,7 +83,7 @@ example (n : Value) : (sql r"SELECT $n, :m" .null).statements.map (·.2) = [[n, 
 
 -- A run reads the values: the guide's call changes the amount of invoice 1.
 example : (shop.run (setAmount (id := 1) (amount := 15) ++ sql r"SELECT amount FROM invoices WHERE id = 1")).outputs =
-    [.done 1, .rows [[.integer 15]]] := by decide +kernel
+    [.done 1, Output.bag [[.integer 15]]] := by decide +kernel
 
 -- `Holds`, `Empty` and `Fails` take a query with a `$x` value or an argument: the check that the
 -- script is a query (`check_query`) does not depend on the values.

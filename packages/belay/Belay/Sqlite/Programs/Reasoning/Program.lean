@@ -57,7 +57,7 @@ def sendStatements : List (Syntax.Statement × List Value) → Sql (List Output)
 /-- {lit}`send s`: the program that sends each statement of script {lit}`s` in order, with its
 values; its value is the outputs of the statements. Its run is the run of the script
 ({lit}`Sql.runFrom_send`). For example, {lit}`send (sql r"SELECT 1")` gives
-{lean}`[Output.rows [[.integer 1]]]`. -/
+{lean}`[Output.bag [[.integer 1]]]`. -/
 def send (script : Script) : Sql (List Output) := sendStatements script.statements
 
 /-- A script on its own line in a {lit}`do` block is sent ({name}`send`), and its value is

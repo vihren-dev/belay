@@ -28,9 +28,10 @@ theorem conditional_hint_keeps_the_split (ctx : ExecutionContext) (stmt : Syntax
   sql_run [found, present, modeled]
   all_goals trivial
 
-/-- For every context, result list and connection, the choice case proves the post for each
+/-- For every context, list of ranked results and connection, the choice case proves the post for each
 selected output, with its membership evidence from {name}`OutputChoice`. -/
-theorem choice_case_supplies_selection (ctx : ExecutionContext) (results : List (List (List Value))) (next : Connection) :
+theorem choice_case_supplies_selection (ctx : ExecutionContext) (results : List (Bags.Ranked (List Value)))
+    (next : Connection) :
     RunStep.Continuing (Sql.SendReached (fun outputs _ =>
       ∃ selected, outputs = [selected] ∧ OutputChoice (.oneOf results) selected) ctx)
       (.continued (.oneOf results) next []) := by

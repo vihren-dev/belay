@@ -55,8 +55,9 @@ theorem sumQuery_calm (position index : Nat) : (Resolved.Statement.query (sumQue
 
 /-- For every database whose catalog has a table {lit}`ledger` at {lit}`position` with a column
 {lit}`cents` at {lit}`index`, and every environment, the run of {name}`sumCents` returns a result
-with a property {lit}`Q` exactly when {lit}`Q` holds of the one row of the sum over the scan of the
-table, provided the sum does not fail; the clock and the counters do not matter. Proof sketch:
+with a property {lit}`Q` exactly when {lit}`Q` holds of the ranked result of the one row of the sum
+over the scan of the table ({name}`orderedResult`: one group with the row), provided the sum does
+not fail; the clock and the counters do not matter. Proof sketch:
 {name}`resolveStatement_select_aggregate` resolves the query to {name}`sumQuery`, and
 {name}`Run.query_returnsResult_calmTable` with {name}`Resolved.Query.possibleResults_ungrouped`
 reads its one result. -/
@@ -64,9 +65,9 @@ theorem sumCents_results (db : Database) (env : Env) {position index : Nat} {tab
     (found : db.raw.catalog.findTable (name! "ledger") = some (position, table))
     (column : columnPosition table.columns (name! "cents") = some index)
     (safe : (centsSum index).fails (Resolved.EvalContext.bound []) (scanOf db position table) = false)
-    (property : List (List Value) → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) :
     (db.run (query sumCents sumCents_one) env).returnsResult property ↔
-      property [[(centsSum index).eval (Resolved.EvalContext.bound []) (scanOf db position table)]] := by
+      property (orderedResult [[(centsSum index).eval (Resolved.EvalContext.bound []) (scanOf db position table)]]) := by
   rw [Run.query_returnsResult_calmTable (script := sumCents) rfl sumCents_one db env (runScriptStep_output_of_resolved (sumCents_resolved db env found column)) rfl
     (Database.table_of_findTable _ _ _ _ found) (sumQuery_calm position index) rfl rfl rfl
     (by rw [Resolved.Query.fails_ungrouped _ rfl rfl (by simp [Resolved.Query.aggregateOf]), Resolved.filtered_of_filter_none _ (query := sumQuery position index) rfl]; simpa [Resolved.Query.aggregateOf, scanOf] using safe) rfl property]
@@ -83,7 +84,7 @@ theorem sumCents_overflow (db : Database) (env : Env) {position index : Nat} {ta
     (found : db.raw.catalog.findTable (name! "ledger") = some (position, table))
     (column : columnPosition table.columns (name! "cents") = some index)
     (overflow : (centsSum index).fails (Resolved.EvalContext.bound []) (scanOf db position table) = true)
-    (property : List (List Value) → Prop) (code : Nat → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop) :
     ¬ (db.run (query sumCents sumCents_one) env).returnsResult property ∧
       ((db.run (query sumCents sumCents_one) env).returnsError code ↔
         code ExecutionError.integerOverflow.primaryCode) := by
@@ -110,7 +111,7 @@ theorem sumCents_claims (db : Database) {position index : Nat} {table : CatalogT
   have result (safe : (centsSum index).fails (Resolved.EvalContext.bound []) (scanOf db position table) = false) :
       Holds sumCents db :=
     (Run.send_returnsResult_iff_query sumCents_one db _ _).mpr
-      ((sumCents_results db _ found column safe _).mpr (by simp))
+      ((sumCents_results db _ found column safe _).mpr (by simp [orderedResult, Bags.Ranked.toBag]))
   have error (overflow : (centsSum index).fails (Resolved.EvalContext.bound []) (scanOf db position table) = true) :=
     sumCents_overflow db Env.default found column overflow
   cases fails : (centsSum index).fails (Resolved.EvalContext.bound []) (scanOf db position table)

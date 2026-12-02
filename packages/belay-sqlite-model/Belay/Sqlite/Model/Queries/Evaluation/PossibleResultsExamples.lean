@@ -46,11 +46,14 @@ def jobs : List Syntax.Statement :=
   withRows [[.numeric "1", text "a", .numeric "1"], [.numeric "2", text "b", .numeric "1"],
     [.numeric "3", text "c", .numeric "1"], [.numeric "4", text "d", .numeric "2"]]
 
--- The normal form is one list for any input order: NULL comes before a NaN REAL, which
--- Value.compare alone would call equal, and the integer 1 before the real 1.0.
-example : Resolved.normalForm [[.real 0x7FF8000000000000], [.null]] = Resolved.normalForm [[.null], [.real 0x7FF8000000000000]] := by
+-- The sample of a bag of rows is one list for any order of the rows: NULL comes before a NaN
+-- REAL, which Value.compare alone would call equal, and the integer 1 before the real 1.0. So
+-- the decision through samples tells these bags apart and finds equal bags equal.
+example : Bags.Bag.ofList [[Value.real 0x7FF8000000000000], [.null]] = Bags.Bag.ofList [[.null], [.real 0x7FF8000000000000]] ∧
+    Bags.Bag.ofList [[Value.real 0x7FF8000000000000]] ≠ Bags.Bag.ofList [[.null]] := by
   decide +kernel
-example : Resolved.normalForm [[.real 0x3FF0000000000000], [.integer 1]] = [[.integer 1], [.real 0x3FF0000000000000]] := by
+example : (Bags.Bag.ofList [[Value.real 0x3FF0000000000000], [.integer 1]]).sample Resolved.rowOrder =
+    [[.integer 1], [.real 0x3FF0000000000000]] := by
   decide +kernel
 
 end Belay.Sqlite.Model.PossibleResultsExamples

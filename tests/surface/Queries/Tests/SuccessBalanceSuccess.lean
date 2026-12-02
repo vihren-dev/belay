@@ -45,7 +45,7 @@ theorem balance_of_bounds (db : Database) (a : Value) (position cents account : 
     ((Run.query_returnsResult_calmTable (script := balance a) rfl rfl db Env.default (runScriptStep_output_of_resolved resolved) rfl
       (Database.table_of_findTable db.raw _ _ _ found) calm rfl rfl rfl ?_ rfl _).mpr ?_)
   rotate_left
-  · simp [Resolved.Query.possibleResults_ungrouped, Resolved.Query.aggregateOf]
+  · simp [Resolved.Query.possibleResults_ungrouped, Resolved.Query.aggregateOf, Bags.Ranked.toBag]
   rw [Resolved.Query.fails_ungrouped _ rfl rfl (by simp [Resolved.Query.aggregateOf])]
   simp only [Resolved.Query.aggregateOf, List.any_cons, List.any_nil, Bool.false_or, Bool.or_false]
   change (sumOf (((Resolved.sourceRows {shape := table, rows := db.raw.rows.getD position []}).filter

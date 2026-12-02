@@ -15,14 +15,14 @@ def another : Sql Nat :=
 Proof sketch: invert the deterministic step and pure continuation. -/
 theorem another_unique (result : SqlRun Nat) :
     another.Branch initial.clock initial.index initial.connection result ↔
-      result = { outputs := [.rows [[2]]], connection := initial.connection, value := some 7 } := by
+      result = { outputs := [Output.bag [[2]]], connection := initial.connection, value := some 7 } := by
   have step : let (statement, values) := (sql r"SELECT 2").statements[0]
       runScriptStep runContext initial.clock initial.index initial.connection statement values =
-        .continued (.rows [[2]]) initial.connection [] := rfl
+        .continued (Output.bag [[2]]) initial.connection [] := rfl
   constructor
   · intro branch
     obtain ⟨selected, later, choice, tail, rfl⟩ := (Sql.branch_continued_iff step result).mp branch
-    have selectedEq : selected = .rows [[2]] := by simpa [OutputChoice] using choice
+    have selectedEq : selected = Output.bag [[2]] := by simpa [OutputChoice, Output.bag] using choice
     subst selected
     have laterEq := (Sql.branch_pure_iff 7 _ _ _ later).mp tail
     subst later
@@ -48,9 +48,9 @@ projected reachability for raw ReturnsIn. -/
 theorem trace_domains_differ :
     let left := one.runFrom initial.clock initial.index initial.connection
     let right := another.runFrom initial.clock initial.index initial.connection
-    (initial.finish left).outputs = [.error 1, .rows [[1]]] ∧
-      ((Sql.View.quiet one).finish initial left).outputs ≠ [.error 1, .rows [[1]]] ∧
-      (initial.finish right).outputs ≠ [.error 1, .rows [[1]]] := by decide +kernel
+    (initial.finish left).outputs = [.error 1, Output.bag [[1]]] ∧
+      ((Sql.View.quiet one).finish initial left).outputs ≠ [.error 1, Output.bag [[1]]] ∧
+      (initial.finish right).outputs ≠ [.error 1, Output.bag [[1]]] := by decide +kernel
 
 /-- Full bind congruence uses only the left raw trace premise, even with a different
 hidden trace on the right. The continuation depends on the returned value.
@@ -59,7 +59,7 @@ theorem raw_domain_composition :
     ((Sql.View.quiet one).bind (fun value => .pure (value + 1)) (fun value => .pure (value + 1))).EquivAt
       ((Sql.View.quiet another).bind (fun value => .pure (1 + value)) (fun value => .pure (1 + value))) initial := by
   apply Sql.View.EquivOn.bind (pre := fun state => state = initial)
-    (post := fun _ state => state.outputs = [.error 1, .rows [[1]]])
+    (post := fun _ state => state.outputs = [.error 1, Output.bag [[1]]])
     (fun state equal => by subst state; exact quiet_prefixes) ?_ ?_ initial rfl
   · intro value state _
     rw [Nat.add_comm 1 value]

@@ -16,10 +16,19 @@ def Script.lastOutputProfile (s : Script) (start : ExecutionContext) :
     ((send s).Branch start.clock start.index start.connection)
     (fun run => run.outputs.getLast?)
 
-/-- For every database with the given catalog and every complete environment,
-the two scripts have equal actual last outputs and permit the same last outputs
-from the same fresh connection. Equality compares the entire final output, including
-row order, error codes and stopping reasons. Earlier errors can precede another output.
+/-- For every database with the given catalog and every complete environment, the two scripts
+permit the same last outputs from the same fresh connection, and their actual last outputs are
+equal: neither script gives an output, or both give an output and the two outputs are equal.
+Two outputs are equal when they are of the same kind, and
+
+* for rows, the tie groups in their order and the rows of each group, with their duplicates and
+  without their order, are the same;
+* for a statement without rows, the number of changed rows is the same;
+* for an error, the result code is the same;
+* for a choice of results, the lists of ranked results are the same;
+* for a statement that the model does not describe, the reason is the same.
+
+Earlier errors can precede another output.
 Use {name}`Script.lastOutputProfile` to compare scripts at a supplied context. -/
 def Script.SameLastOn (a b : Script) (catalog : Database) : Prop :=
   ∀ db : Database, db.HasCatalog catalog → ∀ env : Env, env.Complete →

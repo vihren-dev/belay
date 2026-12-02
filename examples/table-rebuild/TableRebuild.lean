@@ -60,7 +60,7 @@ def fixedMigration : Script := sql r"
 
 /-- On `found`, every statement of `fixedMigration` succeeds, and the session stays. -/
 example : (found.run fixedMigration).outputs.allOk = true ∧
-    ((found.run fixedMigration).db.run allSessions).outputs.getLast? = some (.rows [[1, 1, 0]]) := by
+    ((found.run fixedMigration).db.run allSessions).outputs.getLast? = some (.bag [[1, 1, 0]]) := by
   decide +kernel
 
 /-- The schema `shop` has the catalog of the database that the proof modules use. -/

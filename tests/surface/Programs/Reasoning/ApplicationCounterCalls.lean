@@ -64,9 +64,9 @@ theorem no_full_simulation :
 /-- The read of the total changes gives 1 at the first context and 2 at its migrated context. -/
 theorem total_changes_differ :
     ((counterPairing.old.run .totalChanges ()).runFrom initial.clock initial.index initial.connection).outputs =
-      [.rows [[.integer 1]]] ∧
+      [Output.bag [[.integer 1]]] ∧
     ((counterPairing.new.run .totalChanges ()).runFrom (migratedFrom initial).clock (migratedFrom initial).index
-      (migratedFrom initial).connection).outputs = [.rows [[.integer 2]]] := by
+      (migratedFrom initial).connection).outputs = [Output.bag [[.integer 2]]] := by
   decide +kernel
 
 /-- For every relation that relates the first context to its migrated context: the relation is not a
@@ -79,7 +79,7 @@ theorem total_changes_breaks_every_entry (related : ExecutionContext → Executi
   intro simulation
   have same := (simulation .totalChanges () initial (migratedFrom initial) entry).actual.2.1
   rw [total_changes_differ.1, total_changes_differ.2] at same
-  cases same
+  exact absurd same (by decide +kernel)
 
 /-- The relation of the lookup theorem relates the first context to its migrated context. Proof sketch:
 the entry contract {name}`Plan.entry` at the actual run of the expansion, which returns. -/

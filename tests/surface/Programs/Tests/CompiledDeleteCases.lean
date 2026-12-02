@@ -37,7 +37,7 @@ theorem remaining :
     let first := sql r"DELETE FROM items WHERE x = ?1" (Value.integer 1)
     let second := sql r"DELETE FROM items WHERE x = ?1" (Value.integer 2)
     let read := sql r"SELECT ?1 FROM items WHERE x IS NULL" (Value.integer 7)
-    last? (first ++ second ++ read) = some (.rows [[.integer 7]]) := by decide +kernel
+    last? (first ++ second ++ read) = some (Output.bag [[.integer 7]]) := by decide +kernel
 
 /-- On every database with this catalog, deleting from items preserves the last output
 of a scan of other. Proof sketch: compile both scripts and compare the unaffected scan. -/
@@ -59,7 +59,7 @@ is unknown. Proof sketch: inspect the outputs on the sample, which contains one 
 example :
     let deleted := (sql r"DELETE FROM items WHERE x = 1") ++ (sql r"SELECT x FROM items WHERE x IS NULL")
     let negated := sql r"SELECT x FROM items WHERE NOT (x = 1) AND x IS NULL"
-    last? deleted = some (.rows [[.null]]) ∧ last? negated = some (.rows []) := by decide +kernel
+    last? deleted = some (Output.bag [[.null]]) ∧ last? negated = some (.rows []) := by decide +kernel
 
 /-- RETURNING, fallible expressions, subqueries and trigger writes require different
 certificates. Proof sketch: compute the four compiler decisions. -/

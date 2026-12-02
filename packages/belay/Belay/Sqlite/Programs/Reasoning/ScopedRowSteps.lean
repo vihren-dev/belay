@@ -13,7 +13,8 @@ namespace Belay.Sqlite
 open Belay.Sqlite.Model
 
 /-- For every relation and every pair of contexts, two programs that each send one statement and give
-a function of the output: if the first statement continues with the rows {lit}`rows` and keeps the
+a function of the output: if the first statement continues with the ranked rows {lit}`rows`
+({name}`Output.rows`) and keeps the
 connection of its context, and the second statement continues with the same rows and keeps the
 connection of its context, and the two functions give equal results on those rows, and the relation
 holds for the two contexts that the runs reach, then the two programs agree under the relation
@@ -23,7 +24,7 @@ a choice between results, so each program has one branch ({name}`Sql.ScopedAt.of
 two actual runs agree by the premises. -/
 theorem Sql.ScopedAt.of_row_steps {β : Type} {related : ExecutionContext → ExecutionContext → Prop}
     {firstStatement secondStatement : Syntax.Statement} {firstValues secondValues : List Value}
-    {left right : List Output → β} {first second : ExecutionContext} {rows : List (List Value)}
+    {left right : List Output → β} {first second : ExecutionContext} {rows : Bags.Ranked (List Value)}
     (leftStep : runScriptStep runContext first.clock first.index first.connection firstStatement firstValues =
       .continued (.rows rows) first.connection [])
     (rightStep : runScriptStep runContext second.clock second.index second.connection secondStatement

@@ -19,7 +19,17 @@ ADRs 0025/0026 are the first workstreams, not evidence that they alone reach 45K
 Their current full-preservation requirements remain in force. The 90% floor
 does not authorize an implementer to remove features or weaken those contracts.
 Each capability loss needs an explicit owner decision and the corresponding
-specification amendment before implementation. No losses are approved now.
+specification amendment before implementation. One set of losses is approved,
+and no others.
+
+Approved on 2026-11-30 (ADR 0035, owner decision 13): the capability losses
+that ADR 0035 section D13 records for the program rule (p2). The groups M07,
+M08, M10, S03, S04 and S06 to S10 are projected to score zero when ADR 0035
+as a whole is implemented, and S05 is not yet known. Until then the latest
+milestone record applies. The owner decided that the capability score does
+not gate ADR 0035. The scoring rule and the thresholds of this document do
+not change, so the goal is not met while these losses stand. The milestone
+record of each slice of ADR 0035 will record the losses measured by then.
 
 ## Fixed source baseline and counting scope
 
@@ -145,6 +155,7 @@ allowed; measure its completed result. Source reduction implies no speedup.
 | ADR25/26 `23a3427b`, 2026-10-28 | 70,876 | 15,919 | 223 | 87,018 | Net -1,012 lines; 30/30 retained. Unknown: none. Lost: none. All essential groups retained; no approved losses. |
 | Directories by division and team, on main `d9e10661`, 2026-11-11 | 74,278 | 20,205 | 245 | 94,728 | Net +1,277 lines from main `d9e10661` (72,955 / 20,251 / 245 / 93,451): header lines of 399 new files. The move changes no declaration, so no group changes. A local count; [status](../../plans/20261110-ownership-reorganization.status.md). |
 | Exact statement steps, ADR 0033, 2026-11-24 (change `tnpnkkynsupz`) | 77,369 | 20,888 | 572 | 98,829 | Pilot start `b7854558` was 76,941 / 19,992 / 572 / 97,505. The local D11 count gives a net increase of 1,324 lines. All 30 groups retained, including the five essential groups. [Inventory, witnesses and Nix acceptance](../../plans/20261124-step-rule-inventory.status.md). |
+| Query results as bags, ADR 0034, 2026-11-29 (change `pmvpzukutqxx`) | 80,154 | 21,298 | 572 | 102,024 | From `main` `73f2ad80` (78,290 / 21,210 / 572 / 100,072), a local count with scc 3.7.0 gives a net increase of 1,952 lines; the owner accepted it on 2026-11-29 (ADR 0034, owner decision 5). All 30 groups retained, including the five essential groups: M07 gains the tie groups in the output, M03 returns its rows as a bag, and claims that a result without ORDER BY is one sorted list are restated on bags, so S04 and S06 count as retained (owner decision 4). [Status](../../plans/20261128-bag-results-integration.status.md). |
 
 The ADR25/26 count uses the same Nix-pinned scc 3.7.0 executable and the same
 31 byte-identical historical exclusions as the baseline. Its revision, counter

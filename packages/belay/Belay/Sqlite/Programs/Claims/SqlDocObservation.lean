@@ -63,15 +63,16 @@ def rowLines (rows : List (List Value)) : List String :=
 
 /-- Every permitted text observation of the complete output list. This takes every choice
 of rows at each {name}`Output.oneOf`, preserves statement order, and omits successful write
-counts. It rejects the same failures as {name}`validateOutputs`. For no outputs it gives
+counts. Each ranked result shows its rows in the order of its sample ({name}`Model.sampleRows`): the
+groups in order, each group sorted. It rejects the same failures as {name}`validateOutputs`. For no outputs it gives
 one empty observation. Only the final join removes result-set boundaries; cell text is intact. -/
 def renderedAlternatives (outputs : List Output) : Except Failure (List String) := do
   validateOutputs outputs
   let mut alternatives : List (List String) := [[]]
   for output in outputs do
     let rows := match output with
-      | .rows rows => [rowLines rows]
-      | .oneOf results => results.map rowLines
+      | .rows result => [rowLines (Model.sampleRows result)]
+      | .oneOf results => results.map (rowLines ∘ Model.sampleRows)
       | .done _ | .error _ | .unmodeled _ => [[]]
     alternatives := alternatives.flatMap fun earlier => rows.map (earlier ++ ·)
   return alternatives.map ("\n".intercalate ·)

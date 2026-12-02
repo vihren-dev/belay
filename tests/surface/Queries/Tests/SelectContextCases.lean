@@ -73,11 +73,13 @@ private theorem delete_with_counter (db : Database) (env : Env) (schema : db.Has
 
 /-- A21 contrast on {name}`partial_`, with the rows of native SQLite 3.51.0: from the start,
 {name}`bigScript` returns the orders 1 and 3; after {name}`deleteScript`, which deletes order 3,
-it returns order 1 alone, so the result from the start does not hold after the write. -/
-example : (partial_.run (query bigScript rfl)).returnsResult
-      (·.Perm [[.integer 1, .integer 10], [.null, .integer 7]]) ∧
+it returns order 1 alone, so the result from the start does not hold after the write. The query
+has no {lit}`ORDER BY`, so the claims are on the bag of the rows ({name}`Run.returnsBag`,
+{name}`Output.bag`). -/
+example : (partial_.run (query bigScript rfl)).returnsBag
+      [[.integer 1, .integer 10], [.null, .integer 7]] ∧
     (partial_.run (do let _ ← send deleteScript; query bigScript rfl)).outputs =
-      [.done 1, .rows [[.integer 1, .integer 10]]] := by
+      [.done 1, Output.bag [[.integer 1, .integer 10]]] := by
   decide +kernel
 
 #print axioms big_at

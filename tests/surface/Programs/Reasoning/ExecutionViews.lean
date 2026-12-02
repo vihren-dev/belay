@@ -36,14 +36,14 @@ def surroundedView : Sql.View surrounded :=
 /-- Projection keeps both application outputs and the ordinary interpreter keeps all four. -/
 theorem duplicate_outputs :
     let result := surrounded.runFrom daily.clock 0 initial.connection
-    result.outputs = List.replicate 4 (.rows [[1]]) ∧
-    surroundedView.observation result = (some [.rows [[1]]], List.replicate 2 (.rows [[1]])) ∧
+    result.outputs = List.replicate 4 (Output.bag [[1]]) ∧
+    surroundedView.observation result = (some [Output.bag [[1]]], List.replicate 2 (Output.bag [[1]])) ∧
     (surroundedView.finish initial result).index = 4 := by decide +kernel
 
 /-- Quiet observation leaves a returned list of migration outputs unchanged. -/
 theorem migration_value :
     (Sql.View.quiet migration).observation (migration.runFrom daily.clock 0 initial.connection) =
-      (some [.rows [[1]], .rows [[1]]], []) := by decide +kernel
+      (some [Output.bag [[1]], Output.bag [[1]]], []) := by decide +kernel
 
 /-- An empty migration retains its returned value, starting trace and next index. -/
 theorem empty_segment :
@@ -97,8 +97,8 @@ theorem clock_advances :
     let view := (Sql.View.quiet read).bind (fun _ => read) (fun _ => Sql.View.identity read)
     let result := program.runFrom daily.clock 0 initial.connection
     view.observation result =
-      (some [.rows [[("2025-01-02 00:00:00" : String)]]],
-        [.rows [[("2025-01-02 00:00:00" : String)]]]) ∧
+      (some [Output.bag [[("2025-01-02 00:00:00" : String)]]],
+        [Output.bag [[("2025-01-02 00:00:00" : String)]]]) ∧
     (view.finish initial result).index = 2 := by decide +kernel
 
 #print axioms duplicate_outputs

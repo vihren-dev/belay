@@ -33,13 +33,13 @@ def textTable (names : List String) (rows : List (List String)) : String :=
     (" | ".intercalate ((line.zip widths).map fun (cell, width) => cell.pushn ' ' (width - cell.length))).trimAsciiEnd.toString
   "\n".intercalate (lines.map render)
 
-/-- The output as text, with the names of the result columns: rows as a table
-({name}`textTable`); for {name}`Output.oneOf`, the number of results and each result as a table;
-another output as its {lit}`Repr` writes it. -/
+/-- The output as text, with the names of the result columns: a result as a table
+({name}`textTable`) of its rows in the order of {name}`sampleRows`; for {name}`Output.oneOf`, the
+number of results and each result as a table; another output as its {lit}`Repr` writes it. -/
 def Output.table (names : List String) : Output → String
-  | .rows found => textTable names (found.map (·.map Value.cellText))
+  | .rows found => textTable names ((sampleRows found).map (·.map Value.cellText))
   | .oneOf results => s!"one of {results.length} results:" ++
-    String.join (results.map fun result => "\n\n" ++ textTable names (result.map (·.map Value.cellText)))
+    String.join (results.map fun result => "\n\n" ++ textTable names ((sampleRows result).map (·.map Value.cellText)))
   | output@(.done _) | output@(.error _) | output@(.unmodeled _) => toString (repr output)
 
 end Belay.Sqlite.Model

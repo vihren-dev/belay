@@ -17,8 +17,8 @@ what the model computes for it with the values bound to its parameters
 * a statement that stops with an error gives {name}`Output.error` of its primary result code,
   except {lean}`ExecutionError.unmodeled`, which gives {name}`Output.unmodeled`;
 * a query that succeeds gives {name}`Output.ofResults` of its possible results;
-* a write with {lit}`RETURNING` that succeeds gives its rows in normal form, because SQLite
-  promises no order for them;
+* a write with {lit}`RETURNING` that succeeds gives its rows as one bag ({name}`Output.bag`),
+  because SQLite promises no order for them;
 * every other statement that succeeds gives {name}`Output.done` of its number of changes, 0
   when it has none;
 * a statement for which the model gives no output gives {name}`Output.unmodeled`.
@@ -43,7 +43,7 @@ def Output.ofStep (clock : Int) (parameters : List Value) (statement : Resolved.
     | .rollback | .insert .. | .upsert .. | .insertSelect .. | .update .. | .delete .. | .prepareError _ | .setting .. =>
       match statementOutput clock parameters statement before run transition with
       | some output =>
-        if statement.returnsRows then .rows (Resolved.normalForm output.rows) else .done (output.changes.getD 0)
+        if statement.returnsRows then Output.bag output.rows else .done (output.changes.getD 0)
       | none => .unmodeled "the model gives no output for this statement"
 
 end Belay.Sqlite.Model

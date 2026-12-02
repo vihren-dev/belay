@@ -1,0 +1,68 @@
+{
+  "caller": "claude",
+  "commit": "ed0186ce69dd8b807c1ffc40d864f453b0cb72a4",
+  "date": "2026-11-28T17:59:58+00:00",
+  "exit": 1,
+  "files": [
+    "plans/20261128-bag-results-integration.status.md",
+    "plans/20261128-bag-results-integration.task.md",
+    "reviews/20261128T175826Z-a353f9bb/resolution-1-20261128T175900Z.json",
+    "reviews/20261128T175826Z-a353f9bb/resolution-2-20261128T175900Z.json",
+    "reviews/20261128T175826Z-a353f9bb/resolution-3-20261128T175901Z.json",
+    "reviews/20261128T175826Z-a353f9bb/resolution-4-20261128T175901Z.json",
+    "reviews/20261128T175826Z-a353f9bb/resolution-5-20261128T175902Z.json",
+    "reviews/20261128T175826Z-a353f9bb/resolution-6-20261128T175902Z.json",
+    "reviews/20261128T175826Z-a353f9bb/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261128T175958Z-ed0186ce#1",
+      "line": 108,
+      "path": "plans/20261128-bag-results-integration.task.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The prototype compares only the number of distinct reported theorem names with the number requested, so an unexpected report can mask a missing theorem’s report. Fix: Keep the requirement to check each requested theorem by name and cite `check.py` only for its axiom allowlist."
+    },
+    {
+      "id": "20261128T175958Z-ed0186ce#2",
+      "line": 135,
+      "path": "plans/20261128-bag-results-integration.task.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The pinned Lean implementation of `List.decidablePerm` evaluates `List.isPerm`, so the benchmark includes that computation. Fix: State that the benchmark timed `List.isPerm` through `Quotient.decidableEq` and that the prototype’s own bag equality instance has no separate timing."
+    },
+    {
+      "id": "20261128T175958Z-ed0186ce#3",
+      "line": 23,
+      "path": "plans/20261128-bag-results-integration.status.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The status says the decision by `List.isPerm` was unmeasured, although the benchmark exercised it through `List.decidablePerm`. Fix: Identify the prototype’s bag equality instance as the implementation without a separate timing."
+    }
+  ],
+  "id": "20261128T175958Z-ed0186ce",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

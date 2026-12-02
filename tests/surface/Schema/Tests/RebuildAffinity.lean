@@ -66,8 +66,9 @@ def strictCopy : Script := sql r"
   INSERT INTO addresses_new SELECT id, zip FROM addresses;
   SELECT count(*) FROM addresses_new;"
 
-/-- The query before the rebuild returns both zip codes as text. Proof sketch: kernel evaluation of the run. -/
-theorem rows_before : (addresses.run zipRows).outputs = [.rows [[1, "01234"], [2, "n/a"]]] := by
+/-- The query before the rebuild returns both zip codes as text: its one output is the two rows in the order of
+{lit}`ORDER BY id`, which separates them ({name}`Output.ordered`). Proof sketch: kernel evaluation of the run. -/
+theorem rows_before : (addresses.run zipRows).outputs = [Output.ordered [[1, "01234"], [2, "n/a"]]] := by
   decide +kernel
 
 /-- The rebuild succeeds: every statement gives a result without an error, and the run does not stop. Proof sketch:
@@ -75,9 +76,10 @@ kernel evaluation of the run. -/
 theorem rebuild_succeeds : (addresses.run zipRebuild).outputs.allOk = true := by decide +kernel
 
 /-- After the rebuild, the zip code '01234' is the integer 1234, and 'n/a' is still text. Plain words: the rebuild
-changes a stored value, and it keeps the value that is not a number. Proof sketch: kernel evaluation of the run. -/
+changes a stored value, and it keeps the value that is not a number; the last output is the two rows in the order
+of {lit}`ORDER BY id` ({name}`Output.ordered`). Proof sketch: kernel evaluation of the run. -/
 theorem rows_after :
-    (addresses.run rebuildThenRows).outputs.getLast? = some (.rows [[1, 1234], [2, "n/a"]]) := by
+    (addresses.run rebuildThenRows).outputs.getLast? = some (Output.ordered [[1, 1234], [2, "n/a"]]) := by
   decide +kernel
 
 /-- The rebuild does not preserve the query, on the database {lit}`addresses` and its environment. Plain words: the
@@ -97,23 +99,24 @@ theorem rebuild_not_preserved :
   have before : ((send zipRows).runFrom (ExecutionContext.initial addresses environment).clock
       (ExecutionContext.initial addresses environment).index
       (ExecutionContext.initial addresses environment).connection).value =
-      some [.rows [[1, "01234"], [2, "n/a"]]] := by decide +kernel
+      some [Output.ordered [[1, "01234"], [2, "n/a"]]] := by decide +kernel
   have after : ((Migration.after (send zipRebuild) (send zipRows)).runFrom
       (ExecutionContext.initial addresses environment).clock (ExecutionContext.initial addresses environment).index
       (ExecutionContext.initial addresses environment).connection).value =
-      some [.rows [[1, 1234], [2, "n/a"]]] := by decide +kernel
+      some [Output.ordered [[1, 1234], [2, "n/a"]]] := by decide +kernel
   rw [before, after] at same
-  cases same
+  exact absurd same (by decide +kernel)
 
 /-- A STRICT table refuses the text 'n/a' instead of keeping it: the copy ends with an error, and the rebuild does
 not succeed. Proof sketch: kernel evaluation of the run. -/
 theorem strict_rebuild_fails : (addresses.run strictRebuild).outputs.allOk = false := by decide +kernel
 
 /-- The copy into a STRICT table stores no row: the INSERT ends with the constraint error for a value of the wrong
-type, which is SQLite's result code 19, and the table stays empty. Plain words: only a STRICT table refuses the text
-'n/a'. Proof sketch: kernel evaluation of the run. -/
+type, which is SQLite's result code 19, and the table stays empty: the count is the bag of the one row {lit}`[0]`
+({name}`Output.bag`). Plain words: only a STRICT table refuses the text 'n/a'. Proof sketch: kernel evaluation of
+the run. -/
 theorem strict_copy_stores_nothing :
-    (addresses.run strictCopy).outputs = [.done 0, .error 19, .rows [[0]]] := by decide +kernel
+    (addresses.run strictCopy).outputs = [.done 0, .error 19, Output.bag [[0]]] := by decide +kernel
 
 #print axioms rows_before
 #print axioms rebuild_succeeds
@@ -124,12 +127,13 @@ theorem strict_copy_stores_nothing :
 #print axioms rebuildThenRows_is_the_rebuild_and_the_query
 
 open Lean Elab Meta in
-/-- Keep exact model value tags so the test can compare native observations. -/
+/-- Keep exact model value tags so the test can compare native observations. Show each ranked
+result as its sample ({name}`sampleRows`): the groups in order, each group as its sample. -/
 def outputJson : Output → Json
-  | .rows rows => Json.mkObj [("rows", toJson rows)]
+  | .rows result => Json.mkObj [("rows", toJson (sampleRows result))]
   | .done changes => Json.mkObj [("done", toJson changes)]
   | .error code => Json.mkObj [("error", toJson code)]
-  | .oneOf results => Json.mkObj [("oneOf", toJson results)]
+  | .oneOf results => Json.mkObj [("oneOf", toJson (results.map sampleRows))]
   | .unmodeled reason => Json.mkObj [("unmodeled", toJson reason)]
 
 open Lean Elab Meta in

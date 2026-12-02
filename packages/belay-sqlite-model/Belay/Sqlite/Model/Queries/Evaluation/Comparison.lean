@@ -10,13 +10,6 @@ storage class, the exact number, and the bytes. -/
 
 namespace Belay.Sqlite.Model
 
-/-- For all values, {name}`Value.compare` is a transitive, oriented comparison: a total
-preorder, as a sort and a grouping need. The proof is the core instance for a
-lexicographic combination of keyed comparisons. -/
-instance : Std.TransCmp Value.compare := by
-  unfold Value.compare; exact inferInstance
-
-
 /-- For every value of nonzero rank ({name}`Value.rank`), NULL comes before it in
 {name}`Value.compare`. Rank 0 holds NULL and also a NaN REAL, which the model never makes and
 which compares equal to NULL. Proof sketch: NULL has rank 0, and a nonzero rank is positive, so

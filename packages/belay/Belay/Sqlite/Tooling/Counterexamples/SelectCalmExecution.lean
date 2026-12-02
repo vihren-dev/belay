@@ -43,7 +43,7 @@ theorem Run.query_returnsResult_faultless {script : Script} {statement : Syntax.
       (expression.evaluate (Resolved.EvalContext.statement parameters db.raw subqueries) row).2 = .none)
     (noOverflow : bound.fails (Resolved.EvalContext.statement parameters db.raw subqueries) source.rows = false)
     (distinct : bound.distinctCertain (Resolved.EvalContext.statement parameters db.raw subqueries) source.rows = true)
-    (property : List (List Value) → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) :
     (db.run (Belay.Sqlite.query script one) env).returnsResult property ↔
       ∀ result ∈ bound.possibleResults (Resolved.EvalContext.statement parameters db.raw subqueries) source.rows,
         property result := by
@@ -82,7 +82,7 @@ theorem Run.query_returnsResult_compound {script : Script} {statement : Syntax.S
         .done)
     (certain : (compound.combined (Resolved.EvalContext.statement parameters db.raw subqueries)
       (source.rows.headD [])).2 = true)
-    (property : List (List Value) → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) :
     (db.run (Belay.Sqlite.query script one) env).returnsResult property ↔
       ∀ result ∈ bound.possibleResults (Resolved.EvalContext.statement parameters db.raw subqueries) source.rows,
         property result := by
@@ -117,7 +117,7 @@ theorem Run.query_returnsResult_calm {script : Script} {statement : Syntax.State
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (noOverflow : query.fails (Resolved.EvalContext.bound parameters) source.rows = false)
     (distinct : query.distinctCertain (Resolved.EvalContext.bound parameters) source.rows = true)
-    (property : List (List Value) → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) :
     (db.run (Belay.Sqlite.query script one) env).returnsResult property ↔
       ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters) source.rows, property result := by
   have faultless := calm.faultless_nil (db.raw.connection env.counters) parameters (rows := source.rows)
@@ -143,7 +143,7 @@ theorem Run.query_returnsResult_calmTable {script : Script} {statement : Syntax.
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (noOverflow : query.fails (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = false)
     (distinct : query.distinctCertain (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
-    (property : List (List Value) → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) :
     (db.run (Belay.Sqlite.query script one) env).returnsResult property ↔
       ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table),
         property result :=

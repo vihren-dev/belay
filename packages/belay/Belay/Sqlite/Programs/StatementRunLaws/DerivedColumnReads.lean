@@ -40,8 +40,8 @@ theorem Site.LookupMove.outputs {database : Database.Raw} {tableName : Identifie
 /-- For the premises of {name}`Site.LookupMove.outputs`, the original statement's step on the first
 connection has the rows of some result as its output, and the replacement statement's step on the migrated
 connection has the same rows. Plain words: a moved read returns rows, and the same rows before and after.
-Proof sketch: the output of a calm read of one table is the normal form of the query result
-({name}`Model.Resolved.Query.simpleTable_checks`), and {name}`Site.LookupMove.outputs` equates the two. -/
+Proof sketch: the output of a calm read of one table is the bag of the query result ({name}`Output.bag`,
+{name}`Model.Resolved.Query.simpleTable_checks`), and {name}`Site.LookupMove.outputs` equates the two. -/
 theorem Site.LookupMove.rows {database : Database.Raw} {tableName : Identifier}
     {definition : Syntax.ColumnDefinition} {value : Syntax.Expr} {site : Site database tableName definition value}
     {triggers : List (Identifier × CatalogTrigger)} {original replacement : Syntax.Statement}
@@ -57,8 +57,8 @@ theorem Site.LookupMove.rows {database : Database.Raw} {tableName : Identifier}
   have calm := lookup.calmBefore names
   have present : connection.state.database.table site.position = some site.table := by rw [same]; exact site.present
   have rows : (runScriptStep runContext clock before connection original parameters).output =
-      .rows (Resolved.normalForm ((Resolved.Query.simple [Resolved.QuerySource.first site.position] lookup.beforeFilter
-        lookup.columns names).results (Resolved.EvalContext.bound parameters) (Resolved.sourceRows site.table))) := by
+      Output.bag ((Resolved.Query.simple [Resolved.QuerySource.first site.position] lookup.beforeFilter
+        lookup.columns names).results (Resolved.EvalContext.bound parameters) (Resolved.sourceRows site.table)) := by
     rw [outputBefore clock before]
     exact resolvedStepOutput_simpleTable clock before connection parameters present calm
   exact ⟨_, rows, (lookup.outputs clock before after same aligned reached wide aliased).symm.trans rows⟩

@@ -142,7 +142,7 @@ def fixedMigration : Script := sql r"
   PRAGMA foreign_keys = ON;"           -- on again after the commit
 
 example : (found.run fixedMigration).outputs.allOk = true ∧
-    ((found.run fixedMigration).db.run allSessions).outputs.getLast? = some (.rows [[1, 1, 0]]) := by
+    ((found.run fixedMigration).db.run allSessions).outputs.getLast? = some (.bag [[1, 1, 0]]) := by
   decide +kernel
 ```
 

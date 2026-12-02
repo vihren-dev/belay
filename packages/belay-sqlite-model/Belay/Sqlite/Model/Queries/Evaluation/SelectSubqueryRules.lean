@@ -21,7 +21,7 @@ theorem Query.results_eq_nil_iff_plain (context : EvalContext) {query : Query} (
     query.results context rows = [] ↔ filtered context query rows = [] := by
   have outputs := congrArg List.length (query.uniqueRecords_outputs_plain context single noDistinct plain rows)
   simp only [List.length_map] at outputs
-  have sorted := (stableSort_perm (fun a b => (compareSort (query.orderBy.map fun term => (term.descending,
+  have sorted := (Bags.stableSort_perm (fun a b => (compareSort (query.orderBy.map fun term => (term.descending,
     term.collation)) a.2 b.2).isLE) (query.uniqueRecords context rows)).length_eq
   rw [← List.length_eq_zero_iff, ← List.length_eq_zero_iff (l := filtered context query rows), ← outputs, ← sorted]
   unfold Query.results
@@ -66,9 +66,9 @@ certain, and the sorted records have no second record ({name}`certainCut`). -/
 theorem Query.windowCertain_of_short (context : EvalContext) {query : Query} {rows : List (List Value)}
     (noOffset : query.offset = 0) (short : (query.uniqueRecords context rows).length ≤ 1) (limit : Option Nat)
     (wholeRows : Bool) : query.windowCertain context rows limit wholeRows = true := by
-  have sortedShort : (stableSort (fun a b => (compareSort (query.orderBy.map fun term => (term.descending,
+  have sortedShort : (Bags.stableSort (fun a b => (compareSort (query.orderBy.map fun term => (term.descending,
       term.collation)) a.2 b.2).isLE) (query.uniqueRecords context rows)).length ≤ 1 := by
-    rw [(stableSort_perm _ _).length_eq]; exact short
+    rw [(Bags.stableSort_perm _ _).length_eq]; exact short
   unfold Query.windowCertain
   cases limit with
   | none => simp [noOffset, certainCut]

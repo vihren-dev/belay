@@ -4,7 +4,6 @@ import Belay.Sqlite.Model.Programs.Scripts.AddColumnRule
 import Belay.Sqlite.Model.Programs.Scripts.PlainDeleteCoverage
 import Belay.Sqlite.Model.Queries.Evaluation.JsonCallSafety
 import Belay.Sqlite.Model.Queries.Evaluation.ScalarCallSafety
-import Belay.Sqlite.Model.Queries.Evaluation.NormalFormLaws
 import Belay.Sqlite.Model.Programs.Scripts.CreatedTables
 import Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyActionCoverage
 import Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyRuns
@@ -30,6 +29,8 @@ import Belay.Sqlite.Model.Schema.Ddl.SchemaExtensionLaws
 import Belay.Sqlite.Model.Schema.Rows.SchemaPreservationLaws
 import Belay.Sqlite.Model.Tooling.Conformance.Laws
 import Belay.Sqlite.Model.Programs.Claims.CatalogAgreementLaws
+import Belay.Sqlite.Model.Programs.Claims.OutputPermits
+import Belay.Sqlite.Model.Programs.Claims.OutputPermitsLaws
 import Belay.Sqlite.Model.Schema.Rows.IntegrityCheckLaws
 import Belay.Sqlite.Model.Queries.Select.QuerySpec
 import Belay.Sqlite.Model.Queries.Preparation.ScopeLaws
@@ -66,6 +67,7 @@ import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectOverflowRule
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectTableOutput
 import Belay.Sqlite.Model.Queries.Evaluation.AggregateValueRules
 import Belay.Sqlite.Model.Queries.Evaluation.SelectWindowOrderRules
+import Belay.Sqlite.Model.Queries.Evaluation.SelectExistenceRules
 import Belay.Sqlite.Model.Queries.Select.SelectJoinRules
 import Belay.Sqlite.Model.Schema.Dispatch.SelectJoinRules
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectCompoundReady
@@ -123,6 +125,32 @@ import Belay.Sqlite.Model.Schema.Columns.SchemaFailureLaws
 import Belay.Sqlite.Model.Schema.Rows.PragmaStepLaws
 import Belay.Sqlite.Model.Schema.Ddl.DropTableResolution
 import Belay.Sqlite.Model.Programs.Scripts.ReadOnlyFrame
+import Belay.Sqlite.Model.Bags.Algebra
+import Belay.Sqlite.Model.Bags.Arrange
+import Belay.Sqlite.Model.Bags.Bag
+import Belay.Sqlite.Model.Bags.Canonical
+import Belay.Sqlite.Model.Bags.CanonicalUnique
+import Belay.Sqlite.Model.Bags.CanonicalLaws
+import Belay.Sqlite.Model.Bags.Choice
+import Belay.Sqlite.Model.Bags.Distinct
+import Belay.Sqlite.Model.Bags.DistinctPicks
+import Belay.Sqlite.Model.Bags.DistinctResults
+import Belay.Sqlite.Model.Bags.Equivalence
+import Belay.Sqlite.Model.Bags.ForallArrange
+import Belay.Sqlite.Model.Bags.ND
+import Belay.Sqlite.Model.Bags.Permits
+import Belay.Sqlite.Model.Bags.Rank
+import Belay.Sqlite.Model.Bags.RankLists
+import Belay.Sqlite.Model.Bags.Ranked
+import Belay.Sqlite.Model.Bags.RankedSample
+import Belay.Sqlite.Model.Bags.Sample
+import Belay.Sqlite.Model.Bags.Slice
+import Belay.Sqlite.Model.Bags.SqliteWindow
+import Belay.Sqlite.Model.Bags.SubBags
+import Belay.Sqlite.Model.Bags.TieGroups
+import Belay.Sqlite.Model.Bags.Window
+import Belay.Sqlite.Model.Bags.WindowResults
+import Belay.Sqlite.Model.Bags.WindowResultsLaws
 
 /-! SQLite states, the facts of an admitted and of a valid database, the theorems of the statements
 that keep the unique keys, supported execution, the output of each statement and the results that
@@ -130,5 +158,6 @@ SQLite may give for it, the laws of the check pragmas and of {lit}`foreign_key_c
 statement syntax that continues after an error, the constraints that a failed write names,
 structural preservation facts, the effect of a plain INSERT and of a SELECT step, the bound of a
 unique lookup in a partial index, and name resolution from statement syntax to resolved statements
-with its specification and laws, the success of the derived-column migration, and the form checks of
-expressions and one-table reads. -/
+with its specification and laws, the success of the derived-column migration, the form checks of
+expressions and one-table reads, and query results as bags and ranked bags with the enumerations
+of their choices. -/

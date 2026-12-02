@@ -25,14 +25,21 @@ and post {lit}`P`, the program {name}`query` of the script checks {lit}`P` at {l
   {lit}`OFFSET` parameter;
 * over the source rows of the table in the database of {lit}`state`, with the values of the statement,
   the query has no overflow ({lit}`Query.fails`) and a certain {lit}`DISTINCT`;
-* for every result that the model permits for the query over these rows, {lit}`P` holds for the
-  result and every context whose connection is the connection of {lit}`state`.
+* for every result that the model permits for the query over these rows and every list of rows
+  that the result permits ({name}`Bags.Ranked.arrange`), {lit}`P` holds for the list and every
+  context whose connection is the connection of {lit}`state`.
+
+The program gives one of these lists: the rows of the result in the order of its sample
+({name}`sampleRows`). So the rule asks for {lit}`P` on more lists than the program gives, and it
+cannot prove a post that holds only for the order of the sample; use
+{name}`Sql.check_query_of_step_rows` for such a post.
 
 The state can be any context, for example the context that a write reached; the clock, the statement
 index, the counters and the outputs of {lit}`state` do not matter. Proof sketch: {name}`select_resolution_of_same_catalog` transfers the output equation to {lit}`state`, whose
 database has the catalog of {lit}`catalog` and so the table; calm expressions have no fault
 ({name}`Resolved.Statement.Calm.faultless_nil`), and {name}`Sql.check_query_of_step_rows` gives the
-check. -/
+check for the lists that some permitted result permits, which include the rows of the sample of each
+result ({name}`arrange_sampleRows`). -/
 theorem Sql.check_query_catalog_rows_at {script : Script} {one : script.statements.length = 1}
     {statement : Syntax.Statement} {parameters : List Value} (select : script.isSelect = true)
     (head : script.statements = [(statement, parameters)]) {state : ExecutionContext} {catalog : Database}
@@ -52,14 +59,18 @@ theorem Sql.check_query_catalog_rows_at {script : Script} {one : script.statemen
     {post : Except Nat (List (List Value)) → ExecutionContext → Prop}
     (each : ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters)
         (Resolved.sourceRows { shape, rows := state.connection.state.database.rows.getD position [] }),
-      ∀ final : ExecutionContext, final.connection = state.connection → post (.ok result) final) :
+      ∀ rows, result.arrange rows → ∀ final : ExecutionContext, final.connection = state.connection →
+        post (.ok rows) final) :
     (Belay.Sqlite.query script one).check post state := by
   have catalogs : state.connection.state.database.catalog = catalog.raw.catalog :=
     schema
   have table : state.connection.state.database.table position =
       some { shape, rows := state.connection.state.database.rows.getD position [] } := by
     simp [Model.Database.table, catalogs, present]
-  refine Sql.check_query_of_step_rows select head state ?_ each
+  refine Sql.check_query_of_step_rows select head state
+    (property := fun rows => ∃ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters)
+      (Resolved.sourceRows { shape, rows := state.connection.state.database.rows.getD position [] }),
+      result.arrange rows) ?_ fun rows ⟨result, member, arranged⟩ => each result member rows arranged
   have sel : statement.asQuery?.isSome = true := by simpa [Script.isSelect, head] using select
   have equal := select_resolution_of_same_catalog runContext statement sel
     state.connection.resolveState (catalog.raw.connection {}).resolveState catalogs
@@ -72,7 +83,7 @@ theorem Sql.check_query_catalog_rows_at {script : Script} {one : script.statemen
       simp [h, k, Except.map] at equal ⊢ <;> simp [equal]
   rw [out, observed]
   exact (resolvedStepOutput_calm_scan _ _ _ _ sources table calm single limitParameter offsetParameter
-    noOverflow distinct _).2 fun _ member => member
+    noOverflow distinct _).2 fun result member => ⟨result, member, arrange_sampleRows result⟩
 
 /-- Catalog check rule: for every script of one SELECT ({name}`Script.isSelect`) with its values, proof
 that it has one statement, context {lit}`state`, database {lit}`db` with counters such that the
@@ -86,8 +97,14 @@ program {name}`query` of the script checks {lit}`P` at {lit}`state` when:
   {lit}`OFFSET` parameter;
 * over the scanned rows of the table in {lit}`db` ({name}`Database.scanAt`), with the values of the
   statement, the query has no overflow ({lit}`Query.fails`) and a certain {lit}`DISTINCT`;
-* for every result that the model permits for the query over these rows, {lit}`P` holds for the
-  result and every context whose connection is the connection of {lit}`state`.
+* for every result that the model permits for the query over these rows and every list of rows
+  that the result permits ({name}`Bags.Ranked.arrange`), {lit}`P` holds for the list and every
+  context whose connection is the connection of {lit}`state`.
+
+The program gives one of these lists: the rows of the result in the order of its sample
+({name}`sampleRows`). So the rule asks for {lit}`P` on more lists than the program gives, and it
+cannot prove a post that holds only for the order of the sample; use
+{name}`Sql.check_query_of_step_rows` for such a post.
 
 The clock, the statement index and the outputs of {lit}`state` do not matter. Proof sketch: the
 catalog premise transfers directly to the connection of {lit}`db`, and its scan is the source rows of the table
@@ -108,7 +125,8 @@ theorem Sql.check_query_catalog_rows {script : Script} {one : script.statements.
     (distinct : query.distinctCertain (Resolved.EvalContext.bound parameters) (db.scanAt position) = true)
     {post : Except Nat (List (List Value)) → ExecutionContext → Prop}
     (each : ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters) (db.scanAt position),
-      ∀ final : ExecutionContext, final.connection = state.connection → post (.ok result) final) :
+      ∀ rows, result.arrange rows → ∀ final : ExecutionContext, final.connection = state.connection →
+        post (.ok rows) final) :
     (Belay.Sqlite.query script one).check post state := by
   obtain ⟨_, scan⟩ := Database.table_of_catalog schema present
   rw [scan] at noOverflow distinct each

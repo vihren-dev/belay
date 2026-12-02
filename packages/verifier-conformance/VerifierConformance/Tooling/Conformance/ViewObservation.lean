@@ -38,13 +38,14 @@ def ViewObservationIssue.failureCode : ViewObservationIssue → Option Nat
   | .output (.error code) => some code
   | .output (.rows _) | .output (.oneOf _) | .output (.done _) | .output (.unmodeled _) | .shape => none
 
-/-- Rows of a readable view. All alternatives must have the same complete multiset;
-ordering differences are removed with {name}`Resolved.normalForm`. Distinct multisets,
-an empty alternative list and a non-query output cannot supply one native snapshot. -/
+/-- Rows of a readable view: the sample of its one result ({name}`sampleRows`). All alternatives
+must have the same bag of rows ({name}`Bags.Ranked.toBag`), and the rows are the sample of the
+first. Different bags, an empty alternative list and a non-query output cannot supply one native
+snapshot. -/
 def viewObservationRows : Output → Except ViewObservationIssue (List (List Value))
-  | .rows rows => .ok rows
+  | .rows result => .ok (sampleRows result)
   | .oneOf (first :: rest) =>
-    if rest.all (fun rows => Resolved.normalForm rows == Resolved.normalForm first) then .ok first
+    if rest.all (fun result => decide (result.toBag = first.toBag)) then .ok (sampleRows first)
     else .error (.output (.unmodeled "view observation has more than one possible row multiset"))
   | .oneOf [] => .error (.output (.unmodeled "view observation has no possible result"))
   | output@(.done _) | output@(.error _) | output@(.unmodeled _) => .error (.output output)

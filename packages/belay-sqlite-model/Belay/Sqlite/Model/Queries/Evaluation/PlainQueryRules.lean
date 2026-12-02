@@ -46,39 +46,34 @@ theorem Query.windowCertain_whole (context : EvalContext) {query : Query} (noOff
     (rows : List (List Value)) (wholeRows : Bool) : query.windowCertain context rows none wholeRows = true := by
   simp [Query.windowCertain, noOffset, certainCut]
 
-/-- For every nonempty list of records, the tie groups without {lit}`ORDER BY` terms are the records
-as one group. Proof sketch: induction on the records; each record is equal to the first record of the
-group after it, because no term separates them. -/
-theorem tieGroups_nil_directions : ∀ records : List Record, records ≠ [] → tieGroups [] records = [records]
-  | [], h => absurd rfl h
-  | [record], _ => by simp [tieGroups]
-  | record :: next :: more, _ => by
-    have rest := tieGroups_nil_directions (next :: more) (List.cons_ne_nil _ _)
-    rw [tieGroups, rest]
-    simp [compareSort]
-
 /-- Unordered result rule: for every context, query without {lit}`ORDER BY`, {lit}`OFFSET` and
 {lit}`LIMIT`, and rows, the only result that the model permits ({name}`Query.possibleResults`) is
-the normal form of its result rows ({name}`Query.results`). The query may aggregate, group or have
-{lit}`DISTINCT`. Proof sketch: no term orders the records, so the sort keeps them
-({name}`stableSort_of_total`) and they are one tie group ({name}`tieGroups_nil_directions`); the
-window takes the whole group, which is its one choice. -/
+one bag of its result rows ({name}`Query.results`), in canonical form
+({name}`Bags.Ranked.canon`). The query may aggregate, group or have {lit}`DISTINCT`. Proof sketch:
+no term orders the records, so the sort keeps them ({name}`stableSort_of_total`) and they are one
+tie group ({name}`Bags.Ranked.tieGroups_append`); the window takes the whole group, which is its
+one choice ({name}`Bags.Bag.subBagsOf_length`). -/
 theorem Query.possibleResults_unordered (context : EvalContext) {query : Query} (unordered : query.orderBy = [])
     (noOffset : query.offset = 0) (noLimit : query.limit = none) (rows : List (List Value)) :
-    query.possibleResults context rows = [normalForm (query.results context rows)] := by
-  have sorted : query.sortedRecords context rows = query.uniqueRecords context rows := by
-    unfold Query.sortedRecords
-    exact stableSort_of_total _ (by simp [unordered, compareSort]) _
+    query.possibleResults context rows = [Bags.Ranked.canon [Bags.Bag.ofList (query.results context rows)]] := by
+  have always : ∀ a b, query.recordOrder a b = true := by simp [Query.recordOrder, unordered, compareSort]
+  have sorted : Bags.stableSort query.recordOrder (query.uniqueRecords context rows) = query.uniqueRecords context rows :=
+    stableSort_of_total _ always _
   have results : query.results context rows = (query.uniqueRecords context rows).map Prod.fst := by
-    rw [Query.results_window]
-    simp [noOffset, Query.stop, noLimit, windowRows, sorted]
-  unfold Query.possibleResults Query.tieGroupRows
-  rw [sorted]
-  simp only [unordered, List.map_nil]
+    rw [Query.results_slice, sorted]
+    simp [noOffset, noLimit, Bags.slice]
+  unfold Query.possibleResults Query.tieGroupRows Bags.Ranked.rankLists
+  rw [sorted, results]
   by_cases empty : query.uniqueRecords context rows = []
-  · simp [empty, results, tieGroups, windowChoices, choiceResults, distinctLists, normalForm, stableSort]
-  · rw [tieGroups_nil_directions _ empty]
-    simp [results, windowChoices, noOffset, Query.stop, noLimit, groupChoices, groupSlice, windowRows,
-      choiceResults, distinctLists]
+  · rw [empty]
+    rfl
+  · have one : Bags.Ranked.tieGroups (Bags.Ranked.ties query.recordOrder) (query.uniqueRecords context rows) =
+        [query.uniqueRecords context rows] := by
+      simpa [Bags.Ranked.tieGroups] using Bags.Ranked.tieGroups_append (Bags.Ranked.ties query.recordOrder) [] _ empty
+        (fun _ _ _ _ => by simp [Bags.Ranked.ties, always]) (by simp)
+    have whole := Bags.Bag.subBagsOf_length ((query.uniqueRecords context rows).map Prod.fst)
+    rw [one]
+    rw [List.length_map] at whole
+    simp [noOffset, noLimit, Bags.Ranked.windowResults, empty, whole]
 
 end Belay.Sqlite.Model.Resolved

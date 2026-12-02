@@ -81,18 +81,22 @@ def logStatement : Syntax.Statement := ((logId .null).statements.head (by decide
 theorem logId_statements (id : Value) : (logId id).statements = [(logStatement, [id])] := rfl
 
 /-- The program: scan, then write the id that the read chose to the audit table. The next statement depends on
-the output of the read, which has two permitted results. -/
+the output of the read, which has two permitted results. The program reads the rows of one result in the order
+of its sample ({name}`sampleRows`). -/
 def scanThenLog : Sql (List Output) :=
   (send scan).bind fun outputs =>
     match outputs with
-    | [_, .rows [[id]]] => send (logId id)
+    | [_, .rows result] =>
+      match sampleRows result with
+      | [[id]] => send (logId id)
+      | _ => send (logId .null)
     | _ => send (logId .null)
 
-/-- The read of {name}`scan` has two permitted results, so the program has a branch for each. Proof sketch:
-kernel evaluation of the outputs of the run. -/
+/-- The read of {name}`scan` has two permitted results, each one row ({name}`orderedResult`): the id 1 or the
+id 2. So the program has a branch for each. Proof sketch: kernel evaluation of the outputs of the run. -/
 theorem scan_has_two_results :
     (runScriptFrom runContext inTransaction.clock inTransaction.index inTransaction.connection scan.statements).outputs =
-      [.done 1, .oneOf [[[.integer 1]], [[.integer 2]]]] := by
+      [.done 1, .oneOf [orderedResult [[.integer 1]], orderedResult [[.integer 2]]]] := by
   decide +kernel
 
 /-- The statements of {name}`scan` are sheltered from the items table. Proof sketch: kernel evaluation of the
@@ -127,8 +131,15 @@ theorem scanThenLog_keeps_shelter : scanThenLog.Frame (Connection.shelter 0) inT
   refine Sql.Frame.bind first fun ran branch value _ => ?_
   have same : (inTransaction.finish ran).connection.resolveState = inTransaction.connection.resolveState :=
     Connection.shelter_resolveState (first ran branch)
-  show (match value with | [_, .rows [[id]]] => send (logId id) | _ => send (logId .null)).Frame _ _
-  split <;> exact logId_sheltered _ _ same
+  show (match value with
+    | [_, .rows result] =>
+      match sampleRows result with
+      | [[id]] => send (logId id)
+      | _ => send (logId .null)
+    | _ => send (logId .null)).Frame _ _
+  split
+  · split <;> exact logId_sheltered _ _ same
+  · exact logId_sheltered _ _ same
 
 /-- On every branch of the program, the snapshot of the open transaction is the snapshot at the start, and the
 transaction is still open. Proof sketch: the snapshot is a part of the shelter of

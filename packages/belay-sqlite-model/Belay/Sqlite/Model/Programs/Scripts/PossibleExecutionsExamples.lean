@@ -55,7 +55,7 @@ example : singleton (schema .noAction .noAction ++ [deleteOne, updateOne, child 
 
 /-- A query with a permitted result list is one execution, with the output {lit}`Output.oneOf`. -/
 example : allOutputs [createT, insertT "1" "b", insertT "2" "a", firstOf (.identifier (name! "name") .none)] =
-    [[.done 0, .done 1, .done 1, .oneOf [[[textValue "a"]], [[textValue "b"]]]]] := by decide +kernel
+    [[.done 0, .done 1, .done 1, .oneOf [orderedResult [[textValue "a"]], orderedResult [[textValue "b"]]]]] := by decide +kernel
 
 /-- The connection after the table and the two rows of the query with a permitted result list. -/
 def afterRows : Connection :=
@@ -65,7 +65,7 @@ def afterRows : Connection :=
 /-- The one execution of the query with a permitted result list stands for two executions with the
 two rows as their outputs: the correspondence of {lit}`Output.oneOf` with executions. -/
 example : ((runScriptStep context none 3 afterRows (firstOf (.identifier (name! "name") .none)) []).executions.flatMap
-      StatementExecution.expand).map (·.output) = [.rows [[textValue "a"]], .rows [[textValue "b"]]] := by
+      StatementExecution.expand).map (·.output) = [Output.bag [[textValue "a"]], Output.bag [[textValue "b"]]] := by
   decide +kernel
 
 /-- A second execution for {lit}`createT`, built by hand for the test: it leaves the empty database
@@ -101,7 +101,7 @@ statement reads the counter and the table of the connection that execution left.
 execution {lit}`changes()` is 0 and the table is there with no row; in the second it is 5 and the
 table is not there (error 1). -/
 example : (runScriptAllWith twoExecutionStep 0 newConnection twoExecutionScript).map (·.outputs) =
-    [[.done 0, .rows [[.integer 0]], .rows []], [.done 0, .rows [[.integer 5]], .error 1]] := by
+    [[.done 0, Output.bag [[.integer 0]], .rows []], [.done 0, Output.bag [[.integer 5]], .error 1]] := by
   decide +kernel
 
 end Belay.Sqlite.Model.PossibleExecutionsExamples

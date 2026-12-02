@@ -3,6 +3,7 @@ import Belay.Sqlite.Programs.Reasoning.MigrationPatternLaws
 
 set_option doc.verso true
 set_option maxRecDepth 8192
+set_option exponentiation.threshold 2048
 
 namespace MigrationPatternExamples
 open Belay.Sqlite Belay.Sqlite.Model ExecutionViewComparisonExamples

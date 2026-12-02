@@ -20,11 +20,13 @@ theorem filter_const_true {α : Type} (items : List α) : items.filter (fun _ =>
 
 attribute [sql_select_rule expression] exists_sublist_map_eq Resolved.exists_perm_map_eq
 attribute [sql_select_rule aggregate] Resolved.Query.mem_possibleResults_ungrouped
+  Resolved.Query.arrange_possibleResults_ungrouped
 attribute [sql_select_rule project] Resolved.Query.perm_of_mem_possibleResults_plain
   Resolved.Query.mem_possibleResults_plain
 attribute [sql_select_rule order] Resolved.Query.exists_sorted_perm_of_mem_possibleResults
 attribute [sql_select_rule window] Resolved.Query.exists_sorted_of_mem_possibleResults_window
   Resolved.Query.length_of_mem_possibleResults Resolved.Query.perm_of_mem_possibleResults
+  Resolved.Query.card_toBag_of_mem_possibleResults
 
 /- The results of a query: the kept rows, the records, the groups and the order. -/
 attribute [sql_select_simp] Resolved.Query.fails Resolved.filtered filter_const_true Resolved.Query.uniqueRecords

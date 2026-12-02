@@ -9,8 +9,8 @@ set_option doc.verso true
 namespace Belay.Sqlite.Model
 
 /-- At any clock, index and connection with a table at the given position, the output of a calm
-one-table query returns rows with a property exactly when every possible result of its scan has
-that property. The source is the first table, the query is simple, the window binds without
+one-table query returns a ranked result with a property ({name}`Output.returnsResult`) exactly when
+every result that the model permits for its scan has that property. The source is the first table, the query is simple, the window binds without
 parameters, and the scan rules out overflow and uncertain DISTINCT. Proof sketch:
 {name}`Connection.SelectReady.of_faultless` supplies readiness and {name}`resolvedStepOutput_select`
 evaluates the output in the context of the bound parameter values. -/
@@ -21,10 +21,10 @@ theorem resolvedStepOutput_calm_scan (clock : Option Clock) (index : Nat) (conne
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (noOverflow : query.fails (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = false)
     (distinct : query.distinctCertain (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
-    (property : List (List Value) → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) :
     (resolvedStepOutput clock index connection parameters (.query query [])).returnsResult property ↔
-      ∀ rows ∈ query.possibleResults (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table),
-        property rows := by
+      ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table),
+        property result := by
   have faultless := calm.faultless_nil connection parameters (rows := Resolved.sourceRows table)
   rw [Connection.queryContext_calm _ parameters query [] calm] at faultless
   have ready := Connection.SelectReady.of_faultless connection parameters calm single

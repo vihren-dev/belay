@@ -19,7 +19,7 @@ columns, the output is its direct change count. -/
 def insertSelectSuccessOutput (eval : Resolved.EvalContext) (returning : List (Resolved.Expr × String))
     (counts : Counts) (written : Option (List Row)) : Output :=
   if returning.isEmpty then .done (counts.changes.getD 0)
-  else .rows (Resolved.normalForm (returnedRows eval returning ((written.getD []).map (·.values))))
+  else Output.bag (returnedRows eval returning ((written.getD []).map (·.values)))
 
 /-- The execution of a production with a modeled effect is its change count or RETURNING
 rows and updated connection, or its primary error and the connection selected by the error.

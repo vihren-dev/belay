@@ -125,7 +125,7 @@ query without subqueries that is no compound and has no window parameter, no {li
 ({name}`Resolved.EvalContext.bound`) do not possibly fail, it has no failing aggregate over them
 ({name}`Resolved.Query.fails`), and its {lit}`DISTINCT` is certain over them
 ({name}`Resolved.Query.distinctCertain`), the output of its step is the result rows of the query
-over the source rows in normal form, whatever the clock. Proof sketch:
+over the source rows as one bag ({name}`Output.bag`), whatever the clock. Proof sketch:
 {name}`Connection.SelectReady.of_calm` and {name}`resolvedStepOutput_select_unordered`; a calm
 statement runs at the clock value 0, in the context of the values
 ({name}`Connection.queryContext_of_quiet`). -/
@@ -139,13 +139,13 @@ theorem resolvedStepOutput_calm_unordered (clock : Option Clock) (index : Nat) (
     (noOverflow : query.fails (Resolved.EvalContext.bound parameters) source.rows = false)
     (distinct : query.distinctCertain (Resolved.EvalContext.bound parameters) source.rows = true) :
     resolvedStepOutput clock index connection parameters (.query query []) =
-      .rows (Resolved.normalForm (query.results (Resolved.EvalContext.bound parameters) source.rows)) := by
+      Output.bag (query.results (Resolved.EvalContext.bound parameters) source.rows) := by
   have ready := Connection.SelectReady.of_calm connection parameters calm single limitParameter offsetParameter
     found sourceCertain noOverflow distinct
   rw [resolvedStepOutput_select_unordered clock index connection parameters
     (by simp [statementClock, calm.readsClock]) ready unordered noOffset noLimit]
   have context := Connection.queryContext_of_quiet connection parameters query calm.quiet
-  exact congrArg (fun context => Output.rows (Resolved.normalForm (query.results context source.rows))) context
+  exact congrArg (fun context => Output.bag (query.results context source.rows)) context
 
 /-- Error-free rule: for every connection, values and query statement that is calm
 ({name}`Resolved.Statement.Calm`), whose query is no compound and has no window parameter, whose

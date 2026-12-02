@@ -107,19 +107,21 @@ theorem joined_source (kind : Resolved.JoinKind) (db : Database) (schema : db.Ha
   simp only [orderWidth, customerWidth]
   rfl
 
-/-- Result rule of {name}`joined`: for every join kind and rows, every result that the model permits
-over the rows is a permutation of the result rows {lit}`[cell 0, cell 4]` of the rows. Proof
-sketch: {name}`Resolved.Query.perm_of_mem_possibleResults_plain`; the query has no {lit}`WHERE`. -/
-theorem joined_perm {kind : Resolved.JoinKind} {rows result : List (List Value)}
-    (member : result ∈ (joined kind).possibleResults (Resolved.EvalContext.bound []) rows) :
-    result.Perm (rows.map fun row => [cell 0 row, cell 4 row]) := by
-  have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member
+/-- Result rule of {name}`joined`: for every join kind, rows, ranked result that the model permits
+over the rows and list {lit}`L` that the result permits ({name}`Bags.Ranked.arrange`), {lit}`L` is a
+permutation of the result rows {lit}`[cell 0, cell 4]` of the rows. Proof sketch:
+{name}`Resolved.Query.perm_of_mem_possibleResults_plain`; the query has no {lit}`WHERE`. -/
+theorem joined_perm {kind : Resolved.JoinKind} {rows : List (List Value)} {result : Bags.Ranked (List Value)}
+    {L : List (List Value)} (member : result ∈ (joined kind).possibleResults (Resolved.EvalContext.bound []) rows)
+    (arranged : result.arrange L) : L.Perm (rows.map fun row => [cell 0 row, cell 4 row]) := by
+  have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   rw [Resolved.filtered_of_filter_none _ rfl] at perm
   exact perm
 
 /-- For every join kind, script of the join query of that kind, database with the catalog of
-{name}`shop`, environment and property {lit}`Q` of a result: when every permutation of the result
-rows of the join ({name}`Resolved.joinRows`) has {lit}`Q`, the script returns a result with {lit}`Q`.
+{name}`shop`, environment and property {lit}`Q` of a list of rows: when every permutation of the
+result rows of the join ({name}`Resolved.joinRows`) has {lit}`Q`, the script returns a result, and
+each list of rows that SQLite may give for it has {lit}`Q` ({name}`Run.returnsLists`).
 Proof sketch: {name}`Run.query_returnsResult_calm` with {name}`joined_source` and
 {name}`joined_perm`. -/
 theorem joined_returns (kind : Resolved.JoinKind) (script : Script) (one : script.statements.length = 1)
@@ -127,16 +129,17 @@ theorem joined_returns (kind : Resolved.JoinKind) (script : Script) (one : scrip
     (resolves : resolveStatement runContext (shop.raw.connection {}).resolveState statement =
       .ok (.query (joined kind) [], (shop.raw.connection {}).resolveState))
     (db : Database) (env : Env) (schema : db.HasCatalog shop) (property : List (List Value) → Prop)
-    (holds : ∀ result, result.Perm ((Resolved.joinRows (Resolved.EvalContext.bound []) 3 (orderRows db) (customerJoin kind) 2
-      (customerRows db) []).map fun row => [cell 0 row, cell 4 row]) → property result) :
-    (db.run (query script one) env).returnsResult property := by
+    (holds : ∀ rows, rows.Perm ((Resolved.joinRows (Resolved.EvalContext.bound []) 3 (orderRows db) (customerJoin kind) 2
+      (customerRows db) []).map fun row => [cell 0 row, cell 4 row]) → property rows) :
+    (db.run (query script one) env).returnsLists property := by
   have resolved : resolveStatement runContext (db.raw.connection env.counters).resolveState statement =
       .ok (.query (joined kind) [], (db.raw.connection env.counters).resolveState) := by
     rw [shop_state db env schema]
     exact resolves
+  unfold Run.returnsLists
   rw [Run.query_returnsResult_calm head one db env (runScriptStep_output_of_resolved resolved) (joined_source kind db schema) (by simp)
     (by unfold Resolved.Statement.Calm; cases kind <;> decide +kernel) rfl rfl rfl
     (by simp [Resolved.Query.fails, joined]) (by simp [Resolved.Query.distinctCertain, joined])]
-  exact fun result member => holds result (joined_perm member)
+  exact fun _ member rows arranged => holds rows (joined_perm member arranged)
 
 end SelectJoinCases

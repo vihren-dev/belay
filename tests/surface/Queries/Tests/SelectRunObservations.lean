@@ -4,8 +4,8 @@ set_option doc.verso true
 set_option sql.check false
 set_option maxRecDepth 8192
 
-/-! Checks of the run observations of ADR 0027 D2 ({lit}`Run.returnsResult`, {lit}`Run.returnsRows` and
-{lit}`Run.returnsError`) and of the claims {lit}`Holds`, {lit}`Empty` and {lit}`Fails`, which are
+/-! Checks of the run observations of ADR 0027 D2 ({lit}`Run.returnsResult`, {lit}`Run.returnsRows`,
+{lit}`Run.returnsLists` and {lit}`Run.returnsError`) and of the claims {lit}`Holds`, {lit}`Empty` and {lit}`Fails`, which are
 abbreviations of them. The probes run the model on a concrete database for each output shape: rows, a
 choice of results, an error, an unmodeled stop, an empty choice and more than one output. -/
 
@@ -18,19 +18,30 @@ def sample : Database := db! r"
   CREATE TABLE items(value INTEGER NOT NULL);
   INSERT INTO items VALUES (1), (2);"
 
-/-- Rows: the run of a SELECT of both rows returns a result of two rows, each of one non-NULL cell, and
-{name}`Holds` holds. -/
+/-- Rows: the run of a SELECT of both rows returns a result whose bag of rows
+({name}`Bags.Ranked.toBag`) has two rows, each of one non-NULL cell, and {name}`Holds` holds. -/
 theorem rows_observed :
-    (sample.run (sql r"SELECT value FROM items")).returnsResult (·.length = 2) ∧
+    (sample.run (sql r"SELECT value FROM items")).returnsResult (·.toBag.card = 2) ∧
       (sample.run (sql r"SELECT value FROM items")).returnsRows (fun row => row.length = 1 ∧ ∀ cell ∈ row, cell ≠ .null) ∧
       Holds (sql r"SELECT value FROM items") sample := by
   decide +kernel
 
+/-- Lists: without {lit}`ORDER BY`, SQLite may give the two rows in either order, so each list of rows
+that the run permits has two rows ({name}`Run.returnsLists`), but not each list is {lit}`[[1], [2]]`.
+With {lit}`ORDER BY value`, each list is {lit}`[[1], [2]]`. -/
+theorem lists_observed :
+    (sample.run (sql r"SELECT value FROM items")).returnsLists (·.length = 2) ∧
+      ¬ (sample.run (sql r"SELECT value FROM items")).returnsLists (· = [[.integer 1], [.integer 2]]) ∧
+      (sample.run (sql r"SELECT value FROM items ORDER BY value")).returnsLists
+        (· = [[.integer 1], [.integer 2]]) := by
+  decide +kernel
+
 /-- A choice of results: the one-row window has two permitted results, so a property of every result
-holds and a property of the first result alone does not. -/
+holds, one row in the bag of its rows, and a property of the first result alone does not, the bag of
+the one row {lit}`[1]` ({name}`Run.returnsBag`). -/
 theorem choice_observed :
-    (sample.run (sql r"SELECT value FROM items LIMIT 1")).returnsResult (·.length = 1) ∧
-      ¬ (sample.run (sql r"SELECT value FROM items LIMIT 1")).returnsResult (· = [[.integer 1]]) := by
+    (sample.run (sql r"SELECT value FROM items LIMIT 1")).returnsResult (·.toBag.card = 1) ∧
+      ¬ (sample.run (sql r"SELECT value FROM items LIMIT 1")).returnsBag [[.integer 1]] := by
   decide +kernel
 
 /-- An error: a preparation error returns no result, also not an empty one, and returns the error with
@@ -56,14 +67,17 @@ theorem no_single_result :
   decide +kernel
 
 /-- The successful-result bridge on a concrete SELECT: for every database, environment and property of
-the result, the observation is the success claim of {name}`Sql.check` from the new connection. -/
+a list of rows, the observation that the rows of the result in the order of its sample
+({name}`sampleRows`) have the property is the success claim of {name}`Sql.check` from the new
+connection. -/
 theorem bridge_instance (db : Database) (env : Env) (property : List (List Value) → Prop) :
-    (db.run (query (sql r"SELECT value FROM items")) env).returnsResult property ↔
+    (db.run (query (sql r"SELECT value FROM items")) env).returnsResult (fun result => property (sampleRows result)) ↔
       (query (sql r"SELECT value FROM items")).check (fun result _ => match result with
         | .ok rows => property rows | .error _ => False) (ExecutionContext.initial db env) :=
   Run.returnsResult_query_iff rfl db env property
 
 #print axioms rows_observed
+#print axioms lists_observed
 #print axioms choice_observed
 #print axioms error_observed
 #print axioms unmodeled_observed

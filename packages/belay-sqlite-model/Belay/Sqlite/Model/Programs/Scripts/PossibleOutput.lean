@@ -2,10 +2,10 @@ import Belay.Sqlite.Model.Programs.Scripts.StatementOutput
 
 set_option doc.verso true
 
-/-! The results that SQLite may give for a statement that runs (ADR 0018, D6): for a query, one
-result for each order that SQLite may use, with each tie group in normal form. The conformance
-harness checks that SQLite's rows are one of them, and the user surface shows them as one output
-(ADR 0017, D3). -/
+/-! The results that SQLite may give for a statement that runs (ADR 0018, D6, ADR 0034): for a
+query, one ranked result ({name}`Belay.Sqlite.Model.Bags.Ranked`) for each choice of rows that a
+window may make, each tie group a bag. The rows that SQLite gives are a list that one of these
+results permits. -/
 
 namespace Belay.Sqlite.Model
 
@@ -13,7 +13,7 @@ namespace Belay.Sqlite.Model
 for a query that succeeds
 ({name}`Resolved.Query.possibleOn`); none for every other statement and for a query that fails. -/
 def possibleOutput (clock : Int) (parameters : List Value) (statement : Resolved.Statement) (before : SqlState)
-    (transition : SqlTransition) (initial : Option Database := none) : Option (List (List ResultRow)) :=
+    (transition : SqlTransition) (initial : Option Database := none) : Option (List (Bags.Ranked ResultRow)) :=
   match statement, transition with
   | .query query subqueries, .next _ =>
     query.possibleOn clock (before.counters.view statement.counterReads) parameters before.database subqueries initial

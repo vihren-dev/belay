@@ -21,7 +21,7 @@ structure Pass where
   /-- The output of each executed statement, up to and including a halting one. -/
   outputs : List (Option StatementOutput)
   /-- The results that SQLite may give for each executed statement ({name}`possibleOutput`). -/
-  possible : List (Option (List (List ResultRow)))
+  possible : List (Option (List (Bags.Ranked ResultRow)))
   /-- Whether every reached statement passes {lit}`statementReady`. -/
   supported : Bool
 

@@ -1,0 +1,110 @@
+import Belay.Sqlite.Model.Bags.DistinctResults
+import Belay.Sqlite.Model.Bags.RankLists
+import Belay.Sqlite.Model.Bags.WindowResultsLaws
+import Belay.Sqlite.Model.Bags.Canonical
+import Belay.Sqlite.Model.Bags.Permits
+import Belay.Sqlite.Model.Bags.ForallArrange
+
+set_option doc.verso true
+
+/-!
+# Small examples of bags
+
+Equality of bags of a type with decidable equality is decidable through {name}`List.isPerm`. The
+kernel evaluates it directly, so {lit}`decide +kernel` settles equalities of literal bags. For a type
+with a sort order, the sample gives a second decision: the kernel sorts both bags and compares
+the sorted lists. The enumerations of the choices compute on lists, so the kernel also checks
+their results on literal rows, and their laws turn these results into facts about the meaning.
+A property of every arrangement is decided through the permutations of each group.
+-/
+
+open Belay.Sqlite.Model.Bags
+
+example : Bag.ofList [1, 2, 3] = Bag.ofList [3, 1, 2] := by decide +kernel
+example : Bag.ofList [1, 2, 3] ≠ Bag.ofList [3, 1, 1] := by decide +kernel
+example : Bag.ofList [1, 2, 3] = Bag.ofList [3, 1, 2] := by decide
+example : Bag.ofList (List.range 40) = Bag.ofList (List.range 40).reverse := by decide +kernel
+
+/-- The order of natural numbers as a sort order. -/
+def natOrder : SortOrder Nat where
+  le a b := decide (a ≤ b)
+  total a b := by simp only [Bool.or_eq_true, decide_eq_true_eq]; omega
+  trans a b c := by simp only [decide_eq_true_eq]; omega
+  antisymm a b := by simp only [decide_eq_true_eq]; omega
+
+example : (Bag.ofList [3, 1, 2, 1]).sample natOrder = [1, 1, 2, 3] := by decide +kernel
+example : Bag.ofList [1, 2, 3] = Bag.ofList [3, 1, 2] := (Bag.sample_eq_iff natOrder _ _).mp rfl
+
+section
+/-- The sample decision for bags of natural numbers, tried before the generic decision. -/
+local instance (priority := high) natBagDecEq : DecidableEq (Bag Nat) := Bag.decEqBySample natOrder
+example : Bag.ofList (List.range 40) = Bag.ofList (List.range 40).reverse := by decide +kernel
+end
+
+/-! ## The enumerations of the choices -/
+
+/-- Rows ordered by their first component: {lit}`(2, 0)` and {lit}`(2, 2)` tie. -/
+def byFirst (a b : Nat × Nat) : Bool := decide (a.1 ≤ b.1)
+
+example : Ranked.rankLists byFirst [(2, 0), (1, 1), (2, 2)] = [[(1, 1)], [(2, 0), (2, 2)]] := by
+  decide +kernel
+
+example : Ranked.rank byFirst (Bag.ofList [(2, 0), (1, 1), (2, 2)]) =
+    pure [Bag.ofList [(1, 1)], Bag.ofList [(2, 2), (2, 0)]] := by
+  rw [Ranked.rank_ofList byFirst (fun a b => by simp only [byFirst, Bool.or_eq_true, decide_eq_true_eq]; omega)
+    (fun a b c => by simp only [byFirst, decide_eq_true_eq]; omega)]
+  congr 1
+  decide +kernel
+
+example : Ranked.arrange ((Ranked.rankLists byFirst [(2, 0), (1, 1), (2, 2)]).map Bag.ofList)
+    [(1, 1), (2, 2), (2, 0)] := by
+  decide +kernel
+
+example : ¬ Ranked.arrange ((Ranked.rankLists byFirst [(2, 0), (1, 1), (2, 2)]).map Bag.ofList)
+    [(2, 0), (1, 1), (2, 2)] := by
+  decide +kernel
+
+example : Ranked.permits [Bag.ofList [1, 2], Bag.ofList [3]] [2, 1, 3] = true := by decide +kernel
+example : Ranked.permits [Bag.ofList [1, 2], Bag.ofList [3]] [1, 3, 2] = false := by decide +kernel
+example : ∀ a ∈ Bag.ofList [3, 1, 2], a < 4 := by decide +kernel
+
+example : Bag.subBagsOf 1 [1, 1, 2] = [Bag.ofList [1], Bag.ofList [2]] := by decide +kernel
+
+-- LIMIT 40 on 40 rows has one result. `Bag.sublistsOfLength` skips each branch that leaves out
+-- a row, so the kernel builds one sublist, not one for each of the 2^40 subsets of the rows.
+example : Bag.subBagsOf 40 (List.range 40) = [Bag.ofList (List.range 40)] := by decide +kernel
+
+example : (Bag.ofList [1, 1, 2]).take 1 (Bag.ofList [2]) :=
+  (Bag.mem_subBagsOf 1 [1, 1, 2] _).mp (by decide +kernel)
+
+example : Ranked.windowResults 1 (some 1) [[1, 2], [3]] = [[Bag.ofList [1]], [Bag.ofList [2]]] := by
+  decide +kernel
+
+example : Ranked.windowResults 1 none [[1, 2], [3]] =
+    [[Bag.ofList [1], Bag.ofList [3]], [Bag.ofList [2], Bag.ofList [3]]] := by
+  decide +kernel
+
+example : Ranked.window 1 (some 1) [Bag.ofList [1, 2], Bag.ofList [3]] [Bag.ofList [2]] :=
+  (Ranked.mem_windowResults 1 (some 1) [[1, 2], [3]] _).mp (by decide +kernel)
+
+/-- Rows that end with the same digit are the same, as a collation that does not identify only
+equal rows. -/
+def sameDigit (a b : Nat) : Bool := a % 10 == b % 10
+
+example : Bag.distinctResults sameDigit [1, 11, 2] = [Bag.ofList [1, 2], Bag.ofList [11, 2]] := by
+  decide +kernel
+
+example : (Bag.ofList [1, 11, 2]).distinct sameDigit (Bag.ofList [2, 11]) :=
+  (Bag.mem_distinctResults sameDigit [1, 11, 2] (by decide) (by decide) (by decide) _).mp
+    (by decide +kernel)
+
+example : Ranked.canon [Bag.ofList [1, 1], Bag.ofList [], Bag.ofList [2, 3]] =
+    [Bag.ofList [1], Bag.ofList [1], Bag.ofList [2, 3]] := by
+  decide +kernel
+
+example : insertEverywhere 0 [1, 2] = [[0, 1, 2], [1, 0, 2], [1, 2, 0]] := by decide
+example : permutationsOf [1, 2] = [[1, 2], [2, 1]] := by decide
+example : ∀ l, (Bag.ofList [1, 2, 3]).arrange l → l.length = 3 := by decide +kernel
+example : ¬ ∀ l, (Bag.ofList [1, 2]).arrange l → l = [1, 2] := by decide +kernel
+example : ∀ l, Ranked.arrange [Bag.ofList [1, 2], Bag.ofList [3]] l → l.getLast? = some 3 := by
+  decide +kernel

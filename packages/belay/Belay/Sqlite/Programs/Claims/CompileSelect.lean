@@ -10,22 +10,22 @@ open Model hiding Database
 open CompiledScript
 
 /-- The profile of an unordered SELECT that succeeds with a given bag of rows.
-The actual output is the normalized bag, and it is the sole permitted output. -/
+The actual output is the bag of the rows ({name}`Output.bag`), and it is the sole permitted output. -/
 def LastOutputPlan.rowBag (rows : List (List Value)) : Option Output × (Option Output → Prop) :=
-  let last := some (Output.rows (Resolved.normalForm rows))
+  let last := some (Output.bag rows)
   (last, fun o => last = o)
 
 /-- For any two bags of rows, their deterministic last-output profiles agree exactly when
 the lists are permutations. Proof sketch: compare the actual outputs and use the
-characterization of {name}`Resolved.normalForm_eq_iff_perm` in both directions. -/
+characterization of {name}`Output.bag_eq_iff_perm` in both directions. -/
 theorem LastOutputPlan.rowBag_eq_iff (xs ys : List (List Value)) :
     rowBag xs = rowBag ys ↔ xs.Perm ys := by
   constructor
   · intro same
     have actual := congrArg Prod.fst same
-    simpa only [rowBag, Option.some.injEq, Output.rows.injEq, Resolved.normalForm_eq_iff_perm] using actual
+    simpa only [rowBag, Option.some.injEq, Output.bag_eq_iff_perm] using actual
   · intro perm
-    simp only [rowBag, (Resolved.normalForm_eq_iff_perm xs ys).mpr perm]
+    simp only [rowBag, (Output.bag_eq_iff_perm xs ys).mpr perm]
 
 /-- Compile the table, its selection and its projection separately so preceding writes
 can fuse their restrictions with the SELECT before the scan runs. -/
@@ -35,14 +35,14 @@ private def selectPlan (pos : Nat) (q : Resolved.Query) (args : List Value) : Pl
 /-- The plan produces the model's projected bag. Proof sketch: use the filter acceptance
 law and the correctness of each compiled scalar. -/
 private theorem selectPlan_eq (pos : Nat) (q : Resolved.Query) (args : List Value) (src : Sources) :
-    (selectPlan pos q args).run src = .rows (Resolved.normalForm
-      ((Resolved.filtered (.bound args) q (src pos)).map (q.rowOutput (.bound args)))) := by
+    (selectPlan pos q args).run src = Output.bag
+      ((Resolved.filtered (.bound args) q (src pos)).map (q.rowOutput (.bound args))) := by
   simp only [selectPlan, Plan.run, ScanOutput.run, Filter.rows_eq, List.map_map]
   have accepts : (Filter.whereClause args false q.filter).accepts [] = Resolved.conditionKeeps q.filter (.bound args) := by
     funext r
     simp [Filter.accepts_where]
   rw [accepts]
-  congr 2
+  congr 1
   apply List.map_congr_left
   intro row _
   apply List.map_congr_left
@@ -74,7 +74,7 @@ private theorem selectStep {catalog : Database} {stmt : Syntax.Statement} {args 
       (by simp [Resolved.Query.fails, Resolved.Query.simple]) rfl,
       Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
     rw [selectPlan_eq]
-    exact congrArg Output.rows ((Resolved.normalForm_eq_iff_perm _ _).mpr perm)
+    exact (Output.bag_eq_iff_perm _ _).mpr perm
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, form⟩ := Syntax.Statement.select_of_asQuery select
   apply Sql.check_send_select form
   · cases step : runScriptStep runContext start.clock start.index start.connection stmt args with

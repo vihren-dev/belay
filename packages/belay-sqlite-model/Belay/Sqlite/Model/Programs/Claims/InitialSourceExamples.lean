@@ -18,9 +18,10 @@ def twoTables : Database := databaseOf [tableOf "u" [col "b"] (ints [[9]]), tabl
 /-- The connection to a database, with the given counters. -/
 def connectionOf (database : Database) (counters : Counters := {}) : Connection := { state := { database, counters } }
 
-/-- The rows of an output, or none for every other output. -/
+/-- The rows of an output in the order of its sample ({name}`sampleRows`), or none for every other
+output. -/
 def rows? : Output → Option (List (List Value))
-  | .rows result => some result
+  | .rows result => some (sampleRows result)
   | .done _ | .error _ | .oneOf _ | .unmodeled _ => none
 
 /-- The source {lit}`before.t` is at position 1 of the initial catalog, and {lit}`t` at position 0 of the

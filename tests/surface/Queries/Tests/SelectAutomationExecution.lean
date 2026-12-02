@@ -101,10 +101,11 @@ theorem continuing_context :
   decide +kernel
 
 /-- The raw alternatives wrapper is a required observation. A postcondition that
-accepts both concrete rows but refuses the wrapper still fails the SELECT check. -/
+accepts the output of each one-row bag ({name}`Output.bag`) but refuses the wrapper still fails
+the SELECT check. -/
 theorem raw_wrapper_required :
     ¬ (send (sql r"SELECT value FROM items LIMIT 1")).check
-      (fun outputs _ => outputs = [.rows [[.integer 1]]] ∨ outputs = [.rows [[.integer 2]]]) prior := by
+      (fun outputs _ => outputs = [Output.bag [[.integer 1]]] ∨ outputs = [Output.bag [[.integer 2]]]) prior := by
   decide +kernel
 
 #print axioms all_choices_succeed

@@ -143,7 +143,7 @@ theorem guard_holds (db : Database) (position index : Nat) (table : CatalogTable
     (by simp [statementClock, calm.readsClock]) ready rfl rfl rfl,
     Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
   unfold Resolved.Query.rowOutput
-  simp [Output.hasRows, Resolved.filtered, (Resolved.normalForm_perm _).isEmpty_eq]
+  simp [Output.hasRows_bag, Resolved.filtered]
   exact ran.2
 
 end BalanceExample

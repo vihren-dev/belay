@@ -40,8 +40,9 @@ example : readBoth (sql r"DELETE FROM n") = some (.ok [], none) := by decide +ke
 example : readBoth (sql r"INSERT INTO n VALUES (7) RETURNING a") = some (.ok [[7]], some 7) := by decide +kernel
 -- `error`: the error code; `single` gives none.
 example : readBoth (sql r"SELECT a FROM missing") = some (.error 1, none) := by decide +kernel
--- `oneOf`: the first result in the order of `compareResults`.
-example : (two.run (sql r"SELECT a FROM t LIMIT 1")).outputs = [.oneOf [[[1]], [[2]]]] := by decide +kernel
+-- `oneOf`: the sample of the first result in the order of `Output.listedResults`.
+example : (two.run (sql r"SELECT a FROM t LIMIT 1")).outputs =
+    [.oneOf [orderedResult [[1]], orderedResult [[2]]]] := by decide +kernel
 example : readBoth (sql r"SELECT a FROM t LIMIT 1") = some (.ok [[1]], some 1) := by decide +kernel
 
 /-- Read `date('now')`, then insert a row. Without a clock, the first statement ends the
@@ -68,7 +69,7 @@ model's run of `s`: the same outputs, database and connection. -/
 def failsSecond : Script := sql r"INSERT INTO t VALUES (3); INSERT INTO t VALUES (NULL); BEGIN; SELECT a FROM t ORDER BY a"
 
 example : (two.run (send failsSecond)).outputs = (two.raw.run failsSecond).outputs ∧
-    (two.run (send failsSecond)).outputs = [.done 1, .error 19, .done 0, .rows [[1], [2], [3]]] ∧
+    (two.run (send failsSecond)).outputs = [.done 1, .error 19, .done 0, Output.ordered [[1], [2], [3]]] ∧
     (two.run (send failsSecond)).db.raw = (two.raw.run failsSecond).connection.state.database ∧
     (two.run (send failsSecond)).transaction = (two.raw.run failsSecond).connection.state.snapshot ∧
     (two.run (send failsSecond)).value = some (two.raw.run failsSecond).outputs := by decide +kernel
@@ -80,7 +81,7 @@ example (s : Script) (env : Env) : two.run s env = (send s).run two env := rfl
 example : clockAt "2026-10-20 12:00:00" = Env.atTime 212659257600000 := rfl
 example : (two.run (env := clockAt "2026-10-20 12:00:00")
       (sql r"SELECT CURRENT_TIMESTAMP, date('now'); INSERT INTO stamps (id) VALUES (1); SELECT at FROM stamps")).outputs =
-    [.rows [[("2026-10-20 12:00:00" : String), ("2026-10-20" : String)]], .done 1, .rows [[("2026-10-20 12:00:00" : String)]]] := by
+    [Output.bag [[("2026-10-20 12:00:00" : String), ("2026-10-20" : String)]], .done 1, Output.bag [[("2026-10-20 12:00:00" : String)]]] := by
   decide +kernel
 -- The same script under `Env.default` ends at its first statement.
 example : (two.run (sql r"SELECT CURRENT_TIMESTAMP, date('now'); INSERT INTO stamps (id) VALUES (1)")).outputs =
@@ -90,15 +91,15 @@ example : (two.run (sql r"INSERT INTO stamps (id) VALUES (1)")).outputs = [.unmo
 -- The counters: a write of the run sets them under `Env.default`, a read before any write ends
 -- the run, and a new connection knows each counter as 0.
 example : (two.run (sql r"INSERT INTO n VALUES (7); SELECT last_insert_rowid(), changes()")).outputs =
-    [.done 1, .rows [[1, 1]]] := by decide +kernel
+    [.done 1, Output.bag [[1, 1]]] := by decide +kernel
 example : (two.run (sql r"SELECT changes()")).outputs = [.unmodeled (counterUnknownReason .changes)] := by
   decide +kernel
 example : (two.run (env := Env.newConnection) (sql r"SELECT changes(), total_changes(), last_insert_rowid()")).outputs =
-    [.rows [[0, 0, 0]]] := by decide +kernel
+    [Output.bag [[0, 0, 0]]] := by decide +kernel
 example : Env.newConnection.counters = Counters.newConnection ∧ Env.default.counters = {} := ⟨rfl, rfl⟩
 -- A clock and counters together: the fields of `Env` are independent.
 example : (two.run (env := { clockAt "2026-10-20 12:00:00" with counters := Counters.newConnection })
-      (sql r"SELECT changes(), CURRENT_TIMESTAMP")).outputs = [.rows [[0, ("2026-10-20 12:00:00" : String)]]] := by
+      (sql r"SELECT changes(), CURRENT_TIMESTAMP")).outputs = [Output.bag [[0, ("2026-10-20 12:00:00" : String)]]] := by
   decide +kernel
 
 -- The laws of runs: `Script.run_env` for a script without clock reads, `Sql.run_env` for a

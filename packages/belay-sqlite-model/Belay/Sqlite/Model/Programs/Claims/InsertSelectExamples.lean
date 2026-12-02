@@ -58,12 +58,12 @@ def tables (position : Nat) (script : List Syntax.Statement) (values : List (Lis
 -- The query fails after a row that was inserted into another table: the statement rolls back, so the
 -- target has no row, and last_insert_rowid() is the rowid of the last row that the statement wrote.
 #guard allOutputs (overflowScript "t" [createIdTarget]) (overflowValues 2) ==
-  [[.done 0, .done 0, .done 1, .done 1, .error 1, .rows [[.integer 5]]]]
+  [[.done 0, .done 0, .done 1, .done 1, .error 1, Output.bag [[.integer 5]]]]
 
 -- A query that reads the written table is collected before the first write, so the failure comes before
 -- any write and last_insert_rowid() stays at the rowid of the last row of the source.
 #guard allOutputs (overflowScript "s" []) (overflowValues 1) ==
-  [[.done 0, .done 1, .done 1, .error 1, .rows [[.integer 2]]]]
+  [[.done 0, .done 1, .done 1, .error 1, Output.bag [[.integer 2]]]]
 
 -- A conflict of an earlier row ends the statement before the failure of a later source row: the
 -- error is the constraint error 19, not the overflow.
@@ -85,6 +85,6 @@ def tables (position : Nat) (script : List Syntax.Statement) (values : List (Lis
 -- abs of it is an integer overflow, so that execution is an error and the target stays empty (native
 -- 3.51.0 gives both results). Each execution has its own later query.
 #guard (allOutputs limitedCopy (overflowValues 3)).map (·.drop 5) ==
-  [[.done 1, .rows [[.integer 5]]], [.error 1, .rows []]]
+  [[.done 1, Output.bag [[.integer 5]]], [.error 1, .rows []]]
 
 end Belay.Sqlite.Model.InsertSelectExamples

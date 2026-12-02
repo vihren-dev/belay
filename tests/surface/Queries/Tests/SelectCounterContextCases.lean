@@ -44,13 +44,13 @@ theorem changes_at (state : ExecutionContext) (count : Nat) (known : state.conne
           Resolved.Output.scalars, Resolved.Output.operands] at member
         subst member; rfl)
       (by simp [Resolved.Query.distinctCertain, changesQuery, Resolved.Query.simple])
-  refine Sql.check_query_of_step_rows rfl rfl state (property := (· ∈ changesQuery.possibleResults
-    (state.connection.queryContextAt 0 [] changesQuery []) [[]])) ?_ ?_
+  refine Sql.check_query_of_step_rows rfl rfl state (property := fun rows => ∃ result ∈ changesQuery.possibleResults
+    (state.connection.queryContextAt 0 [] changesQuery []) [[]], result.arrange rows) ?_ ?_
   · simp only [runScriptStep_output, resolved]
     rw [resolvedStepOutput_select state.clock state.index _ [] (value := 0) rfl ready]
-    exact (changesQuery.returnsResult_possible _ _ _).2 fun _ member => member
-  intro result member final same
-  have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member
+    exact (changesQuery.returnsResult_possible _ _ _).2 fun result member => ⟨result, member, arrange_sampleRows result⟩
+  intro result ⟨_, member, arranged⟩ final same
+  have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   rw [Resolved.filtered_of_filter_none _ rfl] at perm
   refine ⟨?_, same⟩
   rw [List.perm_singleton.mp perm]
@@ -62,11 +62,12 @@ theorem changes_at (state : ExecutionContext) (count : Nat) (known : state.conne
 with the default environment, which knows no counter, {name}`changesScript` alone gives no
 result; with the counters of a new connection it gives 0; after {name}`deleteScript`, which
 deletes one row, it gives 1 also with the default environment, because the write sets the
-counter of the reached context. -/
+counter of the reached context. Each result has one row, so the claims on the bag of the rows
+({name}`Run.returnsBag`, {name}`Output.bag`) fix the rows. -/
 example : ¬ (shop.run (query changesScript rfl)).returnsResult (fun _ => True) ∧
-    (shop.run (query changesScript rfl) Env.newConnection).returnsResult (· = [[.integer 0]]) ∧
+    (shop.run (query changesScript rfl) Env.newConnection).returnsBag [[.integer 0]] ∧
     (partial_.run (do let _ ← send deleteScript; query changesScript rfl)).outputs =
-      [.done 1, .rows [[.integer 1]]] := by
+      [.done 1, Output.bag [[.integer 1]]] := by
   decide +kernel
 
 #print axioms changes_at

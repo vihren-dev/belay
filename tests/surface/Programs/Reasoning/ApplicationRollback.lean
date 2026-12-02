@@ -95,9 +95,9 @@ theorem forward_reads_agree_at_the_start :
 write, and the old interface reads the old email at the rolled-back context. -/
 theorem rollback_loses_the_write :
     ((emailPairing.new.run .getEmail ()).runFrom afterWrite.clock afterWrite.index afterWrite.connection).outputs =
-      [.rows [[.text (bytes! "b@x")]]] ∧
+      [Output.bag [[.text (bytes! "b@x")]]] ∧
     ((emailPairing.old.run .getEmail ()).runFrom rolledBack.clock rolledBack.index rolledBack.connection).outputs =
-      [.rows [[.text (bytes! "a@x")]]] := by
+      [Output.bag [[.text (bytes! "a@x")]]] := by
   decide +kernel
 
 /-- The rollback succeeds at the context after the write, so the loss is not a failure of the rollback.
@@ -117,7 +117,7 @@ theorem rollback_breaks_every_entry (related : ExecutionContext → ExecutionCon
       rolledBack.index rolledBack.connection).outputs :=
     (simulation .getEmail () afterWrite rolledBack entry).actual.2.1
   rw [rollback_loses_the_write.1, rollback_loses_the_write.2] at same
-  cases same
+  exact absurd same (by decide +kernel)
 
 #print axioms forward_reads_agree_at_the_start
 #print axioms rollback_loses_the_write

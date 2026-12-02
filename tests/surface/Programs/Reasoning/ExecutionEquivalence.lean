@@ -4,13 +4,14 @@ import Belay.Sqlite.Programs.Reasoning.ExecutionObservations
 
 set_option doc.verso true
 set_option maxRecDepth 4096
+set_option exponentiation.threshold 2048
 
 namespace ExecutionExamples
 open Belay.Sqlite Belay.Sqlite.Model
 
 /-- Only a selected concrete second row executes this suffix; the actual raw wrapper returns. -/
 def alternateSuffix (suffix : Script) : Sql Unit := observe.bind fun output =>
-  if output == .rows [[2]] then (send suffix).map fun _ => () else .pure ()
+  if output == Output.bag [[2]] then (send suffix).map fun _ => () else .pure ()
 
 /-- One alternative stops at random, while the actual branch returns unit. -/
 def failsRandom : Sql Unit := alternateSuffix (sql r"SELECT random()")
@@ -33,7 +34,7 @@ theorem same_failed_checks (post : Unit → ExecutionContext → Prop) :
 def randomOutcome : SqlRun Unit :=
   let suffix := ((send (sql r"SELECT random()")).map fun _ => ()).runFrom
     daily.clock 1 initial.connection
-  { suffix with outputs := .rows [[2]] :: suffix.outputs }
+  { suffix with outputs := Output.bag [[2]] :: suffix.outputs }
 
 /-- The raw-step relation includes the alternative stopped trace. -/
 theorem random_branch : failsRandom.Branch daily.clock 0 initial.connection randomOutcome := by
@@ -52,7 +53,7 @@ theorem other_branch_absent : ¬ failsOffset.Branch daily.clock 0 initial.connec
   | continued step member choice later =>
     have actual : runScriptStep runContext daily.clock 0 initial.connection
         (sql r"SELECT x FROM t LIMIT 1").statements[0].1 [] =
-        .continued (.oneOf [[[1]], [[2]]]) initial.connection [] := rfl
+        .continued (.oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[2]]]]) initial.connection [] := rfl
     have equal := actual.symm.trans step
     cases equal
     cases Sql.Branch.found_eq step member
@@ -60,7 +61,13 @@ theorem other_branch_absent : ¬ failsOffset.Branch daily.clock 0 initial.connec
     simp only [OutputChoice, List.mem_cons, List.not_mem_nil, or_false] at choice
     rcases choice with rfl | ⟨rows, (rfl | rfl), rfl⟩
     all_goals simp [Sql.branch_pure_iff, randomOutcome,
-      show (1 : Value) ≠ 2 from by decide, show (2 : Value) ≠ 1 from by decide] at after
+      show (Output.oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[2]]]] == Output.bag [[2]]) = false from
+        by decide +kernel,
+      show (Output.rows [Bags.Bag.ofList [[1]]] == Output.bag [[2]]) = false from by decide +kernel,
+      show Output.rows [Bags.Bag.ofList [[2]]] = Output.bag [[2]] from by decide +kernel,
+      show Output.bag [[2]] ≠ Output.rows [Bags.Bag.ofList [[1]]] from by decide +kernel,
+      show Output.bag [[2]] ≠ Output.oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[2]]]] from
+        by decide +kernel] at after
     obtain ⟨last, branch, same⟩ := after
     simp only [send, sendStatements, Sql.map] at branch
     have stopped := (Sql.branch_stopped_iff (reason :=

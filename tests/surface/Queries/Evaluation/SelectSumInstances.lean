@@ -59,7 +59,7 @@ example : (bigLedger.run (query sumCents sumCents_one)).returnsError (· = Execu
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (fun _ => True) _).2).mpr rfl
 
 -- Two small rows: the run returns the row of 30, and it does not fail.
-example : (smallLedger.run (query sumCents sumCents_one)).returnsResult (· = [[.integer 30]]) ∧
+example : (smallLedger.run (query sumCents sumCents_one)).returnsResult (· = orderedResult [[.integer 30]]) ∧
     ¬ Fails sumCents smallLedger := by
   obtain ⟨fails, -, -⟩ := sumCents_claims smallLedger (position := 0) (index := 1) (table := ledgerOf smallLedger)
     (by decide +kernel) (by decide +kernel)
@@ -68,7 +68,7 @@ example : (smallLedger.run (query sumCents sumCents_one)).returnsResult (· = [[
     fun failed => absurd (fails.mp failed) (by decide +kernel)⟩
 
 -- A ledger without a row: the run returns the row of NULL, not an empty result.
-example : (emptyLedger.run (query sumCents sumCents_one)).returnsResult (· = [[.null]]) ∧
+example : (emptyLedger.run (query sumCents sumCents_one)).returnsResult (· = orderedResult [[.null]]) ∧
     ¬ Belay.Sqlite.Empty sumCents emptyLedger :=
   ⟨(sumCents_results emptyLedger Env.default (position := 0) (index := 1) (table := ledgerOf emptyLedger)
     (by decide +kernel) (by decide +kernel) (by decide +kernel) _).mpr (by decide +kernel),
@@ -125,7 +125,8 @@ theorem integer_sum_value (context : Resolved.EvalContext) (rows : List (List Va
 /-- A09 for a ledger of integers: for every database and environment as in
 {name}`sumCents_results` whose cents on the scan are NULL or integers, and every prefix of whose
 integer cents has a sum in the 64-bit range, the run of {name}`sumCents` returns the row of NULL
-when there is no integer cent, and otherwise the row of their exact sum. Proof sketch:
+when there is no integer cent, and otherwise the row of their exact sum: the ranked result of this
+one row ({name}`orderedResult`). Proof sketch:
 {name}`integer_sum_failure` excludes the overflow, {name}`sumCents_results` gives the one row, and
 {name}`integer_sum_value` its value. -/
 theorem integer_cents (db : Database) (env : Env) {position index : Nat} {table : CatalogTable}
@@ -135,7 +136,7 @@ theorem integer_cents (db : Database) (env : Env) {position index : Nat} {table 
       value = .null ∨ ∃ number, value = .integer number)
     (fits : ∀ k, fitsInt64Range ((integerCells ((scanOf db position table).map
       ((Resolved.Expr.column index).eval (Resolved.EvalContext.bound [])))).take k).sum = true) :
-    (db.run (query sumCents sumCents_one) env).returnsResult (· = [[
+    (db.run (query sumCents sumCents_one) env).returnsResult (· = orderedResult [[
       if integerCells ((scanOf db position table).map ((Resolved.Expr.column index).eval (Resolved.EvalContext.bound []))) = []
       then .null
       else .integer (integerCells ((scanOf db position table).map

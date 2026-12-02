@@ -108,21 +108,25 @@ def value(cell: object) -> str:
     return ".text " + json.dumps(list(cell.encode()))
 
 
-def expectation(answer: list[object]) -> tuple[str, str]:
-    """The Lean outputs for the rows of a native answer and the names of its columns."""
+def expectation(query: str, answer: list[object]) -> tuple[str, str]:
+    """The Lean outputs for the rows of a native answer of the query and the names of its columns.
+    The rows of a query with `ORDER BY` are in an order that SQLite promises (`Output.ordered`):
+    the `ORDER BY` terms of these cases separate each two rows that differ. The rows of every other
+    query are one bag (`Output.bag`)."""
     if answer[0] == "error":
         return f"Output.error {answer[1]}", "none"
     names, rows = answer
     if names is None:
         return "Output.rows []", "none"
     cells = "[" + ", ".join("[" + ", ".join(value(cell) for cell in row) + "]" for row in rows) + "]"
-    return f"Output.rows {cells}", "some " + json.dumps(names)
+    constructor = "Output.ordered" if "ORDER BY" in query else "Output.bag"
+    return f"{constructor} {cells}", "some " + json.dumps(names)
 
 
 def example(query: str, initial: str, current: str, answer: list[object], swapped: bool = False) -> str:
     """Lean examples that the observation agrees with the native answer; `swapped` reads the current
     database for the initial source, the mutation that the test must see fail."""
-    outputs, names = expectation(answer)
+    outputs, names = expectation(query, answer)
     first, second = (current, initial) if swapped else (initial, current)
     script, one, two = f'(sql r#"{query}"#)', f'(db! r#"{first}"#).raw', f'(db! r#"{second}"#).raw'
     text = f"example : {script}.observeTwoState {one} ({two}.connection) = {outputs} := by decide +kernel\n"

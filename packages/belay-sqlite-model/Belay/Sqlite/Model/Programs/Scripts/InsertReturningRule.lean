@@ -41,8 +41,8 @@ the transition and the projected rows on the resulting effect. -/
             if LiteralData.insertReady keys table values result && Resolved.subqueriesPlain subqueries &&
                 Resolved.cellsReady eval rows && !(returningExpressions (head :: tail)).any (·.any Resolved.Expr.isFallibleCall) then
               match outcome with
-              | .ok _ => .continued (.rows (Resolved.normalForm (returnedRows eval (head :: tail)
-                ((result.rows.drop table.rows.length).map (·.values))))) (connection.afterWrite (database.setRows target result.rows) counts) []
+              | .ok _ => .continued (Output.bag (returnedRows eval (head :: tail)
+                ((result.rows.drop table.rows.length).map (·.values)))) (connection.afterWrite (database.setRows target result.rows) counts) []
               | .error (reason, _) => .continued (.error reason.primaryCode) (connection.afterWrite database counts) []
             else .ended unmodeledHere := by
   have ordinary : (Resolved.Statement.insert target rows (head :: tail) subqueries none).isControl = false := rfl

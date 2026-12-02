@@ -35,22 +35,24 @@ theorem distinctQuery_outputs (rows : List (List Value)) :
   rfl
 
 /-- Distinct rule of {name}`distinctQuery`: for every rows whose customers that compare equal under
-{lit}`NOCASE` are the same values, and every result that the model permits:
+{lit}`NOCASE` are the same values, every result that the model permits and every list {lit}`L`
+that the result permits ({name}`Bags.Ranked.arrange`):
 
-* no two rows of the result compare equal under {lit}`NOCASE` ({name}`Resolved.sameOutput`);
-* each row of the result is the customer of a row;
-* the customer of each row is a row of the result.
+* no two rows of {lit}`L` compare equal under {lit}`NOCASE` ({name}`Resolved.sameOutput`);
+* each row of {lit}`L` is the customer of a row;
+* the customer of each row is a row of {lit}`L`.
 
-Proof sketch: the result is a permutation of the distinct records
+Proof sketch: {lit}`L` is a permutation of the distinct records
 ({name}`Resolved.Query.uniqueRecords_distinct`, {name}`Resolved.distinctRecords_rules`); a row that
 the distinct records do not keep compares equal to a kept row, so the premise makes it that row. -/
-theorem distinct_rule {rows result : List (List Value)}
+theorem distinct_rule {rows L : List (List Value)} {result : Bags.Ranked (List Value)}
     (identical : ∀ a ∈ rows, ∀ b ∈ rows, Collation.nocase.compare (cell 1 a) (cell 1 b) = .eq → cell 1 a = cell 1 b)
-    (member : result ∈ distinctQuery.possibleResults (Resolved.EvalContext.bound []) rows) :
-    result.Pairwise (fun a b => Resolved.sameOutput [.nocase] a b = false) ∧
-      (∀ row ∈ result, ∃ stored ∈ rows, row = [cell 1 stored]) ∧
-      ∀ stored ∈ rows, [cell 1 stored] ∈ result := by
-  have perm := Resolved.Query.perm_of_mem_possibleResults (query := distinctQuery) rfl rfl member
+    (member : result ∈ distinctQuery.possibleResults (Resolved.EvalContext.bound []) rows)
+    (arranged : result.arrange L) :
+    L.Pairwise (fun a b => Resolved.sameOutput [.nocase] a b = false) ∧
+      (∀ row ∈ L, ∃ stored ∈ rows, row = [cell 1 stored]) ∧
+      ∀ stored ∈ rows, [cell 1 stored] ∈ L := by
+  have perm := Resolved.Query.perm_of_mem_possibleResults (query := distinctQuery) rfl rfl member arranged
   rw [Resolved.Query.uniqueRecords_distinct _ rfl rfl, Resolved.filtered_of_filter_none _ rfl] at perm
   obtain ⟨sublist, covers, apart⟩ := Resolved.distinctRecords_rules [.nocase]
     (Resolved.records (Resolved.EvalContext.bound []) distinctQuery rows)
@@ -75,14 +77,15 @@ theorem distinct_rule {rows result : List (List Value)}
 
 /-- A12: for every database with the catalog of {name}`orders` whose customers that compare equal
 under {lit}`NOCASE` are the same values, and every environment, {name}`distinctCustomers` returns a
-result in which no two rows compare equal under {lit}`NOCASE`, each row is the customer of a stored
-row ({name}`ordersRows`), and the customer of each stored row is a row. Proof sketch: the premise
+result, and in each list of rows that SQLite may give for it ({name}`Run.returnsLists`) no two rows
+compare equal under {lit}`NOCASE`, each row is the customer of a stored row ({name}`ordersRows`),
+and the customer of each stored row is a row. Proof sketch: the premise
 makes the {lit}`DISTINCT` certain ({name}`Resolved.Query.distinctCertain`), so
 {name}`Run.query_returnsResult_calmTable` applies; then {name}`distinct_rule`. -/
 theorem distinct_customers (db : Database) (env : Env) (schema : db.HasCatalog orders)
     (identical : ∀ a ∈ ordersRows db, ∀ b ∈ ordersRows db,
       Collation.nocase.compare (cell 1 a) (cell 1 b) = .eq → cell 1 a = cell 1 b) :
-    (db.run (query distinctCustomers distinctCustomers_one) env).returnsResult fun result =>
+    (db.run (query distinctCustomers distinctCustomers_one) env).returnsLists fun result =>
       result.Pairwise (fun a b => Resolved.sameOutput [.nocase] a b = false) ∧
         (∀ row ∈ result, ∃ stored ∈ ordersRows db, row = [cell 1 stored]) ∧
         ∀ stored ∈ ordersRows db, [cell 1 stored] ∈ result := by
@@ -102,10 +105,10 @@ theorem distinct_customers (db : Database) (env : Env) (schema : db.HasCatalog o
     by_cases equal : Collation.nocase.compare (cell 1 a) (cell 1 b) = .eq
     · simp [identical a inA b inB equal]
     · simp [Resolved.sameOutput, equal]
-  rw [Run.query_returnsResult_calmTable (script := distinctCustomers) rfl distinctCustomers_one db env (runScriptStep_output_of_resolved resolved) rfl
+  rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := distinctCustomers) rfl distinctCustomers_one db env (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)) (by unfold Resolved.Statement.Calm; decide)
     rfl rfl rfl rfl certain]
-  exact fun result member => distinct_rule identical member
+  exact fun result member _ arranged => distinct_rule identical member arranged
 
 /-- {name}`mixed` with the two spellings of {lit}`acme` in the other order. -/
 def swapped : Database := db! r"
@@ -119,13 +122,14 @@ def plain : Database := db! r"
 
 /-- A12 instance and contrast:
 
-* on {name}`plain`, {name}`distinctCustomers` returns {lit}`acme` and {lit}`zeta`, each once;
+* on {name}`plain`, {name}`distinctCustomers` returns {lit}`acme` and {lit}`zeta`, each once, in
+  an order that SQLite does not promise ({name}`Run.returnsBag`);
 * on {name}`mixed` and on {name}`swapped`, {lit}`'acme'` and {lit}`'ACME'` compare equal under
   {lit}`NOCASE` but are different values: the model describes no result, because the kept
   spelling depends on the order in which SQLite reads the rows. Native SQLite 3.51.0 gives
   {lit}`acme` on {name}`mixed` and {lit}`ACME` on {name}`swapped`. -/
-example : (plain.run (query distinctCustomers distinctCustomers_one)).returnsResult
-      (· = [[.text "acme".toUTF8.toList], [.text "zeta".toUTF8.toList]]) ∧
+example : (plain.run (query distinctCustomers distinctCustomers_one)).returnsBag
+      [[.text "acme".toUTF8.toList], [.text "zeta".toUTF8.toList]] ∧
     ¬ (mixed.run (query distinctCustomers distinctCustomers_one)).returnsResult (fun _ => True) ∧
     ¬ (swapped.run (query distinctCustomers distinctCustomers_one)).returnsResult (fun _ => True) := by
   decide +kernel

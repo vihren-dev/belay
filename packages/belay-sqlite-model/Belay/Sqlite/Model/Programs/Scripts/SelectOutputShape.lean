@@ -14,7 +14,7 @@ namespace Belay.Sqlite.Model
 /-- For every list of results, {name}`Output.ofResults` of it is rows, a choice of at least two
 results, or {name}`Output.unmodeled`. Proof sketch: {name}`Output.ofResults_listed`, by the
 shape of the listed results. -/
-theorem Output.ofResults_shape (rs : List (List (List Value))) :
+theorem Output.ofResults_shape (rs : List (Bags.Ranked (List Value))) :
     (∃ rows, Output.ofResults rs = .rows rows) ∨ (∃ reason, Output.ofResults rs = .unmodeled reason) ∨
       ∃ first second rest, Output.ofResults rs = .oneOf (first :: second :: rest) := by
   obtain ⟨listed, -, eq⟩ := Output.ofResults_listed rs

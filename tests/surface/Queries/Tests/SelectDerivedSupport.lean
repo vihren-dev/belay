@@ -85,11 +85,11 @@ theorem big_run (db : Database) (orders : db.raw.table 1 = some { shape := order
 
 /-- Derived result rule: for every catalog, inner query, script that resolves to
 {name}`derivedQuery` with the inner query as its one subquery, database with the catalog,
-environment, rows {lit}`inner` and property {lit}`Q` of a result: when the statement is calm, the
-run of the inner query as subquery 0 of the statement with no values, for the empty outer row,
-has the rows {lit}`inner`, no fault, ends done and has certain complete rows, and every
+environment, rows {lit}`inner` and property {lit}`Q` of a list of rows: when the statement is
+calm, the run of the inner query as subquery 0 of the statement with no values, for the empty
+outer row, has the rows {lit}`inner`, no fault, ends done and has certain complete rows, and every
 permutation of the first cell of each row of {lit}`inner` has {lit}`Q`, the script returns a
-result with {lit}`Q`. Proof sketch: {name}`Resolved.Query.source_derived` gives the source rows,
+result, and each list of rows that SQLite may give for it has {lit}`Q` ({name}`Run.returnsLists`). Proof sketch: {name}`Resolved.Query.source_derived` gives the source rows,
 then {name}`Run.query_returnsResult_faultless` and
 {name}`Resolved.Query.perm_of_mem_possibleResults_plain`. -/
 theorem derived_returns (catalog : Database) (innerQuery : Resolved.Query) (script : Script)
@@ -104,12 +104,13 @@ theorem derived_returns (catalog : Database) (innerQuery : Resolved.Query) (scri
     (certain : ((Resolved.EvalContext.statement [] db.raw [innerQuery]).subqueries 0 []).sourceCertain = true)
     (property : List (List Value) → Prop)
     (holds : ∀ result, result.Perm (inner.map fun row => [cell 0 row]) → property result) :
-    (db.run (query script one) env).returnsResult property := by
+    (db.run (query script one) env).returnsLists property := by
   have resolved : resolveStatement runContext (db.raw.connection env.counters).resolveState statement =
       .ok (.query derivedQuery [innerQuery], (db.raw.connection env.counters).resolveState) := by
     rw [catalog_state catalog db env schema]
     exact resolves
   have found := Resolved.Query.source_derived _ db.raw none derivedQuery 0 2 rfl clean ended certain
+  unfold Run.returnsLists
   rw [Run.query_returnsResult_faultless head one db env (runScriptStep_output_of_resolved resolved) found (by simp) calm rfl
     (Resolved.Query.bindWindow_literal _ _ rfl rfl)
     (fun row _ expression member => by
@@ -118,9 +119,9 @@ theorem derived_returns (catalog : Database) (innerQuery : Resolved.Query) (scri
       subst member
       rfl)
     (by simp [Resolved.Query.fails, derivedQuery]) (by simp [Resolved.Query.distinctCertain, derivedQuery])]
-  intro result member
+  intro _ member result arranged
   apply holds
-  have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member
+  have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   have output : derivedQuery.rowOutput (Resolved.EvalContext.statement [] db.raw [innerQuery]) =
       fun row => [cell 0 row] := by
     funext row

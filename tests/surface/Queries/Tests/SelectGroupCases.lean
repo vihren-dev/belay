@@ -36,19 +36,21 @@ def KeyCounts (key : List Value → Value) (collation : Collation) (rows result 
       result = found.map fun group => [key (pick group), .integer group.length]) ∧
     found.Pairwise fun earlier later => later.length ≤ earlier.length
 
-/-- Group rule of A07 for every term: for every grouping term, collation, names, rows and result that
+/-- Group rule of A07 for every term: for every grouping term, collation, names, rows, result that
 the model permits for the count query of the term ({name}`countQuery`) in the context without
-parameters, the result is {name}`KeyCounts` of the term's value. Proof sketch:
+parameters, and list {lit}`L` that the result permits ({name}`Bags.Ranked.arrange`), {lit}`L` is
+{name}`KeyCounts` of the term's value. Proof sketch:
 {name}`Resolved.Query.exists_sorted_perm_of_mem_possibleResults` gives the sorted records, a
 permutation of the records of the groups ({name}`uniqueRecords_grouped`);
 {name}`Resolved.exists_perm_map_eq` moves the groups into the order of the result;
 {name}`keyPartition_groups` and {name}`Resolved.Query.groupRow_mem` give the partition and the row of
 each group, and the sort values are the counts. -/
 theorem keyCounts_of_mem (term : Resolved.Expr) (collation : Collation) (names : List String)
-    {rows result : List (List Value)}
-    (member : result ∈ (countQuery term collation names).possibleResults (Resolved.EvalContext.bound []) rows) :
-    KeyCounts (term.eval (Resolved.EvalContext.bound [])) collation rows result := by
-  obtain ⟨ordered, perm, sorted, rfl⟩ := Resolved.Query.exists_sorted_perm_of_mem_possibleResults rfl rfl member
+    {rows L : List (List Value)} {result : Bags.Ranked (List Value)}
+    (member : result ∈ (countQuery term collation names).possibleResults (Resolved.EvalContext.bound []) rows)
+    (arranged : result.arrange L) :
+    KeyCounts (term.eval (Resolved.EvalContext.bound [])) collation rows L := by
+  obtain ⟨ordered, perm, sorted, rfl⟩ := Resolved.Query.exists_sorted_perm_of_mem_possibleResults rfl rfl member arranged
   rw [uniqueRecords_grouped rfl rfl rfl rfl rfl,
     (List.filter_eq_self (p := (countQuery term collation names).keepsGroup _)).mpr (fun _ _ => rfl)] at perm
   obtain ⟨moved, movedPerm, rfl⟩ := Resolved.exists_perm_map_eq _ perm
@@ -80,14 +82,15 @@ def byCustomer : Script := sql r"SELECT customer, count(*) FROM orders GROUP BY 
 theorem byCustomer_one : byCustomer.statements.length = 1 := rfl
 
 /-- A07 with a column term: for every database with the catalog of {name}`orders` and every
-environment, {name}`byCustomer` returns a result, and the result is {name}`KeyCounts` of the
-customer cell under {lit}`NOCASE` over the stored rows of {lit}`orders` ({name}`ordersRows`). The
-table can have any rows, also none: then there is no group and the result is empty. Proof sketch:
+environment, {name}`byCustomer` returns a result, and each list of rows that SQLite may give for it
+({name}`Run.returnsLists`) is {name}`KeyCounts` of the customer cell under {lit}`NOCASE` over the
+stored rows of {lit}`orders` ({name}`ordersRows`). The table can have any rows, also none: then
+there is no group and the result is empty. Proof sketch:
 for the catalog the statement resolves to {name}`countQuery` of the column, which is calm;
 {name}`Run.query_returnsResult_calmTable` reduces the claim to the possible results over the scan,
 and {name}`keyCounts_of_mem` gives it. -/
 theorem customer_counts (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query byCustomer byCustomer_one) env).returnsResult
+    (db.run (query byCustomer byCustomer_one) env).returnsLists
       (KeyCounts (·.getD 1 .null) .nocase (ordersRows db)) := by
   have resolved : resolveStatement runContext (db.raw.connection env.counters).resolveState
       (match byCustomer.statements with | (statement, _) :: _ => statement | [] => .begin) =
@@ -95,10 +98,10 @@ theorem customer_counts (db : Database) (env : Env) (schema : db.HasCatalog orde
         (db.raw.connection env.counters).resolveState) := by
     rw [orders_state db env schema]
     decide +kernel
-  rw [Run.query_returnsResult_calmTable (script := byCustomer) rfl byCustomer_one db env (runScriptStep_output_of_resolved resolved) rfl
+  rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := byCustomer) rfl byCustomer_one db env (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)) (by unfold Resolved.Statement.Calm; decide)
     rfl rfl rfl (countQuery_fails _ _ _ _) rfl]
-  exact fun result member => keyCounts_of_mem _ _ _ member
+  exact fun result member _ arranged => keyCounts_of_mem _ _ _ member arranged
 
 /-- The A07 query with an expression term: the number of orders above 5 and of the others, the larger
 number first. -/
@@ -111,11 +114,12 @@ theorem byLarge_one : byLarge.statements.length = 1 := rfl
 def largeTerm : Resolved.Expr := .compare .gt (some .integer) (.column 2) (.literal (.integer 5))
 
 /-- A07 with an expression term: for every database with the catalog of {name}`orders` and every
-environment, {name}`byLarge` returns a result, and the result is {name}`KeyCounts` of the value of
-{lit}`amount > 5` ({name}`largeTerm`) over the stored rows. Proof sketch: as
+environment, {name}`byLarge` returns a result, and each list of rows that SQLite may give for it
+({name}`Run.returnsLists`) is {name}`KeyCounts` of the value of {lit}`amount > 5`
+({name}`largeTerm`) over the stored rows. Proof sketch: as
 {name}`customer_counts`, with the count query of the expression. -/
 theorem large_counts (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query byLarge byLarge_one) env).returnsResult
+    (db.run (query byLarge byLarge_one) env).returnsLists
       (KeyCounts (largeTerm.eval (Resolved.EvalContext.bound [])) .binary (ordersRows db)) := by
   have resolved : resolveStatement runContext (db.raw.connection env.counters).resolveState
       (match byLarge.statements with | (statement, _) :: _ => statement | [] => .begin) =
@@ -123,19 +127,22 @@ theorem large_counts (db : Database) (env : Env) (schema : db.HasCatalog orders)
         (db.raw.connection env.counters).resolveState) := by
     rw [orders_state db env schema]
     decide +kernel
-  rw [Run.query_returnsResult_calmTable (script := byLarge) rfl byLarge_one db env (runScriptStep_output_of_resolved resolved) rfl
+  rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := byLarge) rfl byLarge_one db env (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)) (by unfold Resolved.Statement.Calm; decide)
     rfl rfl rfl (countQuery_fails _ _ _ _) rfl]
-  exact fun result member => keyCounts_of_mem _ _ _ member
+  exact fun result member _ arranged => keyCounts_of_mem _ _ _ member arranged
 
 /-- A07 witness: {name}`mixed` has the catalog of {name}`orders`; {name}`byCustomer` returns the two
 customers with 2 and 1 orders, and {name}`byLarge` returns the two values of {lit}`amount > 5` with
-2 and 1 orders. The customer of the group of {lit}`acme` is the cell of its first row in the model. -/
+2 and 1 orders, each in this order ({name}`orderedResult`): the counts differ, so {lit}`ORDER BY 2 DESC`
+puts each row in its own group. The customer of the group of {lit}`acme` is the cell of its first
+row in the model. -/
 theorem counts_witness :
     mixed.HasCatalog orders ∧
       (mixed.run (query byCustomer byCustomer_one)).returnsResult
-        (· = [[.text [97, 99, 109, 101], .integer 2], [.text [122, 101, 116, 97], .integer 1]]) ∧
-      (mixed.run (query byLarge byLarge_one)).returnsResult (· = [[.integer 1, .integer 2], [.integer 0, .integer 1]]) :=
+        (· = orderedResult [[.text [97, 99, 109, 101], .integer 2], [.text [122, 101, 116, 97], .integer 1]]) ∧
+      (mixed.run (query byLarge byLarge_one)).returnsResult
+        (· = orderedResult [[.integer 1, .integer 2], [.integer 0, .integer 1]]) :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 /-- A07 contrast: collated key equality does not make equal values. The first two stored rows of

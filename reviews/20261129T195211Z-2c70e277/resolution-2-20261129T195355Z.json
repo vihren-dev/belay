@@ -1,0 +1,7 @@
+{
+  "date": "2026-11-29T19:53:55+00:00",
+  "finding": "20261129T195211Z-2c70e277#2",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "SQLite does not follow the documented min/max rule when a call has FILTER: the ADR 0030 D5 probe SELECT c, max(n), min(n) FILTER (WHERE n > 9) gives 'a', not the maximum's 'A'. The wide meaning must permit the native result, so with FILTER each bare column reads any row; the sample (first row) is one of these. The ADR now cites the probe."
+}

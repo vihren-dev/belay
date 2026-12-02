@@ -3,13 +3,12 @@ import Belay.Sqlite.Model.Queries.Evaluation.PossibleResults
 
 set_option doc.verso true
 
-/-! The results that SQLite may give for a query (ADR 0018, D6). SQLite promises the order of
-{lit}`ORDER BY` only: rows that its terms do not separate, and every row of a query without
-{lit}`ORDER BY`, may come in any order. So the model gives each result in a normal form, the rows of
-each tie group sorted by {lit}`compareNormal`, and gives every result
-that a window cuts out of the groups: a group that {lit}`LIMIT` or {lit}`OFFSET` cuts may give any of its
-rows that the window takes. {lit}`PossibleResultsLaws.lean` relates the list to the one result
-of {lit}`Query.results`. -/
+/-! The results that SQLite may give for a query (ADR 0018, D6, ADR 0034). SQLite promises the
+order of {lit}`ORDER BY` only: rows that its terms do not separate, and every row of a query without
+{lit}`ORDER BY`, may come in any order. So the model gives each result as ranked rows, each tie
+group a bag of rows, and gives every result that a window cuts out of the groups: a group that
+{lit}`LIMIT` or {lit}`OFFSET` cuts may give any of its rows that the window takes.
+{lit}`PossibleResultsLaws.lean` relates the list to the one result of {lit}`Query.results`. -/
 
 namespace Belay.Sqlite.Model
 
@@ -21,7 +20,7 @@ in the context of its subqueries, as
 an integer. The optional {lit}`initial` database is the one that the sources of the initial origin read; use
 none outside a two-state observation. -/
 def Resolved.Query.possibleOn (query : Resolved.Query) (clock : Int) (counters : Counters) (parameters : List Value) (database : Database)
-    (subqueries : List Resolved.Query) (initial : Option Database := none) : Option (List (List (List Value))) :=
+    (subqueries : List Resolved.Query) (initial : Option Database := none) : Option (List (Bags.Ranked (List Value))) :=
   let context := Resolved.statementContext clock counters parameters database subqueries initial
   (query.source context database initial).bind fun source =>
     (query.bindWindow parameters).map fun bound => bound.possibleResults context source.rows

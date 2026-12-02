@@ -40,11 +40,12 @@ theorem abs_context (db : Database) (env : Env) {argument : Int} {condition : Op
   ⟨by simp [statementClock, quiet.readsClock], Connection.queryContext_of_quiet _ [] _ quiet⟩
 
 /-- B05 with a call that can fail: for every database and environment, {lit}`SELECT abs(1)`
-returns the one row 1. Proof sketch: {name}`Run.send_returnsResult_select` with
+returns the one row 1: the bag of all rows of the result is the one row {lit}`[1]`
+({name}`Run.returnsBag`). Proof sketch: {name}`Run.send_returnsResult_select` with
 {name}`Connection.SelectReady.of_phases`; the statement is not calm, but its call has a known
 argument, so each phase obligation is a closed computation in the context of no values. -/
 theorem abs_one_returns (db : Database) (env : Env) :
-    (db.run (sql r"SELECT abs(1)") env).returnsResult (· = [[.integer 1]]) := by
+    (db.run (sql r"SELECT abs(1)") env).returnsBag [[.integer 1]] := by
   have resolved : resolveStatement runContext (db.raw.connection env.counters).resolveState
       (sql r"SELECT abs(1)").statements[0].1 =
       .ok (.query (absQuery 1 none "abs(1)") [], (db.raw.connection env.counters).resolveState) :=
@@ -52,18 +53,20 @@ theorem abs_one_returns (db : Database) (env : Env) :
       (absCall 1) none none (by decide +kernel) (by decide +kernel) (by decide +kernel) (FilterResolves.of_none _ _ _ _)
   have quiet := absQuery_quiet 1 none "abs(1)" (by simp)
   obtain ⟨clocked, context⟩ := abs_context db env quiet
+  unfold Run.returnsBag
   rw [Run.send_returnsResult_select (script := sql r"SELECT abs(1)") rfl db env (runScriptStep_output_of_resolved resolved) clocked
     (Connection.SelectReady.of_phases rfl (quiet.firstUnknown _) (Resolved.Query.source_none _ _ _ rfl) rfl (by simp)
       (Resolved.Query.bindWindow_literal _ _ rfl rfl) (by rw [context]; decide +kernel) (by rw [context]; decide +kernel)
       (by rw [context]; decide +kernel) (by rw [context]; decide +kernel)), context]
   decide +kernel
 
-/-- B01 with a function error: for every database, environment, property {lit}`Q` of a result
+/-- B01 with a function error: for every database, environment, property {lit}`Q` of a ranked result
 and property {lit}`E` of a result code, {lit}`SELECT abs(-9223372036854775808)` returns no result
 with {lit}`Q`, and returns an error with {lit}`E` exactly when {lit}`E` holds of the primary code of
 a failing function. Proof sketch: {name}`Run.send_mustFail`; the call certainly fails on the one
 row of a query without a source. -/
-theorem abs_least_fails (db : Database) (env : Env) (property : List (List Value) → Prop) (code : Nat → Prop) :
+theorem abs_least_fails (db : Database) (env : Env) (property : Bags.Ranked (List Value) → Prop)
+    (code : Nat → Prop) :
     ¬ (db.run (sql r"SELECT abs(-9223372036854775808)") env).returnsResult property ∧
       ((db.run (sql r"SELECT abs(-9223372036854775808)") env).returnsError code ↔
         code ExecutionError.functionError.primaryCode) := by
@@ -81,8 +84,8 @@ theorem abs_least_fails (db : Database) (env : Env) (property : List (List Value
     (by rw [context]; decide +kernel) property code
 
 /-- B05 with a false filter: for every database and environment,
-{lit}`SELECT abs(-9223372036854775808) WHERE 0` returns no row: the filter removes the one row of
-the query before the call is evaluated. Proof sketch: as {name}`abs_one_returns`; the call that can
+{lit}`SELECT abs(-9223372036854775808) WHERE 0` returns no row: the result is the ranked result
+without groups. The filter removes the one row of the query before the call is evaluated. Proof sketch: as {name}`abs_one_returns`; the call that can
 fail is not evaluated, so no phase obligation reads its fault. -/
 theorem abs_least_skipped (db : Database) (env : Env) :
     (db.run (sql r"SELECT abs(-9223372036854775808) WHERE 0") env).returnsResult (· = []) := by
@@ -121,7 +124,8 @@ example : Empty (sql r"SELECT abs(-9223372036854775808) WHERE 0") blank ∧
 -- The general claims give the same sides on blank.
 example : Fails (sql r"SELECT abs(-9223372036854775808)") blank :=
   ((abs_least_fails blank Env.default (fun _ => True) (fun _ => True)).2).mpr trivial
-example : Empty (sql r"SELECT abs(-9223372036854775808) WHERE 0") blank := abs_least_skipped blank Env.default
+example : Empty (sql r"SELECT abs(-9223372036854775808) WHERE 0") blank :=
+  (abs_least_skipped blank Env.default).mono fun _ same => by subst same; rfl
 example : Holds (sql r"SELECT abs(1)") blank :=
   (abs_one_returns blank Env.default).mono fun _ same => by simp [same]
 

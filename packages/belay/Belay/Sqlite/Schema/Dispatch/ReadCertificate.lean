@@ -8,14 +8,14 @@ open Model
 
 /-- One statement realizes the scan described by a read certificate on a connection.
 There are result names such that, for every clock, index and parameter list, if the table
-is at the certificate position then the step returns its normalized scan, keeps the
-connection and permits no further execution. -/
+is at the certificate position then the step returns the rows of its scan as one bag
+({name}`Output.bag`), keeps the connection and permits no further execution. -/
 def ReadCertificate.Scans (certificate : ReadCertificate) (context : ResolveContext)
     (statement : Syntax.Statement) (connection : Connection) : Prop :=
   ∃ names, ∀ clock index parameters table, connection.state.database.table certificate.position = some table →
     runScriptStep context clock index connection statement parameters =
-      .continued (.rows (Resolved.normalForm ((certificate.query names).results
-        (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table)))) connection []
+      .continued (Output.bag ((certificate.query names).results
+        (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table))) connection []
 
 /-- The statement realizes the certificate on the original connection. There are a name,
 a second position, two tables and a function that gives extra cells for each original row.

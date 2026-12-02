@@ -14,18 +14,18 @@ open Resolved
 /-- For every map, comparisons and predicate: if the comparison {lit}`after` of the mapped items equals
 the comparison {lit}`before` of the old items for all items with the predicate, then inserting a mapped
 item that has the predicate into a mapped list of items with the predicate is the mapped insertion
-({name}`insertStable`). In plain words, mapping commutes with stable insertion when the comparisons
+({name}`Bags.insertStable`). In plain words, mapping commutes with stable insertion when the comparisons
 agree. Proof sketch: induction on the list; each comparison takes the same branch. -/
 theorem insertStable_map {α β : Type} (predicate : α → Prop)
     (map : α → β) (before : α → α → Bool) (after : β → β → Bool)
     (same : ∀ a, predicate a → ∀ b, predicate b → after (map a) (map b) = before a b)
     (item : α) (itemOk : predicate item) (items : List α)
     (itemsOk : ∀ entry ∈ items, predicate entry) :
-    insertStable after (map item) (items.map map) = (insertStable before item items).map map := by
+    Bags.insertStable after (map item) (items.map map) = (Bags.insertStable before item items).map map := by
   induction items with
   | nil => rfl
   | cons head tail ih =>
-    simp only [List.map_cons, insertStable]
+    simp only [List.map_cons, Bags.insertStable]
     rw [same head (itemsOk head (by simp)) item itemOk]
     split
     · simp only [List.map_cons]
@@ -33,20 +33,20 @@ theorem insertStable_map {α β : Type} (predicate : α → Prop)
     · rfl
 
 /-- For every map, comparisons and predicate: if the comparison of the mapped items equals the comparison
-of the old items for all items with the predicate, then the stable sort ({name}`stableSort`) of the mapped
+of the old items for all items with the predicate, then the stable sort ({name}`Bags.stableSort`) of the mapped
 list of items with the predicate is the mapped stable sort. In plain words, sorting and mapping commute
 when the map keeps the order. No order of the supplied list is assumed. Proof sketch: stable insertion keeps
-the predicate by its permutation law ({name}`insertStable_perm`), so induction on the fold transports every
+the predicate by its permutation law ({name}`Bags.insertStable_perm`), so induction on the fold transports every
 step by {name}`insertStable_map`. -/
 theorem stableSort_map {α β : Type} (predicate : α → Prop)
     (map : α → β) (before : α → α → Bool) (after : β → β → Bool)
     (same : ∀ a, predicate a → ∀ b, predicate b → after (map a) (map b) = before a b)
     (items : List α) (itemsOk : ∀ item ∈ items, predicate item) :
-    stableSort after (items.map map) = (stableSort before items).map map := by
+    Bags.stableSort after (items.map map) = (Bags.stableSort before items).map map := by
   have fold : ∀ (remaining sorted : List α),
       (∀ item ∈ remaining, predicate item) → (∀ item ∈ sorted, predicate item) →
-      (remaining.map map).foldl (fun rows row => insertStable after row rows) (sorted.map map) =
-        (remaining.foldl (fun rows row => insertStable before row rows) sorted).map map := by
+      (remaining.map map).foldl (fun rows row => Bags.insertStable after row rows) (sorted.map map) =
+        (remaining.foldl (fun rows row => Bags.insertStable before row rows) sorted).map map := by
     intro remaining
     induction remaining with
     | nil => intro sorted _ _; rfl
@@ -56,7 +56,7 @@ theorem stableSort_map {α β : Type} (predicate : α → Prop)
       rw [insertStable_map predicate map before after same head (remainingOk head (by simp)) sorted sortedOk]
       apply ih _ (fun item member => remainingOk item (by simp [member]))
       intro item member
-      rcases List.mem_cons.mp ((insertStable_perm before head sorted).mem_iff.mp member) with equal | old
+      rcases List.mem_cons.mp ((Bags.insertStable_perm before head sorted).mem_iff.mp member) with equal | old
       · subst item; exact remainingOk head (by simp)
       · exact sortedOk item old
   exact fold items [] itemsOk (by simp)

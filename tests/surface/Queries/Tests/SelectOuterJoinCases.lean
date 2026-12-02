@@ -68,52 +68,55 @@ def rightScript : Script := sql r"SELECT o.id, c.name FROM orders o RIGHT JOIN c
 def fullScript : Script := sql r"SELECT o.id, c.name FROM orders o FULL JOIN customers c ON c.id = o.customer_id"
 
 /-- A06 for a left join: for every database with the catalog of {name}`shop` and every environment,
-the left join returns a permutation of {name}`paddedPairs`: each order with each matching customer,
-and each order without a match once, with a NULL name. Proof sketch: {name}`joined_returns`,
+the left join returns a result, and each list of rows that SQLite may give for it
+({name}`Run.returnsLists`) is a permutation of {name}`paddedPairs`: each order with each matching
+customer, and each order without a match once, with a NULL name. Proof sketch: {name}`joined_returns`,
 {name}`Resolved.joinRows_left` and {name}`padded_map`. -/
 theorem left_join (db : Database) (env : Env) (schema : db.HasCatalog shop) :
-    (db.run (query leftScript rfl) env).returnsResult fun result => result.Perm (paddedPairs db) :=
-  joined_returns .left leftScript rfl _ rfl (by decide +kernel) db env schema _ fun result perm => by
+    (db.run (query leftScript rfl) env).returnsLists fun rows => rows.Perm (paddedPairs db) :=
+  joined_returns .left leftScript rfl _ rfl (by decide +kernel) db env schema _ fun rows perm => by
     rwa [Resolved.joinRows_left _ rfl, padded_map .left db schema] at perm
 
 /-- A06 for a right join: for every database with the catalog of {name}`shop` and every environment,
-the right join returns a permutation of {name}`matchedPairs` followed by {name}`unmatchedCustomers`:
-each order with each matching customer, then each customer that no order matches once, with a NULL
-id. Proof sketch: {name}`joined_returns`, {name}`Resolved.joinRows_right`, {name}`matched_map` and
+the right join returns a result, and each list of rows that SQLite may give for it is a permutation
+of {name}`matchedPairs` followed by {name}`unmatchedCustomers`: each order with each matching
+customer, and each customer that no order matches once, with a NULL id. Proof sketch: {name}`joined_returns`, {name}`Resolved.joinRows_right`, {name}`matched_map` and
 {name}`unmatched_map`. -/
 theorem right_join (db : Database) (env : Env) (schema : db.HasCatalog shop) :
-    (db.run (query rightScript rfl) env).returnsResult fun result =>
-      result.Perm (matchedPairs db ++ unmatchedCustomers db) :=
-  joined_returns .right rightScript rfl _ rfl (by decide +kernel) db env schema _ fun result perm => by
+    (db.run (query rightScript rfl) env).returnsLists fun rows =>
+      rows.Perm (matchedPairs db ++ unmatchedCustomers db) :=
+  joined_returns .right rightScript rfl _ rfl (by decide +kernel) db env schema _ fun rows perm => by
     rwa [Resolved.joinRows_right _ rfl, List.map_append, matched_map .right db schema, unmatched_map] at perm
 
 /-- A06 for a full join: for every database with the catalog of {name}`shop` and every environment,
-the full join returns a permutation of {name}`paddedPairs` followed by {name}`unmatchedCustomers`.
+the full join returns a result, and each list of rows that SQLite may give for it is a permutation
+of {name}`paddedPairs` followed by {name}`unmatchedCustomers`.
 Proof sketch: as {name}`right_join`, with {name}`Resolved.joinRows_full` and {name}`padded_map`. -/
 theorem full_join (db : Database) (env : Env) (schema : db.HasCatalog shop) :
-    (db.run (query fullScript rfl) env).returnsResult fun result =>
-      result.Perm (paddedPairs db ++ unmatchedCustomers db) :=
-  joined_returns .full fullScript rfl _ rfl (by decide +kernel) db env schema _ fun result perm => by
+    (db.run (query fullScript rfl) env).returnsLists fun rows =>
+      rows.Perm (paddedPairs db ++ unmatchedCustomers db) :=
+  joined_returns .full fullScript rfl _ rfl (by decide +kernel) db env schema _ fun rows perm => by
     rwa [Resolved.joinRows_full _ rfl, List.map_append, padded_map .full db schema, unmatched_map] at perm
 
 /-- A06 instances and contrast: on {name}`partial_` the left join keeps orders 2 and 3 with a NULL
 name, the right join adds {lit}`zeta` with a NULL id, and the full join does both. The column
 {lit}`customers.name` is NOT NULL, but the left join does not return a result whose names are all
-non-NULL. The run returns each result as a multiset in the order of the output normal form, NULL
-first. Native SQLite 3.51.0 gives the same rows, in its own order. -/
-example : (partial_.run (query leftScript rfl)).returnsResult (· = [[.integer 1, .text "acme".toUTF8.toList],
-    [.integer 2, .null], [.integer 3, .null]]) := by
+non-NULL. The queries have no {lit}`ORDER BY`, so each claim is on the bag of the rows
+({name}`Run.returnsBag`, {name}`Run.returnsRows`). Native SQLite 3.51.0 gives the same rows, in its
+own order. -/
+example : (partial_.run (query leftScript rfl)).returnsBag [[.integer 1, .text "acme".toUTF8.toList],
+    [.integer 2, .null], [.integer 3, .null]] := by
   decide +kernel
 
-example : (partial_.run (query rightScript rfl)).returnsResult (· = [[.null, .text "zeta".toUTF8.toList],
-    [.integer 1, .text "acme".toUTF8.toList]]) := by
+example : (partial_.run (query rightScript rfl)).returnsBag [[.null, .text "zeta".toUTF8.toList],
+    [.integer 1, .text "acme".toUTF8.toList]] := by
   decide +kernel
 
-example : (partial_.run (query fullScript rfl)).returnsResult (· = [[.null, .text "zeta".toUTF8.toList],
-    [.integer 1, .text "acme".toUTF8.toList], [.integer 2, .null], [.integer 3, .null]]) := by
+example : (partial_.run (query fullScript rfl)).returnsBag [[.null, .text "zeta".toUTF8.toList],
+    [.integer 1, .text "acme".toUTF8.toList], [.integer 2, .null], [.integer 3, .null]] := by
   decide +kernel
 
-example : ¬ (partial_.run (query leftScript rfl)).returnsResult (fun result => ∀ row ∈ result, row[1]? ≠ some .null) := by
+example : ¬ (partial_.run (query leftScript rfl)).returnsRows (fun row => row[1]? ≠ some .null) := by
   decide +kernel
 
 #print axioms padded_map

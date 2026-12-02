@@ -23,27 +23,27 @@ def database : Database := db! r"
 maximum. -/
 theorem max_row : (database.run (sql r"
     SELECT c, max(n) FROM t GROUP BY c; SELECT c || '', max(n) FROM t GROUP BY c;")).outputs =
-    [.rows [[.text "A".toUTF8.toList, .integer 3]], .rows [[.text "A".toUTF8.toList, .integer 3]]] := by
+    [Output.bag [[.text "A".toUTF8.toList, .integer 3]], Output.bag [[.text "A".toUTF8.toList, .integer 3]]] := by
   decide +kernel
 
 /-- The last distinct call decides: {lit}`min` then {lit}`max` reads the maximum's row, and
 {lit}`max` then {lit}`min` the minimum's row. -/
 theorem last_call_decides : (database.run (sql r"
     SELECT c, min(n), max(n) FROM t GROUP BY c; SELECT c, max(n), min(n) FROM t GROUP BY c;")).outputs =
-    [.rows [[.text "A".toUTF8.toList, .integer 1, .integer 3]],
-     .rows [[.text "a".toUTF8.toList, .integer 3, .integer 1]]] := by
+    [Output.bag [[.text "A".toUTF8.toList, .integer 1, .integer 3]],
+     Output.bag [[.text "a".toUTF8.toList, .integer 3, .integer 1]]] := by
   decide +kernel
 
 /-- A result column that {lit}`GROUP BY 1` names reads the first row of the group; the same
 expression in another column reads the maximum's row. -/
 theorem associated_column : (database.run (sql r"
     SELECT a+0, a+0 AS b, max(n) FROM t GROUP BY 1;")).outputs =
-    [.rows [[.real (1.0 : Float).toBits, .integer 1, .integer 3]]] := by
+    [Output.bag [[.real (1.0 : Float).toBits, .integer 1, .integer 3]]] := by
   decide +kernel
 
 /-- Without {lit}`min` and {lit}`max`, every expression reads the first row of the group. -/
 theorem first_row : (database.run (sql r"SELECT c, count(*) FROM t GROUP BY c;")).outputs =
-    [.rows [[.text "a".toUTF8.toList, .integer 3]]] := by
+    [Output.bag [[.text "a".toUTF8.toList, .integer 3]]] := by
   decide +kernel
 
 /-- For every query without a deciding call and every group, the row of the group is its first

@@ -33,7 +33,7 @@ def database : Database := db! r"
 
 /-- A write to a view stops at the first statement error, and the next statement runs. -/
 theorem write_to_view_fails : (database.run (sql r"INSERT INTO v VALUES (1, 'x'); SELECT 1;")).outputs =
-    [.error 1, .rows [[.integer 1]]] := by decide +kernel
+    [.error 1, Output.bag [[.integer 1]]] := by decide +kernel
 
 /-- Model preparation messages are compared with native SQLite in the Python fixture. -/
 def messages : List (Option String) := [

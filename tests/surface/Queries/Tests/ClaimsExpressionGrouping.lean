@@ -28,23 +28,27 @@ def restriction (script : Script) : Option RestrictionKind := do
   | .ok _ => none
 
 /-- {lit}`a+0` puts the four rows in one group, and {lit}`a` as written in three groups:
-{lit}`1` and {lit}`1.0` are equal, the text and the blob are other values. -/
+{lit}`1` and {lit}`1.0` are equal, the text and the blob are other values. {lit}`ORDER BY 1` puts
+the two counts 1 in one tie group before the count 2. -/
 theorem storage_classes : (database.run (sql r"
     SELECT count(*) FROM g GROUP BY a+0; SELECT count(*) FROM g GROUP BY a ORDER BY 1;")).outputs =
-    [.rows [[.integer 4]], .rows [[.integer 1], [.integer 1], [.integer 2]]] := by
+    [Output.bag [[.integer 4]], Output.ranked [[[.integer 1], [.integer 1]], [[.integer 2]]]] := by
   decide +kernel
 
 /-- An expression over {lit}`c` keeps the column's {lit}`NOCASE` through unary plus, and
-{lit}`c || ''` compares under {lit}`BINARY`. -/
+{lit}`c || ''` compares under {lit}`BINARY`. Each query has no {lit}`ORDER BY`, so its counts are
+one bag. -/
 theorem collation_of_a_term : (database.run (sql r"
     SELECT count(*) FROM g GROUP BY +c; SELECT count(*) FROM g GROUP BY c || '';")).outputs =
-    [.rows [[.integer 2], [.integer 2]], .rows [[.integer 1], [.integer 1], [.integer 1], [.integer 1]]] := by
+    [Output.bag [[.integer 2], [.integer 2]], Output.bag [[.integer 1], [.integer 1], [.integer 1], [.integer 1]]] := by
   decide +kernel
 
-/-- {lit}`+1` names result column 1, and {lit}`1.0` is a constant: one group. -/
+/-- {lit}`+1` names result column 1, and {lit}`1.0` is a constant: one group. Both groups of the
+first query have the count 2, so {lit}`ORDER BY 2` gives one tie group, a bag of the two rows. -/
 theorem numbers_of_a_term : (database.run (sql r"
     SELECT c, count(*) FROM g GROUP BY +1 ORDER BY 2; SELECT count(*) FROM g GROUP BY 1.0;")).outputs =
-    [.rows [[.text "a".toUTF8.toList, .integer 2], [.text "b".toUTF8.toList, .integer 2]], .rows [[.integer 4]]] := by
+    [Output.ranked [[[.text "a".toUTF8.toList, .integer 2], [.text "b".toUTF8.toList, .integer 2]]],
+     Output.bag [[.integer 4]]] := by
   decide +kernel
 
 /-- An alias inside a term and a subquery in a term are model restrictions. -/

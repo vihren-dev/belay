@@ -31,18 +31,19 @@ theorem Script.select_shape {script : Script} (select : script.isSelect = true) 
   all_goals simp at select
 
 /-- For every output that is rows, an error or a choice of at least two results, and every property
-{lit}`Q` of a result: each output that may be selected from it ({name}`OutputChoice`) has a
-{name}`queryResult` that is a successful result with {lit}`Q`, exactly when the output returns a
-result with {lit}`Q` ({name}`Output.returnsResult`). The raw choice reads the first result and each
-concrete choice one result of the list. Proof sketch: by the three shapes; an error is never a
-successful result, and the first result of a choice is a member of it. -/
+{lit}`Q` of a list of rows: each output that may be selected from it ({name}`OutputChoice`) has a
+{name}`queryResult` that is a successful list of rows with {lit}`Q`, exactly when the output returns
+a ranked result whose rows in the order of its sample ({name}`sampleRows`) have {lit}`Q`
+({name}`Output.returnsResult`). The raw choice reads the first result and each concrete choice one
+result of the list. Proof sketch: by the three shapes; an error is never a successful result, and
+the first result of a choice is a member of it. -/
 theorem OutputChoice.forall_queryResult_iff {actual : Output}
     (shape : (∃ rows, actual = .rows rows) ∨ (∃ code, actual = .error code) ∨
       ∃ first second rest, actual = .oneOf (first :: second :: rest))
     (property : List (List Value) → Prop) :
     (∀ selected, OutputChoice actual selected →
       match queryResult selected with | .ok rows => property rows | .error _ => False) ↔
-    actual.returnsResult property := by
+    actual.returnsResult fun result => property (sampleRows result) := by
   rcases shape with ⟨rows, rfl⟩ | ⟨code, rfl⟩ | ⟨first, second, rest, rfl⟩
   · constructor
     · exact fun each => each _ (OutputChoice.actual _)
@@ -57,9 +58,10 @@ theorem OutputChoice.forall_queryResult_iff {actual : Output}
       · exact all first List.mem_cons_self
       · exact all rows member
 
-/-- For every script of one SELECT and every context and property {lit}`Q` of a result: the program
-{name}`query` of the script checks the post "a successful result with {lit}`Q`" at the context exactly
-when the output of the step of the statement at the context returns a result with {lit}`Q`
+/-- For every script of one SELECT and every context and property {lit}`Q` of a list of rows: the
+program {name}`query` of the script checks the post "a successful list of rows with {lit}`Q`" at the
+context exactly when the output of the step of the statement at the context returns a ranked result
+whose rows in the order of its sample ({name}`sampleRows`) have {lit}`Q`
 ({name}`Output.returnsResult`). A step that ends the run gives {name}`Output.unmodeled`, which returns
 nothing, and fails the check. Proof sketch: {name}`check_query` reads the step; a SELECT has one
 execution ({name}`runScriptStep_select_keeps`), and its output has one of the shapes of
@@ -68,7 +70,8 @@ theorem check_query_returnsResult_iff {script : Script} {one : script.statements
     (select : script.isSelect = true) (property : List (List Value) → Prop) (state : ExecutionContext) :
     (query script one).check (fun result _ => match result with | .ok rows => property rows | .error _ => False) state ↔
       (runScriptStep runContext state.clock state.index state.connection (script.statements[0]'(by rw [one]; exact Nat.one_pos)).1
-        (script.statements[0]'(by rw [one]; exact Nat.one_pos)).2).output.returnsResult property := by
+        (script.statements[0]'(by rw [one]; exact Nat.one_pos)).2).output.returnsResult
+          fun result => property (sampleRows result) := by
   obtain ⟨values, columns, source, joins, filter, groupBy, orderBy, limit, offset, subqueries, having, distinct, compound,
     same⟩ := Script.select_shape select
   obtain rfl : script = ⟨[(.select columns source joins filter groupBy orderBy limit offset subqueries having distinct compound,
@@ -91,7 +94,7 @@ choice of results returns one only when each of them has {lit}`Q`. Proof sketch:
 {name}`Sql.check_stopped` and {name}`Sql.check_continued` for the step; a SELECT has one execution
 ({name}`runScriptStep_select_keeps`); the raw output and its concrete choices. -/
 theorem check_send_returnsResult_iff {script : Script} (select : script.isSelect = true)
-    (property : List (List Value) → Prop) (state : ExecutionContext) :
+    (property : Bags.Ranked (List Value) → Prop) (state : ExecutionContext) :
     (send script).check (fun outputs _ => match outputs with
       | [output] => output.returnsResult property | [] | _ :: _ :: _ => False) state ↔
       (runScriptStep runContext state.clock state.index state.connection
@@ -121,15 +124,17 @@ theorem check_send_returnsResult_iff {script : Script} (select : script.isSelect
           exact holds.2 rows member
         | rows _ | done _ | error _ | unmodeled _ => exact choice.elim
 
-/-- For every script of one SELECT, database, environment and property {lit}`Q` of a result (the
-successful-result bridge of ADR 0027, D2): the run of the program {name}`query` of the script returns
-a result with {lit}`Q` exactly when the program checks the post "a successful result with {lit}`Q`"
-from the new connection of the environment ({name}`ExecutionContext.initial`). An error, which
-{name}`query` gives as {lit}`.error code`, satisfies neither side. Proof sketch:
+/-- For every script of one SELECT, database, environment and property {lit}`Q` of a list of rows
+(the successful-result bridge of ADR 0027, D2): the run of the program {name}`query` of the script
+returns a ranked result whose rows in the order of its sample ({name}`sampleRows`) have {lit}`Q`
+exactly when the program checks the post "a successful list of rows with {lit}`Q`" from the new
+connection of the environment ({name}`ExecutionContext.initial`). The program reads the rows of a
+result in the order of its sample, so both sides say nothing about the other orders of a tie group.
+An error, which {name}`query` gives as {lit}`.error code`, satisfies neither side. Proof sketch:
 {name}`Run.query_returnsResult_iff` and {name}`check_query_returnsResult_iff` read the same step. -/
 theorem Run.returnsResult_query_iff {script : Script} {one : script.statements.length = 1}
     (select : script.isSelect = true) (db : Database) (env : Env) (property : List (List Value) → Prop) :
-    (db.run (query script one) env).returnsResult property ↔
+    (db.run (query script one) env).returnsResult (fun result => property (sampleRows result)) ↔
       (query script one).check (fun result _ => match result with
         | .ok rows => property rows | .error _ => False) (ExecutionContext.initial db env) := by
   rw [Run.query_returnsResult_iff one, check_query_returnsResult_iff select]

@@ -1,0 +1,144 @@
+{
+  "caller": "claude",
+  "commit": "270c6a0f75319ab7b2afea181bb8d92c6a095955",
+  "date": "2026-11-30T10:07:26+00:00",
+  "exit": 1,
+  "files": [
+    "docs/records/membership-check-composability.md",
+    "experiments/membership-check/README.md",
+    "experiments/membership-check/functions/search7.py",
+    "experiments/membership-check/rules/common.py",
+    "experiments/membership-check/rules/r03_global_cex.py",
+    "experiments/membership-check/rules/r07_join_two_choices.py",
+    "experiments/membership-check/rules/r11_aggregates.py",
+    "experiments/membership-check/rules/r12_in_subquery.py",
+    "experiments/membership-check/rules/r16_certainty.py",
+    "experiments/membership-check/rules/r17_set_ops.py",
+    "experiments/membership-check/rules/r18_decoders.py",
+    "reviews/20261130T095136Z-265ae6a2/review.json",
+    "reviews/20261130T095358Z-eaa659b4/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261130T100726Z-270c6a0f#1",
+      "line": 110,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The NULL rule says that `group_concat` returns NULL when no operand is text, but a single integer operand `7` produces the text `'7'`. Fix: State that the result is NULL exactly when every operand is NULL, including the empty group."
+    },
+    {
+      "id": "20261130T100726Z-270c6a0f#2",
+      "line": 148,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The row assigns one pick per group to P6 and says an all-NULL group has no choice, but ADR 0035 gives each reader an independent group-row pick even when `min` or `max` returns NULL. Fix: Describe P5 and P6 separately and limit the all-NULL conclusion to the aggregate value."
+    },
+    {
+      "id": "20261130T100726Z-270c6a0f#3",
+      "line": 166,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The one-part DISTINCT formula checks candidate classes and their sizes but omits the requirement that the exact representative returned for each class occurs in `T`, which `rule10_closed` enforces. Fix: Require one representative present in `T` for each selected class."
+    },
+    {
+      "id": "20261130T100726Z-270c6a0f#4",
+      "line": 167,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The `NOT IN` rule says a chosen NULL makes every test NULL, but `1 NOT IN (1, NULL)` is false because the matching row takes precedence. Fix: State that a match gives false and an unmatched operand gives NULL, so no outer row passes `WHERE`."
+    },
+    {
+      "id": "20261130T100726Z-270c6a0f#5",
+      "line": 171,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The size-`k` rule rejects valid results when selected rows emit no item, such as `group_concat` returning `'a'` from the two selected operands `'a'` and NULL. Fix: Match the decoded items to emitting rows and require enough eligible skipped rows to complete the selection or the independent picks."
+    },
+    {
+      "id": "20261130T100726Z-270c6a0f#6",
+      "line": 181,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The empty-input rule says every aggregate except `count` gives NULL, but `total` gives `0.0` and the text JSON aggregates give `[]` and `{}`. Fix: Give the empty-input value for each aggregate covered by the rule."
+    },
+    {
+      "id": "20261130T100726Z-270c6a0f#7",
+      "line": 270,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The record says a BLOB input to a JSON aggregate gives NULL with a fault, but `Json.sqlValueText` renders a valid JSONB BLOB as JSON. Fix: Distinguish valid JSONB inputs from BLOB values that fail JSONB decoding."
+    },
+    {
+      "id": "20261130T100726Z-270c6a0f#8",
+      "line": 274,
+      "path": "docs/records/membership-check-composability.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The record lists integer `sum` membership with NULL inputs as unanalyzed, but `r11_aggregates.py` compares `sum_closed` with brute force on bags that include NULL. Fix: Attribute the tested membership formula to r11 and limit the untested claim to r16’s certainty rule with NULL inputs."
+    },
+    {
+      "id": "20261130T100726Z-270c6a0f#9",
+      "line": 162,
+      "path": "experiments/membership-check/rules/r18_decoders.py",
+      "rule": "R11",
+      "severity": "should",
+      "text": "Both sides of the object-decoder check use `object_members`, so changing it to emit a member for a NULL label leaves the check passing. Fix: Add a fixed case with a NULL label and a non-NULL label and assert the exact expected object text."
+    },
+    {
+      "id": "20261130T100726Z-270c6a0f#10",
+      "line": 76,
+      "path": "experiments/membership-check/rules/r11_aggregates.py",
+      "rule": "R12",
+      "severity": "should",
+      "text": "The new annotation fixes `br` as a `defaultdict`, but the next loop assigns it a `set` and calls `add` on it. Fix: Give the grouped-result set its own name and `set[Bag]` type."
+    },
+    {
+      "id": "20261130T100726Z-270c6a0f#11",
+      "line": 136,
+      "path": "experiments/membership-check/rules/r18_decoders.py",
+      "rule": "R12",
+      "severity": "should",
+      "text": "The bare `Counter` parameter leaves its key type implicitly `Any`. Fix: Annotate `cnt` as `Counter[str]`."
+    },
+    {
+      "id": "20261130T100726Z-270c6a0f#12",
+      "line": 220,
+      "path": "experiments/membership-check/rules/r18_decoders.py",
+      "rule": "R12",
+      "severity": "should",
+      "text": "The decoder script now has 220 lines, exceeding the limit of fewer than 200. Fix: Move the NULL and subtype checks into a separate module and call them from the existing script."
+    }
+  ],
+  "id": "20261130T100726Z-270c6a0f",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "lzmnqozqkpyn",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

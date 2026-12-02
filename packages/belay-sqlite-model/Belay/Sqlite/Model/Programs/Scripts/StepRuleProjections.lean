@@ -85,7 +85,7 @@ is not {lit}`.oneOf` of the list. Proof sketch: {name}`RunStep.of_rule`. -/
 theorem RunStep.ne_oneOf_of_rule {step result : RunStep} (rule : step = result)
     (plain : result.Continuing fun output _ _ => ∀ results, output ≠ .oneOf results) {output : Output}
     {next : Connection} {others : List StatementExecution} (continued : step = .continued output next others)
-    (results : List (List (List Value))) : output ≠ .oneOf results :=
+    (results : List (Bags.Ranked (List Value))) : output ≠ .oneOf results :=
   RunStep.of_rule rule plain continued results
 
 /-- For every two steps {lit}`step` and {lit}`result`, output, next connection and further executions: if

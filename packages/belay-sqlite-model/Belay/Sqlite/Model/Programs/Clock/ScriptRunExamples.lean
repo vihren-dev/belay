@@ -17,12 +17,12 @@ def createClocked : Syntax.Statement :=
 
 -- With a clock, CURRENT_TIMESTAMP and date('now') give the text of the clock's time, as SQLite does.
 example : outputs [selectOf (.currentTime "CURRENT_TIMESTAMP"), selectOf (.call "date" [.string "now".toUTF8.toList])]
-    (clock := newYear) = [.rows [[textValue "2025-01-01 00:00:00"]], .rows [[textValue "2025-01-01"]]] := by
+    (clock := newYear) = [Output.bag [[textValue "2025-01-01 00:00:00"]], Output.bag [[textValue "2025-01-01"]]] := by
   decide +kernel
 
 -- With a clock, an INSERT gives a DEFAULT of CURRENT_TIMESTAMP the text of the clock's time.
 example : outputs [createClocked, insertClocked, selectClocked] (clock := newYear) =
-    [.done 0, .done 1, .rows [[textValue "2025-01-01 00:00:00"]]] := by
+    [.done 0, .done 1, Output.bag [[textValue "2025-01-01 00:00:00"]]] := by
   decide +kernel
 
 -- Without a clock, each of these statements ends the run; the statements after it do not run.

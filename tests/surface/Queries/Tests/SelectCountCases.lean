@@ -27,34 +27,37 @@ def ungroupedQuery (columns : List Resolved.Output) (names : List String) : Reso
     limit := none }
 
 /-- A08 with the catalog fact: for every database with the catalog of {name}`orders` and every
-environment, {name}`countAll` returns one row with the number of stored rows of {lit}`orders`
+environment, {name}`countAll` returns a result, and each list of rows that SQLite may give for it
+({name}`Run.returnsLists`) is one row with the number of stored rows of {lit}`orders`
 ({name}`ordersRows`), also the row of 0 when the table has no row. Proof sketch: for the catalog the
 statement resolves to {name}`ungroupedQuery` of {lit}`count(*)`; {name}`Run.query_returnsResult_calmTable`
 and {name}`result_ungrouped` give the one row of the group of all rows, whose value is the number of
 rows ({name}`Resolved.countRows_eval`). -/
 theorem count_rows (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query countAll countAll_one) env).returnsResult (· = [[.integer (ordersRows db).length]]) := by
+    (db.run (query countAll countAll_one) env).returnsLists (· = [[.integer (ordersRows db).length]]) := by
   have resolved : resolveStatement runContext (db.raw.connection env.counters).resolveState
       (match countAll.statements with | (statement, _) :: _ => statement | [] => .begin) =
       .ok (.query (ungroupedQuery [.aggregate .countRows] ["count(*)"]) [], (db.raw.connection env.counters).resolveState) := by
     rw [orders_state db env schema]
     decide +kernel
-  rw [Run.query_returnsResult_calmTable (script := countAll) rfl countAll_one db env (runScriptStep_output_of_resolved resolved) rfl
+  rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := countAll) rfl countAll_one db env
+    (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)) (by unfold Resolved.Statement.Calm; decide)
     rfl rfl rfl (by simp [Resolved.Query.fails, ungroupedQuery, Resolved.Aggregate.fails_countRows]) rfl]
-  intro result member
-  rw [result_ungrouped rfl rfl rfl rfl rfl rfl rfl rfl member]
+  intro result member listed arranged
+  rw [result_ungrouped rfl rfl rfl rfl rfl rfl rfl rfl member arranged]
   simp [Resolved.Query.groupRecord, ungroupedQuery, Resolved.countRows_eval]
   rfl
 
 /-- A08 for a grouped query: for every database with the catalog of {name}`orders` and no stored row of
-{lit}`orders`, and every environment, {name}`byCustomer` returns no row: an empty table has no group.
-Proof sketch: the result of {name}`customer_counts` has a group for each row, because the groups are
-a partition of the rows and each group has a row ({name}`KeyPartition.ne_nil`). -/
+{lit}`orders`, and every environment, {name}`byCustomer` returns a result, and each list of rows that
+SQLite may give for it ({name}`Run.returnsLists`) has no row: an empty table has no group. Proof
+sketch: each list of {name}`customer_counts` has a row for each group, because the groups are a
+partition of the rows and each group has a row ({name}`KeyPartition.ne_nil`). -/
 theorem grouped_empty (db : Database) (env : Env) (schema : db.HasCatalog orders) (empty : ordersRows db = []) :
-    (db.run (query byCustomer byCustomer_one) env).returnsResult (· = []) := by
-  refine (customer_counts db env schema).mono fun result counts => ?_
-  obtain ⟨found, partition, ⟨pick, -, rfl⟩, -⟩ := counts
+    (db.run (query byCustomer byCustomer_one) env).returnsLists (· = []) := by
+  refine (customer_counts db env schema).mono fun result counts listed arranged => ?_
+  obtain ⟨found, partition, ⟨pick, -, rfl⟩, -⟩ := counts listed arranged
   rw [empty] at partition
   cases found with
   | nil => rfl
@@ -65,9 +68,9 @@ theorem grouped_empty (db : Database) (env : Env) (schema : db.HasCatalog orders
     exact absurd (List.length_eq_zero_iff.mp (by omega)) nonempty
 
 /-- A08 contrast: an empty source does not make an empty aggregate result. {name}`orders` has no
-order, and {name}`countAll` returns the row of 0 there, not an empty result. -/
+order, and {name}`countAll` returns the row of 0 there ({name}`Run.returnsBag`), not an empty result. -/
 theorem empty_source_contrast :
-    (orders.run (query countAll countAll_one)).returnsResult (· = [[.integer 0]]) ∧
+    (orders.run (query countAll countAll_one)).returnsBag [[.integer 0]] ∧
       ¬ (orders.run (query countAll countAll_one)).returnsResult (· = []) :=
   ⟨by decide +kernel, by decide +kernel⟩
 
@@ -79,12 +82,13 @@ def countCustomers : Script := sql r"SELECT count(customer), count(*) FROM order
 theorem countCustomers_one : countCustomers.statements.length = 1 := rfl
 
 /-- A09 count rule: for every database with the catalog of {name}`orders` and every environment,
-{name}`countCustomers` returns one row whose two cells are both the number of stored rows: the
+{name}`countCustomers` returns a result, and each list of rows that SQLite may give for it
+({name}`Run.returnsLists`) is one row whose two cells are both the number of stored rows: the
 column {lit}`customer` is NOT NULL, so {lit}`count(customer)` is {lit}`count(*)`. Proof sketch: as
 {name}`count_rows`; the validity of the database ({name}`Database.notNull`) makes every customer cell
 not NULL, and {name}`Resolved.Aggregate.eval_count_of_notNull` gives the count. -/
 theorem count_customers (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query countCustomers countCustomers_one) env).returnsResult
+    (db.run (query countCustomers countCustomers_one) env).returnsLists
       (· = [[.integer (ordersRows db).length, .integer (ordersRows db).length]]) := by
   have resolved : resolveStatement runContext (db.raw.connection env.counters).resolveState
       (match countCustomers.statements with | (statement, _) :: _ => statement | [] => .begin) =
@@ -93,11 +97,12 @@ theorem count_customers (db : Database) (env : Env) (schema : db.HasCatalog orde
     rw [orders_state db env schema]
     decide +kernel
   have present := Database.table_of_findTable db.raw _ _ _ (orders_found db schema)
-  rw [Run.query_returnsResult_calmTable (script := countCustomers) rfl countCustomers_one db env (runScriptStep_output_of_resolved resolved) rfl present
+  rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := countCustomers) rfl countCustomers_one db env
+    (runScriptStep_output_of_resolved resolved) rfl present
     (by unfold Resolved.Statement.Calm; decide) rfl rfl rfl
     (by simp [Resolved.Query.fails, ungroupedQuery, Resolved.Aggregate.fails]) rfl]
-  intro result member
-  rw [result_ungrouped rfl rfl rfl rfl rfl rfl rfl rfl member]
+  intro result member listed arranged
+  rw [result_ungrouped rfl rfl rfl rfl rfl rfl rfl rfl member arranged]
   have notNull : ∀ row ∈ ordersRows db, ((Resolved.Expr.column 1).eval (Resolved.EvalContext.bound []) row).isNull =
       false := by
     intro row inRows
@@ -120,9 +125,9 @@ def nullable : Database := db! r"
   INSERT INTO orders VALUES (1, NULL, 10);"
 
 /-- A09 count contrast: without NOT NULL, {lit}`count(customer)` is not {lit}`count(*)`. On
-{name}`nullable` the query returns 0 and 1. -/
+{name}`nullable` the query returns the one row of 0 and 1 ({name}`Run.returnsBag`). -/
 theorem nullable_count_contrast :
-    (nullable.run (query countCustomers countCustomers_one)).returnsResult (· = [[.integer 0, .integer 1]]) := by
+    (nullable.run (query countCustomers countCustomers_one)).returnsBag [[.integer 0, .integer 1]] := by
   decide +kernel
 
 #print axioms count_rows

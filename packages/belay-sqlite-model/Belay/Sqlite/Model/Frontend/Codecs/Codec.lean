@@ -1,5 +1,5 @@
 import Lean
-import Belay.Sqlite.Model.Shared.Execution.QueryEval
+import Belay.Sqlite.Model.Shared.Execution.Comparison
 import Belay.Sqlite.Model.Values.Scalar.LiteralData
 import Belay.Sqlite.Model.Shared.Execution.SqlExecution
 import Belay.Sqlite.Model.Values.Scalar.ReadDefaults

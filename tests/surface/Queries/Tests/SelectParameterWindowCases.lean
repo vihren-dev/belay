@@ -50,7 +50,8 @@ theorem parameterWindow_bind {limitValue offsetValue : Value} {limit offset : Na
 
 /-- A15 with valid values: for every two values that SQLite reads as the integers {lit}`limit` and
 {lit}`offset` that are not negative, database with the catalog of {name}`orders` and environment,
-{name}`windowScript` returns a result such that:
+{name}`windowScript` returns a result, and each list of rows that SQLite may give for it
+({name}`Run.returnsLists`) is such that:
 
 * it has the smaller of {lit}`limit` and the number of stored rows after the first {lit}`offset`;
 * it is the ids of some rows that are a permutation of a sublist of the stored rows, in which the
@@ -63,7 +64,7 @@ theorem ids_parameter_window {limitValue offsetValue : Value} {limit offset : Na
     (limitInteger : windowInteger (boundValue limitValue) = some limit)
     (offsetInteger : windowInteger (boundValue offsetValue) = some offset)
     (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query (windowScript limitValue offsetValue) rfl) env).returnsResult fun result =>
+    (db.run (query (windowScript limitValue offsetValue) rfl) env).returnsLists fun result =>
       result.length = min limit ((ordersRows db).length - offset) ∧
       ∃ picked : List (List Value), (∃ chosen, chosen.Sublist (ordersRows db) ∧ picked.Perm chosen) ∧
         picked.Pairwise (fun a b => (Collation.binary.compare (cell 2 a) (cell 2 b)).isLE) ∧
@@ -73,7 +74,7 @@ theorem ids_parameter_window {limitValue offsetValue : Value} {limit offset : Na
       .ok (.query parameterWindow [], (db.raw.connection env.counters).resolveState) := by
     rw [orders_state db env schema]
     exact resolves
-  rw [Run.query_returnsResult_faultless head rfl db env (runScriptStep_output_of_resolved resolved)
+  rw [Run.returnsLists, Run.query_returnsResult_faultless head rfl db env (runScriptStep_output_of_resolved resolved)
     (Resolved.Query.source_first _ parameterWindow db.raw 0 _ rfl
       (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)))
     (by simp) (by unfold Resolved.Statement.Calm; decide +kernel) rfl (parameterWindow_bind limitInteger offsetInteger)
@@ -83,10 +84,10 @@ theorem ids_parameter_window {limitValue offsetValue : Value} {limit offset : Na
         Resolved.SortKey.expressions] at member
       rcases member with rfl | rfl <;> rfl)
     (by simp [Resolved.Query.fails, idsByAmount]) (by simp [Resolved.Query.distinctCertain, idsByAmount])]
-  intro result member
-  have length := (Resolved.Query.length_of_mem_possibleResults member).2 limit rfl
+  intro result member listed arranged
+  have length := (Resolved.Query.length_of_mem_possibleResults member arranged).2 limit rfl
   rw [idsByAmount_records, List.length_map] at length
-  refine ⟨?_, by simpa [Resolved.compareTerm, ordersRows] using idsByAmount_sorted member⟩
+  refine ⟨?_, by simpa [Resolved.compareTerm, ordersRows] using idsByAmount_sorted member arranged⟩
   rw [length]
   by_cases zero : limit = 0 <;> simp [zero, idsByAmount, ordersRows]
 
@@ -100,7 +101,7 @@ Proof sketch: the window does not bind ({name}`Resolved.Query.bindWindow`), and
 theorem limit_mismatch {limitValue : Value} (offsetValue : Value)
     (notInteger : windowInteger (boundValue limitValue) = none)
     (db : Database) (env : Env) (schema : db.HasCatalog orders)
-    (property : List (List Value) → Prop) (code : Nat → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop) :
     ¬ (db.run (query (windowScript limitValue offsetValue) rfl) env).returnsResult property ∧
       ((db.run (query (windowScript limitValue offsetValue) rfl) env).returnsError code ↔
         code ExecutionError.datatypeMismatch.primaryCode) := by
@@ -118,14 +119,15 @@ theorem limit_mismatch {limitValue : Value} (offsetValue : Value)
 
 /-- A15 instances and contrast on {name}`mixed`, with the rows of native SQLite 3.51.0:
 
-* {lit}`LIMIT 2 OFFSET 1` gives the ids 3 and 1, also with the text values {lit}`'+2'` and {lit}`' 1 '`;
+* {lit}`LIMIT 2 OFFSET 1` gives the ids 3 and 1 in this order ({name}`orderedResult`), also with the
+  text values {lit}`'+2'` and {lit}`' 1 '`;
 * {lit}`LIMIT 'abc'` fails with {lit}`datatype mismatch` and gives no empty result, and an
   {lit}`OFFSET 'abc'` after {lit}`LIMIT 2` fails too;
 * {lit}`LIMIT 0` gives no row and does not read the {lit}`OFFSET`: NULL there gives no error. -/
 example : (mixed.run (query (windowScript (.integer 2) (.integer 1)) rfl)).returnsResult
-      (· = [[.integer 3], [.integer 1]]) ∧
+      (· = orderedResult [[.integer 3], [.integer 1]]) ∧
     (mixed.run (query (windowScript (.text "+2".toUTF8.toList) (.text " 1 ".toUTF8.toList)) rfl)).returnsResult
-      (· = [[.integer 3], [.integer 1]]) ∧
+      (· = orderedResult [[.integer 3], [.integer 1]]) ∧
     ¬ (mixed.run (query (windowScript (.text "abc".toUTF8.toList) (.integer 0)) rfl)).returnsResult (· = []) ∧
     (mixed.run (query (windowScript (.text "abc".toUTF8.toList) (.integer 0)) rfl)).returnsError
       (· = ExecutionError.datatypeMismatch.primaryCode) ∧
@@ -147,8 +149,9 @@ def limitOnlyScript (limit : Value) : Script :=
 * SQLite reads the window before the first row: {lit}`WHERE 0` with {lit}`OFFSET NULL` fails, and
   with {lit}`OFFSET 1` it gives no row. -/
 example : (mixed.run (query (windowScript (.integer (-1)) (.integer 1)) rfl)).returnsResult
-      (· = [[.integer 3], [.integer 1]]) ∧
-    (mixed.run (query (windowScript (.integer 1) (.integer (-5))) rfl)).returnsResult (· = [[.integer 2]]) ∧
+      (· = orderedResult [[.integer 3], [.integer 1]]) ∧
+    (mixed.run (query (windowScript (.integer 1) (.integer (-5))) rfl)).returnsResult
+      (· = orderedResult [[.integer 2]]) ∧
     (mixed.run (query (windowScript (.integer (-1)) .null) rfl)).returnsError
       (· = ExecutionError.datatypeMismatch.primaryCode) ∧
     (mixed.run (query (limitOnlyScript (.integer (-1))) rfl)).returnsError

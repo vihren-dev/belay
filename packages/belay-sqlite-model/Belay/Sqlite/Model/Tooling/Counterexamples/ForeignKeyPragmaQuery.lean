@@ -9,21 +9,23 @@ parent schemas. -/
 
 namespace Belay.Sqlite.Model
 
-/-- Canonical result output collapses any nonempty list of empty alternatives to one empty result. -/
-private theorem ofResults_empty (results : List (List (List Value)))
+/-- For every list of ranked results: if {name}`Output.ofResults` of them has no rows, it is
+{name}`Output.rows` of the result without groups. Proof sketch: each result has no rows, so its
+canonical form has no groups ({name}`Bags.Ranked.canon_eq_nil_iff`), and the listed results are
+that one empty result. -/
+private theorem ofResults_empty (results : List (Bags.Ranked (List Value)))
     (empty : (Output.ofResults results).hasNoRows = true) : Output.ofResults results = .rows [] := by
   obtain ⟨nonempty, each⟩ := (Output.hasNoRows_ofResults results).mp empty
+  have canon : results.map Bags.Ranked.canon = results.map fun _ => [] :=
+    List.map_congr_left fun result member => (Bags.Ranked.canon_eq_nil_iff result).mpr (each result member)
   cases results with
   | nil => contradiction
   | cons first rest =>
-    have firstEmpty := each first (by simp)
-    subst first
-    have filtered : (rest.filter fun result => !result.isEmpty) = [] := by
-      apply List.filter_eq_nil_iff.mpr
-      intro result member
-      simp [each result (by simp [member])]
-    have erased : ([] :: rest).eraseDups = [[]] := by simp [List.eraseDups_cons, filtered]
-    simp [Output.ofResults, erased, Resolved.stableSort, Resolved.insertStable]
+    have erased : (([] : Bags.Ranked (List Value)) :: rest.map fun _ => []).eraseDups = [[]] := by
+      simp [List.eraseDups_cons, List.filter_map, Function.comp_def]
+      rw [List.filter_eq_nil_iff.mpr fun _ _ => Bool.false_ne_true]
+      rfl
+    simp [Output.ofResults, Output.listedResults, canon, erased, Bags.stableSort, Bags.insertStable]
 
 /-- For every connection, table choice, statement index and values, the prepared foreign-key
 pragma returns exactly one empty row result if and only if its generated rows are empty.
