@@ -116,6 +116,21 @@ def Query.distinctRecordsCertain (context : EvalContext) (query : Query)
     Certificates.Step.classesSingle (sameRecord collations)
       (records context query (filtered context query rows))
 
+/-- Whether {lit}`SELECT DISTINCT` keeps the same result rows in every order in which SQLite may
+read them: the certainty test of the DISTINCT step ({name}`Certificates.Step.classesSingle` under
+{name}`sameOutput`) on the result rows of the records of the rows that {lit}`WHERE` keeps. Two rows
+of one class must be the same values; their sort values are not compared. So the kept rows are
+certain as a bag, but their order and their sort values can depend on the plan. Only a reader that
+reads neither reads this test (see {lit}`Query.distinctSettled`). Always {lean}`true` for a query
+without {lit}`DISTINCT`. -/
+def Query.distinctRowsCertain (context : EvalContext) (query : Query)
+    (rows : List (List Value)) : Bool :=
+  match query.distinct with
+  | none => true
+  | some collations =>
+    Certificates.Step.classesSingle (sameOutput collations)
+      ((records context query (filtered context query rows)).map Prod.fst)
+
 /-- The result rows of a query over its source rows ({lit}`Query.source`): the records
 ({name}`Query.uniqueRecords`), a stable sort by the {lit}`ORDER BY` terms, the tie groups
 arranged by the certificate ({name}`arrangeTies`), then the window. {lit}`Query.run` gives them

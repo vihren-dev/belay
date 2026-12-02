@@ -25,8 +25,9 @@ def test_permitted_result_verdicts_of_the_judge(runtime_root: Path) -> None:
     `Output.permitted` and the refusals of the readiness check). Each case of a newly permitted
     shape agrees with native SQLite: the sample is a result that SQLite gives. Each control case
     stays `MODEL_UNSUPPORTED`. In some control cases, the `DISTINCT` is in a statement or a source
-    that the model does not cover at this slice. In the others, a result column outside
-    `GROUP BY` is next to an aggregate, which the model does not model."""
+    that the model does not cover at this slice, or its `ORDER BY` key is not a result column, so
+    that SQLite chooses the sort value of a kept row through an index. In the others, a result
+    column outside `GROUP BY` is next to an aggregate, which the model does not model."""
     records = authored_permitted_results.records()
     assert [record["name"] for record in records] == [case.name for case in
                                                      authored_permitted_results.definitions()
