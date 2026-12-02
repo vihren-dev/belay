@@ -10,7 +10,8 @@ A third, negative integer makes the overflow depend on the order.
 
 The controls cover order-dependent overflow, bare columns and `DISTINCT` in writes, sources,
 compound terms, trigger steps and subqueries. An index changes which sort key SQLite keeps
-for duplicate outputs. The cases use `QueryCase` for literal SQL and `ParameterCase` for bindings.
+for duplicate outputs. A grouped query gives equal outputs with different sort keys. Its
+outer `EXISTS` reads whether a row exists. The cases use `QueryCase` and `ParameterCase`.
 """
 
 from conformance.authored_parameters import ParameterCase, integer, records as parameter_records
@@ -29,6 +30,11 @@ ORDERED = ("CREATE TABLE s(id INTEGER PRIMARY KEY, c INTEGER, g INTEGER); "
 `SELECT DISTINCT c FROM s ORDER BY g` through the index and keeps the row `(1, 1)` of the class
 `c = 1`, not the first row `(1, 3)` in the order of the table. So the order of the kept rows is
 `1, 2`, and in the order of the table it is `2, 1`."""
+GROUP_SORT = ("CREATE TABLE s(c TEXT COLLATE NOCASE, g, n); "
+              "INSERT INTO s VALUES ('A',2,2), ('A',1,0), ('a',1,2), ('B',3,2);")
+"""Two groups project A. The maximum in group 1 has the binary sort key a."""
+GROUP_DISTINCT = "SELECT DISTINCT +c AS k, max(n) FROM s GROUP BY 1,g ORDER BY +c COLLATE BINARY"
+"""The model projects the first row of each group and sorts by its maximum row."""
 ORDER_TRIGGER = ORDERED + (" CREATE TABLE w(k); "
                            "CREATE TRIGGER w_read AFTER INSERT ON w BEGIN SELECT DISTINCT c FROM s ORDER BY g; END;")
 """The rows of `ORDERED`, with a trigger whose step reads the `DISTINCT` of `c` in the order of `g`."""
@@ -112,6 +118,8 @@ def definitions() -> list[QueryCase]:
              (RESULTS,), "jsonb_group_object"),
         case("sum-always-overflows", "SELECT sum(x) FROM s;", (SUM_OVERFLOW,), "sum",
              setup=SUM_PAIR),
+        case("exists-group-sort", f"SELECT EXISTS ({GROUP_DISTINCT});", (DISTINCT, MAX, EXISTS),
+             "order-unread", setup=GROUP_SORT),
         case("having-reads-choice", "SELECT g FROM t GROUP BY g HAVING group_concat(c) = 'acme,ACME'; "
              "SELECT g FROM t GROUP BY g HAVING max(c) = 'A';", (HAVING, GROUP_CONCAT, MAX), "having"),
         case("limit-zero-aggregate", "SELECT group_concat(c) FROM t LIMIT 0; "
@@ -128,8 +136,8 @@ def control_cases() -> list[QueryCase]:
     or `group_concat`, and
     `INSERT ... SELECT`, where SQLite's result differs from the first row of each class) and in a
     reader that does not (`IN` without `LIMIT`, `EXISTS` and a trigger step); and a result column
-    outside `GROUP BY` next to an aggregate, which the model does not model. The SUM control
-    overflows in only some orders."""
+    outside `GROUP BY` next to an aggregate. A grouped `DISTINCT` can keep
+    different sort keys for equal outputs. The `sum` control overflows in only some orders."""
     def case(name: str, sql: str, requirements: tuple[str, ...], *features: str, setup: str = TIES) -> QueryCase:
         """Give a control case its name prefix and the control feature."""
         return QueryCase("permitted-control-" + name, setup, sql, requirements, ("control", *features))
@@ -151,6 +159,8 @@ def control_cases() -> list[QueryCase]:
              "order-unread", setup=ORDER_TRIGGER),
         case("sum-order-overflow", "SELECT sum(x) FROM s;", (SUM_OVERFLOW,), "sum",
              setup=SUM_PAIR + " INSERT INTO s VALUES (-1);"),
+        case("distinct-group-sort", f"SELECT group_concat(k) FROM ({GROUP_DISTINCT});",
+             (DISTINCT, MAX, GROUP_CONCAT), "order-read", setup=GROUP_SORT),
         case("distinct-hidden-sort", "SELECT group_concat(c) FROM "
              "(SELECT DISTINCT c FROM s ORDER BY g);", (DISTINCT, GROUP_CONCAT),
              "distinct", "order-read", setup=ORDERED),

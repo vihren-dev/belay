@@ -24,7 +24,8 @@ def test_permitted_result_verdicts_of_the_judge(runtime_root: Path) -> None:
     """Check the judge's verdict for each authored SQL case. The sample of a permitted result
     and the integer overflow that occurs in every order must agree with native SQLite.
     The controls must give MODEL_UNSUPPORTED. They cover DISTINCT in an uncovered reader,
-    a hidden sort key, a bare column next to an aggregate and order-dependent overflow."""
+    a hidden sort key, different sort keys for equal grouped outputs, a bare column next to an
+    aggregate and order-dependent overflow."""
     records = authored_permitted_results.records()
     assert [record["name"] for record in records] == [case.name for case in
                                                      authored_permitted_results.definitions()
