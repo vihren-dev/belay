@@ -8,7 +8,10 @@ read by hand. For the packages, a script compared the statement (the text before
 read. Prefixes: `B/` = `packages/belay/Belay/Sqlite/`, `M/` =
 `packages/belay-sqlite-model/Belay/Sqlite/Model/`, `T/` = `tests/surface/`.
 
-Notation: `listed(q)` = `query.permittedOn … = none` (the query is listable). `notPermitted(o)` =
+Notation: `listed(q)` = `query.permittedOn … = none`: the statement has no permitted sample. This
+is true for a listable query, and also for a query that the meaning does not cover or whose
+readiness is not `noneFails`; it shows that the query is listable only together with those two
+premises. `notPermitted(o)` =
 `o.isPermitted = false`. `check P` = `(query s one).check (fun result _ => P)
 (ExecutionContext.initial db env)`.
 
@@ -37,7 +40,7 @@ that is now strictly weaker as a statement about SQLite or the model.
 | same | `keyCounts_of_mem` | premise `result ∈ (countQuery …).possibleResults …` | DELETED. Replaced by `keyCounts_of_meaning` (premise `meaningOn … (Bag.ofList rows) result`) | restated (meaning) |
 | same | `countQuery_fails` | `(countQuery …).fails … = false` | DELETED. Replaced by `countQuery_noOverflow` (`overflowOutcome … = some false`) | renamed/restated |
 | T/Queries/Tests/SelectGroupChoices.lean (moved from SelectGroupSupport) | `uniqueRecords_grouped` | over `EvalContext.bound []`, filter+map | generalized over `context` and `certificate : BlockCertificate`, filterMap form | generalized |
-| T/Queries/Tests/SelectHavingCases.lean, SelectAutoCases.lean, SelectProcedureCases.lean | `repeat_customers` (3 copies) | `returnsLists fun result => result.Perm ((groups … scan).filter (1 < len)).map [(group.headD []).getD 1 .null, count])` (HavingCases: `returnsLists (KeptCounts …)`) | `check (∃ rows, result = .ok rows ∧ KeptCounts (·.getD 1 .null) .nocase 1 (db.scanAt 0) rows)` | **[WEAKER]** restated on the meaning. The customer is from SOME row of the group, not the first row. `sql_auto` now needs the hint `keptCounts_of_meaning`. |
+| T/Queries/Tests/SelectHavingCases.lean, SelectAutoCases.lean, SelectProcedureCases.lean | `repeat_customers` (3 copies) | `returnsLists fun result => result.Perm ((groups … scan).filter (1 < len)).map [(group.headD []).getD 1 .null, count])` (HavingCases: `returnsLists (KeptCounts …)`) | `check (∃ rows, result = .ok rows ∧ KeptCounts (·.getD 1 .null) .nocase 1 (db.scanAt 0) rows)` | **[WEAKER]** in SelectAutoCases and SelectProcedureCases: restated on the meaning, and the customer is from SOME row of the group, not the first row. In SelectHavingCases the old claim already permitted each row of the group through `KeptCounts`; there only the observation changes, from `returnsLists` to `check`. `sql_auto` now needs the hint `keptCounts_of_meaning`. |
 | T/Queries/Tests/SelectHavingCases.lean | `KeptCounts` (def) | filter + map | filterMap | equivalent |
 | same | `keptCounts_of_mem` | premise `result ∈ possibleResults` | DELETED. Replaced by `keptCounts_of_meaning` (+ new `keptChoice`) | restated (meaning) |
 | T/Queries/Tests/SelectHavingWitness.lean (moved from SelectHavingCases) | `repeat_witness` | `mixed.run … returnsBag [[acme,2]]` | `(env) check (result = .ok [[acme,2]] ∨ result = .ok [[ACME,2]])` | **[WEAKER]** |
@@ -145,6 +148,7 @@ Claims about results, outputs, `described`, `Holds`, `Succeeds` and `runStatemen
 | M/Queries/Evaluation/SelectRunRule.lean | `Query.run_clean_iff`, `Query.run_single` | condition includes `distinctCertain` | condition without it | restated (fault no longer reads DISTINCT) |
 | M/Queries/Evaluation/SelectAggregateRules.lean | `Query.keepsGroup_of_having` | `keepsGroup context = fun group => …` | stated per `group` and `choice` | generalized |
 | M/Schema/Dispatch/SelectSubqueryRules.lean | `Query.subqueryRun_clean`, `subqueryRun_of_faultless` | `distinctCertain` | `distinctRecordsCertain` | **[WEAKER]** stricter premise (sort values compared) |
+| M/Programs/StatementRunLaws/CertifiedQueryOutputs.lean | `Resolved.Query.simpleTable_checks` | six checks of the simple query have known results, the last one `query.possibleOn 0 {} parameters db [] = some [canon [Bag.ofList (query.results …)]]` | the same six checks and a seventh: `query.permittedOn 0 {} parameters db [] = none` | strengthened (conjunct added) |
 
 judge/claims.json: only adds `corpus-v59` (15 `mustAgree` cases `permitted-*`, forbidden
 DISAGREE/HARNESS_ERROR). No existing entry is changed or removed.
@@ -170,8 +174,8 @@ DISAGREE/HARNESS_ERROR). No existing entry is changed or removed.
 | Group | Verdict | Evidence |
 | --- | --- | --- |
 | M07 aggregation/grouping/DISTINCT/HAVING/order/LIMIT | **(c) loses/weakens** | Order-reading aggregates (`group_concat`, JSON group aggs), `min`/`max` over equal values and the group row now give `.permitted`. The claims are restated over the meaning and are weaker: `repeat_customers`, `counts_witness`, `repeat_witness`, `group_row_claim`, `joined_customers`, `deciding_row_contrast`, ClaimsGroupValues ×4, `numbers_of_a_term`. A `sum` whose overflow depends on the order is now unmodeled: cancelLedger `Fails` is lost, and `sumCents_claims` iffs are lost. Gains: DISTINCT over equal rows that differ is described in a covered block (semantic-subset.md), corpus-v59. |
-| M08 subqueries/derived/CTE/views | **(a) mostly intact; uncertain** | `coveredWith` excludes subqueries, compounds and derived sources, so those keep the old first-row semantics. SelectDerivedSupport, SelectSubquerySupport and SuccessBalanceSubqueries changed in proof only. But `Query.subqueryRun_clean` / `_of_faultless` now require `distinctRecordsCertain` (it also compares sort values), which is stricter than `distinctCertain`. A DISTINCT … ORDER BY subquery whose classes differ only in sort values may now be refused. Not checked whether any pre-existing claim or corpus case hits this. |
-| M10 JSON | **(c) weakens (by construction); evidence of tests intact** | `json_group_array`/`json_group_object` over rows in different orders now give `.permitted` (semantic-subset.md, corpus-v59 `permitted-json-group-array`). No JSON test statement changed in the diff, so existing JSON claims still check. Not verified: whether older conformance corpora with JSON group aggregates still give `.rows`. `ViewObservation` compares the `.permitted` sample natively, so the corpora probably still agree. |
+| M08 subqueries/derived/CTE/views | **(c) loses by rule; instances intact** | The scoring rule gives zero for a stronger premise, and both subquery laws get one (see the end of this row). `coveredWith` excludes subqueries, compounds and derived sources, so those keep the old first-row semantics. SelectDerivedSupport, SelectSubquerySupport and SuccessBalanceSubqueries changed in proof only. But `Query.subqueryRun_clean` / `_of_faultless` now require `distinctRecordsCertain` (it also compares sort values), which is stricter than `distinctCertain`. A DISTINCT … ORDER BY subquery whose classes differ only in sort values may now be refused. Not checked whether any pre-existing claim or corpus case hits this. |
+| M10 JSON | **(c) weakens (by construction); evidence of tests intact** | `json_group_array`/`json_group_object` over rows in different orders now give `.permitted` (semantic-subset.md, corpus-v59 `permitted-json-group-array`). No JSON test statement changed in the diff, so existing JSON claims still check. Not verified: whether older conformance corpora with JSON group aggregates still give `.rows`. The agreement of those cases is not verified here. |
 | S03 programs | **(c)** | `Run.returnsResult_query_iff`, `check_query_returnsResult_iff` gain `notPermitted`; `mem_selectedValues`, `sendReached_single` gain premises; `Sql.decidableCheck`/`decidableSucceedsFrom` noncomputable; `queryResult` reads only the sample of `.permitted`. `customer_present` moved to the premise-free direction `Run.check_query_of_returnsResult`. |
 | S04 claims over every database | **(c)** | `Holds`/`Empty` are false at `.permitted` (`Output.returnsResult`): `balance_of_bounds` weakened, `sumCents_claims` iffs lost, `Holds.iff_query`/`Empty.iff_query` gain `listed`, `bridge_instance` gains a catalog premise. `Succeeds` is restated over `runScriptPermits` (`balance_ok` unchanged). |
 | S05 counterexamples | **(c) or unknown** | `#sql_check` screen is three-valued: it cannot decide a run with `.permitted` and reports "undecided" (CheckPermittedScreen.lean). The `Run.query_returnsResult_*`, `QueryBridge` and `check_query_catalog_rows` laws gain `listed`. `compileScreen` is renamed `compileScreens`. Replay `outputJson` gets a `permitted` arm. Old screen/search tests still pass, with no removed expectations found (CounterexampleSearch changes only a match arm). Not analysed: whether any refutation that worked before is now undecided. |
@@ -179,12 +183,16 @@ DISAGREE/HARNESS_ERROR). No existing entry is changed or removed.
 | S07 fresh-run claims | **(c) by rule; tests intact** | `Output.hasRows`/`hasNoRows` are false at `.permitted`, so `holdsSince … hasRows` on a non-listable query cannot be proved. `outputOn_hasRows`/`resolvedStepOutput_query_hasRows*` gain `listed`. No assertion test changed. |
 | S08 migration patterns | **(c) by rule; instances intact** | `sendStatements_single_observations` (+`samePermits`), `translatesAt_of_outputs` (+`permits`), `Output.Equivalent` no longer reflexive at `.permitted` (`equivalent_equivalence` deleted, `of_eq` + premise). MigrationFrameBoundaries `constant_branch` is generalized only. |
 | S09 effect rules & automation | **(c)** | `mem_selectedValues` (+`notPermitted`), `sendReached_single` (+`listed`), `AddCustomerSite.selectListed` adds a premise to the `addCustomer_*` claims, `check_send_single_of_step` gets a premise, and `repeat_customers` under `sql_auto` now needs a hint. Gains: `sql_listed`, `sql_run` permitted rules. |
-| S10 query laws | **(c) by rule; instances intact** | `DerivedColumnMigration.translatesAt_of_outputs` gains the equal-predicates premise. The new `DerivedColumnReads.lean` (+36) presumably discharges it, but this was not verified line by line. NOT IN / NOT EXISTS laws: no statement change found. |
+| S10 query laws | **(c) by rule; instances intact** | `DerivedColumnMigration.translatesAt_of_outputs` gains the equal-predicates premise. The two proofs in `DerivedColumnQueries.lean` apply `runScriptPermits_iff_of_output_eq` for it, and the lemmas `Site.LookupMove.listed` and `Site.ReadPreserved.listed`, added to `DerivedColumnReads.lean`, give its premises. NOT IN / NOT EXISTS laws: no statement change found. |
 
-Matches ADR 0035 D13's prediction (M07, M08, M10, S03, S04, S06–S10 score zero; S05 unknown), with
-one difference: in slice 2 M08 shows no restated claim. Its only change is the stricter
-`distinctRecordsCertain` premise in the subquery rules. D13 expected the M08 losses (#494, derived
-sources) in a later slice.
+Matches the prediction of ADR 0035 D13 (M07, M08, M10, S03, S04, S06 to S10 score zero; S05
+unknown). For M08, the loss measured in slice 2 is the stricter premise
+`distinctRecordsCertain` of the two subquery laws. D13 expects more M08 losses (issue 494,
+derived sources) in slice 3; those are not measured here.
+
+The table has the 11 groups that D13 names. For the other 19 groups (S01, S02, S11 to S17, M01
+to M06, M09, M11 to M13), the comparison of section 1 found no changed claim in their evidence.
+No separate audit of each of these groups was made, so their retention has this evidence only.
 
 ## 3. Other observations
 

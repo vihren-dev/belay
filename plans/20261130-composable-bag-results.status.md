@@ -546,8 +546,9 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   the owner decided on 2026-12-02 to correct the sentence a fifth time after the stop of the
   four-round rule. Tests: `tests/docs_test.py`, `tests/restriction_registry_test.py`.
 - 2026-12-02, records of the end of slice 2: `docs/records/adr-0035-slice-2-changed-claims.md`
-  lists each changed claim with its restatement (owner decision 13) and the evidence for each
-  capability group. The milestone row of slice 2 is in
+  lists each changed claim with its restatement (owner decision 13) and the evidence for the
+  11 capability groups that ADR 0035 D13 names; for the other 19 groups the comparison of the
+  statements found no changed claim, and no separate audit was made. The milestone row of slice 2 is in
   `docs/development/lean-simplification-goal.md`. Open at the end of slice 2:
   - `just verdict` stops, because corpus 59 and the judge differ from
     `integrity/judge.lock.json`. The lock change belongs to the judge pull request.
