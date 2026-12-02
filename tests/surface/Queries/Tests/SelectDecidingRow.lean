@@ -12,6 +12,7 @@ namespace SelectExtremumCases
 open Belay.Sqlite
 open Belay.Sqlite.Model hiding Database
 open SelectGroupCases SelectCountCases
+open Belay.Sqlite.Model.Bags (Bag Ranked)
 
 /-- The grouped query whose {lit}`min` call decides the row of each group. -/
 def minByCustomer : Script := sql r"SELECT customer, min(amount) FROM orders GROUP BY customer"
@@ -87,6 +88,22 @@ theorem deciding_row_contrast (env : Env) :
     rw [← same] at below
     exact below
 
+/-- Witness of the model gap of {name}`deciding_row_contrast`: on {name}`mixed`, the meaning of
+{name}`minByQuery` over the stored rows permits the result whose group of {lit}`acme` has the
+customer {lit}`'acme'` of the first row next to the least amount 5 of the second row, and then
+{lit}`zeta` with 7. SQLite reads {lit}`'ACME'`, the row of the least amount. Proof sketch: a
+certificate that reads the customer of the first row of the group passes the check over the rows
+({name}`Resolved.Query.checkOn`), which the kernel evaluates, and
+{name}`Resolved.Query.checkOn_sound` gives a permitted result. -/
+theorem deciding_row_witness :
+    ∃ permitted, minByQuery.meaningOn (Resolved.EvalContext.bound [])
+        (Bag.ofList (ordersRows mixed)) permitted ∧
+      permitted.canon = (Ranked.ofBag (Bag.ofList [[Value.text [97, 99, 109, 101], .integer 5],
+        [.text [122, 101, 116, 97], .integer 7]])).canon :=
+  Resolved.Query.checkOn_sound (certificate := { groups := [(ordersRows mixed |>.take 2,
+      { columnRows := [(0, (ordersRows mixed).head!)] })] }) rfl (by decide +kernel)
+
 #print axioms deciding_row_contrast
+#print axioms deciding_row_witness
 
 end SelectExtremumCases

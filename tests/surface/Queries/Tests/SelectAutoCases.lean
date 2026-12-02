@@ -6,8 +6,9 @@ set_option doc.verso true
 proved by {lit}`sql_auto` with the catalog fact as its only hint, except A10, whose result SQLite
 may read from any row of a group and which needs one more hint. The route {lit}`sql_select`
 closes each claim except A10, which the route {lit}`sql_run` closes first, and the info message
-offers that call as the replacement. The module {lit}`SelectProcedureCases` proves the same claims
-with {lit}`sql_select` and the same hints, so the replacement needs no route search. -/
+offers that call as the replacement; an example proves A10 with that call. The module
+{lit}`SelectProcedureCases` proves the same claims with {lit}`sql_select` and the same hints, so
+the replacement needs no route search. -/
 
 namespace SelectAutoCases
 open Belay.Sqlite
@@ -87,6 +88,15 @@ theorem repeat_customers (db : Database) (env : Env) (schema : db.HasCatalog ord
         SelectHavingCases.KeptCounts (·.getD 1 .null) .nocase 1 (db.scanAt 0) rows)
       (ExecutionContext.initial db env) := by
   sql_auto [schema, SelectHavingCases.keptCounts_of_meaning]
+
+/-- The replacement that the info message of {name}`repeat_customers` offers closes the same
+claim. -/
+example (db : Database) (env : Env) (schema : db.HasCatalog orders) :
+    (query SelectHavingCases.repeatCustomers SelectHavingCases.repeatCustomers_one).check
+      (fun result _ => ∃ rows, result = .ok rows ∧
+        SelectHavingCases.KeptCounts (·.getD 1 .null) .nocase 1 (db.scanAt 0) rows)
+      (ExecutionContext.initial db env) := by
+  sql_run [schema, SelectHavingCases.keptCounts_of_meaning]
 
 /-- info: Replace sql_auto with its steps:
   [apply] sql_select [schema] -/
