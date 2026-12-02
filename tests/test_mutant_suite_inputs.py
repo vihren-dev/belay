@@ -70,7 +70,8 @@ def test_every_mutant_suite_has_a_module_list() -> None:
 
 
 def source_files(source: Path) -> set[str]:
-    """The files of a Nix source tree, as paths relative to its root."""
+    """The files of a Nix source tree, as paths relative to its root, so that the test can
+    compare the trees of two suites, which have different store paths."""
     return {str(path.relative_to(source)) for path in source.rglob("*") if path.is_file()}
 
 
@@ -103,5 +104,5 @@ def test_mutant_suite_sources_hold_only_their_modules_and_the_lean_packages() ->
         modules = {name.replace(".", "/") + ".py" for name in declared_modules()[suite]}
         assert outside == common | set(suite_files(suite)) | modules, (
             suite, sorted(outside ^ (common | set(suite_files(suite)) | modules)))
-        lean = {name.split("/")[1] for name in files if name.startswith("packages/")}
+        lean = {name.split("/")[1] for name in files - outside}
         assert lean == {"belay-sqlite-model", "verifier-conformance"}, (suite, lean)
