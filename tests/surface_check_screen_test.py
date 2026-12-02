@@ -47,10 +47,8 @@ def test_screen_reports_permitted_runs_as_undecided(runtime_root: Path, tmp_path
     tests cannot decide gives the reason (TestOutcome.implies in CheckScreen.screenBody), and a
     negation of a claim about a program has a compiled screen (SufficientTest.not). A premise
     about a program that holds is certified by its test (CounterexampleWitness.premiseCertified).
-    After the first undecided candidate, the search stops only at a refuted one: a claim that more
-    than a thousand candidates leave undecided is refuted by a later one within the time limit of
-    ten seconds. The search needs about two seconds; a search that starts again after each
-    undecided candidate needs more than a minute."""
+    The late-counterexample command traces each candidate-generation pass. It finds and certifies
+    a counterexample in two passes, including the pass that records the first undecided reason."""
     result = run_command(surface_command(runtime_root, fixture_file("CheckPermittedScreen.lean"),
                                          tmp_path), cwd=tmp_path, timeout=180)
     assert result.returncode == 0, result.diagnostic()
@@ -70,4 +68,5 @@ def test_screen_reports_permitted_runs_as_undecided(runtime_root: Path, tmp_path
     false_answer(blocks["tested-premise"])
     false_answer(blocks["negation"])
     false_answer(blocks["late-counterexample"])
+    assert result.stdout.count("[sql.check.samples] Generate candidates") == 2, result.stdout
     assert "error" not in result.stdout.lower(), result.stdout

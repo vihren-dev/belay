@@ -115,14 +115,12 @@ abbrev fewKeys (db : Database) : Prop :=
 {name}`fewKeys` holds, a candidate with two different values in {lit}`t` is undecided, and only a
 candidate with three rows in {lit}`s` is a counterexample. The targeted candidates have at most
 two rows in a table.
-With three rows in a table, the search visits more than a thousand undecided candidates first:
-those with fewer than three rows in {lit}`s`. It records the first undecided candidate and then
-stops only at a counterexample, so it finds one with about two seconds of compiled work. A search
-that starts again after each undecided candidate generates the earlier candidates each time; it
-makes about a thousand passes in a minute, so the time limit of ten seconds ends it. -/
+With a maximum of three rows, the search meets an undecided candidate first. Its second pass
+finds a counterexample after many more undecided candidates. -/
 def lateCounterexample : Prop := ∀ db : Database, db.HasCatalog twoTablesSchema →
   oneConcatRowAt db ∧ fewKeys db
 
 set_option sql.checkMaxRows 3 in
-set_option sql.checkTimeLimit 10000 in
+set_option trace.sql.check.samples true in
+set_option sql.checkTimeLimit 30000 in
 labelled_sql "late-counterexample" in #sql_check lateCounterexample
