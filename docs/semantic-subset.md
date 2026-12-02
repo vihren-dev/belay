@@ -150,8 +150,9 @@ and `jsonb_group_object` may read the rows
 of the group in each order, as a `sum`, `avg` or `total` over REAL values may; `min` and
 `max` may give each of the values that compare equal to their result; such a query gives one
 permitted result, and its meaning gives the others, when its readiness check finds that no
-choice fails and its certainty tests do not show that the choices give one result (ADR 0035,
-D6, D9, D11); when the readiness check refuses, for example for a `SUM` that overflows in
+choice fails and the query is not listable (`Query.listable` is false: a certainty test of a
+step before the outermost window does not hold, and the bound `LIMIT` is not 0; ADR 0035,
+D6, D9, D11); a listable query lists its results; when the readiness check refuses, for example for a `SUM` that overflows in
 some orders of the rows, the query is not described. For that
 one result, and in each other query, a column reference outside an aggregate is evaluated,
 in a group that has a row, on the first row of the group in the order of the source (an
