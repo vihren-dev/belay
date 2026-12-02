@@ -1,15 +1,11 @@
 """The conformance run imports no file of laws of the query steps, the evaluation or the dispatch.
 
-The run of the conformance harness classifies each case with the module
-`VerifierConformance.Tooling.Conformance.Classify`, and each mutant of the mutant suites builds
-only the import closure of that module. A law file in the closure makes each mutant build longer
-and lets an edit of a law break the run. So no module of the directories `Queries/Steps`,
-`Queries/Evaluation` and `Schema/Dispatch` of the model in the closure declares a theorem (ADR
-0035, slice 2): the definitions that the run evaluates are in definition files, and their laws
-are in other files. The modules in `EARLIER_LAW_MODULES` were in the closure with their small
-lemmas before slice 2; the list only gets shorter, and the test names an entry that the rule no
-longer needs. The kernel test asks the pinned compiler for the imports of all source files of the
-built model package and of the conformance package in one call (`lean --deps-json`); the unit
+The conformance run classifies each case with `CLASSIFY`, and each mutant of the mutant suites
+builds only its import closure. A law file there makes each mutant build longer and lets an edit
+of a law break the run. So no module of `Queries/Steps`, `Queries/Evaluation` and
+`Schema/Dispatch` of the model in the closure declares a theorem (ADR 0035, slice 2), except
+`EARLIER_LAW_MODULES`, a list that only gets shorter. The kernel test reads the imports of the
+built model package and of the conformance package in one `lean --deps-json` call; the unit
 tests check the rule on a map of imports and the theorem match on text.
 """
 
@@ -40,15 +36,14 @@ EARLIER_LAW_MODULES = frozenset(MODEL + name for name in (
 """The modules that were in the closure with a theorem before slice 2 of ADR 0035: evaluator and
 dispatch definitions with a few lemmas, mostly `simp` lemmas, beside them."""
 THEOREM = re.compile(r"(?<![\w.'])theorem(?![\w'!?])")
-"""The keyword `theorem`, which no identifier can be; `lean_code` removes the quoted names
-`«…»`."""
+"""The keyword `theorem`, which no identifier can be; `lean_code` removes quoted names `«…»`."""
 CHARACTER = re.compile(r"'(?:\\.|[^\\'\n])'")
 """A character literal, which can hold a quotation mark."""
 RAW_STRING = re.compile(r'r(#*)"')
 """The start of a raw string `r#"…"#`, which ends at a quotation mark and the same hashes."""
-NAME_END = re.compile(r"(?:[\w']|(?<=[\w'])[!?])$")
-"""The end of a name before a position: a word character, a prime, or a `!` or `?` after one. A
-`!` alone is the prefix operator. A prime or an `r` after a name end is part of the name."""
+NAME_END = re.compile(r"(?:[\w']|(?<=[\w'])[!?])\Z")
+"""The end of a name: a word character, a prime, or a `!` or `?` after one (a `!` alone is the
+prefix operator). A prime or an `r` after a name end is part of the name."""
 
 
 def skipped_token_end(text: str, index: int) -> int | None:
@@ -162,7 +157,8 @@ def test_theorem_match_sees_attributes_and_modifiers() -> None:
     assert declares_theorem("private/- note -/theorem l : True := trivial")
     assert declares_theorem('def m := r#"""#\ntheorem n : True := trivial')
     assert declares_theorem('def o := !r#"""#.isEmpty\ntheorem p : True := trivial')
-    assert not declares_theorem("def q! := 'x'\ndef r? := q!'")
+    assert declares_theorem('def q := (id\nr#"""#)\ntheorem s : True := trivial')
+    assert skipped_token_end("q!'x'", 2) is None
     assert not declares_theorem("def «a theorem name» := 1")
 
 
