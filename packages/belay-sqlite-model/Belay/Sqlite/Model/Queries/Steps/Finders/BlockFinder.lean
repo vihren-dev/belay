@@ -28,10 +28,10 @@ the records that the window takes from the tie groups that it cuts, both cut gro
 ({lit}`cutTieCandidates`); the first has the default order of the tie groups. The list of the
 decoder proposals has the same over the decoded arrangements of the columns, each first with the tie
 arrangement that the result rows show ({lit}`decodedCutTies`). It is empty when no result column
-decodes and the result rows show the default tie arrangement. The number of arrangements of a call,
-a result column or the records before {lit}`DISTINCT` grows with the factorial of the number of its
-rows; the number of choices of a cut tie group is at most a binomial coefficient of the number of
-its records; equal records can make it less.
+decodes and the default representatives and tie arrangement cover the shown rows. A call or
+result column can still have factorially many arrangements. For DISTINCT the bound is the product
+of the numbers of different records in its classes. A cut tie group has at most a binomial
+coefficient of choices.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -73,10 +73,27 @@ def Query.decodedTies (context : EvalContext) (query : Query) (rows : List (List
   ((decodedCutTies Prod.fst skip keep (query.sortedTieGroups context rows certificate)
     shown).filter (!·.isEmpty)).toList
 
+/-- Arrangements that keep one member of each equivalence class of {lit}`same`.
+Choose one distinct value per class. If any member passes {lit}`preferred`, choose only
+among those members. Use {lean}`fun (_ : Nat) => false` to try every value of a numeric class.
+The default representatives give {lean}`(none : Option (List Nat))` on numeric inputs.
+Each other choice moves one copy of each representative to the front of the input. -/
+def representativeOrders {α : Type} [BEq α] (same : α → α → Bool) (preferred : α → Bool)
+    (input : List α) : Proposals (Option (List α)) :=
+  let heads := Bag.firstOfEach same input
+  let choices := heads.map fun head =>
+    let members := (input.filter (same head)).eraseDups
+    let visible := members.filter preferred
+    Proposals.ofList (if visible.isEmpty then members else visible)
+  (Proposals.cartesian choices).map fun picked =>
+    if picked == heads then none else some (picked ++ picked.foldl List.erase input)
+
 /-- The certificates to try over {lit}`certificate`, with each arrangement before {lit}`DISTINCT`
 and each arrangement of the tie groups that the window cuts:
-- the arrangement before {lit}`DISTINCT`, for a {lit}`SELECT DISTINCT` that is not compound: none,
-  then each permutation of the records ({name}`records`);
+- the arrangement before {lit}`DISTINCT`, for a {lit}`SELECT DISTINCT` that is not compound:
+  one member of each class ({name}`representativeOrders`), restricted to the shown output
+  cells for a class that contains a shown row. Without shown rows, the first proposal is
+  the default and does not construct the classes;
 - the tie arrangements: with the result rows {lit}`shown`, first the arrangement that they give
   ({name}`Query.decodedTies`); then each choice of the records that the window takes from each
   tie group that it cuts ({name}`cutTieCandidates` over {name}`Query.sortedTieGroups`), the default
@@ -88,9 +105,13 @@ def Query.orderCandidates (context : EvalContext) (query : Query) (rows : List (
     Proposals BlockCertificate :=
   let found := records context query (filtered context query rows) certificate
   let distincts : Proposals (Option (List Record)) :=
-    if query.distinct.isSome && query.compound.isNone then
-      .cons none fun _ => (Proposals.permutations found).map some
-    else .ofList [none]
+    match query.distinct, query.compound with
+    | some collations, none =>
+      let orders := fun preferred => representativeOrders (sameRecord collations) preferred found
+      match shown with
+      | none => .cons none fun _ => (orders (fun _ => false)).drop1
+      | some target => orders fun record => target.contains record.1
+    | _, _ => .ofList [none]
   distincts.flatMap fun distinct =>
     let arranged := { certificate with distinct }
     let decoded := (shown.map (query.decodedTies context rows · arranged)).getD []
@@ -118,14 +139,19 @@ def Query.blockCandidates (context : EvalContext) (query : Query) (rows : List (
   from each row of the result in turn ({name}`Query.decodedColumns`, each tie group in the order
   of {name}`rowOrder`), and proposes {name}`Query.blockCandidates` with these arrangements and
   the arrangements of the cut tie groups that the result rows give; it proposes nothing when it
-  decodes no column and the result rows give no tie arrangement for the default certificate;
+  decodes no column, the default representatives contain each shown row and the result gives no
+  tie arrangement for the default certificate;
 - the candidates are {name}`Query.blockCandidates` without decoded columns and result rows. -/
 def Query.finderOn (context : EvalContext) (query : Query) :
     Finder (query.checkStepOn context) where
   decode rows result :=
     let shown := result.flatMap (·.sample rowOrder)
     let decoded := fun group => query.decodedColumns context group shown
-    if (query.runGroups context rows).any (fun group => !(decoded group).isEmpty) ||
+    let needsRepresentative := query.distinct.isSome && query.compound.isNone &&
+      (let kept := query.uniqueRecords context rows
+       shown.any fun row => !kept.any (·.1 == row))
+    if needsRepresentative ||
+        (query.runGroups context rows).any (fun group => !(decoded group).isEmpty) ||
         !(query.decodedTies context rows shown {}).isEmpty then
       query.blockCandidates context rows decoded (some shown)
     else .nil

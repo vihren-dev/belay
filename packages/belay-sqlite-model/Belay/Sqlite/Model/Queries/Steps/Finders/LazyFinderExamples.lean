@@ -5,13 +5,10 @@ set_option doc.verso true
 /-!
 # Examples of the lazy proposals of the finders of a block
 
-Compiled code evaluates searches with the limit {lit}`1` over twelve source rows of one tie group.
-The finders could propose each of the 479,001,600 permutations of the twelve rows. Each search
-finds its certificate with the first proposal, and the proposals are lazy ({lit}`Proposals`), so
-the search builds none of these permutations and ends fast:
+Compiled searches find a certificate on the first proposal. Their inputs include tie groups
+large enough to make enumeration expensive.
 
-- {lit}`SELECT DISTINCT c1 LIMIT 1`: the candidates arrange the records before {lit}`DISTINCT`.
-  The search does not build these permutations. The first arrangement before {lit}`DISTINCT`
+- {lit}`SELECT DISTINCT c1 LIMIT 1`: each class has one member. The default arrangement
   has twelve tie arrangements, one for each record that {lit}`LIMIT` can take, and the search
   builds only the first.
 - {lit}`SELECT group_concat(c1)` with the rows in reverse order: the decoder reads the
@@ -20,8 +17,9 @@ the search builds none of these permutations and ends fast:
   group, and the candidates could choose the twenty rows that it takes in 137,846,528,820 ways.
   The first candidate is the default order, and the search makes no other choice.
 
-A kernel example shows that the lazy permutations have the order of the strict ones, and a
-compiled search reads the first permutation of 2000 numbers fast.
+The kernel checks the number of DISTINCT choices for twelve records, a nondefault spelling
+and a nondefault sort key. It also checks the order of the lazy permutations. A compiled search
+reads only the first permutation of 2000 numbers.
 -/
 
 namespace Belay.Sqlite.Model.LazyFinderExamples
@@ -68,6 +66,34 @@ def firstTwenty : Query :=
 
 #guard (firstTwenty.finderOn context).search Prod.fst sameCanon fortyRows
     (firstTwenty.rankedRun context fortyRows {}) 1 == .found {}
+
+/-- Twelve identical outputs except for the final spelling, equal under NOCASE. -/
+private def spellings : List (List Value) :=
+  List.replicate 11 [.integer 0, text "a"] ++ [[.integer 0, text "A"]]
+
+/-- The finder checks the last spelling on its first proposal. Its certificate moves one
+copy of that spelling to the front and keeps all eleven copies of the other spelling. -/
+example :
+    let query := { firstDistinct with distinct := some [.nocase] }
+    let input := records context query spellings
+    (query.finderOn context).search Prod.fst sameCanon spellings [Bag.ofList [[text "A"]]] 1 =
+      .found { distinct := some input.reverse } := by decide +kernel
+
+/-- Without a target row, these twelve records have exactly two representative choices. -/
+example : (representativeOrders (sameRecord [.nocase]) (fun _ => false)
+    (records context firstDistinct spellings)).toList.length = 2 := by decide +kernel
+
+/-- Two classes with the same spelling within each class. The last record moves class A
+before class B when the finder chooses its sort key. -/
+private def sortChoices : List (List Value) :=
+  List.replicate 10 [.integer 3, text "A"] ++ [[.integer 2, text "B"], [.integer 1, text "A"]]
+
+/-- The second proposal keeps the last A. Its key puts A first under a limit of one. -/
+example :
+    let query := { firstDistinct with orderBy := byKey }
+    let input := records context query sortChoices
+    (query.finderOn context).search Prod.fst sameCanon sortChoices [Bag.ofList [[text "A"]]] 2 =
+      .found { distinct := some input.reverse } := by decide +kernel
 
 -- The lazy permutations have the order of `permutationsOf`.
 example : (Proposals.permutations [1, 2, 3]).toList = permutationsOf [1, 2, 3] := by decide +kernel
