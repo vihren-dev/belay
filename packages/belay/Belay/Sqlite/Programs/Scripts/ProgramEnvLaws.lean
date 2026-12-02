@@ -13,20 +13,22 @@ namespace Belay.Sqlite
 open Belay.Sqlite.Model
 
 /-- For every start database and two model results with valid final databases, equal
-predicates of permitted results, outputs, value, database, snapshot and settings give equal runs.
-Connection counters
-and clock functions do not occur in the bundle. Proof sketch: replace the equal fields;
-proof irrelevance identifies the validity certificates. -/
+predicates that admit any first permitted sample, outputs, value, database, snapshot and settings
+give equal runs. Connection counters and clock functions do not occur in the bundle.
+Proof sketch: replace equal fields. Proof irrelevance identifies both pairs of proofs. -/
 theorem Run.ofValid_congr {α : Type} (start : Database) {first second : SqlRun α}
     {left right : Bags.Ranked (List Value) → Prop} (meanings : left = right)
     (firstValid : first.connection.state.database.Valid Profile.pinned)
     (secondValid : second.connection.state.database.Valid Profile.pinned)
+    {firstSample : ∀ r, first.outputs.head? = some (.permitted r) → left r}
+    {secondSample : ∀ r, second.outputs.head? = some (.permitted r) → right r}
     (outputs : first.outputs = second.outputs) (value : first.value = second.value)
     (database : first.connection.state.database = second.connection.state.database)
     (snapshot : first.connection.state.snapshot = second.connection.state.snapshot)
     (foreignKeys : first.connection.foreignKeys = second.connection.foreignKeys)
     (recursiveTriggers : first.connection.recursiveTriggers = second.connection.recursiveTriggers) :
-    Run.ofValid start first firstValid left = Run.ofValid start second secondValid right := by
+    Run.ofValid start first firstValid left firstSample =
+      Run.ofValid start second secondValid right secondSample := by
   rcases first with ⟨⟨firstOutputs, ⟨⟨firstDatabase, firstSnapshot, firstClock, firstCounters⟩, firstForeign, firstRecursive⟩⟩, firstValue⟩
   rcases second with ⟨⟨secondOutputs, ⟨⟨secondDatabase, secondSnapshot, secondClock, secondCounters⟩, secondForeign, secondRecursive⟩⟩, secondValue⟩
   simp only at outputs value database snapshot foreignKeys recursiveTriggers

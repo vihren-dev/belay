@@ -75,7 +75,7 @@ example : (two.run (send failsSecond)).outputs = (two.raw.run failsSecond).outpu
     (two.run (send failsSecond)).value = some (two.raw.run failsSecond).outputs := by decide +kernel
 example (s : Script) : two.run s = Run.ofValid two (SqlRun.ofScript (two.raw.run s))
     (Script.run_database_valid s two Env.default)
-    ((send s).firstPermits none 0 two.raw.connection) :=
+    ((send s).firstPermits none 0 two.raw.connection) (s.run_sampled none 0 two.raw.connection) :=
   Database.run_script_default two s
 example (p : Sql Bool) : p.run two = two.run p := rfl
 example (s : Script) (env : Env) : two.run s env = (send s).run two env := rfl

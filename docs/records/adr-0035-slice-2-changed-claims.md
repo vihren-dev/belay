@@ -231,6 +231,10 @@ milestone record gives them the status unknown, with no point, until they are ch
 
 ## 4. D9 amendment check on 2026-12-02
 
+S05: The successful-result screen again refutes `asciiClaim` on the ASCII NOCASE witness.
+The run permits its nonempty sample, which refutes `Empty`. A sample that satisfies the
+property leaves the screen undecided.
+
 | Claim | Outcome after amendment |
 | --- | --- |
 | `Run.returnsResult_query_iff`, `check_query_returnsResult_iff`, `bridge_instance` | Restored. Each applies to a single SELECT without a premise that the output lists the results. The bridge checks the row list in sample order for each ranked result. |
