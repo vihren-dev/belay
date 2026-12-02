@@ -93,9 +93,9 @@ def representativeOrders {α : Type} [BEq α] (same : α → α → Bool) (prefe
 and each arrangement of the tie groups that the window cuts:
 - the arrangement before {lit}`DISTINCT`, for a {lit}`SELECT DISTINCT` that is not compound:
   one member of each class ({name}`representativeOrders`). If the class contains a member
-  whose output row occurs in the target, choose only among such members.
-  Without a target, the first proposal is
-  the default and does not construct the classes;
+  whose output row occurs in the result rows {lit}`shown`, choose only among such members.
+  When {lit}`shown` is {lit}`none`, the first proposal is the default and does not construct
+  the classes;
 - the tie arrangements: with the result rows {lit}`shown`, first the arrangement that they give
   ({name}`Query.decodedTies`); then each choice of the records that the window takes from each
   tie group that it cuts ({name}`cutTieCandidates` over {name}`Query.sortedTieGroups`), the default
