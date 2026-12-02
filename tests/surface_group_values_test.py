@@ -11,8 +11,9 @@ pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_
 
 
 def test_row_of_a_group_in_the_kernel(runtime_root: Path, tmp_path: Path) -> None:
-    """`GroupRow.lean` and `Queries/Select/GroupAssociation.lean`: kernel-checked queries read the row of the
-    maximum, the row of the last distinct call, and the first row for an associated expression column; the
+    """`GroupRow.lean` and `Queries/Select/GroupAssociation.lean`: kernel-checked queries give permitted
+    outputs whose sample reads the row of the maximum, the row of the last distinct call, and the first row
+    for an associated expression column, as SQLite does, while the model permits each row of the group; the
     general law gives the first row without a deciding call. No proof uses an unchecked axiom."""
     result = run_command(surface_command(runtime_root, fixture_file("ClaimsGroupValues.lean"), tmp_path),
                          cwd=tmp_path, timeout=120)
