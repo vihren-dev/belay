@@ -2,8 +2,11 @@
 
 Created 2026-11-30.
 Task: [20261130-composable-bag-results.task.md](20261130-composable-bag-results.task.md).
-Specification: [ADR 0035](../docs/adr/adr-0035-composable-bag-results.md). Status: OPEN, slice 2
-in progress.
+Specification: [ADR 0035](../docs/adr/adr-0035-composable-bag-results.md). Status: OPEN. The
+implementation of slice 2 is complete in the local line. Outstanding: the checks of the end of the
+slice and of the task, the two pull requests, and the owner decision on the loss in group S02
+(compiled decisions of query claims). The owner decided on 2026-12-02 to stop after slice 2: slice 3
+does not start.
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module),
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/` (new in slice 1),
@@ -558,7 +561,8 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     the import closure of the case classification now has laws of `Queries/Steps` about the
     code that the mutants change (through `Schema/Dispatch/PermittedOutput.lean`). The next
     change separates the definitions that the classification runs from these laws.
-- 2026-12-02, end of slice 2 in the main line. Not yet recorded above:
+- 2026-12-02, the implementation of slice 2 is complete in the main line; the checks of the end
+  of the slice are outstanding. Not yet recorded above:
   - Parts P and Q: the split of the definitions that the case classification runs from the
     laws of `Queries/Steps`, so that the mutants `count_counts_null`, `having_keeps_null` and
     `aggregate_first_row` build again, and the corrections after the external review.
@@ -580,7 +584,8 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     meaning. Weaker: `AddCustomerSite`. Not restored: the aggregate claims (group counts,
     HAVING, extrema, NULL aggregates, the ledger instances); each needs a proof over each
     permitted row order. Lost: compiled code cannot decide a claim about a query; the kernel
-    decides it on listed outputs. This loss needs an owner decision.
+    decides it on listed outputs. ADR 0035 D13 puts this loss in the essential group S02, which
+    then scores zero. This loss needs an owner decision.
     Record: `docs/records/adr-0035-slice-2-changed-claims.md`.
   - The line is on the head of pull request 503 (slice 1).
   - Milestone row "End of ADR 0035 slice 2" in `docs/development/lean-simplification-goal.md`.
