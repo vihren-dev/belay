@@ -28,11 +28,16 @@ theorem Database.source_first_of_catalog {db catalog : Database} (schema : db.Ha
   rw [scan]
   exact Resolved.Query.source_first context selected db.raw position _ sources table
 
-/-- For every SELECT that resolves on a shared catalog to a calm query without subqueries,
-suppose that the meaning covers it, its window binds and its sources give rows without a possible
-fault. Suppose that the bound query cannot overflow on those rows. Then the SELECT resolves to
-the same query on the connected database, its context contains the bound values alone, and it
-satisfies {name}`Connection.SelectReady` there.
+/-- For every connection, catalog database, SELECT statement and list of parameter values,
+suppose that the connection's database has the catalog of the catalog database. On that catalog,
+the statement resolves to a calm query without subqueries. Suppose that the meaning covers it,
+its window binds to a query, and its sources in the context of the values give rows whose fault
+is not {name}`Resolved.Fault.may`. The bound query must have no overflow on these rows.
+Then, for some resolution state after the statement:
+* the statement resolves on the connection to the same query without subqueries and that state;
+* at clock value 0 the query context is the context of the bound values;
+* {name}`Connection.SelectReady` holds at clock value 0 for the given values, source rows and
+  bound query.
 Proof sketch: {name}`select_resolution_of_same_catalog` transfers resolution. Calm expressions
 have no fault by {name}`Resolved.Statement.Calm.faultless_nil`. Apply
 {name}`Connection.SelectReady.of_faultless` to the bound window and the given source. -/
@@ -76,9 +81,12 @@ theorem Connection.readyRead_of_catalog {connection : Connection}
 
 /-- For every one-statement SELECT on a database with the given catalog, suppose that it resolves
 to a calm, covered query without subqueries. Its window must bind, its sources must give rows
-without a possible fault, and its bound query must have no overflow on those rows. If the post
-holds for every arrangement of every result of {name}`Resolved.Query.meaningOn` and every next
-output that shows its canonical form, the query checks the post at the given state.
+without a possible fault, and its bound query must have no overflow on those rows. For every ranked
+result that the resolved query permits on the bag of those source rows in the context of the
+bound values ({name}`Resolved.Query.meaningOn`), consider each list that arranges that result
+and each output that shows its canonical form. Suppose that the post holds for the successful
+list at the next state with that output and the original connection ({name}`ExecutionContext.next`).
+Then the query checks the post at the given state.
 Proof sketch: {name}`Connection.readyRead_of_catalog` supplies resolution and readiness.
 Apply {name}`Sql.check_query_meaning` in the context of the bound values. -/
 theorem Sql.check_query_ready_catalog_sources {script : Script} {one : script.statements.length = 1}
