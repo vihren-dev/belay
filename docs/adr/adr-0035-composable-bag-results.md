@@ -622,8 +622,9 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   query is listable only when the lookup of its source rows succeeds (`Query.listable`). A
   test may be conservative, so a query whose result depends on no choice can be not listable
   (D13, kind ii). For a listable query the inputs of the window are certain or the window is
-  empty, and the listing law holds for the query `bound` that `Query.bindWindow` gives with
-  the values of the context, because `possibleResults` reads only a literal window:
+  empty, and the listing law holds for a query that is not compound and has no derived
+  source. The law is about the query `bound` that `Query.bindWindow` gives with the values of
+  the context, because `possibleResults` reads only a literal window:
   `listable → (r ∈ bound.possibleResults ↔ ∃ r', meaning r' ∧ r'.canon = r)`
   (`Query.mem_possibleResults_iff_meaning`), from the theorems of D1, the certainty laws of D4
   and `mem_windowResults`.
