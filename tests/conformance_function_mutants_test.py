@@ -31,9 +31,13 @@ def test_every_text_function_mutant_changes_a_verdict(runtime_root: Path) -> Non
     measure_set(runtime_root, [authored_text_functions], [(function_mutants.MUTANTS, function_mutants.TARGETS)])
 
 
+NUMERIC_FUNCTION_BATCH = 1
+"""Three numeric function builds in one test took up to 338 seconds."""
+
+
 @pytest.mark.parametrize(("cases", "group"),
                          mutant_groups(authored_numeric_functions, numeric_function_mutants,
-                                       numeric_function_mutants.MUTANTS, 1))
+                                       numeric_function_mutants.MUTANTS, NUMERIC_FUNCTION_BATCH))
 def test_every_numeric_function_mutant_changes_a_verdict(
         runtime_root: Path, cases: ModuleType, group: tuple[Mutants, Targets]) -> None:
     """The authored cases of the exact numeric functions notice every changed rule

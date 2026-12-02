@@ -45,9 +45,17 @@ def test_every_index_and_without_rowid_mutant_changes_a_verdict(runtime_root: Pa
                  (without_rowid_mutants.MUTANTS, without_rowid_mutants.TARGETS)])
 
 
+COLLATION_BATCH = 1
+"""Three collation builds in one test took up to 318 seconds."""
+
+
+ROW_WRITE_BATCH = 2
+"""Seven row-write builds in one test took up to 300 seconds."""
+
+
 @pytest.mark.parametrize(("cases", "group"),
                          mutant_groups(authored_collations, collation_mutants,
-                                       collation_mutants.MUTANTS, 1))
+                                       collation_mutants.MUTANTS, COLLATION_BATCH))
 def test_every_collation_mutant_changes_a_verdict(
         runtime_root: Path, cases: ModuleType, group: tuple[Mutants, Targets]) -> None:
     """The authored collation cases notice every changed rule of collations
@@ -90,7 +98,7 @@ def test_every_drop_mutant_changes_a_verdict(runtime_root: Path) -> None:
 @pytest.mark.parametrize(("cases", "group"), [
     *mutant_groups(authored_writes, write_mutants, write_mutants.MUTANTS,
                    len(write_mutants.MUTANTS), "write"),
-    *mutant_groups(authored_row_writes, row_write_mutants, row_write_mutants.MUTANTS, 2),
+    *mutant_groups(authored_row_writes, row_write_mutants, row_write_mutants.MUTANTS, ROW_WRITE_BATCH),
     *mutant_groups(authored_deletes, delete_mutants, delete_mutants.MUTANTS,
                    len(delete_mutants.MUTANTS), "delete"),
 ])

@@ -8,6 +8,7 @@ from collections.abc import Iterable, Mapping
 from itertools import batched
 from pathlib import Path
 from types import ModuleType
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -15,6 +16,9 @@ from conformance.native_replay import prepare
 from conformance.sql_text import runtime_translator
 from conformance.resolve_mutants import measure
 from conformance.mutation_edits import Mutation
+
+if TYPE_CHECKING:
+    from _pytest.mark.structures import ParameterSet
 
 ROOT = Path(__file__).resolve().parents[1]
 """The repository root, which holds the packages that each mutant copies."""
@@ -27,12 +31,12 @@ Targets = dict[str, tuple[str, ...]]
 
 
 def mutant_groups(cases: ModuleType, table: ModuleType, names: Iterable[str], size: int,
-                  label: str = "") -> list:
+                  label: str = "") -> list["ParameterSet"]:
     """Build disjoint pytest parameters with at most size mutant builds per item.
 
     Use the original target mapping for each selected edit. An unsplit group can keep its label.
     """
-    parameters = []
+    parameters: list[ParameterSet] = []
     for group in batched(names, size):
         mutants = {name: table.MUTANTS[name] for name in group}
         targets = {name: table.TARGETS[name] for name in group}
