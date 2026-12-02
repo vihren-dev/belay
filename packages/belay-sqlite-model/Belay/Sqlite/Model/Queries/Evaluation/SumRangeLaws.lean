@@ -73,10 +73,11 @@ theorem sumOf_no_overflow_of_between (values : List Value) (bound : Int) (collat
       simpa using cells (.integer m) valueMember
   · exact size
 
-/-- For every list of values, nonnegative integer bound and collation as in
-{name}`sumOf_no_overflow_of_between`: the overflow test of {lit}`SUM` over each order of the values
-({name}`sumOrderTest`) gives {name}`RangeExit.never`, so {lit}`SUM` overflows in no order. NULLs
-and REAL values are included. Proof sketch: each value is NULL, an integer within the bound or a
+/-- For every list of values, nonnegative integer bound and collation, if no value makes NOT
+BETWEEN the negative and positive bound true when compared directly, and list length times the
+bound is at most the signed 64-bit maximum: the overflow test of {lit}`SUM` over each order of
+the values ({name}`sumOrderTest`) gives {name}`RangeExit.never`, so {lit}`SUM` overflows in no
+order. NULLs and REAL values are included. Proof sketch: each value is NULL, an integer within the bound or a
 REAL ({name}`Value.numeric_of_not_between`), so its weight is in the 64-bit range and the test
 gives a case; each arrangement keeps both premises, so {name}`sumOf_no_overflow_of_between`
 excludes an overflow in each order, and {name}`sumOrderTest_eq_some_iff` gives the case. -/

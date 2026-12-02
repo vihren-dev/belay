@@ -19,8 +19,9 @@ connection of a database {lit}`db` with some counters, database {lit}`catalog` w
 {lit}`db` has, SELECT statement, query {lit}`selected`, catalog position, catalog table
 {lit}`shape` and values, if the statement resolves on the catalog of {lit}`catalog` to
 {lit}`selected` without subqueries, {lit}`selected` reads only the table at the position, which is
-{lit}`shape`, is calm, not compound, binds no {lit}`LIMIT` or {lit}`OFFSET` parameter, and no
-aggregate overflows in any arrangement of the scanned rows of the table in {lit}`db`, then:
+{lit}`shape`, is calm, not compound, binds no {lit}`LIMIT` or {lit}`OFFSET` parameter, and the
+overflow test of {lit}`selected` ({name}`Resolved.Query.overflowOutcome`) with the values over the
+scanned rows of the table in {lit}`db` gives {lean}`some false`, then:
 
 * the statement resolves on {lit}`connection` to {lit}`selected`, and the meaning covers it;
 * the context of the query at the clock value 0 is the context of the values;
