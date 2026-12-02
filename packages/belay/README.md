@@ -434,9 +434,10 @@ undecided.
 
 In a grouped query, SQLite's query plan chooses the row of a group that a column outside an
 aggregate reads. For a query statement that the meaning covers, the model permits each row of
-the group, for each reader independently, also next to `min` or `max`. The conditions above
-decide whether the output lists the results or is `Output.permitted`; in both cases
-`Sql.check_query_meaning` proves a claim about each result over the meaning.
+the group, for each reader independently, also next to `min` or `max`. When the
+readiness of the query is `noneFails`, the conditions above decide whether the output lists the
+results or is `Output.permitted`, and in both cases `Sql.check_query_meaning` proves a claim
+about each result over the meaning. With another readiness, the rule does not apply.
 
 ## Check a claim before proving it
 

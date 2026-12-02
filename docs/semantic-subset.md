@@ -148,12 +148,14 @@ and no derived source, each such reader may read each row of the group, and the 
 `group_concat`, `string_agg`, `json_group_array`, `json_group_object`, `jsonb_group_array`
 and `jsonb_group_object` may read the rows
 of the group in each order, as a `sum`, `avg` or `total` over REAL values may; `min` and
-`max` may give each of the values that compare equal to their result; when these choices give different results and none of them fails, the output is one
-permitted result and the meaning of the query gives the others (ADR 0035, D9, D11); when
-only some of them fail, for example a `SUM` that overflows in some orders of the rows, the
-query is not described. For that
-one result, and in each other query, a column reference outside an aggregate is evaluated
-on the first row of the group in the order of the source, or,
+`max` may give each of the values that compare equal to their result; such a query gives one
+permitted result, and its meaning gives the others, when its readiness check finds that no
+choice fails and its certainty tests do not show that the choices give one result (ADR 0035,
+D6, D9, D11); when the readiness check refuses, for example for a `SUM` that overflows in
+some orders of the rows, the query is not described. For that
+one result, and in each other query, a column reference outside an aggregate is evaluated,
+in a group that has a row, on the first row of the group in the order of the source (an
+aggregate query without `GROUP BY` over no rows evaluates it on a row of NULL values), or,
 when the query has `min` or `max`,
 the first row that gives the last distinct such call in the order result columns, `ORDER BY`,
 `HAVING` (the last row when the call's operand is NULL on every row); the result column
