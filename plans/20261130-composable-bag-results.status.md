@@ -495,6 +495,52 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   `tests/test_locked_corpora_inventory.py`, `tests/test_nix_test_targets.py`,
   `tests/test_test_ownership.py`.
 
+- 2026-12-02, part F of the owner review (finding 3), in the main line: one bridge
+  rule `Sql.check_query_meaning` for a ready read, with no premise about the form of
+  the output; `Sql.check_query_permitted` is deleted. `Connection.readyRead_of_catalog`
+  and `Script.outputOn_ready_catalog` (a ready read over a catalog does not fail and
+  does not end the run, also with a permitted output); `sumOrderTest_never_of_between`.
+  `sql_run` turns a read into a goal over the meaning when the premises of the rule
+  evaluate. The check for `sorry` in `closesChecked` is new. The README of package
+  `belay` and `docs/semantic-subset.md` describe the choice of the row of a group and
+  of the order of the rows that an aggregate reads.
+  Surface claims that changed (old → new), for the list of the slice:
+  - `customer_counts`, `large_counts`, `repeat_customers`, `min_amount`,
+    `grouped_empty`, `empty_aggregates`, `null_customers`: `returnsLists` → a check
+    over each list that the meaning permits.
+  - `counts_witness`, `repeat_witness`, `deciding_row_contrast`: one output → the
+    customer is `acme` or `ACME`. `deciding_row_witness` is new: the meaning permits
+    `'acme'` next to the least amount of the other row (ADR 0035, D2: a deciding
+    call does not narrow the choice of the row).
+  - `null_having_contrast`: `returnsResult []` → a check of `.ok []`.
+    `group_row_claim`: `[]` → `[]` or `[[2]]`. `joined_customers`: the scan order →
+    a permutation of it.
+  - `sumCents_results` → `sumCents_check` (premise `sumOrderTest = never`);
+    `sumCents_overflow` (premise `sumOrderTest = always`); `sumCents_claims` →
+    `sumCents_fails`. `cancelLedger`: `Fails` → one output `Output.unmodeled`,
+    because only some orders overflow. `integer_cents`: the never premise and a check.
+  - `bridge_instance`: each database → the databases with the catalog of the sample.
+  - `max_row`, `last_call_decides`, `associated_column`, `first_row`
+    (ClaimsGroupValues) and `numbers_of_a_term` (ClaimsExpressionGrouping):
+    `Output.bag` or `Output.ranked` → `Output.permitted` with the sample.
+  - `balance_of_bounds`: `Holds (balance a) db` → the query does not fail and no
+    output ends the run. `Holds` is false there: a SUM over REAL cells depends on
+    the order of the rows, so the output is permitted. `balance_ok` (`Succeeds`)
+    still holds.
+  Not changed, and now out of date: rows A07, A09 and A10 of
+  `docs/records/select-automation-acceptance.md` (a record of an earlier state).
+  Open: the closers of `sql_select` cover the listed and the overflow premises only;
+  `sql_listed` without its list argument gives `unsupportedSyntax`.
+  Tests: `tests/surface_success_test.py`, `tests/surface_permitted_results_test.py`,
+  `tests/surface_group_values_test.py`, `tests/surface_expression_grouping_test.py`,
+  `tests/surface_select_aggregate_test.py`, `tests/surface_select_rules_test.py`,
+  `tests/surface_select_procedure_test.py`, `tests/surface_select_sources_test.py`,
+  `tests/surface_claims_test.py`, `tests/surface_counterexample_test.py`,
+  `tests/surface_check_screen_test.py`, `tests/surface_layers_test.py`,
+  `tests/model_bag_axioms_test.py`, `tests/model_finder_imports_test.py`,
+  `tests/test_model_package.py`, `tests/test_public_doc_inventory.py`,
+  `tests/test_nix_test_targets.py`, `tests/test_test_ownership.py`.
+
 ## Correction of ADR 0035 D3
 
 - D3 gave a type without the proof; the ADR is corrected in the same commit as this note, and
