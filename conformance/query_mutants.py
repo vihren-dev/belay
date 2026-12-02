@@ -30,6 +30,10 @@ RESULTS = SQLITE + "Queries/Evaluation/QueryResults.lean"
 GROUPING = SQLITE + "Queries/Select/QueryAggregates.lean"
 """The aggregates and the grouping terms of a query."""
 
+RESOLUTION_SOURCES = {EXPRESSIONS, FORMS, TABLE_REFERENCES, ORDER_TERMS, GROUPING}
+"""Model files whose query edits belong to the resolution suite."""
+
+
 MUTANTS: dict[str, tuple[str, str, str]] = {
     "null_equals_null": (OPERATORS,
         "  | .is | .isNot =>\n    if left.isNull || right.isNull then truth ((left.isNull && right.isNull) == (operator == .is))\n"
