@@ -1,7 +1,7 @@
 """Structural model facts compile from the model's own sources and Lean's prelude alone.
 
-The `packages` Nix suite runs this file, so the result is reused until the model sources or the
-compiler change (R20 of docs/development/review-checklist.md).
+The packages Nix suite caches this check with its other tests. Its inputs include the model
+sources, the pinned compiler, the test harness and the installed packages that the suite checks.
 """
 
 from collections.abc import Callable
