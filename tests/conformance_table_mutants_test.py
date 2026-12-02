@@ -46,11 +46,11 @@ def test_every_index_and_without_rowid_mutant_changes_a_verdict(runtime_root: Pa
 
 
 COLLATION_BATCH = 1
-"""Three collation builds in one test took up to 318 seconds."""
+"""Maximum collation builds per test. Three builds in one test took up to 318 seconds."""
 
 
 ROW_WRITE_BATCH = 2
-"""Seven row-write builds in one test took up to 300 seconds."""
+"""Maximum row-write builds per test. Seven builds in one test took up to 300 seconds."""
 
 
 @pytest.mark.parametrize(("cases", "group"),
