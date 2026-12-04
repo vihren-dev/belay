@@ -91,6 +91,39 @@ example : (partial_.run (query existsScript rfl)).returnsBag [[.text "acme".toUT
     (partial_.run (query notExistsScript rfl)).returnsBag [[.text "zeta".toUTF8.toList]] := by
   decide +kernel
 
+/-- Rows with equal output cells and different sort keys for the DISTINCT subquery. -/
+private def sortKeys : Database := db! r"
+  CREATE TABLE t(c INTEGER, g INTEGER);
+  INSERT INTO t VALUES (1, 3), (2, 2), (1, 1);"
+
+/-- The inner query of {lit}`EXISTS (SELECT DISTINCT c FROM t ORDER BY g)`. -/
+private def distinctByG : Resolved.Query :=
+  { sources := [.first 0], filter := none, aggregate := false, groupBy := [],
+    columns := [.scalar (.column 0)], names := ["c"], distinct := some [.binary],
+    orderBy := [{ key := .expression (.column 1), descending := false, collation := .binary }],
+    offset := 0, limit := none }
+
+/-- {name}`Resolved.Query.subqueryRun_of_certainRows` gives a faultless true EXISTS on
+{name}`sortKeys`, where the result rows pass the DISTINCT test and the whole records fail it. -/
+example :
+    let ctx := Resolved.EvalContext.bound []
+    let rows := sortKeys.scanAt 0
+    let stmt := Resolved.EvalContext.statement [] sortKeys.raw [distinctByG]
+    distinctByG.distinctRowsCertain ctx rows = true ∧
+      distinctByG.distinctRecordsCertain ctx rows = false ∧
+      (Resolved.Expr.exists 0).eval stmt [] = .integer 1 ∧
+      ((Resolved.Expr.exists 0).evaluate stmt []).2 = .none := by
+  dsimp only
+  refine ⟨by decide +kernel, by decide +kernel, ?_⟩
+  let ctx := Resolved.EvalContext.bound []
+  let source := (distinctByG.sourceAfter ctx [] sortKeys.raw).get (by decide +kernel)
+  have run := Resolved.Query.subqueryRun_of_certainRows ctx sortKeys.raw [] none
+    (query := distinctByG) (bound := distinctByG) (source := source) rfl rfl rfl rfl
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  rw [Resolved.Expr.eval_exists, Resolved.Expr.fault_exists, Resolved.EvalContext.statement_one,
+    run]
+  exact ⟨by decide +kernel, rfl⟩
+
 #print axioms witness_run
 #print axioms witness_empty
 #print axioms customersWhere_returns
