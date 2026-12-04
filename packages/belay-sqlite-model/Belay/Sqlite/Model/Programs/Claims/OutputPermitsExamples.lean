@@ -112,6 +112,18 @@ example (permits : Bags.Ranked (List Value) → Prop) (output : Output) :
   rintro ⟨rows, empty⟩
   simp [output.hasRows_not_hasNoRows permits rows] at empty
 
+/-- With an empty predicate, exactly the row assertion that matches the sample holds. -/
+example (sample : Bags.Ranked (List Value)) :
+    let out := Output.permitted sample
+    (out.hasRows (fun _ => False) = true ↔ sample.toBag.card ≠ 0) ∧
+      (out.hasNoRows (fun _ => False) = true ↔ sample.toBag.card = 0) := by
+  simp [Output.hasRows_iff_returnsResult, Output.hasNoRows_iff_returnsResult, Output.returnsResult]
+
+/-- Every arrangement of the sample is readable even when the predicate admits no result. -/
+example (sample : Bags.Ranked (List Value)) (rows : List (List Value)) :
+    (Output.permitted sample).Permits (fun _ => False) rows ↔ sample.arrange rows := by
+  simp [Output.Permits]
+
 example : permittedBag ≠ unordered := by decide +kernel
 
 end Belay.Sqlite.Model.OutputPermitsExamples
