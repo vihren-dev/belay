@@ -83,8 +83,15 @@ theorem Query.recordsMeaning_of_valid {context : EvalContext} {query : Query}
       simp only [records, h, ite_true]
       rfl
 
-/-- Every permitted bag of records has a certificate naming only the query's groups,
-with valid choices at each named group. A plain query needs no entries.
+/-- For every query, context and list of kept rows, each bag permitted by
+{name}`Query.recordsMeaning` has a block certificate with these properties:
+- For each group entry the query has aggregates, the entry names a group of {name}`queryGroups`,
+  and the entry is valid for that group ({name}`GroupCertificate.Valid`).
+  An empty list of entries imposes no condition on the query.
+- The certificate has no DISTINCT arrangement.
+- Its list of tie arrangements is empty.
+- The bag of its {name}`records` equals the permitted bag.
+
 Proof sketch: choose one witness at each distinct group and store it under that group. -/
 theorem Query.exists_recordCertificate {context : EvalContext} {query : Query}
     {kept : GroupRows} {out : Bag Record} (permitted : query.recordsMeaning context

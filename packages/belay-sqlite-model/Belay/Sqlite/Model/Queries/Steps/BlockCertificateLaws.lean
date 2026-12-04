@@ -53,7 +53,9 @@ theorem distinctMeaning_iff (d : Option (List Collation)) (found : List Record)
       | none => exact .refl _
       | some xs => exact (valid xs rfl).2
 
-/-- Every valid block certificate gives a ranking that the bound block relation permits.
+/-- For every noncompound query, context and list of source rows, if the certificate is valid
+on the rows ({name}`BlockCertificate.Valid`), then {name}`Query.blockMeaning` on their bag
+permits the certificate's {name}`Query.rankedResults`.
 Proof sketch: take its record bag, DISTINCT arrangement and permutation of each tie group. -/
 theorem Query.blockMeaning_of_valid {context : EvalContext} {query : Query}
     {rows : GroupRows} {c : BlockCertificate} (simple : query.compound = none)
@@ -78,7 +80,11 @@ theorem Query.blockMeaning_of_valid {context : EvalContext} {query : Query}
     · change query.rankedResults context rows c = Ranked.map Prod.fst _
       simp [Query.rankedResults, Ranked.map, lists, gs, unique, Function.comp_def]
 
-/-- Every ranking of the bound block on a list of source rows has a valid certificate.
+/-- For every noncompound query, context and list of source rows, each ranking permitted by
+{name}`Query.blockMeaning` on their bag has a certificate with both properties:
+- The certificate is valid on the source rows ({name}`BlockCertificate.Valid`).
+- Its {name}`Query.rankedResults` equals that ranking.
+
 Proof sketch: recover the group entries and DISTINCT order from their respective relations.
 Represent the window by lists with the bags of the sort's tie groups. Distinct tie groups
 share no record, so the certificate retrieves the intended list for every group. -/

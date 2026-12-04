@@ -9,8 +9,8 @@ set_option doc.verso true
 
 These Boolean functions are sufficient tests, for the rows of one group, that each valid choice of
 a reader of one row or of an aggregate call gives the same value (ADR 0035, D2, P4, P5): a true
-result gives one value, and a false result leaves the question open. They are plain functions
-with no law. The call and reader laws connect these decisions to their bag relations.
+result gives one value, and a false result leaves the question open. The call and reader laws
+connect these decisions to their bag relations.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
