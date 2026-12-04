@@ -1,5 +1,3 @@
-import Belay.Sqlite.Model.Certificates.Check
-
 set_option doc.verso true
 
 /-!
@@ -8,9 +6,7 @@ set_option doc.verso true
 {lit}`search` tries candidate choices in list order with a Boolean check and stops at the first
 choice that passes, at the end of the list, or at a limit on the number of checks. The outcome tells
 which of the three occurred ({lit}`SearchOutcome`), so a client can tell a search that stopped at
-its limit from a search that tried each candidate. {lit}`Step.searchWith` uses the Level 1 check
-({name}`Belay.Sqlite.Model.Certificates.Step.checkWith`): a choice that it finds shows that the
-result is permitted. The candidates come from a finder, which has no law. -/
+its limit from a search that tried each candidate. The caller supplies the executable check. -/
 
 namespace Belay.Sqlite.Model.Certificates
 
@@ -95,27 +91,5 @@ Proof sketch: a search that stops at its limit has fewer checks than candidates
 theorem search_ne_stopped (check : C → Bool) {limit : Nat} {cs : List C}
     (enough : cs.length ≤ limit) : search check limit cs ≠ .stoppedAtLimit :=
   fun h => Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (search_stopped check limit cs h).1 enough)
-
-namespace Step
-variable {I R S T : Type}
-
-/-- The search with the Level 1 check ({name}`checkWith`) for a choice that shows that the result
-{lit}`out` is permitted on the input {lit}`l`, with at most {lit}`limit` checks over the candidates
-{lit}`cs`. -/
-def searchWith (s : Step I C R S T) (fails : R → Bool) (same : T → T → Bool) (l : I) (out : T)
-    (limit : Nat) (cs : List C) : SearchOutcome C :=
-  search (fun c => s.checkWith fails same l c out) limit cs
-
-/-- For each lawful step {lit}`s`, functions {lit}`fails` and {lit}`same`, input {lit}`l`, result
-{lit}`out`, limit, candidates and choice {lit}`c`: if the search with the Level 1 check finds
-{lit}`c`, then {lit}`out` is permitted on {lit}`l` under {lit}`same` ({name}`Permitted`).
-Proof sketch: the found choice passes the check ({name}`search_found`), and the check is sound
-({name}`checkWith_sound`). -/
-theorem searchWith_found {s : Step I C R S T} (h : s.Lawful) {fails : R → Bool}
-    {same : T → T → Bool} {l : I} {out : T} {limit : Nat} {cs : List C} {c : C}
-    (found : s.searchWith fails same l out limit cs = .found c) : s.Permitted same l out :=
-  checkWith_sound h (search_found _ limit cs found).2
-
-end Step
 
 end Belay.Sqlite.Model.Certificates

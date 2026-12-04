@@ -7,6 +7,7 @@ import Belay.Sqlite.Model.Queries.Steps.BlockLaws
 import Belay.Sqlite.Model.Queries.Steps.BlockListable
 import Belay.Sqlite.Model.Queries.Steps.BlockListing
 import Belay.Sqlite.Model.Queries.Steps.BlockListingDistinct
+import Belay.Sqlite.Model.Queries.Steps.BlockRelation
 import Belay.Sqlite.Model.Queries.Steps.BlockMeaning
 import Belay.Sqlite.Model.Queries.Steps.BlockStep
 import Belay.Sqlite.Model.Queries.Steps.CallCertain

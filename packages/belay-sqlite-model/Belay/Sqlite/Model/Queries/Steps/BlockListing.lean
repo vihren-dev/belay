@@ -177,6 +177,6 @@ theorem Query.mem_possibleResults_iff_meaningOn {context : EvalContext} {query b
     rfl
   rw [Query.mem_possibleResults_iff_blockStep (Query.bound_simple found simple) literal
     ((Query.listableOn_bound found rows).trans listable)]
-  simp only [Query.meaningOn, found, Option.some.injEq, exists_eq_left']
+  simp only [Query.meaningOn, found, Option.some.injEq, exists_eq_left', Query.blockMeaning_eq]
 
 end Belay.Sqlite.Model.Resolved

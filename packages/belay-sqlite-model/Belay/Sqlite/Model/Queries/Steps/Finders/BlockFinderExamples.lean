@@ -48,7 +48,8 @@ theorem reversed_permitted_on : ∃ permitted,
       permitted.canon = reversed.canon :=
   Query.searchWithOn_found (limit := 1) (c := bFirst)
     (candidates := (concatRows.proposalsOn context lettersAB reversed).toList) rfl
-    (by decide +kernel)
+    ((Proposals.search_toList _ 1 _).symm.trans
+      (show concatRows.findOn context lettersAB reversed 1 = .found bFirst by decide +kernel))
 
 -- The finder over the database reads the source rows of the table, with the same result.
 example : concat.findCertificate context letters none reversed 1 =
