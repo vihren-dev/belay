@@ -13,11 +13,8 @@ namespace Belay.Sqlite.Model.Resolved
 choice is the choice of the certificate of the evaluator ({name}`CallChoice`), its check of a
 choice is {name}`CallChoice.valid`, and its run is {name}`Aggregate.eval` with the choice. So the
 step and the evaluator are one definition, and a valid choice of the step is a valid choice of
-the certificate. Its meaning is the meaning of the step of its form ({lit}`AggregateSteps.lean`):
-{name}`orderFreeStep` for {lit}`count(*)` and {lit}`count(x)`, {name}`minStep` and
-{name}`maxStep`, and {name}`arrangedStep` for each other call. The conditions
-{name}`Certificates.Step.SameResults` between the step and the step of its form give its law and
-its certainty test.
+the certificate. The call relation chooses an extremum value or evaluates an arrangement of the
+rows. The proofs below connect this relation to the step for each form of call.
 -/
 
 open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
@@ -30,7 +27,9 @@ def callMeaning (context : EvalContext) : Aggregate → Bag (List Value) → ND 
     extremumClass collation.compare (rows.map (operand.eval context))
   | .max operand collation, rows =>
     extremumClass (fun a b => collation.compare b a) (rows.map (operand.eval context))
-  | call, rows => rows.aggregate (fun group => call.eval context group)
+  | call@.countRows, rows | call@(.count _), rows | call@(.sum _), rows
+  | call@(.avg _), rows | call@(.total _), rows | call@(.jsonGroupArray ..), rows
+  | call@(.jsonGroupObject ..), rows | call@(.groupConcat ..), rows => rows.aggregate (fun group => call.eval context group)
 
 /-- The step of an aggregate call: its input is the list of the rows of the group, its form is
 {name}`Bag.ofList`, its meaning is {name}`callMeaning`, a choice is valid when
