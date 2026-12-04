@@ -1,12 +1,11 @@
 import Belay.Sqlite.Model.Queries.Select.QueryJoins
 import Belay.Sqlite.Model.Bags.Traverse
-import Belay.Sqlite.Model.Certificates.Step
 
 set_option doc.verso true
 
 namespace Belay.Sqlite.Model.Resolved
 
-open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
+open Belay.Sqlite.Model.Bags
 
 /-!
 # Joins over bags

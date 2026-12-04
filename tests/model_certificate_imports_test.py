@@ -1,9 +1,8 @@
 """The files of the model's certificate module import only each other, the bag module and Lean's
 prelude, and no file of laws imports a finder.
 
-The module `Belay.Sqlite.Model.Certificates` composes steps that choose, with the law that connects
-each step with its meaning, and gives finders, which have no law. It has no SQL types, so it must
-not depend on the rest of the model except the bag module. A finder must not be an import of a
+The certificate module contains bounded search and decisions about equality classes and windows.
+It uses only the bag module and Lean's prelude. A finder must not be an import of a
 file of laws, so that no law can depend on a finder. The files of finders are the files whose names
 begin with `Finder`. The kernel test asks the pinned compiler for the imports of each file
 (`lean --deps`) and uses the helpers of the import test of the bag module. The unit tests check
@@ -49,7 +48,7 @@ def test_problems_accept_the_bag_and_the_certificate_modules() -> None:
     a module of the certificate module, and names a model module outside both."""
     roots = (Path("/model/lib"), Path("/lean/lib"))
     printed = ("/lean/lib/Init.olean\n/model/lib/Belay/Sqlite/Model/Bags/ND.olean\n"
-               "/model/lib/Belay/Sqlite/Model/Certificates/Step.olean\n"
+               "/model/lib/Belay/Sqlite/Model/Certificates/Search.olean\n"
                "/model/lib/Belay/Sqlite/Model/Shared/Execution/Output.olean\n"
                "/model/lib/Belay/Sqlite/Model/CertificatesExtra.olean\n")
     assert import_problems(printed, roots, ALLOWED_MODULES) == [
@@ -61,11 +60,11 @@ def test_finder_problems_name_a_finder_import_of_a_file_of_laws() -> None:
     """`finder_problems` names the finder files that a file of laws imports, also in a subdirectory,
     and accepts each import of a file of finders."""
     roots = (Path("/model/lib"),)
-    printed = ("/model/lib/Belay/Sqlite/Model/Certificates/Step.olean\n"
-               "/model/lib/Belay/Sqlite/Model/Certificates/FinderCombinators.olean\n"
+    printed = ("/model/lib/Belay/Sqlite/Model/Certificates/Search.olean\n"
+               "/model/lib/Belay/Sqlite/Model/Certificates/FinderProposals.olean\n"
                "/model/lib/Belay/Sqlite/Model/Certificates/Sub/FinderSub.olean\n")
     assert finder_problems("CheckExamples", printed, roots) == [
-        "imports the finder Belay/Sqlite/Model/Certificates/FinderCombinators",
+        "imports the finder Belay/Sqlite/Model/Certificates/FinderProposals",
         "imports the finder Belay/Sqlite/Model/Certificates/Sub/FinderSub"]
     assert finder_problems("FinderExamples", printed, roots) == []
 

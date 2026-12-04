@@ -51,7 +51,7 @@ def closeSide (hints : Hints) (goal : MVarId) : TacticM Bool := goal.withContext
     if ← closesWith goal (← `(tactic| decide +kernel)) then return true
   if !type.hasMVar && isPermittedOnNone type then
     if ← closesChecked goal
-        (← `(tactic| sql_listed [Belay.Sqlite.Model.Resolved.Query.listableOn_eq])) then
+        (← `(tactic| sql_listed)) then
       return true
   if !type.hasMVar && isOverflowOutcome type then
     if ← closesChecked goal

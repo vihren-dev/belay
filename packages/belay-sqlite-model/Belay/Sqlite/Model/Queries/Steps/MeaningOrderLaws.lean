@@ -11,7 +11,7 @@ The rules of the order and window phases of a query read the list {lit}`L` that 
 the window of {lit}`OFFSET` and {lit}`LIMIT` over a sorted permutation of the records of the
 evaluator with some valid certificate. The certificate is necessary: for a query that is not
 listable ({lit}`Query.listableOn`), the records of the default certificate can be different
-from the records of the result. The law comes from the law of the block step
+from the records of the result. The law comes from the block completeness law
 ({lit}`Query.exists_certificate_of_meaningOn`) and from the laws of the bag module for the order
 and the window ({lit}`Ranked.exists_sorted_of_arrange_windowLists`), not from the list of
 {lit}`Query.possibleResults`.
@@ -81,7 +81,7 @@ rows, ranked result {lit}`result` that the meaning of the query on the bag of th
 
 The law holds also for a query that is not listable. The fault and the overflow of the run of the
 certificate are not stated.
-Proof sketch: the law of the block step gives a valid certificate whose ranked run is the result
+Proof sketch: the block completeness law gives a valid certificate whose ranked run is the result
 ({name}`Query.exists_certificate_of_meaningOn`); its ranked run is the window of the tie groups
 of the records ({name}`Query.rankedResults`), and
 {name}`Ranked.exists_sorted_of_arrange_windowLists` gives the sorted permutation. -/

@@ -1,26 +1,14 @@
 import Belay.Sqlite.Model.Queries.Evaluation.AggregateValueRules
 import Belay.Sqlite.Model.Queries.Steps.CallCertain
-import Belay.Sqlite.Model.Certificates.Certainty
+import Belay.Sqlite.Model.Bags.Choice
 
 set_option doc.verso true
 
+/-! The permitted representations of a minimum or maximum under a collation. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
-/-!
-# The extremum class of MIN and MAX
-
-{lit}`min` and {lit}`max` give a value of their operand that is not NULL and that no other value
-improves on, under a comparison. Values that compare equal can differ, for example {lit}`'a'` and
-{lit}`'A'` under {lit}`NOCASE`, or {lit}`1` and {lit}`1.0`. SQLite does not say which one it gives,
-so the step gives the class of these values, and the choice is one member of the class (the
-member, not an arrangement). Without a value that is not NULL, the class has only NULL. The
-default member is the value of {name}`extremum`: the first least value in list order, as
-{name}`Aggregate.eval` gives it. The comparison is an argument; {lit}`max` uses the opposite
-comparison.
--/
-
-open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
+open Belay.Sqlite.Model.Bags
 
 /-- Whether {lit}`value` is a member of the extremum class of {lit}`values` under {lit}`cmp`:
 NULL when each value is NULL (also for no value), else a value of the list that is a least value
@@ -75,32 +63,6 @@ theorem extremum_inExtremumClass (cmp : Value → Value → Ordering) [Std.Trans
     · exact .inl rfl
   · exact .inl ⟨Value.eq_null_of_isNull h, spec.1.mp h⟩
 
-/-- The step of the extremum class: its input is the list of the operand values, its choice and
-its run are the member, and its meaning is {name}`extremumClass` of the bag of the values. A
-member is valid when it is in the class ({name}`inExtremumClass`). The default member is the
-{name}`extremum` of the values, the value of {lit}`min` today. -/
-def extremumStep (cmp : Value → Value → Ordering) :
-    Step (List Value) Value Value (Bag Value) Value where
-  form := Bag.ofList
-  shown := id
-  meaning := extremumClass cmp
-  valid := inExtremumClass cmp
-  default := extremum fun a b => cmp a b == .lt
-  stepWith _ value := value
-
-/-- For each comparison that is oriented and transitive: the step of the extremum class is
-lawful. For each list of values, the class of its bag permits exactly the members that are valid,
-and the default member is valid. Proof sketch: the run of a member is the member, so the law is
-{name}`inExtremumClass_iff`; the default is {name}`extremum_inExtremumClass`. -/
-theorem extremumStep_lawful (cmp : Value → Value → Ordering) [Std.TransCmp cmp] :
-    (extremumStep cmp).Lawful where
-  meaning_iff values out := by
-    show extremumClass cmp (Bag.ofList values) out ↔
-      ∃ c, inExtremumClass cmp values c = true ∧ out = c
-    rw [← inExtremumClass_iff]
-    exact ⟨fun h => ⟨out, h, rfl⟩, fun ⟨_, h, e⟩ => e ▸ h⟩
-  valid_default := extremum_inExtremumClass cmp
-
 /-- For each comparison that is oriented and transitive, list on which {name}`extremumCertain` is
 true and member of the extremum class of the list: the member is the {name}`extremum`. Proof
 sketch: a NULL member means that each value is NULL, so the extremum is NULL
@@ -116,13 +78,5 @@ theorem eq_extremum_of_certain (cmp : Value → Value → Ordering) [Std.TransCm
   · have := List.all_eq_true.mp certain value m
     simp only [least, Bool.not_true, Bool.false_or, beq_iff_eq] at this
     exact this
-
-/-- The certainty test of the step of the extremum class: {name}`extremumCertain`. When it is
-true, each valid member is the {name}`extremum`, so each valid choice shows the same value. -/
-def CertaintyTest.extremumStep (cmp : Value → Value → Ordering) [Std.TransCmp cmp] :
-    CertaintyTest (Resolved.extremumStep cmp) where
-  test := extremumCertain cmp
-  same_result _ ht _ _ v₁ v₂ :=
-    (eq_extremum_of_certain cmp ht v₁).trans (eq_extremum_of_certain cmp ht v₂).symm
 
 end Belay.Sqlite.Model.Resolved

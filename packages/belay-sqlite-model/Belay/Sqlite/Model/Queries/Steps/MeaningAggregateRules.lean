@@ -71,7 +71,7 @@ result that the meaning permits ({name}`Query.meaningOn`): some choice of the gr
 that {lit}`WHERE` keeps is valid for that group ({name}`GroupCertificate.Valid`), and the result
 is one group of one row, the row of that group with the choice ({name}`Query.groupRecord`). This
 holds also when no row is kept, and for each {lit}`ORDER BY` and {lit}`DISTINCT`.
-Proof sketch: the law of the block step gives a valid certificate whose ranked run is the result
+Proof sketch: the block completeness law gives a valid certificate whose ranked run is the result
 ({name}`Query.exists_certificate_of_meaningOn`); the records are one record
 ({name}`Query.uniqueRecords_ungrouped`), whose one tie group the window keeps
 ({name}`Ranked.arrangeGroups_single`); the choice of the group is valid
