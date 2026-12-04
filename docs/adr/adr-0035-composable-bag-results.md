@@ -215,18 +215,20 @@ The theorems:
 **How the theorems are proved.** Amended on 2026-12-04 for issue 524; the amendment awaits
 the owner's acceptance. The meaning and the evaluator are two definitions, and the theorems are
 not proved for each shape of a query. The meaning of a block is one relation over the bag of its
-source rows, `Query.blockMeaning` (`M/Queries/Steps/BlockRelation.lean`): the records of the rows
-or of the groups, DISTINCT, the rank and the window, in this sequence. The evaluator reads a
-`BlockCertificate`, which holds the choice of each reader of a block. One pair of laws for each
-level relates the two definitions directly: an aggregate call (`callMeaning_iff`), a group
+source rows, `Query.blockMeaning` (`M/Queries/Steps/BlockRelation.lean`): WHERE, the records of
+the rows or of the groups, DISTINCT, the rank and the window, in this sequence. The evaluator
+reads a `BlockCertificate`, which holds the choice of each reader of a block. One pair of laws
+for each level relates the two definitions directly: an aggregate call (`callMeaning_iff`), a group
 (`Query.groupMeaning_of_valid`, `Query.exists_groupCertificate`), the records
 (`Query.recordsMeaning_of_valid`, `Query.exists_recordCertificate`) and the block
 (`Query.blockMeaning_of_valid`, `Query.exists_certificate_of_blockMeaning`). The first law of a
 pair says that the relation permits the output of each valid certificate. The second law says
 that each permitted output is the output of some valid certificate. The lemma
 `ND.mapM_iff_choices` gives the argument for a list of independent readers with distinct keys
-one time, with no SQL type. Sound and Complete for a query are the pair of the block, applied to
-the source rows of the query.
+one time, with no SQL type. `Query.sound` and `Query.complete` cover a query that is not
+compound and has no derived source (slice 2, D11). They apply the pair of the block to the
+source rows of the query, with the facts that the lookup of the source rows succeeds, that the
+window binds, and that the certificate does not fail.
 
 The first form of this decision gave each step that chooses one law of the form
 `stepMeaning (form l) out ↔ ∃ choice, valid l choice ∧ out = shown (stepWith l choice)` and
@@ -546,7 +548,10 @@ A ranked result `r` is *permitted* when `∃ r', meaning r' ∧ r'.canon = r.can
     file next to the step (D8).
   - The finder of a block (`M/Queries/Steps/Finders/BlockFinder.lean`) proposes block
     certificates lazily: `Query.proposalsOn` on source rows and `Query.certificateProposals` on a
-    database. It puts the certificates that the decoders give before the other candidates.
+    database. It first gives the proposals that it guides by the target result, and then the
+    other choices of the block. In the guided proposals, the choices of the groups that the
+    decoders give come first, and for each choice of the groups the decoded arrangement of the
+    ties comes before the other arrangements.
     `Query.findOn` and `Query.findCertificate` search the proposals with at most `limit`
     evaluations of Level 1; the limit is an argument. `M/Certificates/` gives the bounded search
     and the lazy list of proposals, without SQL types. (Amended on 2026-12-04 for issue 524: the
@@ -601,14 +606,15 @@ database with this schema, the result is permitted") needs a proof with the laws
   - the lazy list of proposals of a finder (`Proposals`), with its search;
   - the decisions that the certainty tests of D4 share: equal members of a list, single classes
     of an equivalence, and a window that cuts no tie group, each with its law.
-- **One relation and one certificate for a block.** `M/Queries/Steps/` has the relation of a
-  block (`Query.blockMeaning` in `BlockRelation.lean`), the certificate of a block
-  (`BlockCertificate`, with a `GroupCertificate` for each group), validity as a decidable
-  predicate, the pairs of laws of D1 and the Level 1 check (`Query.checkOn`, `Query.check`) with
-  its laws. A group certificate holds the choices of the shared aggregate calls, of the result
-  columns, of HAVING and of the sort terms, so two readers of one group can read different rows.
-  The finders are in `M/Queries/Steps/Finders/` and in the file of `M/Certificates/` whose name
-  begins with `Finder`, with the root `M/Finders.lean`, so no file of laws imports a finder.
+- **One relation and one certificate for a block.** `M/Queries/Evaluation/` has the certificate
+  of a block (`BlockCertificate`, with a `GroupCertificate` for each group) and its validity as
+  a decidable predicate, next to the evaluator that reads them. `M/Queries/Steps/` has the
+  relation of a block (`Query.blockMeaning` in `BlockRelation.lean`), the pairs of laws of D1
+  and the Level 1 check (`Query.checkOn`, `Query.check`) with its laws. A group certificate
+  holds the choices of the shared aggregate calls, of the result columns, of HAVING and of the
+  sort terms, so two readers of one group can read different rows. The finders are in
+  `M/Queries/Steps/Finders/` and in the file of `M/Certificates/` whose name begins with
+  `Finder`, with the root `M/Finders.lean`, so no file of laws imports a finder.
 - **Dispatch.** `Aggregate.eval` and `Aggregate.fails` (`M/Queries/Evaluation/QueryEval.lean`)
   and `Aggregate.decidingRow` (`GroupRow.lean`) are each one `match` over all aggregates. The end
   property: one definition gives the value of each arm. The evaluator keeps the definition, and
@@ -854,7 +860,11 @@ the table has no case.
 - **Slice 1.** The modules build with no `sorry`, and the import tests of both modules pass.
   Small examples, decided by `decide +kernel`, show each new operation and each combinator, and
   show Level 1 and the bounded search on a step of the examples. The predictions and the
-  verdicts do not change.
+  verdicts do not change. The examples of the combinators and of Level 1 on an example step are
+  the evidence of slice 1 at its time: the amendment of D8 for issue 524 removed the combinators.
+  The finder examples in `M/Queries/Steps/Finders/` show the bounded search, and the block
+  examples of slice 2 (`M/Queries/Steps/BlockCheckExamples.lean`) show the present Level 1
+  check.
 - **Slice 2.** The theorems of D1 and the listing law hold for each block of the slice (D11: no
   source and no expression of it is a subquery), and Level 1 has its law. Kernel examples show
   `group_concat` over a tie, a grouping term over `'a'` and `'A'` under `NOCASE` and over JSON
