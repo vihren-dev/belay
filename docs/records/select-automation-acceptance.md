@@ -1,7 +1,8 @@
 # SELECT proof automation: acceptance contract
 
 Date: 2026-10-28; revised 2026-11-06 (ADR 0030, ADR 0031). Status: ACCEPTED with ADR 0027
-(owner, 2026-11-07); required behavior of the implementation, not yet current functionality.
+(owner, 2026-11-07); required behavior of the implementation.
+Revised 2026-12-04 for ADR 0035 slice 2. A07, A09 and A10 state the current Lean claims.
 Audience: designers and reviewers. Governing proposal:
 [ADR 0027](../adr/adr-0027-compositional-select-proofs.md).
 
