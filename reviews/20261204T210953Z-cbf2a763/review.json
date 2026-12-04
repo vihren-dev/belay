@@ -1,0 +1,157 @@
+{
+  "caller": "claude",
+  "commit": "cbf2a763e839b28549d6cdc8558e99f8731e3a93",
+  "date": "2026-12-04T21:09:53+00:00",
+  "exit": 1,
+  "files": [
+    "plans/20261205-adr35-pre-slice-3.status.md",
+    "plans/20261205-adr35-pre-slice-3.task.md"
+  ],
+  "findings": [
+    {
+      "id": "20261204T210953Z-cbf2a763#1",
+      "line": 53,
+      "path": "plans/20261205-adr35-pre-slice-3.task.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Amending D8 alone leaves ADR 0035 D1 requiring the generic chain and per-step composition proofs that Part 1 deletes. Fix: Include D1’s proof strategy in the direct-certificate amendment while preserving its Sound, Complete, and Sample statements."
+    },
+    {
+      "id": "20261204T210953Z-cbf2a763#2",
+      "line": 184,
+      "path": "plans/20261205-adr35-pre-slice-3.task.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "`Run.returnsLists (KeyCounts ...)` says every readable list satisfies `KeyCounts`, while “two-sided” also suggests that every list satisfying `KeyCounts` is readable. Fix: Specify the universal `returnsLists` claim alone, or state the converse as a separate theorem if completion requires it."
+    },
+    {
+      "id": "20261204T210953Z-cbf2a763#3",
+      "line": 197,
+      "path": "plans/20261205-adr35-pre-slice-3.task.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Accepting all non-covered queries whose projected cells agree conflicts with ADR 0035 D11 and corpus 59, where different hidden sort keys make the model predict `A,B` and SQLite return `B,A`. Fix: Use row certainty for bag-only readers and preserve the record-certainty flags for readers that observe order, including non-covered query statements and derived sources."
+    },
+    {
+      "id": "20261204T210953Z-cbf2a763#4",
+      "line": 204,
+      "path": "plans/20261205-adr35-pre-slice-3.task.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The cited ownership test restricts the import closure of `MODEL_ROOTS` to `Init`, while the package also contains modules such as `Frontend/Codecs/Codec.lean` that import `Lean`. Fix: Scope the requirement to the structural model roots checked by `tests/test_model_ownership.py`."
+    },
+    {
+      "id": "20261204T210953Z-cbf2a763#5",
+      "line": 208,
+      "path": "plans/20261205-adr35-pre-slice-3.task.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The cited import check covers `Classify` in three model directories and exempts `EARLIER_LAW_MODULES`, so it cannot guarantee that every runner import is law-free or that every mutant compiles. Fix: State the checked import boundary and use the named mutant runs to verify compilation for the affected edits."
+    },
+    {
+      "id": "20261204T210953Z-cbf2a763#6",
+      "line": 211,
+      "path": "plans/20261205-adr35-pre-slice-3.task.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The unqualified ban on `sorry`, `axiom`, and `native_decide` conflicts with negative fixtures such as `CounterexampleCertificates.lean`, which uses a forged axiom and `native_decide` to test rejection. Fix: Apply the ban to production proofs and positive evidence, preserving the rejection fixtures."
+    },
+    {
+      "id": "20261204T210953Z-cbf2a763#7",
+      "line": 228,
+      "path": "plans/20261205-adr35-pre-slice-3.task.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Measuring the task’s net reduction from `113,579` credits it with the 17 lines already removed before its start, as the external-review milestone records `113,562`. Fix: Report the task delta from `113,562` and label any comparison with `113,579` as cumulative."
+    },
+    {
+      "id": "20261204T210953Z-cbf2a763#8",
+      "line": 240,
+      "path": "plans/20261205-adr35-pre-slice-3.task.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Seven distinct rows give 5,040 possible permutations, but a bounded fallback can still find a target among its first proposals and pass the decoder test. Fix: Choose a nondefault target and a budget for which decoding succeeds and fallback alone demonstrably misses."
+    },
+    {
+      "id": "20261204T210953Z-cbf2a763#9",
+      "line": 243,
+      "path": "plans/20261205-adr35-pre-slice-3.task.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "`Check.compileScreens` returns a screen function and throws on failure, so the required `isSome` assertion cannot typecheck. Fix: Follow `CheckContextScreens.lean` by calling the function directly and asserting its flags on the specified databases."
+    },
+    {
+      "id": "20261204T210953Z-cbf2a763#10",
+      "line": 254,
+      "path": "plans/20261205-adr35-pre-slice-3.task.md",
+      "rule": "R11",
+      "severity": "must",
+      "text": "The sample-anchoring test checks only `hasRows` and `hasNoRows`, both of which already pass with the current `Output.Permits` definition. Fix: Add a case with `permits := fun _ => False` that proves `Output.Permits` admits an arrangement of the sample."
+    },
+    {
+      "id": "20261204T210953Z-cbf2a763#11",
+      "line": 258,
+      "path": "plans/20261205-adr35-pre-slice-3.task.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The resolver rejects `SELECT DISTINCT x FROM t ORDER BY y` with `distinctOrderBy` before a subquery run can exercise the requested behavior. Fix: Identify this as a hand-built resolved-query test and use the resolvable grouped query from corpus 59 to test the order-sensitive boundary."
+    },
+    {
+      "id": "20261204T210953Z-cbf2a763#12",
+      "line": 260,
+      "path": "plans/20261205-adr35-pre-slice-3.task.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The justfile has no `public-documentation` recipe, and `reference` requires an explicit revision, so the documented gates cannot run as written. Fix: Use `documentation-inventory`, already included in `just test-full`, and pass the reviewed commit to `just reference`."
+    },
+    {
+      "id": "20261204T210953Z-cbf2a763#13",
+      "line": 265,
+      "path": "plans/20261205-adr35-pre-slice-3.task.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "`ordering-and-window` is not a collected mutant group because `query_groups()` emits the nonaggregate ordering and window mutants individually. Fix: List the applicable collected mutant IDs, including `limit_one_too_high` and `offset_ignored`."
+    },
+    {
+      "id": "20261204T210953Z-cbf2a763#14",
+      "line": 267,
+      "path": "plans/20261205-adr35-pre-slice-3.task.md",
+      "rule": "R11",
+      "severity": "should",
+      "text": "Requiring compilation to stay at or below its “current compile time” makes the gate depend on host load, and the cited test enforces a timeout rather than a baseline comparison. Fix: Use the existing timeout as the gate or specify a reproducible kernel-heartbeat budget if reduction cost is the intended guarantee."
+    },
+    {
+      "id": "20261204T210953Z-cbf2a763#15",
+      "line": 18,
+      "path": "plans/20261205-adr35-pre-slice-3.status.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The status locates all 15 fixtures in `Queries/Tests/`, but `SelectSumCases.lean`, `SelectSumInstances.lean`, and `SelectSumIntegerCases.lean` are in `Queries/Evaluation/`. Fix: List both fixture directories."
+    }
+  ],
+  "id": "20261204T210953Z-cbf2a763",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
