@@ -138,8 +138,9 @@ private def groups : Database := db! r"
   CREATE TABLE s(c TEXT COLLATE NOCASE, g, n);
   INSERT INTO s VALUES ('A',2,2), ('A',1,0), ('a',1,2), ('B',3,2);"
 
-/-- The grouped DISTINCT of corpus 59 is readable by EXISTS. A derived source that reads
-its order leaves the outer query unmodeled. -/
+/-- For the grouped DISTINCT of corpus 59, {name}`Resolved.Query.subqueryRun` gives
+{name}`Resolved.Expr.exists` a nonempty result without a fault. A derived source reads
+{name}`Resolved.SubqueryRun.sourceCertain`, so its outer query ends unmodeled. -/
 example :
     Holds (sql "SELECT EXISTS (SELECT DISTINCT +c AS k, max(n) FROM s
       GROUP BY 1,g ORDER BY +c COLLATE BINARY)") groups ∧
