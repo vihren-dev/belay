@@ -70,9 +70,10 @@ theorem ordersRows_notNull (db : Database) (schema : db.HasCatalog orders) {inde
 /-- A09 count rule: for every database with the catalog of {name}`orders` and every environment,
 {name}`countCustomers` returns a result, and each list of rows that SQLite may give for it
 ({name}`Run.returnsLists`) is one row whose two cells are both the number of stored rows: the
-column {lit}`customer` is NOT NULL, so {lit}`count(customer)` is {lit}`count(*)`. Proof sketch: as
-{name}`count_rows`; the validity of the database ({name}`Database.notNull`) makes every customer
-cell not NULL, and {name}`Resolved.Aggregate.eval_count_of_notNull` gives the count. -/
+column {lit}`customer` is NOT NULL, so {lit}`count(customer)` is {lit}`count(*)`. Proof sketch:
+{name}`Run.query_returns_ready_catalog` exposes the group. By {name}`count_of_valid` and
+{name}`ordersRows_notNull`, COUNT of the customer counts every row. The COUNT of rows reads
+the same size by {name}`eval_null_choice`. -/
 theorem count_customers (db : Database) (env : Env) (schema : db.HasCatalog orders) :
     (db.run (query countCustomers) env).returnsLists
       (· = [[.integer (ordersRows db).length, .integer (ordersRows db).length]]) := by

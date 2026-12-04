@@ -2,6 +2,9 @@ import Belay.Sqlite.Queries.Evaluation.GroupedRecords
 
 set_option doc.verso true
 
+/-! Describe a single-key partition and the rows of a grouped count in descending count order.
+When a collation equates different values, any member can supply the key in the result. -/
+
 namespace Belay.Sqlite
 open Model Model.Resolved
 
@@ -83,12 +86,13 @@ def countQuery : Query :=
     orderBy := [{ key := .output 1, descending := true }], offset := 0, limit := none }
 
 variable {rows L : List ResultRow} {result : Bags.Ranked ResultRow}
-variable (fresh : context.aggregates = [])
+variable (keyStable : term.eval { context with aggregates := [] } = term.eval context)
 variable (permitted : (countQuery source term collation names).meaningOn context
   (Bags.Bag.ofList rows) result) (arranged : result.arrange L)
-include fresh permitted arranged
+include keyStable permitted arranged
 
-/-- For any sources, evaluation context with no prior aggregate values, grouping term, collation,
+/-- For any sources, evaluation context, grouping term unchanged when prior
+aggregate values are cleared, collation,
 column names, rows, result that the meaning of the count query of the term ({name}`countQuery`)
 permits on the bag of the rows in that context ({name}`Query.meaningOn`), and list {lit}`L` that
 the result permits ({name}`Bags.Ranked.arrange`), there are groups {lit}`moved` such that
@@ -125,8 +129,7 @@ theorem countLists_of_meaning :
   · simp only [List.map_map]
     refine List.map_congr_left fun group _ => ?_
     simp [Query.groupRecord, countQuery, count, Query.groupContext]
-    cases context
-    simp_all
+    exact congrFun keyStable _
   · rw [List.pairwise_map] at sorted
     refine sorted.imp fun {earlier later} le => ?_
     have isLE : (compare (later.length : Int) earlier.length).isLE = true := by
@@ -150,14 +153,16 @@ def KeyCounts {α : Type} (key : α → Value) (collation : Collation) (rows : L
       result = found.map fun group => [key (pick group), .integer group.length]) ∧
     found.Pairwise fun earlier later => later.length ≤ earlier.length
 
-/-- The meaning form of {name}`KeyCounts`: for every grouping term, collation, names, rows, result
-that the meaning of the count query permits and list {lit}`L` that the result permits, {lit}`L` is
-{name}`KeyCounts` of the term's value. Proof sketch: {name}`countLists_of_meaning` and the
-partition of the groups ({name}`keyPartition_groups`). -/
+/-- For any sources, evaluation context, key expression, collation, column names and input rows,
+assume that clearing the context's prior aggregate values preserves the key on every row.
+For each ranked result of {name}`countQuery` in the meaning on the bag of the input rows,
+every arrangement satisfies {name}`KeyCounts` for that key, collation and input.
+Proof sketch: {name}`countLists_of_meaning` gives the chosen keys, counts and order.
+{name}`keyPartition_groups` identifies the partition. -/
 theorem keyCounts_of_meaning :
     KeyCounts (term.eval context) collation rows L := by
   obtain ⟨moved, perm, chosen, sorted⟩ :=
-    countLists_of_meaning source term collation names fresh permitted arranged
+    countLists_of_meaning source term collation names keyStable permitted arranged
   exact ⟨moved, (keyPartition_groups term collation rows).perm perm, chosen, sorted⟩
 
 

@@ -2,6 +2,9 @@ import Belay.Sqlite.Queries.Evaluation.GroupedCounts
 
 set_option doc.verso true
 
+/-! Describe the grouped counts that exceed a HAVING threshold. Each retained group supplies
+one member key and the number of its rows. -/
+
 namespace Belay.Sqlite
 open Model Model.Resolved
 /-- For every context of a group whose first aggregate value is the integer {lit}`count`, every

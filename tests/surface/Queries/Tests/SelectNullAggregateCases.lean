@@ -26,12 +26,11 @@ def emptyCalls : List Resolved.Aggregate :=
   [.min (.column 2) .binary, .max (.column 2) .binary, .sum (.column 2), .avg (.column 2),
     .total (.column 2), .groupConcat (.column 1) none]
 
-/-- A09, empty input: for every database with the catalog of {name}`orders` and no stored row, and
-every environment, the program {name}`query` of {name}`emptyAggregates`, run at the initial
-context, ends with one row: NULL for {lit}`min`, {lit}`max`, {lit}`sum` and {lit}`avg`, the REAL
-0.0 for {lit}`total`, and NULL for {lit}`group_concat`. Proof sketch: as {name}`min_amount`; over
-no row each choice of a call reads no row ({name}`eval_empty_choice`), and
-{name}`Resolved.Aggregate.eval_allNull` gives each value. -/
+/-- For every database with the catalog of {name}`orders` and no stored row, and in every
+environment, {name}`emptyAggregates` returns a result. Each permitted list contains one row.
+MIN, MAX, SUM, AVG and {lit}`GROUP_CONCAT` give NULL. TOTAL gives real zero.
+Proof sketch: {name}`eval_empty_choice` gives the value for each call and
+{name}`aggregate_record` puts these values in column order. -/
 theorem empty_aggregates (db : Database) (env : Env) (schema : db.HasCatalog orders)
     (empty : ordersRows db = []) :
     (db.run (query emptyAggregates) env).returnsLists
@@ -79,25 +78,12 @@ def nullQuery : Resolved.Query :=
     names := ["min(customer)", "max(customer)", "sum(customer)", "group_concat(customer)",
       "count(customer)", "count(*)"] }
 
-/-- For every list of NULL values, the exact overflow test of {lit}`SUM` ({name}`sumOrderTest`)
-gives {name}`RangeExit.never`: no arrangement of the values overflows. Proof sketch: each NULL
-value is of the integer class with the weight 0, so each sum of the weights is 0. -/
-theorem sumOrderTest_of_nulls {values : List Value}
-    (nulls : ∀ value ∈ values, value.isNull = true) : sumOrderTest values = some .never := by
-  rw [List.eq_replicate_iff.mpr ⟨rfl, fun value member => Resolved.Value.eq_null_of_isNull
-    (nulls value member)⟩]
-  generalize values.length = count
-  simp [sumOrderTest, rangeExit, positivePart, negativePart, Value.sumIntegerClass,
-    Value.sumWeight, Value.sumInput?, fitsInt64Range, int64Minimum,
-    int64Maximum]
-
-/-- A09, NULL input: for every database with the catalog of {name}`nullable` whose customer is
-NULL on every row of the scan, and every environment, the program {name}`query` of
-{name}`nullCustomers`, run at the initial context, ends with one row: NULL for {lit}`min`,
-{lit}`max`, {lit}`sum` and {lit}`group_concat`, 0 for {lit}`count(customer)`, and the number of
-rows for {lit}`count(*)`. Proof sketch: as {name}`empty_aggregates`; the choice of each call reads
-a permutation of the rows ({name}`eval_null_choice`), on which each customer is also NULL;
-{name}`sumOrderTest_of_nulls` gives that {lit}`sum` does not overflow. -/
+/-- For every database with the catalog of {name}`nullable`, assume that each scanned customer
+is NULL. In every environment, {name}`nullCustomers` returns a result. Each permitted list
+contains one row. MIN, MAX, SUM and {lit}`GROUP_CONCAT` give NULL. COUNT of the customer gives zero.
+COUNT of the rows gives the size of the scan.
+Proof sketch: {name}`sumOrderTest_of_nulls` excludes overflow. The valid choices for the
+ungrouped row give the stated values by {name}`eval_null_choice`. -/
 theorem null_customers (db : Database) (env : Env) (schema : db.HasCatalog nullable)
     (nulls : ∀ row ∈ nullableRows db, (cell 1 row).isNull = true) :
     (db.run (query nullCustomers) env).returnsLists

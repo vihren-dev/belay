@@ -66,12 +66,10 @@ theorem count_rows : type_of% SelectProcedureCases.count_rows := by
 /-- info: Replace sql_auto with its steps:
   [apply] sql_select [schema] -/
 #guard_msgs (whitespace := lax) in
-/-- A10: for every database with the catalog of {name}`orders` and every environment, the program
-{name}`query` of the repeat customers, run at the initial context, ends with a list of rows that
-is {name}`KeptCounts` of the scanned rows for the customer under {lit}`NOCASE` and the threshold
-1: a permutation of one row for each group of the scanned rows by the customer that has more than
-one row, with the customer of some row of the group and the number of rows. SQLite may read the
-customer from any row of the group, so the query has no listed result on each database. -/
+/-- For every database with the catalog of {name}`orders` and every environment, the query
+returns a result. Each list that the run permits satisfies {name}`KeptCounts` on the scan.
+Each NOCASE customer group with more than one row supplies one member key and its row count.
+The rows can be in any order. -/
 theorem repeat_customers (db : Database) (env : Env) (schema : db.HasCatalog orders) :
     (db.run (query SelectHavingCases.repeatCustomers)
       env).returnsLists (KeptCounts (·.getD 1 .null) .nocase 1 (db.scanAt 0)) := by
