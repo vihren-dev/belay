@@ -20,20 +20,17 @@ when another member has an undecided test. The empty list satisfies the claim. -
       (by simp only [List.forall_mem_cons])
 
 /-- Test the raw output and each listed choice. A permitted output has additional choices
-that the test cannot enumerate. Its raw continuation can still refute the claim. -/
+that the test cannot enumerate. A failing raw continuation skips the other choices. -/
 @[instance_reducible] def SufficientTest.choices (permits : Bags.Ranked (List Value) → Prop)
     (p : Output → Prop)
     (test : ∀ out, SufficientTest (p out)) (out : Output) :
-    SufficientTest (∀ selected, OutputChoice permits out selected → p selected) :=
-  let extras : SufficientTest (match out with
-      | .oneOf rs => ∀ r ∈ rs, p (.rows r)
-      | .permitted _ => ∀ r, permits r → p (.rows r)
-      | .done _ | .rows _ | .error _ | .unmodeled _ => True) :=
-    match out with
-    | .oneOf rs => allMem (fun r => test (.rows r)) rs
-    | .permitted _ => ⟨.undecided, by simp, by simp⟩
-    | .done _ | .rows _ | .error _ | .unmodeled _ => ofDecidable True
-  (@SufficientTest.and _ _ (test out) extras).transfer (OutputChoice.forall_iff permits out p).symm
+    SufficientTest (∀ selected, OutputChoice permits out selected → p selected) := by
+  apply SufficientTest.transfer _ (OutputChoice.forall_iff permits out p).symm
+  refine @SufficientTest.and _ _ (test out) ?_
+  cases out with
+  | oneOf rs => exact allMem (fun r => test (.rows r)) rs
+  | permitted _ => exact ⟨.undecided, by simp, by simp⟩
+  | done _ | rows _ | error _ | unmodeled _ => exact ofDecidable True
 
 /-- Test {name}`Sql.check` from the supplied context. A pure program uses the test of its
 postcondition. A stopped branch fails. Each continuing branch tests the continuation from its

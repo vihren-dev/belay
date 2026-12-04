@@ -1,11 +1,13 @@
 """The compiled screen of #sql_check: accepted candidates, claims without a screen, the time limit."""
 
+import shutil
 from pathlib import Path
 
 import pytest
 
 from tests.runtime_support import run_command
 from tests.s6_check_support import false_answer, split_blocks
+from tests.surface_replay_test import native_replay, native_rows
 from tests.surface_support import fixture_file, surface_command
 
 pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_lean("compiler")]
@@ -74,16 +76,28 @@ def test_screen_reports_permitted_runs_as_undecided(runtime_root: Path, tmp_path
     assert "error" not in result.stdout.lower(), result.stdout
 
 
+@pytest.mark.requires_native("sqlite3")
 @pytest.mark.timeout(200)
 def test_context_screens_and_compiled_query_claims(runtime_root: Path, tmp_path: Path) -> None:
-    """Check.compileScreens reads one- and two-state row assertions and a migration domain.
+    """Check.compileScreens flags failing and undecided samples for query and program claims.
+    The kernel certifies failures, and SQLite replays each Hoare counterexample on the empty table.
     Holds.test, Empty.test and Fails.test compute the listed and permitted outcomes."""
     result = run_command(surface_command(runtime_root, fixture_file("CheckContextScreens.lean"),
                                          tmp_path), cwd=tmp_path, timeout=180)
     assert result.returncode == 0, result.diagnostic()
+    assert "could not compile a screen" not in result.stdout, result.stdout
     assert "SQL check: unknown; the check cannot decide the claim" in result.stdout, result.stdout
     assert "Prove the claim with sql_run or sql_select" in result.stdout, result.stdout
     assert "SQL check: false." in result.stdout and "filtered: permitted []" in result.stdout
+    sqlite = shutil.which("sqlite3")
+    assert sqlite is not None
+    blocks = split_blocks(result.stdout)
+    for name in ("oneState", "actual", "twoState", "actualSince"):
+        script = false_answer(blocks[name]).split("SQLite replay:\n", 1)[1]
+        assert "SELECT count(*) FROM t HAVING" in script, script
+        replay = native_replay(sqlite, script, tmp_path, name)
+        assert replay.returncode == 0 and not replay.stderr, replay.diagnostic()
+        assert native_rows(replay.stdout) == [], replay.diagnostic()
     outcomes = result.stdout.replace("Belay.Sqlite.Check.TestOutcome.", "")
     assert "[(fails, holds, fails), (undecided, fails, fails), (fails, undecided, fails)]" in \
         " ".join(outcomes.split()), outcomes

@@ -54,20 +54,19 @@ theorem filtered_duplicate_cases :
 #print axioms filtered_duplicate_cases
 
 open Lean Elab Meta in
-/-- The SQL of each database and query, with the result that the model gives, for the native check: one JSON line for
-each case. The examples above check the same results in the kernel. -/
+/-- Run {name}`Run.testResult` on each database and query. Write its SQL and row-presence
+outcome on one JSON line for comparison with SQLite. The kernel checks the same six results
+in {name}`filtered_duplicate_cases`. -/
 elab "report_filtered_duplicates" : command => Command.liftTermElabM do
   let cases := [
-    ("noLiveDuplicate", ``noLiveDuplicate, ``oneLive, (Holds.test oneLive noLiveDuplicate).outcome),
-    ("liveDuplicate", ``liveDuplicate, ``oneLive, (Holds.test oneLive liveDuplicate).outcome),
-    ("deletedDuplicate", ``deletedDuplicate, ``oneLive,
-      (Holds.test oneLive deletedDuplicate).outcome),
-    ("nullKeys", ``nullKeys, ``oneLive, (Holds.test oneLive nullKeys).outcome),
-    ("nocaseBinary", ``nocaseDuplicate, ``oneLive, (Holds.test oneLive nocaseDuplicate).outcome),
-    ("nocaseNocase", ``nocaseDuplicate, ``oneLiveNocase,
-      (Holds.test oneLiveNocase nocaseDuplicate).outcome)]
-  for (label, database, query, outcome) in cases do
-    let holds ← match outcome with
+    ("noLiveDuplicate", ``noLiveDuplicate, noLiveDuplicate, ``oneLive, oneLive),
+    ("liveDuplicate", ``liveDuplicate, liveDuplicate, ``oneLive, oneLive),
+    ("deletedDuplicate", ``deletedDuplicate, deletedDuplicate, ``oneLive, oneLive),
+    ("nullKeys", ``nullKeys, nullKeys, ``oneLive, oneLive),
+    ("nocaseBinary", ``nocaseDuplicate, nocaseDuplicate, ``oneLive, oneLive),
+    ("nocaseNocase", ``nocaseDuplicate, nocaseDuplicate, ``oneLiveNocase, oneLiveNocase)]
+  for (label, database, db, query, script) in cases do
+    let holds ← match ((db.run script).testResult (·.toBag.card ≠ 0)).outcome with
       | .holds => pure true
       | .fails => pure false
       | .undecided => throwError "the result of {query} on {database} is undecided"
