@@ -123,3 +123,22 @@ def lateCounterexample : Prop := ∀ db : Database, db.HasCatalog twoTablesSchem
 set_option sql.checkMaxRows 3 in
 set_option trace.sql.check.samples true in
 labelled_sql "late-counterexample" in #sql_check lateCounterexample
+
+/-- Row presence fails on the empty table. -/
+def anyRow : Script := sql "SELECT 1 FROM t"
+
+/-- The postcondition reads the reached database after the query. -/
+def postReached : Prop := ∀ db : Database, db.HasCatalog lettersSchema →
+  (query anyRow).check (fun _ c => Holds.reached anyRow c) (ExecutionContext.initial db {})
+
+/-- The postcondition reads the actual connection after the query. -/
+def postContext : Prop := ∀ db : Database, db.HasCatalog lettersSchema →
+  (query anyRow).check (fun _ c => Holds.inContext anyRow c) (ExecutionContext.initial db {})
+
+/-- The conclusion observes the query directly in the initial context. -/
+def initialContext : Prop := ∀ db : Database, db.HasCatalog lettersSchema →
+  Holds.inContext anyRow (ExecutionContext.initial db {})
+
+labelled_sql "post-reached" in #sql_check postReached
+labelled_sql "post-context" in #sql_check postContext
+labelled_sql "initial-context" in #sql_check initialContext

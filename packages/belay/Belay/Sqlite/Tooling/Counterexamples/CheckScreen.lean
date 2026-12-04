@@ -1,8 +1,8 @@
-import Belay.Sqlite.Programs.Claims.RunResults
+import Belay.Sqlite.Programs.Claims.AssertionTests
 import Belay.Sqlite.Tooling.Counterexamples.CounterexampleWitness
 import Belay.Sqlite.Tooling.Counterexamples.CheckCompiled
 import Belay.Sqlite.Tooling.Counterexamples.SampleShrink
-import Belay.Sqlite.Tooling.Counterexamples.SufficientTest
+import Belay.Sqlite.Programs.Claims.ProgramTests
 
 set_option doc.verso true
 
@@ -14,30 +14,6 @@ a wrong result. -/
 namespace Belay.Sqlite.Check
 
 open Lean Meta Elab Term
-
-/-- The screen of a successful-result claim decides listed results and rejects a run with
-no value or without exactly one result output. A permitted sample that fails the property refutes
-the claim. A sample that passes leaves the screen undecided.
-Proof sketch: inspect the value and outputs, then use the decision of the row property
-for each listed result or the sample required by {name}`Model.Output.returnsResult`. -/
-instance SufficientTest.returnsResult {α : Type} (run : Run α)
-    (property : Model.Bags.Ranked (List Value) → Prop) [DecidablePred property] :
-    SufficientTest (run.returnsResult property) := by
-  unfold Run.returnsResult
-  refine @SufficientTest.and _ _ (SufficientTest.ofDecidable (run.value.isSome = true)) ?_
-  cases run.outputs with
-  | nil => exact SufficientTest.ofDecidable False
-  | cons first rest =>
-    cases rest with
-    | cons _ _ => exact SufficientTest.ofDecidable False
-    | nil =>
-      cases first with
-      | rows r => exact SufficientTest.ofDecidable (property r)
-      | oneOf rs => exact SufficientTest.ofDecidable (rs ≠ [] ∧ ∀ r ∈ rs, property r)
-      | permitted r =>
-        if passes : property r then exact ⟨.undecided, by simp, by simp⟩
-        else exact ⟨.fails, by simp, fun _ all => passes all.1⟩
-      | done _ | error _ | unmodeled _ => exact SufficientTest.ofDecidable False
 
 /-- A screen: true when a database and a value of the value pool, with the other inputs of the
 check, satisfy every premise of the claim and falsify its conclusion. The value goes to each
@@ -62,10 +38,6 @@ def differenceTerm : Nat → Expr → Expr → MetaM Expr
       catch _ => pure ()
     let some first := parts[0]? | throwError "the values do not differ in a decidable field"
     parts[1:].foldlM (fun found part => mkAppM ``or #[found, part]) first
-
-/-- The compiled test of a proposition ({name}`SufficientTest`). -/
-def testOf (proposition : Expr) : MetaM Expr :=
-  synthInstance (mkApp (mkConst ``SufficientTest) proposition)
 
 /-- The outcome of a claim with a premise that the rest of the claim uses: the outcome of the rest,
 with the proof of the premise, when the test of the premise holds; holds when the test of the

@@ -111,4 +111,4 @@ end PermittedProgramCases
 #print axioms Belay.Sqlite.Script.outputOn_ready_catalog
 #print axioms Belay.Sqlite.queryResult_of_shows
 #print axioms Belay.Sqlite.Sql.check_query_of_rows
-#print axioms Belay.Sqlite.Sql.listsOutputsFrom_iff
+#print axioms Belay.Sqlite.Run.testResult_exact

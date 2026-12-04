@@ -261,7 +261,8 @@ of both permitted runs. A stable spelling would depend on the input order.
 
 ### Compiled decision audit
 
-Compiled code cannot decide a query result claim. The kernel can decide it on listed outputs.
-The decision instance uses classical decision only at `Output.permitted`. The filtered
-duplicate-key report projects each Boolean from a pair with a kernel proof that the value is
-true exactly when its query holds. The six cases compare these values with native SQLite.
+Compiled code can test a query result claim with `Run.testResult`, `Holds.test` or `Empty.test`.
+The outcome is definite on listed outputs. A permitted sample that fails the property refutes
+the claim. A passing sample leaves it undecided. The kernel decision instance still uses
+classical decision at `Output.permitted`. The filtered duplicate-key report computes its six
+answers with `Holds.test` for comparison with native SQLite.

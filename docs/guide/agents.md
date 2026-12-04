@@ -160,7 +160,7 @@ which Lake prints again in each run
 
 | The claim | Today |
 | --- | --- |
-| A query result claim on one database | Use `decide +kernel` on listed results. At a permitted output, prove the property for each result of the meaning. |
+| A query result claim on one database | Use `decide +kernel` on listed results. At a permitted output, prove the property for the sample and each result of the meaning. |
 | A false claim about every database of a schema | `#sql_check` finds the rows when a small database shows the failure. |
 | The rows of a `SELECT`, for every database of a schema | `sql_select`, with the fact `db.HasCatalog shop` as its hint. |
 | The result of an insert or a delete, for every database | `sql_run` proves a part of these. For a plain DELETE on a fresh connection, `sql_run [schema]` uses `schema : db.HasCatalog shop` to resolve the statement, find its table, and try the coverage proof. If the modeled case stays open, open the scope `Belay.Sqlite.Run.DeleteCoverage` and use `cover_delete rule, present` with the step equation and table lookup. It checks nested function calls on each row using the expression laws in `Resolved.CallSafety`. For example, its ABS input condition excludes the minimum signed integer, and JSON validation with default flags accepts every SQL value. Supply clock and counter facts in scope. For a partial function, you can tag a proof that the call succeeds on its arguments with `delete_row_fact`. The same proof applies on either side of a comparison. Complex DELETE fixtures can need a higher `maxHeartbeats`. `sql_run` can reach its time limit ([#359](https://github.com/vihren-dev/belay/issues/359)). |

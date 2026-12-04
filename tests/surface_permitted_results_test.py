@@ -24,7 +24,7 @@ def test_permitted_order(runtime_root: Path, tmp_path: Path) -> None:
     `Sql.check_query_ready_catalog` and its lemma `Connection.readyRead_of_catalog`
     (`Belay/Sqlite/Programs/Claims/ReadyCatalogRule.lean`), the success rule
     `Script.outputOn_ready_catalog` (`Belay/Sqlite/Programs/Claims/ReadyCatalogSuccess.lean`) and
-    `Sql.listsOutputsFrom_iff` (`Belay/Sqlite/Programs/Claims/ListsOutputsDecision.lean`) get an
+    `Run.testResult_exact` (`Belay/Sqlite/Programs/Claims/QueryTests.lean`) get an
     axiom report too. The tactic `sql_listed`
     (`Belay/Sqlite/Queries/Automation/SqlListed.lean`) proves that a count query gives no
     permitted result over any rows. Every proof has only logical axioms."""

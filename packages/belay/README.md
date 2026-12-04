@@ -307,10 +307,10 @@ read-only statement. `program succeeds on shop where query` needs both.
 
 Success checks the actual continuation and every concrete result listed by `Output.oneOf`.
 After `Output.permitted`, it checks every result that the predicate `runScriptPermits` holds
-for, which are not listed. `decide` and the compiled screen do not close such a claim: prove it
-by hand over the predicate. The compiled checks `Sql.checkWithoutPermitted` and
-`Sql.succeedsFromWithoutPermitted` are false when a branch reaches a permitted output, and
-exact when no step of any branch gives one (`Sql.ListsOutputsFrom`).
+for. To prove success for all these unlisted results, prove it over the predicate. The compiled screen traverses the program once. It uses the test of
+the postcondition on each returning branch. One failing branch refutes the claim, even when
+another branch has unlisted results. A passing raw branch at a permitted output leaves its
+other results undecided.
 This matters when a later statement depends on a `LIMIT` query without a fixed order:
 the first result can select a successful branch while another result selects a failure.
 Raw `Sql.exec` continuations can also distinguish `oneOf` from `rows`, so both are checked.
@@ -355,12 +355,14 @@ On a concrete database with listed results, the kernel checks `returnsResult`, `
 and `returnsRows` with a decidable property, and `returnsBag`, using `decide` or `decide +kernel`.
 For `returnsLists`, it checks each order of each group, so it suits only small groups. At a
 permitted output, prove the property for the sample and each result of the statement meaning.
-Compiled code
-cannot call these result-claim decision instances. The error claim `returnsError` has a
+Use `(run.testResult property).outcome` in compiled code. It gives `.holds` or `.fails`
+on listed outputs. A permitted sample gives `.fails` if it violates the property, and
+`.undecided` otherwise. The error claim `returnsError` has a
 computable decision for a decidable property of the error code.
 
 `Holds`, `Empty` and `Fails` are these observations of the default run of a query. An
-unmodeled stop, no output and more than one output satisfy no observation.
+unmodeled stop, no output and more than one output satisfy no observation. In compiled code,
+use `(Holds.test q db).outcome`, `(Empty.test q db).outcome` or `(Fails.test q db).outcome`.
 
 The tactic `sql_select` proves such claims for every database with a given catalog. It
 also proves `Sql.check` of a query at a context and claims about the results of a query.

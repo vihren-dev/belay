@@ -1,6 +1,6 @@
 import Belay.Sqlite.Tooling.Counterexamples.CounterexampleActual
 import Belay.Sqlite.Tooling.SqlCommands.DbBang
-import Belay.Sqlite.Tooling.Counterexamples.SufficientTest
+import Belay.Sqlite.Programs.Claims.ProgramTests
 
 set_option doc.verso true
 
@@ -43,12 +43,23 @@ def Witness.choose (witness : Witness) (name : Name) (type : Expr) : MetaM Expr 
     return mkApp2 (mkConst ``ExecutionContext.initial) witness.database witness.environment
   throwError "no SQL witness input for {name} : {type}; supply it by name"
 
+/-- Find the compiled test of a proposition. Inspect named claims one definition at a time
+so their query predicates retain the instances that supply their tests. -/
+def testOf (proposition : Expr) (fuel : Nat := 8) : MetaM Expr := do
+  try synthInstance (mkApp (mkConst ``SufficientTest) proposition)
+  catch error =>
+    match fuel with
+    | 0 => throw error
+    | fuel + 1 =>
+      let some body ← unfoldDefinition? proposition | throw error
+      testOf body fuel
+
 /-- A certified proof that the compiled test of a proposition ({name}`SufficientTest`) has the
 given outcome. The kernel computes the outcome. A proposition without a test, or with another
 outcome, throws. -/
 private def outcomeCertified (proposition : Expr) (outcome : Name) (excluded : Array Name)
     (excludedLocals : Array FVarId) : MetaM (Expr × Expr) := do
-  let test ← synthInstance (mkApp (mkConst ``SufficientTest) proposition)
+  let test ← testOf proposition
   let computed := mkApp2 (mkConst ``SufficientTest.outcome) proposition test
   let equal ← mkEq computed (mkConst outcome)
   return (test, ← decideCertified equal excluded excludedLocals)

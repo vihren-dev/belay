@@ -1,3 +1,4 @@
+import Belay.Sqlite.Programs.Scripts.ContextObservation
 import Belay.Sqlite.Tooling.Counterexamples.CounterexampleWitness
 import Belay.Sqlite.Tooling.Counterexamples.CheckProgram
 import Belay.Sqlite.Tooling.Counterexamples.SqlSource
@@ -156,6 +157,10 @@ where
       let arguments := expression.getAppArgs
       if directQueryNames.any head.isConstOf && arguments.size >= 2 then
         return { sites := #[{ script := arguments[0]!, database := arguments[1]! }] }
+      if (head.isConstOf ``Holds.inContext || head.isConstOf ``Holds.reached) &&
+          arguments.size == 3 then
+        let some start ← initialDatabase? arguments[1]! | return { unsupported := true }
+        return { sites := #[{ script := arguments[0]!, database := start }] }
       if head.isConstOf ``Succeeds && arguments.size == 5 then
         let program := arguments[3]!
         let script? ← if ← isDefEq arguments[0]! (mkConst ``Script) then pure (some program)
