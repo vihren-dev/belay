@@ -24,9 +24,9 @@ def shop : Database := db! r"
 def shopCustomers : Nat × CatalogTable := (shop.raw.catalog.findTable (name! "customers")).get (by decide +kernel)
 
 set_option maxHeartbeats 4000000 in
-/-- The site of the program {name}`addCustomer` for the name {lit}`'eve'` in {name}`shop`. The kernel checks
-that the model runs the query and the insert for every environment by evaluation; the check of the insert is
-the slowest step of the fixture. -/
+/-- The site of {name}`addCustomer` for {lit}`'eve'` in {name}`shop`. For every environment,
+the SELECT returns ID 2 and the insert for that ID continues. The SELECT reads neither the
+clock nor a counter, so the kernel can check its output on the fixed catalog and rows. -/
 def shopSite : AddCustomerSite shop "eve" "e@x" where
   position := shopCustomers.1
   table := shopCustomers.2
@@ -45,7 +45,15 @@ def shopSite : AddCustomerSite shop "eve" "e@x" where
   insertModeled := by
     intro env selected choice next found
     have observed : (runScriptStep runContext env.clock 0 (shop.raw.connection env.counters)
-      selectStatement []).output = .rows (orderedResult [[.integer 2]]) := by with_unfolding_all rfl
+      selectStatement []).output = .rows (orderedResult [[.integer 2]]) := by
+      rw [runScriptStep_output_at (connection := shop.raw.connection env.counters)
+        (schema := (shop.raw.connection {}).resolveState) rfl]
+      unfold statementOutputAt
+      change resolvedStepOutput env.clock 0 (shop.raw.connection env.counters) [] (.query _ []) = _
+      rw [resolvedStepOutput_query_at _ _ _ _ _ _ (value := 0) rfl rfl]
+      change (if Resolved.Query.described _ 0 {} [] shop.raw [] then
+        Resolved.Query.outputOn _ 0 {} [] shop.raw [] else .unmodeled unmodeledHere) = _
+      decide +kernel
     rw [observed] at choice
     rcases choice with rfl | impossible
     · change some (.integer 2 : Value) = some next at found
