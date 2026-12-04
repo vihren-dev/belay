@@ -135,7 +135,8 @@ def test_no_file_of_laws_imports_a_finder(runtime_root: Path, lean_sysroot: Path
     require_file(library / "Belay/Sqlite/Model.olean")
     require_file(library / "Belay/Sqlite/Model/Finders.olean")
     imports = compiler_imports(package, sorted((package / "Belay").rglob("*.lean")), lean_sysroot)
-    assert {STEP_FINDERS + ".BlockFinder", CERTIFICATES + ".Finder", FINDER_ROOT} <= set(imports), (
+    expected = {STEP_FINDERS + ".BlockFinder", CERTIFICATES + ".FinderProposals", FINDER_ROOT}
+    assert expected <= set(imports), (
         f"the finders are missing in {package}; check that the runtime root contains the built "
         "model package with its sources (`--runtime-root`)")
     problems = finder_import_problems(imports)

@@ -39,7 +39,7 @@ example : (Aggregate.groupConcat (.column 0) none).decodeArrangement context let
     (text "b,a") = some [[text "b"], [text "a"]] := by decide +kernel
 
 -- The first proposal of the decoder is the certificate `bFirst`, and it passes the check.
-example : (concatRows.finderOn context).search Prod.fst sameCanon lettersAB reversed 1 =
+example : concatRows.findOn context lettersAB reversed 1 =
     .found bFirst := by decide +kernel
 
 /-- So the meaning permits {name}`reversed` over the rows. -/
@@ -47,11 +47,11 @@ theorem reversed_permitted_on : ∃ permitted,
     concatRows.meaningOn context (Bag.ofList lettersAB) permitted ∧
       permitted.canon = reversed.canon :=
   Query.searchWithOn_found (limit := 1) (c := bFirst)
-    (candidates := ((concatRows.finderOn context).proposals lettersAB reversed).toList) rfl
+    (candidates := (concatRows.proposalsOn context lettersAB reversed).toList) rfl
     (by decide +kernel)
 
 -- The finder over the database reads the source rows of the table, with the same result.
-example : (concat.finder context none).search Prod.fst sameCanon letters reversed 1 =
+example : concat.findCertificate context letters none reversed 1 =
     .found bFirst := by decide +kernel
 
 /-- {lit}`string_agg(c0, '-')`: the separator {lit}`-` is also inside the value {lit}`'a-'`. -/
@@ -87,7 +87,7 @@ def two : Ranked (List Value) := [Bag.ofList [[.integer 2]]]
 def havingB : BlockCertificate := { groups := [(lettersAB, { havingRow := some [text "b"] })] }
 
 -- The search tries the default, then the row `'a'`, then the row `'b'`, which passes.
-example : (countIfB.finderOn context).search Prod.fst sameCanon lettersAB two 3 =
+example : countIfB.findOn context lettersAB two 3 =
     .found havingB := by decide +kernel
 
 /-- So the meaning over the rows permits a ranked result whose canonical form is the canonical
@@ -95,11 +95,11 @@ form of {name}`two`. -/
 theorem two_permitted : ∃ permitted,
     countIfB.meaningOn context (Bag.ofList lettersAB) permitted ∧ permitted.canon = two.canon :=
   Query.searchWithOn_found (limit := 3) (c := havingB)
-    (candidates := ((countIfB.finderOn context).proposals lettersAB two).toList) rfl
+    (candidates := (countIfB.proposalsOn context lettersAB two).toList) rfl
     (by decide +kernel)
 
 -- With the limit 2, the search stops before the row `'b'` and gives no certificate.
-example : (countIfB.finderOn context).search Prod.fst sameCanon lettersAB two 2 =
+example : countIfB.findOn context lettersAB two 2 =
     .stoppedAtLimit := by decide +kernel
 
 /-- {lit}`SELECT count(*) HAVING group_concat(c0) = 'b,a'` over the source rows. In the order of
@@ -115,11 +115,11 @@ def callReversed : BlockCertificate :=
       { calls := [(.groupConcat (.column 0) none, { rows := some [[text "b"], [text "a"]] })] })] }
 
 -- The search tries the default, then the reverse arrangement of the call, which passes.
-example : (countIfReversed.finderOn context).search Prod.fst sameCanon lettersAB two 2 =
+example : countIfReversed.findOn context lettersAB two 2 =
     .found callReversed := by decide +kernel
 
 -- With the limit 1, the search stops after the default and gives no certificate.
-example : (countIfReversed.finderOn context).search Prod.fst sameCanon lettersAB two 1 =
+example : countIfReversed.findOn context lettersAB two 1 =
     .stoppedAtLimit := by decide +kernel
 
 /-- {lit}`SELECT jsonb_group_array(c0)` over the source rows. -/
@@ -135,7 +135,7 @@ def binaryReversed : Ranked (List Value) := binaryArray.rankedRun context letter
 
 -- The decoder reads the reverse arrangement of the result column from the JSONB, and its first
 -- proposal passes.
-example : (binaryArray.finderOn context).search Prod.fst sameCanon lettersAB binaryReversed 1 =
+example : binaryArray.findOn context lettersAB binaryReversed 1 =
     .found columnReversed := by decide +kernel
 
 end Belay.Sqlite.Model.BlockFinderExamples

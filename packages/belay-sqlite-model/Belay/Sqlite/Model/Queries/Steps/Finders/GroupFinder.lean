@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Steps.Finders.CallDecoders
 import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateValid
-import Belay.Sqlite.Model.Certificates.Finder
+import Belay.Sqlite.Model.Certificates.FinderProposals
 
 set_option doc.verso true
 

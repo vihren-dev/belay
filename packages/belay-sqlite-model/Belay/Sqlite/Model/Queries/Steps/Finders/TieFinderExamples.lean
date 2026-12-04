@@ -45,12 +45,12 @@ def outerLetters : Ranked (List Value) :=
   [Bag.ofList [[text "a"]], Bag.ofList [[text "c"], [text "d"]], Bag.ofList [[text "f"]]]
 
 -- The candidates are the default order, each cut group arranged alone, and both arranged.
-example : ((middleWindow.finderOn context).candidates threePairs).toList =
+example : (middleWindow.blockCandidates context threePairs (fun _ => []) none).toList =
     [{}, { ties := [[letter 3 "f", letter 3 "e"]] }, { ties := [[letter 1 "b", letter 1 "a"]] },
       { ties := bothCut }] := by decide +kernel
 
 -- The decoder reads both cut groups from the result rows, and the first proposal passes.
-example : (middleWindow.finderOn context).search Prod.fst sameCanon threePairs outerLetters 1 =
+example : middleWindow.findOn context threePairs outerLetters 1 =
     .found { ties := bothCut } := by decide +kernel
 
 /-- {lit}`SELECT c1 ORDER BY c0 LIMIT ? OFFSET ?`, with the parameter {lit}`1` for the limit and
@@ -63,11 +63,11 @@ def parameterWindow : Query :=
 def limitFour : EvalContext := { context with parameters := [.integer 4, .integer 1] }
 
 -- The finders read the window that the value binds: the candidates of the literal window.
-example : ((parameterWindow.finderOn limitFour).candidates threePairs).toList =
-    ((middleWindow.finderOn context).candidates threePairs).toList := by decide +kernel
+example : (parameterWindow.blockCandidates limitFour threePairs (fun _ => []) none).toList =
+    (middleWindow.blockCandidates context threePairs (fun _ => []) none).toList := by decide +kernel
 
 -- The decoder reads both cut groups of the bound window from the result rows.
-example : (parameterWindow.finderOn limitFour).search Prod.fst sameCanon threePairs outerLetters 1 =
+example : parameterWindow.findOn limitFour threePairs outerLetters 1 =
     .found { ties := bothCut } := by decide +kernel
 
 end Belay.Sqlite.Model.TieFinderExamples
