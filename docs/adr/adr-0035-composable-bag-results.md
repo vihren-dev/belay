@@ -1,6 +1,7 @@
 # ADR 0035: Query meaning composed over bags
 
-Date: 2026-11-29. Status: ACCEPTED by the owner on 2026-11-30.
+Date: 2026-11-29. Status: ACCEPTED by the owner on 2026-11-30. The second amendment of D9, of
+2026-12-04, awaits the owner's acceptance.
 Audience: designers and reviewers.
 Changed 2026-11-30 after the owner's decisions of that day (Owner decisions), the reviews of
 the commits and one external review: the ADR decides contracts and leaves the analysed rule of
@@ -659,9 +660,9 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   - A result claim on a run reads its single statement's predicate. `Sql.run` has the first
     statement and parameters of the program from `Runnable.toSql`, the starting connection and
     the environment. It supplies `runScriptPermits` for that step when it bundles the run.
-    Each run carries a proof that its predicate admits any sample in its first output.
-    The successful-result screen refutes a property that fails on that sample and stays
-    undecided when the sample satisfies it.
+    A run stores the predicate without a proof that it admits the sample: the claim requires
+    its property of the sample directly. The test of a successful result refutes a property
+    that fails on that sample and stays undecided when the sample satisfies it.
     The claim on zero or multiple outputs is false. Context observations use the observed step.
     A two-state observation supplies its initial database to the resolved statement's
     `MeaningPermits`. Outputs, replay and conformance predictions keep their data representation.
@@ -695,12 +696,13 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
     a claim whose steps list their results and fails, with that name in the message, at a
     permitted output. A claim that passes such a step is proved by hand over the predicate.
     The compiled tests are the instances `Check.SufficientTest.check` and
-    `Check.SufficientTest.succeedsFrom`. Each visits the program one time and runs each
-    statement step one time. The postcondition has a test, not a decision, so it can contain
+    `Check.SufficientTest.succeedsFrom`. One structural traversal gives the outcome and its proofs: it
+    calls `runScriptStep` one time at each execution node that it visits, and it checks the
+    continuation separately for each branch that it explores. The postcondition has a test, not a decision, so it can contain
     the row assertions (`Holds.inContext`, `Holds.reached`, `holds`, `holdsSince`). A failing
     branch refutes the claim, also when another branch is undecided. At a permitted step, the
-    test checks the continuation of the sample and leaves the other permitted results
-    undecided. The outcome `holds` proves the claim and the outcome `fails` proves its
+    test checks the continuation of the raw output `.permitted sample`. It leaves each
+    branch `.rows result` of a permitted result undecided, also the branch of the sample. The outcome `holds` proves the claim and the outcome `fails` proves its
     negation. The screen of `#sql_check` uses these tests.
   - **Laws of (p2) that compare two steps.** A law whose premise is the equality of the outputs
     of two steps is false with that premise for two queries with the same sample and different
