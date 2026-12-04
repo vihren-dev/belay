@@ -53,6 +53,33 @@ def lettersReversed : BlockCertificate :=
 #guard (concatLetters.finderOn context).search Prod.fst sameCanon twelveRows
     [Bag.ofList [[text (String.intercalate "," twelveLetters.reverse)]]] 1 == .found lettersReversed
 
+/-- Test the block finder on seven distinct source rows. Its first checked proposal must use
+the reverse order of the rows. The candidates without the decoder must miss the same target
+with the same budget of one check. -/
+private def decodesReverse (call : Aggregate) (target : String) : Bool :=
+  let rows := twelveRows.take 7
+  let query := block [.aggregate call]
+  let result := [Bag.ofList [[text target]]]
+  let certificate : BlockCertificate :=
+    { groups := [(rows, { columns := [(0, { rows := some rows.reverse })] })] }
+  let finder := query.finderOn context
+  finder.search Prod.fst sameCanon rows result 1 == .found certificate &&
+    (finder.candidates rows).search (fun c => query.checkOn context rows c result) 1 ==
+      .stoppedAtLimit
+
+/-- The concat decoder reads each operand separated by a single dash. Both SQL names
+{lit}`string_agg` and {lit}`group_concat` resolve to this call. -/
+example : decodesReverse (.groupConcat (.column 1) (some (.literal (text "-"))))
+    "g-f-e-d-c-b-a" = true := by decide +kernel
+
+/-- The JSON array decoder reads the order of its seven string elements. -/
+example : decodesReverse (.jsonGroupArray (.column 1) false)
+    "[\"g\",\"f\",\"e\",\"d\",\"c\",\"b\",\"a\"]" = true := by decide +kernel
+
+/-- The JSON object decoder reads the order of the keys even when each value is zero. -/
+example : decodesReverse (.jsonGroupObject (.column 1) (.column 0) false)
+    "{\"g\":0,\"f\":0,\"e\":0,\"d\":0,\"c\":0,\"b\":0,\"a\":0}" = true := by decide +kernel
+
 /-- Forty source rows with the key {lit}`0` and the numbers {lit}`0` to {lit}`39`. -/
 def fortyRows : List (List Value) :=
   (List.range 40).map fun number => [.integer 0, .integer (Int.ofNat number)]
