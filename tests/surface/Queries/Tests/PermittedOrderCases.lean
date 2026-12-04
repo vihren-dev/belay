@@ -75,8 +75,8 @@ theorem reversed_permitted :
     rfl rfl _).mpr ?_
   exact Resolved.Query.searchWith_found (context := concatContext) (query := concatQuery)
     (initial := none) (database := (tie.raw.connection {}).state.database) (result := reversed)
-    (limit := 1) (c := bFirst) (candidates := ((concatQuery.finder concatContext none).proposals
-      (tie.raw.connection {}).state.database reversed).toList) rfl rfl (by decide +kernel)
+    (limit := 1) (c := bFirst) (candidates := (concatQuery.certificateProposals concatContext
+      (tie.raw.connection {}).state.database none reversed).toList) rfl rfl (by decide +kernel)
 
 /-- The permitted output of the step at the initial connection carries a sample that is not the
 canonical form of {name}`reversed`, so {name}`reversed_permitted` is about a result that is not

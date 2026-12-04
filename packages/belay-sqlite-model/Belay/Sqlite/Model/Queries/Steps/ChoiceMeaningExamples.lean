@@ -120,7 +120,7 @@ theorem having_call_permitted : (∃ permitted,
     countIfReversed.meaningOn context (Bag.ofList lettersAB)
       (countIfReversed.rankedRun context lettersAB callReversed) :=
   ⟨Query.searchWithOn_found (limit := 2) (c := callReversed)
-    (candidates := ((countIfReversed.finderOn context).proposals lettersAB two).toList) rfl
+    (candidates := (countIfReversed.proposalsOn context lettersAB two).toList) rfl
     (by decide +kernel),
     Query.meaningOn_rankedRun rfl rfl (by decide +kernel)⟩
 

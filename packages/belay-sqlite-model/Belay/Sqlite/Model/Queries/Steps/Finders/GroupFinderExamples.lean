@@ -42,11 +42,11 @@ def secondReversed : BlockCertificate :=
 -- The first proposal reads the first result row for both groups and fails the check. The second
 -- reads the second result row for the second group, and passes. The window cuts no tie group, so
 -- no proposal arranges the tie group of the records.
-example : (concatByKey.finderOn context).search Prod.fst sameCanon (groupOne ++ groupTwo)
+example : concatByKey.findOn context (groupOne ++ groupTwo)
     keyResult 2 = .found secondReversed := by decide +kernel
 
 -- With the limit 1, the search stops before the second proposal.
-example : (concatByKey.finderOn context).search Prod.fst sameCanon (groupOne ++ groupTwo)
+example : concatByKey.findOn context (groupOne ++ groupTwo)
     keyResult 1 = .stoppedAtLimit := by decide +kernel
 
 -- A change of a reader also sets a decoded column: one choice gives the second column of the

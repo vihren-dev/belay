@@ -20,8 +20,7 @@ Small steps over lists of natural numbers show each combinator with its law:
 - two independent arrangements ({lit}`pairStep`, {lit}`allStep`) and one arrangement that two
   values read ({lit}`onceStep`).
 
-The Level 1 checks of these steps are in {lit}`CheckExamples`, and their finders in
-{lit}`FinderExamples`.
+The Level 1 checks of these steps are in {lit}`CheckExamples`.
 -/
 
 namespace Belay.Sqlite.Model.Certificates.ToySteps

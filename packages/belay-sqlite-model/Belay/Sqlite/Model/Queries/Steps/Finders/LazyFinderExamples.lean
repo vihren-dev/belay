@@ -18,8 +18,10 @@ large enough to make enumeration expensive.
   The first candidate is the default order, and the search makes no other choice.
 
 The kernel checks the number of DISTINCT choices for twelve records, a nondefault spelling
-and a nondefault sort key. It also checks the order of the lazy permutations. A compiled search
-reads only the first permutation of 2000 numbers.
+and a nondefault sort key. For concat and the JSON array and object aggregates, each decoder
+finds the reverse order of seven rows in one check. The candidates alone stop at that limit.
+The kernel also checks the order of lazy permutations. A compiled search reads only the first
+permutation of 2000 numbers.
 -/
 
 namespace Belay.Sqlite.Model.LazyFinderExamples
@@ -40,7 +42,7 @@ def firstDistinct : Query :=
     columns := [.scalar (.column 1)], names := ["c"], orderBy := [], offset := 0,
     limit := some 1, distinct := some [.binary] }
 
-#guard (firstDistinct.finderOn context).search Prod.fst sameCanon twelveRows
+#guard firstDistinct.findOn context twelveRows
     [Bag.ofList [[text "a"]]] 1 == .found {}
 
 /-- {lit}`SELECT group_concat(c1)` over the source rows. -/
@@ -50,7 +52,7 @@ def concatLetters : Query := block [.aggregate (.groupConcat (.column 1) none)]
 def lettersReversed : BlockCertificate :=
   { groups := [(twelveRows, { columns := [(0, { rows := some twelveRows.reverse })] })] }
 
-#guard (concatLetters.finderOn context).search Prod.fst sameCanon twelveRows
+#guard concatLetters.findOn context twelveRows
     [Bag.ofList [[text (String.intercalate "," twelveLetters.reverse)]]] 1 == .found lettersReversed
 
 /-- Test the block finder on seven distinct source rows. Its first checked proposal must use
@@ -62,9 +64,9 @@ private def decodesReverse (call : Aggregate) (target : String) : Bool :=
   let result := [Bag.ofList [[text target]]]
   let certificate : BlockCertificate :=
     { groups := [(rows, { columns := [(0, { rows := some rows.reverse })] })] }
-  let finder := query.finderOn context
-  finder.search Prod.fst sameCanon rows result 1 == .found certificate &&
-    (finder.candidates rows).search (fun c => query.checkOn context rows c result) 1 ==
+  let candidates := query.blockCandidates context rows (fun _ => []) none
+  query.findOn context rows result 1 == .found certificate &&
+    candidates.search (fun c => query.checkOn context rows c result) 1 ==
       .stoppedAtLimit
 
 /-- The concat decoder reads each operand separated by a single dash. Both SQL names
@@ -91,7 +93,7 @@ def byKey : List SortTerm := [{ key := .expression (.column 0) }]
 def firstTwenty : Query :=
   { firstDistinct with orderBy := byKey, limit := some 20, distinct := none }
 
-#guard (firstTwenty.finderOn context).search Prod.fst sameCanon fortyRows
+#guard firstTwenty.findOn context fortyRows
     (firstTwenty.rankedRun context fortyRows {}) 1 == .found {}
 
 /-- Twelve identical outputs except for the final spelling, equal under NOCASE. -/
@@ -103,7 +105,7 @@ copy of that spelling to the front and keeps all eleven copies of the other spel
 example :
     let query := { firstDistinct with distinct := some [.nocase] }
     let input := records context query spellings
-    (query.finderOn context).search Prod.fst sameCanon spellings [Bag.ofList [[text "A"]]] 1 =
+    query.findOn context spellings [Bag.ofList [[text "A"]]] 1 =
       .found { distinct := some input.reverse } := by decide +kernel
 
 /-- Without a target row, these twelve records have exactly two representative choices. -/
@@ -119,7 +121,7 @@ private def sortChoices : List (List Value) :=
 example :
     let query := { firstDistinct with orderBy := byKey }
     let input := records context query sortChoices
-    (query.finderOn context).search Prod.fst sameCanon sortChoices [Bag.ofList [[text "A"]]] 2 =
+    query.findOn context sortChoices [Bag.ofList [[text "A"]]] 2 =
       .found { distinct := some input.reverse } := by decide +kernel
 
 -- The lazy permutations have the order of `permutationsOf`.
