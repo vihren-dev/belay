@@ -1,0 +1,68 @@
+{
+  "caller": "claude",
+  "commit": "7d3662c72d1748aa552d556978db180de22b5432",
+  "date": "2026-12-04T13:53:49+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0035-composable-bag-results.md"
+  ],
+  "findings": [
+    {
+      "id": "20261204T135349Z-7d3662c7#1",
+      "line": 3,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The header reports owner acceptance without identifying the December 4 amendment that still awaits approval. Fix: Add the pending amendment and its date to the header while retaining the original acceptance date."
+    },
+    {
+      "id": "20261204T135349Z-7d3662c7#2",
+      "line": 662,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "D9 says every `Run` carries a proof that its predicate admits the first output’s sample, but `Run` stores only the predicate and can be constructed with one that rejects the sample. Fix: Remove the obsolete proof-field claim and retain the direct sample obligation in `Output.returnsResult`."
+    },
+    {
+      "id": "20261204T135349Z-7d3662c7#3",
+      "line": 698,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "D9 says each statement runs once per program test, but a listed choice can cause the same later statement to run separately for the raw output and each listed result. Fix: State that the test calls `runScriptStep` once per visited execution node and checks the continuation separately for each explored branch."
+    },
+    {
+      "id": "20261204T135349Z-7d3662c7#4",
+      "line": 702,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "D9 implies that the test checks the concrete sample and leaves only other results undecided, but `SufficientTest.choices` checks the continuation on `.permitted sample` and can miss a failure on `.rows sample`. Fix: State that the test checks the raw `.permitted sample` branch and leaves all concrete `.rows` branches undecided, including `.rows sample`."
+    }
+  ],
+  "id": "20261204T135349Z-7d3662c7",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
