@@ -50,7 +50,11 @@ theorem Query.oneTable_subqueryRun (context : EvalContext) (database : Database)
       rw [Query.oneTable_expressions] at inside
       exact faultless row member expression inside) rfl rfl
   rw [run]
-  refine ⟨?_, rfl, by dsimp only; exact Query.windowCertain_whole context rfl _ _⟩
+  refine ⟨?_, rfl, by
+    dsimp only
+    apply Bool.and_eq_true_iff.mpr
+    exact ⟨Query.windowCertain_whole context
+      (query := .oneTable position outer condition projections names) rfl _ _, rfl⟩⟩
   rw [Query.results_plain_unordered context rfl rfl rfl rfl rfl rfl]
   unfold Query.rowOutput
   simp [filtered, joinedRows, Query.oneTable, Query.simple, Function.comp_def]

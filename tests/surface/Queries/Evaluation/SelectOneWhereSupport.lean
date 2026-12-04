@@ -45,7 +45,7 @@ theorem tableOne_run (db : Database) (parameters : List Value) (name : Identifie
     (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet parameters)
       row expression (by simpa using List.all_eq_true.mp plain expression member))
     (by simp [Resolved.Query.fails, Resolved.Query.simple])
-    (by simp [Resolved.Query.distinctRecordsCertain, Resolved.Query.simple])
+    (by simp [Resolved.Query.distinctRowsCertain, Resolved.Query.simple])
   rw [run]
   refine ⟨rfl, Bool.eq_iff_iff.mpr ?_⟩
   rw [List.isEmpty_iff, Resolved.Query.results_eq_nil_iff_plain _ rfl rfl rfl rfl (by simp [Resolved.Query.simple])]
