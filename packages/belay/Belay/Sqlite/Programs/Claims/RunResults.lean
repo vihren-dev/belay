@@ -22,7 +22,8 @@ a ranked result with the property {lit}`Q` ({name}`Output.returnsResult`). In te
 * the value of the run is some value, so no statement ended the run;
 * the outputs are one output: {name}`Output.rows` with a ranked result that satisfies {lit}`Q`, or
   {name}`Output.oneOf` with a nonempty list of ranked results that all satisfy {lit}`Q`, or
-  {name}`Output.permitted` where each result admitted by {name}`Run.permits` satisfies {lit}`Q`.
+  {name}`Output.permitted` where the sample and each result admitted by {name}`Run.permits`
+  satisfy {lit}`Q`.
 
 An error, {name}`Output.done`, {name}`Output.unmodeled`, an empty choice, no output and more than
 one output are all false, for every {lit}`Q`. A ranked result ({name}`Bags.Ranked`) is a list of
@@ -108,7 +109,7 @@ theorem Run.returnsResult.mono {α : Type} {run : Run α} {stronger weaker : Bag
   cases output with
   | rows found => exact implies found returned
   | oneOf results => exact ⟨returned.1, fun result member => implies result (returned.2 result member)⟩
-  | permitted _ => exact fun r permitted => implies r (returned r permitted)
+  | permitted sample => exact ⟨implies sample returned.1, fun r h => implies r (returned.2 r h)⟩
   | done _ | error _ | unmodeled _ => exact returned
 
 /-- For every run and property, {name}`Run.returnsError` holds exactly when the value of the run is

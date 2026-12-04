@@ -45,7 +45,7 @@ theorem Sql.check_query_of_step_rows {script : Script} {one : script.statements.
     refine Sql.check_query_select head rfl ⟨output, next, others, step⟩ fun selected choice => ?_
     rw [step] at returns choice
     have each := OutputChoice.forall_queryResult_of_returnsResult
-      (fun r eq => runScriptPermits_of_output (by rw [step]; exact eq)) _ returns selected choice
+      _ returns selected choice
     revert each
     cases queryResult selected with
     | ok rows => exact fun member => holds rows member _ rfl

@@ -58,8 +58,7 @@ of a program. A script runs as the program `send s`. The result is a `Run α`:
 
 The preservation theorem supplies the final database's validity proof. A run preserves the
 model's outputs and result fields directly; it does not decide validity at runtime.
-`Run.ofValid` takes this proof and a proof that the supplied predicate admits the sample
-when the first output is `Output.permitted`.
+`Run.ofValid` takes this proof and the result predicate of the first statement.
 
 The last argument of a run is the environment, `env := e`, with `Env.default` when it is not
 given. `Env.default` has no clock: a statement that reads the clock, such as
@@ -265,8 +264,9 @@ select counts as a library with no proofs, so the run fails.
 
 `Holds q db` says that every possible result of the query has a row. `Empty q db` says that
 all its possible results have no rows. `Fails q db` says that the query gives an error.
-An unmodeled query satisfies none of these claims. For `Output.permitted`, the statement meaning supplies every
-result. For example, an ungrouped aggregate can give one row for every permitted order while
+An unmodeled query satisfies none of these claims. For `Output.permitted`, a row claim checks
+the sample and each result that the statement meaning permits. An ungrouped aggregate can give
+one row for every permitted order while
 the value in that row varies. Such a query satisfies `Holds`. Use the query-form lemmas, such as
 `Holds.iff_selectOne_count`, to express a claim in terms of the catalog and stored rows.
 A free database cannot be evaluated with `decide`; supply its schema facts and use the laws.
@@ -354,7 +354,8 @@ the result. Five observations state what a run returns:
 On a concrete database with listed results, the kernel checks `returnsResult`, `returnsLists`
 and `returnsRows` with a decidable property, and `returnsBag`, using `decide` or `decide +kernel`.
 For `returnsLists`, it checks each order of each group, so it suits only small groups. At a
-permitted output, prove the property for each result of the statement meaning. Compiled code
+permitted output, prove the property for the sample and each result of the statement meaning.
+Compiled code
 cannot call these result-claim decision instances. The error claim `returnsError` has a
 computable decision for a decidable property of the error code.
 

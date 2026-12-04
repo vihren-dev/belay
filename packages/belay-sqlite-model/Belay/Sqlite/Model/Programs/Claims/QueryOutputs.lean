@@ -10,13 +10,13 @@ propositions with them ({lit}`Holds`, {lit}`Empty` and {lit}`Fails`). -/
 namespace Belay.Sqlite.Model
 
 /-- {lit}`output.returnsResult permits Q` tests the property of the ranked results. At a
-permitted output, every result admitted by {lit}`permits` must satisfy {lit}`Q`.
+permitted output, the sample and every result admitted by {lit}`permits` must satisfy {lit}`Q`.
 
 * {name}`Output.rows` with the ranked rows {lit}`result`: {lit}`Q result`;
 * {name}`Output.oneOf` with the results {lit}`results`: the list is not empty and each result
   in it satisfies {lit}`Q`;
-* {name}`Output.permitted`: each result that the supplied statement predicate permits satisfies
-  the property. An empty predicate suffices. At a ready query, the meaning permits the sample;
+* {name}`Output.permitted`: the sample and each result that the predicate permits satisfy the
+  property;
 * {name}`Output.done`, {name}`Output.error` and {name}`Output.unmodeled`: false.
 
 The property reads a ranked result ({name}`Bags.Ranked`): its tie groups, the bag of all its rows
@@ -27,8 +27,17 @@ returns a result with one row, and {lean}`Output.error 1` returns no result. Use
 def Output.returnsResult (permits property : Bags.Ranked (List Value) → Prop) : Output → Prop
   | .rows found => property found
   | .oneOf results => results ≠ [] ∧ ∀ result ∈ results, property result
-  | .permitted _ => ∀ result, permits result → property result
+  | .permitted sample => property sample ∧ ∀ result, permits result → property result
   | .done _ | .error _ | .unmodeled _ => False
+
+/-- If the predicate admits the sample, a permitted output satisfies {name}`Output.returnsResult`
+exactly when each admitted result satisfies the property. Proof sketch: specialize the universal
+claim to the sample. -/
+theorem Output.returnsResult_permitted_iff {permits property : Bags.Ranked (List Value) → Prop}
+    {sample : Bags.Ranked (List Value)} (admitted : permits sample) :
+    (Output.permitted sample).returnsResult permits property ↔
+      ∀ result, permits result → property result :=
+  ⟨And.right, fun each => ⟨each sample admitted, each⟩⟩
 
 /-- {name}`Output.returnsResult` is decidable for each output when its property is decidable: the
 check decides the property of the ranked rows, or of each result of a choice. So {lit}`decide`
@@ -60,8 +69,7 @@ instance (property : Nat → Prop) [DecidablePred property] (output : Output) :
 
 * For {name}`Output.rows`, the result must have at least one row.
 * For {name}`Output.oneOf`, the list must be nonempty and each result must have at least one row.
-* For {name}`Output.permitted`, every result allowed by the predicate must have at least one row.
-  An empty predicate satisfies this condition.
+* For {name}`Output.permitted`, the sample and each admitted result must have at least one row.
 * A completion, an error and an unmodeled output give false. -/
 noncomputable def Output.hasRows (permits : Bags.Ranked (List Value) → Prop)
     (output : Output) : Bool :=
@@ -71,8 +79,7 @@ noncomputable def Output.hasRows (permits : Bags.Ranked (List Value) → Prop)
 
 * For {name}`Output.rows`, the result must have zero rows.
 * For {name}`Output.oneOf`, the list must be nonempty and each result must have zero rows.
-* For {name}`Output.permitted`, every result allowed by the predicate must have zero rows.
-  An empty predicate satisfies this condition.
+* For {name}`Output.permitted`, the sample and each admitted result must have zero rows.
 * A completion, an error and an unmodeled output give false. -/
 noncomputable def Output.hasNoRows (permits : Bags.Ranked (List Value) → Prop)
     (output : Output) : Bool :=
@@ -94,11 +101,10 @@ theorem Output.hasNoRows_iff_returnsResult (output : Output)
     output.hasNoRows permits = true ↔ output.returnsResult permits (·.toBag.card = 0) := by
   simp [Output.hasNoRows]
 
-/-- If the output is permitted, assume its predicate admits its sample. An output that has
-rows then cannot also have no rows. Proof sketch: use the sample for a permitted output and
-the first result for a listed choice. -/
+/-- For every predicate, an output that has rows cannot also have no rows. Proof sketch: use the
+sample for a permitted output and the first result for a listed choice. -/
 theorem Output.hasRows_not_hasNoRows (output : Output) (permits : Bags.Ranked (List Value) → Prop)
-    (sample : ∀ r, output = .permitted r → permits r) (rows : output.hasRows permits = true) :
+    (rows : output.hasRows permits = true) :
     output.hasNoRows permits = false := by
   apply Bool.eq_false_iff.mpr
   intro empty
@@ -109,7 +115,7 @@ theorem Output.hasRows_not_hasNoRows (output : Output) (permits : Bags.Ranked (L
   | oneOf results =>
     obtain ⟨r, hr⟩ := List.exists_mem_of_ne_nil results rows.1
     exact rows.2 r hr (empty.2 r hr)
-  | permitted r => exact rows r (sample r rfl) (empty r (sample r rfl))
+  | permitted r => exact rows.1 empty.1
   | done _ | error _ | unmodeled _ => exact rows.elim
 
 /-- An output with rows is no error. Proof sketch: inspect the output. -/
@@ -125,8 +131,8 @@ theorem Output.hasNoRows_not_isError (output : Output) (permits : Bags.Ranked (L
 
 /-- {lit}`output.returnsBag permits rows` uses {name}`Output.returnsResult` to require that
 the bag of each result ({name}`Bags.Ranked.toBag`) equals the bag of {lit}`rows`. At
-{name}`Output.permitted`, the property must hold for every result admitted by {lit}`permits`.
-For example, {lean}`Output.bag [[.integer 2], [.integer 1]]` returns the bag
+{name}`Output.permitted`, the property must hold for the sample and every result admitted by
+{lit}`permits`. For example, {lean}`Output.bag [[.integer 2], [.integer 1]]` returns the bag
 of {lit}`[[.integer 1], [.integer 2]]`. -/
 def Output.returnsBag (permits : Bags.Ranked (List Value) → Prop)
     (rows : List (List Value)) (output : Output) : Prop :=
@@ -141,10 +147,10 @@ noncomputable instance (permits : Bags.Ranked (List Value) → Prop) (rows : Lis
 /-- {lit}`output.returnsLists permits Q` uses {name}`Output.returnsResult` to require that
 each list of rows permitted by each ranked result ({name}`Bags.Ranked.arrange`) satisfies
 {lit}`Q`. At {name}`Output.permitted`, apply
-this test to each ranked result admitted by {lit}`permits`. This is the claim of an application
-that reads the rows in the order that SQLite gives them. For example, an {lit}`ORDER BY` whose
-terms separate each two rows permits one list, and a result of two different rows without
-{lit}`ORDER BY` permits both orders of the rows. On listed outputs with decidable {lit}`Q`, the
+this test to the sample and each ranked result admitted by {lit}`permits`. This is the claim of
+an application that reads the rows in the order that SQLite gives them. For example,
+an {lit}`ORDER BY` that separates all rows permits one list. Two different rows without
+{lit}`ORDER BY` permit both orders. On listed outputs with decidable {lit}`Q`, the
 decision checks each order of each group ({name}`Bags.Ranked.decidableForallArrange`), so
 {lit}`decide` suits it only for small groups. Use {name}`Output.returnsBag` or
 {name}`Output.returnsResult` when the claim does not depend on the order. -/

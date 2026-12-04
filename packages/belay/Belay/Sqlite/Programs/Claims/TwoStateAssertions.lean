@@ -76,7 +76,7 @@ SQLite may give for it, when it runs from the context over the initial database 
 {lit}`before.t` reads the table {lit}`t` of {lit}`initial`; every other source reads the database of the
 context's connection, with the actual clock at the context's next statement index, the counters, the
 settings and the open transaction. For rows, the result must have a row. A listed choice must
-be nonempty with a row in each member. At a permitted output, each result admitted by
+be nonempty with a row in each member. At a permitted output, the sample and each result admitted by
 {name}`Script.twoStatePermits` must have a row. Every other output gives false.
 The initial database is a plain argument, so the claim can use any database as the start. -/
 def Holds.inContextSince (script : Script) (initial : Database) (context : ExecutionContext)

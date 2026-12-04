@@ -8,9 +8,8 @@ set_option doc.verso true
 observation {lit}`returnsResult` of a run is the claim {lit}`Sql.check` that every branch returns a
 successful result with the property. Both read the same step. A SELECT step that continues the run
 gives rows, an error, a choice of at least two results or a permitted result
-({name}`Belay.Sqlite.Model.runScriptStep_select_output`). A ready permitted step admits its
-sample. The universal claim therefore covers both the raw
-observation and each branch selected from the statement meaning. -/
+({name}`Belay.Sqlite.Model.runScriptStep_select_output`). The result claim covers both the
+displayed sample and each branch selected from the statement meaning. -/
 
 namespace Belay.Sqlite
 
@@ -31,11 +30,11 @@ theorem Script.select_shape {script : Script} (select : script.isSelect = true) 
     exact ⟨values, columns, source, joins, filter, groupBy, orderBy, limit, offset, subqueries, having, distinct, compound, same⟩
   all_goals simp at select
 
-/-- If every result satisfies the row property and the predicate admits the sample of a
-permitted output, each selected output gives a successful sample list with that property.
+/-- If the output satisfies the result claim, each selected output gives a successful sample
+list with that property.
 Proof sketch: inspect the raw output, then the listed and permitted branches. -/
 theorem OutputChoice.forall_queryResult_of_returnsResult {permits : Bags.Ranked (List Value) → Prop}
-    {actual : Output} (sample : ∀ r, actual = .permitted r → permits r)
+    {actual : Output}
     (property : List (List Value) → Prop)
     (returns : actual.returnsResult permits fun result => property (sampleRows result)) :
     ∀ selected, OutputChoice permits actual selected →
@@ -47,7 +46,7 @@ theorem OutputChoice.forall_queryResult_of_returnsResult {permits : Bags.Ranked 
       cases results with
       | nil => exact (returns.1 rfl).elim
       | cons first _ => exact returns.2 first List.mem_cons_self
-    | permitted r => exact returns r (sample r rfl)
+    | permitted r => exact returns.1
     | done _ | error _ | unmodeled _ => exact returns.elim
   · cases actual with
     | oneOf results =>
@@ -55,31 +54,29 @@ theorem OutputChoice.forall_queryResult_of_returnsResult {permits : Bags.Ranked 
       exact returns.2 rows member
     | permitted _ =>
       obtain ⟨r, admits, rfl⟩ := choice
-      exact returns r admits
+      exact returns.2 r admits
     | done _ | rows _ | error _ | unmodeled _ => exact choice.elim
 
-/-- For rows, an error, a nonempty choice or a permitted output whose meaning admits the
-sample, every selected observation gives a successful sample list with the property exactly
-when every ranked result has that sample-list property. Proof sketch: select each result
+/-- For rows, an error, a nonempty choice or a permitted output, every selected observation
+gives a successful sample list with the property exactly when every ranked result has that
+sample-list property. Proof sketch: select each result
 in turn. In the reverse direction use {name}`OutputChoice.forall_queryResult_of_returnsResult`. -/
 theorem OutputChoice.forall_queryResult_iff {permits : Bags.Ranked (List Value) → Prop}
     {actual : Output}
     (shape : (∃ rows, actual = .rows rows) ∨ (∃ code, actual = .error code) ∨
-      (∃ first rest, actual = .oneOf (first :: rest)) ∨ ∃ r, actual = .permitted r ∧ permits r)
+      (∃ first rest, actual = .oneOf (first :: rest)) ∨ ∃ r, actual = .permitted r)
     (property : List (List Value) → Prop) :
     (∀ selected, OutputChoice permits actual selected →
       match queryResult selected with | .ok rows => property rows | .error _ => False) ↔
       actual.returnsResult permits fun result => property (sampleRows result) := by
   constructor
   · intro each
-    rcases shape with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨first, rest, rfl⟩ | ⟨_, rfl, _⟩
+    rcases shape with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨first, rest, rfl⟩ | ⟨_, rfl⟩
     · exact each _ (.actual _)
     · exact each _ (.actual _)
     · exact ⟨List.cons_ne_nil _ _, fun r member => each _ (.rows member)⟩
-    · exact fun r admits => each (.rows r) (.inr ⟨r, admits, rfl⟩)
+    · exact ⟨each _ (.actual _), fun r admits => each (.rows r) (.inr ⟨r, admits, rfl⟩)⟩
   · apply OutputChoice.forall_queryResult_of_returnsResult
-    rintro r rfl
-    simpa using shape
 
 /-- For every script of one SELECT and every context and property {lit}`Q` of a list of rows: the
 program {name}`query` of the script checks the post "a successful list of rows with {lit}`Q`" at the
@@ -88,7 +85,7 @@ whose rows in the order of its sample ({name}`sampleRows`) have {lit}`Q`
 ({name}`Output.returnsResult`). A step that ends the run gives {name}`Output.unmodeled`,
 which returns nothing, and fails the check. Proof sketch: {name}`check_query` reads the step; a
 SELECT has one execution ({name}`runScriptStep_select_keeps`), and its output has one of the
-shapes of {name}`runScriptStep_select_output`. The meaning admits the sample, so
+shapes of {name}`runScriptStep_select_output`. Thus
 {name}`OutputChoice.forall_queryResult_iff` applies. -/
 theorem check_query_returnsResult_iff {script : Script} {one : script.statements.length = 1}
     (select : script.isSelect = true) (property : List (List Value) → Prop)
@@ -117,7 +114,7 @@ theorem check_query_returnsResult_iff {script : Script} {one : script.statements
     · exact .inl rows
     · exact .inr (.inl error)
     · exact .inr (.inr (.inl ⟨a, b :: rest, rfl⟩))
-    · exact .inr (.inr (.inr ⟨r, rfl, runScriptPermits_of_output (by rw [step]; rfl)⟩))
+    · exact .inr (.inr (.inr ⟨r, rfl⟩))
 
 /-- For every script of one SELECT and every context and property {lit}`Q` of a result: the program
 {name}`send` of the script checks the post "the one output returns a result with {lit}`Q`" at the
@@ -162,7 +159,7 @@ theorem check_send_returnsResult_iff {script : Script} (select : script.isSelect
           exact holds.2 rows member
         | permitted _ =>
           obtain ⟨r, admits, rfl⟩ := choice
-          exact holds r admits
+          exact holds.2 r admits
         | rows _ | done _ | error _ | unmodeled _ => exact choice.elim
 
 /-- For every script of one SELECT, database, environment and property {lit}`Q` of a list of rows
