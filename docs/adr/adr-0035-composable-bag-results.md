@@ -547,15 +547,15 @@ A ranked result `r` is *permitted* when `∃ r', meaning r' ∧ r'.canon = r.can
   - A step can give a *decoder*, which reads its choice from the result (the record, 2a), in a
     file next to the step (D8).
   - The finder of a block (`M/Queries/Steps/Finders/BlockFinder.lean`) proposes block
-    certificates lazily: `Query.proposalsOn` on source rows and `Query.certificateProposals` on a
-    database. It first gives the proposals that it guides by the target result, and then the
-    other choices of the block. In the guided proposals, the choices of the groups that the
-    decoders give come first, and for each choice of the groups the decoded arrangement of the
-    ties comes before the other arrangements.
-    `Query.findOn` and `Query.findCertificate` search the proposals with at most `limit`
-    evaluations of Level 1; the limit is an argument. `M/Certificates/` gives the bounded search
-    and the lazy list of proposals, without SQL types. (Amended on 2026-12-04 for issue 524: the
-    first form composed the finders of the steps with generic combinators.)
+    certificates lazily. `Query.proposalsOn` gives the proposals on source rows: first the
+    proposals that use the decoders on the target result, then the other choices of the block.
+    This decision gives no contract for the sequence inside each of the two parts.
+    `Query.certificateProposals` gives the proposals of `Query.proposalsOn` when the lookup of
+    the source rows of the query in the database succeeds, and only the default certificate
+    when it does not. `Query.findOn` and `Query.findCertificate` search the proposals with at
+    most `limit` evaluations of Level 1; the limit is an argument. `M/Certificates/` gives the
+    bounded search and the lazy list of proposals, without SQL types. (Amended on 2026-12-04
+    for issue 524: the first form composed the finders of the steps with generic combinators.)
   - Slice 1 gives the search, without SQL types. Slice 2 gives decoders for
     the arrangement of `group_concat`, `string_agg` and the JSON group aggregates that give
     text, because a search over the arrangements of `n` rows has `n!` cases. The record does not
