@@ -633,15 +633,25 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   gives the others. Only a query that the meaning covers at that slice gets this form (D11).
 - **Claims on outputs.** Amendment accepted by the owner on 2026-12-02. Slice 2 implements this
   amendment to replace its first rule, which refused universal claims at a permitted output.
+  A second amendment of 2026-12-04 follows an external review of slice 2 and awaits the owner's
+  acceptance: the sample is a direct obligation of a claim at a permitted output, and compiled
+  code tests the claims with three-valued tests.
   - The primitive `Output.returnsResult` takes the statement's predicate of permitted canonical
-    ranked results. At `.permitted sample`, a property holds if it holds for each result the
-    predicate permits. D1 supplies the sample as a witness on a ready query. At `.rows` it
+    ranked results. At `.permitted sample`, a property holds exactly when it holds for the
+    sample and for each result the predicate permits. Thus no claim holds vacuously for an
+    empty predicate, and row presence excludes row absence for each predicate. On a ready
+    query, D1 proves that the predicate permits the sample, so the two conditions agree with
+    the universal condition alone (`Output.returnsResult_permitted_iff`). At `.rows` it
     holds for the given result. At `.oneOf` the list must be nonempty and each member must
     satisfy the property. At a completion, error or unmodeled output it is false.
   - Row presence, row absence, bag, row and list claims apply this primitive to their respective
     properties. The kernel can decide a query result claim on listed outputs with `decide` or
     `decide +kernel`. The instance uses classical decision only at `Output.permitted`.
-    Compiled code cannot call this instance, even for a query with listed results.
+    Compiled code cannot call this instance. It uses the tests `Run.testResult`, `Holds.test`,
+    `Empty.test` and `Fails.test`, which give `holds`, `fails` or `undecided` with a proof for
+    each of the first two. A decidable row property gives a definite outcome on each listed
+    result (`Run.testResult_exact`). A permitted sample that fails the property refutes the
+    claim. A sample that passes leaves the claim undecided.
   - `Output.Permits` admits each list arranged by some permitted ranked result.
     `Output.Equivalent` takes a predicate for each operand. Successful query outputs are
     equivalent when they permit the same lists. Other outputs keep their equality rule.
@@ -684,11 +694,14 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
     only at `Output.permitted` (`PermittedResults.decideClassically`), so `decide` still closes
     a claim whose steps list their results and fails, with that name in the message, at a
     permitted output. A claim that passes such a step is proved by hand over the predicate.
-    The compiled checks are `Sql.checkWithoutPermitted` and
-    `Sql.succeedsFromWithoutPermitted`, with the law
-    `= true ↔ claim ∧ Sql.ListsOutputsFrom`: a true check always proves the claim, and the
-    check is exact when no branch reaches a permitted output. The screen of `#sql_check` uses
-    these checks through `Check.SufficientTest`.
+    The compiled tests are the instances `Check.SufficientTest.check` and
+    `Check.SufficientTest.succeedsFrom`. Each visits the program one time and runs each
+    statement step one time. The postcondition has a test, not a decision, so it can contain
+    the row assertions (`Holds.inContext`, `Holds.reached`, `holds`, `holdsSince`). A failing
+    branch refutes the claim, also when another branch is undecided. At a permitted step, the
+    test checks the continuation of the sample and leaves the other permitted results
+    undecided. The outcome `holds` proves the claim and the outcome `fails` proves its
+    negation. The screen of `#sql_check` uses these tests.
   - **Laws of (p2) that compare two steps.** A law whose premise is the equality of the outputs
     of two steps is false with that premise for two queries with the same sample and different
     meanings: `sendStatements_single_observations`
@@ -920,7 +933,7 @@ not from a list of each claim of the group; slice 2 makes that list.
 | M10 (JSON) | none | JSON group aggregates | possible | none |
 | S04 (claims over every database, essential) | none | one-value claims | through M07, M08, M10 | bridges to a finite listing still need listability |
 | S03 (programs), S06 (complete-execution equivalence), essential | none | claims through the `query` bridges on a query of (i) | through M07, M08, M10 | equal predicates for (p2) laws that compare two steps, or (p1) narrower domain |
-| S02 (databases, essential) | none | none found | none found | with (p1): the premise on `Database.run_script`, so `Database.run` stops before a later write that the script does; with (p2): query result decisions reduce in the kernel on listed outputs, but compiled callers must use checked evidence |
+| S02 (databases, essential) | none | none found | none found | with (p1): the premise on `Database.run_script`, so `Database.run` stops before a later write that the script does; with (p2): query result decisions reduce in the kernel on listed outputs, and compiled callers use the three-valued tests of D9, which are exact on listed outputs |
 | S07 (fresh-run claims) | none | only if the permitted results invalidate row presence | through M07, M08, M10 | none found |
 | S08 (migration patterns) | none | none found | through M07, M08, M10 | laws that give `Migration.QueryPreserves` or `Migration.QueryTranslates` from equal outputs of two steps: equal predicates, or (p1) narrower domain |
 | S09 (effect rules and automation) | none | none found | through M07, M08, M10 | a rule using a finite list of selected values needs listability |
