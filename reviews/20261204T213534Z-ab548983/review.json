@@ -1,0 +1,73 @@
+{
+  "caller": "codex",
+  "commit": "ab5489835e0b7b6d88d54f0ac7b865cfdfb1989f",
+  "date": "2026-12-04T21:35:34+00:00",
+  "exit": 0,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/CertificateExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/Finder.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/FinderCombinators.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/FinderExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/FinderOnceExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Finders.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/BlockCheck.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/BlockCheckIn.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/ChoiceMeaningExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/BlockFinder.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/BlockFinderExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/GroupFinder.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/GroupFinderExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/LazyFinderExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/TieFinder.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/Finders/TieFinderExamples.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "reviews/20261204T212406Z-6ae6a8d8/resolution-1-20261204T212433Z.json",
+    "reviews/20261204T212406Z-6ae6a8d8/review.json",
+    "tests/model_bag_axioms_test.py",
+    "tests/model_finder_imports_test.py",
+    "tests/surface/Queries/Tests/PermittedOrderCases.lean"
+  ],
+  "findings": [
+    {
+      "id": "20261204T213534Z-ab548983#1",
+      "line": 583,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R13",
+      "severity": "should",
+      "text": "D8 still says that `M/Certificates/` has a finder structure that takes the step as an argument and \"the composition of finders with the bounded search\", but this commit deletes `Finder` and its combinators and leaves only the block proposal functions. Fix: update the two D8 items in this commit to describe proposal lists that the block check searches directly, with the date of the change."
+    },
+    {
+      "id": "20261204T213534Z-ab548983#2",
+      "line": 105,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/Search.lean",
+      "rule": "R4",
+      "severity": "should",
+      "text": "`Step.searchWith` and `Step.searchWith_found` have no caller after this commit replaces them with direct `search` calls over `Query.checkOn` and `Query.check`, and `Proposals.search_toList` lost its only user, `Finder.search_found`. Fix: delete the three declarations, their mentions in the module docstrings of `Search.lean` and `FinderProposals.lean`, and the `Step.searchWith_found` entry in `tests/model_bag_axioms_test.py`."
+    }
+  ],
+  "id": "20261204T213534Z-ab548983",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

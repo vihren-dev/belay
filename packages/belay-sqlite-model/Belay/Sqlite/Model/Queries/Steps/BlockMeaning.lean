@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Steps.BlockRelation
 import Belay.Sqlite.Model.Queries.Steps.BlockChoice
 import Belay.Sqlite.Model.Queries.Steps.RankedRun
 
@@ -6,9 +7,8 @@ set_option doc.verso true
 /-!
 # The meaning of one query block over its source rows
 
-{lit}`Query.meaningOn context query rows` is the meaning of the block step
-({lit}`Query.blockStep`) on a bag of source rows, with the window of the query bound to the
-values of the context ({lit}`Query.bindWindow`), as {lit}`Query.run` binds it. When
+{lit}`Query.meaningOn context query rows` applies the block relation to a bag of source rows.
+It binds the window to the values of the context as {lit}`Query.run` does. When
 {lit}`Query.bindWindow` gives no query, the meaning permits no result; for a query that is not
 compound, the run is then a mismatch.
 {lit}`Query.rankedResults` is the ranked result that the evaluator computes with a certificate:
@@ -63,15 +63,13 @@ theorem Query.rankedResults_eq_shown (context : EvalContext) (query : Query)
     simple, List.map_map]
   rfl
 
-/-- The meaning of one query block on a bag of source rows {lit}`rows`: the results of the block
-step of the query with its window bound to the values of the context ({name}`Query.bindWindow`).
-When {name}`Query.bindWindow` gives {lean}`(none : Option Query)`, no result is permitted.
-For a query that is not compound, {name}`Query.run` then reports a mismatch: SQLite stops the
-query with {lit}`datatype mismatch`. -/
+/-- The permitted rankings of one block on a bag of source rows. Bind the window parameters,
+then apply {name}`Query.blockMeaning` to the bound query. If the window cannot bind, the block
+permits no result. For example, an invalid bound on a noncompound query gives a mismatch. -/
 def Query.meaningOn (context : EvalContext) (query : Query) (rows : Bag (List Value)) :
     ND (Ranked (List Value)) :=
   fun result => ∃ bound, query.bindWindow context.parameters = some bound ∧
-    (bound.blockStep context).meaning rows result
+    bound.blockMeaning context rows result
 
 /-- For each context, query that is not compound, source rows and certificate, valid or not: the
 rows of the run ({name}`Query.run`) are an arrangement of its ranked result
@@ -128,6 +126,7 @@ theorem Query.meaningOn_rankedRun {context : EvalContext} {query : Query}
   refine ⟨_, found, ?_⟩
   rw [Query.rankedRun, found, Option.map_some, Option.getD_some,
     Query.rankedResults_eq_shown context _ rows certificate (Query.bound_simple found simple)]
+  rw [← Query.blockMeaning_eq]
   exact (Query.blockStep_lawful ..).sound (BlockCertificate.blockChoice_valid
     ((BlockCertificate.valid_bound found context rows certificate).mpr valid))
 
@@ -142,6 +141,7 @@ theorem Query.exists_certificate_of_meaningOn {context : EvalContext} {query : Q
     ∃ certificate : BlockCertificate, certificate.Valid context query rows ∧
       query.rankedRun context rows certificate = result := by
   obtain ⟨bound, found, permittedBound⟩ := permitted
+  rw [← Query.blockMeaning_eq] at permittedBound
   have boundSimple := Query.bound_simple found simple
   obtain ⟨choice, validChoice, rfl⟩ := (Query.blockStep_lawful ..).complete permittedBound
   obtain ⟨valid, same⟩ := BlockCertificate.ofBlockChoice_valid context bound rows boundSimple

@@ -22,15 +22,15 @@ its certainty test.
 
 open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
 
-/-- The meaning of an aggregate call over a bag of rows: the meaning of the step of its form. -/
+/-- All values permitted by an aggregate call. For a minimum or maximum, choose a value
+from {name}`extremumClass`. For each other call, evaluate one arrangement with
+{name}`Bag.aggregate`. For example, count returns the same integer on every arrangement. -/
 def callMeaning (context : EvalContext) : Aggregate → Bag (List Value) → ND Value
-  | call@.countRows | call@(.count _) =>
-    (orderFreeStep fun rows => call.eval context rows).meaning
-  | .min operand collation => (minStep context operand collation).meaning
-  | .max operand collation => (maxStep context operand collation).meaning
-  | call@(.sum _) | call@(.avg _) | call@(.total _) | call@(.jsonGroupArray ..)
-  | call@(.jsonGroupObject ..) | call@(.groupConcat ..) =>
-    (arrangedStep fun rows => call.eval context rows).meaning
+  | .min operand collation, rows =>
+    extremumClass collation.compare (rows.map (operand.eval context))
+  | .max operand collation, rows =>
+    extremumClass (fun a b => collation.compare b a) (rows.map (operand.eval context))
+  | call, rows => rows.aggregate (fun group => call.eval context group)
 
 /-- The step of an aggregate call: its input is the list of the rows of the group, its form is
 {name}`Bag.ofList`, its meaning is {name}`callMeaning`, a choice is valid when
