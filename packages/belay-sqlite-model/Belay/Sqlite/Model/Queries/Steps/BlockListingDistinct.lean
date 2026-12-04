@@ -13,9 +13,9 @@ open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
 
 /-- For each collations and list of records {lit}`l`: the DISTINCT test of the records
 ({name}`Certificates.classesSingle` under {name}`sameRecord`) is true exactly when any two
-records of {lit}`l` whose result rows compare equal ({name}`sameOutput`) are equal, with their sort values.
-Proof sketch: {name}`Certificates.classesSingle_iff`, because each row compares equal to itself
-({name}`sameOutput_self`). -/
+records of {lit}`l` whose result rows compare equal ({name}`sameOutput`) are equal, with their
+sort values. Proof sketch: {name}`Certificates.classesSingle_iff`, because each row compares
+equal to itself ({name}`sameOutput_self`). -/
 theorem classesSingle_sameRecord_iff (collations : List Collation) (l : List Record) :
     Certificates.classesSingle (sameRecord collations) l = true ↔
       ∀ a ∈ l, ∀ b ∈ l, sameRecord collations a b = true → a = b :=
