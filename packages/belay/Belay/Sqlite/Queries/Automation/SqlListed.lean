@@ -35,7 +35,7 @@ macro_rules
   | exact Belay.Sqlite.Model.Resolved.Query.permittedOn_of_plain rfl rfl
   | exact Belay.Sqlite.Model.Resolved.Query.permittedOn_of_not_covered rfl
   | exact Belay.Sqlite.Model.Resolved.Query.permittedOn_of_listableOn fun _ _ => by
-      simp [*, $extra,*, Belay.Sqlite.Model.Resolved.Query.listableOn,
+      simp [*, Belay.Sqlite.Model.Resolved.Query.listableOn,
         Belay.Sqlite.Model.Resolved.Query.groupCalls,
         Belay.Sqlite.Model.Resolved.Query.distinctRecordsCertain,
         Belay.Sqlite.Model.Resolved.Query.headCertain,
@@ -45,7 +45,7 @@ macro_rules
         Belay.Sqlite.Model.Resolved.columnCertain, Belay.Sqlite.Model.Resolved.termCertain,
         Belay.Sqlite.Model.Resolved.havingCertain, Belay.Sqlite.Model.Resolved.callCertain,
         Belay.Sqlite.Model.Resolved.keptEqual, Belay.Sqlite.Model.Resolved.readerCertain,
-        Belay.Sqlite.Model.Resolved.Query.groupCallValues]; done
+        Belay.Sqlite.Model.Resolved.Query.groupCallValues, $extra,*]; done
   | exact Belay.Sqlite.Model.Resolved.Query.permittedOn_of_listable (by decide +kernel))
 
 end Belay.Sqlite.Select
