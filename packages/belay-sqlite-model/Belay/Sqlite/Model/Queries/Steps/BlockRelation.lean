@@ -2,6 +2,10 @@ import Belay.Sqlite.Model.Queries.Steps.BlockStep
 
 set_option doc.verso true
 
+/-! The block relation describes results over a bag of source rows. It connects the choices of
+the group readers to DISTINCT, ORDER BY and the window. The final theorem shows that the
+composed block step permits exactly these results. -/
+
 namespace Belay.Sqlite.Model.Resolved
 
 open Belay.Sqlite.Model.Bags
