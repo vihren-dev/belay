@@ -254,14 +254,24 @@ when the sample or an admitted result arranges it. At a model step,
 For the DISTINCT spelling examples, Lean checks the bag on the listed database and the success
 of both permitted runs. A stable spelling would depend on the input order.
 
-### Aggregate claims kept in slice 2 form
+### Aggregate claims restored before slice 3
 
-- Group counts — not restored: needs a proof over each permitted row order.
-- HAVING — not restored: needs a proof over each permitted row order.
-- Extrema — not restored: needs a proof over each permitted row order.
-- NULL aggregates — not restored: needs a proof over each permitted row order.
-- Integer SUM — not restored: needs a proof over each permitted row order.
-- Concrete ledger instances — not restored: needs a proof over each permitted row order.
+Issue 524 restores the following statements over the ranked meaning.
+
+- `customer_counts` and `large_counts` prove `returnsLists (KeyCounts …)`. A key can have
+  either spelling from a group under NOCASE.
+- All three `repeat_customers` theorems prove `returnsLists (KeptCounts …)`. The procedure
+  and automatic proofs use only the catalog fact. `null_having_contrast` returns the empty
+  ranked result in every environment.
+- `min_amount`, `grouped_empty`, `empty_aggregates` and `null_customers` prove their
+  properties for every list of every result.
+- On the mixed orders, every list respects the permitted customer spellings, group counts,
+  and HAVING choices. The deciding-row witness still admits a customer from another row
+  of the same minimum group. GROUP_CONCAT uses a permutation of the input rows.
+- With integer or NULL inputs and no overflow in any order, `integer_cents` returns the exact
+  ranked singleton. With no overflow, `sumCents_holds` proves `Holds ∧ ¬ Fails ∧ ¬ Empty`.
+  The two-row ledger returns 30 and does not fail. The empty ledger returns one NULL row
+  and does not satisfy `Empty`.
 
 ### Compiled decision audit
 

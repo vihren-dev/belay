@@ -92,7 +92,7 @@
     "SelectCounterContextCases", "SelectCountCases", "SelectDerivedCases", "SelectDerivedSupport",
     "SelectDistinctCases", "SelectExecutionRules", "SelectExistenceCases", "SelectExistsCases",
     "SelectExpressionCases", "SelectExtremumCases", "SelectFilterCases", "SelectFunctionFaultCases",
-    "SelectCallChoices", "SelectDecidingRow", "SelectGroupCases", "SelectGroupChoices",
+    "SelectCallChoices", "SelectDecidingRow", "SelectGroupCases", 
     "SelectGroupMeaning", "SelectGroupSupport", "SelectHavingCases", "SelectHavingWitness",
     "SelectInCases",
     "SelectJoinCases", "SelectJoinSupport", "SelectMeaningCases", "SelectNullAggregateCases",

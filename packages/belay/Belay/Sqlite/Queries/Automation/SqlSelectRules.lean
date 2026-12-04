@@ -1,5 +1,7 @@
 import Belay.Sqlite.Queries.Automation.SqlSelectRule
 import Belay.Sqlite.Queries.Evaluation.SelectCatalogExecution
+import Belay.Sqlite.Queries.Evaluation.AggregateChoices
+import Belay.Sqlite.Queries.Evaluation.HavingCounts
 
 set_option doc.verso true
 
@@ -32,6 +34,11 @@ attribute [sql_select_rule window] Resolved.Query.exists_sorted_of_mem_possibleR
 when the query is not listable. `Query.mem_meaningOn_ungrouped` is not a rule: it gives an equation
 for the result, and its substitution changes the hypothesis of the meaning, so that each rule would
 apply again. Name it as a hint for a goal about the result with no list. -/
+attribute [sql_select_rule expression] eval_null_choice min_class max_class
+attribute [sql_select_simp] count_of_valid countRows_of_perm sum_value_of_never
+  min_eq_of_separates max_eq_of_separates eval_empty_choice
+attribute [sql_select_rule having] keptCounts_of_meaning
+attribute [sql_select_rule group] keyCounts_of_meaning KeyPartition.unique_key
 attribute [sql_select_rule aggregate] Resolved.Query.arrange_meaningOn_ungrouped
 attribute [sql_select_rule project] Resolved.Query.perm_of_meaningOn_plain
   Resolved.Query.mem_meaningOn_plain

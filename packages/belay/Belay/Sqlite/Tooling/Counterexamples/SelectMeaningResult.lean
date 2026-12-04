@@ -5,35 +5,41 @@ set_option doc.verso true
 
 namespace Belay.Sqlite
 
-open Model
+open Model Model.Resolved
 
 /-- For any database, environment and script with one SELECT, assume:
-* The database shares the supplied catalog. The statement resolves on that catalog to a
-  calm query without subqueries or a compound.
+* The database shares the supplied catalog. The statement resolves on that catalog to a calm query
+  without subqueries or a compound.
 * The only source is the table at the given catalog position. The window has literal bounds.
 * The overflow test gives {lean}`some false` on the scan with the bound parameters.
-* The property holds for the canonical form of every ranked result in the block meaning
-  on the bag of the scan in that context.
+* The property holds for the canonical form of every ranked result in the block meaning on the bag
+  of the scan in that context.
 
 Then the run returns a result with the property ({name}`Run.returnsResult`). This covers the
-sample and every admitted result of a permitted output.
-Proof sketch: {name}`Connection.readyRead_of_catalog` supplies resolution and readiness.
+sample and every admitted result of a permitted output. Proof sketch:
+{name}`Connection.readyRead_of_catalog` supplies resolution and readiness.
 {name}`runScriptStep_query_meaning` identifies each listed or admitted result with a canonical
 block result, and {name}`runScriptPermits_of_output` includes the permitted sample. -/
 theorem Run.query_returns_ready_catalog {script : Script} {one : script.statements.length = 1}
     {statement : Syntax.Statement} {parameters : List Value}
-    (head : script.statements = [(statement, parameters)])
-    (select : statement.asQuery?.isSome = true) {db : Database} {env : Env} {catalog : Database}
+    (head : script.statements = [(statement, parameters)] := by rfl)
+    (select : statement.asQuery?.isSome = true := by rfl) {db catalog : Database} {env : Env}
     (schema : db.HasCatalog catalog) {selected : Resolved.Query} {after : ResolveState}
     (resolved : resolveStatement runContext (catalog.raw.connection {}).resolveState statement =
-      .ok (.query selected [], after))
-    {position : Nat} {shape : CatalogTable} (sources : selected.sources = [.first position])
-    (present : catalog.raw.catalog.tableAt position = some shape)
-    (calm : (Resolved.Statement.query selected []).Calm) (single : selected.compound = none)
-    (limitParameter : selected.limitParameter = none)
-    (offsetParameter : selected.offsetParameter = none)
+      .ok (.query selected [], after) := by rfl)
+    {position : Nat} {shape : CatalogTable}
+    (sources : selected.sources = [.first position] := by rfl)
+    (present : catalog.raw.catalog.tableAt position = some shape := by rfl)
+    (calm : (Statement.query selected []).Calm := by
+      unfold Belay.Sqlite.Model.Resolved.Statement.Calm
+      decide)
+    (single : selected.compound = none := by rfl)
+    (limitParameter : selected.limitParameter = none := by rfl)
+    (offsetParameter : selected.offsetParameter = none := by rfl)
     (noOverflow : selected.overflowOutcome (Resolved.EvalContext.bound parameters)
-      (db.scanAt position) = some false) {property : Bags.Ranked (List Value) → Prop}
+      (db.scanAt position) = some false := by
+        exact Belay.Sqlite.Model.Resolved.Query.overflowOutcome_of_sumFree rfl _)
+    {property : Bags.Ranked ResultRow → Prop}
     (each : ∀ meant, selected.meaningOn (Resolved.EvalContext.bound parameters)
       (Bags.Bag.ofList (db.scanAt position)) meant → property meant.canon) :
     (db.run (query script one) env).returnsResult property := by
