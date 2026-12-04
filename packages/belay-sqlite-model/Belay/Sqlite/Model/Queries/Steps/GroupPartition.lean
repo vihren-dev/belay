@@ -1,23 +1,13 @@
 import Belay.Sqlite.Model.Queries.Evaluation.SelectGroupRules
 import Belay.Sqlite.Model.Bags.GroupByLaws
-import Belay.Sqlite.Model.Certificates.Step
 
 set_option doc.verso true
 
-/-!
-# The step that puts the rows of an aggregate query into groups
-
-{lit}`groupingStep context query` takes the rows that {lit}`WHERE` keeps to the groups of the
-query (ADR 0035, D4). Its meaning is the bag of the groups as bags: all rows as one group without
-{lit}`GROUP BY`, else the classes of the rows under the grouping terms
-({name}`Belay.Sqlite.Model.Bags.Bag.groupBy`). Its run is
-{name}`Belay.Sqlite.Model.Resolved.queryGroups`, and the partition rule of the groups
-({name}`Belay.Sqlite.Model.Resolved.groups_partition`) gives its law.
--/
+/-! The evaluator groups represent the partition of the input bag. Each group has a unique key. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
-open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
+open Belay.Sqlite.Model.Bags
 
 /-- For each context, list of grouping terms and two rows: the rows are the same for the terms
 ({name}`sameGroup`) exactly when the values of each term in the two rows compare as equal under
@@ -52,14 +42,6 @@ def groupsMeaning (context : EvalContext) (query : Query) (rows : Bag (List Valu
     ND (Bag (Bag (List Value))) :=
   if query.groupBy.isEmpty then pure (Bag.ofList [rows])
   else pure (Bag.groupBy (sameGroup context query.groupBy) (sameGroup_equivalence ..) rows)
-
-/-- The step that puts the rows of an aggregate query into groups: its run is
-{name}`queryGroups`, and its result is the bag of the groups as bags. It does not choose. -/
-def groupingStep (context : EvalContext) (query : Query) :
-    Step (List (List Value)) Unit (List (List (List Value))) (Bag (List Value))
-      (Bag (Bag (List Value))) :=
-  Step.det Bag.ofList (fun groups => Bag.ofList (groups.map Bag.ofList))
-    (groupsMeaning context query) (queryGroups context query)
 
 /-- For each context, grouping terms and list of rows: the groups of the bag of the rows under
 {name}`sameGroup` are the bags of the groups of the evaluator ({name}`groups`). Proof sketch: the
@@ -99,14 +81,48 @@ theorem groupBy_ofList_groups (context : EvalContext) (terms : List (Expr × Col
       have := heads e he l hl
       simp [this] at lateEarly
 
-/-- For each context and query: the grouping step is lawful. Proof sketch: without
-{lit}`GROUP BY` the one group is the bag of the rows; else {name}`groupBy_ofList_groups`. -/
-theorem groupingStep_lawful (context : EvalContext) (query : Query) :
-    (groupingStep context query).Lawful := by
-  refine (Step.lawful_det ..).mpr fun rows => ?_
-  unfold groupsMeaning queryGroups
+/-- For each test {lit}`same` that is reflexive and each list of groups that are not empty and are
+apart ({name}`GroupsApart`): no group is in the list twice.
+Proof sketch: two equal groups at two positions have the same first row, and a reflexive test
+puts that row in one group with itself. -/
+theorem nodup_of_groupsApart {α : Type} {same : α → α → Bool} (refl : ∀ a, same a a = true)
+    {found : List (List α)} (nonempty : ∀ group ∈ found, group ≠ [])
+    (apart : GroupsApart same found) : found.Nodup := by
+  refine (List.pairwise_map.mp apart).imp_of_mem fun {g h} inG _ heads equal => ?_
+  subst equal
+  obtain ⟨first, rest, rfl⟩ := List.exists_cons_of_ne_nil (nonempty g inG)
+  simpa [refl first] using heads first rfl first rfl
+
+/-- For each context, query and list of rows: no group of the query ({name}`queryGroups`) is in the
+list of groups twice. Without {lit}`GROUP BY` the list has one group.
+Proof sketch: with {lit}`GROUP BY`, the groups are formed and apart ({name}`groups_partition`),
+and {name}`sameGroup` is reflexive, so {name}`nodup_of_groupsApart` applies. -/
+theorem queryGroups_nodup (context : EvalContext) (query : Query) (rows : List (List Value)) :
+    (queryGroups context query rows).Nodup := by
+  unfold queryGroups
   split
-  · rfl
-  · rw [groupBy_ofList_groups]
+  · exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩
+  · obtain ⟨-, formed, apart⟩ := groups_partition context query.groupBy rows
+    refine nodup_of_groupsApart (sameGroup_equivalence context query.groupBy).refl
+      (fun group member => ?_) apart
+    obtain ⟨first, rest, rfl, -⟩ := formed group member
+    exact List.cons_ne_nil first rest
+
+/-- For each list of distinct keys, list of values and pair of the keys with the values
+({name}`List.zip`): the value of the key of the pair is the value of the pair.
+Proof sketch: induction on the keys; a later key differs from the first key. -/
+theorem lookup_zip_of_nodup {K V : Type} [BEq K] [LawfulBEq K] :
+    ∀ {keys : List K} {values : List V}, keys.Nodup →
+      ∀ p ∈ keys.zip values, (keys.zip values).lookup p.1 = some p.2
+  | [], _, _, _, member | _ :: _, [], _, _, member => by simp at member
+  | k :: keys, v :: values, nodup, p, member => by
+    rw [List.nodup_cons] at nodup
+    rcases List.mem_cons.mp member with rfl | later
+    · simp
+    · have inKeys : p.1 ∈ keys := (List.of_mem_zip later).1
+      have differ : (p.1 == k) = false := by
+        simpa using fun e : p.1 = k => nodup.1 (e ▸ inKeys)
+      simp only [List.zip_cons_cons, List.lookup_cons, differ]
+      exact lookup_zip_of_nodup nodup.2 p later
 
 end Belay.Sqlite.Model.Resolved

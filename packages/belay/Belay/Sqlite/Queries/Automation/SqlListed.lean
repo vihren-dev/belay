@@ -35,12 +35,7 @@ macro_rules
   | exact Belay.Sqlite.Model.Resolved.Query.permittedOn_of_plain rfl rfl
   | exact Belay.Sqlite.Model.Resolved.Query.permittedOn_of_not_covered rfl
   | exact Belay.Sqlite.Model.Resolved.Query.permittedOn_of_listableOn fun _ _ => by
-      simp [*, $extra,*, Belay.Sqlite.Model.Resolved.Query.listableOn_eq,
-        Belay.Sqlite.Model.Resolved.Query.headTest, Belay.Sqlite.Model.Resolved.recordsTest,
-        Belay.Sqlite.Model.Resolved.recordsTestOf, Belay.Sqlite.Model.Resolved.groupRecordTest,
-        Belay.Sqlite.Model.Resolved.composedGroupTest, Belay.Sqlite.Model.Resolved.callTest,
-        Belay.Sqlite.Model.Resolved.groupBlockTest, Belay.Sqlite.Model.Resolved.columnTest,
-        Belay.Sqlite.Model.Resolved.termTest, Belay.Sqlite.Model.Resolved.havingTest,
+      simp [*, $extra,*, Belay.Sqlite.Model.Resolved.Query.listableOn,
         Belay.Sqlite.Model.Resolved.Query.groupCalls,
         Belay.Sqlite.Model.Resolved.Query.distinctRecordsCertain,
         Belay.Sqlite.Model.Resolved.Query.headCertain,
@@ -50,21 +45,7 @@ macro_rules
         Belay.Sqlite.Model.Resolved.columnCertain, Belay.Sqlite.Model.Resolved.termCertain,
         Belay.Sqlite.Model.Resolved.havingCertain, Belay.Sqlite.Model.Resolved.callCertain,
         Belay.Sqlite.Model.Resolved.keptEqual, Belay.Sqlite.Model.Resolved.readerCertain,
-        Belay.Sqlite.Model.Resolved.Query.groupCallValues,
-        Belay.Sqlite.Model.Certificates.CertaintyTest.withTest,
-        Belay.Sqlite.Model.Resolved.CertaintyTest.readerStep,
-        Belay.Sqlite.Model.Resolved.CertaintyTest.fixedStep,
-        Belay.Sqlite.Model.Certificates.CertaintyTest.chain,
-        Belay.Sqlite.Model.Certificates.CertaintyTest.det,
-        Belay.Sqlite.Model.Certificates.CertaintyTest.mapOut,
-        Belay.Sqlite.Model.Certificates.CertaintyTest.each,
-        Belay.Sqlite.Model.Certificates.CertaintyTest.once,
-        Belay.Sqlite.Model.Certificates.CertaintyTest.allMap,
-        Belay.Sqlite.Model.Certificates.CertaintyTest.ofSameResults,
-        Belay.Sqlite.Model.Certificates.CertaintyTest.pair,
-        Belay.Sqlite.Model.Certificates.CertaintyTest.transport,
-        Belay.Sqlite.Model.Certificates.CertaintyTest.keepInput,
-        Belay.Sqlite.Model.Certificates.CertaintyTest.readBlock]; done
+        Belay.Sqlite.Model.Resolved.Query.groupCallValues]; done
   | exact Belay.Sqlite.Model.Resolved.Query.permittedOn_of_listable (by decide +kernel))
 
 end Belay.Sqlite.Select

@@ -1,14 +1,42 @@
-import Belay.Sqlite.Model.Queries.Steps.BlockStep
+import Belay.Sqlite.Model.Bags.Traverse
+import Belay.Sqlite.Model.Queries.Steps.GroupInputs
+import Belay.Sqlite.Model.Queries.Steps.GroupPartition
+import Belay.Sqlite.Model.Queries.Steps.AggregateChoices
+import Belay.Sqlite.Model.Bags.FilterMap
+import Belay.Sqlite.Model.Queries.Evaluation.PossibleResultsLaws
 
 set_option doc.verso true
 
-/-! The block relation describes results over a bag of source rows. It connects the choices of
-the group readers to DISTINCT, ORDER BY and the window. The final theorem shows that the
-composed block step permits exactly these results. -/
+/-! The block relation describes results over a bag of source rows. Each retained record carries
+its visible columns and hidden sort keys through DISTINCT, ORDER BY and the window. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
 open Belay.Sqlite.Model.Bags
+
+/-- The record of one row of a query that is not an aggregate query: the value of each result
+column over the row, an aggregate column over the row as its group, and the sort values. -/
+def Query.rowRecord (context : EvalContext) (query : Query) (row : List Value) : Record :=
+  let output := query.columns.map fun
+    | .scalar expression => expression.eval context row
+    | .aggregate aggregate => aggregate.eval context [row]
+  (output, query.orderBy.map fun term => match term.key with
+    | .expression expression => expression.eval context row
+    | .output index => output.getD index .null)
+
+/-- For each context, query that is not an aggregate query, list of rows and certificate: the
+records of the rows are the record of each row ({name}`Query.rowRecord`).
+Proof sketch: the branch of {name}`records` for a query that is not an aggregate query. -/
+theorem records_of_not_aggregate {context : EvalContext} {query : Query}
+    (notAggregate : query.aggregate = false) (rows : List (List Value))
+    (certificate : BlockCertificate) :
+    records context query rows certificate = rows.map (query.rowRecord context) := by
+  simp only [records, notAggregate, Bool.false_eq_true, ↓reduceIte]
+  rfl
+
+/-- Whether a row passes the {lit}`WHERE` condition of a query: each condition is true on it. -/
+def wherePasses (context : EvalContext) (query : Query) (row : List Value) : Bool :=
+  query.filter.all fun condition => truthy (condition.eval context row)
 
 /-- The possible values of one result column in the context of its group. A scalar
 expression reads one row. An aggregate reads the group under {name}`callMeaning`. -/
@@ -37,8 +65,8 @@ def Query.groupMeaning (context : EvalContext) (query : Query) (rows : Bag (List
   let values ← query.groupCalls.mapM fun call => callMeaning context call rows
   let readers := query.readersContext context values
   query.readersOutcome <$> fun parts =>
-    (query.columns.mapM (columnMeaning context readers rows) parts.1.1 ∧
-      query.orderBy.mapM (termMeaning readers rows) parts.1.2) ∧
+    (query.columns.zipIdx.mapM (fun p => columnMeaning context readers rows p.1) parts.1.1 ∧
+      query.orderBy.zipIdx.mapM (fun p => termMeaning readers rows p.1) parts.1.2) ∧
       havingMeaning readers rows query.having parts.2
 
 /-- The records before DISTINCT. For an aggregate query each group contributes its record
@@ -50,90 +78,22 @@ def Query.recordsMeaning (context : EvalContext) (query : Query) (rows : Bag (Li
     Bag.filterMap id <$> groups.traverse (query.groupMeaning context)
   else pure (rows.map (query.rowRecord context))
 
+/-- DISTINCT keeps one representative for each class of visible rows. An absent DISTINCT
+keeps every record, including its hidden sort keys. -/
+def distinctMeaning (distinct : Option (List Collation)) (found : Bag Record) : ND (Bag Record) :=
+  match distinct with
+  | none => pure found
+  | some cols => found.distinct (sameRecord cols)
+
 /-- The permitted rankings of a block with a bound window. WHERE filters source rows.
 DISTINCT can choose a record for each visible row class. ORDER BY ranks those records with
-their sort keys before the window and the projection of the visible cells. -/
+their sort keys before the window and the projection of the visible cells. For example,
+a hidden sort expression can split records with identical visible cells across different ranks. -/
 def Query.blockMeaning (context : EvalContext) (query : Query) (rows : Bag (List Value)) :
     ND (Ranked (List Value)) := do
   let found ← query.recordsMeaning context (rows.filter (wherePasses context query))
-  let kept ← match query.distinct with
-    | some collations => found.distinct (sameRecord collations)
-    | none => pure found
+  let kept ← distinctMeaning query.distinct found
   let ranked ← Ranked.rank query.recordOrder kept
   Ranked.map Prod.fst <$> ranked.window query.offset query.limit
-
-open Belay.Sqlite.Model.Certificates
-
-/-- Each group permits the same optional records under the independent readers and the
-composed group step. Proof sketch: each column and sort term reads the same input after
-discarding its position. Both forms share the values of the hidden aggregate calls. -/
-private theorem groupMeaning_eq (context : EvalContext) (query : Query) (rows : Bag (List Value)) :
-    (groupRecordStep context query).meaning rows = query.groupMeaning context rows := by
-  change (composedGroupStep context query).meaning rows = _
-  rw [composedGroupStep, Step.once_meaning]
-  unfold Query.groupMeaning
-  simp only [groupCallsStep, Step.all, List.mapM_map]
-  apply congrArg (_ >>= ·)
-  funext values
-  unfold groupBlock Step.mapOut readersParts Step.pair Step.all
-  apply congrArg (_ <$> ·)
-  funext parts
-  simp only [List.mapM_map]
-  let readers := query.readersContext context values
-  have column (p : Output × Nat) :
-      (columnStep context query readers p).meaning rows =
-        columnMeaning context readers rows p.1 := by
-    rcases p with ⟨_ | _, _⟩ <;> rfl
-  have term (p : SortTerm × Nat) :
-      (termStep context query readers p).meaning rows = termMeaning readers rows p.1 := by
-    rcases p with ⟨⟨_ | _, _, _⟩, _⟩ <;> rfl
-  congr 2
-  · have eq := List.mapM_map (f := Prod.fst) (g := columnMeaning context readers rows)
-      (l := query.columns.zipIdx)
-    rw [List.zipIdx_map_fst] at eq
-    rw [eq]
-    exact congrFun (congrArg (fun f => query.columns.zipIdx.mapM f) (funext column)) _
-  · have eq := List.mapM_map (f := Prod.fst) (g := termMeaning readers rows)
-      (l := query.orderBy.zipIdx)
-    rw [List.zipIdx_map_fst] at eq
-    rw [eq]
-    exact congrFun (congrArg (fun f => query.orderBy.zipIdx.mapM f) (funext term)) _
-  · cases query.having <;> rfl
-
-/-- For every context, query and bag, the records step and the record relation permit
-the same bags of records. Proof sketch: a plain query maps the rows. For an aggregate query,
-use the equality of the group relations at every group. -/
-private theorem recordsMeaning_eq (context : EvalContext) (query : Query)
-    (rows : Bag (List Value)) :
-    (recordsStep context query).meaning rows = query.recordsMeaning context rows := by
-  unfold recordsStep Query.recordsMeaning
-  cases h : query.aggregate with
-  | false => rfl
-  | true =>
-    simp only [ite_true]
-    show Bag.filterMap id <$> (groupsMeaning context query rows >>= _) = _
-    rw [map_bind]
-    congr 1
-    funext grouped
-    change Bag.filterMap id <$> grouped.traverse (groupRecordStep context query).meaning = _
-    rw [show (groupRecordStep context query).meaning = query.groupMeaning context from
-      funext (groupMeaning_eq context query)]
-
-/-- For every context, query and bag of source rows, the block step permits exactly the
-rankings of {name}`Query.blockMeaning`. Proof sketch: WHERE filters the bag, the records
-relations agree and the same DISTINCT, rank, window and projection follow. -/
-theorem Query.blockMeaning_eq (context : EvalContext) (query : Query) (rows : Bag (List Value)) :
-    (query.blockStep context).meaning rows = query.blockMeaning context rows := by
-  change ((pure (rows.filter (wherePasses context query)) : ND _) >>=
-    (recordsStep context query).meaning) >>= _ = _
-  rw [pure_bind, recordsMeaning_eq]
-  unfold Query.blockMeaning
-  apply congrArg (_ >>= ·)
-  funext found
-  change (Ranked.map Prod.fst <$> (_ >>= fun records =>
-    Ranked.rank query.recordOrder records >>= fun ranked => ranked.window query.offset query.limit))
-      = _
-  simp only [map_bind]
-  cases query.distinct <;> rfl
 
 end Belay.Sqlite.Model.Resolved

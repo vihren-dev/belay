@@ -1,11 +1,11 @@
-import Belay.Sqlite.Model.Queries.Steps.BlockMeaning
+import Belay.Sqlite.Model.Queries.Steps.BlockCertainty
 
 set_option doc.verso true
 
 /-!
 # Examples of the meaning of one query block
 
-The kernel checks the block step ({lit}`Query.blockStep`) on one aggregate query with a tie:
+The kernel checks the block relation ({lit}`Query.blockMeaning`) on one aggregate query with a tie:
 {lit}`SELECT c0, count(*) GROUP BY c0 ORDER BY 2 LIMIT 1` over the rows {lit}`'x'` and
 {lit}`'y'`. Both groups have the count 1, so they tie, and {lit}`LIMIT 1` takes either group.
 
@@ -14,7 +14,7 @@ The kernel checks the block step ({lit}`Query.blockStep`) on one aggregate query
   ({lit}`Query.meaningOn_rankedRun`), and the two results are different.
 - The sample is a permitted result, and the rows of the run are an arrangement of it
   ({lit}`Query.sample_on`).
-- The certainty test of the block ({lit}`Query.blockTest`) is false.
+- The certainty test of the block ({lit}`Query.blockCertain`) is false.
 -/
 
 namespace Belay.Sqlite.Model.BlockStepExamples
@@ -80,6 +80,6 @@ example : âˆƒ result, countOrdered.meaningOn context (Bag.ofList named) result â
   Query.sample_on rfl (by decide +kernel)
 
 /-- The certainty test of the block is false: more than one result is permitted. -/
-example : (countOrdered.blockTest context).test named = false := by decide +kernel
+example : countOrdered.blockCertain context named = false := by decide +kernel
 
 end Belay.Sqlite.Model.BlockStepExamples
