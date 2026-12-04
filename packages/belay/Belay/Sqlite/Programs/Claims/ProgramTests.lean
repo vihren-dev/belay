@@ -3,6 +3,9 @@ import Belay.Sqlite.Programs.Reasoning.MigrationPattern
 
 set_option doc.verso true
 
+/-! The kernel decisions for program claims use classical logic at a permitted output.
+These compiled tests visit each branch once to check a postcondition, success or migration domain. -/
+
 namespace Belay.Sqlite.Check
 
 open Belay.Sqlite Model

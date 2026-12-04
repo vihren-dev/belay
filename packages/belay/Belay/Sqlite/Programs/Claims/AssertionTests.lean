@@ -3,6 +3,9 @@ import Belay.Sqlite.Programs.Claims.TwoStateAssertions
 
 set_option doc.verso true
 
+/-! The counterexample screen reads row assertions in one or two execution contexts.
+These instances use the compiled result test at the observation that each assertion specifies. -/
+
 namespace Belay.Sqlite.Check
 
 open Belay.Sqlite Model
