@@ -7,8 +7,9 @@ complete, and its two pull requests are open: the model work on top of pull requ
 judge change (corpus 59, its claims and the lock) on top of the model work. This layout has two
 deviations: D10 and the task file name the judge change as the first pull request, and the task
 file puts the authored cases in it, but the authored cases are in the model work. Outstanding: the
-owner decision on this layout, and the owner decision on the loss in group S02 (compiled decisions
-of query claims). The owner decided on
+owner decision on this layout, the owner's acceptance of the second amendment of D9 (2026-12-04),
+and the owner decision on group S02: compiled code now tests query claims with three-valued tests
+that are exact on listed outputs, and has no `Decidable` instance. The owner decided on
 2026-12-02 to stop after slice 2: slice 3 does not start.
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module),
@@ -725,3 +726,43 @@ on a choice.
   - Open for the owner: compiled code cannot decide a claim about a query (group S02), which
     the amendment of D9 causes and which is not among the losses approved on 2026-11-30.
     The proof change of part T for `AddCustomerInstances.lean` is not applied.
+- 2026-12-04, the corrections after the external review of slice 2. The review had five findings.
+  - Finding 1, the screen of `#sql_check` could not compile a claim with a row assertion in a
+    postcondition. `Check.SufficientTest.check` and `Check.SufficientTest.domain` now take tests
+    of the postcondition and the precondition, and `Programs/Claims/AssertionTests.lean` gives
+    tests for `Output.hasRows`, `Output.hasNoRows`, `Holds.inContext`, `Holds.reached`,
+    `Holds.inContextSince`, `Holds.reachedSince` and the assertions `holds`, `holdsInContext`,
+    `holdsSince`, `holdsInContextSince`, `andOk` and `ifOk`. `Check.testOf` unfolds a named
+    claim one definition at a time when no instance matches it.
+  - Finding 2, `Output.returnsResult` held vacuously at a permitted output with an empty
+    predicate. The arm is now `property sample ∧ ∀ result, permits result → property result`,
+    with the law `Output.returnsResult_permitted_iff` for a predicate that admits the sample.
+    `Output.hasRows_not_hasNoRows` and the two SELECT result bridge laws have no premise on the
+    sample. The field `Run.sampled` and the law `Sql.runFrom_sampled` are removed. The second
+    amendment of D9 states this rule and awaits the owner's acceptance.
+  - Finding 3, the compiled test ran each program two times through four files with the same
+    recursion. One structural traversal now gives the three-valued outcome with its two
+    proofs. `CheckWithoutPermitted.lean`, `OutputsWithoutPermitted.lean`,
+    `SucceedsWithoutPermitted.lean` and `ListsOutputsDecision.lean` are deleted (344 lines).
+    Compiled code tests query claims with `Run.testResult`, `Holds.test`, `Empty.test` and
+    `Fails.test`; `Run.testResult_exact` excludes the undecided outcome on listed outputs. The
+    report of `FilteredDuplicateKeyExamples.lean` uses `Holds.test`.
+  - Finding 4, the laws `Query.subqueryRun_clean` and `Query.subqueryRun_of_faultless` took the
+    record test of DISTINCT, which is stronger than EXISTS and IN without a window need. The
+    new law `Query.subqueryRun_of_certainRows` takes the row test and gives the certainty flags
+    as terms; the two older laws are its corollaries with unchanged statements. The record
+    test stays for the readers that see the order. `SelectExistsCases.lean` has an EXISTS
+    example whose DISTINCT rows are certain while the records are not.
+  - Finding 5: rows A07, A09 and A10 of `docs/records/select-automation-acceptance.md` name
+    the claims that the Lean files have. The proof of the SELECT output in
+    `AddCustomerInstances.lean` fixes the catalog and the rows and uses `decide +kernel`; the
+    statement is the same. The order of the pull requests is still the owner's decision.
+  - Tests of the commits: `tests/surface_check_screen_test.py` (new fixture
+    `Tooling/Tests/CheckContextScreens.lean`, new claims in `CheckPermittedScreen.lean`),
+    `tests/surface_execution_test.py`, `tests/surface_permitted_results_test.py`, and the
+    surface tests of `SelectExistsCases.lean` and `AddCustomerInstances.lean`.
+  - Maintained Lean code, scc 3.7.0, local count: packages 90,227, tests 22,510, other 825,
+    total 113,562.
+  - Open for the owner: accept the second amendment of D9; decide whether group S02 is
+    retained with the three-valued tests in place of a compiled `Decidable` instance; decide
+    the order of the two pull requests against D10.
