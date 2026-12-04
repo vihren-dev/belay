@@ -61,7 +61,9 @@ theorem termValues_iff (context : EvalContext) (query : Query) (readers : EvalCo
   · exact fun p => termMeaning_iff context query readers rows p.1
   · rw [List.zipIdx_map_snd]; exact List.nodup_range' _
 
-/-- All values chosen by a group certificate are permitted by the group relation.
+/-- For each query, context and list of group rows, if a certificate is valid for this group
+({name}`GroupCertificate.Valid`), then {name}`Query.groupMeaning` on the bag of the rows
+permits its {name}`Query.groupOutcome`.
 Proof sketch: apply the law of each reader to its entry and assemble the columns and terms
 in query order. -/
 theorem Query.groupMeaning_of_valid {context : EvalContext} {query : Query} {rows : GroupRows}
