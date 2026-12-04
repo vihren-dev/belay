@@ -3,6 +3,9 @@ import Belay.Sqlite.Programs.Claims.Queries
 
 set_option doc.verso true
 
+/-! Compiled query tests decide row properties on listed outputs. At a permitted output,
+a failing sample refutes the property and a passing sample leaves it undecided. -/
+
 namespace Belay.Sqlite
 open Model Check
 

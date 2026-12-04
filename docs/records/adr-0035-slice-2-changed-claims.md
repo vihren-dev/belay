@@ -266,3 +266,6 @@ The outcome is definite on listed outputs. A permitted sample that fails the pro
 the claim. A passing sample leaves it undecided. The kernel decision instance still uses
 classical decision at `Output.permitted`. The filtered duplicate-key report computes its six
 answers with `Holds.test` for comparison with native SQLite.
+
+For program claims, `Check.SufficientTest.check` replaces the compiled check recorded
+in section 1. It tests each visited branch once and refutes the claim when a branch fails.

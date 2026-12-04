@@ -28,7 +28,8 @@ def test_execution_branches_and_wp(runtime_root: Path, tmp_path: Path) -> None:
     visible counters and parameters.
     Profiles retain alternate databases and errors even when their actual run succeeds.
     A permitted output built by hand has its claims proved over its predicate of permitted
-    results; the compiled checks give false at it, and `decide` does not close such a claim."""
+    results. The compiled test refutes a failing raw branch and leaves a passing one undecided.
+    The kernel decision uses classical logic for the unlisted branches."""
     setup = module_setup(runtime_root, tmp_path)
     configuration = json.loads(setup.read_text())
     for module, count in (("ExecutionBranches", 14), ("ExecutionProofs", 18), ("ExecutionSuccess", 22),
