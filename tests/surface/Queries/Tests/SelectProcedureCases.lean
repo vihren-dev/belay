@@ -7,11 +7,13 @@ import SelectOrderCases
 
 set_option doc.verso true
 
-/-! The core set of the SELECT acceptance cases (A01, A02, A03, A04, A08, A10, A13 and A14), each proved
-by the procedure {lit}`sql_select` with the catalog fact as its only hint, and one phase claim without a
-run. The hint names no rule and
-no query: the procedure chooses the execution rule, the phase rules and the evaluation laws itself. The
-schemas and the scripts are those of the case modules, which prove the same cases by explicit steps. -/
+/-! The core set of the SELECT acceptance cases (A01, A02, A03, A04, A08, A10, A13 and A14), each
+proved by the procedure {lit}`sql_select` with the catalog fact as its only hint, and one phase
+claim without a run. The hint names no rule and no query: the procedure chooses the execution
+rule, the phase rules and the evaluation laws itself. A10 is the exception: SQLite may read the
+customer from any row of a group, so its claim is over the meaning of the query, and it needs one
+more hint. The schemas and the scripts are those of the case modules, which prove the same cases
+by explicit steps. -/
 
 namespace SelectProcedureCases
 open Belay.Sqlite
@@ -59,16 +61,20 @@ theorem count_rows (db : Database) (env : Env) (schema : db.HasCatalog orders) :
       (· = [[.integer (db.scanAt 0).length]]) := by
   sql_select [schema]
 
-/-- A10: for every database with the catalog of {name}`orders` and every environment, the query of the
-repeat customers returns a result, and each list of rows that SQLite may give for it
-({name}`Run.returnsLists`) is a permutation of one row for each group of the scanned rows by the
-customer under {lit}`NOCASE` ({name}`Resolved.groups`) that has more than one row: the customer of the
-first row of the group and the number of rows. -/
+/-- A10: for every database with the catalog of {name}`orders` and every environment, the program
+{name}`query` of the repeat customers, run at the initial context, ends with a list of rows that is
+{name}`SelectHavingCases.KeptCounts` of the scanned rows for the customer under {lit}`NOCASE` and
+the threshold 1: a permutation of one row for each group of the scanned rows by the customer that
+has more than one row, with the customer of some row of the group and the number of rows. SQLite
+may read the customer from any row of the group, so the query has no listed result on each
+database. The second hint is the meaning rule of the groups
+({name}`SelectHavingCases.keptCounts_of_meaning`). -/
 theorem repeat_customers (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query SelectHavingCases.repeatCustomers SelectHavingCases.repeatCustomers_one) env).returnsLists
-      fun result => result.Perm (((Resolved.groups (.bound []) [(.column 1, .nocase)] (db.scanAt 0)).filter
-        fun group => decide (1 < group.length)).map fun group => [(group.headD []).getD 1 .null, .integer group.length]) := by
-  sql_select [schema]
+    (query SelectHavingCases.repeatCustomers SelectHavingCases.repeatCustomers_one).check
+      (fun result _ => ∃ rows, result = .ok rows ∧
+        SelectHavingCases.KeptCounts (·.getD 1 .null) .nocase 1 (db.scanAt 0) rows)
+      (ExecutionContext.initial db env) := by
+  sql_select [schema, SelectHavingCases.keptCounts_of_meaning]
 
 /-- A13: for every database with the catalog of {name}`orders` and every environment, the query of the
 ids by descending amount returns a result, and each list of rows that SQLite may give for it

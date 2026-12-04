@@ -62,17 +62,19 @@ theorem unmodeled_observed :
 /-- An empty choice and two outputs return no result: an empty list of alternatives does not satisfy a
 property vacuously, and a script of two statements has no single observation. -/
 theorem no_single_result :
-    ¬ (Output.oneOf []).returnsResult (fun _ => True) ∧
+    ¬ (Output.oneOf []).returnsResult (fun _ => False) (fun _ => True) ∧
       ¬ (sample.run (sql r"SELECT 1; SELECT 2")).returnsResult (fun _ => True) := by
   decide +kernel
 
-/-- The successful-result bridge on a concrete SELECT: for every database, environment and property of
-a list of rows, the observation that the rows of the result in the order of its sample
-({name}`sampleRows`) have the property is the success claim of {name}`Sql.check` from the new
-connection. -/
-theorem bridge_instance (db : Database) (env : Env) (property : List (List Value) → Prop) :
-    (db.run (query (sql r"SELECT value FROM items")) env).returnsResult (fun result => property (sampleRows result)) ↔
-      (query (sql r"SELECT value FROM items")).check (fun result _ => match result with
+/-- The query of the values of the items. -/
+abbrev itemsScript : Script := sql r"SELECT value FROM items"
+
+/-- The SELECT result bridge applies to this script for every database, environment and
+property of the sample row list. Proof sketch: specialize {name}`Run.returnsResult_query_iff`. -/
+theorem bridge_instance (db : Database) (env : Env)
+    (property : List (List Value) → Prop) :
+    (db.run (query itemsScript) env).returnsResult (fun result => property (sampleRows result)) ↔
+      (query itemsScript).check (fun result _ => match result with
         | .ok rows => property rows | .error _ => False) (ExecutionContext.initial db env) :=
   Run.returnsResult_query_iff rfl db env property
 

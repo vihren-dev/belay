@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T09:32:18+00:00",
+  "finding": "20261201T093213Z-5e98b2c4#1",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "Compiled Lean code has no deterministic step or allocation counter; a counter would be test-only code in the finder. The eager insertion took more than 60 s for this guard and the lazy one 0.3 s, so a regression makes the build slow, which the build log shows."
+}

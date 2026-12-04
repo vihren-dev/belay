@@ -12,7 +12,8 @@ open Belay.Sqlite Belay.Sqlite.Model ExecutionViewComparisonExamples
 Proof sketch: invert the step, fix its selected output, and invert the pure tail. -/
 private theorem constant_branch {α : Type} {statement values clock index connection output next}
     (step : runScriptStep runContext clock index connection statement values = .continued output next [])
-    (only : ∀ selected, OutputChoice output selected → selected = output) (value : α) (result : SqlRun α) :
+    (only : ∀ selected, OutputChoice (runScriptPermits runContext clock index connection statement
+      values) output selected → selected = output) (value : α) (result : SqlRun α) :
     (Sql.exec statement values (fun _ => .pure value)).Branch clock index connection result ↔
       result = { outputs := [output], connection := next, value := some value } := by
   constructor

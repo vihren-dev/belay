@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T09:35:30+00:00",
+  "finding": "20261201T093356Z-6beb0f38#2",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "The commit restores the call of Lean's substVars that the tactic had before this work; a test of how substVars reads HEq would test Lean, not this repository."
+}

@@ -1,0 +1,66 @@
+{
+  "caller": "claude",
+  "commit": "30ea5523559649c9205a6a1dca458fbd89520fd9",
+  "date": "2026-11-30T19:45:43+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0035-composable-bag-results.md",
+    "plans/20261130-composable-bag-results.status.md",
+    "plans/20261130-composable-bag-results.task.md",
+    "reviews/20261130T194409Z-e7b7fbc4/resolution-1-20261130T194436Z.json",
+    "reviews/20261130T194409Z-e7b7fbc4/resolution-2-20261130T194436Z.json",
+    "reviews/20261130T194409Z-e7b7fbc4/resolution-3-20261130T194437Z.json",
+    "reviews/20261130T194409Z-e7b7fbc4/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261130T194543Z-30ea5523#1",
+      "line": 5,
+      "path": "plans/20261130-composable-bag-results.status.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The header says slice 1 is in progress, while the entry at line 66 says slice 2 has started. Fix: Update the header to identify slice 2 as in progress."
+    },
+    {
+      "id": "20261130T194543Z-30ea5523#2",
+      "line": 64,
+      "path": "plans/20261130-composable-bag-results.status.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The entry marks slice 1 complete, but the simplification goal has no slice 1 milestone with the measured line counts and capability effects required by D13. Fix: Record the slice 1 measurements and capability effects in the goal’s milestone table and link that entry here."
+    },
+    {
+      "id": "20261130T194543Z-30ea5523#3",
+      "line": 134,
+      "path": "plans/20261130-composable-bag-results.status.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The decision equates `fails c` with `Query.fails`, which checks only aggregate overflow and would let a run with `mismatch = true` pass Level 1. Fix: Define `fails c` as D1 specifies, covering an absent run, a source or run fault, overflow, and mismatch."
+    }
+  ],
+  "id": "20261130T194543Z-30ea5523",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

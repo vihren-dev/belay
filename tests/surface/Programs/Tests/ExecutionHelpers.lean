@@ -67,13 +67,13 @@ theorem helper_errors :
   constructor
   · rw [check_query]
     change ∀ found ∈ Model.RunStep.executions (.continued (.error 1) _ []), ∀ selected,
-      OutputChoice found.output selected → _
+      OutputChoice _ found.output selected → _
     simp only [Model.RunStep.executions, List.mem_singleton, forall_eq]
     rw [OutputChoice.forall_iff]
     decide +kernel
   · rw [check_single, check_query]
     change ∀ found ∈ Model.RunStep.executions (.continued (.error 1) _ []), ∀ selected,
-      OutputChoice found.output selected → _
+      OutputChoice _ found.output selected → _
     simp only [Model.RunStep.executions, List.mem_singleton, forall_eq]
     rw [OutputChoice.forall_iff]
     decide +kernel
@@ -84,7 +84,7 @@ theorem commit_error :
       (fun value state => value = .error 1 ∧ state.connection.state.snapshot = none) initial := by
   rw [check_query]
   change ∀ found ∈ Model.RunStep.executions (.continued (.error 1) _ []), ∀ selected,
-    OutputChoice found.output selected → _
+    OutputChoice _ found.output selected → _
   simp only [Model.RunStep.executions, List.mem_singleton, forall_eq]
   rw [OutputChoice.forall_iff]
   decide +kernel

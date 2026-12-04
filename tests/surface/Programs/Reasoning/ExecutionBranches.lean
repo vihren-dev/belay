@@ -44,16 +44,20 @@ theorem second_branch : observe.Branch daily.clock 0 initial.connection
   · exact .pure _ _ _ _
 
 /-- Repeating a listed result changes no concrete rows choices; the actual wrappers remain distinct.
-Plain words: for every ranked result, it is a permitted choice of the list with the bag of the row 1
-two times exactly when it is a permitted choice of the list with this bag one time. -/
-theorem repeated_choices (result : Bags.Ranked (List Value)) :
-    OutputChoice (.oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[1]]]]) (.rows result) ↔
-      OutputChoice (.oneOf [[Bags.Bag.ofList [[1]]]]) (.rows result) := by
+Plain words: for every predicate of permitted results and every ranked result, the result is a
+choice of the list with the bag of the row 1 two times exactly when it is a choice of the list with
+this bag one time. The predicate has no effect, because the output lists its results. -/
+theorem repeated_choices (permits : Bags.Ranked (List Value) → Prop)
+    (result : Bags.Ranked (List Value)) :
+    OutputChoice permits (.oneOf [[Bags.Bag.ofList [[1]]], [Bags.Bag.ofList [[1]]]])
+        (.rows result) ↔
+      OutputChoice permits (.oneOf [[Bags.Bag.ofList [[1]]]]) (.rows result) := by
   simp [OutputChoice]
 
-/-- An empty alternative list retains exactly the actual raw wrapper. -/
-theorem empty_choices (selected : Output) :
-    OutputChoice (.oneOf []) selected ↔ selected = .oneOf [] := by simp [OutputChoice]
+/-- An empty alternative list retains exactly the actual raw wrapper, for every predicate of
+permitted results. -/
+theorem empty_choices (permits : Bags.Ranked (List Value) → Prop) (selected : Output) :
+    OutputChoice permits (.oneOf []) selected ↔ selected = .oneOf [] := by simp [OutputChoice]
 
 /-- A stopped prefix suppresses a later write; its reason and one executed step are retained. -/
 theorem stopped_bind :

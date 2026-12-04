@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T12:46:11+00:00",
+  "finding": "20261201T124403Z-23fa2d12#1",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "Showing that the meaning rejects 'a,a' needs a proof over every valid certificate of a non-listable query (through Query.meaningOn and the call steps); no decision procedure for that exists in this slice, and the kernel cannot enumerate certificates. The narrowing is by definition: runScriptPermits of a permitted step is MeaningPermits, and every other step permits nothing (overflow_permits_nothing)"
+}

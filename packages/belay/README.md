@@ -36,7 +36,8 @@ def closeAndCount : Sql (Option Value) := do
   gives its output to `rest`. All other programs are built from these two.
 - `send s : Sql (List Output)` sends each statement of `s`; the value is their outputs.
 - `query s : Sql (Except Nat (List (List Value)))` sends a script of exactly one statement; the
-  value is its rows, or its error code. For an output `oneOf`, it gives the first result.
+  value is its rows, or its error code. For an output `oneOf`, it gives the first result. For
+  an output `permitted`, it gives the rows of its one result.
 - `single s : Sql (Option Value)` sends a script of exactly one statement; the value is the only
   value of a result with one row of one column, and `none` otherwise.
 - A script on its own line in a `do` block is sent, and its value is dropped.
@@ -57,7 +58,7 @@ of a program. A script runs as the program `send s`. The result is a `Run α`:
 
 The preservation theorem supplies the final database's validity proof. A run preserves the
 model's outputs and result fields directly; it does not decide validity at runtime.
-`Run.ofValid` also bundles any model result for which the caller supplies this proof.
+`Run.ofValid` takes this proof and the result predicate of the first statement.
 
 The last argument of a run is the environment, `env := e`, with `Env.default` when it is not
 given. `Env.default` has no clock: a statement that reads the clock, such as
@@ -148,6 +149,9 @@ an error at the block. A named header argument binds the parameter of the same n
 `(v := 5)` for `:v`. `(values := lists)` binds every parameter by number, `(env := environment)`
 gives the clock, `(expected := outputs)` states the exact `List Output`, and `+error` expects the
 first SQL failure. `Belay.Sqlite.Tooling.SqlCommands.SqlDocGuide` explains each option with checked examples.
+A statement with the output `Output.permitted` has results that the model does not list, so its
+expected text fails even when it equals the result of the model; `(expected := outputs)` can
+state the complete output, with the `Output.permitted`.
 
 
 ## Proof costs
@@ -260,7 +264,10 @@ select counts as a library with no proofs, so the run fails.
 
 `Holds q db` says that every possible result of the query has a row. `Empty q db` says that
 all its possible results have no rows. `Fails q db` says that the query gives an error.
-An unmodeled query satisfies none of these claims. Use the query-form lemmas, such as
+An unmodeled query satisfies none of these claims. For `Output.permitted`, a row claim checks
+the sample and each result that the statement meaning permits. An ungrouped aggregate can give
+one row for every permitted order while
+the value in that row varies. Such a query satisfies `Holds`. Use the query-form lemmas, such as
 `Holds.iff_selectOne_count`, to express a claim in terms of the catalog and stored rows.
 A free database cannot be evaluated with `decide`; supply its schema facts and use the laws.
 
@@ -299,6 +306,11 @@ with the catalog of the database `shop` (`Database.HasCatalog`), or
 read-only statement. `program succeeds on shop where query` needs both.
 
 Success checks the actual continuation and every concrete result listed by `Output.oneOf`.
+After `Output.permitted`, it checks every result that the predicate `runScriptPermits` holds
+for. To prove success for all these unlisted results, prove it over the predicate. The compiled screen traverses the program once. It uses the test of
+the postcondition on each returning branch. One failing branch refutes the claim, even when
+another branch has unlisted results. A passing raw branch at a permitted output leaves its
+other results undecided.
 This matters when a later statement depends on a `LIMIT` query without a fixed order:
 the first result can select a successful branch while another result selects a failure.
 Raw `Sql.exec` continuations can also distinguish `oneOf` from `rows`, so both are checked.
@@ -339,12 +351,18 @@ the result. Five observations state what a run returns:
 - `run.returnsError property`: the run has one output, an error whose result code
   satisfies `property`. Use `fun _ => True` for any error.
 
-On a concrete database, `decide` checks `returnsResult`, `returnsLists`, `returnsRows` and
-`returnsError` with a decidable property, and `returnsBag`. For `returnsLists`, it checks each
-order of each group, so it suits only small groups.
+On a concrete database with listed results, the kernel checks `returnsResult`, `returnsLists`
+and `returnsRows` with a decidable property, and `returnsBag`, using `decide` or `decide +kernel`.
+For `returnsLists`, it checks each order of each group, so it suits only small groups. At a
+permitted output, prove the property for the sample and each result of the statement meaning.
+Use `(run.testResult property).outcome` in compiled code. It gives `.holds` or `.fails`
+on listed outputs. A permitted sample gives `.fails` if it violates the property, and
+`.undecided` otherwise. The error claim `returnsError` has a
+computable decision for a decidable property of the error code.
 
 `Holds`, `Empty` and `Fails` are these observations of the default run of a query. An
-unmodeled stop, no output and more than one output satisfy no observation.
+unmodeled stop, no output and more than one output satisfy no observation. In compiled code,
+use `(Holds.test q db).outcome`, `(Empty.test q db).outcome` or `(Fails.test q db).outcome`.
 
 The tactic `sql_select` proves such claims for every database with a given catalog. It
 also proves `Sql.check` of a query at a context and claims about the results of a query.
@@ -391,8 +409,42 @@ to limit a rule to the current section or file.
 and `#sql_check` try it in their search, so they also prove claims about the results of a
 query.
 
-The rules of a grouped query state the row of a group that the model chooses. Where
-SQLite's query plan chooses that row, native SQLite can return another permitted row.
+An execution rule applies only to a statement that lists the results of its query. Its premise
+`query.permittedOn clock counters parameters database subqueries initial = none` says this.
+`sql_select` proves it for a query without aggregates and without `DISTINCT`. For other queries,
+`sql_listed` tries a sufficient check: the certainty tests of the query hold on every list of
+source rows. It proves, for example, the premise of `count(*)` over any rows. Pass the
+definition of the query as a lemma:
+
+```lean
+example : countsQuery.permittedOn clock counters parameters database [] initial = none := by
+  sql_listed [countsQuery]
+```
+
+A query step that reaches its query (the clock and counter values that it reads are known) gives
+a permitted result (`Output.permitted`) when three conditions hold: the meaning of one query block
+covers the statement, which has no subqueries, no compound and no derived source
+(`Resolved.Query.coveredWith`); no valid arrangement of the query fails on the database (its
+readiness is `noneFails`); and the certainty tests of the query fail on the rows of the database,
+for example for `group_concat` over rows in any order. Such an output has one sample, without
+the list of the other results. For a read with `query` in a program, `sql_run` first tries
+`sql_select`, then the rows of the step when evaluation gives one result. When neither applies
+and evaluation proves the premises of `Sql.check_query_meaning` (for example, the query is
+ready), `sql_run` turns the read into a goal about the meaning of the query, for a listed output
+and for a permitted output alike.
+
+When a permitted output leaves the test of a premise or of the conclusion undecided at a
+candidate database, the search of `#sql_check` continues with the next candidate. A certified
+`TestOutcome.fails` of one part refutes a conjunction also when the test of the other part is
+undecided; the reason of an undecided test is reported only when the whole claim stays
+undecided.
+
+In a grouped query, SQLite's query plan chooses the row of a group that a column outside an
+aggregate reads. For a query statement that the meaning covers, the model permits each row of
+the group, for each reader independently, also next to `min` or `max`. When the
+readiness of the query is `noneFails`, the conditions above decide whether the output lists the
+results or is `Output.permitted`, and in both cases `Sql.check_query_meaning` proves a claim
+about each result over the meaning. With another readiness, the rule does not apply.
 
 ## Check a claim before proving it
 
@@ -478,6 +530,7 @@ of `shop`: `M preserves Q on shop`.
 | `sql.checkSize` | 2 | Plausible size parameter; fixed-bound SQL draws are size-independent |
 | `sql.checkShrinkAttempts` | 16 | Shrink steps of a counterexample; zero keeps the first witness |
 | `sql.checkTimeLimit` | 10000 | Milliseconds of compiled work (candidates, data) for one check |
+| `trace.sql.check.samples` | false | Print the start index of each candidate-generation pass |
 
 Use `set_option sql.checkBudget 500000 in` before a command or tactic for a
 larger search. A heartbeat budget is not a wall-clock deadline: the checker

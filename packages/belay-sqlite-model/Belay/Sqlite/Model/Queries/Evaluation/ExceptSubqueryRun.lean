@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateLaws
 import Belay.Sqlite.Model.Queries.Evaluation.PlainQueryRules
 
 set_option doc.verso true

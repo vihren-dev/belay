@@ -16,6 +16,8 @@ open Belay.Sqlite.Model Lean Elab Tactic
 * {name}`Output.oneOf`: the rows of the first result in the order of {name}`compareRanked`, as for
   {name}`Output.rows`, so that the run of a program is one run that SQLite permits; no rows for a
   list without results;
+* {name}`Output.permitted`: the rows of its one result, in the order of {name}`sampleRows`; the
+  output does not say whether SQLite may give other results;
 * {name}`Output.unmodeled`: no rows. A run does not give this output to a program; it ends the
   program.
 
@@ -27,6 +29,7 @@ def queryResult : Output → Except Nat (List (List Value))
   | .error code => .error code
   | .oneOf results => .ok (sampleRows (results.headD []))
   | .unmodeled _ => .ok []
+  | .permitted result => .ok (sampleRows result)
 
 /-- The only value of a query result: {lit}`some v` for exactly one row of one column {lit}`v`,
 and {lean}`(none : Option Value)` for no row, for more rows or columns, and for an error. -/

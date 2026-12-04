@@ -1,0 +1,56 @@
+{
+  "caller": "codex",
+  "commit": "3e598a7d464171a3dfc80bb328ca232ab9598658",
+  "date": "2026-12-02T10:18:01+00:00",
+  "exit": 0,
+  "files": [
+    "conformance/authored_permitted_results.py",
+    "conformance/corpus-v59/manifest.json",
+    "reviews/20261202T101612Z-14e0f616/resolution-1-20261202T101701Z.json",
+    "reviews/20261202T101612Z-14e0f616/resolution-2-20261202T101703Z.json",
+    "reviews/20261202T101612Z-14e0f616/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261202T101801Z-3e598a7d#1",
+      "line": 4,
+      "path": "conformance/authored_permitted_results.py",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The module docstring uses \"windows\" and \"empty windows\" for the `LIMIT` and `OFFSET` cases, but in SQL that word means window functions, which no case uses. Fix: name the clauses, for example \"with `ORDER BY` and with `LIMIT` and `OFFSET`\" and \"`LIMIT 0`, literal and bound, gives no rows\"."
+    },
+    {
+      "id": "20261202T101801Z-3e598a7d#2",
+      "line": 3,
+      "path": "conformance/authored_permitted_results.py",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The rewritten module docstring gives SQL keywords, function names and the classes `QueryCase` and `ParameterCase` as plain text, while the writing style requires code font for code and the rest of the file uses backticks. Fix: put `DISTINCT`, `NOCASE`, `RTRIM`, `HAVING`, `SUM`, the aggregate names and the two class names in backticks."
+    }
+  ],
+  "id": "20261202T101801Z-3e598a7d",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

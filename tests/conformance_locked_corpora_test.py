@@ -17,6 +17,7 @@ import pytest
 from conformance.corpus import load, validated_load
 from conformance.locked_corpora import ROOT, is_locked, locked_directories, locked_file_records
 from conformance.native_storage import serialized
+from conformance.replay_support import collection_paused
 
 SMALL = "conformance/synthetic-workload/corpus"
 pytestmark = [pytest.mark.integration, pytest.mark.conformance]
@@ -25,13 +26,15 @@ LOCKED = sorted(path.relative_to(ROOT).as_posix() for path in locked_directories
 
 
 @pytest.mark.parametrize("label", LOCKED)
+@collection_paused()
 def test_locked_corpus_passes_complete_validation(label: str) -> None:
     """`validated_load` accepts each locked corpus, and `locked_file_records` decodes it equally.
 
     For a sharded corpus, the test compares one shard at a time, so only one shard of decoded
     records is in memory with the validated records. `decoded_record` copies each stored
     snapshot in its stored key order and `expanded_record` in sorted key order; the two agree
-    when each stored line is canonical JSON, which the test also checks.
+    when each stored line is canonical JSON, which the test also checks. As in load, pause cyclic
+    garbage collection while the decoded JSON is live to avoid repeated scans of the corpus.
     """
     directory = ROOT / label
     assert is_locked(directory)

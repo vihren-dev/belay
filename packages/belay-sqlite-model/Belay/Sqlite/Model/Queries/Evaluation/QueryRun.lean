@@ -98,23 +98,35 @@ def Query.mustFail (context : EvalContext) (query : Query) (rows : List (List Va
 /-- Whether a query fails over its source rows, so that SQLite stops the statement with the
 {lit}`integer overflow` error: an aggregate query without {lit}`LIMIT 0` in which an
 aggregate of a result column, or one that its expressions name, fails ({name}`Aggregate.fails`)
-for some group. With
+for some group, in the arrangement that the certificate gives the call
+({name}`GroupCertificate.call`, {name}`GroupCertificate.columnCall`). With
 {lit}`LIMIT 0`, SQLite skips the evaluation and returns no rows. -/
-def Query.fails (context : EvalContext) (query : Query) (rows : List (List Value)) : Bool :=
-  query.aggregate && query.limit != some 0 && (queryGroups context query (filtered context query rows)).any fun group =>
-    query.aggregates.any (·.fails context group) || query.columns.any fun
-      | .aggregate aggregate => aggregate.fails context group
-      | .scalar _ => false
+def Query.fails (context : EvalContext) (query : Query) (rows : List (List Value))
+    (certificate : BlockCertificate := {}) : Bool :=
+  query.aggregate && query.limit != some 0 &&
+    (queryGroups context query (filtered context query rows)).any fun group =>
+      query.aggregates.any
+          (fun call => call.fails context group ((certificate.group group).call call)) ||
+        query.columns.zipIdx.any fun
+          | (.aggregate aggregate, index) =>
+            aggregate.fails context group ((certificate.group group).columnCall index)
+          | (.scalar _, _) => false
 
 /-- A query run over its source rows: the result rows, the fault of its JSON calls, whether an
 aggregate overflows, and whether a value of its window is not an integer. -/
 structure QueryRun where
   /-- The result rows ({name}`Query.results`). -/
   rows : List (List Value)
-  /-- {lean}`Fault.must` when SQLite certainly reports a JSON failure ({name}`Query.mustFail`),
-  else {lean}`Fault.may` when a JSON call may fail ({name}`Query.mayFail`) or when
-  {lit}`SELECT DISTINCT` keeps rows that SQLite's plan chooses ({name}`Query.distinctCertain`),
-  else {lean}`Fault.none`. -/
+  /-- The fault of the run. For a compound query, it is the fault of {lit}`Query.compoundRun`.
+  For a query that is not compound, it is {lean}`Fault.none` when the window does not bind
+  ({name}`Query.bindWindow`). For a query that is not compound and whose window binds, the tests
+  read the bound query, in this order:
+  - {lean}`Fault.must` when the query certainly fails ({name}`Query.mustFail`).
+  - Else {lean}`Fault.may` when it possibly fails ({name}`Query.mayFail`).
+  - Else {lean}`Fault.none`.
+
+  A {lit}`SELECT DISTINCT` whose kept records SQLite's plan chooses does not fail, so it
+  gives no fault here; the meaning of the block permits each kept record. -/
   fault : Fault
   /-- Whether SQLite stops the query with {lit}`integer overflow` ({name}`Query.fails`). -/
   overflow : Bool
@@ -127,11 +139,12 @@ structure QueryRun where
 compound ({name}`Compound.ending`) as the fault, the overflow and the mismatch of the run. A run
 that ends without a failure has the fault {lean}`Fault.may` when an operator keeps rows that
 SQLite's plan chooses ({name}`Compound.combined`). -/
-def Query.compoundRun (context : EvalContext) (query : Query) (compound : Compound) (rows : List (List Value)) :
-    QueryRun :=
+def Query.compoundRun (context : EvalContext) (query : Query) (compound : Compound)
+    (rows : List (List Value)) (certificate : BlockCertificate := {}) : QueryRun :=
   let outer := rows.headD []
   let ending := compound.ending context query outer
-  { rows := ((query.bindWindow context.parameters).map (·.results context rows)).getD [],
+  { rows :=
+      ((query.bindWindow context.parameters).map (·.results context rows certificate)).getD [],
     fault := match ending with
       | .done => if (compound.combined context outer).2 then .none else .may
       | .may => .may
@@ -143,19 +156,21 @@ def Query.compoundRun (context : EvalContext) (query : Query) (compound : Compou
     mismatch := ending == .mismatch }
 
 /-- Run the query over its source rows ({lit}`Query.source`) with its window bound to the values
-of the context ({name}`Query.bindWindow`): the result rows, the fault (also {lean}`Fault.may` for
-an uncertain {lit}`SELECT DISTINCT`) and the overflow of the bound query. When a bound value is
+of the context ({name}`Query.bindWindow`): the result rows, the fault and the overflow of the
+bound query. When a bound value is
 not an integer, the run has no rows, no fault and no overflow, and it is a mismatch. A compound
-query runs as {name}`Query.compoundRun`. -/
-def Query.run (context : EvalContext) (query : Query) (rows : List (List Value)) : QueryRun :=
+query runs as {name}`Query.compoundRun`. The certificate gives the choices of the rows and of the
+overflow; the faults do not read it. Without a choice, use {lean}`({} : BlockCertificate)`. -/
+def Query.run (context : EvalContext) (query : Query) (rows : List (List Value))
+    (certificate : BlockCertificate := {}) : QueryRun :=
   match query.compound with
-  | some compound => query.compoundRun context compound rows
+  | some compound => query.compoundRun context compound rows certificate
   | none => match query.bindWindow context.parameters with
     | none => { rows := [], fault := .none, overflow := false, mismatch := true }
     | some bound =>
-      { rows := bound.results context rows,
+      { rows := bound.results context rows certificate,
         fault := if bound.mustFail context rows then .must
-          else if bound.mayFail context rows || !bound.distinctCertain context rows then .may else .none,
-        overflow := bound.fails context rows, mismatch := false }
+          else if bound.mayFail context rows then .may else .none,
+        overflow := bound.fails context rows certificate, mismatch := false }
 
 end Belay.Sqlite.Model.Resolved

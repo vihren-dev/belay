@@ -19,7 +19,7 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
         "      { name := Identifier.ofString column.name, declaredType := column.declaredType, collation := column.collation },\n",
         "      { name := Identifier.ofString column.name, declaredType := column.declaredType, collation := .binary },\n"),
     "source_uncertainty_ignored": (SQLITE + "Schema/Dispatch/Subqueries.lean",
-        "        sourceCertain := bound.windowCertain context source.rows bound.limit true,\n",
+        "        sourceCertain := bound.windowCertain context source.rows bound.limit true && kept,\n",
         "        sourceCertain := true,\n"),
 }
 """One exact change per mutant; each measurement builds only its changed classifier closure."""

@@ -1,6 +1,8 @@
+import Belay.Sqlite.Programs.Claims.AssertionTests
 import Belay.Sqlite.Tooling.Counterexamples.CounterexampleWitness
 import Belay.Sqlite.Tooling.Counterexamples.CheckCompiled
 import Belay.Sqlite.Tooling.Counterexamples.SampleShrink
+import Belay.Sqlite.Programs.Claims.ProgramTests
 
 set_option doc.verso true
 
@@ -37,15 +39,36 @@ def differenceTerm : Nat → Expr → Expr → MetaM Expr
     let some first := parts[0]? | throwError "the values do not differ in a decidable field"
     parts[1:].foldlM (fun found part => mkAppM ``or #[found, part]) first
 
-/-- The Boolean term of a screen for a proposition, as {lit}`contradictAt` refutes it: a premise
-becomes a {name}`dite` on its decision, so that later binders can use its proof; an input comes
-from the selector; the conclusion must be false. An equivalence of programs compares its actual
-runs ({name}`refuteByActualRun?`). The fuel bounds the binders. -/
+/-- The outcome of a claim with a premise that the rest of the claim uses: the outcome of the rest,
+with the proof of the premise, when the test of the premise holds; holds when the test of the
+premise fails; else undecided. A premise that the rest does not use goes through
+{name}`TestOutcome.implies` instead, which also uses the outcome of the rest when the premise is
+undecided. -/
+def screenPremise (premise : Prop) [test : SufficientTest premise]
+    (rest : premise → TestOutcome) : TestOutcome :=
+  if passes : test.outcome = .holds then rest (test.holds_of_outcome passes)
+  else if test.outcome = .fails then .holds else .undecided
+
+/-- The term of the outcome of the compiled test of a proposition
+({name}`SufficientTest.outcome`). -/
+def outcomeTerm (proposition : Expr) : MetaM Expr := do
+  return mkApp2 (mkConst ``SufficientTest.outcome) proposition (← testOf proposition)
+
+/-- The {name}`TestOutcome` term of a screen for a proposition, as {lit}`contradictAt` refutes it.
+A premise goes through its compiled test: through {name}`TestOutcome.implies` when the rest does
+not use its proof, else through {name}`screenPremise`, so that later binders can use the proof.
+An input comes from the selector. A conclusion gives the outcome of its compiled test
+({name}`SufficientTest.outcome`). The compiled tests replace the decisions of programs, which
+are not compiled ({name}`SufficientTest.check`). An equivalence of programs compares its actual
+runs ({name}`refuteByActualRun?`): fails when they differ, else holds. Holds here means that
+the screen proposes nothing: the actual runs are its only test of such a relation, with a
+decided premise too, and equal actual runs alone give no evidence that a step has permitted
+results. The fuel bounds the binders. -/
 def screenBody (choose : Name → Expr → MetaM Expr) : Nat → Expr → MetaM Expr
   | 0, _ => throwError "the claim has more binders than the screen follows"
   | fuel + 1, proposition => do
     if !proposition.isForall then
-      try return ← mkDecide (mkNot proposition) catch _ => pure ()
+      try return ← outcomeTerm proposition catch _ => pure ()
       if programRelationNames.any proposition.getAppFn.isConstOf then
         return ← withLocalDeclD `claimed proposition fun claimed => do
           let actual ← mkAppM ``observationProfile_actual #[claimed]
@@ -53,24 +76,27 @@ def screenBody (choose : Name → Expr → MetaM Expr) : Nat → Expr → MetaM 
             | throwError "the actual runs of this relation cannot be compared"
           if left.containsFVar claimed.fvarId! || right.containsFVar claimed.fvarId! then
             throwError "the actual runs of this relation cannot be compared"
-          differenceTerm actualRunNesting left right
+          let differ ← differenceTerm actualRunNesting left right
+          mkAppM ``cond #[differ, mkConst ``TestOutcome.fails, mkConst ``TestOutcome.holds]
     match ← whnf proposition with
     | .forallE name domain body _ =>
       if ← isProp domain then
-        let decision ← try synthInstance (mkApp (mkConst ``Decidable) domain)
-          catch _ => synthInstance (mkApp (mkConst ``Decidable) (← whnf domain))
-        let accepted ← withLocalDeclD name domain fun premise => do
-          mkLambdaFVars #[premise] (← screenBody choose fuel (body.instantiate1 premise))
-        let rejected ← withLocalDeclD name (mkNot domain) fun premise =>
-          mkLambdaFVars #[premise] (mkConst ``false)
-        return mkApp5 (mkConst ``dite [1]) (mkConst ``Bool) domain decision accepted rejected
+        let (premise, test) ← try pure (domain, ← testOf domain)
+          catch _ => do let unfolded ← whnf domain; pure (unfolded, ← testOf unfolded)
+        if !body.hasLooseBVar 0 then
+          return mkApp2 (mkConst ``TestOutcome.implies) (mkApp2 (mkConst ``SufficientTest.outcome)
+            premise test) (← screenBody choose fuel body)
+        let rest ← withLocalDeclD name premise fun proof => do
+          mkLambdaFVars #[proof] (← screenBody choose fuel (body.instantiate1 proof))
+        return mkApp3 (mkConst ``screenPremise) premise test rest
       else screenBody choose fuel (body.instantiate1 (← choose name domain))
-    | conclusion => mkDecide (mkNot conclusion)
+    | conclusion => outcomeTerm conclusion
 
-/-- The closed term of the screen ({name}`Screen`) of a claim, for the environment and the
-supplied named inputs of the check. A database binder gets the screen's database, a context the
-initial context of that database and the environment, and a {name}`Value` binder without a
-supplied value the screen's value. Another binder without a supplied value has no screen. -/
+/-- The closed term of the outcome of a claim at a database and a value ({name}`screenBody`), for
+the environment and the supplied named inputs of the check. A database binder gets the screen's
+database, a context the initial context of that database and the environment, and a
+{name}`Value` binder without a supplied value the screen's value. Another binder without a
+supplied value has no screen. -/
 def screenTerm (proposition environment : Expr) (named : Array (Name × Expr)) (fuel : Nat := 64) :
     MetaM Expr :=
   withLocalDeclD `database (mkConst ``Database) fun database =>
@@ -85,14 +111,6 @@ def screenTerm (proposition environment : Expr) (named : Array (Name × Expr)) (
         throwError "the screen has no input for {name} : {type}"
       let body ← instantiateMVars (← screenBody choose fuel proposition)
       mkLambdaFVars #[database, value] body
-
-/-- Build and compile the screen of a claim ({name}`screenTerm`), after the closure check of
-compiled code ({name}`checkCompiledClosure`). It throws when the claim has no screen. -/
-def compileScreen (proposition environment : Expr) (named : Array (Name × Expr)) : TermElabM Screen := do
-  let term ← screenTerm proposition environment named
-  checkCompiledClosure term
-  let type ← mkArrow (Lean.mkConst ``Database) (← mkArrow (Lean.mkConst ``Value) (Lean.mkConst ``Bool))
-  compileTerm Screen type term
 
 /-- Shrink a database with the screen: at most {lit}`steps` times, replace it with the first
 shrink proposal ({name}`Sampling.shrinkDatabase`) that the screen accepts with the value. The

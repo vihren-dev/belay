@@ -8,6 +8,7 @@ store. The runtime root of this suite holds the outputs in the repository layout
 """
 
 import json
+import os
 from pathlib import Path
 import re
 import tomllib
@@ -74,3 +75,32 @@ def test_package_output_compiles_nothing(package: str, runtime_root: Path, tmp_p
     assert BUILT_MODULE.findall(result.stdout) == [], (
         f"Lake compiled modules of {package}; its derivation output misses files that Lake needs:\n"
         + result.diagnostic())
+
+
+def test_installed_core_and_codec_consumer(runtime_root: Path, tmp_path: Path) -> None:
+    """Import the core and codec from the model output of build-support/lean-package.nix.
+
+    A consumer outside Lake checks that the installed libraries suffice for a syntax roundtrip
+    and for the rejection of a JSON integer outside the UInt8 range.
+    """
+    source = tmp_path / "Consumer.lean"
+    source.write_text('''import Belay.Sqlite.Model
+import Belay.Sqlite.Model.Frontend.Codecs.Resolution
+open Belay.Sqlite.Model
+#check Conforms.setRows
+#check TableExtends.project
+#check Conformance.statement_atomicity
+#eval match (Lean.fromJson? (Lean.toJson Syntax.Statement.commit) : Except String Syntax.Statement) with
+  | .ok statement => statement == Syntax.Statement.commit
+  | .error _ => false
+#eval match (Lean.fromJson? (Lean.toJson (256 : Nat)) : Except String UInt8) with
+  | .ok _ => false
+  | .error _ => true
+''')
+    model_artifact = runtime_root / "packages/belay-sqlite-model"
+    library = model_artifact / ".lake/build/lib/lean"
+    environment = {**os.environ, "LEAN_PATH": str(library), "LEAN_SRC_PATH": str(model_artifact)}
+    result = run_command([str(runtime_root / "lean/bin/lean"), str(source)], cwd=tmp_path,
+                         environment=environment, timeout=30)
+    assert result.returncode == 0, result.diagnostic()
+    assert result.stdout.splitlines().count("true") == 2, result.diagnostic()

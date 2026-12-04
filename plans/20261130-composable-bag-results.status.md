@@ -2,8 +2,15 @@
 
 Created 2026-11-30.
 Task: [20261130-composable-bag-results.task.md](20261130-composable-bag-results.task.md).
-Specification: [ADR 0035](../docs/adr/adr-0035-composable-bag-results.md). Status: OPEN, slice 1
-in progress.
+Specification: [ADR 0035](../docs/adr/adr-0035-composable-bag-results.md). Status: OPEN. Slice 2 is
+complete, and its two pull requests are open: the model work on top of pull request 503, and the
+judge change (corpus 59, its claims and the lock) on top of the model work. This layout has two
+deviations: D10 and the task file name the judge change as the first pull request, and the task
+file puts the authored cases in it, but the authored cases are in the model work. Outstanding: the
+owner decision on this layout, the owner's acceptance of the second amendment of D9 (2026-12-04),
+and the owner decision on group S02: compiled code now tests query claims with three-valued tests
+that are exact on listed outputs, and has no `Decidable` instance. The owner decided on
+2026-12-02 to stop after slice 2: slice 3 does not start.
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module),
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/` (new in slice 1),
@@ -61,6 +68,532 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   exact law is stated for a valid choice whose meaning excludes `shown none`, and the
   query-level option names the theorems, the Level 1 check and the readiness check. No code
   change.
+- 2026-11-30: slice 1 end. `just dev-build`, `just test-full` (78 passed) and `just verdict`
+  (exit 0, no corpus gives `DISAGREE`) ran on the last commit of the slice.
+  The milestone record is in the
+  [simplification goal](../docs/development/lean-simplification-goal.md): 984 more code lines
+  in the packages, no change of a capability group.
+- 2026-11-30: slice 2 starts. A survey of the evaluator gave corrections of ADR 0035, made in
+  the commit before this one and its refactor: `Bag.filterMap` in D3; the test of DISTINCT compares
+  records (D5); the readiness check is one definition for `runStatement`, `Resolved.Query.described`
+  and `Connection.SelectReady` (D6); the laws of a failing query step get the premise of the
+  readiness check (D9). The decision on "no run" is in "How a failing step fits". The work of the
+  slice runs in parallel jj workspaces, one for each coder: the generic additions to `Bags/` and
+  `Certificates/`; the certificate arguments of the list evaluator; `Output.permitted` with the
+  program rule (p2); the exact `sum` proof and the join laws. Their commits come back to this line
+  by rebase.
+- 2026-11-30: slice 2, generic additions, in this line by rebase. `Bag.filterMap`
+  (`Bags/FilterMap.lean`); `Ranked.windowLists` with `Ranked.window_iff` (`Bags/WindowLists.lean`);
+  in `Certificates/`: `Step.arrange` with its law and `CertaintyTest.arrange` (`Arrange.lean`),
+  `Step.window` with `lawful_window` and the sample lemma (`WindowStep.lean`), `Step.transport`
+  with `TransportCovers` and `lawful_transport_iff` (`Transport.lean`), `Step.through` and
+  `Step.mapOut` (`Through.lean`), and the certainty tests of a chain and of parts
+  (`CertaintyChain.lean`, `CertaintyParts.lean`). The choice of the window step is one
+  arrangement for each tie group. Tests: `just dev-build`, the import and axiom tests of the bag
+  and certificate modules.
+- 2026-11-30: slice 2, exact `sum` test and source steps, in this line by rebase.
+  `Queries/Evaluation/RunningSumRange.lean`, `RunningSumOrders.lean`, `RunningSumExit.lean`,
+  `SumOrderFolds.lean`, `SumOrderTest.lean`: `sumOrderTest` says if no order, some orders or each
+  order of the integer inputs leaves the signed 64-bit range, with the law
+  `sumOrderTest_describes` (premise: each weight is in the range, which `Value.sumWeight_inRange`
+  shows for the model's values) and `Resolved.Aggregate.sum_fails_describes`. An input of the
+  REAL class gives no test result: such a sum does not fail. `Queries/Steps/JoinBags.lean`,
+  `SourceBags.lean`, `SourceSteps.lean`: the rows of a join as a bag (`joinRowsBag`,
+  `joinRows_perm`), and the steps `joinStep`, `fromStep` and `whereStep`, each a function of the
+  bag (`Step.det`). `fromStep_lawful` holds for a FROM clause without a derived source; a derived
+  source is a later commit of the slice. Tests: `just dev-build` on the joined line, the kernel
+  examples `SumOrderExamples.lean` and `SourceStepExamples.lean`.
+- 2026-11-30: slice 2, certificate arguments of the list evaluator for one block without a
+  subquery, in this line by rebase. New files in `Queries/Evaluation/`: `BlockCertificate.lean`
+  (`CallChoice`, `GroupCertificate`, `BlockCertificate`, `arrangeTies`),
+  `BlockCertificateValid.lean` (the Boolean check), `BlockCertificateValidity.lean` (the
+  proposition `BlockCertificate.Valid`, `valid_iff`, `valid_default`) and
+  `BlockCertificateExamples.lean`. `Aggregate.eval`, `Aggregate.fails`, `Query.groupRecord`,
+  `Query.keepsGroup`, `records`, `Query.uniqueRecords`, `Query.results`, `Query.fails` and
+  `Query.run` take the certificate as an argument with the default `{}`. Decisions that the ADR
+  does not fix: each choice is an entry of an association list with a default, so the default
+  certificate gives the present rows by reduction; the key of a group is the list of its rows
+  as `queryGroups` gives it; the choice of P1 is a list of arrangements, each for the tie group
+  of which it is a permutation; `Valid` requires that each key names a group, call, column or
+  term that can read the entry, but not that the run reads it; a compound query permits no
+  group entry and no DISTINCT arrangement. `Aggregate.eval` is still one `match`; the call of
+  one definition for each arm (D8) comes with the aggregate steps. Tests: `just dev-build` on
+  the joined line, the kernel examples of `BlockCertificateExamples.lean`,
+  `python3 -m pytest tests/test_model_package.py -k "not installed"`, and `just dev-verdict`
+  before and after the change with equal prediction files.
+- 2026-12-01: slice 2, steps of the aggregate calls, of a group, of the records and of the
+  order tail, in this line by rebase. Files: `Queries/Steps/` (`ExtremumStep`,
+  `ExtremumClassLaws`, `AggregateSteps`, `CallSteps`, `CallStepExtrema`, `CallStepTests`,
+  `RowReader`, `KeyedEntries`, `AllStepLists`, `GroupBlock`, `GroupBlockLaws`, `GroupStep`,
+  `GroupStepRun`, `GroupStepValid`, `GroupStepCovers`, `GroupStepLaws`, `GroupingStep`,
+  `RecordsStep`, `RecordsStepValid`, `OrderSteps`, `OrderStepAgreement`,
+  `OrderStepCompleteness` and their example files), `Certificates/` (`SameResults`,
+  `DistinctStep`, `WindowCertainty`, `RankWindowStep`, `OrderTail`) and `Bags/`
+  (`TieGroupsApart`, `ArrangeGroups`). Main statements: `callStep_lawful`,
+  `groupRecordStep_lawful`, `recordsStep_lawful`, `recordsStep_run`, `recordsStep_permits`,
+  `recordsStep_sample`, `Query.orderTail_lawful`, `Query.results_eq_orderTail`,
+  `Query.results_default_eq_sample` and `Query.exists_valid_of_orderTail_valid`.
+  Decisions that the ADR does not fix:
+  - The step of a call and the step of a group take the choice type of the certificate
+    (`CallChoice`, `GroupCertificate`), with the check and the run of the evaluator. Their
+    meaning is the meaning of a step that the combinators compose. `Step.SameResults` links the
+    two: each valid choice of one step shows a result of a valid choice of the other. So the law
+    and each certainty test carry over.
+  - Difference from the letter of D8: the arms of `Aggregate.eval` do not call the definitions of
+    the step files. The run of the step of a call is the evaluator, by definition
+    (`callStep_stepWith`). The direction is step to evaluator, not evaluator to step. One
+    definition still gives the value. The ADR text gets this correction with the next change of
+    the ADR.
+  - Equal calls of a query share one choice: the group step chooses once for each call of
+    `query.groupCalls`, which is the list of the calls without repetitions.
+  - A reader of a row (result column, ORDER BY term, HAVING) chooses its row without regard to a
+    `min` or `max` call beside it, as D4 says for readers. The resolver refuses a bare column,
+    so this choice reaches only the readers that the resolver passes.
+  - The choice of the order tail is the pair of the DISTINCT arrangement and the list of the tie
+    arrangements of the certificate. Each list of tie arrangements is a valid choice.
+  - `Step.classesSingle` is the certainty test of DISTINCT over whole records, for the listing
+    work.
+  Not done by these steps: the direction from a valid choice of the records step to a block
+  certificate (the order tail has it), compound queries and subqueries.
+  Tests: `just dev-build` on the joined line, the kernel examples of the example files, and
+  `python3 -m pytest tests/model_bag_axioms_test.py tests/model_bag_imports_test.py
+  tests/model_certificate_imports_test.py`.
+- 2026-12-01: slice 2, the step of one block with its meaning and the theorems of D1. Files in
+  `Queries/Steps/`: `BlockStep` (`Query.blockStep`, the chain of `whereStep`, `recordsStep` and
+  `Query.orderTail`; `Query.blockStep_lawful`; `Query.blockTest`), `BlockChoice`
+  (`queryGroups_nodup`, `BlockCertificate.ofBlockChoice_valid`), `BlockMeaning`
+  (`Query.rankedResults`, `Query.rankedRun`, `Query.meaningOn`, soundness, completeness and the
+  sample over source rows), `BlockLaws` (`Query.meaning`, `BlockCertificate.ValidIn`,
+  `Query.certificateFails`, `Query.rankedRunIn`, `Query.sound`, `Query.complete`,
+  `Query.sample`) and `BlockStepExamples`. Decisions that the ADR does not fix:
+  - The meaning over a database folds `QuerySource.joinBag` over the sources and does not read
+    `Query.source`. `Query.meaning_iff` links it to the source rows for a query without a
+    derived source. `fromStep` is not a part of the chain, because it gives optional source
+    rows with a fault and the block step reads a bag of rows.
+  - `Query.meaningOn` binds the window as `Query.run` does. Without a bound window the meaning
+    permits no result.
+  - `run c` of D1 is `Query.rankedResults`, a definition over the functions of the evaluator.
+    `fails c` of D1 is `Query.certificateFails`; the name `Query.fails` is the overflow
+    predicate.
+  - Completeness over source rows gives a certificate whose ranked result is equal to the
+    result, with no premise about failures. The form of D1 adds the premise only for the one
+    certificate that the proof builds.
+  - The sample theorem has the premise that the default certificate does not fail, which is
+    weaker than the premise of D1.
+  - `queryGroups` gives no two equal lists of rows, so a certificate with one entry for each
+    group reads each entry back.
+  - `Step.validEach_iff` is a general lemma in `BlockChoice.lean`; it can move to
+    `Certificates/Each.lean`.
+  Tests: `just dev-build`, the kernel examples of `BlockStepExamples.lean`, and
+  `python3 -m pytest tests/model_bag_axioms_test.py tests/model_bag_imports_test.py
+  tests/model_certificate_imports_test.py`.
+- 2026-12-01: slice 2, the output form `Output.permitted` (D9) and rule (p2). The commits
+  come from a parallel workspace and are now in the main line.
+  - `runScriptPermits` is the predicate of the results that a step permits besides its raw
+    output. `OutputChoice` takes the predicate as an argument, and `Sql.Branch` gives it
+    `runScriptPermits`.
+  - At this revision `runScriptPermits` holds for each canonical result of a step whose output
+    is `.permitted`. This is a sound over-approximation. No statement produces `.permitted`
+    yet. The commit that produces it narrows the predicate to the results of the meaning.
+  - Decision on the decisions of programs: they keep their `Decidable` instances, which are
+    classical only at `.permitted` (`PermittedResults.decideClassically`). So each existing
+    proof by `decide` still closes. The compiled checks `Sql.checkWithoutPermitted` and
+    `Sql.succeedsFromWithoutPermitted` have the law `= true ↔ claim ∧ Sql.ListsOutputsFrom`.
+    The screen of `#sql_check` uses them through `Check.SufficientTest`. The ADR text of D9
+    has this form now; it said "a Boolean check with a law" before.
+  - Laws with a new premise: `sendStatements_single_observations` and
+    `translatesAt_of_outputs` (the two steps permit the same results); `mem_selectedValues`
+    and `sendReached_single` (the output is not `.permitted`). The list of changed claims at
+    the end of the slice includes them. `Sql.branch_index_iff` keeps its statement.
+  - Open: the producer of `.permitted`, a general proof of `Sql.ListsOutputsFrom`, and a
+    screen for a negated claim about a program.
+  - The ADR text of D8 now gives the direction that the code has: the run of the step of a
+    call is the evaluator by definition.
+  Tests: `just dev-build`, `python3 -m pytest tests/model_bag_axioms_test.py
+  tests/model_bag_imports_test.py tests/model_certificate_imports_test.py
+  tests/surface_check_screen_test.py tests/surface_execution_test.py
+  tests/surface_migration_patterns_test.py tests/surface_s6_foundations_test.py`.
+
+- 2026-12-01: slice 2, the Level 1 check of a block, the decoders and the finders (D7, D8).
+  The commits come from a parallel workspace and are now in the main line.
+  - `Query.checkOn` (over source rows) and `Query.check` (over a database) check a block
+    certificate against a ranked result, with soundness and completeness
+    (`Query.checkOn_sound`, `Query.checkOn_complete`, `Query.check_sound`,
+    `Query.check_complete`). The premises of the check over a database are `simple` and
+    `plain`.
+  - Decision: the two check steps (`Query.checkStepOn`, `Query.checkStep`) carry no
+    `Step.Lawful` instance. Their laws are the four theorems above.
+  - `Query.complete` is more general: its premise `noneFails` is needed only for the
+    certificates that give the result in question.
+  - The decoders and the finders are in `Queries/Steps/Finders/`. They have no law. A new
+    test, `tests/model_finder_imports_test.py`, checks that no file of laws imports them. The
+    test reads the imports with the pinned compiler (`lean --deps-json`) from the sources of
+    the checkout. The root module and example files are exempt.
+  - Limits of the finders: a proposal permutes at most one tie group. A candidate with an
+    arrangement before `DISTINCT` cannot pass while the DISTINCT test of the evaluator is false
+    for the query. Compiled code builds the full proposal list before the search reads it, so
+    its cost grows with the factorial of the number of rows. Compiled runs of the finders and
+    `ToExpr` for certificates are not done.
+  - The coder stopped at the rule "four review rounds in a row with new must findings". Each
+    open finding was about a tokenizer of Lean headers that the import test had. The
+    integrator replaced the tokenizer by the compiler call; the review of that change had two
+    must findings, and the review of their fix had none.
+  Tests: `just dev-build` (before the lakefile entry of the five new core modules; after it,
+  `lake build` of the model package), `python3 -m pytest tests/model_finder_imports_test.py
+  tests/test_model_package.py` without `test_installed_core_and_codec_consumer`,
+  `tests/model_bag_axioms_test.py`.
+
+- 2026-12-01: slice 2, listable blocks, the listing law and the DISTINCT test over whole
+  records (D4, D9). The commits come from a parallel workspace and are now in the main line.
+  - `Query.listableOn` (over source rows) and `Query.listable` (over a database) say whether
+    the evaluator can list the possible results. They can be true when the window cuts a
+    tie group with records that are not equal, where the test of the whole block
+    (`Query.blockTest`) is false. The listing
+    law `Query.mem_possibleResults_iff_meaning` says that, for a listable block, the bound
+    query lists `r` exactly when the query permits some `p` with `p.canon = r`. Its
+    premises: `simple`, `plain`, the source is found, the window binds, and the block is
+    listable.
+  - `Query.distinctRecordsCertain` replaces `Query.distinctCertain` in the evaluator and in
+    each law that named it. The premise of these laws is stronger only when records with
+    equal output rows have different sort values. `Query.listableOn_eq` connects the test
+    with `Query.listableOn`.
+  - Open, from the owner's interim review of 2026-12-01: the test of a `sum`, `avg` or
+    `total` call is true only when all operand values are equal, so a block with an integer
+    `sum` over different values is not listable. D4 requires the exact test
+    (`sumOrderTest`) there. This must be repaired before a statement produces `.permitted`.
+  - Open: `tests/surface_select_rules_test.py::test_extremum_and_null_cases` fails
+    (`null_customers` in `tests/surface/Queries/Tests/SelectNullAggregateCases.lean`, the
+    proof of `safe`). The cause is not yet found.
+  Tests: `just dev-build`, `python3 -m pytest tests/model_bag_axioms_test.py
+  tests/model_finder_imports_test.py tests/model_certificate_imports_test.py
+  tests/model_bag_imports_test.py tests/test_model_package.py
+  tests/surface_select_rules_test.py tests/surface_select_sources_test.py` without
+  `test_installed_core_and_codec_consumer`; the comparison of the predictions of
+  `predict-all.sh` before and after the change of the DISTINCT test.
+- 2026-12-01: slice 2, the rules of `sql_select` as laws of the meaning (D9). The commits
+  come from a parallel workspace and are now in the main line.
+  - `Query.exists_sorted_of_meaningOn` is the order law over the meaning: for a block that
+    is not compound, each list of a permitted result is the window of `bound` over a sorted
+    permutation of the records of some valid certificate. The order and window rules
+    (`Query.exists_sorted_perm_of_meaningOn`, `Query.length_of_meaningOn`,
+    `Query.perm_of_meaningOn`, `Query.exists_sorted_of_meaningOn_window`,
+    `Query.card_toBag_of_meaningOn`) come from it or from the law of the block step.
+  - The projection rules (`Query.perm_of_meaningOn_plain`, `Query.mem_meaningOn_plain`) and
+    the rules of an aggregate query without `GROUP BY` (`Query.mem_meaningOn_ungrouped`,
+    `Query.arrange_meaningOn_ungrouped`) are in `MeaningRowRules.lean` and
+    `MeaningAggregateRules.lean`.
+  - The conclusions name some valid certificate, not the default certificate: for a block
+    that is not listable, a permitted result can come from another certificate.
+    `MeaningRuleExamples.lean` has such blocks (`DISTINCT` with `NOCASE`, `group_concat`
+    with `ORDER BY`).
+  - The rules over `Query.possibleResults` keep their statements and proofs.
+  - The laws are registered in `SqlSelectRules.lean`.
+  - Open: `phasesOfFact` gives a `Query.meaningOn` fact only the filter and expression
+    phases, so `sql_select` uses the new rules only through hints. The arm and a surface
+    test of `sql_select` without hints are the next commit (review findings
+    `20261201T081416Z-382530e7#1` and `#2` are deferred to it).
+  Tests: `just dev-build`, `python3 -m pytest tests/model_bag_axioms_test.py`,
+  `python3 -m pytest tests/test_model_package.py -k root_imports`.
+- 2026-12-01: slice 2, repair of the certainty tests of the calls, after the owner's interim
+  review. The commits come from a parallel workspace and are now in the main line. This entry
+  closes the two open points of the entry before the rules of `sql_select`.
+  - `sumOrderTest` now checks the signed 64-bit range of each weight. An input of the REAL
+    class gives `some .never`, because such a sum does not fail. Integer-class inputs with a
+    weight outside the range give `none`. `sumOrderTest_describes`,
+    `sumOrderTest_eq_some_iff` and `Resolved.Aggregate.sum_fails_describes` lose the premise
+    `inRange`. `Value.sumWeight_inRange` is removed, and `sumOrderTest_eq_none` is now
+    `sumOf_no_overflow_of_double`. This replaces the description in the entry of 2026-11-30.
+  - `callTest` of `sum`, `avg` and `total` is true when the operand values that are not NULL
+    are all equal, or when the exact test is true: `sumValueCertain` for `sum` (no order
+    leaves the range, or each order does and the value is NULL) and `sumStateCertain` for
+    `avg` and `total` (integer-class inputs and no order leaves the range). The failure of
+    `sum` is not part of the test: `Aggregate.fails` reports it. With a REAL among different
+    values the tests are false, because the model has no law for the order of REAL addition.
+  - The tests of `group_concat` and `json_group_object` skip the rows that the call skips
+    (a NULL operand, a NULL label). `json_group_array` reads each row.
+  - `CertaintyTest.or` and `CertaintyTest.arrangedWhen` are new and generic.
+    `CertaintyTest.arrangedBy` takes a key of type `Option K`.
+  - The surface test `test_extremum_and_null_cases` failed because `Query.fails` passes the
+    choice of the certificate to `Aggregate.fails`. The proof in the test now rewrites the
+    default choice. No law of the library changed for it.
+  - The docstrings of the group steps name the right `Option` types.
+  - Review finding `20261201T082304Z-9a94c422#4` (size of `Model.lean`) is rejected there; the
+    split of the root module into sub-roots is the next repair.
+  Tests: `just dev-build`, `just dev-verdict` before and after the change,
+  `python3 -m pytest tests/model_bag_axioms_test.py tests/test_model_package.py
+  tests/surface_select_rules_test.py` without `test_installed_core_and_codec_consumer`;
+  the kernel examples in `BlockListingExamples.lean` and `SumOrderExamples.lean`.
+- 2026-12-01: slice 2, `sql_select` without hints on the meaning of a block. The commits come
+  from a parallel workspace and are now in the main line. This entry closes the open point
+  of the entry about the rules of `sql_select`.
+  - `phasesOfFact` gives a `Query.meaningOn` hypothesis the result phases (`resultPhases`),
+    as it does for a member of `Query.possibleResults`. A hypothesis of `Query.meaning` over
+    a database gets no result phase: rewrite it with `Query.meaning_iff` first.
+  - `ruleFact` names the key that stops a second application of a rule: the collection for
+    a membership, the type otherwise. Two permitted results of one block are two facts.
+  - `Query.mem_meaningOn_ungrouped` is not a registered rule. It gives an equation for the
+    result, and its substitution changes the `meaningOn` hypothesis, so that each rule
+    applies again. It works as a hint. `Query.arrange_meaningOn_ungrouped` is registered.
+  - The coder stopped at the rule "four review rounds in a row with new must findings". Each
+    round was about a replacement of `substVars` that kept the result as a variable. The
+    integrator deleted the replacement and unregistered the rule above; the next review had
+    two must findings (one fixed by a test of the hint, one rejected with a reason), and
+    the review after it had none.
+  Tests: `just dev-build`, `python3 -m pytest tests/surface_select_rules_test.py`
+  (`test_meaning_rules` runs `tests/surface/Queries/Tests/SelectMeaningCases.lean`).
+- 2026-12-01: slice 2, repair of the finders and of the roots of the model (interim review of
+  the owner, findings 3, 4 and 5). The commits come from a parallel workspace and are now in
+  the main line.
+  - The finders have their own root, `Belay.Sqlite.Model.Finders`, which the root of the
+    model does not import. The root of the model imports the sub-roots `Model/Bags.lean`,
+    `Model/Certificates.lean` and `Model/Queries/Steps.lean`.
+  - `Finder.decode` and `Finder.candidates` give lazy lists (`Proposals`). A search builds
+    them only as far as it reads them; `Proposals.search_toList` states that the lazy search
+    is the search of the list.
+  - The decoder of a group reads each result row in turn (`Query.decodedColumns`), and a
+    decoded column can get its default choice back (`Query.readerEdits`).
+  - The finders arrange only the tie groups that the window cuts (`windowCuts`,
+    `cutTieCandidates`), and decode the cut that the result rows show (`decodedCutTies`).
+  - `TextLayout.arrangeRows` tries one row of each piece and separator
+    (`TextLayout.distinctRows`). `Aggregate.decodeArrangement` reads the JSONB group
+    aggregates.
+  - `tests/model_finder_imports_test.py` is in the model suite of `tests/nix_suites.json`. It
+    uses `runtime_root`, follows imports transitively, has no exemption for a root, and reads
+    the two prefixes of finder modules. The owner asked for `runtime_root`; an earlier review
+    finding asked for the opposite, and the request of the owner applies.
+  - The axiom audit (`tests/model_bag_axioms_test.py`) imports the two roots, because it
+    names `Finder.search_found`.
+  - Open points: `tools/public_doc_inventory.py --entry Belay.Sqlite.Model` does not reach the
+    finder modules; the cost of `decodedCutTies` grows with the records times the shown rows;
+    the permutations before `DISTINCT` are lazy, but their number is a factorial.
+  Tests: `just dev-build`, `python3 -m pytest tests/test_model_package.py
+  tests/model_finder_imports_test.py tests/model_certificate_imports_test.py
+  tests/model_bag_imports_test.py tests/model_bag_axioms_test.py tests/test_test_ownership.py
+  tests/test_nix_test_targets.py tests/test_ci_scope.py tests/surface_layers_test.py`.
+- 2026-12-01: slice 2, the readiness check and the producer of `Output.permitted` (D6, D9).
+  The commits come from a parallel workspace and are now in the main line.
+  - `Resolved.Query.readiness` (`readinessWith`, `readinessOn`) has three answers: no valid
+    certificate fails, each fails with one error, or refused. `runStatement` and
+    `Query.described` call it through `Query.readyWith`; `Connection.SelectReady` has a field
+    for its answer. Laws: `Query.certificateFails_of_noneFails`,
+    `Query.certificateFails_of_fails`, `Query.fails_of_overflowOutcome`,
+    `queryEffect_eq_error`.
+  - The check refuses a `SUM` whose overflow depends on the arrangement, in each output
+    shape. A query without source rows passes, as before.
+  - `Resolved.Query.permittedOn` gives the sample of a covered query (no subquery, not
+    compound, no derived source) that is ready and not listable; `Output.ofStep` then gives
+    `Output.permitted`. `permittedOn_sound` states that the meaning permits the sample.
+  - `runScriptPermits` holds only at an output `.permitted`, and there it is
+    `Resolved.Statement.MeaningPermits`: the result is the canonical form of a result that
+    the meaning permits. Laws: `runScriptPermits_of_output`, `runScriptPermits_of_check`
+    (a Level 1 certificate), `not_runScriptPermits_of_listed`.
+  - Changed claims. The bridge laws of a `SELECT` step take the premise that
+    `permittedOn` gives none, or that the output is not `.permitted`; the overflow premises
+    name `Query.overflowOutcome`; the fault premises name `readinessWith`. The slice end
+    lists each claim with its old and new statement.
+  - `NoWrites` now excludes each aggregate query. This is wider than the readiness check
+    needs; the next part narrows it.
+  - Kernel examples: `Programs/Scripts/ReadinessExamples.lean`.
+  - The comparison of `just dev-verdict` before and after shows no changed prediction.
+  - Review findings rejected: the kernel proof that a `group_concat` step does not permit
+    `'a,a'` (the examples of D12 give it over the meaning, in the next part); the catch-all
+    arms in the extraction of an example. Deferred: `docs/semantic-subset.md`.
+  - Open points: the surface tests that use the changed laws do not compile yet (next
+    part); `Query.listableOn` does not read the window, so a `LIMIT 0` over a `SUM` whose
+    overflow depends on the order gives `.permitted` of the empty result.
+  Tests: `just dev-build`, `python3 -m pytest tests/test_model_package.py
+  tests/model_bag_axioms_test.py tests/surface_layers_test.py`.
+
+- Slice 2, the clients of the permitted output (stopped before its end; local, not pushed).
+  - Model: `Query.sumFree` with `Query.overflowOutcome_of_sumFree`
+    (`Schema/Dispatch/SumFreeOverflow.lean`); `Query.listableOn_of_ungrouped` and
+    `Query.permittedOn_of_listableOn` (`Schema/Dispatch/PermittedListable.lean`);
+    `runScriptPermits_query_iff` (`Programs/Scripts/PermittedMeaning.lean`). `NoWrites` now
+    excludes only a query with `SUM`.
+  - Package `belay`: `Sql.check_query_permitted` (`Programs/Claims/PermittedReadRule.lean`),
+    `sql_run` at a permitted read (`SqlRunPermitted.lean`), the tactic `sql_listed`, and the
+    screen of `#sql_check` with an undecided result (`SufficientTest.listed`,
+    `CheckUndecided.lean`).
+  - The comparison of `just dev-verdict` before and after shows no changed prediction.
+  - Stopped: some surface claims are false under the model, because a query that is not
+    listable gives `.permitted` (grouped bare columns under `NOCASE`, `SUM` whose overflow
+    depends on the order, `SUM` over REAL, extremum rows). Seven true claims have no restored
+    proof. The fourth review round had two "must" findings on `packages/belay/README.md`
+    (deferred to the next part). The surface tests `surface_select_rules_test`,
+    `surface_select_procedure_test`, `surface_group_values_test`,
+    `surface_expression_grouping_test` and one test of `surface_success_test` fail.
+  - Owner review of 2026-12-01, seven findings. Three parts work on them in parallel:
+    (E) an uncertain `SELECT DISTINCT` gives `.permitted` on the statement path and keeps its
+    refusal on the write and nested paths, `LIMIT 0` is listable, the missing kernel examples
+    of D12; (F) one bridge rule over the meaning for both output forms, a constrained output
+    in its premise, `sql_run` after a permitted read, the restated claims; (G) the
+    three-valued screen of `#sql_check`, the block finder with a bound window and lazy tie
+    candidates, the inventory of the finder root. `docs/semantic-subset.md` follows part E.
+  Tests: `just dev-build`, the `tests/surface_*_test.py` files except the tests named above.
+
+- 2026-12-01, part G of the owner review (findings 2, 4, 6b, 7), in the main line:
+  three-valued compiled tests for the screen of `#sql_check` (`TestOutcome`,
+  `SufficientTest` with `holds_of_outcome` and `false_of_outcome`, instances for
+  negation, conjunction, disjunction and implication; `screenPremise`); the block
+  finder reads the bound window (`Query.boundWindow`) and makes the tie choices
+  lazily (`Proposals.sublistsOfLength`, `cutTieCandidates`); the docstrings of
+  `TieFinder.lean` name the type `α`; `tools/public_doc_inventory.py` reads the
+  closures of `Belay.Sqlite.Model` and `Belay.Sqlite.Model.Finders`.
+  Tests: `tests/surface_check_screen_test.py`,
+  `tests/surface_permitted_results_test.py`, `tests/model_finder_imports_test.py`,
+  `tests/model_bag_axioms_test.py`, `tests/test_public_doc_inventory.py`.
+- 2026-12-01, after part G: the certificate of a counterexample
+  (`CounterexampleWitness.lean`) falls back to the compiled test of the claim
+  (`conclusionRefuted`, `premiseCertified`), so a false conjunction is refuted in
+  each order of its parts; cases `conjunction-reversed` and `tested-premise` of
+  `tests/surface_check_screen_test.py`. The default `BlockCertificate` instance has
+  its docstring, which the inventory of the finder root requires.
+  Open from part G: the README text about `#sql_check` must say that a
+  certified outcome `TestOutcome.fails` of the test of one part refutes a
+  conjunction, also when the test of the other part is undecided (after part F,
+  which edits the README). Cost notes, no change planned:
+  `decodedCutTies` costs records times shown rows; the arrangements before
+  `DISTINCT` are lazy but factorial.
+
+- 2026-12-02, part E of the owner review (findings 1 and 5, and the missing D12
+  examples), in the main line: `Query.run` has no fault for an uncertain
+  `SELECT DISTINCT`. A query statement gives `Output.permitted` when the query is
+  covered (`Query.coveredWith`: no subquery, not compound, no derived source), its
+  readiness check gives no failure and it is not listable (`Query.permittedOn`). A
+  ready `SELECT DISTINCT` with a bound `LIMIT` of 0 is listable and gives no rows. The other
+  readers keep the refusal through `Query.settledRun` and `Query.refusesDistinct`:
+  `INSERT … SELECT`, subqueries (derived sources, CTEs, views, compound terms) and
+  trigger steps. A bound `LIMIT` of 0 makes a block listable (`Query.windowEmpty`);
+  ADR 0035 D9 now says so. New kernel examples: `DistinctReaderExamples.lean`
+  (owner example, script level), `ChoiceMeaningExamples.lean` (GROUP BY under
+  NOCASE, JSON and text in one group, `min` tie, HAVING certificate),
+  `ReadinessExamples.lean` (three zero-limit cases).
+  Laws that changed: the list is in the report of part E, and goes into the list of
+  changed claims at the end of the slice.
+  The runner predicts the sample for `Output.permitted` (D10). No corpus has a case
+  whose only refusal was an uncertain DISTINCT of a covered query, so the authored
+  cases of the judge pull request must add one.
+  Tests: `tests/test_model_package.py`, `tests/model_bag_axioms_test.py`,
+  `tests/model_finder_imports_test.py`, `tests/surface_layers_test.py`,
+  `tests/surface_permitted_results_test.py`, `tests/surface_check_screen_test.py`,
+  `tests/surface_select_sources_test.py`, `tests/surface_claims_test.py`.
+  Open: part E removed the DISTINCT argument of `Run.query_returnsResult_calmTable`,
+  `Run.query_overflow_calmTable` and `Run.query_returns_catalog_rows`; the surface
+  fixtures of part F need the same edit.
+
+- 2026-12-02, part C, the authored cases of slice 2, in the main line: corpus 59
+  (`conformance/corpus-v59`, 25 cases, recorded from native SQLite by
+  `conformance/permitted_result_evidence.py` from
+  `conformance/authored_permitted_results.py`) with its claim in `judge/claims.json`.
+  15 cases are in `mustAgree`: DISTINCT over rows that are equal and differ (NOCASE,
+  RTRIM, two columns, ORDER BY, LIMIT, integer and real), the grouping column under
+  NOCASE, `group_concat`, `string_agg`, `json_group_array`, `min` and `max` over ties,
+  HAVING over such an aggregate, and a literal and a bound `LIMIT` of 0. 10 control
+  cases record the boundary of the slice: the DISTINCT in `INSERT … SELECT`, a derived
+  source, a common table, a view, a compound term, a trigger step and next to a
+  subquery, and a bare column next to an aggregate, which ADR 0035 leaves refused.
+  The trigger control is refused by the rule for the source of an `INSERT` in a
+  trigger, before the DISTINCT check.
+  These commits belong to the judge pull request. The judge lock is not made yet
+  (`just judge-lock` when the pull request is assembled), so the lock check of Nix
+  fails until then.
+  Tests: `tests/conformance_permitted_results_test.py`,
+  `tests/conformance_grouping_corpus_writers_test.py`, `tests/test_judge.py`,
+  `tests/test_locked_corpora_inventory.py`, `tests/test_nix_test_targets.py`,
+  `tests/test_test_ownership.py`.
+
+- 2026-12-02, part F of the owner review (finding 3), in the main line: one bridge
+  rule `Sql.check_query_meaning` for a ready read, with no premise about the form of
+  the output; `Sql.check_query_permitted` is deleted. `Connection.readyRead_of_catalog`
+  and `Script.outputOn_ready_catalog` (a ready read over a catalog does not fail and
+  does not end the run, also with a permitted output); `sumOrderTest_never_of_between`.
+  `sql_run` tries `sql_select` first, then the rows of a step with one result, and
+  then turns the read into a goal over the meaning when the premises of the rule
+  evaluate. The check for `sorry` in `closesChecked` is new. The README of package
+  `belay` and `docs/semantic-subset.md` describe the choice of the row of a group and
+  of the order of the rows that an aggregate reads.
+  Surface claims that changed (old → new), for the list of the slice:
+  - `customer_counts`, `large_counts`, `repeat_customers`, `min_amount`,
+    `grouped_empty`, `empty_aggregates`, `null_customers`: `returnsLists` → a check
+    over each list that the meaning permits.
+  - `counts_witness`, `repeat_witness`, `deciding_row_contrast`: one output → the
+    customer is `acme` or `ACME`. `deciding_row_witness` is new: the meaning permits
+    `'acme'` next to the least amount of the other row (ADR 0035, D2: a deciding
+    call does not narrow the choice of the row).
+  - `null_having_contrast`: `returnsResult []` → a check of `.ok []`.
+    `group_row_claim`: `[]` → `[]` or `[[2]]`. `joined_customers`: the scan order →
+    a permutation of it.
+  - `sumCents_results` → `sumCents_check` (premise `sumOrderTest = never`);
+    `sumCents_overflow` (premise `sumOrderTest = always`); `sumCents_claims` →
+    `sumCents_fails`. `cancelLedger`: `Fails` → one output `Output.unmodeled`,
+    because only some orders overflow. `integer_cents`: the never premise and a check.
+  - `bridge_instance`: each database → the databases with the catalog of the sample.
+  - `max_row`, `last_call_decides`, `associated_column`, `first_row`
+    (ClaimsGroupValues) and `numbers_of_a_term` (ClaimsExpressionGrouping):
+    `Output.bag` or `Output.ranked` → `Output.permitted` with the sample.
+  - `balance_of_bounds`: `Holds (balance a) db` → the query does not fail and no
+    output ends the run. The bounds do not give `Holds`: a SUM over REAL cells
+    depends on the order of the rows, so some ledgers that meet the bounds give a
+    permitted output. `balance_ok` (`Succeeds`) still holds.
+  Not changed, and now out of date: rows A07, A09 and A10 of
+  `docs/records/select-automation-acceptance.md` (a record of an earlier state).
+  Open: the closers of `sql_select` cover the listed and the overflow premises only.
+  Tests: `tests/surface_success_test.py`, `tests/surface_permitted_results_test.py`,
+  `tests/surface_group_values_test.py`, `tests/surface_expression_grouping_test.py`,
+  `tests/surface_select_aggregate_test.py`, `tests/surface_select_rules_test.py`,
+  `tests/surface_select_procedure_test.py`, `tests/surface_select_sources_test.py`,
+  `tests/surface_claims_test.py`, `tests/surface_counterexample_test.py`,
+  `tests/surface_check_screen_test.py`, `tests/surface_layers_test.py`,
+  `tests/model_bag_axioms_test.py`, `tests/model_finder_imports_test.py`,
+  `tests/test_model_package.py`, `tests/test_public_doc_inventory.py`,
+  `tests/test_nix_test_targets.py`, `tests/test_test_ownership.py`.
+- 2026-12-02, owner finding 6a, in the main line: the README of package `belay` and
+  `docs/semantic-subset.md` describe the row of a group, the aggregates that read the rows in
+  each order, and the output of a covered query for each readiness answer. Five review rounds;
+  the owner decided on 2026-12-02 to correct the sentence a fifth time after the stop of the
+  four-round rule. Tests: `tests/docs_test.py`, `tests/restriction_registry_test.py`.
+- 2026-12-02, records of the end of slice 2: `docs/records/adr-0035-slice-2-changed-claims.md`
+  lists each changed claim with its restatement (owner decision 13) and the evidence for the
+  11 capability groups for which ADR 0035 D13 predicts a score of zero or the status unknown
+  under rule (p2); for the other 19 groups the comparison of the statements found no changed
+  claim, and no separate audit was made, so the milestone row records them as unknown. The
+  milestone row of slice 2 is in
+  `docs/development/lean-simplification-goal.md`. Open at the end of slice 2:
+  - `just verdict` stops, because corpus 59 and the judge differ from
+    `integrity/judge.lock.json`. The lock change belongs to the judge pull request.
+  - The mutants `count_counts_null`, `having_keeps_null` and `aggregate_first_row` do not build:
+    the import closure of the case classification now has laws of `Queries/Steps` about the
+    code that the mutants change (through `Schema/Dispatch/PermittedOutput.lean`). The next
+    change separates the definitions that the classification runs from these laws.
+- 2026-12-02, the implementation of slice 2 is complete in the main line; the checks of the end
+  of the slice are outstanding. Not yet recorded above:
+  - Parts P and Q: the split of the definitions that the case classification runs from the
+    laws of `Queries/Steps`, so that the mutants `count_counts_null`, `having_keeps_null` and
+    `aggregate_first_row` build again, and the corrections after the external review.
+  - Part T, test timing: the model ownership check compiles in parallel; the `packages` suite
+    takes the Lean sources of the model as input; the installed-consumer test is in
+    `tests/lean_packages_test.py`; the surface suites are `surfaceAssertions`,
+    `surfaceSchemaChecks` and `surfaceAutomation`; each comparison mutant is its own test item.
+    The proof change for `tests/surface/Schema/Tests/AddCustomerInstances.lean` from this part
+    is not applied: the amendment of D9 changed that proof.
+  - `Shared/Execution/RowOrder.lean`: the tie-break of `compareNormal` compares integers, and
+    the proof uses no fact about the scale of integers, so the mutant `integer_as_double`
+    builds. The same change is pull request 504 on `main`.
+  - Amendment of D9 (accepted by the owner on 2026-12-02): a claim about a query at
+    `Output.permitted` reads the meaning of the statement. `Output.returnsResult`,
+    `Output.Permits` and `Output.Equivalent` take the predicate of the statement;
+    `Run.permits` holds it for the first statement (`Sql.firstPermits`). Restored:
+    `balance_of_bounds` with `Holds`, the SELECT result bridges without a premise on the
+    catalog, the row-presence assertions of S07, the equivalence laws of outputs for a fixed
+    meaning. Weaker: `AddCustomerSite`. Not restored: the aggregate claims (group counts,
+    HAVING, extrema, NULL aggregates, the ledger instances); each needs a proof over each
+    permitted row order. Lost: compiled code cannot decide a claim about a query; the kernel
+    decides it on listed outputs. ADR 0035 D13 puts this loss in the essential group S02, which
+    then scores zero. This loss needs an owner decision.
+    Record: `docs/records/adr-0035-slice-2-changed-claims.md`.
+  - The line is on the head of pull request 503 (slice 1).
+  - Milestone row "End of ADR 0035 slice 2" in `docs/development/lean-simplification-goal.md`.
+  - The owner decided on 2026-12-02: finish slice 2 and then stop. Slice 3 does not start.
 
 ## Correction of ADR 0035 D3
 
@@ -111,13 +644,21 @@ are still checked, as for each other run.
   apart from a run with a fault and from a run with zero rows, and `fails` is true on `none`.
   `shown` must then give a result for `none`. When a valid choice gives `none` on an input,
   `Step.Lawful` makes the meaning permit `shown none` on that input. The exact law conflicts
-  with the meaning only when the meaning does not permit `shown none` there. How slice 2 or 3
-  handles "no run" is open. One option is a second law of a step, of the form of the theorems of
+  with the meaning only when the meaning does not permit `shown none` there. Two options
+  exist. One option is a second law of a step, of the form of the theorems of
   D1 (sound for the runs that do not fail, complete where no valid choice fails), with
   combinators for it; D8 gives one law for each step, so that option is a proposed deviation
   pending an owner decision. Another option keeps the exact law for the steps and handles "no
   run" at the level of the query: in the theorems of D1, in the Level 1 check (which rejects a
   certificate with no run through `fails`), and in the readiness check of D6.
+
+**Decision for slice 2** (2026-11-30): the second option. The law of a step stays exact, so
+D8 keeps one law for each step and no deviation is needed. `fails c` of a query is as D1 defines it,
+read on the evaluator with the certificate: no run, a fault of the source rows or of the run, an
+overflow, or a mismatch; and the theorems of D1, the Level 1 check and the readiness check read it.
+The value of a `sum` step that overflows stays the NULL of `Aggregate.eval`; the meaning can permit
+a result there, as D6 says for a failing certificate. In slice 2 only the overflow of `sum` depends
+on a choice.
 
 ## Where the interface may not carry a step of D4 or D5
 
@@ -157,3 +698,71 @@ are still checked, as for each other run.
 - `search_found`, `search_exhausted`, `search_stopped`, `search_ne_stopped`: for each Boolean check,
   limit and list of candidates. `Step.searchWith_found`: for each list of candidates.
   `Finder.search_found`: for each finder.
+- 2026-12-02, the end of slice 2 and of the work before the stop.
+  - `Run.sampled`: when the first output of a run is `Output.permitted r`, `Run.permits r`
+    holds. A run with no output, or with any other first output, has no condition. So the
+    test that refutes a claim about a successful result (`SufficientTest.returnsResult`)
+    gives `fails` for a permitted sample that fails the property. Without it the screen did not
+    decide the GROUP BY claim of `tests/surface_sampling_test.py`.
+  - `tests/query_claims_theorems_test.py` states the row laws with the predicate of the
+    statement. The Nix claims suite has the fixture `PermittedOutputs.lean`.
+  - Pull request layout: the commits of the corpus are divided. The authored cases
+    (`conformance/authored_permitted_results.py`) and their test with the judge's comparison are
+    in the model work. Corpus 59, its claims, the writer `conformance/permitted_result_evidence.py`,
+    its writer test and `integrity/judge.lock.json` are one commit on top, the judge pull
+    request, as in the pull requests of ADR 0030. The claims of corpus 59 need the model of
+    slice 2: the verdict of the judge change alone, on the model of slice 1, fails. The owner
+    decides between two options: to stack the pull requests again as D10 and the task file
+    specify (the judge change first, with the authored cases), or to approve an exception to
+    D10 with its date, which the task file then records.
+  - Checks run locally before the pull requests: `just dev-build`, `just test-full`,
+    `just dev-verdict`, and by name the mutant tests of the changed tables
+    (`test_every_comparison_mutant_changes_a_verdict[integer_as_double]`,
+    `test_each_query_mutant_changes_a_verdict[aggregates]`,
+    `test_every_distinct_having_mutant_changes_a_verdict`,
+    `test_derived_source_mutant_changes_a_verdict[source_uncertainty_ignored]`), then
+    `just verdict`, `just test-nix` and `just test-scheduled-checks`. The pull requests cite
+    the Nix results.
+  - Open for the owner: compiled code cannot decide a claim about a query (group S02), which
+    the amendment of D9 causes and which is not among the losses approved on 2026-11-30.
+    The proof change of part T for `AddCustomerInstances.lean` is not applied.
+- 2026-12-04, the corrections after the external review of slice 2. The review had five findings.
+  - Finding 1, the screen of `#sql_check` could not compile a claim with a row assertion in a
+    postcondition. `Check.SufficientTest.check` and `Check.SufficientTest.domain` now take tests
+    of the postcondition and the precondition, and `Programs/Claims/AssertionTests.lean` gives
+    tests for `Output.hasRows`, `Output.hasNoRows`, `Holds.inContext`, `Holds.reached`,
+    `Holds.inContextSince`, `Holds.reachedSince` and the assertions `holds`, `holdsInContext`,
+    `holdsSince`, `holdsInContextSince`, `andOk` and `ifOk`. `Check.testOf` unfolds a named
+    claim one definition at a time when no instance matches it.
+  - Finding 2, `Output.returnsResult` held vacuously at a permitted output with an empty
+    predicate. The arm is now `property sample ∧ ∀ result, permits result → property result`,
+    with the law `Output.returnsResult_permitted_iff` for a predicate that admits the sample.
+    `Output.hasRows_not_hasNoRows` and the two SELECT result bridge laws have no premise on the
+    sample. The field `Run.sampled` and the law `Sql.runFrom_sampled` are removed. The second
+    amendment of D9 states this rule and awaits the owner's acceptance.
+  - Finding 3, the compiled test ran each program two times through four files with the same
+    recursion. One structural traversal now gives the three-valued outcome with its two
+    proofs. `CheckWithoutPermitted.lean`, `OutputsWithoutPermitted.lean`,
+    `SucceedsWithoutPermitted.lean` and `ListsOutputsDecision.lean` are deleted (344 lines).
+    Compiled code tests query claims with `Run.testResult`, `Holds.test`, `Empty.test` and
+    `Fails.test`; `Run.testResult_exact` excludes the undecided outcome on listed outputs. The
+    report of `FilteredDuplicateKeyExamples.lean` uses `Holds.test`.
+  - Finding 4, the laws `Query.subqueryRun_clean` and `Query.subqueryRun_of_faultless` took the
+    record test of DISTINCT, which is stronger than EXISTS and IN without a window need. The
+    new law `Query.subqueryRun_of_certainRows` takes the row test and gives the certainty flags
+    as terms; the two older laws are its corollaries with unchanged statements. The record
+    test stays for the readers that see the order. `SelectExistsCases.lean` has an EXISTS
+    example whose DISTINCT rows are certain while the records are not.
+  - Finding 5: rows A07, A09 and A10 of `docs/records/select-automation-acceptance.md` name
+    the claims that the Lean files have. The proof of the SELECT output in
+    `AddCustomerInstances.lean` fixes the catalog and the rows and uses `decide +kernel`; the
+    statement is the same. The order of the pull requests is still the owner's decision.
+  - Tests of the commits: `tests/surface_check_screen_test.py` (new fixture
+    `Tooling/Tests/CheckContextScreens.lean`, new claims in `CheckPermittedScreen.lean`),
+    `tests/surface_execution_test.py`, `tests/surface_permitted_results_test.py`, and the
+    surface tests of `SelectExistsCases.lean` and `AddCustomerInstances.lean`.
+  - Maintained Lean code, scc 3.7.0, local count: packages 90,227, tests 22,510, other 825,
+    total 113,562.
+  - Open for the owner: accept the second amendment of D9; decide whether group S02 is
+    retained with the three-valued tests in place of a compiled `Decidable` instance; decide
+    the order of the two pull requests against D10.

@@ -57,14 +57,20 @@ open Lean Elab Meta in
 /-- The SQL of each database and query, with the result that the model gives, for the native check: one JSON line for
 each case. The examples above check the same results in the kernel. -/
 elab "report_filtered_duplicates" : command => Command.liftTermElabM do
-  let cases : List (String × Name × Name × Bool) := [
-    ("noLiveDuplicate", ``noLiveDuplicate, ``oneLive, decide (Holds oneLive noLiveDuplicate)),
-    ("liveDuplicate", ``liveDuplicate, ``oneLive, decide (Holds oneLive liveDuplicate)),
-    ("deletedDuplicate", ``deletedDuplicate, ``oneLive, decide (Holds oneLive deletedDuplicate)),
-    ("nullKeys", ``nullKeys, ``oneLive, decide (Holds oneLive nullKeys)),
-    ("nocaseBinary", ``nocaseDuplicate, ``oneLive, decide (Holds oneLive nocaseDuplicate)),
-    ("nocaseNocase", ``nocaseDuplicate, ``oneLiveNocase, decide (Holds oneLiveNocase nocaseDuplicate))]
-  for (label, database, query, holds) in cases do
+  let cases := [
+    ("noLiveDuplicate", ``noLiveDuplicate, ``oneLive, (Holds.test oneLive noLiveDuplicate).outcome),
+    ("liveDuplicate", ``liveDuplicate, ``oneLive, (Holds.test oneLive liveDuplicate).outcome),
+    ("deletedDuplicate", ``deletedDuplicate, ``oneLive,
+      (Holds.test oneLive deletedDuplicate).outcome),
+    ("nullKeys", ``nullKeys, ``oneLive, (Holds.test oneLive nullKeys).outcome),
+    ("nocaseBinary", ``nocaseDuplicate, ``oneLive, (Holds.test oneLive nocaseDuplicate).outcome),
+    ("nocaseNocase", ``nocaseDuplicate, ``oneLiveNocase,
+      (Holds.test oneLiveNocase nocaseDuplicate).outcome)]
+  for (label, database, query, outcome) in cases do
+    let holds ← match outcome with
+      | .holds => pure true
+      | .fails => pure false
+      | .undecided => throwError "the result of {query} on {database} is undecided"
     let (_, setup) ← Replay.construction (mkConst database)
     let script ← Replay.scriptText (mkConst query)
     logInfo m!"FILTERED-DUPLICATES:{(Json.mkObj [("name", toJson label), ("setup", toJson setup),

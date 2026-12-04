@@ -3,11 +3,12 @@ import SelectSumCases
 set_option doc.verso true
 set_option sql.check false
 
-/-! Instances and integer laws of the {lit}`sum` claims of A09 (ADR 0027): the claims of
-{name}`SelectSumCases.sumCents_claims` on five ledgers, where {lit}`decide +kernel` checks the
-premise, and the free-input {lit}`sum` laws of the simp set {lit}`sql_simp`, which turn the claim
-for a column of integers into integer prefix sums. A prefix sum outside the 64-bit range fails the
-run even when a later value brings the sum back into the range. -/
+/-! Instances of the {lit}`sum` claims of A09 (ADR 0027): the claims of
+{name}`SelectSumCases.sumCents_fails` and {name}`SelectSumCases.sumCents_check` on the ledgers
+below, where {lit}`decide +kernel` checks the premise, and the free-input laws of {lit}`count(*)`
+in the simp set {lit}`sql_simp`. When only some orders of the rows overflow, as in
+{lit}`cancelLedger`, the run has no value, its one output is
+{name}`Belay.Sqlite.Model.Output.unmodeled`, and no claim of A09 follows. -/
 
 namespace SelectSumCases
 open Belay.Sqlite
@@ -40,50 +41,54 @@ than the largest 64-bit integer. -/
 def textLedger : Database := db! r"
   CREATE TABLE ledger (id INTEGER PRIMARY KEY, cents TEXT);
   INSERT INTO ledger (id, cents) VALUES (1, '0999999999999999999'), (2, '0999999999999999999'),
-    (3, '0999999999999999999'), (4, '0999999999999999999'), (5, '0999999999999999999'), (6, '0999999999999999999'),
-    (7, '0999999999999999999'), (8, '0999999999999999999'), (9, '0999999999999999999'), (10, '0999999999999999999'),
-    (11, '0999999999999999999');"
+    (3, '0999999999999999999'), (4, '0999999999999999999'), (5, '0999999999999999999'),
+    (6, '0999999999999999999'), (7, '0999999999999999999'), (8, '0999999999999999999'),
+    (9, '0999999999999999999'), (10, '0999999999999999999'), (11, '0999999999999999999');"
 
 /-- The catalog table {lit}`ledger` of a database that has one. -/
-def ledgerOf (db : Database) (present : (db.raw.catalog.findTable (name! "ledger")).isSome := by decide +kernel) :
+def ledgerOf (db : Database)
+    (present : (db.raw.catalog.findTable (name! "ledger")).isSome := by decide +kernel) :
     CatalogTable :=
   ((db.raw.catalog.findTable (name! "ledger")).get present).2
 
--- Two rows of 2 to the power 62: the run fails with the code of `integer overflow`.
-example : Fails sumCents bigLedger ∧ ¬ Holds sumCents bigLedger ∧ ¬ Belay.Sqlite.Empty sumCents bigLedger := by
-  obtain ⟨fails, holds, empty⟩ := sumCents_claims bigLedger (position := 0) (index := 1) (table := ledgerOf bigLedger)
-    (by decide +kernel) (by decide +kernel)
-  exact ⟨fails.mpr (by decide +kernel), fun held => absurd (holds.mp held) (by decide +kernel), empty⟩
-example : (bigLedger.run (query sumCents sumCents_one)).returnsError (· = ExecutionError.integerOverflow.primaryCode) :=
-  ((sumCents_overflow bigLedger Env.default (position := 0) (index := 1) (table := ledgerOf bigLedger)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (fun _ => True) _).2).mpr rfl
+-- Two rows of 2 to the power 62: each order overflows, and the run fails with the code of
+-- `integer overflow`.
+example : Fails sumCents bigLedger ∧ ¬ Holds sumCents bigLedger ∧
+    ¬ Belay.Sqlite.Empty sumCents bigLedger :=
+  sumCents_fails bigLedger (position := 0) (index := 1) (table := ledgerOf bigLedger)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+example : (bigLedger.run (query sumCents sumCents_one)).returnsError
+    (· = ExecutionError.integerOverflow.primaryCode) :=
+  ((sumCents_overflow bigLedger Env.default (position := 0) (index := 1)
+    (table := ledgerOf bigLedger) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (fun _ => True) _).2).mpr rfl
 
--- Two small rows: the run returns the row of 30, and it does not fail.
-example : (smallLedger.run (query sumCents sumCents_one)).returnsResult (· = orderedResult [[.integer 30]]) ∧
-    ¬ Fails sumCents smallLedger := by
-  obtain ⟨fails, -, -⟩ := sumCents_claims smallLedger (position := 0) (index := 1) (table := ledgerOf smallLedger)
-    (by decide +kernel) (by decide +kernel)
-  exact ⟨(sumCents_results smallLedger Env.default (position := 0) (index := 1) (table := ledgerOf smallLedger)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) _).mpr (by decide +kernel),
-    fun failed => absurd (fails.mp failed) (by decide +kernel)⟩
+-- A ledger without a row: the run ends with the row of NULL, not with no row.
+example : (query sumCents sumCents_one).check (fun result _ => result = .ok [[.null]])
+    (ExecutionContext.initial emptyLedger Env.default) := by
+  refine Sql.check_mono (sumCents_check emptyLedger Env.default (position := 0) (index := 1)
+    (table := ledgerOf emptyLedger) (by decide +kernel) (by decide +kernel) (by decide +kernel))
+    fun _ _ ⟨arranged, perm, result⟩ => ?_
+  have none : scanOf emptyLedger 0 (ledgerOf emptyLedger) = [] := by decide +kernel
+  rw [none] at perm
+  rw [result, List.perm_nil.mp perm]
+  decide +kernel
 
--- A ledger without a row: the run returns the row of NULL, not an empty result.
-example : (emptyLedger.run (query sumCents sumCents_one)).returnsResult (· = orderedResult [[.null]]) ∧
-    ¬ Belay.Sqlite.Empty sumCents emptyLedger :=
-  ⟨(sumCents_results emptyLedger Env.default (position := 0) (index := 1) (table := ledgerOf emptyLedger)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) _).mpr (by decide +kernel),
-    (sumCents_claims emptyLedger (position := 0) (index := 1) (table := ledgerOf emptyLedger)
-      (by decide +kernel) (by decide +kernel)).2.2⟩
+-- The largest integer, then 1, then -1: the order 1, largest integer, -1 overflows, and the
+-- order -1, largest integer, 1 does not. The overflow test gives `sometimes`, so neither
+-- `sumCents_fails` nor `sumCents_check` applies, and the run stops as unmodeled: it has no
+-- value, and its only output is an unmodeled stop.
+example : sumOrderTest (centsOf (scanOf cancelLedger 0 (ledgerOf cancelLedger)) 1) =
+    some .sometimes := by
+  decide +kernel
+example : (cancelLedger.run sumCents).value.isNone ∧
+    (cancelLedger.run sumCents).outputs.map Output.endsRun = [true] := by
+  decide +kernel
 
--- A prefix sum outside the range fails the run, although the final sum, the largest integer, fits.
-example : Fails sumCents cancelLedger :=
-  (sumCents_claims cancelLedger (position := 0) (index := 1) (table := ledgerOf cancelLedger)
-    (by decide +kernel) (by decide +kernel)).1.mpr (by decide +kernel)
-
--- Eleven texts that read as 999999999999999999: the run fails.
+-- Eleven texts that read as 999999999999999999: each order overflows, and the run fails.
 example : Fails sumCents textLedger :=
-  (sumCents_claims textLedger (position := 0) (index := 1) (table := ledgerOf textLedger)
-    (by decide +kernel) (by decide +kernel)).1.mpr (by decide +kernel)
+  (sumCents_fails textLedger (position := 0) (index := 1) (table := ledgerOf textLedger)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)).1
 
 /-- For every group and context, {lit}`sql_simp` turns {lit}`count(*)` into the number of rows
 and proves that it does not fail. -/
@@ -97,71 +102,5 @@ example (context : Resolved.EvalContext) (rows : List (List Value)) :
     Resolved.Aggregate.countRows.eval context rows = .integer rows.length ∧
       Resolved.Aggregate.countRows.fails context rows = false := by
   grind
-
-/-- For every context, rows and operand whose value on each row is NULL or an integer,
-{lit}`sum` of the operand fails exactly when some prefix of the integer values has a sum outside the
-64-bit range. Proof sketch: {lit}`sql_simp` applies the sum-failure equation and the
-integer-prefix law. -/
-theorem integer_sum_failure (context : Resolved.EvalContext) (rows : List (List Value))
-    (operand : Resolved.Expr)
-    (cells : ∀ value ∈ rows.map (operand.eval context), value = .null ∨ ∃ number, value = .integer number) :
-    (Resolved.Aggregate.sum operand).fails context rows = true ↔
-      ∃ k, fitsInt64Range ((integerCells (rows.map (operand.eval context))).take k).sum = false := by
-  simp (disch := assumption) only [sql_simp]
-
-/-- For every context, rows and operand whose value on each row is NULL or an integer, and every
-prefix of whose integer values has a sum in the 64-bit range, {lit}`sum` of the operand is NULL
-when there is no integer value and otherwise the exact sum of the integer values. Proof sketch:
-{lit}`sql_simp` applies the aggregate-value equation and the exact-fold law. -/
-theorem integer_sum_value (context : Resolved.EvalContext) (rows : List (List Value))
-    (operand : Resolved.Expr)
-    (cells : ∀ value ∈ rows.map (operand.eval context), value = .null ∨ ∃ number, value = .integer number)
-    (fits : ∀ k, fitsInt64Range ((integerCells (rows.map (operand.eval context))).take k).sum = true) :
-    (Resolved.Aggregate.sum operand).eval context rows =
-      if integerCells (rows.map (operand.eval context)) = [] then .null
-      else .integer (integerCells (rows.map (operand.eval context))).sum := by
-  simp (disch := assumption) only [sql_simp, Option.getD_some]
-
-/-- A09 for a ledger of integers: for every database and environment as in
-{name}`sumCents_results` whose cents on the scan are NULL or integers, and every prefix of whose
-integer cents has a sum in the 64-bit range, the run of {name}`sumCents` returns the row of NULL
-when there is no integer cent, and otherwise the row of their exact sum: the ranked result of this
-one row ({name}`orderedResult`). Proof sketch:
-{name}`integer_sum_failure` excludes the overflow, {name}`sumCents_results` gives the one row, and
-{name}`integer_sum_value` its value. -/
-theorem integer_cents (db : Database) (env : Env) {position index : Nat} {table : CatalogTable}
-    (found : db.raw.catalog.findTable (name! "ledger") = some (position, table))
-    (column : columnPosition table.columns (name! "cents") = some index)
-    (cells : ∀ value ∈ (scanOf db position table).map ((Resolved.Expr.column index).eval (Resolved.EvalContext.bound [])),
-      value = .null ∨ ∃ number, value = .integer number)
-    (fits : ∀ k, fitsInt64Range ((integerCells ((scanOf db position table).map
-      ((Resolved.Expr.column index).eval (Resolved.EvalContext.bound [])))).take k).sum = true) :
-    (db.run (query sumCents sumCents_one) env).returnsResult (· = orderedResult [[
-      if integerCells ((scanOf db position table).map ((Resolved.Expr.column index).eval (Resolved.EvalContext.bound []))) = []
-      then .null
-      else .integer (integerCells ((scanOf db position table).map
-        ((Resolved.Expr.column index).eval (Resolved.EvalContext.bound [])))).sum]]) := by
-  have safe : (centsSum index).fails (Resolved.EvalContext.bound []) (scanOf db position table) = false :=
-    Bool.eq_false_iff.mpr fun failed => by
-      obtain ⟨k, outside⟩ := (integer_sum_failure _ _ _ cells).mp failed
-      simp [fits k] at outside
-  exact (sumCents_results db env found column safe _).mpr (by rw [integer_sum_value _ _ _ cells fits])
-
-/-- {lit}`sum` skips NULL and keeps a fitting integer sum exact. -/
-example : (sumOf [.null, .integer 10, .integer (-3)]).sumValue = some (.integer 7) := by decide +kernel
-
-/-- With no integer input {lit}`sum` returns NULL. -/
-example : (sumOf [.null, .null]).sumValue = some .null := by decide +kernel
-
-/-- A fitting sum has no overflowing prefix, so the failure equivalence has a negative instance. -/
-example : ¬ ∃ k, fitsInt64Range ((integerCells [.null, .integer 10, .integer (-3)]).take k).sum = false := by
-  intro outside
-  have failed := (sumOf_fails_iff [.null, .integer 10, .integer (-3)] (by simp)).2 outside
-  have safe : (sumOf [.null, .integer 10, .integer (-3)]).sumValue.isNone = false := by decide +kernel
-  simp [safe] at failed
-
-#print axioms integer_sum_failure
-#print axioms integer_sum_value
-#print axioms integer_cents
 
 end SelectSumCases

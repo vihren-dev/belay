@@ -15,11 +15,13 @@ namespace Belay.Sqlite.Model
 compound and that the step runs at a clock value ({name}`statementClock`), with known counters,
 source rows {lit}`source` and a window that binds to the query {lit}`bound`: when no nested
 subquery has a fallible call ({name}`Resolved.subqueriesPlain`), the source does not possibly fail,
-{lit}`bound` over the source rows has no failing aggregate ({name}`Resolved.Query.fails`) and
+no aggregate of {lit}`bound` over the source rows overflows in any arrangement of the rows
+({name}`Resolved.Query.overflowOutcome` gives {lean}`some false`), and {lit}`bound`
 certainly fails ({name}`Resolved.Query.mustFail`), the output of the step
 ({name}`resolvedStepOutput`) is the error of a failing function. Whether {lit}`bound` also possibly
 fails does not matter. Proof sketch: {name}`Resolved.Query.run_single` gives the fault
-{lean}`Resolved.Fault.must` and no overflow, so the model describes the statement, and
+{lean}`Resolved.Fault.must` and no overflow ({name}`Resolved.Query.fails_of_overflowOutcome`), so
+the readiness check gives the error and the model describes the statement, and
 {name}`Resolved.Query.outputOn_function` gives the error. -/
 theorem resolvedStepOutput_select_mustFail (clock : Option Clock) (index : Nat) (connection : Connection)
     (parameters : List Value) {query : Resolved.Query} {subqueries : List Resolved.Query} {value : Int}
@@ -32,23 +34,43 @@ theorem resolvedStepOutput_select_mustFail (clock : Option Clock) (index : Nat) 
     (plain : Resolved.subqueriesPlain (query.nestedSubqueries subqueries) = true)
     (sourceCertain : source.fault ≠ .may)
     (window : query.bindWindow parameters = some bound)
-    (noOverflow : bound.fails (connection.queryContextAt value parameters query subqueries) source.rows = false)
+    (noOverflow : bound.overflowOutcome (connection.queryContextAt value parameters query
+      subqueries)
+      source.rows = some false)
     (mustFail : bound.mustFail (connection.queryContextAt value parameters query subqueries) source.rows = true) :
     resolvedStepOutput clock index connection parameters (.query query subqueries) =
       .error ExecutionError.functionError.primaryCode := by
   have run := Resolved.Query.run_single (connection.queryContextAt value parameters query subqueries) query source.rows
     single (by simpa using window)
+  have overflow : bound.fails (connection.queryContextAt value parameters query subqueries)
+    source.rows = false :=
+    Resolved.Query.fails_of_overflowOutcome noOverflow
+      (Resolved.BlockCertificate.arrangesGroups_of_valid
+        (Resolved.BlockCertificate.valid_default
+          (connection.queryContextAt value parameters query subqueries) bound source.rows))
+  have sourceNone : source.fault = .none := by
+    cases fault : source.fault
+    · rfl
+    · exact absurd fault sourceCertain
+    · exact absurd fault (Resolved.Query.source_fault_ne_must found)
+  have overflowOn : query.overflowOn (connection.queryContextAt value parameters query subqueries)
+      source.rows = some false := by
+    unfold Resolved.Query.overflowOn
+    rw [single, show query.bindWindow (connection.queryContextAt value parameters query
+      subqueries).parameters =
+      some bound by simpa using window]
+    exact noOverflow
   rw [resolvedStepOutput_query_at clock index connection parameters query subqueries clocked known]
   have described : query.described value
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads) parameters
       connection.state.database subqueries = true := by
-    have certain : (source.fault != .may) = true := by simpa using sourceCertain
-    unfold Resolved.Query.described
+    unfold Resolved.Query.described Resolved.Query.readyWith
     simp only [Resolved.Query.runOn]
     rw [found]
-    simp [plain, certain, run, mustFail]
+    simp [plain, Resolved.Query.readinessWith, sourceNone, run, mustFail, overflowOn,
+      Resolved.Query.refusesDistinct]
   simp only [described, ite_true]
   exact Resolved.Query.outputOn_function query value _ parameters connection.state.database subqueries source found
-    (by rw [run]) (by rw [run]; exact noOverflow) (by rw [run]; simp [mustFail])
+    (by rw [run]) (by rw [run]; exact overflow) (by rw [run]; simp [mustFail])
 
 end Belay.Sqlite.Model

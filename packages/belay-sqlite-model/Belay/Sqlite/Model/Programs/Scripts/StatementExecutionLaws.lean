@@ -69,7 +69,7 @@ theorem StatementExecution.ofAlternatives_mem {index : Nat} {parameters : List V
   cases produced : Output.ofStep value parameters resolved connection.state alternative.toRun
       (advanceRun index resolved connection.state alternative.toRun) with
   | unmodeled reason => simp [produced, Except.map] at built
-  | rows rows | done count | error reason | oneOf results =>
+  | rows rows | done count | error reason | oneOf results | permitted result =>
     all_goals
       simp only [produced, Except.map] at built
       injection built with same
@@ -92,7 +92,7 @@ theorem StatementExecution.ofAlternatives_continues {index : Nat} {parameters : 
   cases produced : Output.ofStep value parameters resolved connection.state alternative.toRun
       (advanceRun index resolved connection.state alternative.toRun) with
   | unmodeled reason => simp [produced, Except.map] at built
-  | rows rows | done count | error reason | oneOf results =>
+  | rows rows | done count | error reason | oneOf results | permitted result =>
     all_goals
       simp only [produced, Except.map] at built
       injection built with same

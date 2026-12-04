@@ -99,8 +99,9 @@ def KeyState.afterStep (state : KeyState) (table : Nat) (subqueries : List Resol
 /-- Run one step of a program over the trigger's cells in the frame of the program: a write
 through {lit}`nested` with the algorithm that it inherits, the SELECT of a query with its errors,
 or a raising SELECT. A trigger body binds no values, so each parameter of a step is NULL; SQLite
-refuses a trigger with a parameter at prepare. The second result is true when the step ends the
-row. -/
+refuses a trigger with a parameter at prepare. The SELECT of a query gives no rows to a reader,
+so it reads the {lit}`DISTINCT` test of the result rows (the settled run without
+{lit}`readsOrder`). The second result is true when the step ends the row. -/
 def runStep (catalog : Catalog) (nested : NestedRun) (frame : RowFrame) (cells : List Value) (state : KeyState) :
     Resolved.Step → Except KeyStop (KeyState × Bool)
   | .insert table rows clauses own subqueries => do
@@ -131,7 +132,7 @@ def runStep (catalog : Catalog) (nested : NestedRun) (frame : RowFrame) (cells :
     let database := state.database catalog
     let context := Resolved.statementContext frame.clock {} [] database subqueries
     let some source := query.sourceAfter context cells database | throw .undescribed
-    let run := query.run context source.rows
+    let run := query.settledRun context source.rows (readsOrder := false)
     if source.fault == .may || run.fault == .may || !Resolved.subqueriesPlain subqueries then throw .undescribed
     if run.mismatch then throw (.error .datatypeMismatch state)
     if run.overflow then throw (.error .integerOverflow state)

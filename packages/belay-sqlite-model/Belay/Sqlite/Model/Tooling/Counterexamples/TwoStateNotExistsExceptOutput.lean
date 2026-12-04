@@ -11,6 +11,8 @@ term, which reads the current table. -/
 
 namespace Belay.Sqlite.Model
 
+variable {permits : Bags.Ranked (List Value) → Prop}
+
 /-- For every statement {name}`Resolved.notExistsExcept` as in {name}`Resolved.notExistsExcept_calm`, every connection,
 values and initial database such that the initial table and the current table are present, every row of the first
 term is a row of the second term (in the context of the values), and the rows of the first term are identical where
@@ -20,8 +22,9 @@ compound is empty when each row of the first term, which reads the initial table
 reads the current table. Proof sketch: subquery 0 of the context has no row and no fault
 ({name}`Resolved.notExistsExcept_context_zero`), so {lit}`NOT EXISTS` is true over the one row with no cells and has no
 fault, so the run of the query has no fault ({name}`Resolved.Query.run_of_faultless`), {lit}`WHERE` keeps the row
-({name}`Resolved.Query.results_eq_nil_iff_plain`), and {name}`resolvedStepOutput_query_hasRows_of_clean_from` gives
-the rows. -/
+({name}`Resolved.Query.results_eq_nil_iff_plain`), the query is not an aggregate query, so the
+readiness check does not refuse it and it has no permitted output, and
+{name}`resolvedStepOutput_query_hasRows_of_clean_from` gives the rows. -/
 theorem resolvedStepOutput_notExistsExcept_hasRows (index : Nat) (connection : Connection) (parameters : List Value)
     (initial : Database) (compound : Resolved.Query) (position : Nat) (condition : Resolved.Expr)
     (columns : List Resolved.Expr) (names : List String) (collations : List Collation)
@@ -35,7 +38,7 @@ theorem resolvedStepOutput_notExistsExcept_hasRows (index : Nat) (connection : C
     (identical : Resolved.equalRowsIdentical collations ((Resolved.initialTerm position condition columns names).results
       (Resolved.EvalContext.bound parameters) (Resolved.sourceRows initialTable)) = true) :
     (resolvedStepOutput none index connection parameters (Resolved.notExistsExcept compound position condition columns names)
-      (some initial)).hasRows = true := by
+      (some initial)).hasRows permits = true := by
   have calm := Resolved.notExistsExcept_calm compound position condition columns names collations shape conditionOk columnsOk
   obtain ⟨empty, quiet⟩ := Resolved.notExistsExcept_context_zero
     (connection.state.counters.view (Resolved.notExistsExcept compound position condition columns names).counterReads)
@@ -53,10 +56,16 @@ theorem resolvedStepOutput_notExistsExcept_hasRows (index : Nat) (connection : C
     have : row = [] := by simpa using member
     subst this
     exact Resolved.Query.selectOneWhere_faultless _ _ (by rw [value]) expression inside
+  have ran := Resolved.Query.run_of_faultless _ rfl rfl rfl calm.query_plain faultless rfl
   refine resolvedStepOutput_query_hasRows_of_clean_from index connection parameters _ _ _ initial
     { rows := [[]], width := 0, fault := .none } _ calm (Resolved.Query.source_noFrom_from _ _ _ _ rfl)
-    (Resolved.Query.bindWindow_literal _ _ rfl rfl)
-    (Resolved.Query.run_of_faultless _ rfl rfl rfl calm.query_plain faultless rfl rfl) rfl rfl rfl rfl ?_
+    (Resolved.Query.bindWindow_literal _ _ rfl rfl) ran rfl rfl rfl
+    (by
+      rw [← ran]
+      simp [Resolved.Query.readinessWith, ran,
+        Resolved.Query.overflowOn_of_not_aggregate (query := Resolved.Query.selectOneWhere _) rfl
+          rfl])
+    rfl (Resolved.Query.permittedOn_of_plain rfl rfl) ?_
   rw [Ne, Resolved.Query.results_eq_nil_iff_plain _ rfl rfl rfl rfl (by simp [Resolved.Query.simple])]
   intro empty
   have kept := (Resolved.mem_filtered _ (Resolved.Query.selectOneWhere (.not (.exists 0))) [[]] []).mpr

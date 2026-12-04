@@ -22,9 +22,14 @@ def Query.sourceAfter (context : EvalContext) (outer : List Value) (query : Quer
   query.sources.foldlM (QuerySource.join context database initial)
     { rows := [cells], width := cells.length, fault := .none, outer := cells }
 
-/-- The run of a subquery for an outer row: the rows of {name}`Query.run` over its source rows
-({name}`Query.sourceAfter`), with the fault of the sources and of the run softened to
-{lean}`Fault.may`, because SQLite evaluates a subquery only when it needs its value. A missing
+/-- The run of a subquery for an outer row: the rows of {name}`Query.settledRun` over its source
+rows ({name}`Query.sourceAfter`), with the fault of the sources and of the run softened to
+{lean}`Fault.may`, because SQLite evaluates a subquery only when it needs its value. The fault
+reads the {lit}`DISTINCT` test of the result rows (the settled run without {lit}`readsOrder`),
+which {lit}`EXISTS` reads; the flags of the readers that see the order of the kept records also
+read the test of the records ({name}`Query.distinctRecordsCertain`): the first row of a scalar
+subquery, the rows of {lit}`IN` when the window has {lit}`LIMIT` or {lit}`OFFSET`, and the rows of
+a derived source. With {lit}`LIMIT 0` the window keeps no record, so no reader sees one. A missing
 table, an integer overflow and a value of its window that is not an integer
 ({name}`Query.bindWindow`), which the model does not describe inside a subquery, are
 {lean}`Fault.may` too; the window is bound to the values of the context when the subquery
@@ -39,11 +44,14 @@ def Query.subqueryRun (context : EvalContext) (database : Database) (outer : Lis
   | some source => match query.bindWindow context.parameters with
     | none => { rows := [], fault := .may, ending := .mismatch }
     | some bound =>
-      let run := bound.run context source.rows
+      let run := bound.settledRun context source.rows (readsOrder := false)
+      let kept := bound.limit == some 0 || bound.distinctRecordsCertain context source.rows
       { rows := run.rows, fault := if run.overflow then .may else (source.fault.join run.fault).soften,
-        firstCertain := bound.windowCertain context source.rows (some (min 1 (bound.limit.getD 1))),
-        rowsCertain := bound.windowCertain context source.rows bound.limit,
-        sourceCertain := bound.windowCertain context source.rows bound.limit true,
+        firstCertain :=
+          bound.windowCertain context source.rows (some (min 1 (bound.limit.getD 1))) && kept,
+        rowsCertain := bound.windowCertain context source.rows bound.limit &&
+          (kept || bound.limit.isNone && bound.offset == 0),
+        sourceCertain := bound.windowCertain context source.rows bound.limit true && kept,
         ending := if run.mismatch then .mismatch else if run.overflow then .overflow !bound.groupBy.isEmpty
           else match source.fault.join run.fault with
             | .none => .done

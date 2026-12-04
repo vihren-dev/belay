@@ -7,6 +7,7 @@ import subprocess
 
 import pytest
 
+from tools import public_doc_inventory
 from tools.public_doc_inventory import inventory, require_complete
 from tools.public_doc_coverage import mapping, module_coverage, position, sequence, text
 
@@ -22,8 +23,10 @@ def compiler(runtime_root: Path) -> Path:
 
 
 def fixture_report(tmp_path: Path, runtime_root: Path, source: str,
-                   dependencies: dict[str, str] | None = None) -> dict[str, object]:
-    """Compile original source and its reference file, then run the real metadata inventory."""
+                   dependencies: dict[str, str] | None = None,
+                   entries: tuple[str, ...] = ("InventoryFixture",)) -> dict[str, object]:
+    """Compile original source and its reference file, then run the real metadata inventory over
+    the closures of `entries`."""
     path = tmp_path / "InventoryFixture.lean"
     path.write_text(source)
     lean = compiler(runtime_root)
@@ -35,7 +38,7 @@ def fixture_report(tmp_path: Path, runtime_root: Path, source: str,
         for module in [*(dependencies or {}), "InventoryFixture"]:
             subprocess.run([str(lean), "-o", f"{module}.olean", "-i", f"{module}.ilean", f"{module}.lean"],
                            cwd=tmp_path, check=True, capture_output=True, text=True, timeout=15)
-        return inventory(tmp_path, "InventoryFixture", lean, tmp_path / "coverage.json",
+        return inventory(tmp_path, entries, lean, tmp_path / "coverage.json",
                          runtime_root / "packages/public-doc-tools")
     finally:
         if original is None:
@@ -128,6 +131,35 @@ def test_imported_public_module_is_discovered_from_compiler_closure(tmp_path: Pa
     assert report["complete"] is True
     assert {module["module"] for module in modules(report)} == {"InventoryFixture", "ImportedProofs"}
     assert "importedItem" in {row["name"] for row in rows(report, "authored")}
+
+
+def test_default_entries_cover_the_finder_root(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`main` of `tools/public_doc_inventory.py` without `--entry` reads the model root and the finder
+    root `Belay.Sqlite.Model.Finders`: the finders are public API, and the model root does not
+    import them."""
+    seen: list[list[str]] = []
+
+    def record(root: Path, entries: list[str], lean: Path, output: Path, tools: Path) -> dict[str, object]:
+        """Capture the entries that `main` passes, so the test checks them without Lean."""
+        seen.append(list(entries))
+        return {"complete": True, "counts": {}, "modules": []}
+
+    monkeypatch.setattr(public_doc_inventory, "inventory", record)
+    monkeypatch.setattr("sys.argv", ["inventory", "--lean", "l", "--tools", "t", "--output", "c.json"])
+    assert public_doc_inventory.main() == 0
+    assert seen == [["Belay.Sqlite.Model", "Belay.Sqlite.Model.Finders"]]
+
+
+def test_several_entries_report_each_module_once(tmp_path: Path, runtime_root: Path) -> None:
+    """`inventory` over two entries that both import a third module reports each module once."""
+    item = "set_option doc.verso true\n/-- An authored item. -/\ndef {} := 1\n"
+    report = fixture_report(tmp_path, runtime_root, "import SharedProofs\n" + FIXTURE.read_text(),
+                            {"SharedProofs": item.format("sharedItem"),
+                             "SecondEntry": "import SharedProofs\n" + item.format("secondItem")},
+                            ("InventoryFixture", "SecondEntry"))
+    assert report["complete"] is True
+    assert sorted(module["module"] for module in modules(report)) == ["InventoryFixture", "SecondEntry", "SharedProofs"]
+    assert report["entry"] == "InventoryFixture, SecondEntry"
 
 
 def test_unrecognized_authored_command_fails_closed(tmp_path: Path, runtime_root: Path) -> None:

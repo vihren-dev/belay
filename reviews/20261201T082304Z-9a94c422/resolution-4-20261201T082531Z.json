@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T08:25:31+00:00",
+  "finding": "20261201T082304Z-9a94c422#4",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "The shared agent rules require a direct import of each new core module in the root module; the root module belongs to another part, and the integrator rebalances it"
+}

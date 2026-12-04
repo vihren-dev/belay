@@ -25,13 +25,13 @@ def decodeDigits : (fuel : Nat) → Nat → List Nat
 /-- The finder of {lit}`concatStep` that reads the arrangement from the digits of the result, at
 most one digit for each input row. -/
 def concatDecoder : Finder concatStep where
-  decode l out := [(decodeDigits l.length out, ())]
-  candidates _ := []
+  decode l out := .ofList [(decodeDigits l.length out, ())]
+  candidates _ := .nil
 
-example : concatDecoder.decode [3, 1, 2] 213 = [([2, 1, 3], ())] := by decide +kernel
+example : (concatDecoder.decode [3, 1, 2] 213).toList = [([2, 1, 3], ())] := by decide +kernel
 
 -- The decoder reads one digit for each of 21 input rows.
-example : concatDecoder.decode (List.replicate 21 7) (digits (List.replicate 21 7)) =
+example : (concatDecoder.decode (List.replicate 21 7) (digits (List.replicate 21 7))).toList =
     [(List.replicate 21 7, ())] := by
   decide +kernel
 
@@ -40,11 +40,11 @@ theorem concat_213_permitted : concatStep.Permitted (· == ·) [3, 1, 2] 213 :=
   Finder.search_found concatStep_lawful concatDecoder (fails := fun _ => false) (limit := 1)
     (c := ([2, 1, 3], ())) (by decide +kernel)
 
-/-- The finder of {lit}`arrangeStep` with no decoder whose candidates are the rotations of the
+/-- The finder of {name}`Step.arrange` with no decoder whose candidates are the rotations of the
 input. -/
-def rotationFinder : Finder arrangeStep where
-  decode _ _ := []
-  candidates l := (List.range l.length).map fun k => l.rotateLeft k
+def rotationFinder : Finder (Step.arrange : Step (List Nat) _ _ _ _) where
+  decode _ _ := .nil
+  candidates l := .ofList ((List.range l.length).map fun k => l.rotateLeft k)
 
 /-- The composed finder of the chain {lit}`concatStep`. -/
 def concatRotations : Finder concatStep :=
@@ -65,8 +65,8 @@ example : concatRotations.search (fun _ => false) (· == ·) [3, 1, 2] 132 3 = .
 
 /-- The finder of {lit}`pickStep`: each member of the input. -/
 def pickFinder : Finder pickStep where
-  decode _ out := [out]
-  candidates l := if l.isEmpty then [none] else l.map some
+  decode _ out := .ofList [out]
+  candidates l := .ofList (if l.isEmpty then [none] else l.map some)
 
 /-- The composed finder of {lit}`distinctStep`: one candidate of each group. -/
 def distinctFinder : Finder distinctStep :=

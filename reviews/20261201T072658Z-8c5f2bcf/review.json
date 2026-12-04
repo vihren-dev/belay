@@ -1,0 +1,61 @@
+{
+  "caller": "claude",
+  "commit": "8c5f2bcffe5be7fd03993f551b63908e0fc8d257",
+  "date": "2026-12-01T07:26:58+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/SelectOverflowRule.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/QueryRun.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SelectRunRule.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/BlockListingDistinct.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/SelectRunRule.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/SelectSubqueryRules.lean",
+    "reviews/20261201T072232Z-3595e422/resolution-1-20261201T072613Z.json",
+    "reviews/20261201T072232Z-3595e422/resolution-2-20261201T072613Z.json",
+    "reviews/20261201T072232Z-3595e422/resolution-3-20261201T072614Z.json",
+    "reviews/20261201T072232Z-3595e422/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261201T072658Z-8c5f2bcf#1",
+      "line": 9,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/BlockListingDistinct.lean",
+      "rule": "R9",
+      "severity": "must",
+      "text": "The module says uncertain DISTINCT records give `Fault.may` unless `mustFail` holds, but `Query.run` skips the DISTINCT test for compound queries and returns `Fault.none` when a noncompound query’s window fails to bind. Fix: Limit the fault rule to noncompound queries whose window binds and state that the tests apply to the bound query."
+    },
+    {
+      "id": "20261201T072658Z-8c5f2bcf#2",
+      "line": 122,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/QueryRun.lean",
+      "rule": "R9",
+      "severity": "must",
+      "text": "The `fault` field’s description assigns `Fault.none` when neither a JSON failure nor an uncertain DISTINCT applies, but `compoundRun` can return `Fault.may` for an uncertain compound operator and `Query.mayFail` also covers non-JSON calls. Fix: Describe the field through `Query.compoundRun` for compounds, window mismatch for failed binding, and the ordered `mustFail`, `mayFail`, and DISTINCT tests for bound noncompound queries."
+    }
+  ],
+  "id": "20261201T072658Z-8c5f2bcf",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

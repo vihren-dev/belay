@@ -40,8 +40,9 @@ theorem customers_perm (db : Database) (env : Env) {position customerIndex : Nat
     found customerFound (FilterResolves.of_none _ _ _ _)
   rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := customers) rfl customers_one db env (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable _ _ _ _ found)
-    (Resolved.Statement.simpleColumn_calm _ _ _ _ (by simp)) rfl rfl rfl (by simp [Resolved.Query.fails,
-      Resolved.Query.simple]) rfl]
+    (Resolved.Statement.simpleColumn_calm _ _ _ _ (by simp)) rfl rfl rfl
+    (Resolved.Query.overflowOutcome_of_sumFree rfl _)
+    (Resolved.Query.permittedOn_of_plain rfl rfl)]
   intro result member listed arranged
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   rw [Resolved.filtered_of_filter_none _ rfl] at perm
@@ -95,7 +96,8 @@ theorem paying_length_le (db : Database) (env : Env) {position customerIndex amo
     { table := name! "invoices", alias := none } _ position table _ (name! "customer") "customer" rfl rfl rfl found
     customerFound resolves
   rw [Run.query_returnsResult_calmTable (script := payingCustomers) rfl payingCustomers_one db env (runScriptStep_output_of_resolved resolved) rfl
-    (Database.table_of_findTable _ _ _ _ found) ?calm rfl rfl rfl ?noOverflow rfl]
+    (Database.table_of_findTable _ _ _ _ found) ?calm rfl rfl rfl ?noOverflow
+    (Resolved.Query.permittedOn_of_plain rfl rfl)]
   · intro result member
     obtain ⟨listed, arranged⟩ := Bags.Ranked.arrange_nonempty result
     rw [(Bags.Ranked.mem_toBag_of_arrange arranged []).2]
@@ -109,7 +111,7 @@ theorem paying_length_le (db : Database) (env : Env) {position customerIndex amo
     simp only [Option.toList_some, List.mem_singleton] at member
     subst member
     exact (Resolved.Expr.calm_compare ..).mpr ⟨Resolved.Expr.calm_column _, Resolved.Expr.calm_literal _⟩
-  · simp [Resolved.Query.fails, Resolved.Query.simple]
+  · exact Resolved.Query.overflowOutcome_of_sumFree rfl _
 
 /-- Two invoices of the same customer. -/
 def repeated : Database := db! r"

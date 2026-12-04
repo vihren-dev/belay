@@ -60,7 +60,7 @@ theorem columnTerm_run (context : Resolved.EvalContext) (database : Model.Databa
         Resolved.QuerySource.expressions, Resolved.QuerySource.first, Resolved.Output.scalars, Resolved.Output.operands] at member
       subst member
       rfl)
-    (by simp [Resolved.Query.fails, columnTerm]) (by simp [Resolved.Query.distinctCertain, columnTerm])
+    (by simp [Resolved.Query.fails, columnTerm]) (by simp [Resolved.Query.distinctRecordsCertain, columnTerm])
   rw [run]
   refine ⟨?_, rfl⟩
   rw [Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl, Resolved.filtered_of_filter_none _ rfl]

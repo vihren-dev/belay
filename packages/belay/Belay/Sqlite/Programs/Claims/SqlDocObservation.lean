@@ -25,6 +25,9 @@ inductive Failure where
   | unmodeled (index : Nat) (reason : String)
   /-- A caller supplied an empty alternatives list, which an actual modeled run never gives. -/
   | noAlternatives (index : Nat)
+  /-- A statement gives {name}`Model.Output.permitted`, which does not list the results that SQLite
+  may give, so a text expectation cannot be compared with each of them. -/
+  | textNotListed (index : Nat)
   /-- One permitted rendered result differs from the expected text. -/
   | textMismatch (expected actual : String)
   /-- The complete actual outputs differ from the typed expectation. -/
@@ -41,20 +44,24 @@ def Failure.message : Failure → String
     s!"SQL statement {index + 1} is unmodeled: {reason}. Use SQL and environment inputs that the model describes."
   | .noAlternatives index =>
     s!"SQL statement {index + 1} has no permitted result. Supply at least one permitted result."
+  | .textNotListed index =>
+    s!"SQL statement {index + 1} has results that the model does not list, so the text " ++
+      "cannot be checked against each of them. Use a typed output expectation."
   | .textMismatch expected actual =>
     s!"SQL result mismatch\nexpected text: {repr expected}\nactual text: {repr actual}"
   | .outputsMismatch expected actual =>
     s!"SQL output mismatch\nexpected outputs: {repr expected}\nactual outputs: {repr actual}"
 
 /-- Check that every output is a successful modeled observation. Errors, restrictions and
-empty alternative lists fail at their first statement. An empty output list succeeds. -/
+empty alternative lists fail at their first statement. An output {name}`Model.Output.permitted`
+is a successful modeled observation. An empty output list succeeds. -/
 def validateOutputs (outputs : List Output) : Except Failure Unit := do
   for (output, index) in outputs.zipIdx do
     match output with
     | .error code => throw (.sqlError index code)
     | .unmodeled reason => throw (.unmodeled index reason)
     | .oneOf [] => throw (.noAlternatives index)
-    | .rows _ | .done _ | .oneOf (_ :: _) => pure ()
+    | .rows _ | .done _ | .oneOf (_ :: _) | .permitted _ => pure ()
 
 /-- Render each row without headers, padding or trimming. Keep an empty row as an empty
 line, which differs from no rows when another statement contributes text. -/
@@ -64,23 +71,27 @@ def rowLines (rows : List (List Value)) : List String :=
 /-- Every permitted text observation of the complete output list. This takes every choice
 of rows at each {name}`Output.oneOf`, preserves statement order, and omits successful write
 counts. Each ranked result shows its rows in the order of its sample ({name}`Model.sampleRows`): the
-groups in order, each group sorted. It rejects the same failures as {name}`validateOutputs`. For no outputs it gives
-one empty observation. Only the final join removes result-set boundaries; cell text is intact. -/
+groups in order, each group sorted. It rejects the same failures as {name}`validateOutputs`, and
+an output {name}`Model.Output.permitted`, whose results are not listed
+({name}`Failure.textNotListed`). For no outputs it gives one empty observation. Only the final join
+removes result-set boundaries; cell text is intact. -/
 def renderedAlternatives (outputs : List Output) : Except Failure (List String) := do
   validateOutputs outputs
   let mut alternatives : List (List String) := [[]]
-  for output in outputs do
-    let rows := match output with
-      | .rows result => [rowLines (Model.sampleRows result)]
-      | .oneOf results => results.map (rowLines ∘ Model.sampleRows)
-      | .done _ | .error _ | .unmodeled _ => [[]]
+  for (output, index) in outputs.zipIdx do
+    let rows ← match output with
+      | .rows result => pure [rowLines (Model.sampleRows result)]
+      | .oneOf results => pure (results.map (rowLines ∘ Model.sampleRows))
+      | .done _ | .error _ | .unmodeled _ => pure [[]]
+      | .permitted _ => throw (.textNotListed index)
     alternatives := alternatives.flatMap fun earlier => rows.map (earlier ++ ·)
   return alternatives.map ("\n".intercalate ·)
 
 /-- Check explicit observations against an expectation. Text succeeds exactly when every
 permitted rendered result equals the expected text; typed checking compares the complete
-list. Both modes reject SQL errors, restrictions and empty alternative lists, even when the
-typed expectation contains the same failing constructor. -/
+list, so it accepts an output {name}`Model.Output.permitted` that the expectation contains. Text
+rejects such an output. Both modes reject SQL errors, restrictions and empty alternative lists, even
+when the typed expectation contains the same failing constructor. -/
 def checkOutputs (expectation : Expectation) (outputs : List Output) : Except Failure Unit := do
   match expectation with
   | .text expected =>

@@ -1,0 +1,53 @@
+{
+  "caller": "codex",
+  "commit": "1a9774c190f50174f31abe3225d9e68139e873b1",
+  "date": "2026-12-02T14:58:05+00:00",
+  "exit": 0,
+  "files": [
+    "docs/adr/adr-0035-composable-bag-results.md",
+    "docs/records/adr-0035-slice-2-changed-claims.md",
+    "packages/belay/Belay/Sqlite/Programs/Scripts/ProgramEnvLaws.lean",
+    "packages/belay/Belay/Sqlite/Programs/Scripts/ProgramLaws.lean",
+    "packages/belay/Belay/Sqlite/Programs/Scripts/ProgramRun.lean",
+    "packages/belay/Belay/Sqlite/Tooling/Counterexamples/CheckScreen.lean",
+    "packages/belay/README.md",
+    "reviews/20261202T142745Z-63fc493c/review.json",
+    "tests/surface/Programs/Tests/ProgramExamples.lean",
+    "tests/surface/Programs/Tests/RunExamples.lean"
+  ],
+  "findings": [
+    {
+      "id": "20261202T145805Z-1a9774c1#1",
+      "line": 84,
+      "path": "packages/belay/Belay/Sqlite/Programs/Scripts/ProgramRun.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The docstring of `Run.sampled` says \"the first statement permits it\", but the formula concludes only `permits r` for the stored predicate, which `Run.ofValid` accepts from any caller. Fix: say that the predicate `Run.permits` of this run admits the sample, with a checked `{name}` reference."
+    }
+  ],
+  "id": "20261202T145805Z-1a9774c1",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

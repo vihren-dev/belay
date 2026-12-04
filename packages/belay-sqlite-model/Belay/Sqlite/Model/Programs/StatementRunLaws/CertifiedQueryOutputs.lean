@@ -17,7 +17,7 @@ open Resolved
 
 /-- For every database, table position, table, filter, result columns, names and parameters,
 suppose the table is at that position and the simple scan is calm. With clock value zero,
-empty counter values and no subqueries, all six checks have known results:
+empty counter values and no subqueries, all seven checks have known results:
 * {name}`Query.described` holds.
 * {name}`Query.runOn` gives the table scan and its run in the bound parameter context.
 * The run has no window mismatch.
@@ -25,6 +25,8 @@ empty counter values and no subqueries, all six checks have known results:
 * The run has no fault.
 * {name}`Query.possibleOn` gives one result: the bag of the result rows, in canonical form
   ({name}`Bags.Ranked.canon`).
+* {name}`Query.permittedOn` gives no permitted result: the query is not an aggregate query and
+  has no {lit}`DISTINCT` ({name}`Query.permittedOn_of_plain`).
 
 Proof sketch: {name}`Connection.SelectReady.of_calm` supplies readiness on the database.
 {name}`Connection.queryContext_of_quiet` supplies the parameter context. Unfold the three
@@ -38,7 +40,10 @@ theorem Resolved.Query.simpleTable_checks {db : Database} {position : Nat} {tabl
     let run := query.run (EvalContext.bound parameters) source.rows
     query.described 0 {} parameters db [] = true ∧ query.runOn 0 {} parameters db [] = some (source, run) ∧
       run.mismatch = false ∧ run.overflow = false ∧ run.fault = .none ∧
-      query.possibleOn 0 {} parameters db [] = some [Bags.Ranked.canon [Bags.Bag.ofList (query.results (EvalContext.bound parameters) source.rows)]] := by
+      query.possibleOn 0 {} parameters db [] =
+        some [Bags.Ranked.canon
+          [Bags.Bag.ofList (query.results (EvalContext.bound parameters) source.rows)]] ∧
+      query.permittedOn 0 {} parameters db [] = none := by
   let query := Query.simple [QuerySource.first position] filter columns names
   let source : SourceRows := { rows := sourceRows table, width := table.shape.columns.length, fault := .none }
   let connection : Connection := { state := { database := db } }
@@ -59,9 +64,13 @@ theorem Resolved.Query.simpleTable_checks {db : Database} {position : Nat} {tabl
   rw [ctx] at mismatch overflow fault
   have ran : query.runOn 0 {} parameters db [] = some (source, query.run (EvalContext.bound parameters) source.rows) := by
     simp [Query.runOn, emptyContext, found]
-  refine ⟨?_, ran, mismatch, overflow, fault, ?_⟩
+  refine ⟨?_, ran, mismatch, overflow, fault, ?_, Query.permittedOn_of_plain rfl rfl⟩
   · change query.described 0 {} parameters db [] = true
-    simp [Query.described, ran, ready.plain, fault, source]
+    simp only [Query.described, Query.readyWith, ran, Option.all_some]
+    have covered : query.coveredWith [] = true := by
+      simp [query, Query.coveredWith, Query.simple, QuerySource.first, Source.isSubquery]
+    simp [ready.plain, Query.readinessWith, source, fault, mismatch, covered,
+      Query.overflowOn_of_not_aggregate (query := query) rfl rfl]
   · change query.possibleOn 0 {} parameters db [] = _
     simp [Query.possibleOn, emptyContext, found, ready.window,
       Query.possibleResults_unordered (query := query) _ rfl rfl rfl]
@@ -69,7 +78,7 @@ theorem Resolved.Query.simpleTable_checks {db : Database} {position : Nat} {tabl
 
 /-- At every clock and index on a connection with the specified table, the modeled
 output of a calm one-table scan is the bag of its result rows ({name}`Output.bag`) on the table's
-scanned rows and bound values. Proof sketch: apply the six checks of the simple query
+scanned rows and bound values. Proof sketch: apply the seven checks of the simple query
 to its output at clock value zero and empty counters. -/
 theorem resolvedStepOutput_simpleTable (clock : Option Clock) (index : Nat) (connection : Connection)
     (parameters : List Value) {position : Nat} {filter : Option Expr} {columns : List Resolved.Output}

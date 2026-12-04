@@ -46,17 +46,46 @@ theorem Script.observeTwoState_eq_in (script : Script) (initial : Database.Raw) 
   unfold Script.observeTwoState Script.observeTwoStateIn
   rfl
 
+/-- The predicate for a ranked result at a two-state observation has two cases.
+
+* A script without a schema name uses {name}`Sql.firstPermits` at the supplied context.
+* A script with a schema name must contain one query with its parameters. The query must
+  resolve against the initial and reached catalogs, and its statement clock must have a value.
+  The resolved statement must admit the result under {name}`Resolved.Statement.MeaningPermits`
+  with that clock value, the counters, parameters, reached database and initial database.
+
+Every other case with a schema name admits no result. Use this predicate with the raw output
+of {name}`Script.observeTwoStateIn` when a source can read the initial database. -/
+def Script.twoStatePermits (script : Script) (initial : Database.Raw)
+    (context : ExecutionContext) : Bags.Ranked (List Value) → Prop :=
+  if !script.namesSchema then
+    (send script).firstPermits context.clock context.index context.connection
+  else
+    match script.statements with
+    | [(statement, parameters)] => fun result => ∃ query nested resolved catalog value,
+        statement.asQuery? = some (query, nested) ∧
+        resolveTwoState runContext initial.catalog context.connection.state.database.catalog
+          query nested = .ok (resolved, catalog) ∧
+        statementClock context.clock context.index resolved = some value ∧
+        resolved.MeaningPermits value context.connection.state.counters parameters
+          context.connection.state.database result (some initial)
+    | _ => fun _ => False
+
 /-- The real-context two-state assertion: the single query gives at least one row, for every result that
 SQLite may give for it, when it runs from the context over the initial database {lit}`initial`. A source
 {lit}`before.t` reads the table {lit}`t` of {lit}`initial`; every other source reads the database of the
 context's connection, with the actual clock at the context's next statement index, the counters, the
-settings and the open transaction. It does not hold when the output is empty, an error or unmodeled.
+settings and the open transaction. For rows, the result must have a row. A listed choice must
+be nonempty with a row in each member. At a permitted output, the sample and each result admitted by
+{name}`Script.twoStatePermits` must have a row. Every other output gives false.
 The initial database is a plain argument, so the claim can use any database as the start. -/
 def Holds.inContextSince (script : Script) (initial : Database) (context : ExecutionContext)
     (_query : script.isQuery = true := by check_two_state_query) : Prop :=
-  (script.observeTwoStateIn initial.raw context).hasRows = true
+  (script.observeTwoStateIn initial.raw context).hasRows
+      (script.twoStatePermits initial.raw context) = true
 
-instance (script : Script) (initial : Database) (context : ExecutionContext) (query : script.isQuery = true) :
+noncomputable instance (script : Script) (initial : Database) (context : ExecutionContext)
+    (query : script.isQuery = true) :
     Decidable (Holds.inContextSince script initial context query) :=
   inferInstanceAs (Decidable (_ = true))
 
@@ -69,7 +98,8 @@ def Holds.reachedSince (script : Script) (initial : Database) (context : Executi
     (query : script.isQuery = true := by check_two_state_query) : Prop :=
   Holds.inContextSince script initial context.defaultObservation query
 
-instance (script : Script) (initial : Database) (context : ExecutionContext) (query : script.isQuery = true) :
+noncomputable instance (script : Script) (initial : Database) (context : ExecutionContext)
+    (query : script.isQuery = true) :
     Decidable (Holds.reachedSince script initial context query) :=
   inferInstanceAs (Decidable (Holds.inContextSince script initial context.defaultObservation query))
 
@@ -98,6 +128,7 @@ theorem Holds.inContextSince_iff_inContext (script : Script) (initial : Database
     Holds.inContextSince script initial context query ↔ Holds.inContext script context query := by
   obtain ⟨statement, values, one⟩ := Script.singleton_of_isQuery query
   unfold Holds.inContextSince Holds.inContext Script.observeTwoStateIn Script.outputIn
+  simp only [Script.twoStatePermits, plain, Bool.not_false, ↓reduceIte]
   rw [one]
   cases found : statement.asQuery? with
   | none => simp [Script.isSelect, one, found] at select

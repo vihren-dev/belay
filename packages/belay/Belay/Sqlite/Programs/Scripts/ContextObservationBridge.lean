@@ -57,9 +57,22 @@ theorem Script.outputIn_eq_of_independent (script : Script) (first second : Exec
       (by simp [noCounters, Counters.firstUnknown])]
   simp [noCounters, sameDatabase]
 
+/-- Equal optional outputs have equal row tests if their predicates agree at a permitted
+output. Proof sketch: each other output computes the test from its data. -/
+private theorem observedRows_eq (out : Option Output) (left right : Bags.Ranked (List Value) → Prop)
+    (same : ∀ r, out = some (.permitted r) → left = right) :
+    out.any (·.hasRows left) = out.any (·.hasRows right) := by
+  cases out with
+  | none => rfl
+  | some output =>
+    cases output with
+    | permitted r => rw [same r rfl]
+    | rows _ | oneOf _ | error _ | done _ | unmodeled _ => rfl
+
 /-- For every query script and context as in {name}`Script.outputIn_eq_of_independent`:
 if both observed outputs equal the output of the same query at their connections, and the query
-reads no clock and no counter, then the real-context assertion equals the default assertion.
+reads no clock and no counter, the real-context assertion equals the default assertion provided
+the two meanings agree when the observation gives a permitted output.
 The two observations can still differ for another query on the same context. Proof sketch:
 apply the output equality to the context and its default observation, which see the same database. -/
 theorem Holds.inContext_iff_reached (script : Script) (context : ExecutionContext)
@@ -69,10 +82,16 @@ theorem Holds.inContext_iff_reached (script : Script) (context : ExecutionContex
     (byDefault : script.outputIn context.defaultObservation = some (resolvedStepOutput context.defaultObservation.clock
       context.defaultObservation.index context.defaultObservation.connection parameters (.query resolvedQuery subqueries)))
     (noClock : (Resolved.Statement.query resolvedQuery subqueries).readsClock = false)
-    (noCounters : (Resolved.Statement.query resolvedQuery subqueries).counterReads = []) :
+    (noCounters : (Resolved.Statement.query resolvedQuery subqueries).counterReads = [])
+    (meanings : ∀ r, script.outputIn context = some (.permitted r) →
+      (send script).firstPermits context.clock context.index context.connection =
+        (send script).firstPermits context.defaultObservation.clock context.defaultObservation.index
+          context.defaultObservation.connection) :
     Holds.inContext script context query ↔ Holds.reached script context query := by
   unfold Holds.inContext Holds.reached Holds.inContext
-  rw [Script.outputIn_eq_of_independent script context context.defaultObservation parameters
-    resolvedQuery subqueries here byDefault noClock noCounters rfl]
+  have outputs := Script.outputIn_eq_of_independent script context
+      context.defaultObservation parameters
+    resolvedQuery subqueries here byDefault noClock noCounters rfl
+  rw [← outputs, observedRows_eq _ _ _ meanings]
 
 end Belay.Sqlite

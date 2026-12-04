@@ -13,8 +13,8 @@ pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_
 def test_expression_grouping_in_the_kernel(runtime_root: Path, tmp_path: Path) -> None:
     """`resolveGroupTermTraced` and `resolveGroupExpressionTraced` of `Queries/Select/QueryAggregates.lean`:
     kernel-checked queries group by an expression without affinity and under its collation, read a number
-    as a result column or a constant, and refuse an alias inside a term and a subquery. No proof uses an
-    unchecked axiom."""
+    as a result column or a constant, and refuse an alias inside a term and a subquery; a column that
+    reads any row of a group gives a permitted output. No proof uses an unchecked axiom."""
     result = run_command(surface_command(runtime_root, fixture_file("ClaimsExpressionGrouping.lean"), tmp_path),
                          cwd=tmp_path, timeout=120)
     assert result.returncode == 0, result.diagnostic()

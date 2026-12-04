@@ -44,10 +44,14 @@ theorem collation_of_a_term : (database.run (sql r"
   decide +kernel
 
 /-- {lit}`+1` names result column 1, and {lit}`1.0` is a constant: one group. Both groups of the
-first query have the count 2, so {lit}`ORDER BY 2` gives one tie group, a bag of the two rows. -/
+first query have the count 2, so {lit}`ORDER BY 2` gives one tie group, a bag of the two rows. The
+model permits each row of a group for {lit}`c`, so the first query gives a permitted output
+({name}`Belay.Sqlite.Model.Output.permitted`) whose sample reads the first row of each group,
+{lit}`'a'` and {lit}`'b'`; the model also permits {lit}`'A'` and {lit}`'B'`. -/
 theorem numbers_of_a_term : (database.run (sql r"
     SELECT c, count(*) FROM g GROUP BY +1 ORDER BY 2; SELECT count(*) FROM g GROUP BY 1.0;")).outputs =
-    [Output.ranked [[[.text "a".toUTF8.toList, .integer 2], [.text "b".toUTF8.toList, .integer 2]]],
+    [.permitted (Bags.Ranked.canon [Bags.Bag.ofList
+        [[.text "a".toUTF8.toList, .integer 2], [.text "b".toUTF8.toList, .integer 2]]]),
      Output.bag [[.integer 4]]] := by
   decide +kernel
 

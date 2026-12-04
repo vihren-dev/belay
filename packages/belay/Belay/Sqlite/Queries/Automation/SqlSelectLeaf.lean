@@ -8,17 +8,17 @@ with the evaluation laws and the facts that the rules give. -/
 namespace Belay.Sqlite.Select
 open Lean Meta Elab Tactic
 
-/-- Run a tactic on one goal. The result is the goals that the tactic leaves, or {lean}`none`, with no
-change, when the tactic fails. The list of goals stays as it was. -/
+/-- Run a tactic on one goal. The result is the goals that the tactic leaves, or {lean}`none`, with
+no change, when the tactic fails, also at a limit of recursion depth or heartbeats. The list of
+goals stays as it was. -/
 def runsOn (goal : MVarId) (tactic : TSyntax `tactic) : TacticM (Option (List MVarId)) := do
   let saved ← Tactic.saveState
-  try
+  tryCatchRuntimeEx (do
     setGoals [goal]
     withoutRecover (Term.withoutErrToSorry (evalTactic tactic))
     let remaining ← getGoals
     setGoals saved.tactic.goals
-    return some remaining
-  catch _ =>
+    return some remaining) fun _ => do
     saved.restore
     return none
 
@@ -48,15 +48,17 @@ def simpLemmas (goal : MVarId) (hints : Hints) : TacticM (Array (TSyntax ``Parse
     if (← runsOn probe (← `(tactic| simp only [$lemma]))) == some [] then accepted := accepted.push lemma
   return accepted
 
-/-- Close the last goal: unfold its head, then simplify the goal and the hypotheses with the evaluation
-laws and the hints that are simp lemmas ({name}`simpLemmas`), then try {lit}`decide`, {lit}`omega` and
-{lit}`assumption`. The last one closes a goal that a hypothesis gives up to the unfolding of definitions,
-for example a named table shape of the claim against the evaluated shape that a rule gives. If the goal
-stays open, a goal that is an
-existential takes each hypothesis of the witness type as the witness, the most recent first, and a
-conjunction is closed part by part, in the simplified context. The simplifier runs once for each goal,
-because it is the most expensive step. The result is {lean}`false`, with no change, when the goal stays
-open. -/
+/-- Close the last goal: unfold its head, then simplify the goal and the hypotheses with the
+evaluation laws and the hints that are simp lemmas ({name}`simpLemmas`), then try {lit}`decide`,
+{lit}`omega`, {lit}`assumption` and the default simplifier with the hypotheses as lemmas.
+{lit}`assumption` closes a goal that a hypothesis gives up to the unfolding of definitions, for
+example a named table shape of the claim against the evaluated shape that a rule gives. The default
+simplifier closes a goal that an equation of the facts gives when the simplifier with the evaluation
+laws stops at its limits, for example on a large fact of the meaning of a query. If the goal stays
+open, a goal that is an existential takes each hypothesis of the witness type as the witness, the
+most recent first, and a conjunction is closed part by part, in the simplified context. The
+simplifier with the evaluation laws runs once for each goal, because it is the most expensive step.
+The result is {lean}`false`, with no change, when the goal stays open. -/
 partial def finishLeaf (hints : Hints) (goal : MVarId) : TacticM Bool := do
   let saved ← Tactic.saveState
   let unfolded ← unfoldHead goal
@@ -65,7 +67,8 @@ partial def finishLeaf (hints : Hints) (goal : MVarId) : TacticM Bool := do
     | some [] => return true
     | some [next] => pure next
     | _ => pure unfolded
-  for attempt in #[← `(tactic| decide), ← `(tactic| omega), ← `(tactic| assumption)] do
+  for attempt in #[← `(tactic| decide), ← `(tactic| omega), ← `(tactic| assumption),
+      ← `(tactic| simp [*])] do
     if ← closesWith unfolded attempt then return true
   let target ← unfolded.withContext do whnfR (← instantiateMVars (← unfolded.getType))
   if target.isAppOfArity ``Exists 2 then

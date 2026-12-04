@@ -42,7 +42,8 @@ theorem sendStatements_single_branch (statement : Syntax.Statement) (values : Li
       .continued output next others → others = []) :
     (∃ result, (sendStatements [(statement, values)]).Branch clock index connection result ∧
         result.observation = observation) ↔
-      ∃ selected, OutputChoice (runScriptStep runContext clock index connection statement values).output selected ∧
+      ∃ selected, OutputChoice (runScriptPermits runContext clock index connection statement values)
+          (runScriptStep runContext clock index connection statement values).output selected ∧
         observation = singleObservation (runScriptStep runContext clock index connection statement values).output
           selected := by
   have program : sendStatements [(statement, values)] = .exec statement values (fun output => .pure [output]) := rfl
@@ -74,10 +75,16 @@ theorem sendStatements_single_branch (statement : Syntax.Statement) (values : Li
       exact ⟨_, (Sql.branch_continued_iff step _ (single _ _ _ step)).mpr ⟨selected, { outputs := [], connection := next, value := some [selected] },
         choice, .pure _ _ _ _, rfl⟩, by simp [singleObservation, quiet, SqlRun.observation]⟩
 
-/-- For two programs that each send one statement, at any inputs, when each continuing step has no further execution, if the steps have equal
-outputs then the actual observations are equal and the sets of branch observations are equal. Proof sketch:
-{name}`sendStatements_single_actual` and {name}`sendStatements_single_branch` depend on the step only
-through its output. -/
+/-- For two programs that each send one statement, at any inputs, when each continuing step has no
+further execution, if the steps have equal outputs and equal predicates of permitted results
+({name}`runScriptPermits`, ADR 0035 D9) then the actual observations are equal and the sets of
+branch observations are equal. When the output of the first step is not
+{name}`Output.permitted`, equal outputs give the second premise
+({name}`runScriptPermits_iff_of_output_eq`); for a permitted output they do not, because two
+queries with different meanings can have the same sample. Proof sketch:
+{name}`sendStatements_single_actual` and
+{name}`sendStatements_single_branch` depend on the step only through its output and its predicate.
+-/
 theorem sendStatements_single_observations (first second : Syntax.Statement) (firstValues secondValues : List Value)
     (firstClock secondClock : Option Clock) (firstIndex secondIndex : Nat) (firstConnection secondConnection : Connection)
     (firstSingle : ∀ output next others, runScriptStep runContext firstClock firstIndex firstConnection first firstValues =
@@ -85,7 +92,12 @@ theorem sendStatements_single_observations (first second : Syntax.Statement) (fi
     (secondSingle : ∀ output next others, runScriptStep runContext secondClock secondIndex secondConnection second secondValues =
       .continued output next others → others = [])
     (same : (runScriptStep runContext firstClock firstIndex firstConnection first firstValues).output =
-      (runScriptStep runContext secondClock secondIndex secondConnection second secondValues).output) :
+      (runScriptStep runContext secondClock secondIndex secondConnection second
+          secondValues).output)
+    (samePermits : ∀ result,
+      runScriptPermits runContext firstClock firstIndex firstConnection first firstValues result ↔
+        runScriptPermits runContext secondClock secondIndex secondConnection second secondValues
+            result) :
     ((sendStatements [(first, firstValues)]).runFrom firstClock firstIndex firstConnection).observation =
       ((sendStatements [(second, secondValues)]).runFrom secondClock secondIndex secondConnection).observation ∧
     ∀ observation,
@@ -95,6 +107,8 @@ theorem sendStatements_single_observations (first second : Syntax.Statement) (fi
         result.observation = observation := by
   refine ⟨?_, fun observation => ?_⟩
   · rw [sendStatements_single_actual, sendStatements_single_actual, same]
-  · rw [sendStatements_single_branch _ _ _ _ _ _ firstSingle, sendStatements_single_branch _ _ _ _ _ _ secondSingle, same]
+  · have equal := funext fun result => propext (samePermits result)
+    rw [sendStatements_single_branch _ _ _ _ _ _ firstSingle,
+      sendStatements_single_branch _ _ _ _ _ _ secondSingle, same, equal]
 
 end Belay.Sqlite

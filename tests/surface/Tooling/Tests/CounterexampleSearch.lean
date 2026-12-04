@@ -78,7 +78,7 @@ def emitReplay (name : Name) (report : Replay.Report) : Term.TermElabM Unit := d
   let outputs ← report.outputs.mapM fun output => match output with
     | .rows result => pure (Json.mkObj [("rows", toJson (sampleRows result))])
     | .error code => pure (Json.mkObj [("error", toJson code)])
-    | .done _ | .oneOf _ | .unmodeled _ =>
+    | .done _ | .oneOf _ | .unmodeled _ | .permitted _ =>
       throwError "unexpected observation shape in the search replay fixture"
   logInfo m!"SEARCH-REPLAY:{(Json.mkObj [("name", toJson name.toString),
     ("sql", toJson report.sqlite), ("outputs", toJson outputs)]).compress}"

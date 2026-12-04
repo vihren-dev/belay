@@ -139,7 +139,9 @@ theorem joined_returns (kind : Resolved.JoinKind) (script : Script) (one : scrip
   unfold Run.returnsLists
   rw [Run.query_returnsResult_calm head one db env (runScriptStep_output_of_resolved resolved) (joined_source kind db schema) (by simp)
     (by unfold Resolved.Statement.Calm; cases kind <;> decide +kernel) rfl rfl rfl
-    (by simp [Resolved.Query.fails, joined]) (by simp [Resolved.Query.distinctCertain, joined])]
+    (by simp [Resolved.Query.overflowOutcome, joined])
+    (by simp [Resolved.Query.distinctRecordsCertain, joined])
+    (Resolved.Query.permittedOn_of_plain rfl rfl)]
   exact fun _ member rows arranged => holds rows (joined_perm member arranged)
 
 end SelectJoinCases

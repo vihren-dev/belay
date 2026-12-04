@@ -61,6 +61,17 @@ def innerScript : Script := sql r"SELECT o.id, c.name FROM orders o JOIN custome
 /-- The inner join query has one statement. -/
 theorem innerScript_one : innerScript.statements.length = 1 := rfl
 
+/-- On every database with the shop catalog, the inner join succeeds and keeps the connection.
+The proof applies {name}`Sql.check_query_ready_catalog_sources` with {name}`joined_source`. -/
+example (db : Database) (env : Env) (schema : db.HasCatalog shop) :
+    (query innerScript innerScript_one).check (fun result next =>
+      match result with
+      | .ok _ => next.connection = (ExecutionContext.initial db env).connection
+      | .error _ => False)
+      (ExecutionContext.initial db env) := by
+  sql_select [schema, joined_source .inner db schema,
+    ExecutionContext.next]
+
 /-- A05: for every database with the catalog of {name}`shop` and every environment, the inner join
 returns a result, and each list of rows that SQLite may give for it ({name}`Run.returnsLists`) is a
 permutation of {name}`matchedPairs`: each order once for each customer that matches it, and no

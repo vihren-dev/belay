@@ -1,0 +1,56 @@
+{
+  "caller": "claude",
+  "commit": "63ad1a9acf20ba30b37e1034b1477f5492b20018",
+  "date": "2026-12-01T08:43:01+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay/Belay/Sqlite/Programs/Automation/SqlSelect.lean",
+    "packages/belay/Belay/Sqlite/Schema/Dispatch/SqlSelect.lean",
+    "tests/surface/Queries/Tests/SelectMeaningCases.lean",
+    "tests/surface_fixture_roots.json",
+    "tests/surface_select_rules_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261201T084301Z-63ad1a9a#1",
+      "line": 43,
+      "path": "packages/belay/Belay/Sqlite/Schema/Dispatch/SqlSelect.lean",
+      "rule": "R11",
+      "severity": "must",
+      "text": "Dropping the result from the rule key makes two `meaningOn` hypotheses for the same block and source rows share a key, so applying a rule to the first result prevents the tactic from deriving the same property for the second. Fix: Track rule applications per hypothesis across substitutions and add a test whose goal needs the rule for two independently permitted results."
+    },
+    {
+      "id": "20261201T084301Z-63ad1a9a#2",
+      "line": 25,
+      "path": "packages/belay/Belay/Sqlite/Schema/Dispatch/SqlSelect.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The docstring recommends rewriting with `Query.meaning_iff` without stating that it requires a query with no derived source and a proof that source resolution returned the source rows. Fix: State both prerequisites and link the theorem with a checked Verso name reference."
+    }
+  ],
+  "id": "20261201T084301Z-63ad1a9a",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

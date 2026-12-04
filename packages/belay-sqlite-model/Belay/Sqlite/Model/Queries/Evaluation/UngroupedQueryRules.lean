@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateLaws
 import Belay.Sqlite.Model.Queries.Evaluation.PlainQueryRules
 import Belay.Sqlite.Model.Queries.Evaluation.SelectSubqueryRules
 import Belay.Sqlite.Model.Queries.Evaluation.SelectAggregateRules
@@ -24,8 +25,12 @@ theorem Query.fails_ungrouped (context : EvalContext) {query : Query} (aggregate
         | .scalar _ => false) := by
   have someLimit : (query.limit != some 0) = true := by simpa using limit
   simp only [Query.fails, aggregate, someLimit, queryGroups_ungrouped context ungrouped, Bool.true_and,
-    List.any_cons, List.any_nil, Bool.or_false]
-  rfl
+    List.any_cons, List.any_nil, Bool.or_false, BlockCertificate.group_default,
+    GroupCertificate.call_default, GroupCertificate.columnCall_default]
+  conv => rhs; rw [← List.zipIdx_map_fst 0 query.columns, List.any_map]
+  congr 2
+  funext ⟨column, _⟩
+  cases column <;> rfl
 
 /-- Ungrouped result rule: for every context, rows and query with aggregates, that is no compound
 and has no {lit}`DISTINCT`, {lit}`GROUP BY`, {lit}`HAVING`, {lit}`ORDER BY`, {lit}`OFFSET` or

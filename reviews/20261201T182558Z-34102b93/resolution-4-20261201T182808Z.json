@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T18:28:08+00:00",
+  "finding": "20261201T182558Z-34102b93#4",
+  "kind": "resolution",
+  "outcome": "deferred",
+  "reason": "packages/belay/README.md belongs to another part of this slice; the integrator updates the paragraph"
+}

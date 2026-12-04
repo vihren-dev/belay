@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T19:37:58+00:00",
+  "finding": "20261201T193536Z-f41a0096#2",
+  "kind": "resolution",
+  "outcome": "deferred",
+  "reason": "The brief forbids edits to the ADR in this part. The need to add the zero-limit case to D9 is reported to the coordinator."
+}

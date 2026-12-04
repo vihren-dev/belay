@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model.Programs.Scripts.PossibleOutput
+import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun
 import Belay.Sqlite.Model.Shared.Execution.Output
 
 set_option doc.verso true
@@ -16,7 +17,9 @@ what the model computes for it with the values bound to its parameters
 
 * a statement that stops with an error gives {name}`Output.error` of its primary result code,
   except {lean}`ExecutionError.unmodeled`, which gives {name}`Output.unmodeled`;
-* a query that succeeds gives {name}`Output.ofResults` of its possible results;
+* a query that succeeds gives {name}`Output.permitted` of its sample when the model does not list
+  its results ({name}`Resolved.Query.permittedOn`), and else {name}`Output.ofResults` of its
+  possible results;
 * a write with {lit}`RETURNING` that succeeds gives its rows as one bag ({name}`Output.bag`),
   because SQLite promises no order for them;
 * every other statement that succeeds gives {name}`Output.done` of its number of changes, 0
@@ -36,9 +39,13 @@ def Output.ofStep (clock : Int) (parameters : List Value) (statement : Resolved.
   | some failure@.referenceColumnDefault =>
     .error failure.primaryCode
   | none => match statement with
-    | .query .. => match possibleOutput clock parameters statement before transition initial with
-      | some results => .ofResults results
-      | none => .unmodeled "the model gives no result for this query"
+    | .query query subqueries =>
+      match query.permittedOn clock (before.counters.view statement.counterReads) parameters
+          before.database subqueries initial with
+      | some sample => .permitted sample
+      | none => match possibleOutput clock parameters statement before transition initial with
+        | some results => .ofResults results
+        | none => .unmodeled "the model gives no result for this query"
     | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit
     | .rollback | .insert .. | .upsert .. | .insertSelect .. | .update .. | .delete .. | .prepareError _ | .setting .. =>
       match statementOutput clock parameters statement before run transition with

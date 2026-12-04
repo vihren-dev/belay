@@ -89,12 +89,16 @@ structure AddCustomerSite (db : Database) (name email : String) where
   /-- The model runs the query, whatever the clock and the counters. -/
   selectModeled : ∀ env : Env,
     (runScriptStep runContext env.clock 0 (db.raw.connection env.counters) selectStatement []).continues = true
-  /-- The model runs the insert, whatever the clock and the counters, with each value that the query can
-  return. -/
-  insertModeled : ∀ env : Env,
-    (selectedValues (runScriptStep runContext env.clock 0 (db.raw.connection env.counters) selectStatement []).output).all
-      (fun next => (runScriptStep runContext env.clock 1 (db.raw.connection env.counters) insertStatement
-        [next, .text name.toUTF8.toList, .text email.toUTF8.toList]).continues) = true
+  /-- For each environment and each permitted observation, if the query gives a single ID,
+  the insert with that ID continues. -/
+  insertModeled : ∀ (env : Env) (selected : Output),
+    OutputChoice (runScriptPermits runContext env.clock 0 (db.raw.connection env.counters)
+      selectStatement [])
+      (runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
+        selectStatement []).output selected →
+    ∀ next, singleValue (queryResult selected) = some next →
+      (runScriptStep runContext env.clock 1 (db.raw.connection env.counters) insertStatement
+        [next, .text name.toUTF8.toList, .text email.toUTF8.toList]).continues = true
 
 /-- For every database with a table {lit}`customers` whose second column is {lit}`name`: a customer with the
 name exists exactly when one row of the table has the cell equal to the name. Proof sketch:
@@ -121,7 +125,8 @@ theorem a_customer_named_iff (db : Database) (name : String) (position : Nat) (t
     Run.query_returnsResult_calmTable (script := customerNamed name) rfl rfl db Env.default (runScriptStep_output_of_resolved resolved) rfl
       (Database.table_of_findTable _ _ _ _ found)
       (Resolved.Statement.Calm.selectOne position _ (by simp [sql_simp, equalsParameter])) rfl rfl rfl
-      (by simp [Resolved.Query.fails, Resolved.Query.simple]) rfl,
+      (by simp [Resolved.Query.overflowOutcome, Resolved.Query.simple])
+      (Resolved.Query.permittedOn_of_plain rfl rfl),
     Resolved.Query.forall_possibleResults_ne_nil_plain rfl rfl rfl rfl rfl]
   simp [Resolved.Query.simple]
 

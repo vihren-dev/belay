@@ -54,7 +54,9 @@ theorem amounts_above (db : Database) (env : Env) (minimum : Value) {position am
     { table := name! "invoices", alias := none } _ position table _ (name! "amount") "amount" rfl rfl rfl found
     amountFound resolves
   rw [Run.returnsRows, Run.query_returnsResult_calmTable (script := above minimum) rfl (above_one minimum) db env
-    (runScriptStep_output_of_resolved resolved) rfl (Database.table_of_findTable _ _ _ _ found) ?calm rfl rfl rfl ?noOverflow rfl]
+    (runScriptStep_output_of_resolved resolved) rfl (Database.table_of_findTable _ _ _ _ found)
+    ?calm rfl rfl rfl ?noOverflow
+    (Resolved.Query.permittedOn_of_plain rfl rfl)]
   · intro result member row inResult
     obtain ⟨source, -, kept, rfl⟩ := Resolved.Query.mem_possibleResults_plain rfl rfl rfl member inResult
     have collation : comparisonCollation (tableScope db.raw.catalog { table := name! "invoices", alias := none } position
@@ -72,7 +74,7 @@ theorem amounts_above (db : Database) (env : Env) (minimum : Value) {position am
     simp only [Option.toList_some, List.mem_singleton] at member
     subst member
     exact (Resolved.Expr.calm_compare ..).mpr ⟨Resolved.Expr.calm_column _, Resolved.Expr.calm_parameter _⟩
-  · simp [Resolved.Query.fails, Resolved.Query.simple]
+  · exact Resolved.Query.overflowOutcome_of_sumFree rfl _
 
 /-- The guide's invoices with two amounts, 10 and 0, in a column of INTEGER affinity. -/
 def typed : Database := shop

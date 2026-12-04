@@ -46,7 +46,9 @@ theorem Sql.Frame.exec {α β : Type} {statement : Syntax.Statement} {values : L
         .continued actual next others →
       ∀ found ∈ (RunStep.continued actual next others).executions,
         observe found.next = observe state.connection ∧
-        ∀ selected, OutputChoice found.output selected →
+        ∀ selected, OutputChoice
+            (runScriptPermits runContext state.clock state.index state.connection statement values)
+                found.output selected →
           (rest selected).Frame observe (state.next selected found.next)) :
     (Sql.exec statement values rest).Frame observe state := by
   intro result branch

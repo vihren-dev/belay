@@ -11,9 +11,10 @@ namespace Belay.Sqlite.Model
 /-- For each resolved query, a missing clock or unknown counter ends its step with the
 corresponding reason. A query outside the described fragment ends as unmodeled. A missing
 source or result also ends the run. A window type mismatch, integer overflow and definite
-function fault give their SQLite error codes, in that order. Among the distinct, sorted row
-results, no result ends the run, one gives rows, and two or more give a choice. A continuing
-query keeps the connection and has no further execution. Proof sketch: the general output
+function fault give their SQLite error codes, in that order. A permitted result
+({name}`Resolved.Query.permittedOn`) gives {name}`Output.permitted`. Else, among the distinct,
+sorted row results, no result ends the run, one gives rows, and two or more give a choice. A
+continuing query keeps the connection and has no further execution. Proof sketch: the general output
 equation and the read-only frame determine the whole step. Expand the output on query data. -/
 @[step_rule] theorem runScriptStep_query_eq {context : ResolveContext} {clock : Option Clock} {index : Nat}
     {connection : Connection} {statement : Syntax.Statement} {parameters : List Value} {after : ResolveState}
@@ -35,17 +36,21 @@ equation and the read-only frame determine the whole step. Expand the output on 
               if run.mismatch then .continued (.error ExecutionError.datatypeMismatch.primaryCode) connection []
               else if run.overflow then .continued (.error ExecutionError.integerOverflow.primaryCode) connection []
               else if run.fault == .must then .continued (.error ExecutionError.functionError.primaryCode) connection []
-              else match query.possibleOn value counters parameters db subqueries with
-                | none => .ended "the model gives no result for this query"
-                | some candidates =>
-                  match Output.listedResults candidates with
-                  | [] => .ended "the model gives no result for this query"
-                  | [rows] => .continued (.rows rows) connection []
-                  | first :: second :: rest => .continued (.oneOf (first :: second :: rest)) connection []
+              else match query.permittedOn value counters parameters db subqueries with
+                | some sample => .continued (.permitted sample) connection []
+                | none => match query.possibleOn value counters parameters db subqueries with
+                  | none => .ended "the model gives no result for this query"
+                  | some candidates =>
+                    match Output.listedResults candidates with
+                    | [] => .ended "the model gives no result for this query"
+                    | [rows] => .continued (.rows rows) connection []
+                    | first :: second :: rest => .continued (.oneOf (first :: second :: rest))
+                      connection []
           else .ended unmodeledHere := by
   let fromOutput : Output → RunStep
     | .unmodeled reason => .ended reason
-    | out@(.rows _) | out@(.oneOf _) | out@(.done _) | out@(.error _) => .continued out connection []
+    | out@(.rows _) | out@(.oneOf _) | out@(.done _) | out@(.error _) | out@(.permitted _) =>
+      .continued out connection []
   have read : runScriptStep context clock index connection statement parameters =
       fromOutput (resolvedStepOutput clock index connection parameters (.query query subqueries)) := by
     have output := runScriptStep_output context clock index connection statement parameters
@@ -79,12 +84,17 @@ equation and the read-only frame determine the whole step. Expand the output on 
           cases mismatch : run.mismatch <;> simp only [Bool.false_eq_true, ite_false, ite_true] <;> try rfl
           cases overflow : run.overflow <;> simp only [Bool.false_eq_true, ite_false, ite_true] <;> try rfl
           cases fault : run.fault == .must <;> simp only [Bool.false_eq_true, ite_false, ite_true] <;> try rfl
-          cases possible : query.possibleOn value observed parameters connection.state.database subqueries with
-          | none => rfl
-          | some candidates =>
-            simp only [Output.ofResults]
-            cases sorted : Output.listedResults candidates with
-            | nil => rfl
-            | cons first rest => cases rest <;> rfl
+          cases permitted : query.permittedOn value observed parameters connection.state.database
+            subqueries with
+          | some sample => rfl
+          | none =>
+            cases possible : query.possibleOn value observed parameters connection.state.database
+              subqueries with
+            | none => rfl
+            | some candidates =>
+              simp only [Output.ofResults]
+              cases sorted : Output.listedResults candidates with
+              | nil => rfl
+              | cons first rest => cases rest <;> rfl
 
 end Belay.Sqlite.Model

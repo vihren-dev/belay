@@ -23,11 +23,11 @@ def observe (initial current : Database) (statement : Syntax.Statement) (paramet
 /-- The error code of an output, or none for every other output. -/
 def code? : Output → Option Nat
   | .error code => some code
-  | .rows _ | .done _ | .oneOf _ | .unmodeled _ => none
+  | .rows _ | .done _ | .oneOf _ | .unmodeled _ | .permitted _ => none
 
 /-- Whether an output is a refusal of the model. -/
 def refused : Output → Bool
   | .unmodeled _ => true
-  | .rows _ | .done _ | .error _ | .oneOf _ => false
+  | .rows _ | .done _ | .error _ | .oneOf _ | .permitted _ => false
 
 end Belay.Sqlite.Model.TwoStateFixtures

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Evaluation.SettledRunLaws
 import Belay.Sqlite.Model.Schema.Dispatch.PlainQueryRules
 import Belay.Sqlite.Model.Schema.Dispatch.TableSourceLaws
 import Belay.Sqlite.Model.Queries.Evaluation.ExceptSubqueryRun
@@ -70,6 +71,7 @@ theorem Query.PlainExcept.subqueryRun {query : Query} {first later : Nat} {colla
   unfold Query.subqueryRun
   rw [after]
   simp only [bind]
+  rw [Query.settledRun_of_settled (by simp [Query.distinctSettled, shape.compound])]
   unfold Query.run Query.compoundRun
   simp only [shape.compound, bind, Option.map_some]
   have ended := shape.ending context leftDone rightDone

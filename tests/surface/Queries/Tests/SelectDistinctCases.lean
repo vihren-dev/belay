@@ -8,7 +8,8 @@ set_option maxRecDepth 8192
 {lit}`Query.uniqueRecords_distinct`, {lit}`pairwise_sameOutput_perm`): over every database with the
 catalog of {lit}`orders` whose customers that compare equal under {lit}`NOCASE` are the same
 values, {lit}`SELECT DISTINCT customer` gives each customer once; when two such customers differ,
-as {lit}`'acme'` and {lit}`'ACME'`, the model fixes no representative and describes no result. -/
+as {lit}`'acme'` and {lit}`'ACME'`, the model permits each spelling, and the run lists no
+result, so a claim about the listed result ({lit}`Run.returnsResult`) does not hold. -/
 
 namespace SelectDistinctCases
 open Belay.Sqlite
@@ -80,7 +81,7 @@ under {lit}`NOCASE` are the same values, and every environment, {name}`distinctC
 result, and in each list of rows that SQLite may give for it ({name}`Run.returnsLists`) no two rows
 compare equal under {lit}`NOCASE`, each row is the customer of a stored row ({name}`ordersRows`),
 and the customer of each stored row is a row. Proof sketch: the premise
-makes the {lit}`DISTINCT` certain ({name}`Resolved.Query.distinctCertain`), so
+makes the {lit}`DISTINCT` certain ({name}`Resolved.Query.distinctRecordsCertain`), so
 {name}`Run.query_returnsResult_calmTable` applies; then {name}`distinct_rule`. -/
 theorem distinct_customers (db : Database) (env : Env) (schema : db.HasCatalog orders)
     (identical : ∀ a ∈ ordersRows db, ∀ b ∈ ordersRows db,
@@ -94,20 +95,25 @@ theorem distinct_customers (db : Database) (env : Env) (schema : db.HasCatalog o
       .ok (.query distinctQuery [], (db.raw.connection env.counters).resolveState) := by
     rw [orders_state db env schema]
     decide +kernel
-  have certain : distinctQuery.distinctCertain (Resolved.EvalContext.bound []) (ordersRows db) = true := by
-    change Resolved.equalRowsIdentical [.nocase] ((Resolved.records (Resolved.EvalContext.bound []) distinctQuery
-      (Resolved.filtered (Resolved.EvalContext.bound []) distinctQuery (ordersRows db))).map Prod.fst) = true
-    rw [Resolved.filtered_of_filter_none _ (query := distinctQuery) rfl, distinctQuery_outputs]
-    simp only [Resolved.equalRowsIdentical, List.all_map, List.all_eq_true]
-    intro a inA
-    simp only [List.all_map, List.all_eq_true, Function.comp_apply]
-    intro b inB
-    by_cases equal : Collation.nocase.compare (cell 1 a) (cell 1 b) = .eq
-    · simp [identical a inA b inB equal]
-    · simp [Resolved.sameOutput, equal]
+  have certain : distinctQuery.distinctRecordsCertain (Resolved.EvalContext.bound []) (ordersRows db) = true := by
+    have records : Resolved.records (Resolved.EvalContext.bound []) distinctQuery (ordersRows db) =
+        (ordersRows db).map fun row => ([cell 1 row], []) := rfl
+    show Certificates.Step.classesSingle (Resolved.sameRecord [.nocase]) (Resolved.records (Resolved.EvalContext.bound [])
+      distinctQuery (Resolved.filtered (Resolved.EvalContext.bound []) distinctQuery (ordersRows db))) = true
+    rw [Resolved.filtered_of_filter_none _ (query := distinctQuery) rfl, Resolved.classesSingle_sameRecord_iff, records]
+    intro a inA b inB same
+    obtain ⟨storedA, inStoredA, rfl⟩ := List.mem_map.mp inA
+    obtain ⟨storedB, inStoredB, rfl⟩ := List.mem_map.mp inB
+    by_cases equal : Collation.nocase.compare (cell 1 storedA) (cell 1 storedB) = .eq
+    · rw [identical storedA inStoredA storedB inStoredB equal]
+    · simp [Resolved.sameRecord, Resolved.sameOutput, equal] at same
   rw [Run.returnsLists, Run.query_returnsResult_calmTable (script := distinctCustomers) rfl distinctCustomers_one db env (runScriptStep_output_of_resolved resolved) rfl
     (Database.table_of_findTable db.raw _ _ _ (orders_found db schema)) (by unfold Resolved.Statement.Calm; decide)
-    rfl rfl rfl rfl certain]
+    rfl rfl rfl rfl
+    (Resolved.Query.permittedOn_of_listableOn fun source found => by
+      obtain rfl := Option.some.inj (found.symm.trans (Resolved.Query.source_first _ _ _ _ _ rfl
+        (Database.table_of_findTable db.raw _ _ _ (orders_found db schema))))
+      exact Resolved.Query.listableOn_of_ungrouped rfl certain)]
   exact fun result member _ arranged => distinct_rule identical member arranged
 
 /-- {name}`mixed` with the two spellings of {lit}`acme` in the other order. -/
@@ -125,14 +131,18 @@ def plain : Database := db! r"
 * on {name}`plain`, {name}`distinctCustomers` returns {lit}`acme` and {lit}`zeta`, each once, in
   an order that SQLite does not promise ({name}`Run.returnsBag`);
 * on {name}`mixed` and on {name}`swapped`, {lit}`'acme'` and {lit}`'ACME'` compare equal under
-  {lit}`NOCASE` but are different values: the model describes no result, because the kept
-  spelling depends on the order in which SQLite reads the rows. Native SQLite 3.51.0 gives
-  {lit}`acme` on {name}`mixed` and {lit}`ACME` on {name}`swapped`. -/
+  {lit}`NOCASE` but are different values: the kept spelling depends on the order in which
+  SQLite reads the rows. Both runs succeed with a permitted output. Native SQLite 3.51.0
+  gives {lit}`acme` on {name}`mixed` and {lit}`ACME` on {name}`swapped`. -/
 example : (plain.run (query distinctCustomers distinctCustomers_one)).returnsBag
       [[.text "acme".toUTF8.toList], [.text "zeta".toUTF8.toList]] ∧
-    ¬ (mixed.run (query distinctCustomers distinctCustomers_one)).returnsResult (fun _ => True) ∧
-    ¬ (swapped.run (query distinctCustomers distinctCustomers_one)).returnsResult (fun _ => True) := by
-  decide +kernel
+    (mixed.run distinctCustomers).outputs.map Output.isPermitted = [true] ∧
+    (swapped.run distinctCustomers).outputs.map Output.isPermitted = [true] ∧
+    (mixed.run (query distinctCustomers distinctCustomers_one)).returnsResult (fun _ => True) ∧
+    (swapped.run (query distinctCustomers distinctCustomers_one)).returnsResult
+      (fun _ => True) := by
+  refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, ?_, ?_⟩
+  all_goals exact ⟨by decide +kernel, trivial, fun _ _ => trivial⟩
 
 #print axioms distinctQuery_outputs
 #print axioms distinct_rule

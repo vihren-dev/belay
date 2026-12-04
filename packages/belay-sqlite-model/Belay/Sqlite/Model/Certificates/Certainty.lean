@@ -36,6 +36,29 @@ def never (s : Step I C R S T) : CertaintyTest s where
   test _ := false
   same_result _ h := absurd h (by simp)
 
+/-- The test that is true when the first or the second of two tests of one step is true. For
+example, {lit}`callTest` joins with it a test of equal inputs and a test of a sum that stays in its
+range. -/
+def or (t₁ t₂ : CertaintyTest s) : CertaintyTest s where
+  test l := t₁.test l || t₂.test l
+  same_result l ht := by
+    cases first : t₁.test l
+    · exact t₂.same_result l (by simpa [first] using ht)
+    · exact t₁.same_result l first
+
+/-- The certainty test {lit}`t` with the decision {lit}`test` in its place, where {lit}`same` says
+that {lit}`test` gives the value of the decision of {lit}`t` on each input. So the test of a step
+can be a plain function, and the combinators of the tests give its law. -/
+def withTest (t : CertaintyTest s) (test : I → Bool) (same : ∀ l, test l = t.test l) :
+    CertaintyTest s where
+  test := test
+  same_result l ht := t.same_result l ((same l).symm.trans ht)
+
+/-- For each certainty test {lit}`t`, decision {lit}`test` and proof {lit}`same`: the decision of
+{name}`withTest` is {lit}`test`. Proof sketch: by definition. -/
+@[simp] theorem withTest_test (t : CertaintyTest s) (test : I → Bool)
+    (same : ∀ l, test l = t.test l) : (t.withTest test same).test = test := rfl
+
 /-- For each lawful step {lit}`s`, certainty test {lit}`t` of {lit}`s` and input {lit}`l` on which
 the test is true: the meaning of the form of {lit}`l` permits only the result that the sample of
 {lit}`l` shows.

@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T07:04:00+00:00",
+  "finding": "20261201T070350Z-e45304d8#4",
+  "kind": "resolution",
+  "outcome": "deferred",
+  "reason": "four review rounds in a row gave new musts, so the work stops here; the integrator decides, for example to read the imports with Lean's own header parser"
+}

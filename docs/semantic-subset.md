@@ -143,7 +143,26 @@ BETWEEN a AND b` as `x >= a AND x <= b`, `CASE` with and without a base (a base 
 `=` does), and `x || y`, NULL with a NULL operand (ADR 0018, slice 2), aggregates inside the
 expressions of the result columns, `HAVING` and `ORDER BY` of a query, such as `count(*) + 1`,
 `HAVING` with and without `GROUP BY`, where a column outside an aggregate reads one row of
-the group: the first row in the order of the source, or, when the query has `min` or `max`,
+the group. In a query statement of one query block that is not compound and has no subquery
+and no derived source, each such reader may read each row of the group, and the aggregates
+`group_concat`, `string_agg`, `json_group_array`, `json_group_object`, `jsonb_group_array`
+and `jsonb_group_object` may read the rows
+of the group in each order, as a `sum`, `avg` or `total` over REAL values may; `min` and
+`max` may give each of the values that compare equal to their result; the readiness check of
+such a query gives one of three answers (ADR 0035, D6, D9, D11): when it finds that no choice
+fails, a query that is not listable (`Query.listable` is false: a certainty test of a step
+before the outermost window does not hold, and the bound `LIMIT` is not 0) gives one
+permitted result, and its meaning gives the others, and a listable query lists its results;
+when it finds that each choice fails with the same error, the query gives that error; when
+it refuses, for example for a `SUM` that overflows in some orders of the rows, the query is
+not described. At a permitted output, a result claim applies to the sample and every canonical
+ranked result of the statement meaning. `Holds` requires a row in each result. `Empty` requires zero
+rows in each result. Output equivalence compares the lists that the two meanings permit.
+
+For that one permitted result, and in each other query, a column reference outside an aggregate is evaluated,
+in a group that has a row, on the first row of the group in the order of the source (an
+aggregate query without `GROUP BY` over no rows evaluates it on a row of NULL values), or,
+when the query has `min` or `max`,
 the first row that gives the last distinct such call in the order result columns, `ORDER BY`,
 `HAVING` (the last row when the call's operand is NULL on every row); the result column
 associated with a grouping term gives the term's value on the first row unless it is a column
@@ -153,9 +172,13 @@ aliased expression; SQLite documents the row as arbitrary, and the model follows
 of a full scan, except that with two or more grouping terms SQLite reads an associated column
 that `ORDER BY` names from the row of the group, where the model gives the first row (ADR 0030,
 D5), and `SELECT DISTINCT`, which keeps one row of each set of
-equal rows; when the rows of such a set differ, the statement is not described (ADR 0018,
-slice 3), `json_extract` with one or more paths and the operators `->` and `->>`
-(slice 6b), `json_type`, `json_valid`, `json_array_length` and `json` (slice 6c), and
+equal rows; when the rows of such a set differ, a query statement of one query block that is
+not compound and has no subquery and no derived source permits each row of the set (ADR 0035,
+D11), and another query statement,
+`INSERT … SELECT`, a subquery, a derived source, a CTE, a view, a term of a compound query and
+a query step of a trigger are not described (ADR 0018, slice 3),
+`json_extract` with one or more paths and the operators `->` and `->>` (slice 6b), `json_type`,
+`json_valid`, `json_array_length` and `json` (slice 6c), and
 `date`, `time`, `datetime`, `julianday`, `unixepoch` and `strftime` with one time value
 or none, which is `now` (slice 6f), and any modifiers, in UTC (slice 6g). ADR 0015,
 slice 1, adds the text and type functions `typeof`, `length`, `octet_length`, `lower`,

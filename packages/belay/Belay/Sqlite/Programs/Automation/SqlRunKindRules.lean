@@ -85,9 +85,10 @@ partial def ruleCases (hints : Hints) (goal : MVarId) : TacticM (List MVarId) :=
       let goals ← applyTagged goal ``Sql.sendReached_single
       let ([plain], [holds]) := (← taggedGoals goals `plain, ← taggedGoals goals `holds)
         | throwError "sql_run: the case of the kind rule has other premises"
-      setGoals [plain]
-      evalTactic (← `(tactic| (intro _ same; cases same)))
-      unless (← getGoals).isEmpty do throwError "sql_run: the output can be a choice between results"
+      setGoals (plain :: (← taggedGoals goals `listed))
+      evalTactic (← `(tactic| all_goals (intro _ same; cases same)))
+      unless (← getGoals).isEmpty do
+        throwError "sql_run: the output can be a choice between results or a permitted result"
       let (_, leaf) ← holds.intro `valid
       leaf.setTag (if output.isAppOf ``Model.Output.error then `failure else `success)
       return [leaf]

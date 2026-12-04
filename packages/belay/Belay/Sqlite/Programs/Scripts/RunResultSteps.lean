@@ -22,14 +22,18 @@ theorem Run.query_returnsResult_iff {script : Script} (one : script.statements.l
     (db.run (query script one) env).returnsResult property ↔
       (runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
         (script.statements[0]'(by rw [one]; exact Nat.one_pos)).1
-        (script.statements[0]'(by rw [one]; exact Nat.one_pos)).2).output.returnsResult property := by
+        (script.statements[0]'(by rw [one]; exact Nat.one_pos)).2).output.returnsResult
+          (runScriptPermits runContext env.clock 0 (db.raw.connection env.counters)
+            (script.statements[0]'(by rw [one]; exact Nat.one_pos)).1
+            (script.statements[0]'(by rw [one]; exact Nat.one_pos)).2) property := by
   change ((query script one).run db env).returnsResult property ↔ _
   unfold Sql.run Run.ofValid query
   generalize script.statements[0]'(by rw [one]; exact Nat.one_pos) = entry
   obtain ⟨statement, values⟩ := entry
   cases step : runScriptStep runContext env.clock 0 (db.raw.connection env.counters) statement values with
   | ended reason => simp [Run.returnsResult, Sql.runFrom, step, RunStep.output, Output.returnsResult]
-  | continued actual next others => simp [Run.returnsResult, Sql.runFrom, step, RunStep.output]
+  | continued actual next others => simp [Run.returnsResult, Sql.runFrom, Sql.firstPermits, step,
+      RunStep.output]
 
 /-- For every script of one statement, database, environment and property {lit}`E` of a result code:
 the run of the program {name}`query` of the script returns an error with {lit}`E`
@@ -58,7 +62,10 @@ theorem Run.send_returnsResult_iff {script : Script} (one : script.statements.le
     (db.run script env).returnsResult property ↔
       (runScriptStep runContext env.clock 0 (db.raw.connection env.counters)
         (script.statements[0]'(by rw [one]; exact Nat.one_pos)).1
-        (script.statements[0]'(by rw [one]; exact Nat.one_pos)).2).output.returnsResult property := by
+        (script.statements[0]'(by rw [one]; exact Nat.one_pos)).2).output.returnsResult
+          (runScriptPermits runContext env.clock 0 (db.raw.connection env.counters)
+            (script.statements[0]'(by rw [one]; exact Nat.one_pos)).1
+            (script.statements[0]'(by rw [one]; exact Nat.one_pos)).2) property := by
   obtain ⟨⟨statement, values⟩, same⟩ := List.length_eq_one_iff.mp one
   obtain rfl : script = ⟨[(statement, values)]⟩ := by cases script; simp_all
   change ((send ⟨[(statement, values)]⟩).run db env).returnsResult property ↔ _
@@ -70,7 +77,8 @@ theorem Run.send_returnsResult_iff {script : Script} (one : script.statements.le
       Output.returnsResult]
   | continued actual next others =>
     have ends := (runScriptStep_continued step).2
-    simp [SqlRun.ofScript, runScriptFrom, step, ScriptRun.ended, ends, RunStep.output]
+    simp [SqlRun.ofScript, runScriptFrom, step, ScriptRun.ended, ends,
+        RunStep.output, Sql.firstPermits, sendStatements]
 
 /-- For every script of one statement, database, environment and property {lit}`E` of a result code:
 the run of the script returns an error with {lit}`E` exactly when the output of the step of the

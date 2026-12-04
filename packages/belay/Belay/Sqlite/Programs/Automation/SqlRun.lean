@@ -1,5 +1,6 @@
 import Belay.Sqlite.Programs.Automation.SqlRunDelete
 import Belay.Sqlite.Programs.Automation.SqlSelect
+import Belay.Sqlite.Programs.Automation.SqlRunPermitted
 import Belay.Sqlite.Programs.Claims.CompileSelect
 
 set_option doc.verso true
@@ -51,31 +52,42 @@ partial def runGoal (hints : Hints) (first : Bool) (fuel : Nat) (goal : MVarId) 
       let goal ← goal.replaceTargetDefEq (mkAppN target.getAppFn (target.getAppArgs.set! 1 unfolded))
       runGoal hints first (fuel - 1) goal
 where
-  /-- Apply the rule of a read to a goal whose program is a single or a query of one SELECT statement. The
-  procedure of {lit}`sql_select` proves the check of a query first; when it does not close it, the goals of
-  the rule are the model coverage and the post for every selected output. -/
+  /-- Apply the rule of a read to a goal whose program is a single or a query of one SELECT
+  statement. The procedure of {lit}`sql_select` proves the check of a query first. When it does not
+  close it and evaluation gives the rows of one result, the program continues with these rows
+  ({name}`rowsRead?`). Else, when evaluation shows that the query is ready, the rule
+  {name}`Sql.check_query_meaning` gives a goal over the meaning of the query ({name}`meaningRead?`),
+  in which the program continues.
+  Otherwise the goals of the rule are the model coverage and the post for every selected output. -/
   runRead (hints : Hints) (first : Bool) (fuel : Nat) (goal : MVarId) (script : Expr) (single : Bool) : TacticM (List MVarId) := do
     let some (statement, values, rest) ← firstStatement? script
       | stuck first goal "the script is not a list of statements that Lean can read."
     unless ← isLast rest do return ← stuck first goal "a query reads one statement, and the script has more."
     unless (← statementKind? statement) == some ``Model.Syntax.Statement.select do
       return ← stuck first goal "only a SELECT statement has a rule for its rows."
+    let (statement, values) := (← exprToSyntax statement, ← exprToSyntax values)
     unless single do
       if ← closesBySelect hints goal then return []
-    let (statement, values) := (← exprToSyntax statement, ← exprToSyntax values)
+      if let some entered ← rowsRead? goal statement values then
+        return ← runGoal hints false (fuel - 1) entered
+      if let some entered ← meaningRead? hints goal statement values then
+        return ← runGoal hints false (fuel - 1) entered
     setGoals [goal]
     if single then
       evalTactic (← `(tactic| refine Sql.check_single_select (statement := $statement) (values := $values) rfl rfl ?modeled ?reached))
     else
       evalTactic (← `(tactic| refine Sql.check_query_select (statement := $statement) (values := $values) rfl rfl ?modeled ?reached))
     processPremises hints fuel (← getGoals)
-  /-- Whether the procedure of {lit}`sql_select` closes the check of a query. When it does not, the state,
-the goal and the messages stay as they were, and the step rule of the read applies. -/
+  /-- Whether the procedure of {lit}`sql_select` closes the check of a query. When it does not, or when
+it stops at the depth limit of the elaborator, the state, the goal and the messages stay as they were, and the
+step rule of the read applies. -/
   closesBySelect (hints : Hints) (goal : MVarId) : TacticM Bool := do
     let saved ← Tactic.saveState
-    try
-      if (← Select.selectGoal hints Select.selectFuel goal).isEmpty then return true
-    catch _ => pure ()
+    -- The depth limit of the elaborator also gives the step rule; other runtime limits stop.
+    let closed ← tryCatchRuntimeEx
+      (return (← Select.selectGoal hints Select.selectFuel goal).isEmpty) fun error =>
+        if error.isRuntime && !error.isMaxRecDepth then throw error else pure false
+    if closed then return true
     saved.restore
     return false
   /-- Apply the rule of a sent script to a goal. A script of several statements is split after its first
@@ -133,7 +145,7 @@ the goal and the messages stay as they were, and the step rule of the read appli
           let (_, entered) ← new.introN names.length names
           open_ := open_ ++ (← runGoal hints false (fuel - 1) entered)
       else
-        unless ← closeSide hints tag new do
+        unless (← closeSide hints tag new) || (← closesModeledByEvaluation hints tag new) do
           open_ := open_ ++ [new]
           blocked := blocked || blockingPremises.contains tag
     return (← variables.filterM fun data => return !(← data.isAssigned)) ++ open_
@@ -164,7 +176,9 @@ private def compareLastOutputs (left right catalog : Expr) : TacticM Unit := do
 
 /-- Compare the compiled plans of a last-output equivalence, or apply the step rules to the check
 of a SQL program. Leave any open obligations for the caller. The optional terms are hints: each is tried against each premise about the context, for
-example the resolution of a statement. For a plain DELETE on a fresh connection, a
+example the resolution of a statement. The rule of a read whose step gives rows
+({name}`Sql.check_query_of_rows`) is the exception: the kernel must compute the output of the step,
+and the hints and the hypotheses do not give it. For a plain DELETE on a fresh connection, a
 catalog hint supplies the resolution and target table. The tactic also tries the DELETE coverage rule. -/
 syntax (name := sqlRun) "sql_run" (" [" term,* "]")? : tactic
 

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Evaluation.SettledRunLaws
 import Belay.Sqlite.Model.Schema.Rows.InsertSelectSource
 import Belay.Sqlite.Model.Queries.Evaluation.PlainQueryRules
 import Belay.Sqlite.Model.Schema.Dispatch.PlainQueryRules
@@ -21,7 +22,8 @@ indexes), the productions of the query ({name}`Resolved.Query.productions`) are 
 selects from each access order of the table ({name}`Table.accessOrders`), each once, with no failure.
 Proof sketch: the source rows of the query are the rows of the table in scan order
 ({name}`Resolved.Query.source_first`); the run over the rows of each order has no fault, mismatch or overflow
-({name}`Resolved.Query.run_quiet`), so each order gives its results without a failure. -/
+({name}`Resolved.Query.run_quiet`; without {lit}`DISTINCT` the settled run is the run,
+{name}`Resolved.Query.settledRun_of_settled`), so each order gives its results without a failure. -/
 theorem Resolved.Query.productions_scan (context : Resolved.EvalContext) (query : Resolved.Query) (database : Database)
     (position : Nat) (table : Table) (streaming : Bool) (sources : query.sources = [Resolved.QuerySource.first position])
     (single : query.compound = none) (unordered : query.orderBy = [])
@@ -43,8 +45,13 @@ theorem Resolved.Query.productions_scan (context : Resolved.EvalContext) (query 
       { rows := order.map Row.values, width := table.shape.columns.length, fault := Fault.none } streaming =
       some { rows := query.results context (order.map Row.values), failure := none } := by
     intro order
-    simp [Resolved.Query.productionOver, Resolved.Query.run_quiet context quiet single limitParameter offsetParameter plain
-      (by simp [Resolved.Query.fails, noAggregate]) (by simp [Resolved.Query.distinctCertain, noDistinct])]
+    have settled : query.distinctSettled context (order.map Row.values) = true := by
+      simp [Resolved.Query.distinctSettled, single,
+        Resolved.Query.bindWindow_literal context.parameters query limitParameter offsetParameter,
+        Resolved.Query.distinctRecordsCertain, noDistinct]
+    simp [Resolved.Query.productionOver, Resolved.Query.settledRun_of_settled settled,
+      Resolved.Query.run_quiet context quiet single limitParameter offsetParameter plain
+        (by simp [Resolved.Query.fails, noAggregate])]
   rw [ordered]
   simp only [single, present, Option.bind_some, unordered, ungrouped, List.isEmpty_nil,
     Bool.not_false, Bool.true_and, Bool.not_true, noChoice, Bool.false_eq_true, ite_false]

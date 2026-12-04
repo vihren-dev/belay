@@ -6,9 +6,10 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from collections.abc import Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.public_doc_coverage import coverage_report, mapping, position, sequence
+from tools.public_doc_coverage import coverage_report, mapping, position, sequence, text
 
 COMPILER_TIMEOUT_SECONDS = 180
 """Bound each compiler call: the prefix query and the metadata query. The limit only stops a hang.
@@ -17,8 +18,15 @@ the whole inventory step took 58 s on an otherwise idle slot and ran out of a 60
 other build, so the limit is about three times the measured time."""
 
 
-def inventory(root: Path, entry: str, lean: Path, output: Path, tools: Path) -> dict[str, object]:
-    """Use the selected compiler and its sysroot to query the built public import closure.
+DEFAULT_ENTRIES = ("Belay.Sqlite.Model", "Belay.Sqlite.Model.Finders")
+"""The public roots of the model package. `Belay.Sqlite.Model` does not import the finders, so the
+inventory reads the closure of each root."""
+
+
+def inventory(root: Path, entries: Sequence[str], lean: Path, output: Path,
+              tools: Path) -> dict[str, object]:
+    """Use the selected compiler and its sysroot to query the built public import closure of each
+    entry module, and report each module of the closures once.
 
     `tools` is the built `packages/public-doc-tools` package (its Nix derivation output):
     the inventory imports its compiled `PublicDocSyntax` and runs `PublicDocInventory.lean`.
@@ -33,11 +41,18 @@ def inventory(root: Path, entry: str, lean: Path, output: Path, tools: Path) -> 
                             timeout=COMPILER_TIMEOUT_SECONDS)
     environment["LEAN_SYSROOT"] = prefix.stdout.strip()
     environment["LEAN_PATH"] = str(tools / ".lake/build/lib/lean") + os.pathsep + environment.get("LEAN_PATH", "")
-    metadata = work / "metadata.json"
-    subprocess.run([str(lean), "--run", str(tools / "PublicDocInventory.lean"),
-                    str(root), entry, str(metadata)], cwd=work, env=environment,
-                   check=True, timeout=COMPILER_TIMEOUT_SECONDS)
-    report = coverage_report(json.loads(metadata.read_text()))
+    merged: dict[str, object] = {}
+    modules: dict[str, object] = {}
+    for index, entry in enumerate(entries):
+        metadata = work / f"metadata-{index}.json"
+        subprocess.run([str(lean), "--run", str(tools / "PublicDocInventory.lean"),
+                        str(root), entry, str(metadata)], cwd=work, env=environment,
+                       check=True, timeout=COMPILER_TIMEOUT_SECONDS)
+        found = mapping(json.loads(metadata.read_text()), "inventory input")
+        merged = {**found, "entry": ", ".join(entries)}
+        for raw in sequence(found["modules"], "module inventory"):
+            modules.setdefault(text(mapping(raw, "module")["module"], "module name"), raw)
+    report = coverage_report({**merged, "modules": list(modules.values())})
     output.write_text(json.dumps(report, indent=2) + "\n")
     return report
 
@@ -64,16 +79,20 @@ def require_complete(report: dict[str, object], output: Path) -> bool:
 
 
 def main() -> int:
-    """Accept an explicit source directory, imported entry point, compiler and retained report path."""
+    """Accept an explicit source directory, imported entry points, compiler and retained report path.
+    Without `--entry`, the entry points are `DEFAULT_ENTRIES`; each `--entry` names one."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
-    parser.add_argument("--entry", default="Belay.Sqlite.Model")
+    parser.add_argument("--entry", action="append", dest="entries",
+                        help="An entry module; repeat the option for more. Explicit entries replace "
+                             f"the defaults {' and '.join(DEFAULT_ENTRIES)}")
     parser.add_argument("--lean", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--tools", type=Path, required=True, help="Built packages/public-doc-tools package")
     arguments = parser.parse_args()
     root, output = arguments.root.resolve(), arguments.output.resolve()
-    report = inventory(root, arguments.entry, arguments.lean.resolve(), output, arguments.tools.resolve())
+    entries = arguments.entries or list(DEFAULT_ENTRIES)
+    report = inventory(root, entries, arguments.lean.resolve(), output, arguments.tools.resolve())
     complete = require_complete(report, output)
     return 0 if complete else 1
 

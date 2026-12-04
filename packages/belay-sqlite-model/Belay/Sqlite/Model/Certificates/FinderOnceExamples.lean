@@ -31,14 +31,14 @@ def prefixBlock (r₀ : List Nat) : Step (List Nat) Nat Nat (Bag Nat) Nat where
 
 /-- An arrangement chosen once, and the digits of a prefix of it. -/
 def prefixOnceStep : Step (List Nat) (List Nat × Nat) Nat (Bag Nat) Nat :=
-  once arrangeStep id (fun t₀ _ => prefixDigits t₀) prefixBlock
+  once Step.arrange id (fun t₀ _ => prefixDigits t₀) prefixBlock
 
 /-- The arrangement and its prefix are lawful: on each input, the meaning permits a result
 exactly when a valid arrangement and a valid prefix length give it, and the default choice is
 valid. Proof: {name}`lawful_once`; for each arrangement, the law of the block is the definition of
 {name}`prefixDigits`, and the length {lean}`0` is valid. -/
 theorem prefixOnceStep_lawful : prefixOnceStep.Lawful :=
-  lawful_once arrangeStep_lawful
+  lawful_once lawful_arrange
     { lawful := fun r₀ =>
         { meaning_iff := fun _ _ => by
             simp only [prefixBlock, prefixDigits, id, decide_eq_true_eq]
@@ -50,8 +50,8 @@ theorem prefixOnceStep_lawful : prefixOnceStep.Lawful :=
 /-- The finder of the block of {lit}`r₀`: its decoder gives the lengths of the prefixes of
 {lit}`r₀` whose digits are the result, and its candidates are all lengths. -/
 def prefixFinder (r₀ : List Nat) : Finder (prefixBlock r₀) where
-  decode _ out := (List.range (r₀.length + 1)).filter fun k => digits (r₀.take k) == out
-  candidates _ := List.range (r₀.length + 1)
+  decode _ out := .ofList ((List.range (r₀.length + 1)).filter fun k => digits (r₀.take k) == out)
+  candidates _ := .ofList (List.range (r₀.length + 1))
 
 /-- The finder of the step: the rotations of the input, and for each rotation the finder of its
 block. -/
