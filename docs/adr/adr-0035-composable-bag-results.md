@@ -547,9 +547,11 @@ A ranked result `r` is *permitted* when `∃ r', meaning r' ∧ r'.canon = r.can
   - A step can give a *decoder*, which reads its choice from the result (the record, 2a), in a
     file next to the step (D8).
   - The finder of a block (`M/Queries/Steps/Finders/BlockFinder.lean`) proposes block
-    certificates lazily. `Query.proposalsOn` gives the proposals on source rows: first the
-    proposals that use the decoders on the target result, then the other choices of the block.
-    This decision gives no contract for the sequence inside each of the two parts.
+    certificates lazily. `Query.proposalsOn` gives the proposals on source rows in two
+    passes: first a pass that the target result guides through the decoders, which is empty
+    when no decoder applies, then a pass without the target. The two passes can propose the
+    same certificate, and each proposal uses one evaluation of the limit. This decision gives
+    no contract for the sequence inside a pass.
     `Query.certificateProposals` gives the proposals of `Query.proposalsOn` when the lookup of
     the source rows of the query in the database succeeds, and only the default certificate
     when it does not. `Query.findOn` and `Query.findCertificate` search the proposals with at
