@@ -276,11 +276,13 @@ The module stays pure: its files import only the Lean core library and other fil
   - `Bag.flatMap : (α → Bag β) → Bag α → Bag β`, for joins.
   - `Bag.traverse : (α → ND β) → Bag α → ND (Bag β)`: an independent choice for each row, for
     example a pick for each group.
-  - `Bag.groupBy : (α → α → Bool) → Bag α → Bag (Bag α)`: the non-empty groups of a bag under
-    an equivalence that the caller gives, the bag form of `groups`
-    (`M/Queries/Evaluation/QueryEval.lean`). A group has no key: a reader of the grouping values
-    reads them on a row of the group (P6). Its laws need an equivalence; the comparison of the
-    grouping terms under their collations is one.
+  - `Bag.groupBy`, of a relation `same : α → α → Bool` and a proof that `same` is an
+    equivalence, from `Bag α` to `Bag (Bag α)`: the non-empty groups of a bag, the bag form of
+    `groups` (`M/Queries/Evaluation/QueryEval.lean`). The definition needs the proof (corrected
+    in slice 1): a function on bags gives one value for each arrangement of the rows, and without
+    the proof the groups can depend on the arrangement. A group has no key: a reader of the grouping
+    values reads them on a row of the group (P6). The comparison of the grouping terms under their
+    collations is an equivalence.
   - `Bag.pick : Bag α → ND α` (one member) and emptiness, if a proof needs them as names (owner
     decision 5).
 - **Relations on `ND`.** `ND.Certain m := ∃ a, m = pure a`; inclusion

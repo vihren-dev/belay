@@ -132,12 +132,16 @@ import Belay.Sqlite.Model.Bags.Canonical
 import Belay.Sqlite.Model.Bags.CanonicalUnique
 import Belay.Sqlite.Model.Bags.CanonicalLaws
 import Belay.Sqlite.Model.Bags.Choice
+import Belay.Sqlite.Model.Bags.ChoiceSamples
 import Belay.Sqlite.Model.Bags.Distinct
 import Belay.Sqlite.Model.Bags.DistinctPicks
 import Belay.Sqlite.Model.Bags.DistinctResults
 import Belay.Sqlite.Model.Bags.Equivalence
 import Belay.Sqlite.Model.Bags.ForallArrange
+import Belay.Sqlite.Model.Bags.GroupBy
+import Belay.Sqlite.Model.Bags.GroupByLaws
 import Belay.Sqlite.Model.Bags.ND
+import Belay.Sqlite.Model.Bags.NDOrder
 import Belay.Sqlite.Model.Bags.Permits
 import Belay.Sqlite.Model.Bags.Rank
 import Belay.Sqlite.Model.Bags.RankLists
@@ -148,9 +152,20 @@ import Belay.Sqlite.Model.Bags.Slice
 import Belay.Sqlite.Model.Bags.SqliteWindow
 import Belay.Sqlite.Model.Bags.SubBags
 import Belay.Sqlite.Model.Bags.TieGroups
+import Belay.Sqlite.Model.Bags.Traverse
 import Belay.Sqlite.Model.Bags.Window
 import Belay.Sqlite.Model.Bags.WindowResults
 import Belay.Sqlite.Model.Bags.WindowResultsLaws
+import Belay.Sqlite.Model.Certificates.Certainty
+import Belay.Sqlite.Model.Certificates.Chain
+import Belay.Sqlite.Model.Certificates.Check
+import Belay.Sqlite.Model.Certificates.Each
+import Belay.Sqlite.Model.Certificates.Finder
+import Belay.Sqlite.Model.Certificates.FinderCombinators
+import Belay.Sqlite.Model.Certificates.Once
+import Belay.Sqlite.Model.Certificates.Pair
+import Belay.Sqlite.Model.Certificates.Search
+import Belay.Sqlite.Model.Certificates.Step
 
 /-! SQLite states, the facts of an admitted and of a valid database, the theorems of the statements
 that keep the unique keys, supported execution, the output of each statement and the results that
@@ -160,4 +175,5 @@ structural preservation facts, the effect of a plain INSERT and of a SELECT step
 unique lookup in a partial index, and name resolution from statement syntax to resolved statements
 with its specification and laws, the success of the derived-column migration, the form checks of
 expressions and one-table reads, and query results as bags and ranked bags with the enumerations
-of their choices. -/
+of their choices, and steps that choose, with their combinators, the check with a certificate
+and finders. -/
