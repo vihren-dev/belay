@@ -53,7 +53,7 @@ theorem inProjection (db : Model.Database) (table : Table)
     (Resolved.Query.sourceAfter_first ctx db none q source _ row rfl present) rfl (by rfl)
     (fun r _ e member => by change e ∈ [Resolved.Expr.column column] at member; simp at member; subst e; rfl)
     (by simp [Resolved.Query.fails, q, projection, Resolved.Query.simple])
-    (by simp [Resolved.Query.distinctRecordsCertain, q, projection, Resolved.Query.simple])
+    (by simp [Resolved.Query.distinctRowsCertain, q, projection, Resolved.Query.simple])
   change ((Resolved.Fault.none.join (if (q.subqueryRun ctx db row).rowsCertain then
     (q.subqueryRun ctx db row).fault else .may)) != .none || false) = false
   rw [run]; rfl

@@ -207,9 +207,10 @@ milestone record gives them the status unknown, with no point, until they are ch
   (no reflexivity at `.permitted`, by design).
 - `balance_of_bounds` gives up `Holds` entirely. The new conclusion says only "does not fail and
   does not stop".
-- For a subquery, `Query.subqueryRun_of_certainRows` needs only row certainty. The record
-  test can narrow the certainty flags for readers that observe the order of the kept records.
-  The two laws with the record premise still give the simpler window flags.
+- For a subquery, `Query.subqueryRun_clean` and `Query.subqueryRun_of_faultless` require
+  certainty of the projected rows. The first-row and derived-source flags also test the
+  records when the limit is nonzero or absent. The first-column flag needs only window
+  certainty when the query has no limit and its offset is zero.
 - `Resolved.Query.described` moved from QueryOutputFacts.lean to QueryReadiness.lean with a new
   definition (`readyWith`). The name is kept, the meaning changed.
 - Decision instances `Sql.decidableCheck`, `OutputChoice.decidableChecked`,

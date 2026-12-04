@@ -41,12 +41,14 @@ theorem countOne_run (db : Database) (parameters : List Value) (name : Identifie
     (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet parameters)
       row expression (by simpa using List.all_eq_true.mp plain expression member))
     (by simp [Resolved.Query.fails, Resolved.Query.countOf, Resolved.Aggregate.fails])
-    (by simp [Resolved.Query.distinctRecordsCertain, Resolved.Query.countOf])
+    (by simp [Resolved.Query.distinctRowsCertain, Resolved.Query.countOf])
   have records := fun rows => Resolved.records_ungrouped (Resolved.EvalContext.bound parameters)
     (query := Resolved.Query.countOf [.first position] condition text) rfl rfl rfl rows
   rw [run]
   simp only [Resolved.Query.results, Resolved.Query.uniqueRecords, Resolved.Query.windowCertain, records]
-  simp [Resolved.SubqueryRun.count, Resolved.certainCut, Resolved.Query.groupRecord, Resolved.Query.countOf,
+  simp [Resolved.Query.distinctRecordsCertain,
+    Resolved.SubqueryRun.count, Resolved.certainCut, Resolved.Query.groupRecord,
+    Resolved.Query.countOf,
     Resolved.Aggregate.eval, Resolved.countMatching, Resolved.filtered, Resolved.outerCells, Bags.stableSort,
     Bags.insertStable]
 

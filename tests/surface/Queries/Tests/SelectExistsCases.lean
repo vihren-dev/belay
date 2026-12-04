@@ -103,26 +103,50 @@ private def distinctByG : Resolved.Query :=
     orderBy := [{ key := .expression (.column 1), descending := false, collation := .binary }],
     offset := 0, limit := none }
 
-/-- {name}`Resolved.Query.subqueryRun_of_certainRows` gives a faultless true EXISTS on
-{name}`sortKeys`, where the result rows pass the DISTINCT test and the whole records fail it. -/
+/-- {name}`Resolved.Query.subqueryRun_of_faultless` gives the rows in sample order.
+The first-column bag is certain. The first row and derived source are uncertain.
+{name}`Resolved.Expr.exists` still gives one without a fault. -/
 example :
     let ctx := Resolved.EvalContext.bound []
     let rows := sortKeys.scanAt 0
     let stmt := Resolved.EvalContext.statement [] sortKeys.raw [distinctByG]
     distinctByG.distinctRowsCertain ctx rows = true ∧
       distinctByG.distinctRecordsCertain ctx rows = false ∧
+      (distinctByG.subqueryRun ctx sortKeys.raw []).rows = [[.integer 2], [.integer 1]] ∧
+      (distinctByG.subqueryRun ctx sortKeys.raw []).firstCertain = false ∧
+      (distinctByG.subqueryRun ctx sortKeys.raw []).sourceCertain = false ∧
+      (distinctByG.subqueryRun ctx sortKeys.raw []).rowsCertain = true ∧
       (Resolved.Expr.exists 0).eval stmt [] = .integer 1 ∧
       ((Resolved.Expr.exists 0).evaluate stmt []).2 = .none := by
   dsimp only
   refine ⟨by decide +kernel, by decide +kernel, ?_⟩
   let ctx := Resolved.EvalContext.bound []
   let source := (distinctByG.sourceAfter ctx [] sortKeys.raw).get (by decide +kernel)
-  have run := Resolved.Query.subqueryRun_of_certainRows ctx sortKeys.raw [] none
-    (query := distinctByG) (bound := distinctByG) (source := source) rfl rfl rfl rfl
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  have plain : distinctByG.expressions.all (!·.any Resolved.Expr.isFallibleCall) = true := by
+    decide +kernel
+  have run := Resolved.Query.subqueryRun_of_faultless ctx sortKeys.raw [] none
+    (query := distinctByG) (source := source) rfl rfl rfl rfl rfl plain
+    (fun row _ e member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet [])
+      row e (by simpa using List.all_eq_true.mp plain e member))
+    (by decide +kernel) (by decide +kernel)
   rw [Resolved.Expr.eval_exists, Resolved.Expr.fault_exists, Resolved.EvalContext.statement_one,
     run]
-  exact ⟨by decide +kernel, rfl⟩
+  decide +kernel
+
+/-- Two groups give equal projected rows with different sort keys under BINARY. -/
+private def groups : Database := db! r"
+  CREATE TABLE s(c TEXT COLLATE NOCASE, g, n);
+  INSERT INTO s VALUES ('A',2,2), ('A',1,0), ('a',1,2), ('B',3,2);"
+
+/-- The grouped DISTINCT of corpus 59 is readable by EXISTS. A derived source that reads
+its order leaves the outer query unmodeled. -/
+example :
+    Holds (sql "SELECT EXISTS (SELECT DISTINCT +c AS k, max(n) FROM s
+      GROUP BY 1,g ORDER BY +c COLLATE BINARY)") groups ∧
+    ((groups.run (sql "SELECT group_concat(k) FROM (SELECT DISTINCT +c AS k, max(n)
+      FROM s GROUP BY 1,g ORDER BY +c COLLATE BINARY)")).outputs.any
+        (· matches .unmodeled _)) = true := by
+  decide +kernel
 
 #print axioms witness_run
 #print axioms witness_empty
