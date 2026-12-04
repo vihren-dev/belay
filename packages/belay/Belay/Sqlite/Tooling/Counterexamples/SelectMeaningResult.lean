@@ -7,48 +7,19 @@ namespace Belay.Sqlite
 
 open Model
 
-/-- For any ready covered query, every result of the statement step satisfies a property
-if the canonical form of each result in the query meaning satisfies it. This includes the
-sample of a permitted output. Proof sketch: {name}`runScriptStep_query_meaning` identifies
-the results. At a permitted output, {name}`runScriptPermits_of_output` admits the sample. -/
-theorem step_returnsResult_of_meaning {connection : Connection} {statement : Syntax.Statement}
-    {parameters : List Value} {selected : Resolved.Query} {nested : List Resolved.Query}
-    {after : ResolveState} {value : Int} {clock : Option Clock} {index : Nat}
-    (resolved : resolveStatement runContext connection.resolveState statement =
-      .ok (.query selected nested, after))
-    (clocked : statementClock clock index (.query selected nested) = some value)
-    (known : connection.state.counters.firstUnknown
-      (Resolved.Statement.query selected nested).counterReads = none)
-    (covered : selected.coveredWith nested = true)
-    (ready : selected.readiness (connection.queryContextAt value parameters selected nested)
-      connection.state.database = .noneFails)
-    {property : Bags.Ranked (List Value) → Prop}
-    (each : ∀ result, selected.meaning (connection.queryContextAt value parameters selected nested)
-      connection.state.database none result → property result.canon) :
-    (runScriptStep runContext clock index connection statement parameters).output.returnsResult
-      (runScriptPermits runContext clock index connection statement parameters) property := by
-  obtain ⟨output, next, others, step, ⟨sample, shows⟩, admits⟩ :=
-    runScriptStep_query_meaning resolved clocked known covered ready
-  have holds result (allowed : (output = .rows result ∨
-      ∃ choices, output = .oneOf choices ∧ result ∈ choices) ∨
-        runScriptPermits runContext clock index connection statement parameters result) :
-      property result := by
-    obtain ⟨meant, meaning, rfl⟩ := (admits result).mp allowed
-    exact each meant meaning
-  rw [step]
-  rcases shows with rfl | rfl | ⟨rest, rfl⟩
-  · exact holds sample (.inl (.inl rfl))
-  · exact ⟨holds sample (.inr (runScriptPermits_of_output (by rw [step]; rfl))),
-      fun result permitted => holds result (.inr permitted)⟩
-  · exact ⟨List.cons_ne_nil _ _, fun result member =>
-      holds result (.inl (.inr ⟨_, rfl, member⟩))⟩
+/-- For any database, environment and script with one SELECT, assume:
+* The database shares the supplied catalog. The statement resolves on that catalog to a
+  calm query without subqueries or a compound.
+* The only source is the table at the given catalog position. The window has literal bounds.
+* The overflow test gives {lean}`some false` on the scan with the bound parameters.
+* The property holds for the canonical form of every ranked result in the block meaning
+  on the bag of the scan in that context.
 
-/-- Suppose a single SELECT resolves on a shared catalog to a calm query of one table.
-Its window is literal and its overflow test on the scan gives {lean}`some false`. Then its
-run satisfies any ranked result property that holds for the canonical form of every result
-in the block meaning on the scan. Use a property on arrangements to check every output list.
-Proof sketch: {name}`Connection.readyRead_of_catalog` supplies the resolution and readiness.
-Apply {name}`step_returnsResult_of_meaning` and substitute the scanned source. -/
+Then the run returns a result with the property ({name}`Run.returnsResult`). This covers the
+sample and every admitted result of a permitted output.
+Proof sketch: {name}`Connection.readyRead_of_catalog` supplies resolution and readiness.
+{name}`runScriptStep_query_meaning` identifies each listed or admitted result with a canonical
+block result, and {name}`runScriptPermits_of_output` includes the permitted sample. -/
 theorem Run.query_returns_ready_catalog {script : Script} {one : script.statements.length = 1}
     {statement : Syntax.Statement} {parameters : List Value}
     (head : script.statements = [(statement, parameters)])
@@ -78,11 +49,22 @@ theorem Run.query_returns_ready_catalog {script : Script} {one : script.statemen
   have entry : script.statements[0]'(by rw [one]; decide) = (statement, parameters) := by
     simp [head]
   rw [entry]
-  apply step_returnsResult_of_meaning resolvedHere (by simp [statementClock, calm.readsClock])
-    ready.known covered ready.readiness
-  intro result meaning
-  rw [context] at meaning
-  exact each result ((Resolved.Query.meaning_iff (by rw [sources]; rfl)
-    found result).mp meaning)
+  obtain ⟨output, next, others, step, ⟨sample, shows⟩, admits⟩ :=
+    runScriptStep_query_meaning resolvedHere (by simp [statementClock, calm.readsClock])
+      ready.known covered ready.readiness (index := 0) (clock := env.clock)
+  have holds result (allowed : (output = .rows result ∨
+      ∃ choices, output = .oneOf choices ∧ result ∈ choices) ∨
+      runScriptPermits runContext env.clock 0 (db.raw.connection env.counters)
+        statement parameters result) : property result := by
+    obtain ⟨meant, meaning, rfl⟩ := (admits result).mp allowed
+    rw [context] at meaning
+    exact each meant ((Resolved.Query.meaning_iff (by rw [sources]; rfl) found meant).mp meaning)
+  rw [step]
+  rcases shows with rfl | rfl | ⟨rest, rfl⟩
+  · exact holds sample (.inl (.inl rfl))
+  · exact ⟨holds sample (.inr (runScriptPermits_of_output (by rw [step]; rfl))),
+      fun result permitted => holds result (.inr permitted)⟩
+  · exact ⟨List.cons_ne_nil _ _, fun result member =>
+      holds result (.inl (.inr ⟨_, rfl, member⟩))⟩
 
 end Belay.Sqlite
