@@ -95,10 +95,10 @@ negative examples of the retired query-form theorems.
 | A04 | Plain projection preserves source length and duplicates; filtering bounds length | A row-wise property does not imply cardinality or distinctness |
 | A05 | Inner join produces matching concatenated rows; a supplied unique/existing match gives a cardinality theorem | Multiple matches multiply rows; missing match can remove rows |
 | A06 | LEFT, RIGHT and FULL join facts identify matched versus NULL-extended rows | Non-nullness on the optional side is not inferred from its table constraint |
-| A07 | GROUP BY, with a column and with an expression term, gives a partition with modeled key equivalence, multiplicity and nonempty groups; a grouped scalar column reads `Query.groupRow`, or the first row when it is in `Query.firstRowColumns`; a sort key that names a result column reads the projected output | Raw Value equality does not follow from collated key equality; a key that can fail is a fault obligation; the row of a group is the model's one result, not a native guarantee where the plan decides it (issue #309) |
+| A07 | For a column key or an expression key, each permitted result lists one key and count per nonempty group, in descending count order. The key comes from a member of the group. | NOCASE can group different spellings. The fallible grouping key in the fixture gives an unmodeled run. |
 | A08 | COUNT(*) without GROUP BY is one output row, including zero on empty input; grouped empty input returns no groups | Empty source does not imply empty aggregate output |
-| A09 | COUNT(x)=COUNT(*) under a non-NULL premise; SUM/MIN/MAX empty and NULL cases | SUM needs an overflow premise; MIN/MAX use modeled comparison, and a `min` or `max` call decides the row that the other columns read (`Query.deciding`) |
-| A10 | HAVING, evaluated on `Query.groupRow`, keeps exactly groups with a true condition, including COUNT-based conditions | NULL HAVING does not retain a group; where SQLite's plan decides the row of a group, native SQLite can keep a different set of groups, so the case is a model claim (issue #309) |
+| A09 | COUNT(customer) equals COUNT(*) for the NOT NULL column. MIN(amount) gives the least amount on nonempty input. The fixtures check empty and all-NULL inputs. When no order overflows, SUM gives the sum for some input order. | When every order overflows, SUM fails. The cancellation fixture has order-dependent overflow. For grouped MIN on the mixed fixture, the bare customer column can have either spelling of the group key. |
+| A10 | For HAVING COUNT(*) > 1, each permitted result lists exactly the groups with more than one row, with the count and a key from a group member. | On the mixed fixture, HAVING NULL gives no rows. The binary spelling test on a group member gives either no rows or one row with count 2. |
 | A11 | Scalar projection combines copied columns, parameters and a modeled arithmetic/CASE expression | Expression value alone does not discharge its failure obligation |
 | A12 | DISTINCT establishes uniqueness under its actual collations and preserves a suitable row property | Different but SQL-equal representations do not imply raw equality or a fixed representative |
 | A13 | ORDER BY establishes modeled ordering and preserves cardinality and row properties | Sort expressions need not occur in SELECT outputs |
@@ -112,8 +112,8 @@ negative examples of the retired query-form theorems.
 | A21 | Read after a preceding statement uses its reached database and full execution context | Initial-state facts cannot be reused after a relevant update without proof |
 | A22 | Context-dependent read has explicit clock/counter premises and a context-preserving result proof | Default-environment proof is not generalized to every environment automatically |
 
-A09 must also exercise at least one non-count aggregate family beyond SUM/MIN/MAX
-through its generic rule, such as GROUP_CONCAT or a JSON aggregate. All remaining
+A09 checks GROUP_CONCAT. Each permitted result joins the customers in some input order,
+or gives NULL for empty input. All remaining
 aggregate and expression constructors require semantic rules and a checked
 decomposition test even where automatic closure needs a user lemma. This permits
 specialized arithmetic solvers without silently excluding model constructors.
