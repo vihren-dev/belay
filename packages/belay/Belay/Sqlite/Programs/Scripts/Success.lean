@@ -104,7 +104,7 @@ theorem Succeeds.not_of_failure {α : Type} {program : Sql α} {predicate : Data
 /-- The condition {name}`Sql.ExecutionSucceeds` is decidable when the continuation is: in the
 kernel for each output but {name}`Output.permitted`, whose condition quantifies over results that
 are not listed. That case uses classical logic, so the instance is not compiled;
-{lit}`Sql.succeedsFromWithoutPermitted` is the compiled check. -/
+use {lit}`Check.SufficientTest.succeedsFrom` in compiled code. -/
 noncomputable instance Sql.decidableExecutionSucceeds (permits : Bags.Ranked (List Value) → Prop)
     (continuation : Output → Prop) [DecidablePred continuation] (output : Output) :
     Decidable (Sql.ExecutionSucceeds permits continuation output) := by

@@ -4,8 +4,8 @@ set_option doc.verso true
 
 /-! A permitted output ({name}`Belay.Sqlite.Model.Output.permitted`, ADR 0035 D9) built by hand.
 Its condition is about every result that a predicate holds for, so the claims here are proved by
-hand over the predicate. The compiled checks give false at such an output, and {lit}`decide` does
-not close such a claim. -/
+hand over the predicate. The compiled check tests its raw branch. The kernel uses classical decision
+for the unlisted branches. -/
 
 namespace PermittedOutputs
 open Belay.Sqlite Belay.Sqlite.Model
@@ -51,12 +51,17 @@ theorem execution_succeeds :
     Sql.ExecutionSucceeds permits (fun selected => selected ≠ .rows []) sample :=
   ⟨rfl, checked⟩
 
--- The compiled checks give false at a permitted output, whatever the test of the observations.
--- Below, `decide` fails on the claim, and its message names the classical decision of permitted
--- results (`PermittedResults.decideClassically`).
-#guard !(OutputChoice.checkedWithoutPermitted (fun _ => true) sample)
-#guard !(Sql.executionSucceedsWithoutPermitted (fun _ => true) sample)
-#guard OutputChoice.checkedWithoutPermitted (fun _ => true) (.oneOf [one, two])
+-- A passing raw continuation leaves an unlisted choice undecided. A failing raw continuation
+-- refutes the check. A listed choice with passing continuations passes.
+open Check in
+#guard (SufficientTest.choices permits (fun _ => True) (fun _ => inferInstance) sample).outcome ==
+  TestOutcome.undecided
+open Check in
+#guard (SufficientTest.choices permits (fun _ => False) (fun _ => inferInstance) sample).outcome ==
+  TestOutcome.fails
+open Check in
+#guard (SufficientTest.choices permits (fun _ => True) (fun _ => inferInstance)
+  (.oneOf [one, two])).outcome == TestOutcome.holds
 
 /--
 error: Tactic `decide` failed for proposition

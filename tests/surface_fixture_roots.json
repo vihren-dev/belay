@@ -52,7 +52,7 @@
     "TwoStateAssertionExamples"
   ],
   "surfaceChecks": [
-    "CandidateConstraints", "CandidateShares", "CheckDefaultBudget", "CheckPermittedScreen",
+    "CandidateConstraints", "CandidateShares", "CheckContextScreens", "CheckDefaultBudget", "CheckPermittedScreen",
     "CheckScreenFixture", "CounterexampleCertificates", "CounterexampleCheckCommand",
     "CounterexampleCheckOptions", "CounterexampleCheckTactic", "CounterexampleInference",
     "CounterexampleReadable", "CounterexampleSamples", "CounterexampleSearch",

@@ -81,8 +81,8 @@ theorem Sql.check_continued {α : Type} {statement values} {rest : Output → Sq
 /-- The condition {name}`OutputChoice.Checked` is decidable when the predicate is: in the kernel
 for each output but {name}`Output.permitted`, whose condition quantifies over results that are
 not listed. That case uses classical logic, so the kernel cannot evaluate it, and the instance
-is not compiled; {lit}`Sql.checkWithoutPermitted` is the compiled check. Use it through
-{lit}`Sql.decidableCheck`. -/
+serves the kernel decision {lit}`Sql.decidableCheck`. For compiled tests use
+{lit}`Check.SufficientTest.check`. -/
 noncomputable instance OutputChoice.decidableChecked (permits : Bags.Ranked (List Value) → Prop)
     (predicate : Output → Prop) [DecidablePred predicate] (actual : Output) :
     Decidable (OutputChoice.Checked permits predicate actual) := by

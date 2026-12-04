@@ -68,5 +68,22 @@ def test_screen_reports_permitted_runs_as_undecided(runtime_root: Path, tmp_path
     false_answer(blocks["tested-premise"])
     false_answer(blocks["negation"])
     false_answer(blocks["late-counterexample"])
+    for label in ("post-reached", "post-context", "initial-context"):
+        assert "(no rows)" in false_answer(blocks[label]), blocks[label]
     assert result.stdout.count("[sql.check.samples] Generate candidates") == 2, result.stdout
     assert "error" not in result.stdout.lower(), result.stdout
+
+
+@pytest.mark.timeout(200)
+def test_context_screens_and_compiled_query_claims(runtime_root: Path, tmp_path: Path) -> None:
+    """Check.compileScreens reads one- and two-state row assertions and a migration domain.
+    Holds.test, Empty.test and Fails.test compute the listed and permitted outcomes."""
+    result = run_command(surface_command(runtime_root, fixture_file("CheckContextScreens.lean"),
+                                         tmp_path), cwd=tmp_path, timeout=180)
+    assert result.returncode == 0, result.diagnostic()
+    assert "SQL check: unknown; the check cannot decide the claim" in result.stdout, result.stdout
+    assert "Prove the claim with sql_run or sql_select" in result.stdout, result.stdout
+    assert "SQL check: false." in result.stdout and "filtered: permitted []" in result.stdout
+    outcomes = result.stdout.replace("Belay.Sqlite.Check.TestOutcome.", "")
+    assert "[(fails, holds, fails), (undecided, fails, fails), (fails, undecided, fails)]" in \
+        " ".join(outcomes.split()), outcomes

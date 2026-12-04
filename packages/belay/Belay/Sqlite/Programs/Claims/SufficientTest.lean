@@ -1,14 +1,9 @@
-import Belay.Sqlite.Programs.Claims.SucceedsWithoutPermitted
-import Belay.Sqlite.Programs.Claims.ListsOutputsDecision
-import Belay.Sqlite.Programs.Reasoning.MigrationPattern
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 
-/-! The compiled tests that the screen of a claim uses ({lit}`Check.screenTerm`). A test says that
-its proposition holds, that it is false, or that the test cannot decide it, and each of the first
-two answers comes with a proof. Programs need such tests: the decisions of
-{name}`Belay.Sqlite.Sql.check` and {name}`Belay.Sqlite.Sql.SucceedsFrom` are classical at an
-output {name}`Belay.Sqlite.Model.Output.permitted` (ADR 0035 D9) and are not compiled. -/
+/-! Sound three-valued tests for propositions about SQLite. The caller can use the proof
+attached to either definite outcome. -/
 
 namespace Belay.Sqlite.Check
 
@@ -26,13 +21,6 @@ inductive TestOutcome where
   deriving DecidableEq, Repr, Inhabited
 
 namespace TestOutcome
-
-/-- The outcome of a Boolean test that is exact when {lit}`exact` is true: holds when the test
-passes, else fails when the test is exact, else undecided. For example,
-{assert}`TestOutcome.ofTests false true = .fails` and
-{assert}`TestOutcome.ofTests false false = .undecided`. -/
-def ofTests (passes exact : Bool) : TestOutcome :=
-  if passes then .holds else if exact then .fails else .undecided
 
 /-- The outcome of a negation: holds and fails change places, undecided stays. -/
 def not : TestOutcome → TestOutcome
@@ -69,17 +57,6 @@ when the premise does not fail. For example,
 @[macro_inline] def implies (premise conclusion : TestOutcome) : TestOutcome :=
   premise.not.or conclusion
 
-/-- For all flags: {name}`ofTests` holds exactly when the test passes. Proof sketch: check the
-four values of the two flags. -/
-theorem ofTests_eq_holds {passes exact : Bool} : ofTests passes exact = .holds ↔ passes = true := by
-  cases passes <;> cases exact <;> decide
-
-/-- For all flags: {name}`ofTests` fails exactly when the test does not pass and is exact. Proof
-sketch: check the four values of the two flags. -/
-theorem ofTests_eq_fails {passes exact : Bool} :
-    ofTests passes exact = .fails ↔ passes = false ∧ exact = true := by
-  cases passes <;> cases exact <;> decide
-
 end TestOutcome
 
 /-- A compiled test of a proposition. Its outcome {name}`TestOutcome.holds` proves the proposition,
@@ -101,41 +78,13 @@ class SufficientTest (proposition : Prop) where
 priority, so that the tests below replace the decisions that are not compiled. -/
 instance (priority := low) SufficientTest.ofDecidable (proposition : Prop) [Decidable proposition] :
     SufficientTest proposition :=
-  ⟨.ofTests (decide proposition) true,
-    fun outcome => of_decide_eq_true (TestOutcome.ofTests_eq_holds.mp outcome),
-    fun outcome => of_decide_eq_false (TestOutcome.ofTests_eq_fails.mp outcome).1⟩
+  ⟨if proposition then .holds else .fails, by split <;> simp_all, by split <;> simp_all⟩
 
-/-- The test of a check of a program is {name}`Sql.checkWithoutPermitted`. It is exact for runs
-whose outputs list their results ({name}`Sql.checkWithoutPermitted_iff_of_listed`), which
-{name}`Sql.listsOutputsFrom` decides; other runs are undecided when the compiled check is false. -/
-instance SufficientTest.check {α : Type} (program : Sql α) (post : α → ExecutionContext → Prop)
-    [∀ value state, Decidable (post value state)] (state : ExecutionContext) :
-    SufficientTest (program.check post state) :=
-  ⟨.ofTests (program.checkWithoutPermitted post state)
-      (program.listsOutputsFrom state.clock state.index state.connection),
-    fun outcome => Sql.check_of_checkWithoutPermitted (TestOutcome.ofTests_eq_holds.mp outcome),
-    fun outcome holds => by
-      have ⟨passes, listed⟩ := TestOutcome.ofTests_eq_fails.mp outcome
-      have exact := Sql.checkWithoutPermitted_iff_of_listed (post := post)
-        ((Sql.listsOutputsFrom_iff _ _ _ _).mp listed)
-      simp [exact.mpr holds] at passes⟩
-
-/-- The test of success of a program is {name}`Sql.succeedsFromWithoutPermitted`. It is exact for
-runs whose outputs list their results ({name}`Sql.succeedsFromWithoutPermitted_iff_of_listed`),
-which {name}`Sql.listsOutputsFrom` decides; other runs are undecided when the compiled check is
-false. -/
-instance SufficientTest.succeedsFrom {α : Type} (program : Sql α) (clock : Option Clock)
-    (index : Nat) (connection : Connection) :
-    SufficientTest (program.SucceedsFrom clock index connection) :=
-  ⟨.ofTests (program.succeedsFromWithoutPermitted clock index connection)
-      (program.listsOutputsFrom clock index connection),
-    fun outcome =>
-      Sql.succeedsFrom_of_succeedsFromWithoutPermitted (TestOutcome.ofTests_eq_holds.mp outcome),
-    fun outcome holds => by
-      have ⟨passes, listed⟩ := TestOutcome.ofTests_eq_fails.mp outcome
-      have exact := Sql.succeedsFromWithoutPermitted_iff_of_listed
-        ((Sql.listsOutputsFrom_iff _ _ _ _).mp listed)
-      simp [exact.mpr holds] at passes⟩
+/-- Apply a test to an equivalent claim. Both claims have the same outcome. -/
+@[instance_reducible] def SufficientTest.transfer {p q : Prop} (test : SufficientTest p)
+    (law : p ↔ q) : SufficientTest q :=
+  ⟨test.outcome, fun h => law.mp (test.holds_of_outcome h),
+    fun h proof => test.false_of_outcome h (law.mpr proof)⟩
 
 /-- The test of a negation swaps the outcomes holds and fails of the test of its part
 ({name}`TestOutcome.not`). -/
@@ -148,7 +97,7 @@ instance SufficientTest.not (proposition : Prop) [test : SufficientTest proposit
 
 /-- The test of a conjunction combines the tests of its parts by {name}`TestOutcome.and`: it fails
 when one part fails, also when the other part is undecided. -/
-instance SufficientTest.and (first second : Prop) [firstTest : SufficientTest first]
+@[macro_inline] instance SufficientTest.and (first second : Prop) [firstTest : SufficientTest first]
     [secondTest : SufficientTest second] : SufficientTest (first ∧ second) :=
   ⟨firstTest.outcome.and secondTest.outcome, fun outcome => by
     revert outcome firstTest secondTest
@@ -186,13 +135,5 @@ instance SufficientTest.implies (premise conclusion : Prop) [premiseTest : Suffi
     revert outcome premiseTest conclusionTest
     intro ⟨one, holdsOne, _⟩ ⟨two, _, failsTwo⟩
     cases one <;> cases two <;> simp_all [TestOutcome.implies, TestOutcome.or, TestOutcome.not]⟩
-
-/-- The test of the domain of a migration ({name}`Migration.Domain`) is the test of its predicate
-and the test of success of the migration. -/
-instance SufficientTest.domain {μ : Type} (migration : Sql μ) (pre : ExecutionContext → Prop)
-    [DecidablePred pre] (state : ExecutionContext) :
-    SufficientTest (Migration.Domain migration pre state) :=
-  inferInstanceAs (SufficientTest (pre state ∧
-    migration.SucceedsFrom state.clock state.index state.connection))
 
 end Belay.Sqlite.Check
