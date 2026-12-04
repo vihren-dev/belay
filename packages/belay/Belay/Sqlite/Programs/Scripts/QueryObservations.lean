@@ -92,7 +92,7 @@ theorem Script.returnsError_of_outputOn {script : Script} (query : script.isQuer
 
 /-- For every query script, database and output of the script on the database: {name}`Holds` of the
 script holds exactly when the output is rows that are not empty, or a nonempty choice of results of
-which none is empty, or a permitted output whose meaning admits only nonempty results
+which none is empty, or a permitted output with a row in the sample and each admitted result
 ({name}`Output.hasRows`); an error, done or unmodeled output gives false. Proof sketch:
 {name}`Script.returnsResult_of_outputOn` and {name}`Output.hasRows_iff_returnsResult`. -/
 theorem Holds.iff_of_outputOn {script : Script} {db : Database} {output : Output}
@@ -103,7 +103,8 @@ theorem Holds.iff_of_outputOn {script : Script} {db : Database} {output : Output
 
 /-- For every query script, database and output of the script on the database: {name}`Empty` of the
 script holds exactly when the output is empty rows, or a nonempty choice of results of which each is
-empty, or a permitted output whose meaning admits only empty results ({name}`Output.hasNoRows`);
+empty, or a permitted output with an empty sample and only empty admitted results
+({name}`Output.hasNoRows`);
 an error, done or unmodeled output gives false. Proof sketch:
 {name}`Script.returnsResult_of_outputOn` and {name}`Output.hasNoRows_iff_returnsResult`. -/
 theorem Empty.iff_of_outputOn {script : Script} {db : Database} {output : Output}

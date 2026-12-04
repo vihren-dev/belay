@@ -142,7 +142,7 @@ example : (plain.run (query distinctCustomers distinctCustomers_one)).returnsBag
     (swapped.run (query distinctCustomers distinctCustomers_one)).returnsResult
       (fun _ => True) := by
   refine ⟨by decide +kernel, by decide +kernel, by decide +kernel, ?_, ?_⟩
-  all_goals exact ⟨by decide +kernel, fun _ _ => trivial⟩
+  all_goals exact ⟨by decide +kernel, trivial, fun _ _ => trivial⟩
 
 #print axioms distinctQuery_outputs
 #print axioms distinct_rule

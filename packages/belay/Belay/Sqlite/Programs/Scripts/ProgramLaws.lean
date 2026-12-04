@@ -74,37 +74,25 @@ theorem Script.run_database_valid (script : Script) (db : Database) (env : Env) 
     ⟨db.valid, fun _ same => by simp [Database.Raw.connection] at same⟩ _
     (runScriptFrom_mem_runScriptAllFrom runContext env.clock 0 _ script.statements)).1
 
-/-- If the model run of any script displays a permitted sample first, the first statement
-permits that sample. Proof sketch: rewrite {name}`Sql.runFrom_sampled` with
-{name}`Sql.runFrom_send` to obtain the same first output. -/
-theorem Script.run_sampled (script : Script) (clock : Option Clock) (index : Nat)
-    (connection : Connection) (r : Bags.Ranked (List Value)) :
-    (runScriptFrom runContext clock index connection script.statements).outputs.head? =
-        some (.permitted r) → (send script).firstPermits clock index connection r := by
-  simpa only [send, Sql.runFrom_send, SqlRun.ofScript] using
-    (send script).runFrom_sampled clock index connection r
-
 /-- For every database, script and environment, the public script run bundles the model's
-script result with its validity and sample proofs, preserving every field. Proof sketch:
+script result with its validity proof, preserving every field. Proof sketch:
 {name}`Sql.runFrom_send` identifies the results. Proof irrelevance identifies the proofs. -/
 theorem Database.run_script (db : Database) (script : Script) (env : Env) :
     db.run script env = Run.ofValid db
       (SqlRun.ofScript (runScriptFrom runContext env.clock 0 (db.raw.connection env.counters) script.statements))
       (Script.run_database_valid script db env)
-      ((send script).firstPermits env.clock 0 (db.raw.connection env.counters))
-      (script.run_sampled env.clock 0 (db.raw.connection env.counters)) := by
+      ((send script).firstPermits env.clock 0 (db.raw.connection env.counters)) := by
   unfold Database.run Sql.run
   simp only [show Runnable.toSql script = sendStatements script.statements from rfl,
       Sql.runFrom_send, send]
 
 /-- For every database and script, its public default run bundles the model's default run
-with its validity and sample proofs. Proof sketch: apply {name}`Database.run_script`
+with its validity proof. Proof sketch: apply {name}`Database.run_script`
 in the default environment. -/
 theorem Database.run_script_default (db : Database) (script : Script) :
     db.run script = Run.ofValid db (SqlRun.ofScript (db.raw.run script))
       (Script.run_database_valid script db Env.default)
-      ((send script).firstPermits none 0 db.raw.connection)
-      (script.run_sampled none 0 db.raw.connection) :=
+      ((send script).firstPermits none 0 db.raw.connection) :=
   Database.run_script db script Env.default
 
 /-- For every program, database and environment, the public run's outputs are exactly the

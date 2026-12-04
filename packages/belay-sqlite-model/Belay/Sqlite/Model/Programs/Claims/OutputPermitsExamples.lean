@@ -98,8 +98,19 @@ example : let permits := fun r => r = [] ∨ r = [Bags.Bag.ofList [[.integer 1],
     permittedBag.Equivalent permits permits permittedBag ∧
       ¬ permittedBag.returnsResult permits (·.toBag.card ≠ 0) ∧
       ¬ permittedBag.returnsResult permits (·.toBag.card = 0) := by
-  refine ⟨Output.Equivalent.refl _ _, fun each => each [] (Or.inl rfl) rfl, fun each => ?_⟩
-  exact (by decide : (2 : Nat) ≠ 0) (each _ (Or.inr rfl))
+  refine ⟨Output.Equivalent.refl _ _, fun each => each.2 [] (Or.inl rfl) rfl, fun each => ?_⟩
+  exact (by decide : (2 : Nat) ≠ 0) each.1
+
+/-- The sample refutes a false property even when the predicate admits no result. -/
+example (sample : Bags.Ranked (List Value)) :
+    ¬ (Output.permitted sample).returnsResult (fun _ => False) (fun _ => False) :=
+  fun claimed => claimed.1
+
+/-- Row presence and row absence exclude each other for every predicate and output. -/
+example (permits : Bags.Ranked (List Value) → Prop) (output : Output) :
+    ¬ (output.hasRows permits = true ∧ output.hasNoRows permits = true) := by
+  rintro ⟨rows, empty⟩
+  simp [output.hasRows_not_hasNoRows permits rows] at empty
 
 example : permittedBag ≠ unordered := by decide +kernel
 

@@ -165,15 +165,14 @@ def broken : Database.Raw :=
 def deleteZeta : Script := sql r"DELETE FROM invoices WHERE id = 2" ++ ids
 
 -- The raw API still runs a database without a validity proof. Its outputs are unchanged;
--- a bundled result needs proofs of final validity and permission for any first sample.
+-- a bundled result needs a proof of final validity.
 example : broken.Admitted Profile.pinned ∧ ¬broken.NotNull ∧ ¬broken.Valid Profile.pinned := by decide +kernel
 example : (broken.run deleteZeta).outputs = [.done 1, Output.ordered [[1]]] := by decide +kernel
 -- Deleting the invalid row repairs the database, which can then be bundled with its proof.
 example :
     let repair := sql r"DELETE FROM invoices WHERE id = 1" ++ ids
     (Run.ofValid shop (SqlRun.ofScript (broken.run repair)) (by decide +kernel)
-      ((send repair).firstPermits none 0 broken.connection)
-      (repair.run_sampled none 0 broken.connection)).outputs =
+      ((send repair).firstPermits none 0 broken.connection)).outputs =
       [.done 1, Output.ordered [[2]]] := by decide +kernel
 example : (broken.run (sql r"INSERT INTO invoices (id, customer, amount) VALUES (3, 'kay', 5)")).outputs =
     [.unmodeled Belay.Sqlite.Model.unmodeledHere] := by decide +kernel

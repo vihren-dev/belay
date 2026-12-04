@@ -62,8 +62,8 @@ for every result that SQLite may give for it. In terms of the formula: the run o
 {lit}`db` in the default environment returns a result whose bag of rows ({name}`Bags.Ranked.toBag`)
 is not empty ({name}`Run.returnsResult`): the run does not stop, and its one output is
 {name}`Output.rows` with at least one row, or a nonempty {name}`Output.oneOf` in which each result
-has at least one row, or {name}`Output.permitted` whose meaning gives at least one row in
-each result. It does not hold when the
+has at least one row, or {name}`Output.permitted` with a row in the sample and in each result of
+its meaning. It does not hold when the
 output is {name}`Output.unmodeled`, for example for a query that reads the clock. For example, on a
 table {lit}`invoices` with a row of amount 0, {lit}`Holds (sql r"SELECT 1 FROM invoices WHERE amount = 0") db`. -/
 abbrev Holds (q : Script) (db : Database) (_query : q.isQuery = true := by check_query) : Prop :=
@@ -74,7 +74,7 @@ result that SQLite may give for it. In terms of the formula: the run of {lit}`q`
 default environment returns a result whose bag of rows ({name}`Bags.Ranked.toBag`) is empty
 ({name}`Run.returnsResult`): the run does not stop, and its one output is {name}`Output.rows`
 without rows, or a nonempty {name}`Output.oneOf` in which each
-result has no row, or {name}`Output.permitted` whose meaning admits only empty results.
+result has no row, or {name}`Output.permitted` with an empty sample and only empty admitted results.
 It does not hold when the output is {name}`Output.unmodeled`. -/
 abbrev Empty (q : Script) (db : Database) (_query : q.isQuery = true := by check_query) : Prop :=
   (db.run q).returnsResult (·.toBag.card = 0)

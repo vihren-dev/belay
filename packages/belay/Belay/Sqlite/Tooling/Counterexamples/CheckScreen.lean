@@ -19,13 +19,13 @@ open Lean Meta Elab Term
 no value or without exactly one result output. A permitted sample that fails the property refutes
 the claim. A sample that passes leaves the screen undecided.
 Proof sketch: inspect the value and outputs, then use the decision of the row property
-for each listed result or the sample admitted by {name}`Run.sampled`. -/
+for each listed result or the sample required by {name}`Model.Output.returnsResult`. -/
 instance SufficientTest.returnsResult {α : Type} (run : Run α)
     (property : Model.Bags.Ranked (List Value) → Prop) [DecidablePred property] :
     SufficientTest (run.returnsResult property) := by
   unfold Run.returnsResult
   refine @SufficientTest.and _ _ (SufficientTest.ofDecidable (run.value.isSome = true)) ?_
-  cases outputs : run.outputs with
+  cases run.outputs with
   | nil => exact SufficientTest.ofDecidable False
   | cons first rest =>
     cases rest with
@@ -36,8 +36,7 @@ instance SufficientTest.returnsResult {α : Type} (run : Run α)
       | oneOf rs => exact SufficientTest.ofDecidable (rs ≠ [] ∧ ∀ r ∈ rs, property r)
       | permitted r =>
         if passes : property r then exact ⟨.undecided, by simp, by simp⟩
-        else exact ⟨.fails, by simp, fun _ all =>
-          passes (all r (run.sampled r (by rw [outputs]; rfl)))⟩
+        else exact ⟨.fails, by simp, fun _ all => passes all.1⟩
       | done _ | error _ | unmodeled _ => exact SufficientTest.ofDecidable False
 
 /-- A screen: true when a database and a value of the value pool, with the other inputs of the
