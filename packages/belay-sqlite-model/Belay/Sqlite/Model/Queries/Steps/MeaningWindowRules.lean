@@ -14,8 +14,8 @@ certificate: for a query that is not listable, the records of a permitted result
 another certificate. The window premises read the query {lit}`bound` that
 {lit}`Query.bindWindow` gives with the values of the context. For a query without window
 parameters, {lit}`bound` is the query ({lit}`Query.bindWindow_literal`). Each rule comes from
-the order law over the meaning ({lit}`Query.exists_sorted_of_meaningOn`) or from the completeness law for a
-block ({lit}`Query.exists_certificate_of_meaningOn`).
+the order law over the meaning ({lit}`Query.exists_sorted_of_meaningOn`) or from the
+completeness law for a block ({lit}`Query.exists_certificate_of_meaningOn`).
 -/
 
 namespace Belay.Sqlite.Model.Resolved
