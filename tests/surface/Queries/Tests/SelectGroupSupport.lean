@@ -1,7 +1,6 @@
 import Belay
 
 set_option doc.verso true
-set_option sql.check false
 set_option maxRecDepth 8192
 
 /-! The shared orders catalog, its scans and a populated example for the aggregate claims. -/

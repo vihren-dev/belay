@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-04T22:45:52+00:00",
+  "finding": "20261204T224405Z-640a04c1#2",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "Issue 524 Part 4 explicitly requires the reusable aggregate laws in packages/belay. The module uses only the model root."
+}

@@ -2,6 +2,9 @@ import Belay.Sqlite.Model
 
 set_option doc.verso true
 
+/-! Read the choices of a valid group certificate and the output records of an aggregate block.
+These laws connect a grouped result to its retained rows and an aggregate column to its value. -/
+
 namespace Belay.Sqlite
 open Model Model.Resolved
 

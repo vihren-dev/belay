@@ -1,10 +1,9 @@
 import SelectSumCases
 
 set_option doc.verso true
-set_option sql.check false
 
 /-! Instances of the {lit}`sum` claims of A09 (ADR 0027): the claims of
-{name}`SelectSumCases.sumCents_fails` and {name}`SelectSumCases.sumCents_results` on the ledgers
+{name}`SelectSumCases.sumCents_fails` and {name}`SelectSumCases.sumCents_holds` on the ledgers
 below, where {lit}`decide +kernel` checks the premise, and the free-input laws of {lit}`count(*)`
 in the simp set {lit}`sql_simp`. When only some orders of the rows overflow, as in
 {lit}`cancelLedger`, the run has no value, its one output is
@@ -59,6 +58,12 @@ example : Fails sumCents bigLedger ∧ ¬ Holds sumCents bigLedger ∧
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 example : (bigLedger.run (query sumCents sumCents_one)).returnsError
     (· = ExecutionError.integerOverflow.primaryCode) := by decide +kernel
+
+/-- On the two-row ledger, no order overflows. Apply the general success claim to its scan. -/
+example : Holds sumCents smallLedger ∧ ¬ Fails sumCents smallLedger ∧ ¬ Belay.Sqlite.Empty
+    sumCents smallLedger :=
+  sumCents_holds smallLedger (position := 0) (index := 1) (table := ledgerOf smallLedger)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 -- A ledger without a row: the run ends with the row of NULL, not with no row.
 example : (emptyLedger.run (query sumCents sumCents_one)).returnsResult

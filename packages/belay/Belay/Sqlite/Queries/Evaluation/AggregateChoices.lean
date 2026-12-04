@@ -2,6 +2,9 @@ import Belay.Sqlite.Model
 
 set_option doc.verso true
 
+/-! Aggregate values for each valid choice of input order and extremum member. Use the fixed
+values for empty groups, NULL operands, integer sums and comparisons that separate input values. -/
+
 namespace Belay.Sqlite
 open Model Model.Resolved
 
@@ -15,6 +18,18 @@ theorem count_of_valid {context : EvalContext} {group : List ResultRow}
   congrArg (fun n : Nat => Value.integer n)
     (((CallChoice.arrange_perm ((CallChoice.valid_iff ..).mpr valid)).filter
       _).length_eq)
+
+/-- For every list of NULL values, the exact overflow test of {lit}`SUM` ({name}`sumOrderTest`)
+gives {name}`RangeExit.never`: no arrangement of the values overflows. Proof sketch: each NULL
+value is of the integer class with the weight 0, so each sum of the weights is 0. -/
+theorem sumOrderTest_of_nulls {values : List Value}
+    (nulls : ∀ value ∈ values, value.isNull = true) : sumOrderTest values = some .never := by
+  rw [List.eq_replicate_iff.mpr ⟨rfl, fun value member => Resolved.Value.eq_null_of_isNull
+    (nulls value member)⟩]
+  generalize values.length = count
+  simp [sumOrderTest, rangeExit, positivePart, negativePart, Value.sumIntegerClass,
+    Value.sumWeight, Value.sumInput?, fitsInt64Range, int64Minimum,
+    int64Maximum]
 
 /-- On integer and NULL inputs, every arrangement has the exact sum when no order overflows. An
 empty list of integer inputs gives NULL. Proof sketch: {name}`sumOf_perm_of_never` restores the

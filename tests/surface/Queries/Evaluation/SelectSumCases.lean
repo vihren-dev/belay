@@ -10,9 +10,8 @@ overflow` when a running sum leaves the 64-bit range. So the claims read the tes
 over each order ({name}`Belay.Sqlite.Model.sumOrderTest`): when each order overflows, the run
 fails; when no order overflows, the run ends with one row, the sum over some order of the rows,
 also the row of NULL for a table without a row. When only some orders overflow, the model gives no
-output ({name}`Belay.Sqlite.Model.Output.unmodeled`), and no claim follows. Each claim has
-instances on databases, where {lit}`decide +kernel` checks its premise, so that no claim is
-vacuous. -/
+output ({name}`Belay.Sqlite.Model.Output.unmodeled`), and no claim follows. The fixtures apply the general
+claims to ledgers for which every order overflows and ledgers for which no order overflows. -/
 
 namespace SelectSumCases
 open Belay.Sqlite
