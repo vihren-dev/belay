@@ -8,7 +8,8 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model.Resolved.CompoundDistinctExamples
 
-/-- Two spellings in one NOCASE class. -/
+/-- The lowercase row. The examples pair it with the uppercase row to check which spelling
+each operator keeps under NOCASE. -/
 private def lower : List Value := [.text [97]]
 
 /-- The uppercase member of the same class. -/

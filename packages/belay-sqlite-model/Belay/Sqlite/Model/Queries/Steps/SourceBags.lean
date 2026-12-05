@@ -34,6 +34,14 @@ structure SourceBag where
 def SourceRows.toBag (state : SourceRows) : SourceBag :=
   ⟨Bag.ofList state.rows, state.width, state.fault, state.outer⟩
 
+/-- Join the candidate bag of one source of the given width. The join
+keeps the incoming fault and uses the enclosing cells when it pads an unmatched right row. -/
+def SourceBag.joinCandidates (state : SourceBag) (context : EvalContext) (join : QuerySource)
+    (width : Nat) (candidates : Bag (List Value)) : SourceBag :=
+  { state with
+    rows := joinRowsBag context state.width state.rows join width candidates state.outer,
+    width := state.width + width }
+
 /-- For each table: the bag of its rows in scan order ({name}`sourceRows`) is the bag of its
 stored rows. The scan order is not a choice of a certificate: a later step reads only the bag.
 Proof sketch: the scan order is a stable sort of the stored rows, a permutation of them. -/
@@ -65,10 +73,8 @@ a pragma gives the bag of its rows. Each join is
 binds the meaning of the inner query. -/
 def QuerySource.joinBag (context : EvalContext) (database : Database) (initial : Option Database)
     (state : SourceBag) (join : QuerySource) : Option SourceBag :=
-  let withTable := fun (table : Table) => { state with
-    rows := joinRowsBag context state.width state.rows join table.shape.columns.length
-      (Bag.ofList (table.rows.map Row.values)) state.outer,
-    width := state.width + table.shape.columns.length }
+  let withTable := fun (table : Table) => state.joinCandidates context join
+    table.shape.columns.length (Bag.ofList (table.rows.map Row.values))
   match join.source with
   | .table position => (database.table position).map withTable
   | .initialTable position => (initial.bind (·.table position)).map withTable
@@ -79,10 +85,8 @@ def QuerySource.joinBag (context : EvalContext) (database : Database) (initial :
       fault := if (state.rows.filter (eachFails context json path)).card == 0 then state.fault
         else state.fault.join .may }
   | .subquery .. => none
-  | .pragma pragma => (pragma.rowsOn database).map fun rows => { state with
-      rows := joinRowsBag context state.width state.rows join pragma.width (Bag.ofList rows)
-        state.outer,
-      width := state.width + pragma.width }
+  | .pragma pragma => (pragma.rowsOn database).map fun rows =>
+      state.joinCandidates context join pragma.width (Bag.ofList rows)
 
 /-- For each context, database, initial database, source rows {lit}`state` and source
 {lit}`join` that is not a derived source: the bag form of {name}`QuerySource.join` is
@@ -100,7 +104,8 @@ theorem join_toBag (context : EvalContext) (database : Database) (initial : Opti
     simp only [Option.map_map]
     congr 1
     funext table
-    simp [SourceRows.toBag, QuerySource.joinTable, ofList_joinRows, ofList_sourceRows]
+    simp [SourceBag.joinCandidates, SourceRows.toBag, QuerySource.joinTable, ofList_joinRows,
+      ofList_sourceRows]
   | each json path =>
     have rows : (fun row => joinRowBag context join eachWidth
         (Bag.ofList (eachCandidates context json path row)) row) =
@@ -120,7 +125,7 @@ theorem join_toBag (context : EvalContext) (database : Database) (initial : Opti
     simp only [Option.map_map]
     congr 1
     funext rows
-    simp [SourceRows.toBag, ofList_joinRows]
+    simp [SourceBag.joinCandidates, SourceRows.toBag, ofList_joinRows]
 
 /-- For each context, database, initial database, list of sources without a derived source and
 source rows {lit}`state`: the bag form of the fold of {name}`QuerySource.join` over the sources is
