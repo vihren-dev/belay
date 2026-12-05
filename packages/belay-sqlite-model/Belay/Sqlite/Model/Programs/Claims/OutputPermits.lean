@@ -11,7 +11,8 @@ namespace Belay.Sqlite.Model
 
 * For {name}`Output.rows`, the ranked result admits the list under {name}`Bags.Ranked.arrange`.
 * For {name}`Output.oneOf`, at least one member admits the list. An empty choice admits no list.
-* For {name}`Output.permitted`, some result allowed by the statement predicate admits the list.
+* For {name}`Output.permitted`, the sample or a result allowed by the statement predicate
+  admits the list.
 * A completion, an error and an unmodeled output admit no list.
 
 For example, both orders of two unordered rows are readable. -/
@@ -19,7 +20,7 @@ def Output.Permits (permits : Bags.Ranked (List Value) → Prop) :
     Output → List (List Value) → Prop
   | .rows result, list => result.arrange list
   | .oneOf results, list => ∃ result ∈ results, result.arrange list
-  | .permitted _, list => ∃ result, permits result ∧ result.arrange list
+  | .permitted sample, list => sample.arrange list ∨ ∃ result, permits result ∧ result.arrange list
   | .done _, _ | .error _, _ | .unmodeled _, _ => False
 
 /-- Decide list membership for a listed result or choice. At a permitted output, membership

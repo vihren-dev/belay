@@ -48,7 +48,8 @@ def simpLemmas (goal : MVarId) (hints : Hints) : TacticM (Array (TSyntax ``Parse
     if (← runsOn probe (← `(tactic| simp only [$lemma]))) == some [] then accepted := accepted.push lemma
   return accepted
 
-/-- Close the last goal: unfold its head, then simplify the goal and the hypotheses with the
+/-- Close the last goal with a hypothesis if possible. Otherwise unfold its head, then simplify
+the goal and the hypotheses with the
 evaluation laws and the hints that are simp lemmas ({name}`simpLemmas`), then try {lit}`decide`,
 {lit}`omega`, {lit}`assumption` and the default simplifier with the hypotheses as lemmas.
 {lit}`assumption` closes a goal that a hypothesis gives up to the unfolding of definitions, for
@@ -60,6 +61,7 @@ most recent first, and a conjunction is closed part by part, in the simplified c
 simplifier with the evaluation laws runs once for each goal, because it is the most expensive step.
 The result is {lean}`false`, with no change, when the goal stays open. -/
 partial def finishLeaf (hints : Hints) (goal : MVarId) : TacticM Bool := do
+  if ← closesWith goal (← `(tactic| assumption)) then return true
   let saved ← Tactic.saveState
   let unfolded ← unfoldHead goal
   let lemmas ← simpLemmas unfolded hints

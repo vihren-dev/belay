@@ -43,46 +43,14 @@ instance SufficientTest.reachedSince (s : Script) (d : Database) (c : ExecutionC
     (q : s.isQuery = true) : SufficientTest (Holds.reachedSince s d c q) :=
   inContextSince s d c.defaultObservation q
 
-/-- Apply the reached-database test to the assertion {name}`holds`. -/
-instance SufficientTest.holds (q : Script) (valid : q.isQuery = true) (c : ExecutionContext) :
-    SufficientTest ((holds q valid c).down) := reached q c valid
+open Std.Do
 
-/-- Apply the real-context test to the assertion {name}`holdsInContext`. -/
-instance SufficientTest.holdsInContext (q : Script) (valid : q.isQuery = true)
-    (c : ExecutionContext) : SufficientTest ((holdsInContext q valid c).down) := inContext q c valid
+/-- Test the proposition inside a pure assertion, including the postcondition of {name}`andOk`. -/
+instance SufficientTest.pureAssertion (p : Prop) [test : SufficientTest p] :
+    SufficientTest (SPred.pure p : SPred []).down := test
 
-/-- Apply the two-state reached-database test to the assertion {name}`holdsSince`. -/
-instance SufficientTest.holdsSince (q : Script) (d : Database) (valid : q.isQuery = true)
-    (c : ExecutionContext) : SufficientTest ((holdsSince d q valid c).down) :=
-  reachedSince q d c valid
-
-/-- Apply the two-state real-context test to the assertion {name}`holdsInContextSince`. -/
-instance SufficientTest.holdsInContextSince (q : Script) (d : Database) (valid : q.isQuery = true)
-    (c : ExecutionContext) : SufficientTest ((holdsInContextSince d q valid c).down) :=
-  inContextSince q d c valid
-
-/-- Test the error-free trace and the postcondition of {name}`andOkWith`. -/
-instance SufficientTest.andOkWith {α : Type} (post : α → ContextAssertion) (v : α)
-    (c : ExecutionContext) [SufficientTest (post v c).down] :
-    SufficientTest (((andOkWith post).1 v c).down) :=
-  inferInstanceAs (SufficientTest (List.allOk c.outputs = true ∧ (post v c).down))
-
-/-- Test the conditional postcondition of {name}`ifOkWith` at a returned value. -/
-instance SufficientTest.ifOkWith {α : Type} (post : α → ContextAssertion) (v : α)
-    (c : ExecutionContext) [SufficientTest (post v c).down] :
-    SufficientTest (((ifOkWith post).1 v c).down) :=
-  inferInstanceAs (SufficientTest (List.allOk c.outputs = true → (post v c).down))
-
-/-- Test {name}`andOk` with the assertion at the reached context. -/
-instance SufficientTest.andOk {α : Type} (post : ContextAssertion) (v : α)
-    (c : ExecutionContext) [SufficientTest (post c).down] :
-    SufficientTest (((andOk post).1 v c).down) :=
-  SufficientTest.andOkWith (fun _ : α => post) v c
-
-/-- Test {name}`ifOk` with the assertion at the reached context. -/
-instance SufficientTest.ifOk {α : Type} (post : ContextAssertion) (v : α)
-    (c : ExecutionContext) [SufficientTest (post c).down] :
-    SufficientTest (((ifOk post).1 v c).down) :=
-  SufficientTest.ifOkWith (fun _ : α => post) v c
+/-- A pure assertion ignores its state. Test the embedded proposition at any supplied state. -/
+instance SufficientTest.pureAt {σ : Type u} (p : Prop) [test : SufficientTest p] (s : σ) :
+    SufficientTest ((SPred.pure p : SPred [σ]) s).down := test
 
 end Belay.Sqlite.Check

@@ -66,7 +66,7 @@ row with no cells has no fault, and has no rows exactly when {name}`keyGroupsSho
 sketch: {name}`Resolved.Query.subqueryRun_of_faultless` with the scan of the table, then
 {name}`Resolved.Query.results_unordered`, {name}`Resolved.records_aggregate` and
 {name}`Resolved.queryGroups_grouped`; {lit}`HAVING` keeps a group exactly when it has more than one
-row ({name}`SelectGroupCases.countCondition_truthy`). -/
+row ({name}`Belay.Sqlite.countCondition_truthy`). -/
 theorem duplicateKeysOne_run (db : Database) (parameters : List Value) (name : Identifier) (position : Nat)
     (table : CatalogTable) (condition : Option Resolved.Expr) (column : Resolved.Expr) (columnName : String)
     (key : Resolved.Expr) (collation : Collation) (found : db.raw.catalog.findTable name = some (position, table))
@@ -85,12 +85,12 @@ theorem duplicateKeysOne_run (db : Database) (parameters : List Value) (name : I
     (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet parameters)
       row expression (by simpa using List.all_eq_true.mp plain expression member))
     (by simp [Resolved.Query.fails, Resolved.Query.duplicateKeys, Resolved.Aggregate.fails])
-    (by simp [Resolved.Query.distinctRecordsCertain, Resolved.Query.duplicateKeys])
+    (by simp [Resolved.Query.distinctRowsCertain, Resolved.Query.duplicateKeys])
   have keeps : ∀ group, (Resolved.Query.duplicateKeys [.first position] condition column columnName key
       collation).keepsGroup (Resolved.EvalContext.bound parameters) group = decide (1 < group.length) := by
     intro group
     show Option.all _ (some (Resolved.Expr.compare .gt none (.aggregateValue 0) (.literal (.integer 1)) .binary)) = _
-    rw [Option.all_some, SelectGroupCases.countCondition_truthy _ _ group.length 1 rfl]
+    rw [Option.all_some, Belay.Sqlite.countCondition_truthy _ _ group.length 1 rfl]
     simp only [decide_eq_decide]
     omega
   rw [run]

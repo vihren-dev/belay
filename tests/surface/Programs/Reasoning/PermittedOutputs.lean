@@ -63,6 +63,30 @@ open Check in
 #guard (SufficientTest.choices permits (fun _ => True) (fun _ => inferInstance)
   (.oneOf [one, two])).outcome == TestOutcome.holds
 
+/-- Compiled code that never ends. It stands for a test whose outcome is expensive. -/
+partial def neverEnds (count : Nat) : Check.TestOutcome := neverEnds (count + 1)
+
+/-- The outcome undecided for the kernel. Compiled code runs {name}`neverEnds` in its place. -/
+@[implemented_by neverEnds] def expensiveOutcome (_ : Nat) : Check.TestOutcome := .undecided
+
+/-- A proposition whose compiled test never ends ({name}`expensiveOutcome`). -/
+def Expensive (_ : Nat) : Prop := True
+
+/-- The test of {name}`Expensive` has the outcome {name}`expensiveOutcome`. So a check does not
+end when compiled code computes this test. -/
+instance (count : Nat) : Check.SufficientTest (Expensive count) :=
+  ⟨expensiveOutcome count, by simp [expensiveOutcome], by simp [expensiveOutcome]⟩
+
+/-- The outcomes of a disjunction whose first part holds and of an implication whose premise
+fails, each with {name}`Expensive` as its second part. -/
+def decidedByFirstPart (count : Nat) : Check.TestOutcome × Check.TestOutcome :=
+  (Check.SufficientTest.outcome (True ∨ Expensive count),
+    Check.SufficientTest.outcome (False → Expensive count))
+
+-- `SufficientTest.or` and `SufficientTest.implies` do not compute the second part when the first
+-- part decides the outcome. If they compute it, this check does not end.
+#guard decidedByFirstPart 0 == (.holds, .holds)
+
 /--
 error: Tactic `decide` failed for proposition
   OutputChoice.Checked permits (fun selected => selected ≠ Output.rows []) sample

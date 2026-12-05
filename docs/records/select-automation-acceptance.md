@@ -2,7 +2,7 @@
 
 Date: 2026-10-28; revised 2026-11-06 (ADR 0030, ADR 0031). Status: ACCEPTED with ADR 0027
 (owner, 2026-11-07); required behavior of the implementation.
-Revised 2026-12-04 for ADR 0035 slice 2. A07, A09 and A10 state the current Lean claims.
+Revised 2026-12-04 for issue 524. A07, A09 and A10 cover each arrangement of each ranked result.
 Audience: designers and reviewers. Governing proposal:
 [ADR 0027](../adr/adr-0027-compositional-select-proofs.md).
 
@@ -96,10 +96,10 @@ negative examples of the retired query-form theorems.
 | A04 | Plain projection preserves source length and duplicates; filtering bounds length | A row-wise property does not imply cardinality or distinctness |
 | A05 | Inner join produces matching concatenated rows; a supplied unique/existing match gives a cardinality theorem | Multiple matches multiply rows; missing match can remove rows |
 | A06 | LEFT, RIGHT and FULL join facts identify matched versus NULL-extended rows | Non-nullness on the optional side is not inferred from its table constraint |
-| A07 | For a column key or an expression key, each permitted result lists one key and count per nonempty group, in descending count order. The key comes from a member of the group. | NOCASE can group different spellings. The fallible grouping key in the fixture gives an unmodeled run. |
+| A07 | The run returns a result. For a column or expression key, every output list satisfies `KeyCounts`: one key and count per nonempty group, in descending count order. A member supplies the key. | NOCASE can group different spellings. The fallible grouping key in the fixture gives an unmodeled run. |
 | A08 | COUNT(*) without GROUP BY is one output row, including zero on empty input; grouped empty input returns no groups | Empty source does not imply empty aggregate output |
-| A09 | COUNT(customer) equals COUNT(*) for the NOT NULL column. MIN(amount) gives the least amount on nonempty input. The fixtures check empty and all-NULL inputs. When no order overflows, SUM gives the sum for some input order. | When every order overflows, SUM fails. The cancellation fixture has order-dependent overflow. For grouped MIN on the mixed fixture, the bare customer column can have either spelling of the group key. |
-| A10 | For HAVING COUNT(*) > 1, each permitted result lists exactly the groups with more than one row, with the count and a key from a group member. | On the mixed fixture, HAVING NULL gives no rows. The binary spelling test on a group member gives either no rows or one row with count 2. |
+| A09 | COUNT(customer) equals COUNT(*) for the NOT NULL column. MIN(amount) gives the least amount on nonempty input. Empty and all-NULL inputs give the specified single row. When no order overflows, SUM gives one row. On integer and NULL inputs its value is the exact sum, or NULL if there are no integers. | When every order overflows, SUM fails. The cancellation fixture has order-dependent overflow. For grouped MIN on the mixed fixture, the bare customer column can have either spelling of the group key. |
+| A10 | For HAVING COUNT(*) > 1, the run returns a result. Every output list satisfies `KeptCounts`: one count and one member key per group with more than one row. Both SELECT tactics need only the catalog fact. | On the mixed fixture, HAVING NULL gives no rows. The binary spelling test on a group member gives either no rows or one row with count 2. |
 | A11 | Scalar projection combines copied columns, parameters and a modeled arithmetic/CASE expression | Expression value alone does not discharge its failure obligation |
 | A12 | DISTINCT establishes uniqueness under its actual collations and preserves a suitable row property | Different but SQL-equal representations do not imply raw equality or a fixed representative |
 | A13 | ORDER BY establishes modeled ordering and preserves cardinality and row properties | Sort expressions need not occur in SELECT outputs |

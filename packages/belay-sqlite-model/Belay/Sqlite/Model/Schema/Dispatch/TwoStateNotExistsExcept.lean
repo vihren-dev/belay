@@ -58,7 +58,7 @@ theorem Resolved.notExistsExcept_context_zero (counters : Counters) (parameters 
       query.source ctx1 database (some initial) = some source → source.fault = .none →
       query.expressions.all (!·.any Resolved.Expr.isFallibleCall) = true →
       (∀ row ∈ [] :: source.rows, ∀ e ∈ query.expressions, (e.evaluate ctx1 row).2 = .none) →
-      query.fails ctx1 source.rows = false → query.distinctRecordsCertain ctx1 source.rows = true →
+      query.fails ctx1 source.rows = false → query.distinctRowsCertain ctx1 source.rows = true →
       (query.subqueryRun ctx1 database [] (some initial)).rows = query.results ctx1 source.rows ∧
         (query.subqueryRun ctx1 database [] (some initial)).fault = .none ∧
         (query.subqueryRun ctx1 database [] (some initial)).ending = .done := by

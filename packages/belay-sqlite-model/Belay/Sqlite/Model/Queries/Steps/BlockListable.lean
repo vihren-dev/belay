@@ -8,9 +8,8 @@ set_option doc.verso true
 # Whether a query block is listable
 
 A query block is listable on its source rows ({lit}`Query.listableOn`, ADR 0035, D9) when its
-window keeps no row ({lit}`Query.windowEmpty`), or when the records and the DISTINCT step give
-one result for each valid choice. These are plain functions with no law. The listing law and the
-link to the certainty tests of the steps are in {lit}`BlockListing.lean` and
+window keeps no row ({lit}`Query.windowEmpty`), or when the records and DISTINCT give
+one result for each valid choice. The listing laws are in {lit}`BlockListing.lean` and
 {lit}`BlockListingDistinct.lean`.
 -/
 
@@ -24,9 +23,9 @@ def Query.windowEmpty (context : EvalContext) (query : Query) : Bool :=
 
 /-- Whether a query block is listable on the source rows {lit}`rows` (ADR 0035, D9): the window
 keeps no row with the values of the context ({name}`Query.windowEmpty`), or the records are the
-same for each valid choice ({name}`Query.headCertain`, the test of {lit}`Query.headTest`) and
-the DISTINCT test of the evaluator ({name}`Query.distinctRecordsCertain`, the test of the DISTINCT
-step on the sample records) is true. The tie groups and a window that
+same for each valid choice ({name}`Query.headCertain`, on the source rows) and
+the DISTINCT test of the evaluator ({name}`Query.distinctRecordsCertain`, on the default records)
+is true. The tie groups and a window that
 keeps rows are not tested. For example, {lit}`SELECT group_concat(v) FROM t LIMIT 0` is listable
 on each rows. For a compound query, the test reads only the fields of the block. -/
 def Query.listableOn (context : EvalContext) (query : Query) (rows : List (List Value)) : Bool :=

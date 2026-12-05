@@ -32,7 +32,7 @@ theorem Query.distinctSettled_single {context : EvalContext} {query bound : Quer
 ({name}`Query.distinctRecordsCertain`), the DISTINCT test of the result rows holds
 ({name}`Query.distinctRowsCertain`). So each reader that reads the second test accepts each run
 that a reader of the first test accepts. Proof sketch: both tests are
-{name}`Certificates.Step.classesSingle`; two result rows of one class are the rows of two records
+{name}`Certificates.classesSingle`; two result rows of one class are the rows of two records
 of one class, and these records are equal. -/
 theorem Query.distinctRowsCertain_of_records {context : EvalContext} {query : Query}
     {rows : List (List Value)} (certain : query.distinctRecordsCertain context rows = true) :
@@ -43,9 +43,9 @@ theorem Query.distinctRowsCertain_of_records {context : EvalContext} {query : Qu
   | none => rfl
   | some collations =>
     rw [distinct] at certain
-    rw [Certificates.Step.classesSingle_iff (fun record => sameOutput_self collations record.1)]
+    rw [Certificates.classesSingle_iff (fun record => sameOutput_self collations record.1)]
       at certain
-    rw [Certificates.Step.classesSingle_iff (sameOutput_self collations)]
+    rw [Certificates.classesSingle_iff (sameOutput_self collations)]
     intro first firstMember second secondMember same
     obtain ⟨a, aMember, rfl⟩ := List.mem_map.1 firstMember
     obtain ⟨b, bMember, rfl⟩ := List.mem_map.1 secondMember

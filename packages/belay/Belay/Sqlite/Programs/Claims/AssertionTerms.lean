@@ -16,42 +16,52 @@ default observation of {name}`Holds` ({name}`Holds.reached`): no clock, unknown 
 foreign keys off, no open transaction. The query must be one read-only statement, which the term
 checks where it is written. It holds in an ordinary triple at every context, not only at a fresh
 start; it states nothing about the actual clock, counters or settings. Use
-{lit}`holdsInContext` for those. -/
-def holds (script : Script) (query : script.isQuery = true := by check_query) : ContextAssertion :=
+{lit}`holdsInContext` for those.
+The assertion reduces to the row claim at the default observation. -/
+abbrev holds (script : Script) (query : script.isQuery = true := by check_query) :
+    ContextAssertion :=
   fun context => ⌜Holds.reached script context query⌝
 
 /-- {lit}`holdsInContext q`: the query {lit}`q` holds when it runs from the context
 ({name}`Holds.inContext`), with the actual clock at the next statement index, the actual
 counters, settings and open transaction. Observing runs nothing, so the context keeps its index
-and trace. A query that reads a clock or counter that the context lacks does not hold. -/
-def holdsInContext (script : Script) (query : script.isQuery = true := by check_query) : ContextAssertion :=
+and trace. A query that reads a clock or counter that the context lacks does not hold.
+The assertion reduces to the row claim at the given context. -/
+abbrev holdsInContext (script : Script) (query : script.isQuery = true := by check_query) :
+    ContextAssertion :=
   fun context => ⌜Holds.inContext script context query⌝
 
 /-- The conditional postcondition for a program with a value: the assertion on the value and
 final context is required only when the whole trace is error-free. The whole trace includes
 the outputs before the program, so a modeled error in the prefix of an ordinary context removes
 the obligation. Every branch must still remain modeled: an unmodeled stop is never excused.
-Use {lit}`ifOk` when the assertion does not use the value. -/
-def ifOkWith {α : Type} (post : α → ContextAssertion) : PostCond α (.arg ExecutionContext .pure) :=
+Use {lit}`ifOk` when the assertion does not use the value.
+The postcondition reduces to a pure assertion at the final context. -/
+abbrev ifOkWith {α : Type} (post : α → ContextAssertion) :
+    PostCond α (.arg ExecutionContext .pure) :=
   ⇓ value context => ⌜List.allOk context.outputs = true → (post value context).down⌝
 
 /-- The total postcondition for a program with a value: the whole trace must be error-free and
 the assertion must hold on the value and final context. The whole trace includes the outputs
 before the program, so a modeled error in the prefix of an ordinary context makes it false.
-Every branch must remain modeled. Use {lit}`andOk` when the assertion does not use the value. -/
-def andOkWith {α : Type} (post : α → ContextAssertion) : PostCond α (.arg ExecutionContext .pure) :=
+Every branch must remain modeled. Use {lit}`andOk` when the assertion does not use the value.
+The postcondition reduces to a pure assertion at the final context. -/
+abbrev andOkWith {α : Type} (post : α → ContextAssertion) :
+    PostCond α (.arg ExecutionContext .pure) :=
   ⇓ value context => ⌜List.allOk context.outputs = true ∧ (post value context).down⌝
 
 /-- {lit}`ifOk P`: the conditional postcondition for the assertion {lit}`P`, which does not use
 the returned value ({name}`ifOkWith`). For a fresh run, it requires {lit}`P` when no modeled SQL
-error occurred. Use it when a failed statement is not a failure of the claim. -/
-def ifOk {α : Type} (post : ContextAssertion) : PostCond α (.arg ExecutionContext .pure) :=
+error occurred. Use it when a failed statement is not a failure of the claim.
+The postcondition ignores the returned value. -/
+abbrev ifOk {α : Type} (post : ContextAssertion) : PostCond α (.arg ExecutionContext .pure) :=
   ifOkWith fun _ => post
 
 /-- {lit}`andOk P`: the total postcondition for the assertion {lit}`P`, which does not use the
 returned value ({name}`andOkWith`). For a fresh run, it requires {lit}`P` and that no modeled SQL
-error occurred. {lit}`andOk ⌜True⌝` states success. -/
-def andOk {α : Type} (post : ContextAssertion) : PostCond α (.arg ExecutionContext .pure) :=
+error occurred. {lit}`andOk ⌜True⌝` states success.
+The postcondition ignores the returned value. -/
+abbrev andOk {α : Type} (post : ContextAssertion) : PostCond α (.arg ExecutionContext .pure) :=
   andOkWith fun _ => post
 
 /-- For every program, precondition and value-aware assertion, the ordinary triple with

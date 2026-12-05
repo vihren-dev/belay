@@ -98,8 +98,9 @@ theorem distinct_customers (db : Database) (env : Env) (schema : db.HasCatalog o
   have certain : distinctQuery.distinctRecordsCertain (Resolved.EvalContext.bound []) (ordersRows db) = true := by
     have records : Resolved.records (Resolved.EvalContext.bound []) distinctQuery (ordersRows db) =
         (ordersRows db).map fun row => ([cell 1 row], []) := rfl
-    show Certificates.Step.classesSingle (Resolved.sameRecord [.nocase]) (Resolved.records (Resolved.EvalContext.bound [])
-      distinctQuery (Resolved.filtered (Resolved.EvalContext.bound []) distinctQuery (ordersRows db))) = true
+    show Certificates.classesSingle (Resolved.sameRecord [.nocase])
+      (Resolved.records (Resolved.EvalContext.bound []) distinctQuery
+        (Resolved.filtered (Resolved.EvalContext.bound []) distinctQuery (ordersRows db))) = true
     rw [Resolved.filtered_of_filter_none _ (query := distinctQuery) rfl, Resolved.classesSingle_sameRecord_iff, records]
     intro a inA b inB same
     obtain ⟨storedA, inStoredA, rfl⟩ := List.mem_map.mp inA

@@ -68,17 +68,13 @@ theorem Resolved.Query.permittedOn_of_not_covered {query : Resolved.Query} {cloc
   simp [Resolved.Query.permittedOn, uncovered]
 
 /-- For each context and query that is not an aggregate query ({name}`Resolved.Query.aggregate`
-is false), and each list of source rows: the certainty test of the records step
-({name}`Resolved.recordsTest`) is true on the rows. Proof sketch: with the aggregate flag
-false, the records step is the step without choice, whose certainty test is true. -/
-theorem Resolved.recordsTest_test_of_not_aggregate {context : Resolved.EvalContext}
+is false), the records on every list of kept rows are certain. Proof sketch: the evaluator maps
+each row to one record without consulting a group certificate. -/
+theorem Resolved.recordsCertain_of_not_aggregate {context : Resolved.EvalContext}
     {query : Resolved.Query} (aggregate : query.aggregate = false) (rows : List (List Value)) :
-    (Resolved.recordsTest context query).test rows = true := by
-  unfold Resolved.recordsTest Resolved.recordsStep
-  revert aggregate
-  generalize query.aggregate = flag
-  intro aggregate
-  subst aggregate
+    Resolved.recordsCertain context query rows = true := by
+  unfold Resolved.recordsCertain
+  rw [aggregate]
   rfl
 
 /-- For each context, query that is not an aggregate query and has no {lit}`DISTINCT`, and each
@@ -88,10 +84,7 @@ theorem Resolved.Query.listableOn_of_plain {context : Resolved.EvalContext} {que
     (aggregate : query.aggregate = false) (distinct : query.distinct = none)
     (rows : List (List Value)) : query.listableOn context rows = true := by
   have records : Resolved.recordsCertain context query (Resolved.filtered context query rows) =
-      true := by
-    unfold Resolved.recordsCertain
-    rw [aggregate]
-    rfl
+      true := Resolved.recordsCertain_of_not_aggregate aggregate _
   unfold Resolved.Query.listableOn Resolved.Query.headCertain Resolved.Query.distinctRecordsCertain
   rw [records, distinct]
   exact Bool.or_true _

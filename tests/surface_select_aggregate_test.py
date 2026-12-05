@@ -11,7 +11,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_
               pytest.mark.timeout(180)]
 
 GROUP_CHAIN: tuple[tuple[str, int], ...] = (
-    ("SelectGroupSupport", 0), ("SelectGroupChoices", 0), ("SelectGroupMeaning", 0),
+    ("SelectGroupSupport", 0), ("SelectGroupMeaning", 0),
     ("SelectGroupCases", 6))
 """The fixture modules of the grouped cases over the meaning of a query, with their axiom lines."""
 
@@ -22,7 +22,7 @@ COUNT_CHAIN: tuple[tuple[str, int], ...] = GROUP_CHAIN + (("SelectCallChoices", 
 
 def test_group_cases(runtime_root: Path, tmp_path: Path) -> None:
     """Acceptance cases A07 and A10 through the group, aggregate and order rules (`groups_partition`,
-    `records_aggregate`, `Query.groupRow_mem`, `Query.exists_sorted_perm_of_mem_possibleResults`): `GROUP BY`
+    `records_aggregate`, `Query.groupRow_mem`, `Query.exists_sorted_perm_of_meaningOn`): `GROUP BY`
     with a column and with an expression term gives a partition by the key with the count of each group,
     sorted by an output column, and `HAVING count(*) > 1` keeps exactly the groups of more than one row, over
     every database with the catalog of `orders`; collated key equality is not value equality, a grouping key
@@ -34,8 +34,8 @@ def test_group_cases(runtime_root: Path, tmp_path: Path) -> None:
 
 def test_count_cases(runtime_root: Path, tmp_path: Path) -> None:
     """Acceptance case A08 and the count rule of A09 through the ungrouped rule
-    (`records_ungrouped`) and the count evaluation (`Resolved.countRows_eval`,
-    `Aggregate.eval_count_of_notNull`): over every database with the catalog of `orders`, `count(*)` without
+    (`Query.arrange_meaningOn_ungrouped`) and the count evaluation (`Resolved.countRows_eval`,
+    `count_of_valid`): over every database with the catalog of `orders`, `count(*)` without
     `GROUP BY` returns one row with the number of stored rows, also 0 for no row, a grouped query over no row
     returns no row, and `count(customer)` equals `count(*)` for a NOT NULL column; without NOT NULL a NULL
     customer is not counted. Every proof has only logical axioms."""
@@ -43,7 +43,7 @@ def test_count_cases(runtime_root: Path, tmp_path: Path) -> None:
 
 
 def test_sum_cases(runtime_root: Path, tmp_path: Path) -> None:
-    """Acceptance case A09 for `sum` through the meaning rule (`Sql.check_query_ready_catalog`) and the
+    """Acceptance case A09 for `sum` through the meaning rule (`Run.query_returns_ready_catalog`) and the
     overflow rule (`Run.query_overflow_calmTable`): over every database whose catalog has a table `ledger`
     with a column `cents`, `SELECT sum(cents) FROM ledger` fails with `integer overflow` when each order of
     the rows overflows (`sumOrderTest`), and ends with one row, the sum over some order of the rows, when
@@ -51,7 +51,7 @@ def test_sum_cases(runtime_root: Path, tmp_path: Path) -> None:
     Kernel instances check an overflow, a fitting sum, no row, texts that `sum` reads as integers, and a
     ledger whose overflow depends on the order, for which no claim applies. Every proof has only logical
     axioms."""
-    check_module_chain(runtime_root, tmp_path, (("SelectCallChoices", 3), ("SelectSumCases", 5),
+    check_module_chain(runtime_root, tmp_path, (("SelectCallChoices", 3), ("SelectSumCases", 6),
                        ("SelectSumInstances", 0),
                        ("SelectSumIntegerCases", 3)), timeout=90)
 

@@ -68,9 +68,13 @@ theorem big_run (db : Database) (orders : db.raw.table 1 = some { shape := order
       simp [bigQuery, Resolved.Query.expressions, Resolved.Query.keptExpressions,
         Resolved.QuerySource.expressions, Resolved.QuerySource.first, Resolved.Output.scalars, Resolved.Output.operands] at member
       rcases member with rfl | rfl | rfl <;> rfl)
-    (by simp [Resolved.Query.fails, bigQuery]) (by simp [Resolved.Query.distinctRecordsCertain, bigQuery])
+    (by simp [Resolved.Query.fails, bigQuery])
+    (by simp [Resolved.Query.distinctRowsCertain, bigQuery])
   rw [run]
-  refine ⟨?_, rfl, rfl, by dsimp only; exact Resolved.Query.windowCertain_unwindowed _ rfl _ _⟩
+  refine ⟨?_, rfl, rfl, by
+    dsimp only
+    apply Bool.and_eq_true_iff.mpr
+    exact ⟨Resolved.Query.windowCertain_unwindowed (query := bigQuery) _ rfl _ _, rfl⟩⟩
   rw [Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
   dsimp only
   generalize Resolved.subqueryContext 0 {} [] db.raw [bigQuery] none ([bigQuery].length - 1) = context

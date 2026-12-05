@@ -1,0 +1,66 @@
+{
+  "caller": "claude",
+  "commit": "ff75427fd3fdcb7fbfd623bd8ee35e9c3e205f52",
+  "date": "2026-12-04T22:22:05+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0035-composable-bag-results.md",
+    "reviews/20261204T222045Z-03543814/resolution-1-20261204T222111Z.json",
+    "reviews/20261204T222045Z-03543814/resolution-2-20261204T222111Z.json",
+    "reviews/20261204T222045Z-03543814/resolution-3-20261204T222112Z.json",
+    "reviews/20261204T222045Z-03543814/resolution-4-20261204T222113Z.json",
+    "reviews/20261204T222045Z-03543814/resolution-5-20261204T222113Z.json",
+    "reviews/20261204T222045Z-03543814/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261204T222205Z-ff75427f#1",
+      "line": 551,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "D7 gives the same proposal sequence for both entry points, but `Query.certificateProposals` returns only the default certificate when source lookup fails. Fix: Scope the sequence to `Query.proposalsOn` and state when the database finder delegates to it."
+    },
+    {
+      "id": "20261204T222205Z-ff75427f#2",
+      "line": 552,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "D7 gives decoded group choices priority across groups, but `Query.blockCandidates` can exhaust fallback choices for the second group before trying the next decoded choice for the first group. Fix: State that `Query.groupCandidates` tries the unedited decoded choices first within each individual group."
+    },
+    {
+      "id": "20261204T222205Z-ff75427f#3",
+      "line": 553,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "D7 gives decoded ties priority for each group choice, but `Query.orderCandidates` can try fallback ties for one DISTINCT representative choice before decoded ties for the next. Fix: State that decoded ties come first for each fixed combination of group choices and DISTINCT representatives."
+    }
+  ],
+  "id": "20261204T222205Z-ff75427f",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

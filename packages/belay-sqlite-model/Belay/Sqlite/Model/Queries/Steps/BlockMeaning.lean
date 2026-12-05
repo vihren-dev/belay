@@ -1,14 +1,12 @@
-import Belay.Sqlite.Model.Queries.Steps.BlockChoice
-import Belay.Sqlite.Model.Queries.Steps.RankedRun
+import Belay.Sqlite.Model.Queries.Steps.BlockCertificateLaws
 
 set_option doc.verso true
 
 /-!
 # The meaning of one query block over its source rows
 
-{lit}`Query.meaningOn context query rows` is the meaning of the block step
-({lit}`Query.blockStep`) on a bag of source rows, with the window of the query bound to the
-values of the context ({lit}`Query.bindWindow`), as {lit}`Query.run` binds it. When
+{lit}`Query.meaningOn context query rows` applies the block relation to a bag of source rows.
+It binds the window to the values of the context as {lit}`Query.run` does. When
 {lit}`Query.bindWindow` gives no query, the meaning permits no result; for a query that is not
 compound, the run is then a mismatch.
 {lit}`Query.rankedResults` is the ranked result that the evaluator computes with a certificate:
@@ -21,13 +19,13 @@ arrangement.
 
 namespace Belay.Sqlite.Model.Resolved
 
-open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
+open Belay.Sqlite.Model.Bags
 
 /-- For each context, query, source rows and certificate, valid or not, compound or not: the
 result rows of the evaluator ({name}`Query.results`) are an arrangement of the ranked result
 ({name}`Query.rankedResults`).
 Proof sketch: the arranged sort is the concatenation of the arranged tie groups
-({name}`arrangeTies_eq_arrangeGroups`), the drop and the take are the slice of the concatenation
+({name}`arrangeTies_eq`), the drop and the take are the slice of the concatenation
 ({name}`Ranked.flatten_windowLists`), and a list of lists is an arrangement of their bags
 ({name}`Ranked.arrange_map_ofList`). -/
 theorem Query.rankedResults_arrange (context : EvalContext) (query : Query)
@@ -38,7 +36,7 @@ theorem Query.rankedResults_arrange (context : EvalContext) (query : Query)
       query.limit (Ranked.arrangeGroups certificate.ties (Ranked.rankLists query.recordOrder
         (query.uniqueRecords context rows certificate)))).map (·.map Prod.fst)).flatten := by
     rw [← List.map_flatten, Ranked.flatten_windowLists, Query.results,
-      arrangeTies_eq_arrangeGroups]
+      arrangeTies_eq]
     cases query.limit <;> rfl
   rw [lists]
   have arranged := Ranked.arrange_map_ofList ((Ranked.windowLists query.offset query.limit
@@ -47,31 +45,13 @@ theorem Query.rankedResults_arrange (context : EvalContext) (query : Query)
   rw [List.map_map] at arranged
   exact arranged
 
-/-- For each context, query that is not compound, source rows and certificate, valid or not: the
-ranked result of the evaluator is the result that the block step shows for the choice of the
-certificate ({name}`BlockCertificate.blockChoice`).
-Proof sketch: the records of the sort are the DISTINCT run of the tail
-({name}`Query.uniqueRecords_eq`), so both sides are the same window of the same tie groups
-({name}`Step.orderTail_stepWith`, {name}`Query.blockStep_run`). -/
-theorem Query.rankedResults_eq_shown (context : EvalContext) (query : Query)
-    (rows : List (List Value)) (certificate : BlockCertificate) (simple : query.compound = none) :
-    query.rankedResults context rows certificate = (query.blockStep context).shown
-      ((query.blockStep context).stepWith rows (certificate.blockChoice context query rows)) := by
-  rw [Query.blockStep_run]
-  show _ = List.map Bag.ofList (query.orderTail.stepWith _ _)
-  rw [Query.orderTail, Step.orderTail_stepWith, ← query.uniqueRecords_eq context rows certificate
-    simple, List.map_map]
-  rfl
-
-/-- The meaning of one query block on a bag of source rows {lit}`rows`: the results of the block
-step of the query with its window bound to the values of the context ({name}`Query.bindWindow`).
-When {name}`Query.bindWindow` gives {lean}`(none : Option Query)`, no result is permitted.
-For a query that is not compound, {name}`Query.run` then reports a mismatch: SQLite stops the
-query with {lit}`datatype mismatch`. -/
+/-- The permitted rankings of one block on a bag of source rows. Bind the window parameters,
+then apply {name}`Query.blockMeaning` to the bound query. If the window cannot bind, the block
+permits no result. For example, an invalid bound on a noncompound query gives a mismatch. -/
 def Query.meaningOn (context : EvalContext) (query : Query) (rows : Bag (List Value)) :
     ND (Ranked (List Value)) :=
   fun result => ∃ bound, query.bindWindow context.parameters = some bound ∧
-    (bound.blockStep context).meaning rows result
+    bound.blockMeaning context rows result
 
 /-- For each context, query that is not compound, source rows and certificate, valid or not: the
 rows of the run ({name}`Query.run`) are an arrangement of its ranked result
@@ -116,9 +96,8 @@ and certificate such that
 
 the meaning of the bag of the rows permits the ranked result of the run with the certificate
 ({name}`Query.rankedRun`). The fault and the overflow of the run are not premises.
-Proof sketch: the choice of a valid certificate is valid for the block step
-({name}`BlockCertificate.blockChoice_valid`), the step is lawful, and the ranked result is the
-result that the step shows ({name}`Query.rankedResults_eq_shown`). -/
+Proof sketch: binding preserves validity. The bound block permits the ranking of every valid
+certificate by {name}`Query.blockMeaning_of_valid`. -/
 theorem Query.meaningOn_rankedRun {context : EvalContext} {query : Query}
     {rows : List (List Value)} {certificate : BlockCertificate} (simple : query.compound = none)
     (binds : (query.bindWindow context.parameters).isSome = true)
@@ -126,29 +105,25 @@ theorem Query.meaningOn_rankedRun {context : EvalContext} {query : Query}
     query.meaningOn context (Bag.ofList rows) (query.rankedRun context rows certificate) := by
   obtain ⟨bound, found⟩ := Option.isSome_iff_exists.mp binds
   refine ⟨_, found, ?_⟩
-  rw [Query.rankedRun, found, Option.map_some, Option.getD_some,
-    Query.rankedResults_eq_shown context _ rows certificate (Query.bound_simple found simple)]
-  exact (Query.blockStep_lawful ..).sound (BlockCertificate.blockChoice_valid
-    ((BlockCertificate.valid_bound found context rows certificate).mpr valid))
+  rw [Query.rankedRun, found, Option.map_some, Option.getD_some]
+  exact Query.blockMeaning_of_valid (Query.bound_simple found simple)
+    ((BlockCertificate.valid_bound found context rows certificate).mpr valid)
 
 /-- Completeness over source rows: for each context, query that is not compound, list of source
 rows and ranked result that the meaning of the bag of the rows permits: some certificate that is
 valid for the rows has a run with exactly this ranked result. Failures are not excluded here.
-Proof sketch: the law of the block step gives a valid choice that shows the result, and
-{name}`BlockCertificate.ofBlockChoice_valid` gives a valid certificate with the same run. -/
+Proof sketch: recover a certificate for the bound query by
+{name}`Query.exists_certificate_of_blockMeaning`. Binding preserves its validity. -/
 theorem Query.exists_certificate_of_meaningOn {context : EvalContext} {query : Query}
     {rows : List (List Value)} (simple : query.compound = none) {result : Ranked (List Value)}
     (permitted : query.meaningOn context (Bag.ofList rows) result) :
     ∃ certificate : BlockCertificate, certificate.Valid context query rows ∧
       query.rankedRun context rows certificate = result := by
   obtain ⟨bound, found, permittedBound⟩ := permitted
-  have boundSimple := Query.bound_simple found simple
-  obtain ⟨choice, validChoice, rfl⟩ := (Query.blockStep_lawful ..).complete permittedBound
-  obtain ⟨valid, same⟩ := BlockCertificate.ofBlockChoice_valid context bound rows boundSimple
-    choice validChoice
-  refine ⟨_, (BlockCertificate.valid_bound found context rows _).mp valid, ?_⟩
-  rw [Query.rankedRun, found, Option.map_some, Option.getD_some,
-    Query.rankedResults_eq_shown context bound rows _ boundSimple, same]
+  obtain ⟨certificate, valid, same⟩ :=
+    Query.exists_certificate_of_blockMeaning (Query.bound_simple found simple) permittedBound
+  exact ⟨certificate, (BlockCertificate.valid_bound found context rows certificate).mp valid,
+    by simpa [Query.rankedRun, found] using same⟩
 
 /-- The sample over source rows: for each context, query that is not compound and list of source
 rows such that the window of the query binds to the values of the context: the meaning of the bag
