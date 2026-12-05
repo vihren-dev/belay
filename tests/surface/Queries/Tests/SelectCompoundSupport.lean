@@ -116,11 +116,12 @@ theorem compound_returns (operator : CompoundOperator) (script : Script) (one : 
     (by unfold Resolved.Statement.Calm; cases operator <;> decide +kernel) shape
     (Resolved.Query.source_none _ _ db.raw rfl) (by simp) rfl
     (by simp [Resolved.Compound.terms, firstDone, secondDone])
-    (by simp [Resolved.Compound.combined, firstRows, secondRows, certain])]
+    (by simp [Resolved.Compound.combined, Resolved.combinedRows, firstRows, secondRows, certain])]
   intro _ member rows arranged
   apply holds
   have perm := Resolved.Query.perm_of_mem_possibleResults_compound shape rfl rfl member arranged
-  simpa [Resolved.Compound.rows, Resolved.Compound.combined, firstRows, secondRows] using perm
+  simpa [Resolved.Compound.rows, Resolved.Compound.combined, Resolved.combinedRows,
+    firstRows, secondRows] using perm
 
 /-- For every operator other than {lit}`UNION ALL`, database and result that is a permutation of
 the operator's rows over the {name}`customerIds` and the {name}`orderCustomerIds`, the result has

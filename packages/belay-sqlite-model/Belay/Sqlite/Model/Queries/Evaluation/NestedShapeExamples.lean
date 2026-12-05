@@ -35,7 +35,10 @@ example : (reads [0]).nestedCoveredWith [CompoundExamples.literals [.subquery 1]
 
 /-- A compound reads its first term and each later term in written order. -/
 example : let q := CompoundExamples.compound [.intersect, .unionAll] []
-    q.expand? [leaf, CompoundExamples.literals [], leaf] = some (.cons q
-      (.cons leaf .nil (.cons (CompoundExamples.literals []) .nil (.cons leaf .nil .nil))) .nil) := by decide +kernel
+    let middle := CompoundExamples.literals []
+    let last := CompoundExamples.literals [.literal .null]
+    q.expand? [leaf, middle, last] =
+      some (.cons q (.cons leaf .nil (.cons middle .nil (.cons last .nil .nil))) .nil) := by
+  decide +kernel
 
 end Belay.Sqlite.Model.Resolved.NestedShapeExamples

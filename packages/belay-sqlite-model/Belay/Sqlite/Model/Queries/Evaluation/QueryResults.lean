@@ -74,14 +74,22 @@ compare equal ({name}`sameOutput`), in order. -/
 def distinctRecords (collations : List Collation) (found : List Record) : List Record :=
   found.foldl (fun kept record => if kept.any (sameOutput collations ·.1 record.1) then kept else kept ++ [record]) []
 
-/-- The records of a compound query for an outer row: each row of its terms
-({name}`Compound.rows`) with the values of its {lit}`ORDER BY` terms, which name result columns.
-An expression key, which resolution does not give a compound, reads the outer row. -/
-def Query.compoundRecords (context : EvalContext) (query : Query) (compound : Compound) (outer : List Value) :
-    List Record :=
-  (compound.rows context outer).map fun row => (row, query.orderBy.map fun term => match term.key with
+/-- A compound output row with fresh sort keys. Output keys read that row. Expression keys,
+which resolution does not give a compound, read the outer row. -/
+def Query.compoundRecord (context : EvalContext) (query : Query) (outer row : List Value) :
+    Record :=
+  (row, query.orderBy.map fun term => match term.key with
     | .output index => row.getD index .null
     | .expression expression => expression.eval context outer)
+
+/-- The records of a compound query for an outer row. Each combined row receives fresh keys
+from {name}`Query.compoundRecord`. Use the default choices for input order. -/
+def Query.compoundRecords (context : EvalContext) (query : Query) (compound : Compound)
+    (outer : List Value)
+    (choices : CompoundChoices (compoundOperators compound.rest) :=
+      CompoundChoices.sample (compoundOperators compound.rest)) :
+    List Record :=
+  (compound.combined context outer choices).1.map (query.compoundRecord context outer)
 
 /-- The records of a query that its sort and window read: {name}`records` of the rows that
 {lit}`WHERE` keeps, with only the first of equal rows for {lit}`SELECT DISTINCT`, in the arrangement

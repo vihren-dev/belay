@@ -72,7 +72,7 @@ when it is a left row or a right row. Proof sketch: {name}`mem_distinctRows_iff`
 theorem mem_union_combine {collations : List Collation} {left right : List (List Value)}
     (identical : equalRowsIdentical collations (left ++ right) = true) (row : List Value) :
     row ∈ CompoundOperator.union.combine collations left right ↔ row ∈ left ∨ row ∈ right := by
-  simp [CompoundOperator.combine, mem_distinctRows_iff identical]
+  simp [CompoundOperator.combine, OperatorChoice.sample, mem_distinctRows_iff identical]
 
 /-- {lit}`INTERSECT` rule: for every collations, left rows whose equal rows are the same values
 ({name}`equalRowsIdentical`), right rows and row, the row is in the result of {lit}`INTERSECT`
@@ -82,7 +82,7 @@ theorem mem_intersect_combine {collations : List Collation} {left : List (List V
     (identical : equalRowsIdentical collations left = true) (right : List (List Value)) (row : List Value) :
     row ∈ CompoundOperator.intersect.combine collations left right ↔
       row ∈ left ∧ right.any (sameOutput collations row) = true := by
-  simp [CompoundOperator.combine, mem_distinctRows_iff identical]
+  simp [CompoundOperator.combine, OperatorChoice.sample, mem_distinctRows_iff identical]
 
 /-- {lit}`EXCEPT` rule: for every collations, left rows whose equal rows are the same values
 ({name}`equalRowsIdentical`), right rows and row, the row is in the result of {lit}`EXCEPT`
@@ -92,7 +92,7 @@ theorem mem_except_combine {collations : List Collation} {left : List (List Valu
     (identical : equalRowsIdentical collations left = true) (right : List (List Value)) (row : List Value) :
     row ∈ CompoundOperator.except.combine collations left right ↔
       row ∈ left ∧ right.any (sameOutput collations row) = false := by
-  simp [CompoundOperator.combine, mem_distinctRows_iff identical]
+  simp [CompoundOperator.combine, OperatorChoice.sample, mem_distinctRows_iff identical]
 
 /-- For every collations and rows of which no two compare equal ({name}`sameOutput`), the rows
 have no duplicate. Proof sketch: a row compares equal to itself ({name}`sameOutput_self`). -/

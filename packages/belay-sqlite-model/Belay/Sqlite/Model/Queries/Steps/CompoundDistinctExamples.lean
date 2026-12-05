@@ -1,0 +1,44 @@
+import Belay.Sqlite.Model.Queries.Steps.CompoundFoldLaws
+import Belay.Sqlite.Model.Queries.Evaluation.QueryResults
+import Belay.Sqlite.Model.Queries.Evaluation.CompoundExamples
+
+set_option doc.verso true
+
+/-! Check representative selection and the default compound records on concrete operand lists. -/
+
+namespace Belay.Sqlite.Model.Resolved.CompoundDistinctExamples
+
+/-- Two spellings in one NOCASE class. -/
+private def lower : List Value := [.text [97]]
+
+/-- The uppercase member of the same class. -/
+private def upper : List Value := [.text [65]]
+
+/-- UNION can keep either spelling by arranging its full input. -/
+example : CompoundOperator.union.combine [.nocase] [lower] [upper] = [lower] ∧
+    CompoundOperator.union.validChoice [lower] [upper] (some [upper, lower]) = true ∧
+    CompoundOperator.union.combine [.nocase] [lower] [upper] (some [upper, lower]) = [upper] := by
+  decide +kernel
+
+/-- INTERSECT keeps the matching left spelling and rejects swapping in the right spelling. -/
+example : CompoundOperator.intersect.combine [.nocase] [lower] [upper] = [lower] ∧
+    CompoundOperator.intersect.validChoice [lower] [upper] (some [upper]) = false := by
+  decide +kernel
+
+/-- EXCEPT removes a matching spelling. With an unrelated right row it keeps the left spelling
+and rejects replacing it with a different spelling. -/
+example : CompoundOperator.except.combine [.nocase] [lower] [upper] = [] ∧
+    CompoundOperator.except.combine [.nocase] [lower] [[]] = [lower] ∧
+    CompoundOperator.except.validChoice [lower] [[]] (some [upper]) = false := by decide +kernel
+
+/-- A UNION ALL chain preserves multiplicity. The default records read the combined rows in
+written order. -/
+example : let ctx : EvalContext := { EvalContext.plain 0 with subqueries := fun i _ =>
+              { rows := if i == 0 then [upper, upper] else [lower], fault := .none } }
+    let compound : Compound := ⟨0, [(.unionAll, 1)], [.nocase]⟩
+    let q := CompoundExamples.literals []
+    compound.combined ctx [] = ([upper, upper, lower], true) ∧
+      q.compoundRecords ctx compound [] = [(upper, []), (upper, []), (lower, [])] := by
+  decide +kernel
+
+end Belay.Sqlite.Model.Resolved.CompoundDistinctExamples

@@ -17,14 +17,35 @@ def OperatorChoice.sample : (op : CompoundOperator) → OperatorChoice op
   | .unionAll => ()
   | .union | .intersect | .except => none
 
+/-- The operator spine of a compound, independent of the data attached to each term.
+Structural recursion exposes the head operator when compiling dependent choices. -/
+def compoundOperators {β : Type} : List (CompoundOperator × β) → List CompoundOperator
+  | [] => []
+  | (op, _) :: rest => op :: compoundOperators rest
+
 /-- Choices in term order. Each position carries only the type of choice its operator reads. -/
-def CompoundChoices : List (CompoundOperator × Nat) → Type
+def CompoundChoices : List CompoundOperator → Type
   | [] => Unit
-  | (op, _) :: rest => OperatorChoice op × CompoundChoices rest
+  | op :: rest => OperatorChoice op × CompoundChoices rest
 
 /-- Select the input order at each compound operator. -/
-def CompoundChoices.sample : (terms : List (CompoundOperator × Nat)) → CompoundChoices terms
+def CompoundChoices.sample : (terms : List CompoundOperator) → CompoundChoices terms
   | [] => ()
-  | (op, _) :: rest => (OperatorChoice.sample op, sample rest)
+  | op :: rest => (OperatorChoice.sample op, sample rest)
 
 end Belay.Sqlite.Model.Resolved
+
+namespace Belay.Sqlite.Model
+
+open Resolved
+
+/-- Whether the supplied choice preserves the input to DISTINCT with all its multiplicities.
+UNION reads both operands. INTERSECT and EXCEPT read the left. UNION ALL has no choice. -/
+def CompoundOperator.validChoice (op : CompoundOperator) (left right : List (List Value))
+    (choice : OperatorChoice op) : Bool :=
+  match op, choice with
+  | .unionAll, _ => true
+  | .union, rows => rows.all fun l => decide (l.Perm (left ++ right))
+  | .intersect, rows | .except, rows => rows.all fun l => decide (l.Perm left)
+
+end Belay.Sqlite.Model

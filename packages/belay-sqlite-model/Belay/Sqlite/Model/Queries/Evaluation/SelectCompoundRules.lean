@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Evaluation.CompoundDefaultLaws
 import Belay.Sqlite.Model.Queries.Evaluation.CompoundRun
 
 set_option doc.verso true
@@ -126,7 +127,8 @@ theorem Compound.rows_unionAll (context : EvalContext) (first : Nat) (collations
     (outer : List Value) (later : List Nat) :
     Compound.rows context { first, rest := later.map (.unionAll, ·), collations } outer =
       (first :: later).flatMap fun index => (context.subqueries index outer).rows := by
-  unfold Compound.rows Compound.combined
+  unfold Compound.rows Compound.combined combinedRows
+  rw [CompoundChoices.foldl_sample]
   suffices step : ∀ (start : List (List Value)) (certain : Bool),
       ((later.map (CompoundOperator.unionAll, ·)).foldl (fun (rows, certain) (operator, index) =>
         (operator.combine collations rows (context.subqueries index outer).rows,

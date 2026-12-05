@@ -78,6 +78,7 @@ theorem Query.PlainExcept.subqueryRun {query : Query} {first later : Nat} {colla
   simp only [List.headD_cons, ended]
   refine ⟨?_, ?_⟩
   · simpa using shape.results context
-  · simp [Compound.combined, CompoundOperator.keepsCertain, identical, Fault.join, Fault.soften]
+  · simp [Compound.combined, combinedRows, CompoundChoices.foldl,
+      CompoundOperator.keepsCertain, identical, Fault.join, Fault.soften]
 
 end Belay.Sqlite.Model.Resolved

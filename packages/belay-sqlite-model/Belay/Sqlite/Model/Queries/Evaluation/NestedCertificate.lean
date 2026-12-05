@@ -9,7 +9,7 @@ namespace Belay.Sqlite.Model.Resolved
 
 /-- A block certificate and the operator choices for this query's compound terms. -/
 abbrev NodeChoices (query : Query) :=
-  BlockCertificate × CompoundChoices ((query.compound.map (·.rest)).getD [])
+  BlockCertificate × CompoundChoices (compoundOperators ((query.compound.map (·.rest)).getD []))
 
 /-- A certificate for each occurrence in a forest, including each repeated use. -/
 def Occurrences.Cert : Occurrences → Type

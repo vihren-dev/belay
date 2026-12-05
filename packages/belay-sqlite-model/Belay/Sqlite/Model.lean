@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Steps.CompoundFoldLaws
 import Belay.Sqlite.Model.Queries.Evaluation.NestedCoverage
 import Belay.Sqlite.Model.Queries.Evaluation.NestedCertificate
 import Belay.Sqlite.Model.Programs.Scripts.QueryRule

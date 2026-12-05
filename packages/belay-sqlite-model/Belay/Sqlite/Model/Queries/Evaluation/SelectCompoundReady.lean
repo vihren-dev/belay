@@ -15,7 +15,8 @@ compound with its sort keys. -/
 theorem Query.uniqueRecords_compound (context : EvalContext) {query : Query} {compound : Compound}
     (shape : query.compound = some compound) (rows : List (List Value)) :
     (query.uniqueRecords context rows).map Prod.fst = compound.rows context (rows.headD []) := by
-  simp [Query.uniqueRecords, shape, Query.compoundRecords, Function.comp_def]
+  simp [Query.uniqueRecords, shape, Query.compoundRecords, Query.compoundRecord,
+    Compound.rows, Function.comp_def]
 
 /-- Compound result rule: for every context, query that is the compound {lit}`compound` with
 {lit}`OFFSET` 0 and no {lit}`LIMIT`, rows, result that the model permits
