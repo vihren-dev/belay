@@ -96,7 +96,8 @@ instance SufficientTest.not (proposition : Prop) [test : SufficientTest proposit
       (test.holds_of_outcome (by revert outcome; cases test.outcome <;> decide))⟩
 
 /-- The test of a conjunction combines the tests of its parts by {name}`TestOutcome.and`: it fails
-when one part fails, also when the other part is undecided. -/
+when one part fails, also when the other part is undecided. Compiled code computes the second
+test only when the first test does not fail. -/
 @[macro_inline] instance SufficientTest.and (first second : Prop) [firstTest : SufficientTest first]
     [secondTest : SufficientTest second] : SufficientTest (first ∧ second) :=
   ⟨firstTest.outcome.and secondTest.outcome, fun outcome => by
@@ -110,8 +111,9 @@ when one part fails, also when the other part is undecided. -/
 
 /-- The test of a disjunction combines the tests of its parts by {name}`TestOutcome.or`: it holds
 when one part holds, also when the other part is undecided. Without it, a disjunction with a
-claim about a program falls back to its decision, which is not compiled. -/
-instance SufficientTest.or (first second : Prop) [firstTest : SufficientTest first]
+claim about a program falls back to its decision, which is not compiled. Compiled code
+computes the second test only when the first test does not hold. -/
+@[macro_inline] instance SufficientTest.or (first second : Prop) [firstTest : SufficientTest first]
     [secondTest : SufficientTest second] : SufficientTest (first ∨ second) :=
   ⟨firstTest.outcome.or secondTest.outcome, fun outcome => by
     revert outcome firstTest secondTest
@@ -124,9 +126,11 @@ instance SufficientTest.or (first second : Prop) [firstTest : SufficientTest fir
 
 /-- The test of an implication combines the tests of its parts by {name}`TestOutcome.implies`: it
 holds when the premise fails or the conclusion holds, and fails when the premise holds and the
-conclusion fails. -/
-instance SufficientTest.implies (premise conclusion : Prop) [premiseTest : SufficientTest premise]
-    [conclusionTest : SufficientTest conclusion] : SufficientTest (premise → conclusion) :=
+conclusion fails. Compiled code computes the test of the conclusion only when the test of the
+premise does not fail. -/
+@[macro_inline] instance SufficientTest.implies (premise conclusion : Prop)
+    [premiseTest : SufficientTest premise] [conclusionTest : SufficientTest conclusion] :
+    SufficientTest (premise → conclusion) :=
   ⟨premiseTest.outcome.implies conclusionTest.outcome, fun outcome => by
     revert outcome premiseTest conclusionTest
     intro ⟨one, _, failsOne⟩ ⟨two, holdsTwo, _⟩
