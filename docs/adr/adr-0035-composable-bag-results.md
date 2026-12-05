@@ -1,9 +1,9 @@
 # ADR 0035: Query meaning composed over bags
 
 Date: 2026-11-29. Status: ACCEPTED by the owner on 2026-11-30. The second amendment of D9, of
-2026-12-04, awaits the owner's acceptance. The amendment of D1, D7, D8 and D9 of 2026-12-04 for
-issue 524 (direct block laws and the sample in `Output.Permits`) also awaits the owner's
-acceptance.
+2026-12-04, awaits the owner's acceptance. The amendment of D1, D7, D8, D9 and D12 of 2026-12-04
+for issue 524 (direct block laws and the sample in `Output.Permits`) was accepted by the owner
+on 2026-12-05.
 Audience: designers and reviewers.
 Changed 2026-11-30 after the owner's decisions of that day (Owner decisions), the reviews of
 the commits and one external review: the ADR decides contracts and leaves the analysed rule of
@@ -212,8 +212,8 @@ The theorems:
   corollary of soundness, of `Valid default`, and of the law that the sample list is an
   arrangement of `run default`.
 
-**How the theorems are proved.** Amended on 2026-12-04 for issue 524; the amendment awaits
-the owner's acceptance. The meaning and the evaluator are two definitions, and the theorems are
+**How the theorems are proved.** Amended on 2026-12-04 for issue 524; the owner accepted
+the amendment on 2026-12-05. The meaning and the evaluator are two definitions, and the theorems are
 not proved for each shape of a query. The meaning of a block is one relation over the bag of its
 source rows, `Query.blockMeaning` (`M/Queries/Steps/BlockRelation.lean`): WHERE, the records of
 the rows or of the groups, DISTINCT, the rank and the window, in this sequence. The evaluator
@@ -595,7 +595,7 @@ database with this schema, the result is permitted") needs a proof with the laws
 
 ### D8. Code structure
 
-- **Amendment of 2026-12-04 for issue 524**, which awaits the owner's acceptance. The first
+- **Amendment of 2026-12-04 for issue 524**, accepted by the owner on 2026-12-05. The first
   form of this decision gave `M/Certificates/` the interface of a step that chooses, the type of
   a finder for a step, and four combinators with their theorems, and each clause provided an
   instance of the interface. Slices 1 and 2 implemented it. The two items that follow replace
@@ -676,8 +676,8 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
     claim. A sample that passes leaves the claim undecided.
   - At `.permitted sample`, `Output.Permits` admits a list exactly when the sample arranges it
     or some ranked result that the statement's predicate permits arranges it. Thus an empty
-    predicate does not remove the sample (amendment of 2026-12-04 for issue 524, which awaits
-    the owner's acceptance). At a real execution step, `runScriptPermits_of_output` proves that
+    predicate does not remove the sample (amendment of 2026-12-04 for issue 524, accepted by
+    the owner on 2026-12-05). At a real execution step, `runScriptPermits_of_output` proves that
     the predicate permits the sample, and the two conditions agree with the second alone.
     `Output.Equivalent` takes a predicate for each operand. Successful query outputs are
     equivalent when they permit the same lists. Other outputs keep their equality rule.
