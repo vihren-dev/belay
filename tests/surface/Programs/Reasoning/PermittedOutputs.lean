@@ -72,6 +72,8 @@ partial def neverEnds (count : Nat) : Check.TestOutcome := neverEnds (count + 1)
 /-- A proposition whose compiled test never ends ({name}`expensiveOutcome`). -/
 def Expensive (_ : Nat) : Prop := True
 
+/-- The test of {name}`Expensive` has the outcome {name}`expensiveOutcome`. So a check does not
+end when compiled code computes this test. -/
 instance (count : Nat) : Check.SufficientTest (Expensive count) :=
   ⟨expensiveOutcome count, by simp [expensiveOutcome], by simp [expensiveOutcome]⟩
 
