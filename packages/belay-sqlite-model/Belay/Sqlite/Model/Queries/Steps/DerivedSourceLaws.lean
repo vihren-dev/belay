@@ -9,9 +9,11 @@ namespace Belay.Sqlite.Model.Resolved
 
 open Bags
 
-/-- The possible source states after one join. For a derived source, choose one child ranking
-for the enclosing cells, then forget its order. For any other source, use
-{name}`QuerySource.joinBag`. A missing table or unavailable pragma has no possible state. -/
+/-- The possible source states after one join. For a derived source, the caller supplies the
+child relation for this occurrence. The index imposes no condition on that relation. Choose
+a child ranking for the enclosing cells and join its bag. If the child permits no ranking,
+the join permits no state. For any other source, use {name}`QuerySource.joinBag`. A missing
+table or unavailable pragma has no possible state. -/
 def QuerySource.sourceMeaning (context : EvalContext) (database : Database)
     (initial : Option Database) (state : SourceBag) (join : QuerySource)
     (child : List Value → ND (Ranked (List Value))) : ND SourceBag :=
