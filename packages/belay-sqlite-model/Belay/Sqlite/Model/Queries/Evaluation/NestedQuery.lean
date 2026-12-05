@@ -2,6 +2,8 @@ import Belay.Sqlite.Model.Queries.Evaluation.QueryRun
 
 set_option doc.verso true
 
+/-! Expand indexed queries into a forest so evaluators can recurse on each use. -/
+
 namespace Belay.Sqlite.Model.Resolved
 
 /-- An ordered forest of query occurrences. Each use of a query has its own children. -/
@@ -19,7 +21,7 @@ def Query.childIndices (query : Query) : List Nat :=
   | some terms => terms.first :: terms.rest.map Prod.snd
   | none => query.sources.filterMap fun join => match join.source with
     | .subquery index _ => some index
-    | _ => none
+    | .table _ | .initialTable _ | .each .. | .pragma _ => none
 
 /-- Build siblings in the order of the supplied query and child-forest pairs. -/
 def Occurrences.ofChildren (children : List (Query × Occurrences)) : Occurrences :=

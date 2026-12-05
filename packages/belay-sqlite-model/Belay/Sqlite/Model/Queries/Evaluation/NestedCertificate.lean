@@ -3,6 +3,8 @@ import Belay.Sqlite.Model.Queries.Evaluation.NestedQuery
 
 set_option doc.verso true
 
+/-! Index certificates by occurrences so two uses can choose different results. -/
+
 namespace Belay.Sqlite.Model.Resolved
 
 /-- A block certificate and the operator choices for this query's compound terms. -/

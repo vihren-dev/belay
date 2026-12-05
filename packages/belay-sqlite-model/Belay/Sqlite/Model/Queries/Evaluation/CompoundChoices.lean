@@ -2,6 +2,8 @@ import Belay.Sqlite.Model.Shared.Resolved.QueryForm
 
 set_option doc.verso true
 
+/-! Assign representative choices to the operators that remove duplicate rows. -/
+
 namespace Belay.Sqlite.Model.Resolved
 
 /-- The representative choice for one operator. UNION ALL takes unit. Each other operator takes

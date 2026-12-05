@@ -3,12 +3,14 @@ import Belay.Sqlite.Model.Schema.Dispatch.QueryReadiness
 
 set_option doc.verso true
 
+/-! Relate nested coverage to the coverage test for a single resolved block. -/
+
 namespace Belay.Sqlite.Model.Resolved
 
 /-- Each query accepted by {name}`Query.coveredWith` passes {name}`Query.nestedCoveredWith`
-if an empty query list implies that the root has no expression subquery. In-bounds expression
-indices suffice. A dangling scalar subquery at index zero with an empty list passes the old
-test. Proof sketch: the old test forces an empty list and a block without derived sources.
+if an empty query list implies that the root has no expression subquery.
+A dangling scalar subquery at index zero with an empty list passes {name}`Query.coveredWith`.
+Proof sketch: {name}`Query.coveredWith` forces an empty list and a block without derived sources.
 That block expands to a leaf. -/
 theorem Query.nestedCoveredWith_of_coveredWith (q : Query) (subs : List Query)
     (resolved : subs = [] → q.withoutExpressionSubqueries = true)
