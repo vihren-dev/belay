@@ -131,4 +131,18 @@ theorem windowLists_same : ∀ (skip : Nat) (keep : Option Nat) (gs cs₁ cs₂ 
         · rw [z, List.drop_zero, List.take_of_length_le (by rw [pc.length_eq]; omega)]
         · simpa using ht.1
 
+/-- If the window certainty test passes, the window permits exactly the groups of the
+input-order sample. Every arrangement gives the same group bags by {name}`windowLists_same`.
+The original lists supply one such arrangement. -/
+theorem window_of_certain (skip : Nat) (keep : Option Nat) (gs : List (List α))
+    (certain : windowCertain skip keep gs = true) :
+    Ranked.window skip keep (gs.map Bag.ofList) =
+      pure ((Ranked.windowLists skip keep gs).map Bag.ofList) := by
+  refine ND.ext fun w => ⟨?_, ?_⟩
+  · intro allowed
+    obtain ⟨cs, same, rfl⟩ := (Ranked.window_iff ..).mp allowed
+    exact windowLists_same _ _ gs cs gs certain same rfl
+  · rintro rfl
+    exact (Ranked.window_iff ..).mpr ⟨gs, rfl, rfl⟩
+
 end Belay.Sqlite.Model.Certificates

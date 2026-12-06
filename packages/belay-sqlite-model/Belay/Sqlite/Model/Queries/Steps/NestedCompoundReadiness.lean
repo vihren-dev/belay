@@ -6,7 +6,7 @@ set_option doc.verso true
 namespace Belay.Sqlite.Model.Resolved
 
 /-- Each numbered step names an operand below the position after the last step. -/
-private theorem mem_numberTerms_lt (ops : List CompoundOperator) (start : Nat)
+theorem mem_numberTerms_lt (ops : List CompoundOperator) (start : Nat)
     (step : CompoundOperator × Nat) (mem : step ∈ (numberTerms ops start).val) :
     step.2 < start + ops.length := by
   induction ops generalizing start with
@@ -17,6 +17,13 @@ private theorem mem_numberTerms_lt (ops : List CompoundOperator) (start : Nat)
     · have h := ih (start + 1) later
       simp only [List.length_cons]
       omega
+
+/-- There is one operator for each right operand. Induct on the list of operands. -/
+theorem compoundOperators_length {β : Type} (terms : List (CompoundOperator × β)) :
+    (compoundOperators terms).length = terms.length := by
+  induction terms with
+  | nil => rfl
+  | cons step rest ih => simpa [compoundOperators] using ih
 
 /-- A compound with the correct operand count and a bound window succeeds on every
 valid choice if each operand guarantees success. Each numbered operand supplies a
@@ -47,12 +54,7 @@ theorem Compound.guarantees_done (ctx : EvalContext) (q : Query) (cmp : Compound
       rcases mem with rfl | ⟨step, inside, rfl⟩
       · simp [count]
       have h := mem_numberTerms_lt (compoundOperators cmp.rest) 1 step inside
-      have len {β : Type} (ts : List (CompoundOperator × β)) :
-          (compoundOperators ts).length = ts.length := by
-        induction ts with
-        | nil => rfl
-        | cons step rest ih => simpa [compoundOperators] using ih
-      simpa [len, count, Nat.add_comm] using h
+      simpa [compoundOperators_length, count, Nat.add_comm] using h
     obtain ⟨r, hr, ended, _⟩ := good _ (List.getElem_mem (l := children) hi)
     simp [List.getElem?_map, List.getElem?_eq_getElem hi, hr, ended]
   · simp [binds, List.all_eq_true]

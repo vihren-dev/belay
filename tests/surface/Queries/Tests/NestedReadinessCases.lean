@@ -88,6 +88,11 @@ example : SelectDerivedCases.AggregateReturns sumChild small [[.integer 7, .inte
   rw [allowed] at bag
   exact (Bags.Bag.arrange_apply _ _).mp bag
 
+/-- The outer aggregate on fixed rows still has its own choices. Its successful
+scan order on the maximum integer, −1, 1 cannot justify success for every valid aggregate order. -/
+example : readiness mixed (sql "SELECT sum(x) FROM (SELECT x FROM t)") =
+    some (some .may) := by decide +kernel
+
 /-- An unordered child cut gives uncertain rows but cannot fail. An order-sensitive
 aggregate over an ordered child can also finish for every choice. -/
 example : readiness small (sql "SELECT x FROM v ORDER BY x") = some (some .done) ∧
@@ -104,6 +109,28 @@ example :
       some (some .mismatch) ∧
     readiness large ((sql "SELECT sum(x) FROM t UNION SELECT 0 LIMIT ?") .null) [.null] =
       some (some (.overflow false)) := by decide +kernel
+
+/-- The window of an ordered compound binds first. The direct chain with a bound
+nonzero limit must read the left aggregate and report its overflow. -/
+example :
+    readiness large ((sql "SELECT sum(x) FROM t UNION SELECT 0 ORDER BY 1 LIMIT ?") .null)
+      [.null] = some (some .mismatch) ∧
+    readiness large (sql "SELECT sum(x) FROM t UNION ALL SELECT 0 LIMIT 1") =
+      some (some (.overflow false)) := by decide +kernel
+
+/-- After the fixed left row fills the direct window, either ending of the right
+SUM gives success. If an empty left input supplies no row, its right term must run. -/
+example : readiness mixed (sql "SELECT 0 UNION ALL SELECT sum(x) FROM t LIMIT 1") =
+    some (some .done) ∧
+    readiness large (sql "SELECT 0 WHERE 0 UNION ALL SELECT sum(x) FROM t LIMIT 1") =
+      some (some (.overflow false)) := by decide +kernel
+
+/-- The three-term direct chain fills its window before it reads the uncertain
+SUM. With an empty first and second operand it reaches the failing sum. -/
+example : readiness mixed (sql "SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT sum(x) FROM t LIMIT 1")
+      = some (some .done) ∧
+    readiness large (sql r"SELECT 1 WHERE 0 UNION ALL SELECT 2 WHERE 0
+      UNION ALL SELECT sum(x) FROM t LIMIT 1") = some (some (.overflow false)) := by decide +kernel
 
 /-- A direct compound can skip an operand whose bad window supplies no ranking. -/
 example : readiness small ((sql r"SELECT 1 UNION ALL SELECT x FROM

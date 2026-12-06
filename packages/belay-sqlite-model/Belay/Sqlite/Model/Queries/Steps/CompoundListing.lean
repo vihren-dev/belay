@@ -7,34 +7,15 @@ set_option doc.verso true
 namespace Belay.Sqlite.Model
 open Bags Resolved
 
-/-- If {name}`wholeWindow` returns a ranking, the window permits exactly that ranking.
-Induct over the groups. Each selected group contributes its whole bag. -/
-theorem Bags.Ranked.window_of_wholeWindow {α : Type} (gs : Ranked α) (skip : Nat)
-    (keep : Option Nat) {r : Ranked α} (fixed : wholeWindow skip keep gs = some r) :
-    window skip keep gs = pure r := by
-  induction gs generalizing skip keep r with
-  | nil => cases fixed; rfl
-  | cons g gs ih =>
-    rw [wholeWindow.eq_def] at fixed
-    rw [window.eq_def]
-    dsimp only at fixed ⊢
-    split at fixed <;> rename_i cut
-    · simpa only [cut, ↓reduceIte] using ih _ _ fixed
-    simp only [cut, ↓reduceIte]
-    cases keep with
-    | none =>
-      dsimp only at fixed ⊢
-      split at fixed <;> cases fixed
-      simp_all [Bag.take_of_card_le]
-    | some n =>
-      cases n with
-      | zero => cases fixed; rfl
-      | succ n =>
-        dsimp only at fixed ⊢
-        split at fixed <;> try cases fixed
-        rename_i fits
-        obtain ⟨tail, ht, rfl⟩ := Option.map_eq_some_iff.mp fixed
-        simp [fits.1, Nat.min_eq_right fits.2, Bag.take_of_card_le, ih _ _ ht]
+/-- When {name}`certainWindow` returns a ranking, the window permits exactly that ranking.
+Apply the certainty law to the selected tie groups. -/
+theorem Bags.Ranked.window_of_certainWindow {α : Type} [BEq α] [LawfulBEq α]
+    (gs : List (List α)) (skip : Nat) (keep : Option Nat) {r : Ranked α}
+    (fixed : certainWindow skip keep gs = some r) :
+    window skip keep (gs.map Bag.ofList) = pure r := by
+  unfold certainWindow at fixed
+  split at fixed <;> cases fixed
+  exact Certificates.window_of_certain _ _ _ (by assumption)
 
 /-- If every equal pair of rows has identical values, DISTINCT fixes its output bag.
 The deterministic DISTINCT law fixes each representative. The input order supplies the
@@ -118,7 +99,7 @@ theorem Compound.meaning_of_onlyRanking (ctx : EvalContext) (q : Query) (cmp : C
   intro out
   simp [occurrenceMeaning, binds, hc, ND.pure_apply, beq_iff_eq.mp count, fold_,
     Query.rankWindowMeaning, Bag.map_ofList, Ranked.rank_ofList _ bound.recordOrder_total bound.recordOrder_trans,
-    Ranked.window_of_wholeWindow _ _ _ window]
+    Ranked.window_of_certainWindow _ _ _ window]
 
 end Resolved
 end Belay.Sqlite.Model

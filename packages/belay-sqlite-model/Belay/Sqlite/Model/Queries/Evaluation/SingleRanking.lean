@@ -8,20 +8,12 @@ set_option doc.verso true
 namespace Belay.Sqlite.Model
 open Bags
 
-/-- Select the whole tie groups inside a window. A cut through a group gives no answer.
-For example, a zero limit gives the empty ranking for every offset. -/
-def Bags.Ranked.wholeWindow {α : Type} (skip : Nat) (keep : Option Nat) :
-    Ranked α → Option (Ranked α)
-  | [] => some []
-  | g :: gs =>
-    if g.card ≤ skip then wholeWindow (skip - g.card) keep gs
-    else match keep with
-    | some 0 => some []
-    | none => if skip = 0 then some (g :: gs) else none
-    | some (n + 1) =>
-      if skip = 0 ∧ g.card ≤ n + 1 then
-        (g :: ·) <$> wholeWindow 0 (some (n + 1 - g.card)) gs
-      else none
+/-- Test whether all cuts through a tie group select identical values. If the test
+passes, return the tie groups of the sample window. A zero limit returns no groups. -/
+def Bags.Ranked.certainWindow {α : Type} [BEq α] (skip : Nat) (keep : Option Nat)
+    (gs : List (List α)) : Option (Ranked α) :=
+  if Certificates.windowCertain skip keep gs then some ((windowLists skip keep gs).map Bag.ofList)
+  else none
 
 namespace Resolved
 
@@ -37,8 +29,8 @@ def Query.onlyBlockRanking (ctx : EvalContext) (db : Database) (initial : Option
       let .ok src ← q.joinOccurrences ctx db initial q.sources uses seed | none
       let bound ← q.bindWindow ctx.parameters
       if bound.listableOn ctx src.rows then
-        Ranked.wholeWindow bound.offset bound.limit
-          ((bound.tieGroupRows ctx src.rows).map Bag.ofList)
+        Ranked.certainWindow bound.offset bound.limit
+          (bound.tieGroupRows ctx src.rows)
       else none
 
 /-- Test the representatives in the input-order fold. Return its rows when every
@@ -58,8 +50,8 @@ def Compound.onlyRanking (ctx : EvalContext) (q : Query) (cmp : Compound)
   let rows ← certainCompoundRows cmp.collations read
     (numberTerms (compoundOperators cmp.rest) 1).val (read 0)
   let records := rows.map (q.compoundRecord ctx outer)
-  return Ranked.map Prod.fst (← Ranked.wholeWindow bound.offset bound.limit
-    ((Ranked.rankLists bound.recordOrder records).map Bag.ofList))
+  return Ranked.map Prod.fst (← Ranked.certainWindow bound.offset bound.limit
+    (Ranked.rankLists bound.recordOrder records))
 
 /-- Return the fixed ranking of each sibling in order when its block passes the certainty
 tests. A bound zero limit skips the derived sources. Otherwise each child must have a fixed

@@ -57,6 +57,12 @@ private def listed (db : Database) (script : Script) : Option Bool := do
 example : listed numbers (sql "SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x") =
     some false := by decide +kernel
 
+/-- Cutting a tie leaves one ranking when both rows have the same visible value. -/
+example :
+    (let repeated := db! r"CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (1),(1);"
+     listed repeated (sql "SELECT x FROM (SELECT x FROM t LIMIT 1)") = some true) := by
+  decide +kernel
+
 /-- A unique inner sort key fixes the cut. The parent reads a fixed bag. -/
 example : listed numbers (sql "SELECT x FROM (SELECT x FROM t ORDER BY x LIMIT 2)") =
     some true := by decide +kernel

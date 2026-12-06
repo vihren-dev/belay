@@ -34,13 +34,6 @@ theorem Query.blockCertain_meaning {context : EvalContext} {query : Query} {rows
   obtain ⟨head, distinct, window⟩ :=
     Bool.and_eq_true_iff.mp certain |>.imp_right Bool.and_eq_true_iff.mp
   rw [Query.blockMeaning_of_certainRecords head distinct]
-  let groups := Ranked.rankLists query.recordOrder (query.defaultBlockRecords context rows)
-  refine ND.ext fun out => ⟨?_, ?_⟩
-  · rintro ⟨w, hw, rfl⟩
-    obtain ⟨cs, same, rfl⟩ := (Ranked.window_iff ..).mp hw
-    exact congrArg (Ranked.map Prod.fst)
-      (Certificates.windowLists_same _ _ groups cs groups window same rfl)
-  · rintro rfl
-    exact ⟨_, (Ranked.window_iff ..).mpr ⟨groups, rfl, rfl⟩, rfl⟩
+  rw [Certificates.window_of_certain _ _ _ window, map_pure]
 
 end Belay.Sqlite.Model.Resolved

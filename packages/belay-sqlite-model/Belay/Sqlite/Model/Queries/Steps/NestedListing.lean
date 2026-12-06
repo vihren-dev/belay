@@ -44,7 +44,7 @@ private theorem Query.onlyBlockRanking_eq (ctx : EvalContext) (db : Database)
       (by obtain ⟨_, _, rfl⟩ := Query.bindWindow_some _ _ _ hb; rfl) certain
     rw [correct ranks hc, pure_bind, join, pure_bind]
     exact ND.ext fun _ => by simp [Query.meaningOn, hb, SourceRows.toBag, window,
-      Ranked.window_of_wholeWindow _ _ _ fixed]
+      Ranked.window_of_certainWindow _ _ _ fixed]
 
 /-- If the block tests on a forest return a list of rankings, choosing from every sibling
 meaning gives exactly that list. Induct on the children and siblings. For each block,

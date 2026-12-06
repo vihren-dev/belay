@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.NestedCheck
+import Belay.Sqlite.Model.Queries.Evaluation.DirectReadiness
 import Belay.Sqlite.Model.Schema.Dispatch.QueryReadiness
 
 set_option doc.verso true
@@ -31,6 +31,17 @@ def Query.singleSourceEnding (ctx : EvalContext) (q child : Query) (ending : Run
     if bound.safeOnAnyRows then some .done else none
   else some (q.derivedEnding child ending)
 
+/-- When a fallible parent cannot use the arbitrary-row rule, check the selected input
+before falling back to existing dispatch. Refuse an uncertain child bag or a block
+whose own aggregate choices can change its ending on the sample source rows. -/
+def Query.uncertainSource (ctx : EvalContext) (db : Database) (initial : Option Database)
+    (q : Query) (cs : Occurrences) (cells : List Value) (seed : SourceRows) : Bool :=
+  (cs.onlyRankings ctx db initial (some cells)).isNone ||
+    let uses := cs.queries.zip (cs.run ctx db initial cs.sample (some cells))
+    match q.joinOccurrences ctx db initial q.sources uses seed with
+    | some (.ok src) => q.readinessOn ctx src == .refused
+    | none | some (.error _) => true
+
 /-- Test the error of a two-term compound before its right term supplies rows.
 An ordered compound or direct chain binds its window first. An unordered set operation
 reads its left term into a temporary table first. No answer leaves the other demand
@@ -47,7 +58,7 @@ def _root_.Belay.Sqlite.Model.CompoundOperator.leftError (q : Query) (ctx : Eval
     | some b =>
       let end_ := left.direct {offset := b.offset, limit := b.limit}
       if b.limit != some 0 && end_ != .done then some end_ else none
-  | _ => if left.intoTable != .done then some left.intoTable else none
+  | .union | .intersect | .except => if left.intoTable != .done then some left.intoTable else none
 
 /-- If the left operand has a definite ending, try the window and left operand of a
 two-term compound first. No answer leaves the remaining operands to the ordinary test. -/
@@ -58,7 +69,8 @@ def Compound.twoTermError (ctx : EvalContext) (q : Query) (cmp : Compound)
   guard (le != .may)
   op.leftError q ctx le
 
-/-- A missing operand or incorrect operand count leaves the compound uncovered.
+/-- First try the two-term left error, even if the right summary is missing.
+Otherwise a missing operand or incorrect operand count leaves the compound uncovered.
 All successful operands and a bound window give success. In the remaining cases, a
 derived source in an operand ({lit}`nested`) or an uncertain operand gives refusal.
 Other cases use the existing compound evaluator. -/
@@ -82,17 +94,26 @@ def Occurrences.endings (ctx : EvalContext) (db : Database) (initial : Option Da
       { rows := [cells], width := cells.length, outer := cells, fault := .none }
     let children := fun _ : Unit => cs.endings ctx db initial (some cells)
     let head := match q.compound with
-      | some cmp => cmp.readEndings ctx q (cs.queries.any (fun child =>
-          child.sources.any (·.source.isSubquery))) (children ())
+      | some cmp =>
+        let operands := children ()
+        let pair := if !(operands.all (· == some .done)) && (q.bindWindow ctx.parameters).isSome &&
+            cs.flatRanked ctx db initial (some cells) then
+          (cmp.directEnding ctx q operands (cs.listedSize ctx db initial (some cells))).orElse
+            fun _ => cmp.pairEnding q ctx operands (cs.firstRows ctx db initial (some cells))
+          else none
+        pair.orElse fun _ => cmp.readEndings ctx q (cs.queries.any (fun child =>
+          child.sources.any (·.source.isSubquery))) operands
       | none =>
         if q.skipsDerived ctx then some .done
         else if (q.bindWindow ctx.parameters).isNone && q.directProjection then some .mismatch
         else match cs with
           | .nil => some (q.leafEnding ctx db initial seed)
-          | .cons child _ .nil => do
+          | .cons child branches .nil => do
             let [⟨_, .subquery .., _⟩] := q.sources | none
             let ending ← (children ()).head?.join
-            q.singleSourceEnding ctx child ending
+            (q.singleSourceEnding ctx child ending).orElse fun _ =>
+              if q.uncertainSource ctx db initial (.cons child branches .nil) cells seed
+                then some .may else none
           | _ => none
     head :: ss.endings ctx db initial outer
 
@@ -103,6 +124,7 @@ def LinkedRoot.readiness {q : Query} (root : LinkedRoot q) (ctx : EvalContext) (
     (initial : Option Database) : Option RunEnd := do
   let sample ← root.run ctx db initial root.tree.sample
   if sample.ending == .done && !sample.hasRanking then none
+  else if sample.ending == .may then some .may
   else (root.tree.endings ctx db initial none).head?.join
 
 end Belay.Sqlite.Model.Resolved
