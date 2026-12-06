@@ -548,9 +548,14 @@ block with a derived source:
   `GROUP BY` and without a compound, and the block projects only columns of this one source,
   with no `WHERE`, `HAVING`, `ORDER BY`, `DISTINCT`, aggregate or compound.
 
-For each other failure of a derived source the run gives the uncertain ending, and the
-readiness check refuses the query. A compound keeps the ending rules of `Compound.ending` for
-its terms, so a compound that reports a definite error before slice 3 still reports it.
+A window value of such a block that is not an integer takes precedence over the failure of
+the source: `SELECT * FROM (SELECT sum(x) FROM v) LIMIT NULL` gives the datatype mismatch in
+SQLite and in the run. For each other failure of a derived source the run gives the uncertain
+ending, and the readiness check refuses the query. A compound keeps the ending rules of
+`Compound.ending` for its terms: for the same rows, endings and operator choices of the
+operands, it gives the ending that it gave before slice 3. The endings of an operand can
+differ between valid certificates, for example a `sum` over `MAX_INT, 1, -1`; the readiness
+check then refuses the query, as the third case of D6 requires.
 [Issue 528](https://github.com/vihren-dev/belay/issues/528) records the queries that stay
 unmodeled under these rules.
 
@@ -812,7 +817,8 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
 - **New cases.** Each slice adds authored cases for the statements that it newly models. A corpus
   is part of the lock, so these cases, their claims and the new lock are the first of the two
   pull requests of the task (ADR 0011), and the model work is the second. Both are opened when
-  the task ends.
+  the task ends. Exception for slices 3 and 4 (owner decision of 2026-12-06): the model work
+  is the first pull request, and the cases, claims and lock are stacked on it.
 - **Stability.** The rows of the sample do not change in any slice. A prediction of today changes
   only when the readiness check of D6 refuses the statement, and new predictions appear only for
   newly modeled statements. If a newly modeled statement of a corpus gives `DISAGREE`, the slice
@@ -1120,7 +1126,8 @@ not listable, no function shows that a result is not permitted),
   evaluator change. [Issue 527](https://github.com/vihren-dev/belay/issues/527) records it.
 - The condition of D6 for a derived source that fails, as D6 now states it.
 - The model pull request of slices 3 and 4 comes first, and the judge pull request with the
-  new cases, claims and lock is stacked on it.
+  new cases, claims and lock is stacked on it. This is an exception to the order of D10, as
+  for slice 2.
 - A long-term goal, outside this ADR: the sample of the evaluator is the result that SQLite
   gives. The meaning over bags serves the claims that follow the documentation, and the
   conformance tests use the sample.
