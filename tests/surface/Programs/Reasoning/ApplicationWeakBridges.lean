@@ -35,7 +35,7 @@ theorem weak_translation_at_daily :
   apply Sql.View.ObservationEquivAt.of_one_branch
   · decide +kernel
   · decide +kernel
-  · rfl
+  · decide +kernel
 
 /-- Under the changing clock the weak translation does not give a full-state simulation, although it
 holds at the start context ({name}`weak_translation_at_daily`). Plain words: no simulation of the read
