@@ -555,8 +555,9 @@ failure of a derived source the run gives the uncertain ending, and the readines
 refuses the query. A compound keeps the ending rules of `Compound.ending` for its terms: for
 the same rows, endings and operator choices of the operands, it gives the ending that it gave
 before slice 3. The endings of an operand can differ between valid certificates, for example
-a `sum` over `MAX_INT, 1, -1`. D6 requires the refusal only when the valid certificates
-disagree on whether the whole compound fails or on its error.
+a `sum` over `MAX_INT, 1, -1`. The readiness check reads the ending of the whole compound: it
+refuses when the valid certificates disagree on whether the compound fails or on its error,
+and also when the ending is uncertain, for one certificate or for all.
 [Issue 528](https://github.com/vihren-dev/belay/issues/528) records the queries that stay
 unmodeled under these rules.
 
