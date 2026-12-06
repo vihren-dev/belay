@@ -166,8 +166,9 @@ theorem arrange_selectFirst {α : Type} [DecidableEq α] {rank : Ranked α} {row
         tail, later, ?_⟩
       simp [selectFirst, inside, List.erase_append_left]
 
-/-- Every valid scalar pick of a concrete result gives an arrangement of its ranking.
-The input rows already arrange that ranking. Its canonical form permits the same
+/-- For every list of groups and every pick that satisfies {name}`scalarPickValid`, the
+flattened groups with the selected row first arrange the ranking of the group bags.
+An absent pick keeps the original list. The input rows already arrange that ranking. Its canonical form permits the same
 arrangements, and the pick belongs to the first group of that form when it is present. -/
 theorem scalarPickValid_arrange {α : Type} [DecidableEq α] {groups : List (List α)}
     {pick : Option α} (valid : scalarPickValid groups pick) :

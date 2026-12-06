@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Steps.ExpressionGuardLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionTableValidity
 import Belay.Sqlite.Model.Queries.Steps.ExpressionTableDepth
 import Belay.Sqlite.Model.Queries.Steps.ExpressionLinkLaws
