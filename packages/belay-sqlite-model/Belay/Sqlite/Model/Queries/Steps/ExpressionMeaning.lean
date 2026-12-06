@@ -34,7 +34,8 @@ def ExpressionRoot.PermittedReads {q : Query} (p : ExpressionRoot q) (db : Datab
 /-- At depth zero the only stack contains the empty statement lookup. At each successor
 depth the lower stack is permitted and the new context uses its permitted expression reads.
 Each inner context starts with an empty aggregate scope. For every descriptor that already
-fits at the preceding depth, both contexts give the same answer on every row. -/
+fits at the preceding depth, the new context and the head of the lower stack give the same
+answer on every row. At depth one this condition requires nothing. -/
 def ExpressionRoot.PermittedLevels {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) : Nat → List EvalContext → Prop
   | 0, ls => ls = [subqueryContext base.clock base.counters base.parameters db p.subs initial 0]

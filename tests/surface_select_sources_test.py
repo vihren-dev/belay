@@ -57,6 +57,12 @@ def test_expression_subquery_table(runtime_root: Path, tmp_path: Path) -> None:
                       ("ExpressionMeaningCases", 0)))
 
 
+def test_expression_readiness(runtime_root: Path, tmp_path: Path) -> None:
+    """Check all-row expression readiness on correlated leaves, fixed cells and skipped failures.
+    Check that a successful sample over a mixed sum cannot establish a definite ending."""
+    check_module_chain(runtime_root, tmp_path, (("ExpressionReadinessCases", 0),))
+
+
 def test_compound_cases(runtime_root: Path, tmp_path: Path) -> None:
     """Acceptance case A16 through the compound rules (`Compound.ending_done`, `SelectReady.of_compound`,
     `perm_of_mem_possibleResults_compound`, the membership rules of UNION, INTERSECT and EXCEPT) and the

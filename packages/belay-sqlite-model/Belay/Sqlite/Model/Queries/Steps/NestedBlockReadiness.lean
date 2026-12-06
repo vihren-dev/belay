@@ -21,6 +21,22 @@ theorem Expr.fault_without_subqueries (ctx : EvalContext) (row : List Value) (e 
   rw [eq.1]
   exact e.fault_of_plain_at other row (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) plain
 
+/-- For every bound simple block with no sum, suppose all expressions are plain and
+faultless on the test rows. A faultless source and valid group arrangements give a successful
+ending. The sum-free law excludes overflow, and the fault tests exclude function errors. -/
+theorem Query.blockEnding_of_faultless (ctx : EvalContext) (q bound : Query) (src : SourceRows)
+    (c : BlockCertificate) (simple : q.compound = none)
+    (binds : q.bindWindow ctx.parameters = some bound) (sum : bound.sumFree = true)
+    (plain : bound.expressions.all (!·.any Expr.isFallibleCall) = true)
+    (fault : ∀ row ∈ [] :: src.rows, ∀ e ∈ bound.expressions, (e.evaluate ctx row).2 = .none)
+    (quiet : src.fault = .none) (valid : c.ArrangesGroups) :
+    (q.run ctx src.rows c).blockEnding q src = .done := by
+  have overflow := Query.fails_of_overflowOutcome
+    (bound.overflowOutcome_of_sumFree (context := ctx) sum src.rows) valid
+  simp [run, simple, binds, QueryRun.blockEnding, overflow, quiet,
+    bound.mustFail_of_faultless ctx src.rows fault,
+    bound.mayFail_of_faultless ctx src.rows plain fault, Fault.join]
+
 /-- On any faultless source, a bound noncompound block that passes the safety test ends
 successfully for every certificate with valid aggregate arrangements. The expression test
 rules out faults on every row and the sum test rules out overflow in every order. -/
@@ -35,11 +51,7 @@ theorem Query.blockEnding_of_safe (ctx : EvalContext) (q bound : Query) (src : S
   have fault := fun row (_ : row ∈ [] :: src.rows) e h =>
     Expr.fault_without_subqueries ctx row e (by simpa using (expr e h).1)
       (by simpa using (expr e h).2)
-  have overflow := Query.fails_of_overflowOutcome
-    (bound.overflowOutcome_of_sumFree (context := ctx) safe.1 src.rows) valid
-  simp [run, simple, binds, QueryRun.blockEnding, overflow, quiet,
-    bound.mustFail_of_faultless ctx src.rows fault,
-    bound.mayFail_of_faultless ctx src.rows plain fault, Fault.join]
+  exact q.blockEnding_of_faultless ctx bound src c simple binds safe.1 plain fault quiet valid
 
 /-- The optional result contains a result. If it is valid, its ending equals the given
 ending. If that ending is successful, it also supplies a ranking. An invalid result

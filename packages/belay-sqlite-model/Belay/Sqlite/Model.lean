@@ -4,6 +4,10 @@ import Belay.Sqlite.Model.Queries.Steps.ExpressionBodySound
 import Belay.Sqlite.Model.Queries.Steps.ExpressionMeaning
 import Belay.Sqlite.Model.Queries.Steps.ExpressionReadSound
 import Belay.Sqlite.Model.Queries.Steps.ExpressionRootSound
+import Belay.Sqlite.Model.Schema.Dispatch.ExpressionReadiness
+import Belay.Sqlite.Model.Queries.Steps.ExpressionLeafReadiness
+import Belay.Sqlite.Model.Queries.Steps.ExpressionTotalReads
+import Belay.Sqlite.Model.Queries.Steps.ExpressionRootReadiness
 import Belay.Sqlite.Model.Queries.Steps.ExpressionTableDepth
 import Belay.Sqlite.Model.Queries.Steps.ExpressionLinkLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedReadinessLaws
