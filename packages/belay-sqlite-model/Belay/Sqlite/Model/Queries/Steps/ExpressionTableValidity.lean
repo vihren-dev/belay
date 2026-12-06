@@ -24,11 +24,12 @@ instance instDecidableScalarPick {α : Type} [DecidableEq α] (groups : List (Li
   rename_i g row _
   exact Quotient.recOnSubsingleton g fun l => inferInstanceAs (Decidable (row ∈ l))
 
-/-- A supplied scalar choice needs an available ranking with a valid first-group pick.
-Other readers require no choice of a first row. -/
+/-- A scalar chooses a member of the first nonempty group. If the run has no rows or
+is unavailable, the pick must be absent. Other readers accept every result. -/
 def ExpressionReader.ValidPick : (r : ExpressionReader) → r.Pick → Option NestedResult → Prop
-  | .scalar, p, some r => r.hasRanking = true ∧ scalarPickValid r.groups p
-  | .scalar, _, none => False
+  | .scalar, p, some r => scalarPickValid r.groups p
+  | .scalar, none, none => True
+  | .scalar, some _, none => False
   | .existence, _, _ | .membership, _, _ => True
 
 /-- Decide the pick requirement by inspecting the reader and the result. -/
@@ -45,9 +46,8 @@ def ExpressionEntry.key {q : Query} {root : ExpressionRoot q} (e : ExpressionEnt
 
 * Its cells match the normalized key of its descriptor.
 * If the body has a result, its structural choices pass. A missing result requires nothing here.
-* A scalar entry needs a ranked result and a pick permitted by {name}`scalarPickValid`.
-  A missing result makes that entry invalid. Membership and existence readers require no pick,
-  including when their result is missing. -/
+* For a scalar entry, {name}`scalarPickValid` checks the result groups, including on failure.
+  An unavailable result requires an absent pick. Other readers require no pick. -/
 def ExpressionEntry.Valid {q : Query} {root : ExpressionRoot q} (e : ExpressionEntry root)
     (base : EvalContext) (db : Database) (initial : Option Database)
     (table : ExpressionTable root) : Prop :=

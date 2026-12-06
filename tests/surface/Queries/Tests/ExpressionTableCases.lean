@@ -106,14 +106,18 @@ private def lookups (s : Script) (depth : Nat) : Option (SubqueryRun × Subquery
   let selected := p.withTable base db.raw none [] depth
   return (raw.subqueries i [], selected.subqueries i [])
 
-/-- A skipped scalar with an unbound window needs no entry or ranking. An explicit scalar
-entry still needs a ranking to validate its pick. A reached lookup carries the possible fault. -/
+/-- An unbound window has no rows. The default and explicit absent pick agree, both when
+the filter skips the scalar and when the scalar reads the softened failure. -/
 example :
     let skipped := (sql "SELECT (SELECT 1 LIMIT ?) WHERE 0") .null
     let reached := (sql "SELECT (SELECT 1 LIMIT ?)") .null
     observe skipped = some (true, [], .done) ∧
-    observe skipped [(none, none)] = some (false, [], .done) ∧
-    observe reached = some (true, [[.null]], .may) := by decide +kernel
+    observe skipped [(none, none)] = some (true, [], .done) ∧
+    (observe skipped [(none, some [.null])]).map Prod.fst = some false ∧
+    observe reached = some (true, [[.null]], .may) ∧
+    observe reached [(none, none)] = some (true, [[.null]], .may) := by
+  dsimp only
+  repeat' constructor <;> decide +kernel
 
 /-- The raw context used by writes retains the uncertain head. Only the table selects it. -/
 example :
