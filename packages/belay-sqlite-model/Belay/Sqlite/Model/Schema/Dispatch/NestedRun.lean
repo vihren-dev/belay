@@ -1,0 +1,107 @@
+import Belay.Sqlite.Model.Queries.Evaluation.NestedCompound
+import Belay.Sqlite.Model.Queries.Steps.SourceKind
+import Belay.Sqlite.Model.Schema.Dispatch.QueryFunctions
+
+set_option doc.verso true
+
+/-! A query occurrence reads the choices and ordered rows of its own children. A missing source
+stops lookup. A reached failure carries the ending that the reader can establish. -/
+
+namespace Belay.Sqlite.Model.Resolved
+
+/-- Whether this block projects columns directly from its single unguarded derived source.
+A nonzero window must ask that source for its first row. -/
+def Query.directProjection (q : Query) : Bool :=
+  !q.aggregate && q.filter.isNone && q.having.isNone && q.orderBy.isEmpty &&
+    q.distinct.isNone && q.compound.isNone &&
+    (q.columns.all fun | .scalar (.column _) => true | _ => false) &&
+    match q.sources with
+    | [⟨.inner, .subquery .., none⟩] => true
+    | _ => false
+
+/-- A direct projection reaches the first row of the source. An ungrouped aggregate must
+finish its group before it emits that row. Other failures have uncertain demand. -/
+def Query.derivedEnding (parent child : Query) (ending : RunEnd) : RunEnd :=
+  if ending == .done then .done
+  else if parent.directProjection && child.aggregate && child.groupBy.isEmpty &&
+      child.compound.isNone then ending
+  else .may
+
+/-- Join the written sources. A derived source consumes one child occurrence. An unavailable
+table or child stops lookup. An error stops the fold with the ending of the derived reader. -/
+def Query.joinOccurrences (ctx : EvalContext) (db : Database) (initial : Option Database)
+    (q : Query) : List QuerySource → List (Query × Option NestedResult) → SourceRows →
+      Option (Except RunEnd SourceRows)
+  | [], [], state => some (.ok state)
+  | [], _ :: _, _ => none
+  | join :: rest, children, state => do
+    match join.source with
+    | .subquery _ width =>
+      let (child, result) :: later := children | none
+      let run ← result
+      match q.derivedEnding child run.ending with
+      | .done =>
+        let rows := joinRows ctx state.width state.rows join width run.groups.flatten state.outer
+        q.joinOccurrences ctx db initial rest later
+          { state with rows, width := state.width + width }
+      | ending => return .error ending
+    | _ =>
+      q.joinOccurrences ctx db initial rest children (← join.join ctx db initial state)
+
+/-- The ending of a query block over source rows. An unbound window takes precedence over an
+aggregate overflow. The source and expression faults determine the remaining cases. -/
+def QueryRun.blockEnding (q : Query) (source : SourceRows) (run : QueryRun) : RunEnd :=
+  if run.mismatch then .mismatch else if run.overflow then .overflow !q.groupBy.isEmpty
+  else match source.fault.join run.fault with
+    | .none => .done
+    | .may => .may
+    | .must => .function
+
+/-- Run one block from its seed and its child occurrences. A bound zero limit skips the
+derived sources. An unbound window of a derived block fails before its direct reader runs.
+The child thunk lets both cases return without evaluating the child. -/
+def Query.runBlockOccurrences (ctx : EvalContext) (db : Database) (initial : Option Database)
+    (q : Query) (seed : SourceRows) (block : BlockCertificate)
+    (children : Unit → List (Query × Option NestedResult)) : Option NestedResult := do
+  let bound := q.bindWindow ctx.parameters
+  if q.sources.any (·.source.isSubquery) then
+    match bound with
+    | some b => if b.limit == some 0 then return {}
+    | none => if q.directProjection then return { ending := .mismatch }
+  let uses := children ()
+  let valid := uses.all fun (_, r) => r.all (·.valid)
+  match ← q.joinOccurrences ctx db initial q.sources uses seed with
+  | .error ending => return { ending, valid }
+  | .ok source =>
+    let run := q.run ctx source.rows block
+    return {
+      groups := (bound.map fun b =>
+        b.windowGroups (b.uniqueRecords ctx source.rows block) block).getD []
+      ending := run.blockEnding q source
+      valid := valid && block.valid ctx q source.rows }
+
+/-- Run each occurrence with its certificate in written order. Use no enclosing row at the
+statement root. At a subquery, pad or truncate the enclosing cells to the resolved width. -/
+def Occurrences.run (ctx : EvalContext) (db : Database) (initial : Option Database) :
+    (tree : Occurrences) → tree.Cert → Option (List Value) → List (Option NestedResult)
+  | .nil, _, _ => []
+  | .cons q cs ss, c, outer =>
+    let cells := outer.elim [] fun row =>
+      row.take q.outer ++ List.replicate (q.outer - row.length) .null
+    let children := fun _ : Unit => cs.run ctx db initial c.2.1 (some cells)
+    let seed : SourceRows :=
+      { rows := [cells], width := cells.length, outer := cells, fault := .none }
+    let result := match h : q.compound with
+      | none => q.runBlockOccurrences ctx db initial seed c.1.1 fun _ =>
+        cs.queries.zip (children ())
+      | some cmp => cmp.runOccurrences ctx q cells (children ()) c.1.1
+          (by simpa only [h, Option.map_some, Option.getD_some] using c.1.2)
+    result :: ss.run ctx db initial c.2.2 outer
+
+/-- Whether all choices pass at the occurrences with available inputs. An absent result has
+no local choices to check. A successful empty result still has a validity flag. -/
+def Occurrences.valid (ctx : EvalContext) (db : Database) (initial : Option Database)
+    (tree : Occurrences) (c : tree.Cert) (outer : Option (List Value) := none) : Bool :=
+  (tree.run ctx db initial c outer).all (·.all (·.valid))
+
+end Belay.Sqlite.Model.Resolved

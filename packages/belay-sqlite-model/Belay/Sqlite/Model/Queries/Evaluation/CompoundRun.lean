@@ -68,7 +68,7 @@ def directTerms (context : EvalContext) (outer : List Value) (count : WindowCoun
       | .mismatch => .mismatch
 
 /-- The representative choice for an operator and the index of its right operand.
-An occurrence evaluator numbers its operands in written order to distinguish repeated uses. -/
+Use the right-term index from {name}`Compound.rest`. -/
 abbrev OperandChoices := Nat → (op : CompoundOperator) → OperatorChoice op
 
 /-- The rows and the end of an operand that SQLite runs into a temporary table, from the rows
@@ -151,7 +151,7 @@ def chainEnd (context : EvalContext) (compound : Compound) (outer : List Value) 
 {lit}`LIMIT 0`, and merges the sorted terms, so that a term that does not end with
 {lean}`RunEnd.done` makes the end {lean}`RunEnd.may`. Without {lit}`ORDER BY`, the order of
 {name}`chainEnd`. A window value that is not an integer is {lean}`RunEnd.mismatch` at the point
-where SQLite reads it. Supply choices by operand occurrence, or use input order. -/
+where SQLite reads it. Supply choices by right-term index, or use input order. -/
 def Compound.ending (context : EvalContext) (query : Query) (compound : Compound) (outer : List Value)
     (choose : OperandChoices := fun _ => OperatorChoice.sample) :
     RunEnd :=

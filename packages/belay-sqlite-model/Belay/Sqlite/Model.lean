@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Queries.Steps.NestedDemand
+import Belay.Sqlite.Model.Queries.Steps.NestedValidity
 import Belay.Sqlite.Model.Queries.Steps.DerivedSourceLaws
 import Belay.Sqlite.Model.Queries.Steps.CompoundFoldLaws
 import Belay.Sqlite.Model.Queries.Evaluation.NestedCoverage
