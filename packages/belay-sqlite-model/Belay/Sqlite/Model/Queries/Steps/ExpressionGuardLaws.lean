@@ -6,8 +6,9 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model.Resolved
 
-/-- On every row, an expression without an indexed reader passes the softened-read test.
-A node that reads a softened input necessarily names a subquery. -/
+/-- For every context, row and expression, if no node satisfies {name}`Expr.namesSubquery`,
+then {name}`Expr.readsSoftened` gives {lean}`false`. Each node that reads a softened input
+satisfies {name}`Expr.namesSubquery`. -/
 theorem Expr.readsSoftened_of_plain (ctx : EvalContext) (row : List Value) {e : Expr}
     (plain : e.any Expr.namesSubquery = false) : e.readsSoftened ctx row = false := by
   apply Bool.eq_false_iff.mpr
@@ -16,9 +17,9 @@ theorem Expr.readsSoftened_of_plain (ctx : EvalContext) (row : List Value) {e : 
   intro n
   cases n <;> simp [Expr.namesSubquery]
 
-/-- If {name}`Query.withoutExpressionSubqueries` holds, the block passes
-the softened-read test on every source list. Each filter
-or kept expression belongs to the query's expressions and therefore has no reader. -/
+/-- For every query that satisfies {name}`Query.withoutExpressionSubqueries`, every context
+and every list of source rows, {name}`Query.blockReadsSoftened` gives {lean}`false`.
+Every filter and kept expression belongs to the query's checked expressions. -/
 theorem Query.blockReadsSoftened_of_plain {q : Query} (plain : q.withoutExpressionSubqueries)
     (ctx : EvalContext) (rows : List (List Value)) : q.blockReadsSoftened ctx rows = false := by
   simp only [withoutExpressionSubqueries, Bool.not_eq_true', List.any_eq_false] at plain
@@ -34,9 +35,10 @@ theorem Query.blockReadsSoftened_of_plain {q : Query} (plain : q.withoutExpressi
     obtain ⟨e, he, bad⟩ := List.any_eq_true.mp hit
     exact Bool.noConfusion ((clean (by simp [expressions, he]) row).symm.trans bad)
 
-/-- When {name}`Query.withoutExpressionSubqueries` holds, the two block policies agree
-for every seed, structural certificate and child list. The filter, retained expressions
-and table-function arguments cannot name a softened input. -/
+/-- For every query that satisfies {name}`Query.withoutExpressionSubqueries`, context,
+database, optional initial database, seed, certificate and child computation,
+{name}`Query.runBlockOccurrences` with the table-read flag set equals the same run with the
+flag clear. Each filter, kept expression and table-function argument passes the guard. -/
 theorem Query.runBlockOccurrences_of_plain {q : Query} (plain : q.withoutExpressionSubqueries)
     (ctx : EvalContext) (db : Database) (initial : Option Database) (seed : SourceRows)
     (c : BlockCertificate) (children : Unit → List (Query × Option NestedResult)) :
@@ -51,9 +53,10 @@ theorem Query.runBlockOccurrences_of_plain {q : Query} (plain : q.withoutExpress
     exact plain e (by simp [expressions]; grind) reader
   simp [runBlockOccurrences, q.blockReadsSoftened_of_plain plain, sources]
 
-/-- If every expression sort key is free of indexed reads, the table check gives the same
-compound result for every input and choice. Each key passes the softened-read test on
-the enclosing row, so the ranking flag depends only on the window and operand rankings. -/
+/-- For every context, query, compound, enclosing row, operand list, block certificate
+and operator choices, suppose no expression of any sort key contains a node that satisfies
+{name}`Expr.namesSubquery`. Then {name}`Compound.runOccurrences` with the table-read flag
+set equals the same run with the flag clear. Each key passes the guard on the enclosing row. -/
 theorem Compound.runOccurrences_of_plain (ctx : EvalContext) (q : Query) (cmp : Compound)
     (outer : List Value) (children : List (Option NestedResult)) (block : BlockCertificate)
     (choices : CompoundChoices (compoundOperators cmp.rest))
