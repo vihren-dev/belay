@@ -17,7 +17,7 @@ Rewrite the expansion with
 the supplied link. -/
 theorem Query.expressionExpansion?_of_link {q : Query} {subs : List Query} {root : LinkedRoot q}
     (linked : q.link? subs = some root)
-    (clean : (q :: subs).any (fun b => b.decidingOperands.any (·.any Expr.namesSubquery)) = false) :
+    (clean : (q :: subs).any Query.decidingReads = false) :
     q.expressionExpansion? subs = some ⟨root.children, [], none, root.children.height⟩ := by
   simp [expressionExpansion?, linked, clean]
 
@@ -26,7 +26,7 @@ the structural link with the same child forest.
 The structural expansion supplies no expression bodies, so its descriptor check is vacuous. -/
 theorem Query.linkReaders?_of_link {q : Query} {subs : List Query} {r : LinkedRoot q}
     (linked : q.link? subs = some r)
-    (clean : (q :: subs).any (fun b => b.decidingOperands.any (·.any Expr.namesSubquery)) = false) :
+    (clean : (q :: subs).any Query.decidingReads = false) :
     ∃ p, q.linkReaders? subs = some p ∧ p.expansion.children = r.children ∧
       p.expansion.bodies = [] := by
   have h := q.expressionExpansion?_of_link linked clean

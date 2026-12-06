@@ -28,7 +28,8 @@ def Query.derivedEnding (parent child : Query) (ending : RunEnd) : RunEnd :=
   else .may
 
 /-- Test the filter before rejection and the kept expressions after filtering. Include
-the empty row used by the block fault check for filters and aggregate groups. -/
+the empty row used by the block fault check for filters and aggregate groups. Check
+the deciding operands on the kept rows because they select the representative of each group. -/
 def Query.blockReadsSoftened (ctx : EvalContext) (q : Query) (rows : List (List Value)) : Bool :=
   ([] :: rows).any (fun row => q.filter.any (·.readsSoftened ctx row)) ||
     (filtered ctx q rows ++ if q.aggregate then [[]] else []).any fun row =>

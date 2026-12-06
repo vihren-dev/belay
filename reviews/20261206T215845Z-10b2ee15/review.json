@@ -1,0 +1,65 @@
+{
+  "caller": "codex",
+  "commit": "10b2ee15d4f17222d7023ad762e97ca9c69c78d7",
+  "date": "2026-12-06T21:58:45+00:00",
+  "exit": 0,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExpressionLink.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/QueryRun.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/ExpressionGuardLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/ExpressionLinkLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/NestedRun.lean",
+    "tests/surface/Queries/Tests/ExpressionLinkCases.lean"
+  ],
+  "findings": [
+    {
+      "id": "20261206T215845Z-10b2ee15#1",
+      "line": 30,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/NestedRun.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The docstring of `Query.blockReadsSoftened` still names only the filter and the kept expressions, but the function now also tests the deciding operands. Fix: add to the docstring that the deciding aggregate's operands are tested on the same filtered rows, and why."
+    },
+    {
+      "id": "20261206T215845Z-10b2ee15#2",
+      "line": 122,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExpressionLink.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The docstring of `Query.expressionExpansion?` says the structural link is used directly when it covers the statement, but the function now expands the readers despite a successful link when a deciding operand names a subquery. Fix: state this case and its reason in the docstring."
+    },
+    {
+      "id": "20261206T215845Z-10b2ee15#3",
+      "line": 127,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExpressionLink.lean",
+      "rule": "R1",
+      "severity": "should",
+      "text": "The condition that excludes the structural shortcut is an unnamed literal inside `Query.expressionExpansion?`, and it is repeated in the hypotheses of `Query.expressionExpansion?_of_link`, `Query.linkReaders?_of_link`, `Query.blockReadsSoftened_of_plain` and `Query.runBlockOccurrences_of_plain`. Fix: define a named predicate with a docstring (a deciding operand names a subquery, for one query and for a statement) and use it in the function and the four theorems."
+    }
+  ],
+  "id": "20261206T215845Z-10b2ee15",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

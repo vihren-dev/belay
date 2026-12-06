@@ -170,4 +170,22 @@ theorem Query.expressionInput_sample {q bound : Query} (ctx : EvalContext) (db :
     cases bound.fails ctx src.rows <;> cases bound.mustFail ctx src.rows <;>
       cases bound.mayFail ctx src.rows <;> cases src.fault <;> rfl
 
+/-- For every clock, connection state, binding list, database pair and list of query bodies,
+the statement context starts with an empty list of aggregate values. Both cases of the
+depth recursion start a fresh aggregate scope. -/
+theorem statementContext_aggregates (clock : Int) (counters : Counters) (params : List Value)
+    (db : Database) (subs : List Query) (initial : Option Database) :
+    (statementContext clock counters params db subs initial).aggregates = [] := by
+  unfold statementContext
+  cases subs.length <;> rfl
+
+/-- If the expansion has no expression bodies and the context has no inherited aggregate
+values, the statement uses the structural run on the same choices, including on failure.
+Both empty lists select the fixed context in {name}`ExpressionRoot.run`. -/
+theorem ExpressionRoot.run_without_readers {q : Query} (p : ExpressionRoot q) (ctx : EvalContext)
+    (db : Database) (initial : Option Database) (c : p.Cert)
+    (plain : p.expansion.bodies = []) (fresh : ctx.aggregates = []) :
+    p.run ctx db initial c = (p.tree.run ctx db initial c.1 none).head?.join := by
+  simp [run, plain, fresh]
+
 end Belay.Sqlite.Model.Resolved

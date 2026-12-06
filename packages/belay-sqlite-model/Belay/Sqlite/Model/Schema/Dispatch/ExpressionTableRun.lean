@@ -91,11 +91,15 @@ def ExpressionRoot.sample {q : Query} (root : ExpressionRoot q) : root.Cert :=
   (root.tree.sample, [])
 
 /-- Run the statement at the raw statement depth. Each structural child consumes one level.
-The root keeps the caller's aggregate slots. Subqueries start a new aggregate scope. -/
+With no expression bodies and an empty aggregate scope, use the fixed structural context.
+Otherwise the root keeps the caller's slots and each subquery starts a fresh scope. -/
 def ExpressionRoot.run {q : Query} (root : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) (c : root.Cert) : Option NestedResult :=
-  let levels := root.levels base db initial c.2 root.subs.length
-  let ctx := { levels.headD base with aggregates := base.aggregates }
-  (root.tree.run ctx db initial c.1 none (some levels.tail)).head?.join
+  if root.expansion.bodies.isEmpty && base.aggregates.isEmpty then
+    (root.tree.run base db initial c.1 none).head?.join
+  else
+    let levels := root.levels base db initial c.2 root.subs.length
+    let ctx := { levels.headD base with aggregates := base.aggregates }
+    (root.tree.run ctx db initial c.1 none (some levels.tail)).head?.join
 
 end Belay.Sqlite.Model.Resolved

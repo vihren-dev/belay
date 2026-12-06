@@ -119,12 +119,12 @@ def Occurrences.height : Occurrences → Nat
   | .nil => 0
   | .cons _ cs ss => max (cs.height + 1) ss.height
 
-/-- Use the structural link directly when it covers the statement. Otherwise check the
-reachable expression reads as well, with the same bound on indexed edges. -/
+/-- Use the structural link when it covers the statement and no deciding operand names
+a subquery. Otherwise expand the readers so that a deciding read gets its descriptor. -/
 def Query.expressionExpansion? (q : Query) (subs : List Query) : Option ExpressionExpansion :=
   match q.link? subs with
   | some root =>
-    if (q :: subs).any (fun b => b.decidingOperands.any (·.any Expr.namesSubquery)) then
+    if (q :: subs).any Query.decidingReads then
       q.expandReaders? subs subs.length
     else some ⟨root.children, [], none, root.children.height⟩
   | none => q.expandReaders? subs subs.length

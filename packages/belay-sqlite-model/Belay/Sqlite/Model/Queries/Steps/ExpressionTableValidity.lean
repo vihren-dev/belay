@@ -107,11 +107,16 @@ valid. The structural sample passes at every depth, including when a lookup has 
 theorem ExpressionRoot.valid_sample {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) : p.Valid base db initial p.sample := by
   refine ⟨ExpressionTable.valid_nil .., ?_⟩
-  let levels := p.levels base db initial [] p.subs.length
-  let ctx := { levels.headD base with aggregates := base.aggregates }
-  have ok := p.tree.valid_sample ctx db initial none (some levels.tail)
-  simpa only [Occurrences.valid, tree, Occurrences.run, Occurrences.sample, List.all_cons,
-    List.all_nil, Bool.and_true, run, sample, List.head?_cons, Option.join_some] using ok
+  unfold run
+  split
+  · have ok := p.tree.valid_sample base db initial none
+    simpa only [Occurrences.valid, tree, Occurrences.run, Occurrences.sample, List.all_cons,
+      List.all_nil, Bool.and_true, sample, List.head?_cons, Option.join_some] using ok
+  · let levels := p.levels base db initial [] p.subs.length
+    let ctx := { levels.headD base with aggregates := base.aggregates }
+    have ok := p.tree.valid_sample ctx db initial none (some levels.tail)
+    simpa only [Occurrences.valid, tree, Occurrences.run, Occurrences.sample, List.all_cons,
+      List.all_nil, Bool.and_true, run, sample, List.head?_cons, Option.join_some] using ok
 
 /-- Every valid statement certificate gives a ranking and ends successfully.
 An unavailable run for any valid certificate excludes universal success. -/
