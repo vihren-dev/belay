@@ -548,14 +548,15 @@ block with a derived source:
   `GROUP BY` and without a compound, and the block projects only columns of this one source,
   with no `WHERE`, `HAVING`, `ORDER BY`, `DISTINCT`, aggregate or compound.
 
-A window value of such a block that is not an integer takes precedence over the failure of
-the source: `SELECT * FROM (SELECT sum(x) FROM v) LIMIT NULL` gives the datatype mismatch in
-SQLite and in the run. For each other failure of a derived source the run gives the uncertain
-ending, and the readiness check refuses the query. A compound keeps the ending rules of
-`Compound.ending` for its terms: for the same rows, endings and operator choices of the
-operands, it gives the ending that it gave before slice 3. The endings of an operand can
-differ between valid certificates, for example a `sum` over `MAX_INT, 1, -1`; the readiness
-check then refuses the query, as the third case of D6 requires.
+When `Query.bindWindow` fails for such a block, the run reports the datatype mismatch before
+it reads the source: `SELECT * FROM (SELECT sum(x) FROM v) LIMIT ?` with NULL bound to the
+parameter gives the mismatch in the run, and SQLite gives it for `LIMIT NULL`. For each other
+failure of a derived source the run gives the uncertain ending, and the readiness check
+refuses the query. A compound keeps the ending rules of `Compound.ending` for its terms: for
+the same rows, endings and operator choices of the operands, it gives the ending that it gave
+before slice 3. The endings of an operand can differ between valid certificates, for example
+a `sum` over `MAX_INT, 1, -1`. D6 requires the refusal only when the valid certificates
+disagree on whether the whole compound fails or on its error.
 [Issue 528](https://github.com/vihren-dev/belay/issues/528) records the queries that stay
 unmodeled under these rules.
 
