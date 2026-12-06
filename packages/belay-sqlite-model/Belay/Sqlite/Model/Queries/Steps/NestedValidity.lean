@@ -22,7 +22,7 @@ theorem combinedRows_valid_sample {β : Type} (cols : List Collation)
       using ih (op.combine cols rows (read i))
 
 /-- If every available child has valid choices, the default choices of a compound pass
-whenever the compound has a result. An absent result requires nothing.
+for either read policy whenever the compound has a result. An absent result requires nothing.
 The fold checks input-order choices, and the block has no group or tie entries. -/
 theorem Compound.valid_runOccurrences_sample (ctx : EvalContext) (q : Query) (cmp : Compound)
     (outer : List Value) (children : List (Option NestedResult))

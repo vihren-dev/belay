@@ -109,7 +109,9 @@ def Query.runBlockOccurrences (ctx : EvalContext) (db : Database) (initial : Opt
 /-- Run each occurrence with its certificate in written order. Use no enclosing row at the
 statement root. At a subquery, pad or truncate the enclosing cells to the resolved width.
 Supply the contexts at lower depths for indexed reads. An empty stack
-serves the empty, successful lookup at exhausted depth. By default all levels share the context. -/
+serves the empty, successful lookup at exhausted depth. Supplied contexts enable the
+softened-read check so each ranked input has an inner witness. By default all levels share
+the context. -/
 def Occurrences.run (ctx : EvalContext) (db : Database) (initial : Option Database) :
     (tree : Occurrences) → tree.Cert → Option (List Value) →
       (below : Option (List EvalContext) := none) → List (Option NestedResult)

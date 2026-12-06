@@ -53,7 +53,9 @@ failures of the expression itself do not affect this test. -/
 def Expr.readsSoftened (ctx : EvalContext) (row : List Value) (e : Expr) : Bool :=
   e.any fun
     | .exists i | .subquery i | .inQuery _ i .. => (ctx.subqueries i row).fault != .none
-    | _ => false
+    | .column _ | .literal _ | .compare .. | .and .. | .or .. | .not _ | .isNull ..
+    | .arithmetic .. | .cast .. | .coalesce .. | .json .. | .now _ | .date .. | .scalar ..
+    | .inList .. | .aggregateValue _ | .parameter _ | .counter _ => false
 
 /-- Run a compound with one child per operand. An absent operand has an uncertain ending.
 A short circuit can skip it. Each operator checks its choice against the selected rows of

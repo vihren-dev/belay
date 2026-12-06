@@ -86,4 +86,30 @@ example :
     overflowRead s = some (true, false, .may, [[.null]]) := by
   constructor <;> decide +kernel
 
+/-- A softened scalar supplies no rows to the resolved table function or compound sort key. -/
+private def failedRead : EvalContext :=
+  { EvalContext.plain 0 with subqueries := fun _ _ => {rows := [], fault := .may} }
+
+/-- A resolved table function discards its input after the failed scalar read.
+{name}`Query.runBlockOccurrences` still checks the argument on that input row. -/
+example :
+    let q : Query := {
+      sources := [⟨.inner, .each (.subquery 0) none, none⟩], filter := none,
+      aggregate := false, groupBy := [], columns := [], names := [], orderBy := [],
+      offset := 0, limit := none }
+    (q.runBlockOccurrences failedRead db.raw none ⟨[[]], 0, .none, []⟩ {} (fun _ => []) true).map
+      (·.hasRanking) = some false := by decide +kernel
+
+/-- A compound sort reads its expression on each combined row. With no combined row,
+{name}`Compound.runOccurrences` needs no answer for that expression. -/
+example :
+    let cmp : Compound := ⟨0, [], []⟩
+    let q : Query := {
+      sources := [], filter := none, aggregate := false, groupBy := [], columns := [],
+      names := ["v"], orderBy := [{key := .expression (.subquery 1)}], offset := 0,
+      limit := none, compound := some cmp }
+    let ranked := fun groups => (cmp.runOccurrences failedRead q [] [some {groups}] {}
+      (CompoundChoices.sample _) true).map (·.hasRanking)
+    ranked [[[1]]] = some false ∧ ranked [] = some true := by constructor <;> decide +kernel
+
 end ExpressionRankingCases
