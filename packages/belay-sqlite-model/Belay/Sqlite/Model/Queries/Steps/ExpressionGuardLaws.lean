@@ -80,4 +80,52 @@ theorem Compound.runOccurrences_of_plain (ctx : EvalContext) (q : Query) (cmp : 
     exact Bool.noConfusion (good.symm.trans hit)
   simp [runOccurrences, clean]
 
+/-- For every context, database pair, block, seed, certificate and child computation, suppose
+{name}`Query.runBlockOccurrences` with table reads enabled gives a result whose
+{name}`NestedResult.hasRanking` is true. Disabling table reads gives the same result.
+Inspect the window and source branches. After a successful join each ranking check passed. -/
+theorem Query.runBlockOccurrences_of_ranked (ctx : EvalContext) (db : Database)
+    (initial : Option Database) (q : Query) (seed : SourceRows) (c : BlockCertificate)
+    (children : Unit → List (Query × Option NestedResult)) {r : NestedResult}
+    (ran : q.runBlockOccurrences ctx db initial seed c children true = some r)
+    (ranked : r.hasRanking = true) :
+    q.runBlockOccurrences ctx db initial seed c children = some r := by
+  unfold runBlockOccurrences at ran ⊢
+  by_cases skip : q.skipsDerived ctx = true
+  · simpa only [skip, Bool.false_eq_true, ↓reduceIte] using ran
+  simp only [skip, Bool.false_eq_true, ↓reduceIte] at ran ⊢
+  by_cases mismatch : ((q.bindWindow ctx.parameters).isNone && q.directProjection) = true
+  · simpa only [mismatch, Bool.false_eq_true, ↓reduceIte] using ran
+  simp only [mismatch, Bool.false_eq_true, ↓reduceIte, bind, Option.bind, pure] at ran ⊢
+  cases h : q.joinOccurrences ctx db initial q.sources (children ()) seed with
+  | none => simpa only [h] using ran
+  | some res =>
+    cases res with
+    | error => simpa only [h] using ran
+    | ok src =>
+      simp only [h, Option.some.injEq] at ran
+      subst r
+      simp only [Bool.and_eq_true] at ranked
+      simp only [ranked.1.1.1, ranked.1.1.2, ranked.1.2, ranked.2,
+        Bool.and_true]
+
+/-- For every context, query, compound, enclosing row, operand list and choices, suppose
+{name}`Compound.runOccurrences` with table reads enabled gives a result whose
+{name}`NestedResult.hasRanking` is true. Disabling table reads gives the same result.
+The ranking flag requires both the operand rankings and the check of the sort keys to pass. -/
+theorem Compound.runOccurrences_of_ranked (ctx : EvalContext) (q : Query) (cmp : Compound)
+    (outer : List Value) (children : List (Option NestedResult)) (block : BlockCertificate)
+    (choices : CompoundChoices (compoundOperators cmp.rest)) {r : NestedResult}
+    (ran : cmp.runOccurrences ctx q outer children block choices true = some r)
+    (ranked : r.hasRanking = true) :
+    cmp.runOccurrences ctx q outer children block choices = some r := by
+  unfold runOccurrences at ran ⊢
+  split at ran
+  · contradiction
+  · rename_i h
+    simp only [h, Bool.false_eq_true, ↓reduceIte, pure, Option.some.injEq] at ran ⊢
+    subst r
+    simp only [Bool.and_eq_true] at ranked
+    simp only [ranked.1.1, ranked.1.2, ranked.2, Bool.and_true]
+
 end Belay.Sqlite.Model.Resolved

@@ -179,9 +179,10 @@ theorem statementContext_aggregates (clock : Int) (counters : Counters) (params 
   unfold statementContext
   cases subs.length <;> rfl
 
-/-- If the expansion has no expression bodies and the context has no inherited aggregate
-values, the statement uses the structural run on the same choices, including on failure.
-Both empty lists select the fixed context in {name}`ExpressionRoot.run`. -/
+/-- For every root, context, database pair and certificate, suppose the root has no expression
+bodies and the context has no aggregate values. Then {name}`ExpressionRoot.run` gives the
+first result of {name}`Occurrences.run` on its tree and structural choices in that context,
+without lower levels. Its table has no effect. Both empty lists select this branch. -/
 theorem ExpressionRoot.run_without_readers {q : Query} (p : ExpressionRoot q) (ctx : EvalContext)
     (db : Database) (initial : Option Database) (c : p.Cert)
     (plain : p.expansion.bodies = []) (fresh : ctx.aggregates = []) :
