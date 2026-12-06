@@ -12,6 +12,8 @@ open Resolved
 private def db : Database := db! r"
   CREATE TABLE w(x INTEGER);
   INSERT INTO w VALUES (9223372036854775807),(1);
+  CREATE TABLE u(x INTEGER);
+  INSERT INTO u VALUES (1);
   CREATE TABLE t(x INTEGER);
   INSERT INTO t VALUES (9223372036854775807),(-1),(1);"
 
@@ -48,6 +50,13 @@ example :
     observe ((sql "SELECT 7 WHERE (SELECT 1 LIMIT ?)") .null) = some (true, false, .may, []) ∧
     observe ((sql "SELECT (SELECT 1 LIMIT ?) WHERE 0") .null) = some (true, true, .done, []) := by
   constructor <;> decide +kernel
+
+/-- The compound ends after the first row. The second term's group still requires a
+scalar input for its count under {name}`Query.groupMeaning`, even when HAVING discards
+the count. The invalid inner window excludes a ranking for {name}`ExpressionRoot.run`. -/
+example : observe ((sql r"SELECT 7 UNION ALL
+    SELECT count((SELECT 1 LIMIT ?)) FROM u a,u b WHERE json_valid('0') HAVING 0 LIMIT 1") .null) =
+    some (true, false, .done, [[7]]) := by decide +kernel
 
 /-- Select the overflow order for the sum of the three rows in the derived source. -/
 private def overflowOrder : (tree : Occurrences) → tree.Cert
