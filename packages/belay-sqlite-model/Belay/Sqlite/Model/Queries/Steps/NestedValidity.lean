@@ -56,38 +56,54 @@ theorem Query.valid_runBlockOccurrences_sample (ctx : EvalContext) (db : Databas
   repeat' first | rfl | split
   all_goals cases ‹Except RunEnd SourceRows› <;> rfl
 
-/-- Each available result at this level has valid local and descendant choices. A missing
-result imposes no requirement. -/
+/-- For each result of {name}`Occurrences.run` at the supplied depth contexts, each
+available value has valid local and descendant choices. A missing result imposes no requirement. -/
 def Occurrences.Valid (ctx : EvalContext) (db : Database) (initial : Option Database)
-    (tree : Occurrences) (c : tree.Cert) (outer : Option (List Value) := none) : Prop :=
-  ∀ r ∈ tree.run ctx db initial c outer, ∀ x ∈ r, x.valid = true
+    (tree : Occurrences) (c : tree.Cert) (outer : Option (List Value) := none)
+    (below : Option (List EvalContext) := none) : Prop :=
+  ∀ r ∈ tree.run ctx db initial c outer below, ∀ x ∈ r, x.valid = true
 
-/-- For every forest and certificate, the Boolean check succeeds exactly when each available
-result passes. Unfold the two universal checks over the list and the optional result. -/
+/-- For every forest, certificate, seed and stack of contexts, {name}`Occurrences.valid`
+succeeds exactly when {name}`Occurrences.Valid` holds. Unfold both checks on the result list. -/
 theorem Occurrences.valid_iff (ctx : EvalContext) (db : Database) (initial : Option Database)
-    (tree : Occurrences) (c : tree.Cert) (outer : Option (List Value)) :
-    tree.valid ctx db initial c outer = true ↔ tree.Valid ctx db initial c outer := by
+    (tree : Occurrences) (c : tree.Cert) (outer : Option (List Value))
+    (below : Option (List EvalContext) := none) :
+    tree.valid ctx db initial c outer below = true ↔ tree.Valid ctx db initial c outer below := by
   simp [valid, Valid, Option.all_eq_true]
 
-/-- Every sample certificate passes on every input. Induction applies the block or compound
-default-choice law after checking the children, then checks the remaining siblings. -/
+/-- The sample passes on every seed and stack of contexts. Induct on the forest. At an
+exhausted depth the children supply valid empty results. Otherwise apply the induction
+hypothesis at the child context, then the block or compound sample law and the sibling law. -/
 theorem Occurrences.valid_sample (ctx : EvalContext) (db : Database) (initial : Option Database)
-    (tree : Occurrences) (outer : Option (List Value)) :
-    tree.valid ctx db initial tree.sample outer = true := by
-  induction tree generalizing outer with
+    (tree : Occurrences) (outer : Option (List Value))
+    (below : Option (List EvalContext) := none) :
+    tree.valid ctx db initial tree.sample outer below = true := by
+  induction tree generalizing ctx outer below with
   | nil => rfl
   | cons q cs ss children siblings =>
     simp only [valid, run, sample, List.all_cons, Bool.and_eq_true]
-    refine ⟨?_, siblings outer⟩
+    refine ⟨?_, siblings ..⟩
+    have inputs (cells : List Value) :
+        (match below with
+         | none => cs.run ctx db initial cs.sample (some cells)
+         | some [] => cs.queries.map fun _ => some ({} : NestedResult)
+         | some (next :: rest) => cs.run next db initial cs.sample (some cells) (some rest)
+        ).all (Option.all NestedResult.valid) = true := by
+      cases below with
+      | none => exact children ..
+      | some stack =>
+        cases stack with
+        | nil => simp
+        | cons next rest => exact children ..
     split
     · apply Query.valid_runBlockOccurrences_sample
       simp only [List.all_eq_true, Prod.forall]
       intro child r mem
-      exact List.all_eq_true.mp (children _) _ (List.of_mem_zip mem).2
+      exact List.all_eq_true.mp (inputs _) _ (List.of_mem_zip mem).2
     · rename_i cmp h
       cases q
       cases h
       apply Compound.valid_runOccurrences_sample
-      exact List.all_eq_true.mp (children _)
+      exact List.all_eq_true.mp (inputs _)
 
 end Belay.Sqlite.Model.Resolved

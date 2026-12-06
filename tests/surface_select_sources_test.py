@@ -49,6 +49,11 @@ def test_expression_subquery_link(runtime_root: Path, tmp_path: Path) -> None:
     check_module_chain(runtime_root, tmp_path, (("ExpressionLinkCases", 0),))
 
 
+def test_expression_subquery_table(runtime_root: Path, tmp_path: Path) -> None:
+    """Check statement-wide choices, depth and softened faults in the table evaluator."""
+    check_module_chain(runtime_root, tmp_path, (("ExpressionTableCases", 0),))
+
+
 def test_compound_cases(runtime_root: Path, tmp_path: Path) -> None:
     """Acceptance case A16 through the compound rules (`Compound.ending_done`, `SelectReady.of_compound`,
     `perm_of_mem_possibleResults_compound`, the membership rules of UNION, INTERSECT and EXCEPT) and the

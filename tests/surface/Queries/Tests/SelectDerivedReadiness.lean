@@ -74,7 +74,7 @@ theorem derived_ready {q : Query} {root : LinkedRoot derivedQuery} (db : Databas
   have joined : q.joinOccurrences ctx db.raw none q.sources [] seed = some (.ok src) := by
     rw [q.joinOccurrences_plain ctx db.raw none _ _ base, same]
     have found : q.sources.foldlM (QuerySource.join (.bound []) db.raw none) seed = some src := by
-      simpa [Query.sourceAfter, seed] using old
+      simpa [Query.sourceAfter, outerCells, seed] using old
     rw [found]; rfl
   have success (c : BlockCertificate) (valid : c.valid ctx q src.rows) :
       (q.run ctx src.rows c).blockEnding q src = .done := by

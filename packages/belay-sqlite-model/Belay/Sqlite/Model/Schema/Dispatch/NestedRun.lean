@@ -86,14 +86,20 @@ def Query.runBlockOccurrences (ctx : EvalContext) (db : Database) (initial : Opt
       valid := valid && block.valid ctx q source.rows }
 
 /-- Run each occurrence with its certificate in written order. Use no enclosing row at the
-statement root. At a subquery, pad or truncate the enclosing cells to the resolved width. -/
+statement root. At a subquery, pad or truncate the enclosing cells to the resolved width.
+Supply the contexts at lower depths for indexed reads. An empty stack
+serves the empty, successful lookup at exhausted depth. By default all levels share the context. -/
 def Occurrences.run (ctx : EvalContext) (db : Database) (initial : Option Database) :
-    (tree : Occurrences) → tree.Cert → Option (List Value) → List (Option NestedResult)
-  | .nil, _, _ => []
-  | .cons q cs ss, c, outer =>
+    (tree : Occurrences) → tree.Cert → Option (List Value) →
+      (below : Option (List EvalContext) := none) → List (Option NestedResult)
+  | .nil, _, _, _ => []
+  | .cons q cs ss, c, outer, below =>
     let cells := outer.elim [] fun row =>
       row.take q.outer ++ List.replicate (q.outer - row.length) .null
-    let children := fun _ : Unit => cs.run ctx db initial c.2.1 (some cells)
+    let children := fun _ : Unit => match below with
+      | none => cs.run ctx db initial c.2.1 (some cells) none
+      | some [] => cs.queries.map fun _ => some {}
+      | some (next :: rest) => cs.run next db initial c.2.1 (some cells) (some rest)
     let seed : SourceRows :=
       { rows := [cells], width := cells.length, outer := cells, fault := .none }
     let result := match h : q.compound with
@@ -101,12 +107,13 @@ def Occurrences.run (ctx : EvalContext) (db : Database) (initial : Option Databa
         cs.queries.zip (children ())
       | some cmp => cmp.runOccurrences ctx q cells (children ()) c.1.1
           (by simpa only [h, Option.map_some, Option.getD_some] using c.1.2)
-    result :: ss.run ctx db initial c.2.2 outer
+    result :: ss.run ctx db initial c.2.2 outer below
 
 /-- Whether all choices pass at the occurrences with available inputs. An absent result has
 no local choices to check. A successful empty result still has a validity flag. -/
 def Occurrences.valid (ctx : EvalContext) (db : Database) (initial : Option Database)
-    (tree : Occurrences) (c : tree.Cert) (outer : Option (List Value) := none) : Bool :=
-  (tree.run ctx db initial c outer).all (·.all (·.valid))
+    (tree : Occurrences) (c : tree.Cert) (outer : Option (List Value) := none)
+    (below : Option (List EvalContext) := none) : Bool :=
+  (tree.run ctx db initial c outer below).all (·.all (·.valid))
 
 end Belay.Sqlite.Model.Resolved
