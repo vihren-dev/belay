@@ -72,10 +72,12 @@ structure ExpressionExpansion where
 /-- Expand both kinds of edges under one bound. Check each scalar or membership reader for
 one result column. Require one name per column of a block and the same number of names on
 each term of a compound as on its parent, so the names give the result width. A shared index
-must have one reader kind. At zero depth only a leaf can expand. Supply the number of bodies as
+must have one reader kind. A read in an ON condition excludes the enclosing query.
+At zero depth only a leaf can expand. Supply the number of bodies as
 the bound for a resolved statement. -/
 def Query.expandReaders? (subs : List Query) (fuel : Nat) (q : Query) :
     Option ExpressionExpansion := do
+  guard (!q.sources.any fun j => j.condition.any (·.any Expr.namesSubquery))
   guard (!q.anyReader fun i _ => i ≥ subs.length)
   let edges := q.childIndices
   let readers := (List.range subs.length).flatMap fun i =>

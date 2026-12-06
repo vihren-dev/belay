@@ -107,7 +107,8 @@ private def lookups (s : Script) (depth : Nat) : Option (SubqueryRun × Subquery
   return (raw.subqueries i [], selected.subqueries i [])
 
 /-- An unbound window has no rows. The default and explicit absent pick agree, both when
-the filter skips the scalar and when the scalar reads the softened failure. -/
+the filter skips the scalar and when the scalar reads the softened failure.
+{name}`ExpressionReader.ValidPick` rejects a supplied NULL row in the empty result. -/
 example :
     let skipped := (sql "SELECT (SELECT 1 LIMIT ?) WHERE 0") .null
     let reached := (sql "SELECT (SELECT 1 LIMIT ?)") .null

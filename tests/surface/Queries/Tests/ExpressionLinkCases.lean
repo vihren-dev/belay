@@ -56,6 +56,14 @@ example :
     ((block (.subquery 0)).linkReaders? [pair]).isNone ∧
     (q.linkReaders? [leaf, pair]).isNone := by decide +kernel
 
+/-- The linker declines a reader in a join condition, including in a reachable body.
+Rows rejected by the join do not reach the block fault check. -/
+example :
+    let leaf := block (.literal 1)
+    let joined := { leaf with sources := [⟨.inner, .table 0, some (.subquery 0)⟩] }
+    (joined.linkReaders? [leaf]).isNone ∧
+      ((block (.exists 1)).linkReaders? [leaf, joined]).isNone := by decide +kernel
+
 /-- A dangling index and a cycle both fail the bounded link. -/
 example : ((block (.exists 1)).linkReaders? [block (.literal .null)]).isNone ∧
     ((block (.exists 0)).linkReaders? [block (.exists 0)]).isNone := by decide +kernel
