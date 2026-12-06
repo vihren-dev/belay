@@ -19,6 +19,6 @@ both fold the sources over the one row with no cells. -/
 theorem Query.sourceAfter_of_outer_zero (context : EvalContext) (database : Database) (initial : Option Database)
     {query : Query} (outer : query.outer = 0) :
     query.sourceAfter context [] database initial = query.source context database initial := by
-  simp [Query.sourceAfter, outer, Query.source]
+  simp [Query.sourceAfter, outerCells, outer, Query.source]
 
 end Belay.Sqlite.Model.Resolved

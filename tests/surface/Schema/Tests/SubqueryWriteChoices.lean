@@ -3,6 +3,8 @@ import Belay
 set_option doc.verso true
 set_option sql.check false
 
+/-! Check that INSERT, UPDATE, DELETE and the DELETE compiler retain their subquery boundaries. -/
+
 open Belay.Sqlite
 open Belay.Sqlite.Model hiding Database
 

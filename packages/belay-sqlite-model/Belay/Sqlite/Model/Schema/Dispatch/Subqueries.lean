@@ -10,6 +10,11 @@ joined after the outer row, and a correlated reference is a cell position. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
+/-- Keep the first enclosing cells up to the given width. Pad a short row with NULL.
+For example, use width zero for a top-level source. -/
+def outerCells (outer : Nat) (outerRow : List Value) : List Value :=
+  outerRow.take outer ++ List.replicate (outer - outerRow.length) .null
+
 /-- The source rows of a subquery for an outer row: its sources joined in written order
 ({name}`QuerySource.join`) from the outer row, so each row starts with the outer cells; none
 when a table is missing. An outer row with fewer cells than {name}`Query.outer`, such as the
@@ -18,7 +23,7 @@ subquery's own cells keep their positions. Excess cells are discarded at {name}`
 so the supplied row cannot shift the query's own cells. With no outer cells this is {name}`Query.source`. -/
 def Query.sourceAfter (context : EvalContext) (outer : List Value) (query : Query) (database : Database)
     (initial : Option Database := none) : Option SourceRows :=
-  let cells := outer.take query.outer ++ List.replicate (query.outer - outer.length) .null
+  let cells := outerCells query.outer outer
   query.sources.foldlM (QuerySource.join context database initial)
     { rows := [cells], width := cells.length, fault := .none, outer := cells }
 

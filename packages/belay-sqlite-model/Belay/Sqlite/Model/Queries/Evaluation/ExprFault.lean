@@ -177,7 +177,9 @@ def EvalContext.plain (clock : Int) : EvalContext :=
 def EvalContext.Quiet (context : EvalContext) : Prop :=
   ∀ index row, (context.subqueries index row).fault = .none
 
-/-- For every index and outer row, both the first row and the rows of the run are certain. -/
+/-- For every index and outer row, both reader flags are true. The scalar reader has a
+certain first value ({name}`SubqueryRun.firstCertain`). The membership reader has a certain
+multiset of first-column values ({name}`SubqueryRun.rowsCertain`). -/
 def EvalContext.Certain (context : EvalContext) : Prop :=
   ∀ index row, (context.subqueries index row).firstCertain = true ∧
     (context.subqueries index row).rowsCertain = true

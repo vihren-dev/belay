@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Steps.ExpressionLinkLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedReadinessLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedListing
 import Belay.Sqlite.Model.Queries.Steps.NestedDemand

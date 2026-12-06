@@ -65,7 +65,7 @@ theorem Query.PlainExcept.subqueryRun {query : Query} {first later : Nat} {colla
     (query.subqueryRun context database [] initial).fault = .none := by
   have after : query.sourceAfter context [] database initial =
       some { rows := [[]], width := 0, fault := .none, outer := [] } := by
-    simp [Query.sourceAfter, shape.sources, shape.outer]
+    simp [Query.sourceAfter, outerCells, shape.sources, shape.outer]
   have bind : query.bindWindow context.parameters = some query :=
     Query.bindWindow_literal _ query shape.limitParameter shape.offsetParameter
   unfold Query.subqueryRun

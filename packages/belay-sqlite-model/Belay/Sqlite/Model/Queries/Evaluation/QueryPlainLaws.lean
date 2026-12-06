@@ -13,7 +13,8 @@ namespace Belay.Sqlite.Model.Resolved
 def EvalContext.QuietAt (context : EvalContext) (row : List Value) : Prop :=
   ∀ index, (context.subqueries index row).fault = .none
 
-/-- For the given outer row, every index gives certain first and complete rows. -/
+/-- For the given outer row, every subquery index gives a certain first value and a
+certain multiset of first-column values, as in {name}`EvalContext.Certain`. -/
 def EvalContext.CertainAt (context : EvalContext) (row : List Value) : Prop :=
   ∀ index, (context.subqueries index row).firstCertain = true ∧
     (context.subqueries index row).rowsCertain = true
