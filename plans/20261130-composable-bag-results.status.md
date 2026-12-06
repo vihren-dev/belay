@@ -615,11 +615,33 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     `tests/surface_permitted_results_test.py`, `tests/model_bag_axioms_test.py`,
     `tests/model_bag_imports_test.py`.
   - The dispatcher still uses the evaluator of slice 2, so no prediction changes yet.
-  - Open in the slice: the readiness, listing and certainty laws over all valid certificates;
-    the nested finder; the authored cases with corpus 60; the switch of the dispatcher with
-    the list of the statements that become modeled.
-  - Lean code lines added so far, local count: about 1,400. The guess of D13 for the whole
-    slice is 250 to 450.
+  - Done on 2026-12-06: the readiness test of a linked query with its law over every valid
+    certificate (`Schema/Dispatch/NestedReadiness.lean`, `LinkedRoot.readiness_run` in
+    `NestedReadinessLaws.lean`). The test has four answers. A definite ending holds for every
+    valid certificate, and success also gives a ranking. The uncertain ending refuses the
+    query. No answer leaves the query on the evaluator of slice 2; an example is
+    `SELECT 1 UNION ALL SELECT x FROM (SELECT x FROM t LIMIT ?) LIMIT 1` with NULL bound, for
+    which SQLite gives the row 1 and D5 gives no ranking.
+  - Done: the test for a single ranking (`LinkedRoot.onlyRanking`, with the laws
+    `LinkedRoot.meaning_of_onlyRanking` and `LinkedRoot.onlyRanking_sample` in
+    `NestedListing.lean`) and the bounded finder `LinkedRoot.findCertificate`
+    (`Finders/NestedFinder.lean`), which checks the sample first.
+  - Changed claim, D13 kind (i): the fixture `SelectDerivedCases.derived_returns` claimed a
+    result for `SELECT d.customer_id FROM (SELECT sum(x) AS customer_id, count(*) AS amount
+    FROM t) d` over the rows MAX_INT, -1, 1. One valid order of the sum overflows, so D6
+    refuses the query. The fixture now claims the result over the rows 7, -1, 1, and
+    `NestedReadinessCases.lean` has the refusal over the old rows.
+  - Tests of these commits: `tests/surface_select_sources_test.py` (new fixture
+    `NestedReadinessCases.lean`), `tests/model_bag_axioms_test.py`,
+    `tests/model_finder_imports_test.py`, `tests/model_run_imports_test.py`,
+    `tests/test_model_package.py`, `tests/test_model_ownership.py`.
+  - The dispatcher still uses the evaluator of slice 2, so no prediction changes yet.
+  - Open in the slice: the switch of the dispatcher with its three admission tests and the
+    list of the statements that become modeled; the authored cases with corpus 60.
+  - Lean code lines added so far, local count: about 3,300 (the readiness and listing laws
+    and the finder add 1,879, of which 175 are in test fixtures). The guess of D13 for the
+    whole slice is 250 to 450. The proofs of the demand of a compound over every choice of
+    its operands are the main cost.
 
 ## Correction of ADR 0035 D3
 
