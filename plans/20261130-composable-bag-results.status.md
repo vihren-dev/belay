@@ -596,7 +596,7 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   - Milestone row "End of ADR 0035 slice 2" in `docs/development/lean-simplification-goal.md`.
   - The owner decided on 2026-12-02: finish slice 2 and then stop. Slice 3 does not start.
 
-- **Slice 3, in progress** (2026-12-05 and 2026-12-06, local commits, not pushed).
+- **Slice 3, done** (2026-12-05 and 2026-12-06, local commits, not pushed).
   - The owner decided on 2026-12-06 (ADR 0035, Owner decisions): the shape of the corpus 59
     query stays refused (issue 527), the condition of D6 for a failing derived source (issue
     528), the model pull request before the judge pull request, and the long-term goal that
@@ -636,12 +636,65 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     `tests/model_finder_imports_test.py`, `tests/model_run_imports_test.py`,
     `tests/test_model_package.py`, `tests/test_model_ownership.py`.
   - The dispatcher still uses the evaluator of slice 2, so no prediction changes yet.
-  - Open in the slice: the switch of the dispatcher with its three admission tests and the
-    list of the statements that become modeled; the authored cases with corpus 60.
-  - Lean code lines added so far, local count: about 3,300 (the readiness and listing laws
-    and the finder add 1,879, of which 175 are in test fixtures). The guess of D13 for the
-    whole slice is 250 to 450. The proofs of the demand of a compound over every choice of
-    its operands are the main cost.
+  - Done on 2026-12-06: the switch of the dispatcher (`Schema/Dispatch/NestedDispatch.lean`,
+    `Query.nestedAnswer`). The statement prediction, the effect, `possibleOn`, the permitted
+    output and the proof predicate of a SELECT read one nested answer. Three admission tests
+    keep a statement on the answer of slice 2 when the sample can differ from the row that
+    SQLite keeps: the representative of UNION, INTERSECT or EXCEPT
+    (`CompoundOperator.keepsCertain`), a DISTINCT child whose parent reads the order (issue
+    527), and an unordered bound window on a compound with a set operator.
+  - Statements that became modeled, frozen corpora: seven records (corpus 53:
+    `source-limit-uncertain`, `source-limit-second-column-uncertain`,
+    `cte-uncertain-membership`; corpus 59: `permitted-control-derived-source`,
+    `permitted-control-common-table`, `permitted-control-view`,
+    `permitted-control-compound-term`). No prediction that was modeled before changed.
+  - Authored cases: corpus 60 with 15 cases (the nested LIMIT of issue 309 through a derived
+    source, a CTE and a view, two nested limits, a certain UNION, an ordered derived source
+    under `group_concat`, the failing derived source of D6 with LIMIT 1 and LIMIT 0, and five
+    intended refusals). Claims and the judge lock are in the judge commit `dbe145d7`.
+  - Changed claims: `docs/records/adr-0035-slice-3-changed-claims.md` (the refusal laws read
+    the dispatched answer; `Resolved.Query.outputOn_clean` gets the premise that dispatch
+    selects the block evaluator, because the block can miss an error of a derived source;
+    three refusals became answers; the conservative refusals of D6, issue 528).
+  - Decisions of the slice that the ADR does not fix (owner told, not yet confirmed):
+    readiness has four answers and "no answer" keeps the evaluator of slice 2; the three
+    admission tests above; a refusal law can use the dispatched readiness; a refusal fixture
+    is replaced by its new result; a positive law is narrowed only with the old premises, the
+    SQLite result and the new conclusion on record; the direct projection keeps its datatype
+    mismatch boundary.
+  - Known differences of the sample from SQLite outside the frozen corpora (issue 526): a
+    covering index changes which row a derived LIMIT gives (`SELECT v FROM (SELECT x AS v
+    FROM t LIMIT 1) d WHERE v='a'` with an index on x: SQLite gives 'a', the sample gives no
+    row; the permitted predicate holds for both).
+  - The native recorder cannot acquire a nested window under a top-level ORDER BY or window
+    (issue 529); these forms have kernel-checked SQL fixtures.
+  - Tests of these commits: `tests/surface_select_sources_test.py`,
+    `tests/surface_claims_test.py`, `tests/surface_permitted_results_test.py`,
+    `tests/conformance_nested_results_test.py`, `tests/conformance_permitted_results_test.py`,
+    `tests/mutant_guards_test.py`, and the named mutant test
+    `tests/conformance_query_feature_mutants_test.py -k compound` (its two compound mutants
+    follow the choice-based compound rows, commit `3c4b9655`). Four surface fixtures follow
+    the new dispatch (commit `adcf4368`): two certificate proofs unfold the dispatched
+    effect, the source agreement fixture imports the module that now holds
+    `Query.possibleOn_agrees`, and the clock fixture compares two observations by kernel
+    evaluation, because the kernel check of `rfl` on them exceeded its limit.
+    Two more fixtures (commit `d6ae7114`, `ApplicationWeakBridges` and
+    `ApplicationConstantClock`) use `decide +kernel` for the same reason: with `rfl`, the test
+    `test_weak_query_translation_needs_frame_facts_to_become_a_simulation` passed its limit of
+    120 s.
+  - Slice-end checks: `just test-full` passed on the tree of `adcf4368` with the two fixture
+    changes of `d6ae7114`, before the commits of slice 4
+    (`/nix/store/w1msd7sz02h08k6hx9l9yyd0m199vg2g-belay-test-reports`); `just verdict`
+    passed at `3c4b9655` (`/nix/store/g2yg4152wyaqzcbgq5jpc668x5l73rfj-belay-verdict`;
+    corpus 53: 161 AGREE, 17 unsupported; corpus 59: 24 and 15; corpus 60: 10 and 5; no
+    DISAGREE). The later commits of the slice change only surface fixtures, which the
+    verdict does not read.
+  - Lean code lines, scc 3.7.0, at the end of the slice: packages 92,227, tests 23,003,
+    other 825, total 116,055. The slice adds 4,624 (packages 3,532, tests 1,092). The guess
+    of D13 was 250 to 450. The main costs are the proofs of the demand of a compound over
+    every choice of its operands, the readiness law over every valid certificate, and the restored
+    end-to-end laws of the switch. Milestone row "End of ADR 0035 slice 3" in
+    `docs/development/lean-simplification-goal.md`.
 
 ## Correction of ADR 0035 D3
 
