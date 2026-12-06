@@ -140,58 +140,40 @@ theorem Query.readinessOn_fails {context : EvalContext} {query : Query}
         · cases ready
       · cases ready
 
-/-- The law of "none fails" (ADR 0035, D6): for each context, query, database and initial
-database on which the readiness check ({name}`Query.readiness`) gives
-{name}`Readiness.noneFails`, no valid certificate ({name}`BlockCertificate.ValidIn`) fails
-({name}`Query.certificateFails`). The law holds for each shape of query; the certificate holds
-the choices of the outer block only.
-Proof sketch: the check gives source rows; a valid certificate arranges each group by a
-permutation ({name}`BlockCertificate.arrangesGroups_of_valid`), and
-{name}`Query.readinessOn_noneFails` gives each part of the failure. -/
-theorem Query.certificateFails_of_noneFails {context : EvalContext} {query : Query}
+/-- When database readiness reports success, the source exists and is faultless. Every
+valid choice of the outer block runs on those rows without a fault, overflow or mismatch.
+Unfold the source lookup and apply the readiness law on rows. -/
+theorem Query.sourceRuns_of_noneFails {context : EvalContext} {query : Query}
     {database : Database} {initial : Option Database}
-    (ready : query.readiness context database initial = .noneFails)
-    (certificate : BlockCertificate) (valid : certificate.ValidIn context query database initial) :
-    query.certificateFails context database initial certificate = false := by
+    (ready : query.readiness context database initial = .noneFails) :
+    ∃ src, query.source context database initial = some src ∧ src.fault = .none ∧
+      ∀ c : BlockCertificate, c.Valid context query src.rows →
+        (query.run context src.rows c).fault = .none ∧
+        (query.run context src.rows c).overflow = false ∧
+        (query.run context src.rows c).mismatch = false := by
   unfold Query.readiness at ready
-  unfold Query.certificateFails
-  cases found : query.source context database initial with
-  | none => rw [found] at ready; cases ready
-  | some source =>
-    rw [found] at ready
-    obtain ⟨clean, fault, overflow, mismatch⟩ := Query.readinessOn_noneFails ready
-      (BlockCertificate.arrangesGroups_of_valid (valid source found))
-    simp [clean, fault, overflow, mismatch]
+  cases h : query.source context database initial with
+  | none => rw [h] at ready; cases ready
+  | some src =>
+    simp only [h] at ready
+    have facts := fun (c : BlockCertificate) (v : c.Valid context query src.rows) =>
+      Query.readinessOn_noneFails ready (BlockCertificate.arrangesGroups_of_valid v)
+    exact ⟨src, rfl, (facts {} (BlockCertificate.valid_default ..)).1, fun c v => (facts c v).2⟩
 
-/-- The law of "each fails" (ADR 0035, D6): for each context, query, database, initial database
-and error on which the readiness check ({name}`Query.readiness`) gives
-{lean}`Readiness.fails error`, and each valid certificate ({name}`BlockCertificate.ValidIn`):
-- the certificate fails ({name}`Query.certificateFails`);
-- the query has source rows ({name}`Query.source`), and the error of the run with the certificate
-  over them ({name}`QueryRun.error`) is {lit}`error`.
-Proof sketch: as for {name}`Query.certificateFails_of_noneFails`, with
-{name}`Query.readinessOn_fails`; an error implies a failure ({name}`QueryRun.fails_of_error`). -/
-theorem Query.certificateFails_of_fails {context : EvalContext} {query : Query}
+/-- If database readiness reports an error, a source exists on which every valid choice of
+the outer block has that error. Inspect the lookup and apply the failure law on rows. -/
+theorem Query.sourceRuns_of_fails {context : EvalContext} {query : Query}
     {database : Database} {initial : Option Database} {error : ExecutionError}
-    (ready : query.readiness context database initial = .fails error)
-    (certificate : BlockCertificate) (valid : certificate.ValidIn context query database initial) :
-    query.certificateFails context database initial certificate = true ∧
-      ∃ source, query.source context database initial = some source ∧
-        (query.run context source.rows certificate).error = some error := by
+    (ready : query.readiness context database initial = .fails error) :
+    ∃ src, query.source context database initial = some src ∧
+      ∀ c : BlockCertificate, c.Valid context query src.rows →
+        (query.run context src.rows c).error = some error := by
   unfold Query.readiness at ready
-  unfold Query.certificateFails
-  cases found : query.source context database initial with
-  | none => rw [found] at ready; cases ready
-  | some source =>
-    rw [found] at ready
-    have failed := Query.readinessOn_fails ready
-      (BlockCertificate.arrangesGroups_of_valid (valid source found))
-    refine ⟨?_, source, rfl, failed⟩
-    have flags := QueryRun.fails_of_error failed
-    simp only [Bool.or_eq_true] at flags ⊢
-    rcases flags with (flag | flag) | flag
-    · exact Or.inl (Or.inl (Or.inr flag))
-    · exact Or.inl (Or.inr flag)
-    · exact Or.inr flag
+  cases h : query.source context database initial with
+  | none => rw [h] at ready; cases ready
+  | some src =>
+    simp only [h] at ready
+    exact ⟨src, rfl, fun _ valid =>
+      Query.readinessOn_fails ready (BlockCertificate.arrangesGroups_of_valid valid)⟩
 
 end Belay.Sqlite.Model.Resolved

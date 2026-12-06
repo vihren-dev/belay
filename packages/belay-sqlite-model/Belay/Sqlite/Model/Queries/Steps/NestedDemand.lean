@@ -19,7 +19,8 @@ theorem Query.runBlockOccurrences_zero {ctx : EvalContext} {q bound : Query}
 
 /-- If a block binds a nonzero or unlimited window over one derived source and the derived
 reader forwards an ending other than {name}`RunEnd.done`, the parent has that ending.
-The only child has an available result, and the source fold stops there. The certificate can contain any block choices. -/
+The only child has an available result, and the source fold stops there.
+The certificate can contain any block choices. -/
 theorem Query.runBlockOccurrences_error {ctx : EvalContext} {q bound child : Query}
     (db : Database) (initial : Option Database) (seed : SourceRows) (c : BlockCertificate)
     (result : NestedResult) {index width : Nat} {kind : JoinKind} {condition : Option Expr}
@@ -71,8 +72,8 @@ theorem Query.joinOccurrences_plain (ctx : EvalContext) (db : Database)
 
 
 /-- On base sources a noncompound block starts at the empty root seed with no child occurrences.
-For every certificate it has exactly the rows and ending of its run on the database. A missing source gives no result on either side. The source
-fold agrees on all base sources, and the windowed groups flatten to the result rows. -/
+For every certificate it has the rows and ending of its database run. A missing source gives no
+result on either side. The source fold agrees on base sources. The groups flatten to the rows. -/
 theorem Query.runBlockOccurrences_plain (ctx : EvalContext) (db : Database)
     (initial : Option Database) (q : Query) (c : BlockCertificate)
     (simple : q.compound = none) (plain : q.sources.all (!·.source.isSubquery) = true) :
@@ -93,7 +94,8 @@ theorem Query.runBlockOccurrences_plain (ctx : EvalContext) (db : Database)
       cases j with
       | mk kind src cond =>
         cases kind <;> cases src <;> simp_all [Source.isSubquery]
-  simp only [runBlockOccurrences, skipsDerived, direct, Bool.and_false, Bool.false_and, base, Bool.false_eq_true, ↓reduceIte,
+  simp only [runBlockOccurrences, skipsDerived, direct, Bool.and_false, Bool.false_and, base,
+    Bool.false_eq_true, ↓reduceIte,
     joinOccurrences_plain ctx db initial q q.sources _ plain, source]
   cases q.sources.foldlM (QuerySource.join ctx db initial)
       { rows := [[]], width := 0, fault := .none } with

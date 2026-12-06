@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Steps.BlockLaws
+import Belay.Sqlite.Model.Queries.Steps.BlockMeaning
 import Belay.Sqlite.Model.Queries.Steps.WindowZero
 import Belay.Sqlite.Model.Queries.Evaluation.ExceptCombineLaws
 import Belay.Sqlite.Model.Bags.WindowMap

@@ -57,7 +57,8 @@ theorem Query.blockOccurrence_complete (ctx : EvalContext) (db : Database)
           obtain ⟨c, localValid, eqRank⟩ := Query.exists_certificate_of_meaningOn
             (rows := src.rows) simple meaning
           refine ⟨c, ?_⟩
-          simpa [represents, inputs, NestedResult.ranked, binds, windowGroups, rankedRun, rankedResults,
+          simpa [represents, inputs, NestedResult.ranked, binds, windowGroups, rankedRun,
+            rankedResults,
             Function.comp_def, (BlockCertificate.valid_iff ..).mpr localValid] using eqRank
         · exact ⟨{}, by simp [represents, inputs, BlockCertificate.valid]⟩
 

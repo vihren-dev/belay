@@ -26,7 +26,8 @@ theorem Query.joinMeanings_iff (ctx : EvalContext) (db : Database) (initial : Op
     (rs : List (Ranked (List Value))) (state found : SourceRows)
     (same : children.mapM (fun child => child.2.map NestedResult.ranked) = some rs)
     (ok : q.joinOccurrences ctx db initial sources children state = some (.ok found))
-    (out : SourceBag) : joinMeanings ctx db initial sources rs state.toBag out ↔ out = found.toBag := by
+    (out : SourceBag) :
+    joinMeanings ctx db initial sources rs state.toBag out ↔ out = found.toBag := by
   induction sources generalizing children rs state with
   | nil =>
     cases children <;> simp_all [joinOccurrences, joinMeanings]
@@ -49,7 +50,8 @@ theorem Query.joinMeanings_iff (ctx : EvalContext) (db : Database) (initial : Op
           simp only [joinOccurrences, h, bind, Option.bind, pure] at ok
           cases e : q.derivedEnding child r.ending <;> simp [e] at ok
           simp only [joinMeanings, h, Source.isSubquery, ↓reduceIte, ND.bind_apply]
-          have joined : ∀ next, j.sourceMeaning ctx db initial state.toBag (fun _ => pure r.ranked) next ↔
+          have joined : ∀ next,
+              j.sourceMeaning ctx db initial state.toBag (fun _ => pure r.ranked) next ↔
             next = state.toBag.joinCandidates ctx j width r.ranked.toBag := fun next => by
               rw [QuerySource.sourceMeaning_derived_iff ctx db initial state.toBag j h]
               simp

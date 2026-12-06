@@ -52,8 +52,8 @@ theorem represents_list {answers : List (Option NestedResult)} {rs : List (Ranke
       simp [len, valid, resultRank, v, and_imp]
       exact fun provided later => ⟨represented provided, same (List.all_eq_true.mpr later)⟩
 
-/-- An available child list has the same ranked projection before and after the names of
-the corresponding queries are attached. A missing child rules out the premise. -/
+/-- If each use has an available result with ranking inputs, the optional traversal of its
+rankings gives the list of {name}`resultRank` values. Inspect the results in order. -/
 theorem mapM_ranked (uses : List (Query × Option NestedResult))
     (available : uses.all (fun (_, a) => a.any (·.hasRanking)) = true) :
     uses.mapM (fun u => u.2.map NestedResult.ranked) =

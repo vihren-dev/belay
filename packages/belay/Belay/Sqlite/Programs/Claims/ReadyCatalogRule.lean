@@ -100,6 +100,7 @@ theorem Sql.check_query_ready_catalog_sources {script : Script} {one : script.st
     (resolved : resolveStatement runContext (catalog.raw.connection {}).resolveState statement =
       .ok (.query selected [], after))
     {bound : Resolved.Query} {rows : Resolved.SourceRows}
+    (clean : selected.withoutExpressionSubqueries = true)
     (calm : (Resolved.Statement.query selected []).Calm) (covered : selected.coveredWith [] = true)
     (window : selected.bindWindow parameters = some bound)
     (found : selected.source (Resolved.EvalContext.bound parameters)
@@ -117,7 +118,7 @@ theorem Sql.check_query_ready_catalog_sources {script : Script} {one : script.st
     Connection.readyRead_of_catalog schema (by rw [isSelect]; rfl) resolved calm covered
       window found certain noOverflow
   apply Sql.check_query_meaning (value := 0) isStatement isSelect resolvedHere
-    (by simp [statementClock, calm.readsClock]) ready.known covered ready.readiness ready.found
+    (by simp [statementClock, calm.readsClock]) ready.known clean covered ready.readiness ready.found
   rwa [context]
 
 /-- Ready catalog rule: for every script of one SELECT statement with its values, context
@@ -163,13 +164,14 @@ theorem Sql.check_query_ready_catalog {script : Script} {one : script.statements
     (reached : ∀ meant, selected.meaningOn (Resolved.EvalContext.bound parameters)
         (Bags.Bag.ofList (db.scanAt position)) meant → ∀ list, meant.arrange list →
       ∀ chosen : Output, chosen.Shows meant.canon →
-        post (.ok list) (state.next chosen state.connection)) :
+        post (.ok list) (state.next chosen state.connection))
+    (clean : selected.withoutExpressionSubqueries = true := by rfl) :
     (query script one).check post state := by
   have found := Database.source_first_of_catalog schema present sources
     (Resolved.EvalContext.bound parameters)
   exact Sql.check_query_ready_catalog_sources isStatement isSelect
     (catalog := catalog) (by change state.connection.state.database.catalog = _; rwa [connected])
-    resolved calm
+    resolved clean calm
     (by simp [Resolved.Query.coveredWith, single, sources, Resolved.QuerySource.first]; rfl)
     (Resolved.Query.bindWindow_literal parameters selected limitParameter offsetParameter)
     (by rw [connected]; exact found) (by simp) noOverflow reached

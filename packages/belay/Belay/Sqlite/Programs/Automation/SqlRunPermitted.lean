@@ -17,7 +17,7 @@ open Lean Meta Elab Tactic
 /-- The premises of {name}`Sql.check_query_meaning` that evaluation or the hints close: the
 resolution, the clock value, the known counters, the cover of the meaning, the readiness and the
 source rows. -/
-def meaningPremises : List Name := [`resolved, `clocked, `known, `covered, `ready, `found]
+def meaningPremises : List Name := [`resolved, `clocked, `known, `clean, `covered, `ready, `found]
 
 /-- The names of the hypotheses that the last premise of {name}`Sql.check_query_meaning`
 introduces: the result of the meaning, the fact of the meaning, the list of rows, the fact that
@@ -43,7 +43,7 @@ def meaningRead? (hints : Select.Hints) (goal : MVarId) (statement values : Term
   try
     setGoals [goal]
     evalTactic (← `(tactic| refine' Sql.check_query_meaning (statement := $statement)
-      (values := $values) rfl rfl ?resolved ?clocked ?known ?covered ?ready ?found ?reached))
+      (values := $values) rfl rfl ?resolved ?clocked ?known ?clean ?covered ?ready ?found ?reached))
     let goals ← getGoals
     let mut last : Option MVarId := none
     for premise in goals do

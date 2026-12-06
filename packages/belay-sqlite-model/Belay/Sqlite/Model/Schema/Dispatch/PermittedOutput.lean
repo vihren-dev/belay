@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Steps.NestedLeaf
 import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun
 import Belay.Sqlite.Model.Queries.Steps.ReadinessLaws
 import Belay.Sqlite.Model.Queries.Steps.BlockListing
@@ -14,35 +15,47 @@ namespace Belay.Sqlite.Model
 
 open Belay.Sqlite.Model.Bags
 
-/-- The sample of a permitted output is permitted (ADR 0035, D9): for each query, clock value,
-counters, values, database, subqueries, initial database and ranked result {lit}`sample` that
-{name}`Resolved.Query.permittedOn` gives, the meaning of the query in the context of the statement
-({name}`Resolved.Query.meaning`) permits a result whose canonical form is {lit}`sample`.
-Proof sketch: the default certificate is valid, and the readiness check says that it does not
-fail ({name}`Resolved.Query.certificateFails_of_noneFails`), so soundness
-({name}`Resolved.Query.sound`) gives its ranked result. -/
+/-- If a block over base sources has a clean expression list and the readiness check says
+all choices succeed, its source exists and the meaning permits its default ranking.
+The readiness law supplies the bound window. Apply block soundness on those source rows. -/
+theorem Resolved.Query.meaning_of_noneFails {context : Resolved.EvalContext}
+    {query : Resolved.Query} {database : Database} {initial : Option Database}
+    {subs : List Resolved.Query} (simple : query.compound = none)
+    (base : query.sources.all (!·.source.isSubquery) = true)
+    (clean : (query :: subs).all Resolved.Query.withoutExpressionSubqueries = true)
+    (ready : query.readiness context database initial = .noneFails) :
+    ∃ src, query.source context database initial = some src ∧
+      query.meaning context database initial subs (query.rankedRun context src.rows {}) := by
+  obtain ⟨src, found, _, good⟩ := query.sourceRuns_of_noneFails ready
+  have v := Resolved.BlockCertificate.valid_default context query src.rows
+  exact ⟨src, found, (Resolved.Query.meaning_iff simple base clean found _).mpr
+    (Resolved.Query.meaningOn_rankedRun simple
+      (Resolved.Query.binds_of_run context _ {} simple (good {} v).2.2) v)⟩
+
+/-- A permitted output has the canonical form of a ranking of the query when an empty list
+of resolved queries implies an expression-free root. The output requires an empty list and
+readiness for every certificate. The default block law then gives its ranking. -/
 theorem Resolved.Query.permittedOn_sound {query : Resolved.Query} {clock : Int}
     {counters : Counters} {parameters : List Value} {database : Database}
     {subqueries : List Resolved.Query} {initial : Option Database} {sample : Ranked (List Value)}
+    (linked : subqueries = [] → query.withoutExpressionSubqueries = true)
     (found :
       query.permittedOn clock counters parameters database subqueries initial = some sample) :
     ∃ permitted, query.meaning
         (Resolved.statementContext clock counters parameters database subqueries initial)
-        database initial permitted ∧ permitted.canon = sample := by
+        database initial subqueries permitted ∧ permitted.canon = sample := by
   unfold Resolved.Query.permittedOn at found
   dsimp only at found
   split at found
   · rename_i chosen
-    cases found
     simp only [Resolved.Query.coveredWith, Bool.and_eq_true, Option.isNone_iff_eq_none,
-      beq_iff_eq] at chosen
-    obtain ⟨⟨⟨⟨_, simple⟩, plain⟩, ready⟩, _⟩ := chosen
-    have valid : Resolved.BlockCertificate.ValidIn
-        (Resolved.statementContext clock counters parameters database subqueries initial) query
-        database initial {} :=
-      fun source _ => Resolved.BlockCertificate.valid_default _ query source.rows
-    exact ⟨_, Resolved.Query.sound simple plain {} valid
-      (Resolved.Query.certificateFails_of_noneFails ready {} valid), rfl⟩
+      List.isEmpty_iff, beq_iff_eq] at chosen
+    obtain ⟨⟨⟨⟨rfl, simple⟩, base⟩, ready⟩, _⟩ := chosen
+    obtain ⟨src, h, permits⟩ := Resolved.Query.meaning_of_noneFails (subs := []) simple base
+      (by simp [linked rfl]) ready
+    obtain ⟨other, ho, same⟩ := Option.map_eq_some_iff.mp found
+    have eqSrc : src = other := Option.some.inj (h.symm.trans ho)
+    exact ⟨_, permits, eqSrc ▸ same⟩
   · cases found
 
 /-- For each query statement whose query is listable ({name}`Resolved.Query.listable`) in the
@@ -131,7 +144,6 @@ theorem Resolved.Query.permittedOn_agrees (query : Resolved.Query) (clock : Int)
     query.permittedOn clock counters parameters first subqueries before =
       query.permittedOn clock counters parameters second subqueries after := by
   unfold Resolved.Query.permittedOn Resolved.Query.readiness Resolved.Query.listable
-    Resolved.Query.rankedRunIn
   simp only [Resolved.statementContext_agrees clock counters parameters first second subqueries
     before after nested, Resolved.Query.source_agrees _ first second before after query own]
 

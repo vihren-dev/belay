@@ -139,4 +139,17 @@ theorem Query.sample_on {context : EvalContext} {query : Query} {rows : List (Li
   ⟨_, Query.meaningOn_rankedRun simple binds (BlockCertificate.valid_default context query rows),
     query.rankedRun_arrange context rows {} simple⟩
 
+/-- For each context, query that is not compound and source rows: when the run with a certificate
+has no mismatch, the window of the query binds. Proof sketch: a mismatch is exactly the case
+without a bound window in {name}`Query.run`. -/
+theorem Query.binds_of_run (context : EvalContext) {query : Query} (rows : List (List Value))
+    (certificate : BlockCertificate) (simple : query.compound = none)
+    (matched : (query.run context rows certificate).mismatch = false) :
+    (query.bindWindow context.parameters).isSome = true := by
+  unfold Query.run at matched
+  rw [simple] at matched
+  cases e : query.bindWindow context.parameters with
+  | none => simp [e] at matched
+  | some _ => rfl
+
 end Belay.Sqlite.Model.Resolved

@@ -31,7 +31,8 @@ records. The bound window then selects records before projection. A bad window o
 operand permits no ranking. -/
 def Compound.occurrenceMeaning (ctx : EvalContext) (q : Query) (cmp : Compound)
     (outer : List Value) (children : List (ND (Ranked (List Value)))) :
-    ND (Ranked (List Value)) := fun out => ∃ (bound : Query), q.bindWindow ctx.parameters = some bound ∧
+    ND (Ranked (List Value)) := fun out =>
+  ∃ (bound : Query), q.bindWindow ctx.parameters = some bound ∧
   ∃ (rs : List (Ranked (List Value))), (children.mapM id) rs ∧
     rs.length = cmp.rest.length + 1 ∧
     ∃ bag, compoundFoldMeaning cmp.collations (fun (i : Nat) => Ranked.toBag (rs[i]?.getD []))
@@ -66,8 +67,15 @@ def Occurrences.meanings (ctx : EvalContext) (db : Database) (initial : Option D
 
 /-- The permitted rankings of a linked SELECT on the current and optional initial databases.
 Each reference to a derived table or a compound operand can choose its own result. -/
-def Query.treeMeaning (ctx : EvalContext) (q : Query) (db : Database)
-    (initial : Option Database) (root : LinkedRoot q) : ND (Ranked (List Value)) :=
+def LinkedRoot.meaning {q : Query} (root : LinkedRoot q) (ctx : EvalContext) (db : Database)
+    (initial : Option Database) : ND (Ranked (List Value)) :=
   fun result => ∃ meaning ∈ root.tree.meanings ctx db initial none, meaning result
+
+/-- The rankings of a resolved query with its flat query list. A missing edge, a cycle, or
+an expression subquery anywhere in the supplied statement excludes all rankings.
+Supply an empty query list for a leaf. -/
+def Query.meaning (ctx : EvalContext) (q : Query) (db : Database) (initial : Option Database)
+    (subs : List Query) : ND (Ranked (List Value)) :=
+  fun rank => ∃ root : LinkedRoot q, root.subs = subs ∧ root.meaning ctx db initial rank
 
 end Belay.Sqlite.Model.Resolved

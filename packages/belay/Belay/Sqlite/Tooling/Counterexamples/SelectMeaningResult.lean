@@ -41,7 +41,8 @@ theorem Run.query_returns_ready_catalog {script : Script} {one : script.statemen
         exact Belay.Sqlite.Model.Resolved.Query.overflowOutcome_of_sumFree rfl _)
     {property : Bags.Ranked ResultRow → Prop}
     (each : ∀ meant, selected.meaningOn (Resolved.EvalContext.bound parameters)
-      (Bags.Bag.ofList (db.scanAt position)) meant → property meant.canon) :
+      (Bags.Bag.ofList (db.scanAt position)) meant → property meant.canon)
+    (clean : selected.withoutExpressionSubqueries = true := by rfl) :
     (db.run (query script one) env).returnsResult property := by
   have found := Database.source_first_of_catalog schema present sources
     (Resolved.EvalContext.bound parameters)
@@ -57,18 +58,22 @@ theorem Run.query_returns_ready_catalog {script : Script} {one : script.statemen
   rw [entry]
   obtain ⟨output, next, others, step, ⟨sample, shows⟩, admits⟩ :=
     runScriptStep_query_meaning resolvedHere (by simp [statementClock, calm.readsClock])
-      ready.known covered ready.readiness (index := 0) (clock := env.clock)
+      ready.known (fun _ => clean) covered ready.readiness (index := 0) (clock := env.clock)
   have holds result (allowed : (output = .rows result ∨
       ∃ choices, output = .oneOf choices ∧ result ∈ choices) ∨
       runScriptPermits runContext env.clock 0 (db.raw.connection env.counters)
         statement parameters result) : property result := by
     obtain ⟨meant, meaning, rfl⟩ := (admits result).mp allowed
     rw [context] at meaning
-    exact each meant ((Resolved.Query.meaning_iff (by rw [sources]; rfl) found meant).mp meaning)
+    exact each meant ((Resolved.Query.meaning_iff single (by rw [sources]; rfl) (by simp [clean]) found meant).mp meaning)
   rw [step]
   rcases shows with rfl | rfl | ⟨rest, rfl⟩
   · exact holds sample (.inl (.inl rfl))
-  · exact ⟨holds sample (.inr (runScriptPermits_of_output (by rw [step]; rfl))),
+  · exact ⟨holds sample (.inr (runScriptPermits_of_output (by
+        intro q subs after h _
+        rw [resolvedHere] at h
+        cases h
+        exact clean) (by rw [step]; rfl))),
       fun result permitted => holds result (.inr permitted)⟩
   · exact ⟨List.cons_ne_nil _ _, fun result member =>
       holds result (.inl (.inr ⟨_, rfl, member⟩))⟩

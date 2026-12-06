@@ -131,6 +131,7 @@ theorem Sql.check_query_meaning {ctx : ExecutionContext} {script : Script}
     (clocked : statementClock ctx.clock ctx.index (.query selected nested) = some value)
     (known : ctx.connection.state.counters.firstUnknown
       (Resolved.Statement.query selected nested).counterReads = none)
+    (clean : selected.withoutExpressionSubqueries = true)
     (covered : selected.coveredWith nested = true)
     (ready : selected.readiness (ctx.connection.queryContextAt value values selected nested)
       ctx.connection.state.database = .noneFails)
@@ -142,7 +143,7 @@ theorem Sql.check_query_meaning {ctx : ExecutionContext} {script : Script}
         post (.ok list) (ctx.next chosen ctx.connection)) :
     (query script one).check post ctx := by
   obtain ⟨output, next, others, step, ⟨first, shows⟩, admits⟩ :=
-    runScriptStep_query_meaning (parameters := values) resolved clocked known covered ready
+    runScriptStep_query_meaning (parameters := values) resolved clocked known (fun _ => clean) covered ready
   have plain : selected.sources.all (!·.source.isSubquery) = true := by
     simp only [Resolved.Query.coveredWith, Bool.and_eq_true] at covered
     exact covered.2
@@ -153,7 +154,11 @@ theorem Sql.check_query_meaning {ctx : ExecutionContext} {script : Script}
         post (queryResult chosen) (ctx.next chosen ctx.connection) := by
     intro result holds chosen chosenShows
     obtain ⟨meant, meaning, rfl⟩ := (admits result).mp holds
-    rw [Resolved.Query.meaning_iff plain found] at meaning
+    obtain ⟨⟨empty, simple⟩, _⟩ := Bool.and_eq_true_iff.mp covered |>.imp_left Bool.and_eq_true_iff.mp
+    have cleanAll : (selected :: nested).all Resolved.Query.withoutExpressionSubqueries = true := by
+      cases List.isEmpty_iff.mp empty
+      simp [clean]
+    rw [Resolved.Query.meaning_iff (Option.isNone_iff_eq_none.mp simple) plain cleanAll found] at meaning
     rw [queryResult_of_shows chosenShows]
     refine reached meant meaning _ ?_ chosen chosenShows
     rw [← Bags.Ranked.arrange_canon]
@@ -165,7 +170,11 @@ theorem Sql.check_query_meaning {ctx : ExecutionContext} {script : Script}
   · refine each first ?_ _ shows
     rcases shows with rfl | rfl | ⟨rest, rfl⟩
     · exact Or.inl (Or.inl rfl)
-    · exact Or.inr (runScriptPermits_of_output (by rw [step]; rfl))
+    · exact Or.inr (runScriptPermits_of_output (by
+        intro q subs after h _
+        rw [resolved] at h
+        cases h
+        exact clean) (by rw [step]; rfl))
     · exact Or.inl (Or.inr ⟨_, rfl, List.mem_cons_self⟩)
   · cases output with
     | oneOf choices =>

@@ -16,7 +16,7 @@ open Belay.Sqlite.Model.Bags
 /-- The one permitted result of a query statement whose results the model does not list (ADR 0035,
 D9), in the context of the statement ({name}`Resolved.statementContext`): the canonical form
 ({name}`Bags.Ranked.canon`) of the ranked result of the run with the default certificate
-({name}`Resolved.Query.rankedRunIn`), when
+({name}`Resolved.Query.rankedRun`), when
 - the meaning covers the statement ({name}`Resolved.Query.coveredWith`),
 - the readiness check ({name}`Resolved.Query.readiness`) gives
   {name}`Resolved.Readiness.noneFails`, and
@@ -31,7 +31,8 @@ def Resolved.Query.permittedOn (query : Resolved.Query) (clock : Int) (counters 
   let context := Resolved.statementContext clock counters parameters database subqueries initial
   if query.coveredWith subqueries && query.readiness context database initial == .noneFails &&
       !query.listable context database initial then
-    some (query.rankedRunIn context database initial {}).canon
+    (query.source context database initial).map fun src =>
+      (query.rankedRun context src.rows {}).canon
   else none
 
 end Belay.Sqlite.Model

@@ -90,7 +90,7 @@ theorem runScriptPermits_query_iff {context : ResolveContext} {clock : Option Cl
       ∃ meant, query.meaning (Resolved.statementContext value
           (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
           parameters connection.state.database subqueries none)
-        connection.state.database none meant ∧ meant.canon = result :=
+        connection.state.database none subqueries meant ∧ meant.canon = result :=
   runScriptPermits_iff_meaningPermits permitted resolved clocked result
 
 end Belay.Sqlite.Model

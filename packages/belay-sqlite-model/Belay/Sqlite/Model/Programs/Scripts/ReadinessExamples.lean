@@ -131,13 +131,14 @@ example : (outputs (lettersScript ++ [aggregateOf "group_concat"]) ==
 passes the Level 1 check ({name}`runScriptPermits_of_check`). -/
 theorem concat_permits_reversed :
     runScriptPermits runContext none 2 lettersConnection (aggregateOf "group_concat") []
-      (Bags.Ranked.canon [Bags.Bag.ofList [[textValue "b,a"]]]) :=
-  runScriptPermits_of_check (query := concatQuery) (subqueries := []) (after := concatAfter)
-    (value := 0)
-    (certificate := { groups := [([[textValue "a"], [textValue "b"]],
-      { columns := [(0, { rows := some [[textValue "b"], [textValue "a"]] })] })] })
-    (by decide +kernel) concatResolution_eq (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel)
+      (Bags.Ranked.canon [Bags.Bag.ofList [[textValue "b,a"]]]) := by
+  let root : Resolved.LinkedRoot concatQuery := ⟨[], .nil, by decide +kernel, by decide +kernel⟩
+  let block : Resolved.BlockCertificate := { groups := [([[textValue "a"], [textValue "b"]],
+    { columns := [(0, { rows := some [[textValue "b"], [textValue "a"]] })] })] }
+  let cert : root.tree.Cert := ((block, Resolved.CompoundChoices.sample _), (), ())
+  exact runScriptPermits_of_check (subqueries := []) (after := concatAfter) (value := 0)
+    root (certificate := cert) (by decide +kernel) concatResolution_eq (by decide +kernel)
+    rfl (by decide +kernel)
 
 /-- {lit}`group_concat(v) … LIMIT 0` over the rows {lit}`'a'` and {lit}`'b'`, which SQLite may
 read in each order, gives the empty result. -/

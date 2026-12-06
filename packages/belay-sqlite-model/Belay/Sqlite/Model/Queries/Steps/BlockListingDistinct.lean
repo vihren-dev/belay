@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Steps.NestedLeaf
 import Belay.Sqlite.Model.Queries.Steps.BlockListing
 import Belay.Sqlite.Model.Queries.Evaluation.ExceptCombineLaws
 import Belay.Sqlite.Model.Queries.Steps.MeaningAggregateRules
@@ -32,15 +33,16 @@ Proof sketch: the meaning is the meaning on the bag of the source rows ({name}`Q
 and {name}`Query.mem_possibleResults_iff_meaningOn`. -/
 theorem Query.mem_possibleResults_iff_meaning {context : EvalContext} {query bound : Query}
     {database : Database} {initial : Option Database} (simple : query.compound = none)
+    {subs : List Query} (clean : (query :: subs).all Query.withoutExpressionSubqueries = true)
     (plain : query.sources.all (!·.source.isSubquery) = true) {source : SourceRows}
     (found : query.source context database initial = some source)
     (bound_found : query.bindWindow context.parameters = some bound)
     (listable : query.listable context database initial = true) (result : Ranked (List Value)) :
     result ∈ bound.possibleResults context source.rows ↔
-      ∃ permitted, query.meaning context database initial permitted ∧
+      ∃ permitted, query.meaning context database initial subs permitted ∧
         permitted.canon = result := by
   rw [Query.listable, found] at listable
   rw [Query.mem_possibleResults_iff_meaningOn simple bound_found listable]
-  simp only [Query.meaning_iff plain found]
+  simp only [Query.meaning_iff simple plain clean found]
 
 end Belay.Sqlite.Model.Resolved

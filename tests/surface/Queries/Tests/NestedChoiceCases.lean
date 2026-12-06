@@ -3,6 +3,9 @@ import Belay
 set_option sql.check false
 set_option doc.verso true
 
+/-! Compare {lit}`LinkedRoot.check` with the default run. An unordered limit can
+select different rows. An outer concatenation can observe a different inner tie order. -/
+
 namespace NestedChoiceCases
 
 open Belay.Sqlite
@@ -25,16 +28,12 @@ private def choices (db : Database) (script : Script) (ties : List (List Record)
   let conn := db.raw.connection {}
   let database := conn.state.database
   let (.query q subs, _) ← (resolveStatement runContext conn.resolveState stmt).toOption | none
-  let cs ← Query.expandChildren subs subs.length q
-  if h : q.expand? subs = some (.cons q cs .nil) ∧
-      (q :: subs).all Query.withoutExpressionSubqueries = true then
-    let root : LinkedRoot q := ⟨subs, cs, h.1, h.2⟩
-    let ctx := statementContext 0 {} [] database subs
-    let defaultRun ← root.run ctx database none root.tree.sample
-    guard (defaultRun.ending == .done)
-    return (root.check ctx database none (firstChildTies ties root.tree)
-      (wanted.map Bags.Bag.ofList), defaultRun.groups.flatten)
-  else none
+  let root ← q.link? subs
+  let ctx := statementContext 0 {} [] database subs
+  let defaultRun ← root.run ctx database none root.tree.sample
+  guard (defaultRun.ending == .done)
+  return (root.check ctx database none (firstChildTies ties root.tree)
+    (wanted.map Bags.Bag.ofList), defaultRun.groups.flatten)
 
 /-- A scan of 3, 2, 1 supplies the inner limit before the outer sort. -/
 private def numbers : Database := db! r"

@@ -15,26 +15,8 @@ namespace Belay.Sqlite.Model
 
 open Belay.Sqlite.Model.Bags
 
-/-- For each context, query that is not compound and has no derived source, database and initial
-database on which the readiness check ({name}`Resolved.Query.readiness`) gives
-{name}`Resolved.Readiness.noneFails`: the meaning of the query permits the ranked result of the
-run with the default certificate ({name}`Resolved.Query.rankedRunIn`). So the meaning permits at
-least one result. Proof sketch: the default certificate is valid
-({name}`Resolved.BlockCertificate.valid_default`) and does not fail
-({name}`Resolved.Query.certificateFails_of_noneFails`); then soundness
-({name}`Resolved.Query.sound`). -/
-theorem Resolved.Query.meaning_of_noneFails {context : Resolved.EvalContext}
-    {query : Resolved.Query} {database : Database} {initial : Option Database}
-    (simple : query.compound = none) (plain : query.sources.all (!·.source.isSubquery) = true)
-    (ready : query.readiness context database initial = .noneFails) :
-    query.meaning context database initial (query.rankedRunIn context database initial {}) := by
-  have valid : Resolved.BlockCertificate.ValidIn context query database initial {} :=
-    fun source _ => Resolved.BlockCertificate.valid_default _ query source.rows
-  exact Resolved.Query.sound simple plain {} valid
-    (Resolved.Query.certificateFails_of_noneFails ready {} valid)
-
 /-- For each query, clock value, counters, values, database and subqueries such that the meaning
-covers the statement ({name}`Resolved.Query.coveredWith`) and the readiness check in the context
+covers the statement ({name}`Resolved.Query.coveredWith`) and the readiness check  in the context
 of the statement ({name}`Resolved.statementContext`) gives {name}`Resolved.Readiness.noneFails`:
 
 * the model describes the statement ({name}`Resolved.Query.described`), and
@@ -50,7 +32,8 @@ window binds ({name}`Resolved.Query.binds_of_run`). Without a sample the query i
 the listing law ({name}`Resolved.Query.mem_possibleResults_iff_meaning`) gives the results. -/
 theorem Resolved.Query.outputOn_of_noneFails {query : Resolved.Query} {clock : Int}
     {counters : Counters} {parameters : List Value} {database : Database}
-    {subqueries : List Resolved.Query} (covered : query.coveredWith subqueries = true)
+    {subqueries : List Resolved.Query} (linked : subqueries = [] → query.withoutExpressionSubqueries = true)
+    (covered : query.coveredWith subqueries = true)
     (ready : query.readiness
       (Resolved.statementContext clock counters parameters database subqueries) database =
         .noneFails) :
@@ -62,7 +45,7 @@ theorem Resolved.Query.outputOn_of_noneFails {query : Resolved.Query} {clock : I
           ∀ result, (∃ listed ∈ results, listed.canon = result) ↔
             ∃ meant, query.meaning
                 (Resolved.statementContext clock counters parameters database subqueries)
-                database none meant ∧ meant.canon = result) := by
+                database none subqueries meant ∧ meant.canon = result) := by
   have coveredParts := covered
   simp only [Resolved.Query.coveredWith, Bool.and_eq_true, List.isEmpty_iff,
     Option.isNone_iff_eq_none] at coveredParts
@@ -106,6 +89,7 @@ theorem Resolved.Query.outputOn_of_noneFails {query : Resolved.Query} {clock : I
     · unfold Resolved.Query.permittedOn at sampled
       simp only [covered, ready, listed] at sampled
       simp at sampled
+      cases sampled.symm.trans found
     · rfl
   refine ⟨bound.possibleResults (Resolved.statementContext clock counters parameters database [])
     source.rows, ?_, fun result => ?_⟩
@@ -114,12 +98,12 @@ theorem Resolved.Query.outputOn_of_noneFails {query : Resolved.Query} {clock : I
   constructor
   · rintro ⟨listed, member, rfl⟩
     obtain ⟨meant, meaning, rfl⟩ :=
-      (Resolved.Query.mem_possibleResults_iff_meaning simple plain found bound_found listable
+      (Resolved.Query.mem_possibleResults_iff_meaning (subs := []) simple (by simp [linked rfl]) plain found bound_found listable
         listed).mp member
     exact ⟨meant, meaning, (Ranked.canon_canon meant).symm⟩
   · rintro ⟨meant, meaning, rfl⟩
     refine ⟨meant.canon, ?_, Ranked.canon_canon meant⟩
-    exact (Resolved.Query.mem_possibleResults_iff_meaning simple plain found bound_found listable
+    exact (Resolved.Query.mem_possibleResults_iff_meaning (subs := []) simple (by simp [linked rfl]) plain found bound_found listable
       _).mpr ⟨meant, meaning, rfl⟩
 
 end Belay.Sqlite.Model

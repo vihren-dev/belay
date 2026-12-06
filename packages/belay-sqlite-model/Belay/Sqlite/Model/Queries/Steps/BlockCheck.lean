@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Steps.BlockLaws
+import Belay.Sqlite.Model.Queries.Steps.BlockMeaning
 import Belay.Sqlite.Model.Certificates.Search
 
 set_option doc.verso true
@@ -12,7 +12,7 @@ the canonical form of its ranked result is the canonical form of the given resul
 is true, the meaning of the block permits a result with the same canonical form
 ({lit}`Query.checkOn_sound`). When no valid certificate with that result fails, each permitted
 result has a certificate that passes ({lit}`Query.checkOn_complete`). The check over a database,
-the Level 1 check, is in {lit}`BlockCheckIn.lean`.
+the Level 1 check, is in {lit}`NestedCheck.lean`.
 
 -/
 

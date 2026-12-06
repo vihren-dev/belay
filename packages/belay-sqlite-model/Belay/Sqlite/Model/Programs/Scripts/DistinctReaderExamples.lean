@@ -171,11 +171,14 @@ theorem distinctResolution_eq :
 {lit}`'ACME'` first passes the Level 1 check ({name}`runScriptPermits_of_check`). -/
 theorem distinct_permits_upper :
     runScriptPermits runContext none 2 ordersConnection distinctCustomers []
-      (Bags.Ranked.canon [Bags.Bag.ofList [[textValue "ACME"]]]) :=
-  runScriptPermits_of_check (query := distinctQuery) (subqueries := []) (after := distinctAfter)
-    (value := 0)
-    (certificate := { distinct := some [([textValue "ACME"], []), ([textValue "acme"], [])] })
-    (by decide +kernel) distinctResolution_eq (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel)
+      (Bags.Ranked.canon [Bags.Bag.ofList [[textValue "ACME"]]]) := by
+  let root : Resolved.LinkedRoot distinctQuery :=
+    ⟨[], .nil, by decide +kernel, by decide +kernel⟩
+  let block : Resolved.BlockCertificate :=
+    { distinct := some [([textValue "ACME"], []), ([textValue "acme"], [])] }
+  let cert : root.tree.Cert := ((block, Resolved.CompoundChoices.sample _), (), ())
+  exact runScriptPermits_of_check (subqueries := []) (after := distinctAfter) (value := 0)
+    root (certificate := cert) (by decide +kernel) distinctResolution_eq (by decide +kernel)
+    rfl (by decide +kernel)
 
 end Belay.Sqlite.Model.DistinctReaderExamples

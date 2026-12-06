@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Programs.Scripts.ScriptRun
-import Belay.Sqlite.Model.Queries.Steps.BlockLaws
+import Belay.Sqlite.Model.Queries.Steps.NestedMeaning
 
 set_option doc.verso true
 
@@ -10,6 +10,16 @@ propositions that the laws of the run read. The run itself ({lit}`ScriptRun.lean
 them, so it does not import the meaning of a query block. -/
 
 namespace Belay.Sqlite.Model
+
+/-- For a query with an empty list of resolved subqueries, the root expressions contain no
+subquery references. Every other statement satisfies the condition. This premise distinguishes
+resolver output from query structures with dangling expression indices. -/
+def Resolved.Statement.ExpressionsLinked : Resolved.Statement → Prop
+  | .query q subs => subs = [] → q.withoutExpressionSubqueries = true
+  | .createTable .. | .addColumn .. | .createView .. | .createIndex .. | .createTrigger ..
+  | .drop .. | .rewrite _ | .dropColumn .. | .begin | .commit | .rollback | .insert ..
+  | .upsert .. | .insertSelect .. | .update .. | .delete .. | .prepareError _ | .setting .. =>
+    True
 
 /-- Whether the meaning of a resolved statement permits a result, at a clock value with the
 counters of the connection, the values bound to its parameters and the database: for a query
@@ -24,7 +34,7 @@ def Resolved.Statement.MeaningPermits (statement : Resolved.Statement) (value : 
   match statement with
   | .query selected nested => ∃ permitted, selected.meaning
       (Resolved.statementContext value (counters.view statement.counterReads) parameters database
-        nested initial) database initial permitted ∧ permitted.canon = result
+        nested initial) database initial nested permitted ∧ permitted.canon = result
   | .createTable .. | .addColumn .. | .createView .. | .createIndex .. | .createTrigger ..
   | .drop .. | .rewrite _ | .dropColumn .. | .begin | .commit | .rollback | .insert ..
   | .upsert .. | .insertSelect .. | .update .. | .delete .. | .prepareError _ | .setting .. =>

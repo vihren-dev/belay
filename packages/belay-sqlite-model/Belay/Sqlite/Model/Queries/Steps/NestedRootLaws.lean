@@ -2,8 +2,27 @@ import Belay.Sqlite.Model.Queries.Steps.NestedForestComplete
 
 set_option doc.verso true
 
+/-! The forest laws specialize to one linked SELECT. -/
+
 namespace Belay.Sqlite.Model.Resolved
 open Bags
+
+/-- The database meaning on the supplied flat list permits exactly the rankings of this
+linked root. Two expansions of the same list have identical children. -/
+theorem LinkedRoot.queryMeaning_iff {q : Query} (root : LinkedRoot q) (ctx : EvalContext)
+    (db : Database) (initial : Option Database) (rank : Ranked (List Value)) :
+    q.meaning ctx db initial root.subs rank ↔ root.meaning ctx db initial rank := by
+  constructor
+  · rintro ⟨other, same, allowed⟩
+    cases root with
+    | mk subs children linked clean =>
+      cases other with
+      | mk list cs aligned free =>
+        cases same
+        have eqs := (Occurrences.cons.inj (Option.some.inj (linked.symm.trans aligned))).2.1
+        cases eqs
+        exact allowed
+  · exact fun h => ⟨root, rfl, h⟩
 
 /-- The linked forest runs exactly its root at the top level, even on a failed lookup.
 The sibling list of the root is empty. -/
@@ -16,9 +35,9 @@ theorem LinkedRoot.run_singleton {q : Query} (root : LinkedRoot q) (ctx : EvalCo
 Expand the head bind and the empty tail bind. -/
 theorem LinkedRoot.select_iff {q : Query} (root : LinkedRoot q) (ctx : EvalContext)
     (db : Database) (initial : Option Database) (r : Ranked (List Value)) :
-    q.treeMeaning ctx db initial root r ↔
+    root.meaning ctx db initial r ↔
       ((root.tree.meanings ctx db initial none).mapM id : ND _) [r] := by
-  simp only [Query.treeMeaning, Occurrences.meanings, List.mem_singleton,
+  simp only [LinkedRoot.meaning, Occurrences.meanings, List.mem_singleton,
     select_cons_iff, List.mapM_nil, ND.pure_apply, id_eq, List.cons.injEq]
   simp
   constructor
@@ -32,7 +51,7 @@ theorem LinkedRoot.sound {q : Query} (root : LinkedRoot q) (ctx : EvalContext) (
     (initial : Option Database) (c : root.tree.Cert) (r : NestedResult)
     (ran : root.run ctx db initial c = some r)
     (valid : root.tree.Valid ctx db initial c none) (inputs : r.hasRanking = true) :
-    q.treeMeaning ctx db initial root r.ranked := by
+    root.meaning ctx db initial r.ranked := by
   have v := valid _ (by rw [root.run_singleton]; exact List.mem_singleton_self _) r ran
   have good : (root.tree.run ctx db initial c none).all resultReady = true := by
     simp [root.run_singleton, ran, resultReady, inputs, v]
@@ -40,12 +59,12 @@ theorem LinkedRoot.sound {q : Query} (root : LinkedRoot q) (ctx : EvalContext) (
   apply (root.select_iff ..).mpr
   simpa [root.run_singleton, ran, resultRank] using selected
 
-/-- Each permitted ranking has a valid certificate. If every valid certificate has a
-successful run with ranking inputs, some such run gives exactly the permitted ranking.
+/-- If the meaning permits a ranking and each valid certificate has a successful run with
+ranking inputs, some valid certificate has a successful run with exactly this ranking.
 The forest completeness law selects the choices. Apply the premise to those choices. -/
 theorem LinkedRoot.complete {q : Query} (root : LinkedRoot q) (ctx : EvalContext) (db : Database)
     (initial : Option Database) (rank : Ranked (List Value))
-    (allowed : q.treeMeaning ctx db initial root rank)
+    (allowed : root.meaning ctx db initial rank)
     (succeeds : ∀ c, root.tree.Valid ctx db initial c none →
       ∃ r, root.run ctx db initial c = some r ∧ r.ending = .done ∧ r.hasRanking = true) :
     ∃ c r, root.tree.Valid ctx db initial c none ∧ root.run ctx db initial c = some r ∧
@@ -68,7 +87,7 @@ ranking inputs. Its choices pass by the sample law. Each selected group arranges
 theorem LinkedRoot.sample {q : Query} (root : LinkedRoot q) (ctx : EvalContext) (db : Database)
     (initial : Option Database) (r : NestedResult)
     (ran : root.run ctx db initial root.tree.sample = some r) (inputs : r.hasRanking = true) :
-    ∃ rank, q.treeMeaning ctx db initial root rank ∧ rank.arrange r.groups.flatten :=
+    ∃ rank, root.meaning ctx db initial rank ∧ rank.arrange r.groups.flatten :=
   ⟨_, root.sound ctx db initial _ r ran
     ((Occurrences.valid_iff ..).mp (root.tree.valid_sample ctx db initial none)) inputs,
     Ranked.arrange_map_ofList _⟩

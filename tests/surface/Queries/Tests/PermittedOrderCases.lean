@@ -7,7 +7,7 @@ set_option doc.verso true
 a tie of two rows in one group. The step returns one sample, and the meaning of the query permits
 each arrangement of the tie:
 
-- the order {lit}`'b,a'`, which is not the sample, is permitted: the finder of the block gives a
+- the order {lit}`'b,a'`, which is not the sample, is permitted: the linked-root check accepts a
   certificate, and the kernel checks it;
 - the value {lit}`'a,a'` is not permitted: no arrangement of the rows {lit}`'a'` and {lit}`'b'`
   gives it;
@@ -73,10 +73,11 @@ theorem reversed_permitted :
       reversed.canon := by
   refine (runScriptPermits_query_iff concat_permitted (query := concatQuery) (subqueries := [])
     rfl rfl _).mpr ?_
-  exact Resolved.Query.searchWith_found (context := concatContext) (query := concatQuery)
-    (initial := none) (database := (tie.raw.connection {}).state.database) (result := reversed)
-    (limit := 1) (c := bFirst) (candidates := (concatQuery.certificateProposals concatContext
-      (tie.raw.connection {}).state.database none reversed).toList) rfl rfl (by decide +kernel)
+  let root : Resolved.LinkedRoot concatQuery := ⟨[], .nil, by decide +kernel, by decide +kernel⟩
+  let c : root.tree.Cert := ((bFirst, Resolved.CompoundChoices.sample _), (), ())
+  obtain ⟨rank, allowed, same⟩ := root.check_sound concatContext
+    (tie.raw.connection {}).state.database none c reversed (by decide +kernel)
+  exact ⟨rank, ⟨root, rfl, allowed⟩, same⟩
 
 /-- The permitted output of the step at the initial connection carries a sample that is not the
 canonical form of {name}`reversed`, so {name}`reversed_permitted` is about a result that is not
@@ -103,7 +104,7 @@ theorem doubled_not_permitted :
     have mapped : (concatQuery.source concatContext (tie.raw.connection {}).state.database
         none).map (·.rows) = some [row 1 "a", row 1 "b"] := by decide +kernel
     simpa [found] using mapped
-  have overRows := (Resolved.Query.meaning_iff (context := concatContext) rfl found _).mp meaning
+  have overRows := (Resolved.Query.meaning_iff (context := concatContext) rfl rfl rfl found _).mp meaning
   rw [rows] at overRows
   obtain ⟨choice, valid, rfl⟩ :=
     Resolved.Query.mem_meaningOn_ungrouped rfl rfl rfl rfl rfl rfl rfl overRows

@@ -2,6 +2,8 @@ import Belay.Sqlite.Model.Queries.Steps.NestedForestLaws
 
 set_option doc.verso true
 
+/-! Choose independent certificates for each permitted child and sibling ranking. -/
+
 namespace Belay.Sqlite.Model.Resolved
 open Bags
 

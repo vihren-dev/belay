@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Dispatch.QueryReadinessLaws
-import Belay.Sqlite.Model.Queries.Steps.BlockLaws
+import Belay.Sqlite.Model.Queries.Steps.BlockMeaning
 import Belay.Sqlite.Model.Queries.Steps.KeyedEntries
 import Belay.Sqlite.Model.Queries.Steps.AggregateChoices
 

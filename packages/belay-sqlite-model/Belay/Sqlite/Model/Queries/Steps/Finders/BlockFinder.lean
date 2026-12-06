@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Steps.Finders.GroupFinder
 import Belay.Sqlite.Model.Queries.Steps.Finders.TieFinder
-import Belay.Sqlite.Model.Queries.Steps.BlockCheckIn
+import Belay.Sqlite.Model.Queries.Steps.BlockCheck
 
 set_option doc.verso true
 
@@ -134,21 +134,16 @@ def Query.findOn (context : EvalContext) (query : Query) (rows : List (List Valu
   (query.proposalsOn context rows result).search (fun c => query.checkOn context rows c result)
     limit
 
-/-- The proposals for a ranked result over a database. Apply {name}`Query.proposalsOn` to
-the source rows. When lookup fails, propose the default certificate. Use
-{lean}`(none : Option Database)` for a single database. -/
-def Query.certificateProposals (context : EvalContext) (query : Query) (database : Database)
-    (initial : Option Database) (result : Ranked (List Value)) : Proposals BlockCertificate :=
-  match query.source context database initial with
-  | some source => query.proposalsOn context source.rows result
-  | none => .ofList [{}]
-
-/-- Search for a certificate over a database. Read the source and try at most {lit}`limit`
-proposals with {name}`Query.check`. Use {lean}`(none : Option Database)` for a single database. -/
+/-- Search over the rows of a database block. Each proposal must pass the check over the
+source rows, and the source itself must be faultless. If the source is missing or faulty,
+even the default proposal fails. Use an empty initial database option for a single state. -/
 def Query.findCertificate (context : EvalContext) (query : Query) (database : Database)
     (initial : Option Database) (result : Ranked (List Value)) (limit : Nat) :
     SearchOutcome BlockCertificate :=
-  (query.certificateProposals context database initial result).search
-    (fun c => query.check context database initial c result) limit
+  match query.source context database initial with
+  | some src =>
+    (query.proposalsOn context src.rows result).search
+      (fun c => src.fault == .none && query.checkOn context src.rows c result) limit
+  | none => (Proposals.ofList [({} : BlockCertificate)]).search (fun _ => false) limit
 
 end Belay.Sqlite.Model.Resolved
