@@ -28,9 +28,11 @@ theorem Occurrences.zip_run (ctx : EvalContext) (db : Database) (initial : Optio
       t.run ctx db initial c outer below := by
   simp [List.map_snd_zip, run_length]
 
-/-- If all answers in a forest have valid choices and inputs that supply rankings, the
-meaning permits their selected rankings in sibling order. Induction uses the local block
-or compound law with the induction hypothesis for the children and then for the siblings. -/
+/-- For every forest and lower stack, absent, exhausted or nonempty, suppose every run
+result is valid and supplies a ranking. The meanings at that stack permit the selected
+rankings in sibling order. Induct on the forest. The exhausted stack supplies empty rankings
+that its child meanings permit. At each ranked node {name}`Query.runBlockOccurrences_of_ranked`
+or {name}`Compound.runOccurrences_of_ranked` gives the plain result for the local law. -/
 theorem Occurrences.sound (ctx : EvalContext) (db : Database) (initial : Option Database)
     (t : Occurrences) (c : t.Cert) (outer : Option (List Value))
     {below : Option (List EvalContext)}

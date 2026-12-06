@@ -51,8 +51,10 @@ def test_expression_subquery_link(runtime_root: Path, tmp_path: Path) -> None:
 
 def test_expression_subquery_table(runtime_root: Path, tmp_path: Path) -> None:
     """Check ExpressionRoot.run, ExpressionRoot.Valid and ExpressionRoot.withTable on shared choices,
-    depth boundaries and softened faults. Check scalarPickValid and selectFirst on ties."""
-    check_module_chain(runtime_root, tmp_path, (("ExpressionTableCases", 0), ("ExpressionRankingCases", 0)))
+    depth boundaries and softened faults. Check scalarPickValid and selectFirst on ties.
+    Check ExpressionRoot.sound and check_sound on scalar, membership and existence readers."""
+    check_module_chain(runtime_root, tmp_path, (("ExpressionTableCases", 0), ("ExpressionRankingCases", 0),
+                      ("ExpressionMeaningCases", 0)))
 
 
 def test_compound_cases(runtime_root: Path, tmp_path: Path) -> None:
