@@ -3,6 +3,9 @@ import Belay.Sqlite.Model.Queries.Steps.ExpressionTableValidity
 
 set_option doc.verso true
 
+/-! Search for shared expression entries and the structural choices of the root.
+The structural finder supplies each inner certificate. The enclosing run supplies its key. -/
+
 namespace Belay.Sqlite.Model.Resolved
 open Bags Certificates
 
@@ -100,7 +103,8 @@ private def candidates {q : Query} (p : ExpressionRoot q) (base : EvalContext) (
 
 /-- Search for a certificate of a ranked result with shared expression reads. Check the
 sample first. Each further proposal must pass {name}`ExpressionRoot.check` under the same
-limit. For example, one check tries only the sample. A missed witness can be supplied
+limit. The limit bounds both the number of checks and the number of explicit entries per
+proposal. For example, one check tries only the sample. A missed witness can be supplied
 directly to the check. -/
 def ExpressionRoot.findCertificate {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) (wanted : Ranked (List Value)) (limit : Nat) :
