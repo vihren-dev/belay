@@ -18,6 +18,9 @@ inductive ExpressionReader where
   | existence
   deriving DecidableEq, BEq
 
+/-- The three observations the linker checks at each potential expression index. -/
+def ExpressionReader.all : List ExpressionReader := [.scalar, .membership, .existence]
+
 /-- The indexed read at this node. Its operands can have further reads. -/
 def Expr.reader? : Expr → Option (Nat × ExpressionReader)
   | .subquery i => some (i, .scalar)
@@ -67,14 +70,16 @@ structure ExpressionExpansion where
   height : Nat
 
 /-- Expand both kinds of edges under one bound. Check each scalar or membership reader for
-one result column. A shared index must have one reader kind. At zero depth only a leaf
-can expand. Supply the number of bodies as the bound for a resolved statement. -/
+one result column. Require one name per column of a block and the same number of names on
+each term of a compound as on its parent, so the names give the result width. A shared index
+must have one reader kind. At zero depth only a leaf can expand. Supply the number of bodies as
+the bound for a resolved statement. -/
 def Query.expandReaders? (subs : List Query) (fuel : Nat) (q : Query) :
     Option ExpressionExpansion := do
   guard (!q.anyReader fun i _ => i ≥ subs.length)
   let edges := q.childIndices
   let readers := (List.range subs.length).flatMap fun i =>
-    ([.scalar, .membership, .existence] : List ExpressionReader).filterMap fun r =>
+    ExpressionReader.all.filterMap fun r =>
       if q.anyReader (fun j k => i == j && r == k) then some (i, r) else none
   let indices := (edges ++ readers.map Prod.fst).eraseDups
   let visit := fun i => do
@@ -116,9 +121,13 @@ def Query.expressionExpansion? (q : Query) (subs : List Query) : Option Expressi
   | some root => some ⟨root.children, [], none, root.children.height⟩
   | none => q.expandReaders? subs subs.length
 
-/-- The descriptor names the resolver's body at its index. Its tree is the existing
-structural expansion. Its height fits below a read from the statement, and its enclosing
-cell, when present, lies inside the supplied prefix. -/
+/-- A descriptor agrees with the resolved statement when all four conditions hold.
+
+* The body list at its index contains its query.
+* {name}`Query.expand?` on that query and list gives precisely its {name}`ExpressionBody.tree`.
+* Its height is strictly less than the length of the body list.
+* Every position in its optional lowest read is strictly less than {name}`Query.outer` for
+  its query. An absent position imposes no bound. -/
 def ExpressionBody.Checked (subs : List Query) (b : ExpressionBody) : Prop :=
   subs[b.index]? = some b.query ∧ b.query.expand? subs = some b.tree ∧
   b.height < subs.length ∧ ∀ pos ∈ b.lowest, pos < b.query.outer

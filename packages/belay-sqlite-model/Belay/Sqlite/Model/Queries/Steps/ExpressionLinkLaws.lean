@@ -6,8 +6,14 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model.Resolved
 
-/-- Every successful structural link gives the same children and no expression bodies.
-Rewrite the expansion with the supplied link. -/
+/-- All readers belong to the list checked by the linker. Inspect the reader constructor
+and simplify membership in {name}`ExpressionReader.all`. -/
+theorem ExpressionReader.mem_all (r : ExpressionReader) : r ∈ ExpressionReader.all := by
+  cases r <;> simp [all]
+
+/-- Every successful structural link gives the same children, no expression bodies, no
+lowest enclosing read, and the height of the child forest. Rewrite the expansion with
+the supplied link. -/
 theorem Query.expressionExpansion?_of_link {q : Query} {subs : List Query} {root : LinkedRoot q}
     (linked : q.link? subs = some root) :
     q.expressionExpansion? subs = some ⟨root.children, [], none, root.children.height⟩ := by
