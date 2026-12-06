@@ -52,6 +52,7 @@
     "tests/conformance_insert_queries_test.py",
     "tests/conformance_group_values_test.py",
     "tests/conformance_expression_grouping_test.py",
+    "tests/conformance_nested_results_test.py",
     "tests/conformance_permitted_results_test.py"
   ],
   "coverageStatements": [
