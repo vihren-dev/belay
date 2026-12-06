@@ -53,7 +53,7 @@ example :
 example : observe (sql "SELECT (SELECT v FROM t ORDER BY g) FROM o") [(none, some (row 3))] =
     some (true, [row 3, row 3, row 3], .done) := by decide +kernel
 
-/-- The Level 1 check accepts both first-group choices. A later-group pick fails even
+/-- {name}`ExpressionRoot.check` accepts both first-group choices. A later-group pick fails even
 when the requested output agrees with the rows of that invalid certificate. -/
 example :
     let s := sql "SELECT (SELECT v FROM t ORDER BY g)"

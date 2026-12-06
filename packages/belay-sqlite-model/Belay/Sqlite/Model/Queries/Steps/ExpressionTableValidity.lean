@@ -141,4 +141,45 @@ theorem ExpressionRoot.check_iff {q : Query} (root : ExpressionRoot q) (ctx : Ev
   cases h : root.run ctx db initial c <;>
     simp [check, Valid, h, Bool.and_eq_true, ExpressionTable.valid_iff, and_assoc]
 
+
+/-- For every arrangement, moving a member of the first group to the front of an arrangement preserves that
+arrangement's ranking. An absent pick keeps every arrangement. A present pick must belong
+to the first group. Split the arrangement at the group boundary and move the row
+inside the first part. -/
+theorem arrange_selectFirst {α : Type} [DecidableEq α] {rank : Ranked α} {rows : List α}
+    (ordered : rank.arrange rows) {pick : Option α}
+    (allowed : ∀ x ∈ pick, ∃ g ∈ rank.head?, x ∈ g) :
+    rank.arrange (selectFirst rows pick) := by
+  cases pick with
+  | none => exact ordered
+  | some x =>
+    obtain ⟨g, head, member⟩ := allowed x rfl
+    cases rank with
+    | nil => contradiction
+    | cons h hs =>
+      cases head
+      obtain ⟨front, arranged, tail, later, rfl⟩ := ordered
+      change Bag.ofList front = g at arranged
+      subst g
+      have inside : x ∈ front := member
+      refine ⟨selectFirst front (some x), Bag.arrange_ofList_iff.mpr (selectFirst_perm ..),
+        tail, later, ?_⟩
+      simp [selectFirst, inside, List.erase_append_left]
+
+/-- Every valid scalar pick of a concrete result gives an arrangement of its ranking.
+The input rows already arrange that ranking. Its canonical form permits the same
+arrangements, and the pick belongs to the first group of that form when it is present. -/
+theorem scalarPickValid_arrange {α : Type} [DecidableEq α] {groups : List (List α)}
+    {pick : Option α} (valid : scalarPickValid groups pick) :
+    Ranked.arrange (groups.map Bag.ofList) (selectFirst groups.flatten pick) := by
+  let rank : Ranked α := groups.map Bag.ofList
+  rw [← Ranked.arrange_canon rank]
+  apply arrange_selectFirst (by rw [Ranked.arrange_canon]; exact Ranked.arrange_map_ofList _)
+  intro x hx
+  cases hx
+  unfold scalarPickValid at valid
+  cases h : (Ranked.canon (groups.map Bag.ofList)).head? with
+  | none => simp [h] at valid
+  | some g => exact ⟨g, rfl, by simpa [h] using valid⟩
 end Belay.Sqlite.Model.Resolved
+
