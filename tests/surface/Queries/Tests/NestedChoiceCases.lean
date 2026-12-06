@@ -137,4 +137,12 @@ example : search pairs (sql "SELECT group_concat(id) FROM (SELECT id,x FROM t OR
     [[[.text [52,44,50,44,51,44,49]]]] 64 = some (.found true) := by decide +kernel
 
 
+/-- The default UNION keeps the lowercase representative. The next search must select
+the uppercase representative from the NOCASE class and pass the compound check. -/
+example :
+    (let db := db! r"CREATE TABLE t(a TEXT COLLATE NOCASE); INSERT INTO t VALUES ('a'),('A');"
+     let script := sql "SELECT a FROM t UNION SELECT a FROM t"
+     search db script [[[.text [65]]]] 1 = some .stoppedAtLimit ∧
+     search db script [[[.text [65]]]] 64 = some (.found true)) := by decide +kernel
+
 end NestedChoiceCases

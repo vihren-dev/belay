@@ -147,4 +147,28 @@ example : readiness large (sql "SELECT 0 UNION SELECT sum(x) FROM t") =
     readiness mixed (sql "SELECT 0 WHERE 0 EXCEPT SELECT sum(x) FROM t") =
       some (some .done) := by decide +kernel
 
+/-- A longer materialization reads the final SUM after two successful terms. An
+empty EXCEPT prefix skips a SUM whose ending varies and still reaches the final row. -/
+example : readiness large (sql "SELECT 0 UNION SELECT 1 UNION SELECT sum(x) FROM t") =
+    some (some (.overflow false)) ∧
+    readiness mixed (sql "SELECT 0 WHERE 0 EXCEPT SELECT sum(x) FROM t UNION SELECT 2") =
+      some (some .done) := by decide +kernel
+
+/-- An unbound final window is read after the two UNION inputs have been materialized.
+A successful prefix lets the type mismatch reach the root. -/
+example : readiness small ((sql "SELECT 0 UNION SELECT 1 UNION SELECT 2 LIMIT ?") .null)
+    [.null] = some (some .mismatch) := by decide +kernel
+
+/-- A ready derived operand has a ranking even when its cut selects different rows.
+A UNION must materialize the failing right aggregate for every such choice. -/
+example : readiness large (sql r"SELECT x FROM (SELECT x FROM t LIMIT 1)
+    UNION SELECT sum(x) FROM t") = some (some (.overflow false)) := by decide +kernel
+
+/-- A join with two derived sources still observes a choice-dependent SUM. The
+first query has the SUM in a child and the second query has the SUM in the parent. -/
+example : readiness mixed (sql r"SELECT d.v FROM (SELECT sum(x) AS v FROM t) d
+    JOIN (SELECT 1) e ON 1") = some (some .may) ∧
+    readiness mixed (sql r"SELECT sum(a.x) FROM (SELECT x FROM t) a
+      JOIN (SELECT 1) e ON 1") = some (some .may) := by decide +kernel
+
 end NestedReadinessCases

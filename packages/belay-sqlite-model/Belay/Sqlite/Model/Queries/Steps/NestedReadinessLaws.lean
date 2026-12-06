@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Steps.DirectReadiness
+import Belay.Sqlite.Model.Queries.Steps.FixedOperandLaws
 
 set_option doc.verso true
 
@@ -73,44 +73,43 @@ theorem Occurrences.ending_guarantees (ctx : EvalContext) (db : Database)
                   children _ j checked (by decide) c.2.1
             · split at ans <;> cases ans
               contradiction
-          change ((if !((cs.endings ctx db initial (some cells)).all (· == some .done)) &&
-              (q.bindWindow ctx.parameters).isSome && cs.flatRanked ctx db initial (some cells)
-            then (cmp.directEnding ctx q (cs.endings ctx db initial (some cells))
-              (cs.listedSize ctx db initial (some cells))).orElse fun _ =>
-              cmp.pairEnding q ctx (cs.endings ctx db initial (some cells))
-                (cs.firstRows ctx db initial (some cells)) else none).orElse _) = some e at answered
-          cases test : (!((cs.endings ctx db initial (some cells)).all (· == some .done)) &&
-              (q.bindWindow ctx.parameters).isSome && cs.flatRanked ctx db initial (some cells))
+          change ((if !(((cs.endings ctx db initial (some cells)).all (· == some .done)) &&
+              (q.bindWindow ctx.parameters).isSome) &&
+              ((cs.endings ctx db initial (some cells)).length == cmp.rest.length + 1 &&
+                cs.knownRanks ctx db initial (some cells) (cs.endings ctx db initial (some cells)))
+            then cmp.operandEnding ctx q cells (cs.endings ctx db initial (some cells))
+              (cs.rowsAt ctx db initial (some cells)) else none).orElse _) = some e at answered
+          cases test : (!(((cs.endings ctx db initial (some cells)).all (· == some .done)) &&
+              (q.bindWindow ctx.parameters).isSome) &&
+              ((cs.endings ctx db initial (some cells)).length == cmp.rest.length + 1 &&
+                cs.knownRanks ctx db initial (some cells) (cs.endings ctx db initial (some cells))))
           case true =>
             simp only [test, ↓reduceIte] at answered
-            cases chain : cmp.directEnding ctx q (cs.endings ctx db initial (some cells))
-                (cs.listedSize ctx db initial (some cells))
-            case some out =>
-              simp only [chain, Option.orElse_some, Option.some.injEq] at answered
-              subst out
-              simp only [Bool.and_eq_true] at test
-              apply cmp.directEnding_guarantees ctx q cells _ _ _ _ _ _ _ _ _ chain known
-              · simp only [size, run_length]
-              · exact fun i n h r v => cs.listedSize_correct ctx db initial _ c.2.1 i n h r v
-              · exact cs.rankFlags_of_flatRanked ctx db initial _ test.2 c.2.1
-              · exact fun i e h k => children _ i h k c.2.1
-            simp only [chain, Option.orElse_none] at answered
-            cases found : cmp.pairEnding q ctx (cs.endings ctx db initial (some cells))
-                (cs.firstRows ctx db initial (some cells)) with
+            cases fixed : cmp.operandEnding ctx q cells (cs.endings ctx db initial (some cells))
+                (cs.rowsAt ctx db initial (some cells)) with
+            | none => exact base (by simpa only [fixed, Option.orElse_none] using answered) _
             | some out =>
-              simp only [found, Option.orElse_some, Option.some.injEq] at answered
+              simp only [fixed, Option.orElse_some, Option.some.injEq] at answered
               subst out
               simp only [Bool.and_eq_true] at test
-              apply cmp.pairEnding_guarantees ctx q cells _ _ _ _ _ _ _ _ _ _ found known
+              by_cases allValid : ((cs.run ctx db initial c.2.1 (some cells)).map
+                  (·.getD {ending := .may})).all NestedResult.valid
+              case neg =>
+                have arity := beq_iff_eq.mp test.2.1
+                simp only [size] at arity
+                simp only [Compound.runOccurrences, Occurrences.run_length, arity,
+                  bne_self_eq_false, Bool.false_eq_true, ↓reduceIte, pure, RunEnd.Guarantees,
+                  Option.some.injEq, exists_eq_left', Bool.and_eq_true]
+                exact fun h => False.elim (allValid h.1.1)
+              apply cmp.operandEnding_guarantees ctx q cells _ _ _ _ _ _ _ _ _ _ fixed known
               · simp only [size, run_length]
-              · exact fun _ _ f r v k => cs.firstRows_length ctx db initial _ c.2.1 f r v k
-              · exact cs.rankFlags_of_flatRanked ctx db initial _ test.2 c.2.1
-              · exact test.1.2
+              · apply cs.rankFlags_of_knownRanks ctx db initial _ _ test.2.2 c.2.1 _ allValid
+                intro i picked
+                obtain ⟨r, ran, law⟩ := children _ i picked (by decide) c.2.1
+                exact ⟨r, ran, fun valid => (law valid).2 rfl⟩
+              · simpa only [run_length] using cs.rowsAt_lt ctx db initial (some cells)
+              · exact cs.rowsAt_perm ctx db initial _ c.2.1
               · exact fun i e h k => children _ i h k c.2.1
-            | none =>
-              apply base
-              simpa only [found, Option.orElse_none] using answered
-
           case false =>
             apply base
             simpa only [test, Bool.false_eq_true, ↓reduceIte, Option.orElse_none] using answered
@@ -139,10 +138,17 @@ theorem Occurrences.ending_guarantees (ctx : EvalContext) (db : Database)
               exact q.leafEnding_guarantees ctx db initial seed _ simple read direct known
             | cons child ds rest =>
               cases rest with
-              | cons _ _ _ => cases answered
+              | cons _ _ _ =>
+                simp only [Query.uncoveredJoin] at answered
+                split at answered <;> cases answered
+                contradiction
               | nil =>
                 dsimp only at answered
-                split at answered <;> try contradiction
+                split at answered
+                case h_2 =>
+                  unfold Query.uncoveredJoin at answered
+                  split at answered <;> cases answered
+                  contradiction
                 rename_i kind i width cond from_
                 obtain ⟨ce, checked, claimed⟩ := Option.bind_eq_some_iff.mp answered
                 cases certain : q.singleSourceEnding ctx child ce with

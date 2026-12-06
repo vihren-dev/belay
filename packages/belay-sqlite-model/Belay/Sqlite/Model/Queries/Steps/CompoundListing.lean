@@ -98,7 +98,8 @@ theorem Compound.meaning_of_onlyRanking (ctx : EvalContext) (q : Query) (cmp : C
   apply ND.ext
   intro out
   simp [occurrenceMeaning, binds, hc, ND.pure_apply, beq_iff_eq.mp count, fold_,
-    Query.rankWindowMeaning, Bag.map_ofList, Ranked.rank_ofList _ bound.recordOrder_total bound.recordOrder_trans,
+    Query.rankWindowMeaning, Bag.map_ofList, Ranked.rank_ofList _ bound.recordOrder_total
+      bound.recordOrder_trans,
     Ranked.window_of_certainWindow _ _ _ window]
 
 end Resolved

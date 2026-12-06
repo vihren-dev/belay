@@ -57,27 +57,39 @@ theorem chainEnd_unionAll (ctx : EvalContext) (cmp : Compound) (outer : List Val
     obtain ⟨rfl, later⟩ := direct
     simpa [chainEnd] using ih (i :: tail) later
 
-/-- If an occurrence supplies a row count, each of its valid results with a ranking has
-that count. Select the indexed sibling and apply the first-sibling listing law. -/
-theorem Occurrences.listedSize_correct (ctx : EvalContext) (db : Database)
+/-- A supplied operand bag belongs to an index in the forest. Move past one sibling for
+each successor index. -/
+theorem Occurrences.rowsAt_lt (ctx : EvalContext) (db : Database)
     (initial : Option Database) (t : Occurrences) (outer : Option (List Value))
-    (c : t.Cert) (i n : Nat) (size : t.listedSize ctx db initial outer i = some n)
-    (r : NestedResult) (ran : ((t.run ctx db initial c outer)[i]?).join = some r)
-    (valid : r.valid = true) (ranking : r.hasRanking = true) : r.groups.flatten.length = n := by
+    (i : Nat) (rs : List (List Value)) (supplied : t.rowsAt ctx db initial outer i = some rs) :
+    i < t.queries.length := by
   induction t generalizing i with
-  | nil => cases size
+  | nil => cases supplied
   | cons q cs ss _ ih =>
     cases i with
-    | zero =>
-      obtain ⟨rows, fixed, rfl⟩ := Option.map_eq_some_iff.mp size
-      exact Occurrences.firstRows_length ctx db initial _ _ _ fixed ran valid ranking
-    | succ i => exact ih c.2.2 i size ran
+    | zero => simp [queries]
+    | succ i => exact Nat.succ_lt_succ (ih i supplied)
+
+/-- Each supplied operand bag agrees with every valid ranked run at its index.
+Select the indexed sibling and apply the first-sibling listing law. -/
+theorem Occurrences.rowsAt_perm (ctx : EvalContext) (db : Database)
+    (initial : Option Database) (t : Occurrences) (outer : Option (List Value))
+    (c : t.Cert) (i : Nat) (rs : List (List Value))
+    (supplied : t.rowsAt ctx db initial outer i = some rs)
+    (r : NestedResult) (ran : ((t.run ctx db initial c outer)[i]?).join = some r)
+    (valid : r.valid = true) (ranking : r.hasRanking = true) : r.groups.flatten.Perm rs := by
+  induction t generalizing i with
+  | nil => cases supplied
+  | cons q cs ss _ ih =>
+    cases i with
+    | zero => exact Occurrences.firstRows_perm ctx db initial _ _ _ supplied ran valid ranking
+    | succ i => exact ih c.2.2 i supplied ran
 
 /-- Assume equal numbers of summaries and results, with a ranking for every result.
 Each supplied size must count the rows of every valid ranked result at its index.
 Each definite operand summary must guarantee its result. If direct demand gives a definite
-ending, every valid compound run gives that ending and success supplies a ranking. A successful child advances the same window
-counters in both calculations. A full window needs no later ending. -/
+ending, every valid compound run gives that ending and success supplies a ranking. A child
+advances the same window counters in both calculations. A full window needs no later ending. -/
 theorem Compound.directEnding_guarantees (ctx : EvalContext) (q : Query) (cmp : Compound)
     (outer : List Value) (ends : List (Option RunEnd)) (results : List (Option NestedResult))
     (sizes : Nat → Option Nat) (count : ends.length = results.length)

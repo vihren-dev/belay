@@ -33,12 +33,11 @@ def Compound.directEnding (ctx : EvalContext) (q : Query) (cmp : Compound)
   directSummary (fun i => ((ends[i]?).join, sizes i))
     {offset := bound.offset, limit := bound.limit} (0 :: steps.map Prod.snd)
 
-/-- A sibling count is needed only for a reached direct operand. Test the ranking
-of the sibling at that index. -/
-def Occurrences.listedSize (ctx : EvalContext) (db : Database) (initial : Option Database) :
-    Occurrences → Option (List Value) → Nat → Option Nat
+/-- Return the fixed rows at one sibling index. An absent index or uncertain bag gives no rows. -/
+def Occurrences.rowsAt (ctx : EvalContext) (db : Database) (initial : Option Database) :
+    Occurrences → Option (List Value) → Nat → Option (List (List Value))
   | .nil, _, _ => none
-  | t@(.cons _ _ _), outer, 0 => (t.firstRows ctx db initial outer).map List.length
-  | .cons _ _ ss, outer, i + 1 => ss.listedSize ctx db initial outer i
+  | t@(.cons _ _ _), outer, 0 => t.firstRows ctx db initial outer
+  | .cons _ _ ss, outer, i + 1 => ss.rowsAt ctx db initial outer i
 
 end Belay.Sqlite.Model.Resolved

@@ -7,15 +7,23 @@ namespace Belay.Sqlite.Model.Resolved
 open Bags
 
 /-- For any two-operand run, replacing the left rows by another list of the same
-length and keeping both endings gives the same ending. The last set operator needs
+length and keeping both endings gives the same ending. UNION needs no length. A set operator needs
 only left emptiness. A direct chain passes the left length to its window counters. -/
 theorem twoEnd_equal (ctx : EvalContext) (q : Query) (op : CompoundOperator)
     (left : List (List Value)) (outer : List Value) (cols : List Collation)
     (choice : OperandChoices)
-    (lengths : (ctx.subqueries 0 outer).rows.length = left.length) :
+    (size : op ≠ .union → (ctx.subqueries 0 outer).rows.length = left.length) :
     ({first := 0, rest := [(op,1)], collations := cols} : Compound).ending ctx q outer choice =
       CompoundOperator.twoEnd ctx q op left (ctx.subqueries 0 outer).ending
         (ctx.subqueries 1 outer).ending := by
+  by_cases union : op = .union
+  · subst op
+    simp only [CompoundOperator.twoEnd, Compound.ending, Compound.terms,
+      List.reverse_cons, List.reverse_nil, List.nil_append, chainEnd, stepEnd,
+      fillSteps, List.foldl_nil, List.map_cons, List.map_nil, List.all_cons, List.all_nil,
+      Bool.and_true, beq_self_eq_true, Nat.reduceBEq, ↓reduceIte]
+    split <;> try rfl
+  have lengths := size union
   have empty : (ctx.subqueries 0 outer).rows.isEmpty = left.isEmpty := by
     cases h : (ctx.subqueries 0 outer).rows <;> cases left <;> simp_all
   cases op <;> simp only [CompoundOperator.twoEnd, Compound.ending, Compound.terms,
@@ -27,7 +35,7 @@ theorem twoEnd_equal (ctx : EvalContext) (q : Query) (op : CompoundOperator)
   all_goals repeat' first | split | apply congrArg
   all_goals simp_all [directTerms, lengths, empty]
 /-- If the compound has two available operands, its ending only reads their endings
-and the cardinality of the first operand. A valid run thus gives the computed ending
+and, except for UNION, the cardinality of the first operand. A valid run gives the computed ending
 when the operand summaries agree. Success also needs the window and both rankings. -/
 theorem Compound.pairRun_guarantees (ctx : EvalContext) (q : Query) (cmp : Compound)
     (op : CompoundOperator) (index : Nat) (terms : cmp.rest = [(op,index)])
@@ -35,7 +43,7 @@ theorem Compound.pairRun_guarantees (ctx : EvalContext) (q : Query) (cmp : Compo
     (window : (q.bindWindow ctx.parameters).isSome)
     (ranks : left.hasRanking = true ∧ right.hasRanking = true)
     (e : RunEnd) (stable : left.valid = true → right.valid = true →
-      left.groups.flatten.length = rows.length ∧
+      (op ≠ .union → left.groups.flatten.length = rows.length) ∧
         CompoundOperator.twoEnd ctx q op rows left.ending right.ending = e)
     (block : BlockCertificate) (choices : CompoundChoices (compoundOperators cmp.rest)) :
     e.Guarantees (cmp.runOccurrences ctx q outer [some left,some right] block choices) := by
@@ -112,7 +120,8 @@ theorem Compound.pairEnding_guarantees (ctx : EvalContext) (q : Query) (cmp : Co
           | some r =>
             simp at ranks
             refine cmp.pairRun_guarantees ctx q op ix terms outer l r rows window ranks _
-              (fun vl vr => ⟨size _ _ fixed rfl vl ranks.1, ?_⟩) block choices
+              (fun vl vr => ⟨fun needed => size _ _ (by simpa [needed] using fixed)
+                rfl vl ranks.1, ?_⟩) block choices
             exact beq_iff_eq.mp (List.all_eq_true.mp (List.all_eq_true.mp stable _
               (le.mem_alternatives l (guaranteed 0 le rfl) vl)) _
               (re.mem_alternatives r (guaranteed 1 re rfl) vr))

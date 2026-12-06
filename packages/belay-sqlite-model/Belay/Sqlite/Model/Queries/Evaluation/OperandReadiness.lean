@@ -5,20 +5,27 @@ set_option doc.verso true
 namespace Belay.Sqlite.Model.Resolved
 open Bags
 
-/-- Test whether each sibling is a block with available input rows and a bound window.
-Each valid selection of these inputs supplies the ranking needed by a compound. -/
-def Occurrences.flatRanked (ctx : EvalContext) (db : Database) (initial : Option Database) :
-    Occurrences → Option (List Value) → Bool
-  | .nil, _ => true
-  | .cons q .nil ss, outer =>
-    let cells := outer.elim [] fun row =>
-      row.take q.outer ++ List.replicate (q.outer - row.length) .null
-    let seed : SourceRows :=
-      { rows := [cells], width := cells.length, outer := cells, fault := .none }
-    q.compound.isNone && (q.bindWindow ctx.parameters).isSome &&
-      (q.joinOccurrences ctx db initial q.sources [] seed).any (·.isOk) &&
-      ss.flatRanked ctx db initial outer
-  | .cons _ (.cons ..) _, _ => false
+/-- Test the availability of the input rows and the window of a flat block. Success
+of this test supplies a ranking even when the block has a definite error. -/
+def Query.flatInputs (ctx : EvalContext) (db : Database) (initial : Option Database)
+    (q : Query) (outer : Option (List Value)) : Bool :=
+  let cells := outer.elim [] fun row =>
+    row.take q.outer ++ List.replicate (q.outer - row.length) .null
+  let seed : SourceRows :=
+    { rows := [cells], width := cells.length, outer := cells, fault := .none }
+  q.compound.isNone && (q.bindWindow ctx.parameters).isSome &&
+    (q.joinOccurrences ctx db initial q.sources [] seed).any (·.isOk)
+
+/-- Check each operand for a ranking on valid choices. A successful child summary
+supplies a ranking even for a nested operand. A flat block can also supply one on error.
+Use the endings in written order. -/
+def Occurrences.knownRanks (ctx : EvalContext) (db : Database) (initial : Option Database)
+    (outer : Option (List Value)) : Occurrences → List (Option RunEnd) → Bool
+  | .nil, [] => true
+  | .cons q cs ss, e :: tail =>
+    let flat := match cs with | .nil => q.flatInputs ctx db initial outer | .cons .. => false
+    (e == some .done || flat) && ss.knownRanks ctx db initial outer tail
+  | _, _ => false
 
 /-- The selected list of rows of the first sibling when its listing succeeds. -/
 def Occurrences.firstRows (ctx : EvalContext) (db : Database) (initial : Option Database) :
@@ -46,14 +53,15 @@ def RunEnd.alternatives (ending : RunEnd) : List RunEnd :=
   if ending == .may then [.done, .may, .function, .overflow false, .overflow true, .mismatch]
   else [ending]
 
-/-- Decide the ending for two operands when the first row count is fixed and both
-rankings are available. For a refused operand, check that every possible ending gives
+/-- Decide the ending for two operands when both rankings are available. Supply the left row count
+except for UNION. For a refused operand, check that every possible ending gives
 the same compound ending. This includes a right operand skipped by a full direct window. -/
 def Compound.pairEnding (q : Query) (ctx : EvalContext) (cmp : Compound)
     (operands : List (Option RunEnd)) (left : Option (List (List Value))) : Option RunEnd := do
   let [(op, _)] := cmp.rest | none
   let [some le, some re] := operands | none
-  let rows ← left
+  let input := if op == .union then some [] else left
+  let rows ← input
   let run := CompoundOperator.twoEnd ctx q op rows
   let answer := run le re
   if le.alternatives.all (fun l => re.alternatives.all (fun r => run l r == answer))

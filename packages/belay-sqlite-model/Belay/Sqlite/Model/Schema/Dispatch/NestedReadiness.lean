@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.DirectReadiness
+import Belay.Sqlite.Model.Queries.Evaluation.FixedOperands
 import Belay.Sqlite.Model.Schema.Dispatch.QueryReadiness
 
 set_option doc.verso true
@@ -41,6 +41,15 @@ def Query.uncertainSource (ctx : EvalContext) (db : Database) (initial : Option 
     match q.joinOccurrences ctx db initial q.sources uses seed with
     | some (.ok src) => q.readinessOn ctx src == .refused
     | none | some (.error _) => true
+
+/-- Classify a join outside the single-source rule. A child with an uncertain ending,
+or a fallible parent whose inputs or own ending are uncertain, needs refusal. Other joins
+can use the previous evaluator. Use the same seed and summaries as the occurrence run. -/
+def Query.uncoveredJoin (ctx : EvalContext) (db : Database) (initial : Option Database)
+    (q : Query) (cs : Occurrences) (cells : List Value) (seed : SourceRows)
+    (children : List (Option RunEnd)) : Option RunEnd :=
+  if children.contains (some .may) ||
+      (!q.safeOnAnyRows && q.uncertainSource ctx db initial cs cells seed) then some .may else none
 
 /-- Test the error of a two-term compound before its right term supplies rows.
 An ordered compound or direct chain binds its window first. An unordered set operation
@@ -96,12 +105,13 @@ def Occurrences.endings (ctx : EvalContext) (db : Database) (initial : Option Da
     let head := match q.compound with
       | some cmp =>
         let operands := children ()
-        let pair := if !(operands.all (· == some .done)) && (q.bindWindow ctx.parameters).isSome &&
-            cs.flatRanked ctx db initial (some cells) then
-          (cmp.directEnding ctx q operands (cs.listedSize ctx db initial (some cells))).orElse
-            fun _ => cmp.pairEnding q ctx operands (cs.firstRows ctx db initial (some cells))
+        let alreadyReady := (operands.all (· == some .done)) && (q.bindWindow ctx.parameters).isSome
+        let demand := if !alreadyReady &&
+            (operands.length == cmp.rest.length + 1 &&
+              cs.knownRanks ctx db initial (some cells) operands) then
+          cmp.operandEnding ctx q cells operands (cs.rowsAt ctx db initial (some cells))
           else none
-        pair.orElse fun _ => cmp.readEndings ctx q (cs.queries.any (fun child =>
+        demand.orElse fun _ => cmp.readEndings ctx q (cs.queries.any (fun child =>
           child.sources.any (·.source.isSubquery))) operands
       | none =>
         if q.skipsDerived ctx then some .done
@@ -109,12 +119,14 @@ def Occurrences.endings (ctx : EvalContext) (db : Database) (initial : Option Da
         else match cs with
           | .nil => some (q.leafEnding ctx db initial seed)
           | .cons child branches .nil => do
-            let [⟨_, .subquery .., _⟩] := q.sources | none
+            let [⟨_, .subquery .., _⟩] := q.sources |
+              q.uncoveredJoin ctx db initial (.cons child branches .nil) cells seed (children ())
             let ending ← (children ()).head?.join
             (q.singleSourceEnding ctx child ending).orElse fun _ =>
               if q.uncertainSource ctx db initial (.cons child branches .nil) cells seed
                 then some .may else none
-          | _ => none
+          | .cons child branches siblings =>
+            q.uncoveredJoin ctx db initial (.cons child branches siblings) cells seed (children ())
     head :: ss.endings ctx db initial outer
 
 /-- The readiness of a linked query. A missing answer preserves existing dispatch.
