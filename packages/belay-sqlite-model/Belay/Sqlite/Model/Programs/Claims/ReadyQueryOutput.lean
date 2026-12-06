@@ -17,7 +17,8 @@ open Belay.Sqlite.Model.Bags
 
 /-- For each query, clock value, counters, values, database and subqueries such that the meaning
 covers the statement ({name}`Resolved.Query.coveredWith`), an empty subquery list implies
-an expression-free root, and the readiness check in the statement context
+that the root expressions contain no subquery ({name}`Resolved.Query.withoutExpressionSubqueries`),
+and the readiness check in the statement context
 ({name}`Resolved.statementContext`) gives {name}`Resolved.Readiness.noneFails`:
 
 * the model describes the statement ({name}`Resolved.Query.described`), and
