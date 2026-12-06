@@ -18,8 +18,8 @@ theorem Query.runBlockOccurrences_zero {ctx : EvalContext} {q bound : Query}
   simp [runBlockOccurrences, binds, zero, derived]
 
 /-- If a block binds a nonzero or unlimited window over one derived source and the derived
-reader forwards an error, the parent's ending is that error. The source fold stops at its
-only child. The certificate can contain any block choices. -/
+reader forwards an ending other than {name}`RunEnd.done`, the parent has that ending.
+The only child has an available result, and the source fold stops there. The certificate can contain any block choices. -/
 theorem Query.runBlockOccurrences_error {ctx : EvalContext} {q bound child : Query}
     (db : Database) (initial : Option Database) (seed : SourceRows) (c : BlockCertificate)
     (result : NestedResult) {index width : Nat} {kind : JoinKind} {condition : Option Expr}
@@ -70,8 +70,8 @@ theorem Query.joinOccurrences_plain (ctx : EvalContext) (db : Database)
       | split <;> simp_all only [Option.map_none]
 
 
-/-- On base sources a noncompound block has exactly the rows and ending of its run on the
-database, for every certificate. A missing source gives no result on either side. The source
+/-- On base sources a noncompound block starts at the empty root seed with no child occurrences.
+For every certificate it has exactly the rows and ending of its run on the database. A missing source gives no result on either side. The source
 fold agrees on all base sources, and the windowed groups flatten to the result rows. -/
 theorem Query.runBlockOccurrences_plain (ctx : EvalContext) (db : Database)
     (initial : Option Database) (q : Query) (c : BlockCertificate)

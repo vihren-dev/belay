@@ -39,13 +39,14 @@ def Query.joinOccurrences (ctx : EvalContext) (db : Database) (initial : Option 
     | .subquery _ width =>
       let (child, result) :: later := children | none
       let run ← result
-      match q.derivedEnding child run.ending with
+      let ending := q.derivedEnding child run.ending
+      match ending with
       | .done =>
         let rows := joinRows ctx state.width state.rows join width run.groups.flatten state.outer
         q.joinOccurrences ctx db initial rest later
           { state with rows, width := state.width + width }
-      | ending => return .error ending
-    | _ =>
+      | .may | .function | .overflow _ | .mismatch => return .error ending
+    | .table _ | .initialTable _ | .each .. | .pragma _ =>
       q.joinOccurrences ctx db initial rest children (← join.join ctx db initial state)
 
 /-- The ending of a query block over source rows. An unbound window takes precedence over an

@@ -141,6 +141,10 @@ private def grouped : Value → Script :=
 example : (nestedSample (ungrouped .null) [.integer 1]).map Prod.snd = some (.overflow false) ∧
     nestedSample (ungrouped .null) [.integer 0] = some ([], .done) := by decide +kernel
 
+/-- An unbound window of the direct projection takes precedence over its failing child. -/
+example : (nestedSample (ungrouped .null) [.null]).map Prod.snd = some .mismatch := by
+  decide +kernel
+
 /-- Neither nonzero limit proves that the grouped failure is reached before the first row. -/
 example : (nestedSample (grouped .null) [.integer 1]).map Prod.snd = some .may ∧
     (nestedSample (grouped .null) [.integer 2]).map Prod.snd = some .may := by decide +kernel

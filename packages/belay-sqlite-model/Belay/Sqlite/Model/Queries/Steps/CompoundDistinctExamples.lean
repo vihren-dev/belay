@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Queries.Steps.CompoundFoldLaws
 import Belay.Sqlite.Model.Queries.Evaluation.QueryResults
 import Belay.Sqlite.Model.Queries.Evaluation.CompoundExamples
-import Belay.Sqlite.Model.Queries.Evaluation.CompoundRun
+import Belay.Sqlite.Model.Schema.Dispatch.NestedRun
 
 set_option doc.verso true
 
@@ -56,5 +56,35 @@ example :
       | .intersect | .except => none
     (fillSteps ctx cmp [] start cmp.rest).1 = [[.text [97]]] ∧
       (fillSteps ctx cmp [] start cmp.rest choices).1 = [[.text [65]]] := by decide +kernel
+
+/-- A case-insensitive UNION over two literals with equal text and different spellings. -/
+private def spellings : Occurrences :=
+  .cons ({ CompoundExamples.compound [.union] [.nocase] with
+    compound := some ⟨1, [(.union, 2)], [.nocase]⟩ })
+    (.cons (CompoundExamples.literals [.literal (.text [65])]) .nil
+      (.cons (CompoundExamples.literals [.literal (.text [97])]) .nil .nil)) .nil
+
+/-- Two occurrences of the same UNION are operands of UNION ALL. -/
+private def copies : Occurrences :=
+  match spellings with
+  | .cons q cs _ => .cons ({ CompoundExamples.compound [.unionAll] [.nocase] with
+      compound := some ⟨0, [(.unionAll, 0)], [.nocase]⟩ })
+      (.cons q cs (.cons q cs .nil)) .nil
+  | .nil => .nil
+
+/-- Change the UNION representative at the first occurrence. Leave the second at its sample. -/
+private def chooseFirst (rows : List (List Value)) : copies.Cert :=
+  (({}, ((), ())), (({}, (some rows, ())), Occurrences.sample _, Occurrences.sample _), ())
+
+/-- The selected spelling at the first use leaves the second use in input order. An invalid
+permutation at the first use makes the whole certificate invalid. -/
+example :
+    let ctx := EvalContext.plain 0
+    let db := Database.ofTables []
+    let choice := chooseFirst [[.text [97]], [.text [65]]]
+    ((copies.run ctx db none choice none).head?.join.map (·.groups.flatten)) =
+        some [[.text [97]], [.text [65]]] ∧
+      copies.valid ctx db none choice = true ∧
+      copies.valid ctx db none (chooseFirst []) = false := by decide +kernel
 
 end Belay.Sqlite.Model.Resolved.CompoundDistinctExamples
