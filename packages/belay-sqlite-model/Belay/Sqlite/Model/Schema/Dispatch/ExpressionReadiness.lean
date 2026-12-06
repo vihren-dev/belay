@@ -11,7 +11,7 @@ def QuerySource.presentTable (db : Database) (initial : Option Database) (j : Qu
   match j.source with
   | .table i => (db.table i).isSome
   | .initialTable i => (initial.bind (·.table i)).isSome
-  | _ => false
+  | .each .. | .subquery .. | .pragma _ => false
 
 /-- Test a block on arbitrary enclosing rows. Its window must bind, its tables must exist,
 and its expressions must use only total calls and permitted read indices. A sum or compound

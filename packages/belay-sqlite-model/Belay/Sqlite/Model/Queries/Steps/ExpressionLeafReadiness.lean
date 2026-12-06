@@ -51,9 +51,10 @@ private theorem quiet_expr (ctx : EvalContext) (allowed : Nat → Bool) (row : L
     · intro i
       by_cases h : allowed i = true <;> simp [other, h, certain i]
 
-/-- For any block, certificate and faultless seed, suppose the table context has certain
-reads and each allowed read is faultless on every row. If {name}`Query.totalLeaf` passes,
-the block run exists. Whenever its choices are valid, it ends successfully with a ranking.
+/-- For any block, certificate and faultless seed, suppose the context has certain reads
+and each allowed read is faultless on every row. If {name}`Query.totalLeaf` passes, the block
+run with no child results exists for either table-read flag. Whenever its choices are valid,
+it ends successfully with a ranking.
 Join the present tables. The permitted reads pass the ranking guard and the block fault test. -/
 theorem Query.totalLeaf_guarantees (ctx : EvalContext) (db : Database) (initial : Option Database)
     (q : Query) (seed : SourceRows) (c : BlockCertificate) (allowed : Nat → Bool)
