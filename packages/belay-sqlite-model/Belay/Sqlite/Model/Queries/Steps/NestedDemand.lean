@@ -91,7 +91,7 @@ theorem Query.joinOccurrences_plain (ctx : EvalContext) (db : Database)
     have later := fun state => ih state plain.2
     cases src <;> try contradiction
     all_goals
-      simp only [joinOccurrences, List.foldlM, bind, Option.bind]
+      simp only [joinOccurrences, Bool.false_eq_true, ↓reduceIte, List.foldlM, bind, Option.bind]
       first
       | exact False.elim (Bool.noConfusion plain.1)
       | split <;> simp_all only [Option.map_none]

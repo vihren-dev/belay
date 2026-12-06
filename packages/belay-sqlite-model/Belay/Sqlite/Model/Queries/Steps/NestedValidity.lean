@@ -26,9 +26,9 @@ whenever the compound has a result. An absent result requires nothing.
 The fold checks input-order choices, and the block has no group or tie entries. -/
 theorem Compound.valid_runOccurrences_sample (ctx : EvalContext) (q : Query) (cmp : Compound)
     (outer : List Value) (children : List (Option NestedResult))
-    (valid : ∀ r ∈ children, r.all (·.valid) = true) :
-    (cmp.runOccurrences ctx q outer children {} (CompoundChoices.sample _)).all (·.valid) =
-      true := by
+    (valid : ∀ r ∈ children, r.all (·.valid) = true) (tableReads : Bool := false) :
+    (cmp.runOccurrences ctx q outer children {} (CompoundChoices.sample _) tableReads).all
+      (·.valid) = true := by
   unfold runOccurrences
   split
   · rfl
@@ -45,12 +45,13 @@ theorem Compound.valid_runOccurrences_sample (ctx : EvalContext) (q : Query) (cm
 
 
 /-- The default block choices pass on every available result when all child choices pass.
-Skipped children impose no requirement. On a reached source, the block has no entries to check. -/
+Skipped children impose no requirement. For either read policy, a reached block checks no entries. -/
 theorem Query.valid_runBlockOccurrences_sample (ctx : EvalContext) (db : Database)
     (initial : Option Database) (q : Query) (seed : SourceRows)
     (children : Unit → List (Query × Option NestedResult))
-    (valid : ((children ()).all fun (_, r) => r.all (·.valid)) = true) :
-    (q.runBlockOccurrences ctx db initial seed {} children).all (·.valid) = true := by
+    (valid : ((children ()).all fun (_, r) => r.all (·.valid)) = true)
+    (tableReads : Bool := false) :
+    (q.runBlockOccurrences ctx db initial seed {} children tableReads).all (·.valid) = true := by
   unfold runBlockOccurrences
   simp only [bind, Option.bind, pure, valid]
   repeat' first | rfl | split

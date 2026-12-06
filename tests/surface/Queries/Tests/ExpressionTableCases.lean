@@ -144,7 +144,7 @@ private def overflowDb : Database := db! r"
 
 /-- Compare the selected middle read and outer statement on the same bound input. -/
 private def zeroRun (s : Script) :
-    Option (List (List Value) × Fault × RunEnd × List (List Value) × RunEnd) := do
+    Option (Bool × Fault × RunEnd × List (List Value) × RunEnd) := do
   let (st, ps) ← s.statements.head?
   let conn := overflowDb.raw.connection {}
   let (.query q subs, _) ← (resolveStatement runContext conn.resolveState st).toOption | none
@@ -156,16 +156,17 @@ private def zeroRun (s : Script) :
   let lower := p.levels base overflowDb.raw none [] (subs.length - 1)
   let body ← b.run lower overflowDb.raw none (b.cells []) b.tree.sample
   let read := ctx.subqueries i []
-  guard (body.valid && body.hasRanking && body.groups.flatten.isEmpty && body.ending == read.ending)
+  guard (body.valid && read.rows.isEmpty && body.groups.flatten.isEmpty &&
+    body.ending == read.ending)
   let ran ← p.run base overflowDb.raw none p.sample
-  return (read.rows, read.fault, read.ending, ran.groups.flatten, ran.ending)
+  return (body.hasRanking, read.fault, read.ending, ran.groups.flatten, ran.ending)
 
 /-- The derived-source skip suppresses the failed result expression. The scalar gets NULL. -/
-example : zeroRun (sql "SELECT (SELECT (SELECT sum(x) FROM t) FROM (SELECT 1) LIMIT 0)") =
-    some ([], .none, .done, [[.null]], .done) := by decide +kernel
+example : (zeroRun (sql "SELECT (SELECT (SELECT sum(x) FROM t) FROM (SELECT 1) LIMIT 0)") ==
+    some (true, .none, .done, [[.null]], .done)) = true := by decide +kernel
 
 /-- An ordinary table source keeps the possible failure of the result expression under LIMIT 0. -/
-example : zeroRun (sql "SELECT (SELECT (SELECT sum(x) FROM t) FROM u LIMIT 0)") =
-    some ([], .may, .may, [[.null]], .may) := by decide +kernel
+example : (zeroRun (sql "SELECT (SELECT (SELECT sum(x) FROM t) FROM u LIMIT 0)") ==
+    some (false, .may, .may, [[.null]], .may)) = true := by decide +kernel
 
 end ExpressionTableCases

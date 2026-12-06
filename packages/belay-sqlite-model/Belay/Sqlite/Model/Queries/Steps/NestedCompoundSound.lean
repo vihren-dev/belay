@@ -50,7 +50,7 @@ theorem Compound.occurrence_sound (ctx : EvalContext) (q : Query) (cmp : Compoun
   · rename_i len
     simp only [pure, Option.some.injEq] at run
     subst r
-    simp only [Bool.and_eq_true] at valid ranking
+    simp only [Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true] at valid ranking
     obtain ⟨bound, binds⟩ := Option.isSome_iff_exists.mp ranking.1
     let terms := numberTerms (compoundOperators cmp.rest) 1
     let read := fun (i : Nat) => (((answers.map (·.getD { ending := .may }))[i]?).map

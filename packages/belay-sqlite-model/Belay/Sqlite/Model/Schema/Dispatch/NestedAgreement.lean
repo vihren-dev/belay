@@ -74,8 +74,8 @@ theorem Occurrences.run_agrees (t : Occurrences) (ctx : EvalContext)
   | nil => rfl
   | cons q cs ss children siblings =>
     obtain ⟨own, hc, hs⟩ := h
-    simp only [run, children hc, siblings hs, Query.runBlockOccurrences,
-      q.joinOccurrences_agrees ctx q.sources own]
+    simp only [run, children hc, siblings hs, Query.runBlockOccurrences, Option.isSome_none,
+      Bool.false_eq_true, ↓reduceIte, q.joinOccurrences_agrees ctx q.sources own]
 
 /-- The listing is the same when all sources agree. Induct over the forest, then use
 the same joined inputs and the same listings for the children of each block. -/
@@ -160,24 +160,25 @@ theorem Query.nestedAnswer_agrees (q : Query) (subs : List Query) (ctx : EvalCon
     (ran : Option (SourceRows × QueryRun)) :
     q.nestedAnswer subs ctx a x ran = q.nestedAnswer subs ctx b y ran := by
   unfold nestedAnswer
-  cases hs : q.usesBlock subs
-  case true => rfl
-  simp only [Bool.not_false, guard, ↓reduceIte, pure_bind]
-  cases link : q.link? subs with
-  | none => rfl
-  | some root =>
-    have same : root.subs = subs := by
-      unfold Query.link? at link
-      split at link <;> try contradiction
-      split at link <;> cases link
-      rfl
-    have trees := root.all _ own (same ▸ nested)
-    have children := trees.2.1
-    simp only [bind, Option.bind, LinkedRoot.readiness, LinkedRoot.run, LinkedRoot.onlyRanking,
-      Occurrences.run_agrees _ ctx trees, Occurrences.run_agrees _ ctx children,
-      Occurrences.endings_agrees _ ctx trees,
-      Occurrences.endings_agrees _ ctx children, Occurrences.admits_agrees _ ctx trees,
-      Occurrences.onlyRankings_agrees _ ctx trees]
+  apply Option.bind_congr
+  intro _ _
+  apply Option.bind_congr
+  intro root link
+  have same : root.subs = subs := by
+    unfold Query.link? at link
+    split at link <;> try contradiction
+    split at link <;> cases link
+    rfl
+  have trees := root.all _ own (same ▸ nested)
+  have children := trees.2.1
+  have readiness : root.readiness ctx a x = root.readiness ctx b y := by
+    simp only [LinkedRoot.readiness, LinkedRoot.run, Occurrences.run_agrees _ ctx trees,
+      Occurrences.run_agrees _ ctx children, Occurrences.endings_agrees _ ctx trees,
+      Occurrences.endings_agrees _ ctx children]
+  rw [readiness]; apply Option.bind_congr
+  intro ending _
+  simp only [LinkedRoot.run, LinkedRoot.onlyRanking, Occurrences.run_agrees _ ctx trees,
+    Occurrences.admits_agrees _ ctx trees, Occurrences.onlyRankings_agrees _ ctx trees]
 
 /-- The permitted query results agree under the same source contract. Proof sketch:
 rewrite context and source rows, including the absent-source case. -/

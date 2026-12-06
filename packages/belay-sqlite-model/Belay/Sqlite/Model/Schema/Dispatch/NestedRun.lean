@@ -27,14 +27,23 @@ def Query.derivedEnding (parent child : Query) (ending : RunEnd) : RunEnd :=
       child.compound.isNone then ending
   else .may
 
+/-- Test the filter before rejection and the kept expressions after filtering. Include
+the empty row used by the block fault check for filters and aggregate groups. -/
+def Query.blockReadsSoftened (ctx : EvalContext) (q : Query) (rows : List (List Value)) : Bool :=
+  ([] :: rows).any (fun row => q.filter.any (·.readsSoftened ctx row)) ||
+    (filtered ctx q rows ++ if q.aggregate then [[]] else []).any fun row =>
+      q.keptExpressions.any (·.readsSoftened ctx row)
+
 /-- Join the written sources. A derived source consumes one child occurrence. An unavailable
-table or child stops lookup. An error stops the fold with the ending of the derived reader. -/
+table or child stops lookup. An error stops the fold with the ending of the derived reader. A ranking
+check stops before a table function with a softened argument can discard its input row. -/
 def Query.joinOccurrences (ctx : EvalContext) (db : Database) (initial : Option Database)
     (q : Query) : List QuerySource → List (Query × Option NestedResult) → SourceRows →
+      (checkArguments : Bool := false) →
       Option (Except RunEnd SourceRows)
-  | [], [], state => some (.ok state)
-  | [], _ :: _, _ => none
-  | join :: rest, children, state => do
+  | [], [], state, _ => some (.ok state)
+  | [], _ :: _, _, _ => none
+  | join :: rest, children, state, checkArguments => do
     match join.source with
     | .subquery _ width =>
       let (child, result) :: later := children | none
@@ -44,10 +53,15 @@ def Query.joinOccurrences (ctx : EvalContext) (db : Database) (initial : Option 
       | .done =>
         let rows := joinRows ctx state.width state.rows join width run.groups.flatten state.outer
         q.joinOccurrences ctx db initial rest later
-          { state with rows, width := state.width + width }
+          { state with rows, width := state.width + width } checkArguments
       | .may | .function | .overflow _ | .mismatch => return .error ending
     | .table _ | .initialTable _ | .each .. | .pragma _ =>
+      if checkArguments then
+        if let .each json path := join.source then
+          guard (!state.rows.any fun row =>
+            json.readsSoftened ctx row || path.any (·.readsSoftened ctx row))
       q.joinOccurrences ctx db initial rest children (← join.join ctx db initial state)
+        checkArguments
 
 /-- The ending of a query block over source rows. An unbound window takes precedence over an
 aggregate overflow. The source and expression faults determine the remaining cases. -/
@@ -65,10 +79,12 @@ def Query.skipsDerived (ctx : EvalContext) (q : Query) : Bool :=
 
 /-- Run one block from its seed and its child occurrences. A bound zero limit skips the
 derived sources. An unbound window of a derived block fails before its direct reader runs.
-The child thunk lets both cases return without evaluating the child. -/
+The child thunk lets both cases return without evaluating the child. In a table context,
+a softened expression read excludes the ranking. -/
 def Query.runBlockOccurrences (ctx : EvalContext) (db : Database) (initial : Option Database)
     (q : Query) (seed : SourceRows) (block : BlockCertificate)
-    (children : Unit → List (Query × Option NestedResult)) : Option NestedResult := do
+    (children : Unit → List (Query × Option NestedResult)) (tableReads : Bool := false) :
+    Option NestedResult := do
   let bound := q.bindWindow ctx.parameters
   if q.skipsDerived ctx then return {}
   if bound.isNone && q.directProjection then return { ending := .mismatch, hasRanking := false }
@@ -78,11 +94,16 @@ def Query.runBlockOccurrences (ctx : EvalContext) (db : Database) (initial : Opt
   | .error ending => return { ending, valid, hasRanking := false }
   | .ok source =>
     let run := q.run ctx source.rows block
+    let inputs := bound.isSome && uses.all (fun (_, r) => r.any (·.hasRanking))
     return {
       groups := (bound.map fun b =>
         b.windowGroups (b.uniqueRecords ctx source.rows block) block).getD []
       ending := run.blockEnding q source
-      hasRanking := bound.isSome && uses.all (fun (_, r) => r.any (·.hasRanking))
+      hasRanking := if tableReads then
+        inputs && !q.blockReadsSoftened ctx source.rows &&
+          (!q.sources.any (fun j => j.source.isEach && j.expressions.any (·.any Expr.namesSubquery))
+            || (q.joinOccurrences ctx db initial q.sources uses seed true).isSome)
+        else inputs
       valid := valid && block.valid ctx q source.rows }
 
 /-- Run each occurrence with its certificate in written order. Use no enclosing row at the
@@ -103,10 +124,10 @@ def Occurrences.run (ctx : EvalContext) (db : Database) (initial : Option Databa
     let seed : SourceRows :=
       { rows := [cells], width := cells.length, outer := cells, fault := .none }
     let result := match h : q.compound with
-      | none => q.runBlockOccurrences ctx db initial seed c.1.1 fun _ =>
-        cs.queries.zip (children ())
+      | none => q.runBlockOccurrences ctx db initial seed c.1.1
+        (fun _ => cs.queries.zip (children ())) below.isSome
       | some cmp => cmp.runOccurrences ctx q cells (children ()) c.1.1
-          (by simpa only [h, Option.map_some, Option.getD_some] using c.1.2)
+          (by simpa only [h, Option.map_some, Option.getD_some] using c.1.2) below.isSome
     result :: ss.run ctx db initial c.2.2 outer below
 
 /-- Whether all choices pass at the occurrences with available inputs. An absent result has
