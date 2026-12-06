@@ -641,8 +641,9 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     output and the proof predicate of a SELECT read one nested answer. Three admission tests
     keep a statement on the answer of slice 2 when the sample can differ from the row that
     SQLite keeps: the representative of UNION, INTERSECT or EXCEPT
-    (`CompoundOperator.keepsCertain`), a DISTINCT child whose parent reads the order (issue
-    527), and an unordered bound window on a compound with a set operator.
+    (`CompoundOperator.keepsCertain`), a DISTINCT child that can keep one of two rows with
+    different sort values while its parent reads their order (issue 527), and a window on a
+    compound with a set operator whose cut can change which visible rows stay.
   - Statements that became modeled, frozen corpora: seven records (corpus 53:
     `source-limit-uncertain`, `source-limit-second-column-uncertain`,
     `cte-uncertain-membership`; corpus 59: `permitted-control-derived-source`,
