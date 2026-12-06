@@ -18,7 +18,8 @@ def Query.leafEnding (ctx : EvalContext) (db : Database) (initial : Option Datab
   | some (.ok src) =>
     let run := q.run ctx src.rows
     if q.readinessWith ctx src run == .refused then .may else run.blockEnding q src
-  | _ => .may
+  | none => .may
+  | some (.error _) => .may
 
 /-- The ending of a parent with a bound window over one derived source.
 A child that succeeds supplies rows to a block that can read any rows. A failed
@@ -30,9 +31,10 @@ def Query.singleSourceEnding (ctx : EvalContext) (q child : Query) (ending : Run
     if bound.safeOnAnyRows then some .done else none
   else some (q.derivedEnding child ending)
 
-/-- Test the bound window and operand endings of a compound. If every operand succeeds,
-all operator choices succeed. A known failing operand can make demand uncertain. An
-uncovered operand leaves the compound on the existing path. -/
+/-- A missing operand or incorrect operand count leaves the compound uncovered.
+All successful operands and a bound window give success. In the remaining cases, a
+derived source in an operand ({lit}`nested`) or an uncertain operand gives refusal.
+Other cases use the existing compound evaluator. -/
 def Compound.readEndings (ctx : EvalContext) (q : Query) (cmp : Compound)
     (nested : Bool) (operands : List (Option RunEnd)) : Option RunEnd :=
   if operands.length != cmp.rest.length + 1 || operands.any (·.isNone) then none

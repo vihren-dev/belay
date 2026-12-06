@@ -41,13 +41,17 @@ theorem Query.blockEnding_of_safe (ctx : EvalContext) (q bound : Query) (src : S
     bound.mustFail_of_faultless ctx src.rows fault,
     bound.mayFail_of_faultless ctx src.rows plain fault, Fault.join]
 
-/-- Every certificate has an available result. Whenever the choices of that result pass,
-its ending is the given ending and a successful ending supplies a ranking. -/
+/-- The optional result contains a result. If it is valid, its ending equals the given
+ending. If that ending is successful, it also supplies a ranking. An invalid result
+requires nothing further. -/
 def RunEnd.Guarantees (e : RunEnd) (o : Option NestedResult) : Prop :=
   ∃ r, o = some r ∧ (r.valid = true → r.ending = e ∧ (e = .done → r.hasRanking = true))
 
-/-- On fixed source inputs, a definite leaf ending applies to every valid block choice.
-The block readiness law fixes the ending. Success requires a bound window. -/
+/-- Suppose a noncompound query does not skip derived sources or take the early return
+for a direct projection with an unbound window. If its leaf ending is definite, that
+ending satisfies {name}`RunEnd.Guarantees` for the block run of each certificate with
+no child occurrences. Block readiness fixes the ending on the joined rows. A successful
+run must have bound its window. -/
 theorem Query.leafEnding_guarantees (ctx : EvalContext) (db : Database)
     (initial : Option Database) (q : Query) (seed : SourceRows) (c : BlockCertificate)
     (simple : q.compound = none) (read : q.skipsDerived ctx = false)
@@ -76,9 +80,12 @@ theorem Query.leafEnding_guarantees (ctx : EvalContext) (db : Database)
       | some b => simp
       | none => simp [run, simple, hb, QueryRun.blockEnding] at done_
 
-/-- A parent with one derived source can read its successful child on arbitrary rows
-when the bound block passes the safety test. A failed child forwards only its demand
-ending. The block validity flag includes the child flag in both branches. -/
+/-- Suppose a noncompound block has one derived source and a faultless seed. The block
+does not skip its sources or take the early return for an unbound direct projection.
+If the child ending satisfies {name}`RunEnd.Guarantees` for its result and
+{name}`Query.singleSourceEnding` returns an ending, that ending satisfies
+{name}`RunEnd.Guarantees` for the block run of every parent certificate on this child.
+The successful branch reads arbitrary rows safely. The error branch uses the demand rule. -/
 theorem Query.singleSource_guarantees (ctx : EvalContext) (db : Database)
     (initial : Option Database) (q child : Query) (seed : SourceRows) (c : BlockCertificate)
     {kind : JoinKind} {i width : Nat} {cond : Option Expr}

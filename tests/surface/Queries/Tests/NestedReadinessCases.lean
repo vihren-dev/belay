@@ -1,4 +1,4 @@
-import Belay
+import SelectDerivedSupport
 
 set_option sql.check false
 set_option doc.verso true
@@ -51,6 +51,38 @@ private def projectedSum := sql r"SELECT d.customer_id FROM
 example : (small.run (query projectedSum rfl)).returnsBag [[.integer 7]] ∧
     readiness small projectedSum = some (some .done) ∧
     readiness mixed projectedSum = some (some .may) := by decide +kernel
+
+/-- The aggregate child of the resolved A17 example. -/
+private def sumChild : Query :=
+  let stmt := projectedSum.statements[0].1
+  match resolveStatement runContext (small.raw.connection {}).resolveState stmt with
+  | .ok (.query _ [q], _) => q
+  | _ => SelectDerivedCases.derivedQuery
+
+/-- On the small rows the aggregate satisfies the universal premise of the A17 fixture.
+Readiness fixes the ending and listing fixes the projected bag. -/
+example : SelectDerivedCases.AggregateReturns sumChild small [[.integer 7, .integer 3]] := by
+  intro _ root linked
+  let linkedRoot := (SelectDerivedCases.derivedQuery.link? [sumChild]).get (by decide +kernel)
+  have same : linkedRoot = root := by
+    exact Option.some.inj ((Option.some_get _).trans linked)
+  subst root
+  let ctx := statementContext 0 {} [] small.raw [sumChild]
+  have ready : linkedRoot.readiness ctx small.raw none = some .done := by decide +kernel
+  let rank := [Bags.Bag.ofList [[Value.integer 7]]]
+  have listed : linkedRoot.onlyRanking ctx small.raw none = some rank := by decide +kernel
+  dsimp only
+  intro c valid
+  obtain ⟨r, ran, ending, inputs⟩ := linkedRoot.readiness_run ctx small.raw none ready
+    (by decide) c valid
+  refine ⟨r, ran, ending, Bags.Bag.ofList_eq_iff.mp ?_⟩
+  have allowed := linkedRoot.sound ctx small.raw none c r ran valid (inputs rfl)
+  rw [linkedRoot.meaning_of_onlyRanking ctx small.raw none listed] at allowed
+  have bag := Bags.Ranked.arrange_toBag (Bags.Ranked.arrange_map_ofList r.groups)
+  change r.ranked.toBag.arrange r.groups.flatten at bag
+  change r.ranked = rank at allowed
+  rw [allowed] at bag
+  exact (Bags.Bag.arrange_apply _ _).mp bag
 
 /-- An unordered child cut gives uncertain rows but cannot fail. An order-sensitive
 aggregate over an ordered child can also finish for every choice. -/
