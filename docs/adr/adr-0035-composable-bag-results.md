@@ -3,7 +3,8 @@
 Date: 2026-11-29. Status: ACCEPTED by the owner on 2026-11-30. The second amendment of D9, of
 2026-12-04, awaits the owner's acceptance. The amendment of D1, D7, D8, D9 and D12 of 2026-12-04
 for issue 524 (direct block laws and the sample in `Output.Permits`) was accepted by the owner
-on 2026-12-05.
+on 2026-12-05. The owner decided the condition of D6 for slice 3 and
+decision 11 for one shape on 2026-12-06 (Owner decisions).
 Audience: designers and reviewers.
 Changed 2026-11-30 after the owner's decisions of that day (Owner decisions), the reviews of
 the commits and one external review: the ADR decides contracts and leaves the analysed rule of
@@ -525,6 +526,33 @@ compound then reports the mismatch or the failure of an operand can depend on a 
 
 If a refusal makes a statement unsupported that is predicted today and whose failure depends on
 no choice, the slice stops for an owner decision.
+
+**The condition of slice 3 (owner decision of 2026-12-06).** SQLite 3.51.0, table `v(g, x)`
+with the rows `(0, 7)`, `(1, MAX_INT)`, `(1, 1)`:
+
+| Query | SQLite |
+| --- | --- |
+| `SELECT * FROM (SELECT sum(x) FROM v) LIMIT 1` | overflow error |
+| `SELECT * FROM (SELECT sum(x) FROM v) LIMIT 0` | no rows |
+| `SELECT * FROM (SELECT sum(x) FROM v GROUP BY g) LIMIT 1` | `7` |
+| `SELECT * FROM (SELECT sum(x) FROM v GROUP BY g) LIMIT 2` | `7`, then the overflow error |
+| `SELECT * FROM (SELECT sum(x) AS s FROM v) WHERE 0` | no rows |
+
+So an outer query can stop before the source reaches its failure, and the error of a reached
+source is not always the result of the outer query. The run of slice 3 uses two rules for a
+block with a derived source:
+
+- A bound `LIMIT 0` of the block skips its derived sources: the run gives no rows and no error.
+- The error of a derived source is the error of the block only when the source fails before
+  its first row and the block must ask for that row: the source is an aggregate query without
+  `GROUP BY` and without a compound, and the block projects only columns of this one source,
+  with no `WHERE`, `HAVING`, `ORDER BY`, `DISTINCT`, aggregate or compound.
+
+For each other failure of a derived source the run gives the uncertain ending, and the
+readiness check refuses the query. A compound keeps the ending rules of `Compound.ending` for
+its terms, so a compound that reports a definite error before slice 3 still reports it.
+[Issue 528](https://github.com/vihren-dev/belay/issues/528) records the queries that stay
+unmodeled under these rules.
 
 ### D7. Membership check
 
@@ -1084,6 +1112,20 @@ not listable, no function shows that a result is not permitted),
 [500](https://github.com/vihren-dev/belay/issues/500) (the wide meaning and the sample),
 [501](https://github.com/vihren-dev/belay/issues/501) (conservative certainty tests) and
 [502](https://github.com/vihren-dev/belay/issues/502) (failures that depend on a choice).
+
+**Decided by the owner on 2026-12-06, for slice 3.**
+
+- Decision 11 for the query of corpus 59 that D11 describes (a nested `DISTINCT` that keeps
+  one of two rows with different sort values): its shape stays refused until a judge or
+  evaluator change. [Issue 527](https://github.com/vihren-dev/belay/issues/527) records it.
+- The condition of D6 for a derived source that fails, as D6 now states it.
+- The model pull request of slices 3 and 4 comes first, and the judge pull request with the
+  new cases, claims and lock is stacked on it.
+- A long-term goal, outside this ADR: the sample of the evaluator is the result that SQLite
+  gives. The meaning over bags serves the claims that follow the documentation, and the
+  conformance tests use the sample.
+  [Issue 526](https://github.com/vihren-dev/belay/issues/526) records the goal and the known
+  differences.
 
 **The list.** The numbers continue the list of 2026-11-29. No decision is open.
 

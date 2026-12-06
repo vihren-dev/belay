@@ -10,7 +10,8 @@ file puts the authored cases in it, but the authored cases are in the model work
 owner decision on this layout, the owner's acceptance of the second amendment of D9 (2026-12-04),
 and the owner decision on group S02: compiled code now tests query claims with three-valued tests
 that are exact on listed outputs, and has no `Decidable` instance. The owner decided on
-2026-12-02 to stop after slice 2: slice 3 does not start.
+2026-12-02 to stop after slice 2, and on 2026-12-05 to continue with slices 3 and 4. Slice 3 is
+in progress as local commits on top of pull request 525.
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module),
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/` (new in slice 1),
@@ -594,6 +595,31 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   - The line is on the head of pull request 503 (slice 1).
   - Milestone row "End of ADR 0035 slice 2" in `docs/development/lean-simplification-goal.md`.
   - The owner decided on 2026-12-02: finish slice 2 and then stop. Slice 3 does not start.
+
+- **Slice 3, in progress** (2026-12-05 and 2026-12-06, local commits, not pushed).
+  - The owner decided on 2026-12-06 (ADR 0035, Owner decisions): the shape of the corpus 59
+    query stays refused (issue 527), the condition of D6 for a failing derived source (issue
+    528), the model pull request before the judge pull request, and the long-term goal that
+    the sample is the result of SQLite (issue 526).
+  - Done: the expansion of a query into its occurrences with one certificate for each
+    (`NestedQuery.lean`, `NestedCertificate.lean`); the meaning of a compound operator over
+    the permitted operand arrangements (`CompoundRelation.lean`, `CompoundFoldLaws.lean`); the
+    meaning of a derived source over the rankings of its child (`DerivedSourceLaws.lean`); the
+    nested run with the two rules of D6 (`Schema/Dispatch/NestedRun.lean`,
+    `NestedDemand.lean`); the meaning of a linked query with soundness, completeness, the
+    sample law and the Level 1 check (`NestedMeaning.lean`, `NestedRootLaws.lean`,
+    `NestedCheckLaws.lean`). The database-level block laws now use the linked form;
+    `BlockCheckIn.lean` and `BlockLaws.lean` are deleted.
+  - Tests of the commits: `tests/surface_select_sources_test.py` (fixtures
+    `NestedChoiceCases.lean` and `SelectDerivedCases.lean`),
+    `tests/surface_permitted_results_test.py`, `tests/model_bag_axioms_test.py`,
+    `tests/model_bag_imports_test.py`.
+  - The dispatcher still uses the evaluator of slice 2, so no prediction changes yet.
+  - Open in the slice: the readiness, listing and certainty laws over all valid certificates;
+    the nested finder; the authored cases with corpus 60; the switch of the dispatcher with
+    the list of the statements that become modeled.
+  - Lean code lines added so far, local count: about 1,400. The guess of D13 for the whole
+    slice is 250 to 450.
 
 ## Correction of ADR 0035 D3
 
