@@ -72,7 +72,8 @@ structure ExpressionExpansion where
 /-- Expand both kinds of edges under one bound. Check each scalar or membership reader for
 one result column. Require one name per column of a block and the same number of names on
 each term of a compound as on its parent, so the names give the result width. A shared index
-must have one reader kind. A read in an ON condition excludes the enclosing query.
+must have one reader kind. SQLite accepts subqueries in ON conditions. The model declines
+them because the block fault check cannot inspect rows that the join rejects.
 At zero depth only a leaf can expand. Supply the number of bodies as
 the bound for a resolved statement. -/
 def Query.expandReaders? (subs : List Query) (fuel : Nat) (q : Query) :
