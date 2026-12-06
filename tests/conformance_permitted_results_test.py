@@ -23,7 +23,7 @@ PREDICT_TIMEOUT_SECONDS = 300
 def test_permitted_result_verdicts_of_the_judge(runtime_root: Path) -> None:
     """Check the judge's verdict for each authored SQL case. The sample of a permitted result
     and the integer overflow that occurs in every order must agree with native SQLite.
-    The controls must give MODEL_UNSUPPORTED. They cover DISTINCT in an uncovered reader,
+    The nested derived, CTE, view and compound controls now agree. Other controls cover
     a hidden sort key, different sort keys for equal grouped outputs, a bare column next to an
     aggregate and order-dependent overflow."""
     records = authored_permitted_results.records()
@@ -37,6 +37,8 @@ def test_permitted_result_verdicts_of_the_judge(runtime_root: Path) -> None:
     assert result.returncode == 0, result.stderr
     verdicts = {record["name"]: case_verdict(record, json.loads(line))
                 for record, line in zip(records, result.stdout.splitlines(), strict=True)}
-    controls = {case.name for case in authored_permitted_results.control_cases()}
+    nested = {"permitted-control-derived-source", "permitted-control-common-table",
+              "permitted-control-view", "permitted-control-compound-term"}
+    controls = {case.name for case in authored_permitted_results.control_cases()} - nested
     assert {name: verdict.name for name, verdict in verdicts.items() if verdict.name != "AGREE"} == \
         dict.fromkeys(sorted(controls), "MODEL_UNSUPPORTED"), verdicts

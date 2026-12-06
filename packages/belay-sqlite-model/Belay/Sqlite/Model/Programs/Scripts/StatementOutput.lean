@@ -100,8 +100,13 @@ def statementOutput (clock : Int) (parameters : List Value) (statement : Resolve
   | .query query subqueries =>
     let context := Resolved.statementContext clock counters parameters before.database subqueries
     if successful then
-      (query.source context before.database).map fun source => ⟨query.names, (query.run context source.rows).rows, none⟩
-    else if (overflow && query.groupBy.isEmpty) || functionFailure || mismatch then some ⟨query.names, [], none⟩
+      let ran := query.runOn clock counters parameters before.database subqueries
+      match query.nestedAnswer subqueries context before.database none ran with
+      | some (.rows sample _) => some ⟨query.names, sample.groups.flatten, none⟩
+      | none => ran.map fun pair => ⟨query.names, pair.2.rows, none⟩
+      | some _ => none
+    else if (overflow && query.groupBy.isEmpty) || functionFailure || mismatch then
+      some ⟨query.names, [], none⟩
     else none
   | .insertSelect _ _ _ _ returning _ subqueries _ =>
     let context := Resolved.statementContext clock counters parameters before.database subqueries

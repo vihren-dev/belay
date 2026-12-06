@@ -421,13 +421,13 @@ example : countsQuery.permittedOn clock counters parameters database [] initial 
   sql_listed [countsQuery]
 ```
 
-A query step that reaches its query (the clock and counter values that it reads are known) gives
-a permitted result (`Output.permitted`) when three conditions hold: the meaning of one query block
-covers the statement, which has no subqueries, no compound and no derived source
-(`Resolved.Query.coveredWith`); no valid arrangement of the query fails on the database (its
-readiness is `noneFails`); and the certainty tests of the query fail on the rows of the database,
-for example for `group_concat` over rows in any order. Such an output has one sample, without
-the list of the other results. For a read with `query` in a program, `sql_run` first tries
+With known clock and counter values, a single block can give `Output.permitted` when its
+readiness test establishes success and its certainty tests cannot list the results. For
+example, `group_concat` can read rows in different orders. A linked SELECT can also give
+a permitted output when a derived source, CTE, view or compound term makes a choice.
+The output contains the sample. The proof predicate admits each ranked result of the
+nested meaning. For example, an unordered inner LIMIT can change which rows an outer
+ORDER BY sorts. For a read with `query` in a program, `sql_run` first tries
 `sql_select`, then the rows of the step when evaluation gives one result. When neither applies
 and evaluation proves the premises of `Sql.check_query_meaning` (for example, the query is
 ready), `sql_run` turns the read into a goal about the meaning of the query, for a listed output

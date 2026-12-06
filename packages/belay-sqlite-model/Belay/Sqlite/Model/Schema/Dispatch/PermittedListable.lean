@@ -33,7 +33,8 @@ When the sources of the query give {lean}`(none : Option Resolved.SourceRows)`, 
 requires nothing; source rows with no row still need the test on the empty list. A query without aggregates whose
 {lit}`DISTINCT` is certain is listable ({name}`Resolved.Query.listableOn_of_ungrouped`). Proof
 sketch: with source rows the query is listable over the database
-({name}`Resolved.Query.listable`); without them the readiness check refuses. -/
+({name}`Resolved.Query.listable`); without them the readiness check refuses. Assume block dispatch.
+-/
 theorem Resolved.Query.permittedOn_of_listableOn {query : Resolved.Query} {clock : Int}
     {counters : Counters} {parameters : List Value} {database : Database}
     {subqueries : List Resolved.Query} {initial : Option Database}
@@ -42,10 +43,14 @@ theorem Resolved.Query.permittedOn_of_listableOn {query : Resolved.Query} {clock
         initial = some source →
       query.listableOn
         (Resolved.statementContext clock counters parameters database subqueries initial)
-        source.rows = true) :
+        source.rows = true)
+    (branch : query.nestedAnswer subqueries
+      (Resolved.statementContext clock counters parameters database subqueries initial)
+      database initial (query.runOn clock counters parameters database subqueries initial) = none :=
+        by rfl) :
     query.permittedOn clock counters parameters database subqueries initial = none := by
   unfold Resolved.Query.permittedOn Resolved.Query.readiness Resolved.Query.listable
-  dsimp only
+  simp only [branch]
   cases found : query.source
       (Resolved.statementContext clock counters parameters database subqueries initial) database
         initial with

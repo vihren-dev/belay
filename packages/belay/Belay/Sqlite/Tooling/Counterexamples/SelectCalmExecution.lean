@@ -26,7 +26,8 @@ each expression of the query has no fault in the statement context over the empt
 source row, {lit}`bound` has no overflow in any arrangement of the rows
 ({lit}`Query.overflowOutcome`), the meaning covers the statement
 ({name}`Resolved.Query.coveredWith`) or {lit}`bound` has a certain {lit}`DISTINCT` over the source
-rows, and the statement has no permitted output ({name}`Resolved.Query.permittedOn`), then the run
+rows, and the statement has no permitted output ({name}`Resolved.Query.permittedOn`), and dispatch
+selects the block evaluator, then the run
 of the program {name}`query` of the script returns a result with {lit}`Q` exactly when every result
 that the model permits for {lit}`bound` over the source rows in the statement context has {lit}`Q`.
 The clock and the counters of the environment do not matter. Proof sketch:
@@ -54,12 +55,17 @@ theorem Run.query_returnsResult_faultless {script : Script} {statement : Syntax.
       ((db.raw.connection env.counters).state.counters.view (Resolved.Statement.query query
         subqueries).counterReads)
       parameters (db.raw.connection env.counters).state.database subqueries = none)
-    (property : Bags.Ranked (List Value) → Prop) :
+    (property : Bags.Ranked (List Value) → Prop)
+    (dispatch : let conn := db.raw.connection env.counters
+      query.nestedAnswer subqueries (conn.queryContext parameters query subqueries) db.raw none
+        (query.runOn 0 (conn.state.counters.view (Resolved.Statement.query query
+          subqueries).counterReads)
+          parameters db.raw subqueries) = none := by rfl) :
     (db.run (Belay.Sqlite.query script one) env).returnsResult property ↔
       ∀ result ∈ bound.possibleResults (Resolved.EvalContext.statement parameters db.raw subqueries) source.rows,
         property result := by
   have ready := Connection.SelectReady.of_faultless (db.raw.connection env.counters) parameters calm single window
-    found sourceCertain faultless noOverflow settled
+    found sourceCertain faultless noOverflow settled dispatch
   have context : (db.raw.connection env.counters).queryContextAt 0 parameters query subqueries =
       Resolved.EvalContext.statement parameters db.raw subqueries :=
     Connection.queryContext_calm _ parameters query subqueries calm
@@ -74,7 +80,8 @@ query's sources give {lit}`source` over the database in the statement context
 ({name}`Resolved.EvalContext.statement`), {lit}`source` has no possible fault, the window binds to
 {lit}`bound`, the run of each term ({name}`Resolved.Compound.terms`) in the statement context for
 the first source row ends with {lean}`Resolved.RunEnd.done`, and each operator keeps certain rows
-({name}`Resolved.Compound.combined`), then the run of the program {name}`query` of the script returns
+({name}`Resolved.Compound.combined`), and dispatch selects the block evaluator, then the run of the
+program {name}`query` of the script returns
 a result with {lit}`Q` exactly when every result that the model permits for {lit}`bound` over the
 source rows in the statement context has {lit}`Q`. The clock and the counters of the environment do
 not matter. Proof sketch: {name}`Connection.SelectReady.of_compound` and
@@ -93,17 +100,23 @@ theorem Run.query_returnsResult_compound {script : Script} {statement : Syntax.S
         .done)
     (certain : (compound.combined (Resolved.EvalContext.statement parameters db.raw subqueries)
       (source.rows.headD [])).2 = true)
-    (property : Bags.Ranked (List Value) → Prop) :
+    (property : Bags.Ranked (List Value) → Prop)
+    (dispatch : let conn := db.raw.connection env.counters
+      query.nestedAnswer subqueries (conn.queryContext parameters query subqueries) db.raw none
+        (query.runOn 0 (conn.state.counters.view (Resolved.Statement.query query
+          subqueries).counterReads)
+          parameters db.raw subqueries) = none := by rfl) :
     (db.run (Belay.Sqlite.query script one) env).returnsResult property ↔
       ∀ result ∈ bound.possibleResults (Resolved.EvalContext.statement parameters db.raw subqueries) source.rows,
         property result := by
   have ready := Connection.SelectReady.of_compound (db.raw.connection env.counters) parameters calm shape found
-    sourceCertain window done certain
+    sourceCertain window done certain dispatch
   have context : (db.raw.connection env.counters).queryContextAt 0 parameters query subqueries =
       Resolved.EvalContext.statement parameters db.raw subqueries :=
     Connection.queryContext_calm _ parameters query subqueries calm
   rw [Run.query_returnsResult_select head one db env observed (by simp [statementClock, calm.readsClock]) ready
-    (Resolved.Query.permittedOn_of_not_covered (by simp [Resolved.Query.coveredWith, shape]))
+    (Resolved.Query.permittedOn_of_not_covered (by simp [Resolved.Query.coveredWith, shape])
+      dispatch)
       property, context]
 
 /-- Calm rule: for every script of one statement with its values, proof that it has one statement,

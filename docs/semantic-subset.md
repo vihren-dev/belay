@@ -98,8 +98,11 @@ The frontend maps these statements, and refuses every other statement as
   It may read permitted enclosing-query bindings, but cannot read a sibling FROM source.
   The library primitive `Resolved.Source.subquery index width` reads the complete
   result rows of an indexed query in the statement's context. It supports the existing joins,
-  keeps enclosing-query cells through NULL extension, and refuses a source whose complete
-  row multiset depends on a window's tie order or whose evaluation fails.
+  keeps enclosing-query cells through NULL extension, and reads each linked source at its
+  occurrence. A nested window can select different rows. For example, on 3, 2, 1,
+  `SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x` permits both 1, 2 and 2, 3.
+  A demanded ungrouped SUM can report integer overflow through a direct projection.
+  A zero outer LIMIT skips the source. An uncertain ending can leave the query unmodeled.
 - Ordinary nonrecursive `WITH` definitions use the same query sources. Explicit column
   lists, forward references, repeated uses and nested name shadowing are supported.
   Each use can read its permitted enclosing-query bindings. Unused definitions are not
@@ -174,9 +177,11 @@ that `ORDER BY` names from the row of the group, where the model gives the first
 D5), and `SELECT DISTINCT`, which keeps one row of each set of
 equal rows; when the rows of such a set differ, a query statement of one query block that is
 not compound and has no subquery and no derived source permits each row of the set (ADR 0035,
-D11), and another query statement,
-`INSERT … SELECT`, a subquery, a derived source, a CTE, a view, a term of a compound query and
-a query step of a trigger are not described (ADR 0018, slice 3),
+D11), and a linked SELECT can also permit these choices in a derived source, CTE, view
+or compound term. When a parent reads the order, a newly admitted DISTINCT child must
+have certain retained records. A set operation must have certain visible representatives.
+An unordered window over a set operation must keep a certain bag. Expression subqueries,
+`INSERT … SELECT` and trigger steps still require certainty for these readers,
 `json_extract` with one or more paths and the operators `->` and `->>` (slice 6b), `json_type`,
 `json_valid`, `json_array_length` and `json` (slice 6c), and
 `date`, `time`, `datetime`, `julianday`, `unixepoch` and `strftime` with one time value

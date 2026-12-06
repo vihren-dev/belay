@@ -2,7 +2,7 @@ import Belay
 
 /-! Public SQL and database quotations for derived-table queries (ADR 0019, D5).
 The predicates are checked by the kernel after SQL translation; no native result is embedded
-in the library. The final checks ensure uncertain membership has no claimed outcome. -/
+in the library. The window checks follow the permitted output of a derived source. -/
 
 open Belay.Sqlite
 
@@ -28,11 +28,17 @@ example : Empty (sql r"SELECT 1 FROM (SELECT x FROM t LIMIT 0)") sourceRows := b
 /-- Referencing a sibling table inside a derived source is a prepare error. -/
 example : Fails (sql r"SELECT 1 FROM t, (SELECT t.x)") sourceRows := by decide +kernel
 
-/-- A LIMIT whose membership depends on the plan is not a successful query claim. -/
-example : ¬ Holds (sql r"SELECT 1 FROM (SELECT x FROM t LIMIT 1)") sourceRows := by decide +kernel
+/-- The window can read either stored text value. Projecting 1 gives the sample row 1. -/
+private theorem window_output : (sourceRows.run (sql
+    r"SELECT 1 FROM (SELECT x FROM t LIMIT 1)")).outputs =
+    [.permitted (Model.orderedResult [[1]])] := by decide +kernel
 
-/-- The same uncertain source is not an empty query claim. -/
-example : ¬ Empty (sql r"SELECT 1 FROM (SELECT x FROM t LIMIT 1)") sourceRows := by decide +kernel
+/-- The sample has one row, so the public result cannot be empty. -/
+example : ¬ Empty (sql r"SELECT 1 FROM (SELECT x FROM t LIMIT 1)") sourceRows := by
+  intro claim
+  have output := claim.2
+  rw [window_output] at output
+  exact absurd output.1 (by decide +kernel)
 
 /-- The same uncertain source is not a failure claim. -/
 example : ¬ Fails (sql r"SELECT 1 FROM (SELECT x FROM t LIMIT 1)") sourceRows := by decide +kernel

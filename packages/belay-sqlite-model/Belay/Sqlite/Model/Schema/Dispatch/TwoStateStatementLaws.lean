@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.SourceAgreement
+import Belay.Sqlite.Model.Schema.Dispatch.NestedAgreement
 import Belay.Sqlite.Model.Queries.Preparation.TwoStateStatementLaws
 import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
 
@@ -57,11 +57,16 @@ theorem runStatement_initial_irrelevant (clock : Int) (counters : Counters) (par
   cases statement
   case query query subqueries =>
     obtain ⟨own, nested⟩ := Resolved.Statement.readsInitial_query plain
-    simp only [runStatement, Resolved.Query.runOn_initial_irrelevant query clock counters parameters database
+    simp only [runStatement, Resolved.Query.described, Resolved.Query.runOn_initial_irrelevant query
+      clock counters parameters database
       subqueries first second own nested, Resolved.statementContext_agrees clock counters parameters
         database
       database subqueries first second fun other member =>
-        Resolved.Query.Agrees.of_noInitial database first second other (nested other member)]
+        Resolved.Query.Agrees.of_noInitial database first second other (nested other member),
+      query.nestedAnswer_agrees subqueries _
+        (Resolved.Query.Agrees.of_noInitial database first second query own)
+        (fun other h => Resolved.Query.Agrees.of_noInitial database first second other (nested other
+          h))]
   all_goals rfl
 
 end Belay.Sqlite.Model

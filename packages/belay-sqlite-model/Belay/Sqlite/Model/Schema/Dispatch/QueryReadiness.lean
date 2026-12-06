@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.Execution
+import Belay.Sqlite.Model.Schema.Dispatch.Subqueries
 import Belay.Sqlite.Model.Queries.Evaluation.QueryRun
 import Belay.Sqlite.Model.Queries.Evaluation.SumCertain
 import Belay.Sqlite.Model.Shared.Execution.Execution
@@ -157,16 +157,5 @@ def Query.readyWith (query : Query) (subqueries : List Query) (context : EvalCon
   subqueriesPlain (query.nestedSubqueries subqueries) &&
     ran.all fun (source, run) => query.readinessWith context source run != .refused &&
       (query.coveredWith subqueries || !query.refusesDistinct context source.rows run)
-
-/-- Whether the model describes a query statement on a database, with the counters that it reads:
-{name}`Query.readyWith` in the context of the statement ({name}`statementContext`) with the run of
-the query ({lit}`Query.runOn`). It is the support check of the query statements of
-{lit}`runStatement`. Use {lean}`(none : Option Database)` for the initial database outside a
-two-state observation. -/
-def Query.described (query : Query) (clock : Int) (counters : Counters) (parameters : List Value)
-    (database : Database) (subqueries : List Query) (initial : Option Database := none) : Bool :=
-  query.readyWith subqueries (statementContext clock counters parameters database subqueries
-    initial)
-    (query.runOn clock counters parameters database subqueries initial)
 
 end Belay.Sqlite.Model.Resolved

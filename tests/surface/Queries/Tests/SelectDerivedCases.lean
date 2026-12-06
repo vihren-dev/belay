@@ -8,7 +8,7 @@ set_option maxRecDepth 8192
 {lit}`SELECT customer_id, amount FROM orders WHERE amount > 5` return the {lit}`customer_id` of
 each big order, through one specification of the inner query ({lit}`big_run`). The contrasts
 show that a column of a derived table does not keep the constraints of its source column, and that
-the model describes no result over a derived table whose rows its window does not fix. -/
+a join can supply NULL. -/
 
 namespace SelectDerivedCases
 open Belay.Sqlite
@@ -92,14 +92,6 @@ about the derived column cannot use the constraint of its source column. The cla
 the rows ({name}`Run.returnsBag`). Native SQLite 3.51.0 gives the rows 10 and NULL. -/
 example : (partial_.run (query (sql r"SELECT x.amount FROM (SELECT o.amount FROM customers c
     LEFT JOIN orders o ON o.customer_id = c.id) x") rfl)).returnsBag [[.integer 10], [.null]] := by
-  decide +kernel
-
-/-- A17 contrast, certainty: the derived table {lit}`SELECT customer_id FROM orders LIMIT 1` can
-give the {lit}`customer_id` of any order, because it has no {lit}`ORDER BY`. The model describes no
-result of the outer query ({name}`Resolved.Query.source_derived_uncertain`), where native SQLite
-3.51.0 gives 1 with a full scan. -/
-example : ¬ (partial_.run (query (sql r"SELECT x.customer_id FROM (SELECT customer_id FROM orders LIMIT 1) x")
-    rfl)).returnsResult (fun _ => True) := by
   decide +kernel
 
 /-- Rows for the nested SUM demand tests. Its first group sums to seven and the second

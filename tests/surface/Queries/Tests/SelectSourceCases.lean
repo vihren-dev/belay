@@ -187,8 +187,8 @@ theorem malformed_unmodeled (db : Database) (env : Env) (schema : db.HasCatalog 
     _ _ .malformed rfl (by rw [Resolved.Expr.eval_literal]; exact malformed_rows)
   exact Run.send_unready (script := sql r"SELECT key FROM json_each('[1')") rfl db env (runScriptStep_output_of_resolved resolved) (value := 0)
     (by simp [statementClock, calm.readsClock]) (calm.firstUnknown _)
-    (by rw [context]; exact found)
-    (Or.inr (by simp [Resolved.Query.readinessWith])) property code
+    (Connection.select_unready_of_block _ _ rfl (by rw [context]; exact found)
+      (Or.inr (by simp [Resolved.Query.readinessWith]))) property code
 
 #print axioms sum_returns
 #print axioms names_returns

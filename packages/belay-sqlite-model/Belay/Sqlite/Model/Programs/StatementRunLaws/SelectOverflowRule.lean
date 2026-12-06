@@ -23,7 +23,8 @@ overflows in each arrangement of the rows ({name}`Resolved.Query.overflowOutcome
 ({name}`Resolved.Query.coveredWith`) or {lit}`bound` keeps the same whole records, with their sort
 values, for {lit}`DISTINCT` in every order ({name}`Resolved.Query.distinctRecordsCertain`), then
 the output of the step ({name}`resolvedStepOutput`) is the
-error {lit}`integer overflow`. Proof sketch: {name}`Resolved.Query.run_single` gives a run with no
+error {lit}`integer overflow`. Assume block dispatch.
+Proof sketch: {name}`Resolved.Query.run_single` gives a run with no
 mismatch, the overflow ({name}`Resolved.Query.fails_of_overflowOutcome`) and no fault, so the
 readiness check gives the error, the model describes the statement
 ({name}`resolvedStepOutput_query_at`) and its output is the error of the overflow. -/
@@ -43,7 +44,11 @@ theorem resolvedStepOutput_select_overflow (clock : Option Clock) (index : Nat) 
     (noMustFail : bound.mustFail (connection.queryContextAt value parameters query subqueries) source.rows = false)
     (noMayFail : bound.mayFail (connection.queryContextAt value parameters query subqueries) source.rows = false)
     (settled : (query.coveredWith subqueries || bound.distinctRecordsCertain
-      (connection.queryContextAt value parameters query subqueries) source.rows) = true) :
+      (connection.queryContextAt value parameters query subqueries) source.rows) = true)
+    (branch : query.nestedAnswer subqueries (connection.queryContextAt value parameters query
+      subqueries) connection.state.database none (query.runOn value
+        (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+        parameters connection.state.database subqueries) = none := by rfl) :
     resolvedStepOutput clock index connection parameters (.query query subqueries) =
       .error ExecutionError.integerOverflow.primaryCode := by
   have run := Resolved.Query.run_single (connection.queryContextAt value parameters query subqueries) query
@@ -67,7 +72,8 @@ theorem resolvedStepOutput_select_overflow (clock : Option Clock) (index : Nat) 
       some bound by simpa using window]
     exact overflows
   rw [resolvedStepOutput_query_at clock index connection parameters query subqueries clocked known]
-  unfold Resolved.Query.described Resolved.Query.readyWith Resolved.Query.outputOn
+  simp only [Resolved.Query.described, Resolved.Query.readyWith, Resolved.Query.outputOn,
+    branch, dispatchedEffect, queryEffect]
   simp only [Resolved.Query.runOn]
   have foundAt : query.source (Resolved.statementContext value
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads) parameters
@@ -87,7 +93,8 @@ theorem resolvedStepOutput_select_overflow (clock : Option Clock) (index : Nat) 
 subqueries and source rows {lit}`source`, when the step runs the statement at a clock value
 ({name}`statementClock`), each counter that it reads is known, the query has the source rows, no
 nested subquery has a fallible call, the source does not possibly fail, and the window does not
-bind to the values ({name}`Resolved.Query.bindWindow` gives none), then the output of the step
+bind to the values ({name}`Resolved.Query.bindWindow` gives none), and dispatch selects the block
+evaluator or reports a nested mismatch, then the output of the step
 ({name}`resolvedStepOutput`) is the error {lit}`datatype mismatch`. Proof sketch: the run of a query
 whose window does not bind is a mismatch without a fault, so the model describes the statement
 ({name}`resolvedStepOutput_query_at`), and {name}`Resolved.Query.outputOn_mismatch` gives the
@@ -102,7 +109,14 @@ theorem resolvedStepOutput_select_mismatch (clock : Option Clock) (index : Nat) 
       some source)
     (plain : Resolved.subqueriesPlain (query.nestedSubqueries subqueries) = true)
     (sourceCertain : source.fault ≠ .may)
-    (mismatch : query.bindWindow parameters = none) :
+    (mismatch : query.bindWindow parameters = none)
+    (dispatch :
+      let answer := query.nestedAnswer subqueries
+        (connection.queryContextAt value parameters query subqueries) connection.state.database
+        none (query.runOn value
+          (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+          parameters connection.state.database subqueries)
+      answer = none ∨ answer = some .mismatch := by exact Or.inl rfl) :
     resolvedStepOutput clock index connection parameters (.query query subqueries) =
       .error ExecutionError.datatypeMismatch.primaryCode := by
   rw [resolvedStepOutput_query_at clock index connection parameters query subqueries clocked known]
@@ -114,9 +128,12 @@ theorem resolvedStepOutput_select_mismatch (clock : Option Clock) (index : Nat) 
     · rfl
     · exact absurd fault sourceCertain
     · exact absurd fault (Resolved.Query.source_fault_ne_must found)
-  unfold Resolved.Query.described Resolved.Query.readyWith Resolved.Query.outputOn
-  simp only [Resolved.Query.runOn, foundAt, Option.map_some]
-  simp [plain, sourceNone, Resolved.Query.readinessWith, Resolved.Query.run, single, mismatch,
-    Resolved.Query.refusesDistinct, Resolved.Query.distinctSettled]
+  rcases dispatch with branch | nested
+  · simp only [Resolved.Query.described, Resolved.Query.readyWith, Resolved.Query.outputOn,
+      branch, dispatchedEffect, queryEffect]
+    simp only [Resolved.Query.runOn, foundAt, Option.map_some]
+    simp [plain, sourceNone, Resolved.Query.readinessWith, Resolved.Query.run, single, mismatch,
+      Resolved.Query.refusesDistinct, Resolved.Query.distinctSettled]
+  · simp [Resolved.Query.described, Resolved.Query.outputOn, nested, dispatchedEffect]
 
 end Belay.Sqlite.Model

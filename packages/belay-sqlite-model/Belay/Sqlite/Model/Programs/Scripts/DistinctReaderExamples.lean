@@ -104,16 +104,14 @@ example : (outputs (ordersScript true ++ [createCopy, insertDistinct]) ==
     [.done 0, .done 2, .done 0, .unmodeled unmodeledHere]) = true := by
   decide +kernel
 
-/-- A derived source keeps the refusal of each subquery: the query gives no result. -/
+/-- The DISTINCT child permits the stored spelling as its sample. -/
 example : (outputs (ordersScript true ++ [derivedDistinct]) ==
-    [.done 0, .done 2, .unmodeled "the model gives no result for this query"]) = true := by
+    [.done 0, .done 2, .permitted [Bags.Bag.ofList [[textValue "acme"]]]]) = true := by
   decide +kernel
 
-/-- A query statement with a derived source is outside the meaning, so it keeps the refusal of
-its own uncertain {lit}`DISTINCT` ({name}`Resolved.Query.readyWith`): the run ends with
-{lit}`Output.unmodeled`. -/
+/-- DISTINCT over the derived source permits the stored spelling as its sample. -/
 example : (outputs (ordersScript true ++ [distinctOverDerived]) ==
-    [.done 0, .done 2, .unmodeled unmodeledHere]) = true := by
+    [.done 0, .done 2, .permitted [Bags.Bag.ofList [[textValue "acme"]]]]) = true := by
   decide +kernel
 
 /-- A trigger program keeps its refusal: the INSERT that fires it ends the run. -/

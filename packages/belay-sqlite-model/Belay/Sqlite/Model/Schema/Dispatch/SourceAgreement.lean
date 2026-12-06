@@ -118,18 +118,6 @@ theorem Query.runOn_agrees (query : Query) (clock : Int) (counters : Counters) (
   simp only [statementContext_agrees clock counters parameters first second queries before after nested,
     Query.source_agrees _ first second before after query own]
 
-/-- The permitted query results agree under the same source contract. Proof sketch:
-rewrite context and source rows, including the absent-source case. -/
-theorem Query.possibleOn_agrees (query : Query) (clock : Int) (counters : Counters) (parameters : List Value)
-    (first second : Database) (queries : List Query) (before after : Option Database)
-    (own : Query.Agrees first second before after query)
-    (nested : ∀ other ∈ queries, Query.Agrees first second before after other) :
-    query.possibleOn clock counters parameters first queries before =
-      query.possibleOn clock counters parameters second queries after := by
-  unfold Query.possibleOn
-  simp only [statementContext_agrees clock counters parameters first second queries before after nested,
-    Query.source_agrees _ first second before after query own]
-
 /-- Unread initial sources give agreement for any two initial databases. Proof sketch:
 every source has a false initial-origin test, so only the unchanged current lookups remain. -/
 theorem Query.Agrees.of_noInitial (database : Database) (before after : Option Database) (query : Query)

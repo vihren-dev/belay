@@ -75,6 +75,15 @@ theorem whereOne_claims {script : Script} {isQuery : script.isQuery = true} (sta
         Resolved.truthy (main.eval (Resolved.EvalContext.statement parameters db.raw [inner]) []) = false) ∧
       ¬ Fails script db isQuery := by
   have one : script.statements.length = 1 := by simp [head]
+  have branch (ctx : Resolved.EvalContext) (ran : Option (Resolved.SourceRows × Resolved.QueryRun))
+    :
+      (Resolved.Query.selectOneWhere main).nestedAnswer [inner] ctx db.raw none ran = none := by
+    let q := Resolved.Query.selectOneWhere main
+    have used : q.usesBlock [inner] = true := by
+      simp [Resolved.Query.usesBlock, calm.subqueries_plain, show q.childIndices = [] from rfl,
+        show q.distinct = none from rfl, q]
+    change q.nestedAnswer [inner] ctx db.raw none ran = none
+    simp [Resolved.Query.nestedAnswer, used, guard]
   have rule := fun property => (Run.send_returnsResult_iff_query one db Env.default property).trans
     (Run.query_returnsResult_faultless head one db Env.default (runScriptStep_output_of_resolved resolved) (Resolved.Query.source_none _ _ _ rfl) (by simp)
       calm rfl (Resolved.Query.bindWindow_literal _ _ rfl rfl)
@@ -84,7 +93,7 @@ theorem whereOne_claims {script : Script} {isQuery : script.isQuery = true} (sta
         exact Resolved.Query.selectOneWhere_faultless _ main quiet expression inside)
       (by simp [Resolved.Query.overflowOutcome, Resolved.Query.simple])
       (by simp [Resolved.Query.distinctRecordsCertain, Resolved.Query.simple])
-      (Resolved.Query.permittedOn_of_not_covered rfl) property)
+      (Resolved.Query.permittedOn_of_not_covered rfl (branch _ _)) property (branch _ _))
   have holds : Holds script db isQuery ↔
       Resolved.truthy (main.eval (Resolved.EvalContext.statement parameters db.raw [inner]) []) = true :=
     (rule _).trans ((Resolved.Query.forall_possibleResults_ne_nil_plain rfl rfl rfl rfl rfl).trans

@@ -4,7 +4,6 @@ import Belay.Sqlite.Model.Programs.Claims.SelectExecutionRule
 import Belay.Sqlite.Model.Schema.Dispatch.SelectCalmRule
 
 set_option doc.verso true
-
 /-! The readiness of a calm query statement (ADR 0027, D5): a statement whose expressions have no
 fallible call and read no clock and no counter ({lit}`Resolved.Statement.Calm`) evaluates in the
 statement context of its values and subqueries ({lit}`Resolved.EvalContext.statement`), which is
@@ -65,8 +64,8 @@ the {lit}`DISTINCT` of {lit}`bound` is certain over them
 ({name}`Resolved.Query.distinctRecordsCertain`), the statement is ready at the clock value 0 with
 {lit}`bound` as the bound query ({name}`Connection.SelectReady`). For a query without a window
 parameter, {lit}`bound` is the query ({name}`Resolved.Query.bindWindow_literal`). The subqueries
-are free: the premise on the expressions is what the query needs of them. Proof sketch:
-{name}`Connection.SelectReady.of_phases`; the context is the statement context
+are free: the premise on the expressions is what the query needs of them. Assume block dispatch.
+Proof sketch: {name}`Connection.SelectReady.of_phases`; the context is the statement context
 ({name}`Connection.queryContext_calm`), {lit}`bound` has the expressions of the query
 ({name}`Resolved.Query.bindWindow_some`), and expressions without a fault give no certain or
 possible failure ({name}`Resolved.Query.mustFail_of_faultless`,
@@ -86,7 +85,11 @@ theorem Connection.SelectReady.of_faultless (connection : Connection) (parameter
         some false)
     (settled : (query.coveredWith subqueries || bound.distinctRecordsCertain
       (Resolved.EvalContext.statement parameters connection.state.database subqueries)
-        source.rows) = true) :
+        source.rows) = true)
+    (dispatch : query.nestedAnswer subqueries (connection.queryContext parameters query subqueries)
+      connection.state.database none (query.runOn 0
+        (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+        parameters connection.state.database subqueries) = none := by rfl) :
     connection.SelectReady 0 parameters query subqueries source bound := by
   have context : connection.queryContextAt 0 parameters query subqueries =
       Resolved.EvalContext.statement parameters connection.state.database subqueries :=
@@ -99,7 +102,7 @@ theorem Connection.SelectReady.of_faultless (connection : Connection) (parameter
     calm.subqueries_plain sourceCertain window
     (by rw [context]; exact noOverflow) (by rw [context]; exact Resolved.Query.mustFail_of_faultless _ bound _ faultless)
     (by rw [context]; exact Resolved.Query.mayFail_of_faultless _ bound _ plain faultless)
-    (by rw [context]; exact settled)
+    (by rw [context]; exact settled) dispatch
 
 /-- For every connection, values and calm statement of a query that is no compound, has no window
 parameter and has no subqueries: when its source rows {lit}`source` in the context of the values
@@ -169,7 +172,8 @@ source {lit}`source` is found, whose expressions have no fault over the empty ro
 row in the context of the statement, whose aggregates do not overflow over the source rows
 ({name}`Resolved.Query.fails`), the output of its step is no error. The source rows may
 have a fault, and a statement may be refused: the output is then no error, and it may be
-unmodeled. A query without aggregate meets the last premise by {lit}`rfl`. Proof sketch:
+unmodeled. A query without aggregate meets the last premise by {lit}`rfl`. Assume block dispatch.
+Proof sketch:
 {name}`resolvedStepOutput_query_isError` with the run of {name}`Resolved.Query.run_of_faultless`, which
 has no fault, no overflow and no mismatch. -/
 theorem resolvedStepOutput_not_isError_of_faultless (index : Nat) (connection : Connection)
@@ -181,12 +185,15 @@ theorem resolvedStepOutput_not_isError_of_faultless (index : Nat) (connection : 
     (faultless : ∀ row ∈ [] :: source.rows, ∀ expression ∈ query.expressions,
       (expression.evaluate (connection.queryContext parameters query subqueries) row).2 = .none)
     (noOverflow :
-      query.fails (connection.queryContext parameters query subqueries) source.rows = false) :
+      query.fails (connection.queryContext parameters query subqueries) source.rows = false)
+    (dispatch : query.nestedAnswer subqueries (connection.queryContext parameters query subqueries)
+      connection.state.database none (query.runOn 0
+        (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+        parameters connection.state.database subqueries) = none := by rfl) :
     (resolvedStepOutput none index connection parameters (.query query subqueries)).isError = false := by
   have isError := resolvedStepOutput_query_isError index connection parameters query subqueries source
-    calm.readsClock (calm.firstUnknown _) found
+    calm.readsClock (calm.firstUnknown _) dispatch found
   rw [Resolved.Query.run_of_faultless _ single limitParameter offsetParameter calm.query_plain faultless
     noOverflow] at isError
   simpa using isError
-
 end Belay.Sqlite.Model

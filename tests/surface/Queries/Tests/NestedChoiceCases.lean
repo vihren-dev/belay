@@ -14,7 +14,7 @@ open Belay.Sqlite.Model hiding Database
 open Resolved
 
 /-- Replace only the ties of the first child's sample certificate. -/
-private def firstChildTies (ties : List (List Record)) :
+def firstChildTies (ties : List (List Record)) :
     (tree : Occurrences) → tree.Cert
   | .cons _ (.cons _ cs ss) siblings =>
     (({}, CompoundChoices.sample _),
@@ -144,5 +144,47 @@ example :
      let script := sql "SELECT a FROM t UNION SELECT a FROM t"
      search db script [[[.text [65]]]] 1 = some .stoppedAtLimit ∧
      search db script [[[.text [65]]]] 64 = some (.found true)) := by decide +kernel
+
+/-- Reverse the input to the concatenation of 1 and 2. Keep the sample at other occurrences. -/
+private def reverseConcat : (tree : Occurrences) → tree.Cert
+  | .nil => ()
+  | .cons q cs ss =>
+    let concat := q.columns.any fun | .aggregate (.groupConcat ..) => true | _ => false
+    let block : BlockCertificate := if concat then
+      { groups := [([[.integer 1], [.integer 2]],
+          { columns := [(0, { rows := some [[.integer 2], [.integer 1]] })] })] }
+      else {}
+    ((block, CompoundChoices.sample _), reverseConcat cs, reverseConcat ss)
+
+/-- Run both concatenation orders on the resolved compound and test both certificates. -/
+private def demandEndings (script : Script) := do
+  let db := db! r"CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (1),(2);
+    CREATE TABLE u(x INTEGER); INSERT INTO u VALUES (9223372036854775807),(1);"
+  let (stmt, parameters) ← script.statements.head?
+  let (.query q subs, _) ← (resolveStatement runContext
+    (db.raw.connection {}).resolveState stmt).toOption | none
+  let root ← q.link? subs
+  let ctx := statementContext 0 {} parameters db.raw subs
+  let sample ← root.run ctx db.raw none root.tree.sample
+  let reversed ← root.run ctx db.raw none (reverseConcat root.tree)
+  return (sample.valid, sample.ending, reversed.valid, reversed.ending, reversed.groups.flatten,
+    root.readiness ctx db.raw none)
+
+/-- The window can skip the overflowing sum after the filtered concatenation. -/
+private def demandSum (limit : Value) : Script :=
+  (sql r"SELECT 1 FROM (SELECT group_concat(x) AS s FROM t) WHERE s='2,1'
+    UNION ALL SELECT sum(x) FROM u LIMIT ?") limit
+
+/-- The sample reaches the overflowing sum. In reverse order the filter passes, so the first
+row fills the window. Both certificates are valid and readiness refuses the compound. -/
+example : (demandEndings (demandSum (.integer 1)) ==
+    some (true, .overflow false, true, .done, [[.integer 1]], some .may)) = true := by
+  decide +kernel
+
+/-- With room for two rows the right sum always runs. In reverse order a row comes first,
+so the model gives an uncertain ending. Both certificates are valid. -/
+example : (demandEndings (demandSum (.integer 2)) ==
+    some (true, .overflow false, true, .may, [[.integer 1], [.null]], some .may)) = true := by
+  decide +kernel
 
 end NestedChoiceCases

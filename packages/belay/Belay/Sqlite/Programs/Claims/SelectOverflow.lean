@@ -64,7 +64,8 @@ property {lit}`E` of a result code: when the statement output on the runtime con
 the output of a calm query ({name}`Resolved.Statement.Calm`) with subqueries that is no compound,
 the query's sources give {lit}`source` over the database in the statement context
 ({name}`Resolved.EvalContext.statement`), {lit}`source` has no possible fault, and the window does
-not bind to the values ({name}`Resolved.Query.bindWindow` gives none), then
+not bind to the values ({name}`Resolved.Query.bindWindow` gives none), and dispatch selects the
+block evaluator or reports a nested mismatch, then
 
 * the run of the program {name}`query` of the script returns no result with {lit}`Q`, and
 * it returns an error with {lit}`E` exactly when {lit}`E` holds of the primary code of
@@ -81,7 +82,13 @@ theorem Run.query_mismatch {script : Script} {statement : Syntax.Statement} {par
     (calm : (Resolved.Statement.query query subqueries).Calm) (single : query.compound = none)
     (found : query.source (Resolved.EvalContext.statement parameters db.raw subqueries) db.raw = some source)
     (sourceCertain : source.fault ≠ .may) (mismatch : query.bindWindow parameters = none)
-    (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop)
+    (dispatch : let conn := db.raw.connection env.counters
+      let answer := query.nestedAnswer subqueries (conn.queryContext parameters query subqueries)
+        db.raw none (query.runOn 0
+          (conn.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+          parameters db.raw subqueries)
+      answer = none ∨ answer = some .mismatch := by exact Or.inl rfl) :
     ¬ (db.run (Belay.Sqlite.query script one) env).returnsResult property ∧
       ((db.run (Belay.Sqlite.query script one) env).returnsError code ↔
         code ExecutionError.datatypeMismatch.primaryCode) := by
@@ -93,7 +100,7 @@ theorem Run.query_mismatch {script : Script} {statement : Syntax.Statement} {par
   rw [same, observed]
   rw [resolvedStepOutput_select_mismatch env.clock 0 _ parameters (value := 0)
     (by simp [statementClock, calm.readsClock]) single (calm.firstUnknown _) (by rw [context]; exact found)
-    calm.subqueries_plain sourceCertain mismatch]
+    calm.subqueries_plain sourceCertain mismatch dispatch]
   simp [Output.returnsResult, Output.returnsError]
 
 end Belay.Sqlite

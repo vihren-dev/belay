@@ -17,7 +17,8 @@ all of these hold: the subqueries of the query are plain, the readiness check
 statement ({name}`Resolved.Query.coveredWith`) or its {lit}`DISTINCT` is settled
 ({name}`Resolved.Query.distinctSettled`), the run of the query has no window mismatch, no overflow
 and no fault, and the one result of the bound query has a row. The
-query must have no permitted output ({name}`Resolved.Query.permittedOn`). Proof sketch:
+query must have no permitted output ({name}`Resolved.Query.permittedOn`). Assume block dispatch.
+Proof sketch:
 {name}`resolvedStepOutput_query` and {name}`Resolved.Query.outputOn_hasRows`; a check that does
 not refuse gives a fault that is not {lit}`may` ({name}`Resolved.Query.readinessWith_ne_refused`);
 a case split on the fault of the run then decides the test of
@@ -26,6 +27,10 @@ theorem resolvedStepOutput_query_hasRows (index : Nat) (connection : Connection)
     (query bound : Resolved.Query) (subqueries : List Resolved.Query) (source : Resolved.SourceRows)
     (noClock : (Resolved.Statement.query query subqueries).readsClock = false)
     (known : connection.state.counters.firstUnknown (Resolved.Statement.query query subqueries).counterReads = none)
+    (branch : query.nestedAnswer subqueries (connection.queryContext parameters query subqueries)
+      connection.state.database none (query.runOn 0
+        (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+        parameters connection.state.database subqueries) = none)
     (found : query.source (connection.queryContext parameters query subqueries) connection.state.database = some source)
     (window : query.bindWindow parameters = some bound)
     (listed : query.permittedOn 0
@@ -45,7 +50,7 @@ theorem resolvedStepOutput_query_hasRows (index : Nat) (connection : Connection)
         bound.results (connection.queryContext parameters query subqueries) source.rows ≠ [] := by
   rw [resolvedStepOutput_query index connection parameters query subqueries noClock known]
   have hrun := connection.runOn_of_found parameters query subqueries source found
-  unfold Resolved.Query.described Resolved.Query.readyWith
+  simp only [Resolved.Query.described, branch, Resolved.Query.readyWith]
   rw [hrun]
   have context : Resolved.statementContext 0
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
@@ -67,7 +72,7 @@ theorem resolvedStepOutput_query_hasRows (index : Nat) (connection : Connection)
       all_goals first
         | exact absurd fault runFault
         | simp_all [Resolved.Query.refusesDistinct,
-            Resolved.Query.outputOn_hasRows _ _ _ _ _ _ _ _ found window listed]
+            Resolved.Query.outputOn_hasRows _ _ _ _ _ _ _ _ branch found window listed]
   · simp [plain, Output.hasRows_iff_returnsResult, Output.returnsResult]
 
 /-- For every query statement that reads no clock and no unknown counter, whose source rows
@@ -77,7 +82,8 @@ all of these hold: the subqueries of the query are plain, the readiness check
 statement ({name}`Resolved.Query.coveredWith`) or its {lit}`DISTINCT` is settled
 ({name}`Resolved.Query.distinctSettled`), the run of the query has no window mismatch, no overflow
 and no fault, and the one result of the bound query has no row. The
-query must have no permitted output ({name}`Resolved.Query.permittedOn`). Proof sketch:
+query must have no permitted output ({name}`Resolved.Query.permittedOn`). Assume block dispatch.
+Proof sketch:
 {name}`resolvedStepOutput_query` and {name}`Resolved.Query.outputOn_hasNoRows`; a check that does
 not refuse gives a fault that is not {lit}`may` ({name}`Resolved.Query.readinessWith_ne_refused`);
 a case split on the fault of the run then decides the test of
@@ -86,6 +92,10 @@ theorem resolvedStepOutput_query_hasNoRows (index : Nat) (connection : Connectio
     (query bound : Resolved.Query) (subqueries : List Resolved.Query) (source : Resolved.SourceRows)
     (noClock : (Resolved.Statement.query query subqueries).readsClock = false)
     (known : connection.state.counters.firstUnknown (Resolved.Statement.query query subqueries).counterReads = none)
+    (branch : query.nestedAnswer subqueries (connection.queryContext parameters query subqueries)
+      connection.state.database none (query.runOn 0
+        (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+        parameters connection.state.database subqueries) = none)
     (found : query.source (connection.queryContext parameters query subqueries) connection.state.database = some source)
     (window : query.bindWindow parameters = some bound)
     (listed : query.permittedOn 0
@@ -105,7 +115,7 @@ theorem resolvedStepOutput_query_hasNoRows (index : Nat) (connection : Connectio
         bound.results (connection.queryContext parameters query subqueries) source.rows = [] := by
   rw [resolvedStepOutput_query index connection parameters query subqueries noClock known]
   have hrun := connection.runOn_of_found parameters query subqueries source found
-  unfold Resolved.Query.described Resolved.Query.readyWith
+  simp only [Resolved.Query.described, branch, Resolved.Query.readyWith]
   rw [hrun]
   have context : Resolved.statementContext 0
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
@@ -127,7 +137,7 @@ theorem resolvedStepOutput_query_hasNoRows (index : Nat) (connection : Connectio
       all_goals first
         | exact absurd fault runFault
         | simp_all [Resolved.Query.refusesDistinct,
-            Resolved.Query.outputOn_hasNoRows _ _ _ _ _ _ _ _ found window listed]
+            Resolved.Query.outputOn_hasNoRows _ _ _ _ _ _ _ _ branch found window listed]
   · simp [plain, Output.hasNoRows_iff_returnsResult, Output.returnsResult]
 
 end Belay.Sqlite.Model

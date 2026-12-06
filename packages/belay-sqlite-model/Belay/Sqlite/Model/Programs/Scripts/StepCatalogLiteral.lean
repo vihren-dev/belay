@@ -105,13 +105,9 @@ theorem literalStep_success_catalog {clock : Int} {counters : Counters} {paramet
         exact ⟨keyRun_ok_catalog success, rfl⟩
   | query query subqueries =>
     simp only [literalStep, runStatement] at success
-    cases ran : query.runOn clock counters parameters database subqueries with
-    | none => simp only [ran, queryEffect] at success; cases success; exact ⟨rfl, rfl⟩
-    | some pair =>
-      obtain ⟨_, run⟩ := pair
-      simp only [ran, queryEffect] at success
-      repeat' split at success
-      all_goals first | (cases success; exact ⟨rfl, rfl⟩) | cases success
+    simp only [dispatchedEffect, queryEffect] at success
+    repeat' split at success
+    all_goals first | (cases success; exact ⟨rfl, rfl⟩) | cases success
   | dropColumn position index stored =>
     simp only [literalStep, runStatement, step] at success
     split at success

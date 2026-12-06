@@ -109,15 +109,14 @@ example : queryRows (sql r"SELECT day,count,?1 FROM clock_counter" (.integer 5))
     212640249600000 {changes := some 11} =
     some [[TimeKeyword.date.value 212640249600000,.integer 11,.integer 5]] := by decide +kernel
 
-/-- Source failure and uncertain membership keep their existing refusal semantics. -/
+/-- Two views exercise a window choice and a fallible expression. -/
 def uncertain : Database := ⟨withViews base [
   (name! "limited", definition (sql r"SELECT x FROM t LIMIT 1")),
   (name! "bad_expr", definition (sql r"SELECT abs(-9223372036854775808) FROM t"))], by decide +kernel⟩
 
-/-- A view whose LIMIT can select different rows is neither true, empty nor an error. -/
-example : ¬ Holds (sql r"SELECT * FROM limited") uncertain ∧
-    ¬ Empty (sql r"SELECT * FROM limited") uncertain ∧
-    ¬ Fails (sql r"SELECT * FROM limited") uncertain := by decide +kernel
+/-- The window can choose either stored row. The public permitted sample contains 7. -/
+example : (sql "SELECT * FROM limited").outputOn uncertain =
+    some (.permitted (orderedResult [[7]])) := by decide +kernel
 
 /-- An expression failure in a stored source is not an empty successful relation. -/
 example : ¬ Holds (sql r"SELECT * FROM bad_expr") uncertain ∧

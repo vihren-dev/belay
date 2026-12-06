@@ -79,6 +79,7 @@ theorem Resolved.Query.outputOn_of_noneFails {query : Resolved.Query} {clock : I
     simp [Resolved.subqueriesPlain, covered]
   unfold Resolved.Query.outputOn
   rw [ran]
+  simp only [Resolved.Query.nestedAnswer_nil, dispatchedEffect, queryEffect]
   simp only [mismatch, overflow, fault, Bool.false_eq_true, ↓reduceIte, beq_iff_eq,
     reduceCtorEq]
   cases sampled : query.permittedOn clock counters parameters database [] with
@@ -96,7 +97,8 @@ theorem Resolved.Query.outputOn_of_noneFails {query : Resolved.Query} {clock : I
     · rfl
   refine ⟨bound.possibleResults (Resolved.statementContext clock counters parameters database [])
     source.rows, ?_, fun result => ?_⟩
-  · simp only [Resolved.Query.possibleOn, found, Option.bind_some, bound_parameters,
+  · simp only [Resolved.Query.possibleOn, Resolved.Query.nestedAnswer_nil, found, Option.bind_some,
+    bound_parameters,
       Option.map_some]
   constructor
   · rintro ⟨listed, member, rfl⟩

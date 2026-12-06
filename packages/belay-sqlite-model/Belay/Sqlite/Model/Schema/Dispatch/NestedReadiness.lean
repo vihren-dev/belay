@@ -32,18 +32,18 @@ def Query.singleSourceEnding (ctx : EvalContext) (q child : Query) (ending : Run
   else some (q.derivedEnding child ending)
 
 /-- When a fallible parent cannot use the arbitrary-row rule, check the selected input
-before falling back to existing dispatch. Refuse an uncertain child bag or a block
-whose own aggregate choices can change its ending on the sample source rows. -/
+before falling back to existing dispatch. Use this check only when each child has a fixed ranking.
+Refuse if the block cannot establish its ending on those rows. -/
 def Query.uncertainSource (ctx : EvalContext) (db : Database) (initial : Option Database)
     (q : Query) (cs : Occurrences) (cells : List Value) (seed : SourceRows) : Bool :=
-  (cs.onlyRankings ctx db initial (some cells)).isNone ||
+  (cs.onlyRankings ctx db initial (some cells)).isSome &&
     let uses := cs.queries.zip (cs.run ctx db initial cs.sample (some cells))
     match q.joinOccurrences ctx db initial q.sources uses seed with
     | some (.ok src) => q.readinessOn ctx src == .refused
     | none | some (.error _) => true
 
 /-- Classify a join outside the single-source rule. A child with an uncertain ending,
-or a fallible parent whose inputs or own ending are uncertain, needs refusal. Other joins
+or a fallible parent with fixed inputs and an uncertain ending, needs refusal. Other joins
 can use the previous evaluator. Use the same seed and summaries as the occurrence run. -/
 def Query.uncoveredJoin (ctx : EvalContext) (db : Database) (initial : Option Database)
     (q : Query) (cs : Occurrences) (cells : List Value) (seed : SourceRows)
@@ -129,6 +129,39 @@ def Occurrences.endings (ctx : EvalContext) (db : Database) (initial : Option Da
             q.uncoveredJoin ctx db initial (.cons child branches siblings) cells seed (children ())
     head :: ss.endings ctx db initial outer
 
+/-- Test whether the filter accepts the single aggregate row in every ordering.
+A constant filter has a fixed truth value. On fixed input rows, permuting a
+concatenation can change its text but preserves whether it is NULL. A comparison of
+that column with itself therefore passes in every order if the sample passes. -/
+private def Query.keepsAggregate (projection source : Query) (samplePasses : Unit → Bool) : Bool :=
+  match projection.filter with
+  | none => true
+  | some (.literal v) => truthy v
+  | some (.compare .eq _ (.column i) (.column j) _) =>
+    i == j && projection.outer == 0 && source.childIndices.isEmpty &&
+      (source.columns[i]?).any (fun | .aggregate (.groupConcat ..) => true | _ => false) &&
+      samplePasses ()
+  | _ => false
+
+/-- Test whether the first operand fills a one-row UNION ALL window. A projection that
+keeps the row of a successful ungrouped aggregate fills the window even when
+the value of that row depends on a choice. Use the existing evaluator when it handles this case. -/
+private def Query.fillsFirst (q : Query) (ctx : EvalContext) (operands : Occurrences)
+    (samplePasses : Unit → Bool) : Bool := Id.run do
+  let some cmp := q.compound | return false
+  let some bound := q.bindWindow ctx.parameters | return false
+  unless q.orderBy.isEmpty && cmp.rest.all (·.1 == .unionAll) &&
+      bound.offset == 0 && bound.limit == some 1 do return false
+  let .cons left (.cons agg _ .nil) _ := operands | return false
+  let some projection := left.bindWindow ctx.parameters | return false
+  let some source := agg.bindWindow ctx.parameters | return false
+  let [⟨.inner, .subquery .., none⟩] := projection.sources | return false
+  return projection.compound.isNone && !projection.aggregate &&
+    projection.keepsAggregate source samplePasses &&
+    projection.having.isNone && projection.offset == 0 && projection.limit != some 0 &&
+    source.compound.isNone && source.aggregate && source.groupBy.isEmpty && source.having.isNone &&
+    source.offset == 0 && source.limit != some 0
+
 /-- The readiness of a linked query. A missing answer preserves existing dispatch.
 The uncertain ending refuses the query. A successful answer supplies a ranking, and
 any other definite ending gives its error. Use no initial database for a single state. -/
@@ -137,6 +170,13 @@ def LinkedRoot.readiness {q : Query} (root : LinkedRoot q) (ctx : EvalContext) (
   let sample ← root.run ctx db initial root.tree.sample
   if sample.ending == .done && !sample.hasRanking then none
   else if sample.ending == .may then some .may
-  else (root.tree.endings ctx db initial none).head?.join
+  else
+    let ending := (root.tree.endings ctx db initial none).head?.join
+    let firstPasses := fun _ : Unit =>
+      (root.children.run ctx db initial root.children.sample (some [])).head?.join.any
+        (fun r => !r.groups.flatten.isEmpty)
+    if ending == some .may && q.fillsFirst ctx root.children firstPasses &&
+        (root.children.endings ctx db initial (some [])).head? == some (some .done) then none
+    else ending
 
 end Belay.Sqlite.Model.Resolved

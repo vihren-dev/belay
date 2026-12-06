@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Schema.Dispatch.NestedAgreement
 import Belay.Sqlite.Model.Programs.Clock.SqlExecution
 import Belay.Sqlite.Model.Programs.Scripts.SqlStateLaws
 import Belay.Sqlite.Model.Schema.Columns.SqlLaws
@@ -37,9 +38,11 @@ theorem supportedSqlFrom_noWrites (guard : NoWrites (script.map (·.1)))
           first.2.2 query subqueries rfl
         subst none
         simp only [SqlState.statementRun, reads, Counters.view_nil, Counters.firstUnknown_nil,
-          Option.isNone_none, Bool.and_true, runStatement, Resolved.Query.runOn,
+          Option.isNone_none, Bool.and_true, runStatement, Resolved.Query.described,
+            Resolved.Query.runOn,
           Resolved.statementContext_nil, Resolved.Query.readyWith, Resolved.Query.nestedSubqueries,
-          single_select, Resolved.subqueriesPlain, List.all_nil, Bool.true_and]
+          Resolved.Query.nestedAnswer_nil, single_select, Resolved.subqueriesPlain, List.all_nil,
+            Bool.true_and]
         cases found : query.source { Resolved.EvalContext.plain (state.clock position) with parameters, counters := {} }
             state.database with
         | none => rfl
@@ -117,7 +120,7 @@ Proof sketch: every error branch of {name}`step` keeps its input. -/
 theorem step_error_keeps {clock : Int} {counters : Counters} {parameters : List Value} {statement : Resolved.Statement}
     {database kept : Database} {reason : ExecutionError}
     (failed : step clock counters parameters statement database = .error (reason, kept)) : kept = database := by
-  cases statement <;> simp only [step, queryEffect] at failed
+  cases statement <;> simp only [step, dispatchedEffect, queryEffect] at failed
   all_goals (repeat' split at failed)
   all_goals first | (cases failed; rfl) | cases failed
 

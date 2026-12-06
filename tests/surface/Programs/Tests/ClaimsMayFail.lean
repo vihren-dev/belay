@@ -69,8 +69,9 @@ theorem abs_where_unmodeled (db : Database) (env : Env) (position : Nat) (table 
     Connection.queryContext_of_quiet _ [] _ quiet
   refine Run.send_unready rfl db env (runScriptStep_output_of_resolved resolved) (value := 0) (by simp [statementClock, quiet.readsClock])
     (quiet.firstUnknown _)
-    (Resolved.Query.source_first _ _ _ position _ rfl (Database.table_of_findTable db.raw _ position table found))
-    (.inr ?_) property code
+    (Connection.select_unready_of_block _ _ rfl (Resolved.Query.source_first _ _ _ position _ rfl
+      (Database.table_of_findTable db.raw _ position table found))
+    (.inr ?_)) property code
   rw [context, Resolved.Query.run_single _ _ _ rfl (Resolved.Query.bindWindow_literal _ _ rfl rfl)]
   have mayFail :
       (Resolved.Query.simple [.first position] (some absCondition) [.scalar (.literal (.integer 1))] ["1"]).mayFail
@@ -131,11 +132,11 @@ theorem abs_exists_unmodeled (db : Database) (env : Env) (position : Nat) (table
     { table := name! "t", alias := none } _ position table _ rfl rfl rfl found resolves
   exact Run.send_unready rfl db env (runScriptStep_output_of_resolved resolved) (value := 0) (by simp [statementClock, quiet.readsClock])
     (quiet.firstUnknown _)
-    (Resolved.Query.source_none _ _ _ rfl)
+    (Connection.select_unready_of_block _ _ rfl (Resolved.Query.source_none _ _ _ rfl)
     (.inl (by simp [Resolved.subqueriesPlain, Resolved.Query.nestedSubqueries, Resolved.Query.selectOneWhere,
       Resolved.Query.simple, Resolved.Query.expressions, Resolved.Query.keptExpressions, Resolved.QuerySource.first,
       Resolved.QuerySource.expressions, Resolved.Output.scalars, Resolved.Output.operands, absCondition,
-      Resolved.Expr.any, Resolved.Expr.isFallibleCall, Resolved.ScalarFunction.canFail]))
+      Resolved.Expr.any, Resolved.Expr.isFallibleCall, Resolved.ScalarFunction.canFail])))
     property code
 
 /-- The catalog position and the table of {lit}`t` in {name}`smaller`. -/

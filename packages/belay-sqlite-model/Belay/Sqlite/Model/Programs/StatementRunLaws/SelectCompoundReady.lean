@@ -19,8 +19,7 @@ that binds to the query {lit}`bound`, the statement is ready at the clock value 
 - the source does not possibly fail;
 - the run of each term of the compound ({name}`Resolved.Compound.terms`) for the first source row
   ends with {lean}`Resolved.RunEnd.done`;
-- each operator keeps certain rows ({name}`Resolved.Compound.combined`).
-
+- each operator keeps certain rows ({name}`Resolved.Compound.combined`). Assume block dispatch.
 Proof sketch: the compound ends done ({name}`Resolved.Compound.ending_done`), so its run has no
 mismatch, no overflow and no fault, and the readiness check gives
 {name}`Resolved.Readiness.noneFails`. -/
@@ -35,7 +34,11 @@ theorem Connection.SelectReady.of_compound (connection : Connection) (parameters
       ((Resolved.EvalContext.statement parameters connection.state.database subqueries).subqueries index
         (source.rows.headD [])).ending = .done)
     (certain : (compound.combined (Resolved.EvalContext.statement parameters connection.state.database subqueries)
-      (source.rows.headD [])).2 = true) :
+      (source.rows.headD [])).2 = true)
+    (dispatch : query.nestedAnswer subqueries (connection.queryContext parameters query subqueries)
+      connection.state.database none (query.runOn 0
+        (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+        parameters connection.state.database subqueries) = none := by rfl) :
     connection.SelectReady 0 parameters query subqueries source bound := by
   have context : connection.queryContextAt 0 parameters query subqueries =
       Resolved.EvalContext.statement parameters connection.state.database subqueries :=
@@ -49,7 +52,8 @@ theorem Connection.SelectReady.of_compound (connection : Connection) (parameters
     · rfl
     · exact absurd fault sourceCertain
     · exact absurd fault (Resolved.Query.source_fault_ne_must found)
-  refine ⟨calm.firstUnknown _, by rw [context]; exact found, calm.subqueries_plain, window, ?_,
+  refine ⟨dispatch, calm.firstUnknown _, by rw [context]; exact found, calm.subqueries_plain,
+    window, ?_,
     by simp [Resolved.Query.distinctSettled, shape]⟩
   rw [context]
   unfold Resolved.Query.readiness

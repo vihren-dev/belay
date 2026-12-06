@@ -32,7 +32,9 @@ theorem resolvedStepOutput_keyCheck_hasNoRows (index : Nat) (connection : Connec
       change (query.source (connection.queryContext parameters query []) connection.state.database).map _ = none
       rw [source]
       rfl
-    simp only [Resolved.Query.described, Resolved.Query.readyWith, Resolved.Query.outputOn, ran]
+    simp only [Resolved.Query.described, Resolved.Query.readyWith, Resolved.Query.outputOn,
+      Resolved.Query.nestedAnswer_nil, dispatchedEffect, queryEffect,
+      Resolved.Query.permittedOn, Resolved.Query.possibleOn, source, ran]
     split <;> simp [Output.hasNoRows_iff_returnsResult, Output.returnsResult]
   | some rows =>
     have source := keyCheckQuery_source (Resolved.EvalContext.bound parameters) connection.state.database table rows found

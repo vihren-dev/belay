@@ -41,14 +41,24 @@ theorem resolvedStepOutput_oneTable_rows (clock : Option Clock) (index position 
   have calm := Resolved.Query.oneTable_calm position condition projections names inner conditionCalm projectionsCalm
     innerCalm
   have context := Connection.queryContext_calm connection parameters _ [inner] calm
+  have branch (ctx : Resolved.EvalContext) (ran : Option (Resolved.SourceRows × Resolved.QueryRun))
+    :
+      (Resolved.Query.oneTable position 0 condition projections names).nestedAnswer [inner] ctx
+        connection.state.database none ran = none := by
+    have plain := calm.subqueries_plain
+    simp [Resolved.Query.nestedAnswer, Resolved.Query.usesBlock, plain, guard,
+      show (Resolved.Query.oneTable position 0 condition projections names).childIndices = [] by
+        rfl,
+      show (Resolved.Query.oneTable position 0 condition projections names).distinct = none by rfl]
   have ready := Connection.SelectReady.of_faultless connection parameters calm rfl
     (Resolved.Query.bindWindow_literal _ _ rfl rfl) (Resolved.Query.source_first _ _ _ position table rfl present)
     (by simp) (fun row member expression inside => by
       rw [Resolved.Query.oneTable_expressions] at inside
       rw [← context]
-      exact faultless row member expression inside) rfl rfl
+      exact faultless row member expression inside) rfl rfl (branch _ _)
   rw [resolvedStepOutput_select_unordered clock index connection parameters
-    (by simp [statementClock, calm.readsClock]) ready (Resolved.Query.permittedOn_of_plain rfl rfl)
+    (by simp [statementClock, calm.readsClock]) ready (Resolved.Query.permittedOn_of_plain rfl rfl
+      (branch _ _))
       rfl rfl rfl,
     Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
   unfold Resolved.Query.rowOutput

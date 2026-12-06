@@ -39,10 +39,10 @@ theorem Run.query_returns_ready_catalog {script : Script} {one : script.statemen
     (noOverflow : selected.overflowOutcome (Resolved.EvalContext.bound parameters)
       (db.scanAt position) = some false := by
         exact Belay.Sqlite.Model.Resolved.Query.overflowOutcome_of_sumFree rfl _)
+    (clean : selected.withoutExpressionSubqueries = true := by rfl)
     {property : Bags.Ranked ResultRow → Prop}
     (each : ∀ meant, selected.meaningOn (Resolved.EvalContext.bound parameters)
-      (Bags.Bag.ofList (db.scanAt position)) meant → property meant.canon)
-    (clean : selected.withoutExpressionSubqueries = true := by rfl) :
+      (Bags.Bag.ofList (db.scanAt position)) meant → property meant.canon) :
     (db.run (query script one) env).returnsResult property := by
   have found := Database.source_first_of_catalog schema present sources
     (Resolved.EvalContext.bound parameters)

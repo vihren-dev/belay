@@ -1,20 +1,16 @@
 import Belay.Sqlite.Model.Queries.Steps.NestedLeaf
 import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun
 import Belay.Sqlite.Model.Queries.Steps.ReadinessLaws
+import Belay.Sqlite.Model.Queries.Steps.NestedReadinessLaws
 import Belay.Sqlite.Model.Queries.Steps.BlockListing
-import Belay.Sqlite.Model.Schema.Dispatch.SourceAgreement
-
+import Belay.Sqlite.Model.Schema.Dispatch.NestedAgreement
 set_option doc.verso true
-
 /-! The producer of the output {lit}`Output.permitted` (ADR 0035, D9): a query that the meaning
 covers, that the readiness check says no certificate fails, and whose results the model does not
 list, gives the canonical result of the default run as a sample. The laws show that the meaning
 permits the sample, and that a listable or uncovered query gives no sample. -/
-
 namespace Belay.Sqlite.Model
-
 open Belay.Sqlite.Model.Bags
-
 /-- If a block over base sources has a clean expression list and the readiness check says
 all choices succeed, its source exists and the meaning permits its default ranking.
 The readiness law supplies the bound window. Apply block soundness on those source rows. -/
@@ -46,39 +42,82 @@ theorem Resolved.Query.permittedOn_sound {query : Resolved.Query} {clock : Int}
         database initial subqueries permitted ∧ permitted.canon = sample := by
   unfold Resolved.Query.permittedOn at found
   dsimp only at found
-  split at found
-  · rename_i chosen
-    simp only [Resolved.Query.coveredWith, Bool.and_eq_true, Option.isNone_iff_eq_none,
-      List.isEmpty_iff, beq_iff_eq] at chosen
-    obtain ⟨⟨⟨⟨rfl, simple⟩, base⟩, ready⟩, _⟩ := chosen
-    obtain ⟨src, h, permits⟩ := Resolved.Query.meaning_of_noneFails (subs := []) simple base
-      (by simp [linked rfl]) ready
-    obtain ⟨other, ho, same⟩ := Option.map_eq_some_iff.mp found
-    have eqSrc : src = other := Option.some.inj (h.symm.trans ho)
-    exact ⟨_, permits, eqSrc ▸ same⟩
-  · cases found
+  generalize answer : query.nestedAnswer subqueries
+    (Resolved.statementContext clock counters parameters database subqueries initial) database
+    initial (query.runOn clock counters parameters database subqueries initial) = chosen at found
+  cases chosen with
+  | none =>
+    dsimp only at found
+    split at found
+    · rename_i chosen
+      simp only [Resolved.Query.coveredWith, Bool.and_eq_true, Option.isNone_iff_eq_none,
+        List.isEmpty_iff, beq_iff_eq] at chosen
+      obtain ⟨⟨⟨⟨rfl, simple⟩, base⟩, ready⟩, _⟩ := chosen
+      obtain ⟨src, h, permits⟩ := Resolved.Query.meaning_of_noneFails (subs := []) simple base
+        (by simp [linked rfl]) ready
+      obtain ⟨other, ho, same⟩ := Option.map_eq_some_iff.mp found
+      have eqSrc : src = other := Option.some.inj (h.symm.trans ho)
+      exact ⟨_, permits, eqSrc ▸ same⟩
+    · cases found
+
+  | some a =>
+    cases a <;> try contradiction
+    rename_i r ranking
+    cases ranking <;> try contradiction
+    cases found
+    unfold Resolved.Query.nestedAnswer at answer
+    obtain ⟨_, _, link⟩ := Option.bind_eq_some_iff.mp answer
+    obtain ⟨root, linkedRoot, step⟩ := Option.bind_eq_some_iff.mp link
+    obtain ⟨ending, ready, step⟩ := Option.bind_eq_some_iff.mp step
+    split at step
+    · cases step
+    obtain ⟨_, _, step⟩ := Option.bind_eq_some_iff.mp step
+    obtain ⟨_, _, step⟩ := Option.bind_eq_some_iff.mp step
+    cases ending <;> try (solve | cases step)
+    obtain ⟨result, ran, equal⟩ := Option.bind_eq_some_iff.mp step
+    have eqR : result = r := by injection equal with eq; injection eq
+    subst result
+    have valid := (Resolved.Occurrences.valid_iff ..).mp (root.tree.valid_sample
+      (Resolved.statementContext clock counters parameters database subqueries initial)
+      database initial none)
+    obtain ⟨other, hr, _, inputs⟩ := root.readiness_run _ _ _ ready (by decide) _ valid
+    rw [ran] at hr
+    cases hr
+    refine ⟨_, ⟨root, ?_, root.sound _ _ _ _ _ ran valid (inputs rfl)⟩, rfl⟩
+    unfold Resolved.Query.link? at linkedRoot
+    split at linkedRoot <;> try contradiction
+    split at linkedRoot <;> cases linkedRoot
+    rfl
 
 /-- For each query statement whose query is listable ({name}`Resolved.Query.listable`) in the
 context of the statement: {name}`Resolved.Query.permittedOn` gives
-{lean}`(none : Option (Ranked (List Value)))`. -/
+{lean}`(none : Option (Ranked (List Value)))`. Assume block dispatch. -/
 theorem Resolved.Query.permittedOn_of_listable {query : Resolved.Query} {clock : Int}
     {counters : Counters} {parameters : List Value} {database : Database}
     {subqueries : List Resolved.Query} {initial : Option Database}
     (listable : query.listable
       (Resolved.statementContext clock counters parameters database subqueries initial)
-      database initial = true) :
+      database initial = true)
+    (branch : query.nestedAnswer subqueries
+      (Resolved.statementContext clock counters parameters database subqueries initial)
+      database initial (query.runOn clock counters parameters database subqueries initial) = none :=
+        by rfl) :
     query.permittedOn clock counters parameters database subqueries initial = none := by
-  simp [Resolved.Query.permittedOn, listable]
+  simp [Resolved.Query.permittedOn, branch, listable]
 
 /-- For each query statement that the meaning does not cover ({name}`Resolved.Query.coveredWith` is
 false), for example a compound query: {name}`Resolved.Query.permittedOn` gives
-{lean}`(none : Option (Ranked (List Value)))`. -/
+{lean}`(none : Option (Ranked (List Value)))`. Assume block dispatch. -/
 theorem Resolved.Query.permittedOn_of_not_covered {query : Resolved.Query} {clock : Int}
     {counters : Counters} {parameters : List Value} {database : Database}
     {subqueries : List Resolved.Query} {initial : Option Database}
-    (uncovered : query.coveredWith subqueries = false) :
+    (uncovered : query.coveredWith subqueries = false)
+    (branch : query.nestedAnswer subqueries
+      (Resolved.statementContext clock counters parameters database subqueries initial)
+      database initial (query.runOn clock counters parameters database subqueries initial) = none :=
+        by rfl) :
     query.permittedOn clock counters parameters database subqueries initial = none := by
-  simp [Resolved.Query.permittedOn, uncovered]
+  simp [Resolved.Query.permittedOn, branch, uncovered]
 
 /-- For each context and query that is not an aggregate query ({name}`Resolved.Query.aggregate`
 is false), the records on every list of kept rows are certain. Proof sketch: the evaluator maps
@@ -104,15 +143,19 @@ theorem Resolved.Query.listableOn_of_plain {context : Resolved.EvalContext} {que
 
 /-- For each query statement whose query is not an aggregate query and has no {lit}`DISTINCT`:
 {name}`Resolved.Query.permittedOn` gives {lean}`(none : Option (Ranked (List Value)))`.
-Proof sketch: with source rows the query is listable
+Assume block dispatch. Proof sketch: with source rows the query is listable
 ({name}`Resolved.Query.listableOn_of_plain`); without source rows the readiness check refuses. -/
 theorem Resolved.Query.permittedOn_of_plain {query : Resolved.Query} {clock : Int}
     {counters : Counters} {parameters : List Value} {database : Database}
     {subqueries : List Resolved.Query} {initial : Option Database}
-    (aggregate : query.aggregate = false) (distinct : query.distinct = none) :
+    (aggregate : query.aggregate = false) (distinct : query.distinct = none)
+    (branch : query.nestedAnswer subqueries
+      (Resolved.statementContext clock counters parameters database subqueries initial)
+      database initial (query.runOn clock counters parameters database subqueries initial) = none :=
+        by rfl) :
     query.permittedOn clock counters parameters database subqueries initial = none := by
   unfold Resolved.Query.permittedOn Resolved.Query.readiness Resolved.Query.listable
-  dsimp only
+  simp only [branch]
   cases found : query.source
       (Resolved.statementContext clock counters parameters database subqueries initial) database
         initial with
@@ -121,15 +164,20 @@ theorem Resolved.Query.permittedOn_of_plain {query : Resolved.Query} {clock : In
 
 /-- For each query statement on which the readiness check ({name}`Resolved.Query.readiness`) in
 the context of the statement does not give {name}`Resolved.Readiness.noneFails`:
-{name}`Resolved.Query.permittedOn` gives {lean}`(none : Option (Ranked (List Value)))`. -/
+{name}`Resolved.Query.permittedOn` gives {lean}`(none : Option (Ranked (List Value)))`.
+Assume block dispatch. -/
 theorem Resolved.Query.permittedOn_of_not_noneFails {query : Resolved.Query} {clock : Int}
     {counters : Counters} {parameters : List Value} {database : Database}
     {subqueries : List Resolved.Query} {initial : Option Database}
     (failing : query.readiness
       (Resolved.statementContext clock counters parameters database subqueries initial)
-      database initial ≠ .noneFails) :
+      database initial ≠ .noneFails)
+    (branch : query.nestedAnswer subqueries
+      (Resolved.statementContext clock counters parameters database subqueries initial)
+      database initial (query.runOn clock counters parameters database subqueries initial) = none :=
+        by rfl) :
     query.permittedOn clock counters parameters database subqueries initial = none := by
-  simp [Resolved.Query.permittedOn, failing]
+  simp [Resolved.Query.permittedOn, branch, failing]
 
 /-- For each query, clock value, counters, values, two databases, subqueries and two optional
 initial databases: if the query and each subquery agree on their sources
@@ -145,6 +193,7 @@ theorem Resolved.Query.permittedOn_agrees (query : Resolved.Query) (clock : Int)
       query.permittedOn clock counters parameters second subqueries after := by
   unfold Resolved.Query.permittedOn Resolved.Query.readiness Resolved.Query.listable
   simp only [Resolved.statementContext_agrees clock counters parameters first second subqueries
-    before after nested, Resolved.Query.source_agrees _ first second before after query own]
-
+    before after nested, query.runOn_agrees clock counters parameters first second subqueries
+      before after own nested, query.nestedAnswer_agrees subqueries _ own nested,
+    Resolved.Query.source_agrees _ first second before after query own]
 end Belay.Sqlite.Model

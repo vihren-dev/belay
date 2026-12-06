@@ -30,12 +30,8 @@ theorem resolvedStepOutput_query_at (clock : Option Clock) (index : Nat) (connec
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
       parameters connection.state.database subqueries = true
   · simp only [ready, ite_true]
-    simp only [Resolved.Query.described] at ready
-    simp only [ready]
     exact Output.ofStep_query query subqueries value index parameters connection.state _ rfl
-  · have unready := ready
-    simp only [Resolved.Query.described] at unready
-    simp [ready, unready]
+  · simp [ready]
 
 /-- For every query statement, the output of its step in a run without a clock
 ({name}`resolvedStepOutput`) is, when the statement reads no clock and no unknown counter, the output
@@ -68,12 +64,19 @@ theorem resolvedStepOutput_query (index : Nat) (connection : Connection) (parame
 - else an unbound window gives an unmodeled output, and a bound window gives all its possible
   results.
 
-No source cleanliness or successful window binding is assumed. Proof sketch: unfold the query
+No source cleanliness or successful window binding is assumed. Assume block dispatch.
+Proof sketch: unfold the query
 output after substituting the source; split on window binding. -/
 theorem resolvedStepOutput_query_source (index : Nat) (connection : Connection) (parameters : List Value)
     (query : Resolved.Query) (subqueries : List Resolved.Query) (source : Resolved.SourceRows)
     (noClock : (Resolved.Statement.query query subqueries).readsClock = false)
     (known : connection.state.counters.firstUnknown (Resolved.Statement.query query subqueries).counterReads = none)
+    (branch : query.nestedAnswer subqueries (connection.queryContext parameters query subqueries)
+      connection.state.database none
+      (query.runOn 0 (connection.state.counters.view
+        (Resolved.Statement.query query subqueries).counterReads) parameters
+          connection.state.database
+        subqueries) = none)
     (found : query.source (connection.queryContext parameters query subqueries) connection.state.database = some source) :
     let context := connection.queryContext parameters query subqueries
     let run := query.run context source.rows
@@ -94,9 +97,18 @@ theorem resolvedStepOutput_query_source (index : Nat) (connection : Connection) 
             | some bound => Output.ofResults (bound.possibleResults context source.rows)
       else .unmodeled unmodeledHere := by
   rw [resolvedStepOutput_query index connection parameters query subqueries noClock known]
-  simp only [Resolved.Query.described, Resolved.Query.readyWith, Resolved.Query.outputOn,
-    Resolved.Query.runOn, Resolved.Query.possibleOn, found, Option.bind_some, Option.map_some,
-    Option.all_some]
-  cases query.bindWindow parameters <;> rfl
+  unfold Connection.queryContext Connection.queryContextAt at branch found ⊢
+  simp only [Resolved.Query.described, Resolved.Query.outputOn, Resolved.Query.possibleOn, branch,
+    dispatchedEffect, queryEffect]
+  simp only [Resolved.Query.readyWith, Resolved.Query.runOn, found, Option.bind_some,
+    Option.map_some, Option.all_some]
+  generalize query.run _ source.rows = r
+  by_cases mm : r.mismatch = true
+  · simp [mm]
+  by_cases ov : r.overflow = true
+  · simp [mm, ov]
+  by_cases ff : (r.fault == Resolved.Fault.must) = true
+  · simp [mm, ov, ff]
+  cases query.bindWindow parameters <;> simp [mm, ov, ff] <;> rfl
 
 end Belay.Sqlite.Model

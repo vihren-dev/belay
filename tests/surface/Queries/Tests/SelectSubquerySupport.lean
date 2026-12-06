@@ -110,6 +110,14 @@ theorem customersWhere_returns (condition : Resolved.Expr) (subqueries : List Re
     exact resolves
   have found := Resolved.Query.source_first (whereContext db subqueries) (customersWhere condition) db.raw 0 _ rfl
     (Database.table_of_findTable db.raw _ _ _ (shop_found db schema).1)
+  have branch (ctx : Resolved.EvalContext) (ran : Option (Resolved.SourceRows × Resolved.QueryRun))
+    :
+      (customersWhere condition).nestedAnswer subqueries ctx db.raw none ran = none := by
+    have used : (customersWhere condition).usesBlock subqueries = true := by
+      simp [Resolved.Query.usesBlock, calm.subqueries_plain,
+        show (customersWhere condition).childIndices = [] from rfl,
+        show (customersWhere condition).distinct = none from rfl]
+    simp [Resolved.Query.nestedAnswer, used, guard]
   unfold Run.returnsLists
   rw [Run.query_returnsResult_faultless head one db env (runScriptStep_output_of_resolved resolved) found (by simp) calm rfl
     (Resolved.Query.bindWindow_literal _ _ rfl rfl)
@@ -121,7 +129,7 @@ theorem customersWhere_returns (condition : Resolved.Expr) (subqueries : List Re
       · rfl)
     (Resolved.Query.overflowOutcome_of_sumFree rfl _)
     (by simp [Resolved.Query.distinctRecordsCertain, customersWhere])
-    (Resolved.Query.permittedOn_of_plain rfl rfl)]
+    (Resolved.Query.permittedOn_of_plain rfl rfl (branch _ _)) _ (branch _ _)]
   intro _ member result arranged
   apply holds
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged

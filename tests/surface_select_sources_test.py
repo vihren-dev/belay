@@ -11,6 +11,13 @@ pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_
               pytest.mark.timeout(180)]
 
 
+DERIVED_SUPPORT = (
+    ("SelectDerivedDemand", 0), ("SelectDerivedJoin", 0), ("SelectDerivedOverflow", 0),
+    ("SelectDerivedReadiness", 0), ("SelectDerivedSupport", 3),
+)
+"""The linked readiness proof and the result rule for the A17 projection."""
+
+
 def test_join_cases(runtime_root: Path, tmp_path: Path) -> None:
     """Acceptance cases A05 and A06 through the join rules (`joinRows_inner`, `joinRows_left`,
     `joinRows_right`, `joinRows_full`, `joinRows_inner_length_of_unique`), the two-table source rule and
@@ -46,7 +53,8 @@ def test_compound_cases(runtime_root: Path, tmp_path: Path) -> None:
     NULL with a single read. Other checks cover representation ties, signed zero, NaNs and
     byte prefixes. Every proof has only logical axioms."""
     check_module_chain(runtime_root, tmp_path, (("SelectGroupSupport", 0), ("SelectJoinSupport", 0),
-                       ("SelectJoinCases", 3), ("SelectCompoundSupport", 4), ("SelectCompoundCases", 5)),
+                       ("SelectJoinCases", 3), ("SelectCompoundInputs", 2),
+                       ("SelectCompoundSupport", 2), ("SelectCompoundCases", 5)),
                        timeout=120)
 
 
@@ -56,12 +64,13 @@ def test_derived_cases(runtime_root: Path, tmp_path: Path) -> None:
     catalog, a derived table, a common table expression and a view over the big orders return the
     `customer_id` of each big order, through one rule for the inner query. The instances show a derived
     column that is NULL although its source column is NOT NULL, and a derived table with LIMIT 1 and no
-    ORDER BY, for which the model describes no result. The linked certificate check verifies
+    ORDER BY, whose permitted results include each stored customer ID. The linked certificate check verifies
     the LIMIT and group_concat choices against the stored scan order. The readiness examples
     check the endings when each valid order succeeds, overflows or changes operand demand."""
     check_module_chain(runtime_root, tmp_path, (("SelectGroupSupport", 0), ("SelectJoinSupport", 0),
-                       ("SelectJoinCases", 3), ("SelectDerivedSupport", 3), ("SelectDerivedCases", 4),
-                       ("NestedChoiceCases", 0), ("NestedReadinessCases", 0)),
+                       ("SelectJoinCases", 3), *DERIVED_SUPPORT, ("SelectDerivedCases", 4),
+                       ("NestedChoiceCases", 0), ("SelectDerivedWindow", 0), ("NestedDispatchCases", 0),
+                       ("NestedSumEndings", 0), ("NestedReadinessCases", 0)),
                        timeout=120)
 
 
@@ -74,7 +83,7 @@ def test_source_cases(runtime_root: Path, tmp_path: Path) -> None:
     show `count(*)` without FROM, which counts the one row with no cells. Every proof has only logical
     axioms."""
     check_module_chain(runtime_root, tmp_path, (("SelectGroupSupport", 0), ("SelectJoinSupport", 0),
-                       ("SelectJoinCases", 3), ("SelectDerivedSupport", 3), ("SelectSourceCases", 4)),
+                       ("SelectJoinCases", 3), *DERIVED_SUPPORT, ("SelectSourceCases", 4)),
                        timeout=120)
 
 
@@ -96,7 +105,7 @@ def context_imports(runtime_root: Path, tmp_path_factory: pytest.TempPathFactory
     directory = tmp_path_factory.mktemp("select-context")
     check_module_chain(runtime_root, directory, (
         ("SelectGroupSupport", 0), ("SelectJoinSupport", 0), ("SelectJoinCases", 3),
-        ("SelectDerivedSupport", 3), ("SelectContextCases", 4)), timeout=120)
+        *DERIVED_SUPPORT, ("SelectContextCases", 4)), timeout=120)
     return directory
 
 

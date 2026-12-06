@@ -94,3 +94,22 @@ definition. -/
       { EvalContext.plain clock with parameters, counters } := rfl
 
 end Belay.Sqlite.Model.Resolved
+
+namespace Belay.Sqlite.Model
+
+/-- A query over a database at a clock value, with the connection counters that it reads and the
+values bound to the parameters and the
+subqueries of its statement: its source rows ({name}`Resolved.Query.source`) and its run over them
+({name}`Resolved.Query.run`),
+both in the statement's context ({name}`Resolved.statementContext`); none when a table is
+missing. The optional {lit}`initial` database is the one that the sources of the initial origin read
+in a
+two-state observation; use none otherwise. -/
+def Resolved.Query.runOn (query : Resolved.Query) (clock : Int) (counters : Counters) (parameters :
+    List Value) (database : Database)
+    (subqueries : List Resolved.Query) (initial : Option Database := none) : Option
+      (Resolved.SourceRows × Resolved.QueryRun) :=
+  let context := Resolved.statementContext clock counters parameters database subqueries initial
+  (query.source context database initial).map fun source => (source, query.run context source.rows)
+
+end Belay.Sqlite.Model

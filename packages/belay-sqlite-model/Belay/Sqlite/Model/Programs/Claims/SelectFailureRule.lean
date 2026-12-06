@@ -40,6 +40,18 @@ theorem resolvedStepOutput_select_mustFail (clock : Option Clock) (index : Nat) 
     (mustFail : bound.mustFail (connection.queryContextAt value parameters query subqueries) source.rows = true) :
     resolvedStepOutput clock index connection parameters (.query query subqueries) =
       .error ExecutionError.functionError.primaryCode := by
+  have noSources : bound.sources = [] := by
+    simpa only [Resolved.Query.mustFail, Bool.and_eq_true, List.isEmpty_iff] using
+      ((Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp mustFail).1).1)
+  obtain ⟨_, _, shape⟩ := Resolved.Query.bindWindow_some parameters query bound window
+  have empty : query.sources = [] := by simpa [shape] using noSources
+  have branch : query.nestedAnswer subqueries (connection.queryContextAt value parameters query
+      subqueries) connection.state.database none (query.runOn value
+        (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+        parameters connection.state.database subqueries) = none := by
+    simp [Resolved.Query.nestedAnswer, Resolved.Query.usesBlock, Resolved.Query.childIndices,
+      empty, single, plain, guard, bind, Option.bind]
+    rfl
   have run := Resolved.Query.run_single (connection.queryContextAt value parameters query subqueries) query source.rows
     single (by simpa using window)
   have overflow : bound.fails (connection.queryContextAt value parameters query subqueries)
@@ -64,13 +76,14 @@ theorem resolvedStepOutput_select_mustFail (clock : Option Clock) (index : Nat) 
   have described : query.described value
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads) parameters
       connection.state.database subqueries = true := by
-    unfold Resolved.Query.described Resolved.Query.readyWith
+    simp only [Resolved.Query.described, branch, Resolved.Query.readyWith]
     simp only [Resolved.Query.runOn]
     rw [found]
     simp [plain, Resolved.Query.readinessWith, sourceNone, run, mustFail, overflowOn,
       Resolved.Query.refusesDistinct]
   simp only [described, ite_true]
-  exact Resolved.Query.outputOn_function query value _ parameters connection.state.database subqueries source found
+  exact Resolved.Query.outputOn_function query value _ parameters connection.state.database
+    subqueries source branch found
     (by rw [run]) (by rw [run]; exact overflow) (by rw [run]; simp [mustFail])
 
 end Belay.Sqlite.Model

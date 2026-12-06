@@ -73,6 +73,15 @@ theorem effectDatabase_queryEffect (database : Database) (run : Option (Resolved
       · split <;> rfl
   · rfl
 
+/-- For every dispatch answer the query keeps the database. Each definite error
+carries the input database. A refusal or fallback uses the fixed-source effect. -/
+theorem effectDatabase_dispatchedEffect (db : Database) (ran : Option (Resolved.SourceRows ×
+    Resolved.QueryRun)) (answer : Option Resolved.NestedAnswer) :
+    effectDatabase (dispatchedEffect db ran answer) = db := by
+  cases answer with
+  | none => exact effectDatabase_queryEffect _ _
+  | some answer => cases answer <;> first | exact effectDatabase_queryEffect _ _ | rfl
+
 /-- For every clock value, counters, parameter list, database and statement that writes no row (a query,
 a setting, a prepare error, BEGIN, COMMIT or ROLLBACK): the database of the effect of
 {name}`runStatement` is the database. BEGIN, COMMIT and ROLLBACK change the connection, not the
@@ -84,7 +93,8 @@ theorem runStatement_keeps_database (clock : Int) (counters : Counters) (paramet
       (∃ error, statement = .prepareError error) ∨ statement = .begin ∨ statement = .commit ∨ statement = .rollback) :
     effectDatabase (runStatement clock counters parameters statement database).effect = database := by
   rcases writesNone with ⟨query, subqueries, same⟩ | ⟨setting, on, same⟩ | ⟨error, same⟩ | same | same | same <;>
-    subst same <;> simp only [runStatement, step] <;> first | exact effectDatabase_queryEffect _ _ | rfl
+    subst same <;> simp only [runStatement, step] <;>
+    first | exact effectDatabase_dispatchedEffect _ _ _ | rfl
 
 /-- For every clock value, counters, parameter list, database and statement that writes no row (a query,
 a setting, a prepare error, BEGIN, COMMIT or ROLLBACK): if the database satisfies
