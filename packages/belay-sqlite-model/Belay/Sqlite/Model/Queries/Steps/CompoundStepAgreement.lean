@@ -97,7 +97,9 @@ theorem step_refines (actual ref : EvalContext) (cmp : Compound) (outer : List V
     have length := next.start.length_eq
     dsimp only [Prod.fst] at left length
     have empty : la.isEmpty = lb.isEmpty := by cases la <;> cases lb <;> simp_all
-    let early := match op with | .intersect => true | _ => false
+    let early := match op with
+      | .intersect => true
+      | .unionAll | .union | .except => false
     let rightEnd (ctx : EvalContext) (ls : List (List Value)) : RunEnd :=
       match op with
       | .except | .intersect =>
