@@ -3,7 +3,8 @@ import Belay.Sqlite.Model.Schema.Dispatch.QueryReadiness
 
 set_option doc.verso true
 
-/-! Relate nested coverage to the coverage test for a single resolved block. -/
+/-! Prove which children query expansion produces and when a covered block passes nested
+coverage. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
