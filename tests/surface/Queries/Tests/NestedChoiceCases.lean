@@ -1,4 +1,5 @@
 import Belay
+import Belay.Sqlite.Model.Finders
 
 set_option sql.check false
 set_option doc.verso true
@@ -97,5 +98,43 @@ example : choices pairs (sql "SELECT group_concat(id) FROM (SELECT id,x FROM t O
     [[([.integer 4,.integer 1],[.integer 1]), ([.integer 2,.integer 1],[.integer 1])]]
     [[[.text [52,44,50,44,51,44,49]]]] = some (true, [[.text [50,44,52,44,51,44,49]]]) := by
   decide +kernel
+
+/-- Resolve and link the query before searching. Report the budget outcome and recheck
+each returned certificate with the public check. No candidate certificate is supplied. -/
+private def search (db : Database) (script : Script) (wanted : List (List (List Value)))
+    (budget : Nat) : Option (Certificates.SearchOutcome Bool) := do
+  let (stmt, _) ← script.statements.head?
+  let (.query q subs, _) ← (resolveStatement runContext (db.raw.connection {}).resolveState
+    stmt).toOption | none
+  let root ← q.link? subs
+  let ctx := statementContext 0 {} [] db.raw subs
+  let target := wanted.map Bags.Bag.ofList
+  return match root.findCertificate ctx db.raw none target budget with
+    | .found c => .found (root.check ctx db.raw none c target)
+    | .stoppedAtLimit => .stoppedAtLimit
+    | .exhausted => .exhausted
+
+/-- A budget of one finds the sample. The same budget stops before trying the child
+arrangement needed for 1, 2. A larger budget finds that arrangement. -/
+example :
+    (let script := sql "SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x"
+     let sample := [[[Value.integer 2]], [[Value.integer 3]]]
+     let wanted := [[[Value.integer 1]], [[Value.integer 2]]]
+     search numbers script sample 0 = some .stoppedAtLimit ∧
+     search numbers script sample 1 = some (.found true) ∧
+     search numbers script wanted 1 = some .stoppedAtLimit ∧
+     search numbers script wanted 32 = some (.found true)) := by decide +kernel
+
+/-- Even when the visible rows equal the target, an inner tie entry with a missing
+row fails the linked check. -/
+example : choices numbers (sql "SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x")
+    [[([.integer 3], [])]] [[[.integer 2]], [[.integer 3]]] =
+      some (false, [[.integer 2], [.integer 3]]) := by decide +kernel
+
+/-- The finder decodes the nondefault concatenation from the target and checks the
+complete witness with no supplied child tie order. -/
+example : search pairs (sql "SELECT group_concat(id) FROM (SELECT id,x FROM t ORDER BY x)")
+    [[[.text [52,44,50,44,51,44,49]]]] 64 = some (.found true) := by decide +kernel
+
 
 end NestedChoiceCases

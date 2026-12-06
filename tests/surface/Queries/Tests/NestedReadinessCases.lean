@@ -140,4 +140,11 @@ example : readiness small ((sql r"SELECT 1 UNION ALL SELECT x FROM
 example : readiness mixed (sql r"SELECT x FROM (SELECT x FROM t LIMIT 1) WHERE x > 0
     UNION ALL SELECT sum(x) FROM t WHERE x > 0 LIMIT 1") = some (some .may) := by decide +kernel
 
+/-- A materialized UNION reads its failing right aggregate. An EXCEPT with an empty
+left side skips the right aggregate even when its ending depends on the input order. -/
+example : readiness large (sql "SELECT 0 UNION SELECT sum(x) FROM t") =
+    some (some (.overflow false)) ∧
+    readiness mixed (sql "SELECT 0 WHERE 0 EXCEPT SELECT sum(x) FROM t") =
+      some (some .done) := by decide +kernel
+
 end NestedReadinessCases

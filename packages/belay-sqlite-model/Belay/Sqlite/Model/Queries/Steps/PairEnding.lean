@@ -69,8 +69,11 @@ private theorem RunEnd.mem_alternatives (e : RunEnd) (r : NestedResult)
     cases eq
     simp [alternatives, h, (law valid).1]
 
-/-- When both operands supply rankings and the left size is independent of valid choices,
-the two-term ending describes every valid compound run. The summary checks each possible
+/-- Assume the window binds, there are as many summaries as results, and each result has
+a ranking. Each definite operand summary must guarantee its result. Each valid ranked left
+result must have the supplied size when one is available. If the pair summary gives a
+definite ending, each valid run has that ending and success supplies a ranking. An uncertain
+summary requires nothing. The summary checks each possible
 pair of endings. The demand law uses only those endings and the left size. -/
 theorem Compound.pairEnding_guarantees (ctx : EvalContext) (q : Query) (cmp : Compound)
     (outer : List Value) (summaries : List (Option RunEnd)) (results : List (Option NestedResult))

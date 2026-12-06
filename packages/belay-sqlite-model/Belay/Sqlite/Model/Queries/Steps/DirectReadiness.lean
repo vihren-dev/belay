@@ -5,8 +5,9 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model.Resolved
 
-/-- If the summaries of each reached operand fix its ending and any supplied row count,
-the direct demand calculation gives the ending of the same chain. Induct on the chain:
+/-- For each index in the chain, assume that each definite ending agrees with the run
+and each supplied count equals its row count. Missing or uncertain endings impose no ending
+condition. If the summary returns a definite ending, the chain has that ending. Induct on the chain:
 a full window skips its suffix and a successful operand advances the counters. -/
 theorem directSummary_correct (ctx : EvalContext) (outer : List Value)
     (read : Nat → Option RunEnd × Option Nat) (count : WindowCount) (indices : List Nat)
@@ -72,8 +73,10 @@ theorem Occurrences.listedSize_correct (ctx : EvalContext) (db : Database)
       exact Occurrences.firstRows_length ctx db initial _ _ _ fixed ran valid ranking
     | succ i => exact ih c.2.2 i size ran
 
-/-- If direct-chain demand gives a definite ending and each child supplies a ranking,
-every valid compound run gives that ending. A successful child advances the same window
+/-- Assume equal numbers of summaries and results, with a ranking for every result.
+Each supplied size must count the rows of every valid ranked result at its index.
+Each definite operand summary must guarantee its result. If direct demand gives a definite
+ending, every valid compound run gives that ending and success supplies a ranking. A successful child advances the same window
 counters in both calculations. A full window needs no later ending. -/
 theorem Compound.directEnding_guarantees (ctx : EvalContext) (q : Query) (cmp : Compound)
     (outer : List Value) (ends : List (Option RunEnd)) (results : List (Option NestedResult))
