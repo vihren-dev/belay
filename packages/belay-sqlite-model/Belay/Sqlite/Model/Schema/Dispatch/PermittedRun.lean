@@ -25,7 +25,8 @@ def Resolved.Query.permittedOn (query : Resolved.Query) (clock : Int) (counters 
   let ran := query.runOn clock counters parameters database subqueries initial
   match query.nestedAnswer subqueries context database initial ran with
   | some (.rows sample none) => some (Ranked.canon (sample.groups.map Bag.ofList))
-  | some _ => none
+  | some .refused | some .overflow | some .mismatch | some .function
+  | some (.rows _ (some _)) => none
   | none =>
     if query.coveredWith subqueries && query.readiness context database initial == .noneFails &&
         !query.listable context database initial then

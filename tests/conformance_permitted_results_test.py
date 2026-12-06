@@ -19,6 +19,10 @@ ROOT = Path(__file__).resolve().parents[1]
 PREDICT_TIMEOUT_SECONDS = 300
 """One predict run over all cases of the module."""
 
+NESTED_AGREEMENTS = {"permitted-control-derived-source", "permitted-control-common-table",
+                     "permitted-control-view", "permitted-control-compound-term"}
+"""Linked SELECT dispatch supplies the sample for these former refusal controls."""
+
 
 def test_permitted_result_verdicts_of_the_judge(runtime_root: Path) -> None:
     """Check the judge's verdict for each authored SQL case. The sample of a permitted result
@@ -37,8 +41,6 @@ def test_permitted_result_verdicts_of_the_judge(runtime_root: Path) -> None:
     assert result.returncode == 0, result.stderr
     verdicts = {record["name"]: case_verdict(record, json.loads(line))
                 for record, line in zip(records, result.stdout.splitlines(), strict=True)}
-    nested = {"permitted-control-derived-source", "permitted-control-common-table",
-              "permitted-control-view", "permitted-control-compound-term"}
-    controls = {case.name for case in authored_permitted_results.control_cases()} - nested
+    controls = {case.name for case in authored_permitted_results.control_cases()} - NESTED_AGREEMENTS
     assert {name: verdict.name for name, verdict in verdicts.items() if verdict.name != "AGREE"} == \
         dict.fromkeys(sorted(controls), "MODEL_UNSUPPORTED"), verdicts

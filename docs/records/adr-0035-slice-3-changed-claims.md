@@ -1,5 +1,9 @@
 # ADR 0035, slice 3 changed claims
 
+This implementation record of 2026-12-06 lists the public laws and SQL fixtures
+that changed when slice 3 enabled linked SELECT dispatch. It gives each change
+and its witness for review under D6 and D13.
+
 ## Refusal laws
 
 | Declaration | Old premise | New premise | Reason |
@@ -11,7 +15,7 @@ without reading a table. On a NOCASE text column containing 'a' and 'A',
 `SELECT DISTINCT x FROM (SELECT x FROM t)` gives a permitted output with sample 'a'.
 SQLite 3.51.0 returns 1 and 'a', respectively.
 
-## Changed claims under D13 kind (i)
+## A block result law that missed an error
 
 | Declaration | Old premise and conclusion | New premise and conclusion | Reason |
 | --- | --- | --- | --- |

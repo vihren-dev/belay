@@ -104,7 +104,7 @@ def statementOutput (clock : Int) (parameters : List Value) (statement : Resolve
       match query.nestedAnswer subqueries context before.database none ran with
       | some (.rows sample _) => some ⟨query.names, sample.groups.flatten, none⟩
       | none => ran.map fun pair => ⟨query.names, pair.2.rows, none⟩
-      | some _ => none
+      | some .refused | some .overflow | some .mismatch | some .function => none
     else if (overflow && query.groupBy.isEmpty) || functionFailure || mismatch then
       some ⟨query.names, [], none⟩
     else none

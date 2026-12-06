@@ -91,7 +91,7 @@ def Query.described (q : Query) (clock : Int) (counts : Counters) (params : List
   let ran := q.runOn clock counts params db subs initial
   match q.nestedAnswer subs ctx db initial ran with
   | some .refused => false
-  | some _ => true
+  | some .overflow | some .mismatch | some .function | some (.rows ..) => true
   | none => q.readyWith subs ctx ran
 
 end Belay.Sqlite.Model.Resolved

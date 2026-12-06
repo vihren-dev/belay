@@ -5,10 +5,7 @@ import Belay.Sqlite.Model.Queries.Steps.NestedReadinessLaws
 import Belay.Sqlite.Model.Queries.Steps.BlockListing
 import Belay.Sqlite.Model.Schema.Dispatch.NestedAgreement
 set_option doc.verso true
-/-! The producer of the output {lit}`Output.permitted` (ADR 0035, D9): a query that the meaning
-covers, that the readiness check says no certificate fails, and whose results the model does not
-list, gives the canonical result of the default run as a sample. The laws show that the meaning
-permits the sample, and that a listable or uncovered query gives no sample. -/
+/-! Soundness and absence of permitted samples for SELECT statements. -/
 namespace Belay.Sqlite.Model
 open Belay.Sqlite.Model.Bags
 /-- If a block over base sources has a clean expression list and the readiness check says
@@ -28,9 +25,12 @@ theorem Resolved.Query.meaning_of_noneFails {context : Resolved.EvalContext}
     (Resolved.Query.meaningOn_rankedRun simple
       (Resolved.Query.binds_of_run context _ {} simple (good {} v).2.2) v)⟩
 
-/-- A permitted output has the canonical form of a ranking of the query when an empty list
-of resolved queries implies an expression-free root. The output requires an empty list and
-readiness for every certificate. The default block law then gives its ranking. -/
+/-- Suppose the root has no expression subquery whenever the subquery list is empty.
+For every sample returned by {name}`Resolved.Query.permittedOn`, the query meaning permits
+a ranking whose canonical form equals that sample. Without a sample this requires nothing.
+For a block, {name}`Resolved.Query.meaning_of_noneFails` gives the default ranking.
+For a linked answer, {name}`Resolved.LinkedRoot.readiness_run` gives the successful sample
+run and {name}`Resolved.LinkedRoot.sound` puts its ranking in the meaning. -/
 theorem Resolved.Query.permittedOn_sound {query : Resolved.Query} {clock : Int}
     {counters : Counters} {parameters : List Value} {database : Database}
     {subqueries : List Resolved.Query} {initial : Option Database} {sample : Ranked (List Value)}

@@ -24,7 +24,8 @@ def Resolved.Query.possibleOn (query : Resolved.Query) (clock : Int) (counters :
   let ran := query.runOn clock counters parameters database subqueries initial
   match query.nestedAnswer subqueries context database initial ran with
   | some (.rows _ (some ranking)) => some [ranking.canon]
-  | some _ => none
+  | some .refused | some .overflow | some .mismatch | some .function
+  | some (.rows _ none) => none
   | none => (query.source context database initial).bind fun source =>
       (query.bindWindow parameters).map fun bound => bound.possibleResults context source.rows
 
