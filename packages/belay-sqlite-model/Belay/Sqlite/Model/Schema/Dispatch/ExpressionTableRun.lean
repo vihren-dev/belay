@@ -92,8 +92,8 @@ def ExpressionRoot.sample {q : Query} (root : ExpressionRoot q) : root.Cert :=
 
 /-- Run the statement at the raw statement depth. Each structural child consumes one level.
 With no expression bodies and an empty aggregate scope, run the tree in the caller's context
-without lower levels to give the structural result. Inherited slots belong to the root.
-Use the level contexts in that case so each child starts with fresh slots. -/
+without lower levels to give the structural result. Otherwise, run the root in the first level
+context with the caller's aggregate slots. Each child starts with fresh slots. -/
 def ExpressionRoot.run {q : Query} (root : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) (c : root.Cert) : Option NestedResult :=
   if root.expansion.bodies.isEmpty && base.aggregates.isEmpty then
