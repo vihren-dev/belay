@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.SourceAgreement
+import Belay.Sqlite.Model.Schema.Dispatch.NestedAgreement
 
 /-! Focused checks of the source agreement contract: absence, shape and pragma observations. -/
 

@@ -68,14 +68,16 @@ private theorem clock_after_unique (result : SqlRun Nat) :
   rfl
 
 /-- The clock-writing migration weakly preserves the constant query at this context.
-This is a nonvacuous preservation claim, checked over the actual and every branch. -/
+This is a nonvacuous preservation claim, checked over the actual and every branch.
+Proof sketch: kernel evaluation compares the two actual observations; the unique
+branches give the same observed set. -/
 theorem clock_weak_preservation : Migration.Domain clockWrite (fun _ => True) initial ∧
     Migration.PreservesAt clockWrite (fun _ => True) one initial := by
   refine ⟨⟨True.intro, by decide +kernel⟩, ?_⟩
   intro _
   apply observationProfile_eq_iff.mpr
   constructor
-  · rfl
+  · decide +kernel
   · intro observed
     change (∃ result, one.Branch initial.clock initial.index initial.connection result ∧ _) ↔
       (∃ result, (Migration.after clockWrite one).Branch initial.clock initial.index initial.connection result ∧ _)
