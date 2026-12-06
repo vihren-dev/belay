@@ -30,10 +30,11 @@ def ExpressionReader.first? : (k : ExpressionReader) → k.Pick → Option (List
   | .membership, _ | .existence, _ => none
 
 /-- Run this descriptor on its normalized prefix at the supplied depths, deepest remaining
-fuel first. Only the levels this body can reach are needed. -/
+fuel first. A stack shorter than the required height plus one gives no result. -/
 def ExpressionBody.run (b : ExpressionBody) (levels : List EvalContext) (db : Database)
     (initial : Option Database) (cells : Option (List Value)) (cert : b.tree.Cert) :
     Option NestedResult := do
+  guard (b.height + 1 ≤ levels.length)
   let ctx :: rest := levels.drop (levels.length - (b.height + 1)) | none
   (b.tree.run ctx db initial cert (some (cells.getD [])) (some rest)).head?.join
 

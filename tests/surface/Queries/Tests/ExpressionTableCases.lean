@@ -145,12 +145,13 @@ example :
   decide +kernel
 
 /-- The raw and selected readers both charge an expression edge, then a derived source, then
-the scalar in that source. Sufficient fuel gives the same row at every later depth. -/
+the scalar in that source. At depth two the raw lookup gives NULL. The table lookup has
+too few levels for the body, so it supplies no rows. At depth three both give seven. -/
 example :
     let s := sql "SELECT (SELECT v FROM (SELECT (SELECT 7) AS v))"
     let rows := fun n => (lookups s n).map fun (a,b) => (a.rows, b.rows)
     rows 0 = some ([], []) ∧ rows 1 = some ([], []) ∧
-    rows 2 = some ([[.null]], [[.null]]) ∧
+    rows 2 = some ([[.null]], []) ∧
     rows 3 = some ([row 7], [row 7]) ∧ rows 4 = rows 3 := by decide +kernel
 
 /-- The scan order overflows before the final negative value. The ordinary source has one row. -/

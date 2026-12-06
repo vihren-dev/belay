@@ -51,19 +51,24 @@ def Query.blockOccurrenceMeaning (ctx : EvalContext) (db : Database) (initial : 
 
 /-- Give each occurrence its meaning as a function of its enclosing cells. A derived block
 with a bound zero limit permits the empty ranking without a child witness. All other source
-and operand binds require a permitted child result. -/
+and operand binds require a permitted child result. A supplied stack gives each child its
+next context. An exhausted stack permits only an empty ranking for each child. -/
 def Occurrences.meanings (ctx : EvalContext) (db : Database) (initial : Option Database) :
-    Occurrences → Option (List Value) → List (ND (Ranked (List Value)))
-  | .nil, _ => []
-  | .cons q cs ss, outer =>
+    Occurrences → Option (List Value) → (below : Option (List EvalContext) := none) →
+      List (ND (Ranked (List Value)))
+  | .nil, _, _ => []
+  | .cons q cs ss, outer, below =>
     let cells := outer.elim [] fun row =>
       row.take q.outer ++ List.replicate (q.outer - row.length) .null
-    let children := cs.meanings ctx db initial (some cells)
+    let children := match below with
+      | none => cs.meanings ctx db initial (some cells) none
+      | some [] => cs.queries.map fun _ => pure []
+      | some (next :: rest) => cs.meanings next db initial (some cells) (some rest)
     let meaning := match q.compound with
       | some cmp => cmp.occurrenceMeaning ctx q cells children
       | none => q.blockOccurrenceMeaning ctx db initial
           ⟨Bag.ofList [cells], cells.length, .none, cells⟩ children
-    meaning :: ss.meanings ctx db initial outer
+    meaning :: ss.meanings ctx db initial outer below
 
 /-- The permitted rankings of a linked SELECT on the current and optional initial databases.
 Each reference to a derived table or a compound operand can choose its own result. -/
