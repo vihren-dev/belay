@@ -24,13 +24,6 @@ theorem selectFirst_perm {α : Type} [DecidableEq α] (rows : List α) (pick : O
     · exact (List.perm_cons_erase ‹x ∈ rows›).symm
     · exact .refl _
 
-/-- For either polarity and any affinity and collation, permuting the candidates preserves
-{name}`inValue`. A permutation preserves emptiness and both existential tests. -/
-theorem inValue_perm (a : Option Affinity) (c : Collation) (negated : Bool) (x : Value)
-    {xs ys : List Value} (h : xs.Perm ys) :
-    inValue a c negated x xs = inValue a c negated x ys := by
-  simp only [inValue, h.isEmpty_eq, h.any_eq]
-
 /-- Recover the optional scalar choice. Other readers leave the input in its original order. -/
 def ExpressionReader.first? : (k : ExpressionReader) → k.Pick → Option (List Value)
   | .scalar, picked => picked
