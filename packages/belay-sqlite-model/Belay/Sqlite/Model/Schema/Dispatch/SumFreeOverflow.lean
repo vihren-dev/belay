@@ -9,23 +9,6 @@ calls no {lit}`SUM` ({lit}`Query.sumFree`). Each other aggregate call never over
 
 namespace Belay.Sqlite.Model.Resolved
 
-/-- Whether an aggregate call is a {lit}`SUM` call. For example,
-{lean}`(Aggregate.sum (.column 0)).isSum` is true and {lean}`Aggregate.countRows.isSum` is false. -/
-def Aggregate.isSum : Aggregate → Bool
-  | .sum _ => true
-  | .countRows | .count _ | .min .. | .max .. | .avg _ | .jsonGroupArray .. | .jsonGroupObject ..
-  | .groupConcat .. | .total _ => false
-
-/-- Whether no call that {name}`Query.overflowExits` reads is a {lit}`SUM` call: no call of
-{name}`Query.aggregates` and no aggregate result column is a {lit}`SUM` call
-({name}`Aggregate.isSum`). A query that is not an aggregate query can still have such a call in its
-fields; the test reads the fields only. -/
-def Query.sumFree (query : Query) : Bool :=
-  query.aggregates.all (!·.isSum) &&
-    query.columns.all fun
-      | .aggregate call => !call.isSum
-      | .scalar _ => true
-
 /-- For each context, group and aggregate call that is not a {lit}`SUM` call: the overflow case
 of the call over the group ({name}`Aggregate.overflowExit`) is {lean}`some RangeExit.never`.
 Proof sketch: a case split on the call; the hypothesis excludes {lit}`SUM`, and every other call

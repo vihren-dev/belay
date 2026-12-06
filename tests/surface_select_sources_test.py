@@ -57,10 +57,11 @@ def test_derived_cases(runtime_root: Path, tmp_path: Path) -> None:
     `customer_id` of each big order, through one rule for the inner query. The instances show a derived
     column that is NULL although its source column is NOT NULL, and a derived table with LIMIT 1 and no
     ORDER BY, for which the model describes no result. The linked certificate check verifies
-    the LIMIT and group_concat choices against the stored scan order."""
+    the LIMIT and group_concat choices against the stored scan order. The readiness examples
+    check the endings when each valid order succeeds, overflows or changes operand demand."""
     check_module_chain(runtime_root, tmp_path, (("SelectGroupSupport", 0), ("SelectJoinSupport", 0),
                        ("SelectJoinCases", 3), ("SelectDerivedSupport", 3), ("SelectDerivedCases", 4),
-                       ("NestedChoiceCases", 0)),
+                       ("NestedChoiceCases", 0), ("NestedReadinessCases", 0)),
                        timeout=120)
 
 

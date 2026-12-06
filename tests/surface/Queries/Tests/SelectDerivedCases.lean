@@ -49,7 +49,8 @@ theorem derived_big (db : Database) (env : Env) (schema : db.HasCatalog shop) :
     (db.run (query derivedScript rfl) env).returnsLists fun rows => rows.Perm (bigCustomers db) :=
   have run := big_run db (Database.table_of_findTable db.raw _ _ _ (shop_found db schema).2)
   derived_returns shop bigQuery derivedScript rfl _ rfl (by decide +kernel)
-    (by unfold Resolved.Statement.Calm; decide +kernel) db env schema _ run.1 run.2.1 run.2.2.1 run.2.2.2 _
+    (by unfold Resolved.Statement.Calm; decide +kernel) db env schema _ run.1 run.2.1
+    run.2.2.1 run.2.2.2 (by intro h; cases h) _
     fun _ perm => perm_bigCustomers db perm
 
 /-- A17 with a common table expression: for every database with the catalog of {name}`shop` and
@@ -60,7 +61,8 @@ theorem cte_big (db : Database) (env : Env) (schema : db.HasCatalog shop) :
     (db.run (query cteScript rfl) env).returnsLists fun rows => rows.Perm (bigCustomers db) :=
   have run := big_run db (Database.table_of_findTable db.raw _ _ _ (shop_found db schema).2)
   derived_returns shop bigQuery cteScript rfl _ rfl (by decide +kernel)
-    (by unfold Resolved.Statement.Calm; decide +kernel) db env schema _ run.1 run.2.1 run.2.2.1 run.2.2.2 _
+    (by unfold Resolved.Statement.Calm; decide +kernel) db env schema _ run.1 run.2.1
+    run.2.2.1 run.2.2.2 (by intro h; cases h) _
     fun _ perm => perm_bigCustomers db perm
 
 /-- A17 with a view: for every database with the catalog of {name}`shopView` and every
@@ -74,7 +76,8 @@ theorem view_big (db : Database) (env : Env) (schema : db.HasCatalog shopView) :
     decide +kernel
   have run := big_run db (Database.table_of_findTable db.raw _ _ _ orders)
   derived_returns shopView bigQuery viewScript rfl _ rfl (by decide +kernel)
-    (by unfold Resolved.Statement.Calm; decide +kernel) db env schema _ run.1 run.2.1 run.2.2.1 run.2.2.2 _
+    (by unfold Resolved.Statement.Calm; decide +kernel) db env schema _ run.1 run.2.1
+    run.2.2.1 run.2.2.2 (by intro h; cases h) _
     fun _ perm => perm_bigCustomers db perm
 
 /-- A17 contrast: on {name}`partial_` the derived table gives the {lit}`customer_id` 1 and NULL of

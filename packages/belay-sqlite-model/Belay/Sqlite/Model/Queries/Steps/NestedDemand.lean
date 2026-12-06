@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model.Queries.Steps.BlockMeaning
+import Belay.Sqlite.Model.Queries.Steps.ReadinessLaws
 import Belay.Sqlite.Model.Schema.Dispatch.NestedRun
 
 set_option doc.verso true
@@ -6,6 +7,31 @@ set_option doc.verso true
 /-! Failure and row agreement for the direct reader of a derived source. -/
 
 namespace Belay.Sqlite.Model.Resolved
+
+/-- On fixed source rows, when {name}`Query.readinessOn` answers, each certificate that
+arranges its aggregate groups gives the same block ending as the sample. The fault and
+mismatch are independent of the choices. Readiness fixes overflow unless mismatch already
+determines the ending. -/
+theorem Query.sameEnding_of_readinessOn {ctx : EvalContext} {q : Query} {src : SourceRows}
+    (answered : q.readinessOn ctx src ≠ .refused) {c : BlockCertificate}
+    (valid : c.ArrangesGroups) :
+    (q.run ctx src.rows c).blockEnding q src = (q.run ctx src.rows).blockEnding q src := by
+  obtain ⟨fault, mismatch⟩ := q.run_fault_mismatch ctx src.rows c
+  simp only [QueryRun.blockEnding, fault, mismatch]
+  cases h : q.overflowOn ctx src.rows with
+  | some b =>
+    have sample := BlockCertificate.arrangesGroups_of_valid
+      (BlockCertificate.valid_default ctx q src.rows)
+    rw [q.overflow_of_overflowOn h valid, q.overflow_of_overflowOn h sample]
+  | none =>
+    unfold readinessOn readinessWith at answered
+    rw [h] at answered
+    split at answered
+    · contradiction
+    · split at answered
+      · rename_i bad
+        simp_all
+      · contradiction
 
 /-- A block with a derived source and a bound zero limit returns no groups and ends
 successfully for every child computation. The window branch returns before the source fold. -/

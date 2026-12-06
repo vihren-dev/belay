@@ -1,0 +1,131 @@
+import Belay.Sqlite.Model.Schema.Dispatch.NestedReadiness
+import Belay.Sqlite.Model.Queries.Steps.NestedRootLaws
+import Belay.Sqlite.Model.Queries.Steps.NestedDemand
+import Belay.Sqlite.Model.Queries.Evaluation.QueryPlainLaws
+import Belay.Sqlite.Model.Queries.Evaluation.ExprCongruence
+import Belay.Sqlite.Model.Schema.Dispatch.SumFreeOverflow
+
+set_option doc.verso true
+
+namespace Belay.Sqlite.Model.Resolved
+
+/-- On each row an expression with neither a fallible call nor a subquery has no fault.
+Replace the unused subquery reader by a quiet reader and apply the plain-expression law. -/
+theorem Expr.fault_without_subqueries (ctx : EvalContext) (row : List Value) (e : Expr)
+    (plain : e.any Expr.isFallibleCall = false) (clean : e.any Expr.namesSubquery = false) :
+    (e.evaluate ctx row).2 = .none := by
+  let other := { ctx with subqueries := (EvalContext.plain ctx.clock).subqueries }
+  have eq := Expr.evaluate_congr ctx other row row Expr.namesSubquery
+    (fun node ok => by cases node <;> simp_all [Expr.namesSubquery, Expr.ReadsAgree, other])
+    e clean
+  rw [eq.1]
+  exact e.fault_of_plain_at other row (fun _ => ⟨rfl, rfl, rfl⟩) plain
+
+/-- On any faultless source, a bound noncompound block that passes the safety test ends
+successfully for every certificate with valid aggregate arrangements. The expression test
+rules out faults on every row and the sum test rules out overflow in every order. -/
+theorem Query.blockEnding_of_safe (ctx : EvalContext) (q bound : Query) (src : SourceRows)
+    (c : BlockCertificate) (simple : q.compound = none)
+    (binds : q.bindWindow ctx.parameters = some bound) (safe : bound.safeOnAnyRows = true)
+    (quiet : src.fault = .none) (valid : c.ArrangesGroups) :
+    (q.run ctx src.rows c).blockEnding q src = .done := by
+  simp only [safeOnAnyRows, Bool.and_eq_true] at safe
+  have expr := fun e h => Bool.and_eq_true_iff.mp (List.all_eq_true.mp safe.2 e h)
+  have plain := List.all_eq_true.mpr (fun e h => (expr e h).1)
+  have fault := fun row (_ : row ∈ [] :: src.rows) e h =>
+    Expr.fault_without_subqueries ctx row e (by simpa using (expr e h).1)
+      (by simpa using (expr e h).2)
+  have overflow := Query.fails_of_overflowOutcome
+    (bound.overflowOutcome_of_sumFree (context := ctx) safe.1 src.rows) valid
+  simp [run, simple, binds, QueryRun.blockEnding, overflow, quiet,
+    bound.mustFail_of_faultless ctx src.rows fault,
+    bound.mayFail_of_faultless ctx src.rows plain fault, Fault.join]
+
+/-- Every certificate has an available result. Whenever the choices of that result pass,
+its ending is the given ending and a successful ending supplies a ranking. -/
+def RunEnd.Guarantees (e : RunEnd) (o : Option NestedResult) : Prop :=
+  ∃ r, o = some r ∧ (r.valid = true → r.ending = e ∧ (e = .done → r.hasRanking = true))
+
+/-- On fixed source inputs, a definite leaf ending applies to every valid block choice.
+The block readiness law fixes the ending. Success requires a bound window. -/
+theorem Query.leafEnding_guarantees (ctx : EvalContext) (db : Database)
+    (initial : Option Database) (q : Query) (seed : SourceRows) (c : BlockCertificate)
+    (simple : q.compound = none) (read : q.skipsDerived ctx = false)
+    (direct : ((q.bindWindow ctx.parameters).isNone && q.directProjection) = false)
+    (known : q.leafEnding ctx db initial seed ≠ .may) :
+    (q.leafEnding ctx db initial seed).Guarantees
+      (q.runBlockOccurrences ctx db initial seed c fun _ => []) := by
+  unfold leafEnding at known ⊢
+  cases h : q.joinOccurrences ctx db initial q.sources [] seed with
+  | none => simp [h] at known
+  | some joined =>
+    cases joined with
+    | error _ => simp [h] at known
+    | ok src =>
+      simp only [h] at known ⊢
+      split at known <;> try contradiction
+      rename_i answered
+      have ready : q.readinessOn ctx src ≠ .refused := by simpa [readinessOn] using answered
+      simp [RunEnd.Guarantees, runBlockOccurrences, read, direct, h, answered]
+      intro valid
+      have v := BlockCertificate.arrangesGroups_of_valid
+        ((BlockCertificate.valid_iff ..).mp (show c.valid ctx q src.rows = true from valid))
+      refine ⟨q.sameEnding_of_readinessOn ready v, ?_⟩
+      intro done_
+      cases hb : q.bindWindow ctx.parameters with
+      | some b => simp
+      | none => simp [run, simple, hb, QueryRun.blockEnding] at done_
+
+/-- A parent with one derived source can read its successful child on arbitrary rows
+when the bound block passes the safety test. A failed child forwards only its demand
+ending. The block validity flag includes the child flag in both branches. -/
+theorem Query.singleSource_guarantees (ctx : EvalContext) (db : Database)
+    (initial : Option Database) (q child : Query) (seed : SourceRows) (c : BlockCertificate)
+    {kind : JoinKind} {i width : Nat} {cond : Option Expr}
+    (from_ : q.sources = [⟨kind, .subquery i width, cond⟩]) (simple : q.compound = none)
+    (quiet : seed.fault = .none) (read : q.skipsDerived ctx = false)
+    (direct : ((q.bindWindow ctx.parameters).isNone && q.directProjection) = false)
+    {ending e : RunEnd} {o : Option NestedResult} (childRun : ending.Guarantees o)
+    (claimed : q.singleSourceEnding ctx child ending = some e) :
+    e.Guarantees (q.runBlockOccurrences ctx db initial seed c fun _ => [(child, o)]) := by
+  obtain ⟨r, rfl, validChild⟩ := childRun
+  let src : SourceRows := { seed with
+    rows := joinRows ctx seed.width seed.rows ⟨kind, .subquery i width, cond⟩ width
+      r.groups.flatten seed.outer
+    width := seed.width + width }
+  have finish (v : r.valid = true) := validChild v
+  cases h : q.derivedEnding child r.ending <;>
+    simp [RunEnd.Guarantees, runBlockOccurrences, read, direct, from_, joinOccurrences, h]
+  all_goals intro valid
+  case done =>
+    intro localValid
+    have childFacts := finish valid
+    have done_ : ending = .done := by
+      rw [childFacts.1] at h
+      by_cases bad : ending = .done
+      · exact bad
+      simp [derivedEnding, bad] at h
+      split at h <;> contradiction
+    subst ending
+    unfold singleSourceEnding at claimed
+    cases hb : q.bindWindow ctx.parameters with
+    | none => simp [hb] at claimed
+    | some bound =>
+      simp only [hb, beq_self_eq_true, ↓reduceIte, bind, Option.bind] at claimed
+      split at claimed <;> try contradiction
+      rename_i safe
+      cases claimed
+      exact ⟨q.blockEnding_of_safe ctx bound src c simple hb safe quiet
+        (BlockCertificate.arrangesGroups_of_valid ((BlockCertificate.valid_iff ..).mp localValid)),
+        by simp [childFacts.2 rfl]⟩
+  all_goals
+    have facts := finish valid
+    rw [facts.1] at h
+    have nonzero : ending ≠ .done := by
+      intro done_
+      simp [done_, derivedEnding] at h
+    simp [singleSourceEnding, nonzero, h] at claimed
+    cases claimed
+    simp
+
+end Belay.Sqlite.Model.Resolved

@@ -40,8 +40,9 @@ theorem Bags.Ranked.window_of_wholeWindow {α : Type} (gs : Ranked α) (skip : N
 
 namespace Resolved
 
-/-- If the child rankings used by the certainty test describe all child choices, a
-successful block test describes all its choices. Apply the join law on the actual source
+/-- For a noncompound query, suppose the child meanings select exactly the ranking list
+whenever the child test returns one. Then a successful block test describes all its
+choices. Apply the join law on the actual source
 rows and the block listing law on the bound window. A zero window skips the joins. -/
 private theorem Query.onlyBlockRanking_eq (ctx : EvalContext) (db : Database)
     (initial : Option Database) (q : Query) (block : q.compound = none) (seed : SourceRows)

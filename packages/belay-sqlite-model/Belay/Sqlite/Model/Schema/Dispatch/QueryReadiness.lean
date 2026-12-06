@@ -55,6 +55,23 @@ def Query.overflowExits (context : EvalContext) (query : Query) (group : List (L
       | .aggregate call => some (call.overflowExit context group)
       | .scalar _ => none
 
+/-- Whether an aggregate call is a {lit}`SUM` call. For example,
+{lean}`(Aggregate.sum (.column 0)).isSum` is true and {lean}`Aggregate.countRows.isSum` is false. -/
+def Aggregate.isSum : Aggregate → Bool
+  | .sum _ => true
+  | .countRows | .count _ | .min .. | .max .. | .avg _ | .jsonGroupArray .. | .jsonGroupObject ..
+  | .groupConcat .. | .total _ => false
+
+/-- Whether no call that {name}`Query.overflowExits` reads is a {lit}`SUM` call: no call of
+{name}`Query.aggregates` and no aggregate result column is a {lit}`SUM` call
+({name}`Aggregate.isSum`). A query that is not an aggregate query can still have such a call in its
+fields; the test reads the fields only. -/
+def Query.sumFree (query : Query) : Bool :=
+  query.aggregates.all (!·.isSum) &&
+    query.columns.all fun
+      | .aggregate call => !call.isSum
+      | .scalar _ => true
+
 /-- The overflow of a query that is not compound over its source rows ({name}`Query.fails`), for
 each valid arrangement of the calls:
 - {lean}`some false` for a query that is not an aggregate query, or that has {lit}`LIMIT 0`;

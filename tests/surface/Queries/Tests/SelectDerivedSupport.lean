@@ -87,11 +87,22 @@ theorem big_run (db : Database) (orders : db.raw.table 1 = some { shape := order
   rw [output, kept]
   simp [bigRows, orderRows, Resolved.outerCells, bigQuery]
 
+/-- On an aggregate child, every valid linked run of the projection succeeds and gives
+a permutation of the claimed rows. The condition requires nothing for a nonaggregate
+child or a failed link. -/
+def AggregateReturns (q : Resolved.Query) (db : Database) (rows : List (List Value)) : Prop :=
+  q.aggregate = true → ∀ root, derivedQuery.link? [q] = some root →
+    let ctx := Resolved.statementContext 0 {} [] db.raw [q]
+    ∀ c, root.tree.Valid ctx db.raw none c none →
+      ∃ r, root.run ctx db.raw none c = some r ∧ r.ending = .done ∧
+        r.groups.flatten.Perm (rows.map fun row => [cell 0 row])
+
 /-- Derived result rule: for every catalog, inner query, script that resolves to
 {name}`derivedQuery` with the inner query as its one subquery, database with the catalog,
 environment, rows {lit}`inner` and property {lit}`Q` of a list of rows: when the statement is
 calm, the run of the inner query as subquery 0 of the statement with no values, for the empty
-outer row, has the rows {lit}`inner`, no fault, ends done and has certain complete rows, and every
+outer row, has the rows {lit}`inner`, no fault, ends done and has certain complete rows,
+{name}`AggregateReturns` holds on those rows, and every
 permutation of the first cell of each row of {lit}`inner` has {lit}`Q`, the script returns a
 result, and each list of rows that SQLite may give for it has {lit}`Q` ({name}`Run.returnsLists`). Proof sketch: {name}`Resolved.Query.source_derived` gives the source rows,
 then {name}`Run.query_returnsResult_faultless` and
@@ -106,6 +117,7 @@ theorem derived_returns (catalog : Database) (innerQuery : Resolved.Query) (scri
     (clean : ((Resolved.EvalContext.statement [] db.raw [innerQuery]).subqueries 0 []).fault = .none)
     (ended : ((Resolved.EvalContext.statement [] db.raw [innerQuery]).subqueries 0 []).ending = .done)
     (certain : ((Resolved.EvalContext.statement [] db.raw [innerQuery]).subqueries 0 []).sourceCertain = true)
+    (_stable : AggregateReturns innerQuery db inner)
     (property : List (List Value) → Prop)
     (holds : ∀ result, result.Perm (inner.map fun row => [cell 0 row]) → property result) :
     (db.run (query script one) env).returnsLists property := by
