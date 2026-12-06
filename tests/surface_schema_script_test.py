@@ -68,6 +68,11 @@ def test_schema_laws_on_concrete_databases_agree_with_pinned_sqlite(runtime_root
             assert expected in line, (name, line, expected)
 
 
+def test_writes_use_raw_subquery_certainty(runtime_root: Path, tmp_path: Path) -> None:
+    """Check INSERT, UPDATE, DELETE and the DELETE compiler on tied and certain subqueries."""
+    check_module_chain(runtime_root, tmp_path, (("SubqueryWriteChoices", 0),))
+
+
 def test_single_send_equivalence_requires_no_validity_premise(runtime_root: Path, tmp_path: Path) -> None:
     """ReplacedGeneralSend checks both directions of the singleton send iff on an arbitrary connection with only logical axioms."""
     check_module_chain(runtime_root, tmp_path, (("ReplacedGeneralSend", 1),), timeout=60)

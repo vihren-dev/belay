@@ -80,7 +80,7 @@
     "PlainInsertStepCases", "ControlSendClaims", "InsertWithRulesClaim", "ProgramWriteClaims",
     "ReturningWriteClaims", "SourceWriteClaims", "RowWriteSendClaims", "SchemaSendClaims",
     "ReplacedGeneralSend", "S6ColumnLookups", "S6RulesQuerySites", "SchemaCreateExamples",
-    "SchemaDropExamples", "SchemaScriptReplays", "SchemaStepLaws", "SqlFileProbe"
+    "SubqueryWriteChoices", "SchemaDropExamples", "SchemaScriptReplays", "SchemaStepLaws", "SqlFileProbe"
   ],
   "surfaceSelect": [
     "RowFilterCases", "CompiledSelectCases", "CompiledDeleteCases",

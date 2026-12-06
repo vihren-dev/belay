@@ -67,7 +67,7 @@ theorem runStatement_copyOf (clock : Int) (counters : Counters) (parameters : Li
   let others := ((tail.map prod).filter (fun p => !(p == prod source.scanRows))).eraseDups
   have prods : query.productions ctx database (!Resolved.Statement.collectsSource t query [] [] none) =
       some (prod source.scanRows :: others) := by
-    rw [Resolved.Query.productions_copyOf _ _ _ _ _ _ (fun _ _ => ⟨rfl, rfl, rfl⟩) src admitted, orders]
+    rw [Resolved.Query.productions_copyOf _ _ _ _ _ _ (fun _ _ => rfl) (fun _ _ => ⟨rfl, rfl⟩) src admitted, orders]
     change some ((prod source.scanRows :: tail.map prod).eraseDups) = _
     rw [List.eraseDups_cons]
   have other (p : SourceProduction) (m : p ∈ others) :

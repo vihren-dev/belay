@@ -9,32 +9,35 @@ statement that writes nothing. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
-/-- Whether no subquery of the context has a fault or uncertain rows for one outer row: for every index, the
-fault of the subquery's run for the row is {lean}`Fault.none`, and its first row and its rows are certain. An
-expression over the row reads the subqueries for that row only, so this is what its evaluation needs of them. -/
+/-- For the given outer row, every subquery index gives a faultless run. -/
 def EvalContext.QuietAt (context : EvalContext) (row : List Value) : Prop :=
-  ∀ index, (context.subqueries index row).fault = .none ∧ (context.subqueries index row).firstCertain = true ∧
+  ∀ index, (context.subqueries index row).fault = .none
+
+/-- For the given outer row, every index gives certain first and complete rows. -/
+def EvalContext.CertainAt (context : EvalContext) (row : List Value) : Prop :=
+  ∀ index, (context.subqueries index row).firstCertain = true ∧
     (context.subqueries index row).rowsCertain = true
 
-/-- For every quiet context ({name}`EvalContext.Quiet`) and row, the context is quiet at the row
-({name}`EvalContext.QuietAt`). Proof sketch: the hypothesis for the row. -/
-theorem EvalContext.Quiet.at {context : EvalContext} (quiet : context.Quiet) (row : List Value) : context.QuietAt row :=
-  fun index => quiet index row
+/-- A quiet context is quiet at each row. Apply the premise to that row. -/
+theorem EvalContext.Quiet.at {context : EvalContext} (quiet : context.Quiet) (row : List Value) :
+    context.QuietAt row := fun index => quiet index row
 
-/-- For every context, row and expression without a fallible call at any depth ({name}`Expr.isFallibleCall`,
-{name}`Expr.any`), where the subqueries of the context are quiet for the row ({name}`EvalContext.QuietAt`), the fault
-of the expression over the row in the context is {lean}`Fault.none`. Proof sketch:
-induction over the mutual expression and argument types; every node joins or softens the
-faults of its parts, which are all {lean}`Fault.none`, a subquery form has the fault of its
-subquery for the row, which is {lean}`Fault.none` when the context is quiet at the row, and a scalar function that cannot
-fail gives a value ({name}`ScalarFunction.apply_ok`). -/
-theorem Expr.fault_of_plain_at (context : EvalContext) (row : List Value) (quiet : context.QuietAt row)
-    (expression : Expr) (plain : expression.any Expr.isFallibleCall = false) :
+/-- A certain context is certain at each row. Apply the premise to that row. -/
+theorem EvalContext.Certain.at {context : EvalContext} (certain : context.Certain)
+    (row : List Value) : context.CertainAt row := fun index => certain index row
+
+/-- If the row satisfies {name}`EvalContext.QuietAt` and {name}`EvalContext.CertainAt`,
+each expression without a fallible call at any depth evaluates without a fault on the row.
+Proof sketch: induct on the expression and its arguments. The premises settle the subquery
+reads. A scalar call that cannot fail gives a value by {name}`ScalarFunction.apply_ok`. -/
+theorem Expr.fault_of_plain_at (context : EvalContext) (row : List Value)
+    (quiet : context.QuietAt row) (certain : context.CertainAt row) (expression : Expr)
+    (plain : expression.any Expr.isFallibleCall = false) :
     (expression.evaluate context row).2 = .none := by
   induction expression using Expr.rec
     (motive_2 := fun arguments => arguments.any Expr.isFallibleCall = false → (arguments.evaluate context row).2 = .none) <;>
     simp_all [Expr.any, Arguments.any, Expr.isFallibleCall, Expr.evaluate, Arguments.evaluate, Fault.join, Fault.soften,
-      EvalContext.QuietAt]
+      EvalContext.QuietAt, EvalContext.CertainAt]
   case scalar function arguments ih =>
     have safe := plain.1
     have quiet := ih
@@ -52,13 +55,14 @@ theorem Expr.fault_of_plain_at (context : EvalContext) (row : List Value) (quiet
       obtain ⟨value, ok⟩ := ScalarFunction.apply_ok _ (arguments.evaluate context row).1 safe
       simp [Expr.evaluate, ok, quiet, Fault.join, Fault.ofFunction]
 
-/-- For every context whose subqueries have no fault ({name}`EvalContext.Quiet`), row and
-expression without a fallible call at any depth ({name}`Expr.isFallibleCall`, {name}`Expr.any`),
+/-- For every context satisfying {name}`EvalContext.Quiet` and {name}`EvalContext.Certain`, each
+row and expression without a fallible call at any depth ({name}`Expr.isFallibleCall`, {name}`Expr.any`),
 the fault of the expression over the row in the context is {lean}`Fault.none`. Proof sketch:
 {name}`Expr.fault_of_plain_at`, for a context that is quiet at every row. -/
-theorem Expr.fault_of_plain (context : EvalContext) (quiet : context.Quiet) (row : List Value) (expression : Expr)
+theorem Expr.fault_of_plain (context : EvalContext) (quiet : context.Quiet)
+    (certain : context.Certain) (row : List Value) (expression : Expr)
     (plain : expression.any Expr.isFallibleCall = false) : (expression.evaluate context row).2 = .none :=
-  Expr.fault_of_plain_at context row (quiet.at row) expression plain
+  Expr.fault_of_plain_at context row (quiet.at row) (certain.at row) expression plain
 
 /-- For every context, rows and query without a fallible call in any of its expressions
 ({name}`Query.expressions`), whose expressions have no fault over the empty row and over each of the rows,
@@ -106,16 +110,17 @@ theorem Query.mustFail_of_faultless (context : EvalContext) (query : Query) (row
   · simp only [List.mem_flatMap] at member
     simp [Query.expressions, Query.keptExpressions, List.mem_flatMap, member]
 
-/-- For every context whose subqueries have no fault ({name}`EvalContext.Quiet`), all rows
+/-- For every context satisfying {name}`EvalContext.Quiet` and {name}`EvalContext.Certain`, all rows
 and every query without a fallible call in any of its expressions ({name}`Query.expressions`),
 no call of the query may fail over the rows in the context ({name}`Query.mayFail`). Proof sketch:
 {name}`Query.mayFail_of_faultless`, with {name}`Expr.fault_of_plain` for the fault of each
 expression. -/
-theorem Query.mayFail_of_plain (context : EvalContext) (quiet : context.Quiet) (query : Query) (rows : List (List Value))
+theorem Query.mayFail_of_plain (context : EvalContext) (quiet : context.Quiet)
+    (certain : context.Certain) (query : Query) (rows : List (List Value))
     (plain : query.expressions.all (!·.any Expr.isFallibleCall) = true) : query.mayFail context rows = false := by
   refine Query.mayFail_of_faultless context query rows plain fun row _ expression member => ?_
   simp only [List.all_eq_true, Bool.not_eq_true'] at plain
-  exact Expr.fault_of_plain context quiet row expression (plain expression member)
+  exact Expr.fault_of_plain context quiet certain row expression (plain expression member)
 
 /-- Faultless run rule: for every context, query that is no compound and has no window parameter,
 and rows, when no expression of the query has a fallible call, its expressions have no fault over
@@ -137,10 +142,11 @@ theorem Query.run_of_faultless (context : EvalContext) {query : Query} (single :
     Query.mustFail_of_faultless context query rows faultless,
     Query.mayFail_of_faultless context query rows plain faultless, noOverflow]
 
-/-- Quiet run rule: {name}`Query.run_of_faultless` in a context whose subqueries have no fault
-({name}`EvalContext.Quiet`), where no expression has a fault over any row. Proof sketch:
+/-- Quiet run rule: {name}`Query.run_of_faultless` in a context satisfying
+{name}`EvalContext.Quiet` and {name}`EvalContext.Certain`. Proof sketch:
 {name}`Expr.fault_of_plain` gives each expression no fault. -/
-theorem Query.run_quiet (context : EvalContext) (quiet : context.Quiet) {query : Query}
+theorem Query.run_quiet (context : EvalContext) (quiet : context.Quiet)
+    (certain : context.Certain) {query : Query}
     (single : query.compound = none) (limitParameter : query.limitParameter = none)
     (offsetParameter : query.offsetParameter = none)
     (plain : query.expressions.all (!·.any Expr.isFallibleCall) = true) {rows : List (List Value)}
@@ -150,6 +156,6 @@ theorem Query.run_quiet (context : EvalContext) (quiet : context.Quiet) {query :
   refine Query.run_of_faultless context single limitParameter offsetParameter plain
     (fun row _ expression member => ?_) noOverflow
   simp only [List.all_eq_true, Bool.not_eq_true'] at plain
-  exact Expr.fault_of_plain context quiet row expression (plain expression member)
+  exact Expr.fault_of_plain context quiet certain row expression (plain expression member)
 
 end Belay.Sqlite.Model.Resolved

@@ -51,7 +51,7 @@ theorem Resolved.Statement.Calm.faultless_nil {query : Resolved.Query} (calm : (
   have plain := calm.query_plain
   simp only [List.all_eq_true, Bool.not_eq_true'] at plain
   rw [Connection.queryContext_of_quiet connection parameters query calm.quiet]
-  exact Resolved.Expr.fault_of_plain _ (fun _ _ => ⟨rfl, rfl, rfl⟩) row expression (plain expression member)
+  exact Resolved.Expr.fault_of_plain _ (fun _ _ => rfl) (fun _ _ => ⟨rfl, rfl⟩) row expression (plain expression member)
 
 /-- Faultless rule: for every connection, values, calm statement of a query with subqueries, where
 the query is no compound and its window binds to the query {lit}`bound` with the values

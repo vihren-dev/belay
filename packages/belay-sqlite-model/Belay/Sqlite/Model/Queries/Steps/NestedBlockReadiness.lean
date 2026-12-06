@@ -19,7 +19,7 @@ theorem Expr.fault_without_subqueries (ctx : EvalContext) (row : List Value) (e 
     (fun node ok => by cases node <;> simp_all [Expr.namesSubquery, Expr.ReadsAgree, other])
     e clean
   rw [eq.1]
-  exact e.fault_of_plain_at other row (fun _ => ⟨rfl, rfl, rfl⟩) plain
+  exact e.fault_of_plain_at other row (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) plain
 
 /-- On any faultless source, a bound noncompound block that passes the safety test ends
 successfully for every certificate with valid aggregate arrangements. The expression test

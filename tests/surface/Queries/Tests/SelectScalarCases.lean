@@ -50,7 +50,8 @@ theorem amount_run (db : Database) (schema : db.HasCatalog shop) (outer : List V
   have plain : amountQuery.expressions.all (!·.any Resolved.Expr.isFallibleCall) = true := by decide +kernel
   have run := Resolved.Query.subqueryRun_of_faultless (Resolved.EvalContext.bound []) db.raw outer none rfl rfl rfl
     (Resolved.Query.sourceAfter_first _ db.raw none amountQuery 1 _ outer rfl (orders_present db schema)) rfl plain
-    (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet []) row expression
+    (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet [])
+      (Resolved.EvalContext.bound_certain []) row expression
       (by simpa using List.all_eq_true.mp plain expression member))
     (by simp [Resolved.Query.fails, amountQuery])
     (by simp [Resolved.Query.distinctRowsCertain, amountQuery])

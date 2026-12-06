@@ -71,7 +71,7 @@ theorem supportedSqlFrom_noWrites (guard : NoWrites (script.map (·.1)))
                   source.rows = true <;>
                 simp [Resolved.Query.run, single_select, window, Resolved.Query.mayFail_of_plain
                     { Resolved.EvalContext.plain (state.clock position) with parameters, counters :=
-                      {} } (fun _ _ => ⟨rfl, rfl, rfl⟩)
+                      {} } (fun _ _ => rfl) (fun _ _ => ⟨rfl, rfl⟩)
                     bound _ boundPlain, must]
           have settled : query.distinctSettled { Resolved.EvalContext.plain (state.clock position)
               with parameters, counters := {} } source.rows = true := by

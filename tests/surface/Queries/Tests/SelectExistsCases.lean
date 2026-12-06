@@ -127,6 +127,7 @@ example :
   have run := Resolved.Query.subqueryRun_of_faultless ctx sortKeys.raw [] none
     (query := distinctByG) (source := source) rfl rfl rfl rfl rfl plain
     (fun row _ e member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet [])
+      (Resolved.EvalContext.bound_certain [])
       row e (by simpa using List.all_eq_true.mp plain e member))
     (by decide +kernel) (by decide +kernel)
   rw [Resolved.Expr.eval_exists, Resolved.Expr.fault_exists, Resolved.EvalContext.statement_one,

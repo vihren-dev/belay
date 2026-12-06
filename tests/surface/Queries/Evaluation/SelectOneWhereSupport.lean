@@ -43,6 +43,7 @@ theorem tableOne_run (db : Database) (parameters : List Value) (name : Identifie
     (Resolved.Query.sourceAfter_first _ db.raw none _ position _ [] rfl
       (Database.table_of_findTable db.raw _ position table found)) rfl plain
     (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet parameters)
+      (Resolved.EvalContext.bound_certain parameters)
       row expression (by simpa using List.all_eq_true.mp plain expression member))
     (by simp [Resolved.Query.fails, Resolved.Query.simple])
     (by simp [Resolved.Query.distinctRowsCertain, Resolved.Query.simple])
@@ -113,7 +114,13 @@ such a run. Proof sketch: the run and the empty run past it have no fault and ce
 theorem withRows_quiet (parameters : List Value) (rows : List (List Value)) :
     ((Resolved.EvalContext.bound parameters).withRuns [{ rows, fault := .none }]).Quiet := by
   intro index row
-  cases index <;> exact ⟨rfl, rfl, rfl⟩
+  cases index <;> rfl
+
+/-- The supplied run and every missing run have both certainty flags set by definition. -/
+theorem withRows_certain (parameters : List Value) (rows : List (List Value)) :
+    ((Resolved.EvalContext.bound parameters).withRuns [{ rows, fault := .none }]).Certain := by
+  intro index row
+  cases index <;> exact ⟨rfl, rfl⟩
 
 #print axioms tableOne_run
 #print axioms whereOne_claims

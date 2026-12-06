@@ -39,6 +39,7 @@ theorem countOne_run (db : Database) (parameters : List Value) (name : Identifie
     (Resolved.Query.sourceAfter_first _ db.raw none _ position _ [] rfl
       (Database.table_of_findTable db.raw _ position table found)) rfl plain
     (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet parameters)
+      (Resolved.EvalContext.bound_certain parameters)
       row expression (by simpa using List.all_eq_true.mp plain expression member))
     (by simp [Resolved.Query.fails, Resolved.Query.countOf, Resolved.Aggregate.fails])
     (by simp [Resolved.Query.distinctRowsCertain, Resolved.Query.countOf])
@@ -97,7 +98,10 @@ theorem whereCount_claims {script : Script} {isQuery : script.isQuery = true} {d
   have value := congrArg Prod.fst same
   obtain ⟨holds, empty, notFails⟩ := whereOne_claims (isQuery := isQuery) _ parameters head db mainCondition _
     resolved (Resolved.Statement.Calm.selectOne_count position _ subCondition text mainCalm subCalm)
-    (by rw [same]; exact Resolved.Expr.fault_of_plain _ (withRows_quiet _ [[.integer _]]) [] mainCondition mainCalm.1)
+    (by
+      rw [same]
+      exact Resolved.Expr.fault_of_plain _ (withRows_quiet _ [[.integer _]])
+        (withRows_certain _ _) [] mainCondition mainCalm.1)
   exact ⟨holds.trans (by rw [Resolved.Expr.eval, Resolved.Expr.eval, value]),
     empty.trans (by rw [Resolved.Expr.eval, Resolved.Expr.eval, value]), notFails⟩
 
