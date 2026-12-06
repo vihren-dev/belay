@@ -113,4 +113,32 @@ theorem ExpressionRoot.valid_sample {q : Query} (p : ExpressionRoot q) (base : E
   simpa only [Occurrences.valid, tree, Occurrences.run, Occurrences.sample, List.all_cons,
     List.all_nil, Bool.and_true, run, sample, List.head?_cons, Option.join_some] using ok
 
+/-- Every valid statement certificate gives a ranking and ends successfully.
+An unavailable run for any valid certificate excludes universal success. -/
+def ExpressionRoot.AllSucceed {q : Query} (root : ExpressionRoot q) (ctx : EvalContext)
+    (db : Database) (initial : Option Database) : Prop :=
+  ∀ c, root.Valid ctx db initial c → ∃ r, root.run ctx db initial c = some r ∧
+    r.hasRanking = true ∧ r.ending = .done
+
+/-- Check the table and the structural choices of one statement certificate. Accept a
+successful ranking when its canonical form equals that of the requested ranking.
+Use {name}`ExpressionRoot.sample` to check the default choices. -/
+def ExpressionRoot.check {q : Query} (root : ExpressionRoot q) (ctx : EvalContext)
+    (db : Database) (initial : Option Database) (c : root.Cert) (wanted : Ranked (List Value)) :
+    Bool :=
+  c.2.valid ctx db initial && (root.run ctx db initial c).any fun r =>
+    r.valid && r.hasRanking && r.ending == .done &&
+      Ranked.canon (r.groups.map Bag.ofList) == wanted.canon
+
+/-- The check passes exactly when the certificate is valid and supplies a successful
+ranking in the requested canonical form. Inspect the optional run and split the
+Boolean tests. An unavailable run fails for every requested ranking. -/
+theorem ExpressionRoot.check_iff {q : Query} (root : ExpressionRoot q) (ctx : EvalContext)
+    (db : Database) (initial : Option Database) (c : root.Cert) (wanted : Ranked (List Value)) :
+    root.check ctx db initial c wanted = true ↔ root.Valid ctx db initial c ∧
+      ∃ r, root.run ctx db initial c = some r ∧ r.hasRanking = true ∧ r.ending = .done ∧
+        Ranked.canon (r.groups.map Bag.ofList) = wanted.canon := by
+  cases h : root.run ctx db initial c <;>
+    simp [check, Valid, h, Bool.and_eq_true, ExpressionTable.valid_iff, and_assoc]
+
 end Belay.Sqlite.Model.Resolved

@@ -8,7 +8,8 @@ open Belay.Sqlite
 open Belay.Sqlite.Model hiding Database
 open Resolved
 
-/-- Two rows overflow a sum in every order. The three rows admit both endings. -/
+/-- Two rows overflow a sum in every order. The three rows admit both endings.
+The one row of u supplies the self-join in the discarded aggregate projection. -/
 private def db : Database := db! r"
   CREATE TABLE w(x INTEGER);
   INSERT INTO w VALUES (9223372036854775807),(1);

@@ -53,6 +53,24 @@ example :
 example : observe (sql "SELECT (SELECT v FROM t ORDER BY g) FROM o") [(none, some (row 3))] =
     some (true, [row 3, row 3, row 3], .done) := by decide +kernel
 
+/-- The Level 1 check accepts both first-group choices. A later-group pick fails even
+when the requested output agrees with the rows of that invalid certificate. -/
+example :
+    let s := sql "SELECT (SELECT v FROM t ORDER BY g)"
+    (do
+      let (st, _) ← s.statements.head?
+      let (.query q subs, _) ← (resolveStatement runContext (db.raw.connection {}).resolveState
+        st).toOption | none
+      let p ← q.linkReaders? subs
+      if h : 0 < p.expansion.bodies.length then
+        let i := (⟨0,h⟩ : Fin p.expansion.bodies.length)
+        let b := p.expansion.bodies[i]
+        let check := fun n =>
+          let e : ExpressionEntry p := ⟨i, none, b.tree.sample, pick (some (row n)) b.reader⟩
+          p.check (.plain 0) db.raw none (p.tree.sample, [e]) [Bags.Bag.ofList [row n]]
+        return (check 9, check 3, check 5)
+      else none) = some (true, true, false) := by decide +kernel
+
 /-- A later group, an absent pick, a spurious prefix and a duplicate key fail validation. -/
 example :
     let s := sql "SELECT (SELECT v FROM t ORDER BY g)"
