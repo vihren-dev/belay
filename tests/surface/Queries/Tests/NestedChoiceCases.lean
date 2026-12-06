@@ -65,6 +65,20 @@ example : listed numbers (sql "SELECT x FROM (SELECT x FROM t ORDER BY x LIMIT 2
 example : listed numbers (sql "SELECT x FROM (SELECT x FROM t LIMIT 2) LIMIT 0") =
     some true := by decide +kernel
 
+/-- The union of identical integer representatives fixes a bag. An unordered limit on
+that union can select a different pair. Both tests read the compound as a source. -/
+example : listed numbers (sql "SELECT * FROM (SELECT x FROM t UNION SELECT x FROM t)") =
+    some true ∧
+    listed numbers (sql "SELECT * FROM (SELECT x FROM t UNION SELECT x FROM t LIMIT 2)") =
+      some false := by decide +kernel
+
+/-- NOCASE equates the two spellings. Choosing the representative changes the visible row. -/
+example :
+    (let db := db! r"CREATE TABLE t(a TEXT COLLATE NOCASE);
+       INSERT INTO t VALUES ('a'),('A');"
+     listed db (sql "SELECT * FROM (SELECT a FROM t UNION SELECT a FROM t)") =
+       some false) := by decide +kernel
+
 /-- Two rows tie on x. The descending index can visit row four before row two. -/
 private def pairs : Database := db! r"
   CREATE TABLE t(id INTEGER, x INTEGER);

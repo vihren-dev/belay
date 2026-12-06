@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.SingleRanking
+import Belay.Sqlite.Model.Queries.Steps.CompoundListing
 import Belay.Sqlite.Model.Queries.Steps.BlockListing
 import Belay.Sqlite.Model.Queries.Steps.NestedRootLaws
 
@@ -8,35 +8,6 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 open Bags
-
-/-- If {name}`wholeWindow` returns a ranking, the window permits exactly that ranking.
-Induct over the groups. Each selected group contributes its whole bag. -/
-theorem Bags.Ranked.window_of_wholeWindow {α : Type} (gs : Ranked α) (skip : Nat)
-    (keep : Option Nat) {r : Ranked α} (fixed : wholeWindow skip keep gs = some r) :
-    window skip keep gs = pure r := by
-  induction gs generalizing skip keep r with
-  | nil => cases fixed; rfl
-  | cons g gs ih =>
-    rw [wholeWindow.eq_def] at fixed
-    rw [window.eq_def]
-    dsimp only at fixed ⊢
-    split at fixed <;> rename_i cut
-    · simpa only [cut, ↓reduceIte] using ih _ _ fixed
-    simp only [cut, ↓reduceIte]
-    cases keep with
-    | none =>
-      dsimp only at fixed ⊢
-      split at fixed <;> cases fixed
-      simp_all [Bag.take_of_card_le]
-    | some n =>
-      cases n with
-      | zero => cases fixed; rfl
-      | succ n =>
-        dsimp only at fixed ⊢
-        split at fixed <;> try cases fixed
-        rename_i fits
-        obtain ⟨tail, ht, rfl⟩ := Option.map_eq_some_iff.mp fixed
-        simp [fits.1, Nat.min_eq_right fits.2, Bag.take_of_card_le, ih _ _ ht]
 
 namespace Resolved
 
@@ -92,9 +63,19 @@ theorem Occurrences.meanings_of_onlyRankings (ctx : EvalContext) (db : Database)
       { rows := [cells], width := cells.length, outer := cells, fault := .none }
     let uses := cs.queries.zip (cs.run ctx db initial cs.sample (some cells))
     cases block : q.compound with
-    | some _ => simp [onlyRankings, block] at fixed
+    | some cmp =>
+      simp only [onlyRankings, block] at fixed
+      obtain ⟨ranks, hc, fixed⟩ := Option.bind_eq_some_iff.mp fixed
+      obtain ⟨r, hr, fixed⟩ := Option.bind_eq_some_iff.mp fixed
+      obtain ⟨tail, ht, eq⟩ := Option.bind_eq_some_iff.mp fixed
+      cases eq
+      have head := cmp.meaning_of_onlyRanking ctx q cells _ ranks (children _ hc) hr
+      simp only [meanings, block, List.mapM_cons, id_eq]
+      change (cmp.occurrenceMeaning ctx q cells _ >>= fun a =>
+        (ss.meanings ctx db initial outer).mapM id >>= fun b => pure (a :: b)) = _
+      rw [head, siblings _ ht, pure_bind, pure_bind]
     | none =>
-      simp only [onlyRankings, block, Option.isSome_none, Bool.false_eq_true, ↓reduceIte] at fixed
+      simp only [onlyRankings, block] at fixed
       obtain ⟨r, hr, fixed⟩ := Option.bind_eq_some_iff.mp fixed
       obtain ⟨tail, ht, eq⟩ := Option.bind_eq_some_iff.mp fixed
       cases eq

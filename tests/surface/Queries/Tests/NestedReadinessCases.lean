@@ -54,13 +54,17 @@ example : (small.run (query projectedSum rfl)).returnsBag [[.integer 7]] ∧
 
 /-- The aggregate child of the resolved A17 example. -/
 private def sumChild : Query :=
-  let stmt := projectedSum.statements[0].1
-  match resolveStatement runContext (small.raw.connection {}).resolveState stmt with
-  | .ok (.query _ [q], _) => q
-  | _ => SelectDerivedCases.derivedQuery
+  let found : Option Query := do
+    let stmt := projectedSum.statements[0].1
+    let (.query _ [q], _) ← (resolveStatement runContext
+      (small.raw.connection {}).resolveState stmt).toOption | none
+    guard q.aggregate
+    return q
+  found.get (by decide +kernel)
 
-/-- On the small rows the aggregate satisfies the universal premise of the A17 fixture.
-Readiness fixes the ending and listing fixes the projected bag. -/
+/-- On the small rows the aggregate satisfies {name}`SelectDerivedCases.AggregateReturns`.
+{name}`LinkedRoot.readiness_run` fixes the ending. {name}`LinkedRoot.sound` and
+{name}`LinkedRoot.meaning_of_onlyRanking` fix the projected bag. -/
 example : SelectDerivedCases.AggregateReturns sumChild small [[.integer 7, .integer 3]] := by
   intro _ root linked
   let linkedRoot := (SelectDerivedCases.derivedQuery.link? [sumChild]).get (by decide +kernel)
@@ -91,6 +95,15 @@ example : readiness small (sql "SELECT x FROM v ORDER BY x") = some (some .done)
       some (some .done) ∧
     readiness small (sql "SELECT group_concat(x) FROM (SELECT x FROM t ORDER BY x)") =
       some (some .done) := by decide +kernel
+
+/-- The window of a direct chain binds before its left operand. Materializing a UNION
+runs the same failing left aggregate first. These examples check {name}`LinkedRoot.readiness`
+on the resolved operands and a NULL parameter. -/
+example :
+    readiness large ((sql "SELECT sum(x) FROM t UNION ALL SELECT 0 LIMIT ?") .null) [.null] =
+      some (some .mismatch) ∧
+    readiness large ((sql "SELECT sum(x) FROM t UNION SELECT 0 LIMIT ?") .null) [.null] =
+      some (some (.overflow false)) := by decide +kernel
 
 /-- A direct compound can skip an operand whose bad window supplies no ranking. -/
 example : readiness small ((sql r"SELECT 1 UNION ALL SELECT x FROM

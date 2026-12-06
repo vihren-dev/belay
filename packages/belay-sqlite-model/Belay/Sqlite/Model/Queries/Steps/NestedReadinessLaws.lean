@@ -31,17 +31,23 @@ theorem Occurrences.ending_guarantees (ctx : EvalContext) (db : Database)
         · rename_i cmp' h
           have eq := Option.some.inj (simple.symm.trans h)
           subst cmp'
+          have size (t : Occurrences) (o : Option (List Value)) :
+              (t.endings ctx db initial o).length = t.queries.length := by
+            induction t with
+            | nil => rfl
+            | cons q cs ss _ ih => simp only [endings, queries, List.length_cons, ih]
           unfold Compound.readEndings at answered
+          split at answered
+          next e' pair =>
+            cases answered
+            apply cmp.twoTermError_guarantees ctx q cells _ _ _ _ _ _ pair
+            · simp only [size, run_length]
+            · exact fun i e h k => children _ i h k c.2.1
           split at answered <;> try contradiction
           rename_i fits
           split at answered
           · rename_i ready
             cases answered
-            have size (t : Occurrences) (o : Option (List Value)) :
-                (t.endings ctx db initial o).length = t.queries.length := by
-              induction t with
-              | nil => rfl
-              | cons q cs ss _ ih => simp only [endings, queries, List.length_cons, ih]
             simp only [Bool.and_eq_true] at ready
             apply Compound.guarantees_done _ _ _ _ _ _ _
             · simp only [run_length]

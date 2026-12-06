@@ -31,13 +31,41 @@ def Query.singleSourceEnding (ctx : EvalContext) (q child : Query) (ending : Run
     if bound.safeOnAnyRows then some .done else none
   else some (q.derivedEnding child ending)
 
+/-- Test the error of a two-term compound before its right term supplies rows.
+An ordered compound or direct chain binds its window first. An unordered set operation
+reads its left term into a temporary table first. No answer leaves the other demand
+rules to decide. -/
+def _root_.Belay.Sqlite.Model.CompoundOperator.leftError (q : Query) (ctx : EvalContext)
+    (op : CompoundOperator) (left : RunEnd) :
+    Option RunEnd :=
+  let bound := q.bindWindow ctx.parameters
+  if !q.orderBy.isEmpty then if bound.isNone then some .mismatch else none
+  else match op with
+  | .unionAll =>
+    match bound with
+    | none => some .mismatch
+    | some b =>
+      let end_ := left.direct {offset := b.offset, limit := b.limit}
+      if b.limit != some 0 && end_ != .done then some end_ else none
+  | _ => if left.intoTable != .done then some left.intoTable else none
+
+/-- If the left operand has a definite ending, try the window and left operand of a
+two-term compound first. No answer leaves the remaining operands to the ordinary test. -/
+def Compound.twoTermError (ctx : EvalContext) (q : Query) (cmp : Compound)
+    (operands : List (Option RunEnd)) : Option RunEnd := do
+  let [(op, _)] := cmp.rest | none
+  let [some le, _] := operands | none
+  guard (le != .may)
+  op.leftError q ctx le
+
 /-- A missing operand or incorrect operand count leaves the compound uncovered.
 All successful operands and a bound window give success. In the remaining cases, a
 derived source in an operand ({lit}`nested`) or an uncertain operand gives refusal.
 Other cases use the existing compound evaluator. -/
 def Compound.readEndings (ctx : EvalContext) (q : Query) (cmp : Compound)
     (nested : Bool) (operands : List (Option RunEnd)) : Option RunEnd :=
-  if operands.length != cmp.rest.length + 1 || operands.any (·.isNone) then none
+  if let some e := cmp.twoTermError ctx q operands then some e
+  else if operands.length != cmp.rest.length + 1 || operands.any (·.isNone) then none
   else if (q.bindWindow ctx.parameters).isSome && operands.all (· == some .done) then some .done
   else if nested || operands.contains (some .may) then some .may else none
 

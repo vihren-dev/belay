@@ -39,24 +39,6 @@ theorem Query.blockMeaning_of_limit_zero (context : EvalContext) {query : Query}
     · rw [Ranked.window_zero]
       rfl
 
-/-- For a list with one record per DISTINCT representation, every input order gives the
-default bag. Proof sketch: the checked comparison agrees with exact record equality on
-these records, so the bag operation is deterministic. Its sample uses the list itself. -/
-private theorem distinctMeaning_certain (collations : List Collation) (found : List Record)
-    (certain : Certificates.classesSingle (sameRecord collations) found = true) :
-    distinctMeaning (some collations) (Bag.ofList found) =
-      pure (Bag.ofList (distinctRecords collations found)) := by
-  have cmp := (Certificates.classesSingle_iff (same := sameRecord collations)
-    (fun r => sameOutput_self collations r.1) found).mp certain
-  obtain ⟨only, h⟩ := Bag.distinct_deterministic (sameRecord collations) (Bag.ofList found)
-    (fun x hx y hy => ⟨cmp x hx y hy, fun e => e ▸ sameOutput_self collations x.1⟩)
-  have sample : distinctMeaning (some collations) (Bag.ofList found)
-      (Bag.ofList (distinctRecords collations found)) := ⟨found, rfl, rfl⟩
-  change distinctMeaning (some collations) (Bag.ofList found) = pure only at h
-  rw [h] at sample ⊢
-  cases sample
-  rfl
-
 /-- The records that a block ranks with default group choices and DISTINCT representatives.
 Use the block's own records here, including when a compound query contains this block. -/
 def Query.defaultBlockRecords (context : EvalContext) (query : Query) (rows : GroupRows) :
@@ -85,7 +67,10 @@ theorem Query.blockMeaning_of_certainRecords {context : EvalContext} {query : Qu
     | none => rfl
     | some cols =>
       rw [hd] at distinct
-      exact distinctMeaning_certain cols found distinct
+      have cmp := (Certificates.classesSingle_iff (same := sameRecord cols)
+        (fun r => sameOutput_self cols r.1) found).mp distinct
+      exact Bag.distinct_ofList _ _ fun x hx y hy =>
+        ⟨cmp x hx y hy, fun eq => eq ▸ sameOutput_self cols x.1⟩
   unfold Query.blockMeaning
   rw [Bag.filter_ofList]
   change (query.recordsMeaning context (Bag.ofList kept) >>= _) = _
