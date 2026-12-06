@@ -1,0 +1,134 @@
+import Belay.Sqlite.Model.Queries.Evaluation.SingleRanking
+import Belay.Sqlite.Model.Queries.Steps.BlockListing
+import Belay.Sqlite.Model.Queries.Steps.NestedRootLaws
+
+set_option doc.verso true
+
+/-! The rankings from the block certainty tests describe all choices of the linked tree. -/
+
+namespace Belay.Sqlite.Model
+open Bags
+
+/-- If {name}`wholeWindow` returns a ranking, the window permits exactly that ranking.
+Induct over the groups. Each selected group contributes its whole bag. -/
+theorem Bags.Ranked.window_of_wholeWindow {α : Type} (gs : Ranked α) (skip : Nat)
+    (keep : Option Nat) {r : Ranked α} (fixed : wholeWindow skip keep gs = some r) :
+    window skip keep gs = pure r := by
+  induction gs generalizing skip keep r with
+  | nil => cases fixed; rfl
+  | cons g gs ih =>
+    rw [wholeWindow.eq_def] at fixed
+    rw [window.eq_def]
+    dsimp only at fixed ⊢
+    split at fixed <;> rename_i cut
+    · simpa only [cut, ↓reduceIte] using ih _ _ fixed
+    simp only [cut, ↓reduceIte]
+    cases keep with
+    | none =>
+      dsimp only at fixed ⊢
+      split at fixed <;> cases fixed
+      simp_all [Bag.take_of_card_le]
+    | some n =>
+      cases n with
+      | zero => cases fixed; rfl
+      | succ n =>
+        dsimp only at fixed ⊢
+        split at fixed <;> try cases fixed
+        rename_i fits
+        obtain ⟨tail, ht, rfl⟩ := Option.map_eq_some_iff.mp fixed
+        simp [fits.1, Nat.min_eq_right fits.2, Bag.take_of_card_le, ih _ _ ht]
+
+namespace Resolved
+
+/-- If the child rankings used by the certainty test describe all child choices, a
+successful block test describes all its choices. Apply the join law on the actual source
+rows and the block listing law on the bound window. A zero window skips the joins. -/
+private theorem Query.onlyBlockRanking_eq (ctx : EvalContext) (db : Database)
+    (initial : Option Database) (q : Query) (block : q.compound = none) (seed : SourceRows)
+    (uses : List (Query × Option NestedResult)) (ms : List (ND (Ranked (List Value))))
+    (children : Unit → Option (List (Ranked (List Value))))
+    (correct : ∀ rs, children () = some rs → (ms.mapM id : ND _) = pure rs)
+    {r : Ranked (List Value)} (fixed : q.onlyBlockRanking ctx db initial seed uses children =
+      some r) : q.blockOccurrenceMeaning ctx db initial seed.toBag ms = pure r := by
+  unfold onlyBlockRanking at fixed
+  unfold blockOccurrenceMeaning
+  split at fixed <;> rename_i skip
+  · cases fixed; simp [skip]
+  simp only [skip]
+  obtain ⟨ranks, hc, fixed⟩ := Option.bind_eq_some_iff.mp fixed
+  split at fixed <;> try contradiction
+  rename_i same
+  obtain ⟨joined, hj, fixed⟩ := Option.bind_eq_some_iff.mp fixed
+  cases joined with
+  | error _ => contradiction
+  | ok src =>
+    obtain ⟨bound, hb, fixed⟩ := Option.bind_eq_some_iff.mp fixed
+    split at fixed <;> try contradiction
+    rename_i certain
+    have join : joinMeanings ctx db initial q.sources ranks seed.toBag = pure src.toBag :=
+      ND.ext (q.joinMeanings_iff ctx db initial q.sources uses ranks seed src
+        (by simp at same; exact same) hj)
+    have window := Query.blockMeaning_of_listable (Query.bound_simple hb block)
+      (by obtain ⟨_, _, rfl⟩ := Query.bindWindow_some _ _ _ hb; rfl) certain
+    rw [correct ranks hc, pure_bind, join, pure_bind]
+    exact ND.ext fun _ => by simp [Query.meaningOn, hb, SourceRows.toBag, window,
+      Ranked.window_of_wholeWindow _ _ _ fixed]
+
+/-- If the block tests on a forest return a list of rankings, choosing from every sibling
+meaning gives exactly that list. Induct on the children and siblings. For each block,
+the fixed child rankings determine the source bag. Block listing and the window law
+then fix the block ranking. A zero window can skip its children. -/
+theorem Occurrences.meanings_of_onlyRankings (ctx : EvalContext) (db : Database)
+    (initial : Option Database) (t : Occurrences) (outer : Option (List Value))
+    {rs : List (Ranked (List Value))} (fixed : t.onlyRankings ctx db initial outer = some rs) :
+    ((t.meanings ctx db initial outer).mapM id : ND _) = pure rs := by
+  induction t generalizing outer rs with
+  | nil => cases fixed; rfl
+  | cons q cs ss children siblings =>
+    let cells := outer.elim [] fun row =>
+      row.take q.outer ++ List.replicate (q.outer - row.length) .null
+    let seed : SourceRows :=
+      { rows := [cells], width := cells.length, outer := cells, fault := .none }
+    let uses := cs.queries.zip (cs.run ctx db initial cs.sample (some cells))
+    cases block : q.compound with
+    | some _ => simp [onlyRankings, block] at fixed
+    | none =>
+      simp only [onlyRankings, block, Option.isSome_none, Bool.false_eq_true, ↓reduceIte] at fixed
+      obtain ⟨r, hr, fixed⟩ := Option.bind_eq_some_iff.mp fixed
+      obtain ⟨tail, ht, eq⟩ := Option.bind_eq_some_iff.mp fixed
+      cases eq
+      have head := q.onlyBlockRanking_eq ctx db initial block seed uses _
+        (fun _ => cs.onlyRankings ctx db initial (some cells)) (fun _ => children _) hr
+      simp only [meanings, block, List.mapM_cons, id_eq]
+      change (q.blockOccurrenceMeaning ctx db initial seed.toBag _ >>= fun a =>
+        (ss.meanings ctx db initial outer).mapM id >>= fun b => pure (a :: b)) = _
+      rw [head, siblings _ ht, pure_bind, pure_bind]
+
+/-- If the linked test returns a ranking, the meaning permits exactly that ranking.
+Selecting a singleton forest selects its root. -/
+theorem LinkedRoot.meaning_of_onlyRanking {q : Query} (root : LinkedRoot q) (ctx : EvalContext)
+    (db : Database) (initial : Option Database) {r : Ranked (List Value)}
+    (listed : root.onlyRanking ctx db initial = some r) : root.meaning ctx db initial = pure r := by
+  obtain ⟨rs, fixed, listed⟩ := Option.bind_eq_some_iff.mp listed
+  cases rs with
+  | nil => contradiction
+  | cons a rest =>
+    cases rest <;> cases listed
+    exact ND.ext fun out => by
+      rw [root.select_iff, root.tree.meanings_of_onlyRankings _ _ _ _ fixed]
+      simp [ND.pure_apply]
+
+/-- Whenever the linked test lists one ranking and the sample supplies ranking inputs,
+the listed ranking is the sample ranking. The sample is valid, so soundness puts it in
+the singleton meaning. -/
+theorem LinkedRoot.onlyRanking_sample {q : Query} (root : LinkedRoot q) (ctx : EvalContext)
+    (db : Database) (initial : Option Database) {r : Ranked (List Value)} {result : NestedResult}
+    (listed : root.onlyRanking ctx db initial = some r)
+    (sample : root.run ctx db initial root.tree.sample = some result)
+    (inputs : result.hasRanking = true) : result.ranked = r := by
+  have allowed := root.sound ctx db initial _ result sample
+    ((Occurrences.valid_iff ..).mp (root.tree.valid_sample ctx db initial none)) inputs
+  rwa [root.meaning_of_onlyRanking _ _ _ listed] at allowed
+
+end Resolved
+end Belay.Sqlite.Model

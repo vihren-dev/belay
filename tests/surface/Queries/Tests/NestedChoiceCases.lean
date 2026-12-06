@@ -45,6 +45,26 @@ example : choices numbers (sql "SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY
     [[([.integer 1], []), ([.integer 2], []), ([.integer 3], [])]]
     [[[.integer 1]], [[.integer 2]]] = some (true, [[.integer 2],[.integer 3]]) := by decide +kernel
 
+/-- Test the single-ranking law on the actual resolved source. A failed link gives no answer. -/
+private def listed (db : Database) (script : Script) : Option Bool := do
+  let (stmt, _) ← script.statements.head?
+  let conn := db.raw.connection {}
+  let (.query q subs, _) ← (resolveStatement runContext conn.resolveState stmt).toOption | none
+  let root ← q.link? subs
+  return (root.onlyRanking (statementContext 0 {} [] db.raw subs) db.raw none).isSome
+
+/-- An outer sort cannot recover the row discarded by the unordered inner limit. -/
+example : listed numbers (sql "SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x") =
+    some false := by decide +kernel
+
+/-- A unique inner sort key fixes the cut. The parent reads a fixed bag. -/
+example : listed numbers (sql "SELECT x FROM (SELECT x FROM t ORDER BY x LIMIT 2)") =
+    some true := by decide +kernel
+
+/-- A zero outer window skips the source even when the inner window cuts a tie. -/
+example : listed numbers (sql "SELECT x FROM (SELECT x FROM t LIMIT 2) LIMIT 0") =
+    some true := by decide +kernel
+
 /-- Two rows tie on x. The descending index can visit row four before row two. -/
 private def pairs : Database := db! r"
   CREATE TABLE t(id INTEGER, x INTEGER);
