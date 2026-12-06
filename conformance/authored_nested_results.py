@@ -18,7 +18,8 @@ MIXED = NOCASE + "INSERT INTO t VALUES ('a'),('A');"
 
 
 def definitions() -> list[QueryCase]:
-    """Exercise each nested window as a derived table, a common table and a view."""
+    """Return window cases for derived tables, common tables and views, then the UNION,
+    concatenation and refusal controls."""
     cases = []
     for name, child_limit, outer_limit in (("limit", 2, ""), ("two-limits", 3, " LIMIT 2")):
         inner = f"SELECT x FROM t LIMIT {child_limit}"
