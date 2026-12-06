@@ -133,9 +133,10 @@ theorem ExpressionRoot.withTable_certain {q : Query} (p : ExpressionRoot q) (bas
     unfold read
     repeat' first | exact ⟨rfl, rfl⟩ | split | simp only [Id.run, pure, Pure.pure, expressionInput]
 
-/-- Compare the selected block sample with the raw subquery on the same joined source.
-Assume the window binds, each child supplies a ranking, and the raw row-certainty test for
-DISTINCT passes. On the derived-source skip the reader gets an empty, faultless result,
+/-- For a single block without a compound, compare the selected sample with the raw
+subquery. Assume both source readers find the same rows and source state, the window binds,
+each child supplies a ranking, and the raw row-certainty test for DISTINCT passes.
+On the derived-source skip the reader gets an empty, faultless result,
 even if the raw reader observes a fault in a result expression. Otherwise its rows, fault
 and ending agree with the raw reader. The selected input has all three certainty flags.
 

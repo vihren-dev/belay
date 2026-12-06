@@ -41,8 +41,13 @@ instance ExpressionReader.instDecidableValidPick (k : ExpressionReader) (p : k.P
 def ExpressionEntry.key {q : Query} {root : ExpressionRoot q} (e : ExpressionEntry root) :
     Nat × Option (List Value) := (root.expansion.bodies[e.body].index, e.cells)
 
-/-- A key has its canonical width and its available run passes the structural checks.
-A scalar entry also supplies exactly the choice that its first group permits. -/
+/-- An entry is valid on the supplied database and context when all three conditions hold.
+
+* Its cells match the normalized key of its descriptor.
+* If the body has a result, its structural choices pass. A missing result requires nothing here.
+* A scalar entry needs a ranked result and a pick permitted by {name}`scalarPickValid`.
+  A missing result makes that entry invalid. Membership and existence readers require no pick,
+  including when their result is missing. -/
 def ExpressionEntry.Valid {q : Query} {root : ExpressionRoot q} (e : ExpressionEntry root)
     (base : EvalContext) (db : Database) (initial : Option Database)
     (table : ExpressionTable root) : Prop :=
