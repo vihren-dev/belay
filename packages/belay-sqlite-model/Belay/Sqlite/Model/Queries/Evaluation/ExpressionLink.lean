@@ -32,7 +32,8 @@ def Expr.reader? : Expr → Option (Nat × ExpressionReader)
 
 /-- Whether a node anywhere in a query reads an index and reader satisfying the test. -/
 def Query.anyReader (q : Query) (test : Nat → ExpressionReader → Bool) : Bool :=
-  q.expressions.any fun e => e.any fun n => n.reader?.any fun (i, r) => test i r
+  (q.expressions ++ q.decidingOperands).any fun e =>
+    e.any fun n => n.reader?.any fun (i, r) => test i r
 
 /-- A reachable expression body with its structural children and correlation summary.
 The height counts indexed edges below this body, including structural edges. -/
@@ -105,7 +106,8 @@ def Query.expandReaders? (subs : List Query) (fuel : Nat) (q : Query) :
   guard (q.compound.isSome || q.names.length == q.columns.length)
   guard (q.compound.isNone || children.all fun (term, _) => term.names.length == q.names.length)
   let below := parts.foldl (fun low p => minPosition low p.2.2.lowest) none
-  let lowest := q.expressions.foldl (fun low e => minPosition low (e.lowestRead {})) below
+  let lowest := (q.expressions ++ q.decidingOperands).foldl
+    (fun low e => minPosition low (e.lowestRead {})) below
   return {
     children := .ofChildren children, bodies := bodies.eraseDupsBy (fun b c => b.index == c.index),
     lowest := lowest.filter (· < q.outer), 
@@ -121,7 +123,10 @@ def Occurrences.height : Occurrences → Nat
 reachable expression reads as well, with the same bound on indexed edges. -/
 def Query.expressionExpansion? (q : Query) (subs : List Query) : Option ExpressionExpansion :=
   match q.link? subs with
-  | some root => some ⟨root.children, [], none, root.children.height⟩
+  | some root =>
+    if (q :: subs).any (fun b => b.decidingOperands.any (·.any Expr.namesSubquery)) then
+      q.expandReaders? subs subs.length
+    else some ⟨root.children, [], none, root.children.height⟩
   | none => q.expandReaders? subs subs.length
 
 /-- A descriptor agrees with the resolved statement when all four conditions hold.

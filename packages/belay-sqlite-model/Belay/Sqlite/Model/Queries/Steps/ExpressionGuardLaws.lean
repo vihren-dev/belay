@@ -17,10 +17,12 @@ theorem Expr.readsSoftened_of_plain (ctx : EvalContext) (row : List Value) {e : 
   intro n
   cases n <;> simp [Expr.namesSubquery]
 
-/-- For every query that satisfies {name}`Query.withoutExpressionSubqueries`, every context
+/-- For every query that satisfies {name}`Query.withoutExpressionSubqueries` and has
+no deciding operand with a subquery, every context
 and every list of source rows, {name}`Query.blockReadsSoftened` gives {lean}`false`.
 Every filter and kept expression belongs to the query's checked expressions. -/
 theorem Query.blockReadsSoftened_of_plain {q : Query} (plain : q.withoutExpressionSubqueries)
+    (deciding : q.decidingOperands.any (·.any Expr.namesSubquery) = false)
     (ctx : EvalContext) (rows : List (List Value)) : q.blockReadsSoftened ctx rows = false := by
   simp only [withoutExpressionSubqueries, Bool.not_eq_true', List.any_eq_false] at plain
   have clean {e : Expr} (mem : e ∈ q.expressions) (row : List Value) :=
@@ -33,13 +35,18 @@ theorem Query.blockReadsSoftened_of_plain {q : Query} (plain : q.withoutExpressi
     | some e => simp [he, clean (e := e) (by simp [expressions, he]) row] at hit
   · intro row _ hit
     obtain ⟨e, he, bad⟩ := List.any_eq_true.mp hit
-    exact Bool.noConfusion ((clean (by simp [expressions, he]) row).symm.trans bad)
+    rcases List.mem_append.mp he with kept | operand
+    · exact Bool.noConfusion ((clean (by simp [expressions, kept]) row).symm.trans bad)
+    · have h := Bool.eq_false_iff.mpr (List.any_eq_false.mp deciding e operand)
+      exact Bool.noConfusion ((Expr.readsSoftened_of_plain ctx row h).symm.trans bad)
 
-/-- For every query that satisfies {name}`Query.withoutExpressionSubqueries`, context,
+/-- For every query that satisfies {name}`Query.withoutExpressionSubqueries` and has
+no deciding operand with a subquery, context,
 database, optional initial database, seed, certificate and child computation,
 {name}`Query.runBlockOccurrences` with the table-read flag set equals the same run with the
 flag clear. Each filter, kept expression and table-function argument passes the guard. -/
 theorem Query.runBlockOccurrences_of_plain {q : Query} (plain : q.withoutExpressionSubqueries)
+    (deciding : q.decidingOperands.any (·.any Expr.namesSubquery) = false)
     (ctx : EvalContext) (db : Database) (initial : Option Database) (seed : SourceRows)
     (c : BlockCertificate) (children : Unit → List (Query × Option NestedResult)) :
     q.runBlockOccurrences ctx db initial seed c children true =
@@ -51,7 +58,7 @@ theorem Query.runBlockOccurrences_of_plain {q : Query} (plain : q.withoutExpress
     intro j hj hit
     obtain ⟨e, he, reader⟩ := List.any_eq_true.mp (Bool.and_eq_true_iff.mp hit).2
     exact plain e (by simp [expressions]; grind) reader
-  simp [runBlockOccurrences, q.blockReadsSoftened_of_plain plain, sources]
+  simp [runBlockOccurrences, q.blockReadsSoftened_of_plain plain deciding, sources]
 
 /-- For every context, query, compound, enclosing row, operand list, block certificate
 and operator choices, suppose no expression of any sort key contains a node that satisfies

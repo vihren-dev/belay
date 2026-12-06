@@ -64,6 +64,20 @@ example :
     (joined.linkReaders? [leaf]).isNone ∧
       ((block (.exists 1)).linkReaders? [leaf, joined]).isNone := by decide +kernel
 
+/-- The table run reads the scalar that selects the representative, even when the
+resolved block names it only in its deciding aggregate. A failed scalar clears the ranking. -/
+example :
+    let parent := { block (.column 0) with
+      sources := [.first 0], aggregate := true, deciding := some (.max (.subquery 0) .binary) }
+    let body := { block (.arithmetic .subtract (.literal 0) (.column 0)) with outer := 1 }
+    let data := (db! r"CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (1),(2);").raw
+    let probe := fun child => do
+      let p ← parent.linkReaders? [child]
+      let r ← p.run (statementContext 0 {} [.null] data [child]) data none p.sample
+      return (p.expansion.bodies.length, r.hasRanking, r.groups.flatten)
+    probe body = some (1, true, [[1]]) ∧
+      probe { body with limitParameter := some 1 } = some (1, false, [[2]]) := by decide +kernel
+
 /-- A dangling index and a cycle both fail the bounded link. -/
 example : ((block (.exists 1)).linkReaders? [block (.literal .null)]).isNone ∧
     ((block (.exists 0)).linkReaders? [block (.exists 0)]).isNone := by decide +kernel

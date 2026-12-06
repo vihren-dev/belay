@@ -32,7 +32,7 @@ the empty row used by the block fault check for filters and aggregate groups. -/
 def Query.blockReadsSoftened (ctx : EvalContext) (q : Query) (rows : List (List Value)) : Bool :=
   ([] :: rows).any (fun row => q.filter.any (·.readsSoftened ctx row)) ||
     (filtered ctx q rows ++ if q.aggregate then [[]] else []).any fun row =>
-      q.keptExpressions.any (·.readsSoftened ctx row)
+      (q.keptExpressions ++ q.decidingOperands).any (·.readsSoftened ctx row)
 
 /-- Join the written sources. A derived source consumes one child occurrence. An unavailable
 table or child stops lookup. An error stops the fold with the ending of the derived reader. A ranking
