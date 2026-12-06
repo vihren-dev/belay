@@ -6,7 +6,8 @@ namespace Belay.Sqlite.Model.Resolved
 open Bags
 
 /-- Every stack built from a valid table whose reads all succeed is permitted at its depth.
-Induct on depth, using {name}`ExpressionRoot.permitted_reads` at each successor. -/
+Induct on depth, using {name}`ExpressionRoot.permitted_reads` at each successor.
+{name}`ExpressionRoot.read_depth_eq` preserves each answer available at the preceding depth. -/
 theorem ExpressionRoot.permitted_levels {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) (t : ExpressionTable p) (n : Nat)
     (valid : t.Valid base db initial) (safe : p.ReadsSucceed base db initial t) :
@@ -14,7 +15,15 @@ theorem ExpressionRoot.permitted_levels {q : Query} (p : ExpressionRoot q) (base
   induction n with
   | zero => rfl
   | succ n ih =>
-    exact ⟨_, _, ih, ExpressionRoot.permitted_reads p base db initial t n valid safe, rfl⟩
+    refine ⟨_, _, ih, p.permitted_reads base db initial t n valid safe, ?_, rfl⟩
+    intro b mem fits row
+    cases n with
+    | zero => omega
+    | succ n =>
+      apply p.read_depth_eq
+      intro a ha same
+      rw [p.body_eq ha mem same]
+      omega
 
 /-- For every valid certificate whose expression reads all succeed, if its root run supplies
 a ranking, the root meaning permits that ranking. Apply {name}`Occurrences.permits_head`

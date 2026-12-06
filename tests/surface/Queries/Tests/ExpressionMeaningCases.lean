@@ -68,6 +68,18 @@ example : concat.meaning (.plain 0) db.raw none [Bag.ofList [[1]]] ∧
     subst i
     rfl'
 
+/-- The independent concatenation has one input across sufficient stack depths. This checks
+sharing in every permitted stack, including stacks outside the executable table image. -/
+example (ls : List EvalContext) (row : List Value)
+    (allowed : concat.PermittedLevels (.plain 0) db.raw none 2 ls) :
+    (ls.headD (.plain 0)).subqueries 0 row = (ls.tail.headD (.plain 0)).subqueries 0 row := by
+  obtain ⟨lower, f, _, _, same, rfl⟩ := allowed
+  let b := concat.expansion.bodies[0]'(by decide +kernel)
+  have eq := same b (List.getElem_mem ..) (by decide +kernel) row
+  have idx : b.index = 0 := by decide +kernel
+  change f 0 row = (lower.headD (.plain 0)).subqueries 0 row
+  simpa only [idx] using eq
+
 /-- Membership reads the candidate first cells. -/
 private def member := ((link (sql "SELECT 2 IN (SELECT x FROM t)")).get (by decide +kernel)).2
 

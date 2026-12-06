@@ -33,12 +33,15 @@ def ExpressionRoot.PermittedReads {q : Query} (p : ExpressionRoot q) (db : Datab
 
 /-- At depth zero the only stack contains the empty statement lookup. At each successor
 depth the lower stack is permitted and the new context uses its permitted expression reads.
-Each inner context starts with an empty aggregate scope. -/
+Each inner context starts with an empty aggregate scope. For every descriptor that already
+fits at the preceding depth, both contexts give the same answer on every row. -/
 def ExpressionRoot.PermittedLevels {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) : Nat → List EvalContext → Prop
   | 0, ls => ls = [subqueryContext base.clock base.counters base.parameters db p.subs initial 0]
   | n + 1, ls => ∃ lower f, p.PermittedLevels base db initial n lower ∧
       p.PermittedReads db initial lower f ∧
+      (∀ b ∈ p.expansion.bodies, b.height < n → ∀ row,
+        f b.index row = (lower.headD base).subqueries b.index row) ∧
       ls = { base with aggregates := [], subqueries := f } :: lower
 
 /-- SQLite may give a ranking when the root clauses permit it in the following context.
