@@ -56,9 +56,11 @@ def test_derived_cases(runtime_root: Path, tmp_path: Path) -> None:
     catalog, a derived table, a common table expression and a view over the big orders return the
     `customer_id` of each big order, through one rule for the inner query. The instances show a derived
     column that is NULL although its source column is NOT NULL, and a derived table with LIMIT 1 and no
-    ORDER BY, for which the model describes no result. Every proof has only logical axioms."""
+    ORDER BY, for which the model describes no result. The linked certificate check verifies
+    the LIMIT and group_concat choices against the stored scan order."""
     check_module_chain(runtime_root, tmp_path, (("SelectGroupSupport", 0), ("SelectJoinSupport", 0),
-                       ("SelectJoinCases", 3), ("SelectDerivedSupport", 3), ("SelectDerivedCases", 4)),
+                       ("SelectJoinCases", 3), ("SelectDerivedSupport", 3), ("SelectDerivedCases", 4),
+                       ("NestedChoiceCases", 0)),
                        timeout=120)
 
 

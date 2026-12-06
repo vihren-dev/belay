@@ -15,7 +15,7 @@ theorem Query.runBlockOccurrences_zero {ctx : EvalContext} {q bound : Query}
     (binds : q.bindWindow ctx.parameters = some bound) (zero : bound.limit = some 0)
     (derived : q.sources.any (·.source.isSubquery) = true) :
     q.runBlockOccurrences ctx db initial seed c children = some {} := by
-  simp [runBlockOccurrences, binds, zero, derived]
+  simp [runBlockOccurrences, skipsDerived, binds, zero, derived]
 
 /-- If a block binds a nonzero or unlimited window over one derived source and the derived
 reader forwards an ending other than {name}`RunEnd.done`, the parent has that ending.
@@ -29,7 +29,7 @@ theorem Query.runBlockOccurrences_error {ctx : EvalContext} {q bound child : Que
     (failed : ending ≠ .done) :
     ((q.runBlockOccurrences ctx db initial seed c fun _ => [(child, some result)]).map
       (·.ending)) = some ending := by
-  cases ending <;> simp_all [runBlockOccurrences, Source.isSubquery, joinOccurrences]
+  cases ending <;> simp_all [runBlockOccurrences, skipsDerived, Source.isSubquery, joinOccurrences]
 
 /-- A direct projection forwards the ending of an ungrouped aggregate block, for all endings.
 Its only source must finish the group before its first row. The direct reader test selects
@@ -83,7 +83,17 @@ theorem Query.runBlockOccurrences_plain (ctx : EvalContext) (db : Database)
       (run.rows, run.blockEnding q src)) := by
   have base : q.sources.any (·.source.isSubquery) = false := by
     simpa [List.any_eq_false] using plain
-  simp only [runBlockOccurrences, base, Bool.false_eq_true, ↓reduceIte,
+  have direct : q.directProjection = false := by
+    simp only [directProjection, Bool.and_eq_false_imp]
+    intro _
+    cases h : q.sources with
+    | nil => rfl
+    | cons j js =>
+      rw [h] at plain
+      cases j with
+      | mk kind src cond =>
+        cases kind <;> cases src <;> simp_all [Source.isSubquery]
+  simp only [runBlockOccurrences, skipsDerived, direct, Bool.and_false, Bool.false_and, base, Bool.false_eq_true, ↓reduceIte,
     joinOccurrences_plain ctx db initial q q.sources _ plain, source]
   cases q.sources.foldlM (QuerySource.join ctx db initial)
       { rows := [[]], width := 0, fault := .none } with

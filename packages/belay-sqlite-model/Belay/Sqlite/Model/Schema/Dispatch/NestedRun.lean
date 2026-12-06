@@ -58,6 +58,11 @@ def QueryRun.blockEnding (q : Query) (source : SourceRows) (run : QueryRun) : Ru
     | .may => .may
     | .must => .function
 
+/-- A bound zero limit of a block skips its derived sources, including sources without a
+result. Check this before requesting the child rankings. -/
+def Query.skipsDerived (ctx : EvalContext) (q : Query) : Bool :=
+  q.sources.any (·.source.isSubquery) && (q.bindWindow ctx.parameters).any (·.limit == some 0)
+
 /-- Run one block from its seed and its child occurrences. A bound zero limit skips the
 derived sources. An unbound window of a derived block fails before its direct reader runs.
 The child thunk lets both cases return without evaluating the child. -/
@@ -65,20 +70,19 @@ def Query.runBlockOccurrences (ctx : EvalContext) (db : Database) (initial : Opt
     (q : Query) (seed : SourceRows) (block : BlockCertificate)
     (children : Unit → List (Query × Option NestedResult)) : Option NestedResult := do
   let bound := q.bindWindow ctx.parameters
-  if q.sources.any (·.source.isSubquery) then
-    match bound with
-    | some b => if b.limit == some 0 then return {}
-    | none => if q.directProjection then return { ending := .mismatch }
+  if q.skipsDerived ctx then return {}
+  if bound.isNone && q.directProjection then return { ending := .mismatch, hasRanking := false }
   let uses := children ()
   let valid := uses.all fun (_, r) => r.all (·.valid)
   match ← q.joinOccurrences ctx db initial q.sources uses seed with
-  | .error ending => return { ending, valid }
+  | .error ending => return { ending, valid, hasRanking := false }
   | .ok source =>
     let run := q.run ctx source.rows block
     return {
       groups := (bound.map fun b =>
         b.windowGroups (b.uniqueRecords ctx source.rows block) block).getD []
       ending := run.blockEnding q source
+      hasRanking := bound.isSome && uses.all (fun (_, r) => r.any (·.hasRanking))
       valid := valid && block.valid ctx q source.rows }
 
 /-- Run each occurrence with its certificate in written order. Use no enclosing row at the

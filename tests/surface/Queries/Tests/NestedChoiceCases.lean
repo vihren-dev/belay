@@ -1,0 +1,62 @@
+import Belay
+
+set_option sql.check false
+set_option doc.verso true
+
+namespace NestedChoiceCases
+
+open Belay.Sqlite
+open Belay.Sqlite.Model hiding Database
+open Resolved
+
+/-- Replace only the ties of the first child's sample certificate. -/
+private def firstChildTies (ties : List (List Record)) :
+    (tree : Occurrences) → tree.Cert
+  | .cons _ (.cons _ cs ss) siblings =>
+    (({}, CompoundChoices.sample _),
+      (({ ties }, CompoundChoices.sample _), cs.sample, ss.sample), siblings.sample)
+  | tree => tree.sample
+
+/-- Check the supplied inner tie order, and read the concrete rows of the sample on the same
+resolved statement and database. A broken or uncovered query has no answer. -/
+private def choices (db : Database) (script : Script) (ties : List (List Record))
+    (wanted : List (List (List Value))) : Option (Bool × List (List Value)) := do
+  let (stmt, _) ← script.statements.head?
+  let conn := db.raw.connection {}
+  let database := conn.state.database
+  let (.query q subs, _) ← (resolveStatement runContext conn.resolveState stmt).toOption | none
+  let cs ← Query.expandChildren subs subs.length q
+  if h : q.expand? subs = some (.cons q cs .nil) ∧
+      (q :: subs).all Query.withoutExpressionSubqueries = true then
+    let root : LinkedRoot q := ⟨subs, cs, h.1, h.2⟩
+    let ctx := statementContext 0 {} [] database subs
+    let defaultRun ← root.run ctx database none root.tree.sample
+    guard (defaultRun.ending == .done)
+    return (root.check ctx database none (firstChildTies ties root.tree)
+      (wanted.map Bags.Bag.ofList), defaultRun.groups.flatten)
+  else none
+
+/-- A scan of 3, 2, 1 supplies the inner limit before the outer sort. -/
+private def numbers : Database := db! r"
+  CREATE TABLE t(x INTEGER);
+  INSERT INTO t VALUES (3),(2),(1);"
+
+/-- The certificate puts 1 and 2 inside the inner window. The stable scan puts 3 and 2 there. -/
+example : choices numbers (sql "SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x")
+    [[([.integer 1], []), ([.integer 2], []), ([.integer 3], [])]]
+    [[[.integer 1]], [[.integer 2]]] = some (true, [[.integer 2],[.integer 3]]) := by decide +kernel
+
+/-- Two rows tie on x. The descending index can visit row four before row two. -/
+private def pairs : Database := db! r"
+  CREATE TABLE t(id INTEGER, x INTEGER);
+  CREATE INDEX by_x ON t(x, id DESC);
+  INSERT INTO t VALUES (1,3),(2,1),(3,2),(4,1);"
+
+/-- The inner order admits both arrangements of the first tie. The outer aggregate sees the
+chosen arrangement. The default retains the stored order of the tie. -/
+example : choices pairs (sql "SELECT group_concat(id) FROM (SELECT id,x FROM t ORDER BY x)")
+    [[([.integer 4,.integer 1],[.integer 1]), ([.integer 2,.integer 1],[.integer 1])]]
+    [[[.text [52,44,50,44,51,44,49]]]] = some (true, [[.text [50,44,52,44,51,44,49]]]) := by
+  decide +kernel
+
+end NestedChoiceCases

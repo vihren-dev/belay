@@ -89,7 +89,7 @@
     "SelectAutoCases", "SelectAutomationCore", "SelectAutomationExecution", "SelectAutomationSchema",
     "SelectAutomationSources", "SelectBudgetCases", "SelectCardinalityCases", "SelectCheckCases",
     "SelectComparisonCases", "SelectCompoundCases", "SelectCompoundSupport", "SelectContextCases",
-    "SelectCounterContextCases", "SelectCountCases", "SelectDerivedCases", "SelectDerivedSupport",
+    "SelectCounterContextCases", "SelectCountCases", "NestedChoiceCases", "SelectDerivedCases", "SelectDerivedSupport",
     "SelectDistinctCases", "SelectExecutionRules", "SelectExistenceCases", "SelectExistsCases",
     "SelectExpressionCases", "SelectExtremumCases", "SelectFilterCases", "SelectFunctionFaultCases",
     "SelectCallChoices", "SelectDecidingRow", "SelectGroupCases", 

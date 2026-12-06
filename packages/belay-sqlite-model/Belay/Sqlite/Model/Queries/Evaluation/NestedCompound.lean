@@ -19,6 +19,9 @@ structure NestedResult where
   groups : List (List (List Value)) := []
   /-- The end of the run. Use {lean}`RunEnd.done` for success. -/
   ending : RunEnd := .done
+  /-- Whether all inputs required to justify the ranking were available. An ending can skip a
+  compound operand whose window did not bind. Such a run can finish without a ranking witness. -/
+  hasRanking : Bool := true
   /-- Whether the local choices and the choices at the child occurrences are valid. -/
   valid : Bool := true
 
@@ -71,6 +74,7 @@ def Compound.runOccurrences (ctx : EvalContext) (q : Query) (cmp : Compound)
     return {
       groups := ((q.bindWindow ctx.parameters).map (·.windowGroups records block)).getD []
       ending
+      hasRanking := (q.bindWindow ctx.parameters).isSome && children.all (·.any (·.hasRanking))
       valid := runs.all (·.valid) && valid && localValid }
 
 end Belay.Sqlite.Model.Resolved
