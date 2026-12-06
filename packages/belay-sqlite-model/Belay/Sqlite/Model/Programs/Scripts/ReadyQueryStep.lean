@@ -68,7 +68,8 @@ value, if
 
 * the statement resolves to the query on the connection, the clock of the statement at the index
   is the clock value ({name}`statementClock`), and the statement reads no unknown counter,
-* the meaning covers the statement ({name}`Resolved.Query.coveredWith`) , and
+* the meaning covers the statement ({name}`Resolved.Query.coveredWith`),
+* an empty subquery list implies that the root expressions contain no subquery, and
 * the readiness check of the query in the context of the statement
   ({name}`Connection.queryContextAt`) gives {name}`Resolved.Readiness.noneFails`,
 

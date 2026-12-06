@@ -128,6 +128,7 @@ query {lit}`selected`, catalog position, catalog table {lit}`shape` and post, th
 {name}`query` of the script checks the post at {lit}`state` when:
 * the statement resolves on the catalog of {lit}`catalog` to {lit}`selected` without subqueries;
 * {lit}`selected` reads only the table at the position, which is {lit}`shape` in the catalog;
+* the expressions of {lit}`selected` contain no subquery. Evaluation proves this by default;
 * {lit}`selected` is calm ({name}`Resolved.Statement.Calm`), no compound, and binds no
   {lit}`LIMIT` or {lit}`OFFSET` parameter;
 * over the scanned rows of the table in {lit}`db` ({name}`Database.scanAt`), with the values of

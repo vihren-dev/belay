@@ -15,8 +15,8 @@ namespace Belay.Sqlite.Run
 open Lean Meta Elab Tactic
 
 /-- The premises of {name}`Sql.check_query_meaning` that evaluation or the hints close: the
-resolution, the clock value, the known counters, the cover of the meaning, the readiness and the
-source rows. -/
+resolution, the clock value, the known counters, no expression subqueries at the root, the cover
+of the meaning, the readiness and the source rows. -/
 def meaningPremises : List Name := [`resolved, `clocked, `known, `clean, `covered, `ready, `found]
 
 /-- The names of the hypotheses that the last premise of {name}`Sql.check_query_meaning`

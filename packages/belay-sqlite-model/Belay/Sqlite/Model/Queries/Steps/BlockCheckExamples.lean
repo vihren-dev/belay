@@ -11,7 +11,7 @@ The kernel evaluates the Level 1 check ({lit}`LinkedRoot.check`) of
 {lit}`'b,a'`.
 
 - A certificate that arranges {lit}`'b'` first passes the check of {lit}`'b,a'`, so
-  {lit}`'b,a'` is permitted ({lit}`Query.check_sound`).
+  {lit}`'b,a'` is permitted ({name}`Belay.Sqlite.Model.Resolved.LinkedRoot.check_sound`).
 - The check rejects the default certificate for {lit}`'b,a'`: the certificate is valid, but its
   result is {lit}`'a,b'`. This says nothing about {lit}`'b,a'`.
 - The check rejects a certificate whose arrangement is not a permutation of the group.

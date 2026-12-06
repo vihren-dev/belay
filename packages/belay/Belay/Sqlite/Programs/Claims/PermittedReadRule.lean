@@ -99,7 +99,8 @@ statement with its values and post, if
 * the statement resolves to a query with its subqueries, the clock of the statement at the index
   of the context is a clock value ({name}`statementClock`), and the statement reads no unknown
   counter,
-* the meaning covers the statement ({name}`Resolved.Query.coveredWith`), and the readiness check
+* the root expressions contain no subquery, the meaning covers the statement
+  ({name}`Resolved.Query.coveredWith`), and the readiness check
   of the query in the context of the statement ({name}`Connection.queryContextAt`) gives
   {name}`Resolved.Readiness.noneFails`,
 * the sources of the query give source rows in that context on the database of the connection,

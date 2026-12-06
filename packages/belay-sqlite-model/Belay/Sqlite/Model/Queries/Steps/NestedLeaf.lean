@@ -4,6 +4,8 @@ import Belay.Sqlite.Model.Queries.Evaluation.NestedCoverage
 
 set_option doc.verso true
 
+/-! The linked meaning of a leaf query equals the block meaning on its source rows. -/
+
 namespace Belay.Sqlite.Model.Resolved
 open Bags
 

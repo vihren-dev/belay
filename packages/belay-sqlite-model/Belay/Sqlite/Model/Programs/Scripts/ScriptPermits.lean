@@ -12,8 +12,9 @@ them, so it does not import the meaning of a query block. -/
 namespace Belay.Sqlite.Model
 
 /-- For a query with an empty list of resolved subqueries, the root expressions contain no
-subquery references. Every other statement satisfies the condition. This premise distinguishes
-resolver output from query structures with dangling expression indices. -/
+subquery references ({name}`Resolved.Query.withoutExpressionSubqueries`). A query with a
+nonempty list satisfies the condition for any root. Every nonquery statement satisfies it.
+This condition excludes dangling expression indices. -/
 def Resolved.Statement.ExpressionsLinked : Resolved.Statement → Prop
   | .query q subs => subs = [] → q.withoutExpressionSubqueries = true
   | .createTable .. | .addColumn .. | .createView .. | .createIndex .. | .createTrigger ..

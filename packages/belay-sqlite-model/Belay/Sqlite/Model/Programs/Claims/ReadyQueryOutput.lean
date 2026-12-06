@@ -16,8 +16,9 @@ namespace Belay.Sqlite.Model
 open Belay.Sqlite.Model.Bags
 
 /-- For each query, clock value, counters, values, database and subqueries such that the meaning
-covers the statement ({name}`Resolved.Query.coveredWith`) and the readiness check  in the context
-of the statement ({name}`Resolved.statementContext`) gives {name}`Resolved.Readiness.noneFails`:
+covers the statement ({name}`Resolved.Query.coveredWith`), an empty subquery list implies
+an expression-free root, and the readiness check in the statement context
+({name}`Resolved.statementContext`) gives {name}`Resolved.Readiness.noneFails`:
 
 * the model describes the statement ({name}`Resolved.Query.described`), and
 * the output of the query ({name}`Resolved.Query.outputOn`) is one of these two:
@@ -32,7 +33,8 @@ window binds ({name}`Resolved.Query.binds_of_run`). Without a sample the query i
 the listing law ({name}`Resolved.Query.mem_possibleResults_iff_meaning`) gives the results. -/
 theorem Resolved.Query.outputOn_of_noneFails {query : Resolved.Query} {clock : Int}
     {counters : Counters} {parameters : List Value} {database : Database}
-    {subqueries : List Resolved.Query} (linked : subqueries = [] → query.withoutExpressionSubqueries = true)
+    {subqueries : List Resolved.Query}
+    (linked : subqueries = [] → query.withoutExpressionSubqueries = true)
     (covered : query.coveredWith subqueries = true)
     (ready : query.readiness
       (Resolved.statementContext clock counters parameters database subqueries) database =

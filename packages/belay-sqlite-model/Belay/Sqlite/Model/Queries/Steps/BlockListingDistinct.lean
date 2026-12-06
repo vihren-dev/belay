@@ -23,7 +23,8 @@ theorem classesSingle_sameRecord_iff (collations : List Collation) (l : List Rec
   Certificates.classesSingle_iff (fun record => sameOutput_self collations record.1) l
 
 /-- The listing law over a database (ADR 0035, D9): for each context, query that is not compound
-and has no derived source, database, initial database, source rows {lit}`source` that
+and has no derived source, list of subqueries such that the query and each listed query
+have no expression subquery, database, initial database, source rows {lit}`source` that
 {name}`Query.source` gives, query {lit}`bound` that {name}`Query.bindWindow` gives with the values
 of the context, and ranked result {lit}`result`, if the query is listable over the database
 ({name}`Query.listable`): {lit}`result` is in the list of the results of {lit}`bound` on the
