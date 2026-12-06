@@ -17,7 +17,8 @@ def ExpressionBody.meaning (b : ExpressionBody) (levels : List EvalContext) (db 
 
 /-- Every input at this level answers its descriptor on the normalized enclosing cells.
 An unknown index has an empty input. A descriptor above the available depth gets a
-softened input. Otherwise the supplied rows arrange a ranking permitted by its clauses.
+softened input. Otherwise the input has no fault, ends with {name}`RunEnd.done`, and
+supplies rows that arrange a ranking permitted by its clauses.
 Rows with the same key get the same answer, including all rows for an independent body. -/
 def ExpressionRoot.PermittedReads {q : Query} (p : ExpressionRoot q) (db : Database)
     (initial : Option Database) (lower : List EvalContext)
@@ -40,9 +41,17 @@ def ExpressionRoot.PermittedLevels {q : Query} (p : ExpressionRoot q) (base : Ev
       p.PermittedReads db initial lower f ∧
       ls = { base with aggregates := [], subqueries := f } :: lower
 
-/-- SQLite may give each ranking that the clauses permit with expression reads from the
-inner meanings. An independent body has one answer. A scalar uses the head row of an
-arrangement, which belongs to the first nonempty group when a row exists.
+/-- SQLite may give a ranking when the root clauses permit it in the following context.
+
+* With no descriptors and no inherited aggregates, a root meaning in the caller's context
+  permits the ranking with no lower stack.
+* Otherwise, there is a stack that satisfies {name}`ExpressionRoot.PermittedLevels` at the
+  length of the statement's subquery list. A root meaning permits the ranking in its head
+  context with the caller's aggregate slots and the stack tail as lower levels.
+
+The expression inputs come from the inner meanings. An independent body has one answer.
+A scalar uses the head row of an arrangement, which belongs to the first nonempty group
+when a row exists.
 Every descriptor needs an answer even for enclosing cells that no row supplies.
 If such cells have no permitted answer at the required depth, no ranking is permitted. -/
 def ExpressionRoot.meaning {q : Query} (p : ExpressionRoot q) (base : EvalContext)
