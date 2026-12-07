@@ -1,8 +1,8 @@
 # ADR 0035, slice 4 changed claims
 
 This implementation record of 2026-12-07 compares public outputs for the slice 4
-dispatch under review. The final rows of the varying-scalar predicate below
-raise an open decision about exact outputs.
+dispatch under review. The last row of the WHERE predicate table raises an open
+decision about exact outputs.
 
 ## A scalar read in the deciding aggregate
 
@@ -52,8 +52,8 @@ two columns are for the first insertion order.
 | `SELECT EXISTS(SELECT sum(x) FROM t)` | 1 | integer overflow | exact 1 | unmodeled |
 
 In the second order both runners give an unmodeled output for all three queries.
-The slice 4 implementation brief directs the dispatcher to keep the conservative
-refusal for the zero window. SQLite skips this read in both orders.
+SQLite skips the scalar read under LIMIT 0 in both orders. The trial
+dispatcher tests the inner sum and gives an unmodeled output in both orders.
 
 ## A varying scalar in a WHERE predicate
 
