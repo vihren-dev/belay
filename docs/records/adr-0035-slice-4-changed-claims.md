@@ -218,3 +218,14 @@ returns (9,1) and (3,1) in written term order. Both rows have sort key 1.
 | --- | --- | --- | --- |
 | `Resolved.Query.outputOn_nested` | A linked answer with ranking `r` gives `Output.rows r.canon`. | A linked answer with rankings `rs` gives `Output.ofResults rs`. | The payload carries a list. A structural answer supplies the singleton containing its canonical ranking. |
 | `Resolved.ExpressionRoot.meaning_of_answer` | If the dispatcher returns an unlisted sample, the meaning permits the sample ranking. | For any listing tag, if the dispatcher returns a sample, the meaning permits the sample ranking. | Sample validity holds independently of the listing. |
+
+## Independent scalar concatenation
+
+With the integers 1 and 2 in scan order, the following statements have exact
+listings. The concatenation can read either permutation of the two rows.
+
+| Statement in `ExpressionDispatchCases` | Previous output | New output |
+| --- | --- | --- |
+| `SELECT (SELECT group_concat(x) FROM t)` | Permitted '1,2' | One of '1,2' and '2,1' |
+| `SELECT 1 WHERE (SELECT group_concat(x) FROM t)='1,2'` | Permitted 1 | One of no rows and 1 |
+| `SELECT 1 WHERE (SELECT group_concat(x) FROM t)='never'` | Permitted no rows | Exact empty rows |

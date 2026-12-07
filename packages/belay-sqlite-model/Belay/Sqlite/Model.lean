@@ -10,6 +10,10 @@ import Belay.Sqlite.Model.Queries.Steps.ExpressionEntryDemand
 import Belay.Sqlite.Model.Queries.Steps.ExpressionTableLayer
 import Belay.Sqlite.Model.Queries.Steps.ExpressionLayerAgreement
 import Belay.Sqlite.Model.Queries.Steps.ExpressionLevelRealization
+import Belay.Sqlite.Model.Schema.Dispatch.ExpressionListings
+import Belay.Sqlite.Model.Schema.Dispatch.ListingAgreement
+import Belay.Sqlite.Model.Queries.Steps.ExpressionListingLaws
+import Belay.Sqlite.Model.Queries.Steps.ConcatListing
 import Belay.Sqlite.Model.Queries.Steps.ExpressionCompleteness
 import Belay.Sqlite.Model.Queries.Steps.OccurrenceMeaningDemand
 import Belay.Sqlite.Model.Queries.Steps.OccurrenceArrangements

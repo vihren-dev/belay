@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.ExpressionAgreement
+import Belay.Sqlite.Model.Schema.Dispatch.ListingAgreement
 import Belay.Sqlite.Model.Queries.Steps.ExpressionTableDepth
 
 set_option doc.verso true
@@ -117,7 +117,7 @@ theorem Query.nestedAnswer_agrees (q : Query) (subs : List Query) (ctx : EvalCon
       simp only [ExpressionRoot.answer, ExpressionRoot.withTable, p.sampleLevels_agree ctx agree,
         Query.source_agrees ctx _ _ _ _ q own, p.checkBodies_agree _ agree,
           p.tree.checkReads_agrees (p.all _ own agree),
-        p.totalReads_agrees ctx agree, p.readerReadiness_agrees ctx own agree reader,
+        p.listings_agree ctx agree, p.totalReads_agrees ctx agree, p.readerReadiness_agrees ctx own agree reader,
         p.tree.onlyRankings_agrees _ (p.all _ own agree),
         p.tree.admits_agrees _ (p.all _ own agree),
           p.sampleRun_agrees ctx own agree] <;> repeat' congr 1

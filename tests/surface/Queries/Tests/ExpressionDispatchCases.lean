@@ -110,8 +110,10 @@ example : (sql "SELECT 3 IN (SELECT v FROM t),EXISTS(SELECT v FROM t LIMIT 1)").
 a predicate exposes the choice. -/
 example :
     let t := db! r"CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (1),(2);"
-    permitted t (sql "SELECT (SELECT group_concat(x) FROM t)") [[.text "1,2".toUTF8.toList]] ∧
-    permitted t (sql "SELECT 1 WHERE (SELECT group_concat(x) FROM t)='1,2'") [[.integer 1]] := by
+    let values := ["1,2","2,1"].map fun s => orderedResult [[Value.text s.toUTF8.toList]]
+    (sql "SELECT (SELECT group_concat(x) FROM t)").outputOn t = some (.oneOf values) ∧
+    (sql "SELECT 1 WHERE (SELECT group_concat(x) FROM t)='1,2'").outputOn t =
+      some (.oneOf [[], orderedResult [[1]]]) := by
   decide +kernel
 
 /-- The aggregate in the root can observe input order even if its reader is fixed. -/
@@ -158,11 +160,18 @@ example :
     refused d (sql "SELECT sum(x) FROM u WHERE (SELECT group_concat(x) FROM t)='1,2'") := by
   decide +kernel
 
-/-- The two scalar orderings both fail the predicate. The public sample has an empty bag. -/
+/-- The two scalar orderings both fail the predicate. The listing has only the empty ranking. -/
 example :
     let t := db! r"CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (1),(2);"
     (sql "SELECT 1 WHERE (SELECT group_concat(x) FROM t)='never'").outputOn t =
-      some (.permitted []) := by decide +kernel
+      some (.rows []) := by decide +kernel
+
+/-- Eight source rows exceed the permutation budget. The public output retains the
+concatenation in scan order. -/
+example :
+    let t := db! r"CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (1),(2),(3),(4),(5),(6),(7),(8);"
+    permitted t (sql "SELECT (SELECT group_concat(x) FROM t)")
+      [[.text "1,2,3,4,5,6,7,8".toUTF8.toList]] := by decide +kernel
 
 /-- A scalar DISTINCT on the initial table reads the same sample on any two current
 databases. The agreement law uses the initial table for the body and no table for the root. -/

@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model.Schema.Dispatch.ExpressionAdmission
+import Belay.Sqlite.Model.Schema.Dispatch.ExpressionListings
 
 set_option doc.verso true
 
@@ -72,7 +73,9 @@ def ExpressionRoot.answer {q : Query} (p : ExpressionRoot q) (base : EvalContext
       p.tree.admits ctx db initial none false &&
       checked true then
     match p.run base db initial p.sample with
-    | some r => if r.hasRanking then some (.rows r none) else refused
+    | some r =>
+      if r.hasRanking then some (.rows r (p.listings base db initial expressionListingBudget))
+      else refused
     | none => refused
   else refused
 

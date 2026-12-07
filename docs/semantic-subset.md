@@ -185,8 +185,10 @@ D11), and a linked SELECT can also permit these choices in a derived source, CTE
 or compound term. When a parent reads the order, a newly admitted DISTINCT child must
 have certain retained records. A set operation must have certain visible representatives.
 An unordered window over a set operation must keep a certain bag. A SELECT can also
-return a permitted sample when a scalar aggregate observes input order. For example,
-on rows 1 and 2, `SELECT (SELECT group_concat(x) FROM t)` permits '1,2' and '2,1'.
+list the results of a scalar concatenation. On rows 1 and 2,
+`SELECT (SELECT group_concat(x) FROM t)` lists '1,2' and '2,1'. A filter that rejects
+both strings gives an empty result. When the input orders exceed the listing budget,
+the output gives the permitted sample in scan order.
 If a scalar in WHERE can select overflowing inputs in one order and remove them all in
 another, the model can give an unmodeled output.
 Writes and trigger steps use the existing certainty checks. Other supported functions include
