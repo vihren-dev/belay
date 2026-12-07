@@ -701,6 +701,50 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     correction of the fourth round is in the commit "refactor: name the unordered window in
     the admission tests of slice 3" and has no review of its own; the owner is told.
 
+- **Slice 4, in work** (2026-12-06 and 2026-12-07, local commits, not pushed).
+  - Done, M1 to M3: the split of the quiet-context premise for the write laws; the
+    descriptors of expression subqueries with their shared keys and the P7 table
+    (`Queries/Evaluation/ExpressionLink.lean`); the table run with the validity of each entry
+    and the Level 1 check (`Schema/Dispatch/ExpressionTableRun.lean`,
+    `Queries/Steps/ExpressionTableValidity.lean`).
+  - Done, M4a: the meaning of a root with expression readers (`ExpressionRoot.meaning` in
+    `ExpressionMeaning.lean`) and its soundness, sample law and Level 1 soundness
+    (`ExpressionRootSound.lean`). The laws have the premise that each table read succeeds
+    for each enclosing row (`ExpressionRoot.ReadsSucceed`), also for a row that no run reads.
+    This is narrower than D1.
+  - Done, M5a: the decidable test `ExpressionRoot.totalReads` with its law for every valid
+    table, and `ExpressionRoot.readiness` with `readiness_run`
+    (`Schema/Dispatch/ExpressionReadiness.lean`). A body with a derived source inside does not
+    pass the test; an example is `SELECT (SELECT v FROM (SELECT 1 AS v))`.
+  - Done, M6 (finder part): `ExpressionRoot.findCertificate`
+    (`Queries/Steps/Finders/ExpressionFinder.lean`) tries the sample, then entries for shared
+    keys, each with the Level 1 check under one budget.
+  - Done, M7: the dispatch switch (`Schema/Dispatch/NestedDispatch.lean`,
+    `ExpressionAdmission.lean`, `ExpressionAgreement.lean`, `PermittedSound.lean`). For a root
+    with expression readers, exact rows and an error stay only when the observations are
+    fixed; else the root gives a permitted sample when its reads are total, readiness gives
+    done, the run has a ranking and the admission test passes; else the output is unmodeled.
+    Writes keep their raw contexts. `docs/records/adr-0035-slice-4-changed-claims.md` lists
+    each changed output and each restated law.
+  - Tests of the commits: `tests/surface_select_sources_test.py` (fixtures
+    `ExpressionTableCases.lean`, `ExpressionMeaningCases.lean`, `ExpressionReadinessCases.lean`,
+    `ExpressionFinderCases.lean`, `ExpressionDispatchCases.lean`, `ExpressionWriteCases.lean`),
+    `tests/surface_claims_test.py`, `tests/model_bag_axioms_test.py`,
+    `tests/model_bag_imports_test.py`, `tests/conformance_permitted_results_test.py`,
+    `tests/conformance_nested_results_test.py`, and the mutant test
+    `tests/conformance_query_mutants_test.py -k outer_row_dropped`.
+  - Decisions of the integrator that await the owner's confirmation: wrong exact claims on
+    aggregates that read their input in scan order become permitted or unmodeled (for
+    example `SELECT (SELECT group_concat(x) FROM t)`); the wrapped sum with a mixed-order
+    overflow becomes unmodeled; a varying read gives a permitted output also when the final
+    rows are fixed; an error output needs fixed observations; the statement
+    `SELECT 7 UNION ALL SELECT count((SELECT 1 LIMIT ?)) FROM u a, u b WHERE json_valid('0')
+    HAVING 0 LIMIT 1` without a binding loses its exact row 7.
+  - Open in the slice: completeness and the Level 1 completeness law for roots with
+    expression readers, and the exact listing that needs them; the deletion of
+    `experiments/realizable-results/lean/`; the judge cases; the checks of the slice end.
+  - Maintained Lean code, scc 3.7.0, local count: packages 94,245, tests 23,764, other 825,
+    total 118,834 (end of slice 3: 116,055).
 ## Correction of ADR 0035 D3
 
 - D3 gave a type without the proof; the ADR is corrected in the same commit as this note, and
