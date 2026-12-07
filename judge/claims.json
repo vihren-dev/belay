@@ -5985,6 +5985,19 @@
    ],
    "path": "conformance/corpus-v60"
   },
+  "corpus-v61": {
+   "forbidden": [
+    "DISAGREE",
+    "HARNESS_ERROR"
+   ],
+   "mustAgree": [
+    "expression-tie-correlated-in",
+    "expression-tie-correlated-scalar",
+    "expression-tie-in",
+    "expression-tie-scalar"
+   ],
+   "path": "conformance/corpus-v61"
+  },
   "corpus-v7": {
    "forbidden": [
     "DISAGREE",
