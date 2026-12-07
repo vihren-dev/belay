@@ -854,8 +854,11 @@ form changes.
 **Amendment of 2026-12-07 for the stages of slice 4.** It awaits the owner's acceptance. Slice 4
 lands in two stages, and the first stage is in the tree.
 
-- *Stage 1.* A root with expression subqueries gets its meaning over shared reads: one
-  permitted answer for each subquery and each tuple of the cells that it reads. The Sound
+- *Stage 1.* A root with expression subqueries gets its meaning over shared reads. A subquery
+  that reads no enclosing cell has one permitted answer for all enclosing rows. A subquery
+  that reads an enclosing cell has one permitted answer for each full prefix of enclosing
+  cells, with NULLs added when the row is short. Thus two rows that differ only in a cell
+  that the subquery does not read can get different answers. The Sound
   theorem connects each valid certificate table of P7 to such reads. The stage also has the
   Sample theorem and the soundness half of Level 1. These theorems have
   the premise that each table read succeeds for each enclosing row, also for a row that no run
