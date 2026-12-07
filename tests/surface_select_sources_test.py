@@ -64,8 +64,7 @@ def test_expression_finder(runtime_root: Path, tmp_path: Path) -> None:
 
 
 def test_expression_dispatch(runtime_root: Path, tmp_path: Path) -> None:
-    """Check public SELECT outputs and initial-table agreement for expression reads.
-    Check alternate certificates, retained refusals, an outer window and a large correlated input."""
+    """Check SELECT dispatch, initial-table agreement and certificates for expression reads."""
     check_module_chain(runtime_root, tmp_path,
                        (("ExpressionDispatchCases", 0), ("ExpressionListingCases", 0)))
 
