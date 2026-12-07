@@ -27,7 +27,8 @@ and has no derived source, list of subqueries such that the query and each liste
 have no expression subquery, database, initial database, source rows {lit}`source` that
 {name}`Query.source` gives, query {lit}`bound` that {name}`Query.bindWindow` gives with the values
 of the context, and ranked result {lit}`result`, if the query is listable over the database
-({name}`Query.listable`): {lit}`result` is in the list of the results of {lit}`bound` on the
+({name}`Query.listable`) and {name}`Query.readerRoot?` selects no root in that context,
+{lit}`result` is in the list of the results of {lit}`bound` on the
 source rows ({name}`Query.possibleResults`) exactly when the meaning of the query over the
 database ({name}`Query.meaning`) permits a result whose canonical form is {lit}`result`.
 Proof sketch: the meaning is the meaning on the bag of the source rows ({name}`Query.meaning_iff`),

@@ -28,7 +28,7 @@ NESTED_AGREEMENTS = {"permitted-control-derived-source", "permitted-control-comm
 def test_permitted_result_verdicts_of_the_judge(runtime_root: Path) -> None:
     """Check the judge's verdict for each authored SQL case. The sample of a permitted result
     and the integer overflow that occurs in every order must agree with native SQLite.
-    The nested derived, CTE, view and compound controls now agree. Other controls cover
+    The derived, CTE, view, compound and expression subquery controls agree. Other controls cover
     a hidden sort key, different sort keys for equal grouped outputs, a bare column next to an
     aggregate and order-dependent overflow."""
     records = authored_permitted_results.records()

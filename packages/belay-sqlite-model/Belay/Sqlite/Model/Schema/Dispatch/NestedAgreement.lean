@@ -4,8 +4,8 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model.Resolved
 
-/-- A query without subqueries keeps its block evaluator. Its own readiness check
-already accounts for all choices of that block. -/
+/-- A query with an empty subquery list and no inherited aggregate slots keeps its block
+evaluator. Its readiness check accounts for all choices of that block. -/
 @[simp] theorem Query.nestedAnswer_nil (q : Query) (ctx : EvalContext) (db : Database)
     (initial : Option Database) (ran : Option (SourceRows × QueryRun))
     (fresh : ctx.aggregates = []) : q.nestedAnswer [] ctx db initial ran = none := by

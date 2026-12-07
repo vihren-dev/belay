@@ -37,7 +37,8 @@ theorem Resolved.ExpressionRoot.meaning_of_answer {q : Resolved.Query}
   · split at answer <;> cases answer
 
 /-- If a block over base sources has a clean expression list and the readiness check says
-all choices succeed, its source exists and the meaning permits its default ranking.
+all choices succeed, assume also that {name}`Resolved.Query.readerRoot?` selects no root.
+Then the source exists and the meaning permits the default ranking.
 The readiness law supplies the bound window. Apply block soundness on those source rows. -/
 theorem Resolved.Query.meaning_of_noneFails {context : Resolved.EvalContext}
     {query : Resolved.Query} {database : Database} {initial : Option Database}
@@ -59,7 +60,8 @@ For every sample returned by {name}`Resolved.Query.permittedOn`, the query meani
 a ranking whose canonical form equals that sample. Without a sample this requires nothing.
 For a block, {name}`Resolved.Query.meaning_of_noneFails` gives the default ranking.
 For a linked answer, {name}`Resolved.LinkedRoot.readiness_run` gives the successful sample
-run and {name}`Resolved.LinkedRoot.sound` puts its ranking in the meaning. -/
+run and {name}`Resolved.LinkedRoot.sound` puts its ranking in the meaning. For an expression
+root, {name}`Resolved.ExpressionRoot.meaning_of_answer` gives the permitted sample ranking. -/
 theorem Resolved.Query.permittedOn_sound {query : Resolved.Query} {clock : Int}
     {counters : Counters} {parameters : List Value} {database : Database}
     {subqueries : List Resolved.Query} {initial : Option Database} {sample : Ranked (List Value)}

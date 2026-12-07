@@ -49,9 +49,10 @@ theorem LinkedRoot.meaningOn_iff {q : Query} (root : LinkedRoot q) (ctx : EvalCo
     exact h
   · exact fun h => ⟨_, rfl, h⟩
 
-/-- On a block over base sources with an expression-free query list, the whole query
-permits precisely the rankings of the block on its source rows. Each linked root expands
-to the same leaf. The leaf supplies a witness in the converse direction. -/
+/-- For a block over base sources with an expression-free query list, assume that
+{name}`Query.readerRoot?` selects no root in the given context. The whole query permits precisely
+the rankings of the block on its source rows. Each linked root expands to the same leaf.
+The leaf supplies a witness in the converse direction. -/
 theorem Query.meaning_iff {context : EvalContext} {query : Query} {database : Database}
     {initial : Option Database} {subs : List Query} (simple : query.compound = none)
     (base : query.sources.all (!·.source.isSubquery) = true)
