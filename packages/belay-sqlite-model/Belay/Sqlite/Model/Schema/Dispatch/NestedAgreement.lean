@@ -66,6 +66,28 @@ theorem Query.readerRoot?_some {q : Query} {subs : List Query} {p : ExpressionRo
   refine ⟨q.subs_of_linkReaders linked, ?_⟩
   cases h : p.expansion.bodies.isEmpty && ctx.aggregates.isEmpty <;> simp_all [guard, failure]
 
+/-- For every expression root and present run that passes {name}`Query.readyWith`,
+{name}`ExpressionRoot.answer` keeps the block answer if all the following conditions hold.
+
+* The root has a source and is listable on its rows in the context of the read table.
+* It has no structural children or its occurrence tree has a unique ranking for each block.
+* Each reached expression read passes the fixed-observation check.
+
+Proof sketch: These conditions satisfy the fixed-result branch of {name}`ExpressionRoot.answer`. -/
+theorem ExpressionRoot.answer_of_fixed {q : Query} (p : ExpressionRoot q) (base : EvalContext)
+    (db : Database) (initial : Option Database) (ran : SourceRows × QueryRun)
+    (ready : q.readyWith p.subs base (some ran) = true) {src : SourceRows}
+    (found : q.source base db initial = some src)
+    (listed : q.listableOn (p.withTable base db initial [] p.subs.length) src.rows = true)
+    (children : (p.expansion.children == .nil ||
+      (p.tree.onlyRankings (p.withTable base db initial [] p.subs.length) db initial none).isSome)
+        = true)
+    (reads : p.tree.checkReads db initial (p.checkBodies base db initial false true p.subs.length)
+      (p.withTable base db initial [] p.subs.length)
+      (p.levels base db initial [] p.subs.length).tail none = true) :
+    p.answer base db initial (some ran) = none := by
+  simp [ExpressionRoot.answer, ready, found, listed, children, reads]
+
 /-- A fresh block that uses only plain scans uses its raw evaluator. Its scalar flags
 already test which first cells are possible. Uncut membership and existence do not read
 row order. An absent link also uses block dispatch. -/
