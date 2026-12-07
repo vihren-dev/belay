@@ -182,12 +182,15 @@ are acted on here:
 - **Curated public roots for the model (wait-for-breakage trigger superseded by owner decision of
   2026-12-07).** ADR 0016 deferred curating model roots until an internal-module refactor broke a
   caller or the verifier needed a model name outside the roots. Rather than waiting for breakage,
-  the owner decision of 2026-12-07 supersedes that trigger because keeping `34` ad-hoc `roots` in
-  `lakefile.toml` and `181` leaf imports in `Model.lean` forces `23.0%` of Lean commits to edit the
-  module manifest.
-- **Examples out of the production library (triggered).** `belay-sqlite-model` now builds `238`
-  `*Examples.lean` files as part of the production package, and `verifier-conformance` builds `10`
-  example files (`7` `*Examples.lean` plus `3` `#guard`-only `QueryOutputs.lean` files).
+  the owner decision of 2026-12-07 supersedes that trigger alongside `34` ad-hoc `roots` in
+  `lakefile.toml`, `181` leaf imports in `Model.lean`, and the observed manifest edit frequency
+  (`23.0%` of the last 196 Lean commits edited `packages/belay-sqlite-model/lakefile.toml`).
+- **Examples out of the production library (wait-for-benchmark trigger superseded by owner decision
+  of 2026-12-07).** ADR 0016 deferred extracting examples until a measured slowdown or size cost on
+  the installed runtime, the gate, or the documentation inventory. The owner decision of 2026-12-07
+  supersedes that benchmark trigger given the current `238` `*Examples.lean` files (`8,357` code
+  lines) built inside `belay-sqlite-model` and `10` example files (`166` code lines) built inside
+  `verifier-conformance`.
 - **Lean's `module` system (`private` by default, `@[expose]`) (triggered).** Measured at
   `329`-module rebuilds on a single proof step, `54%`–`96%` internal file exposure across core model
   folders, `20` internal helper theorems in `Bags` alone excluded from public documentation-inventory
@@ -233,7 +236,7 @@ partial order:
 | 4 | `Syntax/` | `Values` | Unresolved SQL AST (`Syntax.*`, tokens, conflict algorithms, foreign-key actions, SQL rewrite edits) and the catalog-independent resolved expression and query forms (`Resolved.Expr`, `Resolved.Query`, `PragmaRows`, and structural predicates such as `ExprAny`, `ClockReads`, `StatementCounterReads`) stored inside `Catalog` `CHECK` constraints and generated columns. |
 | 5 | `Catalog/` | `Values`, `Syntax` | `Catalog`, `CatalogTable`, indexes, views, triggers, `CheckConstraint`, `GeneratedColumn`, `Database`, `LiteralData`, column affinities and defaults, and pure data-level row/NOT NULL/unique/primary-key constraint predicates on `Catalog` and `Database` (excluding query-evaluating pragmas, DDL transitions, and execution frame laws). |
 | 6 | `Expressions/` | `Catalog`, `Syntax`, `Values` | Single-row `Resolved.Expr` evaluation (`Expr.evaluate`, `Expr.eval`, `Expr.mayFailOn`, `Expr.mustFailOn`), `Fault`, `SubqueryRun`, `EvalContext` (taking `Counters` from `Values` and a caller-supplied `subqueries` callback), three-valued `Truth`, scalar/date/JSON call evaluation (`Functions`, `Arithmetic`, `Comparison`, `Scalar`), and expression-congruence laws. |
-| 7 | `Resolution/` | `Expressions`, `Catalog`, `Syntax`, `Values` | `Resolved.Statement`, `Context`, `Scope`, `PrepareError`, `ConflictPolicy`, `TriggerProgram`, constant-folding in `INSERT` and `UPDATE` (`constantCellTraced`, `assignedExpression` calling `Expr.mayFailOn` and `Expr.eval`), all name/scope/CTE/view/trigger/DDL/DML resolution functions and resolution-only specifications (including `resolveStatement_*` equations), `@[traced_drop]`/`@[traced_arms]` (`TracedAttr`), and `@[statement_arms]` (`StatementAttr`). |
+| 7 | `Resolution/` | `Expressions`, `Catalog`, `Syntax`, `Values` | `Resolved.Statement`, `Context`, `Scope`, `PrepareError`, `ConflictPolicy`, `TriggerProgram`, constant-folding in `INSERT` and `UPDATE` (`constantCellTraced` calling `Expr.mayFailOn` and `Expr.eval`; `assignedExpression` calling `Expr.eval`), all name/scope/CTE/view/trigger/DDL/DML resolution functions and resolution-only specifications (including `resolveStatement_*` equations), `@[traced_drop]`/`@[traced_arms]` (`TracedAttr`), and `@[statement_arms]` (`StatementAttr`). |
 | 8 | `Query/` | `Resolution`, `Expressions`, `Catalog`, `Syntax`, `Values`, `Bags`, `Certificates` | Query calm/quiet checks, aggregates and `sum` overflow, mutually recursive query-block, compound, window, and **subquery** evaluation and readiness (unifying query evaluation across `Queries/*` and `Schema/Dispatch`), read-only check pragmas (`integrity_check`, `foreign_key_check`), and query-step finders under `Query/Finders/`. |
 | 9 | `Mutation/` | `Query`, `Resolution`, `Expressions`, `Catalog`, `Syntax`, `Values`, `Bags` | Write effects and foreign-key phases, `INSERT`, `UPSERT`, `INSERT … SELECT`, `UPDATE`, `DELETE`, `RETURNING`, foreign-key counters and actions, trigger execution, `CREATE`/`DROP`/`ALTER TABLE` (including `ADD COLUMN` backfill and generated-column writes), stored-SQL text rewrites, and their database-validity and key-uniqueness preservation laws. |
 | 10 | `Execution/` | `Mutation`, `Query`, `Resolution`, `Expressions`, `Catalog`, `Syntax`, `Values`, `Bags`, `Certificates` | `Connection`, `SqlState`, `Clock`, statement-level `Counters` transitions and execution laws, `Outcome`, `Output`, single-statement dispatch (`statementRun`), multi-statement transitions (`advance`, `runSql`), `@[step_rule]` (`StepRuleAttr`), `OutputPermits` / `runScriptPermits` claims, two-state and frame laws, and conformance laws. |
@@ -292,15 +295,22 @@ helpers), and `ConformanceRunner.lean`.
    by their inter-example imports and compiles each file in dependency order with the pinned
    compiler (`lean -R ... -o <tmp>/<Module>.olean` into a temporary artifact directory prepended to
    `LEAN_PATH`, matching `compile_in_import_order` in `tests/test_model_ownership.py`) against the
-   built `modelPackage` and `conformance`, with an explicit per-file subprocess timeout. By R15, its
-   docstring states that it checks that the repository's moved model examples compile against the
-   public roots `Belay.Sqlite.Model`, `Belay.Sqlite.Model.Finders`, and `VerifierConformance`
-   (created in `packages/verifier-conformance` in Slice 2).
+   built `modelPackage` (including the `Belay.Sqlite.Model.Codec` library outputs) and
+   `verifierConformance` (`leanPackages."packages/verifier-conformance"`), with an explicit per-file
+   subprocess timeout. In Slice 2 the moved examples keep their existing `Belay.Sqlite.Model.*`
+   (including codec modules `Frontend.Codecs.Resolution` and `Queries.Preparation.Resolution`) and
+   `VerifierConformance.*` imports against the compiled libraries; as Slices 3 and 4 convert each
+   concept to `module`, `tests/test_model_examples.py` tightens to allow imports only of the public
+   entrypoints `Belay.Sqlite.Model`, `Belay.Sqlite.Model.Finders`, `Belay.Sqlite.Model.Codec`, and
+   `VerifierConformance` (and other `tests/model/` modules), and by R15 its docstring states that
+   contract explicitly.
 3. By R20, `build-support/tests.nix` and `tests/nix_suites.json` run `tests/test_model_examples.py`
    in a dedicated cacheable Nix derivation (`modelExamples`) whose `fileset` inputs are limited to
    `common`, `tests/test_model_examples.py`, `tests/model`, `leanToolchain`, `modelPackage`, and
-   `conformance`. Edits to `tests/model/` do not rebuild `modelPackage` or rerun conformance corpus
-   suites, and edits to `packages/belay` do not rerun `modelExamples`.
+   `verifierConformance` via `leanPackages."packages/verifier-conformance"` (avoiding `conformance`'s
+   SQL translator and native parser dependencies). Edits to `tests/model/` do not rebuild
+   `modelPackage` or rerun conformance corpus suites, and edits to `packages/belay` or
+   `packages/belay-sqlite-text` do not rerun `modelExamples`.
 4. Following `docs/development/lean-simplification-goal.md`, the `8,523` lines moved from `packages/`
    to `tests/model/` are recorded as a **transfer** (zero line-reduction credit). Only net lines
    deleted across `packages/ + tests/` count toward the 45,000-line goal.
@@ -333,7 +343,8 @@ helpers), and `ConformanceRunner.lean`.
    - `Belay.Sqlite.Model` (`~11` `public import` lines: the 10 core concept facades),
    - `Belay.Sqlite.Model.Exec` (`~11` `public import` lines: the 10 executable concept facades),
    - `Belay.Sqlite.Model.Finders` (certificate searchers, carrying no law),
-   plus the existing `Belay.Sqlite.Model.Codec` library target.
+   plus the existing `Belay.Sqlite.Model.Codec` library target (which loses its two
+   `*StatementExamples` roots in Slice 2 and collapses to `Belay.Sqlite.Model.Codec` in Slice 4).
 
 ### D5. Bottom-up Lean `module` adoption in `belay-sqlite-model` and `verifier-conformance`
 
@@ -393,7 +404,8 @@ moves. Work then lands as five self-contained slices, each with its own task and
    and the `3` `#guard`-only `VerifierConformance/*/QueryOutputs.lean` files (`31` code lines) into
    `tests/model/`, add `VerifierConformance.lean` (added to `roots` in
    `packages/verifier-conformance/lakefile.toml`), and create `tests/test_model_examples.py` plus
-   the `modelExamples` Nix derivation in `build-support/tests.nix` and `tests/nix_suites.json`.
+   the `modelExamples` Nix derivation in `build-support/tests.nix` (over `leanToolchain`,
+   `modelPackage`, and `leanPackages."packages/verifier-conformance"`) and `tests/nix_suites.json`.
    Record the exact transferred `scc` line count (`8,523`) in
    `docs/development/lean-simplification-goal.md`.
 3. **Slice 3 — Bottom-up concept consolidation and `module` conversion of Foundation through
@@ -411,13 +423,16 @@ moves. Work then lands as five self-contained slices, each with its own task and
    `VerifierConformance.lean` and `ConformanceRunner.lean`) to `module`, collapse model
    `lakefile.toml` `roots` to the four roots of D4.3, set `EARLIER_LAW_MODULES = frozenset()` in
    `tests/model_run_imports_test.py`, enable remaining narrow-facade and `Internal` checks across all
-   10 core concepts, and flip `tests/test_concept_dag.py` to require **0** directory cycles. At the
-   end of Slice 4, `100%` of `belay-sqlite-model` and `verifier-conformance` are `module` files.
+   10 core concepts, and flip `tests/test_concept_dag.py` to require **0** directory cycles for
+   `belay-sqlite-model` and `verifier-conformance` (keeping the `packages/belay` ratchet until
+   Slice 5). At the end of Slice 4, `100%` of `belay-sqlite-model` and `verifier-conformance` are
+   `module` files.
 5. **Slice 5 — Reorganize `packages/belay` into its 6 user-DSL concepts (D2.2).**
    Consolidate the `347` surface module and tool files (keeping `packages/belay/lakefile.lean` at
    the package root) into `Syntax`, `Program`, `Claims`, `Tactics`, `Check`, and `ProofCost`
    (`≤ 350` code lines, merged namespaces, plain files importing `Belay.Sqlite.Model` and
-   `Belay.Sqlite.Model.Codec`), and align `tests/surface/` imports.
+   `Belay.Sqlite.Model.Codec`), align `tests/surface/` imports, and flip `tests/test_concept_dag.py`
+   to require **0** directory cycles across `packages/belay` as well.
 
 *Note on transient rebuilds during Slice 3:* While concepts 1–7 are `module` files and directories
 8–11 are still plain files, editing a proof in concepts 1–7 rebuilds plain importers above them (as
