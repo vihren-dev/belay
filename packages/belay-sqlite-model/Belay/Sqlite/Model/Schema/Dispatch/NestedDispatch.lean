@@ -39,8 +39,9 @@ def Query.ignoresRowOrder (q : Query) : Bool :=
 
 /-- The existing evaluator builds records that no row order changes. Each subquery passes
 {name}`Query.ignoresRowOrder`, which tests how the block builds its records before the
-window. A window can still change which rows reach the parent. The source rows are
-available only when each derived run has certain rows, so that case gives no present run.
+window. A window can still change which rows reach the parent. For a derived run whose
+rows are uncertain ({name}`SubqueryRun.sourceCertain` is false), {name}`QuerySource.join`
+gives no source rows, so the parent has no present run.
 The root passes {name}`Query.ignoresRowOrder`, or it is listable on the present source
 rows ({name}`Query.listableOn`).
 For example, {lit}`SELECT count(*) FROM t a JOIN (SELECT id FROM t) b ON a.id = b.id` passes
