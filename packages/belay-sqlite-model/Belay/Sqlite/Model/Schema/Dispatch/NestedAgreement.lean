@@ -43,7 +43,8 @@ theorem Query.linkedAnswer_agrees (q : Query) (subs : List Query) (ctx : EvalCon
   simp only [LinkedRoot.run, LinkedRoot.onlyRanking, Occurrences.run_agrees _ ctx trees,
     Occurrences.admits_agrees _ ctx trees, Occurrences.onlyRankings_agrees _ ctx trees]
 
-/-- For every query, list of subqueries, context and present run: if the query and each
+/-- For every query, list of subqueries, context and optional run, present or absent,
+that the two calls share: if the query and each
 subquery in the list agree on two pairs of a database and an optional initial database
 ({name}`Query.Agrees`), the structural answers on the two pairs are equal. Proof sketch:
 {name}`Query.linkedAnswer_agrees` gives equal linked answers. The refusal of an absent

@@ -118,8 +118,8 @@ example :
         UNION ALL SELECT sum(x) FROM u LIMIT 1"].all fun s => refused (output db s)) =
       true := by decide +kernel
 
-/-- The order on x puts the tied IDs 2 and 4 first, in either order. The public output
-is a permitted sample, and the certificate check accepts both concatenations. -/
+/-- The order on x puts the tied IDs 2 and 4 first, in either order. Public dispatch gives
+a permitted sample ({name}`Model.Output.isPermitted`), not one exact concatenation. -/
 example :
     (let db := db! r"CREATE TABLE t(id INTEGER,x INTEGER);
        INSERT INTO t VALUES (1,3),(2,1),(3,2),(4,1);"

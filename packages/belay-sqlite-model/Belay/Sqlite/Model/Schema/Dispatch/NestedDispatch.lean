@@ -39,9 +39,10 @@ def Query.ignoresRowOrder (q : Query) : Bool :=
 
 /-- The existing evaluator builds records that no row order changes. Each subquery passes
 {name}`Query.ignoresRowOrder`, which tests how the block builds its records before the
-window. A window can still change which rows reach the parent, and
-{name}`Query.readyWith` tests that separately. The root
-passes that test, or it is listable on the present source rows ({name}`Query.listableOn`).
+window. A window can still change which rows reach the parent. The source rows are
+available only when each derived run has certain rows, so that case gives no present run.
+The root passes {name}`Query.ignoresRowOrder`, or it is listable on the present source
+rows ({name}`Query.listableOn`).
 For example, {lit}`SELECT count(*) FROM t a JOIN (SELECT id FROM t) b ON a.id = b.id` passes
 and {lit}`SELECT group_concat(id) FROM (SELECT id FROM t)` fails. -/
 def Query.orderFixed (q : Query) (subs : List Query) (ctx : EvalContext)
