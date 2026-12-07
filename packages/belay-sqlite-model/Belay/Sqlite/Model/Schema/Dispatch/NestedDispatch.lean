@@ -52,8 +52,9 @@ def Query.structuralAnswer (q : Query) (subs : List Query) (ctx : EvalContext) (
   | .may => return .refused
 
 /-- Decide the expression case after the raw statement run. An old exact result or error needs
-fixed result records and fixed reads. An unlisted sample needs successful total reads,
-a successful ending, a ranking and admitted observations. -/
+fixed result records and fixed reads. A sample needs successful total reads,
+a successful ending, a ranking and admitted observations. It carries the exact alternatives when
+{name}`ExpressionRoot.listings` succeeds within {name}`expressionListingBudget`. -/
 def ExpressionRoot.answer {q : Query} (p : ExpressionRoot q) (base : EvalContext) (db : Database)
     (initial : Option Database) (present : Option (SourceRows × QueryRun)) : Option NestedAnswer :=
   let old := present.isSome && q.readyWith p.subs base present

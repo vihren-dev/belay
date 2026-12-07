@@ -59,10 +59,15 @@ private theorem block_one {q : Query} (ctx : EvalContext) (rows : List (List Val
     · rw [win]
       rfl
 
-/-- For any successful listing over one scan, its members are precisely the arrangements
-of rankings permitted by the block on those joined rows. The scan starts with the supplied
-cells. The budget only restricts success. An uncut singleton group yields one cell, and
-its concatenation can use every permutation of the filtered rows. -/
+/-- If {name}`Query.concatInputs` returns a listing, all the following hold.
+
+* The query has no compound.
+* The query reads its source.
+* The join from the supplied cells succeeds. For every row list, the listing contains it
+  exactly when it arranges a ranking permitted by the block on those joined rows.
+
+The uncut aggregate yields one cell. Its concatenation can use every permutation
+of the filtered rows. -/
 theorem Query.concatInputs_iff (q : Query) (ctx : EvalContext) (db : Database)
     (initial : Option Database) (cells : List Value) (fuel resultCost : Nat)
     {inputs : List (List (List Value))}

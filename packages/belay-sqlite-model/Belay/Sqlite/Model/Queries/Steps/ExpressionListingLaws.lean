@@ -7,7 +7,7 @@ set_option doc.verso true
 namespace Belay.Sqlite.Model.Resolved
 open Bags
 
-/-- At a leaf with a successful join and no source skip, the selected occurrence
+/-- At a noncompound leaf with a successful join and no source skip, the selected occurrence
 permits exactly the block meaning on the joined rows. Empty children use no lower
 contexts. The join law fixes the source bag. -/
 theorem Occurrences.leaf_meaning_iff {q : Query} (ctx : EvalContext) (db : Database)
