@@ -69,8 +69,8 @@ Use `CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (1),(2);`. SQLite
 The two predicates read the same scalar. Its two possible values exhaust the
 permutations of these two input rows. Both fail the comparison to 'never'.
 The working dispatcher applies the single-ranking test at the scalar body for
-both predicates. Under decision 15, the permitted empty sample in the last row
-weakens the claim even though the final rows are fixed.
+both predicates. In the last row, the permitted empty sample weakens the old
+exact claim even though the final rows are fixed.
 
 ## Aggregate input order in the outer query
 
