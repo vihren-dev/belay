@@ -1,4 +1,4 @@
-"""Check nested SELECT dispatch against SQLite 3.51.0, including its refusal controls."""
+"""Check nested SELECT dispatch and tied expression reads against SQLite 3.51.0."""
 
 import json
 from pathlib import Path
@@ -35,8 +35,8 @@ def test_nested_verdict(runtime_root: Path, case: QueryCase | ParameterCase) -> 
 
 @pytest.mark.parametrize("case", expression.definitions(), ids=lambda case: case.name)
 def test_expression_verdict(runtime_root: Path, case: QueryCase) -> None:
-    """Check that the subject predicts native scalar and IN samples on both kinds of enclosing key."""
-    record, = query_records([case], part="expression-results")
+    """Check model admission of tied scalar and IN reads over literal UNION ALL terms."""
+    record, = query_records([case], part=expression.PART)
     check_verdict(runtime_root, record, "AGREE")
 
 

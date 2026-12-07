@@ -5,6 +5,9 @@ from conformance.authored_queries import QueryCase, records as query_records
 from conformance.authored_subqueries import CORRELATED, FIRST_ROW, IN_MATRIX, NO_ROW
 from conformance.case_format import Json
 
+PART = "expression-results"
+"""The corpus part for scalar and IN reads of tied literal rows."""
+
 
 def definitions() -> list[QueryCase]:
     """Exercise each reader with a tied first row, then with repeated and absent outer keys."""
@@ -26,4 +29,4 @@ def definitions() -> list[QueryCase]:
 
 def records() -> list[dict[str, Json]]:
     """Record all four expression readers with native SQLite."""
-    return query_records(definitions(), part="expression-results")
+    return query_records(definitions(), part=PART)
