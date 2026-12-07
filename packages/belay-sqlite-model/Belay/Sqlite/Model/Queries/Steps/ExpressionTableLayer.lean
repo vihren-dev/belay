@@ -25,9 +25,10 @@ theorem witnesses_for_keys {α β : Type} [DecidableEq α] (keys : List α)
       · simp [he]
       · exact List.mem_cons_of_mem _ (covered _ hi)
 
-/-- Adding entries at one height keeps the old stack through that height. When the old
-entries lie below it and the new normalized entries replay their bodies, the enlarged
-table is valid. The heights separate the keys. Equal lower stacks preserve validity. -/
+/-- Suppose the old table is valid and all its entries lie below the given height.
+Suppose the new entries have distinct keys, lie at that height and replay their inputs.
+Adding the new entries gives a valid table and preserves every stack through that height.
+The heights separate the keys. Equal lower stacks preserve validity. -/
 theorem ExpressionRoot.extend_height {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) (t es : ExpressionTable p) (n : Nat)
     (f : Nat → List Value → SubqueryRun) (valid : t.Valid base db initial)

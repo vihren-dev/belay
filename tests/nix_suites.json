@@ -251,6 +251,7 @@
     "tests/surface_automatic_cancel_test.py"
   ],
   "surfaceSelect": [
+    "tests/surface_expression_completeness_test.py",
     "tests/surface_permitted_results_test.py",
     "tests/surface_select_aggregate_test.py",
     "tests/surface_select_automation_test.py",

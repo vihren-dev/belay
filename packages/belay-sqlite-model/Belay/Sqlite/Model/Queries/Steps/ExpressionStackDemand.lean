@@ -22,9 +22,11 @@ private theorem context_list (base : EvalContext) (xs : List EvalContext) (n : N
   subst n
   apply List.ext_getElem <;> simp_all
 
-/-- A selected singleton meaning in the head context has finite demand across the whole
-stack. A fixed context update at the head must preserve row agreement. Compare matching
-positions in the supplied stacks, then apply {name}`Occurrences.demand_meanings`. -/
+/-- Suppose a singleton meaning at the updated stack head permits a ranking with the
+stack tail below it. Suppose the update preserves agreement on each row. There are finitely
+many rows such that every stack of the same length that agrees on those rows still permits
+the ranking at its updated head with its tail. Compare positions in the two stacks and apply
+{name}`Occurrences.demand_meanings`. -/
 theorem Occurrences.demand_head {q cs} (base : EvalContext) (db : Database)
     (initial : Option Database) (outer : Option (List Value)) (ls : List EvalContext)
     (update : EvalContext → EvalContext)
