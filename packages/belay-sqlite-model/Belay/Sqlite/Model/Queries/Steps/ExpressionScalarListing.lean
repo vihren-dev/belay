@@ -20,8 +20,8 @@ private theorem mem_groupOrders {α : Type} (gs : List (List α)) (rows : List �
       mem_permutationsOf, Ranked.arrange_cons_apply, Bag.arrange_ofList_iff]
     constructor <;> rintro ⟨x, hx, xs, hs, eq⟩ <;> exact ⟨x, hx, xs, hs, eq.symm⟩
 
-/-- A successful fixed-ranking test lists precisely the arrangements of the body meaning
-on its enclosing key. Select the singleton forest at the supplied depth, then enumerate
+/-- When the stack length is the body height plus one, a successful fixed-ranking test
+lists precisely the arrangements of the body meaning on its enclosing key. Select the singleton forest at the supplied depth, then enumerate
 the permutations of each group. -/
 theorem ExpressionBody.fixedInputs_iff (b : ExpressionBody) (lower : List EvalContext)
     (db : Database) (initial : Option Database) (key : Option (List Value)) (fuel : Nat)
@@ -59,8 +59,11 @@ theorem ExpressionBody.fixedInputs_iff (b : ExpressionBody) (lower : List EvalCo
       Bag.ofList_sample rowOrder
     simp [List.map_congr_left (fun g _ => same g)]
 
-/-- A single active height supplies one lookup to a childless root. A leaf property that
-depends only on this lookup can be checked against every permitted read at that height.
+/-- Suppose the root has one descriptor, its height is below the number of subqueries,
+and the total-read check passes. Suppose that on every lower stack and lookup the root
+occurrences permit the given ranking exactly when the lookup satisfies the given property.
+Then the root permits the ranking exactly when some permitted lookup at the descriptor
+height satisfies the property.
 Use the sample below the active height, then repeat the chosen context above it. -/
 theorem ExpressionRoot.single_leaf_iff {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) {b : ExpressionBody}

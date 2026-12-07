@@ -89,8 +89,9 @@ The frontend maps these statements, and refuses every other statement as
   a new order-sensitive read of a raw scan can remain unmodeled. A SELECT can give a
   permitted sample when its linked expression reads succeed. For example, on text values
   'a' and 'A' under NOCASE, `SELECT (SELECT DISTINCT x FROM t)` can give either spelling.
-  For a scalar or a cut `IN` over sorted literal `UNION ALL` terms, the sample retains
-  written term order within a tie. A certificate can select a different tie order.
+  An independent scalar on the one-row seed lists both possible heads of tied literal
+  `UNION ALL` terms. A correlated scalar or a cut `IN` on these terms gives the sample
+  in written term order. A certificate can select a different tie order.
   Repeated reads of one subquery at the same enclosing key share its choice. The values of `INSERT`, the `SET` values and the `WHERE` of `UPDATE`, and the
   `WHERE` of `DELETE` may have subqueries too, which read the database before the write; a
   subquery that reads the written table is a restriction. A subquery in an `ON` condition, a
