@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model.Schema.Dispatch.ExpressionAgreement
+import Belay.Sqlite.Model.Queries.Steps.ExpressionTableDepth
 
 set_option doc.verso true
 
@@ -12,14 +13,7 @@ evaluator. Its readiness check accounts for all choices of that block. -/
   simp [nestedAnswer, readerRoot?, fresh, structuralAnswer, usesBlock, guard, failure, bind,
     Option.bind]
 
-/-- The statement context starts with empty aggregate slots. At depth zero the plain
-context supplies them. A positive depth constructs a new context with the same default. -/
-@[simp] theorem statementContext_aggregates (clock : Int) (counts : Counters)
-    (ps : List Value) (db : Database) (subs : List Query) (initial : Option Database) :
-    (statementContext clock counts ps db subs initial).aggregates = [] := by
-  unfold statementContext
-  generalize subs.length = depth
-  cases depth <;> rfl
+attribute [simp] statementContext_aggregates
 
 variable {a b : Database} {x y : Option Database}
 
