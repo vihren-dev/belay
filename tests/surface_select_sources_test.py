@@ -170,9 +170,9 @@ def test_delete_and_function_cases(
 
 
 def test_function_fault_cases(runtime_root: Path, tmp_path: Path) -> None:
-    """Check the public must-fail and quiet-statement rules on ABS.
-    Across databases, ABS(1) succeeds, ABS of the least integer fails, and WHERE 0 skips the
-    fault. Audit the positive and negative claims for all three cases."""
+    """Check Run.send_mustFail, resolvedStepOutput_select_mustFail, SelectReady.of_phases and
+    queryContext_of_quiet on ABS. Audit success on 1, overflow on the least integer and the
+    empty result when WHERE 0 skips the fault, including the negative claims."""
     check_module_chain(runtime_root, tmp_path, (("SelectFunctionFaultCases", 3),), timeout=90)
 
 
