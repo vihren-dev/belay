@@ -37,7 +37,8 @@ def ExpressionBody.fixedLeaf (b : ExpressionBody) (ctx : EvalContext) (db : Data
 
 /-- Test a forest for success on arbitrary enclosing cells and context stacks.
 A block with a literal window can read the seed alone or one successful derived source.
-A compound with a literal window can combine successful terms without expression sort keys. -/
+A compound with a literal window can combine successful terms without a sort.
+These are sufficient conditions for the model. SQLite accepts other source shapes. -/
 def Occurrences.totalStructure : Occurrences → Bool
   | .nil => true
   | .cons q cs ss =>
@@ -50,8 +51,10 @@ def Occurrences.totalStructure : Occurrences → Bool
         | _, _ => false) && cs.totalStructure && ss.totalStructure
 
 /-- Test for the written-order sample of a sorted scalar or membership reader.
-Each UNION ALL term supplies one literal row. The projection can compare a source
-column with an enclosing column before sorting. The certificate can reorder a tie. -/
+Each UNION ALL term supplies one literal row. The projection selects columns only.
+An optional WHERE filter compares a source column with an enclosing column for equality.
+The certificate can reorder a tie. The model uses this test for sample admission.
+SQLite also accepts other queries, which can remain unmodeled. -/
 def ExpressionBody.literalUnionRead (b : ExpressionBody) : Bool := Id.run do
   let q := b.query
   let [⟨.inner, .subquery .., none⟩] := q.sources | return false
