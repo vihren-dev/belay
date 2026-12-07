@@ -701,7 +701,8 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     correction of the fourth round is in the commit "refactor: name the unordered window in
     the admission tests of slice 3" and has no review of its own; the owner is told.
 
-- **Slice 4, in work** (2026-12-06 and 2026-12-07, local commits, not pushed).
+- **Slice 4, done without completeness** (2026-12-06 and 2026-12-07, local commits, not
+  pushed). Completeness for roots with expression readers waits for the owner's answer.
   - Done, M1 to M3: the split of the quiet-context premise for the write laws; the
     descriptors of expression subqueries with their shared keys and the P7 table
     (`Queries/Evaluation/ExpressionLink.lean`); the table run with the validity of each entry
@@ -742,10 +743,32 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     HAVING 0 LIMIT 1` without a binding loses its exact row 7.
   - Done, M8: removed the Lean realizability experiment (253 code lines). Its findings name
     the revision and command for replay. The native experiment stays available.
-  - Open in the slice: completeness and the Level 1 completeness law for roots with
-    expression readers, and the exact listing that needs them; the judge cases; the checks of the slice end.
-  - Maintained Lean code, scc 3.7.0, local count: packages 94,245, tests 23,764, other 825,
-    total 118,834 (end of slice 3: 116,055).
+  - Done, the literal UNION ALL gap: `Occurrences.totalStructure` with
+    `totalStructure_guarantees` (`Queries/Steps/ExpressionStructureTotal.lean`) lets a body
+    with sorted literal UNION ALL terms pass the total-read test, and the admission test
+    accepts it. A tied scalar or a cut `IN` on a raw table stays unmodeled.
+  - Done, the experiment: `experiments/realizable-results/lean/` is deleted (253 Lean code
+    lines). `experiments/realizable-results/README.md` names the revision at which the four
+    modules and `Axioms.lean` built.
+  - Done, the judge part: corpus 61 with four authored cases (a scalar and an `IN` subquery
+    over a tie, correlated and uncorrelated), their claims and the judge lock
+    (`conformance/authored_expression_results.py`, `conformance/expression_result_evidence.py`,
+    `tests/conformance_nested_results_test.py`).
+  - Done, fixtures after the dispatch switch: `S6RulesQueryPattern.lean`,
+    `CertificateAfterDrop.lean` and `SuccessBalanceObservation.lean` apply the laws with their
+    new premises; the second copy of `statementContext_aggregates` is removed.
+  - Checks of the slice end at commit `af1c9137`: `just test-full` passed, and `just verdict`
+    passed with 5,822 AGREE, 2,104 MODEL_UNSUPPORTED and no DISAGREE; the four records of
+    corpus 61 are AGREE. The test `test_stateful_modes[True]` of
+    `tests/conformance_generation_test.py` failed two earlier runs on its limit of 120 seconds
+    for one Lean compile while other test groups ran; it passed when it ran alone.
+  - Limitations kept or introduced: issues 530 and 531.
+  - Open: completeness, the Level 1 completeness law and the exact listing for roots with
+    expression readers; the text of the ADR for the staged slice (needs the owner's
+    acceptance); `just test-nix` and `just test-scheduled-checks` before the pull requests.
+  - Maintained Lean code at the end of the slice, scc 3.7.0, local count: packages 94,383,
+    tests 23,967, other 572, total 118,922 (end of slice 3: 116,055).
+
 ## Correction of ADR 0035 D3
 
 - D3 gave a type without the proof; the ADR is corrected in the same commit as this note, and
