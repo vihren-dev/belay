@@ -2,10 +2,13 @@ import Belay.Sqlite.Model.Queries.Steps.ExpressionReadSound
 
 set_option doc.verso true
 
+/-! These laws identify which expression table entries a given context stack can read. -/
+
 namespace Belay.Sqlite.Model.Resolved
 
-/-- Keeping the entries whose descriptors fit a context stack preserves every read in
-that stack. A removed entry and the default for its descriptor both lack a body result.
+/-- For every table, stack, index and row, let the bound be at least the stack length.
+Keeping entries with descriptor height below the bound preserves the read.
+A removed entry and the default for its descriptor both lack a body result.
 Entries for the same index have the same descriptor by {name}`ExpressionRoot.body_eq`. -/
 theorem ExpressionRoot.read_filter_height {q : Query} (p : ExpressionRoot q)
     (db : Database) (initial : Option Database) (ls : List EvalContext)

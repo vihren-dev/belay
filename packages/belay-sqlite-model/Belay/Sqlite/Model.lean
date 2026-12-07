@@ -5,6 +5,8 @@ import Belay.Sqlite.Model.Queries.Steps.ExpressionMeaning
 import Belay.Sqlite.Model.Queries.Steps.ExpressionReadSound
 import Belay.Sqlite.Model.Queries.Steps.ExpressionTableHeight
 import Belay.Sqlite.Model.Queries.Steps.ExpressionRootComplete
+import Belay.Sqlite.Model.Queries.Steps.OccurrenceMeaningDemand
+import Belay.Sqlite.Model.Queries.Steps.OccurrenceArrangements
 import Belay.Sqlite.Model.Queries.Steps.ExpressionRootSound
 import Belay.Sqlite.Model.Schema.Dispatch.ExpressionReadiness
 import Belay.Sqlite.Model.Queries.Steps.ExpressionLeafReadiness

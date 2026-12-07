@@ -3,6 +3,8 @@ import Belay.Sqlite.Model.Queries.Steps.NestedForestComplete
 
 set_option doc.verso true
 
+/-! Structural witnesses give completeness for roots with no expression readers. -/
+
 namespace Belay.Sqlite.Model.Resolved
 open Bags
 
@@ -37,9 +39,9 @@ theorem ExpressionRoot.allSucceed_of_readiness {q : Query} (p : ExpressionRoot q
   obtain ⟨r, ran, done_, ranked⟩ := p.readiness_run base db initial ready (by decide) c valid
   exact ⟨r, ran, ranked rfl, done_⟩
 
-/-- When the root uses the caller's context directly, every permitted ranking has a
-valid certificate if every valid certificate succeeds. The run ends successfully and
-gives exactly the requested ranking. Apply {name}`Occurrences.complete_head` with an
+/-- Suppose the root has no expression bodies, the context has no aggregate values,
+and every valid certificate succeeds. Every permitted ranking has a valid certificate. The run
+ends successfully and gives exactly the requested ranking. Apply {name}`Occurrences.complete_head` with an
 empty expression table. Its structural choices are valid even before applying success. -/
 theorem ExpressionRoot.complete_without_readers {q : Query} (p : ExpressionRoot q)
     (base : EvalContext) (db : Database) (initial : Option Database)
