@@ -7,8 +7,7 @@ namespace Belay.Sqlite.Model.Resolved
 open Bags
 
 /-- The pick is absent exactly when {name}`Ranked.canon` has no groups. Otherwise the
-chosen row must belong to its first group. Canonicalization removes empty groups
-and preserves duplicate rows. -/
+chosen row belongs to its first nonempty group. -/
 def scalarPickValid {α : Type} [DecidableEq α] (groups : List (List α)) (pick : Option α) : Prop :=
   match (Ranked.canon (groups.map Bag.ofList)).head?, pick with
   | none, none => True
@@ -17,8 +16,7 @@ def scalarPickValid {α : Type} [DecidableEq α] (groups : List (List α)) (pick
 
 /-- Decide scalar membership on the canonical first group, including an empty ranking. -/
 instance instDecidableScalarPick {α : Type} [DecidableEq α] (groups : List (List α))
-    (pick : Option α) :
-    Decidable (scalarPickValid groups pick) := by
+    (pick : Option α) : Decidable (scalarPickValid groups pick) := by
   unfold scalarPickValid
   split <;> try infer_instance
   rename_i g row _
@@ -34,8 +32,7 @@ def ExpressionReader.ValidPick : (r : ExpressionReader) → r.Pick → Option Ne
 
 /-- Decide the pick requirement by inspecting the reader and the result. -/
 instance ExpressionReader.instDecidableValidPick (k : ExpressionReader) (p : k.Pick)
-    (r : Option NestedResult) :
-    Decidable (k.ValidPick p r) := by
+    (r : Option NestedResult) : Decidable (k.ValidPick p r) := by
   cases k <;> cases r <;> cases p <;> simp only [ExpressionReader.ValidPick] <;> infer_instance
 
 /-- The index and normalized enclosing cells identify an explicit choice in this statement. -/
@@ -146,6 +143,17 @@ theorem ExpressionRoot.check_iff {q : Query} (root : ExpressionRoot q) (ctx : Ev
   cases h : root.run ctx db initial c <;>
     simp [check, Valid, h, Bool.and_eq_true, ExpressionTable.valid_iff, and_assoc]
 
+/-- Every selection gives a permutation of the input. If the member exists, erasing and
+prepending it moves one copy. Otherwise the list stays in its original order. -/
+theorem selectFirst_perm {α : Type} [DecidableEq α] (rows : List α) (pick : Option α) :
+    (selectFirst rows pick).Perm rows := by
+  cases pick with
+  | none => exact .refl _
+  | some x =>
+    simp only [selectFirst]
+    split
+    · exact (List.perm_cons_erase ‹x ∈ rows›).symm
+    · exact .refl _
 
 /-- For every arrangement, moving a member of the first group to the front of an arrangement preserves that
 arrangement's ranking. An absent pick keeps every arrangement. A present pick must belong

@@ -164,6 +164,15 @@ def Query.linkReaders? (q : Query) (subs : List Query) : Option (ExpressionRoot 
   | some e =>
     if ok : ∀ b ∈ e.bodies, b.Checked subs then some ⟨subs, e, h, ok⟩ else none
 
+/-- Select the expression link when its body list or the inherited aggregate scope is
+nonempty. A fresh context with no subqueries always takes the ordinary block path. -/
+def Query.readerRoot? (q : Query) (subs : List Query) (ctx : EvalContext) :
+    Option (ExpressionRoot q) := do
+  guard (!(subs.isEmpty && ctx.aggregates.isEmpty))
+  let p ← q.linkReaders? subs
+  guard (!(p.expansion.bodies.isEmpty && ctx.aggregates.isEmpty))
+  return p
+
 /-- A scalar entry can choose a row. Other readers need only the structural certificate. -/
 def ExpressionReader.Pick : ExpressionReader → Type
   | .scalar => Option (List Value)

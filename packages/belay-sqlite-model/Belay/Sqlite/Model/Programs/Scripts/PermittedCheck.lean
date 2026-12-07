@@ -18,7 +18,7 @@ state after resolution, clock value, certificate and ranked result {lit}`result`
   ({name}`Output.isPermitted`),
 * the statement resolves to the query on the connection, and the clock of the statement at the
   index is the clock value ({name}`statementClock`),
-* the linked root uses this resolved query list, and
+* dispatch selects structural meaning and the linked root uses this query list, and
 * the certificate passes the Level 1 check of {lit}`result` ({name}`Resolved.LinkedRoot.check`) in the
   context of the statement ({name}`Resolved.statementContext`) on the database of the connection,
 
@@ -41,11 +41,43 @@ theorem runScriptPermits_of_check {context : ResolveContext} {clock : Option Clo
     (check : root.check (Resolved.statementContext value
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
       parameters connection.state.database subqueries) connection.state.database none certificate
-      result = true) :
+      result = true)
+    (structural : query.readerRoot? subqueries (Resolved.statementContext value
+      (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+      parameters connection.state.database subqueries) = none := by rfl) :
     runScriptPermits context clock index connection statement parameters result.canon := by
   apply (runScriptPermits_query_iff permitted resolved clocked _).mpr
   obtain ⟨rank, allowed, same⟩ := root.check_sound _ _ _ _ _ check
-  exact ⟨rank, ⟨root, links, allowed⟩, same⟩
+  refine ⟨rank, ?_, same⟩
+  rw [Resolved.Query.meaning, structural]
+  exact ⟨root, links, allowed⟩
+
+/-- For a permitted step that resolves to a query at the supplied clock value, assume
+the statement context selects the expression root. If all reads of the certificate succeed
+and its Level 1 check accepts a ranking, the step permits the canonical ranking.
+Apply {name}`Resolved.ExpressionRoot.check_sound` in the selected public meaning. -/
+theorem runScriptPermits_of_expressionCheck {context : ResolveContext} {clock : Option Clock}
+    {index : Nat} {connection : Connection} {statement : Syntax.Statement}
+    {parameters : List Value} {query : Resolved.Query} {subs : List Resolved.Query}
+    {after : ResolveState} {value : Int} (root : Resolved.ExpressionRoot query)
+    {certificate : root.Cert} {result : Bags.Ranked (List Value)}
+    (permitted : (runScriptStep context clock index connection statement
+      parameters).output.isPermitted = true)
+    (resolved : resolveStatement context connection.resolveState statement =
+      .ok (.query query subs, after))
+    (clocked : statementClock clock index (.query query subs) = some value)
+    (ctx : Resolved.EvalContext)
+    (contextEq : Resolved.statementContext value
+      (connection.state.counters.view (Resolved.Statement.query query subs).counterReads)
+      parameters connection.state.database subs = ctx)
+    (selected : query.readerRoot? subs ctx = some root)
+    (safe : root.ReadsSucceed ctx connection.state.database none certificate.2)
+    (checked : root.check ctx connection.state.database none certificate result = true) :
+    runScriptPermits context clock index connection statement parameters result.canon := by
+  apply (runScriptPermits_query_iff permitted resolved clocked _).mpr
+  rw [contextEq]
+  simp only [Resolved.Query.meaning, selected]
+  exact root.check_sound _ _ _ _ _ checked safe
 
 /-- For each context, clock, index, connection, statement, values and ranked result: if the
 output of the step is not a permitted result ({name}`Output.isPermitted` is false), the step

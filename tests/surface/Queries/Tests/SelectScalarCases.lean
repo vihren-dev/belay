@@ -120,6 +120,10 @@ theorem scalar_amounts (db : Database) (env : Env) (schema : db.HasCatalog shop)
     rcases List.mem_cons.mp member with rfl | member
     · exact (amount_run db schema []).2.2 (by rw [List.countP_eq_zero.mpr fun order _ => by simp [witness_null]]; omega)
     · exact (amount_run db schema row).2.2 (by rw [cells row member]; exact atMostOne row member)
+  have branch (ran) := Resolved.Query.nestedAnswer_of_plainScans
+    (q := amountsQuery) (subs := [amountQuery])
+    ((db.raw.connection env.counters).queryContext [] amountsQuery [amountQuery])
+    db.raw none ran (Resolved.statementContext_aggregates ..) (by decide +kernel) rfl
   unfold Run.returnsLists
   rw [Run.query_returnsResult_faultless head rfl db env (runScriptStep_output_of_resolved resolved) found (by simp)
     (by unfold Resolved.Statement.Calm; decide +kernel) rfl
@@ -133,7 +137,7 @@ theorem scalar_amounts (db : Database) (env : Env) (schema : db.HasCatalog shop)
           (amount_run db schema row).2.1])
     (Resolved.Query.overflowOutcome_of_sumFree rfl _)
     (by simp [Resolved.Query.distinctRecordsCertain, amountsQuery])
-    (Resolved.Query.permittedOn_of_plain rfl rfl)]
+    (Resolved.Query.permittedOn_of_plain rfl rfl (branch _)) _ (branch _)]
   intro _ member result arranged
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   rw [Resolved.filtered_of_filter_none _ rfl] at perm

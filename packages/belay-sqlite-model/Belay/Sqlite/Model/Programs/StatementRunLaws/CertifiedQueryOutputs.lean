@@ -69,10 +69,12 @@ theorem Resolved.Query.simpleTable_checks {db : Database} {position : Nat} {tabl
     simp only [Query.described, Query.readyWith, ran, Option.all_some]
     have covered : query.coveredWith [] = true := by
       simp [query, Query.coveredWith, Query.simple, QuerySource.first, Source.isSubquery]
-    simp [ready.plain, Query.readinessWith, source, fault, mismatch, covered,
+    simp (disch := rfl) [ready.plain, Query.readinessWith, source, fault, mismatch, covered,
       Query.overflowOn_of_not_aggregate (query := query) rfl rfl]
+    rw [Query.nestedAnswer_nil _ _ _ _ _ rfl]
+    rfl
   · change query.possibleOn 0 {} parameters db [] = _
-    simp [Query.possibleOn, Query.nestedAnswer_nil, emptyContext, found, ready.window,
+    simp (disch := rfl) [Query.possibleOn, emptyContext, found, ready.window,
       Query.possibleResults_unordered (query := query) _ rfl rfl rfl]
     rfl
 
@@ -90,9 +92,11 @@ theorem resolvedStepOutput_simpleTable (clock : Option Clock) (index : Nat) (con
   dsimp only
   rw [resolvedStepOutput_query_at clock index connection parameters _ [] (value := 0)
     (by simp [statementClock, calm.readsClock]) (by simp [calm.counterReads])]
-  simp [calm.counterReads, Query.simpleTable_checks parameters present calm, Query.outputOn,
+  simp (disch := rfl) [calm.counterReads, Query.simpleTable_checks parameters present calm,
+    Query.outputOn,
     dispatchedEffect, queryEffect,
     Output.ofResults_singleton, Bags.Ranked.canon_canon, Output.bag]
+  rw [Query.nestedAnswer_nil _ _ _ _ _ rfl]
 
 /-- At a common clock and with the same bound values, two calm scans have equal
 modeled outputs under the following conditions.

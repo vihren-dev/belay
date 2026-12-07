@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Steps.ExpressionMeaning
 import Belay.Sqlite.Model.Queries.Steps.NestedCheckLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedDemand
 import Belay.Sqlite.Model.Queries.Evaluation.NestedCoverage
@@ -56,9 +57,11 @@ theorem Query.meaning_iff {context : EvalContext} {query : Query} {database : Da
     (base : query.sources.all (!·.source.isSubquery) = true)
     (clean : (query :: subs).all Query.withoutExpressionSubqueries = true)
     {src : SourceRows} (found : query.source context database initial = some src)
-    (rank : Ranked (List Value)) :
+    (rank : Ranked (List Value))
+    (structural : query.readerRoot? subs context = none := by rfl) :
     query.meaning context database initial subs rank ↔
       query.meaningOn context (Bag.ofList src.rows) rank := by
+  rw [meaning, structural]
   constructor
   · rintro ⟨root, _, h⟩
     exact (root.meaningOn_iff context database initial simple base found rank).mp h

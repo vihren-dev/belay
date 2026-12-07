@@ -1,44 +1,10 @@
-import Belay.Sqlite.Model.Schema.Dispatch.NestedReadiness
+import Belay.Sqlite.Model.Schema.Dispatch.ExpressionAdmission
 
 set_option doc.verso true
 
 namespace Belay.Sqlite.Model.Resolved
 
 open Bags
-
-/-- Check the set operators on the sample at this occurrence. An unordered window on a
-set operation must select the same visible rows at either cut. -/
-private def Compound.admits (ctx : EvalContext) (q : Query) (cmp : Compound)
-    (operands : List (Option NestedResult)) : Bool := Id.run do
-  let read := fun (i : Nat) => ((operands[i]?).join.map (·.groups.flatten)).getD []
-  let terms := (numberTerms (compoundOperators cmp.rest) 1).val
-  let some rows := certainCompoundRows cmp.collations read terms (read 0) | return false
-  let some bound := q.bindWindow ctx.parameters | return true
-  return !q.orderBy.isEmpty || cmp.rest.all (·.1 == .unionAll) ||
-    Certificates.windowCertain bound.offset bound.limit [rows]
-
-/-- Test the sample inputs at each occurrence. A parent aggregate or window can read the
-order of a DISTINCT child. A set operation checks the spelling of each representative.
-Use no enclosing row at the root. -/
-def Occurrences.admits (ctx : EvalContext) (db : Database) (initial : Option Database) :
-    Occurrences → Option (List Value) → Bool → Bool
-  | .nil, _, _ => true
-  | .cons q cs ss, outer, readsOrder =>
-    let cells := outer.elim [] fun row =>
-      row.take q.outer ++ List.replicate (q.outer - row.length) .null
-    let inputs := cs.run ctx db initial cs.sample (some cells)
-    let localTest := match q.compound with
-      | some cmp => cmp.admits ctx q inputs
-      | none =>
-        !readsOrder || q.distinct.isNone ||
-          match q.joinOccurrences ctx db initial q.sources (cs.queries.zip inputs)
-              { rows := [cells], width := cells.length, outer := cells, fault := .none } with
-          | some (.ok src) => (q.bindWindow ctx.parameters).all
-              (fun bound => bound.distinctRecordsCertain ctx src.rows)
-          | _ => false
-    localTest && cs.admits ctx db initial (some cells)
-      (readsOrder || q.aggregate || (q.bindWindow ctx.parameters).any
-        (fun b => b.limit.isSome || b.offset != 0)) && ss.admits ctx db initial outer readsOrder
 
 /-- The extra answer for a linked SELECT. A refusal overrides the present run. A definite
 error or result applies when the present evaluator has no answer. A successful result
@@ -62,10 +28,11 @@ def Query.usesBlock (q : Query) (subs : List Query) : Bool :=
   subs.isEmpty || (q.childIndices.isEmpty && (q.distinct.isNone || q.sources.isEmpty) &&
     subqueriesPlain (q.nestedSubqueries subs))
 
-/-- Classify a SELECT for dispatch. A missing answer uses the existing evaluator.
+/-- Classify a structurally linked SELECT for dispatch. A missing answer uses the existing
+evaluator.
 A query with an expression subquery cannot link. A present modeled answer has priority
 over a definite linked answer. Use no initial database for a single-state query. -/
-def Query.nestedAnswer (q : Query) (subs : List Query) (ctx : EvalContext) (db : Database)
+def Query.structuralAnswer (q : Query) (subs : List Query) (ctx : EvalContext) (db : Database)
     (initial : Option Database) (present : Option (SourceRows × QueryRun)) : Option NestedAnswer :=
       do
   guard (!(q.usesBlock subs))
@@ -82,6 +49,41 @@ def Query.nestedAnswer (q : Query) (subs : List Query) (ctx : EvalContext) (db :
   | .overflow _ => return .overflow
   | .function => return .function
   | .may => return .refused
+
+/-- Decide the expression case after the raw statement run. An old exact result or error needs
+fixed result records and fixed reads. An unlisted sample needs successful total reads,
+a successful ending, a ranking and admitted observations. -/
+def ExpressionRoot.answer {q : Query} (p : ExpressionRoot q) (base : EvalContext) (db : Database)
+    (initial : Option Database) (present : Option (SourceRows × QueryRun)) : Option NestedAnswer :=
+  let old := present.isSome && q.readyWith p.subs base present
+  let ctx := p.withTable base db initial [] p.subs.length
+  let src := q.source base db initial
+  let ls := p.levels base db initial [] p.subs.length
+  let checked := fun sample => p.tree.checkReads db initial
+    (p.checkBodies base db initial sample old p.subs.length) ctx ls.tail none
+  let fixed := src.any fun s =>
+    q.listableOn ctx s.rows &&
+      (p.expansion.children == .nil || (p.tree.onlyRankings ctx db initial none).isSome) &&
+      checked false
+  let refused := if old then some NestedAnswer.refused else none
+  if (q.plainScans p.subs && base.aggregates.isEmpty) ||
+      old && fixed then none else
+  if p.totalReads base db initial && p.readiness base db initial == some .done &&
+      p.tree.admits ctx db initial none false &&
+      checked true then
+    match p.run base db initial p.sample with
+    | some r => if r.hasRanking then some (.rows r none) else refused
+    | none => refused
+  else refused
+
+/-- Classify a statement for its public result. Use the existing block and structural choices
+when no expression body or inherited aggregate value is present. For a linked reader, use
+{name}`ExpressionRoot.answer` on the same pair of databases as the raw statement run. -/
+def Query.nestedAnswer (q : Query) (subs : List Query) (ctx : EvalContext) (db : Database)
+    (initial : Option Database) (present : Option (SourceRows × QueryRun)) : Option NestedAnswer :=
+  match q.readerRoot? subs ctx with
+  | some p => p.answer ctx db initial present
+  | none => q.structuralAnswer subs ctx db initial present
 
 /-- Whether dispatch has a modeled statement run. An absent linked answer uses
 the block readiness test. Use no initial database for a single-state observation. -/

@@ -126,15 +126,39 @@ SELECT sum(x) FROM u WHERE (SELECT group_concat(x) FROM t)='1,2';
 
 | Scan order | SQLite 3.51.0 | Slice 3 public output | Trial public output |
 | --- | --- | --- | --- |
-| Default | integer overflow, primary code 1 | error 1 | error 1 |
-| Reversed | one NULL row | error 1 | error 1 |
+| Default | integer overflow, primary code 1 | error 1 | unmodeled |
+| Reversed | one NULL row | error 1 | unmodeled |
 
 The model columns report the public answer on the same stored rows. In the
 default scan order the predicate keeps both rows of u. Their sum overflows.
 The reversed scan produces '2,1', so the predicate drops both rows.
-SQLite returns NULL for the empty aggregate input. The trial dispatcher
-retains a raw error before it checks whether the scalar observation is fixed.
-Thus the unconditional error claim blocks the dispatch switch.
+SQLite returns NULL for the empty aggregate input. The scalar changes with the scan order. The dispatcher therefore checks for a
+permitted sample. Root readiness cannot establish success for the aggregate.
+
+## A skipped term of UNION ALL
+
+On an empty database with no binding, run
+`SELECT 7 UNION ALL SELECT (SELECT 1 LIMIT ?) LIMIT 1`.
+SQLite returns 7. The first term fills the outer limit. Slice 3 listed both
+7 and NULL. The expression dispatcher gives an unmodeled output because the
+unbound inner limit prevents the total-read check from establishing success.
+
+With one row, 1, in u(x), this query also returns 7 in SQLite with no binding.
+
+```sql
+SELECT 7 UNION ALL
+SELECT count((SELECT 1 LIMIT ?)) FROM u a, u b
+WHERE json_valid('0') HAVING 0 LIMIT 1;
+```
+
+Slice 3 gave the exact row 7. The switch gives an unmodeled output. The
+read-success check includes the scalar inside the rejected aggregate group.
+
+A scalar can also read a derived aggregate. On the two insertion orders of the
+mixed sum above, `SELECT (SELECT s FROM (SELECT sum(x) AS s FROM t))` returns
+MAX and integer overflow, respectively, in SQLite. On the first order slice 3
+gave exact MAX. The switch gives an unmodeled output. The total-read check
+requires an expression body without structural children.
 
 ## Frozen controls with a permitted sample
 
@@ -156,9 +180,9 @@ Thus the unconditional error claim blocks the dispatch switch.
 Create t(x INTEGER) and insert −5 and 1. SQLite returns one row containing 1
 for `SELECT 1 WHERE EXISTS(SELECT 1 FROM t WHERE abs(x)=1)`. The 1 matches
 and both calls to abs succeed. Slice 3 gives an unmodeled output. The trial
-gives a permitted sample containing 1. The `ClaimsMayFail.abs_exists_unmodeled`
-fixture asserts refusal on every table, including this one. Its scope needs
-to account for the admitted expression sample.
+gives a permitted sample containing 1. The former `abs_exists_unmodeled` fixture claimed refusal on every table.
+The `abs_exists_sample` fixture checks the permitted constructor and its row
+on this table. The fixture with the smallest integer still checks refusal.
 
 ## Public laws in the trial
 
@@ -169,6 +193,8 @@ to account for the admitted expression sample.
 | `runScriptPermits_of_check`, `runScriptPermits_of_expressionCheck` | The structural certificate rule requires the structural branch. A checked expression certificate on the expression branch gives a permitted canonical ranking when its reads succeed. |
 | `Query.nestedAnswer_nil` | An empty body list gives block dispatch in a context with empty inherited aggregate slots. The ordinary statement context has empty slots. |
 | `Query.nestedAnswer_agrees`, `Query.possibleOn_agrees`, `Query.permittedOn_agrees` | Agreement on all sources of the query and each body still suffices for both database origins. |
-| `whereOne_claims`, `customersWhere_returns` | The trial fixtures use block dispatch for a root without readers or plain scans for the bodies. The old unconditional fixtures can claim exact rows for a varying scalar. |
-
-Fixture integration and review of the switch remain open.
+| `whereOne_claims`, `customersWhere_returns` | Both fixtures cover block dispatch without readers and plain scans. The WHERE fixture also covers count observations independent of the representative row. The old unconditional fixtures can claim exact rows for a varying scalar. |
+| `resolvedStepOutput_select_mustFail`, `Run.send_mustFail` | A linked expression root must keep the raw error. For a statement without readers this premise holds without a check. |
+| `derived_returns` | The structural proof applies when the expression dispatcher selects no root. Its derived table, CTE and view callers satisfy this condition. |
+| `whereCount_claims`, `noDuplicateKeys_claims` | The count and grouped existence fixtures require a body without additional expression reads. Their concrete callers use column or parameter predicates. |
+| `resolvedStepOutput_oneTable_rows`, `resolvedStepOutput_oneTable_congr` | Each one-table query must keep its raw result through dispatch. The IN and EXISTS equivalence laws discharge that premise on plain scans. |

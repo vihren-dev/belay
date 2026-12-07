@@ -17,7 +17,8 @@ source rows {lit}`source` and a window that binds to the query {lit}`bound`: whe
 subquery has a fallible call ({name}`Resolved.subqueriesPlain`), the source does not possibly fail,
 no aggregate of {lit}`bound` over the source rows overflows in any arrangement of the rows
 ({name}`Resolved.Query.overflowOutcome` gives {lean}`some false`), and {lit}`bound`
-certainly fails ({name}`Resolved.Query.mustFail`), the output of the step
+certainly fails ({name}`Resolved.Query.mustFail`), and each linked reader keeps the raw answer,
+the output of the step
 ({name}`resolvedStepOutput`) is the error of a failing function. Whether {lit}`bound` also possibly
 fails does not matter. Proof sketch: {name}`Resolved.Query.run_single` gives the fault
 {lean}`Resolved.Fault.must` and no overflow ({name}`Resolved.Query.fails_of_overflowOutcome`), so
@@ -37,7 +38,17 @@ theorem resolvedStepOutput_select_mustFail (clock : Option Clock) (index : Nat) 
     (noOverflow : bound.overflowOutcome (connection.queryContextAt value parameters query
       subqueries)
       source.rows = some false)
-    (mustFail : bound.mustFail (connection.queryContextAt value parameters query subqueries) source.rows = true) :
+    (mustFail : bound.mustFail (connection.queryContextAt value parameters query subqueries)
+      source.rows = true)
+    (reader : ∀ p, query.readerRoot? subqueries
+        (connection.queryContextAt value parameters query subqueries) = some p →
+      p.answer (connection.queryContextAt value parameters query subqueries)
+        connection.state.database none (query.runOn value
+          (connection.state.counters.view
+            (Resolved.Statement.query query subqueries).counterReads)
+          parameters connection.state.database subqueries) = none := by
+      intro p h
+      contradiction) :
     resolvedStepOutput clock index connection parameters (.query query subqueries) =
       .error ExecutionError.functionError.primaryCode := by
   have noSources : bound.sources = [] := by
@@ -45,13 +56,6 @@ theorem resolvedStepOutput_select_mustFail (clock : Option Clock) (index : Nat) 
       ((Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp mustFail).1).1)
   obtain ⟨_, _, shape⟩ := Resolved.Query.bindWindow_some parameters query bound window
   have empty : query.sources = [] := by simpa [shape] using noSources
-  have branch : query.nestedAnswer subqueries (connection.queryContextAt value parameters query
-      subqueries) connection.state.database none (query.runOn value
-        (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
-        parameters connection.state.database subqueries) = none := by
-    simp [Resolved.Query.nestedAnswer, Resolved.Query.usesBlock, Resolved.Query.childIndices,
-      empty, single, plain, guard, bind, Option.bind]
-    rfl
   have run := Resolved.Query.run_single (connection.queryContextAt value parameters query subqueries) query source.rows
     single (by simpa using window)
   have overflow : bound.fails (connection.queryContextAt value parameters query subqueries)
@@ -72,6 +76,17 @@ theorem resolvedStepOutput_select_mustFail (clock : Option Clock) (index : Nat) 
       subqueries).parameters =
       some bound by simpa using window]
     exact noOverflow
+  have branch : query.nestedAnswer subqueries (connection.queryContextAt value parameters query
+      subqueries) connection.state.database none (query.runOn value
+        (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+        parameters connection.state.database subqueries) = none := by
+    unfold Resolved.Query.nestedAnswer
+    split
+    · rename_i p hp
+      exact reader p hp
+    · simp [Resolved.Query.structuralAnswer, Resolved.Query.usesBlock, Resolved.Query.childIndices,
+        empty, single, plain, guard, bind, Option.bind]
+      rfl
   rw [resolvedStepOutput_query_at clock index connection parameters query subqueries clocked known]
   have described : query.described value
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads) parameters

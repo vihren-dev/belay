@@ -77,6 +77,7 @@ theorem preserves_of_check (name : Identifier) {schema : Database} {migration qu
       Resolved.Query.simpleTable_checks parameters present calm, Resolved.Query.outputOn,
         dispatchedEffect, queryEffect, Output.ofResults_singleton,
       Bags.Ranked.canon_canon, Output.bag]
+    rw [Resolved.Query.nestedAnswer_nil _ _ _ _ _ rfl]
   apply preserves values readOnly (name := name) (by assumption) (by assumption) analyzed.1 analyzed.2.1
     ?_ place frame (by assumption) ?_
   · intro connection same

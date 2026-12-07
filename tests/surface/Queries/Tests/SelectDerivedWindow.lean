@@ -35,6 +35,7 @@ example (id : Value) (stored : id ∈ [Value.integer 1, .integer 9, .null]) :
   let root := (qs.1.link? qs.2).get (by decide +kernel)
   let order : List Value := id :: [1,9,.null].erase id
   apply runScriptPermits_of_check (after := entry.2) (value := 0)
+    (structural := Option.isNone_iff_eq_none.mp (by decide +kernel))
     (subqueries := qs.2) root (result := orderedResult [[id]])
     (certificate := NestedChoiceCases.firstChildTies [order.map fun v => ([v], [])] root.tree)
   · decide +kernel

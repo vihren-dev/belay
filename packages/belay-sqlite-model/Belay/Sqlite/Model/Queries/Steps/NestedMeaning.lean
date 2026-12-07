@@ -76,11 +76,4 @@ def LinkedRoot.meaning {q : Query} (root : LinkedRoot q) (ctx : EvalContext) (db
     (initial : Option Database) : ND (Ranked (List Value)) :=
   fun result => ∃ meaning ∈ root.tree.meanings ctx db initial none, meaning result
 
-/-- The rankings of a resolved query with its flat query list. A missing edge, a cycle, or
-an expression subquery anywhere in the supplied statement excludes all rankings.
-Supply an empty query list for a leaf. -/
-def Query.meaning (ctx : EvalContext) (q : Query) (db : Database) (initial : Option Database)
-    (subs : List Query) : ND (Ranked (List Value)) :=
-  fun rank => ∃ root : LinkedRoot q, root.subs = subs ∧ root.meaning ctx db initial rank
-
 end Belay.Sqlite.Model.Resolved

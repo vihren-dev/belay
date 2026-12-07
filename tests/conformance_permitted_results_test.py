@@ -20,7 +20,8 @@ PREDICT_TIMEOUT_SECONDS = 300
 """One predict run over all cases of the module."""
 
 NESTED_AGREEMENTS = {"permitted-control-derived-source", "permitted-control-common-table",
-                     "permitted-control-view", "permitted-control-compound-term"}
+                     "permitted-control-view", "permitted-control-compound-term",
+                     "permitted-control-subquery"}
 """Linked SELECT dispatch supplies the sample for these former refusal controls."""
 
 

@@ -156,10 +156,12 @@ theorem Sql.check_query_meaning {ctx : ExecutionContext} {script : Script}
     intro result holds chosen chosenShows
     obtain ⟨meant, meaning, rfl⟩ := (admits result).mp holds
     obtain ⟨⟨empty, simple⟩, _⟩ := Bool.and_eq_true_iff.mp covered |>.imp_left Bool.and_eq_true_iff.mp
-    have cleanAll : (selected :: nested).all Resolved.Query.withoutExpressionSubqueries = true := by
-      cases List.isEmpty_iff.mp empty
+    have noBodies := List.isEmpty_iff.mp empty
+    subst nested
+    have cleanAll : [selected].all Resolved.Query.withoutExpressionSubqueries = true := by
       simp [clean]
-    rw [Resolved.Query.meaning_iff (Option.isNone_iff_eq_none.mp simple) plain cleanAll found] at meaning
+    rw [Resolved.Query.meaning_iff (Option.isNone_iff_eq_none.mp simple) plain cleanAll found _
+      rfl] at meaning
     rw [queryResult_of_shows chosenShows]
     refine reached meant meaning _ ?_ chosen chosenShows
     rw [← Bags.Ranked.arrange_canon]

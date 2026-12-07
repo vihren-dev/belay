@@ -83,7 +83,8 @@ theorem big_run (db : Database) (orders : db.raw.table 1 = some { shape := order
 /-- Derived result rule: for every catalog, inner query, script that resolves to
 {name}`derivedQuery` with the inner query as its one subquery, database with the catalog,
 environment, rows {lit}`inner` and property {lit}`Q` of a list of rows: when the statement is
-calm, the run of the inner query as subquery 0 of the statement with no values, for the empty
+calm, expression dispatch selects no root, the run of the inner query as subquery 0 of the
+statement with no values, for the empty
 outer row, has the rows {lit}`inner`, no fault, ends done and has certain complete rows,
 {name}`AggregateReturns` holds on those rows, and every
 permutation of the first cell of each row of {lit}`inner` has {lit}`Q`, the script returns a
@@ -101,6 +102,8 @@ theorem derived_returns (catalog : Database) (innerQuery : Resolved.Query) (scri
     (ended : ((Resolved.EvalContext.statement [] db.raw [innerQuery]).subqueries 0 []).ending = .done)
     (certain : ((Resolved.EvalContext.statement [] db.raw [innerQuery]).subqueries 0 []).sourceCertain = true)
     (stable : AggregateReturns innerQuery db inner)
+    (structural : derivedQuery.readerRoot? [innerQuery]
+      ((db.raw.connection env.counters).queryContext [] derivedQuery [innerQuery]) = none)
     (property : List (List Value) → Prop)
     (holds : ∀ result, result.Perm (inner.map fun row => [cell 0 row]) → property result) :
     (db.run (query script one) env).returnsLists property := by
@@ -141,12 +144,14 @@ theorem derived_returns (catalog : Database) (innerQuery : Resolved.Query) (scri
       show q.overflowOn ctx source.rows = some false from rfl,
       Resolved.Query.refusesDistinct, settled]
   have branch : q.nestedAnswer qs ctx db.raw none (q.runOn 0 counts [] db.raw qs) = none := by
+    rw [Resolved.Query.nestedAnswer, structural]
     cases link : q.link? qs with
-    | none => simp [Resolved.Query.nestedAnswer, show q.usesBlock qs = false from rfl, link, guard]
+    | none => simp [Resolved.Query.structuralAnswer, show q.usesBlock qs = false from rfl,
+      link, guard]
     | some root =>
       have end_ := derived_ready db link calm ended stable
       rw [← eq] at end_
-      simp [Resolved.Query.nestedAnswer, show q.usesBlock qs = false from rfl, link, end_, good,
+      simp [Resolved.Query.structuralAnswer, show q.usesBlock qs = false from rfl, link, end_, good,
         guard, bind, Option.bind, failure]
   unfold Run.returnsLists
   rw [Run.query_returnsResult_faultless head one db env (runScriptStep_output_of_resolved resolved) found (by simp) calm rfl

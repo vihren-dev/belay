@@ -37,11 +37,15 @@ theorem supportedSqlFrom_noWrites (guard : NoWrites (script.map (·.1)))
               :=
           first.2.2 query subqueries rfl
         subst none
+        have branch := Resolved.Query.nestedAnswer_nil query
+          { Resolved.EvalContext.plain (state.clock position) with parameters, counters := {} }
+          state.database none
+        have fallback (ran) := branch ran rfl
         simp only [SqlState.statementRun, reads, Counters.view_nil, Counters.firstUnknown_nil,
           Option.isNone_none, Bool.and_true, runStatement, Resolved.Query.described,
             Resolved.Query.runOn,
           Resolved.statementContext_nil, Resolved.Query.readyWith, Resolved.Query.nestedSubqueries,
-          Resolved.Query.nestedAnswer_nil, single_select, Resolved.subqueriesPlain, List.all_nil,
+          fallback, single_select, Resolved.subqueriesPlain, List.all_nil,
             Bool.true_and]
         cases found : query.source { Resolved.EvalContext.plain (state.clock position) with parameters, counters := {} }
             state.database with

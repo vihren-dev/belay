@@ -112,7 +112,9 @@ theorem compound_returns (operator : CompoundOperator) (script : Script) (one : 
     cases operator <;> decide +kernel
   have dispatch : q.nestedAnswer terms ctx db.raw none (q.runOn 0 counts [] db.raw terms) =
       none := by
-    unfold Resolved.Query.nestedAnswer
+    have structural : q.readerRoot? terms ctx = none := by cases operator <;> rfl
+    rw [Resolved.Query.nestedAnswer, structural]
+    unfold Resolved.Query.structuralAnswer
     simp only [old, Bool.not_true, guard, Bool.false_eq_true, ↓reduceIte]
     let root := (q.link? terms).get (by cases operator <;> decide +kernel)
     have linked : q.link? terms = some root := (Option.some_get _).symm

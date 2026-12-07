@@ -63,6 +63,11 @@ def test_expression_finder(runtime_root: Path, tmp_path: Path) -> None:
     check_module_chain(runtime_root, tmp_path, (("ExpressionFinderCases", 0),))
 
 
+def test_expression_dispatch(runtime_root: Path, tmp_path: Path) -> None:
+    """Check public SELECT outputs and agreement on the initial table for expression reads."""
+    check_module_chain(runtime_root, tmp_path, (("ExpressionDispatchCases", 0),))
+
+
 def test_expression_writes(runtime_root: Path, tmp_path: Path) -> None:
     """Check Database.run on INSERT, UPDATE and DELETE with fixed and varying subqueries.
     Check the returned Output and the target rows on the resulting connection."""

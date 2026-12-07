@@ -69,7 +69,7 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "sumFold_of_staysWithin", "sumOf_perm_of_never", "sumOf_sumValue_of_always",
     "Resolved.Aggregate.sum_perm_of_certain", "Resolved.Aggregate.avg_total_perm_of_certain",
     "foldl_add_filter_notNull", "Json.groupMembers_filter", "runScriptPermits_index",
-    "runScriptPermits_of_output", "runScriptPermits_of_check", "not_runScriptPermits_of_listed",
+    "runScriptPermits_of_output", "runScriptPermits_of_check", "runScriptPermits_of_expressionCheck", "not_runScriptPermits_of_listed",
     "runScriptPermits_iff_meaningPermits", "runScriptPermits_query_iff",
     "Output.ofResults_of_ne_nil", "Output.Shows.isError_endsRun", "runScriptStep_query_meaning",
 )) + tuple(f"Belay.Sqlite.Model.Resolved.{name}" for name in (
@@ -99,6 +99,8 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "ExpressionRoot.unique_indices", "ExpressionRoot.body_eq", "ExpressionBody.permits_run",
     "ExpressionReader.arranges_pick", "ExpressionBody.valid_sample", "ExpressionBody.permits_input",
     "ExpressionRoot.permitted_reads", "ExpressionRoot.permitted_levels", "ExpressionRoot.sound",
+    "ExpressionRoot.meaning_of_answer", "Query.nestedAnswer_agrees", "ExpressionRoot.checkBodies_agree",
+    "ExpressionRoot.readerReadiness_agrees", "ExpressionRoot.sampleRun_agrees",
     "ExpressionRoot.sample_sound", "ExpressionRoot.check_sound", "Query.blockEnding_of_faultless",
     "Query.totalLeaf_guarantees", "ExpressionRoot.readsSucceed_of_total", "ExpressionRoot.readiness_run",
     "ExpressionRoot.run_without_readers", "Query.runBlockOccurrences_of_ranked",

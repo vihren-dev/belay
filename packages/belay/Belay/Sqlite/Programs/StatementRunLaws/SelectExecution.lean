@@ -40,7 +40,7 @@ a clock value at index zero with known counters, source rows {lit}`source` and a
 query {lit}`bound`, no nested subquery has a fallible call, the source does not possibly fail, and
 no aggregate of {lit}`bound` over the source rows overflows in any arrangement of the rows
 ({name}`Resolved.Query.overflowOutcome` gives {lean}`some false`), and {lit}`bound` certainly fails
-({name}`Resolved.Query.mustFail`), then
+({name}`Resolved.Query.mustFail`), and each linked reader keeps the raw answer, then
 
 * the run of the script returns no result with {lit}`Q`, and
 * it returns an error with {lit}`E` exactly when {lit}`E` holds of the primary code of a failing
@@ -67,7 +67,17 @@ theorem Run.send_mustFail {script : Script} {statement : Syntax.Statement} {para
         source.rows = some false)
     (mustFail : bound.mustFail ((db.raw.connection env.counters).queryContextAt value parameters query subqueries)
       source.rows = true)
-    (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop) :
+    (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop)
+    (reader : ∀ p, query.readerRoot? subqueries
+        ((db.raw.connection env.counters).queryContextAt value parameters query subqueries) =
+          some p →
+      p.answer ((db.raw.connection env.counters).queryContextAt value parameters query subqueries)
+        (db.raw.connection env.counters).state.database none (query.runOn value
+          ((db.raw.connection env.counters).state.counters.view
+            (Resolved.Statement.query query subqueries).counterReads)
+          parameters (db.raw.connection env.counters).state.database subqueries) = none := by
+      intro p h
+      contradiction) :
     ¬ (db.run script env).returnsResult property ∧
       ((db.run script env).returnsError code ↔ code ExecutionError.functionError.primaryCode) := by
   have one : script.statements.length = 1 := by rw [head]; rfl
@@ -75,7 +85,7 @@ theorem Run.send_mustFail {script : Script} {statement : Syntax.Statement} {para
   have same : script.statements[0]'(by rw [one]; exact Nat.one_pos) = (statement, parameters) := by simp [head]
   rw [same, observed]
   rw [resolvedStepOutput_select_mustFail env.clock 0 _ parameters single clocked known found plain sourceCertain window
-    noOverflow mustFail]
+    noOverflow mustFail reader]
   simp [Output.returnsResult, Output.returnsError]
 
 /-- Prepare-error rule: for every script of one statement with its values, proof that it has one

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Programs.Scripts.ScriptRun
-import Belay.Sqlite.Model.Queries.Steps.NestedMeaning
+import Belay.Sqlite.Model.Queries.Steps.ExpressionMeaning
 
 set_option doc.verso true
 

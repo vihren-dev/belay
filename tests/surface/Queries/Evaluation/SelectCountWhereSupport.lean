@@ -55,7 +55,8 @@ theorem countOne_run (db : Database) (parameters : List Value) (name : Identifie
 
 /-- For every script of one statement {lit}`SELECT 1 WHERE c` with values and the one subquery
 {lit}`SELECT count(*) FROM t WHERE p`, database with the table {lit}`t` at a position, and calm
-conditions {lit}`c` and {lit}`p` that resolve as for {name}`resolveStatement_selectOne_count`, with
+conditions {lit}`c` and subquery-free {lit}`p` that resolve as for
+{name}`resolveStatement_selectOne_count`, with
 {lit}`n` the number of rows of the table for which {lit}`p` is true ({name}`Resolved.countMatching`)
 and {lit}`c` evaluated with {lit}`n` as the value of the subquery:
 
@@ -80,7 +81,9 @@ theorem whereCount_claims {script : Script} {isQuery : script.isQuery = true} {d
       subFilter subCondition { current := some 0 })
     (mainResolves : ∀ lowest : Option Nat, FilterResolves runContext.profile.dqsDml [] [] (some mainFilter)
       (some mainCondition) { later := [countShape lowest] })
-    (mainCalm : mainCondition.Calm) (subCalm : ∀ expression ∈ subCondition.toList, expression.Calm) :
+    (mainCalm : mainCondition.Calm) (subCalm : ∀ expression ∈ subCondition.toList, expression.Calm)
+    (leaf : (Resolved.Query.countOf [.first position] subCondition text).withoutExpressionSubqueries
+      = true := by rfl) :
     (Holds script db isQuery ↔ Resolved.truthy (mainCondition.eval ((Resolved.EvalContext.bound parameters).withRuns
         [Resolved.SubqueryRun.count (Resolved.countMatching (Resolved.EvalContext.bound parameters) subCondition
           { shape := table, rows := db.raw.rows.getD position [] })]) []) = true) ∧
@@ -102,6 +105,10 @@ theorem whereCount_claims {script : Script} {isQuery : script.isQuery = true} {d
       rw [same]
       exact Resolved.Expr.fault_of_plain _ (withRows_quiet _ [[.integer _]])
         (withRows_certain _ _) [] mainCondition mainCalm.1)
+    (by
+      right
+      simp [Resolved.Query.fixedCountRead, Resolved.Query.countOf, Resolved.QuerySource.first]
+      exact Or.inr leaf)
   exact ⟨holds.trans (by rw [Resolved.Expr.eval, Resolved.Expr.eval, value]),
     empty.trans (by rw [Resolved.Expr.eval, Resolved.Expr.eval, value]), notFails⟩
 

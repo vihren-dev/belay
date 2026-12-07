@@ -12,18 +12,6 @@ def selectFirst {α : Type} [DecidableEq α] (rows : List α) (pick : Option α)
   | none => rows
   | some x => if x ∈ rows then x :: rows.erase x else rows
 
-/-- Every selection gives a permutation of the input. If the member exists, erasing and
-prepending it moves one copy. Otherwise the list stays in its original order. -/
-theorem selectFirst_perm {α : Type} [DecidableEq α] (rows : List α) (pick : Option α) :
-    (selectFirst rows pick).Perm rows := by
-  cases pick with
-  | none => exact .refl _
-  | some x =>
-    simp only [selectFirst]
-    split
-    · exact (List.perm_cons_erase ‹x ∈ rows›).symm
-    · exact .refl _
-
 /-- Recover the optional scalar choice. Other readers leave the input in its original order. -/
 def ExpressionReader.first? : (k : ExpressionReader) → k.Pick → Option (List Value)
   | .scalar, picked => picked

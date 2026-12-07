@@ -1,4 +1,5 @@
 import Belay.Sqlite.Model.Queries.Steps.NestedForestComplete
+import Belay.Sqlite.Model.Queries.Steps.ExpressionMeaning
 
 set_option doc.verso true
 
@@ -10,8 +11,10 @@ open Bags
 /-- The database meaning on the supplied flat list permits exactly the rankings of this
 linked root. Two expansions of the same list have identical children. -/
 theorem LinkedRoot.queryMeaning_iff {q : Query} (root : LinkedRoot q) (ctx : EvalContext)
-    (db : Database) (initial : Option Database) (rank : Ranked (List Value)) :
+    (db : Database) (initial : Option Database) (rank : Ranked (List Value))
+    (structural : q.readerRoot? root.subs ctx = none := by rfl) :
     q.meaning ctx db initial root.subs rank ↔ root.meaning ctx db initial rank := by
+  rw [Query.meaning, structural]
   constructor
   · rintro ⟨other, same, allowed⟩
     cases root with

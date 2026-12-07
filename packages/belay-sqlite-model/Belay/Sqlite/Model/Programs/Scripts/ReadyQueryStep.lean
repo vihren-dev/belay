@@ -137,6 +137,7 @@ theorem runScriptStep_query_meaning {context : ResolveContext} {clock : Option C
       simp [linked rfl]
     have filled : results ≠ [] := by
       obtain ⟨_, _, meaning⟩ := Resolved.Query.meaning_of_noneFails simple plain clean ready
+        (by cases List.isEmpty_iff.mp empty; rfl)
       obtain ⟨listed, member, _⟩ := (admits _).mpr
         ⟨_, meaning, rfl⟩
       exact List.ne_nil_of_mem member

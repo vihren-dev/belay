@@ -53,6 +53,8 @@ theorem Resolved.Query.outputOn_of_noneFails {query : Resolved.Query} {clock : I
   simp only [Resolved.Query.coveredWith, Bool.and_eq_true, List.isEmpty_iff,
     Option.isNone_iff_eq_none] at coveredParts
   obtain ⟨⟨rfl, simple⟩, plain⟩ := coveredParts
+  have fallback (ran) := Resolved.Query.nestedAnswer_nil query
+    (Resolved.statementContext clock counters parameters database []) database none ran rfl
   have readyAgain := ready
   unfold Resolved.Query.readiness at readyAgain
   cases found : query.source (Resolved.statementContext clock counters parameters database [])
@@ -75,11 +77,11 @@ theorem Resolved.Query.outputOn_of_noneFails {query : Resolved.Query} {clock : I
   refine ⟨?_, ?_⟩
   · unfold Resolved.Query.readinessOn at readyAgain
     simp only [Resolved.Query.described, Resolved.Query.readyWith, ran, Option.all_some,
-      Resolved.Query.nestedSubqueries, simple, readyAgain]
+      Resolved.Query.nestedSubqueries, simple, readyAgain, fallback]
     simp [Resolved.subqueriesPlain, covered]
   unfold Resolved.Query.outputOn
   rw [ran]
-  simp only [Resolved.Query.nestedAnswer_nil, dispatchedEffect, queryEffect]
+  simp only [fallback, dispatchedEffect, queryEffect]
   simp only [mismatch, overflow, fault, Bool.false_eq_true, ↓reduceIte, beq_iff_eq,
     reduceCtorEq]
   cases sampled : query.permittedOn clock counters parameters database [] with
@@ -91,13 +93,13 @@ theorem Resolved.Query.outputOn_of_noneFails {query : Resolved.Query} {clock : I
     cases listed : query.listable
         (Resolved.statementContext clock counters parameters database []) database none
     · unfold Resolved.Query.permittedOn at sampled
-      simp only [covered, ready, listed] at sampled
+      simp only [fallback, covered, ready, listed] at sampled
       simp at sampled
       cases sampled.symm.trans found
     · rfl
   refine ⟨bound.possibleResults (Resolved.statementContext clock counters parameters database [])
     source.rows, ?_, fun result => ?_⟩
-  · simp only [Resolved.Query.possibleOn, Resolved.Query.nestedAnswer_nil, found, Option.bind_some,
+  · simp only [Resolved.Query.possibleOn, fallback, found, Option.bind_some,
     bound_parameters,
       Option.map_some]
   constructor

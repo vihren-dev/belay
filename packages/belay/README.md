@@ -427,7 +427,14 @@ example, `group_concat` can read rows in different orders. A linked SELECT can a
 a permitted output when a derived source, CTE, view or compound term makes a choice.
 The output contains the sample. The proof predicate admits each ranked result of the
 nested meaning. For example, an unordered inner LIMIT can change which rows an outer
-ORDER BY sorts. For a read with `query` in a program, `sql_run` first tries
+ORDER BY sorts. A scalar subquery can also give a permitted result. On integers 1 and 2,
+`SELECT (SELECT group_concat(x) FROM t)` has the sample '1,2'. The meaning also permits
+'2,1'. A predicate on that scalar can give a permitted empty sample even if both values
+fail the predicate. The expression certificate check verifies a chosen result.
+`runScriptPermits_of_expressionCheck` connects a successful check to the program step
+when the certificate's reads succeed.
+
+For a read with `query` in a program, `sql_run` first tries
 `sql_select`, then the rows of the step when evaluation gives one result. When neither applies
 and evaluation proves the premises of `Sql.check_query_meaning` (for example, the query is
 ready), `sql_run` turns the read into a goal about the meaning of the query, for a listed output

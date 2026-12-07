@@ -38,12 +38,13 @@ theorem Query.mem_possibleResults_iff_meaning {context : EvalContext} {query bou
     (plain : query.sources.all (!·.source.isSubquery) = true) {source : SourceRows}
     (found : query.source context database initial = some source)
     (bound_found : query.bindWindow context.parameters = some bound)
-    (listable : query.listable context database initial = true) (result : Ranked (List Value)) :
+    (listable : query.listable context database initial = true) (result : Ranked (List Value))
+    (structural : query.readerRoot? subs context = none := by rfl) :
     result ∈ bound.possibleResults context source.rows ↔
       ∃ permitted, query.meaning context database initial subs permitted ∧
         permitted.canon = result := by
   rw [Query.listable, found] at listable
   rw [Query.mem_possibleResults_iff_meaningOn simple bound_found listable]
-  simp only [Query.meaning_iff simple plain clean found]
+  simp only [Query.meaning_iff simple plain clean found _ structural]
 
 end Belay.Sqlite.Model.Resolved

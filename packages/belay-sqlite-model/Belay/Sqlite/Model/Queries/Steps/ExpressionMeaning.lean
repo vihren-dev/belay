@@ -66,6 +66,16 @@ def ExpressionRoot.meaning {q : Query} (p : ExpressionRoot q) (base : EvalContex
     ∃ m ∈ p.tree.meanings { ls.headD base with aggregates := base.aggregates }
       db initial none (some ls.tail), m rank
 
+/-- The admissible rankings of a resolved query. A linked root with expression readers or
+inherited aggregate slots uses the shared choices of {name}`ExpressionRoot.meaning`.
+Otherwise a structural link with the supplied body list must permit the ranking. A missing
+structural link in that case gives no rankings. Supply an empty body list for a leaf. -/
+def Query.meaning (ctx : EvalContext) (q : Query) (db : Database) (initial : Option Database)
+    (subs : List Query) : ND (Ranked (List Value)) :=
+  match q.readerRoot? subs ctx with
+  | some p => p.meaning ctx db initial
+  | none => fun rank => ∃ root : LinkedRoot q, root.subs = subs ∧ root.meaning ctx db initial rank
+
 /-- For every descriptor and all enclosing cells, the table read at its checked height
 has no fault. An empty descriptor list imposes no condition on the table. -/
 def ExpressionRoot.ReadsSucceed {q : Query} (p : ExpressionRoot q) (base : EvalContext)

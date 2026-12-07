@@ -86,8 +86,10 @@ The frontend maps these statements, and refuses every other statement as
   NULL. A scalar subquery or `IN` subquery with another number of result columns than
   one is SQLite's `sub-select returns N columns - expected 1`. When rows tie, SQLite's
   plan can choose the first row of a scalar subquery and the rows of an `IN` window, so
-  the model describes the statement only when every permitted order gives the same
-  values. The values of `INSERT`, the `SET` values and the `WHERE` of `UPDATE`, and the
+  a new order-sensitive read of a raw scan can remain unmodeled. A SELECT can give a
+  permitted sample when its linked expression reads succeed. For example, on text values
+  'a' and 'A' under NOCASE, `SELECT (SELECT DISTINCT x FROM t)` can give either spelling.
+  Repeated reads of one subquery at the same enclosing key share its choice. The values of `INSERT`, the `SET` values and the `WHERE` of `UPDATE`, and the
   `WHERE` of `DELETE` may have subqueries too, which read the database before the write; a
   subquery that reads the written table is a restriction. A subquery in an `ON` condition, a
   `json_each` argument, `RETURNING`, `ON CONFLICT` or a schema statement is
@@ -180,8 +182,12 @@ not compound and has no subquery and no derived source permits each row of the s
 D11), and a linked SELECT can also permit these choices in a derived source, CTE, view
 or compound term. When a parent reads the order, a newly admitted DISTINCT child must
 have certain retained records. A set operation must have certain visible representatives.
-An unordered window over a set operation must keep a certain bag. Expression subqueries,
-`INSERT … SELECT` and trigger steps still require certainty for these readers,
+An unordered window over a set operation must keep a certain bag. A SELECT can also
+return a permitted sample when a scalar aggregate observes input order. For example,
+on rows 1 and 2, `SELECT (SELECT group_concat(x) FROM t)` permits '1,2' and '2,1'.
+If a scalar in WHERE can select overflowing inputs in one order and remove them all in
+another, the model can give an unmodeled output.
+Writes and trigger steps use the existing certainty checks. Other supported functions include
 `json_extract` with one or more paths and the operators `->` and `->>` (slice 6b), `json_type`,
 `json_valid`, `json_array_length` and `json` (slice 6c), and
 `date`, `time`, `datetime`, `julianday`, `unixepoch` and `strftime` with one time value
