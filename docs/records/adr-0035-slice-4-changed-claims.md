@@ -151,6 +151,15 @@ Thus the unconditional error claim blocks the dispatch switch.
   sample 'a'. SQLite returns 'a' on the table scan and 'A' with
   `CREATE INDEX ix ON t(x COLLATE NOCASE,x COLLATE BINARY)`.
 
+## A successful call inside EXISTS
+
+Create t(x INTEGER) and insert −5 and 1. SQLite returns one row containing 1
+for `SELECT 1 WHERE EXISTS(SELECT 1 FROM t WHERE abs(x)=1)`. The 1 matches
+and both calls to abs succeed. Slice 3 gives an unmodeled output. The trial
+gives a permitted sample containing 1. The `ClaimsMayFail.abs_exists_unmodeled`
+fixture asserts refusal on every table, including this one. Its scope needs
+to account for the admitted expression sample.
+
 ## Public laws in the trial
 
 | Declaration | Change in scope or conclusion |
