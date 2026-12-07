@@ -68,7 +68,8 @@ example :
     scalar.outputOn db = some (.oneOf [scalarBag 3, scalarBag 9]) ∧
     alternate scalar (some [1]) [[1,3],[2,.null],[1,3]] [[1,3],[2,.null],[1,9]] =
       some (true, false) ∧
-    permitted db member [[1,0],[2,0],[1,0]] ∧
+    let memberBag := fun v : Value => [Bags.Bag.ofList [[1,v],[2,0],[1,v]]]
+    member.outputOn db = some (.oneOf [memberBag 0, memberBag 1]) ∧
     alternate member (some [1]) [[1,1],[2,0],[1,1]] [[1,0],[2,0],[1,1]] =
       some (true, false) := by decide +kernel
 

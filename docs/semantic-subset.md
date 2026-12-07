@@ -91,7 +91,9 @@ The frontend maps these statements, and refuses every other statement as
   'a' and 'A' under NOCASE, `SELECT (SELECT DISTINCT x FROM t)` can give either spelling.
   An independent scalar on the one-row seed lists both possible heads of tied literal
   `UNION ALL` terms. A scalar on one outer table lists a choice for each distinct enclosing key.
-  A cut `IN` on these terms gives the sample in written term order. A certificate can select a different tie order.
+  A correlated `IN` with `LIMIT 1` lists the truth values from both possible windows.
+  An independent cut `IN` on these terms gives the sample in written term order.
+  A certificate can select a different tie order.
   Repeated reads of one subquery at the same enclosing key share its choice. The values of `INSERT`, the `SET` values and the `WHERE` of `UPDATE`, and the
   `WHERE` of `DELETE` may have subqueries too, which read the database before the write; a
   subquery that reads the written table is a restriction. A subquery in an `ON` condition, a

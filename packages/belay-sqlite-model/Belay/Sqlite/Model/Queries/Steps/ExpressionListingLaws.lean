@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Steps.ExpressionCutListing
 import Belay.Sqlite.Model.Queries.Steps.ExpressionKeyProduct
 import Belay.Sqlite.Model.Queries.Steps.ExpressionKeyReads
 set_option doc.verso true
@@ -120,7 +121,7 @@ private theorem ExpressionRoot.mem_keyListings {q : Query} (p : ExpressionRoot q
       rw [plainResults_agree bound _ _ _ ctxs (e ▸ simple) (e ▸ plain)]
       exact id
     have productLaw := on_keys_iff keys default_ _ allowed (fun k => ∃ row, k = b.cells row)
-      live fallback (fun k _ vs found v => b.fixedInputs_iff _ _ _ _ _ length_ found v)
+      live fallback (fun k _ vs found v => b.inputArrangements_iff _ _ _ _ _ length_ found v)
       _ product (nodup_eraseDups _) P stable
     have meaning (s) : p.meaning base db initial s ↔ ∃ g,
         (∀ row, allowed (b.cells row) (g (b.cells row))) ∧

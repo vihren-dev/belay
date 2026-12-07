@@ -46,13 +46,22 @@ theorem ExpressionRoot.listings_agree {q : Query} (p : ExpressionRoot q) (ctx : 
       (p.sampleLevels_agree ctx subs (body.height + 1))
     change p.read [] a x _ = p.read [] b y _ at sample
     have inputs (key fuel) :
-        body.fixedInputs (p.levels ctx a x [] body.height) a x key fuel =
-          body.fixedInputs (p.levels ctx b y [] body.height) b y key fuel := by
+        body.inputArrangements (p.levels ctx a x [] body.height) a x key fuel =
+          body.inputArrangements (p.levels ctx b y [] body.height) b y key fuel := by
       rw [p.sampleLevels_agree ctx subs]
-      unfold ExpressionBody.fixedInputs
+      unfold ExpressionBody.inputArrangements ExpressionBody.fixedInputs ExpressionBody.cutInputs
       cases p.levels ctx b y [] body.height with
       | nil => rfl
-      | cons c tail => simp only [body.tree.onlyRankings_agrees c all _ (some tail)]
+      | cons c tail =>
+        cases tail with
+        | nil =>
+          simp only [body.tree.onlyRankings_agrees c all _ (some []),
+            body.query.joinOccurrences_agrees c body.query.sources all.1]
+        | cons d ds =>
+          simp only [body.tree.onlyRankings_agrees c all _ (some (d :: ds)),
+            body.children.onlyRankings_agrees d all.2.1 _ (some ds),
+            body.children.run_agrees d all.2.1 _ _ (some ds),
+            body.query.joinOccurrences_agrees c body.query.sources all.1]
     simp only [p.totalReads_agrees ctx subs, q.scanSize_agrees root,
       q.joinOccurrences_agrees ctx q.sources root, inputs, sample]
 

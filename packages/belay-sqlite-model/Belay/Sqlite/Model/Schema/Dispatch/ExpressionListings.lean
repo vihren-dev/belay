@@ -1,18 +1,9 @@
-import Belay.Sqlite.Model.Schema.Dispatch.ExpressionReadiness
-import Belay.Sqlite.Model.Bags.ForallArrange
-import Belay.Sqlite.Model.Queries.Evaluation.PossibleResults
+import Belay.Sqlite.Model.Schema.Dispatch.ExpressionBodyListings
 
 set_option doc.verso true
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags
-
-/-- Whether the budget can pay for every permutation of the given number of rows.
-Divide the available units before each recursive call. For example, two rows need two units.
-Use zero units to decline every enumeration. -/
-def ordersFit (units : Nat) : Nat → Bool
-  | 0 => units != 0
-  | n + 1 => n + 1 ≤ units && ordersFit (units / (n + 1)) n
 
 /-- The maximum number of rows and cells per row for one scan from the seed.
 An absent source uses one empty row. A current or initial table uses its stored size.
@@ -74,24 +65,6 @@ def ExpressionRoot.concatListings {q : Query} (p : ExpressionRoot q) (base : Eva
     bound.possibleResults { base with subqueries := independentInput b.index rows } [[]]).eraseDups
   return results
 
-/-- Enumerate arrangements in group order. An empty ranking permits the empty list. -/
-def groupOrders {α : Type} : List (List α) → List (List α)
-  | [] => [[]]
-  | g :: gs =>
-    let tails := groupOrders gs
-    (permutationsOf g).flatMap fun first => tails.map (first ++ ·)
-
-/-- List the arrangements of a fixed body ranking at its supplied depths.
-Charge for all permutations before generating any. Use zero fuel to decline. -/
-def ExpressionBody.fixedInputs (b : ExpressionBody) (lower : List EvalContext)
-    (db : Database) (initial : Option Database) (key : Option (List Value)) (fuel : Nat) :
-    Option (List (List (List Value))) := do
-  let ctx :: tail := lower | none
-  let [rank] ← b.tree.onlyRankings ctx db initial (some (key.getD [])) (some tail) | none
-  let groups := List.map (Bag.sample rowOrder) rank
-  guard (ordersFit fuel (groups.map List.length).sum)
-  return groupOrders groups
-
 /-- Enumerate one value per key, using the fallback elsewhere. Divide the budget by each
 number of choices before constructing any part of the product. Empty choices or zero units
 decline the listing. -/
@@ -109,8 +82,23 @@ def keyedInput (b : ExpressionBody) (g : Option (List Value) → List (List Valu
     (i : Nat) (row : List Value) : SubqueryRun :=
   {rows := if i = b.index then g (b.cells row) else [], fault := .none}
 
+/-- The budget per item after charging for all items and each projected row's columns and
+sort terms. A count of zero uses the charge for one item. Use the distinct key count for
+body choices and the scan length for outer assignments. -/
+def Query.projectionUnits (q : Query) (count fuel : Nat) : Nat :=
+  fuel / ((1 + q.columns.length + q.orderBy.length) * max 1 count)
+
+/-- The remaining assignment budget for a bound outer window on a scan of the given size.
+A window that can cut a group reserves one alternative per subset of the scan rows.
+A full or empty window, or a scan with at most one row, uses ordinary projection units. -/
+def Query.windowUnits (bound : Query) (n fuel : Nat) : Nat :=
+  let units := bound.projectionUnits n fuel
+  let whole := bound.offset == 0 && n ≤ bound.limit.getD n
+  let cut := n > 1 && bound.offset < n && bound.limit != some 0 && !whole
+  if cut then units >>> n else units
+
 /-- List a plain projection or filter on the seed or one unconditional table scan. Each
-distinct enclosing key chooses one arrangement of its fixed body ranking. Repeated keys
+distinct enclosing key chooses one arrangement of its body result. Repeated keys
 share that choice. Charge for the scan before the join, and for each outer row in each
 assignment. For a window that can cut the scan, reserve one result per subset. Without
 enough units for the whole product, return no list. -/
@@ -118,7 +106,8 @@ def ExpressionRoot.keyListings {q : Query} (p : ExpressionRoot q) (base : EvalCo
     (db : Database) (initial : Option Database) (fuel : Nat) :
     Option (List (Ranked (List Value))) := do
   let [b] := p.expansion.bodies | none
-  guard (b.reader == .scalar && b.height < p.subs.length && p.expansion.children == .nil &&
+  guard ((b.reader == .scalar || b.reader == .membership && b.lowest.isSome) &&
+    b.height < p.subs.length && p.expansion.children == .nil &&
     q.compound.isNone && !q.aggregate && q.distinct.isNone && p.totalReads base db initial)
   let bound ← q.bindWindow base.parameters
   let (n, width) ← q.scanSize db initial
@@ -127,21 +116,17 @@ def ExpressionRoot.keyListings {q : Query} (p : ExpressionRoot q) (base : EvalCo
   let keys := (src.rows.map b.cells).eraseDups
   let lower := p.levels base db initial [] b.height
   let sample := p.read [] db initial lower
-  let cost := 1 + q.columns.length + q.orderBy.length
-  let part := fuel / (cost * max 1 keys.length)
-  let units := fuel / cost / max 1 n
-  let whole := bound.offset == 0 && n ≤ bound.limit.getD n
-  let cut := n > 1 && bound.offset < n && bound.limit != some 0 && !whole
-  let units := if cut then units >>> n else units
+  let part := q.projectionUnits keys.length fuel
   let fs ← choicesAt (fun k => (sample b.index (k.getD [])).rows)
-    (fun k => b.fixedInputs lower db initial k part) keys units
+    (fun k => b.inputArrangements lower db initial k part) keys (bound.windowUnits n fuel)
   let results := (fs.flatMap fun g =>
     bound.possibleResults { base with subqueries := keyedInput b g } src.rows).eraseDups
   return results
 
 /-- List all canonical rankings of an admitted root within the budget.
 A scalar can read an independent concatenation on the seed. A scalar on one scan can
-choose an arrangement of a fixed ranking at each enclosing key.
+choose an arrangement of a fixed ranking or a listable window at each enclosing key.
+A correlated membership read uses the cells of the selected arrangement.
 A successful empty query result is one ranking with no rows. -/
 def ExpressionRoot.listings {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) (fuel : Nat) :

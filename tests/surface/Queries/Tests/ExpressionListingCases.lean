@@ -44,10 +44,9 @@ private def keySizes (db : Database) (s : Script) : Option (List Nat) := do
   let base := Resolved.statementContext 0 {} ps db.raw subs
   let src ← q.source base db.raw none
   let keys := (src.rows.map b.cells).eraseDups
-  let cost := 1 + q.columns.length + q.orderBy.length
-  let part := Resolved.expressionListingBudget / (cost * max 1 keys.length)
-  keys.mapM fun k => (b.fixedInputs (p.levels base db.raw none [] b.height) db.raw none k part).map
-    List.length
+  let part := q.projectionUnits keys.length Resolved.expressionListingBudget
+  let lower := p.levels base db.raw none [] b.height
+  keys.mapM fun k => (b.inputArrangements lower db.raw none k part).map List.length
 
 /-- The tied body has two possible heads for each of thirteen distinct enclosing rows.
 Two distinct keys on the same query give four listed results. Thirteen keys
@@ -65,5 +64,15 @@ example :
       keySizes outerDb stmt = some (List.replicate 13 2) ∧
       2 ^ 13 > Resolved.expressionListingBudget ∧
       stmt.outputOn outerDb = some (.permitted [Bags.Bag.ofList rows]) := by decide +kernel
+
+/-- Six binary keys fit the scalar product. A root limit of one can cut the outer tie,
+so the window reservation makes the lister return the permitted first row. -/
+example :
+    let six := db! r"CREATE TABLE o(g INTEGER,id INTEGER);
+      INSERT INTO o VALUES (1,1),(1,2),(1,3),(1,4),(1,5),(1,6);"
+    let stmt := sql r"SELECT id,(SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1)
+      WHERE k=o.g ORDER BY k) FROM o LIMIT 1"
+    keySizes six stmt = some (List.replicate 6 2) ∧
+      stmt.outputOn six = some (.permitted [Bags.Bag.ofList [[1,9]]]) := by decide +kernel
 
 end ExpressionListingCases

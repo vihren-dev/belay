@@ -257,3 +257,11 @@ The callers `Query.nestedAnswer_agrees`, `Query.possibleOn_agrees` and
 The thirteen-key fallback expectation now also checks two admitted arrangements per key.
 Their product exceeds the budget before the lister constructs the assignments.
 On two of those keys, the same statement lists all four combinations.
+
+## Correlated membership with a window through a tie
+
+On outer keys 1, 2 and 1, the correlated cut membership on the sorted literal
+terms previously gave the permitted sample (1,0), (2,0), (1,0). Its public
+expectation now checks that bag and the bag (1,1), (2,0), (1,1) as an exact list.
+The one-row window can keep 9 or 3 for key 1. Key 2 has an empty input in both
+results. The alternate-certificate and mixed-bag checks retain their statements.

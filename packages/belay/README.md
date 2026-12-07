@@ -430,14 +430,16 @@ nested meaning. For example, an unordered inner LIMIT can change which rows an o
 ORDER BY sorts. A scalar subquery can also give a permitted result. On integers 1 and 2,
 `SELECT (SELECT group_concat(x) FROM t)` lists '1,2' and '2,1'. A predicate on that scalar
 gives empty rows when both values fail it. When enumeration exceeds the work budget,
-the output gives the permitted sample in scan order. For `SELECT (SELECT v FROM (SELECT 9 AS v, 1 AS k UNION ALL
-SELECT 3, 1) ORDER BY k)`, the output lists 3 and 9. Each row can come first in the tie.
+the output gives the permitted sample in scan order. For
+`SELECT (SELECT v FROM (SELECT 9 AS v, 1 AS k UNION ALL SELECT 3, 1) ORDER BY k)`,
+the output lists 3 and 9. Each row can come first in the tie.
 A scalar on an outer table shares its choice across rows with the same enclosing cells.
 The listed results contain one choice per key. A product above the budget gives the sample.
-With `LIMIT 1`, a membership subquery can use either row.
-The expression certificate check verifies a chosen result.
-`runScriptPermits_of_expressionCheck` connects a successful check to the program step
-when the certificate's reads succeed.
+With `LIMIT 1`, a correlated membership subquery can use either row. The listed results
+share one window at each repeated enclosing key. An empty window gives false for `IN`.
+For a listed output, check the selected rows against the list. For a permitted output,
+`runScriptPermits_of_expressionCheck` connects a successful certificate check to the program
+step when the certificate's reads succeed.
 
 For a read with `query` in a program, `sql_run` first tries
 `sql_select`, then the rows of the step when evaluation gives one result. When neither applies

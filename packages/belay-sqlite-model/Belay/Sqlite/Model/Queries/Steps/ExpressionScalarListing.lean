@@ -11,7 +11,7 @@ open Bags
 
 /-- Each listed order permutes each tie group separately and keeps the group order.
 Conversely all such arrangements occur. Induct on the groups. -/
-private theorem mem_groupOrders {α : Type} (gs : List (List α)) (rows : List α) :
+theorem mem_groupOrders {α : Type} (gs : List (List α)) (rows : List α) :
     rows ∈ groupOrders gs ↔ Ranked.arrange (gs.map Bag.ofList) rows := by
   induction gs generalizing rows with
   | nil => simp [groupOrders]
