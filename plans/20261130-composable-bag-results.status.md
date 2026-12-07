@@ -773,9 +773,8 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     records of corpus 61 are AGREE. The test `test_stateful_modes[True]` of
     `tests/conformance_generation_test.py` failed two earlier runs on its limit of 120 seconds
     for one Lean compile while other test groups ran; it passed when it ran alone. The
-    subquery mutant test ran by name on this machine with the runtime that Nix built from
-    the reordered tree: it passed, so each subquery mutant changes a verdict. This is a host
-    run; the mutant suites of CI give the Nix result after the push.
+    subquery mutant test (`test_every_subquery_mutant_changes_a_verdict`) ran by name on this
+    machine. Its result is pending until the Nix mutant suite of CI reports after the push.
   - Limitations kept or introduced: issues 530 and 531.
   - Open: completeness, the Level 1 completeness law and the exact listing for roots with
     expression readers; the text of the ADR for the staged slice (needs the owner's
