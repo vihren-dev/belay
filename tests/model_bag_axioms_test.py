@@ -102,7 +102,7 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "ExpressionRoot.meaning_of_answer", "Query.nestedAnswer_agrees", "ExpressionRoot.checkBodies_agree",
     "ExpressionRoot.readerReadiness_agrees", "ExpressionRoot.sampleRun_agrees",
     "ExpressionRoot.sample_sound", "ExpressionRoot.check_sound", "Query.blockEnding_of_faultless",
-    "Query.totalLeaf_guarantees", "ExpressionRoot.readsSucceed_of_total", "ExpressionRoot.readiness_run",
+    "Occurrences.totalStructure_guarantees", "Query.totalLeaf_guarantees", "ExpressionRoot.readsSucceed_of_total", "ExpressionRoot.readiness_run",
     "ExpressionRoot.run_without_readers", "Query.runBlockOccurrences_of_ranked",
     "Compound.runOccurrences_of_ranked",
     "LinkedRoot.check_complete", "LinkedRoot.queryMeaning_iff", "Query.listableOn_bound",

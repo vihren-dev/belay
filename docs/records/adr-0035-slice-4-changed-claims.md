@@ -198,3 +198,16 @@ on this table. The fixture with the smallest integer still checks refusal.
 | `derived_returns` | The structural proof applies when the expression dispatcher selects no root. Its derived table, CTE and view callers satisfy this condition. |
 | `whereCount_claims`, `noDuplicateKeys_claims` | The count and grouped existence fixtures require a body without additional expression reads. Their concrete callers use column or parameter predicates. |
 | `resolvedStepOutput_oneTable_rows`, `resolvedStepOutput_oneTable_congr` | Each one-table query must keep its raw result through dispatch. The IN and EXISTS equivalence laws discharge that premise on plain scans. |
+
+## Scalar and membership reads of sorted literal terms
+
+The first two statements use an empty database. For the correlated statements,
+create `o(g INTEGER)` and insert 1, 2 and 1 in that order. The derived source
+returns (9,1) and (3,1) in written term order. Both rows have sort key 1.
+
+| SQL | SQLite rows | Previous output | New permitted sample |
+| --- | --- | --- | --- |
+| `SELECT (SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1) ORDER BY k)` | (9) | unmodeled | (9) |
+| `SELECT 3 IN (SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1) ORDER BY k LIMIT 1)` | (0) | unmodeled | (0) |
+| `SELECT o.g,(SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1) WHERE k=o.g ORDER BY k) FROM o` | (1,9), (2,NULL), (1,9) | unmodeled | (1,9), (2,NULL), (1,9) |
+| `SELECT o.g,3 IN (SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1) WHERE k=o.g ORDER BY k LIMIT 1) FROM o` | (1,0), (2,0), (1,0) | unmodeled | (1,0), (2,0), (1,0) |

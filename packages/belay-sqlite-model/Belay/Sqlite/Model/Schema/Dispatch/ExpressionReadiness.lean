@@ -35,15 +35,54 @@ def ExpressionBody.fixedLeaf (b : ExpressionBody) (ctx : EvalContext) (db : Data
     b.query.withoutExpressionSubqueries && !b.query.decidingReads &&
     ((b.tree.endings ctx db initial (some [])).head?.join == some .done)
 
+/-- Test a forest for success on arbitrary enclosing cells and context stacks.
+A block with a literal window can read the seed alone or one successful derived source.
+A compound with a literal window can combine successful terms without expression sort keys. -/
+def Occurrences.totalStructure : Occurrences → Bool
+  | .nil => true
+  | .cons q cs ss =>
+    q.limitParameter.isNone && q.offsetParameter.isNone &&
+      (match q.compound with
+      | some cmp => q.orderBy.isEmpty && cs.queries.length == cmp.rest.length + 1
+      | none => q.safeOnAnyRows && q.withoutExpressionSubqueries && !q.decidingReads &&
+        match q.sources, cs.queries with
+        | [], [] | [⟨_, .subquery .., _⟩], [_] => true
+        | _, _ => false) && cs.totalStructure && ss.totalStructure
+
+/-- Test for the written-order sample of a sorted scalar or membership reader.
+Each UNION ALL term supplies one literal row. The projection can compare a source
+column with an enclosing column before sorting. The certificate can reorder a tie. -/
+def ExpressionBody.literalUnionRead (b : ExpressionBody) : Bool := Id.run do
+  let q := b.query
+  let [⟨.inner, .subquery .., none⟩] := q.sources | return false
+  let .cons source terms .nil := b.children | return false
+  let some cmp := source.compound | return false
+  let uncut := fun (t : Query) => t.limit.isNone && t.offset == 0 &&
+    t.limitParameter.isNone && t.offsetParameter.isNone
+  let plain := fun (t : Query) => !t.aggregate && t.distinct.isNone && t.having.isNone &&
+    t.groupBy.isEmpty && t.deciding.isNone
+  let correlated := q.filter.all fun
+    | .compare .eq _ (.column i) (.column j) _ => (i < q.outer) != (j < q.outer)
+    | _ => false
+  return b.reader != .existence && q.compound.isNone && plain q && correlated &&
+    q.columns.all (· matches .scalar (.column _)) && !q.orderBy.isEmpty &&
+    q.orderBy.all (fun t => t.key matches .expression (.column _) | .output _) &&
+    source.orderBy.isEmpty && uncut source && !cmp.rest.isEmpty &&
+    cmp.rest.all (·.1 == .unionAll) && terms.queries.all fun arm =>
+      arm.compound.isNone && arm.sources.isEmpty && arm.filter.isNone && plain arm &&
+        arm.orderBy.isEmpty && uncut arm && arm.columns.all (· matches .scalar (.literal _))
+
 /-- Test whether all reads succeed on all enclosing rows and valid choices. For each leaf
 body, check its structural ending on fixed cells or check that it is total for arbitrary
-cells and reads only lower bodies. An empty table of descriptors passes. -/
+cells and reads only lower bodies. For a sorted literal union, check
+{name}`Occurrences.totalStructure`. An empty descriptor list passes. -/
 def ExpressionRoot.totalReads {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) : Bool :=
   let zero := subqueryContext base.clock base.counters base.parameters db p.subs initial 0
-  p.expansion.bodies.all fun b => b.children == .nil &&
+  p.expansion.bodies.all fun b => (b.children == .nil &&
     (b.fixedLeaf zero db initial ||
-      b.query.totalLeaf db initial base.parameters (p.lowerIndex b.height))
+      b.query.totalLeaf db initial base.parameters (p.lowerIndex b.height))) ||
+    (b.literalUnionRead && b.tree.totalStructure)
 
 /-- Classify the statement ending. Use structural readiness on a matching structural link.
 A derived-source skip succeeds. A total leaf over successful reads succeeds, and a sample

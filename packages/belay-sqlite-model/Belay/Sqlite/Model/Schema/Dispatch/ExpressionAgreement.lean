@@ -141,6 +141,6 @@ theorem ExpressionRoot.checkBodies_agree {q : Query} (p : ExpressionRoot q) (ctx
     intro body mem
     have all := body_all p _ subs body mem
     simp only [p.sampleLevels_agree ctx subs, fixed_agrees _ _ all, spelling_agrees _ all.1, ih,
-      body.tree.checkReads_agrees all]
+      body.tree.admits_agrees _ all, body.tree.checkReads_agrees all]
 
 end Belay.Sqlite.Model.Resolved

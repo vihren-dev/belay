@@ -430,7 +430,10 @@ nested meaning. For example, an unordered inner LIMIT can change which rows an o
 ORDER BY sorts. A scalar subquery can also give a permitted result. On integers 1 and 2,
 `SELECT (SELECT group_concat(x) FROM t)` has the sample '1,2'. The meaning also permits
 '2,1'. A predicate on that scalar can give a permitted empty sample even if both values
-fail the predicate. The expression certificate check verifies a chosen result.
+fail the predicate. For `SELECT (SELECT v FROM (SELECT 9 AS v, 1 AS k UNION ALL
+SELECT 3, 1) ORDER BY k)`, the sample is 9. A certificate can choose 3 from the same
+tie. With `LIMIT 1`, a membership subquery can use either row.
+The expression certificate check verifies a chosen result.
 `runScriptPermits_of_expressionCheck` connects a successful check to the program step
 when the certificate's reads succeed.
 

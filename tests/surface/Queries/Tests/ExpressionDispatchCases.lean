@@ -21,6 +21,55 @@ private def refused (db : Database) (s : Script) : Bool :=
 private def permitted (db : Database) (s : Script) (rows : List (List Value)) : Bool :=
   s.outputOn db == some (.permitted [Bags.Bag.ofList rows])
 
+/-- Use the other tie order on the matching key. A scalar picks its first cell.
+The membership reader takes its candidates from the window. Check both the alternate
+result and an impossible result with this certificate. -/
+private def alternate (s : Script) (cells : Option (List Value))
+    (other impossible : List (List Value)) : Option (Bool × Bool) := do
+  let (st, ps) ← s.statements.head?
+  let (.query q subs, _) ← (resolveStatement runContext (db.raw.connection {}).resolveState
+    st).toOption | none
+  let p ← q.linkReaders? subs
+  if h : 0 < p.expansion.bodies.length then
+    let i : Fin p.expansion.bodies.length := ⟨0,h⟩
+    let b := p.expansion.bodies[i]
+    let ties : List (List Resolved.Record) := [[([3], [1]), ([9], [1])]]
+    let pick : (r : Resolved.ExpressionReader) → r.Pick
+      | .scalar => some [3]
+      | .membership | .existence => ()
+    let entry : Resolved.ExpressionEntry p :=
+      ⟨i, cells, (({ties}, Resolved.CompoundChoices.sample _), b.children.sample, ()),
+        pick b.reader⟩
+    let check := fun rows => p.check (Resolved.statementContext 0 {} ps db.raw subs) db.raw none
+      (p.tree.sample, [entry]) [Bags.Bag.ofList rows]
+    return (check other, check impossible)
+  else none
+
+/-- The public scalar and cut membership use written arm order for their samples.
+Level 1 accepts the reverse tie order and rejects a scalar or truth value outside the tie. -/
+example :
+    let scalar := sql "SELECT (SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1)
+      ORDER BY k)"
+    let member := sql "SELECT 3 IN (SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1)
+      ORDER BY k LIMIT 1)"
+    permitted db scalar [[9]] ∧ alternate scalar none [[3]] [[5]] = some (true, false) ∧
+    permitted db member [[0]] ∧ alternate member none [[1]] [[2]] = some (true, false) := by
+  decide +kernel
+
+/-- The repeated outer key shares its selected scalar or membership window. The unmatched
+key reads an empty inner result. Level 1 rejects different choices for the repeated key. -/
+example :
+    let scalar := sql "SELECT o.g,(SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1)
+      WHERE k=o.g ORDER BY k) FROM o"
+    let member := sql "SELECT o.g,3 IN (SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1)
+      WHERE k=o.g ORDER BY k LIMIT 1) FROM o"
+    permitted db scalar [[1,9],[2,.null],[1,9]] ∧
+    alternate scalar (some [1]) [[1,3],[2,.null],[1,3]] [[1,3],[2,.null],[1,9]] =
+      some (true, false) ∧
+    permitted db member [[1,0],[2,0],[1,0]] ∧
+    alternate member (some [1]) [[1,1],[2,0],[1,1]] [[1,0],[2,0],[1,1]] =
+      some (true, false) := by decide +kernel
+
 /-- The public scalar and cut membership refuse a raw scan with different leading cells. -/
 example :
     refused db (sql r"SELECT (SELECT v FROM t LIMIT 1)") ∧

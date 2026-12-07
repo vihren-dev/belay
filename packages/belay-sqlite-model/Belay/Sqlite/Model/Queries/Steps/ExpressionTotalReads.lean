@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Steps.ExpressionStructureTotal
 import Belay.Sqlite.Model.Queries.Steps.ExpressionLeafReadiness
 import Belay.Sqlite.Model.Queries.Steps.ExpressionReadSound
 import Belay.Sqlite.Model.Queries.Steps.NestedReadinessLaws
@@ -55,7 +56,8 @@ private theorem fixed_guarantees (ctx : EvalContext) (db : Database) (initial : 
 /-- Suppose the total-read test passes. For any descriptor in the root, assume each lower
 body read succeeds at its height on every row. Then every certificate for the descriptor
 runs at its height on every row. Every valid result ends successfully with a ranking.
-Use the fixed-cell law or the arbitrary-row rule with the height law for each earlier read. -/
+Apply the structural guarantee to a literal union. For a leaf, use the fixed-cell law
+or the arbitrary-row rule with the height law for each earlier read. -/
 private theorem body_guarantees {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) (t : ExpressionTable p) (b : ExpressionBody)
     (mem : b ∈ p.expansion.bodies) (row : List Value) (c : b.tree.Cert)
@@ -67,6 +69,12 @@ private theorem body_guarantees {q : Query} (p : ExpressionRoot q) (base : EvalC
   rw [run_height]
   have ok := List.all_eq_true.mp total b mem
   simp only [Bool.and_eq_true, beq_iff_eq, Bool.or_eq_true] at ok
+  rcases ok with ok | ⟨_, structural⟩
+  case inr =>
+    let ls := p.levels base db initial t b.height
+    apply b.tree.totalStructure_guarantees (ls.headD base) db initial c
+      (some ((b.cells row).getD [])) (some ls.tail) structural
+    exact List.mem_cons_self ..
   obtain ⟨leaf, fixed | totalLeaf⟩ := ok
   · have zero := fixed
     simp only [ExpressionBody.fixedLeaf, Bool.and_eq_true, beq_iff_eq] at zero

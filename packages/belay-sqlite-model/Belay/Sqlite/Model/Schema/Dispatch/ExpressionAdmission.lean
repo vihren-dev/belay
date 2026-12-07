@@ -102,6 +102,12 @@ def Query.scanSpelling (q : Query) (db : Database) (reader : ExpressionReader) :
             else reader != .scalar
     | _, _, _ => false
 
+/-- A scalar observes the leading cell. Membership observes order only when the bound
+window can discard candidates. Existence does not read candidate order. -/
+private def ExpressionBody.readsOrder (b : ExpressionBody) (ctx : EvalContext) : Bool :=
+  b.reader == .scalar || (b.reader == .membership &&
+    (b.query.bindWindow ctx.parameters).any fun w => w.limit.isSome || w.offset != 0)
+
 /-- Check the observation of a body on a normalized enclosing row. Fixed rankings
 suffice for membership and existence. A scalar also needs equal first cells throughout
 the leading group. For an uncut existence test, removing duplicate records preserves
@@ -112,9 +118,7 @@ def ExpressionBody.fixed (b : ExpressionBody) (ctx : EvalContext) (db : Database
   if b.reader == .existence && b.query.sumFree && b.children == .nil && b.query.compound.isNone &&
       b.query.having.isNone && (b.query.bindWindow ctx.parameters).any (·.offset == 0) then
     return true
-  let readsOrder := b.reader == .scalar || (b.reader == .membership &&
-    (b.query.bindWindow ctx.parameters).any fun w => w.limit.isSome || w.offset != 0)
-  unless b.tree.admits ctx db initial (some cells) readsOrder do return false
+  unless b.tree.admits ctx db initial (some cells) (b.readsOrder ctx) do return false
   let some [rank] := b.tree.onlyRankings ctx db initial (some cells) | return false
   if b.reader != .scalar then return true
   return (rank.canon.head?.map (·.sample rowOrder)).all fun rows =>
@@ -156,6 +160,7 @@ def Occurrences.checkReads (db : Database) (initial : Option Database)
 
 /-- Check each descriptor where a block reads it. At a fixed key the scalar head, the
 membership bag or emptiness must be invariant. For a sample, a spelling choice may pass.
+A sorted literal union can supply a sample after its structural checks pass.
 An already modeled aggregate can supply a sample when its argument order changes. -/
 def ExpressionRoot.checkBodies {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) (allowSample old : Bool) :
@@ -167,7 +172,9 @@ def ExpressionRoot.checkBodies {q : Query} (p : ExpressionRoot q) (base : EvalCo
       (rows.map b.cells).eraseDups.all fun cells =>
         let ls := p.levels base db initial [] b.height
         let ctx := ls.headD base
-        let admitted := b.query.scanSpelling db b.reader ||
+        let admitted := (b.literalUnionRead &&
+          b.tree.admits ctx db initial (some (cells.getD [])) (b.readsOrder ctx)) ||
+          b.query.scanSpelling db b.reader ||
           (old && b.query.aggregate && b.query.groupBy.isEmpty && b.query.having.isNone &&
             b.query.distinct.isNone)
         (b.fixed ctx db initial (cells.getD []) || allowSample && admitted) &&
