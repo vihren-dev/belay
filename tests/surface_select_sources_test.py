@@ -63,6 +63,11 @@ def test_expression_finder(runtime_root: Path, tmp_path: Path) -> None:
     check_module_chain(runtime_root, tmp_path, (("ExpressionFinderCases", 0),))
 
 
+def test_expression_writes(runtime_root: Path, tmp_path: Path) -> None:
+    """Check write readiness, change counts and target rows on fixed and varying subqueries."""
+    check_module_chain(runtime_root, tmp_path, (("ExpressionWriteCases", 0),))
+
+
 def test_expression_readiness(runtime_root: Path, tmp_path: Path) -> None:
     """Check all-row expression readiness on correlated leaves, fixed cells and skipped failures.
     Check that a successful sample over a mixed sum cannot establish a definite ending."""
