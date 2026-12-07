@@ -1,0 +1,4 @@
+/home/codex/work/sqlite-verifier-emod1/packages/belay-sqlite-text/Belay/Sqlite/Frontend/Grammar/ParserLibrary.lean:21:36: error: unexpected token 'sql'; expected '_' or identifier
+
+uncaught exception: failed to parse file
+extract exit 1

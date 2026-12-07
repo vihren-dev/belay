@@ -1,0 +1,32 @@
+
+## Eval decEqBySample opaque
+$ lean -R . -o Belay/Sqlite/Model/Bags/Eval.olean Belay/Sqlite/Model/Bags/Eval.lean 
+exit 0
+Source:
+module
+import Belay.Sqlite.Model.Bags.Eval
+public meta import Belay.Sqlite.Model.Bags.Eval
+public section
+open Belay.Sqlite.Model.Bags
+example (o : SortOrder Nat) : Bag.decEqBySample o = fun b c =>
+    decidable_of_iff (b.sample o = c.sample o) (Bag.sample_eq_iff o b c) := rfl
+
+$ lean -R . ModuleUser.lean 
+exit 1
+ModuleUser.lean:7:76: error: Type mismatch
+  rfl
+has type
+  ?m.34 = ?m.34
+but is expected to have type
+  Bag.decEqBySample o = fun b c => decidable_of_iff (Bag.sample o b = Bag.sample o c) ⋯
+
+Note: The following definitions were not unfolded because their definition is not exposed:
+  Bag.decEqBySample ↦ 12
+Source:
+import Belay.Sqlite.Model.Bags.Eval
+open Belay.Sqlite.Model.Bags
+example (o : SortOrder Nat) : Bag.decEqBySample o = fun b c =>
+    decidable_of_iff (b.sample o = c.sample o) (Bag.sample_eq_iff o b c) := rfl
+
+$ lean -R . PlainUser.lean 
+exit 0

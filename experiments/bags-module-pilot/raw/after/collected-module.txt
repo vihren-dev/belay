@@ -1,0 +1,3 @@
+$ lean --setup=/tmp/emod1.53FoBz/measured/setup.json -R . -o Measured.olean Measured.lean 
+exit 1 Measured.lean:1:0: error: cannot import non-`module` Belay.Sqlite.Tooling.ProofCost.ProofCost from `module`
+ 

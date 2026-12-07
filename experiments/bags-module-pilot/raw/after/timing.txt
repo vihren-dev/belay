@@ -1,0 +1,47 @@
+## clean-bags
+load before: 3.39 2.42 3.49
+command: (cd packages/belay-sqlite-model && lake build -v Belay.Sqlite.Model.Bags)
+exit code: 0
+wall seconds: 5.9
+cpu seconds (user + system): 12.6
+modules built (Built lines): 14
+modules replayed (Replayed lines): 0
+last line: Build completed successfully (15 jobs).
+
+## clean-classify
+load before: 3.25 2.42 3.48
+command: (cd packages/verifier-conformance && lake build -v VerifierConformance.Tooling.Conformance.Classify)
+exit code: 0
+wall seconds: 70.0
+cpu seconds (user + system): 307.1
+modules built (Built lines): 410
+modules replayed (Replayed lines): 0
+last line: Build completed successfully (412 jobs).
+
+24a25
+>   have _emod1 : True := trivial
+## proof-edit-CanonicalFormLaws
+load before: 6.25 3.71 3.86
+command: (cd packages/belay-sqlite-model && lake build -v Belay.Sqlite.Model)
+exit code: 0
+wall seconds: 72.4
+cpu seconds (user + system): 371.2
+modules built (Built lines): 356
+modules replayed (Replayed lines): 1096
+last line: Build completed successfully (1454 jobs).
+
+17a18
+>   have _emod1 : True := trivial
+## proof-edit-Internal-Arrangements
+load before: 9.62 5.55 4.51
+command: (cd packages/belay-sqlite-model && lake build -v Belay.Sqlite.Model)
+exit code: 0
+wall seconds: 68.9
+cpu seconds (user + system): 370.0
+modules built (Built lines): 356
+modules replayed (Replayed lines): 1096
+last line: Build completed successfully (1454 jobs).
+
+Build completed successfully (1462 jobs).
+Build completed successfully (530 jobs).
+done

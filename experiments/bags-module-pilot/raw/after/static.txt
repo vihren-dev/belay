@@ -1,0 +1,159 @@
+## scc: Bags with the facade (14 files given)
+───────────────────────────────────────────────────────────────────────────────
+Language                    Files       Lines     Blanks    Comments       Code
+───────────────────────────────────────────────────────────────────────────────
+Lean                           14       4,106        421       1,307      2,378
+───────────────────────────────────────────────────────────────────────────────
+Total                          14       4,106        421       1,307      2,378
+───────────────────────────────────────────────────────────────────────────────
+Processed 219524 bytes, 0.220 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+## scc: Bags without BagExamples (14 files given)
+───────────────────────────────────────────────────────────────────────────────
+Language                    Files       Lines     Blanks    Comments       Code
+───────────────────────────────────────────────────────────────────────────────
+Lean                           14       4,106        421       1,307      2,378
+───────────────────────────────────────────────────────────────────────────────
+Total                          14       4,106        421       1,307      2,378
+───────────────────────────────────────────────────────────────────────────────
+Processed 219524 bytes, 0.220 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+## scc: BagExamples in the model package (0 files given)
+(no files)
+
+## scc: tests/model (1 files given)
+───────────────────────────────────────────────────────────────────────────────
+Language                    Files       Lines     Blanks    Comments       Code
+───────────────────────────────────────────────────────────────────────────────
+Lean                            1         149         37          23         89
+───────────────────────────────────────────────────────────────────────────────
+Total                           1         149         37          23         89
+───────────────────────────────────────────────────────────────────────────────
+Processed 7037 bytes, 0.007 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+## scc: packages/ (1872 files given)
+───────────────────────────────────────────────────────────────────────────────
+Language                    Files       Lines     Blanks    Comments       Code
+───────────────────────────────────────────────────────────────────────────────
+Lean                        1,872     153,724     17,520      39,884     96,320
+───────────────────────────────────────────────────────────────────────────────
+Total                       1,872     153,724     17,520      39,884     96,320
+───────────────────────────────────────────────────────────────────────────────
+Processed 9175107 bytes, 9.175 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+## scc: tests/ (365 files given)
+───────────────────────────────────────────────────────────────────────────────
+Language                    Files       Lines     Blanks    Comments       Code
+───────────────────────────────────────────────────────────────────────────────
+Lean                          365      38,608      5,341       8,975     24,292
+───────────────────────────────────────────────────────────────────────────────
+Total                         365      38,608      5,341       8,975     24,292
+───────────────────────────────────────────────────────────────────────────────
+Processed 2135762 bytes, 2.136 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+## scc: all tracked Lean files (2293 files given)
+───────────────────────────────────────────────────────────────────────────────
+Language                    Files       Lines     Blanks    Comments       Code
+───────────────────────────────────────────────────────────────────────────────
+Lean                        2,293     195,812     23,265      49,505    123,042
+───────────────────────────────────────────────────────────────────────────────
+Total                       2,293     195,812     23,265      49,505    123,042
+───────────────────────────────────────────────────────────────────────────────
+Processed 11508609 bytes, 11.509 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+## artifacts: all Bags modules (14 modules)
+                       c      252,028
+              c.o.export      220,568
+                   ilean      489,155
+                      ir      193,616
+                  ir.sig        2,464
+                   olean    1,458,040
+           olean.private    5,450,272
+            olean.server      406,920
+              setup.json       48,838
+                   total    8,521,901
+
+## closure of VerifierConformance.Tooling.Conformance.Classify
+modules reached (all): 412
+first-party modules reached (model + conformance): 410
+toolchain modules named by first-party headers: 2
+Bags modules reached: 4 of 14
+  Belay.Sqlite.Model.Bags.Choices
+  Belay.Sqlite.Model.Bags.Defs
+  Belay.Sqlite.Model.Bags.Eval
+  Belay.Sqlite.Model.Bags.Exec
+
+## artifacts: Bags modules in the closure of Classify (4 modules)
+                       c      176,200
+              c.o.export      137,328
+                   ilean      110,724
+                      ir      131,424
+                  ir.sig          704
+                   olean      635,920
+           olean.private      816,640
+            olean.server      152,512
+              setup.json        4,028
+                   total    2,165,480
+
+## artifacts: all first-party model modules in the closure of Classify (399 modules)
+                       c   24,321,481
+              c.o.export   17,677,112
+                   ilean    6,005,728
+                      ir      131,424
+                  ir.sig          704
+                   olean  121,666,160
+           olean.private      816,640
+            olean.server      152,512
+              setup.json    7,446,374
+                   total  178,218,135
+
+## exposure: Bags modules imported by files outside Bags
+internal Bags modules (without the facade): 13
+internal Bags modules imported from outside: 1
+outside importer files: 36
+  Belay.Sqlite.Model.Bags: 22
+  Belay.Sqlite.Model.Bags.Exec: 14
+  importer Belay.Sqlite.Model
+  importer Belay.Sqlite.Model.Certificates.Certainty
+  importer Belay.Sqlite.Model.Certificates.CertaintyLaws
+  importer Belay.Sqlite.Model.Certificates.FinderProposals
+  importer Belay.Sqlite.Model.Programs.Claims.OutputPermits
+  importer Belay.Sqlite.Model.Programs.Claims.OutputPermitsLaws
+  importer Belay.Sqlite.Model.Programs.Claims.OutputResultsLaws
+  importer Belay.Sqlite.Model.Programs.Claims.QueryOutputs
+  importer Belay.Sqlite.Model.Programs.Claims.SelectExecutionRule
+  importer Belay.Sqlite.Model.Programs.StatementRunLaws.CertifiedQueryOutputs
+  importer Belay.Sqlite.Model.Queries.Evaluation.BlockCertificate
+  importer Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateLaws
+  importer Belay.Sqlite.Model.Queries.Evaluation.NestedCheck
+  importer Belay.Sqlite.Model.Queries.Evaluation.NestedCompound
+  importer Belay.Sqlite.Model.Queries.Evaluation.PossibleResults
+  importer Belay.Sqlite.Model.Queries.Evaluation.PossibleResultsLaws
+  importer Belay.Sqlite.Model.Queries.Evaluation.QueryEval
+  importer Belay.Sqlite.Model.Queries.Steps
+  importer Belay.Sqlite.Model.Queries.Steps.BlockCertificateLaws
+  importer Belay.Sqlite.Model.Queries.Steps.BlockListing
+  importer Belay.Sqlite.Model.Queries.Steps.BlockRelation
+  importer Belay.Sqlite.Model.Queries.Steps.CompoundRelation
+  importer Belay.Sqlite.Model.Queries.Steps.DerivedSourceLaws
+  importer Belay.Sqlite.Model.Queries.Steps.ExtremumClass
+  importer Belay.Sqlite.Model.Queries.Steps.Finders.TieFinder
+  importer Belay.Sqlite.Model.Queries.Steps.GroupCertificateReaders
+  importer Belay.Sqlite.Model.Queries.Steps.GroupInputs
+  importer Belay.Sqlite.Model.Queries.Steps.GroupPartition
+  importer Belay.Sqlite.Model.Queries.Steps.JoinBags
+  importer Belay.Sqlite.Model.Queries.Steps.OrderStepExamples
+  importer Belay.Sqlite.Model.Queries.Steps.RankedRun
+  importer Belay.Sqlite.Model.Queries.Steps.WindowZero
+  importer Belay.Sqlite.Model.Schema.Dispatch.ExpressionBodyListings
+  importer Belay.Sqlite.Model.Shared.Execution.Output
+  importer Belay.Sqlite.Model.Shared.Execution.RowOrder
+  importer VerifierConformance.Tooling.Conformance.PossibleOutputs
+other tracked Lean files that import a Bags module (text match):
+  tests/model/Bags/BagExamples.lean: ['Belay.Sqlite.Model.Bags']

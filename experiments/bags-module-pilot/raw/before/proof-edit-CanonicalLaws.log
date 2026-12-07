@@ -1,0 +1,1485 @@
+✔ [0/727] Ran belaySqliteModel:extraDep
+ℹ [1/727] Replayed Belay.Sqlite.Model.Shared.Values.ByteText
+ℹ [2/727] Replayed Belay.Sqlite.Model.Shared.Values.Identifier
+ℹ [3/727] Replayed Belay.Sqlite.Model.Shared.Values.Declarations
+ℹ [4/727] Replayed Belay.Sqlite.Model.Shared.Resolved.PragmaSource
+ℹ [5/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.PragmaSource
+ℹ [6/727] Replayed Belay.Sqlite.Model.Shared.Resolved.JsonFunction
+ℹ [7/727] Replayed Belay.Sqlite.Model.Shared.Resolved.DateFunction
+ℹ [8/727] Replayed Belay.Sqlite.Model.Shared.Resolved.Operators
+ℹ [9/727] Replayed Belay.Sqlite.Model.Shared.Execution.Comparison
+ℹ [10/727] Replayed Belay.Sqlite.Model.Shared.Resolved.ScalarFunction
+ℹ [11/727] Replayed Belay.Sqlite.Model.Shared.Resolved.ClockText
+ℹ [12/727] Replayed Belay.Sqlite.Model.Shared.Execution.Counters
+ℹ [13/727] Replayed Belay.Sqlite.Model.Shared.Resolved.ResolvedExprForm
+ℹ [14/727] Replayed Belay.Sqlite.Model.Shared.Resolved.QueryForm
+ℹ [15/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.QueryForm
+ℹ [16/727] Replayed Belay.Sqlite.Model.Shared.Catalog.ExprAny
+ℹ [17/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.ExprAny
+ℹ [18/727] Replayed Belay.Sqlite.Model.Queries.Select.ExprAnyLaws
+ℹ [19/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.CompoundChoices
+ℹ [20/727] Replayed Belay.Sqlite.Model.Shared.Catalog.ColumnDefault
+ℹ [21/727] Replayed Belay.Sqlite.Model.Shared.Catalog.TypeAffinity
+ℹ [22/727] Replayed Belay.Sqlite.Model.Shared.Catalog.Keys
+ℹ [23/727] Replayed Belay.Sqlite.Model.Shared.Syntax.SyntaxTokens
+ℹ [24/727] Replayed Belay.Sqlite.Model.Shared.Catalog.Checks
+ℹ [25/727] Replayed Belay.Sqlite.Model.Shared.Syntax.SyntaxExpr
+ℹ [26/727] Replayed Belay.Sqlite.Model.Shared.Syntax.SyntaxSubquery
+ℹ [27/727] Replayed Belay.Sqlite.Model.Shared.Resolved.ForeignKeyAction
+ℹ [28/727] Replayed Belay.Sqlite.Model.Shared.Syntax.ConflictAlgorithm
+ℹ [29/727] Replayed Belay.Sqlite.Model.Shared.Syntax.SyntaxDefinitions
+ℹ [30/727] Replayed Belay.Sqlite.Model.Shared.Syntax.SyntaxEquality
+ℹ [31/727] Replayed Belay.Sqlite.Model.Shared.Syntax.SyntaxPragma
+ℹ [32/727] Replayed Belay.Sqlite.Model.Shared.Syntax.Syntax
+ℹ [33/727] Replayed Belay.Sqlite.Model.Shared.Catalog.ForeignKeys
+ℹ [34/727] Replayed Belay.Sqlite.Model.Shared.Catalog.StrictTypes
+ℹ [35/727] Replayed Belay.Sqlite.Model.Shared.Resolved.ReservedNames
+ℹ [36/727] Replayed Belay.Sqlite.Model.Shared.Catalog.Triggers
+ℹ [37/727] Replayed Belay.Sqlite.Model.Shared.Catalog.CatalogObjects
+ℹ [38/727] Replayed Belay.Sqlite.Model.Shared.Catalog.Catalog
+ℹ [39/727] Replayed Belay.Sqlite.Model.Shared.Catalog.CatalogDrop
+ℹ [40/727] Replayed Belay.Sqlite.Model.Shared.Catalog.ParentKeys
+ℹ [41/727] Replayed Belay.Sqlite.Model.Shared.Resolved.Profile
+ℹ [42/727] Replayed Belay.Sqlite.Model.Shared.Values.NumberConvert
+ℹ [43/727] Replayed Belay.Sqlite.Model.Shared.Values.Arithmetic
+ℹ [44/727] Replayed Belay.Sqlite.Model.Shared.Values.StoreValue
+ℹ [45/727] Replayed Belay.Sqlite.Model.Shared.Catalog.Database
+ℹ [46/727] Replayed Belay.Sqlite.Model.Values.Scalar.ByteText
+ℹ [47/727] Replayed Belay.Sqlite.Model.Values.Json.Bytes
+ℹ [48/727] Replayed Belay.Sqlite.Model.Values.Json.Unescape
+ℹ [49/727] Replayed Belay.Sqlite.Model.Values.Json.Node
+ℹ [50/727] Replayed Belay.Sqlite.Model.Values.Json.ReadScalar
+ℹ [51/727] Replayed Belay.Sqlite.Model.Values.Json.JsonbOffset
+ℹ [52/727] Replayed Belay.Sqlite.Model.Values.Json.Path
+ℹ [53/727] Replayed Belay.Sqlite.Model.Values.Scalar.NumberText
+ℹ [54/727] Replayed Belay.Sqlite.Model.Values.Scalar.NumberConvert
+ℹ [55/727] Replayed Belay.Sqlite.Model.Values.Scalar.RealText
+ℹ [56/727] Replayed Belay.Sqlite.Model.Values.Scalar.Arithmetic
+ℹ [57/727] Replayed Belay.Sqlite.Model.Values.Json.Render
+ℹ [58/727] Replayed Belay.Sqlite.Model.Values.Json.SqlValue
+ℹ [59/727] Replayed Belay.Sqlite.Model.Values.Json.Read
+ℹ [60/727] Replayed Belay.Sqlite.Model.Values.Json.JsonbValid
+ℹ [61/727] Replayed Belay.Sqlite.Model.Values.Json.Jsonb
+ℹ [62/727] Replayed Belay.Sqlite.Model.Values.Json.Extract
+ℹ [63/727] Replayed Belay.Sqlite.Model.Values.Json.Valid
+ℹ [64/727] Replayed Belay.Sqlite.Model.Values.Json.Edit
+ℹ [65/727] Replayed Belay.Sqlite.Model.Values.Json.Functions
+ℹ [66/727] Replayed Belay.Sqlite.Model.Values.Json.JsonbOutput
+ℹ [67/727] Replayed Belay.Sqlite.Model.Values.Json.Build
+ℹ [68/727] Replayed Belay.Sqlite.Model.Values.Json.Group
+ℹ [69/727] Replayed Belay.Sqlite.Model.Values.Json.PatchPretty
+ℹ [70/727] Replayed Belay.Sqlite.Model.Values.Json.JsonApply
+ℹ [71/727] Replayed Belay.Sqlite.Model.Frontend.Grammar.Operators
+ℹ [72/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.Arithmetic
+ℹ [73/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.Comparison
+ℹ [74/727] Replayed Belay.Sqlite.Model.Values.Scalar.Utf8
+ℹ [75/727] Replayed Belay.Sqlite.Model.Values.Scalar.Pattern
+ℹ [76/727] Replayed Belay.Sqlite.Model.Values.Scalar.Text
+ℹ [77/727] Replayed Belay.Sqlite.Model.Values.Scalar.Codes
+ℹ [78/727] Replayed Belay.Sqlite.Model.Values.Scalar.Quote
+ℹ [79/727] Replayed Belay.Sqlite.Model.Values.Scalar.StoreValue
+ℹ [80/727] Replayed Belay.Sqlite.Model.Values.Scalar.Numeric
+ℹ [81/727] Replayed Belay.Sqlite.Model.Values.Scalar.PrintfNumbers
+ℹ [82/727] Replayed Belay.Sqlite.Model.Values.Scalar.PrintfText
+ℹ [83/727] Replayed Belay.Sqlite.Model.Values.Scalar.Failure
+ℹ [84/727] Replayed Belay.Sqlite.Model.Values.Scalar.Functions.Printf
+ℹ [85/727] Replayed Belay.Sqlite.Model.Values.Scalar.Scalar
+ℹ [86/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.Scalar
+ℹ [87/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.ExprFault
+ℹ [88/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.Truth
+ℹ [89/727] Replayed Belay.Sqlite.Model.Values.DateTime.ClockText
+ℹ [90/727] Replayed Belay.Sqlite.Model.Values.DateTime.DateTime
+ℹ [91/727] Replayed Belay.Sqlite.Model.Values.Scalar.Date.Printf
+ℹ [92/727] Replayed Belay.Sqlite.Model.Values.DateTime.Strftime
+ℹ [93/727] Replayed Belay.Sqlite.Model.Values.DateTime.LocalTime
+ℹ [94/727] Replayed Belay.Sqlite.Model.Values.DateTime.Parse
+ℹ [95/727] Replayed Belay.Sqlite.Model.Values.DateTime.ModifierArithmetic
+ℹ [96/727] Replayed Belay.Sqlite.Model.Values.DateTime.NumericModifier
+ℹ [97/727] Replayed Belay.Sqlite.Model.Values.DateTime.Modifier
+ℹ [98/727] Replayed Belay.Sqlite.Model.Values.DateTime.Functions
+ℹ [99/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.Functions
+ℹ [100/727] Replayed Belay.Sqlite.Model.Values.Json.JsonFunction
+ℹ [101/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.ExprEval
+ℹ [102/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.Summation
+ℹ [103/727] Replayed Belay.Sqlite.Model.Bags.ND
+ℹ [104/727] Replayed Belay.Sqlite.Model.Bags.Bag
+ℹ [105/727] Replayed Belay.Sqlite.Model.Bags.Sample
+ℹ [106/727] Replayed Belay.Sqlite.Model.Bags.Algebra
+ℹ [107/727] Replayed Belay.Sqlite.Model.Bags.Arrange
+ℹ [108/727] Replayed Belay.Sqlite.Model.Bags.Ranked
+ℹ [109/727] Replayed Belay.Sqlite.Model.Bags.TieGroups
+ℹ [110/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.BlockCertificate
+ℹ [111/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.QueryEval
+ℹ [112/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.GroupRow
+ℹ [113/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.CompoundRows
+ℹ [114/727] Replayed Belay.Sqlite.Model.Bags.Choice
+ℹ [115/727] Replayed Belay.Sqlite.Model.Bags.Slice
+ℹ [116/727] Replayed Belay.Sqlite.Model.Bags.Window
+ℹ [117/727] Replayed Belay.Sqlite.Model.Bags.WindowLists
+ℹ [118/727] Replayed Belay.Sqlite.Model.Certificates.Certainty
+ℹ [119/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.QueryResults
+ℹ [120/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.QueryWindow
+ℹ [121/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.CompoundRun
+ℹ [122/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.QueryRun
+ℹ [123/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.NestedQuery
+ℹ [124/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.NestedCertificate
+ℹ [125/727] Replayed Belay.Sqlite.Model.Shared.Execution.RowOrder
+ℹ [126/727] Replayed Belay.Sqlite.Model.Bags.Rank
+ℹ [127/727] Replayed Belay.Sqlite.Model.Bags.RankLists
+ℹ [128/727] Replayed Belay.Sqlite.Model.Bags.SqliteWindow
+ℹ [129/727] Replayed Belay.Sqlite.Model.Bags.SubBags
+ℹ [130/727] Replayed Belay.Sqlite.Model.Bags.WindowResults
+ℹ [131/727] Replayed Belay.Sqlite.Model.Bags.Canonical
+ℹ [132/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.PossibleResults
+ℹ [133/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateValid
+ℹ [134/727] Replayed Belay.Sqlite.Model.Bags.ArrangeGroups
+ℹ [135/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.NestedCompound
+ℹ [136/727] Replayed Belay.Sqlite.Model.Queries.Steps.SourceKind
+ℹ [137/727] Replayed Belay.Sqlite.Model.Schema.Ddl.CatalogDrop
+ℹ [138/727] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ParentKeys
+ℹ [139/727] Replayed Belay.Sqlite.Model.Schema.Columns.Database
+ℹ [140/727] Replayed Belay.Sqlite.Model.Schema.Rows.DatabaseFacts
+ℹ [141/727] Replayed Belay.Sqlite.Model.Schema.Rows.StrictTypes
+ℹ [142/727] Replayed Belay.Sqlite.Model.Values.Scalar.LiteralData
+ℹ [143/727] Replayed Belay.Sqlite.Model.Schema.Rows.LiteralData
+ℹ [144/727] Replayed Belay.Sqlite.Model.Shared.Syntax.ConflictForm
+ℹ [145/727] Replayed Belay.Sqlite.Model.Schema.Writes.ConflictPolicy
+ℹ [146/727] Replayed Belay.Sqlite.Model.Shared.Resolved.ConflictPolicy
+ℹ [147/727] Replayed Belay.Sqlite.Model.Schema.Rows.CheckFailures
+ℹ [148/727] Replayed Belay.Sqlite.Model.Schema.Rows.TableBlocks
+ℹ [149/727] Replayed Belay.Sqlite.Model.Schema.Rows.IntegrityCheck
+ℹ [150/727] Replayed Belay.Sqlite.Model.Queries.Select.QueryAffinity
+ℹ [151/727] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyMatch
+ℹ [152/727] Replayed Belay.Sqlite.Model.Schema.Rows.ForeignKeySatisfied
+ℹ [153/727] Replayed Belay.Sqlite.Model.Schema.Rows.ForeignKeyCheck
+ℹ [154/727] Replayed Belay.Sqlite.Model.Schema.Rows.PragmaRun
+ℹ [155/727] Replayed Belay.Sqlite.Model.Queries.Select.QueryJoins
+ℹ [156/727] Replayed Belay.Sqlite.Model.Values.Json.Each
+ℹ [157/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.QueryFunctions
+ℹ [158/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.QueryFunctions
+ℹ [159/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.NestedRun
+ℹ [160/727] Replayed Belay.Sqlite.Model.Queries.Steps.ExpressionGuardLaws
+ℹ [161/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.NestedCheck
+ℹ [162/727] Replayed Belay.Sqlite.Model.Queries.Preparation.SourceKind
+ℹ [163/727] Replayed Belay.Sqlite.Model.Queries.Preparation.Scope
+ℹ [164/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ScopeNames
+ℹ [165/727] Replayed Belay.Sqlite.Model.Shared.Resolved.TriggerProgram
+ℹ [166/727] Replayed Belay.Sqlite.Model.Shared.Resolved.CommonTableErrors
+ℹ [167/727] Replayed Belay.Sqlite.Model.Shared.Resolved.ViewErrors
+ℹ [168/727] Replayed Belay.Sqlite.Model.Shared.Resolved.PrepareErrors
+ℹ [169/727] Replayed Belay.Sqlite.Model.Shared.Resolved.StatementPrepareError
+ℹ [170/727] Replayed Belay.Sqlite.Model.Shared.Resolved.Restrictions
+ℹ [171/727] Replayed Belay.Sqlite.Model.Shared.Resolved.RestrictionText
+ℹ [172/727] Replayed Belay.Sqlite.Model.Shared.Resolved.Resolved
+ℹ [173/727] Replayed Belay.Sqlite.Model.Shared.Resolved.Values
+ℹ [174/727] Replayed Belay.Sqlite.Model.Queries.Preparation.Values
+ℹ [175/727] Replayed Belay.Sqlite.Model.Values.Scalar.Values
+ℹ [176/727] Replayed Belay.Sqlite.Model.Queries.Preparation.MergedNames
+ℹ [177/727] Replayed Belay.Sqlite.Model.Queries.Select.Collations
+ℹ [178/727] Replayed Belay.Sqlite.Model.Queries.Select.SyntaxEquality
+ℹ [179/727] Replayed Belay.Sqlite.Model.Queries.Select.SubqueryShapes
+ℹ [180/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.SettledRun
+ℹ [181/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.Subqueries
+ℹ [182/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.Subqueries
+ℹ [183/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.ExpressionLink
+ℹ [184/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.ExpressionTableRun
+ℹ [185/727] Replayed Belay.Sqlite.Model.Bags.Distinct
+ℹ [186/727] Replayed Belay.Sqlite.Model.Queries.Steps.CompoundRelation
+ℹ [187/727] Replayed Belay.Sqlite.Model.Queries.Steps.NestedValidity
+ℹ [188/727] Replayed Belay.Sqlite.Model.Queries.Steps.ExpressionTableValidity
+ℹ [189/727] Replayed Belay.Sqlite.Model.Bags.TieGroupsApart
+ℹ [190/727] Replayed Belay.Sqlite.Model.Bags.Traverse
+ℹ [191/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.SumCertain
+ℹ [192/727] Replayed Belay.Sqlite.Model.Queries.Steps.CallCertain
+ℹ [193/727] Replayed Belay.Sqlite.Model.Queries.Steps.GroupCertain
+ℹ [194/727] Replayed Belay.Sqlite.Model.Queries.Steps.KeyedEntries
+ℹ [195/727] Replayed Belay.Sqlite.Model.Queries.Steps.GroupInputs
+ℹ [196/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.GroupsPairwise
+ℹ [197/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.GroupPartition
+ℹ [198/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.SelectGroupRules
+ℹ [199/727] Replayed Belay.Sqlite.Model.Bags.DistinctPicks
+ℹ [200/727] Replayed Belay.Sqlite.Model.Bags.GroupBy
+ℹ [201/727] Replayed Belay.Sqlite.Model.Bags.GroupByLaws
+ℹ [202/727] Replayed Belay.Sqlite.Model.Queries.Steps.GroupPartition
+ℹ [203/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateLaws
+ℹ [204/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.QueryLaws
+ℹ [205/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.SumIntegerLaws
+ℹ [206/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.SumValueLaws
+ℹ [207/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.AggregateValueRules
+ℹ [208/727] Replayed Belay.Sqlite.Model.Queries.Steps.ExtremumClass
+ℹ [209/727] Replayed Belay.Sqlite.Model.Queries.Steps.ExtremumClassLaws
+ℹ [210/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateValidity
+ℹ [211/727] Replayed Belay.Sqlite.Model.Queries.Steps.AggregateChoices
+ℹ [212/727] Replayed Belay.Sqlite.Model.Bags.FilterMap
+ℹ [213/727] Replayed Belay.Sqlite.Model.Bags.WindowResultsLaws
+ℹ [214/727] Replayed Belay.Sqlite.Model.Bags.CanonicalUnique
+ℹ [215/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.RunningSumRange
+ℹ [216/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.RunningSumOrders
+ℹ [217/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.RunningSumExit
+ℹ [218/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.SumBoundLaws
+ℹ [219/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.SumOrderFolds
+ℹ [220/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.SumOrderTest
+ℹ [221/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.SumOrderValues
+ℹ [222/727] Replayed Belay.Sqlite.Model.Queries.Steps.AggregateChoiceLaws
+ℹ [223/727] Replayed Belay.Sqlite.Model.Queries.Steps.ReaderChoices
+ℹ [224/727] Replayed Belay.Sqlite.Model.Queries.Steps.RankedRun
+ℹ [225/727] Replayed Belay.Sqlite.Model.Queries.Steps.JoinBags
+ℹ [226/727] Replayed Belay.Sqlite.Model.Queries.Steps.SourceBags
+ℹ [227/727] Replayed Belay.Sqlite.Model.Queries.Steps.DerivedSourceLaws
+ℹ [228/727] Replayed Belay.Sqlite.Model.Queries.Steps.CompoundDistinctLaws
+ℹ [229/727] Replayed Belay.Sqlite.Model.Queries.Steps.CompoundFoldLaws
+ℹ [230/727] Replayed Belay.Sqlite.Model.Queries.Steps.ExpressionLinkLaws
+ℹ [231/727] Replayed Belay.Sqlite.Model.Schema.Ddl.ColumnDropExpr
+ℹ [232/727] Replayed Belay.Sqlite.Model.Schema.Ddl.ColumnDropKeys
+ℹ [233/727] Replayed Belay.Sqlite.Model.Schema.Ddl.ColumnDropTable
+ℹ [234/727] Replayed Belay.Sqlite.Model.Schema.Ddl.ColumnDropCatalog
+ℹ [235/727] Replayed Belay.Sqlite.Model.Schema.Ddl.CatalogOutline
+ℹ [236/727] Replayed Belay.Sqlite.Model.Schema.Ddl.DatabaseDropColumn
+ℹ [237/727] Replayed Belay.Sqlite.Model.Queries.Select.Defaults
+ℹ [238/727] Replayed Belay.Sqlite.Model.Schema.Columns.Defaults
+ℹ [239/727] Replayed Belay.Sqlite.Model.Queries.Select.ClockText
+ℹ [240/727] Replayed Belay.Sqlite.Model.Values.Scalar.ReadDefaults
+ℹ [241/727] Replayed Belay.Sqlite.Model.Schema.Columns.ReadDefaults
+ℹ [242/727] Replayed Belay.Sqlite.Model.Queries.Steps.BlockListable
+ℹ [243/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.SingleRanking
+ℹ [244/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.OperandReadiness
+ℹ [245/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.DirectReadiness
+ℹ [246/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.FixedOperands
+ℹ [247/727] Replayed Belay.Sqlite.Model.Shared.Execution.Execution
+ℹ [248/727] Replayed Belay.Sqlite.Model.Values.DateTime.ClockReads
+ℹ [249/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.ClockReads
+ℹ [250/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.JsonReady
+ℹ [251/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.StatementClock
+ℹ [252/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.QueryReadiness
+ℹ [253/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.NestedReadiness
+ℹ [254/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.ExpressionReadiness
+ℹ [255/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.ExpressionAdmission
+ℹ [256/727] Replayed Belay.Sqlite.Model.Bags.ForallArrange
+ℹ [257/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.ExpressionBodyListings
+ℹ [258/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.ExpressionListings
+ℹ [259/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.NestedDispatch
+ℹ [260/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.Execution
+ℹ [261/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.QueryReadinessLaws
+ℹ [262/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.IntegerCompareLaws
+ℹ [263/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.ExceptCombineLaws
+ℹ [264/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.SettledRunLaws
+ℹ [265/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.QueryPlainLaws
+ℹ [266/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.ExprCongruence
+ℹ [267/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.SumFreeOverflow
+ℹ [268/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.CompoundDefaultLaws
+ℹ [269/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.SelectCompoundRules
+ℹ [270/727] Replayed Belay.Sqlite.Model.Queries.Steps.WindowZero
+ℹ [271/727] Replayed Belay.Sqlite.Model.Bags.WindowMap
+ℹ [272/727] Replayed Belay.Sqlite.Model.Queries.Select.QueryJoinLaws
+ℹ [273/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.QueryJoinLaws
+ℹ [274/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ColumnSpec
+ℹ [275/727] Replayed Belay.Sqlite.Model.Queries.Preparation.CatalogSpec
+ℹ [276/727] Replayed Belay.Sqlite.Model.Schema.Ddl.CatalogSpec
+ℹ [277/727] Replayed Belay.Sqlite.Model.Schema.Ddl.DatabaseLookup
+ℹ [278/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.TableSourceLaws
+ℹ [279/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.InValueLaws
+ℹ [280/727] Replayed Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
+ℹ [281/727] Replayed Belay.Sqlite.Model.Values.Scalar.InValueEqualsLaws
+ℹ [282/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.InValueEqualsLaws
+ℹ [283/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.ExprEvalLaws
+ℹ [284/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.InValueEqualsAny
+ℹ [285/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.InIntegerProbe
+ℹ [286/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.PossibleResults
+ℹ [287/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.SourceAgreement
+ℹ [288/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.OccurrenceAgreement
+ℹ [289/727] Replayed Belay.Sqlite.Model.Shared.Execution.SqlState
+ℹ [290/727] Replayed Belay.Sqlite.Model.Shared.Execution.SqlCounted
+ℹ [291/727] Replayed Belay.Sqlite.Model.Shared.Execution.ForeignKeyPhases
+ℹ [292/727] Replayed Belay.Sqlite.Model.Shared.Execution.ForeignKeyWrites
+ℹ [293/727] Replayed Belay.Sqlite.Model.Shared.Execution.StatementRun
+ℹ [294/727] Replayed Belay.Sqlite.Model.Shared.Execution.SqlAdvance
+ℹ [295/727] Replayed Belay.Sqlite.Model.Shared.Execution.SqlExecution
+ℹ [296/727] Replayed Belay.Sqlite.Model.Shared.Resolved.StatementCatalog
+ℹ [297/727] Replayed Belay.Sqlite.Model.Schema.Writes.RowUpdate
+ℹ [298/727] Replayed Belay.Sqlite.Model.Schema.Writes.JsonReady
+ℹ [299/727] Replayed Belay.Sqlite.Model.Schema.Writes.StatementClock
+ℹ [300/727] Replayed Belay.Sqlite.Model.Shared.Execution.StatementCounterReads
+ℹ [301/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.StatementCounterReads
+ℹ [302/727] Replayed Belay.Sqlite.Model.Schema.Columns.SqlLaws
+ℹ [303/727] Replayed Belay.Sqlite.Model.Schema.Ddl.DatabaseLaws
+ℹ [304/727] Replayed Belay.Sqlite.Model.Schema.Rows.DatabaseWriteLaws
+ℹ [305/727] Replayed Belay.Sqlite.Model.Schema.Columns.PreservationLaws
+ℹ [306/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ModelLaws
+ℹ [307/727] Replayed Belay.Sqlite.Model.Schema.Ddl.ModelLaws
+ℹ [308/727] Replayed Belay.Sqlite.Model.Schema.Ddl.SupportedNames
+ℹ [309/727] Replayed Belay.Sqlite.Model.Schema.Ddl.CatalogValidLaws
+ℹ [310/727] Replayed Belay.Sqlite.Model.Schema.Columns.CatalogTableLaws
+ℹ [311/727] Replayed Belay.Sqlite.Model.Queries.Select.CatalogValidAddColumn
+ℹ [312/727] Replayed Belay.Sqlite.Model.Schema.Columns.CatalogValidAddColumn
+ℹ [313/727] Replayed Belay.Sqlite.Model.Schema.Ddl.CatalogValidSet
+ℹ [314/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.EvalContextLaws
+ℹ [315/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.ExprAppendLaws
+ℹ [316/727] Replayed Belay.Sqlite.Model.Schema.Rows.DatabaseConstraints
+ℹ [317/727] Replayed Belay.Sqlite.Model.Schema.Rows.LiteralPreservationLaws
+ℹ [318/727] Replayed Belay.Sqlite.Model.Schema.Rows.DatabaseFactChecks
+ℹ [319/727] Replayed Belay.Sqlite.Model.Schema.Rows.DatabaseConstraintChecks
+ℹ [320/727] Replayed Belay.Sqlite.Model.Schema.Writes.Upsert
+ℹ [321/727] Replayed Belay.Sqlite.Model.Schema.Rows.LiteralAdmittedRow
+ℹ [322/727] Replayed Belay.Sqlite.Model.Schema.Rows.RowEngineFacts
+ℹ [323/727] Replayed Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
+ℹ [324/727] Replayed Belay.Sqlite.Model.Schema.Rows.KeysUniqueFrame
+ℹ [325/727] Replayed Belay.Sqlite.Model.Schema.Columns.RowDelete
+ℹ [326/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.SourceScanOrders
+ℹ [327/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.InsertSelectSource
+ℹ [328/727] Replayed Belay.Sqlite.Model.Schema.Rows.InsertSelectSource
+ℹ [329/727] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyPlan
+ℹ [330/727] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyPhases
+ℹ [331/727] Replayed Belay.Sqlite.Model.Schema.Triggers.TriggerRun
+ℹ [332/727] Replayed Belay.Sqlite.Model.Schema.Writes.ForeignKeyRows
+ℹ [333/727] Replayed Belay.Sqlite.Model.Schema.Writes.UpsertRun
+ℹ [334/727] Replayed Belay.Sqlite.Model.Schema.Writes.RowCredit
+ℹ [335/727] Replayed Belay.Sqlite.Model.Schema.Writes.RowInsert
+ℹ [336/727] Replayed Belay.Sqlite.Model.Schema.Writes.RowEngine
+ℹ [337/727] Replayed Belay.Sqlite.Model.Schema.Writes.ForeignKeyWrites
+ℹ [338/727] Replayed Belay.Sqlite.Model.Schema.Writes.StatementRun
+ℹ [339/727] Replayed Belay.Sqlite.Model.Schema.Writes.PlainCounts
+ℹ [340/727] Replayed Belay.Sqlite.Model.Schema.Writes.InsertSelectRun
+ℹ [341/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.StatementStep
+ℹ [342/727] Replayed Belay.Sqlite.Model.Schema.Rows.KeysUniqueAddColumn
+ℹ [343/727] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyMapping
+ℹ [344/727] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyFacts
+ℹ [345/727] Replayed Belay.Sqlite.Model.Schema.Rows.ForeignKeyFacts
+ℹ [346/727] Replayed Belay.Sqlite.Model.Queries.Preparation.CatalogAddColumnSearch
+ℹ [347/727] Replayed Belay.Sqlite.Model.Schema.Ddl.CatalogAddColumnSearch
+ℹ [348/727] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyAddColumnSelection
+ℹ [349/727] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyAddColumnPairs
+ℹ [350/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.ReaderOccurrenceLaws
+ℹ [351/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.ExpressionAgreement
+ℹ [352/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.ListingAgreement
+ℹ [353/727] Replayed Belay.Sqlite.Model.Queries.Steps.ExpressionKeyProduct
+ℹ [354/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.NestedCoverage
+ℹ [355/727] Replayed Belay.Sqlite.Model.Programs.Clock.StatementClock
+ℹ [356/727] Replayed Belay.Sqlite.Model.Programs.Scripts.StatementStep
+ℹ [357/727] Replayed Belay.Sqlite.Model.Programs.Scripts.SqlCounted
+ℹ [358/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.SqlAdvance
+ℹ [359/727] Replayed Belay.Sqlite.Model.Programs.Scripts.SqlAdvance
+ℹ [360/727] Replayed Belay.Sqlite.Model.Programs.Clock.SqlExecution
+ℹ [361/727] Replayed Belay.Sqlite.Model.Schema.Columns.StatementOutput
+ℹ [362/727] Replayed Belay.Sqlite.Model.Shared.Execution.StatementOutput
+ℹ [363/727] Replayed Belay.Sqlite.Model.Programs.Scripts.StatementOutput
+ℹ [364/727] Replayed Belay.Sqlite.Model.Programs.Scripts.PossibleOutput
+ℹ [365/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.PermittedRun
+ℹ [366/727] Replayed Belay.Sqlite.Model.Shared.Execution.Output
+ℹ [367/727] Replayed Belay.Sqlite.Model.Programs.Scripts.Output
+ℹ [368/727] Replayed Belay.Sqlite.Model.Programs.Claims.QueryOutputs
+ℹ [369/727] Replayed Belay.Sqlite.Model.Queries.Preparation.QueryOutputs
+ℹ [370/727] Replayed Belay.Sqlite.Model.Bags.RankedSample
+ℹ [371/727] Replayed Belay.Sqlite.Model.Schema.Rows.KeyMerge
+ℹ [372/727] Replayed Belay.Sqlite.Model.Schema.Columns.TypeAffinity
+ℹ [373/727] Replayed Belay.Sqlite.Model.Schema.Columns.TableOptions
+ℹ [374/727] Replayed Belay.Sqlite.Model.Values.Json.Calls
+ℹ [375/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.Calls
+ℹ [376/727] Replayed Belay.Sqlite.Model.Queries.Select.FunctionCatalog
+ℹ [377/727] Replayed Belay.Sqlite.Model.Queries.Select.ExprForms
+ℹ [378/727] Replayed Belay.Sqlite.Model.Queries.Select.FunctionCalls
+ℹ [379/727] Replayed Belay.Sqlite.Model.Queries.Preparation.SyntaxScope
+ℹ [380/727] Replayed Belay.Sqlite.Model.Queries.Preparation.NameTraceTypes
+ℹ [381/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ScopeBindings
+ℹ [382/727] Replayed Belay.Sqlite.Model.Queries.Preparation.OperandRecords
+ℹ [383/727] Replayed Belay.Sqlite.Model.Frontend.Codecs.TracedAttr
+ℹ [384/727] Replayed Belay.Sqlite.Model.Queries.Preparation.Traced
+ℹ [385/727] Replayed Belay.Sqlite.Model.Queries.Preparation.TracedIssues
+ℹ [386/727] Replayed Belay.Sqlite.Model.Queries.Select.OperandForms
+ℹ [387/727] Replayed Belay.Sqlite.Model.Queries.Select.OperandTraced
+ℹ [388/727] Replayed Belay.Sqlite.Model.Queries.Select.OperandProjection
+ℹ [389/727] Replayed Belay.Sqlite.Model.Resolution.QueryExprs
+ℹ [390/727] Replayed Belay.Sqlite.Model.Queries.Select.SyntaxParameters
+ℹ [391/727] Replayed Belay.Sqlite.Model.Queries.Select.ParameterOrder
+ℹ [392/727] Replayed Belay.Sqlite.Model.Queries.Select.TableChecks
+ℹ [393/727] Replayed Belay.Sqlite.Model.Schema.Columns.TableChecks
+ℹ [394/727] Replayed Belay.Sqlite.Model.Queries.Select.NondeterministicCalls
+ℹ [395/727] Replayed Belay.Sqlite.Model.Queries.Select.GeneratedColumns
+ℹ [396/727] Replayed Belay.Sqlite.Model.Schema.Columns.GeneratedColumns
+ℹ [397/727] Replayed Belay.Sqlite.Model.Schema.Columns.Context
+ℹ [398/727] Replayed Belay.Sqlite.Model.Shared.Resolved.Context
+ℹ [399/727] Replayed Belay.Sqlite.Model.Queries.Preparation.SpelledNames
+ℹ [400/727] Replayed Belay.Sqlite.Model.Schema.Ddl.SpelledNames
+ℹ [401/727] Replayed Belay.Sqlite.Model.Schema.Ddl.StatisticsTables
+ℹ [402/727] Replayed Belay.Sqlite.Model.Queries.Preparation.IndexTerms
+ℹ [403/727] Replayed Belay.Sqlite.Model.Queries.Preparation.Definitions
+ℹ [404/727] Replayed Belay.Sqlite.Model.Schema.Columns.Definitions
+ℹ [405/727] Replayed Belay.Sqlite.Model.Queries.Select.AddColumn
+ℹ [406/727] Replayed Belay.Sqlite.Model.Schema.Columns.AddColumn
+ℹ [407/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ResolveAll
+ℹ [408/727] Replayed Belay.Sqlite.Model.Queries.Preparation.Returning
+ℹ [409/727] Replayed Belay.Sqlite.Model.Queries.Preparation.Assignments
+ℹ [410/727] Replayed Belay.Sqlite.Model.Schema.Writes.InsertCells
+ℹ [411/727] Replayed Belay.Sqlite.Model.Queries.Preparation.Upserts
+ℹ [412/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.InsertCells
+ℹ [413/727] Replayed Belay.Sqlite.Model.Queries.Preparation.SourceRecords
+ℹ [414/727] Replayed Belay.Sqlite.Model.Queries.Preparation.NameTraceSettled
+ℹ [415/727] Replayed Belay.Sqlite.Model.Queries.Preparation.TracedList
+ℹ [416/727] Replayed Belay.Sqlite.Model.Queries.Preparation.WriteStages
+ℹ [417/727] Replayed Belay.Sqlite.Model.Queries.Preparation.Writes
+ℹ [418/727] Replayed Belay.Sqlite.Model.Schema.Triggers.ScopeNames
+ℹ [419/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.Writes
+ℹ [420/727] Replayed Belay.Sqlite.Model.Queries.Select.ScopeOwn
+ℹ [421/727] Replayed Belay.Sqlite.Model.Queries.Preparation.MergedLeft
+ℹ [422/727] Replayed Belay.Sqlite.Model.Queries.Preparation.JoinUsing
+ℹ [423/727] Replayed Belay.Sqlite.Model.Queries.Select.JoinMerge
+ℹ [424/727] Replayed Belay.Sqlite.Model.Queries.Preparation.Sources
+ℹ [425/727] Replayed Belay.Sqlite.Model.Queries.Select.Sources
+ℹ [426/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ForeignKeyAction
+ℹ [427/727] Replayed Belay.Sqlite.Model.Queries.Preparation.PragmaRows
+ℹ [428/727] Replayed Belay.Sqlite.Model.Queries.Select.FunctionSources
+ℹ [429/727] Replayed Belay.Sqlite.Model.Queries.Preparation.TableReference
+ℹ [430/727] Replayed Belay.Sqlite.Model.Queries.Select.SourceReference
+ℹ [431/727] Replayed Belay.Sqlite.Model.Queries.Select.SourceList
+ℹ [432/727] Replayed Belay.Sqlite.Model.Values.Scalar.QueryTerms
+ℹ [433/727] Replayed Belay.Sqlite.Model.Queries.Select.QueryTerms
+ℹ [434/727] Replayed Belay.Sqlite.Model.Queries.Select.QueryAggregates
+ℹ [435/727] Replayed Belay.Sqlite.Model.Queries.Select.ResultColumnTraced
+ℹ [436/727] Replayed Belay.Sqlite.Model.Queries.Select.GroupAssociation
+ℹ [437/727] Replayed Belay.Sqlite.Model.Queries.Select.QueryBodyTraced
+ℹ [438/727] Replayed Belay.Sqlite.Model.Queries.Select.Queries
+ℹ [439/727] Replayed Belay.Sqlite.Model.Queries.Select.CompoundTerms
+ℹ [440/727] Replayed Belay.Sqlite.Model.Queries.Select.CompoundOrderBy
+ℹ [441/727] Replayed Belay.Sqlite.Model.Queries.Preparation.CompoundNames
+ℹ [442/727] Replayed Belay.Sqlite.Model.Queries.Select.ColumnOrigins
+ℹ [443/727] Replayed Belay.Sqlite.Model.Queries.Select.ColumnTypeNames
+ℹ [444/727] Replayed Belay.Sqlite.Model.Queries.Select.ExpressionTypes
+ℹ [445/727] Replayed Belay.Sqlite.Model.Queries.Select.DerivedColumns
+ℹ [446/727] Replayed Belay.Sqlite.Model.Queries.Select.CompoundResolution
+ℹ [447/727] Replayed Belay.Sqlite.Model.Queries.Select.SourceExpansion
+ℹ [448/727] Replayed Belay.Sqlite.Model.Queries.Select.SubqueryScopes
+ℹ [449/727] Replayed Belay.Sqlite.Model.Queries.Select.SubqueryResolution
+ℹ [450/727] Replayed Belay.Sqlite.Model.Queries.Select.SyntaxReindex
+ℹ [451/727] Replayed Belay.Sqlite.Model.Queries.Preparation.CommonTableErrors
+ℹ [452/727] Replayed Belay.Sqlite.Model.Queries.Select.CommonTableScope
+ℹ [453/727] Replayed Belay.Sqlite.Model.Queries.Preparation.NameResultSources
+ℹ [454/727] Replayed Belay.Sqlite.Model.Queries.Select.CommonTableCopies
+ℹ [455/727] Replayed Belay.Sqlite.Model.Queries.Select.CommonTableRecursion
+ℹ [456/727] Replayed Belay.Sqlite.Model.Queries.Preparation.CommonTableExpansion
+ℹ [457/727] Replayed Belay.Sqlite.Model.Queries.Select.QuerySourceExpansion
+ℹ [458/727] Replayed Belay.Sqlite.Model.Queries.Select.SelectResolution
+ℹ [459/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ViewReadErrors
+ℹ [460/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ViewColumns
+ℹ [461/727] Replayed Belay.Sqlite.Model.Queries.Preparation.SourceStage
+ℹ [462/727] Replayed Belay.Sqlite.Model.Queries.Preparation.WriteResolution
+ℹ [463/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.InsertQueries
+ℹ [464/727] Replayed Belay.Sqlite.Model.Schema.Ddl.ColumnDropSpec
+ℹ [465/727] Replayed Belay.Sqlite.Model.Frontend.Grammar.RewriteEdit
+ℹ [466/727] Replayed Belay.Sqlite.Model.Schema.Ddl.RewriteEdit
+ℹ [467/727] Replayed Belay.Sqlite.Model.Schema.Ddl.RewriteExpr
+ℹ [468/727] Replayed Belay.Sqlite.Model.Schema.Ddl.RewriteQuery
+ℹ [469/727] Replayed Belay.Sqlite.Model.Schema.Ddl.RewriteText
+ℹ [470/727] Replayed Belay.Sqlite.Model.Schema.Ddl.RewriteSelect
+ℹ [471/727] Replayed Belay.Sqlite.Model.Schema.Ddl.RewriteBody
+ℹ [472/727] Replayed Belay.Sqlite.Model.Queries.Preparation.RenameEdits
+ℹ [473/727] Replayed Belay.Sqlite.Model.Schema.Ddl.RenameEdits
+ℹ [474/727] Replayed Belay.Sqlite.Model.Queries.Preparation.CommonTableWrites
+ℹ [475/727] Replayed Belay.Sqlite.Model.Queries.Select.TriggerRaise
+ℹ [476/727] Replayed Belay.Sqlite.Model.Schema.Triggers.TriggerRaise
+ℹ [477/727] Replayed Belay.Sqlite.Model.Schema.Triggers.TriggerBodies
+ℹ [478/727] Replayed Belay.Sqlite.Model.Queries.Select.TriggerBodies
+ℹ [479/727] Replayed Belay.Sqlite.Model.Queries.Preparation.TriggerStatements
+ℹ [480/727] Replayed Belay.Sqlite.Model.Schema.Columns.Returning
+ℹ [481/727] Replayed Belay.Sqlite.Model.Schema.Columns.Deletes
+ℹ [482/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.Updates
+ℹ [483/727] Replayed Belay.Sqlite.Model.Schema.Triggers.TriggerStatements
+ℹ [484/727] Replayed Belay.Sqlite.Model.Queries.Preparation.TriggerPrograms
+ℹ [485/727] Replayed Belay.Sqlite.Model.Schema.Triggers.TriggerPrograms
+ℹ [486/727] Replayed Belay.Sqlite.Model.Queries.Preparation.RenameVerdict
+ℹ [487/727] Replayed Belay.Sqlite.Model.Queries.Preparation.RenameDependents
+ℹ [488/727] Replayed Belay.Sqlite.Model.Schema.Ddl.RenameDependents
+ℹ [489/727] Replayed Belay.Sqlite.Model.Schema.Ddl.RenameChecks
+ℹ [490/727] Replayed Belay.Sqlite.Model.Schema.Ddl.RenameTables
+ℹ [491/727] Replayed Belay.Sqlite.Model.Schema.Ddl.RenameCatalog
+ℹ [492/727] Replayed Belay.Sqlite.Model.Schema.Ddl.DropColumnDependents
+ℹ [493/727] Replayed Belay.Sqlite.Model.Schema.Ddl.Drops
+ℹ [494/727] Replayed Belay.Sqlite.Model.Schema.Ddl.Renames
+ℹ [495/727] Replayed Belay.Sqlite.Model.Schema.Ddl.DropColumnResolve
+ℹ [496/727] Replayed Belay.Sqlite.Model.Queries.Preparation.SyntaxSchema
+ℹ [497/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ViewDefinitions
+ℹ [498/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ConditionalCreation
+ℹ [499/727] Replayed Belay.Sqlite.Model.Schema.Ddl.ConditionalCreation
+ℹ [500/727] Replayed Belay.Sqlite.Model.Schema.Triggers.TriggerDefinitions
+ℹ [501/727] Replayed Belay.Sqlite.Model.Schema.Triggers.TriggerClosure
+ℹ [502/727] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyResolution
+ℹ [503/727] Replayed Belay.Sqlite.Model.Schema.Triggers.TriggerRules
+ℹ [504/727] Replayed Belay.Sqlite.Model.Shared.Resolved.ResolveState
+ℹ [505/727] Replayed Belay.Sqlite.Model.Schema.Triggers.ResolveState
+ℹ [506/727] Replayed Belay.Sqlite.Model.Schema.Rows.PragmaRows
+ℹ [507/727] Replayed Belay.Sqlite.Model.Queries.Preparation.PragmaResolution
+ℹ [508/727] Replayed Belay.Sqlite.Model.Schema.Rows.PragmaResolution
+ℹ [509/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ViewTableInfo
+ℹ [510/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.ViewTableInfo
+ℹ [511/727] Replayed Belay.Sqlite.Model.Queries.Preparation.NameTraceConstraints
+ℹ [512/727] Replayed Belay.Sqlite.Model.Queries.Preparation.StatementTraced
+ℹ [513/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.StatementTraced
+ℹ [514/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.ResolveStatement
+ℹ [515/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.Resolve
+ℹ [516/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.Connection
+ℹ [517/727] Replayed Belay.Sqlite.Model.Programs.Scripts.Connection
+ℹ [518/727] Replayed Belay.Sqlite.Model.Programs.Scripts.StatementExecution
+ℹ [519/727] Replayed Belay.Sqlite.Model.Shared.Execution.ScriptRun
+ℹ [520/727] Replayed Belay.Sqlite.Model.Programs.Scripts.ScriptRun
+ℹ [521/727] Replayed Belay.Sqlite.Model.Programs.Scripts.ScriptRunAll
+ℹ [522/727] Replayed Belay.Sqlite.Model.Programs.Scripts.RunHoldsStep
+ℹ [523/727] Replayed Belay.Sqlite.Model.Programs.Scripts.RunHolds
+ℹ [524/727] Replayed Belay.Sqlite.Model.Programs.Scripts.ScriptConditions
+ℹ [525/727] Replayed Belay.Sqlite.Model.Queries.Preparation.StatementSingleton
+ℹ [526/727] Replayed Belay.Sqlite.Model.Schema.Writes.StatementSingleton
+ℹ [527/727] Replayed Belay.Sqlite.Model.Programs.Scripts.StatementSingleton
+ℹ [528/727] Replayed Belay.Sqlite.Model.Programs.Scripts.StatementExecutionLaws
+ℹ [529/727] Replayed Belay.Sqlite.Model.Programs.Scripts.ScriptRunContinued
+ℹ [530/727] Replayed Belay.Sqlite.Model.Programs.Scripts.ScriptRunSingleton
+ℹ [531/727] Replayed Belay.Sqlite.Model.Schema.Writes.InsertSelectOutcomeLaws
+ℹ [532/727] Replayed Belay.Sqlite.Model.Programs.Scripts.InsertSelectLaws
+ℹ [533/727] Replayed Belay.Sqlite.Model.Queries.Preparation.InsertSelectKeeps
+ℹ [534/727] Replayed Belay.Sqlite.Model.Programs.Scripts.InsertSelectKeeps
+ℹ [535/727] Replayed Belay.Sqlite.Model.Programs.Scripts.InsertSelectAlternatives
+ℹ [536/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.QueryOutputFacts
+ℹ [537/727] Replayed Belay.Sqlite.Model.Programs.Scripts.SqlStateLaws
+ℹ [538/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ResolveStateSpec
+ℹ [539/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ResolveTableShaped
+ℹ [540/727] Replayed Belay.Sqlite.Model.Schema.Columns.ResolveTableShaped
+ℹ [541/727] Replayed Belay.Sqlite.Model.Schema.Columns.ResolveDraft
+ℹ [542/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ResolveNamesBelow
+ℹ [543/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.ResolveCallsBelow
+ℹ [544/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ResolveKeyCases
+ℹ [545/727] Replayed Belay.Sqlite.Model.Schema.Rows.ResolveKeyCases
+ℹ [546/727] Replayed Belay.Sqlite.Model.Schema.Columns.ResolveConstraintShaped
+ℹ [547/727] Replayed Belay.Sqlite.Model.Schema.Columns.ResolveDefinitionsShaped
+ℹ [548/727] Replayed Belay.Sqlite.Model.Schema.Columns.ResolveTableConstraintsShaped
+ℹ [549/727] Replayed Belay.Sqlite.Model.Queries.Select.OperandArms
+ℹ [550/727] Replayed Belay.Sqlite.Model.Queries.Select.OperandArmsMore
+ℹ [551/727] Replayed Belay.Sqlite.Model.Queries.Select.ResolveReadsBelow
+ℹ [552/727] Replayed Belay.Sqlite.Model.Queries.Select.ResolveTermsBelow
+ℹ [553/727] Replayed Belay.Sqlite.Model.Schema.Columns.ResolveTermsBelow
+ℹ [554/727] Replayed Belay.Sqlite.Model.Schema.Columns.ResolveFinishShaped
+ℹ [555/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ResolveCreateTableValid
+ℹ [556/727] Replayed Belay.Sqlite.Model.Schema.Columns.ResolveCreateTableValid
+ℹ [557/727] Replayed Belay.Sqlite.Model.Schema.Columns.ResolveCreateTableCatalog
+ℹ [558/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ResolveIndexBelow
+ℹ [559/727] Replayed Belay.Sqlite.Model.Schema.Columns.ResolveIndexBelow
+ℹ [560/727] Replayed Belay.Sqlite.Model.Schema.Ddl.ResolveCreateIndexCatalog
+ℹ [561/727] Replayed Belay.Sqlite.Model.Schema.Ddl.DropPositionLaws
+ℹ [562/727] Replayed Belay.Sqlite.Model.Schema.Ddl.KeysUniqueDrop
+ℹ [563/727] Replayed Belay.Sqlite.Model.Schema.Ddl.CatalogValidDrop
+ℹ [564/727] Replayed Belay.Sqlite.Model.Schema.Triggers.ResolveCreateTriggerCatalog
+ℹ [565/727] Replayed Belay.Sqlite.Model.Schema.Ddl.ResolveDropCatalog
+ℹ [566/727] Replayed Belay.Sqlite.Model.Schema.Ddl.ResolveDropValid
+ℹ [567/727] Replayed Belay.Sqlite.Model.Schema.Columns.ResolveAddColumnCatalog
+ℹ [568/727] Replayed Belay.Sqlite.Model.Frontend.Codecs.StatementAttr
+ℹ [569/727] Replayed Belay.Sqlite.Model.Queries.Preparation.WriteTracedLaws
+ℹ [570/727] Replayed Belay.Sqlite.Model.Schema.Ddl.StatementArms
+ℹ [571/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.StatementArms
+ℹ [572/727] Replayed Belay.Sqlite.Model.Schema.Ddl.RenameOutline
+ℹ [573/727] Replayed Belay.Sqlite.Model.Schema.Ddl.RenameSpec
+ℹ [574/727] Replayed Belay.Sqlite.Model.Schema.Ddl.DropColumnOutcome
+ℹ [575/727] Replayed Belay.Sqlite.Model.Schema.Ddl.DropSpec
+ℹ [576/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ViewDefinitionSpec
+ℹ [577/727] Replayed Belay.Sqlite.Model.Schema.Ddl.ViewDefinitionSpec
+ℹ [578/727] Replayed Belay.Sqlite.Model.Queries.Preparation.WriteCatalogSpec
+ℹ [579/727] Replayed Belay.Sqlite.Model.Schema.Writes.WriteCatalogSpec
+ℹ [580/727] Replayed Belay.Sqlite.Model.Schema.Triggers.TriggerDefinitionSpec
+ℹ [581/727] Replayed Belay.Sqlite.Model.Schema.Ddl.NamesSpec
+ℹ [582/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.ResolveStatementForms
+ℹ [583/727] Replayed Belay.Sqlite.Model.Schema.Ddl.ResolveStatementLink
+ℹ [584/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.ResolverCertificate
+ℹ [585/727] Replayed Belay.Sqlite.Model.Schema.Columns.ApplyCatalogSpec
+ℹ [586/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.ResolveStatementPragmaLink
+ℹ [587/727] Replayed Belay.Sqlite.Model.Schema.Ddl.ResolveCreateViewCatalog
+ℹ [588/727] Replayed Belay.Sqlite.Model.Schema.Ddl.ResolveStatementFacts
+ℹ [589/727] Replayed Belay.Sqlite.Model.Schema.Writes.KeysUniqueWrites
+ℹ [590/727] Replayed Belay.Sqlite.Model.Programs.Scripts.KeysUniqueWrites
+ℹ [591/727] Replayed Belay.Sqlite.Model.Schema.Writes.PlainInsertEffect
+ℹ [592/727] Replayed Belay.Sqlite.Model.Programs.Scripts.StepRuleProjections
+ℹ [593/727] Replayed Belay.Sqlite.Model.Schema.Writes.PlainWriteFrame
+ℹ [594/727] Replayed Belay.Sqlite.Model.Programs.Scripts.StepRuleAttr
+ℹ [595/727] Replayed Belay.Sqlite.Model.Schema.Writes.AdmittedCellLaws
+ℹ [596/727] Replayed Belay.Sqlite.Model.Schema.Writes.AdmittedUpdateRows
+ℹ [597/727] Replayed Belay.Sqlite.Model.Schema.Writes.DerivedColumnRows
+ℹ [598/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.ScanRowMap
+ℹ [599/727] Replayed Belay.Sqlite.Model.Schema.Dispatch.DerivedColumnBackfill
+ℹ [600/727] Replayed Belay.Sqlite.Model.Queries.Preparation.ModelProjectionLaws
+ℹ [601/727] Replayed Belay.Sqlite.Model.Schema.Columns.ModelProjectionLaws
+ℹ [602/727] Replayed Belay.Sqlite.Model.Queries.Preparation.CatalogTriggerSearch
+ℹ [603/727] Replayed Belay.Sqlite.Model.Schema.Triggers.CatalogTriggerSearch
+ℹ [604/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.DerivedColumnTable
+ℹ [605/727] Replayed Belay.Sqlite.Model.Schema.Columns.DerivedColumnTable
+ℹ [606/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.SelectRunRule
+ℹ [607/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.StatementCalm
+ℹ [608/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.StatementQuiet
+ℹ [609/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.QueryStatementOutput
+ℹ [610/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.SelectCalmRule
+ℹ [611/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.ExprContextLaws
+ℹ [612/727] Replayed Belay.Sqlite.Model.Schema.Ddl.DropColumnCellLaws
+ℹ [613/727] Replayed Belay.Sqlite.Model.Schema.Rows.TableAtomFrames
+ℹ [614/727] Replayed Belay.Sqlite.Model.Schema.Rows.TableAtomWrites
+ℹ [615/727] Replayed Belay.Sqlite.Model.Schema.Ddl.OutlineTableLaws
+ℹ [616/727] Replayed Belay.Sqlite.Model.Schema.Ddl.ColumnDropExprLaws
+ℹ [617/727] Replayed Belay.Sqlite.Model.Schema.Ddl.DropColumnFactLaws
+ℹ [618/727] Replayed Belay.Sqlite.Model.Schema.Rows.RowLocalAtoms
+ℹ [619/727] Replayed Belay.Sqlite.Model.Schema.Rows.RowLocalWrites
+ℹ [620/727] Replayed Belay.Sqlite.Model.Schema.Writes.UpsertInserted
+ℹ [621/727] Replayed Belay.Sqlite.Model.Schema.Writes.UpsertInsertedReady
+ℹ [622/727] Replayed Belay.Sqlite.Model.Schema.Writes.InsertSelectSuccess
+ℹ [623/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.CountOf
+ℹ [624/727] Replayed Belay.Sqlite.Model.Queries.Evaluation.ComparisonLaws
+✔ [625/1478] Ran job computation
+ℹ [626/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.PlainInsertRows
+ℹ [627/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.IntegrityCheckKeys
+ℹ [628/1478] Replayed Belay.Sqlite.Model.Schema.Rows.IntegrityCheckKeys
+ℹ [629/1478] Replayed Belay.Sqlite.Model.Schema.Rows.KeysUniqueLookup
+ℹ [630/1478] Replayed Belay.Sqlite.Model.Schema.Rows.GroupKeyConflictLaws
+ℹ [631/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.CallSafety
+ℹ [632/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.JsonPathSafety
+ℹ [633/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.JsonCallSafety
+ℹ [634/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.ScalarCallSafety
+ℹ [635/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.ScriptLaws
+ℹ [636/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.DropTableResolution
+ℹ [637/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyRowFrame
+ℹ [638/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.DatabaseShapedLaws
+ℹ [639/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.ForeignKeyDropFrame
+ℹ [640/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.TableByName
+ℹ [641/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedAddColumnLaws
+ℹ [642/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.SchemaExtensionLaws
+ℹ [643/1478] Replayed Belay.Sqlite.Model.Schema.Writes.ForeignKeyAssignmentCoverage
+ℹ [644/1478] Replayed Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyActionCoverage
+ℹ [645/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyAddColumnLink
+ℹ [646/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyComparison
+ℹ [647/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyLookupRemoval
+ℹ [648/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCountRows
+ℹ [649/1478] Replayed Belay.Sqlite.Model.Schema.Rows.ForeignKeyCountRemoval
+ℹ [650/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.RowEngineKeyState
+ℹ [651/1478] Replayed Belay.Sqlite.Model.Schema.Writes.RowEngineKeyState
+ℹ [652/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.RowEngineKeySteps
+ℹ [653/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCounterOld
+ℹ [654/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCounterScans
+ℹ [655/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyMappingLaws
+ℹ [656/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCounter
+ℹ [657/1478] Replayed Belay.Sqlite.Model.Schema.Writes.ForeignKeyCounterRun
+ℹ [658/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCountDelete
+ℹ [659/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyParentUnique
+ℹ [660/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyRowAgreement
+ℹ [661/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyMappingCoverage
+ℹ [662/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyParentCoverage
+ℹ [663/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyUpdateCoverage
+ℹ [664/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyAddColumnReads
+ℹ [665/1478] Replayed Belay.Sqlite.Model.Schema.Columns.ReadDefaultLaws
+ℹ [666/1478] Replayed Belay.Sqlite.Model.Values.Scalar.ReadDefaultLaws
+ℹ [667/1478] Replayed Belay.Sqlite.Model.Schema.Columns.RowLocalAddColumn
+ℹ [668/1478] Replayed Belay.Sqlite.Model.Schema.Columns.AddColumnFromValid
+ℹ [669/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyAddColumnValid
+ℹ [670/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.KeysUniqueCreate
+ℹ [671/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCreateFrame
+ℹ [672/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCreateSelection
+ℹ [673/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCreate
+ℹ [674/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.OutlineDatabaseLaws
+ℹ [675/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedAtomFrames
+ℹ [676/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedPlainWrites
+ℹ [677/1478] Replayed Belay.Sqlite.Model.Schema.Writes.RowEngineTriggers
+ℹ [678/1478] Replayed Belay.Sqlite.Model.Schema.Writes.RowEngineDelete
+ℹ [679/1478] Replayed Belay.Sqlite.Model.Schema.Writes.RowEngineUpdate
+ℹ [680/1478] Replayed Belay.Sqlite.Model.Schema.Writes.RowCreditHolds
+ℹ [681/1478] Replayed Belay.Sqlite.Model.Schema.Writes.RowEngineInsert
+ℹ [682/1478] Replayed Belay.Sqlite.Model.Schema.Writes.RowEngineWrites
+ℹ [683/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedEngineLaws
+ℹ [684/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedRowLaws
+ℹ [685/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedWriteLaws
+ℹ [686/1478] Replayed Belay.Sqlite.Model.Schema.Writes.RowEngineResultLaws
+ℹ [687/1478] Replayed Belay.Sqlite.Model.Schema.Writes.KeysUniqueUpsert
+ℹ [688/1478] Replayed Belay.Sqlite.Model.Schema.Rows.KeysUniqueRowEngine
+ℹ [689/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeySelfLookup
+ℹ [690/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyEngineFacts
+ℹ [691/1478] Replayed Belay.Sqlite.Model.Schema.Writes.ForeignKeyCounterDelete
+ℹ [692/1478] Replayed Belay.Sqlite.Model.Schema.Writes.ForeignKeyActionCoverage
+ℹ [693/1478] Replayed Belay.Sqlite.Model.Schema.Writes.ForeignKeyChangeCoverage
+ℹ [694/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyRowPermutation
+ℹ [695/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyLookupAppend
+ℹ [696/1478] Replayed Belay.Sqlite.Model.Schema.Rows.ForeignKeyCountAppend
+ℹ [697/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCountInsert
+ℹ [698/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCountReplace
+ℹ [699/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyReplaceFrame
+ℹ [700/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCountSelection
+ℹ [701/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCounterNew
+ℹ [702/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyStaleLookup
+ℹ [703/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyInsertBound
+ℹ [704/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyUpdateBound
+ℹ [705/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyUpdateChecks
+ℹ [706/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCounterUpdate
+ℹ [707/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyInsertWrite
+ℹ [708/1478] Replayed Belay.Sqlite.Model.Schema.Writes.ForeignKeyCounterInsert
+ℹ [709/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyWorkConditions
+ℹ [710/1478] Replayed Belay.Sqlite.Model.Schema.Writes.ForeignKeyCounterNested
+ℹ [711/1478] Replayed Belay.Sqlite.Model.Schema.Triggers.ForeignKeyCounterTriggers
+ℹ [712/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCounterRows
+ℹ [713/1478] Replayed Belay.Sqlite.Model.Schema.Triggers.ForeignKeyCounterWrites
+ℹ [714/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyWriteConditions
+ℹ [715/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDropSchema
+ℹ [716/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDdlDrop
+ℹ [717/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDropRows
+ℹ [718/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDropEngine
+ℹ [719/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeySchemaFrame
+ℹ [720/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedInsertRows
+ℹ [721/1478] Replayed Belay.Sqlite.Model.Schema.Writes.AdmittedUpsertRows
+ℹ [722/1478] Replayed Belay.Sqlite.Model.Schema.Writes.AdmittedUpsertSummary
+ℹ [723/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedRowsOnly
+ℹ [724/1478] Replayed Belay.Sqlite.Model.Schema.Columns.ForeignKeySchemaWrites
+ℹ [725/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDropCatalog
+ℹ [726/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDdlConditions
+ℹ [727/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyAddColumnDatabase
+ℹ [728/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeyAddColumn
+ℹ [729/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeyDdlSelected
+ℹ [730/1478] Replayed Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyAddColumnLink
+ℹ [731/1478] Replayed Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyAddColumnDatabase
+ℹ [732/1478] Replayed Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyAddColumn
+ℹ [733/1478] Replayed Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyDdlSelected
+ℹ [734/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.OutlineKeyLaws
+ℹ [735/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.StatementRewrite
+ℹ [736/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.StatementRewrite
+ℹ [737/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.ColumnDropCatalogLaws
+ℹ [738/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.ColumnDropKeyLaws
+ℹ [739/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.DropColumnKeyLaws
+ℹ [740/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.DropColumnDatabaseLaws
+ℹ [741/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.StatementDropColumn
+ℹ [742/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.AdmittedRowsOnly
+ℹ [743/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyPlainFrame
+ℹ [744/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDdlSelected
+ℹ [745/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.StatementDropColumn
+ℹ [746/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.ColumnDropParentLaws
+ℹ [747/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.ColumnDropParentLaws
+ℹ [748/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ColumnDropParentMapLaws
+ℹ [749/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ColumnDropParentChildren
+ℹ [750/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.DropColumnLinkLaws
+ℹ [751/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.ColumnDropForeignLaws
+ℹ [752/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.OutlineForeignKeyLaws
+ℹ [753/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.OutlineSelectedParentLaws
+ℹ [754/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.DropColumnReferenceLaws
+ℹ [755/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.DropColumnForeignFacts
+ℹ [756/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyStatement
+ℹ [757/1478] Replayed Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyStatement
+ℹ [758/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.ScriptRunHolds
+ℹ [759/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.RowLocalWrites
+ℹ [760/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeySchemaWrites
+ℹ [761/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyRuns
+ℹ [762/1478] Replayed Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyRuns
+ℹ [763/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.ForeignKeyCreateView
+ℹ [764/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCreateView
+ℹ [765/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeySelectedStatement
+ℹ [766/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeySelectedStatement
+ℹ [767/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeySelectedRuns
+ℹ [768/1478] Replayed Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeySelectedStatement
+ℹ [769/1478] Replayed Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeySelectedRuns
+ℹ [770/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeySchemaRuns
+ℹ [771/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.ResolvedStepGuards
+ℹ [772/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.StatementCalm
+ℹ [773/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.StatementQuiet
+ℹ [774/1478] Replayed Belay.Sqlite.Model.Schema.Rows.ForeignKeyCheckLaws
+ℹ [775/1478] Replayed Belay.Sqlite.Model.Schema.Rows.ForeignKeyPrepareLaws
+ℹ [776/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.StepCatalogLiteral
+ℹ [777/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.ScriptRunResolved
+ℹ [778/1478] Replayed Belay.Sqlite.Model.Schema.Columns.ResolveStatementSingleWrites
+ℹ [779/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.ResolveStatementSingleOthers
+ℹ [780/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.ResolveStatementSingleOthers
+ℹ [781/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.ResolveStatementSingle
+ℹ [782/1478] Replayed Belay.Sqlite.Model.Schema.Triggers.ResolveStatementSingle
+ℹ [783/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.ScriptSingleStatements
+ℹ [784/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.ScriptRunFailure
+ℹ [785/1478] Replayed Belay.Sqlite.Model.Schema.Rows.RowCheckOrder
+ℹ [786/1478] Replayed Belay.Sqlite.Model.Schema.Rows.TableFailure
+ℹ [787/1478] Replayed Belay.Sqlite.Model.Schema.Rows.WriteFailure
+ℹ [788/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.RestrictionRegistry
+ℹ [789/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.RowSpec
+ℹ [790/1478] Replayed Belay.Sqlite.Model.Schema.Writes.RowSpec
+ℹ [791/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.NamesSpecScript
+ℹ [792/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.PrepareSpec
+ℹ [793/1478] Replayed Belay.Sqlite.Model.Schema.Triggers.UpdateSpec
+ℹ [794/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.DefinitionSpec
+ℹ [795/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.TransactionSpec
+ℹ [796/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.TransactionSpec
+ℹ [797/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.ViewErrors
+ℹ [798/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.Messages
+ℹ [799/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.ErrorNames
+ℹ [800/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.SchemaScript
+ℹ [801/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.SchemaScript
+ℹ [802/1478] Replayed Belay.Sqlite.Model.Resolution
+ℹ [803/1478] Replayed Belay.Sqlite.Model.Schema.Rows.KeyCandidates
+ℹ [804/1478] Replayed Belay.Sqlite.Model.Schema.Rows.ConstraintMessages
+ℹ [805/1478] Replayed Belay.Sqlite.Model.Schema.Rows.UpdateFailure
+ℹ [806/1478] Replayed Belay.Sqlite.Model.Schema.Rows.FailingConstraints
+ℹ [807/1478] Replayed Belay.Sqlite.Model.Schema.Rows.FailingConstraintLaws
+ℹ [808/1478] Replayed Belay.Sqlite.Model.Frontend.Embedding.ExecutionMessages
+ℹ [809/1478] Replayed Belay.Sqlite.Model.Schema.Rows.ExecutionMessages
+ℹ [810/1478] Replayed Belay.Sqlite.Model.Schema.Rows.ValidityFailure
+ℹ [811/1478] Replayed Belay.Sqlite.Model.Programs.Claims.OutputRepr
+ℹ [812/1478] Replayed Belay.Sqlite.Model.Programs.Claims.OutputTable
+ℹ [813/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.OutputTable
+ℹ [814/1478] Replayed Belay.Sqlite.Model.Tooling.Counterexamples.OutputTable
+ℹ [815/1478] Replayed Belay.Sqlite.Model.Schema.Columns.TableExtensionLaws
+ℹ [816/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.ResolveStatementApplied
+ℹ [817/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.ResolveStatementApplied
+ℹ [818/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.KeysUniqueDrop
+ℹ [819/1478] Replayed Belay.Sqlite.Model.Schema.Rows.RowLocalSchema
+ℹ [820/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.RowLocalSchema
+ℹ [821/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.AdmittedCatalogStatement
+ℹ [822/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedWriteReady
+ℹ [823/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedInsertAtoms
+ℹ [824/1478] Replayed Belay.Sqlite.Model.Schema.Writes.AdmittedUpdatedTable
+ℹ [825/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.AdmittedUpdateAtoms
+ℹ [826/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedUpdateAtoms
+ℹ [827/1478] Replayed Belay.Sqlite.Model.Schema.Writes.AdmittedUpsertOrigins
+ℹ [828/1478] Replayed Belay.Sqlite.Model.Schema.Writes.AdmittedUpsertStatement
+ℹ [829/1478] Replayed Belay.Sqlite.Model.Schema.Writes.AdmittedUpsertAtoms
+ℹ [830/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedSchemaStatements
+ℹ [831/1478] Replayed Belay.Sqlite.Model.Schema.Columns.RowLocalAddColumnTheorems
+ℹ [832/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.AdmittedTableAtomStatement
+ℹ [833/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.AdmittedDistinctStatement
+ℹ [834/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.AdmittedRangeWideStatements
+ℹ [835/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.DropColumnAdmittedLaws
+ℹ [836/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.DropColumnValidLaws
+ℹ [837/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.AdmittedShapedStatement
+ℹ [838/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.AdmittedStoredAliasedStatements
+ℹ [839/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.AdmittedStatementKeeps
+ℹ [840/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.AdmittedStatementKeeps
+ℹ [841/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.ScriptRunApplied
+ℹ [842/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.ScriptRunDerived
+ℹ [843/1478] Replayed Belay.Sqlite.Model.Schema.Writes.RowLocalUpsert
+ℹ [844/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.RowLocalStatement
+ℹ [845/1478] Replayed Belay.Sqlite.Model.Schema.Columns.ValidAtomsStatement
+ℹ [846/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.ValidAtomsStatement
+ℹ [847/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.ValidAtomsRuns
+ℹ [848/1478] Replayed Belay.Sqlite.Model.Schema.Columns.KeysUniqueStatement
+ℹ [849/1478] Replayed Belay.Sqlite.Model.Schema.Columns.KeysUniqueRunStep
+ℹ [850/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.KeysUniqueCreate
+ℹ [851/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.KeysUniqueStatement
+ℹ [852/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.KeysUniqueRuns
+ℹ [853/1478] Replayed Belay.Sqlite.Model.Schema.Rows.ValidAtomsTogether
+ℹ [854/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.ValidAtomsTogether
+ℹ [855/1478] Replayed Belay.Sqlite.Model.Schema.Columns.AtomsConditionsOfLink
+ℹ [856/1478] Replayed Belay.Sqlite.Model.Schema.Rows.ScriptRunConstraints
+ℹ [857/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.ScriptRunConstraints
+ℹ [858/1478] Replayed Belay.Sqlite.Model.Schema.Rows.ScriptRunValid
+ℹ [859/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.ScriptRunValid
+ℹ [860/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.ResolveStatementValid
+ℹ [861/1478] Replayed Belay.Sqlite.Model.Schema.Rows.SchemaPreservationLaws
+info: Belay/Sqlite/Model/Schema/Rows/SchemaPreservationLaws.lean:81:0: 'Belay.Sqlite.Model.TableExtends.keysValid' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [862/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.ResolveFoldSpec
+ℹ [863/1478] Replayed Belay.Sqlite.Model.Bags.Permits
+ℹ [864/1478] Replayed Belay.Sqlite.Model.Programs.Claims.OutputPermits
+ℹ [865/1478] Replayed Belay.Sqlite.Model.Bags.Equivalence
+ℹ [866/1478] Replayed Belay.Sqlite.Model.Programs.Claims.OutputPermitsLaws
+ℹ [867/1478] Replayed Belay.Sqlite.Model.Schema.Rows.IntegrityCheckRows
+ℹ [868/1478] Replayed Belay.Sqlite.Model.Schema.Rows.IntegrityCheckIndexes
+ℹ [869/1478] Replayed Belay.Sqlite.Model.Schema.Rows.IntegrityCheckTables
+ℹ [870/1478] Replayed Belay.Sqlite.Model.Schema.Rows.IntegrityCheckLaws
+ℹ [871/1478] Replayed Belay.Sqlite.Model.Queries.Select.SourceListFromArms
+ℹ [872/1478] Replayed Belay.Sqlite.Model.Queries.Select.QuerySpec
+ℹ [873/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.ScopeLaws
+ℹ [874/1478] Replayed Belay.Sqlite.Model.Programs.Clock.OperandArmsMore
+ℹ [875/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.ExprCalmLaws
+ℹ [876/1478] Replayed Belay.Sqlite.Model.Queries.Select.QueryBodyArms
+ℹ [877/1478] Replayed Belay.Sqlite.Model.Queries.Select.QuerySourceCopyLaws
+ℹ [878/1478] Replayed Belay.Sqlite.Model.Queries.Select.SourceListArms
+ℹ [879/1478] Replayed Belay.Sqlite.Model.Queries.Select.ResultColumnArms
+ℹ [880/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.DerivedLookupRows
+ℹ [881/1478] Replayed Belay.Sqlite.Model.Schema.Triggers.CreateTriggerStep
+ℹ [882/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.ColumnPositionAppend
+ℹ [883/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.ColumnPositionAppend
+ℹ [884/1478] Replayed Belay.Sqlite.Model.Queries.Select.SyntaxReindexLaws
+ℹ [885/1478] Replayed Belay.Sqlite.Model.Queries.Select.QueryAggregatesArms
+ℹ [886/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.DuplicateKeyQuery
+ℹ [887/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.CreateIndexSuccessLaws
+ℹ [888/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.ConditionalCreationSteps
+ℹ [889/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.SumRangeLaws
+ℹ [890/1478] Replayed Belay.Sqlite.Model.Certificates.Search
+ℹ [891/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.SelectAggregateRules
+ℹ [892/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.ShelterFrame
+ℹ [893/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.SelectStepKeeps
+ℹ [894/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.SelectStepKeeps
+ℹ [895/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.UniqueLookupCells
+ℹ [896/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.UniqueLookupCompare
+ℹ [897/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.CountMatchingLaws
+ℹ [898/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.UniqueLookupCount
+ℹ [899/1478] Replayed Belay.Sqlite.Model.Schema.Rows.UniqueLookupCells
+ℹ [900/1478] Replayed Belay.Sqlite.Model.Schema.Rows.UniqueLookupCompare
+ℹ [901/1478] Replayed Belay.Sqlite.Model.Schema.Rows.PartialUniqueKeptRows
+ℹ [902/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.RowwiseExpr
+ℹ [903/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.RowFilter
+ℹ [904/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.TwoStateStatementLaws
+ℹ [905/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.TwoStateQuery
+ℹ [906/1478] Replayed Belay.Sqlite.Model.Queries.Select.SelectJoinRules
+ℹ [907/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.SelectJoinRules
+ℹ [908/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.SelectDistinctRules
+ℹ [909/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.SelectCompoundMembership
+ℹ [910/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.SelectDerivedRules
+ℹ [911/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.SelectDerivedRules
+ℹ [912/1478] Replayed Belay.Sqlite.Model.Programs.Clock.ExprValueRules
+ℹ [913/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.ExprValueRules
+ℹ [914/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.ExprFaultRules
+ℹ [915/1478] Replayed Belay.Sqlite.Model.Programs.Clock.ExprCalmRules
+ℹ [916/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.ExprCalmRules
+ℹ [917/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.ComparisonTruthRules
+ℹ [918/1478] Replayed Belay.Sqlite.Model.Schema.Writes.PlainInsertFailure
+ℹ [919/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.CopyScanOrders
+ℹ [920/1478] Replayed Belay.Sqlite.Model.Schema.Writes.DerivedColumnConstraints
+ℹ [921/1478] Replayed Belay.Sqlite.Model.Schema.Writes.DerivedColumnUpdateRun
+ℹ [922/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.ExprFormChecks
+ℹ [923/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.RestrictionText
+ℹ [924/1478] Replayed Belay.Sqlite.Model.Schema.Columns.SchemaFailureLaws
+ℹ [925/1478] Replayed Belay.Sqlite.Model.Schema.Rows.PragmaStepLaws
+ℹ [926/1478] Replayed Belay.Sqlite.Model.Bags.ChoiceSamples
+ℹ [927/1478] Replayed Belay.Sqlite.Model.Bags.DistinctResults
+ℹ [928/1478] Replayed Belay.Sqlite.Model.Bags.NDOrder
+ℹ [929/1478] Replayed Belay.Sqlite.Model.Certificates
+ℹ [930/1478] Replayed Belay.Sqlite.Model.Queries.Fixtures.Examples
+ℹ [931/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.Examples
+ℹ [932/1478] Replayed Belay.Sqlite.Model.Schema.Columns.AdmittedAtomsExamples
+ℹ [933/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.AdmittedAtomsExamples
+ℹ [934/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedAtomsEngineExamples
+ℹ [935/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedAtomsTheoremExamples
+ℹ [936/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.AdmittedAtomsTheoremExamples
+ℹ [937/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedAtomsCounterExamples
+ℹ [938/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.AdmittedAtomsCounterExamples
+ℹ [939/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedAtomsNestedExamples
+ℹ [940/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.AdmittedAtomsNestedExamples
+ℹ [941/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.AdmittedAtomsResolverExamples
+ℹ [942/1478] Replayed Belay.Sqlite.Model.Schema.Columns.AdmittedAtomsResolverExamples
+ℹ [943/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.AdmittedAtomsSchemaExamples
+ℹ [944/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.AdmittedAtomsSchemaExamples
+ℹ [945/1478] Replayed Belay.Sqlite.Model.Schema.Rows.AdmittedAtomsStatementExamples
+ℹ [946/1478] Replayed Belay.Sqlite.Model.Schema.Writes.UpsertExamples
+ℹ [947/1478] Replayed Belay.Sqlite.Model.Schema.Writes.AdmittedAtomsUpsertExamples
+ℹ [948/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.AdmittedRunsConditionExamples
+ℹ [949/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.AdmittedRunsConditionExamples
+ℹ [950/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.AdmittedRunsConditionExamples
+ℹ [951/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.ForeignKeyExamples
+ℹ [952/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyExamples
+ℹ [953/1478] Replayed Belay.Sqlite.Model.Schema.Columns.AdmittedRunsExamples
+ℹ [954/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.AdmittedRunsExamples
+ℹ [955/1478] Replayed Belay.Sqlite.Model.Schema.Writes.AlgorithmExamples
+ℹ [956/1478] Replayed Belay.Sqlite.Model.Schema.Writes.AliasExamples
+ℹ [957/1478] Replayed Belay.Sqlite.Model.Values.Scalar.ByteTextExamples
+ℹ [958/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.CatalogAgreementExamples
+ℹ [959/1478] Replayed Belay.Sqlite.Model.Values.Scalar.ClockExamples
+ℹ [960/1478] Replayed Belay.Sqlite.Model.Programs.Clock.ClockExamples
+ℹ [961/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.ClockExamples
+ℹ [962/1478] Replayed Belay.Sqlite.Model.Values.Scalar.ClockTextExamples
+ℹ [963/1478] Replayed Belay.Sqlite.Model.Programs.Clock.ClockTextExamples
+ℹ [964/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.ComparisonAffinityExamples
+ℹ [965/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.CompoundExamples
+ℹ [966/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.CompoundExamples
+ℹ [967/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.CompoundFailureExamples
+ℹ [968/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.CompoundFailureExamples
+ℹ [969/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.CompoundFailureExamples
+ℹ [970/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.NestedShapeExamples
+ℹ [971/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.ScriptRunExamples
+ℹ [972/1478] Replayed Belay.Sqlite.Model.Schema.Writes.ScriptRunExamples
+ℹ [973/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.ScriptRunExamples
+ℹ [974/1478] Replayed Belay.Sqlite.Model.Programs.Clock.ScriptRunExamples
+ℹ [975/1478] Replayed Belay.Sqlite.Model.Schema.Writes.CounterExamples
+ℹ [976/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.CounterExamples
+ℹ [977/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.CounterExamples
+ℹ [978/1478] Replayed Belay.Sqlite.Model.Schema.Triggers.TriggerRunExamples
+ℹ [979/1478] Replayed Belay.Sqlite.Model.Programs.Clock.TriggerRunExamples
+ℹ [980/1478] Replayed Belay.Sqlite.Model.Schema.Writes.CounterRowExamples
+ℹ [981/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.CounterRowExamples
+ℹ [982/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.CounterRowExamples
+ℹ [983/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.CounterReadExamples
+ℹ [984/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.CounterReadExamples
+ℹ [985/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.CounterReadExamples
+ℹ [986/1478] Replayed Belay.Sqlite.Model.Schema.Triggers.CounterReadExamples
+ℹ [987/1478] Replayed Belay.Sqlite.Model.Values.DateTime.Examples
+ℹ [988/1478] Replayed Belay.Sqlite.Model.Values.DateTime.ModifierExamples
+ℹ [989/1478] Replayed Belay.Sqlite.Model.Values.DateTime.StrftimeExamples
+ℹ [990/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.DerivedSourceExamples
+ℹ [991/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.DerivedSourceExamples
+ℹ [992/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.ValidityExamples
+ℹ [993/1478] Replayed Belay.Sqlite.Model.Schema.Columns.ValidityExamples
+ℹ [994/1478] Replayed Belay.Sqlite.Model.Values.Scalar.ValidityExamples
+ℹ [995/1478] Replayed Belay.Sqlite.Model.Schema.Rows.ValidityExamples
+ℹ [996/1478] Replayed Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCheckExamples
+ℹ [997/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeyCheckExamples
+ℹ [998/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.AggregateExamples
+ℹ [999/1478] Replayed Belay.Sqlite.Model.Values.Scalar.Examples
+ℹ [1000/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.Examples
+ℹ [1001/1478] Replayed Belay.Sqlite.Model.Values.Scalar.PrintfExamples
+ℹ [1002/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.IdentifierExamples
+ℹ [1003/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.IdentifierExamples
+ℹ [1004/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.QueryExamples
+ℹ [1005/1478] Replayed Belay.Sqlite.Model.Queries.Select.JoinExamples
+ℹ [1006/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.CollationExamples
+ℹ [1007/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.CollationExamples
+ℹ [1008/1478] Replayed Belay.Sqlite.Model.Queries.Select.CollationExamples
+ℹ [1009/1478] Replayed Belay.Sqlite.Model.Queries.Select.CompoundResolutionExamples
+ℹ [1010/1478] Replayed Belay.Sqlite.Model.Queries.Select.DerivedResolutionExamples
+ℹ [1011/1478] Replayed Belay.Sqlite.Model.Queries.Select.CommonTableResolutionExamples
+ℹ [1012/1478] Replayed Belay.Sqlite.Model.Queries.Fixtures.InitialSourceFixtureExamples
+ℹ [1013/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.InitialSourceExamples
+ℹ [1014/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.InitialSourceExamples
+ℹ [1015/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.InitialSourceGuardExamples
+ℹ [1016/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.InsertSelectExamples
+ℹ [1017/1478] Replayed Belay.Sqlite.Model.Schema.Writes.InsertSelectExamples
+ℹ [1018/1478] Replayed Belay.Sqlite.Model.Programs.Claims.InsertSelectExamples
+ℹ [1019/1478] Replayed Belay.Sqlite.Model.Schema.Writes.InsertSelectSourceFaultExamples
+ℹ [1020/1478] Replayed Belay.Sqlite.Model.Programs.Claims.InsertSelectSourceFaultExamples
+ℹ [1021/1478] Replayed Belay.Sqlite.Model.Schema.Writes.InsertSelectTransferExamples
+ℹ [1022/1478] Replayed Belay.Sqlite.Model.Programs.Claims.InsertSelectTransferExamples
+ℹ [1023/1478] Replayed Belay.Sqlite.Model.Values.Json.ExampleSupport
+ℹ [1024/1478] Replayed Belay.Sqlite.Model.Values.Json.BuildExamples
+ℹ [1025/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.BuildExamples
+ℹ [1026/1478] Replayed Belay.Sqlite.Model.Values.Json.EachExamples
+ℹ [1027/1478] Replayed Belay.Sqlite.Model.Values.Json.FunctionExamples
+ℹ [1028/1478] Replayed Belay.Sqlite.Model.Values.Json.JsonbExamples
+ℹ [1029/1478] Replayed Belay.Sqlite.Model.Values.Json.PathExamples
+ℹ [1030/1478] Replayed Belay.Sqlite.Model.Values.Json.ScalarExamples
+ℹ [1031/1478] Replayed Belay.Sqlite.Model.Values.Json.ValidityExamples
+ℹ [1032/1478] Replayed Belay.Sqlite.Model.Values.Json.JsonFaultExamples
+ℹ [1033/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.JsonFaultExamples
+ℹ [1034/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.JsonFaultExamples
+ℹ [1035/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.JsonFaultExamples
+ℹ [1036/1478] Replayed Belay.Sqlite.Model.Values.Scalar.KeyExamples
+ℹ [1037/1478] Replayed Belay.Sqlite.Model.Schema.Rows.KeyExamples
+ℹ [1038/1478] Replayed Belay.Sqlite.Model.Schema.Columns.KeysUniqueExamples
+ℹ [1039/1478] Replayed Belay.Sqlite.Model.Schema.Columns.KeysUniqueRunExamples
+ℹ [1040/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.KeysUniqueRunExamples
+ℹ [1041/1478] Replayed Belay.Sqlite.Model.Schema.Rows.LiteralAdmittedRowExamples
+ℹ [1042/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.NumberExamples
+ℹ [1043/1478] Replayed Belay.Sqlite.Model.Values.Scalar.NumberExamples
+ℹ [1044/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.PossibleResultsExamples
+ℹ [1045/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.PossibleResultsExamples
+ℹ [1046/1478] Replayed Belay.Sqlite.Model.Programs.Claims.OutputPermitsExamples
+ℹ [1047/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.PossibleExecutionsExamples
+ℹ [1048/1478] Replayed Belay.Sqlite.Model.Programs.Scripts.PossibleExecutionsExamples
+ℹ [1049/1478] Replayed Belay.Sqlite.Model.Shared.Execution.RowOrderExamples
+ℹ [1050/1478] Replayed Belay.Sqlite.Model.Schema.Rows.PragmaCheckExamples
+ℹ [1051/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.PragmaCheckExamples
+ℹ [1052/1478] Replayed Belay.Sqlite.Model.Queries.Select.PragmaSchemaExamples
+ℹ [1053/1478] Replayed Belay.Sqlite.Model.Schema.Columns.PragmaSchemaExamples
+ℹ [1054/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.PragmaSchemaExamples
+ℹ [1055/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateExamples
+ℹ [1056/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.QueryWindowExamples
+ℹ [1057/1478] Replayed Belay.Sqlite.Model.Schema.Triggers.RecursiveTriggerExamples
+ℹ [1058/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.RecursiveTriggerExamples
+ℹ [1059/1478] Replayed Belay.Sqlite.Model.Queries.Select.CheckExamples
+ℹ [1060/1478] Replayed Belay.Sqlite.Model.Schema.Columns.CheckExamples
+ℹ [1061/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.CheckTextExamples
+ℹ [1062/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.CheckTextExamples
+ℹ [1063/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.JoinExamples
+ℹ [1064/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.CollationExamples
+ℹ [1065/1478] Replayed Belay.Sqlite.Model.Queries.Select.DerivedColumnExamples
+ℹ [1066/1478] Replayed Belay.Sqlite.Model.Queries.Select.ColumnOriginExamples
+ℹ [1067/1478] Replayed Belay.Sqlite.Model.Queries.Select.ColumnTypeExamples
+ℹ [1068/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.CompoundResolutionExamples
+ℹ [1069/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.DerivedResolutionExamples
+ℹ [1070/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.CommonTableResolutionExamples
+ℹ [1071/1478] Replayed Belay.Sqlite.Model.Queries.Select.QueryResolutionExamples
+ℹ [1072/1478] Replayed Belay.Sqlite.Model.Queries.Select.DeleteExamples
+ℹ [1073/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.QueryResolutionExamples
+ℹ [1074/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.DeleteExamples
+ℹ [1075/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.DerivedColumnExamples
+ℹ [1076/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.RewriteExamples
+ℹ [1077/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.RenameCatalogExamples
+ℹ [1078/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.DropColumnExamples
+ℹ [1079/1478] Replayed Belay.Sqlite.Model.Schema.Triggers.TriggerTraceExamples
+ℹ [1080/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.RewriteExamples
+ℹ [1081/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.RenameCatalogExamples
+ℹ [1082/1478] Replayed Belay.Sqlite.Model.Schema.Columns.GeneratedExamples
+ℹ [1083/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.DropColumnExamples
+ℹ [1084/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.DropExamples
+ℹ [1085/1478] Replayed Belay.Sqlite.Model.Queries.Select.FormExamples
+ℹ [1086/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.FormExamples
+ℹ [1087/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.GroupExamples
+ℹ [1088/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.GroupExamples
+ℹ [1089/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.IndexExamples
+ℹ [1090/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.IndexExamples
+ℹ [1091/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.NameTraceStatementExamples
+ℹ [1092/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.InsertQueryExamples
+ℹ [1093/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.NameTraceStatementExamples
+ℹ [1094/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.InsertQueryExamples
+ℹ [1095/1478] Replayed Belay.Sqlite.Model.Queries.Select.UsingExamples
+ℹ [1096/1478] Replayed Belay.Sqlite.Model.Queries.Select.RightJoinExamples
+ℹ [1097/1478] Replayed Belay.Sqlite.Model.Queries.Select.MergedNameExamples
+ℹ [1098/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.UsingExamples
+ℹ [1099/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.RightJoinExamples
+ℹ [1100/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.MergedNameExamples
+ℹ [1101/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.NameTraceExamples
+ℹ [1102/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.NameTraceQueryExamples
+ℹ [1103/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.NameTraceSourceExamples
+ℹ [1104/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.NameTraceSourceExamples
+ℹ [1105/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.NameTraceWriteExamples
+ℹ [1106/1478] Replayed Belay.Sqlite.Model.Queries.Select.NondeterministicExamples
+ℹ [1107/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.NondeterministicExamples
+ℹ [1108/1478] Replayed Belay.Sqlite.Model.Queries.Select.ParameterExamples
+ℹ [1109/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.ParameterExamples
+ℹ [1110/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.RenameChecksExamples
+ℹ [1111/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.RenameEditExamples
+ℹ [1112/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.RenameExamples
+ℹ [1113/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.RenameExamples
+ℹ [1114/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.RenameFailureExamples
+ℹ [1115/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.RenameFailureExamples
+ℹ [1116/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.SourceListExamples
+ℹ [1117/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.SourceListExamples
+ℹ [1118/1478] Replayed Belay.Sqlite.Model.Schema.Ddl.SpelledNamesExamples
+ℹ [1119/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.StoreExamples
+ℹ [1120/1478] Replayed Belay.Sqlite.Model.Queries.Select.StrictExamples
+ℹ [1121/1478] Replayed Belay.Sqlite.Model.Schema.Columns.StrictExamples
+ℹ [1122/1478] Replayed Belay.Sqlite.Model.Queries.Select.SubqueryResolutionExamples
+ℹ [1123/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.SubqueryResolutionExamples
+ℹ [1124/1478] Replayed Belay.Sqlite.Model.Queries.Select.TriggerProgramExamples
+ℹ [1125/1478] Replayed Belay.Sqlite.Model.Schema.Triggers.TriggerProgramExamples
+ℹ [1126/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.TruthTestExamples
+ℹ [1127/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.WithoutRowidExamples
+ℹ [1128/1478] Replayed Belay.Sqlite.Model.Schema.Columns.WithoutRowidExamples
+ℹ [1129/1478] Replayed Belay.Sqlite.Model.Schema.Columns.RowLocalExamples
+ℹ [1130/1478] Replayed Belay.Sqlite.Model.Values.Scalar.StoreValueExamples
+ℹ [1131/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.SubqueryExamples
+ℹ [1132/1478] Replayed Belay.Sqlite.Model.Schema.Dispatch.SubqueryExamples
+ℹ [1133/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.SumOrderExamples
+ℹ [1134/1478] Replayed Belay.Sqlite.Model.Queries.Steps.CompoundDistinctExamples
+ℹ [1135/1478] Replayed Belay.Sqlite.Model.Queries.Steps.DerivedSourceExamples
+ℹ [1136/1478] Replayed Belay.Sqlite.Model.Queries.Steps.SourceStepExamples
+ℹ [1137/1478] Replayed Belay.Sqlite.Model.Queries.Steps.AggregateStepExamples
+ℹ [1138/1478] Replayed Belay.Sqlite.Model.Queries.Steps.Finders.CallDecoders
+ℹ [1139/1478] Replayed Belay.Sqlite.Model.Certificates.FinderProposals
+ℹ [1140/1478] Replayed Belay.Sqlite.Model.Queries.Steps.Finders.GroupFinder
+ℹ [1141/1478] Replayed Belay.Sqlite.Model.Queries.Steps.Finders.TieFinder
+ℹ [1142/1478] Replayed Belay.Sqlite.Model.Queries.Preparation.TriggerExamples
+ℹ [1143/1478] Replayed Belay.Sqlite.Model.Schema.Triggers.TriggerExamples
+ℹ [1144/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.TwoStateExamples
+ℹ [1145/1478] Replayed Belay.Sqlite.Model.Queries.Evaluation.TwoStateViewExamples
+ℹ [1146/1478] Replayed Belay.Sqlite.Model.Schema.Columns.ValidAtomsExamples
+ℹ [1147/1478] Replayed Belay.Sqlite.Model.Programs.StatementRunLaws.ValidAtomsExamples
+ℹ [1148/1478] Replayed Belay.Sqlite.Model.Bags.BagExamples
+ℹ [1149/1478] Built Belay.Sqlite.Model.Bags.CanonicalLaws (272ms)
+ℹ [1150/1478] Built Belay.Sqlite.Model.Bags (192ms)
+ℹ [1151/1478] Built Belay.Sqlite.Model.Queries.Evaluation.PossibleResultsLaws (355ms)
+ℹ [1152/1478] Built Belay.Sqlite.Model.Programs.Claims.OutputResultsLaws (310ms)
+ℹ [1153/1478] Built Belay.Sqlite.Model.Queries.Evaluation.SelectWindowRules (312ms)
+ℹ [1154/1478] Built Belay.Sqlite.Model.Queries.Steps.BlockRelation (334ms)
+ℹ [1155/1478] Built Belay.Sqlite.Model.Tooling.Counterexamples.OutputResultsLaws (378ms)
+ℹ [1156/1478] Built Belay.Sqlite.Model.Schema.Dispatch.PlainQueryRules (407ms)
+ℹ [1157/1478] Built Belay.Sqlite.Model.Queries.Evaluation.SelectCompoundReady (410ms)
+ℹ [1158/1478] Built Belay.Sqlite.Model.Queries.Evaluation.SelectOrderRules (445ms)
+ℹ [1159/1478] Built Belay.Sqlite.Model.Queries.Steps.GroupReaderLaws (543ms)
+ℹ [1160/1478] Built Belay.Sqlite.Model.Queries.Evaluation.PlainQueryRules (531ms)
+ℹ [1161/1478] Built Belay.Sqlite.Model.Queries.Evaluation.SelectProjectionRules (545ms)
+ℹ [1162/1478] Built Belay.Sqlite.Model.Queries.Evaluation.SelectWindowOrderRules (438ms)
+ℹ [1163/1478] Built Belay.Sqlite.Model.Queries.Evaluation.SelectOneSubqueryContext (523ms)
+ℹ [1164/1478] Built Belay.Sqlite.Model.Queries.Evaluation.SelectExistenceRules (495ms)
+ℹ [1165/1478] Built Belay.Sqlite.Model.Queries.Evaluation.PlainScanProductions (494ms)
+ℹ [1166/1478] Built Belay.Sqlite.Model.Queries.Evaluation.SelectSubqueryRules (671ms)
+ℹ [1167/1478] Built Belay.Sqlite.Model.Schema.Writes.PlainScanProductions (775ms)
+ℹ [1168/1478] Built Belay.Sqlite.Model.Queries.Evaluation.ExceptSubqueryRun (826ms)
+ℹ [1169/1478] Built Belay.Sqlite.Model.Queries.Steps.GroupCertificateReaders (819ms)
+ℹ [1170/1478] Built Belay.Sqlite.Model.Queries.Evaluation.AliasIndexOrder (671ms)
+ℹ [1171/1478] Built Belay.Sqlite.Model.Queries.Evaluation.SimpleQueryAppend (588ms)
+ℹ [1172/1478] Built Belay.Sqlite.Model.Queries.Evaluation.CorrelatedSubquerySource (508ms)
+ℹ [1173/1478] Built Belay.Sqlite.Model.Queries.Evaluation.UngroupedQueryRules (615ms)
+ℹ [1174/1478] Built Belay.Sqlite.Model.Schema.Dispatch.ExceptSubqueryRun (602ms)
+ℹ [1175/1478] Built Belay.Sqlite.Model.Queries.Evaluation.TwoStateNotExistsExcept (719ms)
+ℹ [1176/1478] Built Belay.Sqlite.Model.Queries.Steps.GroupCertificateLaws (613ms)
+ℹ [1177/1478] Built Belay.Sqlite.Model.Queries.Evaluation.SimpleTableCalm (444ms)
+ℹ [1178/1478] Built Belay.Sqlite.Model.Queries.Evaluation.CorrelatedSubqueryRun (468ms)
+ℹ [1179/1478] Built Belay.Sqlite.Model.Schema.Dispatch.CorrelatedSubquerySource (510ms)
+ℹ [1180/1478] Built Belay.Sqlite.Model.Queries.Evaluation.TwoStateNotExistsExceptOutput (510ms)
+ℹ [1181/1478] Built Belay.Sqlite.Model.Queries.Evaluation.InSubqueryEvaluate (323ms)
+ℹ [1182/1478] Built Belay.Sqlite.Model.Queries.Evaluation.TwoStateKeptRows (415ms)
+ℹ [1183/1478] Built Belay.Sqlite.Model.Queries.Evaluation.InSubqueryExamples (418ms)
+ℹ [1184/1478] Built Belay.Sqlite.Model.Queries.Steps.GroupCertainty (514ms)
+ℹ [1185/1478] Built Belay.Sqlite.Model.Queries.Select.SimpleSelectResolution (2.4s)
+ℹ [1186/1478] Built Belay.Sqlite.Model.Queries.Evaluation.InSubqueryFilterLaw (318ms)
+ℹ [1187/1478] Built Belay.Sqlite.Model.Queries.Steps.RecordChoices (388ms)
+ℹ [1188/1478] Built Belay.Sqlite.Model.Queries.Evaluation.InSubqueryEqualityLink (269ms)
+ℹ [1189/1478] Built Belay.Sqlite.Model.Queries.Steps.BlockCertificateLaws (393ms)
+ℹ [1190/1478] Built Belay.Sqlite.Model.Queries.Evaluation.OneTableStatementOutput (321ms)
+ℹ [1191/1478] Built Belay.Sqlite.Model.Queries.Select.SimpleSourceResolution (801ms)
+ℹ [1192/1478] Built Belay.Sqlite.Model.Queries.Evaluation.InSubqueryQueryLaw (320ms)
+ℹ [1193/1478] Built Belay.Sqlite.Model.Queries.Steps.BlockMeaning (421ms)
+ℹ [1194/1478] Built Belay.Sqlite.Model.Queries.Select.SimpleStatementResolution (559ms)
+ℹ [1195/1478] Built Belay.Sqlite.Model.Schema.Dispatch.SimpleStatementResolution (753ms)
+ℹ [1196/1478] Built Belay.Sqlite.Model.Queries.Steps.MeaningOrderLaws (533ms)
+ℹ [1197/1478] Built Belay.Sqlite.Model.Queries.Preparation.SingleSourceNameLaws (873ms)
+ℹ [1198/1478] Built Belay.Sqlite.Model.Queries.Steps.BlockCheck (580ms)
+ℹ [1199/1478] Built Belay.Sqlite.Model.Queries.Steps.BlockListing (662ms)
+ℹ [1200/1478] Built Belay.Sqlite.Model.Queries.Steps.GroupStepExamples (1.4s)
+ℹ [1201/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedRankLaws (616ms)
+ℹ [1202/1478] Built Belay.Sqlite.Model.Queries.Steps.OverflowOutcome (939ms)
+ℹ [1203/1478] Built Belay.Sqlite.Model.Queries.Steps.MeaningWindowRules (808ms)
+ℹ [1204/1478] Built Belay.Sqlite.Model.Queries.Evaluation.SelectOneResolution (1.1s)
+ℹ [1205/1478] Built Belay.Sqlite.Model.Schema.Dispatch.SelectOneResolution (1.2s)
+ℹ [1206/1478] Built Belay.Sqlite.Model.Queries.Select.SelectNoFromResolution (1.6s)
+ℹ [1207/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedMeaning (545ms)
+ℹ [1208/1478] Built Belay.Sqlite.Model.Queries.Steps.BlockCertainty (803ms)
+ℹ [1209/1478] Built Belay.Sqlite.Model.Queries.Preparation.TableInfoResolution (1.8s)
+ℹ [1210/1478] Built Belay.Sqlite.Model.Queries.Steps.Finders.BlockFinder (1.3s)
+ℹ [1211/1478] Built Belay.Sqlite.Model.Queries.Steps.ReadinessLaws (768ms)
+ℹ [1212/1478] Built Belay.Sqlite.Model.Queries.Select.ExprResolutionLaws (1.4s)
+ℹ [1213/1478] Built Belay.Sqlite.Model.Queries.Steps.MeaningRowRules (708ms)
+ℹ [1214/1478] Built Belay.Sqlite.Model.Queries.Preparation.SelectColumnResolution (735ms)
+ℹ [1215/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionMeaning (760ms)
+ℹ [1216/1478] Built Belay.Sqlite.Model.Queries.Steps.CompoundListing (1.0s)
+ℹ [1217/1478] Built Belay.Sqlite.Model.Schema.Dispatch.SelectNoFromResolution (1.1s)
+ℹ [1218/1478] Built Belay.Sqlite.Model.Queries.Steps.BlockStepExamples (917ms)
+ℹ [1219/1478] Built Belay.Sqlite.Model.Queries.Steps.BlockListingExamples (899ms)
+ℹ [1220/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedJoinLaws (1.5s)
+ℹ [1221/1478] Built Belay.Sqlite.Model.Queries.Preparation.CountSelectResolution (4.2s)
+ℹ [1222/1478] Built Belay.Sqlite.Model.Queries.Steps.Finders.NestedFinder (671ms)
+ℹ [1223/1478] Built Belay.Sqlite.Model.Schema.Dispatch.TableInfoResolution (916ms)
+ℹ [1224/1478] Built Belay.Sqlite.Model.Queries.Evaluation.SelectSourceRules (940ms)
+ℹ [1225/1478] Built Belay.Sqlite.Model.Queries.Steps.OrderStepExamples (1.3s)
+ℹ [1226/1478] Built Belay.Sqlite.Model.Queries.Select.SubqueryExprResolutionLaws (733ms)
+ℹ [1227/1478] Built Belay.Sqlite.Model.Schema.Dispatch.SelectExecutionRule (928ms)
+ℹ [1228/1478] Built Belay.Sqlite.Model.Queries.Preparation.TableInfoLaws (1.3s)
+ℹ [1229/1478] Built Belay.Sqlite.Model.Queries.Steps.MeaningAggregateRules (730ms)
+ℹ [1230/1478] Built Belay.Sqlite.Model.Programs.Scripts.ScriptPermits (863ms)
+ℹ [1231/1478] Built Belay.Sqlite.Model.Schema.Columns.AddColumnPlainStep (1.3s)
+ℹ [1232/1478] Built Belay.Sqlite.Model.Schema.Dispatch.SelectColumnResolution (1.2s)
+ℹ [1233/1478] Built Belay.Sqlite.Model.Queries.Preparation.BackfillUpdateResolution (1.7s)
+ℹ [1234/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedDemand (2.4s)
+ℹ [1235/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionGroupAgreement (1.3s)
+ℹ [1236/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedInputs (682ms)
+ℹ [1237/1478] Built Belay.Sqlite.Model.Queries.Steps.ConcatListing (1.2s)
+ℹ [1238/1478] Built Belay.Sqlite.Model.Schema.Columns.BackfillUpdateResolution (2.2s)
+ℹ [1239/1478] Built Belay.Sqlite.Model.Queries.Steps.CompoundPrefixes (870ms)
+ℹ [1240/1478] Built Belay.Sqlite.Model.Schema.Dispatch.SelectSourceRules (764ms)
+ℹ [1241/1478] Built Belay.Sqlite.Model.Schema.Dispatch.SubquerySelectResolution (644ms)
+ℹ [1242/1478] Built Belay.Sqlite.Model.Schema.Columns.TableInfoLaws (897ms)
+ℹ [1243/1478] Built Belay.Sqlite.Model.Queries.Steps.Finders.ExpressionFinder (1.3s)
+ℹ [1244/1478] Built Belay.Sqlite.Model.Queries.Steps.Finders.TieFinderExamples (1.1s)
+ℹ [1245/1478] Built Belay.Sqlite.Model.Queries.Select.TableInfoColumnLaws (1.0s)
+ℹ [1246/1478] Built Belay.Sqlite.Model.Schema.Dispatch.SelectRunRule (884ms)
+ℹ [1247/1478] Built Belay.Sqlite.Model.Schema.Columns.DerivedColumnScript (683ms)
+ℹ [1248/1478] Built Belay.Sqlite.Model.Programs.Scripts.QueryStepOutput (1.0s)
+ℹ [1249/1478] Built Belay.Sqlite.Model.Queries.Steps.MeaningRuleExamples (1.5s)
+ℹ [1250/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionTableDepth (1.4s)
+ℹ [1251/1478] Built Belay.Sqlite.Model.Queries.Steps.FiniteDemand (800ms)
+ℹ [1252/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionSeedMeaning (1.2s)
+ℹ [1253/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedCompoundSound (987ms)
+ℹ [1254/1478] Built Belay.Sqlite.Model.Schema.Dispatch.SelectTableParts (2.0s)
+ℹ [1255/1478] Built Belay.Sqlite.Model.Queries.Select.FromSourceResolution (3.2s)
+ℹ [1256/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedBlockSound (849ms)
+ℹ [1257/1478] Built Belay.Sqlite.Model.Queries.Steps.CompoundFillAgreement (896ms)
+ℹ [1258/1478] Built Belay.Sqlite.Model.Finders (460ms)
+ℹ [1259/1478] Built Belay.Sqlite.Model.Queries.Select.SubquerySelectResolution (3.9s)
+ℹ [1260/1478] Built Belay.Sqlite.Model.Schema.Dispatch.SelectCalmRule (917ms)
+ℹ [1261/1478] Built Belay.Sqlite.Model.Schema.Columns.TableInfoColumnLaws (1.2s)
+ℹ [1262/1478] Built Belay.Sqlite.Model.Queries.Steps.BlockMeaningDemand (736ms)
+ℹ [1263/1478] Built Belay.Sqlite.Model.Schema.Triggers.BackfillStatementResolution (2.1s)
+ℹ [1264/1478] Built Belay.Sqlite.Model.Schema.Dispatch.NestedAgreement (976ms)
+ℹ [1265/1478] Built Belay.Sqlite.Model.Programs.Scripts.PrepareErrorOutput (1.3s)
+ℹ [1266/1478] Built Belay.Sqlite.Model.Programs.Claims.InitialSourceExamples (1.5s)
+ℹ [1267/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedBlockComplete (871ms)
+ℹ [1268/1478] Built Belay.Sqlite.Model.Programs.Scripts.ScriptRunPositions (4.6s)
+ℹ [1269/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedCompoundComplete (1.1s)
+ℹ [1270/1478] Built Belay.Sqlite.Model.Queries.Steps.CompoundStepAgreement (1.5s)
+ℹ [1271/1478] Built Belay.Sqlite.Model.Schema.Dispatch.TwoStateQuerySteps (901ms)
+ℹ [1272/1478] Built Belay.Sqlite.Model.Schema.Dispatch.ExistsStatementResolution (1.4s)
+ℹ [1273/1478] Built Belay.Sqlite.Model.Schema.Rows.UniqueLookupCount (1.3s)
+ℹ [1274/1478] Built Belay.Sqlite.Model.Schema.Writes.PlainInsertRows (1.1s)
+ℹ [1275/1478] Built Belay.Sqlite.Model.Queries.Select.ScalarSubqueryResolution (2.1s)
+ℹ [1276/1478] Built Belay.Sqlite.Model.Queries.Steps.SourceMeaningDemand (713ms)
+ℹ [1277/1478] Built Belay.Sqlite.Model.Schema.Dispatch.SelectSubqueryRules (1.0s)
+ℹ [1278/1478] Built Belay.Sqlite.Model.Queries.Select.AggregateSelectResolution (2.5s)
+ℹ [1279/1478] Built Belay.Sqlite.Model.Schema.Dispatch.TwoStateStatementLaws (1.0s)
+ℹ [1280/1478] Built Belay.Sqlite.Model.Programs.Scripts.ScriptRunIndex (884ms)
+ℹ [1281/1478] Built Belay.Sqlite.Model.Queries.Select.CountStatementResolution (3.2s)
+ℹ [1282/1478] Built Belay.Sqlite.Model.Programs.Claims.InitialSourceGuardExamples (1.0s)
+ℹ [1283/1478] Built Belay.Sqlite.Model.Queries.Steps.CompoundEndingAgreement (1.1s)
+ℹ [1284/1478] Built Belay.Sqlite.Model.Schema.Rows.PartialUniqueCount (1.0s)
+ℹ [1285/1478] Built Belay.Sqlite.Model.Queries.Select.FromSubquerySelectResolution (4.4s)
+ℹ [1286/1478] Built Belay.Sqlite.Model.Schema.Dispatch.TwoStateNotExistsExcept (1.0s)
+ℹ [1287/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedForestLaws (1.0s)
+ℹ [1288/1478] Built Belay.Sqlite.Model.Schema.Writes.CopyInsertFits (1.3s)
+ℹ [1289/1478] Built Belay.Sqlite.Model.Schema.Dispatch.CorrelatedSubqueryRun (964ms)
+ℹ [1290/1478] Built Belay.Sqlite.Model.Schema.Rows.ForeignKeyPragmaQuery (948ms)
+ℹ [1291/1478] Built Belay.Sqlite.Model.Schema.Columns.CopyInsertRows (678ms)
+ℹ [1292/1478] Built Belay.Sqlite.Model.Schema.Dispatch.ScalarSubqueryResolution (1.8s)
+ℹ [1293/1478] Built Belay.Sqlite.Model.Tooling.Counterexamples.CopyInsertRows (822ms)
+ℹ [1294/1478] Built Belay.Sqlite.Model.Queries.Steps.OccurrenceMeaningDemand (1.0s)
+ℹ [1295/1478] Built Belay.Sqlite.Model.Schema.Dispatch.AggregateSelectResolution (1.0s)
+ℹ [1296/1478] Built Belay.Sqlite.Model.Schema.Dispatch.TwoStateQuery (819ms)
+ℹ [1297/1478] Built Belay.Sqlite.Model.Programs.Scripts.ScriptRunAppend (830ms)
+ℹ [1298/1478] Built Belay.Sqlite.Model.Programs.Clock.ScriptRunClock (847ms)
+ℹ [1299/1478] Built Belay.Sqlite.Model.Programs.Scripts.SuccessfulScriptEffects (1.4s)
+ℹ [1300/1478] Built Belay.Sqlite.Model.Queries.Select.DuplicateKeyGroupTerm (850ms)
+ℹ [1301/1478] Built Belay.Sqlite.Model.Queries.Select.FromSubqueryStatementResolution (760ms)
+ℹ [1302/1478] Built Belay.Sqlite.Model.Schema.Dispatch.CountStatementResolution (1.4s)
+ℹ [1303/1478] Built Belay.Sqlite.Model.Schema.Rows.ValidUniqueKeys (962ms)
+ℹ [1304/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionBodySound (830ms)
+ℹ [1305/1478] Built Belay.Sqlite.Model.Schema.Columns.TwoStateKeptRows (899ms)
+ℹ [1306/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedForestComplete (926ms)
+ℹ [1307/1478] Built Belay.Sqlite.Model.Schema.Writes.LiteralInsertFits (1.0s)
+ℹ [1308/1478] Built Belay.Sqlite.Model.Schema.Dispatch.InSubqueryEvaluate (883ms)
+ℹ [1309/1478] Built Belay.Sqlite.Model.Schema.Writes.CopyCompatibility (1.2s)
+ℹ [1310/1478] Built Belay.Sqlite.Model.Schema.Dispatch.SelectOutputShape (1.2s)
+ℹ [1311/1478] Built Belay.Sqlite.Model.Programs.Scripts.ExecutionEffects (816ms)
+ℹ [1312/1478] Built Belay.Sqlite.Model.Schema.Writes.CopyProductions (1.6s)
+ℹ [1313/1478] Built Belay.Sqlite.Model.Programs.Scripts.PlainUpdateEffect (1.1s)
+ℹ [1314/1478] Built Belay.Sqlite.Model.Programs.Scripts.CreateTableRule (1.2s)
+ℹ [1315/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedRootLaws (792ms)
+ℹ [1316/1478] Built Belay.Sqlite.Model.Schema.Writes.PlainInsertSuccess (845ms)
+ℹ [1317/1478] Built Belay.Sqlite.Model.Schema.Dispatch.InSubqueryFilterLaw (906ms)
+ℹ [1318/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnBackfill (754ms)
+ℹ [1319/1478] Built Belay.Sqlite.Model.Schema.Writes.CopyRun (1.1s)
+ℹ [1320/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionReadSound (2.2s)
+ℹ [1321/1478] Built Belay.Sqlite.Model.Programs.Scripts.PlainWriteFrame (1.8s)
+ℹ [1322/1478] Built Belay.Sqlite.Model.Programs.Scripts.ControlRules (1.1s)
+ℹ [1323/1478] Built Belay.Sqlite.Model.Programs.Scripts.CatalogChangeRules (1.2s)
+ℹ [1324/1478] Built Belay.Sqlite.Model.Programs.Scripts.StatementCountersLaws (4.5s)
+ℹ [1325/1478] Built Belay.Sqlite.Model.Queries.Select.DuplicateKeyResolution (3.0s)
+ℹ [1326/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedCheckLaws (470ms)
+ℹ [1327/1478] Built Belay.Sqlite.Model.Schema.Dispatch.InSubqueryEqualityLink (698ms)
+ℹ [1328/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedListing (1.3s)
+ℹ [1329/1478] Built Belay.Sqlite.Model.Programs.Scripts.CreateObjectRules (1.3s)
+ℹ [1330/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedBlockReadiness (1.3s)
+ℹ [1331/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionRootSound (552ms)
+ℹ [1332/1478] Built Belay.Sqlite.Model.Programs.Scripts.PlainInsertRule (1.4s)
+ℹ [1333/1478] Built Belay.Sqlite.Model.Programs.Scripts.SqlLaws (11s)
+ℹ [1334/1478] Built Belay.Sqlite.Model.Programs.Scripts.FailedStepFrame (1.4s)
+ℹ [1335/1478] Built Belay.Sqlite.Model.Programs.Scripts.AddColumnRule (3.9s)
+ℹ [1336/1478] Built Belay.Sqlite.Model.Programs.Scripts.ReadOnlyFrame (1.5s)
+ℹ [1337/1478] Built Belay.Sqlite.Model.Programs.Scripts.ExecutionCounters (1.2s)
+ℹ [1338/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedLeaf (911ms)
+ℹ [1339/1478] Built Belay.Sqlite.Model.Schema.Dispatch.DuplicateKeyResolution (1.4s)
+ℹ [1340/1478] Built Belay.Sqlite.Model.Queries.Steps.BlockCheckExamples (906ms)
+ℹ [1341/1478] Built Belay.Sqlite.Model.Queries.Steps.OperandRanking (798ms)
+ℹ [1342/1478] Built Belay.Sqlite.Model.Schema.Dispatch.InSubqueryColumnLaw (1.1s)
+ℹ [1343/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionTableHeight (2.7s)
+ℹ [1344/1478] Built Belay.Sqlite.Model.Programs.Scripts.PlainDeleteRule (975ms)
+ℹ [1345/1478] Built Belay.Sqlite.Model.Programs.Scripts.PreservationLaws (681ms)
+ℹ [1346/1478] Built Belay.Sqlite.Model.Programs.Clock.SchemaClockLaws (662ms)
+ℹ [1347/1478] Built Belay.Sqlite.Model.Programs.Scripts.PlainUpdateRule (1.4s)
+ℹ [1348/1478] Built Belay.Sqlite.Model.Programs.Scripts.UpsertRule (1.8s)
+ℹ [1349/1478] Built Belay.Sqlite.Model.Programs.Scripts.ScriptLaws (760ms)
+ℹ [1350/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.AddColumnPlainStep (983ms)
+ℹ [1351/1478] Built Belay.Sqlite.Model.Programs.Scripts.SelectStepFrame (772ms)
+ℹ [1352/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionLeafReadiness (3.1s)
+ℹ [1353/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.ShelterFrame (722ms)
+ℹ [1354/1478] Built Belay.Sqlite.Model.Programs.Scripts.StepContinues (1.6s)
+ℹ [1355/1478] Built Belay.Sqlite.Model.Programs.Scripts.TableKeeps (1.4s)
+ℹ [1356/1478] Built Belay.Sqlite.Model.Queries.Steps.BlockListingDistinct (507ms)
+ℹ [1357/1478] Built Belay.Sqlite.Model.Programs.Scripts.ScriptRunCounters (1.2s)
+ℹ [1358/1478] Built Belay.Sqlite.Model.Schema.Rows.InSubqueryRowidAlias (627ms)
+ℹ [1359/1478] Built Belay.Sqlite.Model.Queries.Steps.Finders.CallDecoderExamples (904ms)
+ℹ [1360/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnBackfillStep (750ms)
+ℹ [1361/1478] Built Belay.Sqlite.Model.Schema.Dispatch.FromSubqueryStatementResolution (10s)
+ℹ [1362/1478] Built Belay.Sqlite.Model.Programs.Scripts.PlainDeleteCoverage (1.0s)
+ℹ [1363/1478] Built Belay.Sqlite.Model.Queries.Steps.Finders.BlockFinderExamples (1.6s)
+ℹ [1364/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.CreateTriggerStep (709ms)
+ℹ [1365/1478] Built Belay.Sqlite.Model.Queries.Steps (465ms)
+ℹ [1366/1478] Built Belay.Sqlite.Model.Programs.Scripts.OrdinaryStepOk (718ms)
+ℹ [1367/1478] Built Belay.Sqlite.Model.Programs.Scripts.InsertSelectExecutions (1.1s)
+ℹ [1368/1478] Built Belay.Sqlite.Model.Programs.Scripts.WriteRuleProofs (1.3s)
+ℹ [1369/1478] Built Belay.Sqlite.Model.Schema.Dispatch.CorrelatedExistsResolution (1.4s)
+ℹ [1370/1478] Built Belay.Sqlite.Model.Schema.Dispatch.InSubqueryStatementResolution (1.2s)
+ℹ [1371/1478] Built Belay.Sqlite.Model.Schema.Dispatch.InSubqueryExamples (1.7s)
+ℹ [1372/1478] Built Belay.Sqlite.Model.Queries.Steps.Finders.GroupFinderExamples (1.3s)
+ℹ [1373/1478] Built Belay.Sqlite.Model.Queries.Steps.ChoiceMeaningExamples (1.7s)
+ℹ [1374/1478] Built Belay.Sqlite.Model.Programs.Scripts.InsertSelectResults (909ms)
+ℹ [1375/1478] Built Belay.Sqlite.Model.Programs.Scripts.CreateSchemaSuccess (1.2s)
+ℹ [1376/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedCompoundReadiness (7.2s)
+ℹ [1377/1478] Built Belay.Sqlite.Model.Programs.Scripts.DeleteReturningRule (1.2s)
+ℹ [1378/1478] Built Belay.Sqlite.Model.Queries.Steps.Finders.LazyFinderExamples (2.7s)
+ℹ [1379/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnScript (1.7s)
+ℹ [1380/1478] Built Belay.Sqlite.Model.Programs.Scripts.UpdateReturningRule (1.5s)
+ℹ [1381/1478] Built Belay.Sqlite.Model.Programs.Scripts.DropWithRules (769ms)
+ℹ [1382/1478] Built Belay.Sqlite.Model.Programs.Scripts.DeleteProgramRules (948ms)
+ℹ [1383/1478] Built Belay.Sqlite.Model.Programs.Scripts.UpdateProgramRules (1.1s)
+ℹ [1384/1478] Built Belay.Sqlite.Model.Programs.Scripts.InsertReturningRule (1.6s)
+ℹ [1385/1478] Built Belay.Sqlite.Model.Programs.Scripts.InsertWithRules (831ms)
+ℹ [1386/1478] Built Belay.Sqlite.Model.Programs.Scripts.UpsertProgramRules (1.2s)
+ℹ [1387/1478] Built Belay.Sqlite.Model.Programs.Scripts.UpsertReturningRule (1.8s)
+ℹ [1388/1478] Built Belay.Sqlite.Model.Programs.Scripts.InsertProgramRules (949ms)
+ℹ [1389/1478] Built Belay.Sqlite.Model.Programs.Scripts.Laws (5.2s)
+info: Belay/Sqlite/Model/Programs/Scripts/Laws.lean:161:0: 'Belay.Sqlite.Model.Conformance.add_column_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [1390/1478] Built Belay.Sqlite.Model.Programs.Scripts.InsertSelectReady (795ms)
+ℹ [1391/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionStructureTotal (914ms)
+ℹ [1392/1478] Built Belay.Sqlite.Model.Tooling.Conformance.Laws (388ms)
+info: Belay/Sqlite/Model/Tooling/Conformance/Laws.lean:10:0: 'Belay.Sqlite.Model.Conformance.rollback' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Belay/Sqlite/Model/Tooling/Conformance/Laws.lean:11:0: 'Belay.Sqlite.Model.Conformance.statement_atomicity' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Belay/Sqlite/Model/Tooling/Conformance/Laws.lean:12:0: 'Belay.Sqlite.Model.Conformance.constraint_rollback' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [1393/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnSuccess (898ms)
+ℹ [1394/1478] Built Belay.Sqlite.Model.Programs.Scripts.PlainInsertSelectRule (932ms)
+ℹ [1395/1478] Built Belay.Sqlite.Model.Programs.Scripts.InsertSelectReturningRule (1.0s)
+ℹ [1396/1478] Built Belay.Sqlite.Model.Programs.Scripts.InsertSelectProgramRules (1.1s)
+ℹ [1397/1478] Built Belay.Sqlite.Model.Programs.Scripts.StepCatalogLiteral (1.6s)
+ℹ [1398/1478] Built Belay.Sqlite.Model.Programs.Scripts.CopyStep (1.2s)
+ℹ [1399/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.StepCatalogLaws (848ms)
+ℹ [1400/1478] Built Belay.Sqlite.Model.Queries.Steps.PairEnding (3.2s)
+ℹ [1401/1478] Built Belay.Sqlite.Model.Programs.Scripts.SchemaPathStep (1.4s)
+ℹ [1402/1478] Built Belay.Sqlite.Model.Programs.Claims.CatalogAgreementLaws (520ms)
+ℹ [1403/1478] Built Belay.Sqlite.Model.Programs.Scripts.ScriptRunResolved (648ms)
+ℹ [1404/1478] Built Belay.Sqlite.Model.Queries.Steps.DirectReadiness (633ms)
+ℹ [1405/1478] Built Belay.Sqlite.Model.Programs.Clock.CatalogAgreementExamples (403ms)
+ℹ [1406/1478] Built Belay.Sqlite.Model.Programs.Scripts.SchemaPath (538ms)
+ℹ [1407/1478] Built Belay.Sqlite.Model.Queries.Steps.FixedOperandLaws (570ms)
+ℹ [1408/1478] Built Belay.Sqlite.Model.Programs.Scripts.ScriptRunLaws (705ms)
+ℹ [1409/1478] Built Belay.Sqlite.Model.Programs.Scripts.TablePath (559ms)
+ℹ [1410/1478] Built Belay.Sqlite.Model.Programs.Scripts.ScriptRunStates (743ms)
+ℹ [1411/1478] Built Belay.Sqlite.Model.Programs.Scripts.CreatedTables (657ms)
+ℹ [1412/1478] Built Belay.Sqlite.Model.Queries.Steps.NestedReadinessLaws (1.5s)
+ℹ [1413/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionTotalReads (499ms)
+ℹ [1414/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionRootReadiness (615ms)
+ℹ [1415/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionRootComplete (317ms)
+ℹ [1416/1478] Built Belay.Sqlite.Model.Schema.Dispatch.PermittedSound (717ms)
+ℹ [1417/1478] Built Belay.Sqlite.Model.Queries.Steps.OccurrenceArrangements (722ms)
+ℹ [1418/1478] Built Belay.Sqlite.Model.Schema.Dispatch.PermittedOutput (330ms)
+ℹ [1419/1478] Built Belay.Sqlite.Model.Schema.Dispatch.PermittedListable (438ms)
+ℹ [1420/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionStackDemand (470ms)
+ℹ [1421/1478] Built Belay.Sqlite.Model.Programs.Scripts.TwoStateStatementLaws (786ms)
+ℹ [1422/1478] Built Belay.Sqlite.Model.Programs.Scripts.PermittedSample (928ms)
+ℹ [1423/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionSingleLevel (583ms)
+ℹ [1424/1478] Built Belay.Sqlite.Model.Programs.Claims.QueryOutputOn (1.6s)
+ℹ [1425/1478] Built Belay.Sqlite.Model.Programs.Scripts.TwoStateQuery (808ms)
+ℹ [1426/1478] Built Belay.Sqlite.Model.Programs.Scripts.PermittedMeaning (650ms)
+ℹ [1427/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionEntryDemand (1.3s)
+ℹ [1428/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionScalarListing (807ms)
+ℹ [1429/1478] Built Belay.Sqlite.Model.Programs.Claims.TwoStateFixtureExamples (713ms)
+ℹ [1430/1478] Built Belay.Sqlite.Model.Programs.Scripts.PermittedCheck (913ms)
+ℹ [1431/1478] Built Belay.Sqlite.Model.Programs.Claims.QueryOutputCases (1.0s)
+ℹ [1432/1478] Built Belay.Sqlite.Model.Programs.Claims.ReadyQueryOutput (1.1s)
+ℹ [1433/1478] Built Belay.Sqlite.Model.Programs.Scripts.SelectOutputShape (1.1s)
+ℹ [1434/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionTableLayer (1.2s)
+ℹ [1435/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionKeyReads (1.0s)
+ℹ [1436/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionCutListing (1.0s)
+ℹ [1437/1478] Built Belay.Sqlite.Model.Programs.Claims.QueryOutputRows (729ms)
+ℹ [1438/1478] Built Belay.Sqlite.Model.Tooling.Counterexamples.QueryOutputRows (776ms)
+ℹ [1439/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.CreateIndexSuccessLaws (2.1s)
+ℹ [1440/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionListingLaws (768ms)
+ℹ [1441/1478] Built Belay.Sqlite.Model.Programs.Scripts.QueryOutputFacts (729ms)
+ℹ [1442/1478] Built Belay.Sqlite.Model.Programs.Scripts.ConditionalCreationSteps (579ms)
+ℹ [1443/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionLayerAgreement (1.6s)
+ℹ [1444/1478] Built Belay.Sqlite.Model.Programs.Claims.SelectExecutionRule (789ms)
+ℹ [1445/1478] Built Belay.Sqlite.Model.Programs.Scripts.ReadyQueryStep (883ms)
+ℹ [1446/1478] Built Belay.Sqlite.Model.Programs.Claims.SelectFailureRule (908ms)
+ℹ [1447/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.QueryStatementOutput (824ms)
+ℹ [1448/1478] Built Belay.Sqlite.Model.Tooling.Counterexamples.QueryStatementOutput (1.0s)
+ℹ [1449/1478] Built Belay.Sqlite.Model.Programs.Scripts.QueryRule (801ms)
+ℹ [1450/1478] Built Belay.Sqlite.Model.Programs.Claims.TwoStateExamples (2.0s)
+ℹ [1451/1478] Built Belay.Sqlite.Model.Tooling.Counterexamples.SelectExecutionRule (516ms)
+ℹ [1452/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.SelectCalmRule (577ms)
+ℹ [1453/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.SelectTableOutput (764ms)
+ℹ [1454/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionLevelRealization (1.6s)
+ℹ [1455/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.CertifiedQueryOutputs (1.0s)
+ℹ [1456/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.SelectOverflowRule (995ms)
+ℹ [1457/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.SelectCompoundReady (1.1s)
+ℹ [1458/1478] Built Belay.Sqlite.Model.Tooling.Counterexamples.TwoStateQuerySteps (1.1s)
+ℹ [1459/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.SelectOneSubqueryContext (608ms)
+ℹ [1460/1478] Built Belay.Sqlite.Model.Queries.Steps.ExpressionCompleteness (630ms)
+ℹ [1461/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnOutputs (727ms)
+ℹ [1462/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeyPragmaQuery (932ms)
+ℹ [1463/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeyCheckContinues (554ms)
+ℹ [1464/1478] Built Belay.Sqlite.Model.Programs.Clock.OneTableStatementOutput (956ms)
+ℹ [1465/1478] Built Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyPragmaQuery (595ms)
+ℹ [1466/1478] Built Belay.Sqlite.Model.Programs.Claims.TwoStateViewExamples (2.7s)
+ℹ [1467/1478] Built Belay.Sqlite.Model.Tooling.Counterexamples.TwoStateNotExistsExceptOutput (1.5s)
+ℹ [1468/1478] Built Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyCheckContinues (589ms)
+ℹ [1469/1478] Built Belay.Sqlite.Model.Programs.Scripts.SchemaKeyCheck (748ms)
+ℹ [1470/1478] Built Belay.Sqlite.Model.Programs.Scripts.ReadinessExamples (6.6s)
+ℹ [1471/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.InSubqueryQueryLaw (1.3s)
+ℹ [1472/1478] Built Belay.Sqlite.Model.Programs.Scripts.SchemaSuccess (622ms)
+ℹ [1473/1478] Built Belay.Sqlite.Model.Programs.Scripts.SchemaSuccessPath (466ms)
+ℹ [1474/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.InSubqueryQueryInLaw (1.0s)
+ℹ [1475/1478] Built Belay.Sqlite.Model.Programs.StatementRunLaws.InSubqueryQueryRowidAlias (382ms)
+ℹ [1476/1478] Built Belay.Sqlite.Model (381ms)
+ℹ [1477/1478] Built Belay.Sqlite.Model.Programs.Scripts.DistinctReaderExamples (4.3s)
+✔ [1478/1478] Ran belaySqliteModel/Belay.Sqlite.Model:default
+Build completed successfully (1478 jobs).

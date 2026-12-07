@@ -1,0 +1,15 @@
+experiments/bags-module-pilot/raw/after/recheck.txt:E               AssertionError: {
+experiments/bags-module-pilot/raw/after/recheck.txt:E               assert 'Unknown identifier `Belay.Sqlite.Model.Bags.Ranked.arrangeGroups_nil`' in '/tmp/pytest-of-codex/pytest-4543/test_internal_bag_names_plain_0/Consumer.lean:2:7: error(lean.unknownIdentifier): Unknown constant `Belay.Sqlite.Model.Bags.Ranked.arrangeGroups_nil`\n'
+experiments/bags-module-pilot/raw/after/recheck.txt:FAILED tests/test_model_examples.py::test_internal_bag_names[module] - Assert...
+experiments/bags-module-pilot/raw/after/recheck.txt:FAILED tests/test_model_examples.py::test_internal_bag_names[plain] - Asserti...
+experiments/bags-module-pilot/raw/after/structural-tests.txt:E           AssertionError: {
+experiments/bags-module-pilot/raw/after/structural-tests.txt:E           assert 1 == 0
+experiments/bags-module-pilot/raw/after/structural-tests.txt:E               AssertionError: {
+experiments/bags-module-pilot/raw/after/structural-tests.txt:E               assert 'Unknown identifier `Belay.Sqlite.Model.Bags.Ranked.arrangeGroups_nil`' in "/tmp/pytest-of-codex/pytest-4542/test_internal_bag_names_module0/Consumer.lean:1:0: error: object file '/home/codex/w...ake/build/lib/lean/Belay/Sqlite/Model/Bags/Decision.olean' of module Belay.Sqlite.Model.Bags.Decision does not exist\n"
+experiments/bags-module-pilot/raw/after/structural-tests.txt:E               AssertionError: {
+experiments/bags-module-pilot/raw/after/structural-tests.txt:E               assert 'Unknown identifier `Belay.Sqlite.Model.Bags.Ranked.arrangeGroups_nil`' in "/tmp/pytest-of-codex/pytest-4542/test_internal_bag_names_plain_0/Consumer.lean:1:0: error: object file '/home/codex/w...ake/build/lib/lean/Belay/Sqlite/Model/Bags/Decision.olean' of module Belay.Sqlite.Model.Bags.Decision does not exist\n"
+experiments/bags-module-pilot/raw/after/structural-tests.txt:E       AssertionError: assert ['classifier ...l.Picks', ...] == []
+experiments/bags-module-pilot/raw/after/structural-tests.txt:FAILED tests/test_model_examples.py::test_model_examples - AssertionError: {
+experiments/bags-module-pilot/raw/after/structural-tests.txt:FAILED tests/test_model_examples.py::test_internal_bag_names[module] - Assert...
+experiments/bags-module-pilot/raw/after/structural-tests.txt:FAILED tests/test_model_examples.py::test_internal_bag_names[plain] - Asserti...
+experiments/bags-module-pilot/raw/after/structural-tests.txt:FAILED tests/model_run_imports_test.py::test_bag_facades_and_classifier_closure

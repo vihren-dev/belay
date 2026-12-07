@@ -1,0 +1,420 @@
+--- a/tests/model_bag_imports_test.py
++++ b/tests/model_bag_imports_test.py
+@@ -45,7 +45,7 @@
+ 
+ 
+ def import_problems(printed: str, search_roots: Sequence[Path],
+-                    allowed: Sequence[tuple[str, ...]]) -> list[str]:
++                    allowed: Sequence[tuple[str, ...]], *, allow_bag_facade: bool = False) -> list[str]:
+     """Each compiled file that `lean --deps` printed and that is not of Lean's prelude or of one of
+     the modules with the name parts in `allowed`, or that no search root contains. The bag module
+     gives `(BAG_PARTS,)`."""
+@@ -54,7 +54,8 @@
+         parts = module_parts(Path(line).resolve(), search_roots)
+         if parts is None:
+             problems.append(f"{line}: outside the search path")
+-        elif not (parts[0] == PRELUDE or any(in_module(parts, module) for module in allowed)):
++        elif not (parts[0] == PRELUDE or (allow_bag_facade and parts == BAG_PARTS)
++                  or any(in_module(parts, module) for module in allowed)):
+             problems.append("/".join(parts))
+     return problems
+ 
+@@ -74,7 +75,7 @@
+     module, each below its search root."""
+     roots = (Path("/model/lib"), Path("/lean/lib"))
+     printed = ("/lean/lib/Init.olean\n/lean/lib/Init.olean\n/lean/lib/Init/Data/List/Basic.olean\n"
+-               "/model/lib/Belay/Sqlite/Model/Bags/Arrange.olean\n")
++               "/model/lib/Belay/Sqlite/Model/Bags/Internal/Arrangements.olean\n")
+     assert import_problems(printed, roots, (BAG_PARTS,)) == []
+ 
+ 
+@@ -106,12 +107,12 @@
+     require_file(library / "Belay/Sqlite/Model.olean")
+     search_roots = (library.resolve(), (lean_sysroot / "lib/lean").resolve())
+     sources = runtime_root / BAG_SOURCES
+-    files = sorted(sources.rglob("*.lean"))
+-    assert files, (f"the bag module has no files in {sources}; check that the runtime root contains the "
++    files = [sources.with_suffix(".lean"), *sorted(sources.rglob("*.lean"))]
++    assert len(files) > 1, (f"the bag module has no files in {sources}; check that the runtime root contains the "
+                    "built model package with its sources (`--runtime-root`)")
+     problems: list[str] = []
+     for path in files:
+         printed = printed_imports(path, package, library, lean_sysroot)
+-        problems += [f"{path.relative_to(sources)}: {problem}"
++        problems += [f"{path.relative_to(sources.parent)}: {problem}"
+                      for problem in import_problems(printed, search_roots, (BAG_PARTS,))]
+     assert problems == [], f"files of the bag module import modules outside it and the prelude: {problems}"
+--- a/tests/model_finder_imports_test.py
++++ b/tests/model_finder_imports_test.py
+@@ -65,27 +65,30 @@
+             for imported in names if imported in reaching]
+ 
+ 
+-def header_imports(path: Path, record: object) -> list[str]:
+-    """The module names in the result of `lean --deps-json` for one file. A result with errors of
+-    the header, or with a form other than `{"errors": [], "result": {"imports": [{"module":
+-    NAME}, ...]}}`, fails the test."""
++def header_imports(path: Path, record: object, *, exported_only: bool = False) -> list[str]:
++    """Read each dependency from a successful compiler header. With `exported_only`, include
++    public edges of a module file and all edges of a plain file."""
+     assert isinstance(record, dict) and record.get("errors") == [], f"{path}: {record}"
+     result = record.get("result")
+     entries = result.get("imports") if isinstance(result, dict) else None
++    assert isinstance(result, dict) and isinstance(result.get("isModule"), bool), f"{path}: {record}"
+     assert isinstance(entries, list), f"{path}: {record}"
+     modules: list[str] = []
+     for entry in entries:
+         module = entry.get("module") if isinstance(entry, dict) else None
+         assert isinstance(module, str), f"{path}: {entry}"
+-        modules.append(module)
++        assert isinstance(entry.get("isExported"), bool), f"{path}: {entry}"
++        if not exported_only or not result["isModule"] or entry["isExported"]:
++            modules.append(module)
+     return modules
+ 
+ 
+-def compiler_imports(package: Path, files: Sequence[Path], lean_sysroot: Path) -> dict[str, list[str]]:
++def compiler_imports(package: Path, files: Sequence[Path], lean_sysroot: Path, *,
++                     exported_only: bool = False) -> dict[str, list[str]]:
+     """The modules that the header of each file of `files`, Lean files of the package directory
+     `package`, imports, by the module name of the file in the package, as the pinned compiler reads
+     the headers (`lean --deps-json`, one result for each file in the order of the files). A header
+-    that the compiler cannot read fails the test."""
++    that the compiler cannot read fails the test. With `exported_only`, follow only public imports."""
+     result = run_command([str(lean_sysroot / "bin/lean"), "--deps-json", *map(str, files)],
+                          cwd=package, timeout=DEPS_DEADLINE_SECONDS)
+     assert result.returncode == 0, result.diagnostic()
+@@ -93,7 +96,7 @@
+     headers = decoded.get("imports") if isinstance(decoded, dict) else None
+     assert isinstance(headers, list) and len(headers) == len(files), (
+         f"no one result for each of {len(files)} files: {result.stdout[:200]}")
+-    return {".".join(path.relative_to(package).with_suffix("").parts): header_imports(path, header)
++    return {".".join(path.relative_to(package).with_suffix("").parts): header_imports(path, header, exported_only=exported_only)
+             for path, header in zip(files, headers, strict=True)}
+ 
+ 
+@@ -106,7 +109,7 @@
+     step_finder = STEP_FINDERS + ".BlockFinder"
+     certificate_finder = CERTIFICATES + ".Sub.FinderParts"
+     imports = {
+-        "Belay.Sqlite.Model.Queries.Steps.BlockLaws": [step_finder, "Belay.Sqlite.Model.Bags.Bag"],
++        "Belay.Sqlite.Model.Queries.Steps.BlockLaws": [step_finder, "Belay.Sqlite.Model.Bags.Exec"],
+         CERTIFICATES + ".Check": [certificate_finder, CERTIFICATES + ".Step"],
+         "Belay.Sqlite.Model": [FINDER_ROOT],
+         CERTIFICATES + ".FinderCombinators": [CERTIFICATES + ".Finder"],
+--- a/tests/model_run_imports_test.py
++++ b/tests/model_run_imports_test.py
+@@ -16,7 +16,7 @@
+ 
+ import pytest
+ 
+-from tests.model_finder_imports_test import DEPS_DEADLINE_SECONDS, header_imports
++from tests.model_finder_imports_test import DEPS_DEADLINE_SECONDS, compiler_imports, header_imports
+ from tests.runtime_fixtures import require_file
+ from tests.runtime_support import run_command
+ 
+@@ -194,3 +194,59 @@
+     law_modules = {module for module, path in files.items() if declares_theorem(path.read_text())}
+     problems = run_law_problems(imports, law_modules)
+     assert problems == [], f"the conformance run imports law modules: {problems}"
++
++
++def bag_import_problems(imports: Mapping[str, Sequence[str]]) -> list[str]:
++    """Report imports that bypass either bag facade and unexpected bag modules in the classifier."""
++    bags = MODEL + "Bags"
++    executable = bags + ".Exec"
++    problems = [f"{module} imports {dep}" for module, dependencies in imports.items()
++                if module != bags and not module.startswith(bags + ".")
++                for dep in dependencies if dep.startswith(bags + ".") and dep != executable]
++    reached = set(import_closure(imports, CLASSIFY))
++    required = {executable, bags + ".Defs", bags + ".Eval", bags + ".Choices"}
++    problems.extend(f"classifier misses {module}" for module in sorted(required - reached))
++    problems.extend(f"classifier imports {module}" for module in sorted(reached - required)
++                    if module == bags or module.startswith(bags + "."))
++    return sorted(problems)
++
++
++@pytest.mark.unit
++@pytest.mark.timeout(10)
++def test_bag_boundaries_detect_direct_and_transitive_imports() -> None:
++    """The facade check catches a direct shortcut and a law hidden behind an executable import."""
++    bags = MODEL + "Bags"
++    imports = {CLASSIFY: [bags + ".Exec"], bags + ".Exec": [bags + ".Defs", bags + ".Eval"],
++               bags + ".Eval": [bags + ".Choices"]}
++    assert bag_import_problems(imports) == []
++    imports[bags + ".Eval"] = [bags + ".Choices", bags + ".BagLaws"]
++    imports[bags + ".BagLaws"] = [bags + ".Internal.Picks"]
++    imports["Other"] = [bags + ".Defs"]
++    assert bag_import_problems(imports) == [
++        f"Other imports {bags}.Defs", f"classifier imports {bags}.BagLaws",
++        f"classifier imports {bags}.Internal.Picks"]
++    header = {"errors": [], "result": {"isModule": True, "imports": [
++        {"module": bags + ".Exec", "isExported": True},
++        {"module": bags + ".Internal.Picks", "isExported": False}]}}
++    assert header_imports(Path("laws"), header) == [bags + ".Exec", bags + ".Internal.Picks"]
++    assert header_imports(Path("laws"), header, exported_only=True) == [bags + ".Exec"]
++
++
++@pytest.mark.integration
++@pytest.mark.kernel
++@pytest.mark.requires_lean("compiler")
++@pytest.mark.timeout(120)
++def test_bag_facades_and_classifier_closure(runtime_root: Path, lean_sysroot: Path) -> None:
++    """Compiler headers restrict package and test imports to the facades and keep laws out of Classify."""
++    imports: dict[str, list[str]] = {}
++    packages = ROOT / "packages"
++    for package in [runtime_root / "packages/belay-sqlite-model",
++                    *(p for p in sorted(packages.iterdir()) if p.is_dir() and p.name != "belay-sqlite-model")]:
++        files = list(package_modules(package).values())
++        if files:
++            imports.update(compiler_imports(package, files, lean_sysroot))
++    tests = ROOT / "tests"
++    imports.update({"tests." + name: deps for name, deps in
++                    compiler_imports(tests, list(package_modules(tests).values()), lean_sysroot).items()})
++    assert CLASSIFY in imports
++    assert bag_import_problems(imports) == []
+--- a/tests/model_certificate_imports_test.py
++++ b/tests/model_certificate_imports_test.py
+@@ -47,7 +47,7 @@
+     """`import_problems` with `ALLOWED_MODULES` accepts the prelude, a module of the bag module and
+     a module of the certificate module, and names a model module outside both."""
+     roots = (Path("/model/lib"), Path("/lean/lib"))
+-    printed = ("/lean/lib/Init.olean\n/model/lib/Belay/Sqlite/Model/Bags/ND.olean\n"
++    printed = ("/lean/lib/Init.olean\n/model/lib/Belay/Sqlite/Model/Bags/Exec.olean\n"
+                "/model/lib/Belay/Sqlite/Model/Certificates/Search.olean\n"
+                "/model/lib/Belay/Sqlite/Model/Shared/Execution/Output.olean\n"
+                "/model/lib/Belay/Sqlite/Model/CertificatesExtra.olean\n")
+@@ -88,6 +88,6 @@
+     for path in files:
+         printed = printed_imports(path, package, library, lean_sysroot)
+         problems += [f"{path.relative_to(sources)}: {problem}"
+-                     for problem in (import_problems(printed, search_roots, ALLOWED_MODULES)
++                     for problem in (import_problems(printed, search_roots, ALLOWED_MODULES, allow_bag_facade=True)
+                                      + finder_problems(path.stem, printed, search_roots))]
+     assert problems == [], f"files of the certificate module break the import rules: {problems}"
+--- a/tests/test_model_ownership.py
++++ b/tests/test_model_ownership.py
+@@ -46,7 +46,7 @@
+         active.add(module)
+         source = PACKAGE / (module.replace(".", "/") + ".lean")
+         dependencies: set[str] = set()
+-        for line in re.findall(r"(?m)^import (.+)$", source.read_text()):
++        for line in re.findall(r"(?m)^(?:public[ \t]+)?(?:meta[ \t]+)?import[ \t]+(?:all[ \t]+)?(.+)$", source.read_text()):
+             for dependency in line.split():
+                 if dependency.startswith(PROJECT_MODULE_PREFIXES):
+                     visit(dependency)
+@@ -97,7 +97,7 @@
+     def compile_module(module: str) -> None:
+         """Compile one copied module against the artifacts of its imports."""
+         source = directory / (module.replace(".", "/") + ".lean")
+-        result = run_command([str(lean_sysroot / "bin/lean"), "-o", str(source.with_suffix(".olean")),
++        result = run_command([str(lean_sysroot / "bin/lean"), "-R", str(directory), "-o", str(source.with_suffix(".olean")),
+                               str(source)], cwd=directory, environment=environment,
+                              timeout=MODULE_TIMEOUT_SECONDS)
+         assert result.returncode == 0, result.diagnostic()
+--- a/tests/test_model_package.py
++++ b/tests/test_model_package.py
+@@ -6,6 +6,7 @@
+ 
+ import pytest
+ 
++from tests.model_run_imports_test import bag_import_problems, import_closure
+ from tests.model_finder_imports_test import FINDER_ROOT, compiler_imports, finder_import_problems, is_finder_module
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+@@ -79,7 +80,8 @@
+         if module in reached:
+             continue
+         reached.add(module)
+-        for line in re.findall(r"(?m)^import (.+)$", module_path(module).read_text()):
++        source = module_path(module).read_text()
++        for line in re.findall(r"(?m)^(?:public )?(?:meta )?import (?:all )?(.+)$", source):
+             for dependency in line.split():
+                 if dependency == ROOT_MODULE or dependency.startswith(ROOT_MODULE + "."):
+                     pending.append(dependency)
+@@ -135,7 +137,8 @@
+     """The test reads the headers of the Lean files of each package of `packages/` outside its
+     `.lake` folder, also each `lakefile.lean`, with the pinned compiler. Only a finder or an example module reaches a finder
+     of the model, also the finder root, through its imports (`finder_import_problems`). The import test of the finders
+-    (`tests/model_finder_imports_test.py`) checks the built model package in its Nix suite."""
++    (`tests/model_finder_imports_test.py`) checks the built model package in its Nix suite.
++    Across the full source tree, bag consumers must use the facades and the classifier must stay law-free."""
+     imports: dict[str, list[str]] = {}
+     for package in sorted(path for path in (ROOT / "packages").iterdir() if path.is_dir()):
+         files = sorted(path for path in package.rglob("*.lean") if ".lake" not in path.relative_to(package).parts)
+@@ -144,3 +147,23 @@
+                     for module, names in found.items()}
+     assert {"Belay", FINDER_ROOT, "belay/lakefile"} <= set(imports)
+     assert finder_import_problems(imports) == []
++    tests = ROOT / "tests"
++    test_files = sorted(tests.rglob("*.lean"))
++    test_imports = compiler_imports(tests, test_files, lean_sysroot)
++    assert bag_import_problems(imports | {"tests." + name: deps for name, deps in test_imports.items()}) == []
++
++
++@pytest.mark.integration
++@pytest.mark.kernel
++@pytest.mark.requires_lean("compiler")
++@pytest.mark.timeout(90)
++def test_model_root_exports_bag_laws_and_hides_internal_modules(lean_sysroot: Path) -> None:
++    """The model root exports the bag laws and keeps their private import edges inside Bags."""
++    paths = sorted((PACKAGE / "Belay").rglob("*.lean"))
++    exported = set(import_closure(compiler_imports(PACKAGE, paths, lean_sysroot, exported_only=True), ROOT_MODULE))
++    reached, _ = root_import_closure()
++    internal = {name for name in reached if name.startswith(ROOT_MODULE + ".Bags.Internal.")}
++    assert internal and internal.isdisjoint(exported)
++    bag_modules = {name for name in reached if name.startswith(ROOT_MODULE + ".Bags.")}
++    assert bag_modules - exported == internal
++    assert {ROOT_MODULE + ".Bags." + name for name in ("Defs", "Eval", "Exec", "BagLaws")} <= exported
+--- /dev/null
++++ b/tests/test_model_examples.py
+@@ -0,0 +1,46 @@
++"""Compile the model examples and check name visibility at the bag facade."""
++
++import os
++from pathlib import Path
++
++import pytest
++
++from tests.runtime_support import CommandResult, run_command
++
++ROOT = Path(__file__).resolve().parents[1]
++BAGS = "Belay.Sqlite.Model.Bags"
++pytestmark = [pytest.mark.integration, pytest.mark.kernel, pytest.mark.requires_lean("compiler")]
++
++
++def compile_example(path: Path, runtime_root: Path) -> CommandResult:
++    """Compile the source with the selected model library and its pinned Lean compiler."""
++    library = runtime_root / "packages/belay-sqlite-model/.lake/build/lib/lean"
++    return run_command([str(runtime_root / "lean/bin/lean"), str(path)], cwd=path.parent,
++                       environment={**os.environ, "LEAN_PATH": str(library)}, timeout=30)
++
++
++@pytest.mark.timeout(60)
++def test_model_examples(runtime_root: Path) -> None:
++    """Each example of the model API, including the bag kernel decisions, compiles."""
++    examples = sorted((ROOT / "tests/model").rglob("*.lean"))
++    assert ROOT / "tests/model/Bags/BagExamples.lean" in examples
++    for path in examples:
++        result = compile_example(path, runtime_root)
++        assert result.returncode == 0, result.diagnostic()
++
++
++@pytest.mark.parametrize("module", [True, False], ids=["module", "plain"])
++@pytest.mark.timeout(60)
++def test_internal_bag_names(tmp_path: Path, runtime_root: Path, module: bool) -> None:
++    """Both importers hide a private bag lemma. Only a plain importer sees an internal public lemma."""
++    source = tmp_path / "Consumer.lean"
++    header = ("module\n" if module else "") + f"import {BAGS}\n"
++    for name, visible in [("Ranked.arrangeGroups_nil", False), ("Bag.foldl_keepFirst", not module),
++                          ("Ranked.window_iff", True)]:
++        source.write_text(header + f"#check {BAGS}.{name}\n")
++        result = compile_example(source, runtime_root)
++        if visible:
++            assert result.returncode == 0, result.diagnostic()
++        else:
++            assert result.returncode != 0, result.diagnostic()
++            assert f"Unknown constant `{BAGS}.{name}`" in result.stdout, result.diagnostic()
+--- a/tests/surface_proof_cost_report_test.py
++++ b/tests/surface_proof_cost_report_test.py
+@@ -196,3 +196,21 @@
+     source.write_text(MEASURED)
+     assert lake_build(installed, package, "Measured").returncode == 0
+     assert run_checker(installed, package, "--costs", "--library", "Measured").returncode == 0
++
++
++@pytest.mark.timeout(180)
++def test_costs_include_unmeasured_theorems_of_module_files(runtime_root: Path, tmp_path: Path) -> None:
++    """The cost reader finds public and private theorem bodies and source ranges in module artifacts."""
++    installed = installed_layout(runtime_root, tmp_path)
++    package = tmp_path / "consumer"
++    write_lean_package(package, "Costs", installed, ["Result"])
++    (package / "lean/Result.lean").write_text(
++        "module\npublic import Belay.Sqlite.Model.Bags\nopen Belay.Sqlite.Model.Bags\n"
++        "public theorem bag_size : Bag.card (Bag.ofList [1, 2]) = 2 := rfl\n"
++        "theorem hidden : True := trivial\n")
++    built = lake_build(installed, package, "Result")
++    assert built.returncode == 0, built.diagnostic()
++    report = baseline_of(installed, package)
++    library, = report["libraries"]
++    names = {item["declaration"] for item in library["unmeasured"]}
++    assert names == {"bag_size", "_private.Result.0.hidden"}
+--- a/tests/sql_file_support.py
++++ b/tests/sql_file_support.py
+@@ -22,6 +22,23 @@
+     return fixture_file("SqlFileProbe.lean").read_text()
+ 
+ 
++def mirror_surface_manifest(source: Path, destination: Path) -> None:
++    """Use the built Plausible checkout for an offline consumer of the development package.
++
++    The Nix surface already records that checkout as a path dependency.
++    """
++    manifest = json.loads(source.read_text())
++    for index, package in enumerate(manifest["packages"]):
++        if package["name"] == "plausible" and package["type"] == "git":
++            manifest["packages"][index] = {
++                **{key: package[key] for key in ("name", "scope", "inherited", "manifestFile", "configFile")},
++                "type": "path", "dir": ".lake/packages/plausible",
++            }
++            destination.write_text(json.dumps(manifest))
++            return
++    destination.symlink_to(source)
++
++
+ def installed_layout(runtime_root: Path, tmp_path: Path) -> Path:
+     """Mirror the installed packages below `tmp_path` so that `../` requirements keep their layout."""
+     installed = tmp_path / "installed"
+@@ -31,7 +48,10 @@
+         folder = installed / "packages" / package.name
+         folder.mkdir()
+         for entry in package.iterdir():
+-            (folder / entry.name).symlink_to(entry, target_is_directory=entry.is_dir())
++            if package.name == "belay" and entry.name == "lake-manifest.json":
++                mirror_surface_manifest(entry, folder / entry.name)
++            else:
++                (folder / entry.name).symlink_to(entry, target_is_directory=entry.is_dir())
+     (installed / "parser").symlink_to(runtime_root / "parser", target_is_directory=True)
+     return installed
+ 
+--- a/packages/belay/Belay/Sqlite/Tooling/ProofCost/ProofCostModuleData.lean
++++ b/packages/belay/Belay/Sqlite/Tooling/ProofCost/ProofCostModuleData.lean
+@@ -56,9 +56,15 @@
+     | .axiomInfo _ | .defnInfo _ | .opaqueInfo _ | .quotInfo _ | .inductInfo _ | .ctorInfo _ | .recInfo _ => none
+ 
+ /-- Read the compiled module {lit}`olean`. The Lean file {lit}`source` is the file that the module
+-was compiled from; it tells whether the records are stale. A module without records cannot be stale. -/
++was compiled from; it tells whether the records are stale. For a module file, read the private
++part with its preceding parts to get the authored theorem bodies and their source ranges. A module without records cannot be stale. -/
+ def readModuleCosts (module : String) (olean source : FilePath) : IO ModuleCosts := do
+-  let (data, _) ← readModuleData olean
++  let (header, _) ← readModuleData olean
++  let data ← if header.isModule then do
++    let parts ← readModuleDataParts #[olean, OLeanLevel.server.adjustFileName olean,
++      OLeanLevel.private.adjustFileName olean]
++    pure (parts.back?.map Prod.fst).get!
++  else pure header
+   let records := match data.entries.find? (·.1 == proofCostExtensionName) with
+     | some (_, entries) => decodeRecords entries
+     | none => #[]
+--- a/build-support/tests.nix
++++ b/build-support/tests.nix
+@@ -367,7 +367,7 @@
+   # `compile_checks` is in `tests/shared_table_shape_test.py`, a test file of `schemaChanges`.
+   # tests/model_run_imports_test.py reads the imports of the conformance package's Lean files.
+   model = suite "model" {
+-    inputs = modelInputs ++ [ (root + /tests/shared_table_shape_test.py) (fs.difference
++    inputs = modelInputs ++ [ (root + /tests/model) (root + /tests/shared_table_shape_test.py) (fs.difference
+       (fs.fileFilter (file: file.hasExt "lean") (root + /packages/verifier-conformance))
+       (fs.maybeMissing (root + /packages/verifier-conformance/.lake))) ];
+     runtime = conformance;
+--- a/tests/nix_suites.json
++++ b/tests/nix_suites.json
+@@ -14,6 +14,7 @@
+     "tests/query_claims_theorems_test.py",
+     "tests/valid_atoms_theorems_test.py",
+     "tests/admitted_atoms_statement_theorems_test.py",
++    "tests/test_model_examples.py",
+     "tests/model_bag_axioms_test.py",
+     "tests/model_bag_imports_test.py",
+     "tests/model_certificate_imports_test.py",

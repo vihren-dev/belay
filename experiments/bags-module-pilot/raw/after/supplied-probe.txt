@@ -1,0 +1,12 @@
+info: probe: no previous manifest, creating one from scratch
+info: toolchain not updated; already up-to-date
+✔ [2/9] Built P.Defs (229ms)
+✔ [3/9] Built P.Internal.Helper (236ms)
+✔ [4/9] Built P.Laws (218ms)
+✔ [5/9] Built P.Facade (181ms)
+ℹ [6/9] Built P.UserPlain (193ms)
+info: P/UserPlain.lean:2:0: P.double_zero : P.double 0 = 0
+ℹ [7/9] Built P.UserModule (181ms)
+info: P/UserModule.lean:3:0: P.double_zero : P.double 0 = 0
+✔ [8/9] Built P.UserPlain2 (207ms)
+Build completed successfully (9 jobs).

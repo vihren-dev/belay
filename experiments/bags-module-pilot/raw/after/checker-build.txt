@@ -1,0 +1,9 @@
+ℹ [1502/1652] Replayed Belay.Sqlite.Model.Programs.Scripts.Laws
+info: Belay/Sqlite/Model/Programs/Scripts/Laws.lean:161:0: 'Belay.Sqlite.Model.Conformance.add_column_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [2020/2194] Replayed Belay.Sqlite.Model.Schema.Rows.SchemaPreservationLaws
+info: Belay/Sqlite/Model/Schema/Rows/SchemaPreservationLaws.lean:81:0: 'Belay.Sqlite.Model.TableExtends.keysValid' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [2022/2194] Replayed Belay.Sqlite.Model.Tooling.Conformance.Laws
+info: Belay/Sqlite/Model/Tooling/Conformance/Laws.lean:10:0: 'Belay.Sqlite.Model.Conformance.rollback' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Belay/Sqlite/Model/Tooling/Conformance/Laws.lean:11:0: 'Belay.Sqlite.Model.Conformance.statement_atomicity' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Belay/Sqlite/Model/Tooling/Conformance/Laws.lean:12:0: 'Belay.Sqlite.Model.Conformance.constraint_rollback' depends on axioms: [propext, Classical.choice, Quot.sound]
+Build completed successfully (4085 jobs).
