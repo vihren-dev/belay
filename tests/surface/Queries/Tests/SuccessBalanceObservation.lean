@@ -1,4 +1,5 @@
 import SuccessBalanceSubqueries
+import SuccessBalanceDispatch
 
 /-! Observation part of the corrected balance example, compiled by the surface success test. -/
 
@@ -131,17 +132,31 @@ theorem guard_holds (db : Database) (position index : Nat) (table : CatalogTable
     (guard_statement db position index table cell found notTable notView column atIndex)
   have calm := guard_calm position index table cell
   have context := Connection.queryContext_calm db.raw.connection [] query queries calm
+  let ctx := db.raw.connection.queryContext [] query queries
+  let src : Resolved.SourceRows := {rows := [[]], width := 0, fault := .none}
+  have quiet : ∀ row ∈ [] :: src.rows, ∀ e ∈ query.expressions,
+      (e.evaluate ctx row).2 = .none := by
+    intro row member e inside
+    have empty : row = [] := by simpa [src] using member
+    subst row
+    exact faultless e inside
+  let present := query.runOn 0 counters [] db.raw queries
+  have clean := Resolved.Query.run_of_faultless ctx (query := query) rfl rfl rfl
+    calm.query_plain quiet rfl
+  have raw : present = some (src, ⟨query.results ctx src.rows, .none, false, false⟩) := by
+    change some (src, query.run ctx src.rows) = _
+    rw [clean]
+  have dispatch : query.nestedAnswer queries ctx db.raw none present = none := by
+    rw [raw]
+    exact guard_dispatch position index table cell db.raw _
+      (db.raw.table_of_findTable _ _ _ found) ctx _ rfl
   have ready := Connection.SelectReady.of_faultless db.raw.connection [] calm rfl
     (Resolved.Query.bindWindow_literal _ _ rfl rfl) (Resolved.Query.source_none _ _ _ rfl) (by simp)
-    (fun row member expression inside => by
-      have empty : row = [] := by simpa using member
-      subst empty
-      rw [← context]
-      exact faultless expression inside) rfl rfl
+    (context ▸ quiet) rfl rfl dispatch
   refine ⟨inner, ?_⟩
   rw [Holds.iff_of_outputOn output, resolvedStepOutput_select_unordered none 0 _ _
     (by simp [statementClock, calm.readsClock]) ready
-    (Resolved.Query.permittedOn_of_plain rfl rfl) rfl rfl rfl,
+    (Resolved.Query.permittedOn_of_plain rfl rfl dispatch) rfl rfl rfl,
     Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
   unfold Resolved.Query.rowOutput
   simp [Output.hasRows_bag, Resolved.filtered]

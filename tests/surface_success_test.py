@@ -103,7 +103,8 @@ def test_guide_balance_success_derives_schema_and_numeric_bounds(runtime_root: P
     proof modules as a fresh consumer, then audit the final theorem's transitive axioms."""
     setup_path = module_setup(runtime_root, tmp_path)
     setup = json.loads(setup_path.read_text())
-    for suffix in ("Syntax", "Resolution", "ResolveGuard", "Subqueries", "Observation", "Schema",
+    for suffix in ("Syntax", "Resolution", "ResolveGuard", "Subqueries", "Expansion", "Dispatch",
+                   "Observation", "Schema",
                    "Missing", "Success", ""):
         name = "SuccessBalance" + suffix
         setup["name"] = name
