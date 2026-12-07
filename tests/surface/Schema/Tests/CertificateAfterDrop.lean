@@ -85,6 +85,7 @@ theorem obligations : certificate.Obligations runContext lookupStatement start d
     simp [statementClock, calm.readsClock, calm.counterReads, ReadCertificate.query,
       Resolved.Query.simpleTable_checks parameters present calm, Resolved.Query.outputOn,
       dispatchedEffect, queryEffect, Output.ofResults_singleton, Bags.Ranked.canon_canon, Output.bag]
+    rw [Resolved.Query.nestedAnswer_nil _ _ _ _ _ rfl]
   obtain ⟨names, state, first⟩ := ReadAnalysis.resolvesOriginal (resolvesTo_sound resolves_before).choose_spec analysis
   refine ⟨scans certificate_valid _ first, ?_⟩
   obtain ⟨after, found⟩ := resolvesTo_sound resolves_after
