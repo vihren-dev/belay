@@ -1,7 +1,7 @@
 # ADR 0035, slice 4 changed claims
 
 This implementation record of 2026-12-07 compares public outputs for the slice 4
-dispatch under review. The final table records three refusals that block the switch.
+dispatch under review. Each native comparison uses SQLite 3.51.0.
 
 ## A scalar read in the deciding aggregate
 
@@ -88,7 +88,7 @@ second run.
 The expression read is fixed in each query. The outer aggregate observes
 the order in which it receives the rows.
 
-## Refusals outside the accepted classes
+## Aggregate reads with insufficient sample coverage
 
 Use the same two integer rows, 1 and 2, in table t(x INTEGER). Each query
 below has two native results on those rows. The slice 3 public output is exact
@@ -109,5 +109,58 @@ GROUP BY and no HAVING. This excludes the first two samples. In the third
 query, the outer sum prevents the total-leaf readiness test from returning
 a definite success. The two integers sum to 3 in either order. The filter
 can instead discard both rows, in which case SQLite returns one NULL row.
-These observations concern SQL-reachable queries with successful native
-endings. A decision on the three refusals is pending.
+Both coverage gaps leave the public output unmodeled.
+
+## A scalar predicate can change an overflow into a successful result
+
+Run the setup once. Run the SELECT in the default configuration, then set
+`PRAGMA reverse_unordered_selects=ON` on the same connection and repeat it.
+
+```sql
+CREATE TABLE t(x INTEGER);
+INSERT INTO t VALUES (1),(2);
+CREATE TABLE u(x INTEGER);
+INSERT INTO u VALUES (9223372036854775807),(1);
+SELECT sum(x) FROM u WHERE (SELECT group_concat(x) FROM t)='1,2';
+```
+
+| Scan order | SQLite 3.51.0 | Slice 3 public output | Trial public output |
+| --- | --- | --- | --- |
+| Default | integer overflow, primary code 1 | error 1 | error 1 |
+| Reversed | one NULL row | error 1 | error 1 |
+
+The model columns report the public answer on the same stored rows. In the
+default scan order the predicate keeps both rows of u. Their sum overflows.
+The reversed scan produces '2,1', so the predicate drops both rows.
+SQLite returns NULL for the empty aggregate input. The trial dispatcher
+retains a raw error before it checks whether the scalar observation is fixed.
+Thus the unconditional error claim blocks the dispatch switch.
+
+## Frozen controls with a permitted sample
+
+* In v59, table t has columns (id INTEGER PRIMARY KEY, c TEXT COLLATE NOCASE,
+  r TEXT COLLATE RTRIM, n, g INTEGER). Its rows are (1,'acme','x',1,1),
+  (2,'ACME','x ',1.0,1), (3,'beta','y',2,2), (4,'Beta','y  ',2.0,2),
+  (5,'a','z',3,3) and (6,'A','z',3,3).
+  `SELECT DISTINCT c,(SELECT 1) FROM t` was unmodeled. The trial permits the
+  bag ('acme',1), ('beta',1), ('a',1). SQLite returns those rows in stored
+  order. With `CREATE INDEX ix ON t(c COLLATE NOCASE,c COLLATE BINARY)`,
+  SQLite returns ('A',1), ('ACME',1), ('Beta',1).
+* In v60, t(x TEXT COLLATE NOCASE) contains 'a' and 'A'.
+  `SELECT (SELECT DISTINCT x FROM t)` was unmodeled. The trial permits the
+  sample 'a'. SQLite returns 'a' on the table scan and 'A' with
+  `CREATE INDEX ix ON t(x COLLATE NOCASE,x COLLATE BINARY)`.
+
+## Public laws in the trial
+
+| Declaration | Change in scope or conclusion |
+| --- | --- |
+| `Query.meaning`, `Query.permittedOn_sound` | On a selected expression root the public meaning uses the root's shared reads. Every returned permitted sample has a witness in that meaning. |
+| `Query.meaning_iff`, `Query.meaning_of_noneFails`, `Query.mem_possibleResults_iff_meaning`, `LinkedRoot.queryMeaning_iff` | The conclusions about the block or structural meaning require dispatch to select that meaning. |
+| `runScriptPermits_of_check`, `runScriptPermits_of_expressionCheck` | The structural certificate rule requires the structural branch. A checked expression certificate on the expression branch gives a permitted canonical ranking when its reads succeed. |
+| `Query.nestedAnswer_nil` | An empty body list gives block dispatch in a context with empty inherited aggregate slots. The ordinary statement context has empty slots. |
+| `Query.nestedAnswer_agrees`, `Query.possibleOn_agrees`, `Query.permittedOn_agrees` | Agreement on all sources of the query and each body still suffices for both database origins. |
+| `whereOne_claims`, `customersWhere_returns` | The trial fixtures use block dispatch for a root without readers or plain scans for the bodies. The old unconditional fixtures can claim exact rows for a varying scalar. |
+
+The full development build of the trial succeeds. Fixture integration and
+review of the switch remain open.
