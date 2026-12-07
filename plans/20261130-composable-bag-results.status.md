@@ -11,9 +11,11 @@ owner decision on this layout, the owner's acceptance of the second amendment of
 and the owner decision on group S02: compiled code now tests query claims with three-valued tests
 that are exact on listed outputs, and has no `Decidable` instance. The owner decided on
 2026-12-02 to stop after slice 2, and on 2026-12-05 to continue with slices 3 and 4. Slice 3
-and the first stage of slice 4 are complete as local commits on top of pull request 525. The
-second stage of slice 4 (completeness) is open. The amendment of D11 of 2026-12-07 for the
-two stages awaits the owner's acceptance.
+and both stages of slice 4 are complete in pull requests 532 (model) and 533 (judge) on top of
+pull request 525. The second stage has the Complete theorem and a listing of the alternatives
+that is exact where the lister returns a list and is bounded by a work budget. Outstanding for
+slice 4: the owner's acceptance of the amendment of D11 of 2026-12-07 for the two stages, the
+owner decision on the bounded listing against the text of D11, and issues 530 and 531.
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module),
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/` (new in slice 1),
@@ -848,6 +850,16 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   - Maintained Lean code, scc 3.7.0, local count: packages +980, tests +65.
   - Open: the owner decision on a bounded listing against the text of D11, and the text of
     the ADR for it.
+  - Checks at the end of the slice, on the tree with the model commits below the four judge
+    commits: `just test-full` passed in its second run. In the first run,
+    `tests/conformance_generation_test.py::test_stateful_modes[True]` exceeded its limit of
+    120 seconds while other test groups ran; the other 87 tests of its group passed.
+    `just verdict` passed with `integrity/judge.lock.json` unchanged: 5,822 AGREE, 2,104
+    MODEL_UNSUPPORTED, no DISAGREE. The mutant test
+    `tests/conformance_query_feature_mutants_test.py::test_every_subquery_mutant_changes_a_verdict`
+    ran on the host; its result is pending until the daily CI run.
+  - Milestone row in `docs/development/lean-simplification-goal.md`: packages 96,547, tests
+    24,203, other 572, total 121,322 (local count).
 
 ## Correction of ADR 0035 D3
 
