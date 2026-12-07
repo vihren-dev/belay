@@ -10,13 +10,14 @@ set_option doc.verso true
 /-! Soundness and absence of permitted samples for SELECT statements. -/
 namespace Belay.Sqlite.Model
 open Belay.Sqlite.Model.Bags
-/-- If the expression dispatcher supplies an unlisted sample, the root meaning permits its
+/-- If the expression dispatcher supplies a sample with any listing tag, the root meaning permits its
 ranking. The guards give total reads and a ranked sample run. Apply the root soundness law
 to the valid sample. The group rows arrange this ranking in their sample order. -/
 theorem Resolved.ExpressionRoot.meaning_of_answer {q : Resolved.Query}
     (p : Resolved.ExpressionRoot q) (ctx : Resolved.EvalContext) (db : Database)
     (initial : Option Database) (present : Option (Resolved.SourceRows × Resolved.QueryRun))
-    {r : Resolved.NestedResult} (answer : p.answer ctx db initial present = some (.rows r none)) :
+    {r : Resolved.NestedResult} {listed : Option (List (Ranked (List Value)))}
+    (answer : p.answer ctx db initial present = some (.rows r listed)) :
     p.meaning ctx db initial r.ranked := by
   unfold Resolved.ExpressionRoot.answer at answer
   dsimp only at answer

@@ -12,7 +12,7 @@ namespace Belay.Sqlite.Model
 
 /-- The output of a resolved SELECT at the supplied clock, counters, bindings and database.
 A linked refusal gives an unmodeled output. A definite linked failure gives its error.
-A successful linked answer gives its single ranking or a permitted sample. For block
+A successful linked answer gives its listed rankings or a permitted sample. For block
 dispatch, {name}`queryEffect` selects the error, {name}`Resolved.Query.permittedOn` gives
 the sample, or {name}`Resolved.Query.possibleOn` supplies the listing. For example, a
 single literal row has one ranking. Use an empty list for a statement without subqueries. -/

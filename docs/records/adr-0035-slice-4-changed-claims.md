@@ -211,3 +211,10 @@ returns (9,1) and (3,1) in written term order. Both rows have sort key 1.
 | `SELECT 3 IN (SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1) ORDER BY k LIMIT 1)` | (0) | unmodeled | (0) |
 | `SELECT o.g,(SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1) WHERE k=o.g ORDER BY k) FROM o` | (1,9), (2,NULL), (1,9) | unmodeled | (1,9), (2,NULL), (1,9) |
 | `SELECT o.g,3 IN (SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1) WHERE k=o.g ORDER BY k LIMIT 1) FROM o` | (1,0), (2,0), (1,0) | unmodeled | (1,0), (2,0), (1,0) |
+
+## Listed results in a linked answer
+
+| Law | Previous statement | New statement | Reason |
+| --- | --- | --- | --- |
+| `Resolved.Query.outputOn_nested` | A linked answer with ranking `r` gives `Output.rows r.canon`. | A linked answer with rankings `rs` gives `Output.ofResults rs`. | The payload carries a list. A structural answer supplies the singleton containing its canonical ranking. |
+| `Resolved.ExpressionRoot.meaning_of_answer` | If the dispatcher returns an unlisted sample, the meaning permits the sample ranking. | For any listing tag, if the dispatcher returns a sample, the meaning permits the sample ranking. | Sample validity holds independently of the listing. |

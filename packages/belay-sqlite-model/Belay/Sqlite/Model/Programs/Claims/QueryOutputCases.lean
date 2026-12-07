@@ -14,8 +14,8 @@ has the following output.
 
 * An uncertain ending gives an unmodeled output.
 * A window mismatch, an overflow, or a failing function gives its primary error code.
-* A listed ranking gives its canonical rows.
-* Without a listed ranking, the permitted output carries the canonical sample groups.
+* Listed rankings give the output of {name}`Output.ofResults` on that list.
+* Without a listing, the permitted output carries the canonical sample groups.
 
 The hypothesis excludes block dispatch. The proof unfolds the effect, the permitted
 sample and the listing on the same linked answer. -/
@@ -28,13 +28,13 @@ theorem Resolved.Query.outputOn_nested (q : Resolved.Query) (clock : Int) (count
       | .mismatch => Output.error ExecutionError.datatypeMismatch.primaryCode
       | .overflow => Output.error ExecutionError.integerOverflow.primaryCode
       | .function => Output.error ExecutionError.functionError.primaryCode
-      | .rows _ (some ranked) => Output.rows ranked.canon
+      | .rows _ (some rs) => Output.ofResults rs
       | .rows sample none => Output.permitted (Bags.Ranked.canon (sample.groups.map
         Bags.Bag.ofList)) := by
   cases answer with
   | rows sample listing =>
     cases listing <;> simp [Resolved.Query.outputOn, dispatchedEffect, Resolved.Query.permittedOn,
-      Resolved.Query.possibleOn, selected, Output.ofResults_singleton, Bags.Ranked.canon_canon]
+      Resolved.Query.possibleOn, selected]
   | refused =>
     simp [Resolved.Query.outputOn, dispatchedEffect, Resolved.Query.permittedOn,
       Resolved.Query.possibleOn, selected]

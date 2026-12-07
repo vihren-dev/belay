@@ -8,7 +8,7 @@ open Bags
 
 /-- The extra answer for a linked SELECT. A refusal overrides the present run. A definite
 error or result applies when the present evaluator has no answer. A successful result
-keeps the sample rows for prediction and the optional single ranking for the public output. -/
+keeps the sample rows for prediction and the optional list of canonical rankings for the public output. -/
 inductive NestedAnswer where
   /-- A choice can affect the ending. -/
   | refused
@@ -18,8 +18,8 @@ inductive NestedAnswer where
   | mismatch
   /-- A scalar function fails. -/
   | function
-  /-- The sample succeeded. An absent ranking calls for a permitted output. -/
-  | rows (sample : NestedResult) (listed : Option (Ranked (List Value)))
+  /-- The sample succeeded. An absent list calls for a permitted output. -/
+  | rows (sample : NestedResult) (listed : Option (List (Ranked (List Value))))
 
 /-- The block evaluator already handles a SELECT without linked sources or DISTINCT
 when its subqueries pass the fallible-call check. An empty subquery list always uses
@@ -44,7 +44,7 @@ def Query.structuralAnswer (q : Query) (subs : List Query) (ctx : EvalContext) (
   match ending with
   | .done =>
     let sample ← root.run ctx db initial root.tree.sample
-    return .rows sample (root.onlyRanking ctx db initial)
+    return .rows sample ((root.onlyRanking ctx db initial).map fun r => [r.canon])
   | .mismatch => return .mismatch
   | .overflow _ => return .overflow
   | .function => return .function

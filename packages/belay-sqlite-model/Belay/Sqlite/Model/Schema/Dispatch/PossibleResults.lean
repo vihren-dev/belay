@@ -12,8 +12,8 @@ group a bag of rows, and gives every result that a window cuts out of the groups
 
 namespace Belay.Sqlite.Model
 
-/-- The listed rankings of a SELECT statement. A linked result with a single ranking gives
-a singleton list with that canonical ranking. Other linked answers give no list. For a block
+/-- The listed rankings of a SELECT statement. A linked answer with a list supplies
+its canonical rankings. Other linked answers give no list. For a block
 with source rows and a bound window, use {name}`Resolved.Query.possibleResults`.
 For example, a single literal row has one ranking. Omit the initial database outside a
 two-state observation. -/
@@ -23,7 +23,7 @@ def Resolved.Query.possibleOn (query : Resolved.Query) (clock : Int) (counters :
   let context := Resolved.statementContext clock counters parameters database subqueries initial
   let ran := query.runOn clock counters parameters database subqueries initial
   match query.nestedAnswer subqueries context database initial ran with
-  | some (.rows _ (some ranking)) => some [ranking.canon]
+  | some (.rows _ (some rankings)) => some rankings
   | some .refused | some .overflow | some .mismatch | some .function
   | some (.rows _ none) => none
   | none => (query.source context database initial).bind fun source =>

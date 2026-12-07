@@ -11,7 +11,7 @@ namespace Belay.Sqlite.Model
 open Belay.Sqlite.Model.Bags
 
 /-- The sample ranking of a statement with a permitted output.
-For a linked result without a single ranking, use the canonical groups of the nested sample.
+For a linked result without a listing, use the canonical groups of the nested sample.
 For a block, use {name}`Resolved.Query.rankedRun` with the default certificate when
 {name}`Resolved.Query.coveredWith` covers the statement, readiness gives
 {name}`Resolved.Readiness.noneFails`, and {name}`Resolved.Query.listable` is false.
