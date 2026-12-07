@@ -783,6 +783,33 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     `just test-nix` passed (98 tests) and `just test-scheduled-checks` passed.
   - Maintained Lean code at the end of the slice, scc 3.7.0, local count: packages 94,383,
     tests 23,967, other 572, total 118,922 (end of slice 3: 116,055).
+- 2026-12-07, slice 4, stage 2, first part (local commits on top of the judge commits of
+  pull request 533; pull requests 532 and 533 hold slice 3 and stage 1):
+  - `ExpressionRoot.complete`: under `ExpressionRoot.Success`, each ranking that
+    `ExpressionRoot.meaning` permits has a valid certificate whose run ends with `.done`, has
+    a ranking and gives the same canonical ranking. The law also covers a root without
+    readers. `ExpressionRoot.check_complete` is the completeness half of Level 1.
+  - `ExpressionRoot.Success` says that each valid certificate succeeds and that each valid
+    table gives successful reads on all enclosing rows. `ExpressionRoot.success_of_readiness`
+    proves it from the two tests of the permitted-sample branch of the dispatcher
+    (`totalReads`, readiness `some .done`). Thus each statement with a permitted output of
+    stage 1 has both laws without a new test.
+  - The proof collects the finite set of enclosing rows that one derivation reads, makes one
+    table entry for each distinct key by height, and keeps the sample at all other keys.
+  - Kernel examples in `tests/surface/Queries/Tests/ExpressionCompleteCases.lean` and
+    `ExpressionSharedCompleteCases.lean`: `SELECT (SELECT group_concat(x) FROM t)` on rows 1, 2
+    permits `1,2` and `2,1`, each with a passing certificate; the tied scalar permits 9 and
+    3; for the correlated scalar and the correlated `IN` of corpus 61, two outer rows with
+    the same key get the same answer in each permitted ranking; an independent tied scalar
+    that two outer rows read does not permit 9 on one row and 3 on the other.
+  - No definition that the runner evaluates changed. The meaning, the dispatcher, the public
+    outputs, the finder, the judge and the corpora are unchanged.
+  - Tests of the commits: `tests/model_bag_axioms_test.py`,
+    `tests/surface_expression_completeness_test.py`, `tests/model_bag_imports_test.py`,
+    `tests/model_finder_imports_test.py`, `tests/model_run_imports_test.py`. They ran; the
+    results are pending until the Nix checks of CI report after the push.
+  - Maintained Lean code, scc 3.7.0, local count: packages +1,184, tests +171.
+  - Open in stage 2: the exact listing of alternatives for these roots (issue 531).
 
 ## Correction of ADR 0035 D3
 
