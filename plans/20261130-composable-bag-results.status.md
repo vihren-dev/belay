@@ -10,8 +10,10 @@ file puts the authored cases in it, but the authored cases are in the model work
 owner decision on this layout, the owner's acceptance of the second amendment of D9 (2026-12-04),
 and the owner decision on group S02: compiled code now tests query claims with three-valued tests
 that are exact on listed outputs, and has no `Decidable` instance. The owner decided on
-2026-12-02 to stop after slice 2, and on 2026-12-05 to continue with slices 3 and 4. Slice 3 is
-in progress as local commits on top of pull request 525.
+2026-12-02 to stop after slice 2, and on 2026-12-05 to continue with slices 3 and 4. Slice 3
+and the first stage of slice 4 are complete as local commits on top of pull request 525. The
+second stage of slice 4 (completeness) is open. The amendment of D11 of 2026-12-07 for the
+two stages awaits the owner's acceptance.
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module),
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/` (new in slice 1),
@@ -715,8 +717,10 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     This is narrower than D1.
   - Done, M5a: the decidable test `ExpressionRoot.totalReads` with its law for every valid
     table, and `ExpressionRoot.readiness` with `readiness_run`
-    (`Schema/Dispatch/ExpressionReadiness.lean`). A body with a derived source inside does not
-    pass the test; an example is `SELECT (SELECT v FROM (SELECT 1 AS v))`.
+    (`Schema/Dispatch/ExpressionReadiness.lean`). At M5a, a body with a derived source inside
+    did not pass the test; an example is `SELECT (SELECT v FROM (SELECT 1 AS v))`. The entry
+    "the literal UNION ALL gap" below changes this for bodies with sorted literal UNION ALL
+    terms.
   - Done, M6 (finder part): `ExpressionRoot.findCertificate`
     (`Queries/Steps/Finders/ExpressionFinder.lean`) tries the sample, then entries for shared
     keys, each with the Level 1 check under one budget.
@@ -733,7 +737,8 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     `tests/surface_claims_test.py`, `tests/model_bag_axioms_test.py`,
     `tests/model_bag_imports_test.py`, `tests/conformance_permitted_results_test.py`,
     `tests/conformance_nested_results_test.py`, and the mutant test
-    `tests/conformance_query_mutants_test.py -k outer_row_dropped`.
+    `tests/conformance_query_feature_mutants_test.py::test_every_subquery_mutant_changes_a_verdict`
+    (the group of the mutant `outer_row_dropped`).
   - Decisions of the integrator that await the owner's confirmation: wrong exact claims on
     aggregates that read their input in scan order become permitted or unmodeled (for
     example `SELECT (SELECT group_concat(x) FROM t)`); the wrapped sum with a mixed-order
@@ -753,15 +758,21 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   - Done, the judge part: corpus 61 with four authored cases (a scalar and an `IN` subquery
     over a tie, correlated and uncorrelated), their claims and the judge lock
     (`conformance/authored_expression_results.py`, `conformance/expression_result_evidence.py`,
-    `tests/conformance_nested_results_test.py`).
+    `tests/conformance_nested_results_test.py`). These files are in the judge commits
+    "test: record tied expression subquery results in corpus 61" and "refactor: share the
+    corpus part for tied expression reads". The judge commits of slices 3 and 4 are above all
+    model commits, so a model revision does not contain corpus 60 or corpus 61.
   - Done, fixtures after the dispatch switch: `S6RulesQueryPattern.lean`,
     `CertificateAfterDrop.lean` and `SuccessBalanceObservation.lean` apply the laws with their
     new premises; the second copy of `statementContext_aggregates` is removed.
-  - Checks of the slice end at commit `af1c9137`: `just test-full` passed, and `just verdict`
-    passed with 5,822 AGREE, 2,104 MODEL_UNSUPPORTED and no DISAGREE; the four records of
-    corpus 61 are AGREE. The test `test_stateful_modes[True]` of
+  - Checks of the slice end at commit `af1c9137`, which had the model and the judge commits
+    (the later change of the commit order kept the tree): `just test-full` passed, and
+    `just verdict` passed with 5,822 AGREE, 2,104 MODEL_UNSUPPORTED and no DISAGREE; the four
+    records of corpus 61 are AGREE. The test `test_stateful_modes[True]` of
     `tests/conformance_generation_test.py` failed two earlier runs on its limit of 120 seconds
-    for one Lean compile while other test groups ran; it passed when it ran alone.
+    for one Lean compile while other test groups ran; it passed when it ran alone. The Nix
+    result of the subquery mutant test for the slice end is pending: the mutant suites run in
+    CI each day and not on this machine.
   - Limitations kept or introduced: issues 530 and 531.
   - Open: completeness, the Level 1 completeness law and the exact listing for roots with
     expression readers; the text of the ADR for the staged slice (needs the owner's
