@@ -740,9 +740,10 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     rows are fixed; an error output needs fixed observations; the statement
     `SELECT 7 UNION ALL SELECT count((SELECT 1 LIMIT ?)) FROM u a, u b WHERE json_valid('0')
     HAVING 0 LIMIT 1` without a binding loses its exact row 7.
+  - Done, M8: removed the Lean realizability experiment (253 code lines). Its findings name
+    the revision and command for replay. The native experiment stays available.
   - Open in the slice: completeness and the Level 1 completeness law for roots with
-    expression readers, and the exact listing that needs them; the deletion of
-    `experiments/realizable-results/lean/`; the judge cases; the checks of the slice end.
+    expression readers, and the exact listing that needs them; the judge cases; the checks of the slice end.
   - Maintained Lean code, scc 3.7.0, local count: packages 94,245, tests 23,764, other 825,
     total 118,834 (end of slice 3: 116,055).
 ## Correction of ADR 0035 D3

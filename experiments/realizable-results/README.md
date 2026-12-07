@@ -23,8 +23,8 @@ A and B together bound the meaning from above for the steps that they cover.
 
 ### A: the theorem holds for the fragment, at a small cost
 
-[`lean/`](lean/NOTES.md) proves, over the bag module of the model and with the three standard
-axioms only:
+The Lean experiment proved the following results over the bag module of the model. The proofs
+used only the three standard axioms.
 
 - **One block** (WHERE, ORDER BY, OFFSET, LIMIT): the lists that the meaning permits are
   exactly the outputs of the list evaluator on the permutations of the table
@@ -120,7 +120,12 @@ report is correct, and the model permits these results on purpose.
 
 ## How to run
 
-- Lean: `experiments/realizable-results/lean/build.sh`. It needs the built model package.
+- To replay the Lean proofs, use revision `bb0eb4de6fdb8b90388de115e32278f63178c095`.
+  At that revision, build the model package. From the repository root, run
+  `experiments/realizable-results/lean/build.sh "$(mktemp -d)"`. This was the last revision
+  before removal. The script compiled Lists, Block, Nested and Counterexample, then checked
+  `Axioms.lean`. The nine theorem reports used only `propext`, `Classical.choice` and
+  `Quot.sound`.
 - Native: `cd experiments/realizable-results/native && python3 steer.py`.
 
 The results here are from local runs. They are not evidence in the sense of ADR 0011.
