@@ -37,8 +37,10 @@ passes and {lit}`SELECT group_concat(x) FROM t` fails. -/
 def Query.ignoresRowOrder (q : Query) : Bool :=
   !q.aggregate && q.groupBy.isEmpty && q.distinct.isNone
 
-/-- The existing evaluator gives records that no row order changes. Each subquery passes
-{name}`Query.ignoresRowOrder`, so each nested result is one certain bag of rows. The root
+/-- The existing evaluator builds records that no row order changes. Each subquery passes
+{name}`Query.ignoresRowOrder`, which tests how the block builds its records before the
+window. A window can still change which rows reach the parent, and
+{name}`Query.readyWith` tests that separately. The root
 passes that test, or it is listable on the present source rows ({name}`Query.listableOn`).
 For example, {lit}`SELECT count(*) FROM t a JOIN (SELECT id FROM t) b ON a.id = b.id` passes
 and {lit}`SELECT group_concat(id) FROM (SELECT id FROM t)` fails. -/
@@ -76,8 +78,9 @@ for an aggregate over rows whose order SQLite does not promise. When
 {name}`Query.linkedAnswer` gives no answer, the existing evaluator therefore answers only a
 statement that {name}`Query.usesBlock` accepts, one that passes {name}`Query.orderFixed`,
 or one whose link has a single ranking ({name}`LinkedRoot.onlyRanking`).
-Every other statement is refused. For example,
-{lit}`SELECT json_group_array(id) FROM (SELECT id FROM t)` is refused.
+Every other statement is refused. For example, when {lit}`t` holds the IDs 1 and 2,
+{lit}`SELECT json_group_array(id) FROM (SELECT id FROM t)` is refused: the two orders give
+different arrays, and the link gives no exact answer for this aggregate.
 Use no initial database for a single-state query. -/
 def Query.structuralAnswer (q : Query) (subs : List Query) (ctx : EvalContext) (db : Database)
     (initial : Option Database) (present : Option (SourceRows × QueryRun)) : Option NestedAnswer :=

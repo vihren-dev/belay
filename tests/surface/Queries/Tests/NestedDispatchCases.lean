@@ -123,9 +123,8 @@ is a permitted sample, and the certificate check accepts both concatenations. -/
 example :
     (let db := db! r"CREATE TABLE t(id INTEGER,x INTEGER);
        INSERT INTO t VALUES (1,3),(2,1),(3,2),(4,1);"
-     match output db (sql "SELECT group_concat(id) FROM (SELECT id,x FROM t ORDER BY x)") with
-     | some (.permitted _) => true
-     | _ => false) = true := by decide +kernel
+     (output db (sql "SELECT group_concat(id) FROM (SELECT id,x FROM t ORDER BY x)")).any
+       Model.Output.isPermitted) = true := by decide +kernel
 
 /-- A fallible JSON call on valid input supplies the exact integer to its parent. -/
 example : (output nums (sql "SELECT x FROM (SELECT json_extract('1','$') AS x)") ==

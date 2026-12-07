@@ -141,3 +141,39 @@ SQLite in stored order. Exchanging the last two rows gives integer overflow.
 The block run reports a function error on the original data. The valid linked runs
 end in a function error and an aggregate overflow. Both statements now refuse.
 These queries witness the dispatch premise of `Resolved.Query.outputOn_function`.
+
+## Exact block results that became samples or refusals (issue 494)
+
+The block evaluator read each nested result as one list. It gave one exact result
+for an aggregate whose value depends on an order that SQLite does not fix.
+Dispatch now gives such a statement to the linked answer and refuses it when the
+link has no answer. Let `t(id, x)` contain (1,3), (2,1), (3,2) and (4,1).
+
+| SQL | SQLite 3.51.0 | Before | Now |
+| --- | --- | --- | --- |
+| `SELECT group_concat(id) FROM (SELECT id,x FROM t ORDER BY x)` | 2,4,3,1 | Exact 2,4,3,1 | Sample; the check also accepts 4,2,3,1 |
+| `SELECT group_concat(id) FROM (SELECT id FROM t)` | 1,2,3,4 | Exact 1,2,3,4 | Sample |
+| `SELECT json_group_array(id) FROM (SELECT id FROM t)` | [1,2,3,4] | Exact [1,2,3,4] | Unmodeled |
+| `SELECT group_concat(a.id) FROM t a JOIN (SELECT id FROM t) b ON a.id=b.id` | 1,2,3,4 | Exact 1,2,3,4 | Unmodeled |
+
+The change is conservative for two statements whose result no order changes.
+Store 1 and 2 in `t(x)`.
+
+| SQL | SQLite 3.51.0 | Before | Now |
+| --- | --- | --- | --- |
+| `SELECT sum(1) FROM (SELECT group_concat(x) AS s FROM t)` | 1 | Exact 1 | Unmodeled |
+| `SELECT json_group_array(id) FROM (SELECT id FROM t ORDER BY id)` on the four rows above | [1,2,3,4] | Exact [1,2,3,4] | Unmodeled |
+
+## A NULL alternative that SQLite cannot return
+
+Store 1 and 2 in `t(x)` and the maximum integer and 1 in `u(x)`.
+
+```sql
+SELECT 1 FROM (SELECT group_concat(x) FROM t)
+UNION ALL SELECT sum(x) FROM u LIMIT 1;
+```
+
+SQLite returns 1. The sum over `u` can only overflow. The previous output was a
+choice between a NULL row and 1. The NULL row was the placeholder of the failed
+sum in the block evaluator. The statement and its two forms with `WHERE 1` and
+`WHERE s=s` are now unmodeled.
