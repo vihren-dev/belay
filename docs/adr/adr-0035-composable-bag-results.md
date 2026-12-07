@@ -852,7 +852,7 @@ keeps its output of today until slice 4. So each query has the theorems of D1 be
 form changes.
 
 **Amendment of 2026-12-07 for the stages of slice 4.** It awaits the owner's acceptance. Slice 4
-lands in two stages, and the first stage is in the tree.
+lands in two stages, and both stages are in the tree.
 
 - *Stage 1.* A root with expression subqueries gets its meaning over shared reads. A subquery
   that reads no enclosing cell has one permitted answer for all enclosing rows. A subquery
@@ -867,23 +867,30 @@ lands in two stages, and the first stage is in the tree.
   gives a permitted output with the sample when the reads are total, the readiness check gives
   a successful end, the run has a ranking and the admission tests pass. Otherwise the output is
   unmodeled. The write paths of D5 keep their raw contexts and their refusals.
-- *Stage 2.* The Complete theorem, the completeness half of Level 1 and the exact listing of
-  the alternatives for these roots. Until stage 2, the permitted output of such a root gives
-  the sample and no listing of the alternatives.
+- *Stage 2.* The Complete theorem, the completeness half of Level 1 and a listing of the
+  alternatives for these roots. Before stage 2, the permitted output of such a root gave the
+  sample and no listing of the alternatives. The listing of stage 2 is exact where the lister
+  returns a list: a result is in the list exactly when the meaning permits it. The lister
+  returns no list when the alternatives exceed a work budget of 4,096 units or the root has
+  a shape that the lister does not cover. The output then stays the permitted sample. The
+  text of this slice above asks for an exact listing without a bound, so the bound is an
+  open owner decision.
 - *Exception to the paragraph above.* That paragraph requires the theorems of D1 for a query
   before its output form changes. For stage 1, the output form of a root with expression
   subqueries changes with the Sound and Sample theorems only. The Complete theorem stays a
   requirement of slice 4, in stage 2.
 
 Examples with SQLite 3.51.0. On `t(x)` with the rows 1 and 2, `SELECT (SELECT group_concat(x)
-FROM t)` gives `1,2` or `2,1` by the scan order; the output was the exact row `1,2` and is now
-a permitted output with the sample `1,2`. `SELECT (SELECT v FROM (SELECT 9 AS v, 1 AS k UNION
-ALL SELECT 3, 1) ORDER BY k)` gives 9; the output was unmodeled and is now a permitted output
-with the sample 9, and Level 1 accepts 3. On `t(g, v)` with the rows `(1, 9)` and `(1, 3)`,
+FROM t)` gives `1,2` or `2,1` by the scan order; the output was the exact row `1,2`, became
+a permitted output with the sample `1,2` in stage 1, and is the list of `1,2` and `2,1` in
+stage 2. `SELECT (SELECT v FROM (SELECT 9 AS v, 1 AS k UNION ALL SELECT 3, 1) ORDER BY k)`
+gives 9; the output was unmodeled, became a permitted output with the sample 9 in stage 1,
+and is the list of 3 and 9 in stage 2. With eight rows in `t`, the first query has 8! orders:
+the output stays the permitted sample. On `t(g, v)` with the rows `(1, 9)` and `(1, 3)`,
 `SELECT (SELECT v FROM t ORDER BY g)` gives 9 or 3 by the indexes, and stays unmodeled: the
 admission tests do not accept a sample of a tied read on a table. The record
 `docs/records/adr-0035-slice-4-changed-claims.md` lists each changed output. Issues 530 and 531
-list the right outputs that stage 1 loses or weakens.
+list the right outputs that slice 4 loses or weakens.
 
 **Correction of 2026-12-02.** The DISTINCT test before slice 2
 (`Query.distinctCertain`) compares only the result rows of a class. It is not sufficient where

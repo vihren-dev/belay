@@ -120,10 +120,13 @@ report is correct, and the model permits these results on purpose.
 
 ## How to run
 
-- To replay the Lean proofs, use revision `bb0eb4de6fdb8b90388de115e32278f63178c095`.
-  At that revision, build the model package. From the repository root, run
-  `experiments/realizable-results/lean/build.sh "$(mktemp -d)"`. This was the last revision
-  before removal. The script compiled Lists, Block, Nested and Counterexample, then checked
+- To replay the Lean proofs, use the parent of the commit with the title "refactor: retire
+  the Lean realizability experiment" (pull request 532). A rebase changes the hash of that
+  parent, so find it by the title. Each revision of the main line before the merge of pull
+  request 532 also has the Lean files. At the parent revision, build the model package.
+  From the repository root, run
+  `experiments/realizable-results/lean/build.sh "$(mktemp -d)"`. The parent was the last
+  revision before removal. The script compiled Lists, Block, Nested and Counterexample, then checked
   `Axioms.lean`. The nine theorem reports used only `propext`, `Classical.choice` and
   `Quot.sound`.
 - Native: `cd experiments/realizable-results/native && python3 steer.py`.

@@ -656,7 +656,7 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   - Authored cases: corpus 60 with 15 cases (the nested LIMIT of issue 309 through a derived
     source, a CTE and a view, two nested limits, a certain UNION, an ordered derived source
     under `group_concat`, the failing derived source of D6 with LIMIT 1 and LIMIT 0, and five
-    intended refusals). Claims and the judge lock are in the judge commit `dbe145d7`.
+    intended refusals). Claims and the judge lock are in the judge change `qxroyltzmspp`.
   - Changed claims: `docs/records/adr-0035-slice-3-changed-claims.md` (the refusal laws read
     the dispatched answer; `Resolved.Query.outputOn_clean` gets the premise that dispatch
     selects the block evaluator, because the block can miss an error of a derived source;
@@ -678,19 +678,19 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     `tests/conformance_nested_results_test.py`, `tests/conformance_permitted_results_test.py`,
     `tests/mutant_guards_test.py`, and the named mutant test
     `tests/conformance_query_feature_mutants_test.py -k compound` (its two compound mutants
-    follow the choice-based compound rows, commit `3c4b9655`). Four surface fixtures follow
-    the new dispatch (commit `adcf4368`): two certificate proofs unfold the dispatched
+    follow the choice-based compound rows, change `mqooltmzrtru`). Four surface fixtures follow
+    the new dispatch (change `zostppkxpwoz`): two certificate proofs unfold the dispatched
     effect, the source agreement fixture imports the module that now holds
     `Query.possibleOn_agrees`, and the clock fixture compares two observations by kernel
     evaluation, because the kernel check of `rfl` on them exceeded its limit.
-    Two more fixtures (commit `d6ae7114`, `ApplicationWeakBridges` and
+    Two more fixtures (change `lwyoxwkymzym`, `ApplicationWeakBridges` and
     `ApplicationConstantClock`) use `decide +kernel` for the same reason: with `rfl`, the test
     `test_weak_query_translation_needs_frame_facts_to_become_a_simulation` passed its limit of
     120 s.
-  - Slice-end checks: `just test-full` passed on the tree of `adcf4368` with the two fixture
-    changes of `d6ae7114`, before the commits of slice 4
+  - Slice-end checks: `just test-full` passed on the tree of change `zostppkxpwoz` with the
+    two fixture edits of change `lwyoxwkymzym`, before the commits of slice 4
     (`/nix/store/w1msd7sz02h08k6hx9l9yyd0m199vg2g-belay-test-reports`); `just verdict`
-    passed at `3c4b9655` (`/nix/store/g2yg4152wyaqzcbgq5jpc668x5l73rfj-belay-verdict`;
+    passed at change `mqooltmzrtru` (`/nix/store/g2yg4152wyaqzcbgq5jpc668x5l73rfj-belay-verdict`;
     corpus 53: 161 AGREE, 17 unsupported; corpus 59: 24 and 15; corpus 60: 10 and 5; no
     DISAGREE). The later commits of the slice change only surface fixtures, which the
     verdict does not read.
@@ -767,7 +767,7 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   - Done, fixtures after the dispatch switch: `S6RulesQueryPattern.lean`,
     `CertificateAfterDrop.lean` and `SuccessBalanceObservation.lean` apply the laws with their
     new premises; the second copy of `statementContext_aggregates` is removed.
-  - Checks of the slice end at commit `af1c9137`, which had the model and the judge commits
+  - Checks of the slice end at change `plzsylskxxuq`, which had the model and the judge commits
     (after the later change of the commit order, the packages, the judge files and the tests
     are the same; the ADR, the milestone row, this file and review records differ):
     `just test-full` passed, and
