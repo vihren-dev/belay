@@ -1,8 +1,7 @@
 # ADR 0035, slice 4 changed claims
 
 This implementation record of 2026-12-07 compares public outputs for the slice 4
-dispatch under review. The last row of the WHERE predicate table raises an open
-decision about exact outputs.
+dispatch under review. The final table records three refusals that block the switch.
 
 ## A scalar read in the deciding aggregate
 
@@ -70,7 +69,8 @@ Use `CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (1),(2);`. SQLite
 The two predicates read the same scalar. Its two possible values exhaust the
 permutations of these two input rows. Both fail the comparison to 'never'.
 The working dispatcher applies the single-ranking test at the scalar body for
-both predicates. The last row is an open decision about the public claim.
+both predicates. Under decision 15, the permitted empty sample in the last row
+weakens the claim even though the final rows are fixed.
 
 ## Aggregate input order in the outer query
 
@@ -87,3 +87,27 @@ second run.
 
 The expression read is fixed in each query. The outer aggregate observes
 the order in which it receives the rows.
+
+## Refusals outside the accepted classes
+
+Use the same two integer rows, 1 and 2, in table t(x INTEGER). Each query
+below has two native results on those rows. The slice 3 public output is exact
+in each case. The trial switch refuses all three queries.
+
+| SQL | SQLite 3.51.0, default | SQLite, alternate scan | Slice 3 | Trial switch |
+| --- | --- | --- | --- | --- |
+| `SELECT (SELECT group_concat(x) FROM t HAVING count(*)>0)` | '1,2' | '2,1' | exact '1,2' | unmodeled |
+| `SELECT (SELECT group_concat(x) FROM t GROUP BY x>0)` | '1,2' | '2,1' | exact '1,2' | unmodeled |
+| `SELECT sum(x) FROM t WHERE (SELECT group_concat(x) FROM t)='1,2'` | 3 | NULL | exact 3 | unmodeled |
+
+For the first and third rows, set `PRAGMA reverse_unordered_selects=ON`.
+For the second row, create `CREATE INDEX by_group ON t((x>0), x DESC)` on
+the original setup. SQLite uses this covering index to read the single group.
+
+The trial admission test for a varying scalar aggregate requires an empty
+GROUP BY and no HAVING. This excludes the first two samples. In the third
+query, the outer sum prevents the total-leaf readiness test from returning
+a definite success. The two integers sum to 3 in either order. The filter
+can instead discard both rows, in which case SQLite returns one NULL row.
+These observations concern SQL-reachable queries with successful native
+endings. A decision on the three refusals is pending.
