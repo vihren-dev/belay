@@ -1,0 +1,6 @@
+Columns: before, run 1, run 2. File count: [37, 15, 14].
+^(?:namespace |end \S)  [140, 178, 52]
+^variable   [41, 90, 29]
+^(?:(?:public |meta )*import )  [78, 50, 32]
+^(?:open |set_option )  [36, 13, 12]
+^(?:module|(?:@\[expose\] )?public section|section|end)$  [0, 28, 32]

@@ -1,0 +1,175 @@
+{
+  "format_version": 1,
+  "entry": "InventoryFixture",
+  "lean_version": "4.34.1",
+  "complete": true,
+  "counts": {
+    "authored": 2,
+    "checked": 2,
+    "ordinary": 0,
+    "missing": 0,
+    "unclassified": 0,
+    "excluded": 3
+  },
+  "modules": [
+    {
+      "module": "InternalFixture",
+      "source": "/tmp/pytest-of-codex/pytest-4555/test_module_sections_and_priva0/InternalFixture.lean",
+      "source_sha256": "496d2efb4c3becdf37adfed4aac0537a6eca8c700b5610e6e5142ffeaf15801a",
+      "references_sha256": "2030bc07520b3015b04f7c0fe02b8255f1cdd1d223456b1cce0cf3a031e4e78f",
+      "checked_documentation_ranges": [],
+      "authored": [],
+      "excluded": [
+        {
+          "name": "_private.InternalFixture.0.internalHelper",
+          "kind": "definition",
+          "selection": [
+            2,
+            4,
+            2,
+            18
+          ],
+          "compiler_range": [
+            2,
+            0,
+            2,
+            23
+          ],
+          "compiler_recursion_helper": false,
+          "original_source_binder": true,
+          "documented": false,
+          "verso": false,
+          "reason": "module is private to the entry point"
+        },
+        {
+          "name": "internalApi",
+          "kind": "definition",
+          "selection": [
+            1,
+            11,
+            1,
+            22
+          ],
+          "compiler_range": [
+            1,
+            0,
+            1,
+            27
+          ],
+          "compiler_recursion_helper": false,
+          "original_source_binder": true,
+          "documented": false,
+          "verso": false,
+          "reason": "module is private to the entry point"
+        }
+      ],
+      "unclassified": [],
+      "counts": {
+        "authored": 0,
+        "checked": 0,
+        "ordinary": 0,
+        "missing": 0,
+        "unclassified": 0,
+        "excluded": 2
+      }
+    },
+    {
+      "module": "InventoryFixture",
+      "source": "/tmp/pytest-of-codex/pytest-4555/test_module_sections_and_priva0/InventoryFixture.lean",
+      "source_sha256": "3a4902705b5fb20b88d2adda9cf93f7495ed29b05ee4b49f6735605a6f662439",
+      "references_sha256": "ccdfa9635522d63da6d0e76180d36eb8b7bdd4915a65470d1d2d2594400c785b",
+      "checked_documentation_ranges": [
+        [
+          5,
+          0,
+          5,
+          24
+        ],
+        [
+          9,
+          0,
+          9,
+          32
+        ]
+      ],
+      "authored": [
+        {
+          "name": "sample",
+          "kind": "definition",
+          "selection": [
+            6,
+            4,
+            6,
+            10
+          ],
+          "compiler_range": [
+            5,
+            0,
+            6,
+            15
+          ],
+          "compiler_recursion_helper": false,
+          "original_source_binder": true,
+          "documented": true,
+          "verso": true,
+          "role": "declaration",
+          "parser_kind": "Lean.Parser.Command.definition"
+        },
+        {
+          "name": "sample_eq",
+          "kind": "theorem",
+          "selection": [
+            10,
+            8,
+            10,
+            17
+          ],
+          "compiler_range": [
+            9,
+            0,
+            10,
+            37
+          ],
+          "compiler_recursion_helper": false,
+          "original_source_binder": true,
+          "documented": true,
+          "verso": true,
+          "role": "declaration",
+          "parser_kind": "Lean.Parser.Command.theorem"
+        }
+      ],
+      "excluded": [
+        {
+          "name": "_private.InventoryFixture.0.hidden",
+          "kind": "definition",
+          "selection": [
+            3,
+            4,
+            3,
+            10
+          ],
+          "compiler_range": [
+            3,
+            0,
+            3,
+            15
+          ],
+          "compiler_recursion_helper": false,
+          "original_source_binder": true,
+          "documented": false,
+          "verso": false,
+          "reason": "compiler-private declaration"
+        }
+      ],
+      "unclassified": [],
+      "counts": {
+        "authored": 2,
+        "checked": 2,
+        "ordinary": 0,
+        "missing": 0,
+        "unclassified": 0,
+        "excluded": 1
+      }
+    }
+  ]
+}
