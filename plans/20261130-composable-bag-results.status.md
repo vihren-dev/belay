@@ -766,13 +766,16 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     `CertificateAfterDrop.lean` and `SuccessBalanceObservation.lean` apply the laws with their
     new premises; the second copy of `statementContext_aggregates` is removed.
   - Checks of the slice end at commit `af1c9137`, which had the model and the judge commits
-    (the later change of the commit order kept the tree): `just test-full` passed, and
+    (after the later change of the commit order, the packages, the judge files and the tests
+    are the same; the ADR, the milestone row, this file and review records differ):
+    `just test-full` passed, and
     `just verdict` passed with 5,822 AGREE, 2,104 MODEL_UNSUPPORTED and no DISAGREE; the four
     records of corpus 61 are AGREE. The test `test_stateful_modes[True]` of
     `tests/conformance_generation_test.py` failed two earlier runs on its limit of 120 seconds
-    for one Lean compile while other test groups ran; it passed when it ran alone. The Nix
-    result of the subquery mutant test for the slice end is pending: the mutant suites run in
-    CI each day and not on this machine.
+    for one Lean compile while other test groups ran; it passed when it ran alone. The
+    subquery mutant test ran by name on this machine with the runtime that Nix built from
+    the reordered tree: it passed, so each subquery mutant changes a verdict. This is a host
+    run; the mutant suites of CI give the Nix result after the push.
   - Limitations kept or introduced: issues 530 and 531.
   - Open: completeness, the Level 1 completeness law and the exact listing for roots with
     expression readers; the text of the ADR for the staged slice (needs the owner's
