@@ -11,14 +11,17 @@ open Bags
 /-- For every compound ranking and witnesses of its child rankings, some valid operator
 choices and block choices represent the requested result wherever a ranking is available.
 Use compound-fold completeness on the actual lists, then choose ties on the fresh records
-of those representatives. A missing input needs only valid choices. -/
+of those representatives. Either setting of the table-read check is allowed. A missing input
+needs only valid choices. -/
 theorem Compound.occurrence_complete (ctx : EvalContext) (q : Query) (cmp : Compound)
     (outer : List Value) (ms : List (ND (Ranked (List Value)))) (r : Ranked (List Value))
     (allowed : cmp.occurrenceMeaning ctx q outer ms r)
     {α : Type} (answers : α → List (Option NestedResult))
     (children : ∀ rs, (ms.mapM id : ND _) rs →
-      ∃ a, ((answers a).mapM represents : ND _) rs) :
-    ∃ a block cs, represents (cmp.runOccurrences ctx q outer (answers a) block cs) r := by
+      ∃ a, ((answers a).mapM represents : ND _) rs)
+    (tableReads : Bool := false) :
+    ∃ a block cs, represents (cmp.runOccurrences ctx q outer (answers a) block cs
+      tableReads) r := by
   obtain ⟨bound, binds, rs, selected, lengthRs, bag, fold, rank⟩ := allowed
   obtain ⟨a, picked⟩ := children rs selected
   obtain ⟨lengthA, valid, same⟩ := represents_list picked
@@ -58,11 +61,11 @@ theorem Compound.occurrence_complete (ctx : EvalContext) (q : Query) (cmp : Comp
     intro x mem
     constructor
     · have h := cmp.valid_runOccurrences_sample ctx q outer _
-        (List.all_eq_true.mp valid)
+        (List.all_eq_true.mp valid) (tableReads := tableReads)
       simp only [Option.all_eq_true] at h
       exact h x mem
     · simp [runOccurrences, len, inputs] at mem
       subst x
-      simp
+      cases tableReads <;> simp
 
 end Belay.Sqlite.Model.Resolved

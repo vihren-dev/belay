@@ -10,8 +10,8 @@ open Bags
 
 /-- For every permitted block result and every way to realize the permitted child rankings,
 some choices at the block represent the result. If the run cannot supply a ranking, its
-choices still pass. The proof selects children first. A successful join fixes the source
-list on which the block completeness law constructs the parent choices. -/
+choices still pass. This holds with either setting of the table-read check. Select children
+first. A successful join fixes the source list for the parent choices. -/
 theorem Query.blockOccurrence_complete (ctx : EvalContext) (db : Database)
     (initial : Option Database) {q : Query} (simple : q.compound = none) (seed : SourceRows)
     (ms : List (ND (Ranked (List Value)))) (r : Ranked (List Value))
@@ -19,8 +19,10 @@ theorem Query.blockOccurrence_complete (ctx : EvalContext) (db : Database)
     {α : Type} (uses : α → List (Query × Option NestedResult))
     (sample : α)
     (children : ∀ rs, (ms.mapM id : ND _) rs →
-      ∃ a, (((uses a).map Prod.snd).mapM represents : ND _) rs) :
-    ∃ a c, represents (q.runBlockOccurrences ctx db initial seed c (fun _ => uses a)) r := by
+      ∃ a, (((uses a).map Prod.snd).mapM represents : ND _) rs)
+    (tableReads : Bool := false) :
+    ∃ a c, represents (q.runBlockOccurrences ctx db initial seed c
+      (fun _ => uses a) tableReads) r := by
   by_cases skip : q.skipsDerived ctx = true
   · have empty : r = [] := by simpa [blockOccurrenceMeaning, skip] using allowed
     exact ⟨sample, {}, by simp [runBlockOccurrences, skip, represents, NestedResult.ranked, empty]⟩
@@ -57,9 +59,10 @@ theorem Query.blockOccurrence_complete (ctx : EvalContext) (db : Database)
           obtain ⟨c, localValid, eqRank⟩ := Query.exists_certificate_of_meaningOn
             (rows := src.rows) simple meaning
           refine ⟨c, ?_⟩
-          simpa [represents, inputs, NestedResult.ranked, binds, windowGroups, rankedRun,
-            rankedResults,
-            Function.comp_def, (BlockCertificate.valid_iff ..).mpr localValid] using eqRank
-        · exact ⟨{}, by simp [represents, inputs, BlockCertificate.valid]⟩
+          simp only [rankedRun, rankedResults, binds, Option.map_some, Option.getD_some] at eqRank
+          cases tableReads <;>
+            simp [represents, inputs, NestedResult.ranked, binds, windowGroups,
+              Function.comp_def, (BlockCertificate.valid_iff ..).mpr localValid, eqRank]
+        · exact ⟨{}, by cases tableReads <;> simp [represents, inputs, BlockCertificate.valid]⟩
 
 end Belay.Sqlite.Model.Resolved
