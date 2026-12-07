@@ -229,3 +229,15 @@ listings. The concatenation can read either permutation of the two rows.
 | `SELECT (SELECT group_concat(x) FROM t)` | Permitted '1,2' | One of '1,2' and '2,1' |
 | `SELECT 1 WHERE (SELECT group_concat(x) FROM t)='1,2'` | Permitted 1 | One of no rows and 1 |
 | `SELECT 1 WHERE (SELECT group_concat(x) FROM t)='never'` | Permitted no rows | Exact empty rows |
+
+## Independent scalar with a fixed body ranking
+
+The independent scalar on the sorted literal terms previously gave a permitted sample of 9.
+It now gives an exact list containing 3 and 9. Both terms belong to the first tie group.
+The public scalar expectation in `ExpressionDispatchCases` now checks this stronger output.
+
+The fixed-ranking test, its meaning law and its source agreement law previously used one
+context for the entire forest. They now also accept a context stack. Expression bodies
+use a different context at each structural depth.
+The independent read equivalence previously required a height-zero descriptor and a
+singleton stack. It now applies whenever the descriptor fits in the supplied stack.

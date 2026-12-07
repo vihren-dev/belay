@@ -59,7 +59,7 @@ def expressionListingBudget : Nat := 4096
 /-- List the canonical results of a plain projection or filter on the one-row seed.
 Its single independent body can project an unordered concatenation. Use zero fuel to
 decline a listing. A successful empty query result is one ranking with no rows. -/
-def ExpressionRoot.listings {q : Query} (p : ExpressionRoot q) (base : EvalContext)
+def ExpressionRoot.concatListings {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) (fuel : Nat) :
     Option (List (Ranked (List Value))) := do
   let [b] := p.expansion.bodies | none
@@ -73,5 +73,48 @@ def ExpressionRoot.listings {q : Query} (p : ExpressionRoot q) (base : EvalConte
   let results := (inputs.flatMap fun rows =>
     bound.possibleResults { base with subqueries := independentInput b.index rows } [[]]).eraseDups
   if results.isEmpty then none else return results
+
+/-- Enumerate arrangements in group order. An empty ranking permits the empty list. -/
+def groupOrders {α : Type} : List (List α) → List (List α)
+  | [] => [[]]
+  | g :: gs =>
+    let tails := groupOrders gs
+    (permutationsOf g).flatMap fun first => tails.map (first ++ ·)
+
+/-- List the arrangements of a fixed body ranking at its supplied depths.
+Charge for all permutations before generating any. Use zero fuel to decline. -/
+def ExpressionBody.fixedInputs (b : ExpressionBody) (lower : List EvalContext)
+    (db : Database) (initial : Option Database) (key : Option (List Value)) (fuel : Nat) :
+    Option (List (List (List Value))) := do
+  let ctx :: tail := lower | none
+  let [rank] ← b.tree.onlyRankings ctx db initial (some (key.getD [])) (some tail) | none
+  let groups := List.map (Bag.sample rowOrder) rank
+  guard (ordersFit fuel (groups.map List.length).sum)
+  return groupOrders groups
+
+/-- List the canonical results of an independent scalar in a plain seed projection.
+Every arrangement of the fixed body ranking supplies its first row to the scalar. -/
+def ExpressionRoot.scalarListings {q : Query} (p : ExpressionRoot q) (base : EvalContext)
+    (db : Database) (initial : Option Database) (fuel : Nat) :
+    Option (List (Ranked (List Value))) := do
+  let [b] := p.expansion.bodies | none
+  guard (b.reader == .scalar && b.lowest.isNone && b.height < p.subs.length &&
+    p.expansion.children == .nil && q.sources.isEmpty && q.compound.isNone &&
+    !q.aggregate && q.distinct.isNone && p.totalReads base db initial)
+  let bound ← q.bindWindow base.parameters
+  let lower := p.levels base db initial [] b.height
+  let inputs ← b.fixedInputs lower db initial none
+    (fuel / (1 + q.columns.length + q.orderBy.length))
+  let results := (inputs.flatMap fun rows =>
+    bound.possibleResults { base with subqueries := independentInput b.index rows } [[]]).eraseDups
+  if results.isEmpty then none else return results
+
+/-- List all canonical rankings of an admitted root within the budget.
+A scalar on the seed can read an independent concatenation or a fixed ranking with ties.
+A successful empty query result is one ranking with no rows. -/
+def ExpressionRoot.listings {q : Query} (p : ExpressionRoot q) (base : EvalContext)
+    (db : Database) (initial : Option Database) (fuel : Nat) :
+    Option (List (Ranked (List Value))) :=
+  (p.concatListings base db initial fuel).orElse fun _ => p.scalarListings base db initial fuel
 
 end Belay.Sqlite.Model.Resolved

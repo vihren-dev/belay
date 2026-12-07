@@ -431,8 +431,7 @@ ORDER BY sorts. A scalar subquery can also give a permitted result. On integers 
 `SELECT (SELECT group_concat(x) FROM t)` lists '1,2' and '2,1'. A predicate on that scalar
 gives empty rows when both values fail it. When enumeration exceeds the work budget,
 the output gives the permitted sample in scan order. For `SELECT (SELECT v FROM (SELECT 9 AS v, 1 AS k UNION ALL
-SELECT 3, 1) ORDER BY k)`, the sample is 9. A certificate can choose 3 from the same
-tie. With `LIMIT 1`, a membership subquery can use either row.
+SELECT 3, 1) ORDER BY k)`, the output lists 3 and 9. Each row can come first in the tie. With `LIMIT 1`, a membership subquery can use either row.
 The expression certificate check verifies a chosen result.
 `runScriptPermits_of_expressionCheck` connects a successful check to the program step
 when the certificate's reads succeed.

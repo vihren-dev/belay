@@ -81,14 +81,16 @@ theorem Occurrences.run_agrees (t : Occurrences) (ctx : EvalContext)
 /-- The listing is the same when all sources agree. Induct over the forest, then use
 the same joined inputs and the same listings for the children of each block. -/
 theorem Occurrences.onlyRankings_agrees (t : Occurrences) (ctx : EvalContext)
-    (h : t.All (Query.Agrees a b x y)) (outer : Option (List Value)) :
-    t.onlyRankings ctx a x outer = t.onlyRankings ctx b y outer := by
-  induction t generalizing outer with
+    (h : t.All (Query.Agrees a b x y)) (outer : Option (List Value))
+    (below : Option (List EvalContext) := none) :
+    t.onlyRankings ctx a x outer below = t.onlyRankings ctx b y outer below := by
+  induction t generalizing ctx below outer with
   | nil => rfl
   | cons q cs ss children siblings =>
     obtain ⟨own, hc, hs⟩ := h
-    simp only [onlyRankings, children hc, siblings hs, cs.run_agrees ctx hc,
-      Query.onlyBlockRanking, q.joinOccurrences_agrees ctx q.sources own]
+    simp only [onlyRankings, fun ctx => children ctx hc, fun ctx => siblings ctx hs,
+      fun ctx c cells ls => cs.run_agrees ctx hc c cells ls, Query.onlyBlockRanking,
+      q.joinOccurrences_agrees ctx q.sources own]
 
 /-- Fixed operand rows agree at each index. Induct down the siblings and use the same
 listing for the first occurrence at the requested index. -/
@@ -103,7 +105,7 @@ private theorem Occurrences.rowsAt_agrees (t : Occurrences) (ctx : EvalContext)
     cases i with
     | zero =>
       have first : (cons q cs nil).All (Query.Agrees a b x y) := ⟨own, hc, trivial⟩
-      simp only [rowsAt, firstRows, onlyRankings_agrees _ ctx first]
+      simp only [rowsAt, firstRows, onlyRankings_agrees _ ctx first _ none]
     | succ i => exact siblings hs i
 
 /-- The operand availability test agrees for each list of endings. Each flat operand
@@ -137,7 +139,8 @@ theorem Occurrences.endings_agrees (t : Occurrences) (ctx : EvalContext)
       | nil => simp only [Query.leafEnding, q.joinOccurrences_agrees ctx q.sources own]
       | cons child ds rest =>
         cases rest <;>
-          simp only [Query.uncoveredJoin, Query.uncertainSource, onlyRankings_agrees _ ctx hc,
+          simp only [Query.uncoveredJoin, Query.uncertainSource,
+            onlyRankings_agrees _ ctx hc _ none,
             run_agrees _ ctx hc, q.joinOccurrences_agrees ctx q.sources own] <;>
           repeat' first | rfl | split
 

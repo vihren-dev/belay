@@ -56,22 +56,27 @@ def Compound.onlyRanking (ctx : EvalContext) (q : Query) (cmp : Compound)
 /-- Return the fixed ranking of each sibling in order when its block passes the certainty
 tests. A bound zero limit skips the derived sources. Otherwise each child must have a fixed
 ranking before the parent tests its joined rows or combines its operands. Use an absent
-outer row for a root. -/
+outer row for a root. A supplied stack selects the context at each structural depth.
+An exhausted stack supplies empty child rankings. -/
 def Occurrences.onlyRankings (ctx : EvalContext) (db : Database) (initial : Option Database) :
-    Occurrences → Option (List Value) → Option (List (Ranked (List Value)))
-  | .nil, _ => some []
-  | .cons q cs ss, outer =>
-    do
-      let cells := outer.elim [] fun row =>
-        row.take q.outer ++ List.replicate (q.outer - row.length) .null
-      let seed : SourceRows :=
-        { rows := [cells], width := cells.length, outer := cells, fault := .none }
-      let uses := cs.queries.zip (cs.run ctx db initial cs.sample (some cells))
-      let children := fun _ : Unit => cs.onlyRankings ctx db initial (some cells)
-      let head ← match q.compound with
-        | some cmp => do cmp.onlyRanking ctx q cells (← children ())
-        | none => q.onlyBlockRanking ctx db initial seed uses children
-      return head :: (← ss.onlyRankings ctx db initial outer)
+    Occurrences → Option (List Value) → (below : Option (List EvalContext) := none) →
+      Option (List (Ranked (List Value)))
+  | .nil, _, _ => some []
+  | .cons q cs ss, outer, below => do
+    let cells := outer.elim [] fun row =>
+      row.take q.outer ++ List.replicate (q.outer - row.length) .null
+    let seed : SourceRows := ⟨[cells],cells.length,.none,cells⟩
+    let next := below.bind List.head?
+    let uses := cs.queries.zip (match below with
+      | some [] => cs.queries.map fun _ => some {}
+      | _ => cs.run (next.getD ctx) db initial cs.sample (some cells) (below.map List.tail))
+    let children := fun _ : Unit => match below with
+      | some [] => some (cs.queries.map fun _ => [])
+      | _ => cs.onlyRankings (next.getD ctx) db initial (some cells) (below.map List.tail)
+    let head ← match q.compound with
+      | some cmp => do cmp.onlyRanking ctx q cells (← children ())
+      | none => q.onlyBlockRanking ctx db initial seed uses children
+    return head :: (← ss.onlyRankings ctx db initial outer below)
 
 /-- Return the unique ranking established by the block tests. For example, an outer zero
 limit forgets a child's uncertain cut. For a single-state query, use an absent initial

@@ -28,10 +28,23 @@ theorem ExpressionRoot.listings_agree {q : Query} (p : ExpressionRoot q) (ctx : 
     (subs : ∀ t ∈ p.subs, Query.Agrees a b x y t) (fuel : Nat) :
     p.listings ctx a x fuel = p.listings ctx b y fuel := by
   unfold listings
-  split <;> try rfl
-  rename_i body one
-  have own := subs body.query (List.mem_of_getElem? (p.checked body (by simp [one])).1)
-  simp only [subqueryContext, Query.concatInputs, body.query.scanSize_agrees own,
-    fun context => body.query.joinOccurrences_agrees context body.query.sources own]
+  congr 1
+  · unfold concatListings
+    split <;> try rfl
+    rename_i body one
+    have own := subs body.query (List.mem_of_getElem? (p.checked body (by simp [one])).1)
+    simp only [subqueryContext, Query.concatInputs, body.query.scanSize_agrees own,
+      fun context => body.query.joinOccurrences_agrees context body.query.sources own]
+
+  · funext _
+    unfold scalarListings
+    split <;> try rfl
+    rename_i body one
+    have all := p.body_all _ subs body (by simp [one])
+    simp only [p.totalReads_agrees ctx subs, p.sampleLevels_agree ctx subs,
+      ExpressionBody.fixedInputs]
+    cases p.levels ctx b y [] body.height with
+    | nil => rfl
+    | cons c tail => simp only [body.tree.onlyRankings_agrees c all _ (some tail)]
 
 end Belay.Sqlite.Model.Resolved

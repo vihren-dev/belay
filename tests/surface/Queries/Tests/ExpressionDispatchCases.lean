@@ -45,14 +45,15 @@ private def alternate (s : Script) (cells : Option (List Value))
     return (check other, check impossible)
   else none
 
-/-- The public scalar and cut membership use written arm order for their samples.
+/-- The public scalar lists both possible heads. Cut membership samples the written arm order.
 Level 1 accepts the reverse tie order and rejects a scalar or truth value outside the tie. -/
 example :
     let scalar := sql "SELECT (SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1)
       ORDER BY k)"
     let member := sql "SELECT 3 IN (SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1)
       ORDER BY k LIMIT 1)"
-    permitted db scalar [[9]] ∧ alternate scalar none [[3]] [[5]] = some (true, false) ∧
+    scalar.outputOn db = some (.oneOf [orderedResult [[3]], orderedResult [[9]]]) ∧
+    alternate scalar none [[3]] [[5]] = some (true, false) ∧
     permitted db member [[0]] ∧ alternate member none [[1]] [[2]] = some (true, false) := by
   decide +kernel
 

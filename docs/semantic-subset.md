@@ -187,7 +187,8 @@ have certain retained records. A set operation must have certain visible represe
 An unordered window over a set operation must keep a certain bag. A SELECT can also
 list the results of a scalar concatenation. On rows 1 and 2,
 `SELECT (SELECT group_concat(x) FROM t)` lists '1,2' and '2,1'. A filter that rejects
-both strings gives an empty result. When the input orders exceed the listing budget,
+both strings gives an empty result. An independent scalar on the one-row seed can also
+read a fixed ranking with ties. Each row in its first nonempty group can supply the scalar. When the input orders exceed the listing budget,
 the output gives the permitted sample in scan order.
 If a scalar in WHERE can select overflowing inputs in one order and remove them all in
 another, the model can give an unmodeled output.

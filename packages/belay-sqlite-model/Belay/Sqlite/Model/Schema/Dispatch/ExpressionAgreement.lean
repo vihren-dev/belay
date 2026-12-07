@@ -7,7 +7,7 @@ variable {a b : Database} {x y : Option Database}
 
 /-- Each checked descriptor and its descendants satisfy a property of all supplied bodies.
 The two checked lookups identify the query and its structural expansion. -/
-private theorem body_all {q : Query} (p : ExpressionRoot q) (P : Query → Prop)
+theorem ExpressionRoot.body_all {q : Query} (p : ExpressionRoot q) (P : Query → Prop)
     (subs : ∀ t ∈ p.subs, P t) (body : ExpressionBody) (mem : body ∈ p.expansion.bodies) :
     body.tree.All P := by
   obtain ⟨index, shape, _⟩ := p.checked body mem
@@ -32,7 +32,7 @@ theorem ExpressionRoot.sampleLevels_agree {q : Query} (p : ExpressionRoot q) (ct
     simp only [read, List.find?_nil, Id.run, pure, Pure.pure]
     split <;> try rfl
     rename_i body found
-    have all := body_all p _ subs body (List.mem_of_find?_eq_some found)
+    have all := p.body_all _ subs body (List.mem_of_find?_eq_some found)
     simp only [ExpressionBody.run,
       fun ctx c cells ls => Occurrences.run_agrees _ ctx all c cells ls]
 
@@ -75,7 +75,7 @@ theorem ExpressionRoot.totalReads_agrees {q : Query} (p : ExpressionRoot q) (ctx
     p.totalReads ctx a x = p.totalReads ctx b y := by
   apply all_congr_mem
   intro body mem
-  have all := body_all p _ subs body mem
+  have all := p.body_all _ subs body mem
   simp only [ExpressionBody.fixedLeaf, subqueryContext, Occurrences.endings_agrees _ _ all,
     totalLeaf_agrees _ all.1]
 
@@ -139,7 +139,7 @@ theorem ExpressionRoot.checkBodies_agree {q : Query} (p : ExpressionRoot q) (ctx
     simp only [checkBodies]
     apply all_congr_mem
     intro body mem
-    have all := body_all p _ subs body mem
+    have all := p.body_all _ subs body mem
     simp only [p.sampleLevels_agree ctx subs, fixed_agrees _ _ all, spelling_agrees _ all.1, ih,
       body.tree.admits_agrees _ all, body.tree.checkReads_agrees all]
 

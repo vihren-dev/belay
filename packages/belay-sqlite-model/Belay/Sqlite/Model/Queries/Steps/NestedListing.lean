@@ -47,21 +47,43 @@ private theorem Query.onlyBlockRanking_eq (ctx : EvalContext) (db : Database)
       Ranked.window_of_certainWindow _ _ _ fixed]
 
 /-- If the block tests on a forest return a list of rankings, choosing from every sibling
-meaning gives exactly that list. Induct on the children and siblings. For each block,
+meaning with the supplied context stack gives exactly that list. Induct on the children
+and siblings. For each block,
 the fixed child rankings determine the source bag. Block listing and the window law
 then fix the block ranking. A zero window can skip its children. -/
 theorem Occurrences.meanings_of_onlyRankings (ctx : EvalContext) (db : Database)
     (initial : Option Database) (t : Occurrences) (outer : Option (List Value))
-    {rs : List (Ranked (List Value))} (fixed : t.onlyRankings ctx db initial outer = some rs) :
-    ((t.meanings ctx db initial outer).mapM id : ND _) = pure rs := by
-  induction t generalizing outer rs with
+    {rs : List (Ranked (List Value))} {below : Option (List EvalContext)}
+    (fixed : t.onlyRankings ctx db initial outer below = some rs) :
+    ((t.meanings ctx db initial outer below).mapM id : ND _) = pure rs := by
+  induction t generalizing ctx below outer rs with
   | nil => cases fixed; rfl
   | cons q cs ss children siblings =>
     let cells := outer.elim [] fun row =>
       row.take q.outer ++ List.replicate (q.outer - row.length) .null
-    let seed : SourceRows :=
-      { rows := [cells], width := cells.length, outer := cells, fault := .none }
-    let uses := cs.queries.zip (cs.run ctx db initial cs.sample (some cells))
+    let seed : SourceRows := ⟨[cells],cells.length,.none,cells⟩
+    let next := (below.bind List.head?).getD ctx
+    let uses := cs.queries.zip (match below with
+      | some [] => cs.queries.map fun _ => some {}
+      | _ => cs.run next db initial cs.sample (some cells) (below.map List.tail))
+    let ms := match below with
+      | none => cs.meanings ctx db initial (some cells)
+      | some [] => cs.queries.map fun _ => pure []
+      | some (c :: tail) => cs.meanings c db initial (some cells) (some tail)
+    let fixedChildren := fun _ : Unit => match below with
+      | some [] => some (cs.queries.map fun _ => [])
+      | _ => cs.onlyRankings next db initial (some cells) (below.map List.tail)
+    have pick (rs) (hc : fixedChildren () = some rs) : (ms.mapM id : ND _) = pure rs := by
+      cases below with
+      | none => exact children _ _ hc
+      | some ls =>
+        cases ls with
+        | cons c tail => exact children _ _ hc
+        | nil =>
+          change some _ = some rs at hc
+          cases hc
+          change ((cs.queries.map fun _ => pure []).mapM id : ND _) = _
+          induction cs.queries <;> simp [*, List.mapM_cons]
     cases block : q.compound with
     | some cmp =>
       simp only [onlyRankings, block] at fixed
@@ -69,22 +91,21 @@ theorem Occurrences.meanings_of_onlyRankings (ctx : EvalContext) (db : Database)
       obtain ⟨r, hr, fixed⟩ := Option.bind_eq_some_iff.mp fixed
       obtain ⟨tail, ht, eq⟩ := Option.bind_eq_some_iff.mp fixed
       cases eq
-      have head := cmp.meaning_of_onlyRanking ctx q cells _ ranks (children _ hc) hr
+      have head := cmp.meaning_of_onlyRanking ctx q cells ms ranks (pick ranks hc) hr
       simp only [meanings, block, List.mapM_cons, id_eq]
-      change (cmp.occurrenceMeaning ctx q cells _ >>= fun a =>
-        (ss.meanings ctx db initial outer).mapM id >>= fun b => pure (a :: b)) = _
-      rw [head, siblings _ ht, pure_bind, pure_bind]
+      change (cmp.occurrenceMeaning ctx q cells ms >>= fun a =>
+        (ss.meanings ctx db initial outer below).mapM id >>= fun b => pure (a :: b)) = _
+      rw [head, siblings _ _ ht, pure_bind, pure_bind]
     | none =>
       simp only [onlyRankings, block] at fixed
       obtain ⟨r, hr, fixed⟩ := Option.bind_eq_some_iff.mp fixed
       obtain ⟨tail, ht, eq⟩ := Option.bind_eq_some_iff.mp fixed
       cases eq
-      have head := q.onlyBlockRanking_eq ctx db initial block seed uses _
-        (fun _ => cs.onlyRankings ctx db initial (some cells)) (fun _ => children _) hr
+      have head := q.onlyBlockRanking_eq ctx db initial block seed uses ms fixedChildren pick hr
       simp only [meanings, block, List.mapM_cons, id_eq]
-      change (q.blockOccurrenceMeaning ctx db initial seed.toBag _ >>= fun a =>
-        (ss.meanings ctx db initial outer).mapM id >>= fun b => pure (a :: b)) = _
-      rw [head, siblings _ ht, pure_bind, pure_bind]
+      change (q.blockOccurrenceMeaning ctx db initial seed.toBag ms >>= fun a =>
+        (ss.meanings ctx db initial outer below).mapM id >>= fun b => pure (a :: b)) = _
+      rw [head, siblings _ _ ht, pure_bind, pure_bind]
 
 /-- If the linked test returns a ranking, the meaning permits exactly that ranking.
 Selecting a singleton forest selects its root. -/
