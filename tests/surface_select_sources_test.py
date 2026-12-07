@@ -64,7 +64,8 @@ def test_expression_finder(runtime_root: Path, tmp_path: Path) -> None:
 
 
 def test_expression_writes(runtime_root: Path, tmp_path: Path) -> None:
-    """Check write readiness, change counts and target rows on fixed and varying subqueries."""
+    """Check Database.run on INSERT, UPDATE and DELETE with fixed and varying subqueries.
+    Check the returned Output and the target rows on the resulting connection."""
     check_module_chain(runtime_root, tmp_path, (("ExpressionWriteCases", 0),))
 
 

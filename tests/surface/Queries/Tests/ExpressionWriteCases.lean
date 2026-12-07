@@ -3,6 +3,9 @@ import Belay
 set_option sql.check false
 set_option doc.verso true
 
+/-! Compare fixed and varying reads in INSERT, UPDATE and DELETE. Each pair checks
+whether the raw write path changes the target and reports the change count. -/
+
 namespace ExpressionWriteCases
 
 open Belay.Sqlite
