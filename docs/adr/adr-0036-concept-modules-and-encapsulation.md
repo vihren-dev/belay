@@ -297,20 +297,21 @@ helpers), and `ConformanceRunner.lean`.
    `LEAN_PATH`, matching `compile_in_import_order` in `tests/test_model_ownership.py`) against the
    built `modelPackage` (including the `Belay.Sqlite.Model.Codec` library outputs) and
    `verifierConformance` (`leanPackages."packages/verifier-conformance"`), with an explicit per-file
-   subprocess timeout. In Slice 2 the moved examples keep their existing `Belay.Sqlite.Model.*`
-   (including codec modules `Frontend.Codecs.Resolution` and `Queries.Preparation.Resolution`) and
-   `VerifierConformance.*` imports against the compiled libraries; as Slices 3 and 4 convert each
-   concept to `module`, `tests/test_model_examples.py` tightens to allow imports only of the public
-   entrypoints `Belay.Sqlite.Model`, `Belay.Sqlite.Model.Finders`, `Belay.Sqlite.Model.Codec`, and
-   `VerifierConformance` (and other `tests/model/` modules), and by R15 its docstring states that
-   contract explicitly.
+   subprocess timeout. In Slice 2 the moved examples preserve imports of modules that remain in the
+   compiled packages (`Belay.Sqlite.Model.*`, including codec modules `Frontend.Codecs.Resolution`
+   and `Queries.Preparation.Resolution`, and `VerifierConformance.*`) while rewriting inter-example
+   imports to their new test module names under `tests/model/`; as Slices 3 and 4 convert each
+   concept to `module`, `tests/test_model_examples.py` tightens package imports to allow only the
+   public entrypoints `Belay.Sqlite.Model`, `Belay.Sqlite.Model.Finders`,
+   `Belay.Sqlite.Model.Codec`, and `VerifierConformance` (alongside other `tests/model/` modules),
+   and by R15 its docstring states that contract explicitly.
 3. By R20, `build-support/tests.nix` and `tests/nix_suites.json` run `tests/test_model_examples.py`
-   in a dedicated cacheable Nix derivation (`modelExamples`) whose `fileset` inputs are limited to
-   `common`, `tests/test_model_examples.py`, `tests/model`, `leanToolchain`, `modelPackage`, and
-   `verifierConformance` via `leanPackages."packages/verifier-conformance"` (avoiding `conformance`'s
-   SQL translator and native parser dependencies). Edits to `tests/model/` do not rebuild
-   `modelPackage` or rerun conformance corpus suites, and edits to `packages/belay` or
-   `packages/belay-sqlite-text` do not rerun `modelExamples`.
+   in a dedicated cacheable Nix derivation (`modelExamples`) whose `fs.toSource` `fileset` is
+   limited to `common`, `tests/test_model_examples.py`, and `tests/model`, and whose `runtime` root
+   links only `leanToolchain`, `modelPackage`, and `leanPackages."packages/verifier-conformance"`
+   (`verifierConformance`, avoiding `conformance`'s SQL translator and native parser dependencies).
+   Edits to `tests/model/` do not rebuild `modelPackage` or rerun conformance corpus suites, and
+   edits to `packages/belay` or `packages/belay-sqlite-text` do not rerun `modelExamples`.
 4. Following `docs/development/lean-simplification-goal.md`, the `8,523` lines moved from `packages/`
    to `tests/model/` are recorded as a **transfer** (zero line-reduction credit). Only net lines
    deleted across `packages/ + tests/` count toward the 45,000-line goal.
@@ -404,8 +405,9 @@ moves. Work then lands as five self-contained slices, each with its own task and
    and the `3` `#guard`-only `VerifierConformance/*/QueryOutputs.lean` files (`31` code lines) into
    `tests/model/`, add `VerifierConformance.lean` (added to `roots` in
    `packages/verifier-conformance/lakefile.toml`), and create `tests/test_model_examples.py` plus
-   the `modelExamples` Nix derivation in `build-support/tests.nix` (over `leanToolchain`,
-   `modelPackage`, and `leanPackages."packages/verifier-conformance"`) and `tests/nix_suites.json`.
+   the `modelExamples` Nix derivation in `build-support/tests.nix` (with source `inputs` limited to
+   `tests/model` and a `runtime` root linking `leanToolchain`, `modelPackage`, and
+   `leanPackages."packages/verifier-conformance"`) and `tests/nix_suites.json`.
    Record the exact transferred `scc` line count (`8,523`) in
    `docs/development/lean-simplification-goal.md`.
 3. **Slice 3 — Bottom-up concept consolidation and `module` conversion of Foundation through
