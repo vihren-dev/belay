@@ -810,6 +810,44 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     results are pending until the Nix checks of CI report after the push.
   - Maintained Lean code, scc 3.7.0, local count: packages +1,184, tests +171.
   - Open in stage 2: the exact listing of alternatives for these roots (issue 531).
+- 2026-12-07, slice 4, stage 2, second part (local commits on top of the first part):
+  - `ExpressionRoot.listings` lists the canonical rankings of an admitted root within a work
+    budget (`expressionListingBudget`, 4,096 units). `ExpressionRoot.mem_listings_iff`: a
+    ranking is in a returned list exactly when `ExpressionRoot.meaning` permits a ranking
+    with that canonical form. `ExpressionRoot.listings_ne_nil`: a returned list has a member.
+    Both laws hold for each budget. When the lister declines, the output stays the permitted
+    sample of stage 1.
+  - The lister covers a root that projects or filters the one-row seed or one unconditional
+    scan of a current or initial table, with one expression descriptor: an independent
+    ungrouped `group_concat` on the seed, a scalar read of a fixed ranking with ties, or a
+    membership read that depends on the enclosing row, also through a window that cuts a tie.
+    Each distinct enclosing key chooses once; rows with the same key share the choice.
+  - `NestedAnswer.rows` carries the sample and the optional list. `Query.possibleOn` and
+    `Query.outputOn` use the list; the prediction path keeps the sample rows in execution
+    order. `ExpressionRoot.listings_agree` has one more premise, the agreement of the root
+    sources, which its callers already have.
+  - Changed public outputs, with `t(x)` = 1, 2 and `o(g)` = 1, 2, 1 and
+    `V` = `(SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1)`:
+    `SELECT (SELECT group_concat(x) FROM t)` gives `oneOf` of `1,2` and `2,1` (before: permitted
+    `1,2`); the same subquery compared with `'never'` in WHERE gives the exact empty result;
+    `SELECT (SELECT v FROM V ORDER BY k)` gives `oneOf` of 3 and 9; the correlated scalar and
+    the correlated `IN ... LIMIT 1` on `o` each give two alternatives, in which the two rows
+    with `g` = 1 agree. `docs/records/adr-0035-slice-4-changed-claims.md` has the old and new
+    expectations. Three expectations of `ExpressionDispatchCases.lean` changed from
+    `.permitted` to the stronger `.oneOf`.
+  - Kept as a permitted sample: an eight-row concatenation (8! orders) and a scalar with
+    thirteen distinct enclosing keys (8,192 assignments), both over the budget. Still
+    unmodeled: rows 3 to 6 of issue 531 (a body with HAVING or GROUP BY, and an aggregate
+    root with the reader in WHERE).
+  - No prediction changed: the judge, the corpora and the claims are unchanged.
+  - Tests of the commits: `tests/model_bag_axioms_test.py`,
+    `tests/surface_select_sources_test.py`, `tests/surface_expression_completeness_test.py`,
+    `tests/model_bag_imports_test.py`, `tests/model_finder_imports_test.py`,
+    `tests/model_run_imports_test.py`. They ran; the results are pending until the Nix
+    checks of CI report after the push.
+  - Maintained Lean code, scc 3.7.0, local count: packages +980, tests +65.
+  - Open: the owner decision on a bounded listing against the text of D11, and the text of
+    the ADR for it.
 
 ## Correction of ADR 0035 D3
 
