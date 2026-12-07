@@ -64,7 +64,8 @@ example :
       WHERE k=o.g ORDER BY k) FROM o"
     let member := sql "SELECT o.g,3 IN (SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1)
       WHERE k=o.g ORDER BY k LIMIT 1) FROM o"
-    permitted db scalar [[1,9],[2,.null],[1,9]] ∧
+    let scalarBag := fun v : Value => [Bags.Bag.ofList [[1,v],[2,.null],[1,v]]]
+    scalar.outputOn db = some (.oneOf [scalarBag 3, scalarBag 9]) ∧
     alternate scalar (some [1]) [[1,3],[2,.null],[1,3]] [[1,3],[2,.null],[1,9]] =
       some (true, false) ∧
     permitted db member [[1,0],[2,0],[1,0]] ∧

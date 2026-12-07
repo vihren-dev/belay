@@ -72,7 +72,7 @@ def ExpressionRoot.concatListings {q : Query} (p : ExpressionRoot q) (base : Eva
     (1 + q.columns.length + q.orderBy.length)
   let results := (inputs.flatMap fun rows =>
     bound.possibleResults { base with subqueries := independentInput b.index rows } [[]]).eraseDups
-  if results.isEmpty then none else return results
+  return results
 
 /-- Enumerate arrangements in group order. An empty ranking permits the empty list. -/
 def groupOrders {α : Type} : List (List α) → List (List α)
@@ -92,29 +92,62 @@ def ExpressionBody.fixedInputs (b : ExpressionBody) (lower : List EvalContext)
   guard (ordersFit fuel (groups.map List.length).sum)
   return groupOrders groups
 
-/-- List the canonical results of an independent scalar in a plain seed projection.
-Every arrangement of the fixed body ranking supplies its first row to the scalar. -/
-def ExpressionRoot.scalarListings {q : Query} (p : ExpressionRoot q) (base : EvalContext)
+/-- Enumerate one value per key, using the fallback elsewhere. Divide the budget by each
+number of choices before constructing any part of the product. Empty choices or zero units
+decline the listing. -/
+def choicesAt {κ α : Type} [DecidableEq κ] (fallback : κ → α) (options : κ → Option (List α)) :
+    List κ → Nat → Option (List (κ → α))
+  | [], fuel => if fuel = 0 then none else some [fallback]
+  | k :: ks, fuel => do
+    let vs ← options k
+    guard (!vs.isEmpty && vs.length ≤ fuel)
+    let rest ← choicesAt fallback options ks (fuel / vs.length)
+    return vs.flatMap fun value => rest.map fun f key => if key = k then value else f key
+
+/-- Answer the descriptor from its normalized key. Other indices have empty inputs. -/
+def keyedInput (b : ExpressionBody) (g : Option (List Value) → List (List Value))
+    (i : Nat) (row : List Value) : SubqueryRun :=
+  {rows := if i = b.index then g (b.cells row) else [], fault := .none}
+
+/-- List a plain projection or filter on the seed or one unconditional table scan. Each
+distinct enclosing key chooses one arrangement of its fixed body ranking. Repeated keys
+share that choice. Charge for the scan before the join, and for each outer row in each
+assignment. For a window that can cut the scan, reserve one result per subset. Without
+enough units for the whole product, return no list. -/
+def ExpressionRoot.keyListings {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) (fuel : Nat) :
     Option (List (Ranked (List Value))) := do
   let [b] := p.expansion.bodies | none
-  guard (b.reader == .scalar && b.lowest.isNone && b.height < p.subs.length &&
-    p.expansion.children == .nil && q.sources.isEmpty && q.compound.isNone &&
-    !q.aggregate && q.distinct.isNone && p.totalReads base db initial)
+  guard (b.reader == .scalar && b.height < p.subs.length && p.expansion.children == .nil &&
+    q.compound.isNone && !q.aggregate && q.distinct.isNone && p.totalReads base db initial)
   let bound ← q.bindWindow base.parameters
+  let (n, width) ← q.scanSize db initial
+  guard (n * (width + 1) ≤ fuel)
+  let .ok src ← q.joinOccurrences base db initial q.sources [] ⟨[[]],0,.none,[]⟩ | none
+  let keys := (src.rows.map b.cells).eraseDups
   let lower := p.levels base db initial [] b.height
-  let inputs ← b.fixedInputs lower db initial none
-    (fuel / (1 + q.columns.length + q.orderBy.length))
-  let results := (inputs.flatMap fun rows =>
-    bound.possibleResults { base with subqueries := independentInput b.index rows } [[]]).eraseDups
-  if results.isEmpty then none else return results
+  let sample := p.read [] db initial lower
+  let cost := 1 + q.columns.length + q.orderBy.length
+  let part := fuel / (cost * max 1 keys.length)
+  let units := fuel / cost / max 1 n
+  let whole := bound.offset == 0 && n ≤ bound.limit.getD n
+  let cut := n > 1 && bound.offset < n && bound.limit != some 0 && !whole
+  let units := if cut then units >>> n else units
+  let fs ← choicesAt (fun k => (sample b.index (k.getD [])).rows)
+    (fun k => b.fixedInputs lower db initial k part) keys units
+  let results := (fs.flatMap fun g =>
+    bound.possibleResults { base with subqueries := keyedInput b g } src.rows).eraseDups
+  return results
 
 /-- List all canonical rankings of an admitted root within the budget.
-A scalar on the seed can read an independent concatenation or a fixed ranking with ties.
+A scalar can read an independent concatenation on the seed. A scalar on one scan can
+choose an arrangement of a fixed ranking at each enclosing key.
 A successful empty query result is one ranking with no rows. -/
 def ExpressionRoot.listings {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) (fuel : Nat) :
     Option (List (Ranked (List Value))) :=
-  (p.concatListings base db initial fuel).orElse fun _ => p.scalarListings base db initial fuel
+  let choices := (p.concatListings base db initial fuel).orElse fun _ =>
+    p.keyListings base db initial fuel
+  choices.filter (!·.isEmpty)
 
 end Belay.Sqlite.Model.Resolved

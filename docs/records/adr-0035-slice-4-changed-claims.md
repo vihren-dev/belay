@@ -236,8 +236,24 @@ The independent scalar on the sorted literal terms previously gave a permitted s
 It now gives an exact list containing 3 and 9. Both terms belong to the first tie group.
 The public scalar expectation in `ExpressionDispatchCases` now checks this stronger output.
 
-The fixed-ranking test, its meaning law and its source agreement law previously used one
-context for the entire forest. They now also accept a context stack. Expression bodies
-use a different context at each structural depth.
-The independent read equivalence previously required a height-zero descriptor and a
-singleton stack. It now applies whenever the descriptor fits in the supplied stack.
+`Occurrences.onlyRankings`, `Occurrences.meanings_of_onlyRankings` and
+`Occurrences.onlyRankings_agrees` previously used one context for the entire forest.
+They now also accept a context stack. Expression bodies use a different context at each
+structural depth. `ExpressionRoot.independent_reads_iff` previously required a
+height-zero descriptor and a singleton stack. It now applies whenever the descriptor fits in the supplied stack.
+
+## Correlated scalar with a fixed body ranking
+
+On outer keys 1, 2 and 1, the correlated scalar on the sorted literal terms
+previously gave the permitted sample (1,9), (2,NULL), (1,9). Its public expectation
+now checks that bag and the bag (1,3), (2,NULL), (1,3) as an exact list.
+The two occurrences of 1 share the selected head. The mixed-bag certificate check
+retains its statement.
+
+`ExpressionRoot.listings_agree` previously required agreement on the descriptor sources.
+It now also requires agreement on the root sources because the listing reads the outer table.
+The callers `Query.nestedAnswer_agrees`, `Query.possibleOn_agrees` and
+`Query.permittedOn_agrees` already assume both conditions.
+The thirteen-key fallback expectation now also checks two admitted arrangements per key.
+Their product exceeds the budget before the lister constructs the assignments.
+On two of those keys, the same statement lists all four combinations.

@@ -33,15 +33,37 @@ example : (sql r"SELECT group_concat(x),(SELECT 1) FROM t").outputOn db =
 example : (sql r"SELECT g,(SELECT 1) FROM o LIMIT 1").outputOn db =
     some (.oneOf [orderedResult [[1,1]], orderedResult [[2,1]]]) := by decide +kernel
 
+/-- Count the arrangements that the scalar lister admits at each observed key. The
+budget example checks these counts before checking the public fallback. -/
+private def keySizes (db : Database) (s : Script) : Option (List Nat) := do
+  let (st, ps) ← s.statements.head?
+  let (.query q subs, _) ← (resolveStatement runContext (db.raw.connection {}).resolveState
+    st).toOption | none
+  let p ← q.linkReaders? subs
+  let [b] := p.expansion.bodies | none
+  let base := Resolved.statementContext 0 {} ps db.raw subs
+  let src ← q.source base db.raw none
+  let keys := (src.rows.map b.cells).eraseDups
+  let cost := 1 + q.columns.length + q.orderBy.length
+  let part := Resolved.expressionListingBudget / (cost * max 1 keys.length)
+  keys.mapM fun k => (b.fixedInputs (p.levels base db.raw none [] b.height) db.raw none k part).map
+    List.length
+
 /-- The tied body has two possible heads for each of thirteen distinct enclosing rows.
-The public sample uses the written first arm for every row. -/
+Two distinct keys on the same query give four listed results. Thirteen keys
+exceed the budget, so the public sample uses the written first arm for every row. -/
 example :
     let outerDb := db! r"CREATE TABLE o(g INTEGER,id INTEGER);
       INSERT INTO o VALUES (1,1),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),
         (1,8),(1,9),(1,10),(1,11),(1,12),(1,13);"
     let rows := (List.range 13).map fun i => [Value.integer (Int.ofNat (i + 1)), 9]
-    (sql r"SELECT id,(SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1)
-      WHERE k=o.g ORDER BY k) FROM o").outputOn outerDb =
-      some (.permitted [Bags.Bag.ofList rows]) := by decide +kernel
+    let stmt := sql r"SELECT id,(SELECT v FROM (SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1)
+      WHERE k=o.g ORDER BY k) FROM o"
+    let small := db! r"CREATE TABLE o(g INTEGER,id INTEGER); INSERT INTO o VALUES (1,1),(1,2);"
+    let bag := fun x y : Value => [Bags.Bag.ofList [[1,x],[2,y]]]
+    stmt.outputOn small = some (.oneOf [bag 3 3, bag 3 9, bag 9 3, bag 9 9]) ∧
+      keySizes outerDb stmt = some (List.replicate 13 2) ∧
+      2 ^ 13 > Resolved.expressionListingBudget ∧
+      stmt.outputOn outerDb = some (.permitted [Bags.Bag.ofList rows]) := by decide +kernel
 
 end ExpressionListingCases

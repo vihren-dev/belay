@@ -15,6 +15,8 @@ import Belay.Sqlite.Model.Schema.Dispatch.ListingAgreement
 import Belay.Sqlite.Model.Queries.Steps.ExpressionSeedMeaning
 import Belay.Sqlite.Model.Queries.Steps.ExpressionSingleLevel
 import Belay.Sqlite.Model.Queries.Steps.ExpressionScalarListing
+import Belay.Sqlite.Model.Queries.Steps.ExpressionKeyProduct
+import Belay.Sqlite.Model.Queries.Steps.ExpressionKeyReads
 import Belay.Sqlite.Model.Queries.Steps.ExpressionListingLaws
 import Belay.Sqlite.Model.Queries.Steps.ConcatListing
 import Belay.Sqlite.Model.Queries.Steps.ExpressionCompleteness

@@ -21,13 +21,14 @@ theorem Query.scanSize_agrees (q : Query) (own : Query.Agrees a b x y q) :
     change x.bind (·.table i) = y.bind (·.table i) at same
     rw [same]
 
-/-- At every budget, agreeing sources give the same list in the same order, including
-the decision to use the sample. The single descriptor reads one of the observed queries.
-Its size test and its join therefore give equal inputs. -/
+/-- When the root sources and all supplied body sources agree, every budget gives the same
+list in the same order or declines on both databases. The root scan gives the same keys
+and size. At each key the descriptor reads equal inputs on equal sample stacks. -/
 theorem ExpressionRoot.listings_agree {q : Query} (p : ExpressionRoot q) (ctx : EvalContext)
-    (subs : ∀ t ∈ p.subs, Query.Agrees a b x y t) (fuel : Nat) :
+    (root : Query.Agrees a b x y q) (subs : ∀ t ∈ p.subs, Query.Agrees a b x y t) (fuel : Nat) :
     p.listings ctx a x fuel = p.listings ctx b y fuel := by
   unfold listings
+  apply congrArg (Option.filter _)
   congr 1
   · unfold concatListings
     split <;> try rfl
@@ -37,14 +38,22 @@ theorem ExpressionRoot.listings_agree {q : Query} (p : ExpressionRoot q) (ctx : 
       fun context => body.query.joinOccurrences_agrees context body.query.sources own]
 
   · funext _
-    unfold scalarListings
+    unfold keyListings
     split <;> try rfl
     rename_i body one
     have all := p.body_all _ subs body (by simp [one])
-    simp only [p.totalReads_agrees ctx subs, p.sampleLevels_agree ctx subs,
-      ExpressionBody.fixedInputs]
-    cases p.levels ctx b y [] body.height with
-    | nil => rfl
-    | cons c tail => simp only [body.tree.onlyRankings_agrees c all _ (some tail)]
+    have sample := congrArg (fun ls : List EvalContext => (ls.headD ctx).subqueries)
+      (p.sampleLevels_agree ctx subs (body.height + 1))
+    change p.read [] a x _ = p.read [] b y _ at sample
+    have inputs (key fuel) :
+        body.fixedInputs (p.levels ctx a x [] body.height) a x key fuel =
+          body.fixedInputs (p.levels ctx b y [] body.height) b y key fuel := by
+      rw [p.sampleLevels_agree ctx subs]
+      unfold ExpressionBody.fixedInputs
+      cases p.levels ctx b y [] body.height with
+      | nil => rfl
+      | cons c tail => simp only [body.tree.onlyRankings_agrees c all _ (some tail)]
+    simp only [p.totalReads_agrees ctx subs, q.scanSize_agrees root,
+      q.joinOccurrences_agrees ctx q.sources root, inputs, sample]
 
 end Belay.Sqlite.Model.Resolved

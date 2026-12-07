@@ -90,8 +90,8 @@ The frontend maps these statements, and refuses every other statement as
   permitted sample when its linked expression reads succeed. For example, on text values
   'a' and 'A' under NOCASE, `SELECT (SELECT DISTINCT x FROM t)` can give either spelling.
   An independent scalar on the one-row seed lists both possible heads of tied literal
-  `UNION ALL` terms. A correlated scalar or a cut `IN` on these terms gives the sample
-  in written term order. A certificate can select a different tie order.
+  `UNION ALL` terms. A scalar on one outer table lists a choice for each distinct enclosing key.
+  A cut `IN` on these terms gives the sample in written term order. A certificate can select a different tie order.
   Repeated reads of one subquery at the same enclosing key share its choice. The values of `INSERT`, the `SET` values and the `WHERE` of `UPDATE`, and the
   `WHERE` of `DELETE` may have subqueries too, which read the database before the write; a
   subquery that reads the written table is a restriction. A subquery in an `ON` condition, a
@@ -189,7 +189,8 @@ An unordered window over a set operation must keep a certain bag. A SELECT can a
 list the results of a scalar concatenation. On rows 1 and 2,
 `SELECT (SELECT group_concat(x) FROM t)` lists '1,2' and '2,1'. A filter that rejects
 both strings gives an empty result. An independent scalar on the one-row seed can also
-read a fixed ranking with ties. Each row in its first nonempty group can supply the scalar. When the input orders exceed the listing budget,
+read a fixed ranking with ties. Each row in its first nonempty group can supply the scalar.
+When the input orders or the product of choices exceeds the listing budget,
 the output gives the permitted sample in scan order.
 If a scalar in WHERE can select overflowing inputs in one order and remove them all in
 another, the model can give an unmodeled output.
