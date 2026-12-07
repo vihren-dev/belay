@@ -53,7 +53,7 @@ def test_expression_subquery_table(runtime_root: Path, tmp_path: Path) -> None:
     """Check ExpressionRoot.run, ExpressionRoot.Valid and ExpressionRoot.withTable on shared choices,
     depth boundaries and softened faults. Check scalarPickValid and selectFirst on ties.
     Check ExpressionRoot.sound and check_sound on scalar, membership and existence readers.
-    Check that a deciding scalar with an unbound LIMIT cannot supply a ranking."""
+    Check Query.linkReaders? and ExpressionRoot.meaning when a deciding scalar cannot bind LIMIT."""
     check_module_chain(runtime_root, tmp_path, (("ExpressionTableCases", 0), ("ExpressionRankingCases", 0),
                       ("ExpressionMeaningCases", 1)))
 

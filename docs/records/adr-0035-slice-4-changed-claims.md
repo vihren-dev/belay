@@ -1,5 +1,9 @@
 # ADR 0035, slice 4 changed claims
 
+This implementation record of 2026-12-07 compares public outputs for the slice 4
+dispatch under review. The final rows of the varying-scalar predicate below
+raise an open decision about exact outputs.
+
 ## A scalar read in the deciding aggregate
 
 Create the table and insert the rows in this order.
@@ -48,8 +52,8 @@ two columns are for the first insertion order.
 | `SELECT EXISTS(SELECT sum(x) FROM t)` | 1 | integer overflow | exact 1 | unmodeled |
 
 In the second order both runners give an unmodeled output for all three queries.
-Decision 14 accepts the conservative refusal for the zero window even though
-SQLite skips the read in both orders.
+The slice 4 implementation brief directs the dispatcher to keep the conservative
+refusal for the zero window. SQLite skips this read in both orders.
 
 ## A varying scalar in a WHERE predicate
 
