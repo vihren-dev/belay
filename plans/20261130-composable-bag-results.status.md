@@ -868,6 +868,56 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     24,203, other 572, total 121,322 (local count).
   - Checks before the update of the pull requests, on the same tree: `just test-nix` passed
     (98 tests) and `just test-scheduled-checks` passed (56 tests).
+- **External review of slices 3 and 4, addressed** (2026-12-07).
+  - Findings 1 and 2 (wrong exact results of the block evaluator for an aggregate that reads
+    an order that SQLite does not fix, issue 494): dispatch gives each such statement to the
+    linked answer and refuses it when the link has no answer (`Query.linkedAnswer`,
+    `Query.structuralAnswer`, `Query.orderFixed`). Commits: "fix: refuse order-sensitive
+    reads that the block evaluator answered exactly" and three refactor commits after its
+    reviews. Changed claims and the right exact outputs that the fix loses:
+    `docs/records/adr-0035-slice-3-changed-claims.md`, sections "Exact block results that
+    became samples or refusals" and "A NULL alternative that SQLite cannot return". The
+    losses need an owner decision.
+  - Finding 3 (the fallback to the block evaluator rests on resolver invariants): issue 534.
+  - Findings 4 and 5 (tied scalar and membership reads on tables, and set operators with a
+    tied representative, stay unmodeled): confirmed against SQLite 3.51.0. They were
+    unmodeled before ADR 0035, so no output is lost. Issue 538 has the three options; the
+    owner decides.
+  - Finding 6 (the scalar lister keys a read on all cells of the enclosing row, so a list
+    can have results that SQLite cannot give, and thirteen rows exceed the budget): issue
+    535. The list is a superset, so no claim over all listed results is wrong.
+  - Finding 7 (right outputs lost by the total-read test): already in
+    `docs/records/adr-0035-slice-4-changed-claims.md` and issues 530 and 531.
+  - Finding 8 (surface bridges need `coveredWith`): issue 537. Finding 9 (cost of the
+    finders): issue 536.
+  - Finding 10 (documents): the ADR text of stage 2 names the bound of the listing as a part
+    of the amendment of D11; this file and the milestone rows cite the tested commits and
+    say that the later change of the commit order replaced them; the README of the
+    realizability experiment names the replay revision by the title of its commit. Time
+    limits of tests: issue 539.
+  - Two defects of the fix that the slice-end checks found: the support proof
+    `tests/surface/Queries/Evaluation/SelectOneWhereSupport.lean` did not unfold the linked
+    answer, and the absent-link case of `Query.structuralAnswer_agrees` used `rfl`, which
+    took 42 seconds of kernel time in a local measurement. Both have their own commits.
+  - Tests of the commits: `tests/surface_select_sources_test.py`,
+    `tests/surface_select_rules_test.py`, `tests/surface_assertion_examples_test.py`,
+    `tests/test_model_ownership.py`, `tests/docs_test.py`. They ran on the host.
+  - Maintained Lean code, scc 3.7.0, local count: packages 96,551, tests 24,203, other 572,
+    total 121,326 (4 lines more than the last milestone row).
+  - Nix checks on the tree of the judge commit `542847d5`: `just test-full` passed.
+    `just verdict` gave 5,822 AGREE, 2,104 MODEL_UNSUPPORTED and no DISAGREE, the same
+    counts as at the end of stage 2. The mutant test
+    `test_every_subquery_mutant_changes_a_verdict` passed on the host.
+  - Time limits: `just test-full` passed in the eleventh run. After the two defects above
+    were fixed, each failure was a time limit while a second task used four of the eight
+    processor cores: the setup of `tests/test_model_ownership.py` (90 seconds for one module,
+    300 seconds for the fixture), `test_stateful_modes[True]` (120 seconds), two cases of
+    `tests/conformance_progress_views_test.py`, and the limits of three surface test groups.
+    A failed group stops the build of the package, so each new run built the package again
+    in parallel with the same tests. One run with `--keep-going` completed the other groups,
+    and the next plain run passed. Issue 539 has these limits.
+  - Open: the owner's decisions on the lost outputs of the fix of findings 1 and 2, on the
+    options of issue 538, and the decisions that the entries above name.
 
 ## Correction of ADR 0035 D3
 
