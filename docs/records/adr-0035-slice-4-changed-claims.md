@@ -162,5 +162,4 @@ Thus the unconditional error claim blocks the dispatch switch.
 | `Query.nestedAnswer_agrees`, `Query.possibleOn_agrees`, `Query.permittedOn_agrees` | Agreement on all sources of the query and each body still suffices for both database origins. |
 | `whereOne_claims`, `customersWhere_returns` | The trial fixtures use block dispatch for a root without readers or plain scans for the bodies. The old unconditional fixtures can claim exact rows for a varying scalar. |
 
-The full development build of the trial succeeds. Fixture integration and
-review of the switch remain open.
+Fixture integration and review of the switch remain open.
