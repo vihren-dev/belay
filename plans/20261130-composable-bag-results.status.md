@@ -860,6 +860,8 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     ran on the host; its result is pending until the daily CI run.
   - Milestone row in `docs/development/lean-simplification-goal.md`: packages 96,547, tests
     24,203, other 572, total 121,322 (local count).
+  - Checks before the update of the pull requests, on the same tree: `just test-nix` passed
+    (98 tests) and `just test-scheduled-checks` passed (56 tests).
 
 ## Correction of ADR 0035 D3
 
