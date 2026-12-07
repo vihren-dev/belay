@@ -115,4 +115,62 @@ example :
     subst i
     rfl'
 
+/-- A missing parameter prevents the scalar body from binding its window. -/
+private def bad : Query := { Query.simple [] none [.scalar (.literal (.integer 1))] ["1"] with
+  limitParameter := some 1 }
+
+/-- The deciding aggregate contains the only reader in this resolved input. -/
+private def outer : Query := { Query.simple [.first 0] none [.scalar (.column 0)] ["x"] with
+  aggregate := true, groupBy := [(.column 0, .nocase), (.column 1, .binary)],
+  distinct := some [.nocase], deciding := some (.max (.subquery 0) .binary) }
+
+/-- The link follows the deciding operand to the scalar body. -/
+private def root : ExpressionRoot outer := (outer.linkReaders? [bad]).get (by decide +kernel)
+
+/-- The first descriptor is the scalar with the parameter window. -/
+private def body : ExpressionBody := root.expansion.bodies[0]'(by decide +kernel)
+
+/-- For every context with empty bindings, database and ranking, the deciding-only root
+admits no such ranking. The required scalar body cannot bind its LIMIT parameter. -/
+theorem decidingOnly_has_no_ranking (base : EvalContext) (unbound : base.parameters = [])
+    (db : Belay.Sqlite.Model.Database) (rank : Ranked (List Value)) :
+    ¬ root.meaning base db none rank := by
+  intro h
+  unfold ExpressionRoot.meaning at h
+  have nonempty : root.expansion.bodies.isEmpty = false := by decide +kernel
+  simp only [nonempty, Bool.false_and, Bool.false_eq_true, ite_false] at h
+  obtain ⟨ls, levels, _⟩ := h
+  have n : root.subs.length = 1 := by decide +kernel
+  rw [n] at levels
+  obtain ⟨lower, f, hz, reads, _⟩ := levels
+  change lower = [_] at hz
+  subst lower
+  have hb : body ∈ root.expansion.bodies := List.getElem_mem ..
+  have impossible := (reads.2 body hb []).2
+  have ht : body.height = 0 := by decide +kernel
+  simp only [ht, List.length_cons, List.length_nil] at impossible
+  obtain ⟨r, _, witness, _⟩ := impossible
+  unfold ExpressionBody.meaning at witness
+  simp only [ht, List.length_cons, List.length_nil, Nat.reduceAdd,
+    Nat.sub_self, List.drop_zero] at witness
+  obtain ⟨_, m, member, valid⟩ := witness
+  change m ∈ [_] at member
+  obtain rfl := List.mem_singleton.mp member
+  let ctx := subqueryContext base.clock base.counters base.parameters db root.subs none 0
+  have qb : body.query = bad := by rfl'
+  have nilChildren : body.children = .nil := by rfl'
+  rw [qb, nilChildren] at valid
+  change bad.blockOccurrenceMeaning ctx db none _ [] r at valid
+  have ns : bad.skipsDerived ctx = false := rfl
+  simp [Query.blockOccurrenceMeaning, ns, ND.bind_apply] at valid
+  obtain ⟨_, _, bound, binds, _⟩ := valid
+  have wrong : bad.bindWindow ctx.parameters = none := by
+    change bad.bindWindow base.parameters = none
+    rw [unbound]
+    rfl
+  rw [wrong] at binds
+  contradiction
+
+#print axioms decidingOnly_has_no_ranking
+
 end ExpressionMeaningCases
