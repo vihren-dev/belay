@@ -778,7 +778,9 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   - Limitations kept or introduced: issues 530 and 531.
   - Open: completeness, the Level 1 completeness law and the exact listing for roots with
     expression readers; the text of the ADR for the staged slice (needs the owner's
-    acceptance); `just test-nix` and `just test-scheduled-checks` before the pull requests.
+    acceptance).
+  - Checks before the pull requests, on the tree with the model and the judge commits:
+    `just test-nix` passed (98 tests) and `just test-scheduled-checks` passed.
   - Maintained Lean code at the end of the slice, scc 3.7.0, local count: packages 94,383,
     tests 23,967, other 572, total 118,922 (end of slice 3: 116,055).
 
