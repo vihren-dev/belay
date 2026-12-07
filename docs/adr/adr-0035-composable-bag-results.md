@@ -873,8 +873,8 @@ lands in two stages, and both stages are in the tree.
   returns a list: a result is in the list exactly when the meaning permits it. The lister
   returns no list when the alternatives exceed a work budget of 4,096 units or the root has
   a shape that the lister does not cover. The output then stays the permitted sample. The
-  text of this slice above asks for an exact listing without a bound, so the bound is an
-  open owner decision.
+  bound is a part of this amendment, which awaits the owner's acceptance. The earlier
+  version of this amendment named an exact listing without a bound.
 - *Exception to the paragraph above.* That paragraph requires the theorems of D1 for a query
   before its output form changes. For stage 1, the output form of a root with expression
   subqueries changes with the Sound and Sample theorems only. The Complete theorem stays a

@@ -678,22 +678,25 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     `tests/conformance_nested_results_test.py`, `tests/conformance_permitted_results_test.py`,
     `tests/mutant_guards_test.py`, and the named mutant test
     `tests/conformance_query_feature_mutants_test.py -k compound` (its two compound mutants
-    follow the choice-based compound rows, change `mqooltmzrtru`). Four surface fixtures follow
-    the new dispatch (change `zostppkxpwoz`): two certificate proofs unfold the dispatched
+    follow the choice-based compound rows, commit `3c4b9655`). Four surface fixtures follow
+    the new dispatch (commit `adcf4368`): two certificate proofs unfold the dispatched
     effect, the source agreement fixture imports the module that now holds
     `Query.possibleOn_agrees`, and the clock fixture compares two observations by kernel
     evaluation, because the kernel check of `rfl` on them exceeded its limit.
-    Two more fixtures (change `lwyoxwkymzym`, `ApplicationWeakBridges` and
+    Two more fixtures (commit `d6ae7114`, `ApplicationWeakBridges` and
     `ApplicationConstantClock`) use `decide +kernel` for the same reason: with `rfl`, the test
     `test_weak_query_translation_needs_frame_facts_to_become_a_simulation` passed its limit of
     120 s.
-  - Slice-end checks: `just test-full` passed on the tree of change `zostppkxpwoz` with the
-    two fixture edits of change `lwyoxwkymzym`, before the commits of slice 4
+  - Slice-end checks: `just test-full` passed on the tree of commit `adcf4368` with the two
+    fixture edits of commit `d6ae7114`, before the commits of slice 4
     (`/nix/store/w1msd7sz02h08k6hx9l9yyd0m199vg2g-belay-test-reports`); `just verdict`
-    passed at change `mqooltmzrtru` (`/nix/store/g2yg4152wyaqzcbgq5jpc668x5l73rfj-belay-verdict`;
+    passed at commit `3c4b9655` (`/nix/store/g2yg4152wyaqzcbgq5jpc668x5l73rfj-belay-verdict`;
     corpus 53: 161 AGREE, 17 unsupported; corpus 59: 24 and 15; corpus 60: 10 and 5; no
     DISAGREE). The later commits of the slice change only surface fixtures, which the
-    verdict does not read.
+    verdict does not read. These three commits had the model and the judge commits of the
+    slice in one line. The later change of the commit order replaced them, so they are not
+    in the line of the pull requests. Their model changes are now the changes
+    `mqooltmzrtru`, `zostppkxpwoz` and `lwyoxwkymzym`, whose trees do not have corpus 60.
   - Lean code lines, scc 3.7.0, at the end of the slice: packages 92,227, tests 23,003,
     other 825, total 116,055. The slice adds 4,624 (packages 3,532, tests 1,092). The guess
     of D13 was 250 to 450. The main costs are the proofs of the demand of a compound over
@@ -767,9 +770,12 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   - Done, fixtures after the dispatch switch: `S6RulesQueryPattern.lean`,
     `CertificateAfterDrop.lean` and `SuccessBalanceObservation.lean` apply the laws with their
     new premises; the second copy of `statementContext_aggregates` is removed.
-  - Checks of the slice end at change `plzsylskxxuq`, which had the model and the judge commits
-    (after the later change of the commit order, the packages, the judge files and the tests
-    are the same; the ADR, the milestone row, this file and review records differ):
+  - Checks of the slice end at commit `af1c9137`, which had the model and the judge commits.
+    The later change of the commit order replaced this commit, so it is not in the line of
+    the pull requests. Its model change is now the change `plzsylskxxuq`, whose tree does not
+    have corpus 60 or corpus 61. On the tip of the judge commits after that change, the
+    packages, the judge files and the tests are the same as in `af1c9137`; the ADR, the
+    milestone row, this file and review records differ.
     `just test-full` passed, and
     `just verdict` passed with 5,822 AGREE, 2,104 MODEL_UNSUPPORTED and no DISAGREE; the four
     records of corpus 61 are AGREE. The test `test_stateful_modes[True]` of
