@@ -114,11 +114,8 @@ theorem compound_returns (operator : CompoundOperator) (script : Script) (one : 
       none := by
     have structural : q.readerRoot? terms ctx = none := by cases operator <;> rfl
     rw [Resolved.Query.nestedAnswer, structural]
-    unfold Resolved.Query.structuralAnswer
-    simp only [old, Bool.not_true, guard, Bool.false_eq_true, ↓reduceIte]
     let root := (q.link? terms).get (by cases operator <;> decide +kernel)
     have linked : q.link? terms = some root := (Option.some_get _).symm
-    rw [linked]
     have ends : root.readiness ctx db.raw none = some .done := by
       obtain ⟨customers, orders⟩ := shop_found db schema
       have t0 := Database.table_of_findTable db.raw _ _ _ customers
@@ -151,7 +148,12 @@ theorem compound_returns (operator : CompoundOperator) (script : Script) (one : 
       rw [childOk]
       cases operator <;> rfl
     have disabled : q.usesBlock terms = false := by cases operator <;> rfl
-    simp [disabled, ends, bind, Option.bind, failure]
+    have fixed (ran) : q.orderFixed terms ctx ran = true := by
+      have own : q.ignoresRowOrder = true := by cases operator <;> rfl
+      have plain : terms.all Resolved.Query.ignoresRowOrder = true := rfl
+      simp [Resolved.Query.orderFixed, own, plain]
+    simp [Resolved.Query.structuralAnswer, Resolved.Query.linkedAnswer, disabled, linked, ends,
+      old, fixed, guard, bind, Option.bind, failure]
   unfold Run.returnsLists
   rw [Run.query_returnsResult_compound head one db env (runScriptStep_output_of_resolved resolved)
     (by unfold Resolved.Statement.Calm; cases operator <;> decide +kernel) shape

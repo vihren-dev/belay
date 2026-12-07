@@ -180,8 +180,6 @@ theorem LinkedRoot.readiness_run {q : Query} (root : LinkedRoot q) (ctx : EvalCo
   split at step <;> try contradiction
   split at step
   · cases step; contradiction
-  dsimp only at step
-  split at step <;> try contradiction
   obtain ⟨r, ran, law⟩ := root.tree.ending_guarantees ctx db initial none 0 step known c
   exact ⟨r, ran, law (valid _ (by rw [root.run_singleton]; exact List.mem_singleton_self _) r ran)⟩
 

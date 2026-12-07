@@ -10,21 +10,21 @@ evaluator. Its readiness check accounts for all choices of that block. -/
 @[simp] theorem Query.nestedAnswer_nil (q : Query) (ctx : EvalContext) (db : Database)
     (initial : Option Database) (ran : Option (SourceRows × QueryRun))
     (fresh : ctx.aggregates = []) : q.nestedAnswer [] ctx db initial ran = none := by
-  simp [nestedAnswer, readerRoot?, fresh, structuralAnswer, usesBlock, guard, failure, bind,
-    Option.bind]
+  simp [nestedAnswer, readerRoot?, fresh, structuralAnswer, linkedAnswer, usesBlock, guard,
+    failure, bind, Option.bind]
 
 attribute [simp] statementContext_aggregates
 
 variable {a b : Database} {x y : Option Database}
 
-/-- The extra dispatch answer agrees when every source of the query and its subqueries
-agrees and the present runs are equal. Source agreement preserves the sample, readiness,
-admission and listing at each linked occurrence. -/
-theorem Query.structuralAnswer_agrees (q : Query) (subs : List Query) (ctx : EvalContext)
+/-- The answer of the structural link agrees when every source of the query and its
+subqueries agrees and the present runs are equal. Source agreement preserves the sample,
+readiness, admission and listing at each linked occurrence. -/
+theorem Query.linkedAnswer_agrees (q : Query) (subs : List Query) (ctx : EvalContext)
     (own : Query.Agrees a b x y q) (nested : ∀ t ∈ subs, Query.Agrees a b x y t)
     (ran : Option (SourceRows × QueryRun)) :
-    q.structuralAnswer subs ctx a x ran = q.structuralAnswer subs ctx b y ran := by
-  unfold structuralAnswer
+    q.linkedAnswer subs ctx a x ran = q.linkedAnswer subs ctx b y ran := by
+  unfold linkedAnswer
   apply Option.bind_congr
   intro _ _
   apply Option.bind_congr
@@ -35,15 +35,34 @@ theorem Query.structuralAnswer_agrees (q : Query) (subs : List Query) (ctx : Eva
     split at link <;> cases link
     rfl
   have trees := root.all _ own (same ▸ nested)
-  have children := trees.2.1
   have readiness : root.readiness ctx a x = root.readiness ctx b y := by
     simp only [LinkedRoot.readiness, LinkedRoot.run, Occurrences.run_agrees _ ctx trees,
-      Occurrences.run_agrees _ ctx children, Occurrences.endings_agrees _ ctx trees,
-      Occurrences.endings_agrees _ ctx children]
+      Occurrences.endings_agrees _ ctx trees]
   rw [readiness]; apply Option.bind_congr
   intro ending _
   simp only [LinkedRoot.run, LinkedRoot.onlyRanking, Occurrences.run_agrees _ ctx trees,
     Occurrences.admits_agrees _ ctx trees, Occurrences.onlyRankings_agrees _ ctx trees]
+
+/-- The extra dispatch answer agrees under the same source contract. The refusal of an
+absent linked answer reads the query, its subqueries and the single ranking of the link,
+which source agreement preserves. -/
+theorem Query.structuralAnswer_agrees (q : Query) (subs : List Query) (ctx : EvalContext)
+    (own : Query.Agrees a b x y q) (nested : ∀ t ∈ subs, Query.Agrees a b x y t)
+    (ran : Option (SourceRows × QueryRun)) :
+    q.structuralAnswer subs ctx a x ran = q.structuralAnswer subs ctx b y ran := by
+  have only : (q.link? subs).any (fun root => (root.onlyRanking ctx a x).isSome) =
+      (q.link? subs).any (fun root => (root.onlyRanking ctx b y).isSome) := by
+    cases link : q.link? subs with
+    | none => rfl
+    | some root =>
+      have same : root.subs = subs := by
+        unfold Query.link? at link
+        split at link <;> try contradiction
+        split at link <;> cases link
+        rfl
+      simp only [Option.any_some, LinkedRoot.onlyRanking,
+        Occurrences.onlyRankings_agrees _ ctx (root.all _ own (same ▸ nested))]
+  simp only [structuralAnswer, q.linkedAnswer_agrees subs ctx own nested ran, only]
 
 /-- A successful expression link carries the body list that the caller supplied.
 Each successful branch constructs its certificate with that list. -/
@@ -99,7 +118,7 @@ theorem Query.nestedAnswer_of_plainScans {q : Query} {subs : List Query} (ctx : 
   split
   · rename_i p h
     simp [ExpressionRoot.answer, (q.readerRoot?_some h).1, plain, fresh]
-  · simp [structuralAnswer, block, guard, failure, bind, Option.bind]
+  · simp [structuralAnswer, linkedAnswer, block, guard, failure, bind, Option.bind]
 
 /-- Dispatch agrees on databases with equal source observations in the root and every body.
 For a root with readers, the sample, admission and ending depend only on these observations.

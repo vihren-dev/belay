@@ -69,19 +69,21 @@ example :
     (output nums ((sql "SELECT 1 UNION ALL SELECT x FROM (SELECT x FROM t LIMIT ?) LIMIT 1")
       .null) == some (.rows (orderedResult [[1]]))) = true := by decide +kernel
 
-/-- SUM of a constant reads one row for either concatenation order. -/
-example : (output nums (sql "SELECT sum(1) FROM (SELECT group_concat(x) AS s FROM t)") ==
-    some (.rows (orderedResult [[1]]))) = true := by decide +kernel
+/-- Test the public refusal without depending on the diagnostic text. -/
+def refused : Option Model.Output → Bool
+  | some (.unmodeled _) => true
+  | _ => false
+
+/-- SUM of a constant reads one row for either concatenation order, and SQLite returns 1.
+The derived concatenation has more than one order and the sum has no certain ending
+there, so the public output is unmodeled. -/
+example : refused (output nums
+    (sql "SELECT sum(1) FROM (SELECT group_concat(x) AS s FROM t)")) = true := by decide +kernel
 
 /-- An unordered set operation with three distinct rows cannot fix this cut. -/
 example :
     (output nums (sql "SELECT * FROM (SELECT x FROM t UNION SELECT x FROM t LIMIT 2)") ==
       some (.unmodeled "the model gives no result for this query")) = true := by decide +kernel
-
-/-- Test the public refusal without depending on the diagnostic text. -/
-def refused : Option Model.Output → Bool
-  | some (.unmodeled _) => true
-  | _ => false
 
 /-- The two NOCASE spellings leave the UNION representative uncertain. -/
 example :
@@ -102,34 +104,28 @@ example :
        (SELECT DISTINCT +c AS k,max(n) FROM s GROUP BY 1,g ORDER BY +c COLLATE BINARY)"))) =
        true := by decide +kernel
 
-/-- The first operand supplies one row for either concatenation order. The statement
-keeps the previous one-of output when the window skips the overflowing right operand. -/
+/-- SQLite returns the row of the first operand and does not run the overflowing sum.
+The model has no rule that skips the right operand, so the public output is unmodeled.
+A NULL row is not a possible result: the sum can only fail. -/
 example :
     (let db := db! r"CREATE TABLE t(x); INSERT INTO t VALUES (1),(2);
        CREATE TABLE u(x); INSERT INTO u VALUES (9223372036854775807),(1);"
-     output db (sql r"SELECT 1 FROM (SELECT group_concat(x) FROM t)
-       UNION ALL SELECT sum(x) FROM u LIMIT 1") ==
-       some (.oneOf [orderedResult [[.null]], orderedResult [[1]]])) = true := by decide +kernel
-
-/-- A constant true filter and a comparison of the concatenation with itself
-both pass for every order. The first operand fills the window in each query. -/
-example :
-    (let db := db! r"CREATE TABLE t(x); INSERT INTO t VALUES (1),(2);
-       CREATE TABLE u(x); INSERT INTO u VALUES (9223372036854775807),(1);"
-     let wanted := some (.oneOf [orderedResult [[.null]], orderedResult [[1]]])
-     [sql r"SELECT 1 FROM (SELECT group_concat(x) AS s FROM t) WHERE 1
+     [sql r"SELECT 1 FROM (SELECT group_concat(x) FROM t)
+        UNION ALL SELECT sum(x) FROM u LIMIT 1",
+      sql r"SELECT 1 FROM (SELECT group_concat(x) AS s FROM t) WHERE 1
         UNION ALL SELECT sum(x) FROM u LIMIT 1",
       sql r"SELECT 1 FROM (SELECT group_concat(x) AS s FROM t) WHERE s=s
-        UNION ALL SELECT sum(x) FROM u LIMIT 1"].all fun s => output db s == wanted) =
+        UNION ALL SELECT sum(x) FROM u LIMIT 1"].all fun s => refused (output db s)) =
       true := by decide +kernel
 
-/-- The order on x puts the tied IDs 2 and 4 first. The stored order gives the
-concatenation 2,4,3,1 through the existing public result. -/
+/-- The order on x puts the tied IDs 2 and 4 first, in either order. The public output
+is a permitted sample, and the certificate check accepts both concatenations. -/
 example :
     (let db := db! r"CREATE TABLE t(id INTEGER,x INTEGER);
        INSERT INTO t VALUES (1,3),(2,1),(3,2),(4,1);"
-     output db (sql "SELECT group_concat(id) FROM (SELECT id,x FROM t ORDER BY x)") ==
-       some (.rows (orderedResult [[.text "2,4,3,1".toUTF8.toList]]))) = true := by decide +kernel
+     match output db (sql "SELECT group_concat(id) FROM (SELECT id,x FROM t ORDER BY x)") with
+     | some (.permitted _) => true
+     | _ => false) = true := by decide +kernel
 
 /-- A fallible JSON call on valid input supplies the exact integer to its parent. -/
 example : (output nums (sql "SELECT x FROM (SELECT json_extract('1','$') AS x)") ==

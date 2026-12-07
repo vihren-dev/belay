@@ -86,7 +86,8 @@ environment, rows {lit}`inner` and property {lit}`Q` of a list of rows: when the
 calm, expression dispatch selects no root, the run of the inner query as subquery 0 of the
 statement with no values, for the empty
 outer row, has the rows {lit}`inner`, no fault, ends done and has certain complete rows,
-{name}`AggregateReturns` holds on those rows, and every
+{name}`AggregateReturns` holds on those rows, the inner query has no aggregate, grouping or
+DISTINCT ({name}`Resolved.Query.ignoresRowOrder`), and every
 permutation of the first cell of each row of {lit}`inner` has {lit}`Q`, the script returns a
 result, and each list of rows that SQLite may give for it has {lit}`Q` ({name}`Run.returnsLists`). Proof sketch: {name}`Resolved.Query.source_derived` gives the source rows,
 then {name}`Run.query_returnsResult_faultless` and
@@ -105,7 +106,8 @@ theorem derived_returns (catalog : Database) (innerQuery : Resolved.Query) (scri
     (structural : derivedQuery.readerRoot? [innerQuery]
       ((db.raw.connection env.counters).queryContext [] derivedQuery [innerQuery]) = none)
     (property : List (List Value) → Prop)
-    (holds : ∀ result, result.Perm (inner.map fun row => [cell 0 row]) → property result) :
+    (holds : ∀ result, result.Perm (inner.map fun row => [cell 0 row]) → property result)
+    (plain : innerQuery.ignoresRowOrder = true := by rfl) :
     (db.run (query script one) env).returnsLists property := by
   have resolved : resolveStatement runContext (db.raw.connection env.counters).resolveState statement =
       .ok (.query derivedQuery [innerQuery], (db.raw.connection env.counters).resolveState) := by
@@ -143,16 +145,18 @@ theorem derived_returns (catalog : Database) (innerQuery : Resolved.Query) (scri
       show (q.run ctx source.rows).mismatch = false from rfl,
       show q.overflowOn ctx source.rows = some false from rfl,
       Resolved.Query.refusesDistinct, settled]
+  have fixed (ran) : q.orderFixed qs ctx ran = true := by
+    simp [Resolved.Query.orderFixed, qs, plain, show q.ignoresRowOrder = true from rfl]
   have branch : q.nestedAnswer qs ctx db.raw none (q.runOn 0 counts [] db.raw qs) = none := by
     rw [Resolved.Query.nestedAnswer, structural]
     cases link : q.link? qs with
-    | none => simp [Resolved.Query.structuralAnswer, show q.usesBlock qs = false from rfl,
-      link, guard]
+    | none => simp [Resolved.Query.structuralAnswer, Resolved.Query.linkedAnswer, fixed,
+      show q.usesBlock qs = false from rfl, link, guard]
     | some root =>
       have end_ := derived_ready db link calm ended stable
       rw [← eq] at end_
-      simp [Resolved.Query.structuralAnswer, show q.usesBlock qs = false from rfl, link, end_, good,
-        guard, bind, Option.bind, failure]
+      simp [Resolved.Query.structuralAnswer, Resolved.Query.linkedAnswer, fixed,
+        show q.usesBlock qs = false from rfl, link, end_, good, guard, bind, Option.bind, failure]
   unfold Run.returnsLists
   rw [Run.query_returnsResult_faultless head one db env (runScriptStep_output_of_resolved resolved) found (by simp) calm rfl
     (Resolved.Query.bindWindow_literal _ _ rfl rfl)

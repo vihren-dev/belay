@@ -1,5 +1,6 @@
 import Belay.Sqlite.Model.Schema.Dispatch.ExpressionAdmission
 import Belay.Sqlite.Model.Schema.Dispatch.ExpressionListings
+import Belay.Sqlite.Model.Queries.Steps.BlockListable
 
 set_option doc.verso true
 
@@ -30,18 +31,35 @@ def Query.usesBlock (q : Query) (subs : List Query) : Bool :=
   subs.isEmpty || (q.childIndices.isEmpty && (q.distinct.isNone || q.sources.isEmpty) &&
     subqueriesPlain (q.nestedSubqueries subs))
 
-/-- Classify a structurally linked SELECT for dispatch. A missing answer uses the existing
-evaluator.
-A query with an expression subquery cannot link. A present modeled answer has priority
-over a definite linked answer. Use no initial database for a single-state query. -/
-def Query.structuralAnswer (q : Query) (subs : List Query) (ctx : EvalContext) (db : Database)
+/-- The records of the block are the same for every order of its input rows: the block has
+no aggregate, GROUP BY or DISTINCT. For example, {lit}`SELECT x FROM t ORDER BY x LIMIT 2`
+passes and {lit}`SELECT group_concat(x) FROM t` fails. -/
+def Query.ignoresRowOrder (q : Query) : Bool :=
+  !q.aggregate && q.groupBy.isEmpty && q.distinct.isNone
+
+/-- The existing evaluator gives records that no row order changes. Each subquery passes
+{name}`Query.ignoresRowOrder`, so each nested result is one certain bag of rows. The root
+passes that test, or it is listable on the present source rows ({name}`Query.listableOn`).
+For example, {lit}`SELECT count(*) FROM t a JOIN (SELECT id FROM t) b ON a.id = b.id` passes
+and {lit}`SELECT group_concat(id) FROM (SELECT id FROM t)` fails. -/
+def Query.orderFixed (q : Query) (subs : List Query) (ctx : EvalContext)
+    (present : Option (SourceRows × QueryRun)) : Bool :=
+  subs.all Query.ignoresRowOrder &&
+    (q.ignoresRowOrder || present.any fun (source, _) => q.listableOn ctx source.rows)
+
+/-- The answer of the structural link, when the link gives one. A query that
+{name}`Query.usesBlock` accepts, a query with an expression subquery and a query whose
+readiness the link leaves open give no answer. A present modeled answer has priority over a
+definite linked answer only when the statement passes {name}`Query.orderFixed`.
+Use no initial database for a single-state query. -/
+def Query.linkedAnswer (q : Query) (subs : List Query) (ctx : EvalContext) (db : Database)
     (initial : Option Database) (present : Option (SourceRows × QueryRun)) : Option NestedAnswer :=
       do
   guard (!(q.usesBlock subs))
   let root ← q.link? subs
   let ending ← root.readiness ctx db initial
   if ending == .may then return .refused
-  guard (!(present.isSome && q.readyWith subs ctx present))
+  guard (!(present.isSome && q.readyWith subs ctx present && q.orderFixed subs ctx present))
   guard (root.tree.admits ctx db initial none false)
   match ending with
   | .done =>
@@ -51,6 +69,24 @@ def Query.structuralAnswer (q : Query) (subs : List Query) (ctx : EvalContext) (
   | .overflow _ => return .overflow
   | .function => return .function
   | .may => return .refused
+
+/-- Classify a structurally linked SELECT for dispatch. A missing answer uses the existing
+evaluator. That evaluator reads each nested result as one list, so it gives one certain value
+for an aggregate over rows whose order SQLite does not promise. When
+{name}`Query.linkedAnswer` gives no answer, the existing evaluator therefore answers only a
+statement that {name}`Query.usesBlock` accepts, one that passes {name}`Query.orderFixed`,
+or one whose link has a single ranking ({name}`LinkedRoot.onlyRanking`).
+Every other statement is refused. For example,
+{lit}`SELECT json_group_array(id) FROM (SELECT id FROM t)` is refused.
+Use no initial database for a single-state query. -/
+def Query.structuralAnswer (q : Query) (subs : List Query) (ctx : EvalContext) (db : Database)
+    (initial : Option Database) (present : Option (SourceRows × QueryRun)) : Option NestedAnswer :=
+  match q.linkedAnswer subs ctx db initial present with
+  | some answer => some answer
+  | none =>
+    if q.usesBlock subs || q.orderFixed subs ctx present ||
+        (q.link? subs).any (fun root => (root.onlyRanking ctx db initial).isSome) then none
+    else some .refused
 
 /-- Decide the expression case after the raw statement run. An old exact result or error needs
 fixed result records and fixed reads. A sample needs successful total reads,

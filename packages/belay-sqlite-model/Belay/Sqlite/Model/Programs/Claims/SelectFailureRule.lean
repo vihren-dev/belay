@@ -84,7 +84,8 @@ theorem resolvedStepOutput_select_mustFail (clock : Option Clock) (index : Nat) 
     split
     · rename_i p hp
       exact reader p hp
-    · simp [Resolved.Query.structuralAnswer, Resolved.Query.usesBlock, Resolved.Query.childIndices,
+    · simp [Resolved.Query.structuralAnswer, Resolved.Query.linkedAnswer, Resolved.Query.usesBlock,
+        Resolved.Query.childIndices,
         empty, single, plain, guard, bind, Option.bind]
       rfl
   rw [resolvedStepOutput_query_at clock index connection parameters query subqueries clocked known]

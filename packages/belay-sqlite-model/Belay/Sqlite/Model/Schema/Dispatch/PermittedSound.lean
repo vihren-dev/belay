@@ -104,6 +104,12 @@ theorem Resolved.Query.permittedOn_sound {query : Resolved.Query} {clock : Int}
       exact ⟨_, p.meaning_of_answer _ _ _ _ answer, rfl⟩
     · rename_i reader
       unfold Resolved.Query.structuralAnswer at answer
+      split at answer
+      case h_2 => split at answer <;> cases answer
+      rename_i same
+      cases answer
+      replace answer := same
+      unfold Resolved.Query.linkedAnswer at answer
       obtain ⟨_, _, link⟩ := Option.bind_eq_some_iff.mp answer
       obtain ⟨root, linkedRoot, step⟩ := Option.bind_eq_some_iff.mp link
       obtain ⟨ending, ready, step⟩ := Option.bind_eq_some_iff.mp step

@@ -125,8 +125,8 @@ theorem customersWhere_returns (condition : Resolved.Expr) (subqueries : List Re
   have branch (ran) : q.nestedAnswer subqueries ctx db.raw none ran = none := by
     rcases fixed with free | stable
     · change q.readerRoot? subqueries ctx = none at free
-      simp [Resolved.Query.nestedAnswer, free, Resolved.Query.structuralAnswer, block,
-        guard, failure, bind, Option.bind]
+      simp [Resolved.Query.nestedAnswer, free, Resolved.Query.structuralAnswer,
+        Resolved.Query.linkedAnswer, block, guard, failure, bind, Option.bind]
     · apply Resolved.Query.nestedAnswer_of_plainScans _ _ _ _ _ _ block
       · apply Resolved.statementContext_aggregates
       · exact Bool.and_eq_true_iff.mpr ⟨by
