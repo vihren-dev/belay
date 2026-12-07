@@ -14,8 +14,8 @@ that are exact on listed outputs, and has no `Decidable` instance. The owner dec
 and both stages of slice 4 are complete in pull requests 532 (model) and 533 (judge) on top of
 pull request 525. The second stage has the Complete theorem and a listing of the alternatives
 that is exact where the lister returns a list and is bounded by a work budget. Outstanding for
-slice 4: the owner's acceptance of the amendment of D11 of 2026-12-07 for the two stages, the
-owner decision on the bounded listing against the text of D11, and issues 530 and 531.
+slice 4: the owner's acceptance of the amendment of D11 of 2026-12-07, which has the two
+stages and the bound of the listing, and issues 530 and 531.
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module),
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/` (new in slice 1),
@@ -854,8 +854,8 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     `tests/model_run_imports_test.py`. They ran; the results are pending until the Nix
     checks of CI report after the push.
   - Maintained Lean code, scc 3.7.0, local count: packages +980, tests +65.
-  - Open: the owner decision on a bounded listing against the text of D11, and the text of
-    the ADR for it.
+  - Open: the owner's acceptance of the amendment of D11, which now has the bound of the
+    listing.
   - Checks at the end of the slice, on the tree with the model commits below the four judge
     commits: `just test-full` passed in its second run. In the first run,
     `tests/conformance_generation_test.py::test_stateful_modes[True]` exceeded its limit of
