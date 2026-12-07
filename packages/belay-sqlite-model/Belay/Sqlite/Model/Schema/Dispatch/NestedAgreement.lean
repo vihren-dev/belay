@@ -57,7 +57,7 @@ theorem Query.structuralAnswer_agrees (q : Query) (subs : List Query) (ctx : Eva
   have only : (q.link? subs).any (fun root => (root.onlyRanking ctx a x).isSome) =
       (q.link? subs).any (fun root => (root.onlyRanking ctx b y).isSome) := by
     cases link : q.link? subs with
-    | none => rfl
+    | none => simp only [Option.any_none]
     | some root =>
       have same : root.subs = subs := by
         unfold Query.link? at link
