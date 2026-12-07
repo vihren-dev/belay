@@ -854,8 +854,10 @@ form changes.
 **Amendment of 2026-12-07 for the stages of slice 4.** It awaits the owner's acceptance. Slice 4
 lands in two stages, and the first stage is in the tree.
 
-- *Stage 1.* A root with expression subqueries gets its meaning over the certificate table of
-  P7, with the Sound and Sample theorems and the soundness half of Level 1. These theorems have
+- *Stage 1.* A root with expression subqueries gets its meaning over shared reads: one
+  permitted answer for each subquery and each tuple of the cells that it reads. The Sound
+  theorem connects each valid certificate table of P7 to such reads. The stage also has the
+  Sample theorem and the soundness half of Level 1. These theorems have
   the premise that each table read succeeds for each enclosing row, also for a row that no run
   reads. A decidable test gives the premise for every valid table. The public dispatch keeps an
   exact result or an error only when the observations of each subquery are fixed. Otherwise it
@@ -863,7 +865,12 @@ lands in two stages, and the first stage is in the tree.
   a successful end, the run has a ranking and the admission tests pass. Otherwise the output is
   unmodeled. The write paths of D5 keep their raw contexts and their refusals.
 - *Stage 2.* The Complete theorem, the completeness half of Level 1 and the exact listing of
-  the alternatives for these roots. Until stage 2, such a root lists only its sample.
+  the alternatives for these roots. Until stage 2, the permitted output of such a root gives
+  the sample and no listing of the alternatives.
+- *Exception to the paragraph above.* That paragraph requires the theorems of D1 for a query
+  before its output form changes. For stage 1, the output form of a root with expression
+  subqueries changes with the Sound and Sample theorems only. The Complete theorem stays a
+  requirement of slice 4, in stage 2.
 
 Examples with SQLite 3.51.0. On `t(x)` with the rows 1 and 2, `SELECT (SELECT group_concat(x)
 FROM t)` gives `1,2` or `2,1` by the scan order; the output was the exact row `1,2` and is now
