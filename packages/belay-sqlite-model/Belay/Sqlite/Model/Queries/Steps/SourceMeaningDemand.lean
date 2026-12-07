@@ -36,7 +36,8 @@ variable {ι κ : Type} {R : κ → ι → Prop} {a : EvalContext} {other : ι �
 variable (keep : ∀ row, FiniteDemand R fun i => a.AgreesAt (other i) row)
 
 include keep in
-/-- Joining two fixed bags uses finitely many reads. Keep every pair of a left row and
+/-- If agreement on each row has finite demand, agreement on finitely many reads
+preserves the joined candidate bags. Keep every pair of a left row and
 a candidate. This covers unmatched right rows as well as matched rows. -/
 theorem SourceBag.demand_joinCandidates (s : SourceBag) (j : QuerySource) (w : Nat)
     (rs : Bag (List Value)) : FiniteDemand R fun i =>
@@ -77,9 +78,10 @@ private theorem each_eq (s : SourceBag) (j : QuerySource) (json : Expr) (path : 
   simp only [QuerySource.joinBag, shape, joined, s.rows.filter_congr_mem good, cs] at *
 
 include keep in
-/-- A source other than a derived query preserves its optional joined state on a finite
-set of reads. Tables and pragmas fix their candidate bags. A table function uses its
-finite argument and candidate reads. A missing source stays absent. -/
+/-- If agreement on each row has finite demand, agreement on finitely many reads
+preserves the optional joined state for every source. A derived source needs no reads.
+Tables and pragmas fix their candidate bags. A table function uses its finite argument and
+candidate reads. A missing source stays absent. -/
 theorem QuerySource.demand_joinBag (j : QuerySource) (db : Database) (initial : Option Database)
     (s : SourceBag) : FiniteDemand R fun i => j.joinBag a db initial s =
       j.joinBag (other i) db initial s := by

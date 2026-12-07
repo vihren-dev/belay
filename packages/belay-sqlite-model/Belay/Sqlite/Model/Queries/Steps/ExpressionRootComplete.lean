@@ -41,8 +41,9 @@ theorem ExpressionRoot.allSucceed_of_readiness {q : Query} (p : ExpressionRoot q
 
 /-- Suppose the root has no expression bodies, the context has no aggregate values,
 and every valid certificate succeeds. Every permitted ranking has a valid certificate. The run
-ends successfully and gives exactly the requested ranking. Apply {name}`Occurrences.complete_head` with an
-empty expression table. Its structural choices are valid even before applying success. -/
+ends successfully and gives exactly the requested ranking. Apply
+{name}`Occurrences.complete_head` with an empty expression table.
+Its structural choices are valid even before applying success. -/
 theorem ExpressionRoot.complete_without_readers {q : Query} (p : ExpressionRoot q)
     (base : EvalContext) (db : Database) (initial : Option Database)
     (plain : p.expansion.bodies = []) (fresh : base.aggregates = [])

@@ -52,9 +52,10 @@ variable {a : EvalContext} {other : ι → EvalContext}
 variable (keep : ∀ row, FiniteDemand R fun i => a.AgreesAt (other i) row)
 
 include keep in
-/-- Fixing the filter and the records of one derivation of the block relation takes
-finitely many reads. For an aggregate, keep each grouping comparison and the reads
-of the selected groups. DISTINCT, sorting and the window read the resulting records. -/
+/-- If agreement on each row has finite demand, a ranking permitted by the first
+block meaning remains permitted under agreement on finitely many reads. For an aggregate, keep
+each grouping comparison and the reads of the selected groups.
+DISTINCT, sorting and the window read the resulting records. -/
 theorem Query.demand_blockMeaning (q : Query) (b : Bag (List Value)) {rank}
     (sel : q.blockMeaning a b rank) :
     FiniteDemand R fun i => q.blockMeaning (other i) b rank := by

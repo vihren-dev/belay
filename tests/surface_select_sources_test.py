@@ -58,6 +58,12 @@ def test_expression_subquery_table(runtime_root: Path, tmp_path: Path) -> None:
                       ("ExpressionMeaningCases", 1)))
 
 
+def test_expression_completeness(runtime_root: Path, tmp_path: Path) -> None:
+    """Check completeness on concatenation orders, tied scalar cells and shared expression reads."""
+    check_module_chain(runtime_root, tmp_path, (("ExpressionCompleteCases", 0),
+                       ("ExpressionSharedCompleteCases", 0)), timeout=120)
+
+
 def test_expression_finder(runtime_root: Path, tmp_path: Path) -> None:
     """Check ExpressionRoot.findCertificate on scalar ties, cut membership and shared keys."""
     check_module_chain(runtime_root, tmp_path, (("ExpressionFinderCases", 0),))

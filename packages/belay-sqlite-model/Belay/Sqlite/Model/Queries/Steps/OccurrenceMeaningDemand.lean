@@ -11,7 +11,8 @@ variable {ι κ : Type} {R : κ → ι → Prop} {a : EvalContext} {other : ι �
 variable (keep : ∀ row, FiniteDemand R fun i => a.AgreesAt (other i) row)
 
 include keep in
-/-- Each derivation of the source fold uses finitely many reads. Preserve the state
+/-- If agreement on each row has finite demand, a result permitted by the first
+source fold stays permitted under agreement on finitely many reads. Preserve the state
 at one join before keeping the reads of the following joins. Each derived source
 uses the bag of the chosen child ranking. -/
 theorem demand_joinMeanings (db : Database) (initial : Option Database)
