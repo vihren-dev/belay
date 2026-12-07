@@ -21,8 +21,8 @@ theorem mem_groupOrders {α : Type} (gs : List (List α)) (rows : List α) :
     constructor <;> rintro ⟨x, hx, xs, hs, eq⟩ <;> exact ⟨x, hx, xs, hs, eq.symm⟩
 
 /-- When the stack length is the body height plus one, a successful fixed-ranking test
-lists precisely the arrangements of the body meaning on its enclosing key. Select the singleton forest at the supplied depth, then enumerate
-the permutations of each group. -/
+lists precisely the arrangements of the body meaning on its enclosing key. Select the
+singleton forest at the supplied depth, then enumerate the permutations of each group. -/
 theorem ExpressionBody.fixedInputs_iff (b : ExpressionBody) (lower : List EvalContext)
     (db : Database) (initial : Option Database) (key : Option (List Value)) (fuel : Nat)
     (depth : lower.length = b.height + 1) {inputs : List (List (List Value))}

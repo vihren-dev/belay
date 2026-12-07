@@ -9,7 +9,8 @@ open Bags
 
 /-- The extra answer for a linked SELECT. A refusal overrides the present run. A definite
 error or result applies when the present evaluator has no answer. A successful result
-keeps the sample rows for prediction and the optional list of canonical rankings for the public output. -/
+keeps the sample rows for prediction and the optional list of canonical rankings for the
+public output. -/
 inductive NestedAnswer where
   /-- A choice can affect the ending. -/
   | refused
