@@ -17,7 +17,7 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/` (new in slice 1),
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/`,
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/Output.lean`,
-`tests/model_bag_imports_test.py`, `experiments/realizable-results/lean/`,
+`tests/model_bag_imports_test.py`, `experiments/realizable-results/README.md`,
 `experiments/membership-check/`.
 
 ## Progress
