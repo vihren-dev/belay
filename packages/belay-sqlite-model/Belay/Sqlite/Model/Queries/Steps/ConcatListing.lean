@@ -62,7 +62,7 @@ private theorem block_one {q : Query} (ctx : EvalContext) (rows : List (List Val
 /-- If {name}`Query.concatInputs` returns a listing, all the following hold.
 
 * The query has no compound.
-* The query reads its source.
+* {name}`Query.skipsDerived` is false in the supplied context.
 * The join from the supplied cells succeeds. For every row list, the listing contains it
   exactly when it arranges a ranking permitted by the block on those joined rows.
 
