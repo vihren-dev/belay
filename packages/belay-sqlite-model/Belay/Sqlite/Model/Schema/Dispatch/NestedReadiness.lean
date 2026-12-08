@@ -31,6 +31,23 @@ def Query.singleSourceEnding (ctx : EvalContext) (q child : Query) (ending : Run
     if bound.safeOnAnyRows then some .done else none
   else some (q.derivedEnding child ending)
 
+/-- The linked ending of a block from its readiness on source rows.
+For example, a sum that overflows in some orders gives {name}`RunEnd.may`. -/
+def Query.checkedBlockEnding (ctx : EvalContext) (q : Query) (src : SourceRows) : RunEnd :=
+  match q.readinessOn ctx src with
+  | .noneFails => .done
+  | .fails .integerOverflow => .overflow !q.groupBy.isEmpty
+  | .fails .datatypeMismatch => .mismatch
+  | .fails .functionError => .function
+  | .fails _ | .refused => .may
+
+/-- The source rows after joining a derived result to the seed. Use the rows of a
+child ranking to test readiness when each child run gives the same bag. -/
+def QuerySource.derivedRows (ctx : EvalContext) (j : QuerySource) (width : Nat)
+    (seed : SourceRows) (rows : List (List Value)) : SourceRows :=
+  { seed with rows := joinRows ctx seed.width seed.rows j width rows seed.outer
+              width := seed.width + width }
+
 /-- When a fallible parent cannot use the arbitrary-row rule, check the selected input
 before falling back to existing dispatch. Use this check only when each child has a fixed ranking.
 Refuse if the block cannot establish its ending on those rows. -/
@@ -92,7 +109,8 @@ def Compound.readEndings (ctx : EvalContext) (q : Query) (cmp : Compound)
 
 /-- Determine the ending of each sibling. No answer leaves the occurrence on the existing
 evaluator. The uncertain ending refuses the query. A definite ending describes every
-valid run. Use no enclosing row at the root. -/
+valid run. For a successful single child with a listed bag, test the parent on the
+joined rows. Use no enclosing row at the root. -/
 def Occurrences.endings (ctx : EvalContext) (db : Database) (initial : Option Database) :
     Occurrences → Option (List Value) → List (Option RunEnd)
   | .nil, _ => []
@@ -119,12 +137,15 @@ def Occurrences.endings (ctx : EvalContext) (db : Database) (initial : Option Da
         else match cs with
           | .nil => some (q.leafEnding ctx db initial seed)
           | .cons child branches .nil => do
-            let [⟨_, .subquery .., _⟩] := q.sources |
+            let [j@⟨_, .subquery _ width, _⟩] := q.sources |
               q.uncoveredJoin ctx db initial (.cons child branches .nil) cells seed (children ())
             let ending ← (children ()).head?.join
             (q.singleSourceEnding ctx child ending).orElse fun _ =>
-              if q.uncertainSource ctx db initial (.cons child branches .nil) cells seed
-                then some .may else none
+              if ending == .done then do
+                let rows ← (.cons child branches .nil : Occurrences).firstRows ctx db initial
+                  (some cells)
+                return q.checkedBlockEnding ctx (j.derivedRows ctx width seed rows)
+              else none
           | .cons child branches siblings =>
             q.uncoveredJoin ctx db initial (.cons child branches siblings) cells seed (children ())
     head :: ss.endings ctx db initial outer

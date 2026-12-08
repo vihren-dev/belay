@@ -80,9 +80,8 @@ for an aggregate over rows whose order SQLite does not promise. When
 {name}`Query.linkedAnswer` gives no answer, the existing evaluator therefore answers only a
 statement that {name}`Query.usesBlock` accepts, one that passes {name}`Query.orderFixed`,
 or one whose link has a single ranking ({name}`LinkedRoot.onlyRanking`).
-Every other statement is refused. For example, when {lit}`t` holds the IDs 1 and 2,
-{lit}`SELECT json_group_array(id) FROM (SELECT id FROM t)` is refused: the two orders give
-different arrays, and the link gives no exact answer for this aggregate.
+Every other statement is refused. For example, a parent sum over a derived concatenation can still
+lack an answer when the child gives different bags.
 Use no initial database for a single-state query. -/
 def Query.structuralAnswer (q : Query) (subs : List Query) (ctx : EvalContext) (db : Database)
     (initial : Option Database) (present : Option (SourceRows × QueryRun)) : Option NestedAnswer :=

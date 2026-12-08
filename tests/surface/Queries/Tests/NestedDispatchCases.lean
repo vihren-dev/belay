@@ -74,11 +74,27 @@ def refused : Option Model.Output → Bool
   | some (.unmodeled _) => true
   | _ => false
 
-/-- SUM of a constant reads one row for either concatenation order, and SQLite returns 1.
-The derived concatenation has more than one order and the sum has no certain ending
-there, so the public output is unmodeled. -/
-example : refused (output nums
-    (sql "SELECT sum(1) FROM (SELECT group_concat(x) AS s FROM t)")) = true := by decide +kernel
+/-- The linked block reads the same four integer IDs from each child ranking.
+Both JSON aggregates therefore have a successful sample. -/
+example :
+    (let db := db! r"CREATE TABLE t(id,x); INSERT INTO t VALUES (1,3),(2,1),(3,2),(4,1);"
+     let sample := orderedResult [[Value.text "[1,2,3,4]".toUTF8.toList]]
+     [sql "SELECT json_group_array(id) FROM (SELECT id FROM t)",
+      sql "SELECT json_group_array(id) FROM (SELECT id FROM t ORDER BY id)"].all fun s =>
+       output db s == some (.permitted sample)) = true := by decide +kernel
+
+/-- Issue 542: the child gives one row but its concatenation can change.
+The linked readiness check needs equal bags and refuses the constant sum. -/
+example :
+    (let db := db! r"CREATE TABLE t(x); INSERT INTO t VALUES (1),(2);"
+     refused (output db (sql "SELECT sum(1) FROM (SELECT group_concat(x) AS s FROM t)"))) =
+       true := by decide +kernel
+
+/-- A fixed bag of integers can overflow in one order and succeed in another.
+The linked readiness check refuses the parent sum. -/
+example :
+    (let db := db! r"CREATE TABLE u(x); INSERT INTO u VALUES (9223372036854775807),(1),(-1);"
+     refused (output db (sql "SELECT sum(x) FROM (SELECT x FROM u)"))) = true := by decide +kernel
 
 /-- An unordered set operation with three distinct rows cannot fix this cut. -/
 example :

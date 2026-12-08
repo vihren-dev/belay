@@ -153,16 +153,17 @@ link has no answer. Let `t(id, x)` contain (1,3), (2,1), (3,2) and (4,1).
 | --- | --- | --- | --- |
 | `SELECT group_concat(id) FROM (SELECT id,x FROM t ORDER BY x)` | 2,4,3,1 | Exact 2,4,3,1 | Sample; the check also accepts 4,2,3,1 |
 | `SELECT group_concat(id) FROM (SELECT id FROM t)` | 1,2,3,4 | Exact 1,2,3,4 | Sample |
-| `SELECT json_group_array(id) FROM (SELECT id FROM t)` | [1,2,3,4] | Exact [1,2,3,4] | Unmodeled |
+| `SELECT json_group_array(id) FROM (SELECT id FROM t)` | [1,2,3,4] | Exact [1,2,3,4] | Sample |
 | `SELECT group_concat(a.id) FROM t a JOIN (SELECT id FROM t) b ON a.id=b.id` | 1,2,3,4 | Exact 1,2,3,4 | Unmodeled |
 
-The change is conservative for two statements whose result no order changes.
-Store 1 and 2 in `t(x)`.
+Adding `ORDER BY id` to the child of the JSON aggregate also gives a permitted output
+with sample `[1,2,3,4]` (issue 542). In both queries, every valid child ranking supplies
+the same bag of four integers. The JSON call succeeds on that bag. The parent listing
+does not establish an exact aggregate value.
 
-| SQL | SQLite 3.51.0 | Before | Now |
-| --- | --- | --- | --- |
-| `SELECT sum(1) FROM (SELECT group_concat(x) AS s FROM t)` | 1 | Exact 1 | Unmodeled |
-| `SELECT json_group_array(id) FROM (SELECT id FROM t ORDER BY id)` on the four rows above | [1,2,3,4] | Exact [1,2,3,4] | Unmodeled |
+Store 1 and 2 in `t(x)`. For `SELECT sum(1) FROM (SELECT group_concat(x) AS s FROM t)`,
+SQLite 3.51.0 returns 1. The block evaluator gave the exact result 1. Dispatch still refuses it.
+The two concatenations give different bags, although both have one row.
 
 ## A NULL alternative that SQLite cannot return
 

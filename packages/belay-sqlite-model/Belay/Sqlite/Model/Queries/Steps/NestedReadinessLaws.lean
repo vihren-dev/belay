@@ -154,8 +154,16 @@ theorem Occurrences.ending_guarantees (ctx : EvalContext) (db : Database)
                 cases certain : q.singleSourceEnding ctx child ce with
                 | none =>
                   simp only [certain, Option.orElse_none] at claimed
-                  split at claimed <;> cases claimed
-                  contradiction
+                  split at claimed <;> try contradiction
+                  rename_i done_
+                  have done_ := beq_iff_eq.mp done_
+                  subst ce
+                  obtain ⟨rows, found, result⟩ := Option.bind_eq_some_iff.mp claimed
+                  cases result
+                  apply q.singleBag_guarantees ctx db initial child seed c.1.1 from_ simple
+                    read direct (children _ 0 checked (by decide) c.2.1) rows _ known
+                  intro r ran valid rank
+                  exact Occurrences.firstRows_perm ctx db initial _ _ c.2.1 found ran valid rank
                 | some answer =>
                   simp only [certain, Option.orElse_some, Option.some.injEq] at claimed
                   subst answer

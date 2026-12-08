@@ -139,7 +139,7 @@ theorem Occurrences.endings_agrees (t : Occurrences) (ctx : EvalContext)
       | nil => simp only [Query.leafEnding, q.joinOccurrences_agrees ctx q.sources own]
       | cons child ds rest =>
         cases rest <;>
-          simp only [Query.uncoveredJoin, Query.uncertainSource,
+          simp only [Query.uncoveredJoin, Query.uncertainSource, firstRows,
             onlyRankings_agrees _ ctx hc _ none,
             run_agrees _ ctx hc, q.joinOccurrences_agrees ctx q.sources own] <;>
           repeat' first | rfl | split

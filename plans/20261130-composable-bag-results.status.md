@@ -1142,3 +1142,12 @@ on a choice.
     `tests/surface/Queries/Tests/ExpressionFinderCases.lean` through
     `python3 -m pytest tests/surface_select_sources_test.py`. Reviews: no "must"; one
     "should" (a test for the order by body height), fixed in the second commit.
+- **Issue 542.** For the four IDs in the slice 3 changed-claims record, both
+  `json_group_array(id)` queries give a permitted sample of `[1,2,3,4]`. This applies
+  with and without the child's `ORDER BY id`. Block readiness is invariant under a
+  permutation of the source rows. The linked check uses this law when a successful
+  child supplies a fixed bag. The parent sum with order-dependent overflow stays
+  unmodeled. The skipped overflowing operand still gives no NULL alternative.
+  The constant sum over a concatenation stays unmodeled because the child bags differ.
+  Surface tests: `test_derived_cases` in `tests/surface_select_sources_test.py`,
+  including `NestedDispatchCases.lean`.

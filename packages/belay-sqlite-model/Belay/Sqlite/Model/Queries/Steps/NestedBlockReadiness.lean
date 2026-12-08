@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Queries.Steps.ReadinessPermutation
+import Belay.Sqlite.Model.Queries.Steps.JoinBags
 import Belay.Sqlite.Model.Schema.Dispatch.NestedReadiness
 import Belay.Sqlite.Model.Queries.Steps.NestedRootLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedDemand
@@ -146,5 +148,51 @@ theorem Query.singleSource_guarantees (ctx : EvalContext) (db : Database)
     simp [singleSourceEnding, nonzero, h] at claimed
     cases claimed
     simp
+
+/-- Suppose a noncompound parent reads one derived source. It neither skips the source nor
+reports a mismatch before reading it.
+The child succeeds and gives the reference bag on each valid run. If block readiness
+on the joined reference rows gives a definite ending, that ending satisfies
+{name}`RunEnd.Guarantees` for each parent certificate.
+Joining preserves permutations, so the block check decides the ending on the actual rows. -/
+theorem Query.singleBag_guarantees (ctx : EvalContext) (db : Database)
+    (initial : Option Database) (q child : Query) (seed : SourceRows) (c : BlockCertificate)
+    {kind : JoinKind} {i width : Nat} {cond : Option Expr}
+    (from_ : q.sources = [⟨kind, .subquery i width, cond⟩]) (simple : q.compound = none)
+    (read : q.skipsDerived ctx = false)
+    (direct : ((q.bindWindow ctx.parameters).isNone && q.directProjection) = false)
+    {o : Option NestedResult} (childRun : RunEnd.done.Guarantees o)
+    (rows : List (List Value)) (bag : ∀ r, o = some r → r.valid → r.hasRanking →
+      r.groups.flatten.Perm rows)
+    (known : q.checkedBlockEnding ctx (QuerySource.derivedRows ctx
+      ⟨kind, .subquery i width, cond⟩ width seed rows) ≠ .may) :
+    (q.checkedBlockEnding ctx (QuerySource.derivedRows ctx
+      ⟨kind, .subquery i width, cond⟩ width seed rows)).Guarantees
+      (q.runBlockOccurrences ctx db initial seed c fun _ => [(child, o)]) := by
+  obtain ⟨r, rfl, law⟩ := childRun
+  let j : QuerySource := ⟨kind, .subquery i width, cond⟩
+  let actual := j.derivedRows ctx width seed r.groups.flatten
+  cases h : q.derivedEnding child r.ending <;>
+    simp [RunEnd.Guarantees, runBlockOccurrences, read, direct, from_, joinOccurrences, h]
+  all_goals intro valid
+  all_goals obtain ⟨done_, rank⟩ := law valid
+  all_goals try simp [derivedEnding, done_] at h
+  have perm := joinRows_perm ctx seed.width j width seed.outer (.refl seed.rows)
+    (bag r rfl valid (rank rfl))
+  have eq : q.checkedBlockEnding ctx actual =
+      q.checkedBlockEnding ctx (j.derivedRows ctx width seed rows) := by
+    unfold checkedBlockEnding
+    rw [q.readinessOn_perm ctx (a := actual) (b := j.derivedRows ctx width seed rows)
+      simple perm rfl]
+  intro localValid
+  have ending := (q.blockEnding_of_checked (src := actual) (c := c)
+    (BlockCertificate.arrangesGroups_of_valid ((BlockCertificate.valid_iff ..).mp localValid))
+    (eq ▸ known)).trans eq
+  refine ⟨ending, fun success => ?_⟩
+  cases hb : q.bindWindow ctx.parameters with
+  | none =>
+    simp [run, simple, hb, QueryRun.blockEnding] at ending
+    exact False.elim (RunEnd.noConfusion (ending.trans success))
+  | some => simp [rank rfl]
 
 end Belay.Sqlite.Model.Resolved
