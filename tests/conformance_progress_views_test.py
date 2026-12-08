@@ -15,6 +15,9 @@ from conformance.corpus_evidence import FEATURE_LABEL_VIEWS, feature_counts
 from conformance.progress import RUNTIME_FILES, VERDICTS, loaded_progress, progress
 
 ROOT = Path(__file__).resolve().parents[1]
+CORPUS_5_PROGRESS_LIMIT_SECONDS = 600
+"""The limit of the progress test on corpus 5: the model runs each of its cases, and on a slow CI
+runner this took more than the default limit of 300 seconds (#546)."""
 pytestmark = [pytest.mark.unit, pytest.mark.conformance]
 
 
@@ -154,16 +157,13 @@ def test_cli_defaults_to_frozen_v5(tmp_path: Path, monkeypatch: pytest.MonkeyPat
 @pytest.mark.integration
 @pytest.mark.requires_lean
 @pytest.mark.requires_native("translation-program")
-@pytest.mark.parametrize("version", [4, 5])
-@pytest.mark.timeout(600)
+@pytest.mark.parametrize("version", [
+    4, pytest.param(5, marks=pytest.mark.timeout(CORPUS_5_PROGRESS_LIMIT_SECONDS))])
 def test_actual_frozen_partition_requirement_inventory_and_identities(runtime_root: Path, version: int) -> None:
     """`conformance.progress.loaded_progress` on the frozen corpora: each case appears once.
 
     The test also checks the part, label and shard denominators and the complete
     requirement inventory. The judge (`judge/claims.json`) states the verdicts.
-
-    The limit is 600 seconds: the model runs each case of corpus 5, and on a slow CI runner
-    this took more than the default limit of 300 seconds (#546).
     """
     corpus = ROOT / f"conformance/corpus-v{version}"
     manifest, records = load(corpus)

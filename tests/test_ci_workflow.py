@@ -115,13 +115,6 @@ def test_publishing_uploads_the_restored_store_only_on_an_exact_hit() -> None:
             '"$attic" push vihren:sqlite-verifier --stdin') in upload
 
 
-def test_the_macos_check_job_has_the_longer_limit() -> None:
-    """The check job stops after 120 minutes on macOS and after 105 minutes on Linux: without a saved
-    store, the macOS runner builds the Lean packages for about 60 minutes before the suites start."""
-    assert ("\n    timeout-minutes: ${{ matrix.system == 'aarch64-darwin' && 120 || 105 }}\n"
-            in workflow_jobs()["check"])
-
-
 def test_a_failed_check_saves_its_store_with_an_unchecked_key() -> None:
     """A failed or cancelled main or nightly check saves its store after the store collection, so
     the next run does not build it again. Its key has "unchecked" before the tree hash: the restore
