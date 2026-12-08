@@ -50,6 +50,13 @@
       "Shared.Values": 1,
       "Values.Json": 3
     },
+    "standaloneMixedModulesCount": 51,
+    "standaloneMixedTheorems": 133,
+    "standaloneTheoremOnlyModules": [
+      "Belay.Sqlite.Model.Programs.Scripts.SqlCounted",
+      "Belay.Sqlite.Model.Queries.Preparation.ConditionalCreation"
+    ],
+    "standaloneTheoremOnlyTheorems": 4,
     "standaloneUnreferencedModulesOutsideBagsAndCertainty": 53,
     "standaloneUnreferencedOutsideBagsAndCertainty": 137
   },
@@ -60,9 +67,11 @@
     "files": 415,
     "lines": 34671
   },
+  "compiledModelRoot": "/nix/store/cbl487cbm7941rq9vqzsspn3dh6d57fh-belay-sqlite-model-0.1.0",
   "concepts": [
     {
-      "externalModuleConsumers": 216,
+      "crossConceptLawConsumers": 65,
+      "crossConceptModelConsumers": 216,
       "index": 1,
       "kernelDeclarations": 626,
       "name": "Bags",
@@ -70,7 +79,8 @@
       "userDeclarations": 287
     },
     {
-      "externalModuleConsumers": 21,
+      "crossConceptLawConsumers": 7,
+      "crossConceptModelConsumers": 21,
       "index": 2,
       "kernelDeclarations": 195,
       "name": "Certificates",
@@ -80,7 +90,8 @@
       "userDeclarations": 77
     },
     {
-      "externalModuleConsumers": 1037,
+      "crossConceptLawConsumers": 27,
+      "crossConceptModelConsumers": 1037,
       "index": 3,
       "kernelDeclarations": 3266,
       "name": "Values",
@@ -90,7 +101,8 @@
       "userDeclarations": 1911
     },
     {
-      "externalModuleConsumers": 801,
+      "crossConceptLawConsumers": 0,
+      "crossConceptModelConsumers": 801,
       "index": 4,
       "kernelDeclarations": 2430,
       "name": "Syntax",
@@ -100,7 +112,8 @@
       "userDeclarations": 1603
     },
     {
-      "externalModuleConsumers": 833,
+      "crossConceptLawConsumers": 11,
+      "crossConceptModelConsumers": 833,
       "index": 5,
       "kernelDeclarations": 840,
       "name": "Catalog",
@@ -111,7 +124,8 @@
       "userDeclarations": 550
     },
     {
-      "externalModuleConsumers": 380,
+      "crossConceptLawConsumers": 8,
+      "crossConceptModelConsumers": 380,
       "index": 6,
       "kernelDeclarations": 504,
       "name": "Expressions",
@@ -122,7 +136,8 @@
       "userDeclarations": 173
     },
     {
-      "externalModuleConsumers": 570,
+      "crossConceptLawConsumers": 70,
+      "crossConceptModelConsumers": 570,
       "index": 7,
       "kernelDeclarations": 7279,
       "name": "Resolution",
@@ -135,7 +150,8 @@
       "userDeclarations": 2934
     },
     {
-      "externalModuleConsumers": 397,
+      "crossConceptLawConsumers": 108,
+      "crossConceptModelConsumers": 397,
       "index": 8,
       "kernelDeclarations": 6444,
       "name": "Query",
@@ -151,7 +167,8 @@
       "userDeclarations": 1725
     },
     {
-      "externalModuleConsumers": 232,
+      "crossConceptLawConsumers": 99,
+      "crossConceptModelConsumers": 232,
       "index": 9,
       "kernelDeclarations": 6214,
       "name": "Mutation",
@@ -166,7 +183,8 @@
       "userDeclarations": 2104
     },
     {
-      "externalModuleConsumers": 3,
+      "crossConceptLawConsumers": 0,
+      "crossConceptModelConsumers": 3,
       "index": 10,
       "kernelDeclarations": 7821,
       "name": "Execution",
@@ -184,7 +202,8 @@
       "userDeclarations": 2036
     },
     {
-      "externalModuleConsumers": 0,
+      "crossConceptLawConsumers": 0,
+      "crossConceptModelConsumers": 0,
       "index": 11,
       "kernelDeclarations": 502,
       "name": "Codec",
@@ -214,6 +233,14 @@
     "lines": 106932
   },
   "nonExampleUserDeclarations": 13746,
+  "outsideClassifyModelScc": {
+    "blank": 6710,
+    "code": 48862,
+    "comment": 16689,
+    "files": 828,
+    "lines": 72261
+  },
+  "revision": "d046996af834ce94caed2f52c066030609252a81",
   "sourceWrittenTheorems": 3111,
   "upwardDeclarationEdges": 0
 }

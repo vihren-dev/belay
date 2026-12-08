@@ -1,6 +1,6 @@
 """Verify the 11-concept declaration DAG and audit Classify-closure theorems.
 
-Usage: python3 experiments/model-structure-audit/verify_concept_dag.py --deps PATH [--out PATH]
+Usage: python3 experiments/model-structure-audit/verify_concept_dag.py --deps PATH [--rev REVISION] [--out PATH]
 """
 
 from __future__ import annotations
@@ -11,39 +11,45 @@ from pathlib import Path
 import re
 import statistics
 import sys
-from typing import TypedDict
 
-from concept_strata import CODEC_MODULES, CONCEPTS, DOMAIN_ANCHORS, is_example_module, natural_seed
-from graph_metrics import scc_totals, tarjan_sccs
+from concept_strata import (
+    CONCEPTS,
+    DOMAIN_ANCHORS,
+    ExportedDecl,
+    ExportedModule,
+    is_example_module,
+    partition_declarations,
+)
+from graph_metrics import extract_revision_tree, scc_totals
 
 IMPORT_RE = re.compile(r"^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([\w.]+)", re.MULTILINE)
-"""Header imports across model and conformance Lean source files."""
+"""Header imports in `VerifierConformance` Lean source files."""
 THEOREM_WORD_RE = re.compile(r"(?<![\w.'])theorem(?![\w'!?])")
 """Source token matching `theorem` declarations near a compiled selection range."""
 
 
-class ExportedDecl(TypedDict):
-    """Fields exported per declaration by `tools/theorem_dependency_exporter.lean`."""
-
-    name: str
-    displayName: str
-    module: str
-    kind: str
-    internal: bool
-    selection: list[int] | None
-    typeReferences: list[str]
-    bodyReferences: list[str]
-
-
-def classify_closure(root: Path) -> tuple[dict[str, Path], set[str]]:
-    """Return all model/conformance module paths and the model modules in `Classify`'s closure."""
+def classify_closure(
+    repo_root: Path, revision: str, exported_mods: list[ExportedModule],
+) -> tuple[str, str, dict[str, Path], set[str]]:
+    """Resolve compiled model source files and compute model modules in `Classify`'s import closure at `revision`."""
     paths: dict[str, Path] = {}
     imports: dict[str, list[str]] = {}
-    for pkg, sub in (("packages/belay-sqlite-model", "Belay"), ("packages/verifier-conformance", "VerifierConformance")):
-        base = root / pkg
-        for path in sorted((base / sub).rglob("*.lean")):
-            mod = ".".join(path.relative_to(base).with_suffix("").parts)
-            paths[mod] = path
+    compiled_roots: set[str] = set()
+    for entry in exported_mods:
+        mod, src = entry["name"], entry["source"]
+        if mod.startswith("Belay.Sqlite.Model."):
+            if src is None or not Path(src).is_file():
+                raise FileNotFoundError(f"Compiled module {mod} has missing source {src}; re-export --deps.")
+            src_path = Path(src)
+            paths[mod] = src_path
+            imports[mod] = entry["imports"]
+            compiled_roots.add(str(src_path.parents[len(mod.split(".")) - 1]))
+    if len(compiled_roots) != 1:
+        raise ValueError(f"Expected single compiled model root, got {sorted(compiled_roots)}; check --deps.")
+    with extract_revision_tree(repo_root, revision, ("packages/verifier-conformance",)) as (commit_id, snap):
+        vc_base = snap / "packages/verifier-conformance"
+        for path in sorted((vc_base / "VerifierConformance").rglob("*.lean")):
+            mod = ".".join(path.relative_to(vc_base).with_suffix("").parts)
             imports[mod] = IMPORT_RE.findall(path.read_text())
     seen, pending = set(), ["VerifierConformance.Tooling.Conformance.Classify"]
     while pending:
@@ -51,96 +57,71 @@ def classify_closure(root: Path) -> tuple[dict[str, Path], set[str]]:
         if cur not in seen:
             seen.add(cur)
             pending.extend(i for i in imports.get(cur, []) if i in imports)
-    return paths, {m for m in seen if m.startswith("Belay.Sqlite.Model.")}
+    return commit_id, next(iter(compiled_roots)), paths, {m for m in seen if m.startswith("Belay.Sqlite.Model.")}
 
 
-def partition_declarations(decls: dict[str, ExportedDecl], adj: dict[str, list[str]]) -> dict[str, int]:
-    """Assign each declaration SCC to one of the 11 concept strata and reject cross-concept cycles."""
-    ceiling = {n: 11 for n in decls}
-    for anchor, lvl in sorted(DOMAIN_ANCHORS.items(), key=lambda kv: kv[1]):
-        if anchor in decls:
-            ceiling[anchor] = min(ceiling[anchor], lvl)
-            queue = [anchor]
-            while queue:
-                cur = queue.pop()
-                for dep in adj[cur]:
-                    if lvl < ceiling[dep]:
-                        ceiling[dep] = lvl
-                        queue.append(dep)
-
-    sccs = tarjan_sccs(list(decls), adj)
-    scc_of = {member: sid for sid, comp in enumerate(sccs) for member in comp}
-    scc_lvl: dict[int, int] = {}
-    for sid, comp in enumerate(sccs):
-        ceil_val = min(ceiling[x] for x in comp)
-        deps = [scc_lvl[scc_of[y]] for x in comp for y in adj[x] if scc_of[y] != sid]
-        codecs = [11 for x in comp if decls[x]["module"] in CODEC_MODULES]
-        floor_val = max([1, *(DOMAIN_ANCHORS.get(x, 1) for x in comp), *codecs, *deps])
-        if floor_val > ceil_val:
-            raise ValueError(f"Cross-concept cycle at {comp[0]}: floor {floor_val} > ceiling {ceil_val}; inspect its references.")
-        scc_lvl[sid] = max(floor_val, min(ceil_val, max(natural_seed(x, decls[x]["module"]) for x in comp)))
-    return {n: scc_lvl[scc_of[n]] for n in decls}
-
-
-def analyze_graph(root: Path, deps_path: Path) -> dict[str, object]:
+def analyze_graph(repo_root: Path, deps_path: Path, revision: str) -> dict[str, object]:
     """Verify the 11-concept declaration partition, Classify closure theorems, and law fan-out."""
     sys.setrecursionlimit(300000)
-    exported: list[ExportedDecl] = json.loads(deps_path.read_text())["declarations"]
+    raw = json.loads(deps_path.read_text())
+    exported_mods: list[ExportedModule] = raw["modules"]
+    exported: list[ExportedDecl] = raw["declarations"]
     decls = {d["name"]: d for d in exported if not is_example_module(d["module"])}
     adj = {
         n: sorted({r for r in (*d["typeReferences"], *d["bodyReferences"]) if r in decls and r != n})
         for n, d in decls.items()
     }
     level = partition_declarations(decls, adj)
-    upward = sum(1 for u in decls for v in adj[u] if level[v] > level[u])
-    shifts = [k for k, lvl in DOMAIN_ANCHORS.items() if k in decls and level[k] != lvl]
+    commit_id, compiled_root, paths, model_cl = classify_closure(repo_root, revision, exported_mods)
+    non_ex = [m for m in sorted(paths) if m.startswith("Belay.Sqlite.Model.") and not is_example_module(m)]
 
-    paths, model_cl = classify_closure(root)
-    non_ex_paths = [p for m, p in paths.items() if m.startswith("Belay.Sqlite.Model.") and not is_example_module(m)]
-    cl_paths = [paths[m] for m in sorted(model_cl)]
-
-    src_thms: set[str] = set()
-    for n, d in decls.items():
-        sel = d["selection"]
-        if d["kind"] == "theorem" and sel is not None and d["module"] in paths:
-            lines = paths[d["module"]].read_text().splitlines()
-            if THEOREM_WORD_RE.search("\n".join(lines[max(0, sel[0] - 2): min(len(lines), sel[0] + 2)])):
-                src_thms.add(n)
-
+    src_thms = {
+        n for n, d in decls.items()
+        if d["kind"] == "theorem" and d["selection"] is not None and d["module"] in paths
+        and THEOREM_WORD_RE.search("\n".join(
+            paths[d["module"]].read_text().splitlines()[max(0, d["selection"][0] - 2): d["selection"][0] + 2]
+        ))
+    }
     exec_reach = {n for n, d in decls.items() if d["module"] in model_cl and d["kind"] != "theorem"}
     queue = list(exec_reach)
     while queue:
-        cur = queue.pop()
-        for nxt in adj[cur]:
+        for nxt in adj[queue.pop()]:
             if nxt not in exec_reach:
                 exec_reach.add(nxt)
                 queue.append(nxt)
 
     req_thms = sorted(n for n in src_thms if n in exec_reach)
-    unreq_non_bags = [
+    unreq = [
         n for n in src_thms if decls[n]["module"] in model_cl and n not in exec_reach
         and not decls[n]["module"].startswith("Belay.Sqlite.Model.Bags.")
         and decls[n]["module"] != "Belay.Sqlite.Model.Certificates.Certainty"
     ]
+    def_mods = {d["module"] for d in decls.values() if not d["internal"] and d["kind"] != "theorem"}
+    unreq_mods = {decls[n]["module"] for n in unreq}
+    thm_only_mods = sorted(unreq_mods - def_mods)
     thm_consumers: dict[str, set[str]] = defaultdict(set)
     concept_consumers: dict[int, set[str]] = defaultdict(set)
+    law_consumers: dict[int, set[str]] = defaultdict(set)
     for u, d in decls.items():
         for v in adj[u]:
             if v in src_thms and decls[v]["module"] != d["module"]:
                 thm_consumers[decls[v]["module"]].add(d["module"])
             if level[v] != level[u]:
                 concept_consumers[level[v]].add(d["module"])
-    law_mods = {decls[n]["module"] for n in src_thms}
-    fanouts = [len(thm_consumers[m]) for m in law_mods]
-
+                if v in src_thms:
+                    law_consumers[level[v]].add(d["module"])
+    fanouts = [len(thm_consumers[m]) for m in {decls[n]["module"] for n in src_thms}]
     return {
-        "nonExampleModelScc": scc_totals(non_ex_paths),
-        "classifyModelClosureScc": scc_totals(cl_paths),
+        "revision": commit_id,
+        "compiledModelRoot": compiled_root,
+        "nonExampleModelScc": scc_totals([paths[m] for m in non_ex]),
+        "classifyModelClosureScc": scc_totals([paths[m] for m in non_ex if m in model_cl]),
+        "outsideClassifyModelScc": scc_totals([paths[m] for m in non_ex if m not in model_cl]),
         "nonExampleKernelDeclarations": len(decls),
         "nonExampleUserDeclarations": sum(1 for d in decls.values() if not d["internal"]),
         "sourceWrittenTheorems": len(src_thms),
-        "upwardDeclarationEdges": upward,
-        "anchorShifts": shifts,
+        "upwardDeclarationEdges": sum(1 for u in decls for v in adj[u] if level[v] > level[u]),
+        "anchorShifts": [k for k, lvl in DOMAIN_ANCHORS.items() if k in decls and level[k] != lvl],
         "concepts": [
             {
                 "index": c, "name": CONCEPTS[c],
@@ -150,7 +131,8 @@ def analyze_graph(root: Path, deps_path: Path) -> dict[str, object]:
                     CONCEPTS[cv] for cv in range(1, c)
                     if any(level[u] == c and level[v] == cv for u in decls for v in adj[u])
                 ],
-                "externalModuleConsumers": len(concept_consumers[c]),
+                "crossConceptModelConsumers": len(concept_consumers[c]),
+                "crossConceptLawConsumers": len(law_consumers[c]),
             }
             for c in range(1, 12)
         ],
@@ -162,14 +144,18 @@ def analyze_graph(root: Path, deps_path: Path) -> dict[str, object]:
                 {"module": decls[n]["module"], "name": decls[n]["displayName"]}
                 for n in req_thms if not decls[n]["module"].startswith("Belay.Sqlite.Model.Bags.")
             ],
-            "standaloneUnreferencedOutsideBagsAndCertainty": len(unreq_non_bags),
-            "standaloneUnreferencedModulesOutsideBagsAndCertainty": len({decls[n]["module"] for n in unreq_non_bags}),
+            "standaloneUnreferencedOutsideBagsAndCertainty": len(unreq),
+            "standaloneUnreferencedModulesOutsideBagsAndCertainty": len(unreq_mods),
+            "standaloneTheoremOnlyModules": thm_only_mods,
+            "standaloneTheoremOnlyTheorems": sum(1 for n in unreq if decls[n]["module"] in thm_only_mods),
+            "standaloneMixedModulesCount": len(unreq_mods - set(thm_only_mods)),
+            "standaloneMixedTheorems": sum(1 for n in unreq if decls[n]["module"] not in thm_only_mods),
             "standaloneByTeam": dict(Counter(
-                ".".join(decls[n]["module"].removeprefix("Belay.Sqlite.Model.").split(".")[:2]) for n in unreq_non_bags
+                ".".join(decls[n]["module"].removeprefix("Belay.Sqlite.Model.").split(".")[:2]) for n in unreq
             ).most_common()),
         },
         "lawModuleFanout": {
-            "lawModulesCount": len(law_mods),
+            "lawModulesCount": len(fanouts),
             "directExternalConsumersMedian": statistics.median(fanouts),
             "directExternalConsumersMax": max(fanouts),
         },
@@ -182,7 +168,7 @@ def main(arguments: list[str]) -> int:
     if "--deps" not in options:
         sys.stderr.write("Missing --deps PATH; export compiled dependencies with tools/theorem_dependency_exporter.lean first.\n")
         return 2
-    report = analyze_graph(Path(__file__).resolve().parents[2], Path(options["--deps"]))
+    report = analyze_graph(Path(__file__).resolve().parents[2], Path(options["--deps"]), options.get("--rev", "@-"))
     rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if "--out" in options:
         out = Path(options["--out"])

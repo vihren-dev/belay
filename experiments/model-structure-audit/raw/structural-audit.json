@@ -1,7 +1,7 @@
 {
   "commitHistoryWindow": {
     "leanCommits": 196,
-    "modelLakefileEditsPct": 21.9,
+    "modelLakefileEditsPct": 23.0,
     "touchAtLeast2TeamsPct": 35.2,
     "touchAtLeast4TeamsPct": 7.1
   },
@@ -38,11 +38,11 @@
       "lines": 27195
     },
     "belay-sqlite-model": {
-      "blank": 13795,
-      "code": 76712,
-      "comment": 31401,
+      "blank": 13793,
+      "code": 76708,
+      "comment": 31378,
       "files": 1483,
-      "lines": 121908
+      "lines": 121879
     },
     "belay-sqlite-text": {
       "blank": 391,
@@ -66,15 +66,15 @@
       "lines": 1857
     }
   },
-  "packagesStructuralLines": 10944,
+  "packagesStructuralLines": 10943,
   "packagesTotal": {
-    "blank": 17636,
-    "code": 96551,
-    "comment": 39928,
+    "blank": 17634,
+    "code": 96547,
+    "comment": 39905,
     "files": 1896,
-    "lines": 154115
+    "lines": 154086
   },
-  "revision": "af1802c9",
+  "revision": "d046996af834ce94caed2f52c066030609252a81",
   "teamDirectoryGraph": {
     "nonTrivialSccs": [
       [
@@ -113,10 +113,10 @@
     "teamCount": 33
   },
   "testsTotal": {
-    "blank": 5303,
+    "blank": 5304,
     "code": 24203,
-    "comment": 8954,
+    "comment": 8952,
     "files": 364,
-    "lines": 38460
+    "lines": 38459
   }
 }

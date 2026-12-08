@@ -1,13 +1,40 @@
-"""Reusable graph and `scc` line-counting primitives for the structural audit."""
+"""Reusable graph, `scc` line-counting, and revision-snapshot primitives for the structural audit."""
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+import contextlib
+import io
 import json
 from pathlib import Path
 import subprocess
+import tarfile
+import tempfile
 
 SUBPROCESS_TIMEOUT_SECONDS = 60
-"""Wall-clock timeout for each `scc` or `jj` subprocess call."""
+"""Wall-clock timeout for each `scc`, `jj`, or `git` subprocess call."""
+
+
+@contextlib.contextmanager
+def extract_revision_tree(repo_root: Path, revision: str, paths: tuple[str, ...]) -> Iterator[tuple[str, Path]]:
+    """Materialize `paths` from `revision` into a temporary directory without reading the working tree."""
+    commit_id = subprocess.check_output(
+        ["jj", "--no-pager", "--ignore-working-copy", "log", "-r", revision, "--no-graph", "-T", "commit_id"],
+        cwd=repo_root, text=True, timeout=SUBPROCESS_TIMEOUT_SECONDS,
+    ).strip()
+    git_dir = subprocess.check_output(
+        ["jj", "--no-pager", "--ignore-working-copy", "git", "root"],
+        cwd=repo_root, text=True, timeout=SUBPROCESS_TIMEOUT_SECONDS,
+    ).strip()
+    archive_bytes = subprocess.check_output(
+        ["git", f"--git-dir={git_dir}", "archive", commit_id, *paths],
+        timeout=SUBPROCESS_TIMEOUT_SECONDS,
+    )
+    with tempfile.TemporaryDirectory(prefix="adr36-audit-") as tmp:
+        tmp_path = Path(tmp)
+        with tarfile.open(fileobj=io.BytesIO(archive_bytes)) as tar:
+            tar.extractall(tmp_path, filter="data")
+        yield commit_id, tmp_path
 
 
 def scc_totals(files: list[Path]) -> dict[str, int]:
