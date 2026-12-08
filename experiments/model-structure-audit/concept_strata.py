@@ -133,9 +133,8 @@ def is_example_module(module: str) -> bool:
 
 
 def is_statement_resolver_definition(name: str, kind: str) -> bool:
-    """Identify single-statement resolvers for assignment to `Resolution` (7): matches non-theorem
-    `resolve*` names whose root identifier before `.` contains no `_` (excluding snake_case theorem
-    auxiliaries) and is not in `EXECUTION_RESOLVER_ROOTS`."""
+    """Assign single-statement resolvers to `Resolution` (7). Matches non-theorem `resolve*` names.
+    Excludes roots with `_` (theorem auxiliaries) and roots in `EXECUTION_RESOLVER_ROOTS`."""
     head = name.removeprefix("Belay.Sqlite.Model.").split(".", 1)[0]
     return kind != "theorem" and head.startswith("resolve") and "_" not in head and head not in EXECUTION_RESOLVER_ROOTS
 
