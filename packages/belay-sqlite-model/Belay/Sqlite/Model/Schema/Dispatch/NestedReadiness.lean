@@ -39,7 +39,11 @@ def Query.checkedBlockEnding (ctx : EvalContext) (q : Query) (src : SourceRows) 
   | .fails .integerOverflow => .overflow !q.groupBy.isEmpty
   | .fails .datatypeMismatch => .mismatch
   | .fails .functionError => .function
-  | .fails _ | .refused => .may
+  | .fails .unmodeled | .fails (.prepare _) | .fails .transactionAlreadyActive
+  | .fails .noActiveTransaction | .fails .constraintViolation | .fails .constraintFail
+  | .fails .constraintRollback | .fails .nullColumnDefault
+  | .fails .nonConstantColumnDefault | .fails .checkColumnDefault
+  | .fails .referenceColumnDefault | .refused => .may
 
 /-- The source rows after joining a derived result to the seed. Use the rows of a
 child ranking to test readiness when each child run gives the same bag. -/

@@ -6,18 +6,20 @@ Specification: [ADR 0035](../docs/adr/adr-0035-composable-bag-results.md). Statu
 complete, and its two pull requests are open: the model work on top of pull request 503, and the
 judge change (corpus 59, its claims and the lock) on top of the model work. This layout has two
 deviations: D10 and the task file name the judge change as the first pull request, and the task
-file puts the authored cases in it, but the authored cases are in the model work. Outstanding: the
-owner decision on this layout, the owner's acceptance of the second amendment of D9 (2026-12-04),
-and the owner decision on group S02: compiled code now tests query claims with three-valued tests
-that are exact on listed outputs, and has no `Decidable` instance. The owner decided on
+file puts the authored cases in it, but the authored cases are in the model work. The owner
+approved this layout on 2026-12-08 as an exception to D10 for slices 2, 3 and 4, and accepted
+the second amendment of D9 (2026-12-04) with its effect on group S02: compiled code tests
+query claims with three-valued tests that are exact on listed outputs, and has no
+`Decidable` instance. The owner decided on
 2026-12-02 to stop after slice 2, and on 2026-12-05 to continue with slices 3 and 4. Slice 3
 and both stages of slice 4 are complete in pull requests 532 (model) and 533 (judge) on top of
 pull request 525. The second stage has the Complete theorem and a listing of the alternatives
 that is exact where the lister returns a list and is bounded by a work budget. The owner accepted
 on 2026-12-08, as a record of the code, the amendment of D11 of 2026-12-07 (the two stages
-and the bound of the listing) and the amendment of 2026-12-08. Outstanding for slices 3 and
-4: the owner decisions on the lost right outputs (issues 530 and 531 and the fix of issue
-494) and on the options of issue 538.
+and the bound of the listing) and the amendment of 2026-12-08. On the same day the owner
+accepted for now the lost right outputs (issues 530 and 531 and the fix of issue 494), chose
+option (b) of issue 538, and kept the refusal of D6 for a mixed ending. Outstanding: slice 5,
+and the work of issues 536, 538, 542 (the `sum(1)` case), 544 (pilot) and 545.
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module),
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/` (new in slice 1),
@@ -1134,8 +1136,14 @@ on a choice.
   - A statement that fails in some valid orders and gives a result in others keeps the
     refusal of D6. Proposal 3 of issue 544 gets no pilot now.
   - Work order: issue 543, issue 542, then the pilot of proposal 1 of issue 544.
-  - The ADR does not have these decisions yet. Not decided: the lost outputs of the fix of
-    issue 494, the second D9 amendment, slice 5.
+  - Later the same day: the lost outputs of the fix of issue 494 are accepted for now
+    (the join shape is issue 545), the second D9 amendment is accepted, and the order of
+    the pull requests is approved as an exception to D10 for slices 2, 3 and 4. The ADR
+    has all decisions of the day (Owner decisions). Not decided: slice 5.
+  - Issue 542: commit "fix: check a parent block on the rows of its derived source (issue
+    542)". Review: no "must"; two "should" (each error in its own case of
+    `Query.checkedBlockEnding`; the ADR table of the structural refusal rule), fixed in the
+    next commit. The `sum(1)` statement of the issue stays unmodeled.
   - Issue 543, done. Commits: "fix: build each table of the expression finder one time
     (issue 543)" and "refactor: keep taller keys selectable after a smaller key (issue
     543)". The finder builds each set of entries one time. Tests:

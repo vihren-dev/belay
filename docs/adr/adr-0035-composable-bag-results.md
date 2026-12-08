@@ -1,14 +1,14 @@
 # ADR 0035: Query meaning composed over bags
 
-Date: 2026-11-29. Status: ACCEPTED by the owner on 2026-11-30. The second amendment of D9, of
-2026-12-04, awaits the owner's acceptance. The amendment of D1, D7, D8, D9 and D12 of 2026-12-04
+Date: 2026-11-29. Status: ACCEPTED by the owner on 2026-11-30. The owner accepted the second
+amendment of D9, of 2026-12-04, on 2026-12-08. The amendment of D1, D7, D8, D9 and D12 of 2026-12-04
 for issue 524 (direct block laws and the sample in `Output.Permits`) was accepted by the owner
 on 2026-12-05. The owner decided the condition of D6 for slice 3 and
 decision 11 for one shape on 2026-12-06 (Owner decisions).
 The owner accepted two amendments on 2026-12-08 as a record of the code: the amendment of
 D11 of 2026-12-07 for the stages of slice 4, and the amendment of 2026-12-08 in D3, D5, D6,
-D9, D10, D11, D12 and D13, which records what slices 3 and 4 admit, list and refuse. The
-acceptance does not decide the lost right outputs or issue 538 (Owner decisions).
+D9, D10, D11, D12 and D13, which records what slices 3 and 4 admit, list and refuse.
+Owner decisions has the further decisions of that day.
 Audience: designers and reviewers.
 Changed 2026-11-30 after the owner's decisions of that day (Owner decisions), the reviews of
 the commits and one external review: the ADR decides contracts and leaves the analysed rule of
@@ -775,8 +775,8 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   gives the others. Only a query that the meaning covers at that slice gets this form (D11).
 - **Claims on outputs.** Amendment accepted by the owner on 2026-12-02. Slice 2 implements this
   amendment to replace its first rule, which refused universal claims at a permitted output.
-  A second amendment of 2026-12-04 follows an external review of slice 2 and awaits the owner's
-  acceptance: the sample is a direct obligation of a claim at a permitted output, and compiled
+  A second amendment of 2026-12-04 follows an external review of slice 2; the owner accepted it on
+  2026-12-08: the sample is a direct obligation of a claim at a permitted output, and compiled
   code tests the claims with three-valued tests.
   - The primitive `Output.returnsResult` takes the statement's predicate of permitted canonical
     ranked results. At `.permitted sample`, a property holds exactly when it holds for the
@@ -1031,12 +1031,17 @@ D13 says more. Each example is checked with SQLite 3.51.0, and "unmodeled" is
   | SQL | SQLite | Before | Now |
   | --- | --- | --- | --- |
   | `SELECT group_concat(id) FROM (SELECT id FROM t)` | `1,2,3,4` | exact `1,2,3,4` | permitted, sample `1,2,3,4` |
-  | `SELECT json_group_array(id) FROM (SELECT id FROM t)` | `[1,2,3,4]` | exact | unmodeled |
+  | `SELECT json_group_array(id) FROM (SELECT id FROM t)` | `[1,2,3,4]` | exact | unmodeled; since issue 542 (2026-12-08): permitted, sample `[1,2,3,4]` |
   | `SELECT group_concat(a.id) FROM t a JOIN (SELECT id FROM t) b ON a.id=b.id` | `1,2,3,4` | exact | unmodeled |
-  | `SELECT json_group_array(id) FROM (SELECT id FROM t ORDER BY id)` | `[1,2,3,4]` | exact | unmodeled |
+  | `SELECT json_group_array(id) FROM (SELECT id FROM t ORDER BY id)` | `[1,2,3,4]` | exact | unmodeled; since issue 542 (2026-12-08): permitted, sample `[1,2,3,4]` |
 
   The result of the last query depends on no choice, as does the result of `SELECT sum(1)
-  FROM (SELECT group_concat(x) AS s FROM t)`, which is also unmodeled now. The record
+  FROM (SELECT group_concat(x) AS s FROM t)`, which is also unmodeled now. The work of
+  [issue 542](https://github.com/vihren-dev/belay/issues/542) tests a parent on the rows of
+  its derived source when each ranking of the child gives the same bag. It gives the two
+  JSON queries a permitted output. It does not cover the `sum(1)` query, whose child gives
+  two bags, and the join, which is
+  [issue 545](https://github.com/vihren-dev/belay/issues/545). The record
   `docs/records/adr-0035-slice-3-changed-claims.md` (sections "Exact block results that
   became samples or refusals" and "A NULL alternative that SQLite cannot return") lists
   each changed output. [Issue 534](https://github.com/vihren-dev/belay/issues/534) records
@@ -1366,14 +1371,32 @@ the amendment of 2026-12-08 in D3, D5, D6, D9, D10, D11, D12 and D13. The full-p
 slice 4 stays until the work of issue 535, and the shapes that stay unmodeled stay until the
 decision of issue 538.
 
-**Open after slices 3 and 4 (2026-12-08).** The owner has not decided these items, and the
-list below does not have them:
+**Further decisions of 2026-12-08.**
 
-- The lost right outputs of the structural refusal rule and of the total-read test (issues
-  530 and 531, and the two records of changed claims).
-- The three options of issue 538 for the tied reads on tables and the set operators over
-  equal rows that differ.
-- The second amendment of D9 of 2026-12-04, and slice 5.
+- The second amendment of D9 of 2026-12-04 is accepted, with its effect on compiled code:
+  the three-valued tests are exact on listed outputs and can only refute a claim at a
+  permitted output.
+- Issue 538: option (b). The judge checks that the native result is in the meaning, with a
+  finder and then the proved check, for the tied reads on tables and the set operators over
+  equal rows that differ. The finder fixes come first (issues 543 and 536). The judge change
+  is its own pull request (ADR 0011), and it states the verdict for the case that the finder
+  gives no certificate within its limit.
+- The lost and weakened outputs of the total-read test and of the listing of slice 4 (issues
+  530 and 531) are accepted for now. The issues stay open. The fix of issue 530 waits for
+  the pilot of proposal 1 of [issue 544](https://github.com/vihren-dev/belay/issues/544).
+- The right outputs that the structural refusal rule lost (the fix of issue 494) are
+  accepted for now. Issues 542 and 545 record the work that brings them back.
+- A statement that fails in some valid orders and gives a result in others keeps the
+  refusal of D6. Proposal 3 of issue 544 (errors in the meaning) gets no pilot now.
+- The order of the pull requests (the model first, the judge change on top) is approved as
+  an exception to D10 for slices 2, 3 and 4. D10 does not change.
+- The work order after these decisions: issue 543, issue 542, then the pilot of proposal 1
+  of issue 544.
+
+**Open after slices 3 and 4 (2026-12-08).** The owner has not decided this item, and the
+list below does not have it:
+
+- Slice 5.
 
 **The list.** The numbers continue the list of 2026-11-29. No decision of this list is open.
 
