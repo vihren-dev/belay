@@ -904,7 +904,10 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     `tests/test_model_ownership.py`, `tests/docs_test.py`. They ran on the host.
   - Maintained Lean code, scc 3.7.0, local count: packages 96,551, tests 24,203, other 572,
     total 121,326 (4 lines more than the last milestone row).
-  - Nix checks on the tree of the judge commit `542847d5`: `just test-full` passed.
+  - Nix checks on the tree of the judge commit `542847d5`: `just test-full` passed. The
+    later insertion of the commit of this entry below the judge commits replaced that
+    commit. The judge tip is now the change `luvtpvzl`, and its tree differs from the tested
+    tree only in this file and in one review record.
     `just verdict` gave 5,822 AGREE, 2,104 MODEL_UNSUPPORTED and no DISAGREE, the same
     counts as at the end of stage 2. The mutant test
     `test_every_subquery_mutant_changes_a_verdict` passed on the host.

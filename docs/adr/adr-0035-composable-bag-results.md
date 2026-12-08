@@ -314,6 +314,11 @@ The module gets no new enumeration and no relation `ND.Lists` between an `ND` va
 The one listing that stays, the outermost window (D9), uses `windowResults` and
 `mem_windowResults` (`M/Bags/WindowResultsLaws.lean`).
 
+Amendment of 2026-12-08, which awaits the owner's acceptance: slices 3 and 4 add two listings
+(D9, D11). Both are in `M/Schema/Dispatch/`, and the bag module still gets no enumeration. The
+listing of slice 4 (`ExpressionRoot.listings`) reads `Query.possibleResults`, and thus
+`windowResults`, one time for each choice of the answers of the subqueries.
+
 ### D4. Part 2: the meaning of one query block
 
 The meaning of a query block is the composition of these steps. The table gives, for each
@@ -405,6 +410,13 @@ and D7 uses them in the membership check.
   - A correlated subquery has one answer for each distinct value of the outer cells that it
     gets (the record, rule 13c). These are the cells of `Query.sourceAfter`, so the meaning also
     reads the answer through them, and two outer rows with the same cells read one answer.
+    Amendment of 2026-12-08, which awaits the owner's acceptance: the cells of
+    `Query.sourceAfter` are the full prefix of the enclosing cells, also the cells that the
+    subquery does not read. So the key of slice 4 (`ExpressionBody.cells`) is finer than rule
+    13c: two outer rows that differ only in a cell that the subquery does not read can get
+    different answers, which SQLite does not give. The meaning permits more results than
+    rule 13c, and no result of rule 13c is lost. D11 (stage 1) is the text that applies, and
+    [issue 535](https://github.com/vihren-dev/belay/issues/535) records the difference.
   - A scalar subquery reads a row of the first tie group of the answer, or NULL when the answer
     is empty. `IN` reads the rows as a bag, and `EXISTS` reads only whether a row exists.
   - A subquery is correlated when one of its column references, also in a nested subquery,
@@ -438,6 +450,11 @@ The flags `firstCertain`, `rowsCertain`, `Query.windowCertain`, `certainCut`,
 query path, and `sourceCertain` stops removing the source rows of a derived source, each in its
 slice and only for the queries that the meaning covers at that slice
 (D11). Each becomes the certainty test of its step (D4), which selects the output form (D9).
+Amendment of 2026-12-08, which awaits the owner's acceptance: slices 3 and 4 do this only for
+the shapes that the amendment of 2026-12-08 in D11 lists. On each other query where a test of
+`CompoundOperator.keepsCertain`, `Query.windowCertain`, `firstCertain` or `rowsCertain` fails,
+the output stays unmodeled, as before this ADR
+([issue 538](https://github.com/vihren-dev/belay/issues/538)).
 The test of DISTINCT compares the records of a class, where `Query.distinctCertain` compared only
 their output rows: the step works on records, and the kept member brings its sort values to the
 ORDER BY step (D4, Records). Slice 2 replaces `Query.distinctCertain` by this test,
@@ -488,6 +505,33 @@ initial database. It replaces the formula that `runStatement`
 algorithm: the slice that integrates a step extends the check and proves the law. The present code
 decides each failure from the sample order only, so the check must treat these cases as dependent on
 a choice until a law shows the opposite:
+
+Amendment of 2026-12-08 for the code of slices 3 and 4, which awaits the owner's acceptance.
+The check is three definitions, one for each kind of root, and not one:
+
+| Root | Check | Law |
+| --- | --- | --- |
+| One block (slice 2) | `Resolved.Query.readiness` (`M/Schema/Dispatch/QueryReadiness.lean`) | `Query.readinessOn_noneFails`, `Query.readinessOn_fails` |
+| A root with a derived source, CTE, view or compound term (slice 3) | `LinkedRoot.readiness` (`M/Schema/Dispatch/NestedReadiness.lean`) | `LinkedRoot.readiness_run`, over the certificates of the linked tree |
+| A root with an expression subquery (slice 4) | `ExpressionRoot.readiness` (`M/Schema/Dispatch/ExpressionReadiness.lean`) | `ExpressionRoot.readiness_run`, over the certificate tables of P7 |
+
+`Query.nestedAnswer` (`M/Schema/Dispatch/NestedDispatch.lean`) selects the check: the
+expression check for a root with an expression subquery, and the linked check for a root
+with a structural child. When it gives no answer, the block evaluator and the block check
+give the output. This is the case for a statement of one block, for a root with expression
+subqueries that keeps the answer of the block evaluator (D11, stage 1), and for a statement
+that the linked answer declines and the structural refusal rule does not refuse
+([issue 534](https://github.com/vihren-dev/belay/issues/534)).
+`Resolved.Query.described` is now in `M/Schema/Dispatch/NestedDispatch.lean`. It has an
+optional initial database with the default of none, and `runStatement`
+(`M/Schema/Dispatch/StatementStep.lean`) gives its initial database to it. So one function
+gives the output on both paths. `Connection.SelectReady` has the field `readiness` for the
+block check only: its field `dispatch` requires that `Query.nestedAnswer` gives no answer.
+The laws of the two other roots are stated over their own checks.
+
+Dispatch also refuses a statement by two rules that are not a readiness check: the structural
+refusal rule and the total-read test (D11, amendment of 2026-12-08). The list of the cases
+that depend on a choice follows:
 
 - **Rows that a choice selects.** A failing call over rows that an earlier choice selects, for
   example a `sum` over a group of a derived source with a window. `Query.mayFail` reads
@@ -686,6 +730,19 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   `listable → (r ∈ bound.possibleResults ↔ ∃ r', meaning r' ∧ r'.canon = r)`
   (`Query.mem_possibleResults_iff_meaning`), from the theorems of D1, the certainty laws of D4
   and `mem_windowResults`.
+  Amendment of 2026-12-08, which awaits the owner's acceptance. After slices 3 and 4, a listed
+  form also comes from two sources on a root for which `Query.listable` is false:
+  - *A linked root with one ranking.* When the block tests of each occurrence of the
+    linked tree give one ranking (`LinkedRoot.onlyRanking`), `Query.linkedAnswer` gives a list
+    of that one result, and the output is `Output.rows`.
+  - *The listing of stage 2* (slice 4, D11). `ExpressionRoot.listings` gives a list for a root
+    with expression subqueries when the work is in the bound of 4,096 units. It evaluates
+    `bound.possibleResults` one time for each choice of the answers of the subqueries, so it
+    reads `possibleResults` on a root that is not listable.
+
+  The listing law above and each law that has the premise `Query.listable` do not change:
+  they are about one block. The laws of the two new sources are `Resolved.Query.outputOn_nested`
+  and the laws of the stage 2 listing (D11).
 - **A new form for the other queries.** `Output.permitted (result : Ranked (List Value))`: one
   permitted result, the canonical form of the run with the default certificate; the meaning
   gives the others. Only a query that the meaning covers at that slice gets this form (D11).
@@ -784,6 +841,8 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
     the later statements after the sample (D10).
 - **Other consequences in the code.** `Query.possibleResults`, `possibleOn` and
   `NativeOutput.fits` do not change; outputs read `possibleResults` only for a listable query.
+  Amendment of 2026-12-08, which awaits the owner's acceptance: the listing of stage 2 also
+  reads `possibleResults`, on roots that are not listable (see the listed forms above).
   `Output.beq` grows from 25 to 36 cases; each other `match` over `Output`, for example
   `Output.endsRun`, `queryResult` (the sample rows) and `StatementExecution.expand` (one
   execution), gets one case.
@@ -826,6 +885,10 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   only when the readiness check of D6 refuses the statement, and new predictions appear only for
   newly modeled statements. If a newly modeled statement of a corpus gives `DISAGREE`, the slice
   stops for an owner decision (owner decision 11).
+  Amendment of 2026-12-08, which awaits the owner's acceptance: in slices 3 and 4 a prediction
+  of today also changes to unsupported by two rules that are not the readiness check of D6:
+  the structural refusal rule and the total-read test (D11, amendment of 2026-12-08). No
+  verdict of a frozen corpus changed to `DISAGREE`.
 - **One-sided evidence.** Issue 495 stays open: conformance checks the sample, so a model that
   permits too many results passes.
 
@@ -838,8 +901,8 @@ updates `docs/semantic-subset.md` and the user documentation in the same commit.
 | --- | --- |
 | 1 | The additions to the bag module (D3) and the generic module `M/Certificates/` with its import test (D8). No other change. |
 | 2 | One block without a subquery (D4): its sources are tables, the tables of the initial database (`Source.initialTable`), `json_each` (`Source.each`), pragma sources (`Source.pragma`) or none, and no expression of it has a subquery. In it: the meaning, the certificate arguments, the theorems, the listing law, `Output.permitted` and the program rule (D9), the certainty tests, Level 1 and the finders (D7), the order-reading values (#494 within one block, the group row of #309), the readiness check (D6), the restated bridge laws with the tactic of D9 and the `sql_select` rules, the proof of the exact `sum` test (D4), and the correction of `docs/semantic-subset.md`. `Query.distinctCertain` stops giving `.may` on these blocks. |
-| 3 | Derived sources, CTEs, views and compound terms (D5): the nested LIMIT becomes modeled; `sourceCertain` stops removing the source rows and `keepsCertain` stops giving `.may`, on the queries that slices 2 and 3 cover. The error of a failing derived source (D6). |
-| 4 | Expression subqueries (D5): the certificate table of P7 and the contexts that the evaluator builds from it; `firstCertain`, `rowsCertain`, `windowCertain` and `certainCut` stop giving `.may` on the query path and stay as checks on the write paths of D5; `EvalContext.Quiet` and `EvalContext.QuietAt` change together. Slice 4 also deletes `experiments/realizable-results/lean/` and writes into the findings the last revision that builds it. |
+| 3 | Derived sources, CTEs, views and compound terms (D5): the nested LIMIT becomes modeled; `sourceCertain` stops removing the source rows and `keepsCertain` stops giving `.may`, on the queries that slices 2 and 3 cover. The error of a failing derived source (D6). The amendment of 2026-12-08 below limits this row. |
+| 4 | Expression subqueries (D5): the certificate table of P7 and the contexts that the evaluator builds from it; `firstCertain`, `rowsCertain`, `windowCertain` and `certainCut` stop giving `.may` on the query path and stay as checks on the write paths of D5; `EvalContext.Quiet` and `EvalContext.QuietAt` change together. Slice 4 also deletes `experiments/realizable-results/lean/` and writes into the findings the last revision that builds it. The amendment of 2026-12-08 below limits this row. |
 | 5 | Optional, if the owner decides it after slice 4: Level 3 (D7), with its own line budget. |
 
 **What the meaning covers at a slice.** A query with a construct of a later slice is not covered
@@ -862,11 +925,18 @@ lands in two stages, and both stages are in the tree.
   theorem connects each valid certificate table of P7 to such reads. The stage also has the
   Sample theorem and the soundness half of Level 1. These theorems have
   the premise that each table read succeeds for each enclosing row, also for a row that no run
-  reads. A decidable test gives the premise for every valid table. The public dispatch keeps an
-  exact result or an error only when the observations of each subquery are fixed. Otherwise it
+  reads. A decidable test gives the premise for every valid table. The public dispatch keeps
+  the answer of the block evaluator, an exact result or an error, only in two cases
+  (`ExpressionRoot.answer`). In the first case each block reads only plain scans
+  (`Query.plainScans`) and the context has no aggregate of an enclosing query. In the second
+  case the block evaluator has an answer that its readiness check accepts (a *ready block
+  answer*), the root is listable on its source rows
+  (`Query.listableOn`), each structural child has one ranking (`Occurrences.onlyRankings`),
+  and the observations of each subquery are fixed. Otherwise it
   gives a permitted output with the sample when the reads are total, the readiness check gives
   a successful end, the run has a ranking and the admission tests pass. Otherwise the output is
-  unmodeled. The write paths of D5 keep their raw contexts and their refusals.
+  unmodeled when the statement has a ready block answer, and stays as before in each other
+  case. The write paths of D5 keep their raw contexts and their refusals.
 - *Stage 2.* The Complete theorem, the completeness half of Level 1 and a listing of the
   alternatives for these roots. Before stage 2, the permitted output of such a root gave the
   sample and no listing of the alternatives. The listing of stage 2 is exact where the lister
@@ -891,6 +961,69 @@ the output stays the permitted sample. On `t(g, v)` with the rows `(1, 9)` and `
 admission tests do not accept a sample of a tied read on a table. The record
 `docs/records/adr-0035-slice-4-changed-claims.md` lists each changed output. Issues 530 and 531
 list the right outputs that slice 4 loses or weakens.
+
+**Amendment of 2026-12-08: what slices 3 and 4 admit, list and refuse.** It awaits the owner's
+acceptance. It records the code of the two slices where the text of D5, D6, D9, D10, D12 and
+D13 says more. Each example is checked with SQLite 3.51.0, and "unmodeled" is
+`Output.unmodeled`.
+
+- *Set operators (slice 3).* A compound gets its meaning and a sample only when each set
+  operator keeps certain representatives on the sample (`certainCompoundRows` in
+  `Compound.admits`, `M/Schema/Dispatch/ExpressionAdmission.lean`). On `t(x TEXT COLLATE
+  NOCASE)`, `SELECT x FROM t UNION SELECT 'a'` is modeled for the rows `'a'`, `'a'` and stays
+  unmodeled for the rows `'a'`, `'A'`, where SQLite gives `a`. So `keepsCertain` does not
+  stop refusing: the gain "compounds over equal rows that differ" of D13 is not reached.
+- *A window on a set operator (slice 3).* With a bound window, no `ORDER BY` and an operator
+  that is not `UNION ALL`, the compound is admitted only when `windowCertain` holds for the
+  rows of the sample. On `t(x)` with the rows 3, 2, 1, `SELECT * FROM (SELECT x FROM t UNION
+  SELECT x FROM t LIMIT 2)` stays unmodeled, where SQLite gives 1 and 2.
+- *Tied reads of expression subqueries (slice 4).* A subquery whose observation is not fixed
+  gets a sample only in three shapes (`ExpressionRoot.checkBodies`): a sorted read of literal
+  `UNION ALL` terms (`ExpressionBody.literalUnionRead`), a `DISTINCT` read of one column of a
+  table where only the spelling of the kept row changes (`Query.scanSpelling`), and an
+  aggregate without `GROUP BY`, `HAVING` and `DISTINCT` in a statement that has a ready
+  block answer (stage 1 above). So `firstCertain`, `rowsCertain`, `windowCertain` and `certainCut` still
+  refuse on each other query. On `t(g, v)` with the rows `(1, 9)` and `(1, 3)`, `SELECT
+  (SELECT v FROM t ORDER BY g)` and `SELECT 3 IN (SELECT v FROM t ORDER BY g LIMIT 1)` stay
+  unmodeled, as before this ADR. The gain "ties in subqueries" of D13 is reached only for
+  the three shapes.
+- *The structural refusal rule (slice 3, added after the external review of 2026-12-07).*
+  Before the rule, the block evaluator gave one exact result for an aggregate that reads an
+  order of a nested query that SQLite does not fix (issue 494), which was a wrong claim.
+  `Query.structuralAnswer` now refuses a statement with a structural child when all of
+  these conditions hold: the linked answer gives no answer, the linked tree does not have
+  one ranking, and the row order can show (`Query.orderFixed` is false: a nested query has
+  an aggregate, `GROUP BY` or `DISTINCT`, or the root has one and is not listable on its
+  source rows). The rule also refuses right exact outputs of before. On `t(id, x)` with the
+  rows `(1, 3)`, `(2, 1)`, `(3, 2)`, `(4, 1)`:
+
+  | SQL | SQLite | Before | Now |
+  | --- | --- | --- | --- |
+  | `SELECT group_concat(id) FROM (SELECT id FROM t)` | `1,2,3,4` | exact `1,2,3,4` | permitted, sample `1,2,3,4` |
+  | `SELECT json_group_array(id) FROM (SELECT id FROM t)` | `[1,2,3,4]` | exact | unmodeled |
+  | `SELECT group_concat(a.id) FROM t a JOIN (SELECT id FROM t) b ON a.id=b.id` | `1,2,3,4` | exact | unmodeled |
+  | `SELECT json_group_array(id) FROM (SELECT id FROM t ORDER BY id)` | `[1,2,3,4]` | exact | unmodeled |
+
+  The result of the last query depends on no choice, as does the result of `SELECT sum(1)
+  FROM (SELECT group_concat(x) AS s FROM t)`, which is also unmodeled now. The record
+  `docs/records/adr-0035-slice-3-changed-claims.md` (sections "Exact block results that
+  became samples or refusals" and "A NULL alternative that SQLite cannot return") lists
+  each changed output. [Issue 534](https://github.com/vihren-dev/belay/issues/534) records
+  the statements that the rule does not reach.
+- *The total-read test (slice 4).* A root with expression subqueries whose observations are
+  not fixed gets an output only when each read succeeds for each enclosing row and each
+  valid choice (`ExpressionRoot.totalReads`). A statement that has a ready block answer
+  and fails the test becomes unmodeled. On `t(x)` with the rows 9223372036854775807, -1, 1,
+  `SELECT (SELECT sum(x) FROM t) LIMIT 0` gives no rows in SQLite for each order. It was the
+  exact empty result and is unmodeled now. `SELECT 7 UNION ALL SELECT (SELECT 1 LIMIT ?)
+  LIMIT 1` without a binding gives 7 in SQLite. Slice 3 gave the list of 7 and NULL, and
+  the output is unmodeled now. The record `docs/records/adr-0035-slice-4-changed-claims.md`
+  and issues 530 and 531 list these outputs.
+- *Decisions that this amendment needs.* The owner decides on the lost right outputs of the
+  two rules (D13, kind ii; the goal file says that a capability loss needs an owner
+  decision), and on the three options of issue 538 for the tied reads and the set operators
+  that stay unmodeled. Until then this text is a record of the code and not an accepted
+  design.
 
 **Correction of 2026-12-02.** The DISTINCT test before slice 2
 (`Query.distinctCertain`) compares only the result rows of a class. It is not sufficient where
@@ -962,10 +1095,18 @@ the table has no case.
   SQLite's `1, 2` for the flattened LIMIT, and another shows an ORDER BY in a derived source with
   an outer `group_concat` (#494). A kernel example shows that the query of D6 with the skipped
   `UNION ALL` term is refused.
+  Amendment of 2026-12-08, which awaits the owner's acceptance: the authored case of `UNION`
+  under a collation (`nested-union-certain`) has only equal rows with one spelling. The case
+  with the rows `'a'` and `'A'` (`nested-control-union-spelling`) is a control with the verdict
+  `MODEL_UNSUPPORTED` (D11, amendment of 2026-12-08).
 - **Slice 4.** The theorems hold with expression subqueries. Authored cases cover a scalar and an
   `IN` subquery over a tie, correlated and uncorrelated. Kernel examples show one answer of an
   uncorrelated subquery for all outer rows, and each row of the first tie group of a scalar
   subquery with a certificate. Each write path of D5 refuses what it refuses at the start.
+  Amendment of 2026-12-08, which awaits the owner's acceptance: the four authored cases
+  (`expression-tie-*` in `conformance/authored_expression_results.py`) have a tie between
+  literal `UNION ALL` terms. A tie between rows of a table stays unmodeled (D11, amendment of
+  2026-12-08), so no authored case covers it as modeled.
 - **Slice 5.** Its evidence is decided with it.
 
 Authored cases use data on which the tested builds give the sample, because another permitted
@@ -1023,6 +1164,14 @@ The effects against today's model, by kind:
   (D6) is conservative. Example: `total` over `MAX_INT, 1, -1` gives 2^63 in each order
   (`search7.py`), but a test that treats an order that overflows as a choice fails. Slice 2
   lists each such statement of the tests and corpora.
+  Amendment of 2026-12-08, which awaits the owner's acceptance: slices 3 and 4 add losses of
+  this kind from two rules that are not a certainty test or the readiness check: the
+  structural refusal rule and the total-read test (D11, amendment of 2026-12-08). The gains
+  of the table below are also smaller: "compounds over equal rows that differ" (M07) is not
+  reached, and "ties in subqueries" (M08) is reached only for the shapes that the amendment
+  lists (issue 538). For kind (i), an order-reading aggregate over a derived source (#494)
+  gets `Output.permitted` only where the linked answer has an answer, and becomes
+  unsupported in each other case.
 - **(iii) Stronger premises.** A law that extracts a finite list of all selected values needs listability
   (D9). The SELECT bridge for a property of the returned rows covers permitted outputs.
   With (p2), the decision procedures of programs get the premise that no step has the output
@@ -1178,7 +1327,19 @@ not listable, no function shows that a result is not permitted),
   [Issue 526](https://github.com/vihren-dev/belay/issues/526) records the goal and the known
   differences.
 
-**The list.** The numbers continue the list of 2026-11-29. No decision is open.
+**Open after slices 3 and 4 (2026-12-08).** The owner has not decided these items, and the
+list below does not have them:
+
+- The amendment of D11 of 2026-12-07: the two stages of slice 4 and the bound of 4,096 units
+  of the listing.
+- The amendment of 2026-12-08 in D3, D5, D6, D9, D10, D11, D12 and D13, with the lost right
+  outputs of the structural refusal rule and of the total-read test (issues 530 and 531, and
+  the two records of changed claims).
+- The three options of issue 538 for the tied reads on tables and the set operators over
+  equal rows that differ.
+- The second amendment of D9 of 2026-12-04, and slice 5.
+
+**The list.** The numbers continue the list of 2026-11-29. No decision of this list is open.
 
 1. **The meaning.** The wide meaning of the documentation (D2, recommended), or a realizable
    meaning that follows SQLite's plans.
