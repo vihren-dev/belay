@@ -64,12 +64,17 @@ def test_example_classification_and_strata_seeds() -> None:
     assert is_statement_resolver_definition("Belay.Sqlite.Model.resolveRaiseSelect", "definition")
     assert not is_statement_resolver_definition("Belay.Sqlite.Model.resolveFrom", "definition")
     assert not is_statement_resolver_definition("Belay.Sqlite.Model.resolvedStepOutput", "definition")
+    assert not is_statement_resolver_definition("Belay.Sqlite.Model.resolvedStepOutput_query_source.match_3", "definition")
     assert not is_statement_resolver_definition("Belay.Sqlite.Model.resolveStatement_begin", "theorem")
     assert natural_seed("x", "Belay.Sqlite.Model.Frontend.Codecs.Codec") == 11
     assert natural_seed("x", "Belay.Sqlite.Model.Queries.Evaluation.ClockReads") == 4
     assert natural_seed("x", "Belay.Sqlite.Model.Queries.Evaluation.ExprEval") == 6
     assert natural_seed("Belay.Sqlite.Model.resolveRaiseSelect", "Belay.Sqlite.Model.Schema.Triggers.TriggerStatements") == 7
     assert natural_seed("Belay.Sqlite.Model.resolveFrom", "Belay.Sqlite.Model.Schema.Dispatch.Resolve") == 10
+    assert natural_seed(
+        "Belay.Sqlite.Model.resolvedStepOutput_query_source.match_3",
+        "Belay.Sqlite.Model.Programs.Scripts.QueryStepOutput",
+    ) == 10
     assert natural_seed("x", "Belay.Sqlite.Model.Schema.Dispatch.StatementArms") == 7
 
 
