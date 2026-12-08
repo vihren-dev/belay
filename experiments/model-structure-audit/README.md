@@ -25,8 +25,9 @@ measurements, not product-trust evidence in the sense of ADR 0011.
 2. Export the compiled kernel constant graph of `packages/belay-sqlite-model` at `c26a6d55` with
    `tools/theorem_dependency_exporter.lean` against `/nix/store/cbl487cbm7941rq9vqzsspn3dh6d57fh-belay-sqlite-model-0.1.0`
    (or `.lake/build/lib/lean` built at `c26a6d55`), then verify byte-for-byte source identity with
-   `--rev`, the 11-concept declaration partition, the `Classify` closure theorem split, and
-   theorem-reference counts:
+   `--rev`, the 11-concept declaration partition (including move counts, mixed-concept source files,
+   slack above lowest dependency-permitted stratum, and proportional code-line sizes), the `Classify`
+   closure theorem split, and theorem-reference counts:
 
    ```bash
    python3 experiments/model-structure-audit/verify_concept_dag.py \
@@ -54,11 +55,11 @@ measurements, not product-trust evidence in the sense of ADR 0011.
   `#guard`-only `QueryOutputs.lean` files), or `249` files / `8,542` code lines in total.
 - Non-example `belay-sqlite-model` (`1,243` non-root files, `68,155` code lines; `68,336` code lines
   including the `181`-code-line `Belay/Sqlite/Model.lean` root, so `68,336 + 8,376 = 76,712`) splits
-  into **`19,293` code lines** (`415` modules, containing `266` source-written `theorem`s; `E-MOD1`
-  on `d046996a` measured `18,304` code lines / `399` modules after replacing `20` reachable `Bags`
-  modules with `4` executable modules — a net reduction of `16` reachable `Bags` modules — and
-  splitting `Certificates.Certainty`)
-  inside `VerifierConformance.Classify`'s import closure and **`48,862` code lines** (`828` non-root
+  into **`19,293` code lines** (`415` modules, containing `266` source-written `theorem`s; the local
+  `E-MOD1` tree `uwovltuu` on `d046996a` measured `18,304` code lines / `399` modules after
+  replacing `20` reachable `Bags` modules with `4` executable modules — a net reduction of `16`
+  reachable `Bags` modules — and splitting `Certificates.Certainty`) inside
+  `VerifierConformance.Classify`'s import closure and **`48,862` code lines** (`828` non-root
   modules) outside `Classify`'s import closure (comprising metatheory law modules alongside
   non-classifier executable modules such as `Belay.Sqlite.Model.Finders` certificate searchers like
   `ExpressionRoot.findCertificate`). Across all `1,243` non-example modules there are **`3,111`
@@ -70,31 +71,46 @@ measurements, not product-trust evidence in the sense of ADR 0011.
   model team folders (`7.1%` touch `≥ 4`) and `21.9%` edit
   `packages/belay-sqlite-model/lakefile.toml`.
 
-### 2. Mechanical verification of the 11-concept declaration DAG
+### 2. Mechanical verification and diagnostics of the 11-concept declaration partition
 
-`verify_concept_dag.py` partitions all `36,121` non-example kernel declarations (`13,746`
-non-internal declarations) across the 11 concept directories of ADR 0036 D2.1, checking `93`
-pinned domain anchors with **0 domain-anchor shifts** and **0 upward declaration edges**
-(`typeReferences ∪ bodyReferences`):
+`partition_declarations` clamps each declaration SCC to `max(floor, min(ceiling, seed))`, so `0`
+upward declaration edges holds by construction whenever the `93` pinned domain anchors have no
+cross-concept cycle (`anchorShifts: []`, `upwardDeclarationEdges: 0`). Every model folder matches
+an explicit seed rule in `concept_strata.py` (no silent fallback to `Execution`; unclassified
+modules raise `ValueError`):
 
-| # | Concept | Kernel decls | Non-internal decls | Referenced lower concepts | Cross-concept decl referrers | Cross-concept theorem referrers |
-| :-: | :--- | ---: | ---: | :--- | ---: | ---: |
-| 1 | `Bags` | 626 | 287 | none | 216 | 65 |
-| 2 | `Certificates` | 195 | 77 | `Bags` | 21 | 7 |
-| 3 | `Values` | 3,266 | 1,911 | `Bags` | 1,037 | 27 |
-| 4 | `Syntax` | 2,471 | 1,623 | `Values` | 805 | 0 |
-| 5 | `Catalog` | 824 | 543 | `Values`, `Syntax` | 788 | 11 |
-| 6 | `Expressions` | 504 | 173 | `Values`, `Syntax` | 380 | 8 |
-| 7 | `Resolution` | 7,329 | 2,949 | `Values`, `Syntax`, `Catalog`, `Expressions` | 555 | 69 |
-| 8 | `Query` | 6,444 | 1,725 | `Bags`, `Certificates`, `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution` | 397 | 108 |
-| 9 | `Mutation` | 6,211 | 2,100 | `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution`, `Query` | 228 | 99 |
-| 10 | `Execution` | 7,749 | 2,012 | `Bags`, `Certificates`, `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution`, `Query`, `Mutation` | 3 | 0 |
-| 11 | `Codec` | 502 | 346 | `Values`, `Syntax`, `Catalog`, `Resolution`, `Query`, `Mutation`, `Execution` | 0 | 0 |
+- **Moves away from explicit folder seeds (`partitionMoves`):** `636` of `13,746` authored
+  declarations (`4.6%`) move away from their folder seed (`233` lifted, `403` lowered). Largest
+  moves: `Mutation → Resolution` (`281`), `Mutation → Execution` (`160`), `Mutation → Query` (`56`),
+  `Query → Execution` (`55`), `Execution → Query` (`41`), `Query → Resolution` (`22`).
+- **Mixed-concept source files:** `96` of `1,236` authored non-example source files (`7.8%`: `95`
+  spanning `2` concepts and `1` spanning `3` concepts) hold declarations of more than one concept
+  and require manual splitting during concept PRs.
+- **Dependency slack (`partitionSlack`):** `8,876` of `13,746` authored declarations (`64.6%`) have
+  dependencies permitting a lower concept than their assigned stratum (`2,061` of `2,130` in
+  `Mutation`, `2,538` of `3,477` in `Resolution`, `1,571` of `1,856` in `Query`), showing that the
+  graph forces the anchor order (`Bags < Values < Syntax < Catalog`, `Expressions < Resolution <
+  Query < Mutation < Execution < Codec`) while much of the separation—especially `Query < Mutation`
+  and `Certificates` apart from `Bags`—is an explicit domain-organization choice.
+
+| # | Concept | Kernel decls | Authored decls | Est. code lines | Min files (≤350) | Referenced lower concepts | Cross-concept decl referrers | Cross-concept theorem referrers |
+| :-: | :--- | ---: | ---: | ---: | ---: | :--- | ---: | ---: |
+| 1 | `Bags` | 626 | 287 | 2,405 | 7 | none | 216 | 65 |
+| 2 | `Certificates` | 195 | 77 | 214 | 1 | `Bags` | 21 | 7 |
+| 3 | `Values` | 3,266 | 1,911 | 4,107 | 12 | `Bags` | 1,037 | 27 |
+| 4 | `Syntax` | 2,471 | 1,623 | 656 | 2 | `Values` | 805 | 0 |
+| 5 | `Catalog` | 824 | 543 | 371 | 2 | `Values`, `Syntax` | 788 | 11 |
+| 6 | `Expressions` | 504 | 173 | 410 | 2 | `Values`, `Syntax` | 380 | 8 |
+| 7 | `Resolution` | 8,110 | 3,477 | 10,216 | 30 | `Values`, `Syntax`, `Catalog`, `Expressions` | 543 | 89 |
+| 8 | `Query` | 7,001 | 1,856 | 15,160 | 44 | `Bags`, `Certificates`, `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution` | 374 | 101 |
+| 9 | `Mutation` | 6,248 | 2,130 | 16,818 | 49 | `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution`, `Query` | 177 | 92 |
+| 10 | `Execution` | 6,374 | 1,323 | 17,435 | 50 | `Bags`, `Certificates`, `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution`, `Query`, `Mutation` | 1 | 0 |
+| 11 | `Codec` | 502 | 346 | 271 | 1 | `Values`, `Syntax`, `Catalog`, `Resolution`, `Query`, `Mutation`, `Execution` | 0 | 0 |
 
 ### 3. `Classify` closure theorem audit and theorem-reference counts
 
 - Baseline `Classify`-closure model modules contain **`266` source-written `theorem`s** (`176` in
-  `58` modules on the `E-MOD1` pilot tree after `Bags` and `Certificates.Certainty` split).
+  `58` modules on the local `E-MOD1` tree `uwovltuu` after `Bags` and `Certificates.Certainty` split).
 - Only **`34` source-written `theorem`s** across the entire model (`27` in `Bags.*` and **`7`
   outside `Bags`**: `Certificates.eq_of_perm_of_allEqual`, `Certificates.cut_same`,
   `Output.beq_iff`, `Resolved.compareNormal_eq_iff`, `Resolved.compareNormal_lex`,
@@ -114,8 +130,8 @@ pinned domain anchors with **0 domain-anchor shifts** and **0 upward declaration
   referenced by a **median of `1` external model module** (`max: 47`), whereas the current model
   modules containing cross-concept references to a concept's source-written theorems (including
   prerequisite theorems that will reside in `<C>.Exec`) number `0` (`Syntax`, `Execution`), `7`
-  (`Certificates`), `8` (`Expressions`), `11` (`Catalog`), `27` (`Values`), `65` (`Bags`), `69`
-  (`Resolution`), `99` (`Mutation`), and `108` (`Query`) across the 10 core concepts (and total
-  cross-concept declaration referrers span `3` to `1,037`). Exact module-rebuild differences between
+  (`Certificates`), `8` (`Expressions`), `11` (`Catalog`), `27` (`Values`), `65` (`Bags`), `89`
+  (`Resolution`), `92` (`Mutation`), and `101` (`Query`) across the 10 core concepts (and total
+  cross-concept declaration referrers span `1` to `1,037`). Exact module-rebuild differences between
   coarse concept facades and direct `*Laws` imports are not simulated by this static reference count
   and will be measured on the converted layout.
