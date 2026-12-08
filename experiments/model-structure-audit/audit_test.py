@@ -85,25 +85,34 @@ def test_example_classification_and_strata_seeds() -> None:
 @pytest.mark.unit
 @pytest.mark.timeout(10)
 def test_partition_diagnostics_reports_moves_slack_and_proportional_sizes() -> None:
-    """`partition_diagnostics` counts moves away from folder seeds, slack above lowest concept, and sizes."""
+    """`partition_diagnostics` counts forced moves, mixed files, positive slack, and split line totals."""
     val = "Belay.Sqlite.Model.Value"
     cat = "Belay.Sqlite.Model.Catalog"
+    forced_low = "Belay.Sqlite.Model.Mutations.HelperUsedByValue"
+    slack_high = "Belay.Sqlite.Model.Mutations.HighHelperWithSlack"
+    mixed_mod = "Belay.Sqlite.Model.Schema.Writes.MixedHelpers"
     decls = {
-        val: make_decl(val, "Belay.Sqlite.Model.Shared.Values.Declarations", []),
+        val: make_decl(val, "Belay.Sqlite.Model.Shared.Values.Declarations", [forced_low]),
         cat: make_decl(cat, "Belay.Sqlite.Model.Shared.Catalog.Catalog", [val]),
+        forced_low: make_decl(forced_low, mixed_mod, []),
+        slack_high: make_decl(slack_high, mixed_mod, [val]),
     }
-    adj = {val: [], cat: [val]}
+    adj = {val: [forced_low], cat: [val], forced_low: [], slack_high: [val]}
     levels = partition_declarations(decls, adj)
+    assert levels == {val: 3, cat: 5, forced_low: 3, slack_high: 9}
     moves = partition_moves(decls, levels)
     slack = partition_slack(decls, adj, levels)
     sizes = concept_code_sizes(decls, levels, {
         "Belay.Sqlite.Model.Shared.Values.Declarations": 700,
         "Belay.Sqlite.Model.Shared.Catalog.Catalog": 351,
+        mixed_mod: 400,
     })
-    assert moves["movedAuthored"] == 0 and moves["mixedSourceFiles"] == 0
-    assert slack["aboveLowestAuthored"] == 0
-    assert sizes[3] == {"estimatedCodeLines": 700, "minFilesAt350": 2}
+    assert moves["movedAuthored"] == 1 and moves["loweredAuthored"] == 1
+    assert moves["mixedSourceFiles"] == 1
+    assert slack["aboveLowestAuthored"] == 2  # forced_low (3 > 1) and slack_high (9 > 3)
+    assert sizes[3] == {"estimatedCodeLines": 900, "minFilesAt350": 3}
     assert sizes[5] == {"estimatedCodeLines": 351, "minFilesAt350": 2}
+    assert sizes[9] == {"estimatedCodeLines": 200, "minFilesAt350": 1}
 
 
 @pytest.mark.unit

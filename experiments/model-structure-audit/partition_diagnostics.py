@@ -8,6 +8,9 @@ import math
 from concept_strata import CODEC_MODULES, CONCEPTS, DOMAIN_ANCHORS, ExportedDecl, natural_seed
 from graph_metrics import tarjan_sccs
 
+MAX_CODE_LINES_PER_FILE = 350
+"""Soft code-line limit per Lean file from ADR 0036 D1, used to lower-bound file counts per concept."""
+
 
 def partition_declarations(decls: dict[str, ExportedDecl], adj: dict[str, list[str]]) -> dict[str, int]:
     """Assign each declaration SCC to one of the 11 concept strata and reject cross-concept cycles."""
@@ -123,7 +126,9 @@ def concept_code_sizes(
     return {
         c: {
             "estimatedCodeLines": round(raw_lines[c]),
-            "minFilesAt350": math.ceil(raw_lines[c] / 350.0) if raw_lines[c] > 0 else 0,
+            "minFilesAt350": (
+                math.ceil(raw_lines[c] / float(MAX_CODE_LINES_PER_FILE)) if raw_lines[c] > 0 else 0
+            ),
         }
         for c in range(1, 12)
     }
