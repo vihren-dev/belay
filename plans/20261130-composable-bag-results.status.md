@@ -946,8 +946,11 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     keys on the host), 544 (the four design proposals and the research directions, with
     measured sizes and a pilot for each).
   - Test of the commits: `python3 -m pytest tests/docs_test.py`.
-  - Open for the owner: accept or reject the two amendments of D11; the decisions of the
-    entries above; which pilots of issue 544 to start.
+  - Owner decision of 2026-12-08: both amendments are accepted as a record of the code.
+    The lost right outputs and the options of issue 538 stay open, and issue 535 keeps the
+    correction of the key. The ADR names the acceptance at each amendment.
+  - Open for the owner: the decisions of the entries above; which pilots of issue 544 to
+    start.
 
 ## Correction of ADR 0035 D3
 

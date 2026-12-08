@@ -5,9 +5,10 @@ Date: 2026-11-29. Status: ACCEPTED by the owner on 2026-11-30. The second amendm
 for issue 524 (direct block laws and the sample in `Output.Permits`) was accepted by the owner
 on 2026-12-05. The owner decided the condition of D6 for slice 3 and
 decision 11 for one shape on 2026-12-06 (Owner decisions).
-The amendment of D11 of 2026-12-07 for the stages of slice 4 awaits the owner's acceptance.
-The amendment of 2026-12-08 in D3, D5, D6, D9, D10, D11, D12 and D13, which records what
-slices 3 and 4 admit, list and refuse, awaits the owner's acceptance.
+The owner accepted two amendments on 2026-12-08 as a record of the code: the amendment of
+D11 of 2026-12-07 for the stages of slice 4, and the amendment of 2026-12-08 in D3, D5, D6,
+D9, D10, D11, D12 and D13, which records what slices 3 and 4 admit, list and refuse. The
+acceptance does not decide the lost right outputs or issue 538 (Owner decisions).
 Audience: designers and reviewers.
 Changed 2026-11-30 after the owner's decisions of that day (Owner decisions), the reviews of
 the commits and one external review: the ADR decides contracts and leaves the analysed rule of
@@ -316,7 +317,7 @@ The module gets no new enumeration and no relation `ND.Lists` between an `ND` va
 The one listing that stays, the outermost window (D9), uses `windowResults` and
 `mem_windowResults` (`M/Bags/WindowResultsLaws.lean`).
 
-Amendment of 2026-12-08, which awaits the owner's acceptance: slices 3 and 4 add two listings
+Amendment of 2026-12-08, which the owner accepted as a record: slices 3 and 4 add two listings
 (D9, D11). Both are in `M/Schema/Dispatch/`, and the bag module still gets no enumeration. The
 listing of slice 4 (`ExpressionRoot.listings`) reads `Query.possibleResults`, and thus
 `windowResults`, one time for each choice of the answers of the subqueries.
@@ -412,7 +413,7 @@ and D7 uses them in the membership check.
   - A correlated subquery has one answer for each distinct value of the outer cells that it
     gets (the record, rule 13c). These are the cells of `Query.sourceAfter`, so the meaning also
     reads the answer through them, and two outer rows with the same cells read one answer.
-    Amendment of 2026-12-08, which awaits the owner's acceptance: the cells of
+    Amendment of 2026-12-08, which the owner accepted as a record: the cells of
     `Query.sourceAfter` are the full prefix of the enclosing cells, also the cells that the
     subquery does not read. So the key of slice 4 (`ExpressionBody.cells`) is finer than rule
     13c: two outer rows that differ only in a cell that the subquery does not read can get
@@ -452,7 +453,7 @@ The flags `firstCertain`, `rowsCertain`, `Query.windowCertain`, `certainCut`,
 query path, and `sourceCertain` stops removing the source rows of a derived source, each in its
 slice and only for the queries that the meaning covers at that slice
 (D11). Each becomes the certainty test of its step (D4), which selects the output form (D9).
-Amendment of 2026-12-08, which awaits the owner's acceptance: slices 3 and 4 do this only for
+Amendment of 2026-12-08, which the owner accepted as a record: slices 3 and 4 do this only for
 the shapes that the amendment of 2026-12-08 in D11 lists. On each other query where a test of
 `CompoundOperator.keepsCertain`, `Query.windowCertain`, `firstCertain` or `rowsCertain` fails,
 the output stays unmodeled, as before this ADR
@@ -508,7 +509,7 @@ algorithm: the slice that integrates a step extends the check and proves the law
 decides each failure from the sample order only, so the check must treat these cases as dependent on
 a choice until a law shows the opposite:
 
-Amendment of 2026-12-08 for the code of slices 3 and 4, which awaits the owner's acceptance.
+Amendment of 2026-12-08 for the code of slices 3 and 4, which the owner accepted as a record.
 The check is three definitions, one for each kind of root, and not one:
 
 | Root | Check | Law |
@@ -740,7 +741,7 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   `listable → (r ∈ bound.possibleResults ↔ ∃ r', meaning r' ∧ r'.canon = r)`
   (`Query.mem_possibleResults_iff_meaning`), from the theorems of D1, the certainty laws of D4
   and `mem_windowResults`.
-  Amendment of 2026-12-08, which awaits the owner's acceptance. After slices 3 and 4, a listed
+  Amendment of 2026-12-08, which the owner accepted as a record. After slices 3 and 4, a listed
   form also comes from two sources that do not read `Query.listable` of the root:
   - *A linked root with one ranking.* `Query.linkedAnswer` gives a list of one result only
     when all of these conditions hold: `Query.usesBlock` is false (when it is true,
@@ -867,7 +868,7 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
     the later statements after the sample (D10).
 - **Other consequences in the code.** `Query.possibleResults`, `possibleOn` and
   `NativeOutput.fits` do not change; outputs read `possibleResults` only for a listable query.
-  Amendment of 2026-12-08, which awaits the owner's acceptance: the listing of stage 2 also
+  Amendment of 2026-12-08, which the owner accepted as a record: the listing of stage 2 also
   reads `possibleResults`, and it does not read `Query.listable` of the root (see the listed
   forms above).
   `Output.beq` grows from 25 to 36 cases; each other `match` over `Output`, for example
@@ -912,7 +913,7 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   only when the readiness check of D6 refuses the statement, and new predictions appear only for
   newly modeled statements. If a newly modeled statement of a corpus gives `DISAGREE`, the slice
   stops for an owner decision (owner decision 11).
-  Amendment of 2026-12-08, which awaits the owner's acceptance: in slices 3 and 4 a prediction
+  Amendment of 2026-12-08, which the owner accepted as a record: in slices 3 and 4 a prediction
   of today also changes to unsupported by two rules that are not the readiness check of D6:
   the structural refusal rule and the total-read test (D11, amendment of 2026-12-08). No
   verdict of a frozen corpus changed to `DISAGREE`.
@@ -941,7 +942,7 @@ DISTINCT (SELECT 1)` stays modeled. For example, `SELECT group_concat(x), (SELEC
 keeps its output of today until slice 4. So each query has the theorems of D1 before its output
 form changes.
 
-**Amendment of 2026-12-07 for the stages of slice 4.** It awaits the owner's acceptance. Slice 4
+**Amendment of 2026-12-07 for the stages of slice 4.** The owner accepted it on 2026-12-08. Slice 4
 lands in two stages, and both stages are in the tree.
 
 - *Stage 1.* A root with expression subqueries gets its meaning over shared reads. A subquery
@@ -973,7 +974,7 @@ lands in two stages, and both stages are in the tree.
   returns a list: a result is in the list exactly when the meaning permits it. The lister
   returns no list when the alternatives exceed a work budget of 4,096 units or the root has
   a shape that the lister does not cover. The output then stays the permitted sample. The
-  bound is a part of this amendment, which awaits the owner's acceptance. The earlier
+  bound is a part of this amendment, and the owner accepted it on 2026-12-08. The earlier
   version of this amendment named an exact listing without a bound.
 - *Exception to the paragraph above.* That paragraph requires the theorems of D1 for a query
   before its output form changes. For stage 1, the output form of a root with expression
@@ -992,8 +993,8 @@ admission tests do not accept a sample of a tied read on a table. The record
 `docs/records/adr-0035-slice-4-changed-claims.md` lists each changed output. Issues 530 and 531
 list the right outputs that slice 4 loses or weakens.
 
-**Amendment of 2026-12-08: what slices 3 and 4 admit, list and refuse.** It awaits the owner's
-acceptance. It records the code of the two slices where the text of D5, D6, D9, D10, D12 and
+**Amendment of 2026-12-08: what slices 3 and 4 admit, list and refuse.** The owner accepted
+it on 2026-12-08 as a record of the code. It records the code of the two slices where the text of D5, D6, D9, D10, D12 and
 D13 says more. Each example is checked with SQLite 3.51.0, and "unmodeled" is
 `Output.unmodeled`.
 
@@ -1053,8 +1054,9 @@ D13 says more. Each example is checked with SQLite 3.51.0, and "unmodeled" is
 - *Decisions that this amendment needs.* The owner decides on the lost right outputs of the
   two rules (D13, kind ii; the goal file says that a capability loss needs an owner
   decision), and on the three options of issue 538 for the tied reads and the set operators
-  that stay unmodeled. Until then this text is a record of the code and not an accepted
-  design.
+  that stay unmodeled. The acceptance of 2026-12-08 covers this text as a record of the
+  code. It does not accept the lost outputs, and it leaves the corrections of issues 535
+  and 538 open.
 
 **Correction of 2026-12-02.** The DISTINCT test before slice 2
 (`Query.distinctCertain`) compares only the result rows of a class. It is not sufficient where
@@ -1126,7 +1128,7 @@ the table has no case.
   SQLite's `1, 2` for the flattened LIMIT, and another shows an ORDER BY in a derived source with
   an outer `group_concat` (#494). A kernel example shows that the query of D6 with the skipped
   `UNION ALL` term is refused.
-  Amendment of 2026-12-08, which awaits the owner's acceptance: the authored case of `UNION`
+  Amendment of 2026-12-08, which the owner accepted as a record: the authored case of `UNION`
   under a collation (`nested-union-certain`) has only equal rows with one spelling. The case
   with the rows `'a'` and `'A'` (`nested-control-union-spelling`) is a control with the verdict
   `MODEL_UNSUPPORTED` (D11, amendment of 2026-12-08).
@@ -1134,7 +1136,7 @@ the table has no case.
   `IN` subquery over a tie, correlated and uncorrelated. Kernel examples show one answer of an
   uncorrelated subquery for all outer rows, and each row of the first tie group of a scalar
   subquery with a certificate. Each write path of D5 refuses what it refuses at the start.
-  Amendment of 2026-12-08, which awaits the owner's acceptance: the four authored cases
+  Amendment of 2026-12-08, which the owner accepted as a record: the four authored cases
   (`expression-tie-*` in `conformance/authored_expression_results.py`) have a tie between
   literal `UNION ALL` terms. A tie between rows of a table stays unmodeled (D11, amendment of
   2026-12-08), so no authored case covers it as modeled.
@@ -1195,7 +1197,7 @@ The effects against today's model, by kind:
   (D6) is conservative. Example: `total` over `MAX_INT, 1, -1` gives 2^63 in each order
   (`search7.py`), but a test that treats an order that overflows as a choice fails. Slice 2
   lists each such statement of the tests and corpora.
-  Amendment of 2026-12-08, which awaits the owner's acceptance: slices 3 and 4 add losses of
+  Amendment of 2026-12-08, which the owner accepted as a record: slices 3 and 4 add losses of
   this kind from two rules that are not a certainty test or the readiness check: the
   structural refusal rule and the total-read test (D11, amendment of 2026-12-08). The gains
   of the table below are also smaller: "compounds over equal rows that differ" (M07) is not
@@ -1358,14 +1360,17 @@ not listable, no function shows that a result is not permitted),
   [Issue 526](https://github.com/vihren-dev/belay/issues/526) records the goal and the known
   differences.
 
+**Decided on 2026-12-08.** The owner accepted, as a record of the code, the amendment of
+D11 of 2026-12-07 (the two stages of slice 4 and the bound of 4,096 units of the listing) and
+the amendment of 2026-12-08 in D3, D5, D6, D9, D10, D11, D12 and D13. The full-prefix key of
+slice 4 stays until the work of issue 535, and the shapes that stay unmodeled stay until the
+decision of issue 538.
+
 **Open after slices 3 and 4 (2026-12-08).** The owner has not decided these items, and the
 list below does not have them:
 
-- The amendment of D11 of 2026-12-07: the two stages of slice 4 and the bound of 4,096 units
-  of the listing.
-- The amendment of 2026-12-08 in D3, D5, D6, D9, D10, D11, D12 and D13, with the lost right
-  outputs of the structural refusal rule and of the total-read test (issues 530 and 531, and
-  the two records of changed claims).
+- The lost right outputs of the structural refusal rule and of the total-read test (issues
+  530 and 531, and the two records of changed claims).
 - The three options of issue 538 for the tied reads on tables and the set operators over
   equal rows that differ.
 - The second amendment of D9 of 2026-12-04, and slice 5.
