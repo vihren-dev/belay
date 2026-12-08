@@ -584,7 +584,9 @@ helpers), and `ConformanceRunner.lean`.
      `Ranked.toBag_ofLists` are classified `"private"`). Each record stores the exact name,
      namespace-qualified user name (`Lean.privateToUserName?`), `visibility: "exported" | "private"`,
      `origin: "source" | "generated"` (determined by matching each declaration's range to the parsed
-     source declaration and its declared name, rather than by range presence alone since Lean 4.34.1
+     source declaration and its declared name — or, for an anonymous `instance` command such as the
+     anonymous `private instance` in `RowOrder.lean`, matching the `instance` command's source range
+     to its elaborated instance declaration — rather than by range presence alone since Lean 4.34.1
      assigns ranges to generated declarations such as derived instances, so invariants (2) and (3)
      unambiguously select source-written declarations), `ConstantInfo` kind, normalized
      `ConstantInfo.type` hash, **proof-erased `ConstantInfo.value` hash** (for non-theorem
