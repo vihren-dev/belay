@@ -922,6 +922,32 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     and the next plain run passed. Issue 539 has these limits.
   - Open: the owner's decisions on the lost outputs of the fix of findings 1 and 2, on the
     options of issue 538, and the decisions that the entries above name.
+- 2026-12-08: External review of the ADR after slices 3 and 4, and a second external report.
+  No Lean file changed.
+  - Six findings on the ADR (all R19) are addressed in the amendment of 2026-12-08 of
+    `docs/adr/adr-0035-composable-bag-results.md` (changes `puxmytzr`, `uptsrtsl`,
+    `ouopxyox`, `qnmotqot`, `wsslqnpy`). The amendment states what the code does: the
+    two-step selection of the path and the three readiness checks (D6), the two new sources
+    of a listed form (D3, D9), the full-prefix key of slice 4 against rule 13c (D5, issue
+    535), the refusal of flagged queries outside the D11 shapes (D5, issue 538), the two
+    cases of stage 1 that keep the block answer, the structural refusal rule and the
+    total-read test (D11). It changes no decision. The owner has not accepted it, and has
+    not accepted the amendment of 2026-12-07 or the losses that the text records.
+  - The same review: the status entry above no longer cites the replaced judge commit as
+    the current one, and the goal file has a row for the count after the review, 121,326.
+  - Review: the amendment commit had 8 "must" findings and the three correction commits
+    had 3, 1 and 1; each is fixed. That is four rounds in a row with new "must" findings,
+    so the work stopped for the owner. The owner then asked for reviews until no "must"
+    finding remains. The fifth round, on the last correction (`wsslqnpy`), had no findings.
+  - Second report (design and research): no code change. Its items map to issues 530, 534,
+    535, 536, 537 and 538, which have a comment each where the report adds facts. New
+    issues: 542 (linked readiness reads no rows of the child), 543 (the expression finder
+    proposes each table of m entries m! times; measured 4, 14, 80, 634 checks for 1 to 4
+    keys on the host), 544 (the four design proposals and the research directions, with
+    measured sizes and a pilot for each).
+  - Test of the commits: `python3 -m pytest tests/docs_test.py`.
+  - Open for the owner: accept or reject the two amendments of D11; the decisions of the
+    entries above; which pilots of issue 544 to start.
 
 ## Correction of ADR 0035 D3
 
