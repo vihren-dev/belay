@@ -566,33 +566,42 @@ helpers), and `ConformanceRunner.lean`.
      transitive compiled import dependencies supplied explicitly on `LEAN_PATH` as in
      `build-support/theorem-dependencies.nix` (`[modelPackage]` for `Belay.Sqlite.Model*`;
      `[modelPackage, verifierConformance]` for `VerifierConformance`; and `[modelPackage,
-     textPackage, plausiblePackage, surfacePackage]` for `Belay`). In a single pass over the
-     compiled environment (loading `.olean`, `.olean.server`, and `.olean.private`), it writes one
-     compact line per exported declaration (`isExported` closure) and per private declaration
+     textPackage, plausiblePackage, surfacePackage]` for `Belay`, plus `modelExamplesPackage` in
+     Slice 2). In a single pass over the compiled environment (loading `.olean`, `.olean.server`,
+     and `.olean.private`), it writes one compact line per exported declaration (`isExported`
+     closure), per reachable private computational helper, and per source-written private theorem
      (tagged with `visibility: "exported" | "private"` and user name via `Lean.privateToUserName?`):
-     exact name, `ConstantInfo` kind, normalized `ConstantInfo.type` hash, **proof-erased
+     exact name, user name, `ConstantInfo` kind, normalized `ConstantInfo.type` hash, **proof-erased
      `ConstantInfo.value` hash** (for non-theorem definitions and instances), and sorted
-     `Lean.collectAxioms` set. Normalization erases binder macro scopes, replaces both
-     compiler-generated helper references (`match_*`, `_proof_*`) **and reachable private
-     computational helper references** (such as `Compound.admits`) with the proof-erased normalized
-     content hashes (type, proof-erased value, and axiom set) of those helpers, and **erases
-     `Prop`-typed proof subterms from definition values** before hashing so tactic-proof churn
-     inside `Decidable` instances does not cause false positives while any real evaluator-body
-     change (including inside a private computational helper) fails the check immediately.
+     `Lean.collectAxioms` set. Normalization erases binder macro scopes, replaces compiler-generated
+     helper references (`match_*`, `_proof_*`) with their proof-erased content hashes, references
+     all source-written helpers (public or private, including any helper listed in `newlyHidden`)
+     uniformly by user name so hiding a helper never changes an unchanged caller's hash, and
+     **erases `Prop`-typed proof subterms from definition values** before hashing so tactic-proof
+     churn inside `Decidable` instances does not cause false positives while any real evaluator-body
+     change (including inside a reachable private computational helper such as `Compound.admits`)
+     fails the check immediately.
    - **Inventory and visibility diff (`declarationPreservation` in `tests`):** keyed narrowly on the
-     post-PR `declarationFingerprints`, the PR's **immutable** committed pre-PR baseline fingerprint
-     file (`plans/<pr>-pre-fingerprints.jsonl`, generated from that PR's **actual parent revision**
-     at branch creation or rebase and never overwritten at PR completion), an explicit per-PR
-     visibility-change manifest (`plans/<pr>-visibility-changes.json` with
-     `{ "newlyHidden": [...], "newlyAdded": [...] }`), and `tools/check_declaration_preservation.py`.
-     Every pre-PR exported declaration must either (a) appear in `newlyHidden`, no longer be
-     publicly exported, **and match a surviving declaration in the post-PR private environment** (by
-     exact name or `privateToUserName`) with the exact same `ConstantInfo` kind, normalized type
-     hash, proof-erased value hash, and `Lean.collectAxioms` set (so `newlyHidden` permits only
-     intentional D5 hiding and can never mask a deletion, upholding D6.3's zero-deletion guarantee),
-     or (b) remain exported with the exact same `ConstantInfo` kind, type hash, proof-erased value
-     hash, and `Lean.collectAxioms` set; and every newly exported public declaration must appear in
-     `newlyAdded`.
+     post-PR `declarationFingerprints` (including `modelExamplesPackage` in Slice 2), the PR's
+     **immutable** committed pre-PR baseline fingerprint file (`plans/<pr>-pre-fingerprints.jsonl`,
+     generated from that PR's **actual parent revision** at branch creation or rebase and never
+     overwritten at PR completion), an explicit per-PR visibility-change manifest
+     (`plans/<pr>-visibility-changes.json` with `{ "newlyHidden": [...], "movedToExamples": [...],
+     "newlyAdded": [...] }`), and `tools/check_declaration_preservation.py`. The checker enforces
+     four invariants: (1) every pre-PR exported declaration must either appear in `newlyHidden`,
+     leave the public export set, and match a surviving post-PR private declaration (by exact name
+     or user name) with identical kind, type hash, proof-erased value hash, and axiom set; or (in
+     Slice 2 only, covering moved example roots such as `Codec.StatementExamples.decoded`) appear in
+     `movedToExamples`, leave its production package, and match a surviving declaration in
+     `modelExamplesPackage` with identical kind, type hash, proof-erased value hash, and axiom set;
+     or remain exported in its production package with identical kind, type hash, proof-erased value
+     hash, and axiom set; (2) every pre-PR reachable private computational helper must match a
+     post-PR declaration (by user name) with identical kind, type hash, proof-erased value hash, and
+     axiom set; (3) every pre-PR source-written private theorem (such as `Ranked.toBag_ofLists`)
+     must have a one-to-one post-PR match with identical kind, normalized type hash, and
+     `Lean.collectAxioms` set (in the production package, or in `modelExamplesPackage` when listed
+     in `movedToExamples`), upholding D6.3's zero-law-deletion guarantee for both public and private
+     theorems; and (4) every newly exported public declaration must appear in `newlyAdded`.
 3. **Unreached-law audit check and pure restructure PRs (owner decision 9, 2026-12-08).** Local
    review pilot P5 on the `E-MOD1` tree `uwovltuu` measured **`601` authored non-example model
    theorems (`7,186` code lines, `16.8%` of `42,668` theorem lines)** unreached from downstream
