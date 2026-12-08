@@ -37,8 +37,9 @@ when the model lists the results, and when the output is a permitted sample. Eac
 law against the meaning.
 
 The pilots show that this is feasible without a change of a verdict. On 3,916 SELECT
-positions the rules of this ADR give the output of today in 3,901. The other 15 keep the right
-rows in the linked run, and the rule that certifies them is missing (D4).
+positions the pilot form of the rules gives the output of today in 3,901. The other 15 keep
+the right rows in the linked run, and the rule that certifies them is missing. For 34 of the
+3,901 the law of the rule needs a condition that the pilot did not test (D4).
 
 The block evaluator stays in the model for write statements (D6). So the model has one
 evaluator for SELECT outputs after this ADR, and not yet one evaluator in total.
@@ -52,15 +53,17 @@ in five cases:
 
 | Name here | Test | Side |
 | --- | --- | --- |
-| B1 | `Query.usesBlock`: no subqueries, or no structural children and plain subqueries | Structural |
+| B1 | `Query.usesBlock`: no subqueries; or no structural children, plain subqueries, and no DISTINCT or no sources | Structural |
 | B2 | A present run that passes `Query.readyWith`, and `Query.orderFixed` | Structural |
 | B3 | The link gives no answer and has `onlyRanking` | Structural |
 | B4 | `Query.plainScans` and no inherited aggregates | Expression |
 | B5 | `old && fixed` in `ExpressionRoot.answer` | Expression |
 
 No theorem connects `Query.orderFixed` to the meaning: no other file of `packages` names it.
-`Query.meaning` is a case split on `Query.readerRoot?`, which has two guards that send a
-statement to the block path. `Resolved.Query.permittedOn` and `Resolved.Query.possibleOn`
+`Query.meaning` is a case split on `Query.readerRoot?`. Both arms are linked meanings: the
+meaning of a root with expression readers (`ExpressionRoot.meaning`), and the meaning of
+a structural link (`LinkedRoot.meaning`). The two guards of `Query.readerRoot?` select the
+arm. `Resolved.Query.permittedOn` and `Resolved.Query.possibleOn`
 have one arm for each path.
 
 `ExpressionRoot.run` already runs a root with no expression bodies and no inherited
@@ -110,8 +113,10 @@ positions. No exact output differs from the output of today or from the native r
   `(1)`, `(2)`. SQLite 3.51.0 returns `(4)`, `(3)` with
   `PRAGMA reverse_unordered_selects=ON`.
 
-Both variants pass the conformance check, because the frozen native result is the sample
-(issue 495). Only a law against the meaning excludes them.
+The conformance check does not find all of these. The 9 positions of the second variant
+pass it, and 2 further positions of the first variant, where SQLite chose the sample, pass
+it too: the frozen native result is the sample (issue 495). Only a law against the meaning
+excludes them.
 
 ## Decision
 
@@ -120,8 +125,9 @@ Both variants pass the conformance check, because the frozen native result is th
 The rows and the error of each SELECT output come from one function: the run of the root
 that `Query.linkReaders?` gives, with the sample certificate (`ExpressionRoot.run`). For a
 statement with one block this run is the block step `Query.run` on the rows of its sources.
-`Query.run` stays: it is the step of one block, and the linked run calls it one time for
-each occurrence.
+`Query.run` stays: it is the step of an ordinary block, and the linked run calls it for each
+occurrence of such a block that reaches evaluation. A compound has its own step
+(`Compound.runOccurrences`).
 
 These declarations are deleted with their laws: `Query.nestedAnswer`, `Query.usesBlock`,
 `Query.orderFixed`, `Query.linkedAnswer`, `Query.structuralAnswer`, the two early exits of
@@ -129,29 +135,38 @@ These declarations are deleted with their laws: `Query.nestedAnswer`, `Query.use
 `Resolved.Query.permittedOn` and `Resolved.Query.possibleOn`. By the rule on replaced code,
 no alias and no fallback stays.
 
-The sample does not change: the linked run with the sample certificate gives the rows of
-today at each measured position, in execution order.
+The sample does not change. At each measured position with a successful output, the linked
+run with the sample certificate gives the rows of today in execution order. For an error the
+output is the primary code, and the internal groups of the run are discarded: the linked
+run of the windowed compound error of D4 holds the row `(1)`, and its output has no rows.
 
 ### D2. One meaning
 
-`Query.meaning` is defined on the link alone, with no case split on a guard. For a statement
-with one block and no subqueries, a law states that this meaning is the block meaning
-(`Query.blockMeaning`) of today. The laws about one block keep their statements through
-that law.
+`Query.meaning` is the meaning of the root that `Query.linkReaders?` gives
+(`ExpressionRoot.meaning`, which reads the structural tree for a root with no expression
+bodies and no inherited aggregates). A statement without a link has no rankings. The guards
+of `Query.readerRoot?` are deleted. For a statement with one block and no subqueries, a law
+states that this meaning is `Query.meaningOn` of the block on its source rows, which binds
+the window before the block meaning reads it; a statement whose window does not bind is a
+separate case of the law. The laws about one block keep their statements through that law.
 
 ### D3. Output rules on the linked run
 
 The output of a SELECT statement is the first of these that applies. Each rule reads only
 the linked run and block steps on rows that the linked run supplies.
 
-1. **A definite error or exact rows by the link.** The linked readiness gives a definite
-   failure, or the link has one ranking (`onlyRanking`), as today.
+1. **A definite error or exact rows by the link**, as today. A definite error: the linked
+   readiness gives a definite failure and the admission test passes. Exact rows: the
+   readiness gives a successful end, the admission test passes, the sample run succeeds,
+   and the link has one ranking (`onlyRanking`).
 2. **A list by the expression lister** (`ExpressionRoot.listings`), as today.
-3. **Leaf listing.** For a root block that is listable (`Query.listableOn`) on the rows of
-   its occurrence join, the list of `Query.possibleResults`. For a statement with one block
-   this is the listing of today.
-4. **Compound window listing.** For a compound root whose operands each have one fixed
-   ranking and whose set operators have fixed representatives (`certainCompoundRows`), the
+3. **Leaf listing.** Only for a statement with one block and no subqueries whose run
+   succeeds: when the bound query is listable (`Query.listableOn`) on its source rows, the
+   list of `Query.possibleResults`. This is the listing of today. The rule does not apply
+   to a root with children: the rows of a child are one sample of its results.
+4. **Compound window listing.** For a structural compound root with a successful linked
+   readiness, admitted children and a bound window: when each operand has one fixed
+   ranking and the set operators have fixed representatives (`certainCompoundRows`), the
    list of `Ranked.windowResults` on the combined rows.
 5. **Rule L: exact rows or a definite error.** All of these hold:
    - the bound window of the root has no LIMIT and zero OFFSET;
@@ -159,18 +174,23 @@ the linked run and block steps on rows that the linked run supplies.
      the root has none or is listable on its linked rows;
    - no fallible call is in a position that `subqueriesPlain` forbids;
    - each block that the run reaches has a definite readiness on its linked rows;
-   - each input that a parent observes is fixed: each structural child has one ranking,
-     and each expression body is fixed at each key that the parent reads.
+   - each input that a parent observes is fixed: each structural child of an ordinary
+     root has one ranking; a compound root has one ranking as a whole, with its
+     set-operation representatives; and each expression body is fixed at each key that the
+     parent reads;
+   - for a root with expression readers, the choices that the run reaches extend to a
+     table with an answer for each enclosing row (`ExpressionRoot.PermittedLevels`).
+     Without this the meaning can be empty while each reached read succeeds.
 6. **A permitted sample**, where the admission tests of today pass.
 7. **Unmodeled.**
 
-Rule L replaces B2 and B5. It does not need the tests that decline the 74 positions of
-pilot 2 (the uncovered join, the total-read test, the window admission): those tests guard
-the permitted sample of rule 6, and rule L has its own conditions.
+Rule L replaces B2 and B5. It does not use the uncovered-join test or the window admission
+that decline positions of pilot 2. The pilot form of rule L also did not use the total-read
+test, and it had no test for the last condition. So the last condition is open (D4).
 
 **Each rule has a law against the meaning of D2.** For rules 1, 4 and 5 the law is: when
-the rule gives exact rows or a list, the meaning has exactly those results. For rule 5 with
-an error: each valid certificate ends with that error. Rules 2 and 3 have such laws today
+the rule gives exact rows or a list, the meaning has exactly those results. For an error
+of rule 1 or rule 5: each valid certificate ends with that error. Rules 2 and 3 have such laws today
 (`ExpressionRoot.mem_listings_iff`, `Query.mem_possibleResults_iff_blockMeaning`). A rule
 without its law does not enter the product. This is stricter than today, where B2 has no
 law, and the two wrong variants of the Context are the reason.
@@ -184,15 +204,27 @@ law, and the two wrong variants of the Context are the reason.
 | A definite error to unmodeled | 1 | `SELECT 1 UNION SELECT abs(-9223372036854775808) LIMIT 1` |
 
 14 have a subquery with an aggregate, GROUP BY or DISTINCT. The condition
-`Query.ignoresRowOrder` of rule L is syntactic and refuses each such subquery, also
-`max(b)`, which no row order changes. The last one is an error under `LIMIT 1`, which the
-window condition refuses.
+`Query.ignoresRowOrder` of rule L is syntactic and refuses each such subquery. On the rows
+of these 14 positions the subquery has one result. In general an aggregate can read the
+order: `max` over values that tie under the comparison returns the member that SQLite
+reads first (ADR 0035). The last position is an error under `LIMIT 1`, which the window
+condition refuses.
+
+**The total-read condition.** The pilot form of rule L certified 34 positions where the
+total-read test of today declines (issue 530), for example
+`SELECT b,(SELECT x FROM (SELECT t.b AS x)) FROM t ORDER BY b`. The meaning of today needs
+an answer for each enclosing row, also for rows that the statement does not read. So the
+law of rule L needs the last condition of D3 at these positions. Two ways give it: a test
+that finds the extension where the total-read test does not, or the correction of issue
+530 in the meaning, so that the meaning asks only for the rows that the statement reads.
+This ADR does not select one; stage 1 selects it with a measurement.
 
 The first stage (D7) extends rule L for these positions before any output changes: a
 subquery block with an aggregate, GROUP BY or DISTINCT passes when it is listable on its
 linked rows and gives one result, and a definite error passes under a window when each
 certificate reaches it. The extension is measured as in pilot 3 and gets the law of D3. A
-position that the extended rule does not certify is a lost exact output, and D5 applies.
+position that the final rule does not certify is a lost exact output, and D5 applies. That
+is at most 49 positions: the 15 of the table and the 34 of the total-read condition.
 
 ### D5. Stability
 
@@ -225,8 +257,11 @@ Each stage ends with the checks of a slice (`just test-full`, `just verdict`) an
 comparison of D5.
 
 1. **The output function and its measurement.** A new function gives the output of D3,
-   with the extension of D4, next to the dispatcher of today. A test compares the two
+   with the extension of D4, next to the dispatcher of today. A Nix check compares the two
    outputs at each reached SELECT position of the frozen corpora and lists each difference.
+   Its inputs are the model build and the frozen corpora, which the verdict check already
+   has as derivations, so Nix reuses its result while neither changes. It is in no
+   schedule of its own.
    The stage stops for the owner decisions of D5. No product output changes in this stage.
 2. **The laws** of rules 1, 4 and 5 (D3), and the meaning of D2 with its law for one block.
 3. **The switch.** `Resolved.Query.outputOn`, `permittedOn`, `possibleOn` and the program
@@ -237,8 +272,8 @@ comparison of D5.
 
 ### D8. Cost and line effect
 
-- **Reach of the switch.** 75 Lean files of `packages` name the dispatch vocabulary
-  (`runOn`, `readyWith`, `permittedOn`, `possibleOn`, `nestedAnswer`), 20 of them in the
+- **Reach of the switch.** 74 Lean files of `packages` name the dispatch vocabulary
+  (`runOn`, `readyWith`, `permittedOn`, `possibleOn`, `nestedAnswer`), 19 of them in the
   public package `belay`, and 37 test files. These files have 156 theorems.
 - **New proofs.** The law of rule L is the largest new proof. Its conditions reuse tests
   that have laws for the permitted sample (`LinkedRoot.sound`, `LinkedRoot.complete`,
@@ -263,8 +298,8 @@ comparison of D5.
 - Claims of users that name `nestedAnswer` or the dispatch premises change. The project has
   no users, so the laws are restated without a compatibility path.
 - The accepted losses of ADR 0035 (issues 530, 531, the fix of issue 494) can change,
-  because rule L does not use the total-read test. Stage 1 lists each such position as a
-  gain or a loss.
+  because the conditions of rule L differ from the tests of today. Stage 1 lists each such
+  position as a gain or a loss.
 
 ## Alternatives considered
 
@@ -273,8 +308,9 @@ and `Query.orderFixed` on the run of the block evaluator and restores 95 of 100 
 block evaluator then stays as a test for each SELECT, so the model keeps two evaluators and
 the selection moves into a rule. No law connects that test to the meaning.
 
-**Close the five tests and accept the changes.** 74 exact outputs of the frozen corpora
-become unmodeled and 26 become weaker. A join with a derived source is a common shape.
+**Close the five tests and accept the changes.** 74 modeled outputs of the frozen corpora
+become unmodeled (70 exact row results, 3 lists and 1 definite error) and 26 become weaker.
+A join with a derived source is a common shape.
 
 **Order the dispatcher better and keep both paths.** Two external reviews found statements
 that the selection sent to the wrong path. A proof that the two evaluators agree where both
@@ -305,9 +341,10 @@ Open:
    the laws later. It is faster, and it accepts the risk that the two wrong variants show:
    `SELECT x FROM (SELECT x FROM t LIMIT 2)` passed each conformance check with the exact
    rows `(1)`, `(2)`.
-3. **The 15 positions of D4.** Recommended: extend rule L in stage 1 and decide on each
-   position that stays, with its measurement. The other option accepts the 15 now: 8 exact
-   outputs become a permitted sample with the same rows, 6 become unmodeled, and 1 error
-   becomes unmodeled.
+3. **The positions of D4.** Recommended: extend rule L in stage 1, select the way for the
+   total-read condition there, and decide on each position that stays, with its
+   measurement. The other option accepts the 15 of the table now: 8 exact outputs become a
+   permitted sample with the same rows, 6 become unmodeled, and 1 error becomes unmodeled.
+   The 34 positions of the total-read condition stay open in both options.
 4. **The order against stack 508.** Recommended: merge the stack of ADR 0035 first and do
    this work on `main`. The other option holds the stack until stage 3.
