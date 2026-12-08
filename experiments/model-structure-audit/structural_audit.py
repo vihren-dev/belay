@@ -16,6 +16,7 @@ import tomllib
 
 from graph_metrics import (
     SUBPROCESS_TIMEOUT_SECONDS,
+    extract_revision_tree,
     propagation_cost,
     scc_code_by_file,
     scc_totals,
@@ -48,39 +49,54 @@ COMMIT_WINDOW = 196
 """Number of recent Lean-touching commits sampled for co-change and manifest-edit rates."""
 
 
-def audit_repository(root: Path, revision: str) -> dict[str, object]:
-    """Collect package sizes, model distributions, directory cycles and commit co-change statistics."""
-    pkg_files = {
-        pkg: sorted(p for p in (root / "packages" / pkg).rglob("*.lean") if ".lake" not in p.parts)
-        for pkg in PACKAGES
-    }
-    all_pkg_files = [p for files in pkg_files.values() for p in files]
-    test_files = sorted(p for p in (root / "tests").rglob("*.lean") if ".lake" not in p.parts)
-    structural_lines = sum(
-        1 for p in all_pkg_files for line in p.read_text().splitlines() if STRUCTURAL_RE.match(line)
-    )
+def audit_repository(repo_root: Path, revision: str) -> dict[str, object]:
+    """Collect package sizes, model distributions, directory cycles and commit co-changes at `revision`."""
+    with extract_revision_tree(repo_root, revision, ("packages", "tests")) as (commit_id, root):
+        pkg_files = {pkg: sorted((root / "packages" / pkg).rglob("*.lean")) for pkg in PACKAGES}
+        all_pkg_files = [p for files in pkg_files.values() for p in files]
+        test_files = sorted((root / "tests").rglob("*.lean"))
+        structural_lines = sum(
+            1 for p in all_pkg_files for line in p.read_text().splitlines() if STRUCTURAL_RE.match(line)
+        )
+        pkg_totals = {pkg: scc_totals(files) for pkg, files in pkg_files.items()}
+        all_pkg_totals = scc_totals(all_pkg_files)
+        test_totals = scc_totals(test_files)
 
-    model_base = root / "packages/belay-sqlite-model"
-    model_sub = model_base / "Belay/Sqlite/Model"
-    model_files = pkg_files["belay-sqlite-model"]
-    code_by_path = scc_code_by_file(model_files)
-    per_file_code = [code_by_path[str(p.resolve())] for p in model_files]
-    per_file_decls: list[int] = []
-    stems_to_subdirs: dict[str, set[str]] = defaultdict(set)
-    mod_to_team: dict[str, str] = {}
-    mod_imports: dict[str, list[str]] = {}
+        model_base = root / "packages/belay-sqlite-model"
+        model_sub = model_base / "Belay/Sqlite/Model"
+        model_files = pkg_files["belay-sqlite-model"]
+        code_by_path = scc_code_by_file(model_files)
+        per_file_code = [code_by_path[str(p.resolve())] for p in model_files]
+        per_file_decls: list[int] = []
+        stems_to_subdirs: dict[str, set[str]] = defaultdict(set)
+        mod_to_team: dict[str, str] = {}
+        mod_imports: dict[str, list[str]] = {}
 
-    for path in model_files:
-        text = path.read_text()
-        per_file_decls.append(sum(1 for line in text.splitlines() if DECL_RE.match(line)))
-        mod = ".".join(path.relative_to(model_base).with_suffix("").parts)
-        mod_imports[mod] = IMPORT_RE.findall(text)
-        if path.is_relative_to(model_sub) and len(path.relative_to(model_sub).parts) >= 2:
-            rel_parts = path.relative_to(model_sub).parts
-            mod_to_team[mod] = team_of(rel_parts)
-            subdir = "/".join(rel_parts[:-1])
-            if path.stem not in GENERIC_STEMS and not path.stem.endswith("Examples"):
-                stems_to_subdirs[path.stem].add(subdir)
+        for path in model_files:
+            text = path.read_text()
+            per_file_decls.append(sum(1 for line in text.splitlines() if DECL_RE.match(line)))
+            mod = ".".join(path.relative_to(model_base).with_suffix("").parts)
+            mod_imports[mod] = IMPORT_RE.findall(text)
+            if path.is_relative_to(model_sub) and len(path.relative_to(model_sub).parts) >= 2:
+                rel_parts = path.relative_to(model_sub).parts
+                mod_to_team[mod] = team_of(rel_parts)
+                subdir = "/".join(rel_parts[:-1])
+                if path.stem not in GENERIC_STEMS and not path.stem.endswith("Examples"):
+                    stems_to_subdirs[path.stem].add(subdir)
+
+        lake_cfg = tomllib.loads((model_base / "lakefile.toml").read_text())
+        core_lib = next(entry for entry in lake_cfg["lean_lib"] if entry["name"] == "Belay.Sqlite.Model")
+        model_ex_totals = scc_totals(
+            [p for p in model_files if p.stem.endswith("Examples") or p.stem == "ExampleSupport"]
+        )
+        vc_ex_totals = scc_totals([
+            p for p in pkg_files["verifier-conformance"] if p.stem.endswith("Examples") or p.stem == "QueryOutputs"
+        ])
+        split_clones = {stem: sorted(dirs) for stem, dirs in stems_to_subdirs.items() if len(dirs) >= 2}
+        split_clone_files = sum(
+            1 for p in model_files
+            if p.is_relative_to(model_sub) and len(p.relative_to(model_sub).parts) >= 2 and p.stem in split_clones
+        )
 
     team_nodes = sorted(set(mod_to_team.values()))
     team_edges_set: dict[str, set[str]] = defaultdict(set)
@@ -93,25 +109,11 @@ def audit_repository(root: Path, revision: str) -> dict[str, object]:
                     team_edges_set[src_dir].add(dst_dir)
     team_edges = {k: sorted(v) for k, v in team_edges_set.items()}
 
-    split_clones = {stem: sorted(dirs) for stem, dirs in stems_to_subdirs.items() if len(dirs) >= 2}
-    split_clone_files = sum(
-        1 for p in model_files
-        if p.is_relative_to(model_sub) and len(p.relative_to(model_sub).parts) >= 2 and p.stem in split_clones
-    )
-    lake_cfg = tomllib.loads((model_base / "lakefile.toml").read_text())
-    core_lib = next(entry for entry in lake_cfg["lean_lib"] if entry["name"] == "Belay.Sqlite.Model")
-    model_examples = [p for p in model_files if p.stem.endswith("Examples") or p.stem == "ExampleSupport"]
-    vc_examples = [
-        p for p in pkg_files["verifier-conformance"] if p.stem.endswith("Examples") or p.stem == "QueryOutputs"
-    ]
-
     log_out = subprocess.check_output(
         ["jj", "--no-pager", "--ignore-working-copy", "log",
-         "-r", f"ancestors({revision}, 600) & ~empty()",
+         "-r", f"ancestors({commit_id}, 600) & ~empty()",
          "--no-graph", "-T", 'commit_id ++ "\n" ++ diff.files().map(|f| f.path()).join("\n") ++ "\n---\n"'],
-        cwd=root,
-        text=True,
-        timeout=SUBPROCESS_TIMEOUT_SECONDS,
+        cwd=repo_root, text=True, timeout=SUBPROCESS_TIMEOUT_SECONDS,
     )
     lean_commits = multi_2 = multi_4 = lake_edits = 0
     for block in log_out.split("\n---\n"):
@@ -130,16 +132,16 @@ def audit_repository(root: Path, revision: str) -> dict[str, object]:
 
     sccs = [c for c in tarjan_sccs(team_nodes, team_edges) if len(c) > 1]
     return {
-        "revision": revision,
-        "packages": {pkg: scc_totals(files) for pkg, files in pkg_files.items()},
-        "packagesTotal": scc_totals(all_pkg_files),
-        "testsTotal": scc_totals(test_files),
+        "revision": commit_id,
+        "packages": pkg_totals,
+        "packagesTotal": all_pkg_totals,
+        "testsTotal": test_totals,
         "packagesStructuralLines": structural_lines,
-        "modelExamples": scc_totals(model_examples),
-        "conformanceExamples": scc_totals(vc_examples),
+        "modelExamples": model_ex_totals,
+        "conformanceExamples": vc_ex_totals,
         "modelFileStats": {
-            "medianCodeLines": statistics.median(per_file_code),
-            "medianDeclarations": statistics.median(per_file_decls),
+            "medianCodeLines": int(statistics.median(per_file_code)),
+            "medianDeclarations": int(statistics.median(per_file_decls)),
             "atMostTwoDeclarationsSharePct": round(100.0 * sum(d <= 2 for d in per_file_decls) / len(per_file_decls), 1),
             "splitCloneNames": len(split_clones),
             "splitCloneFiles": split_clone_files,

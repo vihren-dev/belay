@@ -9,9 +9,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from concept_strata import is_example_module, natural_seed  # noqa: E402
+from concept_strata import ExportedDecl, is_example_module, natural_seed, partition_declarations  # noqa: E402
 from graph_metrics import propagation_cost, tarjan_sccs, team_of  # noqa: E402
-from verify_concept_dag import ExportedDecl, partition_declarations  # noqa: E402
 
 
 def make_decl(name: str, module: str, refs: list[str]) -> ExportedDecl:

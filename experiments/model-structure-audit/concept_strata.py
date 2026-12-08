@@ -1,6 +1,10 @@
-"""Policy tables mapping `Belay.Sqlite.Model` declarations to the 11 concept strata."""
+"""Policy tables and pure declaration-DAG partitioner for the 11 `Belay.Sqlite.Model` concept strata."""
 
 from __future__ import annotations
+
+from typing import TypedDict
+
+from graph_metrics import tarjan_sccs
 
 CONCEPTS: dict[int, str] = {
     1: "Bags", 2: "Certificates", 3: "Values", 4: "Syntax", 5: "Catalog",
@@ -20,48 +24,37 @@ CODEC_MODULES = frozenset({
 """Modules belonging to the separate `Belay.Sqlite.Model.Codec` library target."""
 
 DOMAIN_ANCHORS: dict[str, int] = {
-    "Belay.Sqlite.Model.Bags.ND": 1,
-    "Belay.Sqlite.Model.Bags.Bag": 1,
-    "Belay.Sqlite.Model.Bags.Ranked": 1,
-    "Belay.Sqlite.Model.Value": 3,
-    "Belay.Sqlite.Model.Affinity": 3,
-    "Belay.Sqlite.Model.Collation": 3,
-    "Belay.Sqlite.Model.Identifier": 3,
-    "Belay.Sqlite.Model.Counters": 3,
-    "Belay.Sqlite.Model.CounterKind": 3,
-    "Belay.Sqlite.Model.Syntax.Expr": 4,
-    "Belay.Sqlite.Model.Syntax.Statement": 4,
-    "Belay.Sqlite.Model.Resolved.Expr": 4,
-    "Belay.Sqlite.Model.Resolved.Query": 4,
-    "Belay.Sqlite.Model.Catalog": 5,
-    "Belay.Sqlite.Model.CatalogTable": 5,
-    "Belay.Sqlite.Model.Database": 5,
-    "Belay.Sqlite.Model.Resolved.Fault": 6,
-    "Belay.Sqlite.Model.Resolved.EvalContext": 6,
-    "Belay.Sqlite.Model.Resolved.Expr.evaluate": 6,
-    "Belay.Sqlite.Model.Resolved.Expr.eval": 6,
-    "Belay.Sqlite.Model.Resolved.Expr.mayFailOn": 6,
-    "Belay.Sqlite.Model.Resolved.Statement": 7,
-    "Belay.Sqlite.Model.PrepareError": 7,
-    "Belay.Sqlite.Model.ResolveContext": 7,
-    "Belay.Sqlite.Model.ResolveState": 7,
-    "Belay.Sqlite.Model.resolveStatement": 7,
-    "Belay.Sqlite.Model.constantCellTraced": 7,
-    "Belay.Sqlite.Model.assignedExpression": 7,
-    "Belay.Sqlite.Model.Resolved.Query.results": 8,
-    "Belay.Sqlite.Model.Resolved.Query.blockMeaning": 8,
-    "Belay.Sqlite.Model.Database.checkRows": 8,
-    "Belay.Sqlite.Model.Database.foreignKeyCheckRows": 8,
+    "Belay.Sqlite.Model.Bags.ND": 1, "Belay.Sqlite.Model.Bags.Bag": 1, "Belay.Sqlite.Model.Bags.Ranked": 1,
+    "Belay.Sqlite.Model.Value": 3, "Belay.Sqlite.Model.Value.store": 3, "Belay.Sqlite.Model.Row": 3,
+    "Belay.Sqlite.Model.Affinity": 3, "Belay.Sqlite.Model.Collation": 3, "Belay.Sqlite.Model.Identifier": 3,
+    "Belay.Sqlite.Model.Comparison": 3, "Belay.Sqlite.Model.ArithmeticOperator": 3,
+    "Belay.Sqlite.Model.CompoundOperator": 3, "Belay.Sqlite.Model.Resolved.ScalarFunction": 3,
+    "Belay.Sqlite.Model.Resolved.DateFunction": 3, "Belay.Sqlite.Model.Resolved.JsonFunction": 3,
+    "Belay.Sqlite.Model.TimeKeyword": 3, "Belay.Sqlite.Model.Profile": 3,
+    "Belay.Sqlite.Model.Counters": 3, "Belay.Sqlite.Model.Counts": 3, "Belay.Sqlite.Model.CounterKind": 3,
+    "Belay.Sqlite.Model.Value.compare": 3, "Belay.Sqlite.Model.Resolved.rowOrder": 3,
+    "Belay.Sqlite.Model.Syntax.Expr": 4, "Belay.Sqlite.Model.Syntax.Statement": 4,
+    "Belay.Sqlite.Model.ConflictAlgorithm": 4, "Belay.Sqlite.Model.Syntax.ForeignKeyAction": 4,
+    "Belay.Sqlite.Model.Resolved.Expr": 4, "Belay.Sqlite.Model.Resolved.Query": 4,
+    "Belay.Sqlite.Model.Resolved.PragmaRows": 4, "Belay.Sqlite.Model.Resolved.ConflictPolicy": 4,
+    "Belay.Sqlite.Model.Catalog": 5, "Belay.Sqlite.Model.CatalogTable": 5, "Belay.Sqlite.Model.CatalogTrigger": 5,
+    "Belay.Sqlite.Model.CheckConstraint": 5, "Belay.Sqlite.Model.GeneratedColumn": 5, "Belay.Sqlite.Model.Database": 5,
+    "Belay.Sqlite.Model.Truth": 6, "Belay.Sqlite.Model.Resolved.Fault": 6,
+    "Belay.Sqlite.Model.Resolved.SubqueryRun": 6, "Belay.Sqlite.Model.Resolved.EvalContext": 6,
+    "Belay.Sqlite.Model.Resolved.Expr.evaluate": 6, "Belay.Sqlite.Model.Resolved.Expr.eval": 6,
+    "Belay.Sqlite.Model.Resolved.Expr.mayFailOn": 6, "Belay.Sqlite.Model.Resolved.Expr.mustFailOn": 6,
+    "Belay.Sqlite.Model.Resolved.Statement": 7, "Belay.Sqlite.Model.PrepareError": 7,
+    "Belay.Sqlite.Model.Scope": 7, "Belay.Sqlite.Model.ResolveContext": 7,
+    "Belay.Sqlite.Model.ResolveState": 7, "Belay.Sqlite.Model.resolveStatement": 7,
+    "Belay.Sqlite.Model.constantCellTraced": 7, "Belay.Sqlite.Model.assignedExpression": 7,
+    "Belay.Sqlite.Model.Resolved.Query.results": 8, "Belay.Sqlite.Model.Resolved.Query.blockMeaning": 8,
+    "Belay.Sqlite.Model.Database.checkRows": 8, "Belay.Sqlite.Model.Database.foreignKeyCheckRows": 8,
     "Belay.Sqlite.Model.Resolved.ExpressionRoot.answer": 8,
-    "Belay.Sqlite.Model.LiteralData.upsertRun": 9,
-    "Belay.Sqlite.Model.RowFrame": 9,
-    "Belay.Sqlite.Model.runPrograms": 9,
-    "Belay.Sqlite.Model.SqlState": 10,
-    "Belay.Sqlite.Model.Connection": 10,
-    "Belay.Sqlite.Model.Outcome": 10,
-    "Belay.Sqlite.Model.Output": 10,
-    "Belay.Sqlite.Model.SqlState.statementRun": 10,
-    "Belay.Sqlite.Model.advance": 10,
+    "Belay.Sqlite.Model.LiteralData.upsertRun": 9, "Belay.Sqlite.Model.RowFrame": 9, "Belay.Sqlite.Model.runPrograms": 9,
+    "Belay.Sqlite.Model.SqlState": 10, "Belay.Sqlite.Model.Connection": 10, "Belay.Sqlite.Model.Clock": 10,
+    "Belay.Sqlite.Model.Outcome": 10, "Belay.Sqlite.Model.Output": 10, "Belay.Sqlite.Model.Output.Permits": 10,
+    "Belay.Sqlite.Model.SqlState.statementRun": 10, "Belay.Sqlite.Model.advance": 10,
+    "Belay.Sqlite.Model.runSql": 10, "Belay.Sqlite.Model.runScriptPermits": 10,
 }
 """Core types and entry functions pinned to their required concept directory."""
 
@@ -88,10 +81,31 @@ EXPRESSION_EVAL_MODULES = frozenset({
 
 RESOLUTION_EXTRA_MODULES = frozenset({
     "Frontend.Codecs.StatementAttr", "Frontend.Codecs.TracedAttr", "Shared.Resolved.CommonTableErrors",
-    "Shared.Resolved.ConflictPolicy", "Shared.Resolved.Context", "Shared.Resolved.Restrictions",
+    "Shared.Resolved.Context", "Shared.Resolved.Restrictions",
     "Shared.Resolved.StatementCatalog", "Shared.Resolved.StatementPrepareError",
 })
 """Resolution context, error, and attribute modules currently stored outside `Resolution/`."""
+
+
+class ExportedModule(TypedDict):
+    """Module entry exported by `tools/theorem_dependency_exporter.lean`."""
+
+    name: str
+    imports: list[str]
+    source: str | None
+
+
+class ExportedDecl(TypedDict):
+    """Declaration entry exported by `tools/theorem_dependency_exporter.lean`."""
+
+    name: str
+    displayName: str
+    module: str
+    kind: str
+    internal: bool
+    selection: list[int] | None
+    typeReferences: list[str]
+    bodyReferences: list[str]
 
 
 def is_example_module(module: str) -> bool:
@@ -128,3 +142,30 @@ def natural_seed(name: str, module: str) -> int:
                        "Shared.Execution.ForeignKeyWrites")):
         return 9
     return 10
+
+
+def partition_declarations(decls: dict[str, ExportedDecl], adj: dict[str, list[str]]) -> dict[str, int]:
+    """Assign each declaration SCC to one of the 11 concept strata and reject cross-concept cycles."""
+    ceiling = {n: 11 for n in decls}
+    for anchor, lvl in sorted(DOMAIN_ANCHORS.items(), key=lambda kv: kv[1]):
+        if anchor in decls:
+            ceiling[anchor] = min(ceiling[anchor], lvl)
+            queue = [anchor]
+            while queue:
+                cur = queue.pop()
+                for dep in adj[cur]:
+                    if lvl < ceiling[dep]:
+                        ceiling[dep] = lvl
+                        queue.append(dep)
+    sccs = tarjan_sccs(list(decls), adj)
+    scc_of = {member: sid for sid, comp in enumerate(sccs) for member in comp}
+    scc_lvl: dict[int, int] = {}
+    for sid, comp in enumerate(sccs):
+        ceil_val = min(ceiling[x] for x in comp)
+        deps = [scc_lvl[scc_of[y]] for x in comp for y in adj[x] if scc_of[y] != sid]
+        codecs = [11 for x in comp if decls[x]["module"] in CODEC_MODULES]
+        floor_val = max([1, *(DOMAIN_ANCHORS.get(x, 1) for x in comp), *codecs, *deps])
+        if floor_val > ceil_val:
+            raise ValueError(f"Cross-concept cycle at {comp[0]}: floor {floor_val} > ceiling {ceil_val}; inspect its references.")
+        scc_lvl[sid] = max(floor_val, min(ceil_val, max(natural_seed(x, decls[x]["module"]) for x in comp)))
+    return {n: scc_lvl[scc_of[n]] for n in decls}
