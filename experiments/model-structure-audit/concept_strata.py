@@ -133,11 +133,11 @@ def is_example_module(module: str) -> bool:
 
 
 def is_statement_resolver_definition(name: str, kind: str) -> bool:
-    """Return True for single-statement `resolve*` definitions, excluding multi-statement script
-    resolvers (`resolve`, `resolveFrom`, `resolveSchema*`) and execution-output helpers that operate on
-    `Execution`-level state."""
-    short = name.removeprefix("Belay.Sqlite.Model.")
-    return kind != "theorem" and short.startswith("resolve") and short.split(".", 1)[0] not in EXECUTION_RESOLVER_ROOTS
+    """Return True for single-statement `resolve*` definitions, excluding `resolvedStepOutput*`,
+    snake_case theorem auxiliaries (e.g. `resolvedStepOutput_query_source.match_3`), and multi-statement
+    script resolvers (`resolve`, `resolveFrom`, `resolveSchema*`)."""
+    head = name.removeprefix("Belay.Sqlite.Model.").split(".", 1)[0]
+    return kind != "theorem" and head.startswith("resolve") and "_" not in head and head not in EXECUTION_RESOLVER_ROOTS
 
 
 def natural_seed(name: str, module: str, kind: str = "definition") -> int:

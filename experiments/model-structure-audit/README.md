@@ -85,10 +85,10 @@ pinned domain anchors with **0 domain-anchor shifts** and **0 upward declaration
 | 4 | `Syntax` | 2,471 | 1,623 | `Values` | 805 | 0 |
 | 5 | `Catalog` | 824 | 543 | `Values`, `Syntax` | 788 | 11 |
 | 6 | `Expressions` | 504 | 173 | `Values`, `Syntax` | 380 | 8 |
-| 7 | `Resolution` | 7,375 | 2,949 | `Values`, `Syntax`, `Catalog`, `Expressions` | 555 | 69 |
+| 7 | `Resolution` | 7,329 | 2,949 | `Values`, `Syntax`, `Catalog`, `Expressions` | 555 | 69 |
 | 8 | `Query` | 6,444 | 1,725 | `Bags`, `Certificates`, `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution` | 397 | 108 |
 | 9 | `Mutation` | 6,211 | 2,100 | `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution`, `Query` | 228 | 99 |
-| 10 | `Execution` | 7,703 | 2,012 | `Bags`, `Certificates`, `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution`, `Query`, `Mutation` | 3 | 0 |
+| 10 | `Execution` | 7,749 | 2,012 | `Bags`, `Certificates`, `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution`, `Query`, `Mutation` | 3 | 0 |
 | 11 | `Codec` | 502 | 346 | `Values`, `Syntax`, `Catalog`, `Resolution`, `Query`, `Mutation`, `Execution` | 0 | 0 |
 
 ### 3. `Classify` closure theorem audit and theorem-reference counts
