@@ -743,7 +743,9 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   Amendment of 2026-12-08, which awaits the owner's acceptance. After slices 3 and 4, a listed
   form also comes from two sources that do not read `Query.listable` of the root:
   - *A linked root with one ranking.* `Query.linkedAnswer` gives a list of one result only
-    when all of these conditions hold: the linked check gives a successful end, the block
+    when all of these conditions hold: `Query.usesBlock` is false (when it is true,
+    `Query.linkedAnswer` gives no answer and the block evaluator gives the output), the
+    linked check gives a successful end, the block
     evaluator does not keep the statement (no ready block answer that passes
     `Query.orderFixed`), the admission test of the tree passes, the sample runs, and
     `LinkedRoot.onlyRanking` gives a ranking. That function tests each occurrence with the
