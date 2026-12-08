@@ -13,11 +13,17 @@ from concept_strata import (  # noqa: E402
     ExportedDecl,
     ExportedModule,
     is_example_module,
+    is_statement_resolver_definition,
     natural_seed,
     partition_declarations,
 )
 from graph_metrics import lean_string_hash, propagation_cost, tarjan_sccs, team_of  # noqa: E402
 from verify_concept_dag import verify_exported_sources  # noqa: E402
+
+PINNED_LEAN_HASH_LF = "12351372407611682612"
+"""Lean 4.34.1 `toString (hash "def x : Nat := 1\\n".crlfToLf)` output."""
+PINNED_LEAN_HASH_LONE_CR = "14571197649837509058"
+"""Lean 4.34.1 `toString (hash "def x : Nat := 1\\r-- cr\\r\\n".crlfToLf)` output (preserving lone `\\r`)."""
 
 
 def make_decl(name: str, module: str, refs: list[str]) -> ExportedDecl:
@@ -50,14 +56,20 @@ def test_tarjan_sccs_and_propagation_cost_on_cycle_and_dag() -> None:
 @pytest.mark.unit
 @pytest.mark.timeout(10)
 def test_example_classification_and_strata_seeds() -> None:
-    """`concept_strata.is_example_module` and `natural_seed` classify examples, codecs, traversals and resolvers."""
+    """`is_example_module`, `is_statement_resolver_definition`, and `natural_seed` classify unanchored
+    statement resolvers in `Resolution` (7) while keeping script/execution resolvers in `Execution` (10)."""
     assert is_example_module("Belay.Sqlite.Model.Bags.BagExamples")
     assert is_example_module("Belay.Sqlite.Model.Values.Json.ExampleSupport")
     assert not is_example_module("Belay.Sqlite.Model.Queries.Evaluation.ExprEval")
+    assert is_statement_resolver_definition("Belay.Sqlite.Model.resolveRaiseSelect", "definition")
+    assert not is_statement_resolver_definition("Belay.Sqlite.Model.resolveFrom", "definition")
+    assert not is_statement_resolver_definition("Belay.Sqlite.Model.resolvedStepOutput", "definition")
+    assert not is_statement_resolver_definition("Belay.Sqlite.Model.resolveStatement_begin", "theorem")
     assert natural_seed("x", "Belay.Sqlite.Model.Frontend.Codecs.Codec") == 11
     assert natural_seed("x", "Belay.Sqlite.Model.Queries.Evaluation.ClockReads") == 4
     assert natural_seed("x", "Belay.Sqlite.Model.Queries.Evaluation.ExprEval") == 6
-    assert natural_seed("Belay.Sqlite.Model.resolveBodySelect", "Belay.Sqlite.Model.Schema.Triggers.TriggerStatements") == 7
+    assert natural_seed("Belay.Sqlite.Model.resolveRaiseSelect", "Belay.Sqlite.Model.Schema.Triggers.TriggerStatements") == 7
+    assert natural_seed("Belay.Sqlite.Model.resolveFrom", "Belay.Sqlite.Model.Schema.Dispatch.Resolve") == 10
     assert natural_seed("x", "Belay.Sqlite.Model.Schema.Dispatch.StatementArms") == 7
 
 
@@ -84,39 +96,46 @@ def test_partition_declarations_accepts_downward_edges_and_rejects_upward_anchor
 
 @pytest.mark.unit
 @pytest.mark.timeout(10)
-def test_verify_exported_sources_rejects_stale_hash_even_when_live_file_matches(tmp_path: Path) -> None:
-    """`verify_exported_sources` rejects both a stale export-time `sourceHash` (when the live file
-    matches the snapshot) and a live source file whose bytes differ from the snapshot."""
+def test_verify_exported_sources_checks_pinned_lean_hashes_lone_cr_and_mismatches(tmp_path: Path) -> None:
+    """`verify_exported_sources` matches pinned Lean 4.34.1 hashes (including lone `\\r`) and rejects
+    both stale export-time `sourceHash` records and mutated live source files."""
     compiled_root = tmp_path / "compiled"
     snap_root = tmp_path / "snap"
     compiled_file = compiled_root / "Belay/Sqlite/Model/Bags.lean"
     snap_file = snap_root / "Belay/Sqlite/Model/Bags.lean"
     compiled_file.parent.mkdir(parents=True)
     snap_file.parent.mkdir(parents=True)
-    source_v1 = "def x : Nat := 1\n"
-    compiled_file.write_text(source_v1)
-    snap_file.write_text(source_v1)
-    good_hash = lean_string_hash(source_v1)
+
+    source_v1 = b"def x : Nat := 1\n"
+    compiled_file.write_bytes(source_v1)
+    snap_file.write_bytes(source_v1)
+    assert lean_string_hash(source_v1.decode("utf-8")) == PINNED_LEAN_HASH_LF
     mods: list[ExportedModule] = [
-        {"name": "Belay.Sqlite.Model.Bags", "imports": [], "source": str(compiled_file), "sourceHash": good_hash},
+        {"name": "Belay.Sqlite.Model.Bags", "imports": [], "source": str(compiled_file), "sourceHash": PINNED_LEAN_HASH_LF},
     ]
     root_str, paths = verify_exported_sources(mods, snap_root)
     assert root_str == str(compiled_root)
     assert paths == {"Belay.Sqlite.Model.Bags": compiled_file}
 
-    # Live file still matches snapshot, but export-time sourceHash came from a different revision.
-    stale_mods: list[ExportedModule] = [
+    # Matching raw bytes containing both a lone `\r` and a `\r\n` pair must match Lean's `crlfToLf` hash.
+    source_lone_cr = b"def x : Nat := 1\r-- cr\r\n"
+    compiled_file.write_bytes(source_lone_cr)
+    snap_file.write_bytes(source_lone_cr)
+    lone_cr_mods: list[ExportedModule] = [
         {
             "name": "Belay.Sqlite.Model.Bags",
             "imports": [],
             "source": str(compiled_file),
-            "sourceHash": lean_string_hash("def x : Nat := 99\n"),
+            "sourceHash": PINNED_LEAN_HASH_LONE_CR,
         },
     ]
+    assert verify_exported_sources(lone_cr_mods, snap_root)[1] == {"Belay.Sqlite.Model.Bags": compiled_file}
+
+    # Live file still matches snapshot, but export-time sourceHash came from a different revision.
     with pytest.raises(ValueError, match="Export-time sourceHash mismatch"):
-        verify_exported_sources(stale_mods, snap_root)
+        verify_exported_sources(mods, snap_root)
 
     # Export-time hash matches snapshot, but live file at `source` was modified afterward.
-    compiled_file.write_text("def x : Nat := 2\n")
+    compiled_file.write_bytes(source_v1)
     with pytest.raises(ValueError, match="Compiled source mismatch"):
-        verify_exported_sources(mods, snap_root)
+        verify_exported_sources(lone_cr_mods, snap_root)

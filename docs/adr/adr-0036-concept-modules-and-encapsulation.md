@@ -263,7 +263,7 @@ Verified mechanically on `c26a6d55` across all `36,121` non-example kernel decla
 non-internal declarations) exported by `tools/theorem_dependency_exporter.lean`
 ([verify_concept_dag.py](../../experiments/model-structure-audit/verify_concept_dag.py),
 [concept_strata.py](../../experiments/model-structure-audit/concept_strata.py),
-`raw/concept-dag-audit.json`: `88` pinned domain anchors with **0** domain-anchor shifts and **0**
+`raw/concept-dag-audit.json`: `93` pinned domain anchors with **0** domain-anchor shifts and **0**
 upward declaration edges). Listed from base to top; each directory imports only itself, `Init` (plus
 `Lean.Meta.Tactic.Simp.RegisterCommand` in `Resolution/TracedAttr`, `Resolution/StatementAttr`, and
 `Execution/StepRuleAttr` under [ADR 0006](adr-0006-model-boundary-and-execution-levels.md)'s narrow
@@ -278,10 +278,10 @@ concepts:
 | 4 | `Syntax/` | `Values` | Unresolved SQL AST (`Syntax.*`, tokens, `ConflictAlgorithm`, `Syntax.ForeignKeyAction`, SQL rewrite edits), the catalog-independent resolved policies, expression forms, and query forms (`Resolved.ConflictPolicy`, `Resolved.Expr`, `Resolved.Query`, `Resolved.PragmaRows`) referenced by `Catalog` constraints and generated columns, and `Resolved.Expr`-level structural traversal predicates (`Resolved.Expr.any`, `Resolved.Expr.readsClock`, `Resolved.Expr.readsClockHere`, `Resolved.Expr.readsCounterHere`; `Resolved.Statement`-level clock and counter predicates live in `Resolution/` and `Execution/`). |
 | 5 | `Catalog/` | `Values`, `Syntax` | `Catalog`, `CatalogTable`, indexes, views, `CatalogTrigger`, `CheckConstraint`, `GeneratedColumn`, `Database`, column affinities and defaults, and pure data-level row/NOT NULL/unique/primary-key constraint predicates on `Catalog` and `Database` (excluding query-evaluating pragmas, DDL transitions, and execution frame laws). |
 | 6 | `Expressions/` | `Catalog`, `Syntax`, `Values` | Single-row `Resolved.Expr` evaluation (`Resolved.Expr.evaluate`, `Resolved.Expr.eval`, `Resolved.Expr.mayFailOn`, `Resolved.Expr.mustFailOn`), `Resolved.Fault`, `Resolved.SubqueryRun`, `Resolved.EvalContext` (taking `Counters` from `Values` and a caller-supplied `subqueries` callback), three-valued `Truth`, scalar/date/JSON call evaluation, and expression-congruence laws (`raw/concept-dag-audit.json` shows `Expressions` currently references only `Values` and `Syntax`). |
-| 7 | `Resolution/` | `Expressions`, `Catalog`, `Syntax`, `Values` | `Resolved.Statement`, `ResolveContext`, `ResolveState`, `Scope`, `PrepareError`, constant-folding in `INSERT` and `UPDATE` (`constantCellTraced` calling `Expr.mayFailOn` and `Expr.eval`; `assignedExpression` calling `Expr.eval`), all name/scope/CTE/view/trigger-body/DDL/DML/pragma resolution functions (`resolveStatement`, `resolveInsert`, `resolveUpdate`, `resolveDelete`, `resolveBodySelect`, `resolveBodyStatement`, `resolveProgram`, `resolvePragma`, `resolveAddColumn`), the `@[statement_arms]` dispatch equations of `StatementArms` (`resolveStatement_createTable`, `resolveStatement_begin`, `resolveStatement_insert`, `resolveStatement_update`, `resolveStatement_delete`, `resolveStatement_select`, and sibling `StatementArms` theorems; downstream query-shape, DDL-step, and `Connection` laws on `resolveStatement` live in `Query/`, `Mutation/`, and `Execution/` with the types they relate), `@[traced_drop]`/`@[traced_arms]` (`TracedAttr`), and `@[statement_arms]` (`StatementAttr`). |
+| 7 | `Resolution/` | `Expressions`, `Catalog`, `Syntax`, `Values` | `Resolved.Statement`, `ResolveContext`, `ResolveState`, `Scope`, `PrepareError`, constant-folding in `INSERT` and `UPDATE` (`constantCellTraced` calling `Expr.mayFailOn` and `Expr.eval`; `assignedExpression` calling `Expr.eval`), single-statement name/scope/CTE/view/trigger-body/DDL/DML/pragma resolution functions (`resolveStatement`, `resolveInsert`, `resolveUpdate`, `resolveDelete`, `resolveBodySelect`, `resolveBodyStatement`, `resolveProgram`, `resolvePragma`, `resolveAddColumn`; multi-statement script and schema-script resolvers live in `Execution/`), the `@[statement_arms]` dispatch equations of `StatementArms` (`resolveStatement_createTable`, `resolveStatement_begin`, `resolveStatement_insert`, `resolveStatement_update`, `resolveStatement_delete`, `resolveStatement_select`, and sibling `StatementArms` theorems; downstream query-shape, DDL-step, and `Connection` laws on `resolveStatement` live in `Query/`, `Mutation/`, and `Execution/` with the types they relate), `@[traced_drop]`/`@[traced_arms]` (`TracedAttr`), and `@[statement_arms]` (`StatementAttr`). |
 | 8 | `Query/` | `Resolution`, `Expressions`, `Catalog`, `Syntax`, `Values`, `Bags`, `Certificates` | `Resolved.Query.results`, `Resolved.Query.blockMeaning`, `Resolved.ExpressionRoot.answer`, query calm/quiet checks, aggregates and `sum` overflow, mutually recursive query-block, compound, window, and **subquery** evaluation and readiness (unifying query evaluation across `Queries/*` and `Schema/Dispatch`), read-only check pragmas (`Database.checkRows`, `Database.foreignKeyCheckRows`), and query-step finders under `Query/Finders/`. |
 | 9 | `Mutation/` | `Query`, `Resolution`, `Expressions`, `Catalog`, `Syntax`, `Values`, `Bags` | Write effects and foreign-key phases, `INSERT`, `UPSERT` (`LiteralData.upsertRun`), `INSERT … SELECT`, `UPDATE`, `DELETE`, `RETURNING`, `RowFrame`, foreign-key counters and actions, trigger execution (`runPrograms`), `CREATE`/`DROP`/`ALTER TABLE` (including `ADD COLUMN` backfill and generated-column writes), stored-SQL text rewrites, and their database-validity and key-uniqueness preservation laws. |
-| 10 | `Execution/` | `Mutation`, `Query`, `Resolution`, `Expressions`, `Catalog`, `Syntax`, `Values`, `Bags`, `Certificates` | `Connection`, `SqlState`, `Clock`, statement-level `Counters` transitions and execution laws, `Outcome`, `Output`, single-statement dispatch (`SqlState.statementRun`), multi-statement transitions (`advance`, `runSql`), `@[step_rule]` (`StepRuleAttr`), `Output.Permits` / `runScriptPermits` claims, two-state and frame laws, and conformance laws. |
+| 10 | `Execution/` | `Mutation`, `Query`, `Resolution`, `Expressions`, `Catalog`, `Syntax`, `Values`, `Bags`, `Certificates` | `Connection`, `SqlState`, `Clock`, statement-level `Counters` transitions and execution laws, `Outcome`, `Output`, multi-statement script and schema-script resolution over `Connection` (`resolve`, `resolveFrom`, `resolveSchema`, `resolveSchemaAndScript`) and step-output helpers (`resolvedStepOutput`), single-statement dispatch (`SqlState.statementRun`), multi-statement transitions (`advance`, `runSql`), `@[step_rule]` (`StepRuleAttr`), `Output.Permits` / `runScriptPermits` claims, two-state and frame laws, and conformance laws. |
 | 11 | `Codec/` | `Execution` and concepts below (plus `Lean`) | Separate Lake library target `Belay.Sqlite.Model.Codec` (not imported by `Belay.Sqlite.Model` or `Belay.Sqlite.Model.Exec`): `Lean.ToJson`/`FromJson`/`ToExpr` transport instances (`Codec`), `Json.Resolution`, and `ExecutionMessages`. |
 
 #### 2. `packages/belay/Belay/Sqlite/` (6 user-surface concept directories)
@@ -474,23 +474,28 @@ helpers), and `ConformanceRunner.lean`.
    `build-support/default.nix` so host runs never duplicate environment traversal (R20):
    - **Per-package signature snapshot (`declarationSignatures` in
      `build-support/declaration-signatures.nix`):** keyed narrowly on `leanToolchain`,
-     `tools/export_declaration_signatures.lean`, and one already-cached compiled package derivation
-     (`modelPackage`, `verifierConformance`, or `surfacePackage`). In a single pass over the
+     `tools/export_declaration_signatures.lean`, the target compiled package derivation, and its
+     transitive compiled import dependencies supplied explicitly on `LEAN_PATH` as in
+     `build-support/theorem-dependencies.nix` (`[modelPackage]` for `Belay.Sqlite.Model*`;
+     `[modelPackage, verifierConformance]` for `VerifierConformance`; and `[modelPackage,
+     textPackage, plausiblePackage, surfacePackage]` for `Belay`). In a single pass over the
      compiled environment, it emits a canonical JSON inventory of every declaration exported by that
      package's public roots (`isExported` closure): exact public name, `ConstantInfo` kind,
      normalized `ConstantInfo.type` digest (erasing binder macro scopes and canonically hashing
      compiler-generated auxiliaries `match_*`, `_proof_*`, and mangled private helpers by their
      normalized types and value bodies), and sorted `Lean.collectAxioms` set.
    - **Inventory and visibility diff (`declarationPreservation` in `tests`):** keyed narrowly on the
-     post-slice `declarationSignatures`, the committed **pre-slice export inventory** JSON (captured
-     in Slice 1 and updated at the end of each completed slice), an explicit per-slice
-     visibility-change manifest (`plans/<slice>-visibility-changes.json` with `{ "newlyHidden": [...],
-     "newlyAdded": [...] }`), and `tools/check_declaration_preservation.py`. Every pre-slice
-     exported declaration must either (a) appear in `newlyHidden` and no longer be publicly exported
-     (recording intentional D5 internal/private hiding without silently skipping accidental
-     removals) or (b) remain exported with the exact same `ConstantInfo` kind, normalized
-     `ConstantInfo.type` digest, and `Lean.collectAxioms` set; and every newly exported public
-     declaration must appear in `newlyAdded`.
+     post-slice `declarationSignatures`, the slice's **immutable** committed pre-slice export
+     inventory JSON (`plans/<slice>-pre-signatures.json`, never overwritten at slice completion; the
+     next slice commits the verified post-slice snapshot under its own immutable
+     `plans/<next-slice>-pre-signatures.json`), an explicit per-slice visibility-change manifest
+     (`plans/<slice>-visibility-changes.json` with `{ "newlyHidden": [...], "newlyAdded": [...] }`),
+     and `tools/check_declaration_preservation.py`. Every pre-slice exported declaration must either
+     (a) appear in `newlyHidden` and no longer be publicly exported (recording intentional D5
+     internal/private hiding without silently skipping accidental removals) or (b) remain exported
+     with the exact same `ConstantInfo` kind, normalized `ConstantInfo.type` digest, and
+     `Lean.collectAxioms` set; and every newly exported public declaration must appear in
+     `newlyAdded`.
 
 ## Order, sizing, and freeze policy
 

@@ -139,9 +139,10 @@
       "crossConceptLawConsumers": 69,
       "crossConceptModelConsumers": 555,
       "index": 7,
-      "kernelDeclarations": 7375,
+      "kernelDeclarations": 7380,
       "name": "Resolution",
       "referencedConcepts": [
+        "Bags",
         "Values",
         "Syntax",
         "Catalog",
@@ -186,7 +187,7 @@
       "crossConceptLawConsumers": 0,
       "crossConceptModelConsumers": 3,
       "index": 10,
-      "kernelDeclarations": 7703,
+      "kernelDeclarations": 7698,
       "name": "Execution",
       "referencedConcepts": [
         "Bags",

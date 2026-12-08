@@ -32,9 +32,10 @@ def verify_exported_sources(exported_mods: list[ExportedModule], model_snap_base
                 raise FileNotFoundError(f"Compiled module {mod} has missing source {src}; re-export --deps.")
             src_path = Path(src)
             snap_file = model_snap_base / Path(*mod.split(".")).with_suffix(".lean")
-            if not snap_file.is_file() or entry.get("sourceHash") != lean_string_hash(snap_file.read_text("utf-8")):
+            snap_bytes = snap_file.read_bytes() if snap_file.is_file() else None
+            if snap_bytes is None or entry.get("sourceHash") != lean_string_hash(snap_bytes.decode("utf-8")):
                 raise ValueError(f"Export-time sourceHash mismatch for {mod} against --rev; re-export --deps at --rev.")
-            if src_path.read_bytes() != snap_file.read_bytes():
+            if src_path.read_bytes() != snap_bytes:
                 raise ValueError(f"Compiled source mismatch for {mod} against selected --rev; re-export --deps at --rev.")
             paths[mod] = src_path
             compiled_roots.add(str(src_path.parents[len(mod.split(".")) - 1]))

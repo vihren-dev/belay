@@ -73,7 +73,7 @@ measurements, not product-trust evidence in the sense of ADR 0011.
 ### 2. Mechanical verification of the 11-concept declaration DAG
 
 `verify_concept_dag.py` partitions all `36,121` non-example kernel declarations (`13,746`
-non-internal declarations) across the 11 concept directories of ADR 0036 D2.1, checking `88`
+non-internal declarations) across the 11 concept directories of ADR 0036 D2.1, checking `93`
 pinned domain anchors with **0 domain-anchor shifts** and **0 upward declaration edges**
 (`typeReferences ∪ bodyReferences`):
 
