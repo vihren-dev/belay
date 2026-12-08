@@ -747,17 +747,19 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
     evaluator does not keep the statement (no ready block answer that passes
     `Query.orderFixed`), the admission test of the tree passes, the sample runs, and
     `LinkedRoot.onlyRanking` gives a ranking. That function tests each occurrence with the
-    block tests, with one exception: a parent with a bound `LIMIT 0` skips its derived
-    sources (`Query.skipsDerived`) and gets the empty ranking before the test of its
-    children, so a skipped child can have an uncertain ranking. The output is then
-    `Output.rows`. When the function gives no ranking, the output is the permitted sample.
+    block tests, with one exception: a block that is not compound, has a derived source
+    and has a bound `LIMIT 0` skips its derived sources (`Query.skipsDerived`) and gets the
+    empty ranking before the test of its children, so a skipped child can have an uncertain
+    ranking. A compound parent has no such exception: each operand needs its ranking. When all
+    conditions hold, the output is `Output.rows`. When only the ranking is absent, the output
+    is the permitted sample.
   - *The listing of stage 2* (slice 4, D11). `ExpressionRoot.listings` gives a list for a root
     with expression subqueries when the root has a shape that a lister covers and the work
     is in the bound of 4,096 units. It evaluates `bound.possibleResults` one time for each
     assignment of answers to the subqueries. `Query.listable` reads one block and does not
     see a choice in the answer of a subquery, so the root can be listable or not. For
     example, the outer block of `SELECT (SELECT group_concat(x) FROM t)` is listable, and
-    on a table of two rows this listing gives the two scalar answers.
+    when `x` holds 1 and 2 this listing gives the two scalar answers `'1,2'` and `'2,1'`.
 
   The conclusion of the listing law above does not change. Slice 4 added a premise to
   `Query.mem_possibleResults_iff_meaning`: `Query.readerRoot?` gives none for the query, so
