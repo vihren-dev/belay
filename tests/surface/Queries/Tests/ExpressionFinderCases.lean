@@ -45,6 +45,22 @@ example : search (sql "SELECT 3 IN (SELECT v FROM t ORDER BY g LIMIT 1)") [1] 16
 example : search (sql "SELECT (SELECT v FROM t WHERE t.g=o.g ORDER BY t.g) FROM o") [3,4,3] 64 =
     some (.found true) := by decide +kernel
 
+/-- The expression finder must select the tied 4 before it proposes picks for the compound.
+The compound can then select 4 from its second term. Its sample selects 0. -/
+example :
+    let s := sql r"SELECT (SELECT 0 UNION ALL SELECT
+      (SELECT t.v FROM t WHERE t.g=o.g ORDER BY t.g)) FROM o WHERE o.g=2"
+    search s [4] 16 = some (.found true) := by decide +kernel
+
+/-- The first root choice supplies 1 for d.g. The sample for m supplies 2, so the filter
+hides the inner scalar. The root choice with d.g = 2 exposes that scalar. After it picks 3,
+the finder must try the taller key for d.g = 1 again. A choice with m.g = 1 then gives 103. -/
+example :
+    let s := sql r"SELECT 100*d.g +
+      (SELECT (SELECT v FROM t ORDER BY g) FROM (SELECT 3-g AS g FROM o LIMIT 1) AS m
+       WHERE m.g=d.g) FROM (SELECT g FROM o LIMIT 1) AS d"
+    search s [103] 128 = some (.found true) := by decide +kernel
+
 /-- Each of the three enclosing keys can select either 9 or 3. -/
 private def threeKeys : Database := db! r"CREATE TABLE t(g INTEGER,v INTEGER);
   INSERT INTO t VALUES (1,9),(1,3),(2,9),(2,3),(3,9),(3,3);

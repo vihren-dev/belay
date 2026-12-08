@@ -13,6 +13,10 @@ open Bags Certificates
 private abbrev Key {q : Query} (p : ExpressionRoot q) :=
   Fin p.expansion.bodies.length × Option (List Value)
 
+/-- A taller body can read an entry for a smaller body when it makes its proposals. -/
+private def bodyHeight {q : Query} {p : ExpressionRoot q} (k : Key p) : Nat :=
+  p.expansion.bodies[k.1].height
+
 /-- Find keys in block expressions on their input rows. The filter can also read the
 empty row. Kept expressions read the filtered rows and the empty aggregate group. -/
 private def blockKeys {q : Query} (p : ExpressionRoot q) (ctx : EvalContext) (block : Query)
@@ -102,10 +106,10 @@ private def entries {q : Query} (p : ExpressionRoot q) (base : EvalContext) (db 
     let groups := (b.run ls db initial key.2 c).map (·.groups)
     (picks (groups.getD []) b.reader).map fun pick => ⟨key.1, key.2, c, pick⟩
 
-/-- Pair each key with the keys to exclude after its selection, including the key itself. -/
+/-- Pair each fresh key with the fresh keys that precede it. -/
 private def selections {α : Type} (passed : List α) : List α → Proposals (α × List α)
   | [] => .nil
-  | k :: rest => .cons (k, k :: passed) fun _ => selections (k :: passed) rest
+  | k :: rest => .cons (k, passed) fun _ => selections (k :: passed) rest
 
 /-- Try each root choice on this table. Extend the table at each fresh key only once,
 even if several root choices expose the same key. -/
@@ -116,14 +120,16 @@ private def rootCandidates {q : Query} (p : ExpressionRoot q) (table : Expressio
   | .nil => .nil
   | .cons c tail => .cons (c, table) fun _ =>
     let fresh := (keys c).filter fun k => !seen.contains k
-    ((selections seen fresh).flatMap fun (k, excluded) =>
-      extend k excluded).append fun _ =>
+    ((selections [] fresh).flatMap fun (k, passed) =>
+      let inherited := seen.filter fun earlier => bodyHeight earlier ≤ bodyHeight k
+      extend k (passed ++ inherited)).append fun _ =>
         rootCandidates p table keys extend (fresh ++ seen) (tail ())
 
 /-- Try each root choice with the current table. After each entry, discover keys again
 so a changed predicate can expose another read. Try keys of smaller body height first,
 in discovery order for equal heights. A taller body's proposals can then read entries
-of smaller bodies. Each branch excludes the keys passed over before its selection.
+of smaller bodies. When a new key appears, a taller key that an earlier branch
+passed over can now use the new entry. Keys already in the table stay fixed.
 The depth bound limits the number of explicit entries in one proposal. -/
 private def candidates {q : Query} (p : ExpressionRoot q) (base : EvalContext) (db : Database)
     (initial : Option Database) (wanted : Ranked (List Value)) :
@@ -138,8 +144,9 @@ private def candidates {q : Query} (p : ExpressionRoot q) (base : EvalContext) (
       let keys := fun c =>
         let direct := forestKeys p db initial p.tree c ctx ls.tail none
         let found := reachable p base db initial table p.subs.length direct
-        stableSort (fun a b : Key p =>
-          p.expansion.bodies[a.1].height ≤ p.expansion.bodies[b.1].height) found.eraseDups
+        let missing := found.eraseDups.filter fun k =>
+          !table.any (fun e => e.body == k.1 && e.cells == k.2)
+        stableSort (fun a b => bodyHeight a ≤ bodyHeight b) missing
       rootCandidates p table keys (fun k passed =>
         (entries p base db initial wanted table k).flatMap fun e =>
           candidates p base db initial wanted n (e :: table) passed) excluded roots
