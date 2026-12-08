@@ -4,15 +4,15 @@ Date: 2026-12-07; amended 2026-12-08 after external review.
 Status: ACCEPTED by the owner on 2026-12-07 (amendments accepted on 2026-12-08).
 Audience: designers and reviewers.
 Evidence (local analysis, not evidence in the sense of ADR 0011):
-- The reproducible structural and compiled-declaration audit on immutable revision
-  `d046996af834ce94caed2f52c066030609252a81` (`d046996a`, materialized directly via `git archive`
-  and compiled model derivation `/nix/store/cbl487cbm7941rq9vqzsspn3dh6d57fh-belay-sqlite-model-0.1.0`
-  without reading the working tree; the later milestone `lulouznq` in
-  `docs/development/lean-simplification-goal.md` adds `+4` package lines to `96,551` / `121,326`),
+- The reproducible structural and compiled-declaration audit on single immutable revision
+  `c26a6d5501888763313b95ec67816c54b18235eb` (change `lulouznq`, matching both the latest recorded
+  milestone in `docs/development/lean-simplification-goal.md` and, byte for byte across all `1,482`
+  compiled model modules, `/nix/store/cbl487cbm7941rq9vqzsspn3dh6d57fh-belay-sqlite-model-0.1.0`),
   archived in [experiments/model-structure-audit/README.md](../../experiments/model-structure-audit/README.md)
   with scripts and raw outputs under `experiments/model-structure-audit/raw/`.
-- The `Bags` module-system pilot `E-MOD1` (unmerged local change `uwovltuu` on the same `d046996a`
-  revision, archived in [REPORT.md](../../experiments/bags-module-pilot/REPORT.md) and
+- The `Bags` module-system pilot `E-MOD1` (unmerged local change `uwovltuu` on the preceding
+  snapshot `d046996a`, which had `96,547` package code lines / `76,708` model code lines — `4` lines
+  fewer than `c26a6d55` — archived in [REPORT.md](../../experiments/bags-module-pilot/REPORT.md) and
   [FRICTION.md](../../experiments/bags-module-pilot/FRICTION.md) with raw outputs under
   `experiments/bags-module-pilot/raw/`).
 
@@ -29,33 +29,32 @@ Related: [ADR 0006](adr-0006-model-boundary-and-execution-levels.md),
 
 ## Overview
 
-The Lean packages of this repository hold 1,896 `.lean` files (`96,547` `scc` code lines on
-`d046996a`; `96,551` at milestone `lulouznq`), plus 364 Lean test files (`24,203` code lines). Two
-rules produced this layout: a limit of 200 physical lines per file (`AGENTS.md`,
-`review-checklist.md` R12) together with mandatory Verso plain-words docstrings (comments and blank
-lines together account for `37.3%` of physical lines in `packages/`: `39,905` comment lines and
-`17,634` blank lines out of `154,086` on `d046996a`), and the reorganization of 2026-11-10 into 7
-organizational divisions and 28 teams.
+On `c26a6d55` (`lulouznq`), the Lean packages of this repository hold 1,896 `.lean` files (`96,551`
+`scc` code lines), plus 364 Lean test files (`24,203` code lines). Two rules produced this layout: a
+limit of 200 physical lines per file (`AGENTS.md`, `review-checklist.md` R12) together with
+mandatory Verso plain-words docstrings (comments and blank lines together account for `37.4%` of
+physical lines in `packages/`: `39,928` comment lines and `17,636` blank lines out of `154,115`),
+and the reorganization of 2026-11-10 into 7 organizational divisions and 28 teams.
 
-The result has four measured costs today (`experiments/model-structure-audit/raw/`):
+The result has four measured costs today (`experiments/model-structure-audit/raw/` on `c26a6d55`):
 
 1. **Micro-files and split clones.** The median file in `packages/belay-sqlite-model` has 46 code
    lines and 4 declarations (`35.3%` of files declare at most 2 items). Excluding example files,
    210 distinct non-generic file stems appear in 2 to 5 subdirectories of `belay-sqlite-model`,
    covering 438 files (`35.2%` of non-example model files; 286 stems / 611 files when `*Examples`
    stems are included). Structural header and wrapper lines (`import`, `namespace`, `end`, `open`,
-   `set_option`, `variable`, `section`) consume `10,943` code lines (`11.3%` of `packages/`).
+   `set_option`, `variable`, `section`) consume `10,944` code lines (`11.3%` of `packages/`).
 2. **Broken division order and cross-folder edits.** Upward imports across divisions tie 18 of the
    33 team directories in `belay-sqlite-model` into one cyclic strongly connected component;
    `Shared/*` forms a 5-directory cycle and `Values/DateTime` with `Values/Scalar` forms a 2-team
    cycle (`64.6%` team-directory propagation cost). Across the 196 most recent Lean-touching
-   commits ending at `d046996a`, `35.2%` touch at least 2 model team folders (`7.1%` touch at
-   least 4) and `23.0%` edit the `1,476`-entry `globs` manifest (`83.8 KB`) in
+   commits ending at `c26a6d55`, `35.2%` touch at least 2 model team folders (`7.1%` touch at
+   least 4) and `21.9%` edit the `1,476`-entry `globs` manifest (`83.8 KB`) in
    `packages/belay-sqlite-model/lakefile.toml`.
 3. **Wide internal exposure and slow model proof-edit rebuilds.** In core model folders, `54%` to
    `96%` of internal files are imported directly from other folders (`24` of `37` by name in
-   `Bags`). Editing one tactic step in `Bags/CanonicalLaws.lean` rebuilds `329` model modules
-   (`346.3` CPU seconds).
+   `Bags`). In `E-MOD1` (`d046996a`), editing one tactic step in `Bags/CanonicalLaws.lean` rebuilt
+   `329` model modules (`346.3` CPU seconds).
 4. **Examples inside the production libraries.** `packages/belay-sqlite-model` builds 239 example
    modules (`8,376` `scc` code lines: 238 `*Examples.lean` files including the 2 shared fixture
    files in `Queries/Fixtures/`, `65` code lines, plus `Values/Json/ExampleSupport.lean`, `19` code
@@ -63,10 +62,11 @@ The result has four measured costs today (`experiments/model-structure-audit/raw
    (`166` code lines: 7 `*Examples.lean` files, `135` lines, plus 3 `#guard`-only
    `QueryOutputs.lean` files, `31` lines).
 
-Non-example `belay-sqlite-model` (`1,243` non-root files, `68,155` code lines; `68,332` with the
-`177`-code-line `Belay/Sqlite/Model.lean` root) splits into **`19,293` code lines** (`415` modules,
-containing `266` source-written `theorem`s; `18,304` code lines / `399` modules after `E-MOD1`
-removed `16` `Bags` law files) inside the `VerifierConformance.Classify` import closure and
+On `c26a6d55`, non-example `belay-sqlite-model` (`1,243` non-root files, `68,155` code lines;
+`68,336` code lines including the `181`-code-line `Belay/Sqlite/Model.lean` root, so
+`68,336 + 8,376 = 76,712`) splits into **`19,293` code lines** (`415` modules, containing `266`
+source-written `theorem`s; `E-MOD1` on `d046996a` measured `18,304` code lines / `399` modules after
+removing `16` `Bags` law files) inside the `VerifierConformance.Classify` import closure and
 **`48,862` code lines** (`828` non-root modules) outside `Classify`'s import closure (comprising
 metatheory law modules alongside non-classifier executable modules such as
 `Belay.Sqlite.Model.Finders` certificate searchers like `ExpressionRoot.findCertificate`), with
@@ -87,27 +87,27 @@ while allowing direct cross-concept `*Laws` imports inside the model, auto-syncs
 
 ## Context
 
-### 1. Measurements on the repository (`d046996a` / `cbl487cb`)
+### 1. Measurements on the repository (`c26a6d55` / `cbl487cb`, change `lulouznq`)
 
 | Measure | Value |
 | --- | ---: |
-| `.lean` files / `scc 3.7.0` code lines in `packages/belay-sqlite-model` | 1,483 / 76,708 |
+| `.lean` files / `scc 3.7.0` code lines in `packages/belay-sqlite-model` | 1,483 / 76,712 |
 | `.lean` files / code lines in `packages/belay` (`347` module and tool files + `lakefile.lean`) | 348 / 16,705 |
 | `.lean` files / code lines in `packages/belay-sqlite-text` (including `lakefile.lean`) | 33 / 1,945 |
 | `.lean` files / code lines in `packages/verifier-conformance` | 30 / 1,055 |
 | `.lean` files / code lines in `packages/public-doc-tools` | 2 / 134 |
-| **Total `.lean` files / code lines in `packages/` (`96,551` at milestone `lulouznq`)** | **1,896 / 96,547** |
-| Structural lines (`import`, `namespace`, `end`, `open`, `set_option`, `variable`, `section`) in `packages/` | 10,943 (`11.3%`) |
-| Comment (`39,905`) and blank (`17,634`) lines in `packages/` (`154,086` physical lines) | 57,539 (`37.3%`) |
+| **Total `.lean` files / code lines in `packages/`** | **1,896 / 96,551** |
+| Structural lines (`import`, `namespace`, `end`, `open`, `set_option`, `variable`, `section`) in `packages/` | 10,944 (`11.3%`) |
+| Comment (`39,928`) and blank (`17,636`) lines in `packages/` (`154,115` physical lines) | 57,564 (`37.4%`) |
 | Non-example duplicate stems split across `≥ 2` subdirectories in `belay-sqlite-model` (with `*Examples`) | 210 stems / 438 files (286 / 611) |
 | Example modules / code lines in `belay-sqlite-model` (`238` `*Examples.lean` incl. `2` `Queries/Fixtures`, + `1` `ExampleSupport.lean`) | 239 / 8,376 |
 | Example modules / code lines in `verifier-conformance` (`7` `*Examples.lean` / `135` lines + `3` `QueryOutputs.lean` / `31` lines) | 10 / 166 |
-| Non-example `belay-sqlite-model` non-root files / code lines (`+177` code lines in `Belay/Sqlite/Model.lean`) | 1,243 / 68,155 |
-| `Classify` closure model files / code lines at baseline (after `E-MOD1` `Bags` + `Certainty` split; `266` baseline theorems) | 415 / 19,293 (399 / 18,304) |
+| `Belay/Sqlite/Model.lean` root file / code lines (direct imports: `181`) | 1 / 181 |
+| Non-example `belay-sqlite-model` non-root files / code lines (`68,336` including `Belay/Sqlite/Model.lean`) | 1,243 / 68,155 |
+| `Classify` closure model files / code lines (`266` baseline theorems; `E-MOD1` on `d046996a` measured `399 / 18,304` after `Bags` + `Certainty` split) | 415 / 19,293 |
 | Non-example model files / code lines outside `Classify` closure (laws + non-`Classify` executable code such as `Finders`) | 828 / 48,862 |
 | Compiled source-written `theorem` declarations across the `1,243` non-example model files (`2,845` outside + `266` inside `Classify` closure) | 3,111 |
 | Ad-hoc `roots` / explicit `globs` in `packages/belay-sqlite-model/lakefile.toml` | 34 / 1,476 |
-| Direct imports in `Belay/Sqlite/Model.lean` | 181 |
 
 Core SQLite concepts are split between an anemic `Shared/` data division (`69` files holding types
 used by more than one division) and multiple operational divisions. For example, `SqlAdvance.lean`
@@ -141,11 +141,12 @@ model package imports only `Belay.Sqlite.Model.*` and `Init`.
 ### 2. Findings from the `E-MOD1` pilot (`uwovltuu` on `d046996a`)
 
 Experiment `E-MOD1` consolidated `Belay/Sqlite/Model/Bags` (`37` implementation files and `1`
-example file, `2,541` code lines including the `Bags.lean` facade) under Lean `v4.34.1`'s `module`
-system at a `220`-code-line cap, moved `BagExamples.lean` to `tests/model/Bags/BagExamples.lean`,
-and migrated all 33 external importers across `belay-sqlite-model` and `verifier-conformance`:
+example file, `2,541` code lines including the `Bags.lean` facade, on `d046996a` where `packages/`
+totaled `96,547` code lines) under Lean `v4.34.1`'s `module` system at a `220`-code-line cap, moved
+`BagExamples.lean` to `tests/model/Bags/BagExamples.lean`, and migrated all 33 external importers
+across `belay-sqlite-model` and `verifier-conformance`:
 
-| Pilot measurement (`E-MOD1`, Run 2) | Before | After |
+| Pilot measurement (`E-MOD1`, Run 2 on `d046996a`) | Before | After |
 | --- | ---: | ---: |
 | `Bags` files in `belay-sqlite-model` (excluding `BagExamples`) | 37 | 14 |
 | `Bags` code lines (`scc`), like for like (`2,441 + 76` moved in → `2,378`) | 2,517 | 2,378 (`−139`, `−5.5%`) |
@@ -213,7 +214,7 @@ are acted on here:
   caller or the verifier needed a model name outside the roots. Rather than waiting for breakage,
   the owner decision of 2026-12-07 supersedes that trigger alongside `34` ad-hoc `roots` in
   `lakefile.toml`, `181` leaf imports in `Model.lean`, and the observed manifest edit frequency
-  (`23.0%` of the 196 most recent Lean commits on `d046996a` edited
+  (`21.9%` of the 196 most recent Lean commits on `c26a6d55` edited
   `packages/belay-sqlite-model/lakefile.toml`).
 - **Examples out of the production library (wait-for-benchmark trigger superseded by owner decision
   of 2026-12-07).** ADR 0016 deferred extracting examples until a measured slowdown or size cost on
@@ -256,11 +257,11 @@ directed acyclic graph (DAG) with zero cycles.
 
 #### 1. `packages/belay-sqlite-model/Belay/Sqlite/Model/` (10 core concept directories + `Codec/`)
 
-Verified mechanically across all `36,121` non-example kernel declarations (`13,746` non-internal
-declarations) exported by `tools/theorem_dependency_exporter.lean`
+Verified mechanically on `c26a6d55` across all `36,121` non-example kernel declarations (`13,746`
+non-internal declarations) exported by `tools/theorem_dependency_exporter.lean`
 ([verify_concept_dag.py](../../experiments/model-structure-audit/verify_concept_dag.py),
 [concept_strata.py](../../experiments/model-structure-audit/concept_strata.py),
-`raw/concept-dag-audit.json`: `70` pinned domain anchors with **0** domain-anchor shifts and **0**
+`raw/concept-dag-audit.json`: `83` pinned domain anchors with **0** domain-anchor shifts and **0**
 upward declaration edges). Listed from base to top; each directory imports only itself, `Init` (plus
 `Lean.Meta.Tactic.Simp.RegisterCommand` in `Resolution/TracedAttr`, `Resolution/StatementAttr`, and
 `Execution/StepRuleAttr` under [ADR 0006](adr-0006-model-boundary-and-execution-levels.md)'s narrow
@@ -272,10 +273,10 @@ concepts:
 | 1 | `Bags/` | none | `ND`, `Bag`, `Ranked`, choice and window enumerators, canonical forms, bag and ranked laws. |
 | 2 | `Certificates/` | `Bags` | Choice combinators, certificate checks (`Certainty`), certificate laws (`CertaintyLaws`), search proposals. |
 | 3 | `Values/` | `Bags` | `Value`, `Value.store`, `Row`, `Affinity`, `Collation`, `Identifier`, operator/function/counter/profile enums and reserved-name predicates (`Comparison`, `ArithmeticOperator`, `CompoundOperator`, `Resolved.ScalarFunction`, `Resolved.DateFunction`, `Resolved.JsonFunction`, `TimeKeyword`, `CounterKind`, `Profile`), `Counters`/`Counts` and pure counter-read data helpers, `Value.compare` and `Resolved.rowOrder`, scalar arithmetic/comparison/truth/printf/pattern/UTF-8, date-time, and JSON/JSONB value operations (excluding `Expr`-level evaluation and `Lean` codec instances). |
-| 4 | `Syntax/` | `Values` | Unresolved SQL AST (`Syntax.*`, tokens, `ConflictAlgorithm`, `Syntax.ForeignKeyAction`, SQL rewrite edits) and the catalog-independent resolved policies, expression forms, and query forms (`Resolved.ConflictPolicy`, `Resolved.Expr`, `Resolved.Query`, `Resolved.PragmaRows`, and structural expression/query traversal predicates for expression atoms, clock reads, and statement counter reads) referenced by `Catalog` constraints and generated columns. |
+| 4 | `Syntax/` | `Values` | Unresolved SQL AST (`Syntax.*`, tokens, `ConflictAlgorithm`, `Syntax.ForeignKeyAction`, SQL rewrite edits), the catalog-independent resolved policies, expression forms, and query forms (`Resolved.ConflictPolicy`, `Resolved.Expr`, `Resolved.Query`, `Resolved.PragmaRows`) referenced by `Catalog` constraints and generated columns, and `Resolved.Expr`-level structural traversal predicates (`Resolved.Expr.any`, `Resolved.Expr.readsClock`, `Resolved.Expr.readsClockHere`, `Resolved.Expr.readsCounterHere`; `Resolved.Statement`-level clock and counter predicates live in `Resolution/` and `Execution/`). |
 | 5 | `Catalog/` | `Values`, `Syntax` | `Catalog`, `CatalogTable`, indexes, views, `CatalogTrigger`, `CheckConstraint`, `GeneratedColumn`, `Database`, column affinities and defaults, and pure data-level row/NOT NULL/unique/primary-key constraint predicates on `Catalog` and `Database` (excluding query-evaluating pragmas, DDL transitions, and execution frame laws). |
 | 6 | `Expressions/` | `Catalog`, `Syntax`, `Values` | Single-row `Resolved.Expr` evaluation (`Resolved.Expr.evaluate`, `Resolved.Expr.eval`, `Resolved.Expr.mayFailOn`, `Resolved.Expr.mustFailOn`), `Resolved.Fault`, `Resolved.SubqueryRun`, `Resolved.EvalContext` (taking `Counters` from `Values` and a caller-supplied `subqueries` callback), three-valued `Truth`, scalar/date/JSON call evaluation, and expression-congruence laws (`raw/concept-dag-audit.json` shows `Expressions` currently references only `Values` and `Syntax`). |
-| 7 | `Resolution/` | `Expressions`, `Catalog`, `Syntax`, `Values` | `Resolved.Statement`, `ResolveContext`, `ResolveState`, `Scope`, `PrepareError`, constant-folding in `INSERT` and `UPDATE` (`constantCellTraced` calling `Expr.mayFailOn` and `Expr.eval`; `assignedExpression` calling `Expr.eval`), all name/scope/CTE/view/trigger-body/DDL/DML resolution functions (`resolveStatement` and its `resolveStatement_*` equations), `@[traced_drop]`/`@[traced_arms]` (`TracedAttr`), and `@[statement_arms]` (`StatementAttr`). |
+| 7 | `Resolution/` | `Expressions`, `Catalog`, `Syntax`, `Values` | `Resolved.Statement`, `ResolveContext`, `ResolveState`, `Scope`, `PrepareError`, constant-folding in `INSERT` and `UPDATE` (`constantCellTraced` calling `Expr.mayFailOn` and `Expr.eval`; `assignedExpression` calling `Expr.eval`), all name/scope/CTE/view/trigger-body/DDL/DML resolution functions (`resolveStatement`, `resolveInsert`, `resolveUpdate`, `resolveDelete`), the `@[statement_arms]` dispatch equations of `StatementArms` (`resolveStatement_createTable`, `resolveStatement_begin`, `resolveStatement_insert`, `resolveStatement_update`, `resolveStatement_delete`, `resolveStatement_select`, and sibling `StatementArms` theorems; downstream query-shape, DDL-step, and `Connection` laws on `resolveStatement` live in `Query/`, `Mutation/`, and `Execution/` with the types they relate), `@[traced_drop]`/`@[traced_arms]` (`TracedAttr`), and `@[statement_arms]` (`StatementAttr`). |
 | 8 | `Query/` | `Resolution`, `Expressions`, `Catalog`, `Syntax`, `Values`, `Bags`, `Certificates` | `Resolved.Query.results`, `Resolved.Query.blockMeaning`, `Resolved.ExpressionRoot.answer`, query calm/quiet checks, aggregates and `sum` overflow, mutually recursive query-block, compound, window, and **subquery** evaluation and readiness (unifying query evaluation across `Queries/*` and `Schema/Dispatch`), read-only check pragmas (`Database.checkRows`, `Database.foreignKeyCheckRows`), and query-step finders under `Query/Finders/`. |
 | 9 | `Mutation/` | `Query`, `Resolution`, `Expressions`, `Catalog`, `Syntax`, `Values`, `Bags` | Write effects and foreign-key phases, `INSERT`, `UPSERT` (`LiteralData.upsertRun`), `INSERT … SELECT`, `UPDATE`, `DELETE`, `RETURNING`, `RowFrame`, foreign-key counters and actions, trigger execution (`runPrograms`), `CREATE`/`DROP`/`ALTER TABLE` (including `ADD COLUMN` backfill and generated-column writes), stored-SQL text rewrites, and their database-validity and key-uniqueness preservation laws. |
 | 10 | `Execution/` | `Mutation`, `Query`, `Resolution`, `Expressions`, `Catalog`, `Syntax`, `Values`, `Bags`, `Certificates` | `Connection`, `SqlState`, `Clock`, statement-level `Counters` transitions and execution laws, `Outcome`, `Output`, single-statement dispatch (`SqlState.statementRun`), multi-statement transitions (`advance`, `runSql`), `@[step_rule]` (`StepRuleAttr`), `Output.Permits` / `runScriptPermits` claims, two-state and frame laws, and conformance laws. |
@@ -367,15 +368,15 @@ helpers), and `ConformanceRunner.lean`.
      and an explicit prohibition in `tests/test_concept_dag.py` on importing another concept's
      `<LowerC>.Internal.*` modules directly (while Lean's `module` boundary blocks transitive
      visibility of `<LowerC>/Internal/*` through `<LowerC>` or `<LowerC>/*Laws`). Across all `854`
-     theorem-declaring model modules (`raw/concept-dag-audit.json`), a single law module has a
-     **median of `1` direct external model consumer (`max: 47`)**, whereas cross-concept law
-     consumers (model modules outside `<C>` referencing at least one source-written `theorem` of
-     `<C>`, which would have to import `<C>` under coarse facades) span `0` (`Syntax`, `Execution`),
-     `7` (`Certificates`), `8` (`Expressions`), `11` (`Catalog`), `27` (`Values`), `65` (`Bags`),
-     `70` (`Resolution`), `99` (`Mutation`), and `108` (`Query`) across the 10 core concepts (and
-     total cross-concept declaration consumers span `3` to `1,037`). Direct internal `*Laws` imports
-     (pruned with `lake shake`) avoid rebuilding `65` to `108` higher-concept law consumers when a
-     new theorem is added to a law-heavy concept.
+     theorem-declaring model modules on `c26a6d55` (`raw/concept-dag-audit.json`), an individual
+     theorem-declaring module is referenced by a **median of `1` external model module (`max:
+     47`)**, whereas current model modules with cross-concept references to `<C>`'s source-written
+     theorems (including prerequisite theorems that will reside in `<C>.Exec`) number `0` (`Syntax`,
+     `Execution`), `7` (`Certificates`), `8` (`Expressions`), `11` (`Catalog`), `27` (`Values`),
+     `65` (`Bags`), `69` (`Resolution`), `99` (`Mutation`), and `108` (`Query`) across the 10 core
+     concepts (and total cross-concept declaration referrers span `3` to `1,037`). Allowing direct
+     internal `*Laws` imports (pruned with `lake shake`) avoids coupling higher-concept law files to
+     unrelated `*Laws` siblings; exact rebuild differences will be measured on the converted layout.
 2. **Classifier closure rule and sized law extraction.** `Belay.Sqlite.Model.Exec` `public import`s
    `<C>.Exec` for the 10 core concepts (excluding `Codec` and `Finders`), and
    `VerifierConformance.Classify` imports `Belay.Sqlite.Model.Exec`. In the compiled constant graph
@@ -461,19 +462,29 @@ helpers), and `ConformanceRunner.lean`.
    no re-export alias modules are left at old paths. Each slice updates `lakefile.toml` (via
    `tools/sync_model_lakefile.py`), `conformance/*_mutants.py`, `conformance/coverage_catalog.py`,
    and affected documentation paths in the same commit.
-2. **Mechanical declaration-type and axiom-audit preservation.** Every slice that moves or merges
-   Lean declarations (Slices 2–5) runs a dedicated Lean environment checker
-   (`tools/check_declaration_preservation.lean`, added in Slice 1) that loads both the pre-slice and
-   post-slice compiled environments directly and verifies for every public declaration that its exact
-   name, `ConstantInfo` kind, elaborated `ConstantInfo.type` expression, and kernel axiom set from
-   `Lean.collectAxioms` are unchanged (matching `E-MOD1`'s `276 / 276` compiled-environment check).
+2. **Mechanical declaration-type and axiom-audit preservation.** In `E-MOD1`
+   (`experiments/bags-module-pilot/raw/after/preservation.txt`), the pilot compared
+   `ConstantInfo.type` across all `276` authored `Bags` declarations by matching module-private
+   names to their source names, erasing generated binder macro scopes, and accepting a renamed
+   compiler-generated `match` auxiliary (`Ranked.windowLists_cons`) after verifying its auxiliary
+   type and body matched (while axiom checks ran separately via `tests/model_bag_axioms_test.py`).
+   For Slices 2–5, a dedicated Lean environment checker (`tools/check_declaration_preservation.lean`,
+   added in Slice 1) loads both the pre-slice and post-slice compiled environments directly and
+   enforces two checks over every public declaration exported by the package roots:
+   - **Type preservation:** exact public declaration name and `ConstantInfo` kind match, and
+     `ConstantInfo.type` matches after erasing generated binder macro scopes and equating
+     compiler-generated auxiliary constants (`match_*`, `_proof_*`, mangled private helpers) only
+     when those auxiliaries' normalized types and value bodies are structurally equal.
+   - **Axiom-set preservation:** `Lean.collectAxioms` computed directly in both compiled
+     environments yields the exact same axiom set for every public declaration.
 
 ## Order, sizing, and freeze policy
 
-Non-example `belay-sqlite-model` holds `68,155` code lines (`~28×` `Bags`'s `2,441` lines, which
-took two coder runs in `E-MOD1`) and includes dropping `2` theorem-only modules (`4` theorems) from
-`Classify`'s import closure and splitting `133` standalone theorems out of `51` mixed
-`Classify`-closure modules into `*Laws.lean`. By owner decision 7 (2026-12-08):
+Non-example `belay-sqlite-model` holds `68,155` non-root code lines (`68,336` with
+`Belay/Sqlite/Model.lean`; `~28×` `Bags`'s `2,441` lines, which took two coder runs in `E-MOD1`) and
+includes dropping `2` theorem-only modules (`4` theorems) from `Classify`'s import closure and
+splitting `133` standalone theorems out of `51` mixed `Classify`-closure modules into `*Laws.lean`.
+By owner decision 7 (2026-12-08):
 
 - **Slices 1 and 2 require no model freeze** and may land independently while active ADR 0035
   follow-ups continue.
@@ -488,13 +499,13 @@ passing all Nix suites, the mechanical kernel-preservation check (D6.2), and fro
    `module`-ready tooling (no freeze).**
    Amend `review-checklist.md` R12 and `AGENTS.md` (D1); add `tools/sync_model_lakefile.py` and the
    sorted-`globs` equality check in `tests/test_model_package.py` (D4.3); add
-   `tools/check_declaration_preservation.lean` comparing compiled `ConstantInfo` kind,
-   `ConstantInfo.type`, and `Lean.collectAxioms` across environments (D6.2); land the generic
-   `module`-ready reader and parser updates from `E-MOD1` (`PublicDocInventory`,
-   `ProofCostModuleData`, `test_model_ownership.py`, `model_finder_imports_test.py`, and generic
-   `module`/`isExported` parsing in `model_run_imports_test.py` and `test_model_package.py`); add
-   `tests/test_concept_dag.py` ratcheting current directory edges and banning cross-concept
-   `Internal.*` imports.
+   `tools/check_declaration_preservation.lean` checking normalized `ConstantInfo.type` (with
+   structural comparison of compiler-generated auxiliaries) and `Lean.collectAxioms` across compiled
+   environments (D6.2); land the generic `module`-ready reader and parser updates from `E-MOD1`
+   (`PublicDocInventory`, `ProofCostModuleData`, `test_model_ownership.py`,
+   `model_finder_imports_test.py`, and generic `module`/`isExported` parsing in
+   `model_run_imports_test.py` and `test_model_package.py`); add `tests/test_concept_dag.py`
+   ratcheting current directory edges and banning cross-concept `Internal.*` imports.
 2. **Slice 2 — Extract `249` model and conformance example modules to `tests/model/` (D3, no
    freeze).**
    Move all `239` model example modules (`8,376` code lines, including `Queries/Fixtures/*` and
@@ -538,9 +549,8 @@ passing all Nix suites, the mechanical kernel-preservation check (D6.2), and fro
 
 *Note on transient rebuilds during Slice 3:* While concepts 1–7 are `module` files and directories
 8–11 are still plain files, editing a proof in concepts 1–7 rebuilds plain importers above them (as
-measured in `E-MOD1`: `329 → 356` modules when routed through a coarse facade, smaller here under
-D4.1's direct `*Laws` imports). Slice 4 completes the `module` graph across the entire model and
-conformance packages.
+measured in `E-MOD1`: `329 → 356` modules when routed through a coarse facade). Slice 4 completes
+the `module` graph across the entire model and conformance packages.
 
 ## Consequences
 
@@ -551,13 +561,11 @@ conformance packages.
 - **Line reduction toward the 45,000-line goal.** Based on `E-MOD1`'s measured `46.8%` reduction in
   structural lines (`5.5%` of transfer-adjusted `Bags` code lines, `5.7%` of `2,441`), consolidating
   headers and namespaces deletes approximately **`5,100` to `5,500` `scc` code lines** across
-  `packages/` (`~6.7%` to `7.2%` of the `76,326`-line gap between the `121,326` maintained Lean
-  lines at the latest recorded milestone `lulouznq` in `docs/development/lean-simplification-goal.md`
-  and `45,000`; `121,322` maintained lines / `76,322`-line gap on `d046996a`), recorded separately
-  from the `8,542` lines transferred with zero credit to `tests/model/`. Because `48,862` of the
-  `68,155` non-example model lines sit outside `Classify`'s import closure (`3,111` source-written
-  `theorem`s across the model), reaching `45,000` requires separate law-simplification workstreams
-  ("Not decided here").
+  `packages/` (`~6.7%` to `7.2%` of the `76,326`-line gap between `121,326` maintained Lean lines on
+  `c26a6d55` and `45,000`), recorded separately from the `8,542` lines transferred with zero credit
+  to `tests/model/`. Because `48,862` of the `68,155` non-root non-example model lines sit outside
+  `Classify`'s import closure (`3,111` source-written `theorem`s across the model), reaching
+  `45,000` requires separate law-simplification workstreams ("Not decided here").
 - **Capability effects.** This ADR plans no capability losses relative to its pre-slice baseline
   (`S01–S17`, `M01–M13`). Because matching public `ConstantInfo.type` expressions,
   `Lean.collectAxioms` sets (D6.2), and frozen corpus verdicts alone cannot rule out an evaluator
@@ -578,7 +586,7 @@ conformance packages.
      adoption is decided.
   2. **Proof bodies only:** adding a new public theorem, changing a theorem signature, or editing an
      `@[expose]` executable definition updates exported `.olean` data and recompiles importers of
-     that module (bounded across concepts by D4.1's direct `*Laws` imports rather than coarse
+     that module (narrowed across concepts by D4.1's direct `*Laws` imports rather than coarse
      concept facades).
   3. **Projected, not yet measured full-model:** the `1`-module figure extrapolates from 14
      `module`s in `Bags` and will be measured end-to-end on the converted 11-concept model at the
@@ -590,10 +598,10 @@ conformance packages.
   a uniform model-wide ratio. The concrete gain of `Belay.Sqlite.Model.Exec` is **decoupling
   `VerifierConformance.Classify` and mutant builds from `*Laws.lean` edits**.
 - **Execution cost, freeze window, and one-time cache/anchor churn.** Consolidating `68,155`
-  non-example model lines (`~28×` `Bags`), rerouting `2` theorem-only `Classify`-closure modules,
-  and splitting `51` mixed `Classify`-closure files requires a hard model-branch freeze during
-  Slices 3 and 4, updates file paths in `conformance/*_mutants.py`, and invalidates pre-move Lake
-  caches once per slice.
+  non-root non-example model lines (`68,336` with `Belay/Sqlite/Model.lean`; `~28×` `Bags`),
+  rerouting `2` theorem-only `Classify`-closure modules, and splitting `51` mixed
+  `Classify`-closure files requires a hard model-branch freeze during Slices 3 and 4, updates file
+  paths in `conformance/*_mutants.py`, and invalidates pre-move Lake caches once per slice.
 
 ## Alternatives considered
 
@@ -603,15 +611,16 @@ lines and showed that 7 of 12 files hit `216`–`220` lines across 7 separate la
 cohesion set file boundaries while keeping files under ~500 physical lines.
 
 **Force internal cross-concept `*Laws.lean` files to import coarse `<Concept>` facades.** Rejected
-after external review (owner decision 5, 2026-12-08): `raw/concept-dag-audit.json` shows that a
-single law module has a median of `1` direct external model consumer (`max: 47`), whereas
-cross-concept law consumers of the 10 core concepts reach `65` (`Bags`), `70` (`Resolution`), `99`
-(`Mutation`), and `108` (`Query`) model modules (`0` to `108` across all 10 core concepts, and `3`
-to `1,037` total cross-concept declaration consumers). Routing internal law imports through
-`<Concept>` would make adding a single new theorem in a law-producing concept recompile dozens to
-over a hundred higher-concept law consumers. Keeping `<Concept>` and `<Concept>.Exec` for external
-packages and `Exec` strata while letting `*Laws.lean` import specific lower `*Laws` modules
-(minimized with `lake shake`) avoids that cascade.
+after external review (owner decision 5, 2026-12-08): `raw/concept-dag-audit.json` shows that an
+individual theorem-declaring module today is referenced by a median of `1` external model module
+(`max: 47` across `854` theorem-declaring modules), whereas the current model modules referencing
+any source-written theorem of `<C>` (including prerequisite theorems in `<C>.Exec`) number `65`
+(`Bags`), `69` (`Resolution`), `99` (`Mutation`), and `108` (`Query`) (`0` to `108` across all 10
+core concepts, and `3` to `1,037` total cross-concept declaration referrers). Routing internal law
+imports through `<Concept>` would couple every cross-concept law consumer of `<C>` to every `*Laws`
+file in `<C>`. Keeping `<Concept>` and `<Concept>.Exec` for external packages and `Exec` strata
+while letting `*Laws.lean` import specific lower `*Laws` modules (minimized with `lake shake`)
+avoids that coupling without claiming an unmeasured rebuild count before Slice 4.
 
 **Compile `tests/model/` with a custom Python topological compiler.** Rejected after external review
 (2026-12-08): a standalone Lake package (`tests/model/lakefile.toml` built by
@@ -642,14 +651,15 @@ whereas namespace consolidation in Run 2 deleted `139` code lines (`−5.5%`, to
 
 ## Not decided here
 
-- **Law and proof simplification across the `3,111` model theorems (`48,862` non-example code lines
-  outside `Classify`'s import closure plus `232` standalone theorems currently inside it) to reach
-  the 45,000-line goal.** Candidate workstreams for dedicated pilots and ADRs under
+- **Law and proof simplification across the `3,111` model theorems (`48,862` non-root non-example
+  code lines outside `Classify`'s import closure plus `232` standalone theorems currently inside it)
+  to reach the 45,000-line goal.** Candidate workstreams for dedicated pilots and ADRs under
   `docs/development/lean-simplification-goal.md`:
   1. Generic or derived per-statement laws and `grind` automation replacing hand-written
-     `resolveStatement_*` (`@[statement_arms]`) equations and repetitive `StatementRunLaws.*` files.
+     `@[statement_arms]` equations and repetitive `StatementRunLaws.*` files.
   2. A single generic AST traversal / recursion scheme with its laws proved once, replacing parallel
-     structural recursions over expression atoms, clock reads, and statement counter reads.
+     structural recursions over `Resolved.Expr` and `Resolved.Statement` (expression predicates,
+     clock reads, and counter reads).
   3. Monadic verification-condition generation (`Std.Do` with `mvcgen`; Dijkstra monads /
      interaction trees) for effectful counter, clock, fault, and frame preservation proofs.
   4. Auditing `Bags` (`1,449` law lines) against Lean's `Init` `List.Perm` library and ℕ-valued
