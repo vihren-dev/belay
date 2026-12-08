@@ -155,11 +155,15 @@ def test_cli_defaults_to_frozen_v5(tmp_path: Path, monkeypatch: pytest.MonkeyPat
 @pytest.mark.requires_lean
 @pytest.mark.requires_native("translation-program")
 @pytest.mark.parametrize("version", [4, 5])
+@pytest.mark.timeout(600)
 def test_actual_frozen_partition_requirement_inventory_and_identities(runtime_root: Path, version: int) -> None:
     """`conformance.progress.loaded_progress` on the frozen corpora: each case appears once.
 
     The test also checks the part, label and shard denominators and the complete
     requirement inventory. The judge (`judge/claims.json`) states the verdicts.
+
+    The limit is 600 seconds: the model runs each case of corpus 5, and on a slow CI runner
+    this took more than the default limit of 300 seconds (#546).
     """
     corpus = ROOT / f"conformance/corpus-v{version}"
     manifest, records = load(corpus)

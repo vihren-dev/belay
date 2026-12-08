@@ -30,7 +30,7 @@ with the scheduled mutant suite needed about 33 minutes on Linux (pull request #
 build the Lean packages for about 35 minutes before the suites start, and on 2026-11-09 they ran for 46 minutes until
 the job limit stopped them (run 42698688166). On macOS a change of an input that every suite uses runs all suites,
 which needs about 57 minutes (run 43689805510): the recipes there stop `nix-build` after 4500 seconds
-(`suite_build_limit` of the justfile), so the phase gets 6000 seconds. The job limit, 75 minutes on Linux and
+(`suite_build_limit` of the justfile), so the phase gets 6000 seconds. The job limit, 105 minutes on Linux and
 120 minutes on macOS, stays the outer bound."""
 def run_checks(scope: str, mode: str, system: str, root: Path) -> None:
     """Build the conformance runtime (or set up the host in source mode), then run the scope's recipes."""

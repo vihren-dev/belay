@@ -13,10 +13,11 @@ from tests.runtime_support import CommandResult, CommandTimeout
 
 pytestmark = [pytest.mark.unit, pytest.mark.environment]
 
-OWNER_JOB_LIMIT_MINUTES = {"x86_64-linux": 75, "aarch64-darwin": 120}
+OWNER_JOB_LIMIT_MINUTES = {"x86_64-linux": 105, "aarch64-darwin": 120}
 """Owner feedback of 2026-10-08 restores the aggregate job ceiling; child deadlines stay independent.
 On 2026-11-12 the owner raised the macOS ceiling: without a saved store, the macOS runner builds the
-Lean packages for about 60 minutes before the test suites start."""
+Lean packages for about 60 minutes before the test suites start. On 2026-12-08 the owner raised the
+Linux ceiling from 75 minutes: a change of the model took 66 to 74 minutes there (#547)."""
 
 
 @pytest.mark.parametrize("scope", ["test", "full"])

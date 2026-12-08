@@ -116,9 +116,9 @@ def test_publishing_uploads_the_restored_store_only_on_an_exact_hit() -> None:
 
 
 def test_the_macos_check_job_has_the_longer_limit() -> None:
-    """The check job stops after 120 minutes on macOS and after 75 minutes on Linux: without a saved
+    """The check job stops after 120 minutes on macOS and after 105 minutes on Linux: without a saved
     store, the macOS runner builds the Lean packages for about 60 minutes before the suites start."""
-    assert ("\n    timeout-minutes: ${{ matrix.system == 'aarch64-darwin' && 120 || 75 }}\n"
+    assert ("\n    timeout-minutes: ${{ matrix.system == 'aarch64-darwin' && 120 || 105 }}\n"
             in workflow_jobs()["check"])
 
 

@@ -29,11 +29,12 @@ jobs:
           - runner: macos-15
             system: aarch64-darwin
     runs-on: ${{ matrix.runner }}
-    # The owner limits the complete job to 75 minutes on Linux and to 120 minutes on macOS;
+    # The owner limits the complete job to 105 minutes on Linux and to 120 minutes on macOS;
     # child limits remain unchanged. Without a saved store, the macOS runner builds the Lean
     # packages for about 60 minutes before the test suites start, and a cancelled job at 75
-    # minutes left the macOS runs of 2026-10-26 to 2026-11-12 without a store.
-    timeout-minutes: ${{ matrix.system == 'aarch64-darwin' && 120 || 75 }}
+    # minutes left the macOS runs of 2026-10-26 to 2026-11-12 without a store. On Linux, a
+    # change of the model took 66 to 74 minutes on 2026-12-07 and 2026-12-08 (#547).
+    timeout-minutes: ${{ matrix.system == 'aarch64-darwin' && 120 || 105 }}
     env:
       BUILD_MODE: build
       # Pull requests run checks and references on Linux. Other events retain
