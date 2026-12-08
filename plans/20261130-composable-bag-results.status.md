@@ -13,9 +13,11 @@ that are exact on listed outputs, and has no `Decidable` instance. The owner dec
 2026-12-02 to stop after slice 2, and on 2026-12-05 to continue with slices 3 and 4. Slice 3
 and both stages of slice 4 are complete in pull requests 532 (model) and 533 (judge) on top of
 pull request 525. The second stage has the Complete theorem and a listing of the alternatives
-that is exact where the lister returns a list and is bounded by a work budget. Outstanding for
-slice 4: the owner's acceptance of the amendment of D11 of 2026-12-07, which has the two
-stages and the bound of the listing, and issues 530 and 531.
+that is exact where the lister returns a list and is bounded by a work budget. The owner accepted
+on 2026-12-08, as a record of the code, the amendment of D11 of 2026-12-07 (the two stages
+and the bound of the listing) and the amendment of 2026-12-08. Outstanding for slices 3 and
+4: the owner decisions on the lost right outputs (issues 530 and 531 and the fix of issue
+494) and on the options of issue 538.
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module),
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/` (new in slice 1),
@@ -931,8 +933,9 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
     of a listed form (D3, D9), the full-prefix key of slice 4 against rule 13c (D5, issue
     535), the refusal of flagged queries outside the D11 shapes (D5, issue 538), the two
     cases of stage 1 that keep the block answer, the structural refusal rule and the
-    total-read test (D11). It changes no decision. The owner has not accepted it, and has
-    not accepted the amendment of 2026-12-07 or the losses that the text records.
+    total-read test (D11). It changes no decision. When the amendment was written, the
+    owner had not accepted it or the amendment of 2026-12-07; the decision below accepts
+    both. The losses that the text records are not accepted.
   - The same review: the status entry above no longer cites the replaced judge commit as
     the current one, and the goal file has a row for the count after the review, 121,326.
   - Review: the amendment commit had 8 "must" findings and the three correction commits
