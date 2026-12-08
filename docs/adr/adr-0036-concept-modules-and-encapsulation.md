@@ -582,9 +582,13 @@ helpers), and `ConformanceRunner.lean`.
      (so both a `public` declaration in a privately imported internal module such as
      `Bag.foldl_keepFirst` and a `private` declaration inside an exported module such as
      `Ranked.toBag_ofLists` are classified `"private"`). Each record stores the exact name,
-     namespace-qualified user name (`Lean.privateToUserName?`), `ConstantInfo` kind, normalized
+     namespace-qualified user name (`Lean.privateToUserName?`), `visibility: "exported" | "private"`,
+     `origin: "source" | "generated"` (determined from declaration source ranges so invariants (2)
+     and (3) unambiguously select source-written declarations), `ConstantInfo` kind, normalized
      `ConstantInfo.type` hash, **proof-erased `ConstantInfo.value` hash** (for non-theorem
-     definitions and instances), and sorted `Lean.collectAxioms` set. Normalization erases binder
+     definitions and instances), ordered constructor names and normalized constructor types (for
+     inductives and structures, so removing or altering a constructor fails immediately), and sorted
+     `Lean.collectAxioms` set. Normalization erases binder
      macro scopes, replaces compiler-generated helper references (`match_*`, `_proof_*`) with their
      proof-erased content hashes, encodes every computational reference to a source-written helper
      (public or private alike, identically on both sides of the comparison) as the pair
@@ -616,7 +620,8 @@ helpers), and `ConformanceRunner.lean`.
      inductives/structures — must match a distinct post-PR declaration (not already claimed by
      invariant (1)) in the same production package (or in `modelExamplesPackage` only when listed
      in `movedToExamples` for Slice 2) retaining its exact namespace-qualified user name, kind,
-     type hash, proof-erased value hash (when present), and axiom set; (3) every pre-PR
+     type hash, proof-erased value hash (when present), constructor signature hash (for inductives
+     and structures), and axiom set; (3) every pre-PR
      source-written
      `"private"` theorem (such as `Ranked.toBag_ofLists`) must have a distinct one-to-one post-PR
      match in the same production package (or in `modelExamplesPackage` only when listed in
