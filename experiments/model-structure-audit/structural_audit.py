@@ -86,6 +86,7 @@ def audit_repository(repo_root: Path, revision: str) -> dict[str, object]:
 
         lake_cfg = tomllib.loads((model_base / "lakefile.toml").read_text())
         core_lib = next(entry for entry in lake_cfg["lean_lib"] if entry["name"] == "Belay.Sqlite.Model")
+        model_root_totals = scc_totals([model_base / "Belay/Sqlite/Model.lean"])
         model_ex_totals = scc_totals(
             [p for p in model_files if p.stem.endswith("Examples") or p.stem == "ExampleSupport"]
         )
@@ -137,6 +138,7 @@ def audit_repository(repo_root: Path, revision: str) -> dict[str, object]:
         "packagesTotal": all_pkg_totals,
         "testsTotal": test_totals,
         "packagesStructuralLines": structural_lines,
+        "modelRoot": model_root_totals,
         "modelExamples": model_ex_totals,
         "conformanceExamples": vc_ex_totals,
         "modelFileStats": {

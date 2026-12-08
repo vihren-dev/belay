@@ -28,12 +28,9 @@ THEOREM_WORD_RE = re.compile(r"(?<![\w.'])theorem(?![\w'!?])")
 """Source token matching `theorem` declarations near a compiled selection range."""
 
 
-def classify_closure(
-    repo_root: Path, revision: str, exported_mods: list[ExportedModule],
-) -> tuple[str, str, dict[str, Path], set[str]]:
-    """Resolve compiled model source files and compute model modules in `Classify`'s import closure at `revision`."""
+def verify_exported_sources(exported_mods: list[ExportedModule], model_snap_base: Path) -> tuple[str, dict[str, Path]]:
+    """Verify every exported `Belay.Sqlite.Model.*` source file matches `model_snap_base` byte for byte."""
     paths: dict[str, Path] = {}
-    imports: dict[str, list[str]] = {}
     compiled_roots: set[str] = set()
     for entry in exported_mods:
         mod, src = entry["name"], entry["source"]
@@ -41,12 +38,29 @@ def classify_closure(
             if src is None or not Path(src).is_file():
                 raise FileNotFoundError(f"Compiled module {mod} has missing source {src}; re-export --deps.")
             src_path = Path(src)
+            snap_file = model_snap_base / Path(*mod.split(".")).with_suffix(".lean")
+            if not snap_file.is_file() or src_path.read_bytes() != snap_file.read_bytes():
+                raise ValueError(f"Compiled source mismatch for {mod} against selected --rev; re-export --deps at --rev.")
             paths[mod] = src_path
-            imports[mod] = entry["imports"]
             compiled_roots.add(str(src_path.parents[len(mod.split(".")) - 1]))
-    if len(compiled_roots) != 1:
-        raise ValueError(f"Expected single compiled model root, got {sorted(compiled_roots)}; check --deps.")
-    with extract_revision_tree(repo_root, revision, ("packages/verifier-conformance",)) as (commit_id, snap):
+    expected_mods = {
+        ".".join(p.relative_to(model_snap_base).with_suffix("").parts)
+        for p in (model_snap_base / "Belay/Sqlite/Model").rglob("*.lean")
+    }
+    if set(paths) != expected_mods or len(compiled_roots) != 1:
+        raise ValueError("Compiled model module set does not match selected --rev; re-export --deps at --rev.")
+    return next(iter(compiled_roots)), paths
+
+
+def classify_closure(
+    repo_root: Path, revision: str, exported_mods: list[ExportedModule],
+) -> tuple[str, str, dict[str, Path], set[str]]:
+    """Verify compiled model sources against `revision` and compute model modules in `Classify`'s closure."""
+    imports = {m["name"]: m["imports"] for m in exported_mods if m["name"].startswith("Belay.Sqlite.Model.")}
+    with extract_revision_tree(
+        repo_root, revision, ("packages/belay-sqlite-model", "packages/verifier-conformance"),
+    ) as (commit_id, snap):
+        compiled_root, paths = verify_exported_sources(exported_mods, snap / "packages/belay-sqlite-model")
         vc_base = snap / "packages/verifier-conformance"
         for path in sorted((vc_base / "VerifierConformance").rglob("*.lean")):
             mod = ".".join(path.relative_to(vc_base).with_suffix("").parts)
@@ -57,7 +71,7 @@ def classify_closure(
         if cur not in seen:
             seen.add(cur)
             pending.extend(i for i in imports.get(cur, []) if i in imports)
-    return commit_id, next(iter(compiled_roots)), paths, {m for m in seen if m.startswith("Belay.Sqlite.Model.")}
+    return commit_id, compiled_root, paths, {m for m in seen if m.startswith("Belay.Sqlite.Model.")}
 
 
 def analyze_graph(repo_root: Path, deps_path: Path, revision: str) -> dict[str, object]:

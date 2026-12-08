@@ -37,6 +37,8 @@ DOMAIN_ANCHORS: dict[str, int] = {
     "Belay.Sqlite.Model.ConflictAlgorithm": 4, "Belay.Sqlite.Model.Syntax.ForeignKeyAction": 4,
     "Belay.Sqlite.Model.Resolved.Expr": 4, "Belay.Sqlite.Model.Resolved.Query": 4,
     "Belay.Sqlite.Model.Resolved.PragmaRows": 4, "Belay.Sqlite.Model.Resolved.ConflictPolicy": 4,
+    "Belay.Sqlite.Model.Resolved.Expr.any": 4, "Belay.Sqlite.Model.Resolved.Expr.readsClock": 4,
+    "Belay.Sqlite.Model.Resolved.Expr.readsClockHere": 4, "Belay.Sqlite.Model.Resolved.Expr.readsCounterHere": 4,
     "Belay.Sqlite.Model.Catalog": 5, "Belay.Sqlite.Model.CatalogTable": 5, "Belay.Sqlite.Model.CatalogTrigger": 5,
     "Belay.Sqlite.Model.CheckConstraint": 5, "Belay.Sqlite.Model.GeneratedColumn": 5, "Belay.Sqlite.Model.Database": 5,
     "Belay.Sqlite.Model.Truth": 6, "Belay.Sqlite.Model.Resolved.Fault": 6,
@@ -46,6 +48,11 @@ DOMAIN_ANCHORS: dict[str, int] = {
     "Belay.Sqlite.Model.Resolved.Statement": 7, "Belay.Sqlite.Model.PrepareError": 7,
     "Belay.Sqlite.Model.Scope": 7, "Belay.Sqlite.Model.ResolveContext": 7,
     "Belay.Sqlite.Model.ResolveState": 7, "Belay.Sqlite.Model.resolveStatement": 7,
+    "Belay.Sqlite.Model.resolveInsert": 7, "Belay.Sqlite.Model.resolveUpdate": 7,
+    "Belay.Sqlite.Model.resolveDelete": 7, "Belay.Sqlite.Model.resolveStatement_createTable": 7,
+    "Belay.Sqlite.Model.resolveStatement_begin": 7, "Belay.Sqlite.Model.resolveStatement_insert": 7,
+    "Belay.Sqlite.Model.resolveStatement_update": 7, "Belay.Sqlite.Model.resolveStatement_delete": 7,
+    "Belay.Sqlite.Model.resolveStatement_select": 7,
     "Belay.Sqlite.Model.constantCellTraced": 7, "Belay.Sqlite.Model.assignedExpression": 7,
     "Belay.Sqlite.Model.Resolved.Query.results": 8, "Belay.Sqlite.Model.Resolved.Query.blockMeaning": 8,
     "Belay.Sqlite.Model.Database.checkRows": 8, "Belay.Sqlite.Model.Database.foreignKeyCheckRows": 8,
@@ -69,6 +76,8 @@ VALUES_SHARED_MODULES = frozenset({
 SYNTAX_SHARED_MODULES = frozenset({
     "Shared.Resolved.ForeignKeyAction", "Shared.Resolved.PragmaSource", "Shared.Resolved.QueryForm",
     "Shared.Resolved.ResolvedExprForm", "Queries.Evaluation.QueryForm", "Queries.Evaluation.PragmaSource",
+    "Shared.Catalog.ExprAny", "Queries.Evaluation.ExprAny", "Queries.Evaluation.ClockReads",
+    "Shared.Execution.StatementCounterReads",
 })
 """Catalog-independent syntax and resolved-expression modules currently outside `Shared/Syntax/`."""
 
@@ -83,6 +92,8 @@ RESOLUTION_EXTRA_MODULES = frozenset({
     "Frontend.Codecs.StatementAttr", "Frontend.Codecs.TracedAttr", "Shared.Resolved.CommonTableErrors",
     "Shared.Resolved.Context", "Shared.Resolved.Restrictions",
     "Shared.Resolved.StatementCatalog", "Shared.Resolved.StatementPrepareError",
+    "Schema.Ddl.StatementArms", "Schema.Dispatch.StatementArms",
+    "Schema.Columns.Deletes", "Schema.Dispatch.Writes", "Schema.Dispatch.Updates",
 })
 """Resolution context, error, and attribute modules currently stored outside `Resolution/`."""
 
