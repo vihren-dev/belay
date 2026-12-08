@@ -531,7 +531,10 @@ does not refuse ([issue 534](https://github.com/vihren-dev/belay/issues/534)).
 `Resolved.Query.described` is now in `M/Schema/Dispatch/NestedDispatch.lean`. It has an
 optional initial database with the default of none, and `runStatement`
 (`M/Schema/Dispatch/StatementStep.lean`) gives its initial database to it. So one function
-gives the Boolean that says whether the statement has a modeled run, on both paths.
+gives the readiness flag that `runStatement` stores for the query, on both paths. The flag
+is not the output: when dispatch gives no answer, the flag is the value of
+`Query.readyWith`, which can be true for a query that has no run, and the output of such a
+query is unmodeled.
 `Connection.SelectReady` has the field `readiness` for the
 block check only: its field `dispatch` requires that `Query.nestedAnswer` gives no answer.
 The laws of the two other roots are stated over their own checks.
@@ -738,18 +741,23 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   (`Query.mem_possibleResults_iff_meaning`), from the theorems of D1, the certainty laws of D4
   and `mem_windowResults`.
   Amendment of 2026-12-08, which awaits the owner's acceptance. After slices 3 and 4, a listed
-  form also comes from two sources on a root for which `Query.listable` is false:
+  form also comes from two sources that do not read `Query.listable` of the root:
   - *A linked root with one ranking.* `Query.linkedAnswer` gives a list of one result only
     when all of these conditions hold: the linked check gives a successful end, the block
     evaluator does not keep the statement (no ready block answer that passes
-    `Query.orderFixed`), the admission test of the tree passes, the sample runs, and the
-    block tests of each occurrence give one ranking (`LinkedRoot.onlyRanking`). The output
-    is then `Output.rows`. Without the one ranking, the output is the permitted sample.
+    `Query.orderFixed`), the admission test of the tree passes, the sample runs, and
+    `LinkedRoot.onlyRanking` gives a ranking. That function tests each occurrence with the
+    block tests, with one exception: a parent with a bound `LIMIT 0` skips its derived
+    sources (`Query.skipsDerived`) and gets the empty ranking before the test of its
+    children, so a skipped child can have an uncertain ranking. The output is then
+    `Output.rows`. When the function gives no ranking, the output is the permitted sample.
   - *The listing of stage 2* (slice 4, D11). `ExpressionRoot.listings` gives a list for a root
     with expression subqueries when the root has a shape that a lister covers and the work
     is in the bound of 4,096 units. It evaluates `bound.possibleResults` one time for each
-    assignment of answers to the subqueries. It does not require `Query.listable`, which
-    reads one block and does not see a choice in the answer of a subquery.
+    assignment of answers to the subqueries. `Query.listable` reads one block and does not
+    see a choice in the answer of a subquery, so the root can be listable or not. For
+    example, the outer block of `SELECT (SELECT group_concat(x) FROM t)` is listable, and
+    on a table of two rows this listing gives the two scalar answers.
 
   The conclusion of the listing law above does not change. Slice 4 added a premise to
   `Query.mem_possibleResults_iff_meaning`: `Query.readerRoot?` gives none for the query, so
@@ -856,7 +864,8 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
 - **Other consequences in the code.** `Query.possibleResults`, `possibleOn` and
   `NativeOutput.fits` do not change; outputs read `possibleResults` only for a listable query.
   Amendment of 2026-12-08, which awaits the owner's acceptance: the listing of stage 2 also
-  reads `possibleResults`, on roots that are not listable (see the listed forms above).
+  reads `possibleResults`, and it does not read `Query.listable` of the root (see the listed
+  forms above).
   `Output.beq` grows from 25 to 36 cases; each other `match` over `Output`, for example
   `Output.endsRun`, `queryResult` (the sample rows) and `StatementExecution.expand` (one
   execution), gets one case.
