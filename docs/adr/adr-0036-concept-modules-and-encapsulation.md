@@ -569,11 +569,15 @@ helpers), and `ConformanceRunner.lean`.
      textPackage, plausiblePackage, surfacePackage]` for `Belay`, plus `modelExamplesPackage` in
      Slice 2). In a single pass over the compiled environment (loading `.olean`, `.olean.server`,
      and `.olean.private` across all modules in the package, including privately imported
-     `<Concept>/Internal/*` modules), it writes one compact line per source-written declaration
-     (definitions, instances, and theorems, regardless of reachability or module-level visibility,
-     classifying `visibility: "exported" | "private"` from the package entry roots' `isExported`
-     closure so a declaration such as `Bag.foldl_keepFirst` that is `public` in an internal module
-     but outside the facade's export closure is recorded as `"private"`): exact name,
+     `<Concept>/Internal/*` modules), it writes one compact line for **every exported declaration**
+     (all `ConstantInfo` kinds, including inductives such as `Resolved.JoinKind`, constructors,
+     structures, definitions, instances, and theorems) and for every source-written non-exported
+     declaration (definitions, instances, theorems, and inductives, regardless of reachability). A
+     declaration is classified `visibility: "exported"` **if and only if** its defining module is in
+     the package entry roots' `isExported` module closure **and** the declaration itself is public
+     (so both a `public` declaration in a privately imported internal module such as
+     `Bag.foldl_keepFirst` and a `private` declaration inside an exported module such as
+     `Ranked.toBag_ofLists` are classified `"private"`). Each record stores the exact name,
      namespace-qualified user name (`Lean.privateToUserName?`), `ConstantInfo` kind, normalized
      `ConstantInfo.type` hash, **proof-erased `ConstantInfo.value` hash** (for non-theorem
      definitions and instances), and sorted `Lean.collectAxioms` set. Normalization erases binder
@@ -581,11 +585,11 @@ helpers), and `ConformanceRunner.lean`.
      proof-erased content hashes, encodes every computational reference to a source-written helper
      (public or private alike, identically on both sides of the comparison) as the pair
      `(userName, resolvedCalleeContentHash)` computed bottom-up over the definition SCC DAG (so
-     hiding a helper into `newlyHidden` leaves unchanged callers' hashes identical, while editing a
-     private helper or redirecting a caller to a different same-named private helper with a
-     different proof-erased fingerprint changes the hash immediately), and **erases `Prop`-typed
-     proof subterms from definition values** before hashing so tactic-proof churn inside `Decidable`
-     instances does not cause false positives.
+     hiding a helper into `newlyHidden` leaves unchanged callers' hashes identical, while changing a
+     private helper's proof-erased content or redirecting a caller to a different same-named private
+     helper with a different proof-erased fingerprint changes the caller's hash immediately), and
+     **erases `Prop`-typed proof subterms from definition values** before hashing so tactic-proof
+     churn inside `Decidable` instances does not cause false positives.
    - **Inventory and visibility diff (`declarationPreservation` in `tests`):** keyed narrowly on the
      post-PR `declarationFingerprints` (including `modelExamplesPackage` in Slice 2), the PR's
      **immutable** committed pre-PR baseline fingerprint file (`plans/<pr>-pre-fingerprints.jsonl`,
@@ -596,22 +600,24 @@ helpers), and `ConformanceRunner.lean`.
      four invariants via a **distinct one-to-one post-PR match** (no two pre-PR declarations may
      collapse onto the same post-PR declaration, including when a previously exported helper becomes
      private): (1) every pre-PR exported declaration must either appear in `newlyHidden`, leave the
-     public export set, and match a distinct surviving post-PR `"private"` declaration (by exact
-     name or namespace-qualified user name) with identical kind, type hash, proof-erased value hash,
-     and axiom set; or (in Slice 2 only, covering moved example roots such as
-     `Codec.StatementExamples.decoded`) appear in `movedToExamples`, leave its production package,
-     and match a distinct surviving declaration in `modelExamplesPackage` with identical kind, type
-     hash, proof-erased value hash, and axiom set; or remain exported in its production package with
-     identical kind, type hash, proof-erased value hash, and axiom set; (2) every pre-PR
-     source-written `"private"` computational helper (such as `Compound.admits`) must match a
-     distinct post-PR declaration (not already claimed by invariant (1)) with the same
-     namespace-qualified user name, kind, type hash, proof-erased value hash, and axiom set; (3)
-     every pre-PR source-written `"private"` theorem (such as `Ranked.toBag_ofLists`) must have a
-     distinct one-to-one post-PR match retaining its exact namespace-qualified user name, kind,
-     normalized type hash, and `Lean.collectAxioms` set (in the production package, or in
-     `modelExamplesPackage` when listed in `movedToExamples`), upholding D2's fixed-name rule and
-     D6.3's zero-law-deletion guarantee for both public and private theorems; and (4) every newly
-     exported public declaration must appear in `newlyAdded`.
+     public export set, and match a distinct surviving post-PR `"private"` declaration in the same
+     production package (retaining its exact name or namespace-qualified user name, kind, type hash,
+     proof-erased value hash, and axiom set); or (in Slice 2 only, covering moved example roots such
+     as `Codec.StatementExamples.decoded`) appear in `movedToExamples`, leave its production
+     package, and match a distinct surviving declaration in `modelExamplesPackage` retaining its
+     exact namespace-qualified user name, kind, type hash, proof-erased value hash, and axiom set;
+     or remain exported in its production package retaining its exact name, kind, type hash,
+     proof-erased value hash, and axiom set; (2) every pre-PR source-written `"private"`
+     computational helper (such as `Compound.admits`) must match a distinct post-PR declaration (not
+     already claimed by invariant (1)) in the same production package (or in `modelExamplesPackage`
+     only when listed in `movedToExamples` for Slice 2) retaining its exact namespace-qualified user
+     name, kind, type hash, proof-erased value hash, and axiom set; (3) every pre-PR source-written
+     `"private"` theorem (such as `Ranked.toBag_ofLists`) must have a distinct one-to-one post-PR
+     match in the same production package (or in `modelExamplesPackage` only when listed in
+     `movedToExamples` for Slice 2) retaining its exact namespace-qualified user name, kind,
+     normalized type hash, and `Lean.collectAxioms` set, upholding D2's fixed-name rule and D6.3's
+     zero-law-deletion guarantee for both public and private theorems; and (4) every newly exported
+     public declaration must appear in `newlyAdded`.
 3. **Unreached-law audit check and pure restructure PRs (owner decision 9, 2026-12-08).** Local
    review pilot P5 on the `E-MOD1` tree `uwovltuu` measured **`601` authored non-example model
    theorems (`7,186` code lines, `16.8%` of `42,668` theorem lines)** unreached from downstream
