@@ -583,11 +583,15 @@ helpers), and `ConformanceRunner.lean`.
      `Bag.foldl_keepFirst` and a `private` declaration inside an exported module such as
      `Ranked.toBag_ofLists` are classified `"private"`). Each record stores the exact name,
      namespace-qualified user name (`Lean.privateToUserName?`), `visibility: "exported" | "private"`,
-     `origin: "source" | "generated"` (determined from declaration source ranges so invariants (2)
-     and (3) unambiguously select source-written declarations), `ConstantInfo` kind, normalized
+     `origin: "source" | "generated"` (determined by matching each declaration's range to the parsed
+     source declaration and its declared name, rather than by range presence alone since Lean 4.34.1
+     assigns ranges to generated declarations such as derived instances, so invariants (2) and (3)
+     unambiguously select source-written declarations), `ConstantInfo` kind, normalized
      `ConstantInfo.type` hash, **proof-erased `ConstantInfo.value` hash** (for non-theorem
-     definitions and instances), ordered constructor names and normalized constructor types (for
-     inductives and structures, so removing or altering a constructor fails immediately), and sorted
+     definitions and instances), ordered constructor user names (`Lean.privateToUserName?`) and
+     normalized constructor types using namespace-qualified user names for private type references
+     (for inductives and structures, so moving a `private structure` across modules preserves its
+     constructor hash while removing or altering a constructor fails immediately), and sorted
      `Lean.collectAxioms` set. Normalization erases binder
      macro scopes, replaces compiler-generated helper references (`match_*`, `_proof_*`) with their
      proof-erased content hashes, encodes every computational reference to a source-written helper
