@@ -79,21 +79,26 @@ cross-concept cycle (`anchorShifts: []`, `upwardDeclarationEdges: 0`). Every mod
 an explicit seed rule in `concept_strata.py` (no silent fallback to `Execution`; unclassified
 modules raise `ValueError`):
 
-- **Moves away from explicit folder seeds (`partitionMoves`):** `636` of `13,746` authored
-  declarations (`4.6%`) move away from their folder seed (`233` lifted, `403` lowered). Largest
-  moves: `Mutation → Resolution` (`281`), `Mutation → Execution` (`160`), `Mutation → Query` (`56`),
-  `Query → Execution` (`55`), `Execution → Query` (`41`), `Query → Resolution` (`22`).
-- **Mixed-concept source files:** `96` of `1,236` authored non-example source files (`7.8%`: `95`
-  spanning `2` concepts and `1` spanning `3` concepts) hold declarations of more than one concept
-  and require manual splitting during concept PRs.
-- **Dependency slack (`partitionSlack`):** `8,876` of `13,746` authored declarations (`64.6%`) have
-  dependencies permitting a lower concept than their assigned stratum (`2,061` of `2,130` in
-  `Mutation`, `2,538` of `3,477` in `Resolution`, `1,571` of `1,856` in `Query`), showing that the
-  graph forces the anchor order (`Bags < Values < Syntax < Catalog`, `Expressions < Resolution <
-  Query < Mutation < Execution < Codec`) while much of the separation—especially `Query < Mutation`
-  and `Certificates` apart from `Bags`—is an explicit domain-organization choice.
+- **Moves away from explicit folder seeds (`partitionMoves`):** `636` of `13,746` non-internal
+  kernel declarations (`!internal` in the pinned exporter, which includes generated recursors and
+  excludes private declarations; `4.6%`) move away from their folder seed (`233` lifted, `403`
+  lowered). Largest moves: `Mutation → Resolution` (`281`), `Mutation → Execution` (`160`),
+  `Mutation → Query` (`56`), `Query → Execution` (`55`), `Execution → Query` (`41`),
+  `Query → Resolution` (`22`).
+- **Mixed-concept source files:** `96` of `1,236` non-example source files with non-internal kernel
+  declarations (`7.8%`: `95` spanning `2` concepts and `1` spanning `3` concepts) hold declarations
+  of more than one concept and require manual splitting during concept PRs.
+- **Dependency slack (`partitionSlack`):** `8,876` of `13,746` non-internal kernel declarations
+  (`64.6%`) have dependencies permitting a lower concept than their assigned stratum (`2,061` of
+  `2,130` in `Mutation`, `2,538` of `3,477` in `Resolution`, `1,571` of `1,856` in `Query`).
+  Transitive paths between pinned anchors demonstrate `Values < Syntax < Expressions < Resolution <
+  Query < Mutation < Execution`, `Catalog < Resolution`, and `Bags < Query`; additional edges
+  observed after seed assignment place `Bags < Certificates`, `Bags < Values`,
+  `Values + Syntax < Catalog`, `Certificates < Query`, and `Execution < Codec`, while much of the
+  separation—especially `Query < Mutation` and `Certificates` apart from `Bags`—is an explicit
+  domain-organization choice.
 
-| # | Concept | Kernel decls | Authored decls | Est. code lines | Min files (≤350) | Referenced lower concepts | Cross-concept decl referrers | Cross-concept theorem referrers |
+| # | Concept | Kernel decls | Non-internal decls | Est. code lines | Min files (≤350) | Referenced lower concepts | Cross-concept decl referrers | Cross-concept theorem referrers |
 | :-: | :--- | ---: | ---: | ---: | ---: | :--- | ---: | ---: |
 | 1 | `Bags` | 626 | 287 | 2,405 | 7 | none | 216 | 65 |
 | 2 | `Certificates` | 195 | 77 | 214 | 1 | `Bags` | 21 | 7 |

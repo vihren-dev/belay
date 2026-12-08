@@ -277,39 +277,43 @@ directed acyclic graph (DAG) with zero cycles.
 
 #### 1. `packages/belay-sqlite-model/Belay/Sqlite/Model/` (10 core concept directories + `Codec/`)
 
-Checked on `c26a6d55` across all `36,121` non-example kernel declarations (`13,746` authored
-declarations) exported by `tools/theorem_dependency_exporter.lean`
+Checked on `c26a6d55` across all `36,121` non-example kernel declarations (`13,746` non-internal
+kernel declarations selected by `!internal` in `tools/theorem_dependency_exporter.lean`, which
+includes generated recursors/projections such as `Affinity.rec` and excludes private declarations)
 ([verify_concept_dag.py](../../experiments/model-structure-audit/verify_concept_dag.py),
 [concept_strata.py](../../experiments/model-structure-audit/concept_strata.py),
 [partition_diagnostics.py](../../experiments/model-structure-audit/partition_diagnostics.py),
 `raw/concept-dag-audit.json`). Because `partition_declarations` clamps each SCC to
 `max(floor, min(ceiling, seed))`, `0` upward declaration edges holds by construction whenever the
 `93` pinned domain anchors have no cross-concept cycle (`anchorShifts: []`). The fit diagnostics of
-the partition with explicit seed rules for every folder (zero silent fallback) are:
+the partition with explicit seed rules for every folder (zero silent fallback) over those `13,746`
+non-internal kernel declarations are:
 
-- **Moves away from explicit folder seeds:** **`636` of `13,746` authored declarations (`4.6%`)** —
-  `233` lifted, `403` lowered (largest moves: `Mutation → Resolution` `281`, `Mutation → Execution`
-  `160`, `Mutation → Query` `56`, `Query → Execution` `55`, `Execution → Query` `41`,
-  `Query → Resolution` `22`).
-- **Mixed-concept source files requiring manual splitting:** **`96` of `1,236` authored non-example
-  source files (`7.8%`)** — `95` spanning `2` concepts and `1` spanning `3` concepts.
-- **Forced order vs. design choice (`partitionSlack`):** **`8,876` of `13,746` authored declarations
-  (`64.6%`)** have kernel dependencies permitting a lower stratum than assigned (`2,061` of `2,130`
-  in `Mutation`, `2,538` of `3,477` in `Resolution`, `1,571` of `1,856` in `Query`). Kernel
-  dependencies **force** the anchor spine `Bags < Values < Syntax < Catalog`,
-  `Values + Syntax < Expressions < Resolution` (via `constantCellTraced`/`assignedExpression`),
-  `Resolution < Query`, `Catalog + Resolution + Query < Mutation` (via `INSERT … SELECT` and
-  trigger/constraint writes), and `Mutation < Execution < Codec`. Placing `Query < Mutation` for
-  most mutation definitions (even though `2,061` could sit lower) and keeping `Certificates` apart
-  from `Bags` are explicit **domain-design choices** so query evaluation is settled before write
-  semantics and certificate search stays decoupled from core bag operations.
+- **Moves away from explicit folder seeds:** **`636` of `13,746` non-internal kernel declarations
+  (`4.6%`)** — `233` lifted, `403` lowered (largest moves: `Mutation → Resolution` `281`,
+  `Mutation → Execution` `160`, `Mutation → Query` `56`, `Query → Execution` `55`,
+  `Execution → Query` `41`, `Query → Resolution` `22`).
+- **Mixed-concept source files requiring manual splitting:** **`96` of `1,236` non-example source
+  files with non-internal kernel declarations (`7.8%`)** — `95` spanning `2` concepts and `1`
+  spanning `3` concepts.
+- **Forced anchor paths vs. observed seed edges and design choices (`partitionSlack`):** **`8,876`
+  of `13,746` non-internal kernel declarations (`64.6%`)** have kernel dependencies permitting a lower
+  stratum than assigned (`2,061` of `2,130` in `Mutation`, `2,538` of `3,477` in `Resolution`,
+  `1,571` of `1,856` in `Query`). Transitive kernel paths **between pinned domain anchors**
+  demonstrate `Values < Syntax < Expressions < Resolution < Query < Mutation < Execution`,
+  `Catalog < Resolution`, and `Bags < Query`. Additional concept edges observed **after seed
+  assignment** (through non-anchor declarations or unanchored concepts) place `Bags < Certificates`,
+  `Bags < Values`, `Values + Syntax < Catalog`, `Certificates < Query`, and `Execution < Codec`.
+  Keeping `Query < Mutation` for most mutation definitions (even though `2,061` could sit lower) and
+  keeping `Certificates` apart from `Bags` are explicit **domain-design choices** so query evaluation
+  is settled before write semantics and certificate search stays decoupled from core bag operations.
 
 Listed from base to top; each directory imports only itself, `Init` (plus
 `Lean.Meta.Tactic.Simp.RegisterCommand` in `Resolution/TracedAttr`, `Resolution/StatementAttr`, and
 `Execution/StepRuleAttr` under [ADR 0006](adr-0006-model-boundary-and-execution-levels.md)'s narrow
 attribute-registration exception, and `Lean` in `Codec/`), and directories in its allowed lower
-concepts. Estimated code lines share each file's `scc` code lines proportionally across its authored
-declarations (`raw/concept-dag-audit.json`):
+concepts. Estimated code lines share each file's `scc` code lines proportionally across its
+non-internal kernel declarations (`raw/concept-dag-audit.json`):
 
 | # | Directory | Est. code lines (min files ≤350) | Allowed model imports | Semantic stratum and contents |
 | :-: | :--- | ---: | :--- | :--- |
@@ -465,12 +469,14 @@ helpers), and `ConformanceRunner.lean`.
      underlying definition modules directly; and **`51` mixed definition-and-theorem modules (`133`
      theorems)** that the per-concept PRs split into `*Laws.lean`.
    **Exact definition of the mechanical rule:** no `*Laws` module enters
-   `VerifierConformance.Classify`'s import closure, and **every authored kernel `theorem`**
-   (specifically every `ConstantInfo.thmInfo` with `!name.isInternalDetail`, **including private
-   theorems and `Prop`-valued typeclass instances**) declared in a `Belay.Sqlite.Model.*` module of
-   `Classify`'s closure is transitively referenced in the compiled constant graph
-   (`tools/theorem_dependency_exporter.lean`) by a non-theorem definition or `Type`-valued instance
-   of `Belay.Sqlite.Model.Exec`.
+   `VerifierConformance.Classify`'s import closure, and **every source-written kernel `theorem`**
+   (every `ConstantInfo.thmInfo` corresponding to a source declaration — both public and `private`
+   theorems, plus `Prop`-valued typeclass instances — identified from source declarations /
+   `Lean.privateToUserName?` with source ranges rather than `!name.isInternalDetail` alone, because
+   Lean's mangled `_private.*` names are flagged `internal: true` by the pinned exporter) declared
+   in a `Belay.Sqlite.Model.*` module of `Classify`'s closure is transitively referenced in the
+   compiled constant graph (`tools/theorem_dependency_exporter.lean`) by a non-theorem definition or
+   `Type`-valued instance of `Belay.Sqlite.Model.Exec`.
    *Pilot gap in `E-MOD1` (local review pilot P2 on `uwovltuu`):* Under this exact definition
    (counting private theorems and `Prop` instances), `34` of `38` authored theorems in `E-MOD1`'s
    `Bags/{Defs,Choices,Eval}` pass and **`4` must move to `Bags/*Laws.lean`** when the `Bags` PR
@@ -561,25 +567,32 @@ helpers), and `ConformanceRunner.lean`.
      `build-support/theorem-dependencies.nix` (`[modelPackage]` for `Belay.Sqlite.Model*`;
      `[modelPackage, verifierConformance]` for `VerifierConformance`; and `[modelPackage,
      textPackage, plausiblePackage, surfacePackage]` for `Belay`). In a single pass over the
-     compiled environment, it writes one compact line per exported declaration (`isExported`
-     closure): exact public name, `ConstantInfo` kind, normalized `ConstantInfo.type` hash,
-     **proof-erased `ConstantInfo.value` hash** (for non-theorem definitions and instances), and
-     sorted `Lean.collectAxioms` set. Normalization erases binder macro scopes, replaces
-     compiler-generated helper references (`match_*`, `_proof_*`) with content hashes of those
-     helpers, uses the user name of private helpers, and **erases `Prop`-typed proof subterms from
-     definition values** before hashing so tactic-proof churn inside `Decidable` instances does not
-     cause false positives while any real evaluator-body change fails the check immediately.
+     compiled environment (loading `.olean`, `.olean.server`, and `.olean.private`), it writes one
+     compact line per exported declaration (`isExported` closure) and per private declaration
+     (tagged with `visibility: "exported" | "private"` and user name via `Lean.privateToUserName?`):
+     exact name, `ConstantInfo` kind, normalized `ConstantInfo.type` hash, **proof-erased
+     `ConstantInfo.value` hash** (for non-theorem definitions and instances), and sorted
+     `Lean.collectAxioms` set. Normalization erases binder macro scopes, replaces both
+     compiler-generated helper references (`match_*`, `_proof_*`) **and reachable private
+     computational helper references** (such as `Compound.admits`) with the proof-erased normalized
+     content hashes (type, proof-erased value, and axiom set) of those helpers, and **erases
+     `Prop`-typed proof subterms from definition values** before hashing so tactic-proof churn
+     inside `Decidable` instances does not cause false positives while any real evaluator-body
+     change (including inside a private computational helper) fails the check immediately.
    - **Inventory and visibility diff (`declarationPreservation` in `tests`):** keyed narrowly on the
      post-PR `declarationFingerprints`, the PR's **immutable** committed pre-PR baseline fingerprint
-     file (`plans/<pr>-pre-fingerprints.jsonl`, never overwritten at PR completion; the next PR
-     commits the verified post-PR snapshot under its own immutable `plans/<next-pr>-pre-fingerprints.jsonl`),
-     an explicit per-PR visibility-change manifest (`plans/<pr>-visibility-changes.json` with
+     file (`plans/<pr>-pre-fingerprints.jsonl`, generated from that PR's **actual parent revision**
+     at branch creation or rebase and never overwritten at PR completion), an explicit per-PR
+     visibility-change manifest (`plans/<pr>-visibility-changes.json` with
      `{ "newlyHidden": [...], "newlyAdded": [...] }`), and `tools/check_declaration_preservation.py`.
-     Every pre-PR exported declaration must either (a) appear in `newlyHidden` and no longer be
-     publicly exported (recording intentional D5 internal/private hiding without silently skipping
-     accidental removals) or (b) remain exported with the exact same `ConstantInfo` kind, type hash,
-     proof-erased value hash, and `Lean.collectAxioms` set; and every newly exported public
-     declaration must appear in `newlyAdded`.
+     Every pre-PR exported declaration must either (a) appear in `newlyHidden`, no longer be
+     publicly exported, **and match a surviving declaration in the post-PR private environment** (by
+     exact name or `privateToUserName`) with the exact same `ConstantInfo` kind, normalized type
+     hash, proof-erased value hash, and `Lean.collectAxioms` set (so `newlyHidden` permits only
+     intentional D5 hiding and can never mask a deletion, upholding D6.3's zero-deletion guarantee),
+     or (b) remain exported with the exact same `ConstantInfo` kind, type hash, proof-erased value
+     hash, and `Lean.collectAxioms` set; and every newly exported public declaration must appear in
+     `newlyAdded`.
 3. **Unreached-law audit check and pure restructure PRs (owner decision 9, 2026-12-08).** Local
    review pilot P5 on the `E-MOD1` tree `uwovltuu` measured **`601` authored non-example model
    theorems (`7,186` code lines, `16.8%` of `42,668` theorem lines)** unreached from downstream
@@ -614,10 +627,11 @@ Nix suites, the D6.2 type+value fingerprint preservation check, and frozen corpu
    unreached-law derivations, and `module`-ready tooling (no freeze).**
    Amend `review-checklist.md` R12 and `AGENTS.md` (D1); add `tools/sync_model_lakefile.py` and the
    sorted-`globs` equality check in `tests/test_model_package.py` (D4.3); add
-   `tools/export_declaration_fingerprints.lean`, `tools/check_declaration_preservation.py`, the
+   `tools/export_declaration_fingerprints.lean`, `tools/check_declaration_preservation.py`, and the
    cacheable `declarationFingerprints`, `declarationPreservation`, and `unreachedModelLaws` Nix
-   derivations in `build-support/`, and the immutable pre-Slice-2 fingerprint baseline (D6.2, D6.3,
-   R20); land the generic `module`-ready reader and parser updates from `E-MOD1`
+   derivations in `build-support/` (D6.2, D6.3, R20; each subsequent restructure PR commits its own
+   immutable `plans/<pr>-pre-fingerprints.jsonl` derived from that PR's actual parent revision);
+   land the generic `module`-ready reader and parser updates from `E-MOD1`
    (`PublicDocInventory`, `ProofCostModuleData`, `test_model_ownership.py`,
    `model_finder_imports_test.py`, and generic `module`/`isExported` parsing in
    `model_run_imports_test.py` and `test_model_package.py`); add `tests/test_concept_dag.py`
