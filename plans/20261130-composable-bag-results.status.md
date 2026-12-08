@@ -1126,3 +1126,19 @@ on a choice.
   - Open for the owner: accept the second amendment of D9; decide whether group S02 is
     retained with the three-valued tests in place of a compiled `Decidable` instance; decide
     the order of the two pull requests against D10.
+- **Owner decisions of 2026-12-08 after the two amendments, and issue 543.**
+  - Issue 538: option (b), the judge checks that the native result is in the meaning. The
+    finder fixes come first (issues 543 and 536); the judge change is its own pull request.
+  - The lost and weakened outputs of issues 530 and 531 are accepted for now. The issues
+    stay open. The fix of issue 530 waits for the pilot of proposal 1 of issue 544.
+  - A statement that fails in some valid orders and gives a result in others keeps the
+    refusal of D6. Proposal 3 of issue 544 gets no pilot now.
+  - Work order: issue 543, issue 542, then the pilot of proposal 1 of issue 544.
+  - The ADR does not have these decisions yet. Not decided: the lost outputs of the fix of
+    issue 494, the second D9 amendment, slice 5.
+  - Issue 543, done. Commits: "fix: build each table of the expression finder one time
+    (issue 543)" and "refactor: keep taller keys selectable after a smaller key (issue
+    543)". The finder builds each set of entries one time. Tests:
+    `tests/surface/Queries/Tests/ExpressionFinderCases.lean` through
+    `python3 -m pytest tests/surface_select_sources_test.py`. Reviews: no "must"; one
+    "should" (a test for the order by body height), fixed in the second commit.
