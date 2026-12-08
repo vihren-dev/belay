@@ -571,8 +571,12 @@ helpers), and `ConformanceRunner.lean`.
      and `.olean.private` across all modules in the package, including privately imported
      `<Concept>/Internal/*` modules), it writes one compact line for **every exported declaration**
      (all `ConstantInfo` kinds, including inductives such as `Resolved.JoinKind`, constructors,
-     structures, definitions, instances, and theorems) and for every source-written non-exported
-     declaration (definitions, instances, theorems, and inductives, regardless of reachability). A
+     structures, recursors, definitions, instances, and theorems), every source-written
+     non-exported declaration (definitions, instances, theorems, and inductives/structures,
+     regardless of reachability), and every non-exported generated declaration belonging to a
+     source-written declaration (such as constructors, projections, and recursors of a hidden
+     inductive, so hiding an inductive's module preserves its generated declarations in the
+     `"private"` inventory). A
      declaration is classified `visibility: "exported"` **if and only if** its defining module is in
      the package entry roots' `isExported` module closure **and** the declaration itself is public
      (so both a `public` declaration in a privately imported internal module such as
@@ -608,10 +612,12 @@ helpers), and `ConformanceRunner.lean`.
      exact namespace-qualified user name, kind, type hash, proof-erased value hash, and axiom set;
      or remain exported in its production package retaining its exact name, kind, type hash,
      proof-erased value hash, and axiom set; (2) every pre-PR source-written `"private"`
-     computational helper (such as `Compound.admits`) must match a distinct post-PR declaration (not
-     already claimed by invariant (1)) in the same production package (or in `modelExamplesPackage`
-     only when listed in `movedToExamples` for Slice 2) retaining its exact namespace-qualified user
-     name, kind, type hash, proof-erased value hash, and axiom set; (3) every pre-PR source-written
+     non-theorem declaration — computational helpers (such as `Compound.admits`), instances, and
+     inductives/structures — must match a distinct post-PR declaration (not already claimed by
+     invariant (1)) in the same production package (or in `modelExamplesPackage` only when listed
+     in `movedToExamples` for Slice 2) retaining its exact namespace-qualified user name, kind,
+     type hash, proof-erased value hash (when present), and axiom set; (3) every pre-PR
+     source-written
      `"private"` theorem (such as `Ranked.toBag_ofLists`) must have a distinct one-to-one post-PR
      match in the same production package (or in `modelExamplesPackage` only when listed in
      `movedToExamples` for Slice 2) retaining its exact namespace-qualified user name, kind,
