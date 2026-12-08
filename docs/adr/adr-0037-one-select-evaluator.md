@@ -160,7 +160,8 @@ the linked run and block steps on rows that the linked run supplies.
    readiness gives a definite failure and the admission test passes. Exact rows: the
    readiness gives a successful end, the admission test passes, the sample run succeeds,
    and the link has one ranking (`onlyRanking`). A root with expression readers gets
-   exact rows only by rule 5.
+   exact rows from a listing of rule 2 with one member (`Output.ofResults` gives the rows
+   of a singleton listing) or from rule 5.
 2. **A list by the expression lister** (`ExpressionRoot.listings`), as today.
 3. **Leaf listing.** Only for a statement with one block and no subqueries whose run
    succeeds: when the bound query is listable (`Query.listableOn`) on its source rows, the
