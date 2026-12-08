@@ -73,7 +73,7 @@ def test_example_classification_and_strata_seeds() -> None:
     assert natural_seed("Belay.Sqlite.Model.resolveFrom", "Belay.Sqlite.Model.Schema.Dispatch.Resolve") == 10
     assert natural_seed(
         "Belay.Sqlite.Model.resolvedStepOutput_query_source.match_3",
-        "Belay.Sqlite.Model.Programs.Scripts.QueryStepOutput",
+        "Belay.Sqlite.Model.Programs.Scripts.QueryOutputFacts",
     ) == 10
     assert natural_seed("x", "Belay.Sqlite.Model.Schema.Dispatch.StatementArms") == 7
 
