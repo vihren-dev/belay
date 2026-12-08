@@ -1,6 +1,6 @@
 import Belay.Sqlite.Tooling.Counterexamples.CheckDomain
 import Belay.Sqlite.Tooling.Counterexamples.CheckData
-import Belay.Sqlite.Tooling.Counterexamples.CheckScreen
+import Belay.Sqlite.Tooling.Counterexamples.CheckUndecided
 import Belay.Sqlite.Tooling.Counterexamples.SampleCandidates
 import Belay.Sqlite.Tooling.Counterexamples.ReplayDatabaseSql
 
@@ -12,6 +12,8 @@ untrusted witness proposal until the shared checker proves the original claim's 
 namespace Belay.Sqlite.Check
 
 open Lean Meta Elab Term
+
+initialize registerTraceClass `sql.check.samples
 
 /-- Finite search controls. The order is explicit witnesses first, then for each configured
 parameter value the databases that the claim names and the generated candidates that the screen
@@ -45,7 +47,7 @@ structure SampleConfig where
   /-- The time limit of the compiled work of the check, in milliseconds. -/
   timeLimit : Nat := defaultTimeLimit
   /-- The screen of the generated candidates. None uses the compiled screen of the claim
-  ({name}`compileScreen`); a caller can supply another one, for example one that accepts every
+  ({name}`compileScreens`); a caller can supply another one, for example one that accepts every
   database, which leaves every decision to certification. -/
   screen : Option Screen := none
 
@@ -79,32 +81,37 @@ def valueShare (left values : Nat) (last : Bool) : Nat :=
   if last then left else left / max 1 values
 
 /-- Visit explicit witnesses, then, for each configured value, the empty database when the screen
-accepts it, the databases
-that the claim's equality premises name ({name}`domainDatabases`) and the generated candidates
-({name}`Sampling.candidates`) that the screen accepts, in order, stopping at the first accepted
-result. The generated candidates of a value are at most its share of the candidate count that
-is left ({name}`valueShare`). The screen is {name}`SampleConfig.screen`, else the compiled screen of the claim
-({name}`compileScreen`). A claim without a screen gets only the explicit witnesses, the empty
-database and the named databases, and the reason is recorded ({name}`recordReason`). A schema without
-SQL text ({name}`schemaText?`) that a replay cannot build from its catalog ({name}`Replay.databaseSql`)
-records its reason too. The
-callback also gets the screen and the value that hold for the witness, for shrinking: for a
-generated candidate, its value; for an explicit witness with the configured environment and
-named inputs, {name}`Value.null`, which no input uses then; else none. The candidate count covers every
-witness, named database and screened candidate. Compiled work stops at the time limit of the
-operation. Rejected candidates restore speculative state; exhaustion and cancellation propagate.
-The callback can demand a certificate plus replay, or impose another acceptance condition.
-Finite search failure supplies no evidence for a universal proposition. -/
+accepts it, the databases that the claim's equality premises name ({name}`domainDatabases`) and the
+generated candidates ({name}`Sampling.candidates`) that the screen accepts, in order, stopping at
+the first accepted result. The generated candidates of a value are at most its share of the
+candidate count that is left ({name}`valueShare`). The screen is {name}`SampleConfig.screen`, else
+the compiled screen of the claim ({name}`compileScreens`). A database at which the tests cannot
+decide the claim, because a run reaches a permitted output, is not certified, and its reason is
+recorded ({name}`undecidedReason`); after the first one, the generated candidates stop only at a
+database that the tests refute, so each value needs at most two passes over its candidates, and one
+more for each rejected certificate. A claim without a screen gets only the explicit witnesses, the
+empty database and the named databases, and the reason is recorded ({name}`recordReason`). A schema
+without SQL text ({name}`schemaText?`) that a replay cannot build from its catalog
+({name}`Replay.databaseSql`) records its reason too. The callback also gets the screen and the value
+that hold for the witness, for shrinking: for a generated candidate, its value; for an explicit
+witness with the configured environment and named inputs, {name}`Value.null`, which no input uses
+then; else none. The candidate count covers every witness, named database and screened candidate.
+Compiled work stops at the time limit of the operation. Rejected candidates restore speculative
+state; exhaustion and cancellation propagate. The callback can demand a certificate plus replay, or
+impose another acceptance condition. Finite search failure supplies no evidence for a universal
+proposition. -/
 def visitCandidates (proposition : Expr) (config : SampleConfig)
     (accept : Witness → Option (Screen × Value) → TermElabM α) : TermElabM (Option α) := do
-  let screen ← match config.screen with
-    | some screen => pure (some screen)
+  let screens ← match config.screen with
+    | some screen => pure (some fun database value => (screen database value, false))
     | none =>
-      try some <$> speculative (compileScreen proposition config.environment config.named)
+      try some <$> speculative (compileScreens proposition config.environment config.named)
       catch error =>
         recordReason s!"the search could not compile a screen for this claim ({← error.toMessageData.toString}), so it tried only the supplied databases, the empty database and the databases that the claim names; supply a counterexample with (db := ...)"
         pure none
+  let screen : Option Screen := screens.map fun both database value => (both database value).1
   let mut tried := 0
+  let mut undecidedSeen := false
   for witness in config.witnesses do
     if tried >= config.candidates then return none
     tried := tried + 1
@@ -123,10 +130,13 @@ def visitCandidates (proposition : Expr) (config : SampleConfig)
     let some witness ← attempt (fillValueInputs proposition initial value) | continue
     tried := tried + 1
     -- The kernel certifies the empty database only when the screen accepts it.
-    let some screensEmpty ← match screen with
-        | some screen => attempt (awaitCompiled fun _ => screen Database.empty value)
-        | none => pure (some true)
+    let some (screensEmpty, undecidedEmpty) ← match screens with
+        | some both => attempt (awaitCompiled fun _ => both Database.empty value)
+        | none => pure (some (true, false))
       | return none
+    if undecidedEmpty then
+      recordReason (undecidedReason Database.empty)
+      undecidedSeen := true
     if screensEmpty then
       if let some result ← attempt (accept witness (screen.map (·, value))) then return some result
     for database in domain do
@@ -136,7 +146,7 @@ def visitCandidates (proposition : Expr) (config : SampleConfig)
         return some result
     -- No inferred Value binder means later parameter values would repeat this sequence.
     let last := witness.named == config.named
-    let some screen := screen | if last then return none else continue
+    let some both := screens | if last then return none else continue
     let sites := (← attempt (querySites proposition witness.choose witness.database)).getD {}
     let scripts ← sites.sites.filterMapM fun site => do
       if (← attempt (scriptValue site.script)).isSome then return some site.script
@@ -154,8 +164,6 @@ def visitCandidates (proposition : Expr) (config : SampleConfig)
       recordReason "the checker could not reconstruct this computed schema. Supply its original SQL with db! \
         or as the database at the end of a run of SQL text"
     let baseExpression := suppliedSchema.getD (databaseExpr base)
-    -- Generate and screen together, up to the first candidate after the position that the screen
-    -- accepts; after a rejected certificate, generate again and continue after it.
     let valueEnd := tried + valueShare (config.candidates - tried) (config.values.length - valueIndex) last
     let mut position := 0
     repeat
@@ -163,21 +171,27 @@ def visitCandidates (proposition : Expr) (config : SampleConfig)
       checkSystem "SQL candidate screening"
       let start := position
       let limit := start + (valueEnd - tried)
-      -- The screen of the last candidate also runs in the timed task: the list can end at the
-      -- limit without the stop test.
-      let some (candidates, accepted) ← attempt do
+      trace[sql.check.samples] "Generate candidates from index {position}."
+      let stops := fun database =>
+        let (refutes, undecided) := both database value; refutes || (!undecidedSeen && undecided)
+      let some (candidates, accepted, refutes) ← attempt do
           awaitCompiled fun _ =>
             let candidates := Sampling.candidates baseDatabase constants touched config.maxRows
-              config.randomSamples config.seed config.size limit fun index database => start ≤ index && screen database value
-            (candidates, candidates.size > start && candidates.back?.any (screen · value))
+              config.randomSamples config.seed config.size limit
+              fun index database => start ≤ index && stops database
+            (candidates, candidates.size > start && candidates.back?.any stops,
+              candidates.back?.any fun database => (both database value).1)
         | return none
       tried := tried + (candidates.size - start)
       let some candidate := candidates.back? | break
       unless accepted do break
       position := candidates.size
+      unless refutes do
+        recordReason (undecidedReason candidate); undecidedSeen := true
+        continue
       let proposal := if candidate.raw == base then { witness with database := baseExpression, value := some candidate }
         else witness.generated candidate schemaText
-      if let some result ← attempt (accept proposal (some (screen, value))) then
+      if let some result ← attempt (accept proposal (screen.map (·, value))) then
         return some result
     if last then return none
   return none

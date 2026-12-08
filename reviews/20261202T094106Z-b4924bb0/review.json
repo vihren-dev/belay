@@ -1,0 +1,45 @@
+{
+  "caller": "claude",
+  "commit": "b4924bb048681ddac4075b6cea68a921806e121f",
+  "date": "2026-12-02T09:41:06+00:00",
+  "exit": 1,
+  "files": [
+    "tests/surface/Tooling/Tests/CheckPermittedScreen.lean",
+    "tests/surface_check_screen_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261202T094106Z-b4924bb0#1",
+      "line": 123,
+      "path": "tests/surface/Tooling/Tests/CheckPermittedScreen.lean",
+      "rule": "R11",
+      "severity": "must",
+      "text": "The eight-second cutoff makes the regression test depend on machine speed and load, so a fast runner can pass a search that restarts after each undecided candidate and a slow runner can fail a correct search. Fix: Assert that the search reaches the late counterexample in one traversal and keep the subprocess timeout as a guard against hangs."
+    }
+  ],
+  "id": "20261202T094106Z-b4924bb0",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

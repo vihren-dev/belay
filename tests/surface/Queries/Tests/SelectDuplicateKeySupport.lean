@@ -85,7 +85,7 @@ theorem duplicateKeysOne_run (db : Database) (parameters : List Value) (name : I
     (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet parameters)
       row expression (by simpa using List.all_eq_true.mp plain expression member))
     (by simp [Resolved.Query.fails, Resolved.Query.duplicateKeys, Resolved.Aggregate.fails])
-    (by simp [Resolved.Query.distinctCertain, Resolved.Query.duplicateKeys])
+    (by simp [Resolved.Query.distinctRecordsCertain, Resolved.Query.duplicateKeys])
   have keeps : ∀ group, (Resolved.Query.duplicateKeys [.first position] condition column columnName key
       collation).keepsGroup (Resolved.EvalContext.bound parameters) group = decide (1 < group.length) := by
     intro group

@@ -28,7 +28,7 @@ from conformance import (after_error_mutants, authored_after_error, authored_che
                          collation_mutants, delete_mutants, drop_mutants, generated_mutants, index_mutants,
                          join_mutants, merged_mutants, right_mutants, row_write_mutants, strict_mutants,
                          using_mutants, without_rowid_mutants, write_mutants)
-from tests.mutant_sets import measure_set
+from tests.mutant_sets import Mutants, Targets, measure_set, mutant_groups
 
 pytestmark = [pytest.mark.integration, pytest.mark.conformance, pytest.mark.requires_mutant_base, pytest.mark.requires_lean,
               pytest.mark.requires_native("translation-program", "sqlite3")]
@@ -45,11 +45,23 @@ def test_every_index_and_without_rowid_mutant_changes_a_verdict(runtime_root: Pa
                  (without_rowid_mutants.MUTANTS, without_rowid_mutants.TARGETS)])
 
 
-def test_every_collation_mutant_changes_a_verdict(runtime_root: Path) -> None:
+COLLATION_BATCH = 1
+"""Maximum collation builds per test. Three builds in one test took up to 318 seconds."""
+
+
+ROW_WRITE_BATCH = 2
+"""Maximum row-write builds per test. Seven builds in one test took up to 300 seconds."""
+
+
+@pytest.mark.parametrize(("cases", "group"),
+                         mutant_groups(authored_collations, collation_mutants,
+                                       collation_mutants.MUTANTS, COLLATION_BATCH))
+def test_every_collation_mutant_changes_a_verdict(
+        runtime_root: Path, cases: ModuleType, group: tuple[Mutants, Targets]) -> None:
     """The authored collation cases notice every changed rule of collations
     (`conformance.collation_mutants`): a comparison that ignores the collation, the right
     operand's collation chosen first, and a key that compares with BINARY (ADR 0014, slice 3)."""
-    measure_set(runtime_root, [authored_collations], [(collation_mutants.MUTANTS, collation_mutants.TARGETS)])
+    measure_set(runtime_root, [cases], [group])
 
 
 def test_every_check_mutant_changes_a_verdict(runtime_root: Path) -> None:
@@ -83,16 +95,19 @@ def test_every_drop_mutant_changes_a_verdict(runtime_root: Path) -> None:
     measure_set(runtime_root, [authored_drops], [(drop_mutants.MUTANTS, drop_mutants.TARGETS)])
 
 
-@pytest.mark.parametrize(("cases", "table"), [
-    pytest.param(authored_writes, write_mutants, id="write"),
-    pytest.param(authored_row_writes, row_write_mutants, id="row-write"),
-    pytest.param(authored_deletes, delete_mutants, id="delete"),
+@pytest.mark.parametrize(("cases", "group"), [
+    *mutant_groups(authored_writes, write_mutants, write_mutants.MUTANTS,
+                   len(write_mutants.MUTANTS), "write"),
+    *mutant_groups(authored_row_writes, row_write_mutants, row_write_mutants.MUTANTS, ROW_WRITE_BATCH),
+    *mutant_groups(authored_deletes, delete_mutants, delete_mutants.MUTANTS,
+                   len(delete_mutants.MUTANTS), "delete"),
 ])
-def test_every_write_mutant_changes_a_verdict(runtime_root: Path, cases: ModuleType, table: ModuleType) -> None:
+def test_every_write_mutant_changes_a_verdict(
+        runtime_root: Path, cases: ModuleType, group: tuple[Mutants, Targets]) -> None:
     """The authored write cases notice every changed rule of writes with output, of
     row-dependent writes and of DELETE (`conformance.write_mutants`,
     `conformance.row_write_mutants`, `conformance.delete_mutants`), so these rules are tested."""
-    measure_set(runtime_root, [cases], [(table.MUTANTS, table.TARGETS)])
+    measure_set(runtime_root, [cases], [group])
 
 
 @pytest.mark.parametrize(("cases", "table"), [

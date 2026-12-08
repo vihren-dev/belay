@@ -59,7 +59,8 @@ def test_bounded_commands_keep_complete_suite_ownership() -> None:
     assert set(scripts) == set(ownership) == mutant_suites | {
         'model', 'columnDefaults', 'schemaChanges', 'queries', 'coverageStatements', 'coverageFeatures', 'frozen',
         'corpora', 'harness', 'observability', 'sample', 'upstream', 'parserLibrary', 'packages', 'documentation', 'theoremDependencies',
-        'surface', 'surfaceClaims', 'surfaceChecks', 'surfaceS6', 'surfaceSelect', 'surfaceProofCost', 'writers'}
+        'surface', 'surfaceAssertions', 'surfaceClaims', 'surfaceChecks', 'surfaceSchemaChecks',
+        'surfaceS6', 'surfaceAutomation', 'surfaceSelect', 'surfaceProofCost', 'writers'}
     for name, script in scripts.items():
         command = shlex.split(next(line for line in script.replace('\\\n', ' ').splitlines()
                                   if line.strip().startswith('timeout ')))

@@ -29,7 +29,8 @@ error, an unmodeled stop or an empty result does not establish it. Proof sketch:
 assertion and split the optional output. -/
 theorem Holds.inContext_iff {script : Script} {context : ExecutionContext}
     {query : script.isQuery = true} : Holds.inContext script context query ↔
-      ∃ output, script.outputIn context = some output ∧ output.hasRows = true := by
+      ∃ output, script.outputIn context = some output ∧ output.hasRows ((send script).firstPermits
+        context.clock context.index context.connection) = true := by
   unfold Holds.inContext
   cases script.outputIn context <;> simp
 
@@ -38,7 +39,9 @@ result, an error or an unmodeled stop), the real-context assertion does not hold
 Proof sketch: the observed output is unique, so its failing row test refutes the iff form. -/
 theorem Holds.inContext_not {script : Script} {context : ExecutionContext}
     {query : script.isQuery = true} {output : Output} (observed : script.outputIn context = some output)
-    (noRows : output.hasRows = false) : ¬ Holds.inContext script context query := by
+    (noRows : output.hasRows ((send script).firstPermits
+        context.clock context.index context.connection) = false) :
+    ¬ Holds.inContext script context query := by
   rw [Holds.inContext_iff]
   rintro ⟨seen, same, rows⟩
   rw [observed] at same
@@ -52,7 +55,7 @@ database ({name}`Script.outputOn_eq_outputIn`, {name}`Script.returnsResult_iff_o
 theorem Holds.inContext_observation_iff (script : Script) (db : Database) (query : script.isQuery = true) :
     Holds.inContext script db.raw.observationContext query ↔ Holds script db query := by
   rw [Holds.inContext_iff, Holds, Script.returnsResult_iff_outputOn query, ← Script.outputOn_eq_outputIn]
-  simp [Output.hasRows_iff_returnsResult]
+  simp [Output.hasRows_iff_returnsResult, Database.Raw.observationContext]
 
 /-- For every query, context and bundled database that has the database the context sees, the
 default assertion at the context equals {name}`Holds` on that database. The context's clock,

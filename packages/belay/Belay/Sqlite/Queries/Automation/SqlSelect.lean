@@ -1,5 +1,6 @@
 import Belay.Sqlite.Queries.Automation.SqlSelectLeaf
 import Belay.Sqlite.Queries.Automation.SqlSelectRules
+import Belay.Sqlite.Queries.Automation.SqlListed
 import Lean.Meta.Tactic.Subst
 
 set_option doc.verso true

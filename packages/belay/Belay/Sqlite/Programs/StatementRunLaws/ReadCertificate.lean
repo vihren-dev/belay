@@ -57,4 +57,20 @@ theorem ReadCertificate.step_keeps {certificate : ReadCertificate} {context : Re
   obtain ⟨names, runs⟩ := scan
   exact ⟨_, runs clock index parameters table present⟩
 
+/-- For every certificate, context, statement and connection on which the statement realizes
+the scan of the certificate, every table at the position of the certificate in the database of
+the connection, and every clock, index and values: the output of the step is not a permitted
+result ({name}`Output.isPermitted` is false). The scan gives a bag of rows only when the table
+is present, so the theorem needs the table. Proof sketch: substitute the scan. -/
+theorem ReadCertificate.listed {certificate : ReadCertificate} {context : ResolveContext}
+    {statement : Syntax.Statement} {connection : Connection} {table : Table}
+    (scan : certificate.Scans context statement connection)
+    (present : connection.state.database.table certificate.position = some table)
+    (clock : Option Clock) (index : Nat) (parameters : List Value) :
+    (runScriptStep context clock index connection statement parameters).output.isPermitted =
+      false := by
+  obtain ⟨names, runs⟩ := scan
+  rw [runs clock index parameters table present]
+  rfl
+
 end Belay.Sqlite

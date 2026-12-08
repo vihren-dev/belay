@@ -15,7 +15,10 @@
     "tests/valid_atoms_theorems_test.py",
     "tests/admitted_atoms_statement_theorems_test.py",
     "tests/model_bag_axioms_test.py",
-    "tests/model_bag_imports_test.py"
+    "tests/model_bag_imports_test.py",
+    "tests/model_certificate_imports_test.py",
+    "tests/model_finder_imports_test.py",
+    "tests/model_run_imports_test.py"
   ],
   "columnDefaults": [
     "tests/column_default_resolution_test.py",
@@ -48,7 +51,8 @@
     "tests/conformance_query_sources_test.py",
     "tests/conformance_insert_queries_test.py",
     "tests/conformance_group_values_test.py",
-    "tests/conformance_expression_grouping_test.py"
+    "tests/conformance_expression_grouping_test.py",
+    "tests/conformance_permitted_results_test.py"
   ],
   "coverageStatements": [
     "tests/conformance_query_coverage_test.py"
@@ -129,7 +133,8 @@
     "tests/conformance_locked_corpora_test.py"
   ],
   "packages": [
-    "tests/lean_packages_test.py"
+    "tests/lean_packages_test.py",
+    "tests/test_model_ownership.py"
   ],
   "documentation": [
     "tests/test_public_doc_inventory.py"
@@ -171,8 +176,6 @@
     "tests/surface_application_syntax_test.py"
   ],
   "surface": [
-    "tests/surface_assertions_test.py",
-    "tests/surface_assertion_examples_test.py",
     "tests/success_theorems_test.py",
     "tests/surface_parameters_test.py",
     "tests/surface_sql_files_test.py",
@@ -199,17 +202,18 @@
     "tests/surface_sql_doc_blocks_test.py",
     "tests/surface_foreign_key_atoms_test.py",
     "tests/surface_rebuild_affinity_test.py",
-    "tests/surface_parser_link_test.py", "tests/surface_root_package_test.py"
+    "tests/surface_parser_link_test.py",
+    "tests/surface_root_package_test.py"
+  ],
+  "surfaceAssertions": [
+    "tests/surface_assertions_test.py",
+    "tests/surface_assertion_examples_test.py"
   ],
   "surfaceChecks": [
     "tests/surface_check_command_test.py",
     "tests/surface_check_readable_test.py",
     "tests/surface_check_default_budget_test.py",
-    "tests/surface_check_real_schemas_test.py",
-    "tests/surface_check_consumer_size_test.py",
     "tests/surface_check_screen_test.py",
-    "tests/surface_check_run_schemas_test.py",
-    "tests/surface_check_schema_note_test.py",
     "tests/surface_search_test.py",
     "tests/surface_sampling_test.py",
     "tests/surface_counterexample_test.py",
@@ -221,24 +225,34 @@
     "tests/surface_editor_rebuild_test.py",
     "tests/surface_split_by_age_test.py"
   ],
+  "surfaceSchemaChecks": [
+    "tests/surface_check_real_schemas_test.py",
+    "tests/surface_check_consumer_size_test.py",
+    "tests/surface_check_run_schemas_test.py",
+    "tests/surface_check_schema_note_test.py"
+  ],
   "surfaceS6": [
+    "tests/surface_rebuild_test.py",
     "tests/surface_s6_check_programs_test.py",
     "tests/surface_s6_automation_test.py",
     "tests/surface_s6_check_editor_test.py",
     "tests/surface_s6_not_blocked_test.py",
     "tests/surface_s6_rules_test.py",
     "tests/surface_s6_auto_editor_test.py",
-    "tests/surface_s6_foundations_test.py",
+    "tests/surface_s6_foundations_test.py"
+  ],
+  "surfaceAutomation": [
     "tests/surface_automatic_editor_test.py",
     "tests/surface_automatic_test.py",
     "tests/surface_sql_check_test.py",
     "tests/surface_derived_column_test.py",
     "tests/surface_schema_script_test.py",
-    "tests/surface_rebuild_test.py",
     "tests/surface_sql_check_roots_test.py",
     "tests/surface_automatic_cancel_test.py"
   ],
   "surfaceSelect": [
+    "tests/surface_permitted_results_test.py",
+    "tests/surface_select_aggregate_test.py",
     "tests/surface_select_automation_test.py",
     "tests/surface_select_procedure_test.py",
     "tests/surface_select_rules_test.py",

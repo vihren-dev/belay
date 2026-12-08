@@ -52,7 +52,7 @@ theorem amount_run (db : Database) (schema : db.HasCatalog shop) (outer : List V
     (Resolved.Query.sourceAfter_first _ db.raw none amountQuery 1 _ outer rfl (orders_present db schema)) rfl plain
     (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet []) row expression
       (by simpa using List.all_eq_true.mp plain expression member))
-    (by simp [Resolved.Query.fails, amountQuery]) (by simp [Resolved.Query.distinctCertain, amountQuery])
+    (by simp [Resolved.Query.fails, amountQuery]) (by simp [Resolved.Query.distinctRecordsCertain, amountQuery])
   have width := Resolved.outerCells_length 2 outer
   have outerTwo : amountQuery.outer = 2 := rfl
   have source : Resolved.sourceRows { shape := SelectJoinCases.ordersShape, rows := db.raw.rows.getD 1 [] } =
@@ -128,7 +128,9 @@ theorem scalar_amounts (db : Database) (env : Env) (schema : db.HasCatalog shop)
       · rfl
       · simp [Resolved.Expr.evaluate, Resolved.EvalContext.statement_one, certain row member,
           (amount_run db schema row).2.1])
-    (by simp [Resolved.Query.fails, amountsQuery]) (by simp [Resolved.Query.distinctCertain, amountsQuery])]
+    (Resolved.Query.overflowOutcome_of_sumFree rfl _)
+    (by simp [Resolved.Query.distinctRecordsCertain, amountsQuery])
+    (Resolved.Query.permittedOn_of_plain rfl rfl)]
   intro _ member result arranged
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   rw [Resolved.filtered_of_filter_none _ rfl] at perm

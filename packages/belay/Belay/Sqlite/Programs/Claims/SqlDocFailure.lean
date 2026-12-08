@@ -19,7 +19,7 @@ open Belay.Sqlite.Model Translation
 def firstStop? (outputs : List Output) : Option Nat :=
   outputs.findIdx? fun
     | .error _ | .unmodeled _ => true
-    | .rows _ | .done _ | .oneOf _ => false
+    | .rows _ | .done _ | .oneOf _ | .permitted _ => false
 
 /-- Explain the output at the position of the script: the message of the failed statement for the
 connection that the earlier statements leave, with the values of the statement and the clock of the
@@ -40,6 +40,6 @@ def explainStop (bytes : ByteArray) (database : Database) (environment : Env)
   | some (.unmodeled reason) =>
     let diagnostic := endedDiagnostic connection item (clockHint reason)
     some (.outsideModel diagnostic)
-  | some (.rows _) | some (.done _) | some (.oneOf _) | none => none
+  | some (.rows _) | some (.done _) | some (.oneOf _) | some (.permitted _) | none => none
 
 end Belay.Sqlite.SqlDoc

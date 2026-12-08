@@ -4,6 +4,12 @@ import Belay.Sqlite.Model.Bags.WindowResultsLaws
 import Belay.Sqlite.Model.Bags.Canonical
 import Belay.Sqlite.Model.Bags.Permits
 import Belay.Sqlite.Model.Bags.ForallArrange
+import Belay.Sqlite.Model.Bags.ChoiceSamples
+import Belay.Sqlite.Model.Bags.GroupByLaws
+import Belay.Sqlite.Model.Bags.NDOrder
+import Belay.Sqlite.Model.Bags.Traverse
+import Belay.Sqlite.Model.Bags.FilterMap
+import Belay.Sqlite.Model.Bags.WindowLists
 
 set_option doc.verso true
 
@@ -108,3 +114,47 @@ example : ∀ l, (Bag.ofList [1, 2, 3]).arrange l → l.length = 3 := by decide 
 example : ¬ ∀ l, (Bag.ofList [1, 2]).arrange l → l = [1, 2] := by decide +kernel
 example : ∀ l, Ranked.arrange [Bag.ofList [1, 2], Bag.ofList [3]] l → l.getLast? = some 3 := by
   decide +kernel
+
+/-! ## Joins, groups, one choice for each row, and certain results -/
+
+example : (Bag.ofList [1, 2]).flatMap (fun a => Bag.ofList [a, a + 10]) =
+    Bag.ofList [12, 1, 11, 2] := by
+  decide +kernel
+
+/-- Equality of the last digit is an equivalence, so it can group rows. -/
+theorem sameDigit_equivalence : Equivalence fun a b => sameDigit a b = true where
+  refl _ := by simp [sameDigit]
+  symm h := by simp only [sameDigit, beq_iff_eq] at h ⊢; exact h.symm
+  trans h₁ h₂ := by simp only [sameDigit, beq_iff_eq] at h₁ h₂ ⊢; exact h₁.trans h₂
+
+example : Bag.groupBy sameDigit sameDigit_equivalence (Bag.ofList [1, 2, 11]) =
+    Bag.ofList [Bag.ofList [2], Bag.ofList [11, 1]] := by
+  decide +kernel
+
+example : (Bag.ofList [1, 2]).traverse (fun a b => b = a ∨ b = a + 10) (Bag.ofList [12, 1]) := by
+  have h := Bag.traverse_sample (fun a b => b = a ∨ b = a + 10)
+    ((Bag.mapM_apply _ [1, 2] [1, 12]).mpr ⟨[(1, 1), (2, 12)], rfl, rfl, by decide⟩)
+  rwa [(by decide +kernel : Bag.ofList [1, 12] = Bag.ofList [12, 1])] at h
+
+example : ND.Certain ((Bag.ofList [3, 1, 2]).aggregate List.length) :=
+  ⟨_, Bag.aggregate_of_perm _ (fun _ _ p => p.length_eq) _⟩
+
+example : (Bag.ofList [1, 2]).take 1 ≤ fun c => c.card = 1 := fun c h => by
+  rw [Bag.take_iff] at h
+  simpa using h.2
+
+example : (Bag.ofList [2, 1]).take 1 (Bag.ofList [2]) := Bag.take_sample 1 [2, 1]
+
+/-! ## A map that drops rows, and the window over arranged tie groups -/
+
+example : Bag.filterMap (fun n => if n = 0 then none else some (n + 1)) (Bag.ofList [0, 1, 2]) =
+    Bag.ofList [3, 2] := by
+  decide +kernel
+
+-- HAVING keeps the records that are present.
+example : Bag.filterMap id (Bag.ofList [some 1, none, some 2]) = Bag.ofList [2, 1] := by
+  decide +kernel
+
+-- OFFSET 1 and LIMIT 2 over the arranged tie groups `[1, 2]` and `[3, 4]`.
+example : Ranked.windowLists 1 (some 2) [[1, 2], [3, 4]] = [[2], [3]] := by decide +kernel
+example : Ranked.windowLists 1 (some 2) [[2, 1], [4, 3]] = [[1], [4]] := by decide +kernel

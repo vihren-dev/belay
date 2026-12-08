@@ -1,0 +1,77 @@
+{
+  "caller": "claude",
+  "commit": "5b56a6304a1c7fb34108f3af4e3a907fa425733c",
+  "date": "2026-12-02T07:57:21+00:00",
+  "exit": 1,
+  "files": [
+    "docs/development/lean-simplification-goal.md",
+    "docs/records/adr-0035-slice-2-changed-claims.md",
+    "plans/20261130-composable-bag-results.status.md",
+    "reviews/20261202T075134Z-f888a6a5/resolution-1-20261202T075226Z.json",
+    "reviews/20261202T075134Z-f888a6a5/resolution-2-20261202T075226Z.json",
+    "reviews/20261202T075134Z-f888a6a5/resolution-3-20261202T075227Z.json",
+    "reviews/20261202T075134Z-f888a6a5/resolution-4-20261202T075227Z.json",
+    "reviews/20261202T075134Z-f888a6a5/resolution-5-20261202T075228Z.json",
+    "reviews/20261202T075134Z-f888a6a5/resolution-6-20261202T075229Z.json",
+    "reviews/20261202T075134Z-f888a6a5/resolution-7-20261202T075229Z.json"
+  ],
+  "findings": [
+    {
+      "id": "20261202T075721Z-5b56a630#1",
+      "line": 160,
+      "path": "docs/development/lean-simplification-goal.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The milestone gives no retention verdict for the other 19 groups, although the scoring rule requires unverified retention to be recorded as unknown. Fix: Mark those groups unknown with zero points pending verification, including essential groups S01 and S02."
+    },
+    {
+      "id": "20261202T075721Z-5b56a630#2",
+      "line": 13,
+      "path": "docs/records/adr-0035-slice-2-changed-claims.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "“Those two premises” refers to lack of coverage and readiness different from `noneFails`, either of which makes `permittedOn = none` possible regardless of listability. Fix: State explicitly that `permittedOn = none` implies listability when `coveredWith` is true and readiness equals `noneFails`."
+    },
+    {
+      "id": "20261202T075721Z-5b56a630#3",
+      "line": 177,
+      "path": "docs/records/adr-0035-slice-2-changed-claims.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The M08 verdict says “instances intact,” but the same row says the comparison did not establish whether the stronger premise affects any pre-existing claim or corpus case. Fix: Limit the intact verdict to the three named Lean files and mark the effect on other instances unverified."
+    },
+    {
+      "id": "20261202T075721Z-5b56a630#4",
+      "line": 193,
+      "path": "docs/records/adr-0035-slice-2-changed-claims.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The record and status say D13 names 11 groups, but its table names 12, including a separate S02 row that reports no loss found under rule (p2). Fix: Describe the 11 in both documents as the groups D13 predicts will score zero or remain unknown under (p2)."
+    }
+  ],
+  "id": "20261202T075721Z-5b56a630",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

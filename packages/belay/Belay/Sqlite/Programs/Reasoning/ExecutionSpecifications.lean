@@ -45,7 +45,10 @@ theorem check_query (script : Script) (one : script.statements.length = 1)
       | .ended _ => False
       | .continued actual connection others =>
         ∀ found ∈ (RunStep.continued actual connection others).executions, ∀ selected,
-          OutputChoice found.output selected → post (queryResult selected) (state.next selected found.next) := by
+          OutputChoice
+              (runScriptPermits runContext state.clock state.index state.connection statement
+                  values) found.output selected →
+            post (queryResult selected) (state.next selected found.next) := by
   unfold query
   generalize selected : script.statements[0] = entry
   rcases entry with ⟨statement, values⟩

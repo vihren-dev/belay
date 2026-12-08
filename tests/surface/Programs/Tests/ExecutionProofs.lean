@@ -74,7 +74,7 @@ def rawStops : Sql Unit :=
   let (statement, values) := (sql r"SELECT x FROM t LIMIT 1").statements[0]
   .exec statement values fun output => match output with
     | .oneOf _ => (send (sql r"SELECT random()")).map fun _ => ()
-    | .done _ | .rows _ | .error _ | .unmodeled _ => .pure ()
+    | .done _ | .rows _ | .error _ | .unmodeled _ | .permitted _ => .pure ()
 
 /-- Concrete rows obligations cannot replace the raw continuation obligation. -/
 theorem raw_is_required : ¬ rawStops.check (fun _ _ => True) initial := by decide +kernel

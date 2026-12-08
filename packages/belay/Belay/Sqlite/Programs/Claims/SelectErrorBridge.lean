@@ -10,19 +10,21 @@ namespace Belay.Sqlite
 
 open Belay.Sqlite.Model
 
-/-- For every output that is rows, an error or a choice of at least two results, and every property
-{lit}`E` of a result code: each output that may be selected from it has a {name}`queryResult` that is
-an error with a code that satisfies {lit}`E`, exactly when the output is such an error
-({name}`Output.returnsError`). A result, also an empty one, is no error. Proof sketch: by the three
-shapes. -/
-theorem OutputChoice.forall_queryError_iff {actual : Output}
+/-- For every output that is rows, an error, a choice of at least two results or a permitted
+result, and every property {lit}`E` of a result code: each output that may be selected from it has
+a {name}`queryResult` that is an error with a code that satisfies {lit}`E`, exactly when the output
+is such an error ({name}`Output.returnsError`). A result, also an empty one, is no error, and a
+permitted result is a successful result. Proof sketch: by the four shapes. -/
+theorem OutputChoice.forall_queryError_iff {permits : Bags.Ranked (List Value) → Prop}
+    {actual : Output}
     (shape : (∃ rows, actual = .rows rows) ∨ (∃ code, actual = .error code) ∨
-      ∃ first second rest, actual = .oneOf (first :: second :: rest))
+      (∃ first second rest, actual = .oneOf (first :: second :: rest)) ∨
+      ∃ sample, actual = .permitted sample)
     (property : Nat → Prop) :
-    (∀ selected, OutputChoice actual selected →
+    (∀ selected, OutputChoice permits actual selected →
       match queryResult selected with | .ok _ => False | .error code => property code) ↔
     actual.returnsError property := by
-  rcases shape with ⟨rows, rfl⟩ | ⟨code, rfl⟩ | ⟨first, second, rest, rfl⟩
+  rcases shape with ⟨rows, rfl⟩ | ⟨code, rfl⟩ | ⟨first, second, rest, rfl⟩ | ⟨sample, rfl⟩
   · simp only [Output.returnsError, iff_false]
     exact fun each => each _ (OutputChoice.actual _)
   · constructor
@@ -30,7 +32,8 @@ theorem OutputChoice.forall_queryError_iff {actual : Output}
     · rintro holds selected (rfl | absurd)
       · exact holds
       · exact absurd.elim
-  · simp only [Output.returnsError, iff_false]
+  all_goals
+    simp only [Output.returnsError, iff_false]
     exact fun each => each _ (OutputChoice.actual _)
 
 /-- For every script of one SELECT, context and property {lit}`E` of a result code: the program

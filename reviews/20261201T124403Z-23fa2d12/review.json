@@ -1,0 +1,82 @@
+{
+  "caller": "claude",
+  "commit": "23fa2d1219a9dc58ea01bfd2a69f658fee1e6369",
+  "date": "2026-12-01T12:44:03+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay/Belay/Sqlite/Programs/StatementRunLaws/ReadCertificate.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Claims/QueryOutputCases.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/PermittedCheck.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/ReadinessExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/ScriptRun.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/OverflowOutcome.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/ReadinessLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/PermittedOutput.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/QueryReadiness.lean",
+    "reviews/20261201T123822Z-09039bde/resolution-1-20261201T124258Z.json",
+    "reviews/20261201T123822Z-09039bde/resolution-10-20261201T124303Z.json",
+    "reviews/20261201T123822Z-09039bde/resolution-11-20261201T124305Z.json",
+    "reviews/20261201T123822Z-09039bde/resolution-12-20261201T124304Z.json",
+    "reviews/20261201T123822Z-09039bde/resolution-2-20261201T124259Z.json",
+    "reviews/20261201T123822Z-09039bde/resolution-3-20261201T124259Z.json",
+    "reviews/20261201T123822Z-09039bde/resolution-4-20261201T124300Z.json",
+    "reviews/20261201T123822Z-09039bde/resolution-5-20261201T124301Z.json",
+    "reviews/20261201T123822Z-09039bde/resolution-6-20261201T124301Z.json",
+    "reviews/20261201T123822Z-09039bde/resolution-7-20261201T124302Z.json",
+    "reviews/20261201T123822Z-09039bde/resolution-8-20261201T124302Z.json",
+    "reviews/20261201T123822Z-09039bde/resolution-9-20261201T124303Z.json",
+    "reviews/20261201T123822Z-09039bde/review.json",
+    "tests/model_bag_axioms_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261201T124403Z-23fa2d12#1",
+      "line": 140,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/ReadinessExamples.lean",
+      "rule": "R11",
+      "severity": "must",
+      "text": "The overflow example passes under the old `runScriptPermits` rule because both versions reject every ranked result for an error output, leaving the narrowing for `Output.permitted` untested. Fix: prove that the existing `group_concat` step rejects the canonical result containing `a,a`, which the old rule accepts."
+    },
+    {
+      "id": "20261201T124403Z-23fa2d12#2",
+      "line": 79,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/OverflowOutcome.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The restatement of `Aggregate.fails_of_exit` omits the cases where both implications hold vacuously. Fix: state that when `overflowExit` returns `some .sometimes` or `none`, the theorem places no condition on whether the chosen arrangement fails."
+    },
+    {
+      "id": "20261201T124403Z-23fa2d12#3",
+      "line": 9,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/OverflowOutcome.lean",
+      "rule": "R9",
+      "severity": "must",
+      "text": "The module docstring says the test decides whether overflow depends on the certificate, but `overflowOutcome` also returns `none` when a `SUM` input has an out-of-range integer weight and the test cannot decide. Fix: state that `some true` and `some false` establish overflow and its absence for every valid certificate, while `none` gives no conclusion."
+    }
+  ],
+  "id": "20261201T124403Z-23fa2d12",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

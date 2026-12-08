@@ -6,15 +6,16 @@ set_option doc.verso true
 namespace Belay.Sqlite
 open Model
 
-/-- A chosen output of a continuing step also continues: a concrete alternative is rows.
+/-- For every predicate of permitted results, a chosen output of a continuing step also
+continues: a concrete alternative or a permitted result is rows.
 Proof sketch: raw choices use the premise; concrete choices reduce to rows. -/
-private theorem choice_continues {actual selected : Output} (choice : OutputChoice actual selected)
+private theorem choice_continues {permits : Bags.Ranked (List Value) → Prop}
+    {actual selected : Output}
+    (choice : OutputChoice permits actual selected)
     (continued : actual.endsRun = false) : selected.endsRun = false := by
   rcases choice with rfl | concrete
   · exact continued
-  · cases actual <;> simp only at concrete
-    obtain ⟨rows, _, rfl⟩ := concrete
-    rfl
+  · cases actual <;> simp only at concrete <;> obtain ⟨rows, _, rfl⟩ := concrete <;> rfl
 
 /-- For every stopped prefix branch and continuation annotation, projecting the bound
 program's prefix gives exactly the prefix's projection. The continuation contributes

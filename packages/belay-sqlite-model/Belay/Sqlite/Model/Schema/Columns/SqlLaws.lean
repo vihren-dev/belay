@@ -3,6 +3,7 @@ import Belay.Sqlite.Model.Queries.Evaluation.QueryPlainLaws
 import Belay.Sqlite.Model.Shared.Resolved.StatementCatalog
 import Belay.Sqlite.Model.Schema.Columns.ReadDefaults
 import Belay.Sqlite.Model.Schema.Dispatch.StatementCounterReads
+import Belay.Sqlite.Model.Schema.Dispatch.SumFreeOverflow
 
 set_option doc.verso true
 
@@ -19,21 +20,23 @@ def SchemaOnly (script : List Resolved.Statement) : Prop :=
 cells that read the clock), UPDATE or DELETE, no DROP TABLE deletes rows for foreign keys, and
 no query has a fallible call (a JSON call or
 a function that can fail) in its expressions ({name}`Resolved.Query.expressions`,
-{name}`Resolved.Expr.isFallibleCall` at any depth) or a {lit}`json_each`
-source. This is a syntax guard, not a success claim; the empty script satisfies it. Each
-statement:
+{name}`Resolved.Expr.isFallibleCall` at any depth), a {lit}`json_each`
+source or a {lit}`SUM` call. This is a syntax guard, not a success claim; the empty script
+satisfies it.
+Each statement:
 * is not a write ({name}`Resolved.Statement.Kind.write`),
 * if it is a DROP, checks no foreign keys, and
 * if it is a query, has no subqueries, no {lit}`DISTINCT`, no fallible call, no
   {lit}`json_each` source, no compound terms ({name}`Resolved.Query.compound`) and no call of a
-  counter function ({name}`Resolved.Statement.counterReads` is empty). -/
+  counter function ({name}`Resolved.Statement.counterReads` is empty), and calls no {lit}`SUM`
+  ({name}`Resolved.Query.sumFree`), the one aggregate call that can overflow. -/
 def NoWrites (script : List Resolved.Statement) : Prop :=
   ∀ statement ∈ script, statement.kind ≠ .write ∧
     (∀ positions keys, statement = .drop positions keys → keys = none) ∧
     ∀ query subqueries, statement = .query query subqueries →
     subqueries = [] ∧ query.distinct = none ∧ query.expressions.all (!·.any Resolved.Expr.isFallibleCall) = true ∧
       query.sources.all (!·.source.isEach) = true ∧ query.compound = none ∧
-      (Resolved.Statement.query query subqueries).counterReads = []
+      (Resolved.Statement.query query subqueries).counterReads = [] ∧ query.sumFree = true
 
 /-- Each definition in the script is one that the model describes: each ADD COLUMN has a time
 default ({name}`CatalogColumn.clockDefault`) or a successful {name}`readDefaultValue` result,

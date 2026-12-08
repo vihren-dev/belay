@@ -2,6 +2,7 @@ import Belay.Sqlite.Model.Shared.Execution.SqlState
 import Belay.Sqlite.Model.Schema.Columns.RowDelete
 import Belay.Sqlite.Model.Schema.Writes.InsertSelectRun
 import Belay.Sqlite.Model.Schema.Dispatch.StatementCounterReads
+import Belay.Sqlite.Model.Schema.Dispatch.QueryReadiness
 
 set_option doc.verso true
 
@@ -20,19 +21,20 @@ database that the statement reached: the rows before the failing row of an INSER
 clauses or algorithms, and the input database for every other error. The support check:
 a plain UPDATE with a successful final write passes {name}`LiteralData.updateKeysOrderIndependent`,
 INSERT and UPDATE pass the data domain of the table, every write and query the JSON
-checks of {lit}`JsonReady`, no expression cell of INSERT may fail ({name}`Resolved.cellsReady`), and a
-statement's subqueries have no fallible call ({name}`Resolved.subqueriesPlain`), because SQLite may
-evaluate a subquery for rows that the model does not reach, except the terms of a compound query
-({name}`Resolved.Query.nestedSubqueries`), whose run describes their failures; a position without a table passes and fails during execution
-instead. ADD COLUMN must have modeled default readback, a model restriction, because SQLite
-accepts such statements. CREATE TABLE passes, as its table has no rows to violate a
-constraint (ADR 0014, slice 4), and so do CREATE INDEX, RENAME and the other statement forms. A write
-that checks foreign keys (ADR 0018, D4) has the effect of its keys ({name}`insertKeys`,
-{name}`updateKeys`, {name}`deleteKeys`, {name}`dropKeys`) and passes the support check when the
-plain write and the keys both pass it ({name}`StatementRun.withKeys`). A write with trigger
-programs (ADR 0018, D5) runs row by row in the same way, with foreign keys on or off. A query reads the
-sources of the initial origin from the optional {lit}`initial` database of a two-state observation
-({name}`Resolved.Query.source`); a write ignores it. -/
+checks of {lit}`JsonReady`, a query the readiness check ({name}`Resolved.Query.readyWith`), no
+expression cell of INSERT may fail ({name}`Resolved.cellsReady`), and a statement's subqueries have
+no fallible call ({name}`Resolved.subqueriesPlain`), because SQLite may evaluate a subquery for rows
+that the model does not reach, except the terms of a compound query
+({name}`Resolved.Query.nestedSubqueries`), whose run describes their failures; a position without a
+table passes and fails during execution instead. ADD COLUMN must have modeled default readback, a
+model restriction, because SQLite accepts such statements. CREATE TABLE passes, as its table has no
+rows to violate a constraint (ADR 0014, slice 4), and so do CREATE INDEX, RENAME and the other
+statement forms. A write that checks foreign keys (ADR 0018, D4) has the effect of its keys
+({name}`insertKeys`, {name}`updateKeys`, {name}`deleteKeys`, {name}`dropKeys`) and passes the
+support check when the plain write and the keys both pass it ({name}`StatementRun.withKeys`). A
+write with trigger programs (ADR 0018, D5) runs row by row in the same way, with foreign keys on or
+off. A query reads the sources of the initial origin from the optional {lit}`initial` database of a
+two-state observation ({name}`Resolved.Query.source`); a write ignores it. -/
 def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (statement : Resolved.Statement) (database : Database)
     (initial : Option Database := none) : StatementRun :=
   match statement with
@@ -94,7 +96,8 @@ def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (
   | .query query subqueries =>
     let ran := query.runOn clock counters parameters database subqueries initial
     { effect := queryEffect database ran,
-      ready := Resolved.subqueriesPlain (query.nestedSubqueries subqueries) && ran.all fun (source, run) => source.fault != .may && run.fault != .may }
+      ready := query.readyWith subqueries
+        (Resolved.statementContext clock counters parameters database subqueries initial) ran }
   | .createTable .. => { effect := step clock counters parameters statement database, ready := true }
   | .addColumn _ column _ =>
     { effect := step clock counters parameters statement database,

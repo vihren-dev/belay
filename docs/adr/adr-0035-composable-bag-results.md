@@ -1,6 +1,7 @@
 # ADR 0035: Query meaning composed over bags
 
-Date: 2026-11-29. Status: ACCEPTED by the owner on 2026-11-30.
+Date: 2026-11-29. Status: ACCEPTED by the owner on 2026-11-30. The second amendment of D9, of
+2026-12-04, awaits the owner's acceptance.
 Audience: designers and reviewers.
 Changed 2026-11-30 after the owner's decisions of that day (Owner decisions), the reviews of
 the commits and one external review: the ADR decides contracts and leaves the analysed rule of
@@ -276,13 +277,17 @@ The module stays pure: its files import only the Lean core library and other fil
   - `Bag.flatMap : (α → Bag β) → Bag α → Bag β`, for joins.
   - `Bag.traverse : (α → ND β) → Bag α → ND (Bag β)`: an independent choice for each row, for
     example a pick for each group.
-  - `Bag.groupBy : (α → α → Bool) → Bag α → Bag (Bag α)`: the non-empty groups of a bag under
-    an equivalence that the caller gives, the bag form of `groups`
-    (`M/Queries/Evaluation/QueryEval.lean`). A group has no key: a reader of the grouping values
-    reads them on a row of the group (P6). Its laws need an equivalence; the comparison of the
-    grouping terms under their collations is one.
+  - `Bag.groupBy`, of a relation `same : α → α → Bool` and a proof that `same` is an
+    equivalence, from `Bag α` to `Bag (Bag α)`: the non-empty groups of a bag, the bag form of
+    `groups` (`M/Queries/Evaluation/QueryEval.lean`). The definition needs the proof (corrected
+    in slice 1): a function on bags gives one value for each arrangement of the rows, and without
+    the proof the groups can depend on the arrangement. A group has no key: a reader of the grouping
+    values reads them on a row of the group (P6). The comparison of the grouping terms under their
+    collations is an equivalence.
   - `Bag.pick : Bag α → ND α` (one member) and emptiness, if a proof needs them as names (owner
     decision 5).
+  - `Bag.filterMap : (α → Option β) → Bag α → Bag β` (planned for slice 2), for a step that keeps a
+    part of its input and changes the kept members.
 - **Relations on `ND`.** `ND.Certain m := ∃ a, m = pure a`; inclusion
   `m₁ ≤ m₂ := ∀ a, m₁ a → m₂ a` with a monotonic `bind`; and sample lemmas: a result of `m` and
   of `f a` give a result of `m >>= f`, and each choice step permits the result of its list
@@ -419,6 +424,10 @@ The flags `firstCertain`, `rowsCertain`, `Query.windowCertain`, `certainCut`,
 query path, and `sourceCertain` stops removing the source rows of a derived source, each in its
 slice and only for the queries that the meaning covers at that slice
 (D11). Each becomes the certainty test of its step (D4), which selects the output form (D9).
+The test of DISTINCT compares the records of a class, where `Query.distinctCertain` compared only
+their output rows: the step works on records, and the kept member brings its sort values to the
+ORDER BY step (D4, Records). Slice 2 replaces `Query.distinctCertain` by this test,
+`Query.distinctRecordsCertain`, in the evaluator and in each law that names it.
 `EvalContext.Quiet` (`M/Queries/Evaluation/ExprFault.lean`) and `EvalContext.QuietAt`
 (`M/Queries/Evaluation/QueryPlainLaws.lean`) lose their two certainty conjuncts together.
 "Certain" in a proof is the proposition `ND.Certain`.
@@ -456,9 +465,15 @@ subquery (`Query.subqueryRun`), stays unmodeled. The bag module gets no error ty
 database and a context: *none fails*, *each fails with the error `e`*, or *refused*. Its law:
 when it answers that none fails, no valid certificate fails; when it gives `e`, each valid
 certificate fails, and `e` is the error of each. It may refuse a query of the first two cases.
-This ADR fixes no algorithm: the slice that integrates a step extends the check and proves the
-law. The present code decides each failure from the sample order only, so the check must treat
-these cases as dependent on a choice until a law shows the opposite:
+The check is one definition. It also gets the optional initial database that `runStatement` gives to
+`query.runOn` for the rows of `before.t`; `Resolved.Query.described` uses the default of `runOn`, no
+initial database. It replaces the formula that `runStatement`
+(`M/Schema/Dispatch/StatementStep.lean`) and `Resolved.Query.described`
+(`M/Schema/Dispatch/QueryOutputFacts.lean`) each write today, and `Connection.SelectReady`
+(`M/Schema/Dispatch/SelectExecutionRule.lean`) gets a field for its answer. This ADR fixes no
+algorithm: the slice that integrates a step extends the check and proves the law. The present code
+decides each failure from the sample order only, so the check must treat these cases as dependent on
+a choice until a law shows the opposite:
 
 - **Rows that a choice selects.** A failing call over rows that an earlier choice selects, for
   example a `sum` over a group of a derived source with a window. `Query.mayFail` reads
@@ -583,7 +598,10 @@ database with this schema, the result is permitted") needs a proof with the laws
   sibling file, so no file of laws imports a finder.
 - **Dispatch.** `Aggregate.eval` and `Aggregate.fails` (`M/Queries/Evaluation/QueryEval.lean`)
   and `Aggregate.decidingRow` (`GroupRow.lean`) are each one `match` over all aggregates. The end
-  property: each arm calls one definition of the step's files and has no logic of the choice.
+  property: one definition gives the value of each arm. The evaluator keeps the definition, and
+  the run of the step of a call is the evaluator by definition (the field `stepWith` of
+  `callStep` in `Queries/Steps/CallSteps.lean`), so the step files add no second logic of the
+  choice.
   The arrangement of each call (D2) is an argument of `Aggregate.eval`, because one list feeds
   all calls of a group today. The review of slice 2 checks it; no permanent reviewer rule is
   added.
@@ -599,27 +617,55 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
 - **The listed forms stay where a listing exists today.** `Output.rows` and `Output.oneOf` come
   from `Output.ofResults` of `Query.possibleResults`, without a change of their definitions, when
   the query is *listable*: the certainty test (D4) of each step that chooses holds, except the
-  outermost window and tie groups. A test may be conservative, so a query whose result depends
-  on no choice can be not listable (D13, kind ii). Then the inputs of the window are certain,
-  and the listing law holds:
-  `listable → (r ∈ possibleResults ↔ ∃ r', meaning r' ∧ r'.canon = r)`, from the theorems of D1,
-  the certainty laws of D4 and `mem_windowResults`.
+  outermost window and tie groups. A query whose bound `LIMIT` is 0 is also listable on each
+  source rows: its window takes no row, so each choice gives the empty result
+  (`Query.windowEmpty` in `Query.listableOn`, owner review of 2026-12-01). Over a database, a
+  query is listable only when the lookup of its source rows succeeds (`Query.listable`). A
+  test may be conservative, so a query whose result depends on no choice can be not listable
+  (D13, kind ii). For a listable query the inputs of the window are certain or the window is
+  empty, and the listing law holds for a query that is not compound and has no derived
+  source. The law is about the query `bound` that `Query.bindWindow` gives with the values of
+  the context, because `possibleResults` reads only a literal window:
+  `listable → (r ∈ bound.possibleResults ↔ ∃ r', meaning r' ∧ r'.canon = r)`
+  (`Query.mem_possibleResults_iff_meaning`), from the theorems of D1, the certainty laws of D4
+  and `mem_windowResults`.
 - **A new form for the other queries.** `Output.permitted (result : Ranked (List Value))`: one
   permitted result, the canonical form of the run with the default certificate; the meaning
   gives the others. Only a query that the meaning covers at that slice gets this form (D11).
-- **Claims on outputs** (`M/Programs/Claims/QueryOutputs.lean` and `OutputPermits.lean`).
-  - `Output.returnsResult`, `Output.hasRows` and `Output.hasNoRows` are universal over the
-    results of an output, so they are false on `Output.permitted`, as on `Output.unmodeled`. A
-    universal claim about such a query is proved over the meaning.
-  - `Output.Permits (.permitted r) list` is `r.arrange list`: the sample is a permitted result,
-    so this existential reading is sound.
-  - `Output.Equivalent` relates `Output.permitted` to no output, also not to itself, because two
-    queries with different meanings can have the same sample. `Output.equivalent_equivalence`
-    becomes symmetry, transitivity, and reflexivity on each other output. At this revision only
-    `M/Programs/Claims/OutputPermits*.lean` use `Output.Equivalent`. The equivalence of programs
-    (`Sql.EquivAt`, `packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionEquivalence.lean`)
-    is the equality of the profiles of their branches (`observationProfile`), so it stays
-    reflexive, symmetric and transitive under both rules below.
+- **Claims on outputs.** Amendment accepted by the owner on 2026-12-02. Slice 2 implements this
+  amendment to replace its first rule, which refused universal claims at a permitted output.
+  A second amendment of 2026-12-04 follows an external review of slice 2 and awaits the owner's
+  acceptance: the sample is a direct obligation of a claim at a permitted output, and compiled
+  code tests the claims with three-valued tests.
+  - The primitive `Output.returnsResult` takes the statement's predicate of permitted canonical
+    ranked results. At `.permitted sample`, a property holds exactly when it holds for the
+    sample and for each result the predicate permits. Thus no claim holds vacuously for an
+    empty predicate, and row presence excludes row absence for each predicate. On a ready
+    query, D1 proves that the predicate permits the sample, so the two conditions agree with
+    the universal condition alone (`Output.returnsResult_permitted_iff`). At `.rows` it
+    holds for the given result. At `.oneOf` the list must be nonempty and each member must
+    satisfy the property. At a completion, error or unmodeled output it is false.
+  - Row presence, row absence, bag, row and list claims apply this primitive to their respective
+    properties. The kernel can decide a query result claim on listed outputs with `decide` or
+    `decide +kernel`. The instance uses classical decision only at `Output.permitted`.
+    Compiled code cannot call this instance. It uses the tests `Run.testResult`, `Holds.test`,
+    `Empty.test` and `Fails.test`, which give `holds`, `fails` or `undecided` with a proof for
+    each of the first two. A decidable row property gives a definite outcome on each listed
+    result (`Run.testResult_exact`). A permitted sample that fails the property refutes the
+    claim. A sample that passes leaves the claim undecided.
+  - `Output.Permits` admits each list arranged by some permitted ranked result.
+    `Output.Equivalent` takes a predicate for each operand. Successful query outputs are
+    equivalent when they permit the same lists. Other outputs keep their equality rule.
+    Reflexivity uses the same predicate on both sides. Equal samples alone give no such law.
+  - A result claim on a run reads its single statement's predicate. `Sql.run` has the first
+    statement and parameters of the program from `Runnable.toSql`, the starting connection and
+    the environment. It supplies `runScriptPermits` for that step when it bundles the run.
+    A run stores the predicate without a proof that it admits the sample: the claim requires
+    its property of the sample directly. The test of a successful result refutes a property
+    that fails on that sample and stays undecided when the sample satisfies it.
+    The claim on zero or multiple outputs is false. Context observations use the observed step.
+    A two-state observation supplies its initial database to the resolved statement's
+    `MeaningPermits`. Outputs, replay and conformance predictions keep their data representation.
 - **Programs** (`packages/belay/Belay/Sqlite/Programs/`). `Sql.Branch`
   (`Claims/ExecutionBranches.lean`) continues with each observation that `OutputChoice` permits,
   and `Sql.check`, `check_query`, `Sql.SucceedsFrom`, `Sql.ExecutionSucceeds` and
@@ -645,9 +691,19 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
     `observationProfile` takes its branches, so `packages/belay/Belay/Sqlite/Programs/` reads
     one predicate of the model and no meaning or resolved query. Cost: 14 files there, 1 file
     of `Tooling/Counterexamples/` and 13 files of `tests/surface/` name
-    `OutputChoice`; `Sql.decidableSucceedsFrom` and the decision of `Sql.check` hold only
-    without a `.permitted` output, so they move to a Boolean check with a law, and a claim that
-    passes such a step is proved by hand over the predicate.
+    `OutputChoice`. Claims about programs keep their `Decidable` instances: each is classical
+    only at `Output.permitted` (`PermittedResults.decideClassically`), so `decide` still closes
+    a claim whose steps list their results and fails, with that name in the message, at a
+    permitted output. A claim that passes such a step is proved by hand over the predicate.
+    The compiled tests are the instances `Check.SufficientTest.check` and
+    `Check.SufficientTest.succeedsFrom`. One structural traversal gives the outcome and its proofs: it
+    calls `runScriptStep` one time at each execution node that it visits, and it checks the
+    continuation separately for each branch that it explores. The postcondition has a test, not a decision, so it can contain
+    the row assertions (`Holds.inContext`, `Holds.reached`, `holds`, `holdsSince`). A failing
+    branch refutes the claim, also when another branch is undecided. At a permitted step, the
+    test checks the continuation of the raw output `.permitted sample`. It leaves each
+    branch `.rows result` of a permitted result undecided, also the branch of the sample. The outcome `holds` proves the claim and the outcome `fails` proves its
+    negation. The screen of `#sql_check` uses these tests.
   - **Laws of (p2) that compare two steps.** A law whose premise is the equality of the outputs
     of two steps is false with that premise for two queries with the same sample and different
     meanings: `sendStatements_single_observations`
@@ -676,18 +732,22 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   premise that the query is listable: `resolvedStepOutput_select` and
   `resolvedStepOutput_select_unordered` (`Programs/Claims/SelectExecutionRule.lean`),
   `Run.send_returnsResult_select`, and the `Run.query_returnsResult_*` laws of
-  `Tooling/Counterexamples/` in `packages/belay`. With (p2), a check of `query` can hold on an
-  `Output.permitted` while `Output.returnsResult` is false, so the laws that connect the two hold
-  only for an output that is not `.permitted`. `OutputChoice.forall_queryResult_iff`
-  (`Programs/Claims/SelectResultBridge.lean`) has a premise on the shape of the output that
-  excludes `.permitted`, and keeps it. Its callers `check_query_returnsResult_iff` and
-  `Run.returnsResult_query_iff`, and `mem_selectedValues`
-  (`Programs/Claims/SingleStatementChecks.lean`), get the premise that the output is not
-  `.permitted`. For an `Output.permitted`, slice 2 adds the
-  bridge over the predicate, and a tactic that applies it to a goal about a program, so that a
-  proof that passes such a step does not unfold the program by hand (issue 499): the check of
-  `query` with a post on the rows holds exactly when the post holds on the sample rows of each
-  permitted output. The rules of `sql_select` are restated as laws of the steps of D4.
+  `Tooling/Counterexamples/` in `packages/belay`. The laws of a query step that fails get the
+  premise that the readiness check of D6 gives the error: `resolvedStepOutput_select_overflow` and
+  `resolvedStepOutput_select_mismatch` (`Programs/StatementRunLaws/SelectOverflowRule.lean`),
+  `resolvedStepOutput_select_mustFail` (`Programs/Claims/SelectFailureRule.lean`), and in
+  `packages/belay` its caller `Run.send_mustFail` (`Programs/StatementRunLaws/SelectExecution.lean`)
+  and `Run.query_overflow_calmTable` and `Run.query_mismatch`
+  (`Programs/Claims/SelectOverflow.lean`). With (p2), the query-result bridges quantify over the same results as
+  the branch check. The raw sample branch is covered by D1. A SELECT bridge between a row post
+  and a universal result claim therefore needs no listability premise. A post that reads the
+  selected output in its execution context still distinguishes the raw output from a concrete
+  branch. A rule for a single selected value must cover each permitted value. A finite list of
+  values extracted from a sample suffices only for a listed output. For issue 499,
+  `sql_run` applies `Sql.check_query_meaning` when its side conditions close. Its goal covers
+  each ranked result of the meaning, each arrangement and each output that `Output.Shows`
+  relates to its canonical form. A post can read that output in the trace. The rules of `sql_select` are restated
+  as laws of the steps of D4.
 
 ### D10. Conformance
 
@@ -728,6 +788,48 @@ NOCASE, (SELECT 1) FROM t` over `'a'` and `'A'` stays unmodeled until slice 4, a
 DISTINCT (SELECT 1)` stays modeled. For example, `SELECT group_concat(x), (SELECT 1) FROM t`
 keeps its output of today until slice 4. So each query has the theorems of D1 before its output
 form changes.
+
+**Correction of 2026-12-02.** The DISTINCT test before slice 2
+(`Query.distinctCertain`) compares only the result rows of a class. It is not sufficient where
+the reader sees the order or the sort values of the kept rows: SQLite keeps the member of a class
+that its plan reads first, and that member brings its sort values to `ORDER BY`. Probe with
+SQLite 3.51.0, table `s(c, g)` with the rows `(1, 3)`, `(2, 2)`, `(1, 1)` and an index on `g`:
+
+| Query | SQLite | First row of each class |
+| --- | --- | --- |
+| `SELECT (SELECT DISTINCT c FROM s ORDER BY g)` | `1` | `2` |
+| `SELECT 1 IN (SELECT DISTINCT c FROM s ORDER BY g LIMIT 1)` | `1` | `0` |
+| `SELECT c FROM (SELECT DISTINCT c FROM s ORDER BY g) LIMIT 1` | `1` | `2` |
+| `SELECT group_concat(c) FROM (SELECT DISTINCT c FROM s ORDER BY g)` | `1,2` | `2,1` |
+| `SELECT DISTINCT c FROM s WHERE (SELECT 1) ORDER BY g` | `1`, `2` | `2`, `1` |
+| `INSERT INTO u(c) SELECT DISTINCT c FROM s ORDER BY g` (rowids) | `1:1`, `2:2` | `1:2`, `2:1` |
+
+The model resolves none of these queries: resolution refuses an `ORDER BY` key of `SELECT
+DISTINCT` that is not a result column (`RestrictionKind.distinctOrderBy`, ADR 0018, slice 3).
+The two tests agree when the output cells determine the sort values. Resolution alone does
+not guarantee this for a grouped query. A grouping expression in a result column can read
+the first row of the group while its sort expression reads the row selected by an extremum.
+
+Corpus 59 includes a query that passes resolution. Table `s(c TEXT COLLATE NOCASE, g, n)`
+contains `('A',2,2), ('A',1,0), ('a',1,2), ('B',3,2)` in rowid order. The inner query is
+`SELECT DISTINCT +c AS k, max(n) FROM s GROUP BY 1,g ORDER BY +c COLLATE BINARY`.
+The two A groups project the same cells. Their maximum rows give different binary sort keys.
+An outer `SELECT group_concat(k)` reads the order. The pre-slice model gives `A,B`.
+SQLite 3.51.0 gives `B,A`. When the two rows of group 1 are inserted before group 2,
+both give `B,A`. The test of whole records refuses the order claim in both cases.
+An outer `EXISTS` over the same query still gives 1.
+
+From slice 2 on, these readers read the test of the records
+(`Query.distinctRecordsCertain`) also on the queries that the meaning does not cover: a query
+statement, `INSERT … SELECT`, a derived source, a CTE, a view, a scalar subquery and `IN` with
+`LIMIT` or `OFFSET`. The readers that see only the kept rows as a bag keep the test of the rows
+(`Query.distinctRowsCertain`): `EXISTS`, `IN` without `LIMIT` and `OFFSET`, and the query step
+of a trigger program. For a term of a compound the two tests agree, because a term has no `ORDER
+BY`. The control cases of corpus 59 record the scalar subquery, `IN` with
+`LIMIT`, the derived source with `LIMIT` and `INSERT … SELECT` of the table, and `IN` without a
+window, `EXISTS` and a trigger step over the same rows, all refused by resolution. The recorder
+cannot record a query statement whose `ORDER BY` key is not a result column, so the statement of
+the table has no case.
 
 ### D12. What each slice shows
 
@@ -807,12 +909,15 @@ The effects against today's model, by kind:
   differ, the row of a group, and the outcome of a `sum` whose overflow depends on the order. The
   first three get `Output.permitted` and a restatement over the meaning; the last becomes
   unsupported (D6).
+  The correction in D11 can narrow a claim when equal outputs carry different sort values
+  and the reader observes their order. The grouped probe in D11 corrects such a claim.
 - **(ii) Losses from conservative tests.** A statement whose result depends on no choice gets
   `Output.permitted` or becomes unsupported because a certainty test (D4) or the readiness check
   (D6) is conservative. Example: `total` over `MAX_INT, 1, -1` gives 2^63 in each order
   (`search7.py`), but a test that treats an order that overflows as a choice fails. Slice 2
   lists each such statement of the tests and corpora.
-- **(iii) Stronger premises.** The bridge laws get the premise that the query is listable (D9).
+- **(iii) Stronger premises.** A law that extracts a finite list of all selected values needs listability
+  (D9). The SELECT bridge for a property of the returned rows covers permitted outputs.
   With (p2), the decision procedures of programs get the premise that no step has the output
   `Output.permitted`, and the laws that compare two steps get the premise of equal predicates;
   (p1) instead removes claims about the statements after such a step and adds a premise to
@@ -828,16 +933,22 @@ not from a list of each claim of the group; slice 2 makes that list.
 | M07 (aggregation, grouping, DISTINCT, compounds, ordering, windows) | DISTINCT and compounds over equal rows that differ | order-reading aggregates, `min`/`max`, group row, `sum` overflow | possible | none |
 | M08 (subqueries, derived sources, CTEs, views) | nested LIMIT, ties in subqueries | order-reading values over a derived source (#494) | possible | none |
 | M10 (JSON) | none | JSON group aggregates | possible | none |
-| S04 (claims over every database, essential) | none | one-value claims | through M07, M08, M10 | listable premise |
-| S03 (programs), S06 (complete-execution equivalence), essential | none | claims through the `query` bridges on a query of (i) | through M07, M08, M10 | not-`.permitted` premise on the bridges of D9 and the (p2) premise, or (p1) narrower domain |
-| S02 (databases, essential) | none | none found | none found | with (p1): the premise on `Database.run_script`, so `Database.run` stops before a later write that the script does; with (p2): none found |
-| S07 (fresh-run claims) | none | `holdsSince` claims that read `Output.hasRows` on a query of (i) | through M07, M08, M10 | none found |
+| S04 (claims over every database, essential) | none | one-value claims | through M07, M08, M10 | bridges to a finite listing still need listability |
+| S03 (programs), S06 (complete-execution equivalence), essential | none | claims through the `query` bridges on a query of (i) | through M07, M08, M10 | equal predicates for (p2) laws that compare two steps, or (p1) narrower domain |
+| S02 (databases, essential) | none | none found | none found | with (p1): the premise on `Database.run_script`, so `Database.run` stops before a later write that the script does; with (p2): query result decisions reduce in the kernel on listed outputs, and compiled callers use the three-valued tests of D9, which are exact on listed outputs |
+| S07 (fresh-run claims) | none | only if the permitted results invalidate row presence | through M07, M08, M10 | none found |
 | S08 (migration patterns) | none | none found | through M07, M08, M10 | laws that give `Migration.QueryPreserves` or `Migration.QueryTranslates` from equal outputs of two steps: equal predicates, or (p1) narrower domain |
-| S09 (effect rules and automation) | none | none found | through M07, M08, M10 | not-`.permitted` premise on `mem_selectedValues` |
+| S09 (effect rules and automation) | none | none found | through M07, M08, M10 | a rule using a finite list of selected values needs listability |
 | S10 (query laws) | none | none found | through M07, M08, M10 | equal predicates on `DerivedColumnMigration.translatesAt_of_outputs` |
 | S05 (counterexamples) | unknown | unknown | unknown | unknown: the `Run.query_returnsResult_*` laws get the listable premise; the replay is not analysed |
 
-Under the rule as written, each group with an entry in (i), (ii) or (iii) scores zero: M07, M08,
+The amendment removes the loss caused solely by refusing a universal claim at a permitted
+output. It restores the design of the SELECT result bridge for S03 and of row presence for S04
+and S07. For S08 it restores equivalence of an output with itself under the same meaning.
+S09 can state insert readiness for every permitted ID without a listability premise.
+These are design effects. The slice record counts a restored claim after its proof compiles.
+
+Before the amendment, under the rule as written, each group with an entry in (i), (ii) or (iii) scores zero: M07, M08,
 M10, S03, S04, S06 and S07 to S10. S05 is unknown and earns no point until checked. So with (p2) at
 most 19 of 30 groups score and three essential groups are lost. With (p1), S02 also scores zero: at
 most 18 groups, and four essential groups are lost. The goal fails with each rule. A restatement

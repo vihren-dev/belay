@@ -111,7 +111,12 @@ def upload_pending(directory: Path) -> bool:
                 (manifest.parent / ".uploaded").touch()
         except (OSError, ValueError, KeyError, urllib.error.URLError) as error:
             # Do not echo a server response or URL: it can contain credentials or captured test data.
-            reason = f"HTTP {error.code}" if isinstance(error, urllib.error.HTTPError) else type(error).__name__
+            if isinstance(error, urllib.error.HTTPError):
+                reason = f"HTTP {error.code}"
+            elif isinstance(error, urllib.error.URLError):
+                reason = f"URLError, {type(error.reason).__name__}"
+            else:
+                reason = type(error).__name__
             diagnostic(f"{manifest.parent}: delivery failed ({reason}); inspect the reports and endpoint "
                        "settings; files retained for retry")
             succeeded = False

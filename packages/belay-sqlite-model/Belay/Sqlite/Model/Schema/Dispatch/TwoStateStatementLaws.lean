@@ -58,7 +58,10 @@ theorem runStatement_initial_irrelevant (clock : Int) (counters : Counters) (par
   case query query subqueries =>
     obtain ⟨own, nested⟩ := Resolved.Statement.readsInitial_query plain
     simp only [runStatement, Resolved.Query.runOn_initial_irrelevant query clock counters parameters database
-      subqueries first second own nested]
+      subqueries first second own nested, Resolved.statementContext_agrees clock counters parameters
+        database
+      database subqueries first second fun other member =>
+        Resolved.Query.Agrees.of_noInitial database first second other (nested other member)]
   all_goals rfl
 
 end Belay.Sqlite.Model

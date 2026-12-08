@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T12:43:00+00:00",
+  "finding": "20261201T123822Z-09039bde#4",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "These are example extractions; the kernel checks isPlainQuery, so a new constructor makes the example fail and not pass silently"
+}

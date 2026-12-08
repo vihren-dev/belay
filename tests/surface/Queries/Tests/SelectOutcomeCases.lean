@@ -75,7 +75,8 @@ theorem missing_table_check (db : Database) (env : Env)
       (Run.returnsError_query_iff (script := missingQuery) (one := missingQuery_one) rfl db env _)).symm
   refine ⟨(errorPost 1).mpr rfl, fun holds => absurd ((errorPost 19).mp holds) (by decide), fun holds => ?_⟩
   exact noResult (fun _ => True)
-    ((Run.returnsResult_query_iff (script := missingQuery) (one := missingQuery_one) rfl db env _).mpr holds)
+    ((Run.returnsResult_query_iff (script := missingQuery) (one := missingQuery_one) rfl db env
+      _).mpr holds)
 
 /-- Two non-NULL values, for a query whose one-row window has two permitted results. -/
 def sample : Database := db! r"
@@ -105,9 +106,9 @@ the clock
 
 Proof sketch: {name}`resolveStatement_selectNoFrom` resolves the statement to a query that reads
 the clock, so without a clock its step ends the run ({name}`Sql.check_stopped`); the bridges
-{name}`Run.returnsResult_query_iff` and {name}`Run.returnsError_query_iff` turn both observations
-into checks. A result with a property is also a result with the property that always holds
-({name}`Run.returnsResult.mono`), which the result bridge reads. -/
+{name}`Run.returnsResult_query_iff` and {name}`Run.returnsError_query_iff` turn both
+observations into checks. A result with a property is also a result with the property that always
+holds ({name}`Run.returnsResult.mono`), which the result bridge reads. -/
 theorem unmodeled_stop (db : Database) (env : Env) (noClock : env.clock = none) :
     ¬ (query clockQuery clockQuery_one).check (fun _ _ => True) (ExecutionContext.initial db env) ∧
       (∀ property, ¬ (db.run (query clockQuery clockQuery_one) env).returnsResult property) ∧
@@ -123,7 +124,8 @@ theorem unmodeled_stop (db : Database) (env : Env) (noClock : env.clock = none) 
   have stopped (post : Except Nat (List (List Value)) → ExecutionContext → Prop) :
       ¬ (query clockQuery clockQuery_one).check post (ExecutionContext.initial db env) :=
     Sql.check_stopped (state := ExecutionContext.initial db env) step post
-  exact ⟨stopped _, fun _ holds => stopped _ ((Run.returnsResult_query_iff rfl db env (fun _ => True)).mp
+  exact ⟨stopped _, fun _ holds => stopped _
+      ((Run.returnsResult_query_iff rfl db env (fun _ => True)).mp
       (holds.mono fun _ _ => trivial)),
     fun code holds => stopped _ ((Run.returnsError_query_iff rfl db env code).mp holds)⟩
 
@@ -158,10 +160,10 @@ theorem choice_check :
       (match after.outputs with | [.rows _] => true | _ => false) = true) (ExecutionContext.initial sample {}) := by
   decide +kernel
 
-/-- B02, nonempty alternatives: for every property of a ranked result, a choice of no results does
-not return a result with the property, so an empty choice cannot satisfy a claim vacuously. -/
-theorem empty_choice (property : Bags.Ranked (List Value) → Prop) :
-    ¬ (Output.oneOf []).returnsResult property := by
+/-- For every statement predicate and ranked-result property, an empty choice fails the
+result claim. Proof sketch: unfold {name}`Output.returnsResult` on the empty choice. -/
+theorem empty_choice (permits property : Bags.Ranked (List Value) → Prop) :
+    ¬ (Output.oneOf []).returnsResult permits property := by
   simp [Output.returnsResult]
 
 #print axioms missing_table_error

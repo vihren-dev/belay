@@ -120,7 +120,7 @@ def observationIssueAt (view : Option Identifier) : ViewObservationIssue → Jso
     Json.mkObj [("restricted", toJson s!"view observation{viewSuffix view}: {reason}")]
   | .output (.error code) =>
     Json.mkObj [("error", toJson (s!"view observation execution error{viewSuffix view}: code {code}. " ++ repairAdvice))]
-  | .output (.rows _) | .output (.oneOf _) | .output (.done _) | .shape =>
+  | .output (.rows _) | .output (.oneOf _) | .output (.done _) | .output (.permitted _) | .shape =>
     Json.mkObj [("error", toJson s!"view observation has an unexpected query shape or output{viewSuffix view}. Report this case.")]
 
 /-- Report an unavailable observation whose view is named by the issue, if known

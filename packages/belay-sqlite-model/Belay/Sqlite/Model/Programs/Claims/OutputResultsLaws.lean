@@ -8,6 +8,8 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
+variable {permits : Bags.Ranked (List Value) → Prop}
+
 /-- For every list of results, some list {lit}`listed` has these two properties:
 
 * its members are exactly the canonical forms of the results of the list
@@ -53,15 +55,17 @@ theorem Output.ofResults_singleton (result : Bags.Ranked (List Value)) :
 /-- For every list of rows, the bag of the rows ({name}`Output.bag`) has a row
 ({name}`Output.hasRows`) exactly when the list is not empty. Proof sketch: the canonical form
 keeps the rows ({name}`Bags.Ranked.toBag_canon`). -/
-@[simp] theorem Output.hasRows_bag (rows : List (List Value)) : (Output.bag rows).hasRows = !rows.isEmpty := by
-  simp only [Output.bag, Output.hasRows, Bags.Ranked.toBag_canon]
+@[simp] theorem Output.hasRows_bag (rows : List (List Value)) :
+    (Output.bag rows).hasRows permits = !rows.isEmpty := by
+  simp [Output.bag, Output.hasRows, Output.returnsResult, Bags.Ranked.toBag_canon]
   cases rows <;> rfl
 
 /-- For every list of rows, the bag of the rows ({name}`Output.bag`) has no row
 ({name}`Output.hasNoRows`) exactly when the list is empty. Proof sketch: as
 {name}`Output.hasRows_bag`. -/
-@[simp] theorem Output.hasNoRows_bag (rows : List (List Value)) : (Output.bag rows).hasNoRows = rows.isEmpty := by
-  simp only [Output.bag, Output.hasNoRows, Bags.Ranked.toBag_canon]
+@[simp] theorem Output.hasNoRows_bag (rows : List (List Value)) :
+    (Output.bag rows).hasNoRows permits = rows.isEmpty := by
+  simp [Output.bag, Output.hasNoRows, Output.returnsResult, Bags.Ranked.toBag_canon]
   cases rows <;> rfl
 
 /-- For every two lists of rows, their bags ({name}`Output.bag`) are equal exactly when one list

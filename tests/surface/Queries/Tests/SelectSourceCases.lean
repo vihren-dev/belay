@@ -42,8 +42,9 @@ theorem sum_returns (db : Database) (env : Env) :
       simp [sumQuery, Resolved.Query.expressions, Resolved.Query.keptExpressions,
         Resolved.Output.scalars, Resolved.Output.operands] at member
       subst member
-      rfl)
-    (by simp [Resolved.Query.fails, sumQuery]) (by simp [Resolved.Query.distinctCertain, sumQuery])]
+      rfl) (Resolved.Query.overflowOutcome_of_sumFree rfl _)
+    (by simp [Resolved.Query.distinctRecordsCertain, sumQuery])
+    (Resolved.Query.permittedOn_of_plain rfl rfl)]
   intro _ member result arranged
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   rw [Resolved.filtered_of_filter_none _ rfl] at perm
@@ -95,8 +96,9 @@ theorem names_returns (db : Database) (env : Env) (schema : db.HasCatalog shop) 
       simp [namesQuery, Resolved.Query.expressions, Resolved.Query.keptExpressions,
         Resolved.QuerySource.expressions, Resolved.Output.scalars, Resolved.Output.operands] at member
       subst member
-      rfl)
-    (by simp [Resolved.Query.fails, namesQuery]) (by simp [Resolved.Query.distinctCertain, namesQuery])]
+      rfl) (Resolved.Query.overflowOutcome_of_sumFree rfl _)
+    (by simp [Resolved.Query.distinctRecordsCertain, namesQuery])
+    (Resolved.Query.permittedOn_of_plain rfl rfl)]
   intro _ member result arranged
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   rwa [Resolved.filtered_of_filter_none _ rfl] at perm
@@ -133,8 +135,9 @@ theorem values_returns (value : Value) (rows : List (List Value))
     (fun row _ expression member => by
       simp [valuesQuery, Resolved.Query.expressions, Resolved.Query.keptExpressions,
         Resolved.QuerySource.expressions, Resolved.Output.scalars, Resolved.Output.operands] at member
-      rcases member with rfl | rfl <;> rfl)
-    (by simp [Resolved.Query.fails, valuesQuery]) (by simp [Resolved.Query.distinctCertain, valuesQuery])]
+      rcases member with rfl | rfl <;> rfl) (Resolved.Query.overflowOutcome_of_sumFree rfl _)
+    (by simp [Resolved.Query.distinctRecordsCertain, valuesQuery])
+    (Resolved.Query.permittedOn_of_plain rfl rfl)]
   intro _ member result arranged
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   have output : valuesQuery.rowOutput (Resolved.EvalContext.statement [value] db.raw []) = fun row => [cell 1 row] := by
@@ -185,7 +188,7 @@ theorem malformed_unmodeled (db : Database) (env : Env) (schema : db.HasCatalog 
   exact Run.send_unready (script := sql r"SELECT key FROM json_each('[1')") rfl db env (runScriptStep_output_of_resolved resolved) (value := 0)
     (by simp [statementClock, calm.readsClock]) (calm.firstUnknown _)
     (by rw [context]; exact found)
-    (Or.inr (Or.inl rfl)) property code
+    (Or.inr (by simp [Resolved.Query.readinessWith])) property code
 
 #print axioms sum_returns
 #print axioms names_returns

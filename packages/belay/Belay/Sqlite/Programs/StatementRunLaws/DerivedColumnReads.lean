@@ -88,4 +88,40 @@ theorem Site.ReadPreserved.outputs {database : Database.Raw} {tableName : Identi
     (assignedExpression_readsBelow site.below) site.keysInside site.plain (by simp [Site.column, definedColumn])
     (read.calm names) read.filterBelow read.columnsBelow
 
+/-- For every lookup move of a site, clock, index and connection with the database of the site:
+the step of the original statement is not a permitted result ({name}`Output.isPermitted` is
+false), because it is a plain scan: no aggregate query and no DISTINCT. Proof sketch: the scan of
+the lookup, {name}`resolvedStepOutput_query_isPermitted` and
+{name}`Resolved.Query.permittedOn_of_plain`. -/
+theorem Site.LookupMove.listed {database : Database.Raw} {tableName : Identifier}
+    {definition : Syntax.ColumnDefinition} {value : Syntax.Expr}
+    {site : Site database tableName definition value} {triggers : List (Identifier ×
+      CatalogTrigger)}
+    {original replacement : Syntax.Statement} {parameters : List Value}
+    (lookup : site.LookupMove triggers original replacement parameters) (clock : Option Clock)
+    (index : Nat) {connection : Connection} (same : connection.state.database = database) :
+    (runScriptStep runContext clock index connection original parameters).output.isPermitted =
+      false := by
+  obtain ⟨names, outputBefore⟩ := lookup.outputBefore connection
+    (by simp [Connection.resolveState, same])
+  rw [outputBefore clock index]
+  exact resolvedStepOutput_query_isPermitted fun _ => Resolved.Query.permittedOn_of_plain rfl rfl
+
+/-- For every preserved read of a site, values, clock, index and connection with the database of
+the site: the step of the statement is not a permitted result ({name}`Output.isPermitted` is
+false), because it is a plain scan. Proof sketch: as {name}`Site.LookupMove.listed`. -/
+theorem Site.ReadPreserved.listed {database : Database.Raw} {tableName : Identifier}
+    {definition : Syntax.ColumnDefinition} {value : Syntax.Expr}
+    {site : Site database tableName definition value} {triggers : List (Identifier ×
+      CatalogTrigger)}
+    {statement : Syntax.Statement} (read : site.ReadPreserved triggers statement)
+    (parameters : List Value) (clock : Option Clock) (index : Nat) {connection : Connection}
+    (same : connection.state.database = database) :
+    (runScriptStep runContext clock index connection statement parameters).output.isPermitted =
+      false := by
+  obtain ⟨names, outputBefore⟩ := read.outputBefore connection
+    (by simp [Connection.resolveState, same])
+  rw [outputBefore clock index parameters]
+  exact resolvedStepOutput_query_isPermitted fun _ => Resolved.Query.permittedOn_of_plain rfl rfl
+
 end Belay.Sqlite.DerivedColumnMigration

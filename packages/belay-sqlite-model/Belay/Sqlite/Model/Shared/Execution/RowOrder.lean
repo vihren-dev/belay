@@ -12,21 +12,18 @@ The order is a choice of the model, not an order that SQLite gives. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
-/-- A total order of values: {name}`Value.compare`, and among the values that it says are equal,
-NULL first, an integer before a real, integers by their value and reals by their bits, so that
-a NaN REAL, which the model never makes, is not equal to NULL either. For example, the integer
-1 comes before the real 1.0. {name}`Value.compare` already orders two integers by their value;
-the second comparison of integers makes the order total without a fact about the scale that
-{name}`Value.compare` gives to an integer. -/
+/-- A total order of values: {name}`Value.compare`, and among the values that it says are equal
+but differ, NULL first, an integer before a real, and reals by their bits, so that a NaN REAL,
+which the model never makes, is not equal to NULL either. For example, the integer 1 comes
+before the real 1.0. -/
 def compareNormal (first second : Value) : Ordering :=
   (Value.compare first second).then (match first, second with
     | .integer _, .real _ => .lt
     | .real _, .integer _ => .gt
     | .real a, .real b => compare a b
-    | .integer a, .integer b => compare a b
     | .null, .integer _ | .null, .real _ | .null, .text _ | .null, .blob _ => .lt
     | .integer _, .null | .real _, .null | .text _, .null | .blob _, .null => .gt
-    | .null, .null | .integer _, .text _ | .integer _, .blob _
+    | .null, .null | .integer _, .integer _ | .integer _, .text _ | .integer _, .blob _
     | .real _, .text _ | .real _, .blob _
     | .text _, .integer _ | .text _, .real _ | .text _, .text _ | .text _, .blob _
     | .blob _, .integer _ | .blob _, .real _ | .blob _, .text _ | .blob _, .blob _ => .eq)
@@ -45,36 +42,25 @@ private def realBits : Value → Option UInt64
   | .real bits => some bits
   | .null | .integer _ | .text _ | .blob _ => none
 
-/-- Among equal SQL values that are not reals, the integer value distinguishes two integers.
-The absence of an integer value sorts before an integer. -/
-private def integerValue : Value → Option Int
-  | .integer value => some value
-  | .null | .real _ | .text _ | .blob _ => none
-
-/-- The normal comparator orders SQL values first, the real representation second and the
-integer value third. Values of different storage ranks are already ordered before the
-tie-breaks. Proof sketch: the proof splits on the constructors of both values; the cases with a
-real remain, and each closes by a split on whether {name}`realScaled` gives a value. -/
-private theorem compareNormal_lex : compareNormal =
-    compareLex Value.compare (compareLex (compareOn realBits) (compareOn integerValue)) := by
+/-- The normal comparator orders SQL values first and the real representation second.
+Values of different storage ranks are already ordered before the tie-break. -/
+private theorem compareNormal_lex :
+    compareNormal = compareLex Value.compare (compareOn realBits) := by
   funext a b
-  cases a <;> cases b <;> first | rfl | simp only [compareNormal, compareLex, compareOn,
-    realBits, integerValue, Value.compare, Value.rank,
-    show ∀ a b : UInt64, compare (some a) (some b) = compare a b from fun _ _ => rfl,
-    show compare (none : Option Int) none = .eq from rfl, Ordering.then_eq]
+  cases a <;> cases b <;> first | rfl | simp only [compareNormal, compareLex, compareOn, realBits, Value.compare, Value.rank]
   all_goals first | rfl | (generalize (realScaled _).isSome = numeric; cases numeric <;> rfl)
 
 private instance : Std.TransCmp compareNormal := compareNormal_lex ▸ inferInstance
 
 /-- For two model values, {name}`compareNormal` gives equality exactly when they are identical.
-Proof sketch: equality gives equal SQL ranks and bytes. The tie-breaks recover the exact real
-bits and the integer value. The proof uses no fact about the scaled numbers. -/
+Proof sketch: equality gives equal SQL ranks, scaled numbers and bytes. The tie-break recovers the
+exact real bits. Equal scaled integers have equal integer values. -/
 theorem compareNormal_eq_iff (first second : Value) : compareNormal first second = .eq ↔ first = second := by
   constructor
   · rw [compareNormal_lex]
     simp only [Value.compare, compareLex_eq_eq, compareOn, Std.LawfulEqCmp.compare_eq_iff_eq]
-    rintro ⟨⟨rank, -, bytes⟩, bits, integers⟩
-    cases first <;> cases second <;> simp_all [Value.rank, Value.bytes, realBits, integerValue]
+    rintro ⟨⟨rank, number, bytes⟩, bits⟩
+    cases first <;> cases second <;> simp_all [Value.rank, Value.scaled, Value.bytes, realBits] <;> omega
   · rintro rfl
     exact Std.ReflCmp.compare_self
 

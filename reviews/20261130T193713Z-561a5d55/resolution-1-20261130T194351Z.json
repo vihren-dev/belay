@@ -1,0 +1,7 @@
+{
+  "date": "2026-11-30T19:43:51+00:00",
+  "finding": "20261130T193713Z-561a5d55#1",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "The program rule (p2) is the scope of the next commit; in this commit no step gives Output.permitted, so no check passes such a step"
+}

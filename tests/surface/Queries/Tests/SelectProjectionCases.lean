@@ -53,7 +53,8 @@ theorem customer_present_of_columns (db : Database) (env : Env) {position idInde
     { table := name! "invoices", alias := none } _ position table _ (name! "customer") "customer" rfl rfl rfl found
     customerFound resolves
   rw [Run.returnsRows, Run.query_returnsResult_calmTable (script := customerOfFirst) rfl customerOfFirst_one db env (runScriptStep_output_of_resolved resolved) rfl
-    (Database.table_of_findTable _ _ _ _ found) ?calm rfl rfl rfl ?noOverflow rfl]
+    (Database.table_of_findTable _ _ _ _ found) ?calm rfl rfl rfl ?noOverflow
+    (Resolved.Query.permittedOn_of_plain rfl rfl)]
   · intro result member row inResult
     obtain ⟨source, inSource, -, rfl⟩ := Resolved.Query.mem_possibleResults_plain rfl rfl rfl member inResult
     have present := Database.table_of_findTable _ _ _ _ found
@@ -68,7 +69,7 @@ theorem customer_present_of_columns (db : Database) (env : Env) {position idInde
     simp only [Option.toList_some, List.mem_singleton] at member
     subst member
     exact (Resolved.Expr.calm_compare ..).mpr ⟨Resolved.Expr.calm_column _, Resolved.Expr.calm_literal _⟩
-  · simp [Resolved.Query.fails, Resolved.Query.simple]
+  · simp [Resolved.Query.overflowOutcome, Resolved.Query.simple]
 
 /-- The guide's invoices schema, with no rows. -/
 def invoices : Database := db! r"
@@ -111,8 +112,9 @@ theorem customer_present (db : Database) (env : Env) (schema : db.HasCatalog inv
 {name}`invoices` and every environment, the program {name}`query` of the motivating query gives a
 successful result whose rows each have a non-NULL first cell. Proof sketch: each list that a
 result permits has only rows of its bag ({name}`Run.returnsRows_iff_returnsLists`), so the rows
-that the program gets do ({name}`Run.returnsLists.sample`); then the successful-result bridge
-{name}`Run.returnsResult_query_iff` of {name}`customer_present`. -/
+that the program gets do ({name}`Run.returnsLists.sample`); then apply
+{name}`Run.returnsResult_query_iff` to
+{name}`customer_present`. -/
 theorem customer_present_check (db : Database) (env : Env) (schema : db.HasCatalog invoices) :
     (query customerOfFirst customerOfFirst_one).check (fun result _ => match result with
       | .ok rows => ∀ row ∈ rows, firstCellPresent row | .error _ => False) (ExecutionContext.initial db env) :=

@@ -30,6 +30,13 @@ RESULTS = SQLITE + "Queries/Evaluation/QueryResults.lean"
 GROUPING = SQLITE + "Queries/Select/QueryAggregates.lean"
 """The aggregates and the grouping terms of a query."""
 
+COMPARISON_SOURCES = {COMPARISON, OPERATORS}
+"""Model files whose edits change value representations or SQL comparison operators."""
+
+RESOLUTION_SOURCES = {EXPRESSIONS, FORMS, TABLE_REFERENCES, ORDER_TERMS, GROUPING}
+"""Model files whose query edits belong to the resolution suite."""
+
+
 MUTANTS: dict[str, tuple[str, str, str]] = {
     "null_equals_null": (OPERATORS,
         "  | .is | .isNot =>\n    if left.isNull || right.isNull then truth ((left.isNull && right.isNull) == (operator == .is))\n"
@@ -47,8 +54,8 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
         "if descending then collation.compare b a else collation.compare a b",
         "if descending then collation.compare b a\n  else if a.isNull != b.isNull then (if a.isNull then .gt else .lt) else collation.compare a b"),
     "count_counts_null": (EVALUATION,
-        "  | .count operand => .integer (rows.filter fun row => !(operand.eval context row).isNull).length",
-        "  | .count _ => .integer rows.length"),
+        "    .integer ((choice.arrange rows).filter fun row => !(operand.eval context row).isNull).length",
+        "    .integer (choice.arrange rows).length"),
     "extremum_over_null": (EVALUATION, "(values.filter (!·.isNull)).foldl", "values.foldl"),
     "empty_aggregate_no_row": (EVALUATION,
         "  if query.groupBy.isEmpty then [rows] else groups context query.groupBy rows",

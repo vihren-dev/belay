@@ -161,7 +161,7 @@ let
     "refresh_corpus" "requirement_cases" "requirement_coverage"
     "authored_cases" "authored_cases_queries" "authored_boundaries" "authored_review" "authored_report"
     "authored_transactions" "transaction_evidence" "authored_resolution" "resolution_evidence"
-    "authored_queries" "query_evidence" "query_mutants" "authored_query_sources" "authored_common_tables" "authored_views" "authored_query_source_set" "query_source_mutants" "authored_insert_queries" "insert_query_setups" "authored_renames" "rename_setups" "authored_column_drops" "authored_conditional_creation" "authored_group_values" "authored_expression_grouping" "conditional_creation_evidence" "group_value_evidence" "expression_grouping_evidence" "column_drop_setups" "column_drop_mutants" "authored_rebuilds" "authored_table_rebuild_set" "table_rebuild_evidence" "rebuild_mutants" "insert_query_mutants" "rename_mutants" "query_source_evidence" "authored_evidence" "authored_numbers" "number_evidence"
+    "authored_queries" "query_evidence" "query_mutants" "authored_query_sources" "authored_common_tables" "authored_views" "authored_query_source_set" "query_source_mutants" "authored_insert_queries" "insert_query_setups" "authored_renames" "rename_setups" "authored_column_drops" "authored_conditional_creation" "authored_group_values" "authored_expression_grouping" "conditional_creation_evidence" "group_value_evidence" "expression_grouping_evidence" "authored_permitted_results" "column_drop_setups" "column_drop_mutants" "authored_rebuilds" "authored_table_rebuild_set" "table_rebuild_evidence" "rebuild_mutants" "insert_query_mutants" "rename_mutants" "query_source_evidence" "authored_evidence" "authored_numbers" "number_evidence"
     "authored_writes" "write_evidence" "write_mutants"
     "number_mutants" "restriction_examples" "authored_obligations" "obligation_mutants" "obligation_evidence" "authored_row_writes" "row_write_evidence" "row_write_mutants" "authored_deletes" "delete_evidence" "delete_mutants" "authored_joins" "join_evidence" "join_mutants" "authored_using" "using_evidence" "using_mutants" "authored_right" "right_evidence" "right_mutants" "authored_merged" "merged_evidence" "merged_mutants" "authored_keys" "key_evidence" "key_mutants" "authored_aliases" "alias_evidence" "alias_mutants" "authored_upserts" "upsert_evidence" "upsert_mutants" "authored_algorithms" "algorithm_evidence" "algorithm_mutants" "authored_fromless" "fromless_evidence" "fromless_mutants" "authored_json" "json_evidence" "json_mutants" "authored_json_functions" "json_function_evidence" "json_function_mutants" "authored_json_each" "json_each_evidence" "json_each_mutants" "authored_default_writes" "default_write_evidence" "authored_clock" "clock_evidence" "clock_mutants" "authored_date_functions" "date_function_evidence" "date_function_mutants" "authored_date_modifiers" "date_modifier_evidence" "date_modifier_mutants" "authored_indexes" "index_evidence" "index_mutants" "authored_without_rowid" "without_rowid_evidence" "without_rowid_mutants" "authored_collations" "collation_evidence" "collation_mutants" "authored_checks" "check_evidence" "check_mutants" "authored_generated" "generated_evidence" "generated_mutants" "authored_strict" "strict_evidence" "strict_mutants" "authored_drops" "drop_evidence" "drop_mutants" "authored_text_functions" "text_function_evidence" "function_mutants" "authored_numeric_functions" "numeric_function_evidence" "numeric_function_mutants" "authored_json_edits" "json_edit_evidence" "json_edit_mutants" "authored_jsonb" "jsonb_evidence" "jsonb_mutants" "authored_aggregates" "aggregate_evidence" "aggregate_mutants" "authored_printf" "printf_evidence" "printf_mutants" "authored_subqueries" "subquery_evidence" "subquery_mutants" "authored_expression_forms" "expression_form_evidence" "expression_form_mutants" "authored_distinct_having" "distinct_having_evidence" "distinct_having_mutants" "authored_add_references" "add_reference_mutants" "authored_foreign_keys" "foreign_key_requirements" "foreign_key_evidence" "foreign_key_mutants" "authored_triggers" "trigger_requirements" "trigger_evidence" "trigger_mutants" "authored_possible_results" "possible_result_evidence" "possible_result_mutants" "authored_parameters" "authored_parameter_values" "authored_parameter_windows" "parameter_evidence" "parameter_mutants" "authored_compound" "authored_compound_subqueries" "compound_evidence" "compound_mutants" "authored_pragmas" "authored_pragma_checks" "authored_pragma_schema" "pragma_requirements" "pragma_evidence" "pragma_mutants" "authored_after_error" "after_error_evidence" "after_error_mutants" "counter_sql" "authored_counter_writes" "authored_counter_reads" "authored_counter_failures" "authored_counters" "counter_evidence" "authored_foreign_key_defaults" "authored_foreign_key_mapping" "authored_foreign_key_atoms" "foreign_key_atom_evidence" "counter_mutants"
     "upstream_selection" "upstream_catalog" "upstream_sampling" "upstream_profiles" "upstream_functions" "upstream_result_values"
@@ -224,23 +224,9 @@ let
   authoredCorpora = builtins.filter (path: (builtins.fromJSON (builtins.readFile (path + "/manifest.json"))) ? evidenceKind)
     lockedCorpora;
   modelTools = [ native.sqlite native.sqlite346 native.sqlite3534 ];
-  # One suite took 1130 s of its 1200 s limit, so the
-  # checker, proof-search and sampling tests were moved to `surfaceChecks`. The two then took 1039 s
-  # and 939 s, and one run ended at the limit under shared load, so the tests are in three suites:
-  # `surfaceChecks` (the check command, proof search, sampling), `surfaceS6` (the S6 tests, the
-  # automatic checks and the SQL-file checks) and `surface` (the rest). The first full run after the
-  # split took 817 s (377 tests), 398 s (15) and 591 s (59). The sums of the per-test times of the
-  # earlier report predicted 692 s, 676 s and 608 s; the tests of `surfaceChecks` had been slowed by
-  # parallel load then. Keep each suite below about 840 s, 70% of its limit. The SELECT tests of
-  # ADR 0027 are in `surfaceSelect`: with them, `surfaceS6` took 959 s of its limit (98 tests).
-  # The proof-cost tests are in `surfaceProofCost`: with them, `surface` took 982 s on main CI
-  # (377 tests), and a pull request run ended at the limit. `surface_proof_cost_layers_test.py`
-  # stays in `surface`: it imports `surface_layers_test.py`. On hosted macOS `surface` ended at its
-  # limit after 135 of 348 tests (1155 s; 720 s for all of them locally), so the claim, execution,
-  # migration and application tests are in `surfaceClaims` (366 s locally) and the rest stays in
-  # `surface` (355 s).
-  # Three support modules are test files of the `surface` suite: two of the checker tests, and the module
-  # with the fixture-chain helper that the derived-column tests import.
+  # Keep the Linux suites below 840 s of their 1200 s limit. The earlier surface and checker
+  # suites reached 1158 s and 1170 s. Separate the assertion fixtures and schema checker tests.
+  # The S6 suite reached 914 s at p90. Its automatic checks and schema tests run separately.
   surfaceFixtures = import ./surface-fixtures.nix { inherit (pkgs) lib; inherit root; };
   surfaceSuite = name: suite name {
     # The example project: the surface tests elaborate its files and build it with Lake.
@@ -349,13 +335,18 @@ in {
     runtime = parserLibrary;
   };
   surface = surfaceSuite "surface";
+  surfaceAssertions = surfaceSuite "surfaceAssertions";
   surfaceClaims = surfaceSuite "surfaceClaims";
   surfaceChecks = surfaceSuite "surfaceChecks";
+  surfaceSchemaChecks = surfaceSuite "surfaceSchemaChecks";
   surfaceS6 = surfaceSuite "surfaceS6";
+  surfaceAutomation = surfaceSuite "surfaceAutomation";
   surfaceSelect = surfaceSuite "surfaceSelect";
   surfaceProofCost = surfaceSuite "surfaceProofCost";
   packages = suite "packages" {
-    inputs = [ ];
+    # tests/test_model_ownership.py compiles the model's own sources with the bare compiler.
+    inputs = [ (fs.difference (fs.fileFilter (file: file.hasExt "lean") (root + /packages/belay-sqlite-model))
+      (fs.maybeMissing (root + /packages/belay-sqlite-model/.lake))) ];
     runtime = packageRoot;
   };
   documentation = suite "documentation" {
@@ -374,8 +365,11 @@ in {
   # The old `model` suite is four suites, one for each area of the model: on hosted macOS it took
   # more than its 1200 s limit (#353). Each suite should take at most half of the limit there.
   # `compile_checks` is in `tests/shared_table_shape_test.py`, a test file of `schemaChanges`.
+  # tests/model_run_imports_test.py reads the imports of the conformance package's Lean files.
   model = suite "model" {
-    inputs = modelInputs ++ [ (root + /tests/shared_table_shape_test.py) ];
+    inputs = modelInputs ++ [ (root + /tests/shared_table_shape_test.py) (fs.difference
+      (fs.fileFilter (file: file.hasExt "lean") (root + /packages/verifier-conformance))
+      (fs.maybeMissing (root + /packages/verifier-conformance/.lake))) ];
     runtime = conformance;
     tools = modelTools;
   };

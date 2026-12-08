@@ -48,7 +48,7 @@ theorem columnOne_run (db : Database) (parameters : List Value) (name : Identifi
     (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet parameters)
       row expression (by simpa using List.all_eq_true.mp plain expression member))
     (by simp [Resolved.Query.fails, Resolved.Query.simple])
-    (by simp [Resolved.Query.distinctCertain, Resolved.Query.simple])
+    (by simp [Resolved.Query.distinctRecordsCertain, Resolved.Query.simple])
   rw [run, Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
   simp [Resolved.SubqueryRun.certainFirst, Resolved.Query.windowCertain, Resolved.certainCut, columnValues,
     Resolved.filtered, Resolved.Query.rowOutput, Resolved.outerCells, Resolved.Query.simple]

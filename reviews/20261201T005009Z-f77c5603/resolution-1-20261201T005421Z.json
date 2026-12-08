@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T00:54:21+00:00",
+  "finding": "20261201T005009Z-f77c5603#1",
+  "kind": "resolution",
+  "outcome": "deferred",
+  "reason": "the integrator adds the root import in Model.lean, which this part may not edit; the axiom audit of the new names passes then"
+}

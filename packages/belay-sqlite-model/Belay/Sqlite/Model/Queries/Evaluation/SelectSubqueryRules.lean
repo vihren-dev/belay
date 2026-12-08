@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SelectCalmRule
 import Belay.Sqlite.Model.Queries.Evaluation.SelectProjectionRules
 import Belay.Sqlite.Model.Queries.Evaluation.ExprContextLaws
@@ -42,7 +43,7 @@ theorem Query.results_unordered (context : EvalContext) {query : Query} (single 
     (noLimit : query.limit = none) (rows : List (List Value)) :
     query.results context rows = (records context query (filtered context query rows)).map Prod.fst := by
   unfold Query.results
-  simp only [unordered, List.map_nil, noOffset, noLimit, List.drop_zero]
+  simp only [unordered, List.map_nil, noOffset, noLimit, List.drop_zero, arrangeTies_nil]
   rw [stableSort_of_total _ (by simp [compareSort])]
   simp only [Query.uniqueRecords, single, noDistinct]
 

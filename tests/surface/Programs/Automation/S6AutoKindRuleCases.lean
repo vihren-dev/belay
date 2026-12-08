@@ -28,12 +28,13 @@ theorem conditional_hint_keeps_the_split (ctx : ExecutionContext) (stmt : Syntax
   sql_run [found, present, modeled]
   all_goals trivial
 
-/-- For every context, list of ranked results and connection, the choice case proves the post for each
-selected output, with its membership evidence from {name}`OutputChoice`. -/
-theorem choice_case_supplies_selection (ctx : ExecutionContext) (results : List (Bags.Ranked (List Value)))
-    (next : Connection) :
-    RunStep.Continuing (Sql.SendReached (fun outputs _ =>
-      ∃ selected, outputs = [selected] ∧ OutputChoice (.oneOf results) selected) ctx)
+/-- For every predicate of permitted results, context, list of ranked results and connection, the
+choice case proves the post for each selected output, with its membership evidence from
+{name}`OutputChoice`. -/
+theorem choice_case_supplies_selection (permits : Bags.Ranked (List Value) → Prop)
+    (ctx : ExecutionContext) (results : List (Bags.Ranked (List Value))) (next : Connection) :
+    RunStep.Continuing (Sql.SendReached permits (fun outputs _ =>
+      ∃ selected, outputs = [selected] ∧ OutputChoice permits (.oneOf results) selected) ctx)
       (.continued (.oneOf results) next []) := by
   run_tac do
     let goals ← Belay.Sqlite.Run.ruleCases #[] (← Lean.Elab.Tactic.getMainGoal)

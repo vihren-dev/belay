@@ -20,12 +20,14 @@ property and postcondition, {name}`query` checks the postcondition at that conte
   the postcondition holds for its successful result at every context with the starting connection.
 
 An error requires no postcondition proof because the output premise excludes it. Proof sketch:
-apply {name}`Sql.check_query_select` and {name}`OutputChoice.forall_queryResult_iff`. -/
+apply {name}`Sql.check_query_select` and {name}`OutputChoice.forall_queryResult_of_returnsResult`.
+-/
 theorem Sql.check_query_of_step_rows {script : Script} {one : script.statements.length = 1}
     {statement : Syntax.Statement} {parameters : List Value} (select : script.isSelect = true)
     (head : script.statements = [(statement, parameters)]) (state : ExecutionContext)
     {property : List (List Value) → Prop}
     (returns : (runScriptStep runContext state.clock state.index state.connection statement parameters).output.returnsResult
+      (runScriptPermits runContext state.clock state.index state.connection statement parameters)
       fun result => property (sampleRows result))
     {post : Except Nat (List (List Value)) → ExecutionContext → Prop}
     (holds : ∀ rows, property rows → ∀ final : ExecutionContext, final.connection = state.connection →
@@ -42,7 +44,8 @@ theorem Sql.check_query_of_step_rows {script : Script} {one : script.statements.
   | continued output next others =>
     refine Sql.check_query_select head rfl ⟨output, next, others, step⟩ fun selected choice => ?_
     rw [step] at returns choice
-    have each := (OutputChoice.forall_queryResult_iff (runScriptStep_select_output step) _).2 returns selected choice
+    have each := OutputChoice.forall_queryResult_of_returnsResult
+      _ returns selected choice
     revert each
     cases queryResult selected with
     | ok rows => exact fun member => holds rows member _ rfl

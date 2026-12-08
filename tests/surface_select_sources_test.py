@@ -87,23 +87,37 @@ def test_parameter_window_cases(runtime_root: Path, tmp_path: Path) -> None:
                        ("SelectParameterWindowCases", 4)), timeout=90)
 
 
-def test_context_cases(runtime_root: Path, tmp_path: Path) -> None:
+@pytest.fixture(scope="module")
+def context_imports(runtime_root: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Compile and audit the context modules that both the counter and DELETE cases import."""
+    directory = tmp_path_factory.mktemp("select-context")
+    check_module_chain(runtime_root, directory, (
+        ("SelectGroupSupport", 0), ("SelectJoinSupport", 0), ("SelectJoinCases", 3),
+        ("SelectDerivedSupport", 3), ("SelectContextCases", 4)), timeout=120)
+    return directory
+
+
+def test_context_cases(runtime_root: Path, tmp_path: Path, context_imports: Path) -> None:
     """Acceptance cases A21 and A22. At any context with the catalog of shop, sql_select uses
     Sql.check_query_catalog_rows_at to prove the big-orders query reads the qualifying rows.
     From a catalog hint, sql_run proves that DELETE preserves name resolution.
     A DELETE that reads changes() also requires a known counter. At every context whose
     counters know `changes()`, `SELECT changes()` returns that value and keeps the connection. The
     instances show a result from the start that does not hold after a delete, and `changes()`, which has
-    no result in the default environment but the count of the delete after it. The DELETE coverage
-    fixtures check cover_delete with the model laws scalarSucceeds and jsonSucceeds and the
-    inProjection subquery rule. FunctionCallSafetyCases checks scalarSucceeds, jsonSucceeds and
-    extractInputs_iff directly in the model. DeleteLastOutput proves the shop equivalence by sql_run, checks equality of the compiled
-    plans, and distinguishes an earlier SQL error from a final error. Every proof has only logical axioms."""
-    check_module_chain(runtime_root, tmp_path, (("SelectGroupSupport", 0), ("SelectJoinSupport", 0),
-                       ("SelectJoinCases", 3), ("SelectDerivedSupport", 3), ("SelectContextCases", 4),
-                       ("SelectCounterContextCases", 1), ("FunctionCallSafetyCases", 8), ("DeleteCoverageCases", 14),
-                       ("DeleteLastOutput", 1)),
-                       timeout=120)
+    no result in the default environment but the count of the delete after it."""
+    check_module_chain(runtime_root, tmp_path, (("SelectCounterContextCases", 1),),
+                       imports=context_imports)
+
+
+def test_delete_and_function_cases(
+        runtime_root: Path, tmp_path: Path, context_imports: Path) -> None:
+    """Check scalarSucceeds, jsonSucceeds and extractInputs_iff for function calls.
+    Check cover_delete with the scalar, JSON and inProjection rules. Check that sql_run proves
+    the shop equivalence, the compiled plans agree, and an earlier SQL error differs from a
+    final error. Audit the axioms of each proof."""
+    check_module_chain(runtime_root, tmp_path, (
+        ("FunctionCallSafetyCases", 8), ("DeleteCoverageCases", 14), ("DeleteLastOutput", 1)),
+        imports=context_imports)
 
 
 def test_function_fault_cases(runtime_root: Path, tmp_path: Path) -> None:

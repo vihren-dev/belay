@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T08:14:41+00:00",
+  "finding": "20261201T081416Z-382530e7#1",
+  "kind": "resolution",
+  "outcome": "deferred",
+  "reason": "phasesOfFact is in Schema/Dispatch/SqlSelect.lean, which another part owns; the integrator adds an arm that routes Resolved.Query.meaningOn facts to the phases of possibleResults membership"
+}

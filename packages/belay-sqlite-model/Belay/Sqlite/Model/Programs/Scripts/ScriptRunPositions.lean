@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Programs.Scripts.ScriptPermits
 import Belay.Sqlite.Model.Programs.Scripts.ScriptRunSingleton
 
 set_option doc.verso true
@@ -160,5 +161,20 @@ theorem runScriptStep_index (context : ResolveContext) (clock : Option Clock) (f
       runScriptStep context clock second connection statement parameters := by
   simp only [runScriptStep, runScriptStepWith, ranScriptStep, statementClock_index same, advanceRun_atPosition second first, Output.ofStep_atPosition,
     Connection.afterStep_atPosition, StatementExecution.ofAlternatives_index first second]
+
+/-- For every context, optional clock, two indexes, connection, statement and list of values:
+if the clock, when the run has one, gives the same value at both indexes, the results that the
+step permits ({name}`runScriptPermits`) are the same at both. Proof sketch: the step is the same
+({name}`runScriptStep_index`), and the meaning reads the clock value
+({name}`statementClock_index`) but not the index. -/
+theorem runScriptPermits_index (context : ResolveContext) (clock : Option Clock)
+    (first second : Nat) (connection : Connection) (statement : Syntax.Statement)
+    (parameters : List Value) (same : ∀ assignment ∈ clock, assignment first = assignment second) :
+    runScriptPermits context clock first connection statement parameters =
+      runScriptPermits context clock second connection statement parameters := by
+  funext result
+  unfold runScriptPermits
+  rw [runScriptStep_index context clock first second connection statement parameters same]
+  simp only [runScriptStepWith, statementClock_index same]
 
 end Belay.Sqlite.Model

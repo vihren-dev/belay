@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-02T09:47:21+00:00",
+  "finding": "20261202T094636Z-67fabd90#1",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "The owner's review asked for parallel compilation in place (smallest change); moving the check from test-source into a Nix suite changes its execution policy and is proposed to the owner in the report."
+}

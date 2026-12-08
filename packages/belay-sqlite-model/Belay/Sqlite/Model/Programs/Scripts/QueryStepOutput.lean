@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Programs.Scripts.ScriptPermits
 import Belay.Sqlite.Model.Programs.Scripts.ScriptRunSingleton
 import Belay.Sqlite.Model.Programs.Scripts.InsertSelectAlternatives
 
@@ -15,6 +16,44 @@ or {name}`Output.unmodeled` with the reason why the run ended at the statement. 
 def RunStep.output : RunStep → Output
   | .continued output _ _ => output
   | .ended reason => .unmodeled reason
+
+/-- For every step whose output is not {name}`Output.permitted`, the step permits no result
+besides its raw output ({name}`runScriptPermits`). So two such steps with equal outputs have equal
+predicates of permitted results: both are false. Proof sketch: only the case
+{lit}`.continued (.permitted _) _ _` of the definition holds for a result. -/
+theorem runScriptPermits_of_not_permitted {context : ResolveContext} {clock : Option Clock}
+    {index : Nat} {connection : Connection} {statement : Syntax.Statement} {parameters : List Value}
+    (listed : (runScriptStep context clock index connection statement parameters).output.isPermitted
+      = false) (result : Bags.Ranked (List Value)) :
+    ¬ runScriptPermits context clock index connection statement parameters result := by
+  unfold runScriptPermits
+  generalize runScriptStep context clock index connection statement parameters = step at listed ⊢
+  cases step with
+  | ended _ => simp
+  | continued output _ _ => cases output <;> simp_all [RunStep.output, Output.isPermitted]
+
+/-- For two steps with equal outputs that are not {name}`Output.permitted`, at any inputs, the
+predicates of permitted results ({name}`runScriptPermits`) agree: both are false. This gives the
+premise of equal predicates of the laws that compare two steps (ADR 0035 D9) for such steps. For
+two steps whose output is {name}`Output.permitted`, equal outputs do not give equal predicates,
+because two queries with different meanings can have the same sample.
+Proof sketch: {name}`runScriptPermits_of_not_permitted` for each step. -/
+theorem runScriptPermits_iff_of_output_eq {context : ResolveContext}
+    {firstClock secondClock : Option Clock} {firstIndex secondIndex : Nat}
+    {firstConnection secondConnection : Connection} {first second : Syntax.Statement}
+    {firstParameters secondParameters : List Value}
+    (same :
+        (runScriptStep context firstClock firstIndex firstConnection first firstParameters).output =
+      (runScriptStep context secondClock secondIndex secondConnection second
+          secondParameters).output)
+    (listed : (runScriptStep context firstClock firstIndex firstConnection first
+      firstParameters).output.isPermitted = false)
+    (result : Bags.Ranked (List Value)) :
+    runScriptPermits context firstClock firstIndex firstConnection first firstParameters result ↔
+      runScriptPermits context secondClock secondIndex secondConnection second secondParameters
+        result :=
+  iff_of_false (runScriptPermits_of_not_permitted listed result)
+    (runScriptPermits_of_not_permitted (same ▸ listed) result)
 
 /-- For every step with a row output, if each continuing result has the given
 connection and no further execution, the full step continues with those rows,

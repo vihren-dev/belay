@@ -1,19 +1,19 @@
-"""The standalone model and codec build independently, and the core imports only Lean's prelude and one Lean module."""
+"""Check the model import boundaries for the core, finders and other packages."""
 
-import os
 from pathlib import Path
 import re
 import tomllib
 
 import pytest
 
-from tests.runtime_support import run_command
+from tests.model_finder_imports_test import FINDER_ROOT, compiler_imports, finder_import_problems, is_finder_module
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "packages/belay-sqlite-model"
 ROOT_MODULE = "Belay.Sqlite.Model"
 CORE_LIBRARY = "Belay.Sqlite.Model"
-"""The Lake library of `lakefile.toml` whose modules, except the examples, form the core."""
+"""The Lake library of `lakefile.toml` whose modules, except the examples and the finders, form the
+core."""
 CODEC_LIBRARY = "Belay.Sqlite.Model.Codec"
 """The Lake library of `lakefile.toml` whose roots are the codec modules, in the directories of their divisions."""
 ALLOWED_EXTERNAL_IMPORT_ROOTS = {"Init"}
@@ -56,8 +56,9 @@ def codec_root_modules() -> set[str]:
     return set(next(entry for entry in configuration["lean_lib"] if entry["name"] == CODEC_LIBRARY)["roots"])
 
 
-def core_library_modules() -> set[str]:
-    """The modules of the core library in `lakefile.toml`, without the examples."""
+def library_modules() -> set[str]:
+    """The modules of the core library in `lakefile.toml`, without the examples: the core and the
+    finders (`is_finder_module`)."""
     configuration = tomllib.loads((PACKAGE / "lakefile.toml").read_text())
     library = next(entry for entry in configuration["lean_lib"] if entry["name"] == CORE_LIBRARY)
     modules = all_package_modules()
@@ -67,9 +68,10 @@ def core_library_modules() -> set[str]:
     return {module for module in selected if not is_example_module(module)}
 
 
-def root_import_closure() -> tuple[set[str], list[tuple[str, str]]]:
-    """The model modules that the root reaches through imports, and each import from outside the model."""
-    pending = [ROOT_MODULE]
+def root_import_closure(root: str = ROOT_MODULE) -> tuple[set[str], list[tuple[str, str]]]:
+    """The model modules that the module `root` reaches through imports, and each import from
+    outside the model."""
+    pending = [root]
     reached: set[str] = set()
     external: list[tuple[str, str]] = []
     while pending:
@@ -90,8 +92,9 @@ def root_import_closure() -> tuple[set[str], list[tuple[str, str]]]:
 def test_root_imports_the_core_and_only_the_prelude() -> None:
     """The model's boundary (ADR 0006): `import Belay.Sqlite.Model` gives every core module, and only them.
 
-    Each module of the core library in `lakefile.toml`, except the compiled examples, is reached
-    from the root. The root reaches no example and no codec module, and no module outside the
+    Each module of the core library in `lakefile.toml`, except the compiled examples and the
+    finders (`is_finder_module`), is reached from the root, also through the sub-roots that the root
+    imports. The root reaches no example, no finder and no codec module, and no module outside the
     model except Lean's prelude (`Init`) and the modules of `ALLOWED_EXTERNAL_IMPORT_MODULES`. The test reads the sources only, so it runs with the
     source checks of each pull request.
     """
@@ -104,44 +107,40 @@ def test_root_imports_the_core_and_only_the_prelude() -> None:
     assert not examples, f"the root imports compiled examples: {examples}"
     codec = sorted(reached & codec_root_modules())
     assert not codec, f"the root imports the codec: {codec}"
-    core = core_library_modules()
+    core = {module for module in library_modules() if not is_finder_module(module)}
     assert not reached - core, f"the root imports modules outside the core library: {sorted(reached - core)}"
     assert not core - reached, (f"core modules that `import Belay.Sqlite.Model` does not give; "
                                 f"import them in Belay/Sqlite/Model.lean: {sorted(core - reached)}")
 
 
-@pytest.fixture(scope="module")
-def model_artifact() -> Path:
-    """Build the real component with its isolated fileset, pinned compiler and hardened sandbox."""
-    result = run_command(["nix-build", "build-support/default.nix", "-A", "modelPackage",
-        "--no-out-link", "--option", "sandbox", "true", "--option", "sandbox-fallback", "false",
-        "--extra-experimental-features", "nix-command flakes"], cwd=ROOT, timeout=120)
-    assert result.returncode == 0, result.diagnostic()
-    return Path(result.stdout.strip())
+@pytest.mark.unit
+def test_finder_root_gives_each_finder_and_only_core_modules() -> None:
+    """`import Belay.Sqlite.Model.Finders` gives each finder of the core library in `lakefile.toml`
+    (`is_finder_module`), besides them only core modules, and outside the model only what the root
+    may import. It is a root of the core library, so other packages can import it."""
+    reached, external = root_import_closure(FINDER_ROOT)
+    assert [dependency for _, dependency in external if dependency.split(".")[0] not in ALLOWED_EXTERNAL_IMPORT_ROOTS
+            and dependency not in ALLOWED_EXTERNAL_IMPORT_MODULES] == []
+    configuration = tomllib.loads((PACKAGE / "lakefile.toml").read_text())
+    assert FINDER_ROOT in next(entry for entry in configuration["lean_lib"] if entry["name"] == CORE_LIBRARY)["roots"]
+    finders = {module for module in library_modules() if is_finder_module(module)}
+    assert not finders - reached, f"finders that {FINDER_ROOT} does not give: {sorted(finders - reached)}"
+    assert not reached - library_modules(), f"{FINDER_ROOT} imports examples or codec modules: {sorted(reached - library_modules())}"
 
 
 @pytest.mark.integration
-@pytest.mark.requires_nix
 @pytest.mark.requires_lean("compiler")
-def test_installed_core_and_codec_consumer(model_artifact: Path, lean_sysroot: Path,
-                                           tmp_path: Path) -> None:
-    """An unrelated consumer imports both libraries and checks a syntax roundtrip and a refusal."""
-    source = tmp_path / "Consumer.lean"
-    source.write_text('''import Belay.Sqlite.Model
-import Belay.Sqlite.Model.Frontend.Codecs.Resolution
-open Belay.Sqlite.Model
-#check Conforms.setRows
-#check TableExtends.project
-#check Conformance.statement_atomicity
-#eval match (Lean.fromJson? (Lean.toJson Syntax.Statement.commit) : Except String Syntax.Statement) with
-  | .ok statement => statement == Syntax.Statement.commit
-  | .error _ => false
-#eval match (Lean.fromJson? (Lean.toJson (256 : Nat)) : Except String UInt8) with
-  | .ok _ => false
-  | .error _ => true
-''')
-    library = model_artifact / ".lake/build/lib/lean"
-    result = run_command([str(lean_sysroot / "bin/lean"), str(source)], cwd=tmp_path,
-        environment={**os.environ, "LEAN_PATH": str(library), "LEAN_SRC_PATH": str(model_artifact)}, timeout=30)
-    assert result.returncode == 0, result.diagnostic()
-    assert result.stdout.splitlines().count("true") == 2, result.diagnostic()
+@pytest.mark.timeout(120)
+def test_no_file_of_laws_of_another_package_imports_a_finder(lean_sysroot: Path) -> None:
+    """The test reads the headers of the Lean files of each package of `packages/` outside its
+    `.lake` folder, also each `lakefile.lean`, with the pinned compiler. Only a finder or an example module reaches a finder
+    of the model, also the finder root, through its imports (`finder_import_problems`). The import test of the finders
+    (`tests/model_finder_imports_test.py`) checks the built model package in its Nix suite."""
+    imports: dict[str, list[str]] = {}
+    for package in sorted(path for path in (ROOT / "packages").iterdir() if path.is_dir()):
+        files = sorted(path for path in package.rglob("*.lean") if ".lake" not in path.relative_to(package).parts)
+        found = compiler_imports(package, files, lean_sysroot)
+        imports |= {(f"{package.name}/lakefile" if module == "lakefile" else module): names
+                    for module, names in found.items()}
+    assert {"Belay", FINDER_ROOT, "belay/lakefile"} <= set(imports)
+    assert finder_import_problems(imports) == []

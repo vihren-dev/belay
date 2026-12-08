@@ -77,6 +77,10 @@ structure Run (α : Type) where
   /-- One output for each statement that ran, in order; the last is {name}`Output.unmodeled`
   when the run ended early. -/
   outputs : List Output
+  /-- The canonical ranked results that the first statement permits at the starting connection,
+  clock and index. Each executed statement contributes one output in order. Thus a claim on a
+  run with one {name}`Output.permitted` output reads the predicate of that same statement. -/
+  permits : Bags.Ranked (List Value) → Prop
   /-- The valid database that the connection sees at the end. -/
   db : Database
   /-- The database at the start of the run. -/
@@ -89,23 +93,33 @@ structure Run (α : Type) where
   /-- Whether {lit}`PRAGMA recursive_triggers` is on at the end. -/
   recursiveTriggers : Bool
 
-/-- Bundle a model result whose final database is valid. The supplied proof certifies the
-result's database; its value, outputs, transaction and settings are preserved. Use the
-valid-run theorem when constructing this result from a program. -/
+/-- The extra results of the first statement, from the supplied starting connection and clock
+at the given index. A pure program has no statement, so it admits no extra result. -/
+def Sql.firstPermits {α : Type} (program : Sql α) (clock : Option Clock) (index : Nat)
+    (connection : Connection) : Bags.Ranked (List Value) → Prop :=
+  match program with
+  | .pure _ => fun _ => False
+  | .exec statement parameters _ => runScriptPermits runContext clock index connection
+      statement parameters
+
+/-- Bundle a model run using the proof that its final database is valid. The supplied
+predicate becomes {name}`Run.permits`. Pass {name}`Sql.firstPermits` for the program at its
+starting clock, index and connection. -/
 def Run.ofValid {α : Type} (start : Database) (result : SqlRun α)
-    (valid : result.connection.state.database.Valid Profile.pinned) : Run α :=
-  { value := result.value, outputs := result.outputs, db := ⟨_, valid⟩, start,
+    (valid : result.connection.state.database.Valid Profile.pinned)
+    (permits : Bags.Ranked (List Value) → Prop) : Run α :=
+  { value := result.value, outputs := result.outputs, permits, db := ⟨_, valid⟩, start,
     transaction := result.connection.state.snapshot, foreignKeys := result.connection.foreignKeys,
     recursiveTriggers := result.connection.recursiveTriggers }
 
 /-- Run the program on the database in the environment, from the idle connection to the
-database, from the counters of the environment. The final database carries the proof from
-{name}`Sql.runFrom_database_valid`; the result uses {name}`Run.ofValid`. Use {name}`Env.default`, the value when
-{lit}`env` is not given, when no statement reads the clock or a counter that the program does not
-set first. -/
+database, from the counters of the environment. The run carries the final validity proof from
+{name}`Sql.runFrom_database_valid`. Use
+{name}`Env.default` when no statement reads the clock or an unset counter. -/
 def Sql.run {α : Type} (program : Sql α) (db : Database) (env : Env := Env.default) : Run α :=
   Run.ofValid db (program.runFrom env.clock 0 (db.raw.connection env.counters))
     (Sql.runFrom_database_valid program db env)
+    (program.firstPermits env.clock 0 (db.raw.connection env.counters))
 
 /-- The things that {lit}`db.run` runs: a program of type {lit}`Sql α` itself (the default
 instance, so that a {lit}`do` block is a program), and a script, which is the program

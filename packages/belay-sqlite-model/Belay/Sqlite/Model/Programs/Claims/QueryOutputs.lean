@@ -9,78 +9,53 @@ propositions with them ({lit}`Holds`, {lit}`Empty` and {lit}`Fails`). -/
 
 namespace Belay.Sqlite.Model
 
-/-- Whether the output says that each result that SQLite may give has a row: ranked rows with
-at least one row ({name}`Bags.Ranked.toBag`), or at least one result, each with a row. -/
-def Output.hasRows : Output → Bool
-  | .rows found => found.toBag.card != 0
-  | .oneOf results => !results.isEmpty && results.all (·.toBag.card != 0)
-  | .done _ | .error _ | .unmodeled _ => false
-
-/-- Whether the output says that each result that SQLite may give has no row: ranked rows
-without a row, or at least one result, of which none has a row. -/
-def Output.hasNoRows : Output → Bool
-  | .rows found => found.toBag.card == 0
-  | .oneOf results => !results.isEmpty && results.all (·.toBag.card == 0)
-  | .done _ | .error _ | .unmodeled _ => false
-
-/-- For each output, {name}`Output.hasRows` and {name}`Output.hasNoRows` are not both true. Proof
-sketch: by cases on the output; for {name}`Output.oneOf`, the first result is empty and not
-empty. -/
-theorem Output.hasRows_not_hasNoRows (output : Output) (rows : output.hasRows = true) :
-    output.hasNoRows = false := by
-  cases output with
-  | rows found => simp_all [Output.hasRows, Output.hasNoRows]
-  | oneOf results =>
-    cases results with
-    | nil => simp [Output.hasRows] at rows
-    | cons first rest => simp_all [Output.hasRows, Output.hasNoRows]
-  | done _ | error _ | unmodeled _ => simp [Output.hasRows] at rows
-
-/-- For each output: if {name}`Output.hasRows` is true, then {name}`Output.isError` is false.
-Proof sketch: by cases on the output. -/
-theorem Output.hasRows_not_isError (output : Output) (rows : output.hasRows = true) : output.isError = false := by
-  cases output <;> simp_all [Output.hasRows, Output.isError]
-
-/-- For each output: if {name}`Output.hasNoRows` is true, then {name}`Output.isError` is false.
-Proof sketch: by cases on the output. -/
-theorem Output.hasNoRows_not_isError (output : Output) (empty : output.hasNoRows = true) : output.isError = false := by
-  cases output <;> simp_all [Output.hasNoRows, Output.isError]
-
-/-- {lit}`output.returnsResult Q`: the output is one successful ranked result that has the
-property {lit}`Q`, or a nonempty choice of ranked results that all have it. In terms of the
-formula:
+/-- {lit}`output.returnsResult permits Q` tests the property of the ranked results. At a
+permitted output, the sample and every result admitted by {lit}`permits` must satisfy {lit}`Q`.
 
 * {name}`Output.rows` with the ranked rows {lit}`result`: {lit}`Q result`;
 * {name}`Output.oneOf` with the results {lit}`results`: the list is not empty and each result
   in it satisfies {lit}`Q`;
-* {name}`Output.done`, {name}`Output.error` and {name}`Output.unmodeled`: false, for every
-  {lit}`Q`, also for {lit}`fun _ => True`.
+* {name}`Output.permitted`: the sample and each result that the predicate permits satisfy the
+  property;
+* {name}`Output.done`, {name}`Output.error` and {name}`Output.unmodeled`: false.
 
 The property reads a ranked result ({name}`Bags.Ranked`): its tie groups, the bag of all its rows
 ({name}`Bags.Ranked.toBag`), or the lists that it permits ({name}`Bags.Ranked.arrange`). An empty
 choice is false, not true without a check. For example, {lean}`Output.bag [[.integer 1]]`
 returns a result with one row, and {lean}`Output.error 1` returns no result. Use
 {lit}`fun _ => True` when only success matters. -/
-def Output.returnsResult (property : Bags.Ranked (List Value) → Prop) : Output → Prop
+def Output.returnsResult (permits property : Bags.Ranked (List Value) → Prop) : Output → Prop
   | .rows found => property found
   | .oneOf results => results ≠ [] ∧ ∀ result ∈ results, property result
+  | .permitted sample => property sample ∧ ∀ result, permits result → property result
   | .done _ | .error _ | .unmodeled _ => False
+
+/-- If the predicate admits the sample, a permitted output satisfies {name}`Output.returnsResult`
+exactly when each admitted result satisfies the property. Proof sketch: specialize the universal
+claim to the sample. -/
+theorem Output.returnsResult_permitted_iff {permits property : Bags.Ranked (List Value) → Prop}
+    {sample : Bags.Ranked (List Value)} (admitted : permits sample) :
+    (Output.permitted sample).returnsResult permits property ↔
+      ∀ result, permits result → property result :=
+  ⟨And.right, fun each => ⟨each sample admitted, each⟩⟩
 
 /-- {name}`Output.returnsResult` is decidable for each output when its property is decidable: the
 check decides the property of the ranked rows, or of each result of a choice. So {lit}`decide`
-proves a claim about a computed output. -/
-instance (property : Bags.Ranked (List Value) → Prop) [DecidablePred property] (output : Output) :
-    Decidable (output.returnsResult property) :=
+proves a claim on listed outputs. The permitted case uses classical decision. -/
+noncomputable instance (permits property : Bags.Ranked (List Value) → Prop)
+    [DecidablePred property] (output : Output) :
+    Decidable (output.returnsResult permits property) :=
   match output with
   | .rows found => inferInstanceAs (Decidable (property found))
   | .oneOf results => inferInstanceAs (Decidable (results ≠ [] ∧ ∀ result ∈ results, property result))
+  | .permitted _ => Classical.propDecidable _
   | .done _ | .error _ | .unmodeled _ => isFalse id
 
 /-- {lit}`output.returnsError E`: the output is an error ({name}`Output.error`) whose result code
 satisfies {lit}`E`. Every other output is false. Use {lit}`fun _ => True` for any error. -/
 def Output.returnsError (property : Nat → Prop) : Output → Prop
   | .error code => property code
-  | .rows _ | .oneOf _ | .done _ | .unmodeled _ => False
+  | .rows _ | .oneOf _ | .done _ | .unmodeled _ | .permitted _ => False
 
 /-- {name}`Output.returnsError` is decidable for each output when its property is decidable: the
 check decides the property of the result code of an error. -/
@@ -88,44 +63,100 @@ instance (property : Nat → Prop) [DecidablePred property] (output : Output) :
     Decidable (output.returnsError property) :=
   match output with
   | .error code => inferInstanceAs (Decidable (property code))
-  | .rows _ | .oneOf _ | .done _ | .unmodeled _ => isFalse id
+  | .rows _ | .oneOf _ | .done _ | .unmodeled _ | .permitted _ => isFalse id
 
-/-- For each output: {name}`Output.hasRows` is true exactly when the output returns a result
-with at least one row ({name}`Output.returnsResult`). Proof sketch: by cases on the output. -/
-theorem Output.hasRows_iff_returnsResult (output : Output) :
-    output.hasRows = true ↔ output.returnsResult (·.toBag.card ≠ 0) := by
-  cases output <;> simp [Output.hasRows, Output.returnsResult]
+/-- Decide {name}`Output.returnsResult` for the property “has at least one row”.
 
-/-- For each output: {name}`Output.hasNoRows` is true exactly when the output returns a result
-without rows ({name}`Output.returnsResult`). Proof sketch: by cases on the output. -/
-theorem Output.hasNoRows_iff_returnsResult (output : Output) :
-    output.hasNoRows = true ↔ output.returnsResult (·.toBag.card = 0) := by
-  cases output <;> simp [Output.hasNoRows, Output.returnsResult]
+* For {name}`Output.rows`, the result must have at least one row.
+* For {name}`Output.oneOf`, the list must be nonempty and each result must have at least one row.
+* For {name}`Output.permitted`, the sample and each admitted result must have at least one row.
+* A completion, an error and an unmodeled output give false. -/
+noncomputable def Output.hasRows (permits : Bags.Ranked (List Value) → Prop)
+    (output : Output) : Bool :=
+  decide (output.returnsResult permits (·.toBag.card ≠ 0))
 
-/-- {lit}`output.returnsBag rows`: the output returns a result ({name}`Output.returnsResult`), and
-each ranked result that SQLite may give has the rows {lit}`rows` in some order: the bag of all its
-rows ({name}`Bags.Ranked.toBag`) is the bag of {lit}`rows`. The claim says nothing about the
-order of the rows. For example, {lean}`Output.bag [[.integer 2], [.integer 1]]` returns the bag
+/-- Decide {name}`Output.returnsResult` for the property “has zero rows”.
+
+* For {name}`Output.rows`, the result must have zero rows.
+* For {name}`Output.oneOf`, the list must be nonempty and each result must have zero rows.
+* For {name}`Output.permitted`, the sample and each admitted result must have zero rows.
+* A completion, an error and an unmodeled output give false. -/
+noncomputable def Output.hasNoRows (permits : Bags.Ranked (List Value) → Prop)
+    (output : Output) : Bool :=
+  decide (output.returnsResult permits (·.toBag.card = 0))
+
+/-- For every output and statement predicate, {name}`Output.hasRows` is true exactly when
+{name}`Output.returnsResult` holds with that predicate for a nonzero row count.
+Proof sketch: unfold the decision. -/
+theorem Output.hasRows_iff_returnsResult (output : Output)
+    (permits : Bags.Ranked (List Value) → Prop) :
+    output.hasRows permits = true ↔ output.returnsResult permits (·.toBag.card ≠ 0) := by
+  simp [Output.hasRows]
+
+/-- For every output and statement predicate, {name}`Output.hasNoRows` is true exactly when
+{name}`Output.returnsResult` holds with that predicate for a zero row count.
+Proof sketch: unfold the decision. -/
+theorem Output.hasNoRows_iff_returnsResult (output : Output)
+    (permits : Bags.Ranked (List Value) → Prop) :
+    output.hasNoRows permits = true ↔ output.returnsResult permits (·.toBag.card = 0) := by
+  simp [Output.hasNoRows]
+
+/-- For every predicate, an output that has rows cannot also have no rows. Proof sketch: use the
+sample for a permitted output and the first result for a listed choice. -/
+theorem Output.hasRows_not_hasNoRows (output : Output) (permits : Bags.Ranked (List Value) → Prop)
+    (rows : output.hasRows permits = true) :
+    output.hasNoRows permits = false := by
+  apply Bool.eq_false_iff.mpr
+  intro empty
+  rw [Output.hasNoRows_iff_returnsResult] at empty
+  rw [Output.hasRows_iff_returnsResult] at rows
+  cases output with
+  | rows _ => exact rows empty
+  | oneOf results =>
+    obtain ⟨r, hr⟩ := List.exists_mem_of_ne_nil results rows.1
+    exact rows.2 r hr (empty.2 r hr)
+  | permitted r => exact rows.1 empty.1
+  | done _ | error _ | unmodeled _ => exact rows.elim
+
+/-- An output with rows is no error. Proof sketch: inspect the output. -/
+theorem Output.hasRows_not_isError (output : Output) (permits : Bags.Ranked (List Value) → Prop)
+    (rows : output.hasRows permits = true) : output.isError = false := by
+  cases output <;> simp_all [Output.hasRows_iff_returnsResult, Output.returnsResult, Output.isError]
+
+/-- An output with no rows is no error. Proof sketch: inspect the output. -/
+theorem Output.hasNoRows_not_isError (output : Output) (permits : Bags.Ranked (List Value) → Prop)
+    (empty : output.hasNoRows permits = true) : output.isError = false := by
+  cases output <;>
+    simp_all [Output.hasNoRows_iff_returnsResult, Output.returnsResult, Output.isError]
+
+/-- {lit}`output.returnsBag permits rows` uses {name}`Output.returnsResult` to require that
+the bag of each result ({name}`Bags.Ranked.toBag`) equals the bag of {lit}`rows`. At
+{name}`Output.permitted`, the property must hold for the sample and every result admitted by
+{lit}`permits`. For example, {lean}`Output.bag [[.integer 2], [.integer 1]]` returns the bag
 of {lit}`[[.integer 1], [.integer 2]]`. -/
-def Output.returnsBag (rows : List (List Value)) (output : Output) : Prop :=
-  output.returnsResult fun result => result.toBag = Bags.Bag.ofList rows
+def Output.returnsBag (permits : Bags.Ranked (List Value) → Prop)
+    (rows : List (List Value)) (output : Output) : Prop :=
+  output.returnsResult permits fun result => result.toBag = Bags.Bag.ofList rows
 
-/-- {name}`Output.returnsBag` is decidable: the check compares the bags of rows by their
-samples ({name}`Resolved.rowBagDecEq`). -/
-instance (rows : List (List Value)) (output : Output) : Decidable (output.returnsBag rows) :=
-  inferInstanceAs (Decidable (output.returnsResult _))
+/-- On listed outputs, the kernel checks {name}`Output.returnsBag` by comparing the bags with
+{name}`Resolved.rowBagDecEq`. A permitted output uses classical decision. -/
+noncomputable instance (permits : Bags.Ranked (List Value) → Prop) (rows : List (List Value))
+    (output : Output) : Decidable (output.returnsBag permits rows) :=
+  inferInstanceAs (Decidable (output.returnsResult permits _))
 
-/-- {lit}`output.returnsLists Q`: the output returns a result ({name}`Output.returnsResult`), and
-each list of rows that SQLite may give for it has the property {lit}`Q`: each list that a ranked
-result of the output permits ({name}`Bags.Ranked.arrange`). This is the claim of an application
-that reads the rows in the order that SQLite gives them. For example, an {lit}`ORDER BY` whose
-terms separate each two rows permits one list, and a result of two different rows without
-{lit}`ORDER BY` permits both orders of the rows. The claim is decidable when {lit}`Q` is: the
+/-- {lit}`output.returnsLists permits Q` uses {name}`Output.returnsResult` to require that
+each list of rows permitted by each ranked result ({name}`Bags.Ranked.arrange`) satisfies
+{lit}`Q`. At {name}`Output.permitted`, apply
+this test to the sample and each ranked result admitted by {lit}`permits`. This is the claim of
+an application that reads the rows in the order that SQLite gives them. For example,
+an {lit}`ORDER BY` that separates all rows permits one list. Two different rows without
+{lit}`ORDER BY` permit both orders. On listed outputs with decidable {lit}`Q`, the
 decision checks each order of each group ({name}`Bags.Ranked.decidableForallArrange`), so
 {lit}`decide` suits it only for small groups. Use {name}`Output.returnsBag` or
 {name}`Output.returnsResult` when the claim does not depend on the order. -/
-abbrev Output.returnsLists (property : List (List Value) → Prop) (output : Output) : Prop :=
-  output.returnsResult fun result => ∀ rows, result.arrange rows → property rows
+abbrev Output.returnsLists (permits : Bags.Ranked (List Value) → Prop)
+    (property : List (List Value) → Prop) (output : Output) : Prop :=
+  output.returnsResult permits fun result => ∀ rows, result.arrange rows → property rows
 
 /-- For each output: {name}`Output.isError` is true exactly when the output returns an error with
 any code ({name}`Output.returnsError`). Proof sketch: by cases on the output. -/

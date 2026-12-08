@@ -10,12 +10,13 @@ open Belay.Sqlite Model
 /-- An INSERT with RETURNING gives its caller rows or an SQLite error. -/
 private def rowsOrError : Output → Prop
   | .rows _ | .error _ => True
-  | .done _ | .oneOf _ | .unmodeled _ => False
+  | .done _ | .oneOf _ | .unmodeled _ | .permitted _ => False
 
-/-- Each selection from rows or an error keeps that output form.
-Proof sketch: neither constructor offers a choice of alternative row sets. -/
-private theorem selected_rows {actual selected : Output} (shape : rowsOrError actual)
-    (choice : OutputChoice actual selected) : rowsOrError selected := by
+/-- For every predicate of permitted results, each selection from rows or an error keeps that output
+form. Proof sketch: neither constructor offers a choice of alternative row sets. -/
+private theorem selected_rows {permits : Bags.Ranked (List Value) → Prop} {actual selected : Output}
+    (shape : rowsOrError actual) (choice : OutputChoice permits actual selected) :
+    rowsOrError selected := by
   cases actual <;> simp_all [rowsOrError, OutputChoice]
 
 /-- For every connection, index, counts, ranked result and effect, the execution of a production whose

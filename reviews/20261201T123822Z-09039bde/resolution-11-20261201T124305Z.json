@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T12:43:05+00:00",
+  "finding": "20261201T123822Z-09039bde#11",
+  "kind": "resolution",
+  "outcome": "deferred",
+  "reason": "docs are a later part of slice 2; the integrator updates the status file"
+}

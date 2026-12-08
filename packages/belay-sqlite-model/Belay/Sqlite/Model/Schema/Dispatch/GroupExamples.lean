@@ -46,11 +46,15 @@ def rowsOf (statement : Syntax.Statement) : Answer :=
     (some { table := Identifier.ofString "t", alias := none }) [] (some (.numeric "0")) [] [] none none])).head? with
   | some (.query resolved _) => (resolved.runOn 0 {} [] database []).map (·.2.rows) == some [[.integer 1]]
   | _ => false
--- SELECT DISTINCT g gives each group once; DISTINCT s is not described, as 'a' and 'A' are one row.
+-- SELECT DISTINCT g gives each group once. DISTINCT s, where 'a' and 'A' are one record: the run
+-- has no fault, as the meaning permits each kept record, and the DISTINCT is not settled, so a
+-- reader that the meaning does not cover refuses it.
 #guard rowsOf (query [written (col "g")] [] none [by_ (col "g")] true) ==
   (.rows [[.integer 1], [.integer 2], [.integer 3]])
 #guard match (statements (migration database.catalog [query [written (col "s")] [] none [] true])).head? with
-  | some (.query resolved _) => (resolved.runOn 0 {} [] database []).map (·.2.fault) == some .may
+  | some (.query resolved _) => (resolved.runOn 0 {} [] database []).map (fun (source, run) =>
+      (run.fault, resolved.distinctSettled (Resolved.statementContext 0 {} [] database [])
+        source.rows)) == some (.none, false)
   | _ => false
 -- HAVING or an ORDER BY aggregate does not make a query an aggregate query: SQLite's prepare errors.
 #guard rowsOf (query [written (.numeric "1")] [] (some (.compare .gt count (.numeric "0")))) ==

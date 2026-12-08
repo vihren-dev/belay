@@ -3,48 +3,54 @@ import Belay.Sqlite.Model.Bags.Permits
 
 set_option doc.verso true
 
-/-! What an application can read from an output (ADR 0034, D6): each list of rows that the output
-permits ({lit}`Output.Permits`), and the equivalence of two outputs that permit the same lists
-({lit}`Output.Equivalent`). The laws are in {lit}`OutputPermitsLaws.lean`. -/
+/-! The row lists an application can read, and equivalence of observations of two outputs. -/
 
 namespace Belay.Sqlite.Model
 
-/-- {lit}`output.Permits rows`: an application can read the list {lit}`rows` from the output, in
-this order. In terms of the formula:
+/-- A list of rows can be read from an output in the following cases.
 
-* {name}`Output.rows`: the ranked result permits the list ({name}`Bags.Ranked.arrange`): the
-  groups in their order, each group in some order of its rows;
-* {name}`Output.oneOf`: some result of the choice permits the list;
-* {name}`Output.done`, {name}`Output.error` and {name}`Output.unmodeled`: false, for every list.
+* For {name}`Output.rows`, the ranked result admits the list under {name}`Bags.Ranked.arrange`.
+* For {name}`Output.oneOf`, at least one member admits the list. An empty choice admits no list.
+* For {name}`Output.permitted`, some result allowed by the statement predicate admits the list.
+* A completion, an error and an unmodeled output admit no list.
 
-For example, {lean}`Output.bag [[.integer 1], [.integer 2]]` permits the list
-{lit}`[[.integer 2], [.integer 1]]`, and {lean}`Output.ordered [[.integer 1], [.integer 2]]` does
-not. -/
-def Output.Permits : Output → List (List Value) → Prop
+For example, both orders of two unordered rows are readable. -/
+def Output.Permits (permits : Bags.Ranked (List Value) → Prop) :
+    Output → List (List Value) → Prop
   | .rows result, list => result.arrange list
   | .oneOf results, list => ∃ result ∈ results, result.arrange list
+  | .permitted _, list => ∃ result, permits result ∧ result.arrange list
   | .done _, _ | .error _, _ | .unmodeled _, _ => False
 
-/-- {name}`Output.Permits` is decidable: the check compares the list with the groups of each
-ranked result ({name}`Bags.Ranked.permits`). So {lit}`decide` checks it for a computed output. -/
-instance (output : Output) (list : List (List Value)) : Decidable (output.Permits list) :=
+/-- Decide list membership for a listed result or choice. At a permitted output, membership
+uses the classical decision for the supplied meaning. -/
+noncomputable instance (permits : Bags.Ranked (List Value) → Prop)
+    (output : Output) (list : List (List Value)) : Decidable (output.Permits permits list) :=
   match output with
   | .rows result => inferInstanceAs (Decidable (result.arrange list))
   | .oneOf results => inferInstanceAs (Decidable (∃ result ∈ results, result.arrange list))
+  | .permitted _ => Classical.propDecidable _
   | .done _ | .error _ | .unmodeled _ => isFalse id
 
-/-- {lit}`first.Equivalent second`: an application that reads the outputs cannot tell them apart.
-In terms of the formula, one of:
+/-- The non-query observation of an output. A completion, error, unmodeled output or empty
+choice keeps its identity. Each other output gives none, so an application compares those
+outputs by the row lists it can read. -/
+private def Output.nonQueryObservation (output : Output) : Option Output :=
+  match output with
+  | .rows _ | .oneOf (_ :: _) | .permitted _ => none
+  | .done _ | .error _ | .unmodeled _ | .oneOf [] => some output
 
-* the two outputs are equal;
-* each output returns a result ({name}`Output.returnsResult` with {lit}`fun _ => True`), and the
-  two outputs permit the same lists of rows ({name}`Output.Permits`).
+/-- Two outputs are equivalent when both conditions hold.
 
-So an error, {name}`Output.done`, {name}`Output.unmodeled` and an empty choice are equivalent
-only to an equal output. Two outputs with rows can be equivalent and not equal: for example, one
-bag of two different rows, and the choice between the two orders of the rows. -/
-def Output.Equivalent (first second : Output) : Prop :=
-  first = second ∨ (first.returnsResult (fun _ => True) ∧ second.returnsResult (fun _ => True) ∧
-    ∀ list, first.Permits list ↔ second.Permits list)
+* A completion, error, unmodeled output or empty choice on either side requires the identical
+  output on the other side. Otherwise both outputs are query results.
+* For every row list, the first output permits it under the first predicate exactly when the
+  second permits it under the second predicate ({name}`Output.Permits`).
+
+For example, an unordered pair is equivalent to a choice of its two orders. -/
+def Output.Equivalent (left right : Bags.Ranked (List Value) → Prop)
+    (first second : Output) : Prop :=
+  first.nonQueryObservation = second.nonQueryObservation ∧
+    ∀ list, first.Permits left list ↔ second.Permits right list
 
 end Belay.Sqlite.Model

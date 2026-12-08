@@ -34,7 +34,7 @@ theorem changes_at (state : ExecutionContext) (count : Nat) (known : state.conne
   have ready : state.connection.SelectReady 0 [] changesQuery [] _ changesQuery :=
     Connection.SelectReady.of_phases rfl (by rw [reads]; simp [Counters.firstUnknown, Counters.read, known])
       (Resolved.Query.source_none _ _ _ rfl) rfl (by simp) (Resolved.Query.bindWindow_literal _ _ rfl rfl)
-      (by simp [Resolved.Query.fails, changesQuery, Resolved.Query.simple])
+      (Resolved.Query.overflowOutcome_of_sumFree rfl _)
       (Resolved.Query.mustFail_of_faultless _ _ _ fun _ _ expression member => by
         simp [changesQuery, Resolved.Query.simple, Resolved.Query.expressions, Resolved.Query.keptExpressions,
           Resolved.Output.scalars, Resolved.Output.operands] at member
@@ -43,11 +43,12 @@ theorem changes_at (state : ExecutionContext) (count : Nat) (known : state.conne
         simp [changesQuery, Resolved.Query.simple, Resolved.Query.expressions, Resolved.Query.keptExpressions,
           Resolved.Output.scalars, Resolved.Output.operands] at member
         subst member; rfl)
-      (by simp [Resolved.Query.distinctCertain, changesQuery, Resolved.Query.simple])
+      (by simp [Resolved.Query.distinctRecordsCertain, changesQuery, Resolved.Query.simple])
   refine Sql.check_query_of_step_rows rfl rfl state (property := fun rows => ∃ result ∈ changesQuery.possibleResults
     (state.connection.queryContextAt 0 [] changesQuery []) [[]], result.arrange rows) ?_ ?_
   · simp only [runScriptStep_output, resolved]
-    rw [resolvedStepOutput_select state.clock state.index _ [] (value := 0) rfl ready]
+    rw [resolvedStepOutput_select state.clock state.index _ [] (value := 0) rfl ready
+      (Resolved.Query.permittedOn_of_plain rfl rfl)]
     exact (changesQuery.returnsResult_possible _ _ _).2 fun result member => ⟨result, member, arrange_sampleRows result⟩
   intro result ⟨_, member, arranged⟩ final same
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged

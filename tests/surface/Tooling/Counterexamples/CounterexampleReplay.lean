@@ -14,6 +14,7 @@ def outputJson : Output → Json
   | .error code => Json.mkObj [("error", toJson code)]
   | .oneOf results => Json.mkObj [("oneOf", toJson (results.map sampleRows))]
   | .unmodeled reason => Json.mkObj [("unmodeled", toJson reason)]
+  | .permitted result => Json.mkObj [("permitted", toJson (sampleRows result))]
 
 /-- Emit the production report, without recreating its SQL in the test harness. -/
 def emit (name : String) (report : Replay.Report) : Term.TermElabM Unit := do

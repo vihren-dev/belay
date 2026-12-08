@@ -45,13 +45,17 @@ through the phase rules (ADR 0027), after `SelectOneWhereSupport`, with their co
 
 
 def check_module_chain(runtime_root: Path, tmp_path: Path, modules: tuple[tuple[str, int], ...],
-                       timeout: int = 120, output_of: str | None = None) -> str:
+                       timeout: int = 120, output_of: str | None = None,
+                       imports: Path | None = None) -> str:
     """Elaborate the fixture modules in order, each importing the earlier ones, and audit the axioms of
     each module: its count of `#print axioms` reports is the given one, each report lists only ordinary
     logical axioms, and no proof is missing. The timeout, in seconds, applies to each module. It gives the
-    output of the module named by `output_of`, or of the last module when none is named."""
+    output of the module named by `output_of`, or of the last module when none is named.
+    The optional imports directory holds fixture modules already audited by the caller."""
     setup = module_setup(runtime_root, tmp_path)
     configuration = json.loads(setup.read_text())
+    if imports is not None:
+        configuration["importArts"].update({p.stem: [[str(p)]] for p in imports.glob("*.olean")})
     for module, count in modules:
         configuration["name"] = module
         setup.write_text(json.dumps(configuration))

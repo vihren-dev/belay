@@ -2,6 +2,7 @@ import Belay.Sqlite.Model.Queries.Evaluation.ExprEval
 import Belay.Sqlite.Model.Queries.Evaluation.Summation
 import Belay.Sqlite.Model.Shared.Execution.Comparison
 import Belay.Sqlite.Model.Bags.Sample
+import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificate
 
 set_option doc.verso true
 
@@ -52,28 +53,41 @@ def groupConcatValue (rows : List (Value × Option Value)) : Value :=
   | some text => .text text
   | none => .null
 
-/-- The value of an aggregate over the rows of one group. The JSON aggregates read whether
-each value has the JSON subtype ({name}`Expr.givesJson`). -/
-def Aggregate.eval (context : EvalContext) (rows : List (List Value)) : Aggregate → Value
-  | .countRows => .integer rows.length
-  | .count operand => .integer (rows.filter fun row => !(operand.eval context row).isNull).length
-  | .min operand collation => extremum (fun a b => collation.compare a b == .lt) (rows.map (operand.eval context))
-  | .max operand collation => extremum (fun a b => collation.compare a b == .gt) (rows.map (operand.eval context))
-  | .sum operand => ((sumOf (rows.map (operand.eval context))).sumValue).getD .null
-  | .avg operand => (sumOf (rows.map (operand.eval context))).averageValue
-  | .jsonGroupArray operand binary =>
-    Json.groupOutput binary (Json.groupArray (rows.map fun row => (operand.eval context row, operand.givesJson context row)))
-  | .jsonGroupObject label value binary => Json.groupOutput binary
-    (Json.groupObject (rows.map fun row => (label.eval context row, value.eval context row, value.givesJson context row)))
-  | .groupConcat operand separator =>
-    groupConcatValue (rows.map fun row => (operand.eval context row, separator.map (·.eval context row)))
-  | .total operand => (sumOf (rows.map (operand.eval context))).totalValue
+/-- The value of an aggregate over the rows of one group, read in the arrangement of the choice
+({name}`CallChoice.arrange`); a {lit}`min` or {lit}`max` call gives the member of the choice
+({name}`CallChoice.pick`). The JSON aggregates read whether each value has the JSON subtype
+({name}`Expr.givesJson`). Without a choice, use the default {lean}`({} : CallChoice)`, which reads
+the rows of the group in their order. -/
+def Aggregate.eval (context : EvalContext) (rows : List (List Value)) (choice : CallChoice := {}) :
+    Aggregate → Value
+  | .countRows => .integer (choice.arrange rows).length
+  | .count operand =>
+    .integer ((choice.arrange rows).filter fun row => !(operand.eval context row).isNull).length
+  | .min operand collation => choice.pick (extremum (fun a b => collation.compare a b == .lt)
+    ((choice.arrange rows).map (operand.eval context)))
+  | .max operand collation => choice.pick (extremum (fun a b => collation.compare a b == .gt)
+    ((choice.arrange rows).map (operand.eval context)))
+  | .sum operand => ((sumOf ((choice.arrange rows).map (operand.eval context))).sumValue).getD .null
+  | .avg operand => (sumOf ((choice.arrange rows).map (operand.eval context))).averageValue
+  | .jsonGroupArray operand binary => Json.groupOutput binary (Json.groupArray
+    ((choice.arrange rows).map fun row =>
+      (operand.eval context row, operand.givesJson context row)))
+  | .jsonGroupObject label value binary => Json.groupOutput binary (Json.groupObject
+    ((choice.arrange rows).map fun row =>
+      (label.eval context row, value.eval context row, value.givesJson context row)))
+  | .groupConcat operand separator => groupConcatValue
+    ((choice.arrange rows).map fun row =>
+      (operand.eval context row, separator.map (·.eval context row)))
+  | .total operand => (sumOf ((choice.arrange rows).map (operand.eval context))).totalValue
 
-/-- Whether an aggregate fails over the rows of one group: {lit}`SUM` with an integer
-overflow that no later REAL input cleared. Every other aggregate never fails. -/
-def Aggregate.fails (context : EvalContext) (rows : List (List Value)) : Aggregate → Bool
-  | .sum operand => ((sumOf (rows.map (operand.eval context))).sumValue).isNone
-  | .countRows | .count _ | .min .. | .max .. | .avg _ | .jsonGroupArray .. | .jsonGroupObject .. | .groupConcat .. | .total _ => false
+/-- Whether an aggregate fails over the rows of one group, read in the arrangement of the choice
+({name}`CallChoice.arrange`): {lit}`SUM` with an integer overflow that no later REAL input
+cleared. Every other aggregate never fails. -/
+def Aggregate.fails (context : EvalContext) (rows : List (List Value)) (choice : CallChoice := {}) :
+    Aggregate → Bool
+  | .sum operand => ((sumOf ((choice.arrange rows).map (operand.eval context))).sumValue).isNone
+  | .countRows | .count _ | .min .. | .max .. | .avg _ | .jsonGroupArray .. | .jsonGroupObject ..
+  | .groupConcat .. | .total _ => false
 
 /-- The groups of rows by the values of the grouping terms, in the order in which
 each group first appears. Two rows are in one group when each term's values compare
@@ -97,9 +111,6 @@ def compareSort : List (Bool × Collation) → List Value → List Value → Ord
   | [], _, _ => .eq
   | (descending, collation) :: orders, a, b =>
     (compareTerm descending collation (a.headD .null) (b.headD .null)).then (compareSort orders a.tail b.tail)
-
-/-- A result row with its sort values. -/
-abbrev Record := List Value × List Value
 
 /-- The groups of an aggregate query: all rows as one group without {lit}`GROUP BY`,
 also when there are none; else the groups of the grouping terms. -/

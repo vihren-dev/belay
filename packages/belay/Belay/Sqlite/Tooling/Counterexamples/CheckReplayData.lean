@@ -134,7 +134,8 @@ decoded. -/
       | .done changes => mkApp (mkConst ``Model.Output.done) (toExpr changes)
       | .error code => mkApp (mkConst ``Model.Output.error) (toExpr code)
       | .oneOf results => mkApp (mkConst ``Model.Output.oneOf) (toExpr results)
-      | .unmodeled reason => mkApp (mkConst ``Model.Output.unmodeled) (toExpr reason) }
+      | .unmodeled reason => mkApp (mkConst ``Model.Output.unmodeled) (toExpr reason)
+      | .permitted result => mkApp (mkConst ``Model.Output.permitted) (toExpr result) }
 
 /-- Prepare the same original-query report as explicit replay, using compiled evaluation
 ({name}`dataValue`) for the database, script and model observations. Missing source or opaque computation makes

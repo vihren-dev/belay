@@ -48,6 +48,18 @@ theorem parameterWindow_bind {limitValue offsetValue : Value} {limit offset : Na
   · simp [Resolved.Query.bindWindow, Resolved.Query.boundLimit, Resolved.Query.boundOffset, parameterWindow,
       idsByAmount, parameterValue, limitInteger, offsetInteger, zero]
 
+/-- On every database with the orders catalog, the bound limit of one permits at most one row.
+The proof uses {name}`Sql.check_query_ready_catalog_sources` for the bound window and
+{name}`Resolved.Query.length_of_meaningOn` for the result length. -/
+example (db : Database) (env : Env) (schema : db.HasCatalog orders) :
+    (query (windowScript (.integer 1) (.integer 0)) rfl).check (fun result _ =>
+      match result with | .ok rows => rows.length ≤ 1 | .error _ => False)
+      (ExecutionContext.initial db env) := by
+  have found := Resolved.Query.source_first (Resolved.EvalContext.bound [.integer 1, .integer 0])
+    parameterWindow db.raw 0 _ rfl
+    (Database.table_of_findTable db.raw _ _ _ (orders_found db schema))
+  sql_select [schema, found]
+
 /-- A15 with valid values: for every two values that SQLite reads as the integers {lit}`limit` and
 {lit}`offset` that are not negative, database with the catalog of {name}`orders` and environment,
 {name}`windowScript` returns a result, and each list of rows that SQLite may give for it
@@ -83,7 +95,9 @@ theorem ids_parameter_window {limitValue offsetValue : Value} {limit offset : Na
         Resolved.QuerySource.expressions, Resolved.QuerySource.first, Resolved.Output.scalars, Resolved.Output.operands,
         Resolved.SortKey.expressions] at member
       rcases member with rfl | rfl <;> rfl)
-    (by simp [Resolved.Query.fails, idsByAmount]) (by simp [Resolved.Query.distinctCertain, idsByAmount])]
+    (Resolved.Query.overflowOutcome_of_sumFree rfl _)
+    (by simp [Resolved.Query.distinctRecordsCertain, idsByAmount])
+    (Resolved.Query.permittedOn_of_plain rfl rfl)]
   intro result member listed arranged
   have length := (Resolved.Query.length_of_mem_possibleResults member arranged).2 limit rfl
   rw [idsByAmount_records, List.length_map] at length

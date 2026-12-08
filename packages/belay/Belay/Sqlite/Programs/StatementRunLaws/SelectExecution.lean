@@ -9,10 +9,12 @@ open Belay.Sqlite.Model
 /-- For every script of one statement with its values, database, environment, property {lit}`Q`
 of a result and property {lit}`E` of a result code: when the output on the new connection equals the output of a query
 statement, the named query has a clock value at index zero with known counters and source
-rows {lit}`source`, and a nested subquery has a fallible call, the source possibly fails, or the
-run possibly fails, then the run of the script returns neither a result with {lit}`Q` nor an error
-with {lit}`E`. Proof sketch: {name}`resolvedStepOutput_select_unready` gives an unmodeled output,
-which returns neither. -/
+rows {lit}`source`, and a nested subquery has a fallible call, or the readiness check
+({name}`Resolved.Query.readinessWith`) refuses the query on its source rows and run, or the meaning
+does not cover the statement ({name}`Resolved.Query.coveredWith`) and refuses the {lit}`DISTINCT`
+of the run ({name}`Resolved.Query.refusesDistinct`), then the run of
+the script returns neither a result with {lit}`Q` nor an error with {lit}`E`. Proof sketch:
+{name}`resolvedStepOutput_select_unready` gives an unmodeled output, which returns neither. -/
 theorem Run.send_unready {script : Script} {statement : Syntax.Statement} {parameters : List Value}
     (head : script.statements = [(statement, parameters)]) (db : Database) (env : Env) {query : Resolved.Query}
     {subqueries : List Resolved.Query} {value : Int} {source : Resolved.SourceRows}
@@ -23,9 +25,16 @@ theorem Run.send_unready {script : Script} {statement : Syntax.Statement} {param
       (Resolved.Statement.query query subqueries).counterReads = none)
     (found : query.source ((db.raw.connection env.counters).queryContextAt value parameters query subqueries)
       (db.raw.connection env.counters).state.database = some source)
-    (unready : Resolved.subqueriesPlain (query.nestedSubqueries subqueries) = false ∨ source.fault = .may ∨
-      (query.run ((db.raw.connection env.counters).queryContextAt value parameters query subqueries)
-        source.rows).fault = .may)
+    (unready : Resolved.subqueriesPlain (query.nestedSubqueries subqueries) = false ∨
+      query.readinessWith ((db.raw.connection env.counters).queryContextAt value parameters query
+        subqueries) source
+        (query.run ((db.raw.connection env.counters).queryContextAt value parameters query
+          subqueries) source.rows) = .refused ∨
+      query.coveredWith subqueries = false ∧
+        query.refusesDistinct ((db.raw.connection env.counters).queryContextAt value parameters
+          query subqueries) source.rows
+          (query.run ((db.raw.connection env.counters).queryContextAt value parameters query
+            subqueries) source.rows) = true)
     (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop) :
     ¬ (db.run script env).returnsResult property ∧ ¬ (db.run script env).returnsError code := by
   have one : script.statements.length = 1 := by rw [head]; rfl
@@ -40,7 +49,8 @@ environment, property {lit}`Q` of a result and property {lit}`E` of a result cod
 step output equals the output of a query statement that is no compound on the new connection, the named query has
 a clock value at index zero with known counters, source rows {lit}`source` and a window that binds to the
 query {lit}`bound`, no nested subquery has a fallible call, the source does not possibly fail, and
-{lit}`bound` over the source rows has no failing aggregate and certainly fails
+no aggregate of {lit}`bound` over the source rows overflows in any arrangement of the rows
+({name}`Resolved.Query.overflowOutcome` gives {lean}`some false`), and {lit}`bound` certainly fails
 ({name}`Resolved.Query.mustFail`), then
 
 * the run of the script returns no result with {lit}`Q`, and
@@ -63,8 +73,9 @@ theorem Run.send_mustFail {script : Script} {statement : Syntax.Statement} {para
     (plain : Resolved.subqueriesPlain (query.nestedSubqueries subqueries) = true)
     (sourceCertain : source.fault ≠ .may)
     (window : query.bindWindow parameters = some bound)
-    (noOverflow : bound.fails ((db.raw.connection env.counters).queryContextAt value parameters query subqueries)
-      source.rows = false)
+    (noOverflow : bound.overflowOutcome
+      ((db.raw.connection env.counters).queryContextAt value parameters query subqueries)
+        source.rows = some false)
     (mustFail : bound.mustFail ((db.raw.connection env.counters).queryContextAt value parameters query subqueries)
       source.rows = true)
     (property : Bags.Ranked (List Value) → Prop) (code : Nat → Prop) :

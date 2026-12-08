@@ -1,10 +1,12 @@
 import Belay.Sqlite.Model.Queries.Evaluation.SumBoundLaws
 import Belay.Sqlite.Model.Queries.Evaluation.IntegerCompareLaws
 import Belay.Sqlite.Model.Queries.Evaluation.ExprEvalLaws
+import Belay.Sqlite.Model.Queries.Evaluation.SumOrderTest
 
 set_option doc.verso true
 
-/-! Direct comparisons with integer bounds imply the mixed-value SUM bound. -/
+/-! Direct comparisons with integer bounds imply the mixed-value SUM bound, in the order of the
+values and in each order ({name}`Belay.Sqlite.Model.sumOrderTest`). -/
 
 namespace Belay.Sqlite.Model
 open Resolved
@@ -70,4 +72,51 @@ theorem sumOf_no_overflow_of_between (values : List Value) (bound : Int) (collat
       subst extracted
       simpa using cells (.integer m) valueMember
   · exact size
+
+/-- For every list of values, nonnegative integer bound and collation, if no value makes NOT
+BETWEEN the negative and positive bound true when compared directly, and list length times the
+bound is at most the signed 64-bit maximum: the overflow test of {lit}`SUM` over each order of
+the values ({name}`sumOrderTest`) gives {name}`RangeExit.never`, so {lit}`SUM` overflows in no
+order. NULLs and REAL values are included. Proof sketch: each value is NULL, an integer within the bound or a
+REAL ({name}`Value.numeric_of_not_between`), so its weight is in the 64-bit range and the test
+gives a case; each arrangement keeps both premises, so {name}`sumOf_no_overflow_of_between`
+excludes an overflow in each order, and {name}`sumOrderTest_eq_some_iff` gives the case. -/
+theorem sumOrderTest_never_of_between (values : List Value) (bound : Int) (collation : Collation)
+    (nonnegative : 0 ≤ bound)
+    (within : ∀ value ∈ values,
+      truthy ((Comparison.ge.apply value (.integer (-bound)) collation).and
+        (Comparison.le.apply value (.integer bound) collation)).not = false)
+    (size : (values.length : Int) * bound ≤ 9223372036854775807) :
+    sumOrderTest values = some .never := by
+  have decided : (sumOrderTest (values.map id)).isSome = true := by
+    rw [List.map_id]
+    unfold sumOrderTest
+    split
+    · have fits : (values.all fun value => fitsInt64Range value.sumWeight) = true := by
+        rw [List.all_eq_true]
+        intro value member
+        have one : (1 : Int) ≤ values.length := by
+          have := List.length_pos_of_mem member
+          omega
+        have below : 1 * bound ≤ (values.length : Int) * bound :=
+          Int.mul_le_mul_of_nonneg_right one nonnegative
+        rw [fitsInt64Range_iff]
+        rcases Value.numeric_of_not_between value (-bound) bound collation (within value member)
+          with rfl | ⟨n, rfl, low, high⟩ | ⟨r, rfl⟩
+        · decide
+        · simp only [Value.sumWeight, Value.sumInput?, int64Minimum, int64Maximum]
+          omega
+        · simp only [Value.sumWeight, Value.sumInput?]
+          decide
+      simp [fits]
+    · rfl
+  have describes : RangeExit.never.Describes
+      (fun arranged => (sumOf (arranged.map id)).sumValue.isNone = true) values := by
+    intro arranged perm fails
+    have safe := sumOf_no_overflow_of_between (arranged.map id) bound collation nonnegative
+      (fun value member => within value (perm.subset (by simpa using member)))
+      (by simpa [perm.length_eq] using size)
+    simp_all
+  simpa using (sumOrderTest_eq_some_iff id values decided .never).mpr describes
+
 end Belay.Sqlite.Model

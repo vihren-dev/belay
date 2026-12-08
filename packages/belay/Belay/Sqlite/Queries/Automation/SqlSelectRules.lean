@@ -28,10 +28,27 @@ attribute [sql_select_rule window] Resolved.Query.exists_sorted_of_mem_possibleR
   Resolved.Query.length_of_mem_possibleResults Resolved.Query.perm_of_mem_possibleResults
   Resolved.Query.card_toBag_of_mem_possibleResults
 
+/- The same phases for a result that the meaning of a query block permits (`Query.meaningOn`), also
+when the query is not listable. `Query.mem_meaningOn_ungrouped` is not a rule: it gives an equation
+for the result, and its substitution changes the hypothesis of the meaning, so that each rule would
+apply again. Name it as a hint for a goal about the result with no list. -/
+attribute [sql_select_rule aggregate] Resolved.Query.arrange_meaningOn_ungrouped
+attribute [sql_select_rule project] Resolved.Query.perm_of_meaningOn_plain
+  Resolved.Query.mem_meaningOn_plain
+attribute [sql_select_rule order] Resolved.Query.exists_sorted_perm_of_meaningOn
+attribute [sql_select_rule window] Resolved.Query.exists_sorted_of_meaningOn_window
+  Resolved.Query.length_of_meaningOn Resolved.Query.perm_of_meaningOn
+  Resolved.Query.card_toBag_of_meaningOn
+
 /- The results of a query: the kept rows, the records, the groups and the order. -/
-attribute [sql_select_simp] Resolved.Query.fails Resolved.filtered filter_const_true Resolved.Query.uniqueRecords
+attribute [sql_select_simp] Resolved.Query.fails Resolved.Query.overflowOutcome
+  Resolved.Query.permittedOn_of_plain Resolved.filtered filter_const_true
+    Resolved.Query.uniqueRecords
   Resolved.records_plain Resolved.records_aggregate Resolved.filterMap_ite_eq_map_filter Resolved.queryGroups_grouped
   Resolved.Query.keepsGroup_of_having Resolved.Query.groupRecord Resolved.Query.groupContext
+  Resolved.GroupCertificate.havingRowOr_default Resolved.GroupCertificate.call_default
+  Resolved.GroupCertificate.columnCall_default Resolved.GroupCertificate.columnRow_default
+  Resolved.GroupCertificate.orderRow_default Resolved.BlockCertificate.group_default
   Resolved.Query.groupRow_none Resolved.Query.rowOutput_eq Resolved.compareSort Resolved.compareTerm
   Ordering.then_eq List.pairwise_map List.map_map Function.comp_def NotNullCells
 

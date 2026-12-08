@@ -57,4 +57,24 @@ example : rowsOn (database [.integer 1, .null, .integer 2] [.integer 2, .null]) 
 example : rowsOn (database [.integer 1, .null, .integer 2] [.integer 2, .null]) keysExists = some [[.integer 2]] := by
   decide +kernel
 
+/-- The fault and the certainty flags of {name}`Query.subqueryRun` for a resolved
+{lit}`SELECT DISTINCT c FROM s ORDER BY g`. Equal output cells carry different sort values.
+Use {lean}`none (α := Nat)` for the unbounded window. -/
+private def distinctFlags (limit : Option Nat) : Fault × Bool × Bool × Bool :=
+  let table : Table := {
+    shape := { columns := [{ name := (name! "c"), declaredType := none },
+                           { name := (name! "g"), declaredType := none }] }
+    rows := [⟨1, [.integer 1, .integer 3]⟩, ⟨2, [.integer 2, .integer 2]⟩,
+             ⟨3, [.integer 1, .integer 1]⟩] }
+  let query := { Query.oneTable 0 0 none [.column 0] ["c"] with
+    distinct := some [.binary], orderBy := [{ key := .expression (.column 1) }], limit }
+  let run := query.subqueryRun (.plain 0) (.ofTables [((name! "s"), table)]) []
+  (run.fault, run.firstCertain, run.rowsCertain, run.sourceCertain)
+
+/-- With no limit, EXISTS and IN can read the rows. The scalar and derived readers see the order. -/
+example : distinctFlags none = (.none, false, true, false) := by decide +kernel
+
+/-- With a limit of one, EXISTS still sees a row. IN can now see which class comes first. -/
+example : distinctFlags (some 1) = (.none, false, false, false) := by decide +kernel
+
 end Belay.Sqlite.Model.Resolved.InSubqueryExamples

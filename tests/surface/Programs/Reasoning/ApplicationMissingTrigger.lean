@@ -178,6 +178,7 @@ def outputJson : Output → Json
   | .error code => Json.mkObj [("error", toJson code)]
   | .oneOf results => Json.mkObj [("oneOf", toJson (results.map sampleRows))]
   | .unmodeled reason => Json.mkObj [("unmodeled", toJson reason)]
+  | .permitted result => Json.mkObj [("permitted", toJson (sampleRows result))]
 
 open Lean Elab Meta in
 /-- Emit one replay of the S5 path: the SQL text, and the outputs that the model gives. -/

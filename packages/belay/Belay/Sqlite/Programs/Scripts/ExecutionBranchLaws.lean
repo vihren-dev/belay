@@ -64,7 +64,10 @@ theorem Sql.branch_continued_executions_iff {α : Type} {statement values} {rest
       runScriptStep runContext clock index connection statement values = .continued actual next others)
     (result : SqlRun α) : (.exec statement values rest : Sql α).Branch clock index connection result ↔
       ∃ found ∈ (RunStep.continued actual next others).executions, ∃ selected later,
-        OutputChoice found.output selected ∧ (rest selected).Branch clock (index + 1) found.next later ∧
+        OutputChoice
+            (runScriptPermits runContext clock index connection statement values) found.output
+                selected ∧
+        (rest selected).Branch clock (index + 1) found.next later ∧
         result = { later with outputs := selected :: later.outputs } := by
   constructor
   · intro branch
@@ -86,7 +89,9 @@ theorem Sql.branch_continued_iff {α : Type} {statement values} {rest : Output �
       runScriptStep runContext clock index connection statement values = .continued actual next others)
     (result : SqlRun α) (single : others = [] := by rfl) :
     (.exec statement values rest : Sql α).Branch clock index connection result ↔
-      ∃ selected later, OutputChoice actual selected ∧ (rest selected).Branch clock (index + 1) next later ∧
+      ∃ selected later, OutputChoice
+          (runScriptPermits runContext clock index connection statement values) actual selected ∧
+        (rest selected).Branch clock (index + 1) next later ∧
         result = { later with outputs := selected :: later.outputs } := by
   subst single
   rw [Sql.branch_continued_executions_iff step]

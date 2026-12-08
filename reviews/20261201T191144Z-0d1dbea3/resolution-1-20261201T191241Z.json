@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01T19:12:41+00:00",
+  "finding": "20261201T191144Z-0d1dbea3#1",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "The earlier catch also let a heartbeat exception escape: the try-catch of the monads over CoreM does not catch runtime exceptions (Core.tryCatch in Lean/CoreM.lean). Only the depth limit changed, and the test first_without_error in PermittedProgramCases covers it."
+}

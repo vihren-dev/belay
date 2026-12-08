@@ -16,8 +16,10 @@ open Belay.Sqlite.Model hiding Database
 
 /-- For every script of one statement, database, environment and property {lit}`Q` of a ranked result: when the
 statement resolves on the connection of the environment to a calm query of one table at a catalog
-position, with no subqueries, no compound and no window parameter, no failing aggregate and a
-certain {lit}`DISTINCT` over the scan of the table, the run returns a result with {lit}`Q` exactly
+position, with no subqueries, no compound and no window parameter, no aggregate that overflows in
+any arrangement ({name}`Resolved.Query.overflowOutcome` gives {lean}`some false`) and a certain
+{lit}`DISTINCT` over the scan of the table, and the statement has no permitted output
+({name}`Resolved.Query.permittedOn`), the run returns a result with {lit}`Q` exactly
 when every ranked result that the model permits over the scan has {lit}`Q`. The environment's clock and
 counters do not matter, because the statement reads neither. -/
 theorem calm_table (script : Script) (db : Database) (env : Env) {statement : Syntax.Statement}
@@ -29,19 +31,26 @@ theorem calm_table (script : Script) (db : Database) (env : Env) {statement : Sy
     (present : (db.raw.connection env.counters).state.database.table position = some table)
     (calm : (Resolved.Statement.query query []).Calm) (single : query.compound = none)
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
-    (noOverflow : query.fails (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = false)
-    (distinct : query.distinctCertain (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table) = true)
+    (noOverflow : query.overflowOutcome (Resolved.EvalContext.bound parameters)
+      (Resolved.sourceRows table) = some false)
+    (distinct : query.distinctRecordsCertain (Resolved.EvalContext.bound parameters)
+      (Resolved.sourceRows table) = true)
+    (listed : query.permittedOn 0
+      ((db.raw.connection env.counters).state.counters.view
+        (Resolved.Statement.query query []).counterReads)
+      parameters (db.raw.connection env.counters).state.database [] = none)
     (property : Bags.Ranked (List Value) → Prop) :
     (db.run script env).returnsResult property ↔
       ∀ result ∈ query.possibleResults (Resolved.EvalContext.bound parameters) (Resolved.sourceRows table),
         property result := by
   have ready := Connection.SelectReady.of_calm (db.raw.connection env.counters) parameters calm single
     limitParameter offsetParameter (Resolved.Query.source_first _ query _ position table sources present)
-    (by simp) noOverflow distinct
+    (by simp) noOverflow (by simp [distinct])
   have context : (db.raw.connection env.counters).queryContextAt 0 parameters query [] =
       Resolved.EvalContext.bound parameters :=
     Connection.queryContext_of_quiet _ parameters query calm.quiet
-  rw [Run.send_returnsResult_select head db env (runScriptStep_output_of_resolved resolved) (by simp [statementClock, calm.readsClock]) ready property,
+  rw [Run.send_returnsResult_select head db env (runScriptStep_output_of_resolved resolved)
+    (by simp [statementClock, calm.readsClock]) ready listed property,
     context]
 
 /-- One row whose absolute value overflows, so that the call {lit}`abs(value)` may fail. -/
@@ -73,7 +82,8 @@ def queryOutput (db : Database) (script : Script) : Option Output :=
 filter may fail on the row, so the run returns neither a result nor an error, not even with the
 property {lean}`fun (_ : Bags.Ranked (List Value)) => True`. -/
 theorem possible_fault_blocks_success :
-    (queryOutput extreme possibleFault).any Output.hasNoRows = true ∧
+    (queryOutput extreme possibleFault).any
+      (·.hasNoRows ((send possibleFault).firstPermits none 0 extreme.raw.connection)) = true ∧
       ¬ (extreme.run possibleFault).returnsResult (fun _ => True) ∧
       ¬ (extreme.run possibleFault).returnsError (fun _ => True) := by
   decide +kernel

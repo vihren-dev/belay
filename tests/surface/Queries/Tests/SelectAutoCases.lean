@@ -2,11 +2,13 @@ import SelectProcedureCases
 
 set_option doc.verso true
 
-/-! The core set of the SELECT acceptance cases (A01, A02, A03, A04, A08, A10, A13 and A14), each proved
-by {lit}`sql_auto` with the catalog fact as its only hint. The route {lit}`sql_select` closes each claim,
-and the info message offers {lit}`sql_select [schema]` as the replacement of the call. The module
-{lit}`SelectProcedureCases` proves the same claims with this replacement alone, so the replacement
-needs no route search. -/
+/-! The core set of the SELECT acceptance cases (A01, A02, A03, A04, A08, A10, A13 and A14), each
+proved by {lit}`sql_auto` with the catalog fact as its only hint, except A10, whose result SQLite
+may read from any row of a group and which needs one more hint. The route {lit}`sql_select`
+closes each claim except A10, which the route {lit}`sql_run` closes first, and the info message
+offers that call as the replacement; an example proves A10 with that call. The module
+{lit}`SelectProcedureCases` proves the same claims with {lit}`sql_select` and the same hints, so
+the replacement needs no route search. -/
 
 namespace SelectAutoCases
 open Belay.Sqlite
@@ -70,18 +72,31 @@ theorem count_rows (db : Database) (env : Env) (schema : db.HasCatalog orders) :
   sql_auto [schema]
 
 /-- info: Replace sql_auto with its steps:
-  [apply] sql_select [schema] -/
+  [apply] sql_run [schema, SelectHavingCases.keptCounts_of_meaning] -/
 #guard_msgs (whitespace := lax) in
-/-- A10: for every database with the catalog of {name}`orders` and every environment, the query of the
-repeat customers returns a result, and each list of rows that SQLite may give for it
-({name}`Run.returnsLists`) is a permutation of one row for each group of the scanned rows by the
-customer under {lit}`NOCASE` ({name}`Resolved.groups`) that has more than one row: the customer of the
-first row of the group and the number of rows. -/
+/-- A10: for every database with the catalog of {name}`orders` and every environment, the program
+{name}`query` of the repeat customers, run at the initial context, ends with a list of rows that is
+{name}`SelectHavingCases.KeptCounts` of the scanned rows for the customer under {lit}`NOCASE` and
+the threshold 1: a permutation of one row for each group of the scanned rows by the customer that
+has more than one row, with the customer of some row of the group and the number of rows. SQLite
+may read the customer from any row of the group, so the query has no listed result on each
+database. The second hint is the meaning rule of the groups
+({name}`SelectHavingCases.keptCounts_of_meaning`). -/
 theorem repeat_customers (db : Database) (env : Env) (schema : db.HasCatalog orders) :
-    (db.run (query SelectHavingCases.repeatCustomers SelectHavingCases.repeatCustomers_one) env).returnsLists
-      fun result => result.Perm (((Resolved.groups (.bound []) [(.column 1, .nocase)] (db.scanAt 0)).filter
-        fun group => decide (1 < group.length)).map fun group => [(group.headD []).getD 1 .null, .integer group.length]) := by
-  sql_auto [schema]
+    (query SelectHavingCases.repeatCustomers SelectHavingCases.repeatCustomers_one).check
+      (fun result _ => ∃ rows, result = .ok rows ∧
+        SelectHavingCases.KeptCounts (·.getD 1 .null) .nocase 1 (db.scanAt 0) rows)
+      (ExecutionContext.initial db env) := by
+  sql_auto [schema, SelectHavingCases.keptCounts_of_meaning]
+
+/-- The replacement that the info message of {name}`repeat_customers` offers closes the same
+claim. -/
+example (db : Database) (env : Env) (schema : db.HasCatalog orders) :
+    (query SelectHavingCases.repeatCustomers SelectHavingCases.repeatCustomers_one).check
+      (fun result _ => ∃ rows, result = .ok rows ∧
+        SelectHavingCases.KeptCounts (·.getD 1 .null) .nocase 1 (db.scanAt 0) rows)
+      (ExecutionContext.initial db env) := by
+  sql_run [schema, SelectHavingCases.keptCounts_of_meaning]
 
 /-- info: Replace sql_auto with its steps:
   [apply] sql_select [schema] -/

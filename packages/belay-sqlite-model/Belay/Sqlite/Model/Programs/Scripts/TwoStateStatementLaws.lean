@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Schema.Dispatch.PermittedOutput
 import Belay.Sqlite.Model.Programs.Scripts.QueryStepOutput
 import Belay.Sqlite.Model.Schema.Dispatch.TwoStateStatementLaws
 
@@ -43,7 +44,8 @@ theorem possibleOutput_initial_irrelevant (clock : Int) (parameters : List Value
 /-- For every clock value, values, statement, state, run, transition and two optional initial databases, a
 statement with no source in the initial database has the same output whichever initial database is given
 ({name}`Output.ofStep`). Proof sketch: the output is built from {name}`possibleOutput`, which is the same by
-{name}`possibleOutput_initial_irrelevant`. -/
+{name}`possibleOutput_initial_irrelevant`, and from {name}`Resolved.Query.permittedOn`, which is the
+same by {name}`Resolved.Query.permittedOn_agrees`. -/
 theorem Output.ofStep_initial_irrelevant (clock : Int) (parameters : List Value) (statement : Resolved.Statement)
     (before : SqlState) (run : StatementRun) (transition : SqlTransition) (first second : Option Database)
     (plain : statement.readsInitial = false) :
@@ -51,6 +53,15 @@ theorem Output.ofStep_initial_irrelevant (clock : Int) (parameters : List Value)
       Output.ofStep clock parameters statement before run transition second := by
   unfold Output.ofStep
   rw [possibleOutput_initial_irrelevant clock parameters statement before transition first second plain]
+  cases statement
+  case query query subqueries =>
+    obtain ⟨own, nested⟩ := Resolved.Statement.readsInitial_query plain
+    simp only [Resolved.Query.permittedOn_agrees query clock _ parameters before.database
+      before.database subqueries first second
+      (Resolved.Query.Agrees.of_noInitial before.database first second query own)
+      (fun other member => Resolved.Query.Agrees.of_noInitial before.database first second other
+        (nested other member))]
+  all_goals rfl
 
 /-- For every clock, index, connection, values, resolved statement and two optional initial databases, a
 statement with no source in the initial database has the same output whichever initial database is given

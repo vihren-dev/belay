@@ -12,9 +12,9 @@ namespace AssertionExamples
 open Belay.Sqlite Std.Do
 open Belay.Sqlite.Model hiding Database
 
-/-- For every database with the site of the purge, values, and reached database that holds the rows that the delete of
-the purge keeps, the two-state observation of the claim over the start and the reached database has rows. In plain
-words: every row of the start for which the condition is not 1 is still in the reached table. Proof sketch: the
+/-- For every database with the purge site, its parameter values and each result predicate,
+the two-state observation has rows when the reached database contains the rows the delete keeps.
+Each initial row for which the condition is not 1 is still in the reached table. Proof sketch: the
 observation resolves the claim against the catalog of the start and the reached catalog, which the delete does not
 change ({name}`PurgeFrameSite.claimResolves`); {name}`resolvedStepOutput_notExistsExcept_hasRows` reduces the rows to
 two facts about the tables. A row with a condition that is not 1 is not selected by the filter, whatever the values
@@ -22,12 +22,13 @@ are ({name}`Resolved.Expr.truthy_isNot_one_and`), so the delete keeps it
 ({name}`Resolved.selected_subset_deleted_iff`) and its projection occurs after the purge
 ({name}`Resolved.project_selected_subset`). The first cell of a row is its rowid, which no other row shares, so the
 rows of the first term are identical where they compare equal ({name}`Resolved.notExistsExcept_identical`). -/
-theorem purge_keeps_rows {db : Database} {c now : Value} (site : PurgeFrameSite db c now)
+theorem purge_keeps_rows {permits : Bags.Ranked (List Value) → Prop}
+    {db : Database} {c now : Value} (site : PurgeFrameSite db c now)
     (deleteContext : Resolved.EvalContext) (parameters : deleteContext.parameters = [c, now]) :
     ((purgeKeeps c now).observeTwoStateIn db.raw
       (Database.Raw.observationContext (db.raw.setRows site.position
-        (LiteralData.deleted deleteContext ⟨site.table, db.raw.rows.getD site.position []⟩ (some purgeFilter)).rows))).hasRows =
-      true := by
+        (LiteralData.deleted deleteContext ⟨site.table, db.raw.rows.getD site.position []⟩
+          (some purgeFilter)).rows))).hasRows permits = true := by
   have present := Database.table_of_findTable db.raw _ site.position site.table site.found
   have aligned := Model.Database.position_lt_rows db.valid.admitted.rowsShaped site.found
   have admitted := db.valid.admitted.table present
