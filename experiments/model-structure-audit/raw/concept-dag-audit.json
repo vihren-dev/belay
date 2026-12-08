@@ -137,9 +137,9 @@
     },
     {
       "crossConceptLawConsumers": 69,
-      "crossConceptModelConsumers": 557,
+      "crossConceptModelConsumers": 555,
       "index": 7,
-      "kernelDeclarations": 7326,
+      "kernelDeclarations": 7375,
       "name": "Resolution",
       "referencedConcepts": [
         "Values",
@@ -147,7 +147,7 @@
         "Catalog",
         "Expressions"
       ],
-      "userDeclarations": 2946
+      "userDeclarations": 2949
     },
     {
       "crossConceptLawConsumers": 108,
@@ -170,7 +170,7 @@
       "crossConceptLawConsumers": 99,
       "crossConceptModelConsumers": 228,
       "index": 9,
-      "kernelDeclarations": 6214,
+      "kernelDeclarations": 6211,
       "name": "Mutation",
       "referencedConcepts": [
         "Values",
@@ -180,13 +180,13 @@
         "Resolution",
         "Query"
       ],
-      "userDeclarations": 2103
+      "userDeclarations": 2100
     },
     {
       "crossConceptLawConsumers": 0,
       "crossConceptModelConsumers": 3,
       "index": 10,
-      "kernelDeclarations": 7749,
+      "kernelDeclarations": 7703,
       "name": "Execution",
       "referencedConcepts": [
         "Bags",

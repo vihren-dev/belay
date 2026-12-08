@@ -66,7 +66,9 @@ On `c26a6d55`, non-example `belay-sqlite-model` (`1,243` non-root files, `68,155
 `68,336` code lines including the `181`-code-line `Belay/Sqlite/Model.lean` root, so
 `68,336 + 8,376 = 76,712`) splits into **`19,293` code lines** (`415` modules, containing `266`
 source-written `theorem`s; `E-MOD1` on `d046996a` measured `18,304` code lines / `399` modules after
-removing `16` `Bags` law files) inside the `VerifierConformance.Classify` import closure and
+replacing `20` reachable `Bags` modules with `4` executable modules — a net reduction of `16`
+reachable `Bags` modules — and splitting `Certificates.Certainty`) inside the
+`VerifierConformance.Classify` import closure and
 **`48,862` code lines** (`828` non-root modules) outside `Classify`'s import closure (comprising
 metatheory law modules alongside non-classifier executable modules such as
 `Belay.Sqlite.Model.Finders` certificate searchers like `ExpressionRoot.findCertificate`), with
@@ -104,7 +106,7 @@ while allowing direct cross-concept `*Laws` imports inside the model, auto-syncs
 | Example modules / code lines in `verifier-conformance` (`7` `*Examples.lean` / `135` lines + `3` `QueryOutputs.lean` / `31` lines) | 10 / 166 |
 | `Belay/Sqlite/Model.lean` root file / code lines (direct imports: `181`) | 1 / 181 |
 | Non-example `belay-sqlite-model` non-root files / code lines (`68,336` including `Belay/Sqlite/Model.lean`) | 1,243 / 68,155 |
-| `Classify` closure model files / code lines (`266` baseline theorems; `E-MOD1` on `d046996a` measured `399 / 18,304` after `Bags` + `Certainty` split) | 415 / 19,293 |
+| `Classify` closure model files / code lines (`266` baseline theorems; `E-MOD1` on `d046996a` measured `399 / 18,304` after replacing `20` reachable `Bags` modules with `4` — `−16` net — and splitting `Certainty`) | 415 / 19,293 |
 | Non-example model files / code lines outside `Classify` closure (laws + non-`Classify` executable code such as `Finders`) | 828 / 48,862 |
 | Compiled source-written `theorem` declarations across the `1,243` non-example model files (`2,845` outside + `266` inside `Classify` closure) | 3,111 |
 | Ad-hoc `roots` / explicit `globs` in `packages/belay-sqlite-model/lakefile.toml` | 34 / 1,476 |
@@ -261,7 +263,7 @@ Verified mechanically on `c26a6d55` across all `36,121` non-example kernel decla
 non-internal declarations) exported by `tools/theorem_dependency_exporter.lean`
 ([verify_concept_dag.py](../../experiments/model-structure-audit/verify_concept_dag.py),
 [concept_strata.py](../../experiments/model-structure-audit/concept_strata.py),
-`raw/concept-dag-audit.json`: `83` pinned domain anchors with **0** domain-anchor shifts and **0**
+`raw/concept-dag-audit.json`: `88` pinned domain anchors with **0** domain-anchor shifts and **0**
 upward declaration edges). Listed from base to top; each directory imports only itself, `Init` (plus
 `Lean.Meta.Tactic.Simp.RegisterCommand` in `Resolution/TracedAttr`, `Resolution/StatementAttr`, and
 `Execution/StepRuleAttr` under [ADR 0006](adr-0006-model-boundary-and-execution-levels.md)'s narrow
@@ -276,7 +278,7 @@ concepts:
 | 4 | `Syntax/` | `Values` | Unresolved SQL AST (`Syntax.*`, tokens, `ConflictAlgorithm`, `Syntax.ForeignKeyAction`, SQL rewrite edits), the catalog-independent resolved policies, expression forms, and query forms (`Resolved.ConflictPolicy`, `Resolved.Expr`, `Resolved.Query`, `Resolved.PragmaRows`) referenced by `Catalog` constraints and generated columns, and `Resolved.Expr`-level structural traversal predicates (`Resolved.Expr.any`, `Resolved.Expr.readsClock`, `Resolved.Expr.readsClockHere`, `Resolved.Expr.readsCounterHere`; `Resolved.Statement`-level clock and counter predicates live in `Resolution/` and `Execution/`). |
 | 5 | `Catalog/` | `Values`, `Syntax` | `Catalog`, `CatalogTable`, indexes, views, `CatalogTrigger`, `CheckConstraint`, `GeneratedColumn`, `Database`, column affinities and defaults, and pure data-level row/NOT NULL/unique/primary-key constraint predicates on `Catalog` and `Database` (excluding query-evaluating pragmas, DDL transitions, and execution frame laws). |
 | 6 | `Expressions/` | `Catalog`, `Syntax`, `Values` | Single-row `Resolved.Expr` evaluation (`Resolved.Expr.evaluate`, `Resolved.Expr.eval`, `Resolved.Expr.mayFailOn`, `Resolved.Expr.mustFailOn`), `Resolved.Fault`, `Resolved.SubqueryRun`, `Resolved.EvalContext` (taking `Counters` from `Values` and a caller-supplied `subqueries` callback), three-valued `Truth`, scalar/date/JSON call evaluation, and expression-congruence laws (`raw/concept-dag-audit.json` shows `Expressions` currently references only `Values` and `Syntax`). |
-| 7 | `Resolution/` | `Expressions`, `Catalog`, `Syntax`, `Values` | `Resolved.Statement`, `ResolveContext`, `ResolveState`, `Scope`, `PrepareError`, constant-folding in `INSERT` and `UPDATE` (`constantCellTraced` calling `Expr.mayFailOn` and `Expr.eval`; `assignedExpression` calling `Expr.eval`), all name/scope/CTE/view/trigger-body/DDL/DML resolution functions (`resolveStatement`, `resolveInsert`, `resolveUpdate`, `resolveDelete`), the `@[statement_arms]` dispatch equations of `StatementArms` (`resolveStatement_createTable`, `resolveStatement_begin`, `resolveStatement_insert`, `resolveStatement_update`, `resolveStatement_delete`, `resolveStatement_select`, and sibling `StatementArms` theorems; downstream query-shape, DDL-step, and `Connection` laws on `resolveStatement` live in `Query/`, `Mutation/`, and `Execution/` with the types they relate), `@[traced_drop]`/`@[traced_arms]` (`TracedAttr`), and `@[statement_arms]` (`StatementAttr`). |
+| 7 | `Resolution/` | `Expressions`, `Catalog`, `Syntax`, `Values` | `Resolved.Statement`, `ResolveContext`, `ResolveState`, `Scope`, `PrepareError`, constant-folding in `INSERT` and `UPDATE` (`constantCellTraced` calling `Expr.mayFailOn` and `Expr.eval`; `assignedExpression` calling `Expr.eval`), all name/scope/CTE/view/trigger-body/DDL/DML/pragma resolution functions (`resolveStatement`, `resolveInsert`, `resolveUpdate`, `resolveDelete`, `resolveBodySelect`, `resolveBodyStatement`, `resolveProgram`, `resolvePragma`, `resolveAddColumn`), the `@[statement_arms]` dispatch equations of `StatementArms` (`resolveStatement_createTable`, `resolveStatement_begin`, `resolveStatement_insert`, `resolveStatement_update`, `resolveStatement_delete`, `resolveStatement_select`, and sibling `StatementArms` theorems; downstream query-shape, DDL-step, and `Connection` laws on `resolveStatement` live in `Query/`, `Mutation/`, and `Execution/` with the types they relate), `@[traced_drop]`/`@[traced_arms]` (`TracedAttr`), and `@[statement_arms]` (`StatementAttr`). |
 | 8 | `Query/` | `Resolution`, `Expressions`, `Catalog`, `Syntax`, `Values`, `Bags`, `Certificates` | `Resolved.Query.results`, `Resolved.Query.blockMeaning`, `Resolved.ExpressionRoot.answer`, query calm/quiet checks, aggregates and `sum` overflow, mutually recursive query-block, compound, window, and **subquery** evaluation and readiness (unifying query evaluation across `Queries/*` and `Schema/Dispatch`), read-only check pragmas (`Database.checkRows`, `Database.foreignKeyCheckRows`), and query-step finders under `Query/Finders/`. |
 | 9 | `Mutation/` | `Query`, `Resolution`, `Expressions`, `Catalog`, `Syntax`, `Values`, `Bags` | Write effects and foreign-key phases, `INSERT`, `UPSERT` (`LiteralData.upsertRun`), `INSERT … SELECT`, `UPDATE`, `DELETE`, `RETURNING`, `RowFrame`, foreign-key counters and actions, trigger execution (`runPrograms`), `CREATE`/`DROP`/`ALTER TABLE` (including `ADD COLUMN` backfill and generated-column writes), stored-SQL text rewrites, and their database-validity and key-uniqueness preservation laws. |
 | 10 | `Execution/` | `Mutation`, `Query`, `Resolution`, `Expressions`, `Catalog`, `Syntax`, `Values`, `Bags`, `Certificates` | `Connection`, `SqlState`, `Clock`, statement-level `Counters` transitions and execution laws, `Outcome`, `Output`, single-statement dispatch (`SqlState.statementRun`), multi-statement transitions (`advance`, `runSql`), `@[step_rule]` (`StepRuleAttr`), `Output.Permits` / `runScriptPermits` claims, two-state and frame laws, and conformance laws. |
@@ -462,21 +464,33 @@ helpers), and `ConformanceRunner.lean`.
    no re-export alias modules are left at old paths. Each slice updates `lakefile.toml` (via
    `tools/sync_model_lakefile.py`), `conformance/*_mutants.py`, `conformance/coverage_catalog.py`,
    and affected documentation paths in the same commit.
-2. **Mechanical declaration-type and axiom-audit preservation.** In `E-MOD1`
-   (`experiments/bags-module-pilot/raw/after/preservation.txt`), the pilot compared
+2. **Mechanical declaration-type and axiom-audit preservation via cacheable Nix derivations (R20).**
+   In `E-MOD1` (`experiments/bags-module-pilot/raw/after/preservation.txt`), the pilot compared
    `ConstantInfo.type` across all `276` authored `Bags` declarations by matching module-private
    names to their source names, erasing generated binder macro scopes, and accepting a renamed
    compiler-generated `match` auxiliary (`Ranked.windowLists_cons`) after verifying its auxiliary
    type and body matched (while axiom checks ran separately via `tests/model_bag_axioms_test.py`).
-   For Slices 2–5, a dedicated Lean environment checker (`tools/check_declaration_preservation.lean`,
-   added in Slice 1) loads both the pre-slice and post-slice compiled environments directly and
-   enforces two checks over every public declaration exported by the package roots:
-   - **Type preservation:** exact public declaration name and `ConstantInfo` kind match, and
-     `ConstantInfo.type` matches after erasing generated binder macro scopes and equating
-     compiler-generated auxiliary constants (`match_*`, `_proof_*`, mangled private helpers) only
-     when those auxiliaries' normalized types and value bodies are structurally equal.
-   - **Axiom-set preservation:** `Lean.collectAxioms` computed directly in both compiled
-     environments yields the exact same axiom set for every public declaration.
+   For Slices 2–5, preservation runs through two narrow, cacheable Nix derivations in
+   `build-support/default.nix` so host runs never duplicate environment traversal (R20):
+   - **Per-package signature snapshot (`declarationSignatures` in
+     `build-support/declaration-signatures.nix`):** keyed narrowly on `leanToolchain`,
+     `tools/export_declaration_signatures.lean`, and one already-cached compiled package derivation
+     (`modelPackage`, `verifierConformance`, or `surfacePackage`). In a single pass over the
+     compiled environment, it emits a canonical JSON inventory of every declaration exported by that
+     package's public roots (`isExported` closure): exact public name, `ConstantInfo` kind,
+     normalized `ConstantInfo.type` digest (erasing binder macro scopes and canonically hashing
+     compiler-generated auxiliaries `match_*`, `_proof_*`, and mangled private helpers by their
+     normalized types and value bodies), and sorted `Lean.collectAxioms` set.
+   - **Inventory and visibility diff (`declarationPreservation` in `tests`):** keyed narrowly on the
+     post-slice `declarationSignatures`, the committed **pre-slice export inventory** JSON (captured
+     in Slice 1 and updated at the end of each completed slice), an explicit per-slice
+     visibility-change manifest (`plans/<slice>-visibility-changes.json` with `{ "newlyHidden": [...],
+     "newlyAdded": [...] }`), and `tools/check_declaration_preservation.py`. Every pre-slice
+     exported declaration must either (a) appear in `newlyHidden` and no longer be publicly exported
+     (recording intentional D5 internal/private hiding without silently skipping accidental
+     removals) or (b) remain exported with the exact same `ConstantInfo` kind, normalized
+     `ConstantInfo.type` digest, and `Lean.collectAxioms` set; and every newly exported public
+     declaration must appear in `newlyAdded`.
 
 ## Order, sizing, and freeze policy
 
@@ -495,13 +509,13 @@ By owner decision 7 (2026-12-08):
 Work lands as five self-contained slices, each with its own task and status files in `plans/` and
 passing all Nix suites, the mechanical kernel-preservation check (D6.2), and frozen corpus verdicts:
 
-1. **Slice 1 — Guardrails, line-limit rule, auto-synced `lakefile.toml`, preservation checker, and
-   `module`-ready tooling (no freeze).**
+1. **Slice 1 — Guardrails, line-limit rule, auto-synced `lakefile.toml`, Nix preservation
+   derivations, and `module`-ready tooling (no freeze).**
    Amend `review-checklist.md` R12 and `AGENTS.md` (D1); add `tools/sync_model_lakefile.py` and the
    sorted-`globs` equality check in `tests/test_model_package.py` (D4.3); add
-   `tools/check_declaration_preservation.lean` checking normalized `ConstantInfo.type` (with
-   structural comparison of compiler-generated auxiliaries) and `Lean.collectAxioms` across compiled
-   environments (D6.2); land the generic `module`-ready reader and parser updates from `E-MOD1`
+   `tools/export_declaration_signatures.lean`, `tools/check_declaration_preservation.py`, the
+   cacheable `declarationSignatures` and `declarationPreservation` Nix derivations in
+   `build-support/`, and the baseline pre-Slice-2 export inventory (D6.2, R20); land the generic `module`-ready reader and parser updates from `E-MOD1`
    (`PublicDocInventory`, `ProofCostModuleData`, `test_model_ownership.py`,
    `model_finder_imports_test.py`, and generic `module`/`isExported` parsing in
    `model_run_imports_test.py` and `test_model_package.py`); add `tests/test_concept_dag.py`

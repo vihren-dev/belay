@@ -49,7 +49,10 @@ DOMAIN_ANCHORS: dict[str, int] = {
     "Belay.Sqlite.Model.Scope": 7, "Belay.Sqlite.Model.ResolveContext": 7,
     "Belay.Sqlite.Model.ResolveState": 7, "Belay.Sqlite.Model.resolveStatement": 7,
     "Belay.Sqlite.Model.resolveInsert": 7, "Belay.Sqlite.Model.resolveUpdate": 7,
-    "Belay.Sqlite.Model.resolveDelete": 7, "Belay.Sqlite.Model.resolveStatement_createTable": 7,
+    "Belay.Sqlite.Model.resolveDelete": 7, "Belay.Sqlite.Model.resolveBodySelect": 7,
+    "Belay.Sqlite.Model.resolveBodyStatement": 7, "Belay.Sqlite.Model.resolveProgram": 7,
+    "Belay.Sqlite.Model.resolvePragma": 7, "Belay.Sqlite.Model.resolveAddColumn": 7,
+    "Belay.Sqlite.Model.resolveStatement_createTable": 7,
     "Belay.Sqlite.Model.resolveStatement_begin": 7, "Belay.Sqlite.Model.resolveStatement_insert": 7,
     "Belay.Sqlite.Model.resolveStatement_update": 7, "Belay.Sqlite.Model.resolveStatement_delete": 7,
     "Belay.Sqlite.Model.resolveStatement_select": 7,
@@ -104,6 +107,7 @@ class ExportedModule(TypedDict):
     name: str
     imports: list[str]
     source: str | None
+    sourceHash: str
 
 
 class ExportedDecl(TypedDict):
@@ -125,12 +129,15 @@ def is_example_module(module: str) -> bool:
     return leaf.endswith("Examples") or leaf == "ExampleSupport"
 
 
-def natural_seed(name: str, module: str) -> int:
+def natural_seed(name: str, module: str, kind: str = "definition") -> int:
     """Preferred concept stratum from a declaration's semantic area before dependency clamping."""
     if module in CODEC_MODULES:
         return 11
     if name in DOMAIN_ANCHORS:
         return DOMAIN_ANCHORS[name]
+    short = name.removeprefix("Belay.Sqlite.Model.")
+    if kind != "theorem" and short.startswith("resolve") and not short.startswith("resolvedStepOutput"):
+        return 7
     rel = module.removeprefix("Belay.Sqlite.Model.")
     if rel.startswith("Bags."):
         return 1
@@ -178,5 +185,5 @@ def partition_declarations(decls: dict[str, ExportedDecl], adj: dict[str, list[s
         floor_val = max([1, *(DOMAIN_ANCHORS.get(x, 1) for x in comp), *codecs, *deps])
         if floor_val > ceil_val:
             raise ValueError(f"Cross-concept cycle at {comp[0]}: floor {floor_val} > ceiling {ceil_val}; inspect its references.")
-        scc_lvl[sid] = max(floor_val, min(ceil_val, max(natural_seed(x, decls[x]["module"]) for x in comp)))
+        scc_lvl[sid] = max(floor_val, min(ceil_val, max(natural_seed(x, decls[x]["module"], decls[x]["kind"]) for x in comp)))
     return {n: scc_lvl[scc_of[n]] for n in decls}

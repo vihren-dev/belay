@@ -12,15 +12,8 @@ import re
 import statistics
 import sys
 
-from concept_strata import (
-    CONCEPTS,
-    DOMAIN_ANCHORS,
-    ExportedDecl,
-    ExportedModule,
-    is_example_module,
-    partition_declarations,
-)
-from graph_metrics import extract_revision_tree, scc_totals
+from concept_strata import CONCEPTS, DOMAIN_ANCHORS, ExportedDecl, ExportedModule, is_example_module, partition_declarations
+from graph_metrics import extract_revision_tree, lean_string_hash, scc_totals
 
 IMPORT_RE = re.compile(r"^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([\w.]+)", re.MULTILINE)
 """Header imports in `VerifierConformance` Lean source files."""
@@ -29,7 +22,7 @@ THEOREM_WORD_RE = re.compile(r"(?<![\w.'])theorem(?![\w'!?])")
 
 
 def verify_exported_sources(exported_mods: list[ExportedModule], model_snap_base: Path) -> tuple[str, dict[str, Path]]:
-    """Verify every exported `Belay.Sqlite.Model.*` source file matches `model_snap_base` byte for byte."""
+    """Verify every exported `Belay.Sqlite.Model.*` `sourceHash` and file against `model_snap_base`."""
     paths: dict[str, Path] = {}
     compiled_roots: set[str] = set()
     for entry in exported_mods:
@@ -39,7 +32,9 @@ def verify_exported_sources(exported_mods: list[ExportedModule], model_snap_base
                 raise FileNotFoundError(f"Compiled module {mod} has missing source {src}; re-export --deps.")
             src_path = Path(src)
             snap_file = model_snap_base / Path(*mod.split(".")).with_suffix(".lean")
-            if not snap_file.is_file() or src_path.read_bytes() != snap_file.read_bytes():
+            if not snap_file.is_file() or entry.get("sourceHash") != lean_string_hash(snap_file.read_text("utf-8")):
+                raise ValueError(f"Export-time sourceHash mismatch for {mod} against --rev; re-export --deps at --rev.")
+            if src_path.read_bytes() != snap_file.read_bytes():
                 raise ValueError(f"Compiled source mismatch for {mod} against selected --rev; re-export --deps at --rev.")
             paths[mod] = src_path
             compiled_roots.add(str(src_path.parents[len(mod.split(".")) - 1]))
