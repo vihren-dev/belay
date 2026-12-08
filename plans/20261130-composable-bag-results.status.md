@@ -18,8 +18,11 @@ that is exact where the lister returns a list and is bounded by a work budget. T
 on 2026-12-08, as a record of the code, the amendment of D11 of 2026-12-07 (the two stages
 and the bound of the listing) and the amendment of 2026-12-08. On the same day the owner
 accepted for now the lost right outputs (issues 530 and 531 and the fix of issue 494), chose
-option (b) of issue 538, and kept the refusal of D6 for a mixed ending. Outstanding: slice 5,
-and the work of issues 536, 538, 542 (the `sum(1)` case), 544 (pilot) and 545.
+option (b) of issue 538, and kept the refusal of D6 for a mixed ending. The owner also decided
+on 2026-12-08 that slice 5 does not start now. Outstanding: the work of issues 536, 538,
+542 (the `sum(1)` case) and 545, and the owner's reading of the pilot of proposal 1 of
+issue 544 (done, local change `mounqqtw`, report `experiments/one-evaluator-pilot/REPORT.md`,
+not pushed).
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module),
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/` (new in slice 1),
@@ -1159,3 +1162,7 @@ on a choice.
   The constant sum over a concatenation stays unmodeled because the child bags differ.
   Surface tests: `test_derived_cases` in `tests/surface_select_sources_test.py`,
   including `NestedDispatchCases.lean`.
+- **Slice 5 (owner decision of 2026-12-08).** Slice 5 does not start now. The ADR records
+  the decision in "Owner decisions".
+- **Pilot of proposal 1 of issue 544.** Done as a local experiment (change `mounqqtw`, not
+  in a pull request). The result is a comment on issue 544.

@@ -1395,10 +1395,12 @@ decision of issue 538.
 - The work order after these decisions: issue 543, issue 542, then the pilot of proposal 1
   of issue 544.
 
-**Open after slices 3 and 4 (2026-12-08).** The owner has not decided this item, and the
-list below does not have it:
-
-- Slice 5.
+**Slice 5 (owner decision of 2026-12-08).** Slice 5 (Level 3) does not start now. It gets
+no line budget. A rule that the row count of a derived source is the same for each order
+gets no separate issue: it stays as the open case of
+[issue 542](https://github.com/vihren-dev/belay/issues/542) (`SELECT sum(1) FROM (SELECT
+group_concat(x) AS s FROM t)`, unmodeled). A later start of slice 5 needs a new owner
+decision. No item is open after slices 3 and 4.
 
 **The list.** The numbers continue the list of 2026-11-29. No decision of this list is open.
 
