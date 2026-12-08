@@ -71,35 +71,78 @@ private def picks (groups : List (List (List Value))) : (r : ExpressionReader) �
     | some g => .ofList (g.eraseDups.map some)
   | .membership | .existence => .ofList [()]
 
+/-- Compare the operator choices in two proposals for the same compound. -/
+@[instance_reducible] private def compoundBEq :
+    (ops : List CompoundOperator) → BEq (CompoundChoices ops)
+  | [] => inferInstanceAs (BEq Unit)
+  | op :: rest =>
+    letI := compoundBEq rest
+    letI : BEq (OperatorChoice op) := by cases op <;> unfold OperatorChoice <;> infer_instance
+    inferInstanceAs (BEq (OperatorChoice op × CompoundChoices rest))
+
+/-- Compare structural choices so that repeated body proposals supply an entry only once. -/
+@[instance_reducible] private def certBEq : (t : Occurrences) → BEq t.Cert
+  | .nil => inferInstanceAs (BEq Unit)
+  | .cons q cs ss =>
+    let ops := compoundOperators ((q.compound.map (·.rest)).getD [])
+    let opEq := compoundBEq ops
+    letI := certBEq cs
+    letI := certBEq ss
+    ⟨fun (a, c, s) (b, d, t) => a.1 == b.1 && opEq.beq a.2 b.2 && c == d && s == t⟩
+
 /-- Propose structural choices and scalar picks for one key in the current table context. -/
 private def entries {q : Query} (p : ExpressionRoot q) (base : EvalContext) (db : Database)
     (initial : Option Database) (wanted : Ranked (List Value)) (table : ExpressionTable p)
     (key : Key p) : Proposals (ExpressionEntry p) :=
   let b := p.expansion.bodies[key.1]
   let ls := p.levels base db initial table b.height
-  (b.tree.proposals (ls.headD base) db initial wanted (some (key.2.getD []))).flatMap fun c =>
+  letI := certBEq b.tree
+  let choices := b.tree.proposals (ls.headD base) db initial wanted (some (key.2.getD []))
+  (choices.eraseDupsFrom []).flatMap fun c =>
     let groups := (b.run ls db initial key.2 c).map (·.groups)
     (picks (groups.getD []) b.reader).map fun pick => ⟨key.1, key.2, c, pick⟩
 
-/-- Try root choices with the current table. After each change, discover keys again
-so a changed predicate can expose another read. Try each previously unused key.
+/-- Pair each key with the keys to exclude after its selection, including the key itself. -/
+private def selections {α : Type} (passed : List α) : List α → Proposals (α × List α)
+  | [] => .nil
+  | k :: rest => .cons (k, k :: passed) fun _ => selections (k :: passed) rest
+
+/-- Try each root choice on this table. Extend the table at each fresh key only once,
+even if several root choices expose the same key. -/
+private def rootCandidates {q : Query} (p : ExpressionRoot q) (table : ExpressionTable p)
+    (keys : p.tree.Cert → List (Key p))
+    (extend : Key p → List (Key p) → Proposals p.Cert) (seen : List (Key p)) :
+    Proposals p.tree.Cert → Proposals p.Cert
+  | .nil => .nil
+  | .cons c tail => .cons (c, table) fun _ =>
+    let fresh := (keys c).filter fun k => !seen.contains k
+    ((selections seen fresh).flatMap fun (k, excluded) =>
+      extend k excluded).append fun _ =>
+        rootCandidates p table keys extend (fresh ++ seen) (tail ())
+
+/-- Try each root choice with the current table. After each entry, discover keys again
+so a changed predicate can expose another read. Try keys of smaller body height first,
+in discovery order for equal heights. A taller body's proposals can then read entries
+of smaller bodies. Each branch excludes the keys passed over before its selection.
 The depth bound limits the number of explicit entries in one proposal. -/
 private def candidates {q : Query} (p : ExpressionRoot q) (base : EvalContext) (db : Database)
     (initial : Option Database) (wanted : Ranked (List Value)) :
-    Nat → ExpressionTable p → Proposals p.Cert
-  | depth, table =>
+    Nat → ExpressionTable p → List (Key p) → Proposals p.Cert
+  | depth, table, excluded =>
     let ls := p.levels base db initial table p.subs.length
     let ctx := { ls.headD base with aggregates := base.aggregates }
-    (p.tree.proposals ctx db initial wanted none).flatMap fun c =>
-      .cons (c, table) fun _ => match depth with
-        | 0 => .nil
-        | n+1 =>
-          let direct := forestKeys p db initial p.tree c ctx ls.tail none
-          let keys := reachable p base db initial table p.subs.length direct
-          (Proposals.ofList keys.eraseDups).flatMap fun k =>
-            if table.any (fun e => e.body == k.1 && e.cells == k.2) then .nil else
-            (entries p base db initial wanted table k).flatMap fun e =>
-              candidates p base db initial wanted n (e :: table)
+    let roots := p.tree.proposals ctx db initial wanted none
+    match depth with
+    | 0 => roots.map fun c => (c, table)
+    | n+1 =>
+      let keys := fun c =>
+        let direct := forestKeys p db initial p.tree c ctx ls.tail none
+        let found := reachable p base db initial table p.subs.length direct
+        stableSort (fun a b : Key p =>
+          p.expansion.bodies[a.1].height ≤ p.expansion.bodies[b.1].height) found.eraseDups
+      rootCandidates p table keys (fun k passed =>
+        (entries p base db initial wanted table k).flatMap fun e =>
+          candidates p base db initial wanted n (e :: table) passed) excluded roots
 
 /-- Search for a certificate of a ranked result with shared expression reads. Check the
 sample first. Each further proposal must pass {name}`ExpressionRoot.check` under the same
@@ -109,7 +152,7 @@ directly to the check. -/
 def ExpressionRoot.findCertificate {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) (wanted : Ranked (List Value)) (limit : Nat) :
     SearchOutcome p.Cert :=
-  (Proposals.cons p.sample fun _ => candidates p base db initial wanted limit []).search
+  (Proposals.cons p.sample fun _ => candidates p base db initial wanted limit [] []).search
     (fun c => p.check base db initial c wanted) limit
 
 end Belay.Sqlite.Model.Resolved
