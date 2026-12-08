@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-08T09:16:08+00:00",
+  "finding": "20261208T091522Z-3b204ac7#1",
+  "kind": "resolution",
+  "outcome": "deferred",
+  "reason": "The file is 3 lines over the limit. The sql macro needs a literal, so the example cannot be shortened; the file is split with the next case that is added to it."
+}
