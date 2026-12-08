@@ -16,7 +16,7 @@ from conformance.progress import RUNTIME_FILES, VERDICTS, loaded_progress, progr
 
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS_5_PROGRESS_LIMIT_SECONDS = 600
-"""The limit of the progress test on corpus 5: the model runs each of its cases, and on a slow CI
+"""The limit of the progress test on corpus 5: the test processes each of its cases, and on a slow CI
 runner this took more than the default limit of 300 seconds (#546)."""
 pytestmark = [pytest.mark.unit, pytest.mark.conformance]
 
