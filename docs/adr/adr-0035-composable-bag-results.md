@@ -1400,7 +1400,7 @@ no line budget. A rule that the row count of a derived source is the same for ea
 gets no separate issue: it stays as the open case of
 [issue 542](https://github.com/vihren-dev/belay/issues/542) (`SELECT sum(1) FROM (SELECT
 group_concat(x) AS s FROM t)`, unmodeled). A later start of slice 5 needs a new owner
-decision. No item is open after slices 3 and 4.
+decision.
 
 **The list.** The numbers continue the list of 2026-11-29. No decision of this list is open.
 
