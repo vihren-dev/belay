@@ -37,9 +37,10 @@ match the cache reuses it.
 CI retains `api-reference-SYSTEM` for 14 days, including when a later check
 fails. `just documentation-inventory` checks authored Verso coverage.
 Documentation dependencies stay outside the conformance runtime.
-The complete job has a 75-minute limit on Linux and a 120-minute limit on macOS:
+The complete job has a 105-minute limit on Linux and a 120-minute limit on macOS:
 without a saved Nix store, the macOS runner builds the Lean packages for about 60
-minutes before the test suites start. The reference phase has a 60-minute limit.
+minutes before the test suites start, and on Linux a change of the model took 66 to
+74 minutes on 2026-12-07 and 2026-12-08 (#547). The reference phase has a 60-minute limit.
 The phase that runs the scope's `just` recipes has a limit of 75 minutes on Linux and
 100 minutes on macOS (`CHECKS_PHASE_LIMIT_SECONDS`). The scheduled mutant suites, which took more than 30 minutes
 in that phase, run in the separate job `mutants` instead: one runner per suite, a 75-minute job
@@ -148,7 +149,8 @@ again when a corpus changes, which is in the pull request that changes the
 judge lock. A module missing from its input list fails it with an import error.
 
 Each test has a 300-second limit (`pytest-timeout`), so a hung test fails with its
-own name. The S6 tests that compile a chain of fixture modules have a 600-second limit. Nix runs several targets at the same time, so a target's total time
+own name. The S6 tests that compile a chain of fixture modules have a 600-second limit, and so does the progress test on
+corpus 5, which processes each case of the corpus (#546). Nix runs several targets at the same time, so a target's total time
 depends on the other targets; its 1200-second limit (2400 seconds on macOS, where
 the suites run about twice as slowly) only guards against a hang outside a test. The recipes that build test suites stop `nix-build` after 2700
 seconds (4500 seconds on macOS, where a run of all suites takes about 57 minutes), so the suite
@@ -230,7 +232,7 @@ For each JUnit report it gives the tests, failures and time, and whether the sui
 ran in this job or Nix reused it from an earlier build, by the report's timestamp. It
 also lists the ten slowest test cases that ran in this job. Individual subprocess and whole-command deadlines remain
 bounded: a timed-out command's process group is killed, and the output read before
-the kill is kept, also when a process outside the group keeps the pipes open. The hosted job limit is 75 minutes on Linux and 120 minutes on macOS, including the reference phase, runtime,
+the kill is kept, also when a process outside the group keeps the pipes open. The hosted job limit is 105 minutes on Linux and 120 minutes on macOS, including the reference phase, runtime,
 complete checks, setup and artifact retention. Child limits
 are individual upper bounds; their sum is not a promised job duration. Individual suite and command limits remain unchanged.
 Superseded ordinary runs are cancelled; manual and scheduled runs are not.
