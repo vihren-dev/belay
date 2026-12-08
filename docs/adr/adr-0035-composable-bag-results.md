@@ -1038,9 +1038,10 @@ D13 says more. Each example is checked with SQLite 3.51.0, and "unmodeled" is
   The result of the last query depends on no choice, as does the result of `SELECT sum(1)
   FROM (SELECT group_concat(x) AS s FROM t)`, which is also unmodeled now. The work of
   [issue 542](https://github.com/vihren-dev/belay/issues/542) tests a parent on the rows of
-  its derived source when each ranking of the child gives the same bag. It gives the two
-  JSON queries a permitted output. It does not cover the `sum(1)` query, whose child gives
-  two bags, and the join, which is
+  its derived source when `Occurrences.onlyRankings` establishes one ranking for the
+  child and the child succeeds. It gives the two JSON queries a permitted output. It does
+  not cover the `sum(1)` query, where different orders of the child can give different
+  bags, and the join, which is
   [issue 545](https://github.com/vihren-dev/belay/issues/545). The record
   `docs/records/adr-0035-slice-3-changed-claims.md` (sections "Exact block results that
   became samples or refusals" and "A NULL alternative that SQLite cannot return") lists
@@ -1056,12 +1057,13 @@ D13 says more. Each example is checked with SQLite 3.51.0, and "unmodeled" is
   LIMIT 1` without a binding gives 7 in SQLite. Slice 3 gave the list of 7 and NULL, and
   the output is unmodeled now. The record `docs/records/adr-0035-slice-4-changed-claims.md`
   and issues 530 and 531 list these outputs.
-- *Decisions that this amendment needs.* The owner decides on the lost right outputs of the
-  two rules (D13, kind ii; the goal file says that a capability loss needs an owner
-  decision), and on the three options of issue 538 for the tied reads and the set operators
-  that stay unmodeled. The acceptance of 2026-12-08 covers this text as a record of the
-  code. It does not accept the lost outputs, and it leaves the corrections of issues 535
-  and 538 open.
+- *Decisions that this amendment needed.* The amendment asked the owner to decide on the
+  lost right outputs of the two rules (D13, kind ii; the goal file says that a capability
+  loss needs an owner decision), and on the three options of issue 538 for the tied reads
+  and the set operators that stay unmodeled. The first acceptance of 2026-12-08 covered
+  this text as a record of the code only. Later on that day the owner accepted the lost
+  outputs for now and selected option (b) of issue 538 ("Further decisions of 2026-12-08"
+  in Owner decisions). The corrections of issues 535 and 538 stay open as work.
 
 **Correction of 2026-12-02.** The DISTINCT test before slice 2
 (`Query.distinctCertain`) compares only the result rows of a class. It is not sufficient where

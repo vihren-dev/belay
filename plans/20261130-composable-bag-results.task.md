@@ -91,7 +91,10 @@ of a later slice keeps its evaluator, flags and output.
   does not change the lock. Both are opened when the task ends. Until then the work is local
   commits, and a local result is not evidence. Exception for slices 2, 3 and 4 (owner
   decisions of 2026-12-06 and 2026-12-08): the model work is the first pull request, and
-  the cases, claims and lock are stacked on it.
+  the judge pull request is stacked on it. For slice 2 the authored cases and their test
+  are in the model pull request, and corpus 59, its claims, its writer and the lock are in
+  the judge pull request. For slices 3 and 4 the cases, claims and lock are in the judge
+  pull request.
 - **The sample must not move.** The default certificate gives the rows of `Query.results`
   today. The runner predicts with the sample, so a changed default changes a prediction.
 - **The list functions get the certificate as an argument.** No second evaluator exists (D1).

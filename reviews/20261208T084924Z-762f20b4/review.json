@@ -1,0 +1,74 @@
+{
+  "caller": "claude",
+  "commit": "762f20b424a0935b2d04f81b2217dba43e9453d3",
+  "date": "2026-12-08T08:49:24+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0035-composable-bag-results.md",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/NestedReadiness.lean",
+    "plans/20261130-composable-bag-results.status.md",
+    "plans/20261130-composable-bag-results.task.md",
+    "reviews/20261208T084158Z-3b829241/resolution-1-20261208T084244Z.json",
+    "reviews/20261208T084158Z-3b829241/resolution-2-20261208T084245Z.json",
+    "reviews/20261208T084158Z-3b829241/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261208T084924Z-762f20b4#1",
+      "line": 94,
+      "path": "plans/20261130-composable-bag-results.task.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The revised exception puts the slice 2 authored cases in the judge pull request, but the status records that those cases are in the model pull request and only corpus 59, its claims and the lock are in the judge pull request. Fix: state the slice 2 split separately from the split for slices 3 and 4."
+    },
+    {
+      "id": "20261208T084924Z-762f20b4#2",
+      "line": 1041,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The ADR says that a fixed child bag triggers the parent check, but `Occurrences.firstRows` requires `onlyRankings` to establish a single ranking, which is a stronger condition. Fix: say that the check uses rows from the child’s bag when `onlyRankings` establishes a single ranking for the successful child."
+    },
+    {
+      "id": "20261208T084924Z-762f20b4#3",
+      "line": 1043,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The claim that the `sum(1)` query’s child gives two bags assumes the cited record’s two-row fixture, but the ADR specifies four rows whose `x` values admit more than two concatenations. Fix: say that different child orders can give different bags."
+    },
+    {
+      "id": "20261208T084924Z-762f20b4#4",
+      "line": 1384,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The new decision accepts the lost outputs and selects option (b) for issue 538, but D11 still lists both as decisions the amendment needs. Fix: mark the pending-decision paragraph in D11 as historical and point to the owner’s decisions of 2026-12-08."
+    }
+  ],
+  "id": "20261208T084924Z-762f20b4",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "762f20b424a0935b2d04f81b2217dba43e9453d3",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
