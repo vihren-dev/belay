@@ -7,12 +7,35 @@ import contextlib
 import io
 import json
 from pathlib import Path
+import struct
 import subprocess
 import tarfile
 import tempfile
 
 SUBPROCESS_TIMEOUT_SECONDS = 60
 """Wall-clock timeout for each `scc`, `jj`, or `git` subprocess call."""
+MURMUR64A_MULTIPLIER = 0xC6A4A7935BD1E995
+"""64-bit multiplier used by Lean's `lean_string_hash` (MurmurHash64A)."""
+MURMUR64A_SEED = 11
+"""Initial hash seed used by Lean's `lean_string_hash`."""
+UINT64_MASK = 0xFFFFFFFFFFFFFFFF
+"""Bitmask clamping intermediate MurmurHash64A arithmetic to `UInt64`."""
+
+
+def lean_string_hash(text: str) -> str:
+    """Recompute `toString (hash source.crlfToLf)` as emitted by `theorem_dependency_exporter.lean`."""
+    data = text.replace("\r\n", "\n").encode("utf-8")
+    h = (MURMUR64A_SEED ^ ((len(data) * MURMUR64A_MULTIPLIER) & UINT64_MASK)) & UINT64_MASK
+    full_blocks = len(data) // 8
+    for idx in range(full_blocks):
+        word = (struct.unpack_from("<Q", data, idx * 8)[0] * MURMUR64A_MULTIPLIER) & UINT64_MASK
+        word = ((word ^ (word >> 47)) * MURMUR64A_MULTIPLIER) & UINT64_MASK
+        h = ((h ^ word) * MURMUR64A_MULTIPLIER) & UINT64_MASK
+    if len(data) & 7:
+        tail = int.from_bytes(data[full_blocks * 8:], "little")
+        h = ((h ^ tail) * MURMUR64A_MULTIPLIER) & UINT64_MASK
+    h = ((h ^ (h >> 47)) * MURMUR64A_MULTIPLIER) & UINT64_MASK
+    return str(h ^ (h >> 47))
 
 
 @contextlib.contextmanager

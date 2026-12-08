@@ -7,9 +7,10 @@ milestone in `docs/development/lean-simplification-goal.md` and, byte for byte a
 compiled model modules, `/nix/store/cbl487cbm7941rq9vqzsspn3dh6d57fh-belay-sqlite-model-0.1.0`;
 [E-MOD1](../bags-module-pilot/REPORT.md) ran on the immediately preceding snapshot `d046996a`, which
 had `96,547` package code lines / `76,708` model code lines, `4` lines fewer). Both scripts
-materialize `--rev` directly via `git archive`, and `verify_concept_dag.py` checks byte-for-byte
-equality between every exported `Belay.Sqlite.Model.*` source file in `--deps` and `--rev`. These
-figures are source-structure measurements, not product-trust evidence in the sense of ADR 0011.
+materialize `--rev` directly via `git archive`, and `verify_concept_dag.py` checks both the
+export-time `sourceHash` (`hash source.crlfToLf`) and byte-for-byte file equality between every
+exported `Belay.Sqlite.Model.*` module in `--deps` and `--rev`. These figures are source-structure
+measurements, not product-trust evidence in the sense of ADR 0011.
 
 ## Reproduction
 
@@ -54,7 +55,9 @@ figures are source-structure measurements, not product-trust evidence in the sen
 - Non-example `belay-sqlite-model` (`1,243` non-root files, `68,155` code lines; `68,336` code lines
   including the `181`-code-line `Belay/Sqlite/Model.lean` root, so `68,336 + 8,376 = 76,712`) splits
   into **`19,293` code lines** (`415` modules, containing `266` source-written `theorem`s; `E-MOD1`
-  on `d046996a` measured `18,304` code lines / `399` modules after removing `16` `Bags` law files)
+  on `d046996a` measured `18,304` code lines / `399` modules after replacing `20` reachable `Bags`
+  modules with `4` executable modules — a net reduction of `16` reachable `Bags` modules — and
+  splitting `Certificates.Certainty`)
   inside `VerifierConformance.Classify`'s import closure and **`48,862` code lines** (`828` non-root
   modules) outside `Classify`'s import closure (comprising metatheory law modules alongside
   non-classifier executable modules such as `Belay.Sqlite.Model.Finders` certificate searchers like
@@ -70,7 +73,7 @@ figures are source-structure measurements, not product-trust evidence in the sen
 ### 2. Mechanical verification of the 11-concept declaration DAG
 
 `verify_concept_dag.py` partitions all `36,121` non-example kernel declarations (`13,746`
-non-internal declarations) across the 11 concept directories of ADR 0036 D2.1, checking `83`
+non-internal declarations) across the 11 concept directories of ADR 0036 D2.1, checking `88`
 pinned domain anchors with **0 domain-anchor shifts** and **0 upward declaration edges**
 (`typeReferences ∪ bodyReferences`):
 
@@ -82,10 +85,10 @@ pinned domain anchors with **0 domain-anchor shifts** and **0 upward declaration
 | 4 | `Syntax` | 2,471 | 1,623 | `Values` | 805 | 0 |
 | 5 | `Catalog` | 824 | 543 | `Values`, `Syntax` | 788 | 11 |
 | 6 | `Expressions` | 504 | 173 | `Values`, `Syntax` | 380 | 8 |
-| 7 | `Resolution` | 7,326 | 2,946 | `Values`, `Syntax`, `Catalog`, `Expressions` | 557 | 69 |
+| 7 | `Resolution` | 7,375 | 2,949 | `Values`, `Syntax`, `Catalog`, `Expressions` | 555 | 69 |
 | 8 | `Query` | 6,444 | 1,725 | `Bags`, `Certificates`, `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution` | 397 | 108 |
-| 9 | `Mutation` | 6,214 | 2,103 | `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution`, `Query` | 228 | 99 |
-| 10 | `Execution` | 7,749 | 2,012 | `Bags`, `Certificates`, `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution`, `Query`, `Mutation` | 3 | 0 |
+| 9 | `Mutation` | 6,211 | 2,100 | `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution`, `Query` | 228 | 99 |
+| 10 | `Execution` | 7,703 | 2,012 | `Bags`, `Certificates`, `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution`, `Query`, `Mutation` | 3 | 0 |
 | 11 | `Codec` | 502 | 346 | `Values`, `Syntax`, `Catalog`, `Resolution`, `Query`, `Mutation`, `Execution` | 0 | 0 |
 
 ### 3. `Classify` closure theorem audit and theorem-reference counts
