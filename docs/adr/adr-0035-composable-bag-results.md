@@ -6,6 +6,8 @@ for issue 524 (direct block laws and the sample in `Output.Permits`) was accepte
 on 2026-12-05. The owner decided the condition of D6 for slice 3 and
 decision 11 for one shape on 2026-12-06 (Owner decisions).
 The amendment of D11 of 2026-12-07 for the stages of slice 4 awaits the owner's acceptance.
+The amendment of 2026-12-08 in D3, D5, D6, D9, D10, D11, D12 and D13, which records what
+slices 3 and 4 admit, list and refuse, awaits the owner's acceptance.
 Audience: designers and reviewers.
 Changed 2026-11-30 after the owner's decisions of that day (Owner decisions), the reviews of
 the commits and one external review: the ADR decides contracts and leaves the analysed rule of
@@ -515,17 +517,22 @@ The check is three definitions, one for each kind of root, and not one:
 | A root with a derived source, CTE, view or compound term (slice 3) | `LinkedRoot.readiness` (`M/Schema/Dispatch/NestedReadiness.lean`) | `LinkedRoot.readiness_run`, over the certificates of the linked tree |
 | A root with an expression subquery (slice 4) | `ExpressionRoot.readiness` (`M/Schema/Dispatch/ExpressionReadiness.lean`) | `ExpressionRoot.readiness_run`, over the certificate tables of P7 |
 
-`Query.nestedAnswer` (`M/Schema/Dispatch/NestedDispatch.lean`) selects the check: the
-expression check for a root with an expression subquery, and the linked check for a root
-with a structural child. When it gives no answer, the block evaluator and the block check
-give the output. This is the case for a statement of one block, for a root with expression
-subqueries that keeps the answer of the block evaluator (D11, stage 1), and for a statement
-that the linked answer declines and the structural refusal rule does not refuse
-([issue 534](https://github.com/vihren-dev/belay/issues/534)).
+`Query.nestedAnswer` (`M/Schema/Dispatch/NestedDispatch.lean`) selects the check in two
+steps. First, `Query.readerRoot?` gives an expression root when the expression link with its
+checks succeeds (`Query.linkReaders?`) and the link has a subquery body or the context has
+an aggregate of an enclosing query; a statement without subqueries in a context without
+such an aggregate never gets one. `ExpressionRoot.answer` then uses the expression check.
+Second, when `Query.readerRoot?` gives none, `Query.structuralAnswer` uses the linked check
+through `Query.linkedAnswer`. When `Query.nestedAnswer` gives no answer, the block evaluator
+and the block check give the output. This is the case for a statement of one block, for a
+root with expression subqueries that keeps the answer of the block evaluator (D11, stage
+1), and for a statement that the linked answer declines and the structural refusal rule
+does not refuse ([issue 534](https://github.com/vihren-dev/belay/issues/534)).
 `Resolved.Query.described` is now in `M/Schema/Dispatch/NestedDispatch.lean`. It has an
 optional initial database with the default of none, and `runStatement`
 (`M/Schema/Dispatch/StatementStep.lean`) gives its initial database to it. So one function
-gives the output on both paths. `Connection.SelectReady` has the field `readiness` for the
+gives the Boolean that says whether the statement has a modeled run, on both paths.
+`Connection.SelectReady` has the field `readiness` for the
 block check only: its field `dispatch` requires that `Query.nestedAnswer` gives no answer.
 The laws of the two other roots are stated over their own checks.
 
@@ -732,17 +739,24 @@ accepted the recommendation on 2026-11-30, with the program rule (p2):
   and `mem_windowResults`.
   Amendment of 2026-12-08, which awaits the owner's acceptance. After slices 3 and 4, a listed
   form also comes from two sources on a root for which `Query.listable` is false:
-  - *A linked root with one ranking.* When the block tests of each occurrence of the
-    linked tree give one ranking (`LinkedRoot.onlyRanking`), `Query.linkedAnswer` gives a list
-    of that one result, and the output is `Output.rows`.
+  - *A linked root with one ranking.* `Query.linkedAnswer` gives a list of one result only
+    when all of these conditions hold: the linked check gives a successful end, the block
+    evaluator does not keep the statement (no ready block answer that passes
+    `Query.orderFixed`), the admission test of the tree passes, the sample runs, and the
+    block tests of each occurrence give one ranking (`LinkedRoot.onlyRanking`). The output
+    is then `Output.rows`. Without the one ranking, the output is the permitted sample.
   - *The listing of stage 2* (slice 4, D11). `ExpressionRoot.listings` gives a list for a root
-    with expression subqueries when the work is in the bound of 4,096 units. It evaluates
-    `bound.possibleResults` one time for each choice of the answers of the subqueries, so it
-    reads `possibleResults` on a root that is not listable.
+    with expression subqueries when the root has a shape that a lister covers and the work
+    is in the bound of 4,096 units. It evaluates `bound.possibleResults` one time for each
+    assignment of answers to the subqueries. It does not require `Query.listable`, which
+    reads one block and does not see a choice in the answer of a subquery.
 
-  The listing law above and each law that has the premise `Query.listable` do not change:
-  they are about one block. The laws of the two new sources are `Resolved.Query.outputOn_nested`
-  and the laws of the stage 2 listing (D11).
+  The conclusion of the listing law above does not change. Slice 4 added a premise to
+  `Query.mem_possibleResults_iff_meaning`: `Query.readerRoot?` gives none for the query, so
+  the law is about a query for which dispatch selects no expression root
+  (`docs/records/adr-0035-slice-4-changed-claims.md`, "Public laws in slice 4"). The laws
+  of the two new sources are `Resolved.Query.outputOn_nested` and the laws of the stage 2
+  listing (D11).
 - **A new form for the other queries.** `Output.permitted (result : Ranked (List Value))`: one
   permitted result, the canonical form of the run with the default certificate; the meaning
   gives the others. Only a query that the meaning covers at that slice gets this form (D11).
@@ -927,8 +941,11 @@ lands in two stages, and both stages are in the tree.
   the premise that each table read succeeds for each enclosing row, also for a row that no run
   reads. A decidable test gives the premise for every valid table. The public dispatch keeps
   the answer of the block evaluator, an exact result or an error, only in two cases
-  (`ExpressionRoot.answer`). In the first case each block reads only plain scans
-  (`Query.plainScans`) and the context has no aggregate of an enclosing query. In the second
+  (`ExpressionRoot.answer`). In the first case `Query.plainScans` holds and the context has
+  no aggregate of an enclosing query: the root is a plain scan, no nested subquery has a
+  fallible call, and each subquery is a plain scan, or the subqueries are qualifying inputs
+  of `EXISTS` (`Query.existenceInputs`), or each subquery is a count read with a fixed
+  observation (`Query.fixedCountRead`). In the second
   case the block evaluator has an answer that its readiness check accepts (a *ready block
   answer*), the root is listable on its source rows
   (`Query.listableOn`), each structural child has one ranking (`Occurrences.onlyRankings`),
@@ -1012,8 +1029,9 @@ D13 says more. Each example is checked with SQLite 3.51.0, and "unmodeled" is
   the statements that the rule does not reach.
 - *The total-read test (slice 4).* A root with expression subqueries whose observations are
   not fixed gets an output only when each read succeeds for each enclosing row and each
-  valid choice (`ExpressionRoot.totalReads`). A statement that has a ready block answer
-  and fails the test becomes unmodeled. On `t(x)` with the rows 9223372036854775807, -1, 1,
+  valid choice (`ExpressionRoot.totalReads`). A statement that has a ready block answer,
+  is in neither of the two cases of stage 1 that keep the block answer, and fails the test
+  becomes unmodeled. On `t(x)` with the rows 9223372036854775807, -1, 1,
   `SELECT (SELECT sum(x) FROM t) LIMIT 0` gives no rows in SQLite for each order. It was the
   exact empty result and is unmodeled now. `SELECT 7 UNION ALL SELECT (SELECT 1 LIMIT ?)
   LIMIT 1` without a binding gives 7 in SQLite. Slice 3 gave the list of 7 and NULL, and

@@ -1,0 +1,118 @@
+{
+  "caller": "claude",
+  "commit": "8190498985f6742e8aeff285ae1cb9ef27b92e7b",
+  "date": "2026-12-08T07:28:59+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0035-composable-bag-results.md",
+    "docs/development/lean-simplification-goal.md",
+    "plans/20261130-composable-bag-results.status.md"
+  ],
+  "findings": [
+    {
+      "id": "20261208T072859Z-81904989#1",
+      "line": 8,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The opening status lists the pending December 7 amendment but omits the December 8 amendment to eight decisions. Fix: Add the December 8 amendment and its pending owner acceptance to the opening status."
+    },
+    {
+      "id": "20261208T072859Z-81904989#2",
+      "line": 519,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The dispatch description selects the expression check by the presence of a subquery, but `Query.readerRoot?` requires a successful checked link and can also select an expression root solely because the context has inherited aggregates. Fix: State the `readerRoot?` selection conditions and identify `structuralAnswer` as the branch taken when it returns `none`."
+    },
+    {
+      "id": "20261208T072859Z-81904989#3",
+      "line": 528,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The text says `Query.described` gives the output, but it returns a Boolean that `runStatement` stores in `ready` while `dispatchedEffect` computes the effect separately. Fix: Say that `Query.described` supplies the readiness flag on both paths."
+    },
+    {
+      "id": "20261208T072859Z-81904989#4",
+      "line": 736,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The text treats `LinkedRoot.onlyRanking` as sufficient for a singleton linked answer, but `Query.linkedAnswer` can defer to a ready block answer or refuse on readiness before it consults `onlyRanking`. Fix: Scope the singleton rule to an admitted linked run that reaches the `.done` branch and returns a sample."
+    },
+    {
+      "id": "20261208T072859Z-81904989#5",
+      "line": 739,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The text makes the 4,096-unit budget sufficient for a listing, but `ExpressionRoot.listings` can decline an inexpensive query whose shape neither lister covers. Fix: Require a supported shape as well as sufficient budget, as D11 stage 2 does."
+    },
+    {
+      "id": "20261208T072859Z-81904989#6",
+      "line": 741,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The text says stage 2 reads `possibleResults` on a root where `Query.listable` is false, but the documented `SELECT (SELECT group_concat(x) FROM t)` has a listable outer block and varies through its scalar input. Fix: Say that stage 2 calls `bound.possibleResults` for each assignment of subquery answers without requiring `Query.listable` to be false."
+    },
+    {
+      "id": "20261208T072859Z-81904989#7",
+      "line": 743,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The text says the listing law did not change, but `Query.mem_possibleResults_iff_meaning` gained the premise `query.readerRoot? subs context = none`, as the slice 4 changed-claims record states. Fix: Distinguish the unchanged membership conclusion from its new dispatch premise."
+    },
+    {
+      "id": "20261208T072859Z-81904989#8",
+      "line": 930,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The first block-dispatch case says every block reads only plain scans, but `Query.plainScans` also accepts qualifying compound `EXISTS` inputs and count aggregates. Fix: Include the `Query.existenceInputs` and `Query.fixedCountRead` alternatives in the description."
+    },
+    {
+      "id": "20261208T072859Z-81904989#9",
+      "line": 1016,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The text says every ready block answer becomes unmodeled when `totalReads` fails, but `ExpressionRoot.answer` preserves a qualifying block answer before it tests `totalReads`. Fix: Limit this refusal to ready block answers that reached the sample branch after both block-preservation cases failed."
+    },
+    {
+      "id": "20261208T072859Z-81904989#10",
+      "line": 910,
+      "path": "plans/20261130-composable-bag-results.status.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The status says the current judge tree differs from tested commit `542847d5` only in the status file and one review record, but the tree comparison also includes the ADR and the simplification goal. Fix: Name all four changed files or pin the earlier judge commit for which the two-file comparison held."
+    }
+  ],
+  "id": "20261208T072859Z-81904989",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "adr-0035-slices-3-4",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
