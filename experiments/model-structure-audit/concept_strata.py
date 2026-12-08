@@ -13,12 +13,9 @@ CONCEPTS: dict[int, str] = {
 """Target concept directories in bottom-up partial order."""
 
 CODEC_MODULES = frozenset({
-    "Belay.Sqlite.Model.Frontend.Codecs.Codec",
-    "Belay.Sqlite.Model.Frontend.Codecs.Resolution",
-    "Belay.Sqlite.Model.Frontend.Codecs.SyntaxJson",
-    "Belay.Sqlite.Model.Queries.Preparation.Resolution",
-    "Belay.Sqlite.Model.Values.Json.Resolution",
-    "Belay.Sqlite.Model.Frontend.Embedding.ExecutionMessages",
+    "Belay.Sqlite.Model.Frontend.Codecs.Codec", "Belay.Sqlite.Model.Frontend.Codecs.Resolution",
+    "Belay.Sqlite.Model.Frontend.Codecs.SyntaxJson", "Belay.Sqlite.Model.Queries.Preparation.Resolution",
+    "Belay.Sqlite.Model.Values.Json.Resolution", "Belay.Sqlite.Model.Frontend.Embedding.ExecutionMessages",
     "Belay.Sqlite.Model.Schema.Rows.ExecutionMessages",
 })
 """Modules belonging to the separate `Belay.Sqlite.Model.Codec` library target."""
@@ -52,10 +49,9 @@ DOMAIN_ANCHORS: dict[str, int] = {
     "Belay.Sqlite.Model.resolveDelete": 7, "Belay.Sqlite.Model.resolveBodySelect": 7,
     "Belay.Sqlite.Model.resolveBodyStatement": 7, "Belay.Sqlite.Model.resolveProgram": 7,
     "Belay.Sqlite.Model.resolvePragma": 7, "Belay.Sqlite.Model.resolveAddColumn": 7,
-    "Belay.Sqlite.Model.resolveStatement_createTable": 7,
-    "Belay.Sqlite.Model.resolveStatement_begin": 7, "Belay.Sqlite.Model.resolveStatement_insert": 7,
-    "Belay.Sqlite.Model.resolveStatement_update": 7, "Belay.Sqlite.Model.resolveStatement_delete": 7,
-    "Belay.Sqlite.Model.resolveStatement_select": 7,
+    "Belay.Sqlite.Model.resolveStatement_createTable": 7, "Belay.Sqlite.Model.resolveStatement_begin": 7,
+    "Belay.Sqlite.Model.resolveStatement_insert": 7, "Belay.Sqlite.Model.resolveStatement_update": 7,
+    "Belay.Sqlite.Model.resolveStatement_delete": 7, "Belay.Sqlite.Model.resolveStatement_select": 7,
     "Belay.Sqlite.Model.constantCellTraced": 7, "Belay.Sqlite.Model.assignedExpression": 7,
     "Belay.Sqlite.Model.Resolved.Query.results": 8, "Belay.Sqlite.Model.Resolved.Query.blockMeaning": 8,
     "Belay.Sqlite.Model.Database.checkRows": 8, "Belay.Sqlite.Model.Database.foreignKeyCheckRows": 8,
@@ -65,6 +61,9 @@ DOMAIN_ANCHORS: dict[str, int] = {
     "Belay.Sqlite.Model.Outcome": 10, "Belay.Sqlite.Model.Output": 10, "Belay.Sqlite.Model.Output.Permits": 10,
     "Belay.Sqlite.Model.SqlState.statementRun": 10, "Belay.Sqlite.Model.advance": 10,
     "Belay.Sqlite.Model.runSql": 10, "Belay.Sqlite.Model.runScriptPermits": 10,
+    "Belay.Sqlite.Model.resolve": 10, "Belay.Sqlite.Model.resolveFrom": 10,
+    "Belay.Sqlite.Model.resolveSchema": 10, "Belay.Sqlite.Model.resolveSchemaAndScript": 10,
+    "Belay.Sqlite.Model.resolvedStepOutput": 10,
 }
 """Core types and entry functions pinned to their required concept directory."""
 
@@ -93,12 +92,16 @@ EXPRESSION_EVAL_MODULES = frozenset({
 
 RESOLUTION_EXTRA_MODULES = frozenset({
     "Frontend.Codecs.StatementAttr", "Frontend.Codecs.TracedAttr", "Shared.Resolved.CommonTableErrors",
-    "Shared.Resolved.Context", "Shared.Resolved.Restrictions",
-    "Shared.Resolved.StatementCatalog", "Shared.Resolved.StatementPrepareError",
-    "Schema.Ddl.StatementArms", "Schema.Dispatch.StatementArms",
+    "Shared.Resolved.Context", "Shared.Resolved.Restrictions", "Shared.Resolved.StatementCatalog",
+    "Shared.Resolved.StatementPrepareError", "Schema.Ddl.StatementArms", "Schema.Dispatch.StatementArms",
     "Schema.Columns.Deletes", "Schema.Dispatch.Writes", "Schema.Dispatch.Updates",
 })
 """Resolution context, error, and attribute modules currently stored outside `Resolution/`."""
+
+EXECUTION_RESOLVER_ROOTS = frozenset({
+    "resolve", "resolveFrom", "resolveSchema", "resolveSchemaAndScript", "resolvedStepOutput",
+})
+"""Multi-statement `Connection`/schema-script resolvers and execution step-output helpers owned by `Execution/`."""
 
 
 class ExportedModule(TypedDict):
@@ -129,14 +132,21 @@ def is_example_module(module: str) -> bool:
     return leaf.endswith("Examples") or leaf == "ExampleSupport"
 
 
+def is_statement_resolver_definition(name: str, kind: str) -> bool:
+    """Return True for single-statement `resolve*` definitions, excluding multi-statement script
+    resolvers (`resolve`, `resolveFrom`, `resolveSchema*`) and execution-output helpers that operate on
+    `Execution`-level state."""
+    short = name.removeprefix("Belay.Sqlite.Model.")
+    return kind != "theorem" and short.startswith("resolve") and short.split(".", 1)[0] not in EXECUTION_RESOLVER_ROOTS
+
+
 def natural_seed(name: str, module: str, kind: str = "definition") -> int:
     """Preferred concept stratum from a declaration's semantic area before dependency clamping."""
     if module in CODEC_MODULES:
         return 11
     if name in DOMAIN_ANCHORS:
         return DOMAIN_ANCHORS[name]
-    short = name.removeprefix("Belay.Sqlite.Model.")
-    if kind != "theorem" and short.startswith("resolve") and not short.startswith("resolvedStepOutput"):
+    if is_statement_resolver_definition(name, kind):
         return 7
     rel = module.removeprefix("Belay.Sqlite.Model.")
     if rel.startswith("Bags."):
