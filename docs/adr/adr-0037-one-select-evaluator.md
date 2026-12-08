@@ -155,10 +155,12 @@ separate case of the law. The laws about one block keep their statements through
 The output of a SELECT statement is the first of these that applies. Each rule reads only
 the linked run and block steps on rows that the linked run supplies.
 
-1. **A definite error or exact rows by the link**, as today. A definite error: the linked
+1. **A definite error or exact rows by the structural link**, as today, only for a root
+   with no expression bodies and no inherited aggregates. A definite error: the linked
    readiness gives a definite failure and the admission test passes. Exact rows: the
    readiness gives a successful end, the admission test passes, the sample run succeeds,
-   and the link has one ranking (`onlyRanking`).
+   and the link has one ranking (`onlyRanking`). A root with expression readers gets
+   exact rows only by rule 5.
 2. **A list by the expression lister** (`ExpressionRoot.listings`), as today.
 3. **Leaf listing.** Only for a statement with one block and no subqueries whose run
    succeeds: when the bound query is listable (`Query.listableOn`) on its source rows, the
@@ -205,10 +207,13 @@ law, and the two wrong variants of the Context are the reason.
 
 14 have a subquery with an aggregate, GROUP BY or DISTINCT. The condition
 `Query.ignoresRowOrder` of rule L is syntactic and refuses each such subquery. On the rows
-of these 14 positions the subquery has one result. In general an aggregate can read the
-order: `max` over values that tie under the comparison returns the member that SQLite
-reads first (ADR 0035). The last position is an error under `LIMIT 1`, which the window
-condition refuses.
+of these 14 positions, what the parent observes of the subquery is fixed. That is weaker
+than one result of the subquery: in
+`SELECT EXISTS (SELECT DISTINCT +c AS k, max(n) FROM s GROUP BY 1,g ORDER BY +c COLLATE BINARY)`
+the DISTINCT can keep `A` or `a`, and EXISTS reads only that a row exists. In general an
+aggregate can read the order: `max` over values that tie under the comparison returns the
+member that SQLite reads first (ADR 0035). The last position is an error under `LIMIT 1`,
+which the window condition refuses.
 
 **The total-read condition.** The pilot form of rule L certified 34 positions where the
 total-read test of today declines (issue 530), for example
@@ -220,11 +225,14 @@ that finds the extension where the total-read test does not, or the correction o
 This ADR does not select one; stage 1 selects it with a measurement.
 
 The first stage (D7) extends rule L for these positions before any output changes: a
-subquery block with an aggregate, GROUP BY or DISTINCT passes when it is listable on its
-linked rows and gives one result, and a definite error passes under a window when each
-certificate reaches it. The extension is measured as in pilot 3 and gets the law of D3. A
-position that the final rule does not certify is a lost exact output, and D5 applies. That
-is at most 49 positions: the 15 of the table and the 34 of the total-read condition.
+subquery block with an aggregate, GROUP BY or DISTINCT passes when the observation of its
+parent is fixed (the test of `ExpressionBody.fixed` for an expression body, one ranking
+for a structural child), and a definite error passes under a window when each certificate
+reaches it. The extension is measured as in pilot 3 and gets the law of D3. A position
+that the final rule does not certify is a lost exact output, and D5 applies. In the
+population of the pilots that is at most 49 positions: the 15 of the table and the 34 of
+the total-read condition. The pilots measured only cases with the verdict AGREE; the count
+for all reached SELECT positions of the frozen corpora is open until stage 1.
 
 ### D5. Stability
 
@@ -259,9 +267,9 @@ comparison of D5.
 1. **The output function and its measurement.** A new function gives the output of D3,
    with the extension of D4, next to the dispatcher of today. A Nix check compares the two
    outputs at each reached SELECT position of the frozen corpora and lists each difference.
-   Its inputs are the model build and the frozen corpora, which the verdict check already
-   has as derivations, so Nix reuses its result while neither changes. It is in no
-   schedule of its own.
+   Its inputs are the model build and the `inputs` derivation of `integrity/judge.nix`
+   (the corpora without the recorded answers, ADR 0011), so Nix reuses its result while
+   neither changes. It is in no schedule of its own.
    The stage stops for the owner decisions of D5. No product output changes in this stage.
 2. **The laws** of rules 1, 4 and 5 (D3), and the meaning of D2 with its law for one block.
 3. **The switch.** `Resolved.Query.outputOn`, `permittedOn`, `possibleOn` and the program
@@ -274,7 +282,8 @@ comparison of D5.
 
 - **Reach of the switch.** 74 Lean files of `packages` name the dispatch vocabulary
   (`runOn`, `readyWith`, `permittedOn`, `possibleOn`, `nestedAnswer`), 19 of them in the
-  public package `belay`, and 37 test files. These files have 156 theorems.
+  public package `belay`. The 74 files have 160 theorem declarations. 37 test files name the
+  vocabulary too.
 - **New proofs.** The law of rule L is the largest new proof. Its conditions reuse tests
   that have laws for the permitted sample (`LinkedRoot.sound`, `LinkedRoot.complete`,
   `ExpressionBody.fixed`). The law for one block of D2 and the law of rule 4 are the other
