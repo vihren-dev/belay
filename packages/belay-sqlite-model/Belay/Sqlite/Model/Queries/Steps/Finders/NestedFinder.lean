@@ -34,18 +34,52 @@ private def Compound.nodeCandidates (ctx : EvalContext) (q : Query) (cmp : Compo
     let groups := Ranked.rankLists q.recordOrder (rows.map (q.compoundRecord ctx outer))
     (cutTieCandidates skip keep groups).map fun ties => (⟨[], none, ties⟩, terms.property ▸ ops)
 
+/-- Read each requested expression directly from a result column. Keep the column positions
+of the inner query, including hidden cells between two visible cells.
+Supply an empty list for a projection with no reads. -/
+def Query.projectHint (q : Query) (hint : FinderHint) (reads : List Expr) : FinderHint :=
+  hint.filterMap fun row =>
+    let cells := reads.map fun e => q.columns.zipIdx.findSome? fun (out, i) =>
+      if out == .scalar e then row[i]?.join else none
+    if cells.any Option.isSome then some cells else none
+
+/-- The hint for each structural occurrence in source or compound order. For example, a
+derived column after a table starts after that table's cells. An empty hint skips decoding. -/
+def Query.childHints (q : Query) (db : Database) (initial : Option Database)
+    (hint : FinderHint) : List (Nat × FinderHint) := Id.run do
+  if let some cmp := q.compound then
+    return (cmp.first, hint) :: cmp.rest.map fun (op, i) =>
+      (i, if op == .unionAll || op == .union then hint else [])
+  let mut start := some q.outer
+  let mut children := []
+  for join in q.sources do
+    let width := match join.source with
+      | .table i => (db.table i).map (·.shape.columns.length)
+      | .initialTable i => (initial.bind (·.table i)).map (·.shape.columns.length)
+      | .each .. => some eachWidth
+      | .pragma p => some p.width
+      | .subquery _ n => some n
+    if let .subquery i n := join.source then
+      let cells := start.elim [] fun k => (List.range n).map fun j => Expr.column (k + j)
+      children := (i, q.projectHint hint cells) :: children
+    start := Nat.add <$> start <*> width
+  return children.reverse
+
 /-- Propose a certificate for every sibling. Select the child certificates first, join
 their actual rows, then run the block finder on those rows. Each candidate is combined
-with the remaining siblings in depth-first order. Use no enclosing row at the root. -/
+with the remaining siblings in depth-first order. Supply one hint per sibling, or an empty
+list for enumeration. -/
 def Occurrences.proposals (ctx : EvalContext) (db : Database) (initial : Option Database)
-    (result : Ranked (List Value)) : (t : Occurrences) → Option (List Value) → Proposals t.Cert
-  | .nil, _ => .ofList [()]
-  | .cons q cs ss, outer =>
+    : (t : Occurrences) → List FinderHint → Option (List Value) → Proposals t.Cert
+  | .nil, _, _ => .ofList [()]
+  | .cons q cs ss, hints, outer =>
+    let hint := hints.headD []
+    let children := if hint.isEmpty then [] else (q.childHints db initial hint).map Prod.snd
     let cells := outer.elim [] fun row =>
       row.take q.outer ++ List.replicate (q.outer - row.length) .null
     let seed : SourceRows :=
       { rows := [cells], width := cells.length, outer := cells, fault := .none }
-    (cs.proposals ctx db initial result (some cells)).flatMap fun child =>
+    (cs.proposals ctx db initial children (some cells)).flatMap fun child =>
       let runs := cs.run ctx db initial child (some cells)
       let nodes : Proposals (NodeChoices q) := match h : q.compound with
         | some cmp => (cmp.nodeCandidates ctx q cells runs).map fun (b, ops) =>
@@ -53,21 +87,21 @@ def Occurrences.proposals (ctx : EvalContext) (db : Database) (initial : Option 
         | none =>
           let source := q.joinOccurrences ctx db initial q.sources (cs.queries.zip runs) seed
           let blocks := match source with
-            | some (.ok src) => q.proposalsOn ctx src.rows result
+            | some (.ok src) => q.proposalsWithHint ctx src.rows hint
             | none | some (.error _) => .ofList [{}]
           blocks.map fun b => (b, CompoundChoices.sample _)
       nodes.flatMap fun node =>
-        (ss.proposals ctx db initial result outer).map fun siblings => (node, child, siblings)
+        (ss.proposals ctx db initial hints.tail outer).map fun siblings => (node, child, siblings)
 
 /-- Search for a certificate of a linked SELECT. The first check uses the sample.
 Each further check validates a whole tree with {name}`LinkedRoot.check`. The limit
 bounds the total number of checks across all occurrences. For example, a limit of
-one checks only the sample. -/
+one checks only the sample. A direct projection passes its visible cells to the child. -/
 def LinkedRoot.findCertificate {q : Query} (root : LinkedRoot q) (ctx : EvalContext)
     (db : Database) (initial : Option Database) (result : Ranked (List Value)) (limit : Nat) :
     SearchOutcome root.tree.Cert :=
   let candidates := Proposals.cons root.tree.sample fun _ =>
-    root.tree.proposals ctx db initial result none
+    root.tree.proposals ctx db initial [.ofResult result] none
   candidates.search (fun c => root.check ctx db initial c result) limit
 
 end Belay.Sqlite.Model.Resolved

@@ -109,23 +109,38 @@ def Query.blockCandidates (context : EvalContext) (query : Query) (rows : List (
     (if (decoded group).isEmpty then [[]] else decoded group))).flatMap
     fun choices => query.orderCandidates context rows shown { groups := groups.zip choices }
 
-/-- The proposals for a ranked result over source rows. First try the arrangements decoded
-from the target values by {name}`Query.decodedColumns` and {name}`Query.decodedTies`. Then try
-the other choices of the block. Read the proposals with a limit to bound the number of checks. -/
-def Query.proposalsOn (context : EvalContext) (query : Query) (rows : List (List Value))
-    (result : Ranked (List Value)) : Proposals BlockCertificate :=
+/-- Rows of visible result cells for the block decoders. Each absent cell marks a hidden
+column. Use {lean}`([] : List (List (Option Value)))` to enumerate without a hint. -/
+abbrev FinderHint := List (List (Option Value))
+
+/-- Read all the cells of a ranked target in sample order. A single output row gives one
+hint row with a value at each column. -/
+def FinderHint.ofResult (result : Ranked (List Value)) : FinderHint :=
+  (result.flatMap (·.sample rowOrder)).map (·.map some)
+
+/-- Try the choices visible in the supplied cells before enumeration. For example, a caller
+can supply one known aggregate value. Only complete rows guide DISTINCT and cut ties.
+Use an empty hint for enumeration alone. -/
+def Query.proposalsWithHint (context : EvalContext) (query : Query) (rows : List (List Value))
+    (hint : FinderHint) : Proposals BlockCertificate :=
   let proposals :=
-    let shown := result.flatMap (·.sample rowOrder)
-    let decoded := fun group => query.decodedColumns context group shown
+    let shown := hint.filterMap (·.mapM id)
+    let decoded := fun group => query.decodedColumns context group hint
     let needsRepresentative := query.distinct.isSome && query.compound.isNone &&
       (let kept := query.uniqueRecords context rows
        shown.any fun row => !kept.any (·.1 == row))
-    if needsRepresentative ||
+    if !hint.isEmpty && (needsRepresentative ||
         (query.runGroups context rows).any (fun group => !(decoded group).isEmpty) ||
-        !(query.decodedTies context rows shown {}).isEmpty then
+        !(query.decodedTies context rows shown {}).isEmpty) then
       query.blockCandidates context rows decoded (some shown)
     else .nil
   proposals.append fun _ => query.blockCandidates context rows (fun _ => []) none
+
+/-- Propose certificates over source rows with all target cells visible. For a partial
+target, supply its visible cells to {name}`Query.proposalsWithHint`. -/
+def Query.proposalsOn (context : EvalContext) (query : Query) (rows : List (List Value))
+    (result : Ranked (List Value)) : Proposals BlockCertificate :=
+  query.proposalsWithHint context rows (.ofResult result)
 
 /-- Search for a certificate over source rows. Try at most {lit}`limit` proposals from
 {name}`Query.proposalsOn`. For example, a budget of one checks only the first proposal. -/

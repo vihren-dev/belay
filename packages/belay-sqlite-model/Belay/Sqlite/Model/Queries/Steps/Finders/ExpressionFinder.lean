@@ -94,14 +94,28 @@ private def picks (groups : List (List (List Value))) : (r : ExpressionReader) �
     letI := certBEq ss
     ⟨fun (a, c, s) (b, d, t) => a.1 == b.1 && opEq.beq a.2 b.2 && c == d && s == t⟩
 
+/-- Follow visible cells through structural children and direct scalar reads. Collect hints
+by statement index so an entry can use cells exposed through more than one parent. -/
+private def expressionHints (db : Database) (initial : Option Database) (subs : List Query) :
+    Nat → Query → FinderHint → List (Nat × FinderHint)
+  | 0, _, _ => []
+  | n+1, q, hint =>
+    if hint.isEmpty then [] else
+    let reads := q.columns.filterMap fun
+      | .scalar (.subquery i) => some i
+      | _ => none
+    let direct := reads.eraseDups.map fun i => (i, q.projectHint hint [.subquery i])
+    direct ++ ((q.childHints db initial hint ++ direct).flatMap fun (i, cells) =>
+      (subs[i]?.map fun child => expressionHints db initial subs n child cells).getD [])
+
 /-- Propose structural choices and scalar picks for one key in the current table context. -/
 private def entries {q : Query} (p : ExpressionRoot q) (base : EvalContext) (db : Database)
-    (initial : Option Database) (wanted : Ranked (List Value)) (table : ExpressionTable p)
+    (initial : Option Database) (hint : FinderHint) (table : ExpressionTable p)
     (key : Key p) : Proposals (ExpressionEntry p) :=
   let b := p.expansion.bodies[key.1]
   let ls := p.levels base db initial table b.height
   letI := certBEq b.tree
-  let choices := b.tree.proposals (ls.headD base) db initial wanted (some (key.2.getD []))
+  let choices := b.tree.proposals (ls.headD base) db initial [hint] (some (key.2.getD []))
   (choices.eraseDupsFrom []).flatMap fun c =>
     let groups := (b.run ls db initial key.2 c).map (·.groups)
     (picks (groups.getD []) b.reader).map fun pick => ⟨key.1, key.2, c, pick⟩
@@ -132,12 +146,12 @@ of smaller bodies. When a new key appears, a taller key that an earlier branch
 passed over can now use the new entry. Keys already in the table stay fixed.
 The depth bound limits the number of explicit entries in one proposal. -/
 private def candidates {q : Query} (p : ExpressionRoot q) (base : EvalContext) (db : Database)
-    (initial : Option Database) (wanted : Ranked (List Value)) :
+    (initial : Option Database) (rootHint : FinderHint) (hintFor : Nat → FinderHint) :
     Nat → ExpressionTable p → List (Key p) → Proposals p.Cert
   | depth, table, excluded =>
     let ls := p.levels base db initial table p.subs.length
     let ctx := { ls.headD base with aggregates := base.aggregates }
-    let roots := p.tree.proposals ctx db initial wanted none
+    let roots := p.tree.proposals ctx db initial [rootHint] none
     match depth with
     | 0 => roots.map fun c => (c, table)
     | n+1 =>
@@ -148,18 +162,22 @@ private def candidates {q : Query} (p : ExpressionRoot q) (base : EvalContext) (
           !table.any (fun e => e.body == k.1 && e.cells == k.2)
         stableSort (fun a b => bodyHeight a ≤ bodyHeight b) missing
       rootCandidates p table keys (fun k passed =>
-        (entries p base db initial wanted table k).flatMap fun e =>
-          candidates p base db initial wanted n (e :: table) passed) excluded roots
+        (entries p base db initial (hintFor p.expansion.bodies[k.1].index) table k).flatMap fun e =>
+          candidates p base db initial rootHint hintFor n (e :: table) passed) excluded roots
 
 /-- Search for a certificate of a ranked result with shared expression reads. Check the
 sample first. Each further proposal must pass {name}`ExpressionRoot.check` under the same
 limit. The limit bounds both the number of checks and the number of explicit entries per
 proposal. For example, one check tries only the sample. A missed witness can be supplied
-directly to the check. -/
+directly to the check. A scalar read in a result column passes that column to its body. -/
 def ExpressionRoot.findCertificate {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) (wanted : Ranked (List Value)) (limit : Nat) :
     SearchOutcome p.Cert :=
-  (Proposals.cons p.sample fun _ => candidates p base db initial wanted limit [] []).search
-    (fun c => p.check base db initial c wanted) limit
+  let proposals := Proposals.cons p.sample fun _ =>
+    let rootHint := FinderHint.ofResult wanted
+    let hints := expressionHints db initial p.subs p.subs.length q rootHint
+    let hintFor := fun i => (hints.filter (·.1 == i)).flatMap Prod.snd
+    candidates p base db initial rootHint hintFor limit [] []
+  proposals.search (fun c => p.check base db initial c wanted) limit
 
 end Belay.Sqlite.Model.Resolved

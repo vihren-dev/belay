@@ -187,4 +187,17 @@ example : (demandEndings (demandSum (.integer 2)) ==
     some (true, .overflow false, true, .may, [[.integer 1], [.null]], some .may)) = true := by
   decide +kernel
 
+/-- The linked finder decodes the derived column alone and after another source. The
+finder also decodes a second aggregate column when the parent hides the first. -/
+example :
+    let db := db! r"CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (1),(2),(3),(4),(5),(6);
+      CREATE TABLE o(g INTEGER); INSERT INTO o VALUES (1);"
+    let s := Value.text "6,5,4,3,2,1".toUTF8.toList
+    search db (sql "SELECT s FROM (SELECT group_concat(x) AS s FROM t)")
+      [[[s]]] 2 = some (.found true) ∧
+    search db (sql "SELECT s FROM (SELECT count(*) AS n,group_concat(x) AS s FROM t)")
+      [[[s]]] 2 = some (.found true) ∧
+    search db (sql "SELECT o.g,s FROM o,(SELECT group_concat(x) AS s FROM t)")
+      [[[.integer 1,s]]] 2 = some (.found true) := by decide +kernel
+
 end NestedChoiceCases

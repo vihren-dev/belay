@@ -1166,3 +1166,7 @@ on a choice.
   the decision in "Owner decisions".
 - **Pilot of proposal 1 of issue 544.** Done as a local experiment (change `mounqqtw`, not
   in a pull request). The result is a comment on issue 544.
+- **Issue 536.** The finders pass visible result cells through direct scalar reads and
+  derived columns. Hidden cells give no decoding hint. The block finder accepts a partial
+  row and keeps enumeration as its fallback. Surface tests: `test_expression_finder`
+  and `test_derived_cases` in `tests/surface_select_sources_test.py`.
