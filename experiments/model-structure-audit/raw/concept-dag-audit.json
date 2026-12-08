@@ -72,8 +72,10 @@
     {
       "crossConceptLawConsumers": 65,
       "crossConceptModelConsumers": 216,
+      "estimatedCodeLines": 2405,
       "index": 1,
       "kernelDeclarations": 626,
+      "minFilesAt350": 7,
       "name": "Bags",
       "referencedConcepts": [],
       "userDeclarations": 287
@@ -81,8 +83,10 @@
     {
       "crossConceptLawConsumers": 7,
       "crossConceptModelConsumers": 21,
+      "estimatedCodeLines": 214,
       "index": 2,
       "kernelDeclarations": 195,
+      "minFilesAt350": 1,
       "name": "Certificates",
       "referencedConcepts": [
         "Bags"
@@ -92,8 +96,10 @@
     {
       "crossConceptLawConsumers": 27,
       "crossConceptModelConsumers": 1037,
+      "estimatedCodeLines": 4107,
       "index": 3,
       "kernelDeclarations": 3266,
+      "minFilesAt350": 12,
       "name": "Values",
       "referencedConcepts": [
         "Bags"
@@ -103,8 +109,10 @@
     {
       "crossConceptLawConsumers": 0,
       "crossConceptModelConsumers": 805,
+      "estimatedCodeLines": 656,
       "index": 4,
       "kernelDeclarations": 2471,
+      "minFilesAt350": 2,
       "name": "Syntax",
       "referencedConcepts": [
         "Values"
@@ -114,8 +122,10 @@
     {
       "crossConceptLawConsumers": 11,
       "crossConceptModelConsumers": 788,
+      "estimatedCodeLines": 371,
       "index": 5,
       "kernelDeclarations": 824,
+      "minFilesAt350": 2,
       "name": "Catalog",
       "referencedConcepts": [
         "Values",
@@ -126,8 +136,10 @@
     {
       "crossConceptLawConsumers": 8,
       "crossConceptModelConsumers": 380,
+      "estimatedCodeLines": 410,
       "index": 6,
       "kernelDeclarations": 504,
+      "minFilesAt350": 2,
       "name": "Expressions",
       "referencedConcepts": [
         "Values",
@@ -136,10 +148,12 @@
       "userDeclarations": 173
     },
     {
-      "crossConceptLawConsumers": 69,
-      "crossConceptModelConsumers": 555,
+      "crossConceptLawConsumers": 89,
+      "crossConceptModelConsumers": 543,
+      "estimatedCodeLines": 10216,
       "index": 7,
-      "kernelDeclarations": 7329,
+      "kernelDeclarations": 8110,
+      "minFilesAt350": 30,
       "name": "Resolution",
       "referencedConcepts": [
         "Values",
@@ -147,13 +161,15 @@
         "Catalog",
         "Expressions"
       ],
-      "userDeclarations": 2949
+      "userDeclarations": 3477
     },
     {
-      "crossConceptLawConsumers": 108,
-      "crossConceptModelConsumers": 397,
+      "crossConceptLawConsumers": 101,
+      "crossConceptModelConsumers": 374,
+      "estimatedCodeLines": 15160,
       "index": 8,
-      "kernelDeclarations": 6444,
+      "kernelDeclarations": 7001,
+      "minFilesAt350": 44,
       "name": "Query",
       "referencedConcepts": [
         "Bags",
@@ -164,13 +180,15 @@
         "Expressions",
         "Resolution"
       ],
-      "userDeclarations": 1725
+      "userDeclarations": 1856
     },
     {
-      "crossConceptLawConsumers": 99,
-      "crossConceptModelConsumers": 228,
+      "crossConceptLawConsumers": 92,
+      "crossConceptModelConsumers": 177,
+      "estimatedCodeLines": 16818,
       "index": 9,
-      "kernelDeclarations": 6211,
+      "kernelDeclarations": 6248,
+      "minFilesAt350": 49,
       "name": "Mutation",
       "referencedConcepts": [
         "Values",
@@ -180,13 +198,15 @@
         "Resolution",
         "Query"
       ],
-      "userDeclarations": 2100
+      "userDeclarations": 2130
     },
     {
       "crossConceptLawConsumers": 0,
-      "crossConceptModelConsumers": 3,
+      "crossConceptModelConsumers": 1,
+      "estimatedCodeLines": 17435,
       "index": 10,
-      "kernelDeclarations": 7749,
+      "kernelDeclarations": 6374,
+      "minFilesAt350": 50,
       "name": "Execution",
       "referencedConcepts": [
         "Bags",
@@ -199,13 +219,15 @@
         "Query",
         "Mutation"
       ],
-      "userDeclarations": 2012
+      "userDeclarations": 1323
     },
     {
       "crossConceptLawConsumers": 0,
       "crossConceptModelConsumers": 0,
+      "estimatedCodeLines": 271,
       "index": 11,
       "kernelDeclarations": 502,
+      "minFilesAt350": 1,
       "name": "Codec",
       "referencedConcepts": [
         "Values",
@@ -239,6 +261,134 @@
     "comment": 16689,
     "files": 828,
     "lines": 72261
+  },
+  "partitionMoves": {
+    "authoredDeclarations": 13746,
+    "authoredSourceFiles": 1236,
+    "conceptsPerFileHistogram": {
+      "1": 1140,
+      "2": 95,
+      "3": 1
+    },
+    "largestMoves": [
+      {
+        "count": 281,
+        "from": "Mutation",
+        "to": "Resolution"
+      },
+      {
+        "count": 160,
+        "from": "Mutation",
+        "to": "Execution"
+      },
+      {
+        "count": 56,
+        "from": "Mutation",
+        "to": "Query"
+      },
+      {
+        "count": 55,
+        "from": "Query",
+        "to": "Execution"
+      },
+      {
+        "count": 41,
+        "from": "Execution",
+        "to": "Query"
+      },
+      {
+        "count": 22,
+        "from": "Query",
+        "to": "Resolution"
+      },
+      {
+        "count": 13,
+        "from": "Resolution",
+        "to": "Query"
+      },
+      {
+        "count": 3,
+        "from": "Execution",
+        "to": "Resolution"
+      },
+      {
+        "count": 2,
+        "from": "Values",
+        "to": "Syntax"
+      },
+      {
+        "count": 1,
+        "from": "Query",
+        "to": "Mutation"
+      }
+    ],
+    "liftedAuthored": 233,
+    "loweredAuthored": 403,
+    "mixedSourceFiles": 96,
+    "mixedSourceFilesPct": 7.8,
+    "movedAuthored": 636,
+    "movedPct": 4.6
+  },
+  "partitionSlack": {
+    "aboveLowestAuthored": 8876,
+    "aboveLowestPct": 64.6,
+    "byConcept": [
+      {
+        "byChoice": 0,
+        "concept": "Bags",
+        "forced": 287
+      },
+      {
+        "byChoice": 77,
+        "concept": "Certificates",
+        "forced": 0
+      },
+      {
+        "byChoice": 1146,
+        "concept": "Values",
+        "forced": 765
+      },
+      {
+        "byChoice": 440,
+        "concept": "Syntax",
+        "forced": 1183
+      },
+      {
+        "byChoice": 328,
+        "concept": "Catalog",
+        "forced": 215
+      },
+      {
+        "byChoice": 67,
+        "concept": "Expressions",
+        "forced": 106
+      },
+      {
+        "byChoice": 2538,
+        "concept": "Resolution",
+        "forced": 939
+      },
+      {
+        "byChoice": 1571,
+        "concept": "Query",
+        "forced": 285
+      },
+      {
+        "byChoice": 2061,
+        "concept": "Mutation",
+        "forced": 69
+      },
+      {
+        "byChoice": 648,
+        "concept": "Execution",
+        "forced": 675
+      },
+      {
+        "byChoice": 0,
+        "concept": "Codec",
+        "forced": 346
+      }
+    ]
   },
   "revision": "c26a6d5501888763313b95ec67816c54b18235eb",
   "sourceWrittenTheorems": 3111,

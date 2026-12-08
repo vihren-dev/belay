@@ -15,9 +15,9 @@ from concept_strata import (  # noqa: E402
     is_example_module,
     is_statement_resolver_definition,
     natural_seed,
-    partition_declarations,
 )
 from graph_metrics import lean_string_hash, propagation_cost, tarjan_sccs, team_of  # noqa: E402
+from partition_diagnostics import concept_code_sizes, partition_declarations, partition_moves, partition_slack  # noqa: E402
 from verify_concept_dag import verify_exported_sources  # noqa: E402
 
 PINNED_LEAN_HASH_LF = "12351372407611682612"
@@ -75,7 +75,35 @@ def test_example_classification_and_strata_seeds() -> None:
         "Belay.Sqlite.Model.resolvedStepOutput_query_source.match_3",
         "Belay.Sqlite.Model.Programs.Scripts.QueryOutputFacts",
     ) == 10
+    assert natural_seed("x", "Belay.Sqlite.Model.Shared.Resolved.PrepareErrors") == 7
+    assert natural_seed("x", "Belay.Sqlite.Model.Schema.Dispatch.NestedDispatch") == 8
     assert natural_seed("x", "Belay.Sqlite.Model.Schema.Dispatch.StatementArms") == 7
+    with pytest.raises(ValueError, match="matches no explicit concept seed rule"):
+        natural_seed("x", "Belay.Sqlite.Model.Unclassified.Foo")
+
+
+@pytest.mark.unit
+@pytest.mark.timeout(10)
+def test_partition_diagnostics_reports_moves_slack_and_proportional_sizes() -> None:
+    """`partition_diagnostics` counts moves away from folder seeds, slack above lowest concept, and sizes."""
+    val = "Belay.Sqlite.Model.Value"
+    cat = "Belay.Sqlite.Model.Catalog"
+    decls = {
+        val: make_decl(val, "Belay.Sqlite.Model.Shared.Values.Declarations", []),
+        cat: make_decl(cat, "Belay.Sqlite.Model.Shared.Catalog.Catalog", [val]),
+    }
+    adj = {val: [], cat: [val]}
+    levels = partition_declarations(decls, adj)
+    moves = partition_moves(decls, levels)
+    slack = partition_slack(decls, adj, levels)
+    sizes = concept_code_sizes(decls, levels, {
+        "Belay.Sqlite.Model.Shared.Values.Declarations": 700,
+        "Belay.Sqlite.Model.Shared.Catalog.Catalog": 351,
+    })
+    assert moves["movedAuthored"] == 0 and moves["mixedSourceFiles"] == 0
+    assert slack["aboveLowestAuthored"] == 0
+    assert sizes[3] == {"estimatedCodeLines": 700, "minFilesAt350": 2}
+    assert sizes[5] == {"estimatedCodeLines": 351, "minFilesAt350": 2}
 
 
 @pytest.mark.unit

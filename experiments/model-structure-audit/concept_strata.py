@@ -1,10 +1,8 @@
-"""Policy tables and pure declaration-DAG partitioner for the 11 `Belay.Sqlite.Model` concept strata."""
+"""Policy tables for the 11 `Belay.Sqlite.Model` concept strata."""
 
 from __future__ import annotations
 
 from typing import TypedDict
-
-from graph_metrics import tarjan_sccs
 
 CONCEPTS: dict[int, str] = {
     1: "Bags", 2: "Certificates", 3: "Values", 4: "Syntax", 5: "Catalog",
@@ -103,6 +101,15 @@ EXECUTION_RESOLVER_ROOTS = frozenset({
 })
 """Multi-statement `Connection`/schema-script resolvers and execution step-output helpers owned by `Execution/`."""
 
+DISPATCH_QUERY_STEMS = (
+    "Nested", "Expression", "QueryReadiness", "Subqueries",
+    "OccurrenceAgreement", "SourceAgreement", "SelectExecutionRule", "SelectTableParts",
+)
+"""`Schema.Dispatch` module stems that implement recursive query/subquery evaluation (`Query/`)."""
+
+EXECUTION_PREFIXES = ("Shared.Execution.", "Schema.Dispatch.", "Programs.", "Tooling.")
+"""Remaining module prefixes explicitly owned by `Execution/` (10); any other prefix fails closed."""
+
 
 class ExportedModule(TypedDict):
     """Module entry exported by `tools/theorem_dependency_exporter.lean`."""
@@ -148,9 +155,9 @@ def natural_seed(name: str, module: str, kind: str = "definition") -> int:
     if is_statement_resolver_definition(name, kind):
         return 7
     rel = module.removeprefix("Belay.Sqlite.Model.")
-    if rel.startswith("Bags."):
+    if rel.startswith("Bags.") or rel == "Bags":
         return 1
-    if rel.startswith("Certificates."):
+    if rel.startswith("Certificates.") or rel == "Certificates":
         return 2
     if rel.startswith(("Values.", "Shared.Values.", "Frontend.Grammar.")) or rel in VALUES_SHARED_MODULES:
         return 3
@@ -160,39 +167,16 @@ def natural_seed(name: str, module: str, kind: str = "definition") -> int:
         return 5
     if rel in EXPRESSION_EVAL_MODULES:
         return 6
-    if rel.startswith(("Resolution.", "Queries.Select.", "Queries.Preparation.")) or rel in RESOLUTION_EXTRA_MODULES:
+    if rel.startswith(("Resolution.", "Queries.Select.", "Queries.Preparation.", "Shared.Resolved.")) or rel == "Resolution" or rel in RESOLUTION_EXTRA_MODULES:
         return 7
-    if rel.startswith(("Queries.Evaluation.", "Queries.Steps.")):
+    if rel.startswith(("Queries.Evaluation.", "Queries.Steps.")) or (
+        rel.startswith("Schema.Dispatch.") and rel.split(".")[2].startswith(DISPATCH_QUERY_STEMS)
+    ):
         return 8
     if rel.startswith(("Schema.Writes.", "Schema.Triggers.", "Schema.ForeignKeys.", "Schema.Ddl.",
                        "Schema.Columns.", "Schema.Rows.", "Shared.Execution.ForeignKeyPhases",
                        "Shared.Execution.ForeignKeyWrites")):
         return 9
-    return 10
-
-
-def partition_declarations(decls: dict[str, ExportedDecl], adj: dict[str, list[str]]) -> dict[str, int]:
-    """Assign each declaration SCC to one of the 11 concept strata and reject cross-concept cycles."""
-    ceiling = {n: 11 for n in decls}
-    for anchor, lvl in sorted(DOMAIN_ANCHORS.items(), key=lambda kv: kv[1]):
-        if anchor in decls:
-            ceiling[anchor] = min(ceiling[anchor], lvl)
-            queue = [anchor]
-            while queue:
-                cur = queue.pop()
-                for dep in adj[cur]:
-                    if lvl < ceiling[dep]:
-                        ceiling[dep] = lvl
-                        queue.append(dep)
-    sccs = tarjan_sccs(list(decls), adj)
-    scc_of = {member: sid for sid, comp in enumerate(sccs) for member in comp}
-    scc_lvl: dict[int, int] = {}
-    for sid, comp in enumerate(sccs):
-        ceil_val = min(ceiling[x] for x in comp)
-        deps = [scc_lvl[scc_of[y]] for x in comp for y in adj[x] if scc_of[y] != sid]
-        codecs = [11 for x in comp if decls[x]["module"] in CODEC_MODULES]
-        floor_val = max([1, *(DOMAIN_ANCHORS.get(x, 1) for x in comp), *codecs, *deps])
-        if floor_val > ceil_val:
-            raise ValueError(f"Cross-concept cycle at {comp[0]}: floor {floor_val} > ceiling {ceil_val}; inspect its references.")
-        scc_lvl[sid] = max(floor_val, min(ceil_val, max(natural_seed(x, decls[x]["module"], decls[x]["kind"]) for x in comp)))
-    return {n: scc_lvl[scc_of[n]] for n in decls}
+    if rel.startswith(EXECUTION_PREFIXES) or rel == "Finders":
+        return 10
+    raise ValueError(f"Module {module} matches no explicit concept seed rule; classify it in concept_strata.py.")

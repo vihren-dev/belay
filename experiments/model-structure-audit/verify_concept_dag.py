@@ -12,8 +12,9 @@ import re
 import statistics
 import sys
 
-from concept_strata import CONCEPTS, DOMAIN_ANCHORS, ExportedDecl, ExportedModule, is_example_module, partition_declarations
-from graph_metrics import extract_revision_tree, lean_string_hash, scc_totals
+from concept_strata import CONCEPTS, DOMAIN_ANCHORS, ExportedDecl, ExportedModule, is_example_module
+from graph_metrics import extract_revision_tree, lean_string_hash, scc_code_by_file, scc_totals
+from partition_diagnostics import concept_code_sizes, partition_declarations, partition_moves, partition_slack
 
 IMPORT_RE = re.compile(r"^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([\w.]+)", re.MULTILINE)
 """Header imports in `VerifierConformance` Lean source files."""
@@ -121,6 +122,8 @@ def analyze_graph(repo_root: Path, deps_path: Path, revision: str) -> dict[str, 
                 if v in src_thms:
                     law_consumers[level[v]].add(d["module"])
     fanouts = [len(thm_consumers[m]) for m in {decls[n]["module"] for n in src_thms}]
+    code_by_path = scc_code_by_file([paths[m] for m in non_ex])
+    sizes = concept_code_sizes(decls, level, {m: code_by_path[str(paths[m].resolve())] for m in non_ex})
     return {
         "revision": commit_id,
         "compiledModelRoot": compiled_root,
@@ -132,11 +135,15 @@ def analyze_graph(repo_root: Path, deps_path: Path, revision: str) -> dict[str, 
         "sourceWrittenTheorems": len(src_thms),
         "upwardDeclarationEdges": sum(1 for u in decls for v in adj[u] if level[v] > level[u]),
         "anchorShifts": [k for k, lvl in DOMAIN_ANCHORS.items() if k in decls and level[k] != lvl],
+        "partitionMoves": partition_moves(decls, level),
+        "partitionSlack": partition_slack(decls, adj, level),
         "concepts": [
             {
                 "index": c, "name": CONCEPTS[c],
                 "kernelDeclarations": sum(1 for u in decls if level[u] == c),
                 "userDeclarations": sum(1 for u, d in decls.items() if level[u] == c and not d["internal"]),
+                "estimatedCodeLines": sizes[c]["estimatedCodeLines"],
+                "minFilesAt350": sizes[c]["minFilesAt350"],
                 "referencedConcepts": [
                     CONCEPTS[cv] for cv in range(1, c)
                     if any(level[u] == c and level[v] == cv for u in decls for v in adj[u])
@@ -174,16 +181,14 @@ def analyze_graph(repo_root: Path, deps_path: Path, revision: str) -> dict[str, 
 
 def main(arguments: list[str]) -> int:
     """Run the concept-DAG and Classify-theorem check and emit JSON."""
-    options = {arguments[i]: arguments[i + 1] for i in range(0, len(arguments) - 1, 2) if arguments[i].startswith("--")}
-    if "--deps" not in options:
+    opts = {arguments[i]: arguments[i + 1] for i in range(0, len(arguments) - 1, 2) if arguments[i].startswith("--")}
+    if "--deps" not in opts:
         sys.stderr.write("Missing --deps PATH; export compiled dependencies with tools/theorem_dependency_exporter.lean first.\n")
         return 2
-    report = analyze_graph(Path(__file__).resolve().parents[2], Path(options["--deps"]), options.get("--rev", "@-"))
-    rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
-    if "--out" in options:
-        out = Path(options["--out"])
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(rendered)
+    rendered = json.dumps(analyze_graph(Path(__file__).resolve().parents[2], Path(opts["--deps"]), opts.get("--rev", "@-")), indent=2, sort_keys=True) + "\n"
+    if "--out" in opts:
+        Path(opts["--out"]).parent.mkdir(parents=True, exist_ok=True)
+        Path(opts["--out"]).write_text(rendered)
     else:
         sys.stdout.write(rendered)
     return 0
