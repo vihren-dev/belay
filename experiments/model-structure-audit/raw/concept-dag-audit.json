@@ -1,0 +1,219 @@
+{
+  "anchorShifts": [],
+  "classifyClosureTheorems": {
+    "baselineSourceTheoremsInClosureModules": 266,
+    "executableReferencedInBags": 27,
+    "executableReferencedOutsideBags": [
+      {
+        "module": "Belay.Sqlite.Model.Certificates.Certainty",
+        "name": "Belay.Sqlite.Model.Certificates.eq_of_perm_of_allEqual"
+      },
+      {
+        "module": "Belay.Sqlite.Model.Shared.Execution.Output",
+        "name": "Belay.Sqlite.Model.Output.beq_iff"
+      },
+      {
+        "module": "Belay.Sqlite.Model.Shared.Execution.RowOrder",
+        "name": "Belay.Sqlite.Model.Resolved.compareNormal_eq_iff"
+      },
+      {
+        "module": "Belay.Sqlite.Model.Shared.Syntax.SyntaxEquality",
+        "name": "Belay.Sqlite.Model.Syntax.Expr.same_iff"
+      },
+      {
+        "module": "Belay.Sqlite.Model.Certificates.Certainty",
+        "name": "Belay.Sqlite.Model.Certificates.cut_same"
+      },
+      {
+        "module": "Belay.Sqlite.Model.Shared.Execution.RowOrder",
+        "name": "Belay.Sqlite.Model.Resolved.compareNormal_lex"
+      },
+      {
+        "module": "Belay.Sqlite.Model.Shared.Execution.RowOrder",
+        "name": "Belay.Sqlite.Model.Resolved.compareRows_lex"
+      }
+    ],
+    "executableReferencedSourceTheorems": 34,
+    "standaloneByTeam": {
+      "Programs.Clock": 7,
+      "Programs.Scripts": 7,
+      "Queries.Evaluation": 21,
+      "Queries.Preparation": 44,
+      "Queries.Select": 13,
+      "Schema.Ddl": 11,
+      "Schema.Dispatch": 4,
+      "Schema.Rows": 8,
+      "Schema.Triggers": 2,
+      "Schema.Writes": 3,
+      "Shared.Catalog": 2,
+      "Shared.Execution": 11,
+      "Shared.Values": 1,
+      "Values.Json": 3
+    },
+    "standaloneUnreferencedModulesOutsideBagsAndCertainty": 53,
+    "standaloneUnreferencedOutsideBagsAndCertainty": 137
+  },
+  "classifyModelClosureScc": {
+    "blank": 4227,
+    "code": 19293,
+    "comment": 11151,
+    "files": 415,
+    "lines": 34671
+  },
+  "concepts": [
+    {
+      "externalModuleConsumers": 216,
+      "index": 1,
+      "kernelDeclarations": 626,
+      "name": "Bags",
+      "referencedConcepts": [],
+      "userDeclarations": 287
+    },
+    {
+      "externalModuleConsumers": 21,
+      "index": 2,
+      "kernelDeclarations": 195,
+      "name": "Certificates",
+      "referencedConcepts": [
+        "Bags"
+      ],
+      "userDeclarations": 77
+    },
+    {
+      "externalModuleConsumers": 1037,
+      "index": 3,
+      "kernelDeclarations": 3266,
+      "name": "Values",
+      "referencedConcepts": [
+        "Bags"
+      ],
+      "userDeclarations": 1911
+    },
+    {
+      "externalModuleConsumers": 801,
+      "index": 4,
+      "kernelDeclarations": 2430,
+      "name": "Syntax",
+      "referencedConcepts": [
+        "Values"
+      ],
+      "userDeclarations": 1603
+    },
+    {
+      "externalModuleConsumers": 833,
+      "index": 5,
+      "kernelDeclarations": 840,
+      "name": "Catalog",
+      "referencedConcepts": [
+        "Values",
+        "Syntax"
+      ],
+      "userDeclarations": 550
+    },
+    {
+      "externalModuleConsumers": 380,
+      "index": 6,
+      "kernelDeclarations": 504,
+      "name": "Expressions",
+      "referencedConcepts": [
+        "Values",
+        "Syntax"
+      ],
+      "userDeclarations": 173
+    },
+    {
+      "externalModuleConsumers": 570,
+      "index": 7,
+      "kernelDeclarations": 7279,
+      "name": "Resolution",
+      "referencedConcepts": [
+        "Values",
+        "Syntax",
+        "Catalog",
+        "Expressions"
+      ],
+      "userDeclarations": 2934
+    },
+    {
+      "externalModuleConsumers": 397,
+      "index": 8,
+      "kernelDeclarations": 6444,
+      "name": "Query",
+      "referencedConcepts": [
+        "Bags",
+        "Certificates",
+        "Values",
+        "Syntax",
+        "Catalog",
+        "Expressions",
+        "Resolution"
+      ],
+      "userDeclarations": 1725
+    },
+    {
+      "externalModuleConsumers": 232,
+      "index": 9,
+      "kernelDeclarations": 6214,
+      "name": "Mutation",
+      "referencedConcepts": [
+        "Values",
+        "Syntax",
+        "Catalog",
+        "Expressions",
+        "Resolution",
+        "Query"
+      ],
+      "userDeclarations": 2104
+    },
+    {
+      "externalModuleConsumers": 3,
+      "index": 10,
+      "kernelDeclarations": 7821,
+      "name": "Execution",
+      "referencedConcepts": [
+        "Bags",
+        "Certificates",
+        "Values",
+        "Syntax",
+        "Catalog",
+        "Expressions",
+        "Resolution",
+        "Query",
+        "Mutation"
+      ],
+      "userDeclarations": 2036
+    },
+    {
+      "externalModuleConsumers": 0,
+      "index": 11,
+      "kernelDeclarations": 502,
+      "name": "Codec",
+      "referencedConcepts": [
+        "Values",
+        "Syntax",
+        "Catalog",
+        "Resolution",
+        "Query",
+        "Mutation",
+        "Execution"
+      ],
+      "userDeclarations": 346
+    }
+  ],
+  "lawModuleFanout": {
+    "directExternalConsumersMax": 47,
+    "directExternalConsumersMedian": 1.0,
+    "lawModulesCount": 854
+  },
+  "nonExampleKernelDeclarations": 36121,
+  "nonExampleModelScc": {
+    "blank": 10937,
+    "code": 68155,
+    "comment": 27840,
+    "files": 1243,
+    "lines": 106932
+  },
+  "nonExampleUserDeclarations": 13746,
+  "sourceWrittenTheorems": 3111,
+  "upwardDeclarationEdges": 0
+}

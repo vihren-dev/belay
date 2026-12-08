@@ -1,0 +1,122 @@
+{
+  "commitHistoryWindow": {
+    "leanCommits": 196,
+    "modelLakefileEditsPct": 21.9,
+    "touchAtLeast2TeamsPct": 35.2,
+    "touchAtLeast4TeamsPct": 7.1
+  },
+  "conformanceExamples": {
+    "blank": 80,
+    "code": 166,
+    "comment": 79,
+    "files": 10,
+    "lines": 325
+  },
+  "modelExamples": {
+    "blank": 2855,
+    "code": 8376,
+    "comment": 3549,
+    "files": 239,
+    "lines": 14780
+  },
+  "modelFileStats": {
+    "atMostTwoDeclarationsSharePct": 35.3,
+    "coreGlobsCount": 1476,
+    "coreRootsCount": 34,
+    "medianCodeLines": 46,
+    "medianDeclarations": 4,
+    "modelRootDirectImports": 181,
+    "splitCloneFiles": 438,
+    "splitCloneNames": 210
+  },
+  "packages": {
+    "belay": {
+      "blank": 3162,
+      "code": 16705,
+      "comment": 7328,
+      "files": 348,
+      "lines": 27195
+    },
+    "belay-sqlite-model": {
+      "blank": 13795,
+      "code": 76712,
+      "comment": 31401,
+      "files": 1483,
+      "lines": 121908
+    },
+    "belay-sqlite-text": {
+      "blank": 391,
+      "code": 1945,
+      "comment": 646,
+      "files": 33,
+      "lines": 2982
+    },
+    "public-doc-tools": {
+      "blank": 18,
+      "code": 134,
+      "comment": 21,
+      "files": 2,
+      "lines": 173
+    },
+    "verifier-conformance": {
+      "blank": 270,
+      "code": 1055,
+      "comment": 532,
+      "files": 30,
+      "lines": 1857
+    }
+  },
+  "packagesStructuralLines": 10944,
+  "packagesTotal": {
+    "blank": 17636,
+    "code": 96551,
+    "comment": 39928,
+    "files": 1896,
+    "lines": 154115
+  },
+  "revision": "af1802c9",
+  "teamDirectoryGraph": {
+    "nonTrivialSccs": [
+      [
+        "Programs/Claims",
+        "Programs/Clock",
+        "Programs/Scripts",
+        "Programs/StatementRunLaws",
+        "Queries/Evaluation",
+        "Queries/Fixtures",
+        "Queries/Preparation",
+        "Queries/Select",
+        "Queries/Steps",
+        "Resolution",
+        "Schema/Columns",
+        "Schema/Ddl",
+        "Schema/Dispatch",
+        "Schema/ForeignKeys",
+        "Schema/Rows",
+        "Schema/Triggers",
+        "Schema/Writes",
+        "Tooling/Counterexamples"
+      ],
+      [
+        "Shared/Catalog",
+        "Shared/Execution",
+        "Shared/Resolved",
+        "Shared/Syntax",
+        "Shared/Values"
+      ],
+      [
+        "Values/DateTime",
+        "Values/Scalar"
+      ]
+    ],
+    "propagationCostPct": 64.6,
+    "teamCount": 33
+  },
+  "testsTotal": {
+    "blank": 5303,
+    "code": 24203,
+    "comment": 8954,
+    "files": 364,
+    "lines": 38460
+  }
+}
