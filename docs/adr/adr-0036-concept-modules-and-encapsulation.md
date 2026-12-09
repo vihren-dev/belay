@@ -512,16 +512,20 @@ helpers), and `ConformanceRunner.lean`.
    in a `Belay.Sqlite.Model.*` module of `Classify`'s closure is transitively referenced in the
    compiled constant graph (`tools/theorem_dependency_exporter.lean`) by a non-theorem definition or
    `Type`-valued instance of `Belay.Sqlite.Model.Exec`.
-   *Pilot gap in `E-MOD1` (archived review pilot P2 on `uwovltuu`):* In P2's `!internal` subset
-   (`38` public theorems and `Prop` instances in `E-MOD1`'s `Bags/{Defs,Choices,Eval}`, excluding
-   Lean's mangled `_private.*` names), `34` pass and **`4` fail and must move to `Bags/*Laws.lean`**
-   when the `Bags` PR lands: `Bag.card_ofList`, `Bag.ofList_append`, `ND.ext` (used only by law
-   files), and `ND.instLawfulMonad` (a `Prop` typeclass instance used only by law files, so moving
-   it to `Bags/BagLaws.lean` keeps `Bags.Exec` free of unused `Prop` instances); the source-aware
-   check (including `private theorem` declarations) must run on `Bags` before treating those four
-   moves as exhaustive. Once all core concepts are converted, `EARLIER_LAW_MODULES` in
-   `tests/model_run_imports_test.py` is deleted (empty) and the check covers the entire
-   `Belay.Sqlite.Model` prefix.
+   *Pilot gap in `E-MOD1` (archived review pilot P2 on `uwovltuu`):* Starting from P2's broader
+   pilot roots (all non-theorem constants in `Classify`'s model import closure) over its `!internal`
+   subset (`38` public theorems and `Prop` instances in `E-MOD1`'s `Bags/{Defs,Choices,Eval}`,
+   excluding Lean's mangled `_private.*` names), P2 reached `34` of `38` and found **`4` unreached
+   declarations that must move to `Bags/*Laws.lean`** when the `Bags` PR lands: `Bag.card_ofList`
+   and `Bag.ofList_append` (used only by law files), `ND.ext` (used by law files and by
+   `ND.instLawfulMonad` in `Bags/Defs`), and `ND.instLawfulMonad` (a `Prop` typeclass instance used
+   only by law files — relocating `ND.ext` ahead of or alongside `ND.instLawfulMonad` in
+   `Bags/BagLaws.lean` keeps `ND.ext` available to the relocated instance). The exact D4.2 check
+   (starting strictly from non-theorem definitions and `Type`-valued instances of `Model.Exec`, and
+   including source-written `private theorem` declarations) must run on `Bags` before declaring the
+   `34` reached declarations compliant or the `4` moves exhaustive. Once all core concepts are
+   converted, `EARLIER_LAW_MODULES` in `tests/model_run_imports_test.py` is deleted (empty) and the
+   check covers the entire `Belay.Sqlite.Model` prefix.
 3. **Four Lake roots and auto-synced sorted `globs` in `packages/belay-sqlite-model/lakefile.toml`.**
    - `globs` keeps explicit sorted module names so native link order stays independent of filesystem
      enumeration order, **but manual manifest editing stops in Slice 1**: `tools/sync_model_lakefile.py`
@@ -600,15 +604,17 @@ helpers), and `ConformanceRunner.lean`.
 2. **Declarative declaration-preservation check via a fixed-size SHA-256 digest and exception
    manifest (R20).** Archived pilot P3 (`experiments/adr36-review-pilots/p3_declaration_values.lean`,
    `raw/p3-whole-model.txt`) demonstrated that a ~100-line Lean exporter computes normalized type
-   and value hashes across all `13,308` authored model declarations in **`~6 s`** (`0.9` MB
-   four-column output; across two revisions differing in `101` model files, `13,303` shared
-   declarations showed `5` fingerprint differences — `1` type and `3` values in edited files plus `1`
-   tactic-proof subterm change in `Ranked.decidableForallArrange`, eliminated by erasing `Prop` proof
-   subterms — alongside `5` declarations present only before and `2` present only after), and pilot
-   P8 verified that **no two of the `126` private source declarations share a user name** (`0`
-   collisions with private or public names). Rather than fixing an exporter algorithm in this ADR or
-   committing `~0.9+` MB full baseline tables per PR, this ADR specifies the **required preservation
-   property** and leaves the exporter/checker implementation to Slice 1's task file:
+   and unerased value hashes across all `13,308` baseline model declarations retained by its
+   helper-name filter (`!isHelper`, which includes generated eliminators such as `SortOrder.rec` and
+   `SortOrder.casesOn`) in **`~6 s`** (`0.9` MB four-column output; across two revisions differing in
+   `101` model files, `13,303` shared declarations showed `5` observed fingerprint differences — `1`
+   type and `3` values in edited files plus `1` tactic-proof subterm difference in
+   `Ranked.decidableForallArrange`, which motivates requiring `Prop` proof-subterm erasure in the
+   production checker — alongside `5` declarations present only before and `2` present only after),
+   and pilot P8 verified that **no two of the `126` private source declarations share a user name**
+   (`0` collisions with private or public names). Rather than fixing an exporter algorithm in this
+   ADR or committing `~0.9+` MB full baseline tables per PR, this ADR specifies the **required
+   preservation property** and leaves the exporter/checker implementation to Slice 1's task file:
    - **Required property:** In the target compiled package (plus `modelExamplesPackage` in Slice 2),
      (i) no two private declarations share a namespace-qualified user name, and (ii) the one-to-one
      inventory of all exported declarations (every `ConstantInfo` kind) and all source-written
