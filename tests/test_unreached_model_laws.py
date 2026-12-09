@@ -83,8 +83,8 @@ def test_registrations(tmp_path: Path) -> None:
 
 
 def test_standalone_attributes(tmp_path: Path) -> None:
-    """The audit roots laws registered in another module and ignores commented commands."""
-    names = [MODEL + ".Bag." + leaf for leaf in ("a", "b", "c", "unused")]
+    """The audit roots laws registered in their open namespace and keeps same-suffix siblings unreached."""
+    names = [MODEL + ".Bag." + leaf for leaf in ("a", "b", "c", "unused")] + [MODEL + ".Other.Bag.a"]
     laws = [decl(name, line=i) for i, name in enumerate(names)]
     model = module(source="\n".join(f"theorem {name} := trivial" for name in names))
     registrations = module(MODEL + ".Rules", source=(
@@ -93,7 +93,9 @@ def test_standalone_attributes(tmp_path: Path) -> None:
         "/- attribute [simp] Bag.unused -/\nend\n"))
     path = write(tmp_path / "deps", [model, registrations], laws)
     assert audit([path], set())["unreached"] == [
-        Law(name=names[3], displayName=names[3], module=MODEL, codeLines=1, namedOnlyInTestsOrDocs=False)]
+        Law(name=names[3], displayName=names[3], module=MODEL, codeLines=1, namedOnlyInTestsOrDocs=False),
+        Law(name=names[4], displayName=names[4], module=MODEL, codeLines=1, namedOnlyInTestsOrDocs=False),
+    ]
 
 
 def test_private_theorem(tmp_path: Path) -> None:
