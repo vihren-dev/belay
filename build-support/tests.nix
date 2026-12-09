@@ -356,6 +356,8 @@ in {
   };
   theoremDependencies = suite "theoremDependencies" {
     inputs = [ (root + /tools/__init__.py)
+      (root + /tools/export_declaration_fingerprints.lean) (root + /tools/declaration_fingerprints.py)
+      (root + /tools/check_declaration_preservation.py)
       (fs.fileFilter (file: pkgs.lib.hasPrefix "theorem_dependenc" file.name
         && builtins.any file.hasExt [ "py" "html" "css" "js" "lean" ]) (root + /tools))
       (root + /tests/theorem_dependencies) (root + /tests/theorem_dependency_graph_test.js) ];

@@ -12,6 +12,12 @@ let
     root = ../.;
     fileset = pkgs.lib.fileset.unions [ ../tools/public_doc_coverage.py ../tools/public_doc_inventory.py ];
   };
+  fingerprintTools = pkgs.lib.fileset.toSource {
+    inherit root;
+    fileset = pkgs.lib.fileset.unions [ (root + /tools/__init__.py)
+      (root + /tools/export_declaration_fingerprints.lean) (root + /tools/declaration_fingerprints.py)
+      (root + /tools/check_declaration_preservation.py) ];
+  };
   dependencyTools = pkgs.lib.fileset.toSource {
     inherit root;
     fileset = pkgs.lib.fileset.unions [ (root + /tools/__init__.py)
@@ -47,6 +53,18 @@ in rec {
   publicDocumentation = import ./public-documentation.nix {
     inherit pkgs leanToolchain inventoryTools docTools modelPackage;
   };
+  declarationFingerprints = import ./declaration-fingerprints.nix {
+    inherit pkgs leanToolchain fingerprintTools modelPackage;
+  };
+  declarationPreservation = { manifest, fingerprints ? declarationFingerprints }:
+    pkgs.runCommand "belay-declaration-preservation" {
+      nativeBuildInputs = [ pkgs.python3 ];
+      PYTHONPATH = fingerprintTools;
+    } ''
+      python3 -m tools.check_declaration_preservation --verify --manifest ${manifest} \
+        --fingerprints ${fingerprints}/fingerprints.jsonl
+      touch "$out"
+    '';
   theoremDependencies = import ./theorem-dependencies.nix {
     inherit pkgs leanToolchain dependencyTools modelPackage textPackage
       surfacePackage verifierConformance plausiblePackage;
