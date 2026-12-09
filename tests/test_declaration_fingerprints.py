@@ -108,18 +108,36 @@ def test_diff(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "added extra (belay-sqlite-model, exported)", "removed gone (belay-sqlite-model, exported)", "changed f: normalizedTypeHash"]
 
 
+@pytest.mark.unit
+@pytest.mark.parametrize(("argv", "message"), [
+    (["--diff"], "--diff requires --before PATH"), (["--diff", "--before", "b"], "--diff requires --after PATH"),
+    (["--write-manifest"], "--write-manifest requires --base-revision REV"),
+    (["--write-manifest", "--base-revision", "r"], "--write-manifest requires --output PATH"),
+    (["--write-manifest", "--base-revision", "r", "--output", "o"], "--write-manifest requires --fingerprints PATH or --digest HEX"),
+    (["--write-manifest", "--base-revision", "r", "--output", "o", "--digest", "bad"], "64 lowercase hex digits"),
+    (["--digest"], "--digest requires --fingerprints PATH"),
+    (["--verify"], "--verify requires --manifest PATH"), (["--verify", "--manifest", "m"], "--verify requires --fingerprints PATH"),
+])
+def test_cli_errors(argv: list[str], message: str, capsys: pytest.CaptureFixture[str]) -> None:
+    """Missing options and malformed digests exit with usage status 2 and name what is wrong."""
+    with pytest.raises(SystemExit) as exited:
+        main(argv)
+    assert exited.value.code == 2 and message in capsys.readouterr().err
+
+
 @pytest.mark.integration
 @pytest.mark.requires_lean("compiler")
 @pytest.mark.timeout(120)
 def test_compiled_values(runtime_root: Path, tmp_path: Path) -> None:
     """The exporter preserves hashes across module moves and detects changes to computational content."""
     snapshots: list[dict[str, Row]] = []
-    for module, proof, amount in (("Fixture.A", "h", 1), ("Fixture.B", "id h", 2)):
+    for module, proof, amount, binder in (("Fixture.A", "h", 1, "(n : Nat)"), ("Fixture.B", "id h", 2, "{n : Nat}")):
         compile_module(runtime_root, tmp_path, module, f"""module
 public axiom h : True
 public theorem eq_of_x : True := h
 public def decision : Decidable True := isTrue ({proof})
 public def eq_inc (n : Nat) : Nat := n + {amount}
+public def binderKind {binder} : Nat := n
 public def callInc := eq_inc
 public def sumPair : Nat × Nat → Nat := fun ⟨a, b⟩ => a + b
 public inductive Box where | wrap : Nat → Box
@@ -131,22 +149,18 @@ private structure Secret where value : Nat
     for rows in snapshots:
         for row in rows.values():
             assert re.fullmatch("[0-9a-f]{16}", row.normalizedTypeHash)
-            if row.proofErasedValueHash is not None:
-                assert re.fullmatch("[0-9a-f]{16}", row.proofErasedValueHash)
+            assert row.proofErasedValueHash is None or re.fullmatch("[0-9a-f]{16}", row.proofErasedValueHash)
     first, second = snapshots
-    assert first["eq_of_x"].origin == "authored"
-    assert first["decision"].proofErasedValueHash is not None
-    assert first["decision"] == second["decision"]
-    assert first["decision"].axioms == ("h",)
+    assert first["eq_of_x"].origin == "authored" and first["decision"].proofErasedValueHash is not None
+    assert first["decision"] == second["decision"] and first["decision"].axioms == ("h",)
     assert first["eq_inc"].proofErasedValueHash != second["eq_inc"].proofErasedValueHash
+    assert first["binderKind"].normalizedTypeHash != second["binderKind"].normalizedTypeHash
     assert first["sumPair"].normalizedTypeHash == second["sumPair"].normalizedTypeHash
-    assert first["sumPair"].proofErasedValueHash is not None
-    assert first["sumPair"].proofErasedValueHash == second["sumPair"].proofErasedValueHash
+    assert first["sumPair"].proofErasedValueHash is not None and first["sumPair"].proofErasedValueHash == second["sumPair"].proofErasedValueHash
     assert first["callInc"] == second["callInc"]
     assert first["Box"].constructorSignatures == (("Box.wrap", first["Box.wrap"].normalizedTypeHash),)
     assert first["Secret"].origin == "authored"
-    for name in ("Secret", "Secret.mk", "Secret.rec", "Secret.value"):
-        assert first[name].visibility == "private"
+    assert all(first[name].visibility == "private" for name in ("Secret", "Secret.mk", "Secret.rec", "Secret.value"))
 
 
 @pytest.mark.integration
@@ -157,9 +171,7 @@ def test_private_collision(runtime_root: Path, tmp_path: Path) -> None:
     for module in ("Fixture.A", "Fixture.B"):
         compile_module(runtime_root, tmp_path, module, "module\nprivate def dup : Nat := 1\n")
     result = export(runtime_root, tmp_path, "Fixture.A", "Fixture.B")
-    assert result.returncode != 0
-    for module in ("Fixture.A", "Fixture.B"):
-        assert f"_private.{module}.0.dup" in result.stderr
+    assert result.returncode != 0 and all(f"_private.{m}.0.dup" in result.stderr for m in ("Fixture.A", "Fixture.B"))
 
 
 @pytest.mark.integration
@@ -168,27 +180,19 @@ def test_private_collision(runtime_root: Path, tmp_path: Path) -> None:
 @pytest.mark.parametrize("roots", [("Fixture.Entry",), ("--package-modules", "modules")])
 def test_private_import(runtime_root: Path, tmp_path: Path, roots: tuple[str, ...]) -> None:
     """Both root modes retain the full inventory when an import becomes private."""
-    compile_module(runtime_root, tmp_path, "Fixture.Hidden", """module
-public structure Hidden where
-  number : Nat
-public instance : Inhabited Hidden := ⟨⟨1⟩⟩
-""")
+    compile_module(runtime_root, tmp_path, "Fixture.Hidden",
+                   "module\npublic structure Hidden where\n  number : Nat\npublic instance : Inhabited Hidden := ⟨⟨1⟩⟩\n")
     (tmp_path / "modules").write_text("Fixture.Hidden\nFixture.Entry\n")
     entry = "module\n{}import Fixture.Hidden\npublic def exposed : Nat := 0\n"
     compile_module(runtime_root, tmp_path, "Fixture.Entry", entry.format("public "))
-    result = export(runtime_root, tmp_path, *roots)
-    assert result.returncode == 0, result.stdout + result.stderr
+    assert export(runtime_root, tmp_path, *roots).returncode == 0
     fingerprints, manifest = str(tmp_path / "rows"), str(tmp_path / "manifest")
     hidden = [r.userName for r in read_rows(Path(fingerprints)) if r.visibility == "exported" and r.userName != "exposed"]
     assert main(["--write-manifest", "--fingerprints", fingerprints, "--output", manifest,
                  "--base-revision", "rev", "--newly-hidden", *hidden]) == 0
     compile_module(runtime_root, tmp_path, "Fixture.Entry", entry.format(""))
-    result = export(runtime_root, tmp_path, *roots)
-    assert result.returncode == 0, result.stdout + result.stderr
+    assert export(runtime_root, tmp_path, *roots).returncode == 0
     assert main(["--verify", "--fingerprints", fingerprints, "--manifest", manifest]) == 0
     rows = {r.userName: r for r in read_rows(tmp_path / "rows")}
-    assert rows["exposed"].visibility == "exported"
-    for name in ("Hidden", "Hidden.rec", "Hidden.mk", "Hidden.number", "instInhabitedHidden"):
-        assert rows[name].visibility == "private"
-    assert rows["instInhabitedHidden"].origin == "authored"
-    assert rows["Hidden.noConfusion"].visibility == "private"
+    assert rows["exposed"].visibility == "exported" and rows["instInhabitedHidden"].origin == "authored"
+    assert all(rows[n].visibility == "private" for n in ("Hidden", "Hidden.rec", "Hidden.mk", "Hidden.number", "instInhabitedHidden", "Hidden.noConfusion"))

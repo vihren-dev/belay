@@ -68,6 +68,13 @@ private def levelHash64 : Level → UInt64
   | .param n => mixHash 4 (nameHash64 n)
   | .mvar id => mixHash 5 (nameHash64 id.name)
 
+/-- Tag binder explicitness so explicit/implicit signature changes alter the hash. -/
+private def binderInfoTag : BinderInfo → UInt64
+  | .default => 0
+  | .implicit => 1
+  | .strictImplicit => 2
+  | .instImplicit => 3
+
 /-- Hash the expression tree once per shared subterm with full-width intermediate hashes. -/
 private partial def hashExpr64 (e : Expr) : StateM (ExprStructMap UInt64) UInt64 := do
   if let some h := (← get)[(e : ExprStructEq)]? then return h
@@ -78,8 +85,9 @@ private partial def hashExpr64 (e : Expr) : StateM (ExprStructMap UInt64) UInt64
     | .sort u => pure (mixHash 3 (levelHash64 u))
     | .const n us => pure (us.foldl (fun h u => mixHash h (levelHash64 u)) (mixHash 4 (nameHash64 n)))
     | .app f a => pure (mixHash 5 (mixHash (← hashExpr64 f) (← hashExpr64 a)))
-    | .lam _ t b _ | .forallE _ t b _ =>
-      pure (mixHash (if e.isLambda then 6 else 7) (mixHash (← hashExpr64 t) (← hashExpr64 b)))
+    | .lam _ t b bi | .forallE _ t b bi =>
+      pure (mixHash (if e.isLambda then 6 else 7)
+        (mixHash (binderInfoTag bi) (mixHash (← hashExpr64 t) (← hashExpr64 b))))
     | .letE _ t v b _ =>
       pure (mixHash 8 (mixHash (← hashExpr64 t) (mixHash (← hashExpr64 v) (← hashExpr64 b))))
     | .lit (.natVal n) => pure (mixHash 9 (hash (toString n)))
