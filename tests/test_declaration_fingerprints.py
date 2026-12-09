@@ -180,18 +180,19 @@ def test_private_collision(runtime_root: Path, tmp_path: Path) -> None:
 @pytest.mark.parametrize("roots", [("Fixture.Entry",), ("--package-modules", "modules")])
 def test_private_import(runtime_root: Path, tmp_path: Path, roots: tuple[str, ...]) -> None:
     """Both root modes retain the full inventory when an import becomes private."""
+    prefix = "*" if roots[0] == "--package-modules" else "Fixture"
     compile_module(runtime_root, tmp_path, "Fixture.Hidden",
                    "module\npublic structure Hidden where\n  number : Nat\npublic instance : Inhabited Hidden := ⟨⟨1⟩⟩\n")
     (tmp_path / "modules").write_text("Fixture.Hidden\nFixture.Entry\n")
     entry = "module\n{}import Fixture.Hidden\npublic def exposed : Nat := 0\n"
     compile_module(runtime_root, tmp_path, "Fixture.Entry", entry.format("public "))
-    assert export(runtime_root, tmp_path, *roots).returncode == 0
+    assert export(runtime_root, tmp_path, *roots, prefix=prefix).returncode == 0
     fingerprints, manifest = str(tmp_path / "rows"), str(tmp_path / "manifest")
     hidden = [r.userName for r in read_rows(Path(fingerprints)) if r.visibility == "exported" and r.userName != "exposed"]
     assert main(["--write-manifest", "--fingerprints", fingerprints, "--output", manifest,
                  "--base-revision", "rev", "--newly-hidden", *hidden]) == 0
     compile_module(runtime_root, tmp_path, "Fixture.Entry", entry.format(""))
-    assert export(runtime_root, tmp_path, *roots).returncode == 0
+    assert export(runtime_root, tmp_path, *roots, prefix=prefix).returncode == 0
     assert main(["--verify", "--fingerprints", fingerprints, "--manifest", manifest]) == 0
     rows = {r.userName: r for r in read_rows(tmp_path / "rows")}
     assert rows["exposed"].visibility == "exported" and rows["instInhabitedHidden"].origin == "authored"

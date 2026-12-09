@@ -215,7 +215,8 @@ unsafe def exportRows (package modPrefix output : String) (roots : List String)
   let owned := if limitOwnership then some (entries.foldl (·.insert ·) ({} : NameSet)) else none
   let roots := if limitOwnership then packageRoots env entries else entries
   let opts := maxHeartbeats.set {} 0
-  let lines ← ((rows package modPrefix.toName roots owned).run' {}).run'.toIO'
+  let modulePrefix := if modPrefix == "*" then Name.anonymous else modPrefix.toName
+  let lines ← ((rows package modulePrefix roots owned).run' {}).run'.toIO'
     { fileName := output, fileMap := default, options := opts } { env }
   IO.FS.withFile output .write fun handle => lines.forM handle.putStrLn
 

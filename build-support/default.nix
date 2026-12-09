@@ -50,13 +50,16 @@ in rec {
   publicDocumentation = import ./public-documentation.nix {
     inherit pkgs leanToolchain inventoryTools docTools modelPackage;
   };
-  inherit (import ./declaration-fingerprints.nix { inherit pkgs root leanToolchain modelPackage; })
-    declarationFingerprints declarationPreservation;
+  inherit (import ./declaration-fingerprints.nix { inherit pkgs root leanToolchain modelPackage;
+    extraPackages = [ { package = "belay-sqlite-model-examples"; prefix = "*"; derivation = modelExamplesPackage; } ];
+    extraLeanPaths = [ verifierConformance ];
+  }) declarationFingerprints declarationPreservation;
   theoremDependencies = import ./theorem-dependencies.nix {
     inherit pkgs leanToolchain dependencyTools modelPackage textPackage
       surfacePackage verifierConformance plausiblePackage;
   };
-  unreachedModelLaws = import ./unreached-model-laws.nix { inherit pkgs root theoremDependencies; };
+  unreachedModelLaws = import ./unreached-model-laws.nix { inherit pkgs root theoremDependencies
+    leanToolchain dependencyTools modelExamplesPackage modelPackage verifierConformance; };
   conformanceNative = import ./conformance-native.nix { inherit pkgs; };
   conformanceDocs = import ./conformance-docs.nix {
     inherit pkgs; inherit (conformanceNative) fixture upstream;
