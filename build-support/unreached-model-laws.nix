@@ -1,6 +1,7 @@
 # Measure model laws against compiled consumers and the selected diagnostic files.
 { pkgs, root ? ../., theoremDependencies, leanToolchain, dependencyTools
-, modelExamplesPackage, modelPackage, verifierConformance, extraDependencies ? []
+, modelExamplesPackage, modelPackage, verifierConformance
+, modelExamplesLabel ? "belay-sqlite-model-examples", extraDependencies ? []
 , unreachedLawTools ? pkgs.lib.fileset.toSource {
     inherit root;
     fileset = pkgs.lib.fileset.unions (map (path: root + path) [
@@ -19,7 +20,7 @@ let
   manifest = pkgs.writeText "model-example-modules.json" (builtins.toJSON {
     modules = map (name: {
       inherit name;
-      package = "belay-sqlite-model-examples";
+      package = modelExamplesLabel;
       source = "${modelExamplesPackage}/${builtins.replaceStrings [ "." ] [ "/" ] name}.lean";
     }) (builtins.head lakefile.lean_lib).globs;
   });
