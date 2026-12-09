@@ -66,7 +66,7 @@ theorem still_translates :
   · exact admitted_one_branch _ domain.1 (by decide +kernel)
   · show _ = _
     rw [admitted_run _ domain.1, admitted_run _ domain.1]
-    rfl
+    decide +kernel
 
 /-- The read of the pairing. -/
 def readQuery : Sql Nat := readPairing.old.run () ()

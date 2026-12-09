@@ -58,9 +58,11 @@ theorem witness_run (db : Database) (schema : db.HasCatalog shop) (outer : List 
   have plain : witnessQuery.expressions.all (!·.any Resolved.Expr.isFallibleCall) = true := by decide +kernel
   have run := Resolved.Query.subqueryRun_of_faultless (Resolved.EvalContext.bound []) db.raw outer none rfl rfl rfl
     (Resolved.Query.sourceAfter_first _ db.raw none witnessQuery 1 _ outer rfl (orders_present db schema)) rfl plain
-    (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet []) row expression
+    (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet [])
+      (Resolved.EvalContext.bound_certain []) row expression
       (by simpa using List.all_eq_true.mp plain expression member))
-    (by simp [Resolved.Query.fails, witnessQuery]) (by simp [Resolved.Query.distinctRecordsCertain, witnessQuery])
+    (by simp [Resolved.Query.fails, witnessQuery])
+    (by simp [Resolved.Query.distinctRowsCertain, witnessQuery])
   rw [run]
   exact ⟨rfl, rfl⟩
 
@@ -86,7 +88,8 @@ abbrev whereContext (db : Database) (subqueries : List Resolved.Query) : Resolve
 /-- For every condition, subqueries, script of {name}`customersWhere` with that condition and
 those subqueries, database with the catalog of {name}`shop`, environment and property {lit}`Q` of a
 list of rows: when the statement is calm, the condition has no fault for any row, and every
-permutation of the names of the customers for which the condition is true has {lit}`Q`, the script
+permutation of the names of the customers for which the condition is true has {lit}`Q`, and
+dispatch selects no reader root or the bodies all pass {name}`Resolved.Query.plainScan`, the script
 returns a result, and each list of rows that SQLite may give for it has {lit}`Q`
 ({name}`Run.returnsLists`). Proof sketch: {name}`Run.query_returnsResult_faultless` with the scan of
 {lit}`customers` ({name}`Resolved.Query.source_first`), then
@@ -101,7 +104,11 @@ theorem customersWhere_returns (condition : Resolved.Expr) (subqueries : List Re
     (property : List (List Value) → Prop)
     (holds : ∀ result, result.Perm (((customerRows db).filter fun customer =>
       Resolved.truthy (condition.eval (whereContext db subqueries) customer)).map fun customer => [cell 1 customer]) →
-        property result) :
+        property result)
+    (fixed : (customersWhere condition).readerRoot? subqueries
+      ((db.raw.connection env.counters).queryContext [] (customersWhere condition) subqueries)
+        = none ∨
+      subqueries.all Resolved.Query.plainScan = true := by right; rfl) :
     (db.run (query script one) env).returnsLists property := by
   have resolved : resolveStatement runContext (db.raw.connection env.counters).resolveState statement =
       .ok (.query (customersWhere condition) subqueries, (db.raw.connection env.counters).resolveState) := by
@@ -109,6 +116,22 @@ theorem customersWhere_returns (condition : Resolved.Expr) (subqueries : List Re
     exact resolves
   have found := Resolved.Query.source_first (whereContext db subqueries) (customersWhere condition) db.raw 0 _ rfl
     (Database.table_of_findTable db.raw _ _ _ (shop_found db schema).1)
+  let q := (customersWhere condition)
+  let ctx := ((db.raw.connection env.counters).queryContext [] (customersWhere condition)
+    subqueries)
+  have block : q.usesBlock subqueries = true := by
+    simp [Resolved.Query.usesBlock, calm.subqueries_plain, show q.childIndices = [] by rfl,
+      show q.distinct = none by rfl, q]
+  have branch (ran) : q.nestedAnswer subqueries ctx db.raw none ran = none := by
+    rcases fixed with free | stable
+    · change q.readerRoot? subqueries ctx = none at free
+      simp [Resolved.Query.nestedAnswer, free, Resolved.Query.structuralAnswer,
+        Resolved.Query.linkedAnswer, block, guard, failure, bind, Option.bind]
+    · apply Resolved.Query.nestedAnswer_of_plainScans _ _ _ _ _ _ block
+      · apply Resolved.statementContext_aggregates
+      · exact Bool.and_eq_true_iff.mpr ⟨by
+          simp [Resolved.Query.plainScans, show q.plainScan = true by rfl, stable],
+          calm.subqueries_plain⟩
   unfold Run.returnsLists
   rw [Run.query_returnsResult_faultless head one db env (runScriptStep_output_of_resolved resolved) found (by simp) calm rfl
     (Resolved.Query.bindWindow_literal _ _ rfl rfl)
@@ -120,7 +143,7 @@ theorem customersWhere_returns (condition : Resolved.Expr) (subqueries : List Re
       · rfl)
     (Resolved.Query.overflowOutcome_of_sumFree rfl _)
     (by simp [Resolved.Query.distinctRecordsCertain, customersWhere])
-    (Resolved.Query.permittedOn_of_plain rfl rfl)]
+    (Resolved.Query.permittedOn_of_plain rfl rfl (branch _)) _ (branch _)]
   intro _ member result arranged
   apply holds
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged

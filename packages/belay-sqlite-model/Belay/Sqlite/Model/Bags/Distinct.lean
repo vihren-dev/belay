@@ -68,26 +68,30 @@ theorem foldl_keepFirst (same : α → α → Bool) (inside : α → Prop)
     refine ⟨ndr, fun a => ?_⟩
     rw [List.foldl_cons, memr, mem', List.mem_cons, or_assoc]
 
-/-- For each {lit}`same` and bag {lit}`b`: if {lit}`same` is equality on the rows of {lit}`b`, then DISTINCT
-under {lit}`same` on {lit}`b` is deterministic.
-Proof sketch: on the bag of a list {lit}`l`. For each arrangement, the first row of each class has
-no duplicates and has the members of the arrangement, which are the members of {lit}`l`
-({lit}`foldl_keepFirst`). Two lists without duplicates and with the same members are permutations of
-each other, so each arrangement gives the bag of the result for {lit}`l`. -/
-theorem distinct_deterministic (same : α → α → Bool) (b : Bag α)
-    (identifies : ∀ x ∈ b, ∀ y ∈ b, same x y = true ↔ x = y) :
-    ∃ c, b.distinct same = pure c := by
-  obtain ⟨l, rfl⟩ := exists_ofList b
+/-- If the comparison agrees with equality on a list, DISTINCT on its bag permits exactly
+the bag of the first member of each class in that list. Each arrangement has the same
+members. The comparison ensures the selected list contains each member exactly once. -/
+theorem distinct_ofList (same : α → α → Bool) (l : List α)
+    (identifies : ∀ x ∈ l, ∀ y ∈ l, same x y = true ↔ x = y) :
+    (ofList l).distinct same = pure (ofList (firstOfEach same l)) := by
   have facts (m : List α) (pm : m.Perm l) := foldl_keepFirst same (· ∈ ofList l)
     (fun x y hx hy => identifies x hx y hy) m [] (by simp) (fun x hx => pm.mem_iff.mp hx)
     List.nodup_nil
-  refine ⟨ofList (firstOfEach same l), ND.ext fun c => ⟨?_, fun e => ⟨l, rfl, e⟩⟩⟩
+  refine ND.ext fun c => ⟨?_, fun e => ⟨l, rfl, e⟩⟩
   rintro ⟨m, eq, rfl⟩
   have pm := ofList_eq_iff.mp eq
   obtain ⟨ndm, memm⟩ := facts m pm
   obtain ⟨ndl, meml⟩ := facts l (.refl l)
   refine ofList_eq_iff.mpr ((List.perm_ext_iff_of_nodup ndm ndl).mpr fun a => ?_)
   simp only [memm, meml, pm.mem_iff]
+
+/-- If the comparison agrees with equality on the members of a bag, DISTINCT permits
+one result bag. Choose an input list and apply {name}`distinct_ofList`. -/
+theorem distinct_deterministic (same : α → α → Bool) (b : Bag α)
+    (identifies : ∀ x ∈ b, ∀ y ∈ b, same x y = true ↔ x = y) :
+    ∃ c, b.distinct same = pure c := by
+  obtain ⟨l, rfl⟩ := exists_ofList b
+  exact ⟨_, distinct_ofList same l identifies⟩
 
 /-- For a type with a lawful {lit}`==` and each bag {lit}`b`: DISTINCT under {lit}`==` on {lit}`b` is
 deterministic. -/

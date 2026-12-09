@@ -71,6 +71,11 @@ that the model permits. -/
 structure Connection.SelectReady (connection : Connection) (value : Int) (parameters : List Value)
     (query : Resolved.Query) (subqueries : List Resolved.Query) (source : Resolved.SourceRows)
     (bound : Resolved.Query) : Prop where
+  /-- The block evaluator supplies the answer of the statement. -/
+  dispatch : query.nestedAnswer subqueries (connection.queryContextAt value parameters query
+    subqueries) connection.state.database none (query.runOn value
+      (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+      parameters connection.state.database subqueries) = none
   /-- Each counter that the statement reads has a known value. -/
   known : connection.state.counters.firstUnknown (Resolved.Statement.query query subqueries).counterReads = none
   /-- The query has the source rows {lit}`source` in the context of the statement. -/

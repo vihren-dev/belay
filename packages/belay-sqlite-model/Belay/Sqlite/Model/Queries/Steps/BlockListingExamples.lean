@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Steps.BlockListing
+import Belay.Sqlite.Model.Queries.Steps.BlockCertainty
 
 set_option doc.verso true
 
@@ -6,7 +6,7 @@ set_option doc.verso true
 # Examples of listable query blocks
 
 The kernel checks two queries without {lit}`FROM` sources. The first example applies the listing
-law ({lit}`Query.mem_possibleResults_iff_blockStep`); the second example shows a query whose
+law ({lit}`Query.mem_possibleResults_iff_blockMeaning`); the second example shows a query whose
 listability premise is false.
 
 - {lit}`SELECT c0 ORDER BY c1 LIMIT 1` over the rows {lit}`(1, 0)` and {lit}`(2, 0)`: the two
@@ -43,9 +43,9 @@ def tieCut : Query :=
 def tied : List (List Value) := [[.integer 1, .integer 0], [.integer 2, .integer 0]]
 
 /-- The block of {name}`tieCut` is listable on {name}`tied`, but its certainty test
-({name}`Query.blockTest`) is false: the window cuts the tie. -/
+({name}`Query.blockCertain`) is false: the window cuts the tie. -/
 example : tieCut.listableOn context tied = true ∧
-    (tieCut.blockTest context).test tied = false := by decide +kernel
+    tieCut.blockCertain context tied = false := by decide +kernel
 
 /-- The evaluator lists two results: the row {lit}`1` and the row {lit}`2`. -/
 example : tieCut.possibleResults context tied =
@@ -53,9 +53,9 @@ example : tieCut.possibleResults context tied =
 
 /-- By the listing law, the meaning permits a result whose canonical form is the row {lit}`2`,
 which is not the sample of the evaluator. -/
-example : ∃ permitted, (tieCut.blockStep context).meaning (Bag.ofList tied) permitted ∧
+example : ∃ permitted, tieCut.blockMeaning context (Bag.ofList tied) permitted ∧
     permitted.canon = [Bag.ofList [[.integer 2]]] :=
-  (Query.mem_possibleResults_iff_blockStep rfl rfl (by decide +kernel) _).mp (by decide +kernel)
+  (Query.mem_possibleResults_iff_blockMeaning rfl rfl (by decide +kernel) _).mp (by decide +kernel)
 
 /-- {lit}`SELECT group_concat(c0)`: one aggregate row over all rows, without {lit}`GROUP BY`. -/
 def concatenated : Query :=

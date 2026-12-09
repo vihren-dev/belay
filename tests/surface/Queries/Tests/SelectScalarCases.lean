@@ -50,9 +50,11 @@ theorem amount_run (db : Database) (schema : db.HasCatalog shop) (outer : List V
   have plain : amountQuery.expressions.all (!·.any Resolved.Expr.isFallibleCall) = true := by decide +kernel
   have run := Resolved.Query.subqueryRun_of_faultless (Resolved.EvalContext.bound []) db.raw outer none rfl rfl rfl
     (Resolved.Query.sourceAfter_first _ db.raw none amountQuery 1 _ outer rfl (orders_present db schema)) rfl plain
-    (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet []) row expression
+    (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet [])
+      (Resolved.EvalContext.bound_certain []) row expression
       (by simpa using List.all_eq_true.mp plain expression member))
-    (by simp [Resolved.Query.fails, amountQuery]) (by simp [Resolved.Query.distinctRecordsCertain, amountQuery])
+    (by simp [Resolved.Query.fails, amountQuery])
+    (by simp [Resolved.Query.distinctRowsCertain, amountQuery])
   have width := Resolved.outerCells_length 2 outer
   have outerTwo : amountQuery.outer = 2 := rfl
   have source : Resolved.sourceRows { shape := SelectJoinCases.ordersShape, rows := db.raw.rows.getD 1 [] } =
@@ -70,7 +72,8 @@ theorem amount_run (db : Database) (schema : db.HasCatalog shop) (outer : List V
     refine List.map_congr_left fun order _ => ?_
     simp [Resolved.Query.rowOutput, amountQuery, Resolved.Expr.eval_column, List.getElem?_append_right, width]
   · dsimp only
-    refine Resolved.Query.windowCertain_of_short _ rfl ?_ _ _
+    apply Bool.and_eq_true_iff.mpr
+    refine ⟨Resolved.Query.windowCertain_of_short (query := amountQuery) _ rfl ?_ _ _, rfl⟩
     have outputs := congrArg List.length (amountQuery.uniqueRecords_outputs_plain (Resolved.EvalContext.bound [])
       rfl rfl rfl ((orderRows db).map (Resolved.outerCells 2 outer ++ ·)))
     simp only [List.length_map] at outputs
@@ -117,6 +120,10 @@ theorem scalar_amounts (db : Database) (env : Env) (schema : db.HasCatalog shop)
     rcases List.mem_cons.mp member with rfl | member
     · exact (amount_run db schema []).2.2 (by rw [List.countP_eq_zero.mpr fun order _ => by simp [witness_null]]; omega)
     · exact (amount_run db schema row).2.2 (by rw [cells row member]; exact atMostOne row member)
+  have branch (ran) := Resolved.Query.nestedAnswer_of_plainScans
+    (q := amountsQuery) (subs := [amountQuery])
+    ((db.raw.connection env.counters).queryContext [] amountsQuery [amountQuery])
+    db.raw none ran (Resolved.statementContext_aggregates ..) (by decide +kernel) rfl
   unfold Run.returnsLists
   rw [Run.query_returnsResult_faultless head rfl db env (runScriptStep_output_of_resolved resolved) found (by simp)
     (by unfold Resolved.Statement.Calm; decide +kernel) rfl
@@ -130,7 +137,7 @@ theorem scalar_amounts (db : Database) (env : Env) (schema : db.HasCatalog shop)
           (amount_run db schema row).2.1])
     (Resolved.Query.overflowOutcome_of_sumFree rfl _)
     (by simp [Resolved.Query.distinctRecordsCertain, amountsQuery])
-    (Resolved.Query.permittedOn_of_plain rfl rfl)]
+    (Resolved.Query.permittedOn_of_plain rfl rfl (branch _)) _ (branch _)]
   intro _ member result arranged
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged
   rw [Resolved.filtered_of_filter_none _ rfl] at perm

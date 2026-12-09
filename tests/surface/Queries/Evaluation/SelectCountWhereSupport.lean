@@ -39,20 +39,24 @@ theorem countOne_run (db : Database) (parameters : List Value) (name : Identifie
     (Resolved.Query.sourceAfter_first _ db.raw none _ position _ [] rfl
       (Database.table_of_findTable db.raw _ position table found)) rfl plain
     (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet parameters)
+      (Resolved.EvalContext.bound_certain parameters)
       row expression (by simpa using List.all_eq_true.mp plain expression member))
     (by simp [Resolved.Query.fails, Resolved.Query.countOf, Resolved.Aggregate.fails])
-    (by simp [Resolved.Query.distinctRecordsCertain, Resolved.Query.countOf])
+    (by simp [Resolved.Query.distinctRowsCertain, Resolved.Query.countOf])
   have records := fun rows => Resolved.records_ungrouped (Resolved.EvalContext.bound parameters)
     (query := Resolved.Query.countOf [.first position] condition text) rfl rfl rfl rows
   rw [run]
   simp only [Resolved.Query.results, Resolved.Query.uniqueRecords, Resolved.Query.windowCertain, records]
-  simp [Resolved.SubqueryRun.count, Resolved.certainCut, Resolved.Query.groupRecord, Resolved.Query.countOf,
+  simp [Resolved.Query.distinctRecordsCertain,
+    Resolved.SubqueryRun.count, Resolved.certainCut, Resolved.Query.groupRecord,
+    Resolved.Query.countOf,
     Resolved.Aggregate.eval, Resolved.countMatching, Resolved.filtered, Resolved.outerCells, Bags.stableSort,
     Bags.insertStable]
 
 /-- For every script of one statement {lit}`SELECT 1 WHERE c` with values and the one subquery
 {lit}`SELECT count(*) FROM t WHERE p`, database with the table {lit}`t` at a position, and calm
-conditions {lit}`c` and {lit}`p` that resolve as for {name}`resolveStatement_selectOne_count`, with
+conditions {lit}`c` and subquery-free {lit}`p` that resolve as for
+{name}`resolveStatement_selectOne_count`, with
 {lit}`n` the number of rows of the table for which {lit}`p` is true ({name}`Resolved.countMatching`)
 and {lit}`c` evaluated with {lit}`n` as the value of the subquery:
 
@@ -77,7 +81,9 @@ theorem whereCount_claims {script : Script} {isQuery : script.isQuery = true} {d
       subFilter subCondition { current := some 0 })
     (mainResolves : ∀ lowest : Option Nat, FilterResolves runContext.profile.dqsDml [] [] (some mainFilter)
       (some mainCondition) { later := [countShape lowest] })
-    (mainCalm : mainCondition.Calm) (subCalm : ∀ expression ∈ subCondition.toList, expression.Calm) :
+    (mainCalm : mainCondition.Calm) (subCalm : ∀ expression ∈ subCondition.toList, expression.Calm)
+    (leaf : (Resolved.Query.countOf [.first position] subCondition text).withoutExpressionSubqueries
+      = true := by rfl) :
     (Holds script db isQuery ↔ Resolved.truthy (mainCondition.eval ((Resolved.EvalContext.bound parameters).withRuns
         [Resolved.SubqueryRun.count (Resolved.countMatching (Resolved.EvalContext.bound parameters) subCondition
           { shape := table, rows := db.raw.rows.getD position [] })]) []) = true) ∧
@@ -95,7 +101,14 @@ theorem whereCount_claims {script : Script} {isQuery : script.isQuery = true} {d
   have value := congrArg Prod.fst same
   obtain ⟨holds, empty, notFails⟩ := whereOne_claims (isQuery := isQuery) _ parameters head db mainCondition _
     resolved (Resolved.Statement.Calm.selectOne_count position _ subCondition text mainCalm subCalm)
-    (by rw [same]; exact Resolved.Expr.fault_of_plain _ (withRows_quiet _ [[.integer _]]) [] mainCondition mainCalm.1)
+    (by
+      rw [same]
+      exact Resolved.Expr.fault_of_plain _ (withRows_quiet _ [[.integer _]])
+        (withRows_certain _ _) [] mainCondition mainCalm.1)
+    (by
+      right
+      simp [Resolved.Query.fixedCountRead, Resolved.Query.countOf, Resolved.QuerySource.first]
+      exact Or.inr leaf)
   exact ⟨holds.trans (by rw [Resolved.Expr.eval, Resolved.Expr.eval, value]),
     empty.trans (by rw [Resolved.Expr.eval, Resolved.Expr.eval, value]), notFails⟩
 

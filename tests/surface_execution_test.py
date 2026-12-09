@@ -29,6 +29,8 @@ def test_execution_branches_and_wp(runtime_root: Path, tmp_path: Path) -> None:
     Profiles retain alternate databases and errors even when their actual run succeeds.
     A permitted output built by hand has its claims proved over its predicate of permitted
     results. The compiled test refutes a failing raw branch and leaves a passing one undecided.
+    SufficientTest.or and SufficientTest.implies do not compute their second test when the first
+    test decides the outcome: the second test of the fixture never ends.
     The kernel decision uses classical logic for the unlisted branches."""
     setup = module_setup(runtime_root, tmp_path)
     configuration = json.loads(setup.read_text())

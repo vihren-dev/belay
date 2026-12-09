@@ -1,4 +1,4 @@
-import SelectJoinCases
+import SelectDerivedReadiness
 
 set_option doc.verso true
 set_option sql.check false
@@ -16,13 +16,6 @@ open Belay.Sqlite
 open Belay.Sqlite.Model hiding Database
 open SelectGroupCases (cell)
 open SelectJoinCases (ordersShape orderRows)
-
-/-- The query {lit}`SELECT x.customer_id FROM (inner) x` over subquery 0 of the statement, two
-columns wide, whatever the form of the inner query. -/
-def derivedQuery : Resolved.Query :=
-  { sources := [{ kind := .inner, source := .subquery 0 2, condition := none }], filter := none, aggregate := false,
-    groupBy := [], columns := [.scalar (.column 0)], names := ["customer_id"], orderBy := [], offset := 0,
-    limit := none }
 
 /-- The condition {lit}`amount > 5` over a row of {lit}`orders`, under integer affinity. -/
 def bigCondition : Resolved.Expr := .compare .gt (some .integer) (.column 2) (.literal (.integer 5)) .binary
@@ -68,9 +61,13 @@ theorem big_run (db : Database) (orders : db.raw.table 1 = some { shape := order
       simp [bigQuery, Resolved.Query.expressions, Resolved.Query.keptExpressions,
         Resolved.QuerySource.expressions, Resolved.QuerySource.first, Resolved.Output.scalars, Resolved.Output.operands] at member
       rcases member with rfl | rfl | rfl <;> rfl)
-    (by simp [Resolved.Query.fails, bigQuery]) (by simp [Resolved.Query.distinctRecordsCertain, bigQuery])
+    (by rfl)
+    (by simp [Resolved.Query.distinctRowsCertain, bigQuery])
   rw [run]
-  refine ⟨?_, rfl, rfl, by dsimp only; exact Resolved.Query.windowCertain_unwindowed _ rfl _ _⟩
+  refine ⟨?_, rfl, rfl, by
+    dsimp only
+    apply Bool.and_eq_true_iff.mpr
+    exact ⟨Resolved.Query.windowCertain_unwindowed (query := bigQuery) _ rfl _ _, rfl⟩⟩
   rw [Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
   dsimp only
   generalize Resolved.subqueryContext 0 {} [] db.raw [bigQuery] none ([bigQuery].length - 1) = context
@@ -86,8 +83,11 @@ theorem big_run (db : Database) (orders : db.raw.table 1 = some { shape := order
 /-- Derived result rule: for every catalog, inner query, script that resolves to
 {name}`derivedQuery` with the inner query as its one subquery, database with the catalog,
 environment, rows {lit}`inner` and property {lit}`Q` of a list of rows: when the statement is
-calm, the run of the inner query as subquery 0 of the statement with no values, for the empty
-outer row, has the rows {lit}`inner`, no fault, ends done and has certain complete rows, and every
+calm, expression dispatch selects no root, the run of the inner query as subquery 0 of the
+statement with no values, for the empty
+outer row, has the rows {lit}`inner`, no fault, ends done and has certain complete rows,
+{name}`AggregateReturns` holds on those rows, the inner query has no aggregate, grouping or
+DISTINCT ({name}`Resolved.Query.ignoresRowOrder`), and every
 permutation of the first cell of each row of {lit}`inner` has {lit}`Q`, the script returns a
 result, and each list of rows that SQLite may give for it has {lit}`Q` ({name}`Run.returnsLists`). Proof sketch: {name}`Resolved.Query.source_derived` gives the source rows,
 then {name}`Run.query_returnsResult_faultless` and
@@ -102,14 +102,61 @@ theorem derived_returns (catalog : Database) (innerQuery : Resolved.Query) (scri
     (clean : ((Resolved.EvalContext.statement [] db.raw [innerQuery]).subqueries 0 []).fault = .none)
     (ended : ((Resolved.EvalContext.statement [] db.raw [innerQuery]).subqueries 0 []).ending = .done)
     (certain : ((Resolved.EvalContext.statement [] db.raw [innerQuery]).subqueries 0 []).sourceCertain = true)
+    (stable : AggregateReturns innerQuery db inner)
+    (structural : derivedQuery.readerRoot? [innerQuery]
+      ((db.raw.connection env.counters).queryContext [] derivedQuery [innerQuery]) = none)
     (property : List (List Value) → Prop)
-    (holds : ∀ result, result.Perm (inner.map fun row => [cell 0 row]) → property result) :
+    (holds : ∀ result, result.Perm (inner.map fun row => [cell 0 row]) → property result)
+    (plain : innerQuery.ignoresRowOrder = true := by rfl) :
     (db.run (query script one) env).returnsLists property := by
   have resolved : resolveStatement runContext (db.raw.connection env.counters).resolveState statement =
       .ok (.query derivedQuery [innerQuery], (db.raw.connection env.counters).resolveState) := by
     rw [catalog_state catalog db env schema]
     exact resolves
   have found := Resolved.Query.source_derived _ db.raw none derivedQuery 0 2 rfl clean ended certain
+  let qs := [innerQuery]
+  let q := derivedQuery
+  let conn := db.raw.connection env.counters
+  let ctx := conn.queryContext [] q qs
+  let counts := conn.state.counters.view (Resolved.Statement.query q qs).counterReads
+  let source : Resolved.SourceRows := {rows := (ctx.subqueries 0 []).rows, width := 2, fault :=
+    .none}
+  have eq : ctx = Resolved.EvalContext.statement [] db.raw qs :=
+    Connection.queryContext_calm _ _ _ _ calm
+  have src : q.source ctx db.raw = some source := by simpa [source, q, eq, qs] using found
+  have quiet (row : List Value) (_ : row ∈ [] :: source.rows) (e : Resolved.Expr)
+      (member : e ∈ q.expressions) : (e.evaluate ctx row).2 = .none := by
+    change e ∈ [Resolved.Expr.column 0] at member
+    rcases List.mem_singleton.mp member with rfl
+    rfl
+  have may := q.mayFail_of_faultless ctx source.rows calm.query_plain quiet
+  have must := q.mustFail_of_faultless ctx source.rows quiet
+  have good : (q.runOn 0 counts [] db.raw qs).isSome &&
+      q.readyWith qs ctx (q.runOn 0 counts [] db.raw qs) := by
+    have same : Resolved.statementContext 0 counts [] db.raw qs = ctx := rfl
+    have f : (q.run ctx source.rows).fault = .none := by
+      change (if q.mustFail ctx source.rows then Resolved.Fault.must
+        else if q.mayFail ctx source.rows then .may else .none) = _
+      simp [may, must]
+    have plain : Resolved.subqueriesPlain (q.nestedSubqueries qs) = true := calm.subqueries_plain
+    have settled : q.distinctSettled ctx source.rows = true := rfl
+    simp [Resolved.Query.runOn, same, src, Resolved.Query.readyWith, plain,
+      Resolved.Query.readinessWith, f, show source.fault = .none from rfl,
+      show (q.run ctx source.rows).mismatch = false from rfl,
+      show q.overflowOn ctx source.rows = some false from rfl,
+      Resolved.Query.refusesDistinct, settled]
+  have fixed (ran) : q.orderFixed qs ctx ran = true := by
+    simp [Resolved.Query.orderFixed, qs, plain, show q.ignoresRowOrder = true from rfl]
+  have branch : q.nestedAnswer qs ctx db.raw none (q.runOn 0 counts [] db.raw qs) = none := by
+    rw [Resolved.Query.nestedAnswer, structural]
+    cases link : q.link? qs with
+    | none => simp [Resolved.Query.structuralAnswer, Resolved.Query.linkedAnswer, fixed,
+      show q.usesBlock qs = false from rfl, link, guard]
+    | some root =>
+      have end_ := derived_ready db link calm ended stable
+      rw [← eq] at end_
+      simp [Resolved.Query.structuralAnswer, Resolved.Query.linkedAnswer, fixed,
+        show q.usesBlock qs = false from rfl, link, end_, good, guard, bind, Option.bind, failure]
   unfold Run.returnsLists
   rw [Run.query_returnsResult_faultless head one db env (runScriptStep_output_of_resolved resolved) found (by simp) calm rfl
     (Resolved.Query.bindWindow_literal _ _ rfl rfl)
@@ -120,7 +167,7 @@ theorem derived_returns (catalog : Database) (innerQuery : Resolved.Query) (scri
       rfl)
     (Resolved.Query.overflowOutcome_of_sumFree rfl _)
     (by simp [Resolved.Query.distinctRecordsCertain, derivedQuery])
-    (Resolved.Query.permittedOn_of_plain rfl rfl)]
+    (Resolved.Query.permittedOn_of_plain rfl rfl branch) _ branch]
   intro _ member result arranged
   apply holds
   have perm := Resolved.Query.perm_of_mem_possibleResults_plain rfl rfl rfl rfl rfl member arranged

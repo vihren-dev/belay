@@ -95,9 +95,10 @@ def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (
         (rules.map fun rules => deleteKeys context rules target table filter database subqueries.isEmpty)
   | .query query subqueries =>
     let ran := query.runOn clock counters parameters database subqueries initial
-    { effect := queryEffect database ran,
-      ready := query.readyWith subqueries
-        (Resolved.statementContext clock counters parameters database subqueries initial) ran }
+    let ctx := Resolved.statementContext clock counters parameters database subqueries initial
+    let answer := query.nestedAnswer subqueries ctx database initial ran
+    { effect := dispatchedEffect database ran answer
+      ready := query.described clock counters parameters database subqueries initial }
   | .createTable .. => { effect := step clock counters parameters statement database, ready := true }
   | .addColumn _ column _ =>
     { effect := step clock counters parameters statement database,

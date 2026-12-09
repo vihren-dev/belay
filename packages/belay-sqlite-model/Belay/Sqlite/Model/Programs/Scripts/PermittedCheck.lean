@@ -1,5 +1,6 @@
+import Belay.Sqlite.Model.Programs.Scripts.PermittedMeaning
 import Belay.Sqlite.Model.Programs.Scripts.PermittedSample
-import Belay.Sqlite.Model.Queries.Steps.BlockCheckIn
+import Belay.Sqlite.Model.Queries.Steps.NestedCheckLaws
 
 set_option doc.verso true
 
@@ -17,59 +18,66 @@ state after resolution, clock value, certificate and ranked result {lit}`result`
   ({name}`Output.isPermitted`),
 * the statement resolves to the query on the connection, and the clock of the statement at the
   index is the clock value ({name}`statementClock`),
-* the query is not compound and has no derived source, and
-* the certificate passes the Level 1 check of {lit}`result` ({name}`Resolved.Query.check`) in the
+* dispatch selects structural meaning and the linked root uses this query list, and
+* the certificate passes the Level 1 check of {lit}`result` ({name}`Resolved.LinkedRoot.check`) in the
   context of the statement ({name}`Resolved.statementContext`) on the database of the connection,
 
 then the step permits the canonical form of {lit}`result`. Proof sketch: the output of the step
 is the output of the resolved statement ({name}`runScriptStep_output`), so each counter that the
 statement reads is known and the run is ready; the predicate is then the meaning of the query,
-and {name}`Resolved.Query.check_sound` gives the result. -/
+and {name}`Resolved.LinkedRoot.check_sound` gives the result. -/
 theorem runScriptPermits_of_check {context : ResolveContext} {clock : Option Clock}
     {index : Nat} {connection : Connection} {statement : Syntax.Statement}
     {parameters : List Value} {query : Resolved.Query} {subqueries : List Resolved.Query}
-    {after : ResolveState} {value : Int} {certificate : Resolved.BlockCertificate}
+    {after : ResolveState} {value : Int} (root : Resolved.LinkedRoot query)
+    {certificate : root.tree.Cert}
     {result : Bags.Ranked (List Value)}
     (permitted : (runScriptStep context clock index connection statement
       parameters).output.isPermitted = true)
     (resolved : resolveStatement context connection.resolveState statement =
       .ok (.query query subqueries, after))
     (clocked : statementClock clock index (.query query subqueries) = some value)
-    (simple : query.compound = none) (plain : query.sources.all (!·.source.isSubquery) = true)
-    (check : query.check (Resolved.statementContext value
+    (links : root.subs = subqueries)
+    (check : root.check (Resolved.statementContext value
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
       parameters connection.state.database subqueries) connection.state.database none certificate
-      result = true) :
+      result = true)
+    (structural : query.readerRoot? subqueries (Resolved.statementContext value
+      (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
+      parameters connection.state.database subqueries) = none := by rfl) :
     runScriptPermits context clock index connection statement parameters result.canon := by
-  obtain ⟨next, others, sample, step⟩ : ∃ next others sample,
-      runScriptStep context clock index connection statement parameters =
-        .continued (.permitted sample) next others := by
-    revert permitted
-    cases runScriptStep context clock index connection statement parameters with
-    | ended _ => simp [RunStep.output, Output.isPermitted]
-    | continued out next others =>
-      cases out <;> simp [RunStep.output, Output.isPermitted]
-  have shown := runScriptStep_output context clock index connection statement parameters
-  rw [step, resolved] at shown
-  unfold runScriptPermits
-  rw [step]
-  unfold runScriptStepWith
-  rw [resolved]
-  simp only [RunStep.output] at shown ⊢
-  unfold resolvedStepOutput at shown
-  rw [clocked] at shown ⊢
-  simp only at shown ⊢
-  cases known : connection.state.counters.firstUnknown
-      (Resolved.Statement.query query subqueries).counterReads with
-  | some _ => rw [known] at shown; cases shown
-  | none =>
-    rw [known] at shown
-    simp only at shown ⊢
-    split
-    · rename_i notReady
-      simp only [notReady, ↓reduceIte] at shown
-      cases shown
-    · exact Resolved.Query.check_sound simple plain check
+  apply (runScriptPermits_query_iff permitted resolved clocked _).mpr
+  obtain ⟨rank, allowed, same⟩ := root.check_sound _ _ _ _ _ check
+  refine ⟨rank, ?_, same⟩
+  rw [Resolved.Query.meaning, structural]
+  exact ⟨root, links, allowed⟩
+
+/-- For a permitted step that resolves to a query at the supplied clock value, assume
+the statement context selects the expression root. If all reads of the certificate succeed
+and its Level 1 check accepts a ranking, the step permits the canonical ranking.
+Apply {name}`Resolved.ExpressionRoot.check_sound` in the selected public meaning. -/
+theorem runScriptPermits_of_expressionCheck {context : ResolveContext} {clock : Option Clock}
+    {index : Nat} {connection : Connection} {statement : Syntax.Statement}
+    {parameters : List Value} {query : Resolved.Query} {subs : List Resolved.Query}
+    {after : ResolveState} {value : Int} (root : Resolved.ExpressionRoot query)
+    {certificate : root.Cert} {result : Bags.Ranked (List Value)}
+    (permitted : (runScriptStep context clock index connection statement
+      parameters).output.isPermitted = true)
+    (resolved : resolveStatement context connection.resolveState statement =
+      .ok (.query query subs, after))
+    (clocked : statementClock clock index (.query query subs) = some value)
+    (ctx : Resolved.EvalContext)
+    (contextEq : Resolved.statementContext value
+      (connection.state.counters.view (Resolved.Statement.query query subs).counterReads)
+      parameters connection.state.database subs = ctx)
+    (selected : query.readerRoot? subs ctx = some root)
+    (safe : root.ReadsSucceed ctx connection.state.database none certificate.2)
+    (checked : root.check ctx connection.state.database none certificate result = true) :
+    runScriptPermits context clock index connection statement parameters result.canon := by
+  apply (runScriptPermits_query_iff permitted resolved clocked _).mpr
+  rw [contextEq]
+  simp only [Resolved.Query.meaning, selected]
+  exact root.check_sound _ _ _ _ _ checked safe
 
 /-- For each context, clock, index, connection, statement, values and ranked result: if the
 output of the step is not a permitted result ({name}`Output.isPermitted` is false), the step

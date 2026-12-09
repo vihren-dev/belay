@@ -70,7 +70,7 @@ def selected : List (List Value) := [[.integer 1, .text [97]], [.integer 2, .tex
 
 /-- The context of the query has no subquery, so it is quiet. Proof sketch: by definition, the context has no
 subquery fault. -/
-theorem context_quiet : runContext'.Quiet := fun _ _ => ⟨rfl, rfl, rfl⟩
+theorem context_quiet : runContext'.Quiet := fun _ _ => rfl
 
 /-- The productions of the query are one, with the rows of {lean}`selected` and no failure. Proof sketch:
 {name}`Resolved.Query.productions_scan_single` with the one access order of the source, and the kernel for the
@@ -81,7 +81,7 @@ theorem certain : scanQuery.productions runContext' begin.state.database
     Table.accessOrders_single _ _ _ (by decide +kernel)
   have rows : scanQuery.results runContext' (Resolved.sourceRows srcTable) = selected := by decide +kernel
   rw [scanQuery.productions_scan_single runContext' begin.state.database 0 srcTable _ rfl
-    rfl rfl rfl rfl rfl rfl rfl (by decide +kernel) context_quiet src_present single, rows]
+    rfl rfl rfl rfl rfl rfl rfl (by decide +kernel) context_quiet (fun _ _ => ⟨rfl, rfl⟩) src_present single, rows]
 
 /-- The full rows that the INSERT writes for the rows of the query. -/
 def written : List (List Value) :=

@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Ddl.DatabaseDropColumn
 import Belay.Sqlite.Model.Schema.Columns.ReadDefaults
-import Belay.Sqlite.Model.Schema.Dispatch.Subqueries
+import Belay.Sqlite.Model.Schema.Dispatch.NestedDispatch
 import Belay.Sqlite.Model.Shared.Execution.Execution
 
 set_option doc.verso true
@@ -9,17 +9,6 @@ set_option doc.verso true
 runs resolved statements. Resource failures and crashes are outside this model. -/
 
 namespace Belay.Sqlite.Model
-
-/-- A query over a database at a clock value, with the connection counters that it reads and the
-values bound to the parameters and the
-subqueries of its statement: its source rows ({name}`Resolved.Query.source`) and its run over them ({name}`Resolved.Query.run`),
-both in the statement's context ({name}`Resolved.statementContext`); none when a table is
-missing. The optional {lit}`initial` database is the one that the sources of the initial origin read in a
-two-state observation; use none otherwise. -/
-def Resolved.Query.runOn (query : Resolved.Query) (clock : Int) (counters : Counters) (parameters : List Value) (database : Database)
-    (subqueries : List Resolved.Query) (initial : Option Database := none) : Option (Resolved.SourceRows × Resolved.QueryRun) :=
-  let context := Resolved.statementContext clock counters parameters database subqueries initial
-  (query.source context database initial).map fun source => (source, query.run context source.rows)
 
 /-- The effect of a query with its run ({name}`Resolved.Query.runOn`): it changes nothing; it
 fails with {lean}`ExecutionError.datatypeMismatch` when a value of its window is not an integer
@@ -34,6 +23,18 @@ def queryEffect (database : Database) : Option (Resolved.SourceRows × Resolved.
     else if run.fault == .must then .error (.functionError, database)
     else .ok database
   | none => .ok database
+
+/-- The effect of a dispatched SELECT. A definite failure reports its error. A linked success
+or refusal preserves the database. Readiness reports the refusal separately. Without a linked
+answer, use {name}`queryEffect`. -/
+def dispatchedEffect (database : Database) (ran : Option (Resolved.SourceRows × Resolved.QueryRun))
+    :
+    Option Resolved.NestedAnswer → Effect
+  | some .overflow => .error (.integerOverflow, database)
+  | some .function => .error (.functionError, database)
+  | some .mismatch => .error (.datatypeMismatch, database)
+  | some (.rows ..) | some .refused => .ok database
+  | none => queryEffect database ran
 
 /-- The effect of CREATE TABLE, ADD COLUMN, DROP, RENAME, a query or a prepare error, without a position
 (ADR 0006): the database after it, or the error with the database that it keeps, the
@@ -119,7 +120,10 @@ def step (clock : Int) (counters : Counters) (parameters : List Value) (statemen
     else .error (.unmodeled, database)
   | .setting .. => .ok database
   | .prepareError error => .error (.prepare error, database)
-  | .query query subqueries => queryEffect database (query.runOn clock counters parameters database subqueries)
+  | .query query subqueries =>
+    let ran := query.runOn clock counters parameters database subqueries
+    let ctx := Resolved.statementContext clock counters parameters database subqueries
+    dispatchedEffect database ran (query.nestedAnswer subqueries ctx database none ran)
   | .begin | .commit | .rollback | .insert .. | .upsert .. | .insertSelect .. | .update .. | .delete .. =>
     .error (.unmodeled, database)
 

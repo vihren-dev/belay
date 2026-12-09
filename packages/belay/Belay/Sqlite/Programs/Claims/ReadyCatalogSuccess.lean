@@ -34,7 +34,8 @@ theorem Script.outputOn_ready_catalog {script : Script} (query : script.isQuery 
     (limitParameter : selected.limitParameter = none)
     (offsetParameter : selected.offsetParameter = none)
     (noOverflow : selected.overflowOutcome (Resolved.EvalContext.bound parameters)
-      (db.scanAt position) = some false) :
+      (db.scanAt position) = some false)
+    (clean : selected.withoutExpressionSubqueries = true := by rfl) :
     ¬ Fails script db query ∧ (script.outputOn db).any Output.endsRun = false := by
   have covered : selected.coveredWith [] = true := by
     simp [Resolved.Query.coveredWith, single, sources, Resolved.QuerySource.first]; rfl
@@ -45,7 +46,7 @@ theorem Script.outputOn_ready_catalog {script : Script} (query : script.isQuery 
       (Database.source_first_of_catalog schema present sources _) (by simp) noOverflow
   obtain ⟨output, next, others, step, ⟨_, shows⟩, -⟩ :=
     runScriptStep_query_meaning (clock := none) (index := 0) resolvedHere
-      (by simp [statementClock, calm.readsClock]) (calm.firstUnknown _) covered ready.readiness
+      (by simp [statementClock, calm.readsClock]) (calm.firstUnknown _) (fun _ => clean) covered ready.readiness
   obtain ⟨statement', values', one, found⟩ := Script.outputOn_isQuery query db
   rw [isStatement, List.cons.injEq, Prod.mk.injEq] at one
   obtain ⟨⟨rfl, rfl⟩, -⟩ := one

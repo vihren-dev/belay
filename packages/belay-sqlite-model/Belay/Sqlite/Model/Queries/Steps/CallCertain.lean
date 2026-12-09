@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Evaluation.QueryEval
 import Belay.Sqlite.Model.Queries.Evaluation.SumCertain
-import Belay.Sqlite.Model.Certificates.Arrange
+import Belay.Sqlite.Model.Certificates.Certainty
 
 set_option doc.verso true
 
@@ -9,10 +9,8 @@ set_option doc.verso true
 
 These Boolean functions are sufficient tests, for the rows of one group, that each valid choice of
 a reader of one row or of an aggregate call gives the same value (ADR 0035, D2, P4, P5): a true
-result gives one value, and a false result leaves the question open. They are plain functions
-with no law. The certainty tests of the steps ({lit}`CertaintyTest.readerStep`,
-{lit}`callTest`) have these functions as their tests, and their laws are in the files of the
-steps. So a run reads the decisions without the proofs of the steps.
+result gives one value, and a false result leaves the question open. The call and reader laws
+connect these decisions to their bag relations.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -35,19 +33,17 @@ def extremumCertain (cmp : Value → Value → Ordering) (values : List Value) :
     !isLeastOf cmp values value || value == extremum (fun a b => cmp a b == .lt) values
 
 /-- Whether a reader of one row gives one value on the rows {lit}`rows`: the value that
-{lit}`read` gives on each row is the value on the row of the evaluator ({lit}`fallback`). It
-is the test of {lit}`CertaintyTest.readerStep`. -/
+{lit}`read` gives on each row is the value on the row of the evaluator ({lit}`fallback`). -/
 def readerCertain {α β : Type} [BEq β] (fallback : List α → α) (read : α → β) (rows : List α) :
     Bool :=
   rows.all fun row => read row == read (fallback rows)
 
 /-- Whether the items that a call keeps are equal on all rows: {lit}`item` of each row, without
-the items for which {lit}`keep` is false, are equal ({name}`Step.allEqual`). Then each
-arrangement of the rows gives the same list of kept items. It is the test of
-{lit}`arrangedCallTest`. -/
+the items for which {lit}`keep` is false, are equal ({name}`allEqual`). Then each
+arrangement of the rows gives the same list of kept items. -/
 def keptEqual {K : Type} [BEq K] (item : List Value → K) (keep : K → Bool)
     (rows : List (List Value)) : Bool :=
-  Step.allEqual (rows.filterMap fun row => Option.guard keep (item row))
+  allEqual (rows.filterMap fun row => Option.guard keep (item row))
 
 /-- A sufficient test that an aggregate call gives one value on the rows of a group, for each
 valid choice. A false result leaves the question open: for example, {lit}`sum` over the REAL
@@ -62,7 +58,7 @@ for each call:
 - each other call: the items that the call reads are equal on all rows that it reads.
   {lit}`group_concat` skips a NULL operand, and {lit}`json_group_object` skips a NULL label.
 
-It is the test of {lit}`callTest`. -/
+A failed test leaves the permitted values open. -/
 def callCertain (context : EvalContext) : Aggregate → List (List Value) → Bool
   | .countRows => fun _ => true
   | .count _ => fun _ => true

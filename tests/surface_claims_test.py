@@ -42,11 +42,9 @@ def test_no_row_or_some_row_satisfies_a_condition_in_a_subquery(runtime_root: Pa
 
 
 def test_a_where_that_may_fail_has_no_modeled_output(runtime_root: Path, tmp_path: Path) -> None:
-    """`SELECT 1 FROM t WHERE abs(x) = 1` (and the same call in a subquery of `EXISTS`) on a table with the
-    smallest 64-bit integer and the integer 1: SQLite can fail at the call of `abs` on the smallest integer, so
-    the model does not describe the statement. None of `Holds`, `Empty` and `Fails` holds, by `decide +kernel`
-    and by the rule of a SELECT that is not ready (`Run.send_unready`) over every database. The axiom audit
-    shows that no proof is missing."""
+    """Check that the raw ABS query refuses a possibly failing filter and that EXISTS
+    gives a permitted row when every ABS call succeeds on the safe table. The fixture
+    also checks the three claim predicates on the table with the smallest integer."""
     check_module_chain(runtime_root, tmp_path, (("ClaimsMayFail", 2),), timeout=90)
 
 

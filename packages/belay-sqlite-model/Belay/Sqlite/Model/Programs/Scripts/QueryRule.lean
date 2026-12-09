@@ -30,22 +30,9 @@ equation and the read-only frame determine the whole step. Expand the output on 
         | none =>
           let counters := connection.state.counters.view resolved.counterReads
           if query.described value counters parameters db subqueries then
-            match query.runOn value counters parameters db subqueries with
-            | none => .ended "the model gives no result for this query"
-            | some (_, run) =>
-              if run.mismatch then .continued (.error ExecutionError.datatypeMismatch.primaryCode) connection []
-              else if run.overflow then .continued (.error ExecutionError.integerOverflow.primaryCode) connection []
-              else if run.fault == .must then .continued (.error ExecutionError.functionError.primaryCode) connection []
-              else match query.permittedOn value counters parameters db subqueries with
-                | some sample => .continued (.permitted sample) connection []
-                | none => match query.possibleOn value counters parameters db subqueries with
-                  | none => .ended "the model gives no result for this query"
-                  | some candidates =>
-                    match Output.listedResults candidates with
-                    | [] => .ended "the model gives no result for this query"
-                    | [rows] => .continued (.rows rows) connection []
-                    | first :: second :: rest => .continued (.oneOf (first :: second :: rest))
-                      connection []
+            match query.outputOn value counters parameters db subqueries with
+            | .unmodeled reason => .ended reason
+            | out => .continued out connection []
           else .ended unmodeledHere := by
   let fromOutput : Output → RunStep
     | .unmodeled reason => .ended reason
@@ -67,34 +54,14 @@ equation and the read-only frame determine the whole step. Expand the output on 
   cases clocked : statementClock clock index (.query query subqueries) with
   | none => simp [resolvedStepOutput, clocked, fromOutput]
   | some value =>
-    cases known : connection.state.counters.firstUnknown (Resolved.Statement.query query subqueries).counterReads with
+    cases known : connection.state.counters.firstUnknown
+        (Resolved.Statement.query query subqueries).counterReads with
     | some kind => simp [resolvedStepOutput, clocked, known, fromOutput]
     | none =>
       rw [resolvedStepOutput_query_at clock index connection parameters query subqueries clocked known]
       dsimp only
-      generalize connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads = observed
-      cases described : query.described value observed parameters connection.state.database subqueries
+      split
+      · cases query.outputOn value _ parameters connection.state.database subqueries <;> rfl
       · rfl
-      · simp only [ite_true, Resolved.Query.outputOn]
-        cases ran : query.runOn value observed parameters connection.state.database subqueries with
-        | none => rfl
-        | some pair =>
-          obtain ⟨source, run⟩ := pair
-          dsimp only
-          cases mismatch : run.mismatch <;> simp only [Bool.false_eq_true, ite_false, ite_true] <;> try rfl
-          cases overflow : run.overflow <;> simp only [Bool.false_eq_true, ite_false, ite_true] <;> try rfl
-          cases fault : run.fault == .must <;> simp only [Bool.false_eq_true, ite_false, ite_true] <;> try rfl
-          cases permitted : query.permittedOn value observed parameters connection.state.database
-            subqueries with
-          | some sample => rfl
-          | none =>
-            cases possible : query.possibleOn value observed parameters connection.state.database
-              subqueries with
-            | none => rfl
-            | some candidates =>
-              simp only [Output.ofResults]
-              cases sorted : Output.listedResults candidates with
-              | nil => rfl
-              | cons first rest => cases rest <;> rfl
 
 end Belay.Sqlite.Model

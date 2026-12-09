@@ -1,0 +1,45 @@
+{
+  "caller": "claude",
+  "commit": "5a9f53956bef098706d2f3e2e4e247f582d35d22",
+  "date": "2026-12-06T20:18:12+00:00",
+  "exit": 1,
+  "files": [
+    "docs/development/lean-simplification-goal.md",
+    "reviews/20261206T201648Z-ac806096/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261206T201812Z-5a9f5395#1",
+      "line": 164,
+      "path": "docs/development/lean-simplification-goal.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The row says a set operator that keeps one of several rows stays refused, but corpus 60 requires agreement for `nested-union-certain`, where `UNION` keeps one copy of `'a'`. Fix: Limit issue 527 to the documented nested `DISTINCT` case where the parent observes the order, and describe the separate set-operator check for an uncertain representative."
+    }
+  ],
+  "id": "20261206T201812Z-5a9f5395",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

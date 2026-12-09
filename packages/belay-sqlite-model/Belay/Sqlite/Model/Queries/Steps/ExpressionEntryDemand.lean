@@ -1,0 +1,125 @@
+import Belay.Sqlite.Model.Queries.Steps.ExpressionStackDemand
+import Belay.Sqlite.Model.Schema.Dispatch.CorrelatedSubquerySource
+
+set_option doc.verso true
+
+namespace Belay.Sqlite.Model.Resolved
+open Bags
+
+/-- Normalizing the cells in a key a second time gives the same key. An independent
+body always uses the absent key. A dependent body's prefix already has its required width. -/
+theorem ExpressionBody.cells_idem (b : ExpressionBody) (row : List Value) :
+    b.cells ((b.cells row).getD []) = b.cells row := by
+  cases h : b.lowest with
+  | none => simp [cells, h]
+  | some n =>
+    simp only [cells, h, Option.map_some, Option.getD_some, Option.some.injEq]
+    generalize he : outerCells b.query.outer row = xs
+    have len : xs.length = b.query.outer := he ▸ outerCells_length ..
+    simp [outerCells, ← len]
+
+/-- At every result, the first row in group order is a valid scalar pick. An empty
+group contributes no canonical group. A nonempty group contributes a first group
+which contains its first row. -/
+theorem scalarPickValid_head {α : Type} [DecidableEq α] (gs : List (List α)) :
+    scalarPickValid gs gs.flatten.head? := by
+  induction gs with
+  | nil => trivial
+  | cons g gs ih =>
+    cases g with
+    | nil =>
+      simpa [scalarPickValid, Ranked.canon, Ranked.canonGroupOfList, Ranked.allEqual] using ih
+    | cons x xs =>
+      simp only [scalarPickValid, Ranked.canon, List.map_cons, List.flatMap_cons,
+        Ranked.canonGroup_ofList, Ranked.canonGroupOfList, List.flatten_cons,
+        List.cons_append, List.head?_cons]
+      by_cases eq : Ranked.allEqual (x :: xs) = true <;> simp [eq, Bag.mem_ofList]
+
+/-- For every reader and optional body result there is a valid pick that keeps the row
+order. Use the existing head for a scalar and the unit choice for the other readers. -/
+theorem ExpressionReader.exists_keep (k : ExpressionReader) (r : Option NestedResult) :
+    ∃ pick : k.Pick, k.ValidPick pick r ∧
+      expressionInput r (k.first? pick) = expressionInput r none := by
+  cases k with
+  | membership | existence => exact ⟨(), trivial, rfl⟩
+  | scalar =>
+    cases r with
+    | none => exact ⟨none, trivial, rfl⟩
+    | some res =>
+      refine ⟨res.groups.flatten.head?, scalarPickValid_head _, ?_⟩
+      simp only [expressionInput, first?]
+      cases res.groups.flatten <;> simp [selectFirst]
+
+/-- At this stack the entry has a normalized key and each available body run is valid.
+Its pick is valid, including for a missing result. If the read succeeds, it equals the
+specified input on the normalized key. A softened input needs no match. -/
+def ExpressionEntry.Replays {q : Query} {p : ExpressionRoot q} (e : ExpressionEntry p)
+    (ls : List EvalContext) (db : Database) (initial : Option Database)
+    (f : Nat → List Value → SubqueryRun) : Prop :=
+  let b := p.expansion.bodies[e.body]
+  let r := b.run ls db initial e.cells e.inner
+  let input := expressionInput r (b.reader.first? e.pick)
+  e.cells = b.cells (e.cells.getD []) ∧ r.all (·.valid) = true ∧ b.reader.ValidPick e.pick r ∧
+    (input.fault = .none → input = f b.index (e.cells.getD []))
+
+/-- A permitted body at the head of its height stack needs only finitely many lower
+reads to choose an entry for its key. The entry is valid even if the body fails.
+If the body succeeds its rows reproduce the permitted arrangement. Preserve the
+selected clause derivation, realize its row order, then keep the actual first row. -/
+theorem ExpressionRoot.demand_entry {q : Query} (p : ExpressionRoot q) (base : EvalContext)
+    (db : Database) (initial : Option Database) (n : Nat) (ls : List EvalContext)
+    (length : ls.length = n + 1) (f : Nat → List Value → SubqueryRun)
+    (reads : p.PermittedReads db initial ls f) (j : Fin p.expansion.bodies.length)
+    (height : p.expansion.bodies[j].height = n) (row : List Value) :
+    FiniteDemand (fun key (t : ExpressionTable p) =>
+      StackAgreesAt base ls (p.levels base db initial t n) key) fun t =>
+      ∃ e : ExpressionEntry p, e.body = j ∧ e.cells = p.expansion.bodies[j].cells row ∧
+        e.Replays (p.levels base db initial t n) db initial f := by
+  let b := p.expansion.bodies[j]
+  change b.height = n at height
+  have fit : b.height < ls.length := by omega
+  obtain ⟨coherent, choice⟩ := reads.2 b (List.getElem_mem ..) row
+  simp only [Nat.not_le_of_lt fit, ↓reduceIte] at choice
+  obtain ⟨rank, rows, permitted, arranged, value⟩ := choice
+  cases shape : ls with
+  | nil => simp [shape] at fit
+  | cons ctx rest =>
+    have exactDepth : ls.length - (b.height + 1) = 0 := by omega
+    unfold ExpressionBody.meaning at permitted
+    rw [exactDepth, List.drop_zero, shape] at permitted
+    have head := Occurrences.demand_head (q := b.query) (cs := b.children) base db initial
+      (some ((b.cells row).getD [])) ls
+      id (fun _ _ _ h => h) (rank := rank) (by rw [shape]; exact permitted.2)
+    obtain ⟨keys, works⟩ := head
+    refine ⟨keys, fun t same => ?_⟩
+    let stack := p.levels base db initial t n
+    have len : stack.length = n + 1 := p.levels_length ..
+    have sel := works stack (len.trans length.symm) (by rwa [shape])
+    obtain ⟨cert, good⟩ := Occurrences.complete_arrangement _ db initial _ _ sel arranged
+    let run := b.run stack db initial (b.cells row) cert
+    have ran : run = (b.tree.run (stack.headD base) db initial cert
+        (some ((b.cells row).getD [])) (some stack.tail)).head?.join := by
+      unfold run ExpressionBody.run
+      simp only [guard, ↓reduceIte, len, height, Nat.le_refl, Nat.sub_self, List.drop_zero,
+        bind, pure, Pure.pure, Option.bind]
+      cases he : stack with
+      | nil => simp [he] at len
+      | cons => rfl
+    obtain ⟨pick, ok, untouched⟩ := b.reader.exists_keep run
+    refine ⟨⟨j, b.cells row, cert, pick⟩, rfl, rfl, b.cells_idem row |>.symm, ?_, ok, ?_⟩
+    · change run.all (·.valid) = true
+      rw [Option.all_eq_true, ran]
+      exact fun r hr => (good r hr).1
+    · change (expressionInput run _).fault = .none → expressionInput run _ = _
+      rw [untouched, ← coherent _ (b.cells_idem row).symm, value]
+      intro clean
+      cases hr : run with
+      | none => simp [hr, expressionInput] at clean
+      | some r =>
+        rw [hr] at clean
+        have flags : r.hasRanking = true ∧ r.ending = .done := by
+          simpa [expressionInput, Bool.and_eq_true] using clean
+        have out := (good r (ran.symm.trans hr)).2 flags.1
+        simp [expressionInput, selectFirst, out, flags.1, flags.2]
+
+end Belay.Sqlite.Model.Resolved

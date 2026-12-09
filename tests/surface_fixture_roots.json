@@ -80,7 +80,7 @@
     "PlainInsertStepCases", "ControlSendClaims", "InsertWithRulesClaim", "ProgramWriteClaims",
     "ReturningWriteClaims", "SourceWriteClaims", "RowWriteSendClaims", "SchemaSendClaims",
     "ReplacedGeneralSend", "S6ColumnLookups", "S6RulesQuerySites", "SchemaCreateExamples",
-    "SchemaDropExamples", "SchemaScriptReplays", "SchemaStepLaws", "SqlFileProbe"
+    "SubqueryWriteChoices", "SchemaDropExamples", "SchemaScriptReplays", "SchemaStepLaws", "SqlFileProbe"
   ],
   "surfaceSelect": [
     "RowFilterCases", "CompiledSelectCases", "CompiledDeleteCases",
@@ -88,11 +88,12 @@
     "CatalogOutputCases", "ReplacedSubqueryEquivalence", "QuerySendClaims", "S6CheckLabels",
     "SelectAutoCases", "SelectAutomationCore", "SelectAutomationExecution", "SelectAutomationSchema",
     "SelectAutomationSources", "SelectBudgetCases", "SelectCardinalityCases", "SelectCheckCases",
-    "SelectComparisonCases", "SelectCompoundCases", "SelectCompoundSupport", "SelectContextCases",
-    "SelectCounterContextCases", "SelectCountCases", "SelectDerivedCases", "SelectDerivedSupport",
+    "SelectComparisonCases", "SelectCompoundCases", "SelectCompoundInputs", "SelectCompoundSupport", "SelectContextCases",
+    "SelectCounterContextCases", "SelectCountCases", "ExpressionLinkCases", "ExpressionTableCases", "ExpressionFinderCases", "ExpressionDispatchCases", "ExpressionListingCases", "ExpressionWriteCases", "ExpressionMeaningCases", "ExpressionCompleteCases", "ExpressionSharedCompleteCases", "ExpressionRankingCases", "ExpressionReadinessCases", "NestedChoiceCases", "NestedDispatchCases", "NestedReadinessCases", "NestedSumEndings", "SelectDerivedCases", "SelectDerivedDemand", "SelectDerivedJoin",
+    "SelectDerivedOverflow", "SelectDerivedReadiness", "SelectDerivedSupport", "SelectDerivedWindow",
     "SelectDistinctCases", "SelectExecutionRules", "SelectExistenceCases", "SelectExistsCases",
     "SelectExpressionCases", "SelectExtremumCases", "SelectFilterCases", "SelectFunctionFaultCases",
-    "SelectCallChoices", "SelectDecidingRow", "SelectGroupCases", "SelectGroupChoices",
+    "SelectCallChoices", "SelectDecidingRow", "SelectGroupCases", 
     "SelectGroupMeaning", "SelectGroupSupport", "SelectHavingCases", "SelectHavingWitness",
     "SelectInCases",
     "SelectJoinCases", "SelectJoinSupport", "SelectMeaningCases", "SelectNullAggregateCases",

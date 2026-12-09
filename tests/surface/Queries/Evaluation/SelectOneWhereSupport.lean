@@ -43,9 +43,10 @@ theorem tableOne_run (db : Database) (parameters : List Value) (name : Identifie
     (Resolved.Query.sourceAfter_first _ db.raw none _ position _ [] rfl
       (Database.table_of_findTable db.raw _ position table found)) rfl plain
     (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet parameters)
+      (Resolved.EvalContext.bound_certain parameters)
       row expression (by simpa using List.all_eq_true.mp plain expression member))
     (by simp [Resolved.Query.fails, Resolved.Query.simple])
-    (by simp [Resolved.Query.distinctRecordsCertain, Resolved.Query.simple])
+    (by simp [Resolved.Query.distinctRowsCertain, Resolved.Query.simple])
   rw [run]
   refine ⟨rfl, Bool.eq_iff_iff.mpr ?_⟩
   rw [List.isEmpty_iff, Resolved.Query.results_eq_nil_iff_plain _ rfl rfl rfl rfl (by simp [Resolved.Query.simple])]
@@ -53,6 +54,7 @@ theorem tableOne_run (db : Database) (parameters : List Value) (name : Identifie
 
 /-- For every script of one statement with values, database, condition {lit}`c` and subquery:
 when the statement resolves to {lit}`SELECT 1 WHERE c` with the one subquery, the statement is calm,
+dispatch uses the block or a fixed scan or count observation,
 and {lit}`c` has no fault over the row with no cells in the statement context of the values, then
 
 * {name}`Holds` holds exactly when {lit}`c` is true over that row,
@@ -68,13 +70,40 @@ theorem whereOne_claims {script : Script} {isQuery : script.isQuery = true} (sta
     (resolved : resolveStatement runContext (db.raw.connection Env.default.counters).resolveState statement =
       .ok (.query (Resolved.Query.selectOneWhere main) [inner], (db.raw.connection Env.default.counters).resolveState))
     (calm : (Resolved.Statement.query (Resolved.Query.selectOneWhere main) [inner]).Calm)
-    (quiet : (main.evaluate (Resolved.EvalContext.statement parameters db.raw [inner]) []).2 = .none) :
+    (quiet : (main.evaluate (Resolved.EvalContext.statement parameters db.raw [inner]) []).2 =
+      .none)
+    (fixed : (Resolved.Query.selectOneWhere main).readerRoot? [inner]
+      ((db.raw.connection Env.default.counters).queryContext parameters
+        (Resolved.Query.selectOneWhere main) [inner]) = none ∨
+      ([inner].all Resolved.Query.plainScan ||
+        inner.fixedCountRead (!(Resolved.Query.selectOneWhere main).anyReader
+          fun _ r => r != .existence)) = true := by right; rfl) :
     (Holds script db isQuery ↔
         Resolved.truthy (main.eval (Resolved.EvalContext.statement parameters db.raw [inner]) []) = true) ∧
       (Empty script db isQuery ↔
         Resolved.truthy (main.eval (Resolved.EvalContext.statement parameters db.raw [inner]) []) = false) ∧
       ¬ Fails script db isQuery := by
   have one : script.statements.length = 1 := by simp [head]
+  let q := (Resolved.Query.selectOneWhere main)
+  let ctx := ((db.raw.connection Env.default.counters).queryContext parameters
+    (Resolved.Query.selectOneWhere main) [inner])
+  have block : q.usesBlock [inner] = true := by
+    simp [Resolved.Query.usesBlock, calm.subqueries_plain, show q.childIndices = [] by rfl,
+      show q.distinct = none by rfl, q]
+  have branch (ran) : q.nestedAnswer [inner] ctx db.raw none ran = none := by
+    rcases fixed with free | stable
+    · change q.readerRoot? [inner] ctx = none at free
+      simp [Resolved.Query.nestedAnswer, free, Resolved.Query.structuralAnswer,
+        Resolved.Query.linkedAnswer, block, guard, failure, bind, Option.bind]
+    · apply Resolved.Query.nestedAnswer_of_plainScans _ _ _ _ _ _ block
+      · apply Resolved.statementContext_aggregates
+      · exact Bool.and_eq_true_iff.mpr ⟨by
+          change (true && (([inner].all Resolved.Query.plainScan || q.existenceInputs [inner]) ||
+            [inner].all (·.fixedCountRead (!q.anyReader fun _ r => r != .existence)))) = true
+          simp only [Bool.true_and, Bool.or_eq_true, List.all_cons, List.all_nil, Bool.and_true]
+            at stable ⊢
+          exact stable.elim (fun h => Or.inl (Or.inl h)) Or.inr,
+          calm.subqueries_plain⟩
   have rule := fun property => (Run.send_returnsResult_iff_query one db Env.default property).trans
     (Run.query_returnsResult_faultless head one db Env.default (runScriptStep_output_of_resolved resolved) (Resolved.Query.source_none _ _ _ rfl) (by simp)
       calm rfl (Resolved.Query.bindWindow_literal _ _ rfl rfl)
@@ -84,7 +113,7 @@ theorem whereOne_claims {script : Script} {isQuery : script.isQuery = true} (sta
         exact Resolved.Query.selectOneWhere_faultless _ main quiet expression inside)
       (by simp [Resolved.Query.overflowOutcome, Resolved.Query.simple])
       (by simp [Resolved.Query.distinctRecordsCertain, Resolved.Query.simple])
-      (Resolved.Query.permittedOn_of_not_covered rfl) property)
+      (Resolved.Query.permittedOn_of_not_covered rfl (branch _)) property (branch _))
   have holds : Holds script db isQuery ↔
       Resolved.truthy (main.eval (Resolved.EvalContext.statement parameters db.raw [inner]) []) = true :=
     (rule _).trans ((Resolved.Query.forall_possibleResults_ne_nil_plain rfl rfl rfl rfl rfl).trans
@@ -104,7 +133,13 @@ such a run. Proof sketch: the run and the empty run past it have no fault and ce
 theorem withRows_quiet (parameters : List Value) (rows : List (List Value)) :
     ((Resolved.EvalContext.bound parameters).withRuns [{ rows, fault := .none }]).Quiet := by
   intro index row
-  cases index <;> exact ⟨rfl, rfl, rfl⟩
+  cases index <;> rfl
+
+/-- The supplied run and every missing run have both certainty flags set by definition. -/
+theorem withRows_certain (parameters : List Value) (rows : List (List Value)) :
+    ((Resolved.EvalContext.bound parameters).withRuns [{ rows, fault := .none }]).Certain := by
+  intro index row
+  cases index <;> exact ⟨rfl, rfl⟩
 
 #print axioms tableOne_run
 #print axioms whereOne_claims

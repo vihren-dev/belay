@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-04T22:48:52+00:00",
+  "finding": "20261204T224841Z-a0eea4b2#1",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "Part 4 explicitly puts reusable all-NULL aggregate rules in packages/belay. The overflow premise is one of those rules, and the surface registers it for SELECT proofs."
+}

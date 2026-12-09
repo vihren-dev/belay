@@ -1,0 +1,87 @@
+{
+  "caller": "claude",
+  "commit": "5033b471b72ac46450c24e551e85aabee56fac08",
+  "date": "2026-12-04T23:20:26+00:00",
+  "exit": 1,
+  "files": [
+    "docs/development/lean-simplification-goal.md",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/BlockListingDistinct.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/MeaningWindowRules.lean",
+    "plans/20261204-adr35-pre-slice-3.status.md"
+  ],
+  "findings": [
+    {
+      "id": "20261204T232026Z-5033b471#1",
+      "line": 163,
+      "path": "docs/development/lean-simplification-goal.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The milestone says no conformance prediction moved, but the linked status records a local verdict before the Part 1 evaluator changes and says the combined revision’s Nix checks are pending. Fix: Mark conformance on the combined revision as unverified until its Nix verdict is available."
+    },
+    {
+      "id": "20261204T232026Z-5033b471#2",
+      "line": 163,
+      "path": "docs/development/lean-simplification-goal.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The milestone attributes the restored aggregate claims to M08, but the capability table assigns aggregation to M07 and subqueries to M08. Fix: Attribute the aggregate claims to M07 and S04 and the DISTINCT subquery laws to M08."
+    },
+    {
+      "id": "20261204T232026Z-5033b471#3",
+      "line": 163,
+      "path": "docs/development/lean-simplification-goal.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The milestone identifies issue 524 and a date, but the document requires the measured revision so readers can reproduce the counts. Fix: Add the commit ID whose Lean sources produced the recorded totals."
+    },
+    {
+      "id": "20261204T232026Z-5033b471#4",
+      "line": 68,
+      "path": "plans/20261204-adr35-pre-slice-3.status.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The status assigns all four rounds of must findings to D1, D7 and D8, but the first review’s fourth must finding concerns D12’s obsolete combinator tests. Fix: Include D12 in the list of affected decisions."
+    },
+    {
+      "id": "20261204T232026Z-5033b471#5",
+      "line": 80,
+      "path": "plans/20261204-adr35-pre-slice-3.status.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The unqualified statement that a bare column can come from another row of the group obscures the documented model gap in `deciding_row_witness`, where the model permits `'acme'` and SQLite returns `'ACME'` from the row with the unique minimum. Fix: Identify the extra result as one the model admits and state what SQLite returns for this witness."
+    },
+    {
+      "id": "20261204T232026Z-5033b471#6",
+      "line": 108,
+      "path": "plans/20261204-adr35-pre-slice-3.status.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The status calls all 12 surface and model test files changed, but the issue 524 diff changes only six Python test files. Fix: List the files actually run and distinguish the unchanged suites from the six changed files."
+    }
+  ],
+  "id": "20261204T232026Z-5033b471",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

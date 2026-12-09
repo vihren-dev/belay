@@ -32,7 +32,8 @@ the source rows overflows in no valid arrangement of its calls
 fail, and the meaning covers the statement ({name}`Resolved.Query.coveredWith`) or {lit}`bound`
 keeps the same whole records, with their sort values, for {lit}`DISTINCT` in every order
 ({name}`Resolved.Query.distinctRecordsCertain`). For a query that is not an aggregate query, the
-overflow premise holds by {lit}`rfl`. Proof sketch: {name}`Resolved.Query.run_clean_iff` in
+overflow premise holds by {lit}`rfl`. Assume block dispatch.
+Proof sketch: {name}`Resolved.Query.run_clean_iff` in
 the context of the statement, whose values are the given ones
 ({name}`Resolved.statementContext_parameters`), gives the run of the default certificate; the
 readiness check then gives {name}`Resolved.Readiness.noneFails`. -/
@@ -51,7 +52,13 @@ theorem Connection.SelectReady.of_phases {connection : Connection} {value : Int}
     (noMustFail : bound.mustFail (connection.queryContextAt value parameters query subqueries) source.rows = false)
     (noMayFail : bound.mayFail (connection.queryContextAt value parameters query subqueries) source.rows = false)
     (settled : (query.coveredWith subqueries || bound.distinctRecordsCertain
-      (connection.queryContextAt value parameters query subqueries) source.rows) = true) :
+      (connection.queryContextAt value parameters query subqueries) source.rows) = true)
+    (dispatch : query.nestedAnswer subqueries
+      (connection.queryContextAt value parameters query subqueries) connection.state.database none
+      (query.runOn value (connection.state.counters.view
+        (Resolved.Statement.query query subqueries).counterReads) parameters
+          connection.state.database
+        subqueries) = none := by rfl) :
     connection.SelectReady value parameters query subqueries source bound := by
   have bound' : query.bindWindow (connection.queryContextAt value parameters query
     subqueries).parameters = some bound := by simpa using window
@@ -72,7 +79,7 @@ theorem Connection.SelectReady.of_phases {connection : Connection} {value : Int}
     unfold Resolved.Query.overflowOn
     rw [single, bound']
     exact noOverflow
-  refine ⟨known, found, plain, window, ?_, ?_⟩
+  refine ⟨dispatch, known, found, plain, window, ?_, ?_⟩
   unfold Resolved.Query.readiness
   rw [found]
   unfold Resolved.Query.readinessOn Resolved.Query.readinessWith

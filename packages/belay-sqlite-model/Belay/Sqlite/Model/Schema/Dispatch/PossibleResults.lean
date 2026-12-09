@@ -12,17 +12,21 @@ group a bag of rows, and gives every result that a window cuts out of the groups
 
 namespace Belay.Sqlite.Model
 
-/-- Every result that SQLite may give for a statement's query over a database at a clock value
-with the counters and the values bound to the statement's parameters ({name}`Resolved.Query.possibleResults`),
-in the context of its subqueries, as
-{name}`Resolved.Query.runOn` gives its one result, with its window bound to the values
-({name}`Resolved.Query.bindWindow`); none when a table is missing or a value of the window is not
-an integer. The optional {lit}`initial` database is the one that the sources of the initial origin read; use
-none outside a two-state observation. -/
-def Resolved.Query.possibleOn (query : Resolved.Query) (clock : Int) (counters : Counters) (parameters : List Value) (database : Database)
-    (subqueries : List Resolved.Query) (initial : Option Database := none) : Option (List (Bags.Ranked (List Value))) :=
+/-- The listed rankings of a SELECT statement. A linked answer with a list supplies
+its canonical rankings. Other linked answers give no list. For a block
+with source rows and a bound window, use {name}`Resolved.Query.possibleResults`.
+For example, a single literal row has one ranking. Omit the initial database outside a
+two-state observation. -/
+def Resolved.Query.possibleOn (query : Resolved.Query) (clock : Int) (counters : Counters)
+    (parameters : List Value) (database : Database) (subqueries : List Resolved.Query)
+    (initial : Option Database := none) : Option (List (Bags.Ranked (List Value))) :=
   let context := Resolved.statementContext clock counters parameters database subqueries initial
-  (query.source context database initial).bind fun source =>
-    (query.bindWindow parameters).map fun bound => bound.possibleResults context source.rows
+  let ran := query.runOn clock counters parameters database subqueries initial
+  match query.nestedAnswer subqueries context database initial ran with
+  | some (.rows _ (some rankings)) => some rankings
+  | some .refused | some .overflow | some .mismatch | some .function
+  | some (.rows _ none) => none
+  | none => (query.source context database initial).bind fun source =>
+      (query.bindWindow parameters).map fun bound => bound.possibleResults context source.rows
 
 end Belay.Sqlite.Model

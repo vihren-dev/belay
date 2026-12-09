@@ -9,11 +9,14 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
-/-- The context of the subquery evaluation of a calm statement is quiet: the values bound to the
-parameters, with no subquery and no counter. Proof sketch: the context gives no fault and certain
-rows for every index. -/
+/-- For every list of parameters, the bound context gives a faultless run at every index
+and outer row. Its subquery lookup returns the empty run by definition. -/
 theorem Resolved.EvalContext.bound_quiet (parameters : List Value) : (Resolved.EvalContext.bound parameters).Quiet :=
-  fun _ _ => ⟨rfl, rfl, rfl⟩
+  fun _ _ => rfl
+
+/-- Bound parameters preserve the certainty of every empty run. Both flags reduce to true. -/
+theorem Resolved.EvalContext.bound_certain (parameters : List Value) :
+    (Resolved.EvalContext.bound parameters).Certain := fun _ _ => ⟨rfl, rfl⟩
 
 /-- For every position, condition, column expression and names, the expressions of the simple query of the first
 source of a table with that one result column are its condition, if any, and the expression of the column. Proof

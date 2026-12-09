@@ -28,7 +28,8 @@ def isOverflowOutcome (type : Expr) : Bool :=
   | none => false
 
 /-- Close a premise of a rule. The attempts are, in order: evaluation by the kernel of an equation
-whose left side is closed data, the hypotheses, each hint, {lit}`rfl`, {lit}`decide +kernel` for a
+whose left side is closed data, the hypotheses, an arrangement of the canonical result for an
+arrangement premise, each hint, {lit}`rfl`, {lit}`decide +kernel` for a
 premise without variables, {lit}`sql_listed` for a premise without metavariables that a statement
 has no permitted output ({name}`isPermittedOnNone`), the rule of a query without {lit}`SUM`
 ({name}`Model.Resolved.Query.overflowOutcome_of_sumFree`) for a premise without metavariables on
@@ -41,9 +42,12 @@ once ({name}`closesChecked`). The result is {lean}`false`, with no change, when 
 it. -/
 def closeSide (hints : Hints) (goal : MVarId) : TacticM Bool := goal.withContext do
   if ← goal.isAssigned then return true
-  let type ← instantiateMVars (← goal.getType)
+  let type := (← instantiateMVars (← goal.getType)).consumeTypeAnnotations
   if ← closeByEvaluation goal then return true
   if ← closesWith goal (← `(tactic| assumption)) then return true
+  if type.isAppOf ``Model.Bags.Ranked.arrange then
+    if ← closesWith goal (← `(tactic| rw [← Belay.Sqlite.Model.Bags.Ranked.arrange_canon]
+                                          <;> assumption)) then return true
   for hint in hints do
     if ← closesWith goal (← `(tactic| exact $hint)) then return true
   if ← closesChecked goal (← `(tactic| exact rfl)) then return true
@@ -51,7 +55,7 @@ def closeSide (hints : Hints) (goal : MVarId) : TacticM Bool := goal.withContext
     if ← closesWith goal (← `(tactic| decide +kernel)) then return true
   if !type.hasMVar && isPermittedOnNone type then
     if ← closesChecked goal
-        (← `(tactic| sql_listed [Belay.Sqlite.Model.Resolved.Query.listableOn_eq])) then
+        (← `(tactic| sql_listed)) then
       return true
   if !type.hasMVar && isOverflowOutcome type then
     if ← closesChecked goal

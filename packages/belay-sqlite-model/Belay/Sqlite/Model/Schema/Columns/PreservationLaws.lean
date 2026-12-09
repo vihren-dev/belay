@@ -140,7 +140,7 @@ theorem step_extends (clock : Int) (counters : Counters) (parameters : List Valu
     · exact DatabaseExtends.refl database
   | query query subqueries =>
     have same : effectDatabase (step clock counters parameters (.query query subqueries) database) = database := by
-      simp only [step, queryEffect]
+      simp only [step, dispatchedEffect, queryEffect]
       repeat' split
       all_goals rfl
     rw [same]

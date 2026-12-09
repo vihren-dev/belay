@@ -21,10 +21,9 @@ subquery read."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
     "compound_right_to_left": (ROWS,
-        "  compound.rest.foldl (fun (rows, certain) (operator, index) =>\n"
-        "      let right := (context.subqueries index outer).rows\n"
-        "      (operator.combine compound.collations rows right, certain && operator.keepsCertain compound.collations rows right))\n"
-        "    ((context.subqueries compound.first outer).rows, true)\n",
+        "  combinedRows compound.collations (fun index => (context.subqueries index outer).rows)\n"
+        "    (fun op left right _ => op.keepsCertain compound.collations left right)\n"
+        "    compound.rest choices ((context.subqueries compound.first outer).rows, true)\n",
         "  let lefts := compound.first :: compound.rest.map (·.2)\n"
         "  let last := (compound.rest.getLast?.map (·.2)).getD compound.first\n"
         "  ((compound.rest.map (·.1)).zip lefts).foldr (fun (operator, index) (rows, certain) =>\n"
@@ -32,8 +31,8 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
         "      (operator.combine compound.collations left rows, certain && operator.keepsCertain compound.collations left rows))\n"
         "    ((context.subqueries last outer).rows, true)\n"),
     "except_keeps_duplicates": (ROWS,
-        "  | .except, left, right => (distinctRows collations left).filter fun row => !right.any (sameOutput collations row)",
-        "  | .except, left, right => left.filter fun row => !right.any (sameOutput collations row)"),
+        "  | .except, rows =>\n    (distinctRows collations (rows.getD left)).filter fun row =>\n",
+        "  | .except, rows =>\n    (rows.getD left).filter fun row =>\n"),
     "null_unequal_null": (ROWS,
         "    collation.compare a b == .eq\n",
         "    collation.compare a b == .eq && !a.isNull\n"),

@@ -1,5 +1,6 @@
 import Belay.Sqlite.Queries.Automation.SqlSelectRule
 import Belay.Sqlite.Tooling.Counterexamples.SelectCatalogCheck
+import Belay.Sqlite.Tooling.Counterexamples.SelectMeaningResult
 import Belay.Sqlite.Programs.Claims.PermittedReadRule
 import Belay.Sqlite.Programs.Claims.ReadyCatalogRule
 
@@ -22,6 +23,6 @@ the query, which the meaning rules of the other phases read. The rules are tried
 their names, so the catalog rule over the meaning applies only when the rules of listed results do
 not. -/
 attribute [sql_select_rule execution] Sql.check_query_meaning Sql.check_query_ready_catalog
-  Sql.check_query_ready_catalog_sources
+  Sql.check_query_ready_catalog_sources Run.query_returns_ready_catalog
 
 end Belay.Sqlite.Select

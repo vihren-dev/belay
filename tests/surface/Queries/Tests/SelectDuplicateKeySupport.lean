@@ -66,7 +66,7 @@ row with no cells has no fault, and has no rows exactly when {name}`keyGroupsSho
 sketch: {name}`Resolved.Query.subqueryRun_of_faultless` with the scan of the table, then
 {name}`Resolved.Query.results_unordered`, {name}`Resolved.records_aggregate` and
 {name}`Resolved.queryGroups_grouped`; {lit}`HAVING` keeps a group exactly when it has more than one
-row ({name}`SelectGroupCases.countCondition_truthy`). -/
+row ({name}`Belay.Sqlite.countCondition_truthy`). -/
 theorem duplicateKeysOne_run (db : Database) (parameters : List Value) (name : Identifier) (position : Nat)
     (table : CatalogTable) (condition : Option Resolved.Expr) (column : Resolved.Expr) (columnName : String)
     (key : Resolved.Expr) (collation : Collation) (found : db.raw.catalog.findTable name = some (position, table))
@@ -83,14 +83,15 @@ theorem duplicateKeysOne_run (db : Database) (parameters : List Value) (name : I
     (Resolved.Query.sourceAfter_first _ db.raw none _ position _ [] rfl
       (Database.table_of_findTable db.raw _ position table found)) rfl plain
     (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet parameters)
+      (Resolved.EvalContext.bound_certain parameters)
       row expression (by simpa using List.all_eq_true.mp plain expression member))
     (by simp [Resolved.Query.fails, Resolved.Query.duplicateKeys, Resolved.Aggregate.fails])
-    (by simp [Resolved.Query.distinctRecordsCertain, Resolved.Query.duplicateKeys])
+    (by simp [Resolved.Query.distinctRowsCertain, Resolved.Query.duplicateKeys])
   have keeps : ∀ group, (Resolved.Query.duplicateKeys [.first position] condition column columnName key
       collation).keepsGroup (Resolved.EvalContext.bound parameters) group = decide (1 < group.length) := by
     intro group
     show Option.all _ (some (Resolved.Expr.compare .gt none (.aggregateValue 0) (.literal (.integer 1)) .binary)) = _
-    rw [Option.all_some, SelectGroupCases.countCondition_truthy _ _ group.length 1 rfl]
+    rw [Option.all_some, Belay.Sqlite.countCondition_truthy _ _ group.length 1 rfl]
     simp only [decide_eq_decide]
     omega
   rw [run]
@@ -105,7 +106,7 @@ theorem duplicateKeysOne_run (db : Database) (parameters : List Value) (name : I
 {lit}`SELECT 1 WHERE NOT EXISTS (SELECT e FROM t WHERE w GROUP BY k HAVING count(*) > 1)` with values,
 and database with the table {lit}`t` at a position, where {lit}`e`, {lit}`w` and {lit}`k` resolve in the
 scope of the table as for {name}`resolveStatement_selectOne_notExists_duplicateKeys` to a calm condition,
-a calm result column and a calm key under a collation:
+a calm result column and a calm key under a collation, and the body has no expression subquery:
 
 * {name}`Holds` holds exactly when {name}`keyGroupsShort` is true,
 * {name (full := Belay.Sqlite.Empty)}`Empty` holds exactly when it is false, and
@@ -137,7 +138,9 @@ theorem noDuplicateKeys_claims {script : Script} {isQuery : script.isQuery = tru
       { current := some 0, aggregates := [.callStar name] } (.scalar column, columnName, affinity)
       (value.collationIn (tableScope db.raw.catalog reference position table)) term key collation)
     (whereCalm : ∀ expression ∈ whereCondition.toList, expression.Calm) (columnCalm : column.Calm)
-    (keyCalm : key.Calm) :
+    (keyCalm : key.Calm)
+    (leaf : (Resolved.Query.duplicateKeys [.first position] whereCondition column columnName key
+      collation).withoutExpressionSubqueries = true := by rfl) :
     (Holds script db isQuery ↔ keyGroupsShort db parameters position table whereCondition key collation = true) ∧
       (Belay.Sqlite.Empty script db isQuery ↔
         keyGroupsShort db parameters position table whereCondition key collation = false) ∧
@@ -152,6 +155,11 @@ theorem noDuplicateKeys_claims {script : Script} {isQuery : script.isQuery = tru
     (duplicateKeys_calm position _ whereCondition column columnName key collation
       ((Resolved.Expr.calm_not _).2 (Resolved.Expr.calm_exists 0)) whereCalm columnCalm keyCalm)
     (by rw [Resolved.Expr.fault_not, Resolved.Expr.fault_exists, Resolved.EvalContext.statement_one]; exact run.1)
+    (by
+      right
+      change (_ || (Resolved.Query.duplicateKeys _ _ _ _ _ _).fixedCountRead true) = true
+      simp only [Resolved.Query.fixedCountRead, leaf]
+      rfl)
   rw [holds, empty, Resolved.Expr.eval_not, Resolved.truthy_not, Resolved.Expr.eval_exists,
     Resolved.EvalContext.statement_one, run.2]
   refine ⟨?_, ?_, notFails⟩ <;>

@@ -21,7 +21,8 @@ check ({name}`Resolved.Query.readinessWith`) does not refuse it, whose meaning c
 ({name}`Resolved.Query.distinctSettled`), that has no permitted output
 ({name}`Resolved.Query.permittedOn`), and whose one result has a row, the output of its step has
 rows. In plain words: when the model runs the query cleanly and the result is not empty, the
-observation sees rows, whatever the other sources are. Proof sketch: unfold the step; the statement
+observation sees rows, whatever the other sources are. Assume block dispatch.
+Proof sketch: unfold the step; the statement
 reads no clock and no unknown counter, the model describes the run (the check does not refuse), the
 run is no error, so the output is that of the results SQLite may give for the bound query, which has
 rows exactly when its one result has ({name}`Output.hasRows_possibleResults`). -/
@@ -29,6 +30,8 @@ theorem resolvedStepOutput_query_hasRows_of_clean_from (index : Nat) (connection
     (parameters : List Value) (query bound : Resolved.Query) (subqueries : List Resolved.Query) (initial : Database)
     (source : Resolved.SourceRows) (run : Resolved.QueryRun)
     (calm : (Resolved.Statement.query query subqueries).Calm)
+    (branch : query.nestedAnswer subqueries (connection.queryContextFrom parameters query
+      subqueries initial) connection.state.database (some initial) (some (source, run)) = none)
     (found : query.source (connection.queryContextFrom parameters query subqueries initial)
       connection.state.database (some initial) = some source)
     (window : query.bindWindow parameters = some bound)
@@ -53,10 +56,11 @@ theorem resolvedStepOutput_query_hasRows_of_clean_from (index : Nat) (connection
       (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads) parameters
       connection.state.database subqueries (some initial) =
       some (bound.possibleResults (connection.queryContextFrom parameters query subqueries initial) source.rows) := by
-    simp [Resolved.Query.possibleOn, found, window]
+    simp [Resolved.Query.possibleOn, hrun, branch, found, window]
   unfold resolvedStepOutput
   simp only [statementClock, calm.readsClock, Bool.false_eq_true, ite_false, calm.firstUnknown]
-  simp only [SqlState.statementRun, runStatement, hrun, Resolved.Query.readyWith,
+  simp only [SqlState.statementRun, runStatement, Resolved.Query.described, hrun, branch,
+    dispatchedEffect, Resolved.Query.readyWith,
     calm.subqueries_plain,
     calm.firstUnknown, Option.all_some, Bool.true_and, Option.isNone_none]
   have unrefused : (query.coveredWith subqueries || !query.refusesDistinct

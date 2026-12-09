@@ -5888,6 +5888,35 @@
    ],
    "path": "conformance/corpus-v58"
   },
+  "corpus-v59": {
+   "forbidden": [
+    "DISAGREE",
+    "HARNESS_ERROR"
+   ],
+   "mustAgree": [
+    "permitted-distinct-integer-real",
+    "permitted-distinct-limit",
+    "permitted-distinct-nocase",
+    "permitted-distinct-order-by",
+    "permitted-distinct-rtrim",
+    "permitted-distinct-two-columns",
+    "permitted-exists-group-sort",
+    "permitted-group-concat-groups",
+    "permitted-group-concat-table",
+    "permitted-group-grouping-column",
+    "permitted-group-row-min-max",
+    "permitted-having-reads-choice",
+    "permitted-json-group-array",
+    "permitted-json-group-object",
+    "permitted-jsonb-group-array",
+    "permitted-jsonb-group-object",
+    "permitted-limit-zero-aggregate",
+    "permitted-limit-zero-bound",
+    "permitted-min-max-ties",
+    "permitted-sum-always-overflows"
+   ],
+   "path": "conformance/corpus-v59"
+  },
   "corpus-v6": {
    "forbidden": [
     "DISAGREE",
@@ -5936,6 +5965,38 @@
     "update-neighbor"
    ],
    "path": "conformance/corpus-v6"
+  },
+  "corpus-v60": {
+   "forbidden": [
+    "DISAGREE",
+    "HARNESS_ERROR"
+   ],
+   "mustAgree": [
+    "nested-limit-cte",
+    "nested-limit-derived",
+    "nested-limit-view",
+    "nested-ordered-concat",
+    "nested-sum-limit-0",
+    "nested-sum-limit-1",
+    "nested-two-limits-cte",
+    "nested-two-limits-derived",
+    "nested-two-limits-view",
+    "nested-union-certain"
+   ],
+   "path": "conformance/corpus-v60"
+  },
+  "corpus-v61": {
+   "forbidden": [
+    "DISAGREE",
+    "HARNESS_ERROR"
+   ],
+   "mustAgree": [
+    "expression-tie-correlated-in",
+    "expression-tie-correlated-scalar",
+    "expression-tie-in",
+    "expression-tie-scalar"
+   ],
+   "path": "conformance/corpus-v61"
   },
   "corpus-v7": {
    "forbidden": [

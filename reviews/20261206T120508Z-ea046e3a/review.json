@@ -1,0 +1,73 @@
+{
+  "caller": "codex",
+  "commit": "ea046e3af5151c28701ed351619711b655f1a0ab",
+  "date": "2026-12-06T12:05:08+00:00",
+  "exit": 0,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Distinct.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SingleRanking.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/BlockListing.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/CompoundListing.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/NestedCompoundReadiness.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/NestedListing.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/NestedReadinessLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/NestedReadiness.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "reviews/20261206T115843Z-fd83a811/resolution-1-20261206T120404Z.json",
+    "reviews/20261206T115843Z-fd83a811/resolution-2-20261206T120405Z.json",
+    "reviews/20261206T115843Z-fd83a811/review.json",
+    "tests/surface/Queries/Tests/NestedChoiceCases.lean",
+    "tests/surface/Queries/Tests/NestedReadinessCases.lean"
+  ],
+  "findings": [
+    {
+      "id": "20261206T120508Z-ea046e3a#1",
+      "line": 50,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/NestedReadiness.lean",
+      "rule": "R5",
+      "severity": "should",
+      "text": "`CompoundOperator.leftError` matches `op` with a catch-all `_` case for `union`, `intersect` and `except`, so a new operator silently gets the temporary-table rule. Fix: replace `_` with the explicit case `| .union | .intersect | .except`."
+    },
+    {
+      "id": "20261206T120508Z-ea046e3a#2",
+      "line": 61,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/NestedReadiness.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The docstring of `Compound.readEndings` still says that a missing operand leaves the compound uncovered, but the new first branch answers from `twoTermError` even when the right operand has no ending. Fix: state in the docstring that the left-operand test of a two-term compound is tried first and can answer before the operand-count and missing-operand rules."
+    },
+    {
+      "id": "20261206T120508Z-ea046e3a#3",
+      "line": 102,
+      "path": "tests/surface/Queries/Tests/NestedReadinessCases.lean",
+      "rule": "R11",
+      "severity": "should",
+      "text": "The new readiness examples cover only the unordered `UNION ALL` window mismatch and the unordered `UNION` left error, so the ordered-compound branch and the `UNION ALL` left-error branch of `leftError` have no test that fails without them. Fix: add `readiness` examples for an ordered compound with a NULL `LIMIT ?` and for an unordered `UNION ALL` with a valid nonzero limit whose left aggregate overflows."
+    }
+  ],
+  "id": "20261206T120508Z-ea046e3a",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

@@ -1,0 +1,66 @@
+{
+  "caller": "codex",
+  "commit": "aa0f00ce27834a9e3e12721ec62c0cef289066f6",
+  "date": "2026-12-06T21:43:12+00:00",
+  "exit": 0,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/ExpressionGuardLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/ExpressionTableValidity.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "reviews/20261206T213434Z-864fc484/resolution-1-20261206T213913Z.json",
+    "reviews/20261206T213434Z-864fc484/review.json",
+    "tests/model_bag_axioms_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261206T214312Z-aa0f00ce#1",
+      "line": 54,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/ExpressionGuardLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The restatement of `Compound.runOccurrences_of_plain` says the table check \"gives the same compound result for every input and choice\", which reads as a result that does not depend on the input, but the formula says that `Compound.runOccurrences` with `tableReads := true` equals the run with the default flag, for every context, query, compound, enclosing row, child list, certificate and choices. Fix: state that for all these arguments, if each expression of each `ORDER BY` key of the query has `Expr.any Expr.namesSubquery = false`, the run with the table-read flag set equals the run without it, with checked `{name}` references."
+    },
+    {
+      "id": "20261206T214312Z-aa0f00ce#2",
+      "line": 37,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/ExpressionGuardLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The restatement of `Query.runBlockOccurrences_of_plain` says \"the two block policies agree\" and does not name the compared values, which are `Query.runBlockOccurrences` with `tableReads := true` and with the default `false`, for every context, database, initial database, seed, certificate and child thunk. Fix: state that under `Query.withoutExpressionSubqueries` the run with the table-read flag set equals the run without it for all these arguments, with a checked `{name}` reference to `Query.runBlockOccurrences`."
+    },
+    {
+      "id": "20261206T214312Z-aa0f00ce#3",
+      "line": 9,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/ExpressionGuardLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The restatements of `Expr.readsSoftened_of_plain` and `Query.blockReadsSoftened_of_plain` (line 19) say the expression or block \"passes the softened-read test\", which does not say that the test gives `false`; they also use \"without an indexed reader\" for `e.any Expr.namesSubquery = false`, omit the quantifier over the context, and have no checked reference to `Expr.readsSoftened`, `Expr.namesSubquery` or `Query.blockReadsSoftened`. Fix: state that for every context and row (or row list), if no node of the expression satisfies `{name}`Expr.namesSubquery``, then `{name}`Expr.readsSoftened`` (or `{name}`Query.blockReadsSoftened``) is `false`."
+    }
+  ],
+  "id": "20261206T214312Z-aa0f00ce",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

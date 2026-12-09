@@ -86,8 +86,15 @@ The frontend maps these statements, and refuses every other statement as
   NULL. A scalar subquery or `IN` subquery with another number of result columns than
   one is SQLite's `sub-select returns N columns - expected 1`. When rows tie, SQLite's
   plan can choose the first row of a scalar subquery and the rows of an `IN` window, so
-  the model describes the statement only when every permitted order gives the same
-  values. The values of `INSERT`, the `SET` values and the `WHERE` of `UPDATE`, and the
+  a new order-sensitive read of a raw scan can remain unmodeled. A SELECT can give a
+  permitted sample when its linked expression reads succeed. For example, on text values
+  'a' and 'A' under NOCASE, `SELECT (SELECT DISTINCT x FROM t)` can give either spelling.
+  An independent scalar on the one-row seed lists both possible heads of tied literal
+  `UNION ALL` terms. A scalar on one outer table lists a choice for each distinct enclosing key.
+  A correlated `IN` with `LIMIT 1` lists the truth values from both possible windows.
+  An independent cut `IN` on these terms gives the sample in written term order.
+  A certificate can select a different tie order.
+  Repeated reads of one subquery at the same enclosing key share its choice. The values of `INSERT`, the `SET` values and the `WHERE` of `UPDATE`, and the
   `WHERE` of `DELETE` may have subqueries too, which read the database before the write; a
   subquery that reads the written table is a restriction. A subquery in an `ON` condition, a
   `json_each` argument, `RETURNING`, `ON CONFLICT` or a schema statement is
@@ -98,8 +105,11 @@ The frontend maps these statements, and refuses every other statement as
   It may read permitted enclosing-query bindings, but cannot read a sibling FROM source.
   The library primitive `Resolved.Source.subquery index width` reads the complete
   result rows of an indexed query in the statement's context. It supports the existing joins,
-  keeps enclosing-query cells through NULL extension, and refuses a source whose complete
-  row multiset depends on a window's tie order or whose evaluation fails.
+  keeps enclosing-query cells through NULL extension, and reads each linked source at its
+  occurrence. A nested window can select different rows. For example, on 3, 2, 1,
+  `SELECT x FROM (SELECT x FROM t LIMIT 2) ORDER BY x` permits both 1, 2 and 2, 3.
+  A demanded ungrouped SUM can report integer overflow through a direct projection.
+  A zero outer LIMIT skips the source. An uncertain ending can leave the query unmodeled.
 - Ordinary nonrecursive `WITH` definitions use the same query sources. Explicit column
   lists, forward references, repeated uses and nested name shadowing are supported.
   Each use can read its permitted enclosing-query bindings. Unused definitions are not
@@ -174,9 +184,19 @@ that `ORDER BY` names from the row of the group, where the model gives the first
 D5), and `SELECT DISTINCT`, which keeps one row of each set of
 equal rows; when the rows of such a set differ, a query statement of one query block that is
 not compound and has no subquery and no derived source permits each row of the set (ADR 0035,
-D11), and another query statement,
-`INSERT … SELECT`, a subquery, a derived source, a CTE, a view, a term of a compound query and
-a query step of a trigger are not described (ADR 0018, slice 3),
+D11), and a linked SELECT can also permit these choices in a derived source, CTE, view
+or compound term. When a parent reads the order, a newly admitted DISTINCT child must
+have certain retained records. A set operation must have certain visible representatives.
+An unordered window over a set operation must keep a certain bag. A SELECT can also
+list the results of a scalar concatenation. On rows 1 and 2,
+`SELECT (SELECT group_concat(x) FROM t)` lists '1,2' and '2,1'. A filter that rejects
+both strings gives an empty result. An independent scalar on the one-row seed can also
+read a fixed ranking with ties. Each row in its first nonempty group can supply the scalar.
+When the input orders or the product of choices exceeds the listing budget,
+the output gives the permitted sample in scan order.
+If a scalar in WHERE can select overflowing inputs in one order and remove them all in
+another, the model can give an unmodeled output.
+Writes and trigger steps use the existing certainty checks. Other supported functions include
 `json_extract` with one or more paths and the operators `->` and `->>` (slice 6b), `json_type`,
 `json_valid`, `json_array_length` and `json` (slice 6c), and
 `date`, `time`, `datetime`, `julianday`, `unixepoch` and `strftime` with one time value

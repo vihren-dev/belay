@@ -1,16 +1,11 @@
-import Belay.Sqlite.Model.Queries.Steps.OrderStepAgreement
+import Belay.Sqlite.Model.Queries.Steps.BlockCertainty
+
+import Belay.Sqlite.Model.Bags.NDOrder
 
 set_option doc.verso true
 
-/-! Checked examples of the tail of a query block
-({name (full := Belay.Sqlite.Model.Resolved.Query.orderTail)}`Query.orderTail`): DISTINCT under
-NOCASE over {lit}`'a'` and {lit}`'A'` permits each row; LIMIT 1 and OFFSET 1 over a tie permit
-each member of the tie; ORDER BY with a full tie and no LIMIT gives one ranking. Each permitted
-result comes from a valid choice by the law of the tail
-({name (full := Belay.Sqlite.Model.Resolved.Query.orderTail_lawful)}`Query.orderTail_lawful`),
-and the certainty test
-({name (full := Belay.Sqlite.Model.Resolved.Query.orderTailCertainty)}`Query.orderTailCertainty`)
-is false where more than one result is permitted and true on the full tie. -/
+/-! DISTINCT compares visible cells, then ORDER BY partitions records by sort key.
+A window that cuts a tie permits different rows from that tie. -/
 
 namespace Belay.Sqlite.Model.Resolved.OrderStepExamples
 
@@ -29,20 +24,15 @@ def block (distinct : Option (List Collation)) (orderBy : List SortTerm) (offset
   { sources := [], filter := none, aggregate := false, groupBy := [],
     columns := [.scalar (.column 1)], names := ["c"], orderBy, offset, limit, distinct }
 
-/-- The records of a query over source rows with the default certificate: the input of the
-tail. -/
-def found (query : Query) (rows : List (List Value)) : List Record :=
-  records context query (filtered context query rows) {}
-
-/-- For each query, source rows and tail choice that is valid on the records, with the run
-{lit}`run`: the tail permits the ranking that {lit}`run` shows ({name}`Step.Lawful.sound`). -/
-theorem permits (query : Query) (rows : List (List Value))
-    (choice : Option (List Record) × List (List Record)) (run : List (List (List Value)))
-    (valid : query.orderTail.valid (found query rows) choice = true)
-    (runs : query.orderTail.stepWith (found query rows) choice = run) :
-    query.orderTail.meaning (query.orderTail.form (found query rows)) (run.map Bag.ofList) := by
-  have h := query.orderTail_lawful.sound valid
-  rwa [runs] at h
+/-- On any noncompound block, a valid certificate gives a permitted ranking. A list of
+tie groups describes that ranking when their bags are the evaluator's result.
+Proof sketch: apply block soundness and substitute the computed ranking. -/
+private theorem permits (query : Query) (rows : GroupRows) (c : BlockCertificate)
+    (run : List (List (List Value))) (simple : query.compound = none)
+    (valid : c.valid context query rows = true)
+    (actual : query.rankedResults context rows c = run.map Bag.ofList) :
+    query.blockMeaning context (Bag.ofList rows) (run.map Bag.ofList) :=
+  actual ▸ Query.blockMeaning_of_valid simple ((BlockCertificate.valid_iff ..).mp valid)
 
 /-- The rows {lit}`'a'` and {lit}`'A'` in the column 1, equal under NOCASE. -/
 def lettersCase : List (List Value) := [[.integer 1, text "a"], [.integer 1, text "A"]]
@@ -52,18 +42,17 @@ def distinctNocase : Query := block (some [.nocase]) [] 0 none
 
 -- The default choice keeps 'a'; the arrangement 'A', 'a' keeps 'A'. Both are permitted.
 example : distinctNocase.results context lettersCase = [[text "a"]] := by decide +kernel
-example : distinctNocase.orderTail.meaning (distinctNocase.orderTail.form
-    (found distinctNocase lettersCase)) [Bag.ofList [[text "a"]]] :=
-  permits _ _ (none, []) [[[text "a"]]] (by decide +kernel) (by decide +kernel)
-example : distinctNocase.orderTail.meaning (distinctNocase.orderTail.form
-    (found distinctNocase lettersCase)) [Bag.ofList [[text "A"]]] :=
-  permits _ _ (some [([text "A"], []), ([text "a"], [])], []) [[[text "A"]]] (by decide +kernel)
+example : distinctNocase.blockMeaning context (Bag.ofList lettersCase) [Bag.ofList [[text "a"]]] :=
+  permits _ _ {} [[[text "a"]]] rfl (by decide +kernel) (by decide +kernel)
+example : distinctNocase.blockMeaning context (Bag.ofList lettersCase) [Bag.ofList [[text "A"]]] :=
+  permits _ _ { distinct := some [([text "A"], []), ([text "a"], [])] } [[[text "A"]]] rfl
+    (by decide +kernel)
     (by decide +kernel)
 example : distinctNocase.results context lettersCase
     { distinct := some [([text "A"], []), ([text "a"], [])] } = [[text "A"]] := by decide +kernel
 example : BlockCertificate.Valid context distinctNocase lettersCase
     { distinct := some [([text "A"], []), ([text "a"], [])] } := by decide +kernel
-example : distinctNocase.orderTailCertainty.test (found distinctNocase lettersCase) = false := by
+example : distinctNocase.blockCertain context lettersCase = false := by
   decide +kernel
 
 /-- Two rows that tie on the column 0, and a third row after them. -/
@@ -84,27 +73,27 @@ def firstOne : Query := block none byFirst 0 (some 1)
 example : firstOne.results context tied = [[text "x"]] := by decide +kernel
 example : firstOne.results context tied { ties := tieReversed } = [[text "y"]] := by
   decide +kernel
-example : firstOne.orderTail.meaning (firstOne.orderTail.form (found firstOne tied))
+example : firstOne.blockMeaning context (Bag.ofList tied)
     [Bag.ofList [[text "x"]]] :=
-  permits _ _ (none, []) [[[text "x"]]] (by decide +kernel) (by decide +kernel)
-example : firstOne.orderTail.meaning (firstOne.orderTail.form (found firstOne tied))
+  permits _ _ {} [[[text "x"]]] rfl (by decide +kernel) (by decide +kernel)
+example : firstOne.blockMeaning context (Bag.ofList tied)
     [Bag.ofList [[text "y"]]] :=
-  permits _ _ (none, tieReversed) [[[text "y"]]] (by decide +kernel) (by decide +kernel)
-example : firstOne.orderTailCertainty.test (found firstOne tied) = false := by decide +kernel
+  permits _ _ { ties := tieReversed } [[[text "y"]]] rfl (by decide +kernel) (by decide +kernel)
+example : firstOne.blockCertain context tied = false := by decide +kernel
 
 /-- {lit}`SELECT c1 ORDER BY c0 OFFSET 1`. -/
 def skipOne : Query := block none byFirst 1 none
 
 -- OFFSET 1 cuts the tie: either member of the tie comes before 'z'.
 example : skipOne.results context tied = [[text "y"], [text "z"]] := by decide +kernel
-example : skipOne.orderTail.meaning (skipOne.orderTail.form (found skipOne tied))
+example : skipOne.blockMeaning context (Bag.ofList tied)
     [Bag.ofList [[text "y"]], Bag.ofList [[text "z"]]] :=
-  permits _ _ (none, []) [[[text "y"]], [[text "z"]]] (by decide +kernel) (by decide +kernel)
-example : skipOne.orderTail.meaning (skipOne.orderTail.form (found skipOne tied))
+  permits _ _ {} [[[text "y"]], [[text "z"]]] rfl (by decide +kernel) (by decide +kernel)
+example : skipOne.blockMeaning context (Bag.ofList tied)
     [Bag.ofList [[text "x"]], Bag.ofList [[text "z"]]] :=
-  permits _ _ (none, tieReversed) [[[text "x"]], [[text "z"]]] (by decide +kernel)
+  permits _ _ { ties := tieReversed } [[[text "x"]], [[text "z"]]] rfl (by decide +kernel)
     (by decide +kernel)
-example : skipOne.orderTailCertainty.test (found skipOne tied) = false := by decide +kernel
+example : skipOne.blockCertain context tied = false := by decide +kernel
 
 /-- {lit}`SELECT c1 ORDER BY c0` without LIMIT. -/
 def allOrdered : Query := block none byFirst 0 none
@@ -113,13 +102,34 @@ def allOrdered : Query := block none byFirst 0 none
 def fullTie : List (List Value) := [[.integer 1, text "x"], [.integer 1, text "y"]]
 
 -- A full tie without LIMIT gives one ranking: the certainty test is true.
-example : allOrdered.orderTailCertainty.test (found allOrdered fullTie) = true := by
+example : allOrdered.blockCertain context fullTie = true := by
   decide +kernel
-example : ND.Certain (allOrdered.orderTail.meaning
-    (allOrdered.orderTail.form (found allOrdered fullTie))) :=
-  allOrdered.orderTailCertainty.certain allOrdered.orderTail_lawful (by decide +kernel)
--- The reversed arrangement runs to one group with the same rows: the same ranked result.
-example : allOrdered.orderTail.stepWith (found allOrdered fullTie) (none, tieReversed) =
-    [[[text "y"], [text "x"]]] := by decide +kernel
+example : ND.Certain (allOrdered.blockMeaning context (Bag.ofList fullTie)) :=
+  ⟨_, Query.blockCertain_meaning (by decide +kernel)⟩
+
+/-- Reversing the full tie changes the order of the rows within the same ranked result. -/
+example : allOrdered.results context fullTie { ties := tieReversed } =
+    [[text "y"], [text "x"]] := by decide +kernel
+
+/-- DISTINCT sees the visible column under NOCASE. ORDER BY compares the hidden first
+column. OFFSET and LIMIT can therefore cut a tie formed by the chosen representatives. -/
+private def cutDistinct : Query := block (some [.nocase]) byFirst 1 (some 1)
+
+/-- The two spellings have different hidden keys. The uppercase spelling ties with B. -/
+private def hidden : GroupRows :=
+  [[.integer 0, text "a"], [.integer 1, text "A"], [.integer 1, text "B"]]
+
+/-- The default representative sorts before B, so the window takes B. -/
+example : cutDistinct.blockMeaning context (Bag.ofList hidden) [Bag.ofList [[text "B"]]] :=
+  permits _ _ {} [[[text "B"]]] rfl (by decide +kernel) (by decide +kernel)
+
+/-- Choose uppercase A, then place B before it within their tie. The same window takes A. -/
+example : cutDistinct.blockMeaning context (Bag.ofList hidden) [Bag.ofList [[text "A"]]] :=
+  permits _ _
+    { distinct := some [([text "A"], [.integer 1]), ([text "a"], [.integer 0]),
+        ([text "B"], [.integer 1])],
+      ties := [[([text "B"], [.integer 1]), ([text "A"], [.integer 1])]] }
+    [[[text "A"]]] rfl
+    (by decide +kernel) (by decide +kernel)
 
 end Belay.Sqlite.Model.Resolved.OrderStepExamples

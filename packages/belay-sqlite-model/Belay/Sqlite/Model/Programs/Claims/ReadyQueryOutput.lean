@@ -15,27 +15,11 @@ namespace Belay.Sqlite.Model
 
 open Belay.Sqlite.Model.Bags
 
-/-- For each context, query that is not compound and has no derived source, database and initial
-database on which the readiness check ({name}`Resolved.Query.readiness`) gives
-{name}`Resolved.Readiness.noneFails`: the meaning of the query permits the ranked result of the
-run with the default certificate ({name}`Resolved.Query.rankedRunIn`). So the meaning permits at
-least one result. Proof sketch: the default certificate is valid
-({name}`Resolved.BlockCertificate.valid_default`) and does not fail
-({name}`Resolved.Query.certificateFails_of_noneFails`); then soundness
-({name}`Resolved.Query.sound`). -/
-theorem Resolved.Query.meaning_of_noneFails {context : Resolved.EvalContext}
-    {query : Resolved.Query} {database : Database} {initial : Option Database}
-    (simple : query.compound = none) (plain : query.sources.all (!·.source.isSubquery) = true)
-    (ready : query.readiness context database initial = .noneFails) :
-    query.meaning context database initial (query.rankedRunIn context database initial {}) := by
-  have valid : Resolved.BlockCertificate.ValidIn context query database initial {} :=
-    fun source _ => Resolved.BlockCertificate.valid_default _ query source.rows
-  exact Resolved.Query.sound simple plain {} valid
-    (Resolved.Query.certificateFails_of_noneFails ready {} valid)
-
 /-- For each query, clock value, counters, values, database and subqueries such that the meaning
-covers the statement ({name}`Resolved.Query.coveredWith`) and the readiness check in the context
-of the statement ({name}`Resolved.statementContext`) gives {name}`Resolved.Readiness.noneFails`:
+covers the statement ({name}`Resolved.Query.coveredWith`), an empty subquery list implies
+that the root expressions contain no subquery ({name}`Resolved.Query.withoutExpressionSubqueries`),
+and the readiness check in the statement context
+({name}`Resolved.statementContext`) gives {name}`Resolved.Readiness.noneFails`:
 
 * the model describes the statement ({name}`Resolved.Query.described`), and
 * the output of the query ({name}`Resolved.Query.outputOn`) is one of these two:
@@ -50,7 +34,9 @@ window binds ({name}`Resolved.Query.binds_of_run`). Without a sample the query i
 the listing law ({name}`Resolved.Query.mem_possibleResults_iff_meaning`) gives the results. -/
 theorem Resolved.Query.outputOn_of_noneFails {query : Resolved.Query} {clock : Int}
     {counters : Counters} {parameters : List Value} {database : Database}
-    {subqueries : List Resolved.Query} (covered : query.coveredWith subqueries = true)
+    {subqueries : List Resolved.Query}
+    (linked : subqueries = [] → query.withoutExpressionSubqueries = true)
+    (covered : query.coveredWith subqueries = true)
     (ready : query.readiness
       (Resolved.statementContext clock counters parameters database subqueries) database =
         .noneFails) :
@@ -62,11 +48,13 @@ theorem Resolved.Query.outputOn_of_noneFails {query : Resolved.Query} {clock : I
           ∀ result, (∃ listed ∈ results, listed.canon = result) ↔
             ∃ meant, query.meaning
                 (Resolved.statementContext clock counters parameters database subqueries)
-                database none meant ∧ meant.canon = result) := by
+                database none subqueries meant ∧ meant.canon = result) := by
   have coveredParts := covered
   simp only [Resolved.Query.coveredWith, Bool.and_eq_true, List.isEmpty_iff,
     Option.isNone_iff_eq_none] at coveredParts
   obtain ⟨⟨rfl, simple⟩, plain⟩ := coveredParts
+  have fallback (ran) := Resolved.Query.nestedAnswer_nil query
+    (Resolved.statementContext clock counters parameters database []) database none ran rfl
   have readyAgain := ready
   unfold Resolved.Query.readiness at readyAgain
   cases found : query.source (Resolved.statementContext clock counters parameters database [])
@@ -89,10 +77,11 @@ theorem Resolved.Query.outputOn_of_noneFails {query : Resolved.Query} {clock : I
   refine ⟨?_, ?_⟩
   · unfold Resolved.Query.readinessOn at readyAgain
     simp only [Resolved.Query.described, Resolved.Query.readyWith, ran, Option.all_some,
-      Resolved.Query.nestedSubqueries, simple, readyAgain]
+      Resolved.Query.nestedSubqueries, simple, readyAgain, fallback]
     simp [Resolved.subqueriesPlain, covered]
   unfold Resolved.Query.outputOn
   rw [ran]
+  simp only [fallback, dispatchedEffect, queryEffect]
   simp only [mismatch, overflow, fault, Bool.false_eq_true, ↓reduceIte, beq_iff_eq,
     reduceCtorEq]
   cases sampled : query.permittedOn clock counters parameters database [] with
@@ -104,22 +93,24 @@ theorem Resolved.Query.outputOn_of_noneFails {query : Resolved.Query} {clock : I
     cases listed : query.listable
         (Resolved.statementContext clock counters parameters database []) database none
     · unfold Resolved.Query.permittedOn at sampled
-      simp only [covered, ready, listed] at sampled
+      simp only [fallback, covered, ready, listed] at sampled
       simp at sampled
+      cases sampled.symm.trans found
     · rfl
   refine ⟨bound.possibleResults (Resolved.statementContext clock counters parameters database [])
     source.rows, ?_, fun result => ?_⟩
-  · simp only [Resolved.Query.possibleOn, found, Option.bind_some, bound_parameters,
+  · simp only [Resolved.Query.possibleOn, fallback, found, Option.bind_some,
+    bound_parameters,
       Option.map_some]
   constructor
   · rintro ⟨listed, member, rfl⟩
     obtain ⟨meant, meaning, rfl⟩ :=
-      (Resolved.Query.mem_possibleResults_iff_meaning simple plain found bound_found listable
+      (Resolved.Query.mem_possibleResults_iff_meaning (subs := []) simple (by simp [linked rfl]) plain found bound_found listable
         listed).mp member
     exact ⟨meant, meaning, (Ranked.canon_canon meant).symm⟩
   · rintro ⟨meant, meaning, rfl⟩
     refine ⟨meant.canon, ?_, Ranked.canon_canon meant⟩
-    exact (Resolved.Query.mem_possibleResults_iff_meaning simple plain found bound_found listable
+    exact (Resolved.Query.mem_possibleResults_iff_meaning (subs := []) simple (by simp [linked rfl]) plain found bound_found listable
       _).mpr ⟨meant, meaning, rfl⟩
 
 end Belay.Sqlite.Model

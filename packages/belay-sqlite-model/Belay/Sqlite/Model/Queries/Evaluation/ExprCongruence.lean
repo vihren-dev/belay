@@ -7,12 +7,19 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model.Resolved
 
+/-- For either polarity and any affinity and collation, permuting the candidates preserves
+{name}`inValue`. A permutation preserves emptiness and both existential tests. -/
+theorem inValue_perm (a : Option Affinity) (c : Collation) (negated : Bool) (x : Value)
+    {xs ys : List Value} (h : xs.Perm ys) :
+    inValue a c negated x xs = inValue a c negated x ys := by
+  simp only [inValue, h.isEmpty_eq, h.any_eq]
+
 /-- For two contexts and rows, the primitive reads of a node agree as follows.
 Columns read equal cells; parameters read equal bound values; counters read equal optional
 integers; aggregate slots read equal values. Clock keywords and date calls require equal clocks.
 Existence reads equal emptiness flags and faults. Scalar subqueries read equal first cells
-and equal faults after first-row certainty is considered. Membership reads equal first-column
-lists and equal faults after row-set certainty is considered. Other nodes require nothing here;
+and equal faults after first-row certainty is considered. Membership reads permutations of the first-column
+values and equal faults after row-set certainty is considered. Other nodes require nothing here;
 {name}`Expr.any` checks their operands separately. For example, a literal needs no context
 agreement. Use a constant-false mask with {name}`Expr.any` to allow every node. -/
 def Expr.ReadsAgree (first second : EvalContext) (row other : List Value) : Expr → Prop
@@ -33,7 +40,7 @@ def Expr.ReadsAgree (first second : EvalContext) (row other : List Value) : Expr
   | .inQuery _ index .. =>
     let a := first.subqueries index row
     let b := second.subqueries index other
-    a.rows.filterMap List.head? = b.rows.filterMap List.head? ∧
+    (a.rows.filterMap List.head?).Perm (b.rows.filterMap List.head?) ∧
       (if a.rowsCertain then a.fault else .may) = (if b.rowsCertain then b.fault else .may)
   | .literal _ | .compare .. | .and .. | .or .. | .not _ | .isNull .. | .arithmetic ..
   | .cast .. | .coalesce .. | .json .. | .scalar .. | .inList .. => True
@@ -105,7 +112,7 @@ theorem Expr.evaluate_congr (first second : EvalContext) (row other : List Value
     obtain ⟨top, below⟩ := Bool.or_eq_false_iff.mp allowed
     have same := agree (.inQuery operand index affinity collation negated) top
     simp only [Expr.ReadsAgree] at same
-    simp [Expr.evaluate, Expr.givesJson, (ih below).1, same.1, same.2]
+    simp [Expr.evaluate, Expr.givesJson, (ih below).1, inValue_perm _ _ _ _ same.1, same.2]
   case date function arguments ih =>
     obtain ⟨top, below⟩ := Bool.or_eq_false_iff.mp allowed
     have same := agree (.date function arguments) top

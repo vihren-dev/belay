@@ -40,7 +40,8 @@ theorem Query.PlainExcept.results {query : Query} {first later : Nat} {collation
   dsimp only
   rw [stableSort_of_total _ (by simp [shape.orderBy, compareSort])]
   simp [Query.uniqueRecords, shape.compound, shape.orderBy, shape.limit, shape.offset, Query.compoundRecords,
-    Compound.rows, Compound.combined, Function.comp_def]
+    Query.compoundRecord, Compound.combined, combinedRows, CompoundChoices.foldl,
+    compoundOperators, CompoundChoices.sample, Function.comp_def]
 
 /-- For every query of the shape {name}`Query.PlainExcept` and every context in which both terms end done, the
 compound ends done. Proof sketch: the left term runs into a table and ends done, the right term ends done, and

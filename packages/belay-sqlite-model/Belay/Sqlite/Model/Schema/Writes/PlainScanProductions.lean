@@ -14,7 +14,7 @@ orders give equal rows, the production is certain: one production, with no failu
 
 namespace Belay.Sqlite.Model
 
-/-- For every quiet context, query of the first source of a table that is no compound and has no ordering,
+/-- For every quiet context with certain subquery rows, query of the first source of a table that is no compound and has no ordering,
 grouping, aggregation, {lit}`DISTINCT` or window parameter, and no fallible call, database
 that has the table at that position, and choice of streaming: if the condition does not have an
 {lit}`OR` while the table has several access orders (a condition that SQLite may answer with several
@@ -30,7 +30,8 @@ theorem Resolved.Query.productions_scan (context : Resolved.EvalContext) (query 
     (ungrouped : query.groupBy = []) (noAggregate : query.aggregate = false) (noDistinct : query.distinct = none)
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (plain : query.expressions.all (!·.any Resolved.Expr.isFallibleCall) = true)
-    (quiet : context.Quiet) (present : database.table position = some table)
+    (quiet : context.Quiet)
+    (certain : context.Certain) (present : database.table position = some table)
     (noChoice : (query.hasOrCondition && decide ((Table.accessOrders database.catalog position table).length > 1)) = false) :
     query.productions context database streaming =
       some (((Table.accessOrders database.catalog position table).map fun order =>
@@ -50,7 +51,7 @@ theorem Resolved.Query.productions_scan (context : Resolved.EvalContext) (query 
         Resolved.Query.bindWindow_literal context.parameters query limitParameter offsetParameter,
         Resolved.Query.distinctRecordsCertain, noDistinct]
     simp [Resolved.Query.productionOver, Resolved.Query.settledRun_of_settled settled,
-      Resolved.Query.run_quiet context quiet single limitParameter offsetParameter plain
+      Resolved.Query.run_quiet context quiet certain single limitParameter offsetParameter plain
         (by simp [Resolved.Query.fails, noAggregate])]
   rw [ordered]
   simp only [single, present, Option.bind_some, unordered, ungrouped, List.isEmpty_nil,
@@ -67,7 +68,7 @@ theorem Resolved.Query.productions_scan (context : Resolved.EvalContext) (query 
   rw [mapped]
   rfl
 
-/-- For every quiet context, query as in {name}`Resolved.Query.productions_scan`, and database
+/-- For every quiet context with certain subquery rows, query as in {name}`Resolved.Query.productions_scan`, and database
 whose table at that position has one access order, the scan ({name}`Table.accessOrders`), the productions of
 the query ({name}`Resolved.Query.productions`) are exactly one: the rows that the query selects from the table in scan
 order, with no failure. The production is certain. Proof sketch: {name}`Resolved.Query.productions_scan` with
@@ -78,12 +79,13 @@ theorem Resolved.Query.productions_scan_single (context : Resolved.EvalContext) 
     (ungrouped : query.groupBy = []) (noAggregate : query.aggregate = false) (noDistinct : query.distinct = none)
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
     (plain : query.expressions.all (!·.any Resolved.Expr.isFallibleCall) = true) (quiet : context.Quiet)
+    (certain : context.Certain)
     (present : database.table position = some table)
     (oneOrder : Table.accessOrders database.catalog position table = [table.scanRows]) :
     query.productions context database streaming =
       some [{ rows := query.results context (sourceRows table), failure := none }] := by
   rw [query.productions_scan context database position table streaming sources single unordered ungrouped
-    noAggregate noDistinct limitParameter offsetParameter plain quiet present
+    noAggregate noDistinct limitParameter offsetParameter plain quiet certain present
     (by rw [oneOrder]; simp), oneOrder]
   rfl
 

@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Evaluation.GroupRow
 import Belay.Sqlite.Model.Queries.Evaluation.CompoundRows
-import Belay.Sqlite.Model.Certificates.DistinctStep
+import Belay.Sqlite.Model.Certificates.Certainty
 
 set_option doc.verso true
 
@@ -74,14 +74,22 @@ compare equal ({name}`sameOutput`), in order. -/
 def distinctRecords (collations : List Collation) (found : List Record) : List Record :=
   found.foldl (fun kept record => if kept.any (sameOutput collations ·.1 record.1) then kept else kept ++ [record]) []
 
-/-- The records of a compound query for an outer row: each row of its terms
-({name}`Compound.rows`) with the values of its {lit}`ORDER BY` terms, which name result columns.
-An expression key, which resolution does not give a compound, reads the outer row. -/
-def Query.compoundRecords (context : EvalContext) (query : Query) (compound : Compound) (outer : List Value) :
-    List Record :=
-  (compound.rows context outer).map fun row => (row, query.orderBy.map fun term => match term.key with
+/-- A compound output row with fresh sort keys. Output keys read that row. Expression keys,
+which resolution does not give a compound, read the outer row. -/
+def Query.compoundRecord (context : EvalContext) (query : Query) (outer row : List Value) :
+    Record :=
+  (row, query.orderBy.map fun term => match term.key with
     | .output index => row.getD index .null
     | .expression expression => expression.eval context outer)
+
+/-- The records of a compound query for an outer row. Each combined row receives fresh keys
+from {name}`Query.compoundRecord`. Use the default choices for input order. -/
+def Query.compoundRecords (context : EvalContext) (query : Query) (compound : Compound)
+    (outer : List Value)
+    (choices : CompoundChoices (compoundOperators compound.rest) :=
+      CompoundChoices.sample (compoundOperators compound.rest)) :
+    List Record :=
+  (compound.combined context outer choices).1.map (query.compoundRecord context outer)
 
 /-- The records of a query that its sort and window read: {name}`records` of the rows that
 {lit}`WHERE` keeps, with only the first of equal rows for {lit}`SELECT DISTINCT`, in the arrangement
@@ -104,7 +112,7 @@ def sameRecord (collations : List Collation) (first second : Record) : Bool :=
   sameOutput collations first.1 second.1
 
 /-- Whether {lit}`SELECT DISTINCT` keeps the same records in every order in which SQLite may read
-them: the certainty test of the DISTINCT step ({name}`Certificates.Step.classesSingle` under
+them: the certainty test ({name}`Certificates.classesSingle` under
 {name}`sameRecord`) on the records of the rows that {lit}`WHERE` keeps. Two records of one class
 must be the same values, with their sort values, because the kept record brings its sort values
 to ORDER BY. Always {lean}`true` for a query without {lit}`DISTINCT`. -/
@@ -113,11 +121,11 @@ def Query.distinctRecordsCertain (context : EvalContext) (query : Query)
   match query.distinct with
   | none => true
   | some collations =>
-    Certificates.Step.classesSingle (sameRecord collations)
+    Certificates.classesSingle (sameRecord collations)
       (records context query (filtered context query rows))
 
 /-- Whether {lit}`SELECT DISTINCT` keeps the same result rows in every order in which SQLite may
-read them: the certainty test of the DISTINCT step ({name}`Certificates.Step.classesSingle` under
+read them: the certainty test ({name}`Certificates.classesSingle` under
 {name}`sameOutput`) on the result rows of the records of the rows that {lit}`WHERE` keeps. Two rows
 of one class must be the same values; their sort values are not compared. So the kept rows are
 certain as a bag, but their order and their sort values can depend on the plan. Only a reader that
@@ -128,7 +136,7 @@ def Query.distinctRowsCertain (context : EvalContext) (query : Query)
   match query.distinct with
   | none => true
   | some collations =>
-    Certificates.Step.classesSingle (sameOutput collations)
+    Certificates.classesSingle (sameOutput collations)
       ((records context query (filtered context query rows)).map Prod.fst)
 
 /-- The result rows of a query over its source rows ({lit}`Query.source`): the records

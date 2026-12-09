@@ -22,11 +22,9 @@ theorem runStatement_readOnly_effect {statement : Resolved.Statement}
     (∀ reason reached, (runStatement clock counters parameters statement database).effect = .error (reason, reached) →
       reason ≠ .constraintFail ∧ reason ≠ .constraintRollback) := by
   rcases readOnly with ⟨query, subqueries, rfl⟩ | ⟨error, rfl⟩
-  · simp only [runStatement, queryEffect]
-    split
-    · repeat' split
-      all_goals simp
-    · simp
+  · simp only [runStatement, dispatchedEffect, queryEffect]
+    repeat' split
+    all_goals simp
   · simp [runStatement, step]
 
 /-- For every connection, statement that resolves to a query or a prepare error, and step that continues:

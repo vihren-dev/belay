@@ -1,0 +1,93 @@
+{
+  "caller": "codex",
+  "commit": "f439a0f04f6ac3ed7946076465ebb175591f1a6f",
+  "date": "2026-12-06T19:29:27+00:00",
+  "exit": 0,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExprFault.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExpressionLink.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/QueryPlainLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SelectOneSubqueryContext.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/ExpressionLinkLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/CorrelatedSubquerySource.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/ExceptSubqueryRun.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/PlainQueryRules.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/Subqueries.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "reviews/20261206T191234Z-d68f661f/resolution-1-20261206T191313Z.json",
+    "reviews/20261206T191234Z-d68f661f/resolution-2-20261206T191314Z.json",
+    "reviews/20261206T191234Z-d68f661f/review.json",
+    "tests/surface/Queries/Tests/ExpressionLinkCases.lean",
+    "tests/surface/Schema/Tests/SubqueryWriteChoices.lean",
+    "tests/surface_fixture_roots.json",
+    "tests/surface_select_sources_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261206T192927Z-f439a0f0#1",
+      "line": 77,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExpressionLink.lean",
+      "rule": "R1",
+      "severity": "should",
+      "text": "The list of all reader kinds is a literal inside `Query.expandReaders?`, so a new `ExpressionReader` constructor is skipped without a compile error. Fix: define a named `ExpressionReader.all` with a docstring next to the inductive type and use it in `expandReaders?`."
+    },
+    {
+      "id": "20261206T192927Z-f439a0f0#2",
+      "line": 69,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExpressionLink.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The docstring of `Query.expandReaders?` omits two of its checks: a non-compound query must have as many names as columns, and each compound term must have as many names as the compound. Fix: state both conditions in the docstring and say why the linker rejects such a query."
+    },
+    {
+      "id": "20261206T192927Z-f439a0f0#3",
+      "line": 119,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExpressionLink.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The restatement of `ExpressionBody.Checked` says the height \"fits below a read from the statement\" and the cell \"lies inside the supplied prefix\", but the formula says `b.height < subs.length` and `pos < b.query.outer`, and the text has no checked `{name}` references. Fix: write one item for each of the four conjuncts, with the exact bounds and `{name}` references to `Query.expand?` and `ExpressionBody.tree`."
+    },
+    {
+      "id": "20261206T192927Z-f439a0f0#4",
+      "line": 9,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/ExpressionLinkLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The restatement of `Query.expressionExpansion?_of_link` gives only the children and the empty bodies, but the formula also fixes `lowest` to none and `height` to the height of the child forest. Fix: add these two conclusions to the plain-words statement."
+    },
+    {
+      "id": "20261206T192927Z-f439a0f0#5",
+      "line": 46,
+      "path": "tests/surface_select_sources_test.py",
+      "rule": "R15",
+      "severity": "should",
+      "text": "The docstring of `test_expression_subquery_link` lists behaviors but does not name the code that it checks. Fix: name `Query.linkReaders?`, `Query.expandReaders?` and `ExpressionBody.cells` in the docstring."
+    }
+  ],
+  "id": "20261206T192927Z-f439a0f0",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

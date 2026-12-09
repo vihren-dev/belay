@@ -87,11 +87,11 @@ theorem runStatement_backfill_ok (clock : Int) (counters : Counters) (parameters
     | some place =>
       simp only [aliasAt, Option.all_some, decide_eq_true_eq] at aliasBelow
       simp [Table.appendColumns, aliasAt, Nat.ne_of_gt aliasBelow]
-  have quiet : (statementContext clock counters parameters database []).Quiet := fun _ _ => ⟨rfl, rfl, rfl⟩
+  have quiet : (statementContext clock counters parameters database []).Quiet := fun _ _ => rfl
   have noFault : ∀ row, derived.mayFailOn (statementContext clock counters parameters database []) row = false :=
     fun row => by
       unfold Resolved.Expr.mayFailOn
-      rw [Resolved.Expr.fault_of_plain_at _ row (quiet.at row) derived safe]
+      rw [Resolved.Expr.fault_of_plain_at _ row (quiet.at row) (fun _ => ⟨rfl, rfl⟩) derived safe]
       rfl
   simp only [run, runStatement, updateOutcome, present, StatementRun.withKeys, Option.map_none, noMismatch, Bool.false_eq_true,
     ite_false,

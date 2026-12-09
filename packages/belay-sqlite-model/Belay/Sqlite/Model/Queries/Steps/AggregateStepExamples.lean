@@ -1,9 +1,9 @@
-import Belay.Sqlite.Model.Queries.Steps.CallStepTests
+import Belay.Sqlite.Model.Queries.Steps.AggregateChoiceLaws
 
 set_option doc.verso true
 
 /-!
-# Examples of the aggregate steps
+# Permitted values of aggregate calls
 
 The kernel checks four cases. {lit}`group_concat` over two rows permits both orders of the text,
 and its certainty test is false. {lit}`min` under {lit}`NOCASE` over {lit}`'a'` and {lit}`'A'`
@@ -41,49 +41,54 @@ def concat : Aggregate := .groupConcat (.column 0) none
 def minNocase : Aggregate := .min (.column 0) .nocase
 
 /-- {lit}`group_concat` permits {lit}`'a,b'`, the sample. -/
-example : (callStep context concat).meaning (Bag.ofList twoTexts) (.text [97, 44, 98]) :=
-  ((callStep_lawful context concat).meaning_iff twoTexts _).mpr
+example : callMeaning context concat (Bag.ofList twoTexts) (.text [97, 44, 98]) :=
+  (callMeaning_iff context twoTexts concat _).mpr
     ⟨{}, by decide +kernel, by decide +kernel⟩
 
 /-- {lit}`group_concat` also permits {lit}`'b,a'`, with the arrangement of the rows in the other
 order. -/
-example : (callStep context concat).meaning (Bag.ofList twoTexts) (.text [98, 44, 97]) :=
-  ((callStep_lawful context concat).meaning_iff twoTexts _).mpr
+example : callMeaning context concat (Bag.ofList twoTexts) (.text [98, 44, 97]) :=
+  (callMeaning_iff context twoTexts concat _).mpr
     ⟨{ rows := some [[lowerB], [lowerA]] }, by decide +kernel, by decide +kernel⟩
 
 /-- The certainty test of {lit}`group_concat` is false on the two rows. -/
-example : (callTest context concat).test twoTexts = false := by decide +kernel
+example : callCertain context concat twoTexts = false := by decide +kernel
 
 /-- {lit}`min` under {lit}`NOCASE` permits {lit}`'a'`, the sample: the first least value. -/
-example : (callStep context minNocase).meaning (Bag.ofList twoCases) lowerA ∧
+example : callMeaning context minNocase (Bag.ofList twoCases) lowerA ∧
     minNocase.eval context twoCases = lowerA :=
-  ⟨((callStep_lawful context minNocase).meaning_iff twoCases _).mpr
+  ⟨(callMeaning_iff context twoCases minNocase _).mpr
     ⟨{}, by decide +kernel, by decide +kernel⟩, by decide +kernel⟩
 
 /-- {lit}`min` under {lit}`NOCASE` also permits {lit}`'A'`, which compares equal to {lit}`'a'`,
 with the member as the choice. -/
-example : (callStep context minNocase).meaning (Bag.ofList twoCases) upperA :=
-  ((callStep_lawful context minNocase).meaning_iff twoCases _).mpr
+example : callMeaning context minNocase (Bag.ofList twoCases) upperA :=
+  (callMeaning_iff context twoCases minNocase _).mpr
     ⟨{ member := some upperA }, by decide +kernel, by decide +kernel⟩
 
 /-- {lit}`'b'` is not a valid member: it is not a least value. -/
-example : (callStep context minNocase).valid twoTexts { member := some lowerB } = false := by
+example : CallChoice.valid context twoTexts minNocase { member := some lowerB } = false := by
   decide +kernel
 
 /-- A member is not a valid choice of {lit}`count(*)`: only {lit}`min` and {lit}`max` have an
 extremum class. -/
-example : (callStep context .countRows).valid twoTexts { member := some (.integer 2) } = false := by
+example : CallChoice.valid context twoTexts .countRows { member := some (.integer 2) } = false := by
   decide +kernel
 
 /-- The certainty test of {lit}`min` under {lit}`NOCASE` is false on {lit}`'a'` and {lit}`'A'`,
 and true on {lit}`'a'` and {lit}`'b'`. -/
-example : (callTest context minNocase).test twoCases = false ∧
-    (callTest context minNocase).test twoTexts = true := by decide +kernel
+example : callCertain context minNocase twoCases = false ∧
+    callCertain context minNocase twoTexts = true := by decide +kernel
 
 /-- {lit}`count(x)` is certain: its meaning on the two rows permits only the value 2. -/
-example : (callStep context (.count (.column 0))).meaning (Bag.ofList twoTexts) =
+example : callMeaning context (.count (.column 0)) (Bag.ofList twoTexts) =
     pure (.integer 2) := by
-  rw [callStep_meaning_of_test context _ (callTest_count context (.column 0) twoTexts).1]
-  exact congrArg pure (by decide +kernel)
+  apply ND.ext
+  intro v
+  constructor
+  · intro h
+    exact eq_of_callMeaning_of_certain context twoTexts (.count (.column 0)) rfl h
+  · rintro rfl
+    exact (callMeaning_iff ..).mpr ⟨{}, rfl, by decide +kernel⟩
 
 end Belay.Sqlite.Model.AggregateStepExamples

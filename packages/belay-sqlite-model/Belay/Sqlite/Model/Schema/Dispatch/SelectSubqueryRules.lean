@@ -70,7 +70,7 @@ are false there, and {name}`Query.distinctRowsCertain` holds. Then {name}`Query.
 
 Proof sketch: binding preserves the query shape. Apply {name}`Query.settledRun_single` with
 the row test and simplify the source and run faults. -/
-theorem Query.subqueryRun_of_certainRows (context : EvalContext) (database : Database)
+theorem Query.subqueryRun_clean (context : EvalContext) (database : Database)
     (outer : List Value) (initial : Option Database) {query bound : Query} {source : SourceRows}
     (single : query.compound = none)
     (found : query.sourceAfter context outer database initial = some source)
@@ -100,53 +100,37 @@ theorem Query.subqueryRun_of_certainRows (context : EvalContext) (database : Dat
     noMayFail, distinct, clean]
   simp [Fault.join, Fault.soften]
 
-/-- Under the source, window and failure premises of {name}`Query.subqueryRun_of_certainRows`,
-if {name}`Query.distinctRecordsCertain` holds, the subquery gives the bound query's result
-rows and ends done without a fault. Its first-row, first-column and complete-row flags equal
-the corresponding window tests. Proof sketch: {name}`Query.distinctRowsCertain_of_records`
-gives the row premise, and record certainty discharges each flag's extra condition. -/
-theorem Query.subqueryRun_clean (context : EvalContext) (database : Database) (outer : List Value)
-    (initial : Option Database) {query bound : Query} {source : SourceRows}
-    (single : query.compound = none)
-    (found : query.sourceAfter context outer database initial = some source)
-    (clean : source.fault = .none)
-    (window : query.bindWindow context.parameters = some bound)
-    (noOverflow : bound.fails context source.rows = false)
-    (noMustFail : bound.mustFail context source.rows = false)
-    (noMayFail : bound.mayFail context source.rows = false)
-    (distinct : bound.distinctRecordsCertain context source.rows = true) :
-    query.subqueryRun context database outer initial =
-      { rows := bound.results context source.rows, fault := .none,
-        firstCertain := bound.windowCertain context source.rows (some (min 1 (bound.limit.getD 1))),
-        rowsCertain := bound.windowCertain context source.rows bound.limit,
-        sourceCertain := bound.windowCertain context source.rows bound.limit true, ending := .done } := by
-  simpa [distinct] using Query.subqueryRun_of_certainRows context database outer initial
-    single found clean window noOverflow noMustFail noMayFail
-    (Query.distinctRowsCertain_of_records distinct)
-
-/-- Faultless subquery rule: {name}`Query.subqueryRun_clean` for a query without a window
+/-- Apply {name}`Query.subqueryRun_clean` to a noncompound query without a window
 parameter and without a fallible call, whose expressions have no fault over the empty row and
 over each source row: for every context, database, outer row and optional initial database, under
-the premises on the source rows, the overflow and {lit}`DISTINCT`, the run of the query as a
+a faultless source, no overflow and {name}`Query.distinctRowsCertain`, the run of the query as a
 subquery for the outer row has the result rows of the query over the source rows, no fault, and
 ends done, with the certainty flags of {name}`Query.subqueryRun_clean` for the query itself.
+The first row and derived source require record certainty or a zero limit. The first-column
+window also admits an unlimited window with zero offset. Each flag requires its window test.
 Proof sketch: the window binds to the query ({name}`Query.bindWindow_literal`), and expressions
 without a fault give no failure ({name}`Query.mustFail_of_faultless`,
 {name}`Query.mayFail_of_faultless`). -/
-theorem Query.subqueryRun_of_faultless (context : EvalContext) (database : Database) (outer : List Value)
-    (initial : Option Database) {query : Query} {source : SourceRows} (single : query.compound = none)
+theorem Query.subqueryRun_of_faultless (context : EvalContext) (database : Database)
+    (outer : List Value) (initial : Option Database) {query : Query} {source : SourceRows}
+    (single : query.compound = none)
     (limitParameter : query.limitParameter = none) (offsetParameter : query.offsetParameter = none)
-    (found : query.sourceAfter context outer database initial = some source) (clean : source.fault = .none)
+    (found : query.sourceAfter context outer database initial = some source)
+    (clean : source.fault = .none)
     (plain : query.expressions.all (!·.any Expr.isFallibleCall) = true)
     (faultless : ∀ row ∈ [] :: source.rows, ∀ expression ∈ query.expressions,
       (expression.evaluate context row).2 = .none)
     (noOverflow : query.fails context source.rows = false)
-    (distinct : query.distinctRecordsCertain context source.rows = true) :
+    (distinct : query.distinctRowsCertain context source.rows = true) :
+    let kept := query.limit == some 0 || query.distinctRecordsCertain context source.rows
     query.subqueryRun context database outer initial =
       { rows := query.results context source.rows, fault := .none,
-        firstCertain := query.windowCertain context source.rows (some (min 1 (query.limit.getD 1))),
-        rowsCertain := query.windowCertain context source.rows query.limit,
-        sourceCertain := query.windowCertain context source.rows query.limit true, ending := .done } :=
+        firstCertain := query.windowCertain context source.rows
+          (some (min 1 (query.limit.getD 1))) && kept,
+        rowsCertain := query.windowCertain context source.rows query.limit &&
+          (kept || query.limit.isNone && query.offset == 0),
+        sourceCertain := query.windowCertain context source.rows query.limit true && kept,
+        ending := .done } :=
   Query.subqueryRun_clean context database outer initial single found clean
     (Query.bindWindow_literal context.parameters query limitParameter offsetParameter) noOverflow
     (Query.mustFail_of_faultless context query source.rows faultless)

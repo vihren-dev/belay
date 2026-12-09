@@ -68,7 +68,8 @@ value, if
 
 * the statement resolves to the query on the connection, the clock of the statement at the index
   is the clock value ({name}`statementClock`), and the statement reads no unknown counter,
-* the meaning covers the statement ({name}`Resolved.Query.coveredWith`), and
+* the meaning covers the statement ({name}`Resolved.Query.coveredWith`),
+* an empty subquery list implies that the root expressions contain no subquery, and
 * the readiness check of the query in the context of the statement
   ({name}`Connection.queryContextAt`) gives {name}`Resolved.Readiness.noneFails`,
 
@@ -93,6 +94,7 @@ theorem runScriptStep_query_meaning {context : ResolveContext} {clock : Option C
     (clocked : statementClock clock index (.query query subqueries) = some value)
     (known : connection.state.counters.firstUnknown
       (Resolved.Statement.query query subqueries).counterReads = none)
+    (linked : subqueries = [] → query.withoutExpressionSubqueries = true)
     (covered : query.coveredWith subqueries = true)
     (ready : query.readiness (connection.queryContextAt value parameters query subqueries)
       connection.state.database = .noneFails) :
@@ -103,12 +105,12 @@ theorem runScriptStep_query_meaning {context : ResolveContext} {clock : Option C
         ∀ result, ((output = .rows result ∨ ∃ choices, output = .oneOf choices ∧ result ∈ choices) ∨
             runScriptPermits context clock index connection statement parameters result) ↔
           ∃ meant, query.meaning (connection.queryContextAt value parameters query subqueries)
-            connection.state.database none meant ∧ meant.canon = result := by
+            connection.state.database none subqueries meant ∧ meant.canon = result := by
   have shown := runScriptStep_output_of_resolved (clock := clock) (index := index)
     (parameters := parameters) resolved
   rw [resolvedStepOutput_query_at clock index connection parameters query subqueries clocked
     known] at shown
-  obtain ⟨described, forms⟩ := Resolved.Query.outputOn_of_noneFails covered ready
+  obtain ⟨described, forms⟩ := Resolved.Query.outputOn_of_noneFails linked covered ready
   simp only [described, ↓reduceIte] at shown
   generalize step : runScriptStep context clock index connection statement parameters = ran
     at shown
@@ -129,10 +131,15 @@ theorem runScriptStep_query_meaning {context : ResolveContext} {clock : Option C
     have coveredParts := covered
     simp only [Resolved.Query.coveredWith, Bool.and_eq_true, Option.isNone_iff_eq_none]
       at coveredParts
-    obtain ⟨⟨_, simple⟩, plain⟩ := coveredParts
+    obtain ⟨⟨empty, simple⟩, plain⟩ := coveredParts
+    have clean : (query :: subqueries).all Resolved.Query.withoutExpressionSubqueries = true := by
+      cases List.isEmpty_iff.mp empty
+      simp [linked rfl]
     have filled : results ≠ [] := by
+      obtain ⟨_, _, meaning⟩ := Resolved.Query.meaning_of_noneFails simple plain clean ready
+        (by cases List.isEmpty_iff.mp empty; rfl)
       obtain ⟨listed, member, _⟩ := (admits _).mpr
-        ⟨_, Resolved.Query.meaning_of_noneFails simple plain ready, rfl⟩
+        ⟨_, meaning, rfl⟩
       exact List.ne_nil_of_mem member
     obtain ⟨⟨first, shape⟩, listedIff⟩ := Output.ofResults_of_ne_nil filled
     obtain ⟨next, others, rfl⟩ := continues _ shown (fun reason => by

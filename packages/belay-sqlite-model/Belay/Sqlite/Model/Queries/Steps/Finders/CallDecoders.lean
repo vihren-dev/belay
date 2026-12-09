@@ -10,7 +10,7 @@ The value of {lit}`group_concat`, {lit}`string_agg`, {lit}`json_group_array` and
 adds a piece, and each piece but the first comes after a separator (ADR 0035, D7; the
 membership-check record, 2a). {lit}`Aggregate.decodeArrangement` reads an arrangement of the rows
 from such a value. A decoder has no law, and no theorem reads it: the Level 1 check
-({lit}`Query.checkOn`, {lit}`Query.check`) checks each certificate that it helps to make. So an
+({lit}`Query.checkOn`, {lit}`LinkedRoot.check`) checks each certificate that it helps to make. So an
 error here can lose a certificate, and it cannot make a result permitted that is not.
 The value of {lit}`jsonb_group_array` and {lit}`jsonb_group_object` is the JSONB of such a text;
 the decoder reads the text back from the JSONB ({lit}`Json.readBlob`, {lit}`Json.renderNode`).

@@ -1,0 +1,60 @@
+{
+  "caller": "codex",
+  "commit": "17e40afa6987bbe6040ccf4f89251754f0c78caf",
+  "date": "2026-12-07T01:48:38+00:00",
+  "exit": 0,
+  "files": [
+    "build-support/tests.nix",
+    "conformance/authored_expression_results.py",
+    "conformance/corpus-v61/manifest.json",
+    "conformance/corpus-v61/shards/0000.jsonl.gz",
+    "conformance/expression_result_evidence.py",
+    "integrity/judge.lock.json",
+    "judge/claims.json",
+    "tests/conformance_grouping_corpus_writers_test.py",
+    "tests/conformance_nested_results_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261207T014838Z-17e40afa#1",
+      "line": 38,
+      "path": "tests/conformance_nested_results_test.py",
+      "rule": "R15",
+      "severity": "should",
+      "text": "The docstring of `test_expression_verdict` names only \"the subject\", and the module docstring on line 1 still covers only nested SELECT dispatch, so no text says which code of this repository the new test checks. Fix: name the checked code (the model's admission of tied scalar and IN subquery reads over literal `UNION ALL` terms) in the test docstring and extend the module docstring to the expression cases."
+    },
+    {
+      "id": "20261207T014838Z-17e40afa#2",
+      "line": 39,
+      "path": "tests/conformance_nested_results_test.py",
+      "rule": "R1",
+      "severity": "should",
+      "text": "The corpus part name `\"expression-results\"` is a literal in the test, repeated from `conformance/authored_expression_results.py:29` and `conformance/expression_result_evidence.py:11`, so the test can build records for a different part than the published corpus. Fix: define the part name once with a docstring (or read `expression_result_evidence.CORPUS.part`) and use it in all three places."
+    }
+  ],
+  "id": "20261207T014838Z-17e40afa",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

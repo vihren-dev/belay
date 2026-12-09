@@ -11,6 +11,13 @@ pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_
               pytest.mark.timeout(180)]
 
 
+DERIVED_SUPPORT = (
+    ("SelectDerivedDemand", 0), ("SelectDerivedJoin", 0), ("SelectDerivedOverflow", 0),
+    ("SelectDerivedReadiness", 0), ("SelectDerivedSupport", 3),
+)
+"""The linked readiness proof and the result rule for the A17 projection."""
+
+
 def test_join_cases(runtime_root: Path, tmp_path: Path) -> None:
     """Acceptance cases A05 and A06 through the join rules (`joinRows_inner`, `joinRows_left`,
     `joinRows_right`, `joinRows_full`, `joinRows_inner_length_of_unique`), the two-table source rule and
@@ -36,6 +43,44 @@ def test_subquery_cases(runtime_root: Path, tmp_path: Path) -> None:
                        ("SelectInCases", 4), ("SelectScalarCases", 2)), timeout=120)
 
 
+def test_expression_subquery_link(runtime_root: Path, tmp_path: Path) -> None:
+    """Check Query.linkReaders?, Query.expandReaders? and ExpressionBody.cells on shared reads,
+    correlated keys and the resolution boundaries that protect the evaluator."""
+    check_module_chain(runtime_root, tmp_path, (("ExpressionLinkCases", 0),))
+
+
+def test_expression_subquery_table(runtime_root: Path, tmp_path: Path) -> None:
+    """Check ExpressionRoot.run, ExpressionRoot.Valid and ExpressionRoot.withTable on shared choices,
+    depth boundaries and softened faults. Check scalarPickValid and selectFirst on ties.
+    Check ExpressionRoot.sound and check_sound on scalar, membership and existence readers.
+    Check Query.linkReaders? and ExpressionRoot.meaning when a deciding scalar cannot bind LIMIT."""
+    check_module_chain(runtime_root, tmp_path, (("ExpressionTableCases", 0), ("ExpressionRankingCases", 0),
+                      ("ExpressionMeaningCases", 1)))
+
+
+def test_expression_finder(runtime_root: Path, tmp_path: Path) -> None:
+    """Check ExpressionRoot.findCertificate on scalar ties, cut membership and shared keys."""
+    check_module_chain(runtime_root, tmp_path, (("ExpressionFinderCases", 0),))
+
+
+def test_expression_dispatch(runtime_root: Path, tmp_path: Path) -> None:
+    """Check SELECT dispatch, initial-table agreement and certificates for expression reads."""
+    check_module_chain(runtime_root, tmp_path,
+                       (("ExpressionDispatchCases", 0), ("ExpressionListingCases", 0)))
+
+
+def test_expression_writes(runtime_root: Path, tmp_path: Path) -> None:
+    """Check Database.run on INSERT, UPDATE and DELETE with fixed and varying subqueries.
+    Check the returned Output and the target rows on the resulting connection."""
+    check_module_chain(runtime_root, tmp_path, (("ExpressionWriteCases", 0),))
+
+
+def test_expression_readiness(runtime_root: Path, tmp_path: Path) -> None:
+    """Check all-row expression readiness on correlated leaves, fixed cells and skipped failures.
+    Check that a successful sample over a mixed sum cannot establish a definite ending."""
+    check_module_chain(runtime_root, tmp_path, (("ExpressionReadinessCases", 0),))
+
+
 def test_compound_cases(runtime_root: Path, tmp_path: Path) -> None:
     """Acceptance case A16 through the compound rules (`Compound.ending_done`, `SelectReady.of_compound`,
     `perm_of_mem_possibleResults_compound`, the membership rules of UNION, INTERSECT and EXCEPT) and the
@@ -46,7 +91,8 @@ def test_compound_cases(runtime_root: Path, tmp_path: Path) -> None:
     NULL with a single read. Other checks cover representation ties, signed zero, NaNs and
     byte prefixes. Every proof has only logical axioms."""
     check_module_chain(runtime_root, tmp_path, (("SelectGroupSupport", 0), ("SelectJoinSupport", 0),
-                       ("SelectJoinCases", 3), ("SelectCompoundSupport", 4), ("SelectCompoundCases", 5)),
+                       ("SelectJoinCases", 3), ("SelectCompoundInputs", 2),
+                       ("SelectCompoundSupport", 2), ("SelectCompoundCases", 5)),
                        timeout=120)
 
 
@@ -56,9 +102,13 @@ def test_derived_cases(runtime_root: Path, tmp_path: Path) -> None:
     catalog, a derived table, a common table expression and a view over the big orders return the
     `customer_id` of each big order, through one rule for the inner query. The instances show a derived
     column that is NULL although its source column is NOT NULL, and a derived table with LIMIT 1 and no
-    ORDER BY, for which the model describes no result. Every proof has only logical axioms."""
+    ORDER BY, whose permitted results include each stored customer ID. The linked certificate check verifies
+    the LIMIT and group_concat choices against the stored scan order. The readiness examples
+    check the endings when each valid order succeeds, overflows or changes operand demand."""
     check_module_chain(runtime_root, tmp_path, (("SelectGroupSupport", 0), ("SelectJoinSupport", 0),
-                       ("SelectJoinCases", 3), ("SelectDerivedSupport", 3), ("SelectDerivedCases", 4)),
+                       ("SelectJoinCases", 3), *DERIVED_SUPPORT, ("SelectDerivedCases", 4),
+                       ("NestedChoiceCases", 0), ("SelectDerivedWindow", 0), ("NestedDispatchCases", 0),
+                       ("NestedSumEndings", 0), ("NestedReadinessCases", 0)),
                        timeout=120)
 
 
@@ -71,7 +121,7 @@ def test_source_cases(runtime_root: Path, tmp_path: Path) -> None:
     show `count(*)` without FROM, which counts the one row with no cells. Every proof has only logical
     axioms."""
     check_module_chain(runtime_root, tmp_path, (("SelectGroupSupport", 0), ("SelectJoinSupport", 0),
-                       ("SelectJoinCases", 3), ("SelectDerivedSupport", 3), ("SelectSourceCases", 4)),
+                       ("SelectJoinCases", 3), *DERIVED_SUPPORT, ("SelectSourceCases", 4)),
                        timeout=120)
 
 
@@ -93,7 +143,7 @@ def context_imports(runtime_root: Path, tmp_path_factory: pytest.TempPathFactory
     directory = tmp_path_factory.mktemp("select-context")
     check_module_chain(runtime_root, directory, (
         ("SelectGroupSupport", 0), ("SelectJoinSupport", 0), ("SelectJoinCases", 3),
-        ("SelectDerivedSupport", 3), ("SelectContextCases", 4)), timeout=120)
+        *DERIVED_SUPPORT, ("SelectContextCases", 4)), timeout=120)
     return directory
 
 
@@ -121,12 +171,9 @@ def test_delete_and_function_cases(
 
 
 def test_function_fault_cases(runtime_root: Path, tmp_path: Path) -> None:
-    """Cases B01 and B05 without a table through the must-fail rule (`Run.send_mustFail`,
-    `resolvedStepOutput_select_mustFail`) and the phase rule of a quiet statement
-    (`SelectReady.of_phases`, `queryContext_of_quiet`): over every database, `SELECT abs(1)` returns the one
-    row 1, `SELECT abs(-9223372036854775808)` returns no result and the error of a failing function, and
-    `WHERE 0` skips that call and makes the result empty. The instances check each claim and the negation
-    of the two other claims. Every proof has only logical axioms."""
+    """Check Run.send_mustFail, resolvedStepOutput_select_mustFail, SelectReady.of_phases and
+    queryContext_of_quiet on ABS. Audit success on 1, overflow on the least integer and the
+    empty result when WHERE 0 skips the fault, including the negative claims."""
     check_module_chain(runtime_root, tmp_path, (("SelectFunctionFaultCases", 3),), timeout=90)
 
 

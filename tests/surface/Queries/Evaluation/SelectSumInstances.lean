@@ -1,10 +1,9 @@
 import SelectSumCases
 
 set_option doc.verso true
-set_option sql.check false
 
 /-! Instances of the {lit}`sum` claims of A09 (ADR 0027): the claims of
-{name}`SelectSumCases.sumCents_fails` and {name}`SelectSumCases.sumCents_check` on the ledgers
+{name}`SelectSumCases.sumCents_fails` and {name}`SelectSumCases.sumCents_holds` on the ledgers
 below, where {lit}`decide +kernel` checks the premise, and the free-input laws of {lit}`count(*)`
 in the simp set {lit}`sql_simp`. When only some orders of the rows overflow, as in
 {lit}`cancelLedger`, the run has no value, its one output is
@@ -14,8 +13,8 @@ namespace SelectSumCases
 open Belay.Sqlite
 open Belay.Sqlite.Model hiding Database
 
-/-- A ledger with two rows of 4611686018427387904 (2 to the power 62): their sum, 2 to the power 63,
-is more than the largest 64-bit integer. -/
+/-- A ledger with two rows of 4611686018427387904 (2 to the power 62): their sum, 2 to the power
+63, is more than the largest 64-bit integer. -/
 def bigLedger : Database := db! r"
   CREATE TABLE ledger (id INTEGER PRIMARY KEY, cents INTEGER);
   INSERT INTO ledger (id, cents) VALUES (1, 4611686018427387904), (2, 4611686018427387904);"
@@ -36,8 +35,8 @@ def cancelLedger : Database := db! r"
   INSERT INTO ledger (id, cents) VALUES (1, 9223372036854775807), (2, 1), (3, -1);"
 
 /-- A ledger whose column {lit}`cents` is TEXT, with eleven rows {lit}`'0999999999999999999'`:
-{lit}`sum` reads each text as the integer 999999999999999999, and the sum of eleven of them is more
-than the largest 64-bit integer. -/
+{lit}`sum` reads each text as the integer 999999999999999999, and the sum of eleven of them is
+more than the largest 64-bit integer. -/
 def textLedger : Database := db! r"
   CREATE TABLE ledger (id INTEGER PRIMARY KEY, cents TEXT);
   INSERT INTO ledger (id, cents) VALUES (1, '0999999999999999999'), (2, '0999999999999999999'),
@@ -58,40 +57,32 @@ example : Fails sumCents bigLedger ∧ ¬ Holds sumCents bigLedger ∧
   sumCents_fails bigLedger (position := 0) (index := 1) (table := ledgerOf bigLedger)
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 example : (bigLedger.run (query sumCents sumCents_one)).returnsError
-    (· = ExecutionError.integerOverflow.primaryCode) :=
-  ((sumCents_overflow bigLedger Env.default (position := 0) (index := 1)
-    (table := ledgerOf bigLedger) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    (fun _ => True) _).2).mpr rfl
+    (· = ExecutionError.integerOverflow.primaryCode) := by decide +kernel
+
+/-- On the two-row ledger, no order overflows. Apply the general success claim to its scan. -/
+example : Holds sumCents smallLedger ∧ ¬ Fails sumCents smallLedger ∧ ¬ Belay.Sqlite.Empty
+    sumCents smallLedger :=
+  sumCents_holds smallLedger (position := 0) (index := 1) (table := ledgerOf smallLedger)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 -- A ledger without a row: the run ends with the row of NULL, not with no row.
-example : (query sumCents sumCents_one).check (fun result _ => result = .ok [[.null]])
-    (ExecutionContext.initial emptyLedger Env.default) := by
-  refine Sql.check_mono (sumCents_check emptyLedger Env.default (position := 0) (index := 1)
-    (table := ledgerOf emptyLedger) (by decide +kernel) (by decide +kernel) (by decide +kernel))
-    fun _ _ ⟨arranged, perm, result⟩ => ?_
-  have none : scanOf emptyLedger 0 (ledgerOf emptyLedger) = [] := by decide +kernel
-  rw [none] at perm
-  rw [result, List.perm_nil.mp perm]
-  decide +kernel
+example : (emptyLedger.run (query sumCents sumCents_one)).returnsResult
+    (· = orderedResult [[.null]]) ∧ ¬ Belay.Sqlite.Empty sumCents emptyLedger := by decide +kernel
 
 -- The largest integer, then 1, then -1: the order 1, largest integer, -1 overflows, and the
 -- order -1, largest integer, 1 does not. The overflow test gives `sometimes`, so neither
--- `sumCents_fails` nor `sumCents_check` applies, and the run stops as unmodeled: it has no
+-- `sumCents_fails` nor `sumCents_results` applies, and the run stops as unmodeled: it has no
 -- value, and its only output is an unmodeled stop.
 example : sumOrderTest (centsOf (scanOf cancelLedger 0 (ledgerOf cancelLedger)) 1) =
-    some .sometimes := by
-  decide +kernel
+    some .sometimes := by decide +kernel
 example : (cancelLedger.run sumCents).value.isNone ∧
-    (cancelLedger.run sumCents).outputs.map Output.endsRun = [true] := by
-  decide +kernel
+    (cancelLedger.run sumCents).outputs.map Output.endsRun = [true] := by decide +kernel
 
 -- Eleven texts that read as 999999999999999999: each order overflows, and the run fails.
-example : Fails sumCents textLedger :=
-  (sumCents_fails textLedger (position := 0) (index := 1) (table := ledgerOf textLedger)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)).1
+example : Fails sumCents textLedger := by decide +kernel
 
-/-- For every group and context, {lit}`sql_simp` turns {lit}`count(*)` into the number of rows
-and proves that it does not fail. -/
+/-- For every group and context, {lit}`sql_simp` turns {lit}`count(*)` into the number of rows and
+proves that it does not fail. -/
 example (context : Resolved.EvalContext) (rows : List (List Value)) :
     Resolved.Aggregate.countRows.eval context rows = .integer rows.length ∧
       Resolved.Aggregate.countRows.fails context rows = false := by

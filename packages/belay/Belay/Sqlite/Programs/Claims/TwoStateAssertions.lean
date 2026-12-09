@@ -106,15 +106,17 @@ noncomputable instance (script : Script) (initial : Database) (context : Executi
 /-- {lit}`holdsSince start q`: the query {lit}`q` gives rows over the initial database {lit}`start` and the
 database that the context sees, with the default observation ({name}`Holds.reachedSince`). The query
 may name the schema {lit}`before`. It holds in an ordinary triple at every context; to name the start of a
-fresh run use {lit}`FreshEnsuresFrom`. -/
-def holdsSince (start : Database) (script : Script)
+fresh run use {lit}`FreshEnsuresFrom`.
+The assertion reduces to the row claim at the default observation. -/
+abbrev holdsSince (start : Database) (script : Script)
     (query : script.isQuery = true := by check_two_state_query) : ContextAssertion :=
   fun context => ⌜Holds.reachedSince script start context query⌝
 
 /-- {lit}`holdsInContextSince start q`: the query {lit}`q` gives rows over the initial database
 {lit}`start` when it runs from the context ({name}`Holds.inContextSince`), with the actual clock,
-counters, settings and open transaction. -/
-def holdsInContextSince (start : Database) (script : Script)
+counters, settings and open transaction.
+The assertion reduces to the row claim at the given context. -/
+abbrev holdsInContextSince (start : Database) (script : Script)
     (query : script.isQuery = true := by check_two_state_query) : ContextAssertion :=
   fun context => ⌜Holds.inContextSince script start context query⌝
 

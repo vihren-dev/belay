@@ -46,11 +46,14 @@ theorem columnOne_run (db : Database) (parameters : List Value) (name : Identifi
     (Resolved.Query.sourceAfter_first _ db.raw none _ position _ [] rfl
       (Database.table_of_findTable db.raw _ position table found)) rfl plain
     (fun row _ expression member => Resolved.Expr.fault_of_plain _ (Resolved.EvalContext.bound_quiet parameters)
+      (Resolved.EvalContext.bound_certain parameters)
       row expression (by simpa using List.all_eq_true.mp plain expression member))
     (by simp [Resolved.Query.fails, Resolved.Query.simple])
-    (by simp [Resolved.Query.distinctRecordsCertain, Resolved.Query.simple])
+    (by simp [Resolved.Query.distinctRowsCertain, Resolved.Query.simple])
   rw [run, Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
-  simp [Resolved.SubqueryRun.certainFirst, Resolved.Query.windowCertain, Resolved.certainCut, columnValues,
+  simp [Resolved.Query.distinctRecordsCertain,
+    Resolved.SubqueryRun.certainFirst, Resolved.Query.windowCertain, Resolved.certainCut,
+    columnValues,
     Resolved.filtered, Resolved.Query.rowOutput, Resolved.outerCells, Resolved.Query.simple]
 
 /-- For every script of one statement {lit}`SELECT 1 WHERE c` with values and the one subquery
@@ -115,7 +118,10 @@ theorem whereColumn_claims {script : Script} {isQuery : script.isQuery = true} {
   have valueEq := fun names => congrArg Prod.fst (same names)
   obtain ⟨holds, empty, notFails⟩ := whereOne_claims (isQuery := isQuery) _ parameters head db mainCondition _
     resolved (Resolved.Statement.Calm.selectOne_subquery position _ subCondition expression _ mainCalm subCalm valueCalm)
-    (by rw [same]; exact Resolved.Expr.fault_of_plain _ (withRows_quiet _ _) [] mainCondition mainCalm.1)
+    (by
+      rw [same]
+      exact Resolved.Expr.fault_of_plain _ (withRows_quiet _ _)
+        (withRows_certain _ _) [] mainCondition mainCalm.1)
   exact ⟨holds.trans (by rw [Resolved.Expr.eval, Resolved.Expr.eval, valueEq]),
     empty.trans (by rw [Resolved.Expr.eval, Resolved.Expr.eval, valueEq]), notFails⟩
 

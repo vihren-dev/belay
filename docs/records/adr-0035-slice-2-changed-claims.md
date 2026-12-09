@@ -150,7 +150,7 @@ Claims about results, outputs, `described`, `Holds`, `Succeeds` and `runStatemen
 | M/Queries/Evaluation/QueryPlainLaws.lean | `Query.run_of_faultless`, `Query.run_quiet` | premise `distinctCertain = true` | premise removed | strengthened |
 | M/Queries/Evaluation/SelectRunRule.lean | `Query.run_clean_iff`, `Query.run_single` | condition includes `distinctCertain` | condition without it | restated (fault no longer reads DISTINCT) |
 | M/Queries/Evaluation/SelectAggregateRules.lean | `Query.keepsGroup_of_having` | `keepsGroup context = fun group => …` | stated per `group` and `choice` | generalized |
-| M/Schema/Dispatch/SelectSubqueryRules.lean | `Query.subqueryRun_clean`, `subqueryRun_of_faultless` | `distinctCertain` | `distinctRecordsCertain` | **[WEAKER]** stricter premise (sort values compared) |
+| M/Schema/Dispatch/SelectSubqueryRules.lean | `Query.subqueryRun_clean`, `subqueryRun_of_faultless` | `distinctCertain` | `distinctRecordsCertain` | **[WEAKER]** at slice 2 end. On 2026-12-04 issue 524 restored the row premise. The record test enters the flags described in section 3. |
 | M/Programs/StatementRunLaws/CertifiedQueryOutputs.lean | `Resolved.Query.simpleTable_checks` | six checks of the simple query have known results, the last one `query.possibleOn 0 {} parameters db [] = some [canon [Bag.ofList (query.results …)]]` | the same six checks and a seventh: `query.permittedOn 0 {} parameters db [] = none` | strengthened (conjunct added) |
 
 judge/claims.json: only adds `corpus-v59` (15 `mustAgree` cases `permitted-*`, forbidden
@@ -207,9 +207,10 @@ milestone record gives them the status unknown, with no point, until they are ch
   (no reflexivity at `.permitted`, by design).
 - `balance_of_bounds` gives up `Holds` entirely. The new conclusion says only "does not fail and
   does not stop".
-- For a subquery, `Query.subqueryRun_of_certainRows` needs only row certainty. The record
-  test can narrow the certainty flags for readers that observe the order of the kept records.
-  The two laws with the record premise still give the simpler window flags.
+- For a subquery, `Query.subqueryRun_clean` and `Query.subqueryRun_of_faultless` require
+  certainty of the projected rows. The first-row and derived-source flags also test the
+  records when the limit is nonzero or absent. The first-column flag needs only window
+  certainty when the query has no limit and its offset is zero.
 - `Resolved.Query.described` moved from QueryOutputFacts.lean to QueryReadiness.lean with a new
   definition (`readyWith`). The name is kept, the meaning changed.
 - Decision instances `Sql.decidableCheck`, `OutputChoice.decidableChecked`,
@@ -232,8 +233,11 @@ milestone record gives them the status unknown, with no point, until they are ch
 ## 4. D9 amendment check on 2026-12-02
 
 S05: The successful-result screen again refutes `asciiClaim` on the ASCII NOCASE witness.
-The run permits its nonempty sample, which refutes `Empty`. A sample that satisfies the
-property leaves the screen undecided.
+The nonempty sample refutes `Empty`. A sample that satisfies the property leaves the
+screen undecided. A run stores its statement predicate. At a permitted output, the sample
+and each result admitted by the predicate must satisfy the result claim. A list is readable
+when the sample or an admitted result arranges it. At a model step,
+`runScriptPermits_of_output` proves that the predicate admits the sample.
 
 | Claim | Outcome after amendment |
 | --- | --- |
@@ -250,14 +254,24 @@ property leaves the screen undecided.
 For the DISTINCT spelling examples, Lean checks the bag on the listed database and the success
 of both permitted runs. A stable spelling would depend on the input order.
 
-### Aggregate claims kept in slice 2 form
+### Aggregate claims restored before slice 3
 
-- Group counts — not restored: needs a proof over each permitted row order.
-- HAVING — not restored: needs a proof over each permitted row order.
-- Extrema — not restored: needs a proof over each permitted row order.
-- NULL aggregates — not restored: needs a proof over each permitted row order.
-- Integer SUM — not restored: needs a proof over each permitted row order.
-- Concrete ledger instances — not restored: needs a proof over each permitted row order.
+Issue 524 restores the following statements over the ranked meaning.
+
+- `customer_counts` and `large_counts` prove `returnsLists (KeyCounts …)`. A key can have
+  either spelling from a group under NOCASE.
+- All three `repeat_customers` theorems prove `returnsLists (KeptCounts …)`. The procedure
+  and automatic proofs use only the catalog fact. `null_having_contrast` returns the empty
+  ranked result in every environment.
+- `min_amount`, `grouped_empty`, `empty_aggregates` and `null_customers` prove their
+  properties for every list of every result.
+- On the mixed orders, every list respects the permitted customer spellings, group counts,
+  and HAVING choices. The deciding-row witness still admits a customer from another row
+  of the same minimum group. GROUP_CONCAT uses a permutation of the input rows.
+- With integer or NULL inputs and no overflow in any order, `integer_cents` returns the exact
+  ranked singleton. With no overflow, `sumCents_holds` proves `Holds ∧ ¬ Fails ∧ ¬ Empty`.
+  The two-row ledger returns 30 and does not fail. The empty ledger returns one NULL row
+  and does not satisfy `Empty`.
 
 ### Compiled decision audit
 
@@ -265,7 +279,7 @@ Compiled code can test a query result claim with `Run.testResult`, `Holds.test` 
 The outcome is definite on listed outputs. A permitted sample that fails the property refutes
 the claim. A passing sample leaves it undecided. The kernel decision instance still uses
 classical decision at `Output.permitted`. The filtered duplicate-key report computes its six
-answers with `Holds.test` for comparison with native SQLite.
+answers with one loop over the compiled result test for comparison with native SQLite.
 
 For program claims, `Check.SufficientTest.check` replaces the compiled check recorded
 in section 1. It tests each visited branch once and refutes the claim when a branch fails.

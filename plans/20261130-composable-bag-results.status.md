@@ -6,17 +6,29 @@ Specification: [ADR 0035](../docs/adr/adr-0035-composable-bag-results.md). Statu
 complete, and its two pull requests are open: the model work on top of pull request 503, and the
 judge change (corpus 59, its claims and the lock) on top of the model work. This layout has two
 deviations: D10 and the task file name the judge change as the first pull request, and the task
-file puts the authored cases in it, but the authored cases are in the model work. Outstanding: the
-owner decision on this layout, the owner's acceptance of the second amendment of D9 (2026-12-04),
-and the owner decision on group S02: compiled code now tests query claims with three-valued tests
-that are exact on listed outputs, and has no `Decidable` instance. The owner decided on
-2026-12-02 to stop after slice 2: slice 3 does not start.
+file puts the authored cases in it, but the authored cases are in the model work. The owner
+approved this layout on 2026-12-08 as an exception to D10 for slices 2, 3 and 4, and accepted
+the second amendment of D9 (2026-12-04) with its effect on group S02: compiled code tests
+query claims with three-valued tests that are exact on listed outputs, and has no
+`Decidable` instance. The owner decided on
+2026-12-02 to stop after slice 2, and on 2026-12-05 to continue with slices 3 and 4. Slice 3
+and both stages of slice 4 are complete in pull requests 532 (model) and 533 (judge) on top of
+pull request 525. The second stage has the Complete theorem and a listing of the alternatives
+that is exact where the lister returns a list and is bounded by a work budget. The owner accepted
+on 2026-12-08, as a record of the code, the amendment of D11 of 2026-12-07 (the two stages
+and the bound of the listing) and the amendment of 2026-12-08. On the same day the owner
+accepted for now the lost right outputs (issues 530 and 531 and the fix of issue 494), chose
+option (b) of issue 538, and kept the refusal of D6 for a mixed ending. The owner also decided
+on 2026-12-08 that slice 5 does not start now. Outstanding: the work of issues 536, 538,
+542 (the `sum(1)` case) and 545, and the owner's reading of the pilot of proposal 1 of
+issue 544 (done, local change `mounqqtw`, report `experiments/one-evaluator-pilot/REPORT.md`,
+not pushed).
 
 Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the bag module),
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Certificates/` (new in slice 1),
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/`,
 `packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/Output.lean`,
-`tests/model_bag_imports_test.py`, `experiments/realizable-results/lean/`,
+`tests/model_bag_imports_test.py`, `experiments/realizable-results/README.md`,
 `experiments/membership-check/`.
 
 ## Progress
@@ -595,6 +607,359 @@ Relevant sources: `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/` (the ba
   - Milestone row "End of ADR 0035 slice 2" in `docs/development/lean-simplification-goal.md`.
   - The owner decided on 2026-12-02: finish slice 2 and then stop. Slice 3 does not start.
 
+- **Slice 3, done** (2026-12-05 and 2026-12-06, local commits, not pushed).
+  - The owner decided on 2026-12-06 (ADR 0035, Owner decisions): the shape of the corpus 59
+    query stays refused (issue 527), the condition of D6 for a failing derived source (issue
+    528), the model pull request before the judge pull request, and the long-term goal that
+    the sample is the result of SQLite (issue 526).
+  - Done: the expansion of a query into its occurrences with one certificate for each
+    (`NestedQuery.lean`, `NestedCertificate.lean`); the meaning of a compound operator over
+    the permitted operand arrangements (`CompoundRelation.lean`, `CompoundFoldLaws.lean`); the
+    meaning of a derived source over the rankings of its child (`DerivedSourceLaws.lean`); the
+    nested run with the two rules of D6 (`Schema/Dispatch/NestedRun.lean`,
+    `NestedDemand.lean`); the meaning of a linked query with soundness, completeness, the
+    sample law and the Level 1 check (`NestedMeaning.lean`, `NestedRootLaws.lean`,
+    `NestedCheckLaws.lean`). The database-level block laws now use the linked form;
+    `BlockCheckIn.lean` and `BlockLaws.lean` are deleted.
+  - Tests of the commits: `tests/surface_select_sources_test.py` (fixtures
+    `NestedChoiceCases.lean` and `SelectDerivedCases.lean`),
+    `tests/surface_permitted_results_test.py`, `tests/model_bag_axioms_test.py`,
+    `tests/model_bag_imports_test.py`.
+  - The dispatcher still uses the evaluator of slice 2, so no prediction changes yet.
+  - Done on 2026-12-06: the readiness test of a linked query with its law over every valid
+    certificate (`Schema/Dispatch/NestedReadiness.lean`, `LinkedRoot.readiness_run` in
+    `NestedReadinessLaws.lean`). The test has four answers. A definite ending holds for every
+    valid certificate, and success also gives a ranking. The uncertain ending refuses the
+    query. No answer leaves the query on the evaluator of slice 2; an example is
+    `SELECT 1 UNION ALL SELECT x FROM (SELECT x FROM t LIMIT ?) LIMIT 1` with NULL bound, for
+    which SQLite gives the row 1 and D5 gives no ranking.
+  - Done: the test for a single ranking (`LinkedRoot.onlyRanking`, with the laws
+    `LinkedRoot.meaning_of_onlyRanking` and `LinkedRoot.onlyRanking_sample` in
+    `NestedListing.lean`) and the bounded finder `LinkedRoot.findCertificate`
+    (`Finders/NestedFinder.lean`), which checks the sample first.
+  - Changed claim, D13 kind (i): the fixture `SelectDerivedCases.derived_returns` claimed a
+    result for `SELECT d.customer_id FROM (SELECT sum(x) AS customer_id, count(*) AS amount
+    FROM t) d` over the rows MAX_INT, -1, 1. One valid order of the sum overflows, so D6
+    refuses the query. The fixture now claims the result over the rows 7, -1, 1, and
+    `NestedReadinessCases.lean` has the refusal over the old rows.
+  - Tests of these commits: `tests/surface_select_sources_test.py` (new fixture
+    `NestedReadinessCases.lean`), `tests/model_bag_axioms_test.py`,
+    `tests/model_finder_imports_test.py`, `tests/model_run_imports_test.py`,
+    `tests/test_model_package.py`, `tests/test_model_ownership.py`.
+  - The dispatcher still uses the evaluator of slice 2, so no prediction changes yet.
+  - Done on 2026-12-06: the switch of the dispatcher (`Schema/Dispatch/NestedDispatch.lean`,
+    `Query.nestedAnswer`). The statement prediction, the effect, `possibleOn`, the permitted
+    output and the proof predicate of a SELECT read one nested answer. Three admission tests
+    keep a statement on the answer of slice 2 when the sample can differ from the row that
+    SQLite keeps: the representative of UNION, INTERSECT or EXCEPT
+    (`CompoundOperator.keepsCertain`), a DISTINCT child that can keep one of two rows with
+    different sort values while its parent reads their order (issue 527), and an unordered
+    window on a compound with a set operator whose cut can change which visible rows stay.
+  - Statements that became modeled, frozen corpora: seven records (corpus 53:
+    `source-limit-uncertain`, `source-limit-second-column-uncertain`,
+    `cte-uncertain-membership`; corpus 59: `permitted-control-derived-source`,
+    `permitted-control-common-table`, `permitted-control-view`,
+    `permitted-control-compound-term`). No prediction that was modeled before changed.
+  - Authored cases: corpus 60 with 15 cases (the nested LIMIT of issue 309 through a derived
+    source, a CTE and a view, two nested limits, a certain UNION, an ordered derived source
+    under `group_concat`, the failing derived source of D6 with LIMIT 1 and LIMIT 0, and five
+    intended refusals). Claims and the judge lock are in the judge change `qxroyltzmspp`.
+  - Changed claims: `docs/records/adr-0035-slice-3-changed-claims.md` (the refusal laws read
+    the dispatched answer; `Resolved.Query.outputOn_clean` gets the premise that dispatch
+    selects the block evaluator, because the block can miss an error of a derived source;
+    three refusals became answers; the conservative refusals of D6, issue 528).
+  - Decisions of the slice that the ADR does not fix (owner told, not yet confirmed):
+    readiness has four answers and "no answer" keeps the evaluator of slice 2; the three
+    admission tests above; a refusal law can use the dispatched readiness; a refusal fixture
+    is replaced by its new result; a positive law is narrowed only with the old premises, the
+    SQLite result and the new conclusion on record; the direct projection keeps its datatype
+    mismatch boundary.
+  - Known differences of the sample from SQLite outside the frozen corpora (issue 526): a
+    covering index changes which row a derived LIMIT gives (`SELECT v FROM (SELECT x AS v
+    FROM t LIMIT 1) d WHERE v='a'` with an index on x: SQLite gives 'a', the sample gives no
+    row; the permitted predicate holds for both).
+  - The native recorder cannot acquire a nested window under a top-level ORDER BY or window
+    (issue 529); these forms have kernel-checked SQL fixtures.
+  - Tests of these commits: `tests/surface_select_sources_test.py`,
+    `tests/surface_claims_test.py`, `tests/surface_permitted_results_test.py`,
+    `tests/conformance_nested_results_test.py`, `tests/conformance_permitted_results_test.py`,
+    `tests/mutant_guards_test.py`, and the named mutant test
+    `tests/conformance_query_feature_mutants_test.py -k compound` (its two compound mutants
+    follow the choice-based compound rows, commit `3c4b9655`). Four surface fixtures follow
+    the new dispatch (commit `adcf4368`): two certificate proofs unfold the dispatched
+    effect, the source agreement fixture imports the module that now holds
+    `Query.possibleOn_agrees`, and the clock fixture compares two observations by kernel
+    evaluation, because the kernel check of `rfl` on them exceeded its limit.
+    Two more fixtures (commit `d6ae7114`, `ApplicationWeakBridges` and
+    `ApplicationConstantClock`) use `decide +kernel` for the same reason: with `rfl`, the test
+    `test_weak_query_translation_needs_frame_facts_to_become_a_simulation` passed its limit of
+    120 s.
+  - Slice-end checks: `just test-full` passed on the tree of commit `adcf4368` with the two
+    fixture edits of commit `d6ae7114`, before the commits of slice 4
+    (`/nix/store/w1msd7sz02h08k6hx9l9yyd0m199vg2g-belay-test-reports`); `just verdict`
+    passed at commit `3c4b9655` (`/nix/store/g2yg4152wyaqzcbgq5jpc668x5l73rfj-belay-verdict`;
+    corpus 53: 161 AGREE, 17 unsupported; corpus 59: 24 and 15; corpus 60: 10 and 5; no
+    DISAGREE). The later commits of the slice change only surface fixtures, which the
+    verdict does not read. These three commits had the model and the judge commits of the
+    slice in one line. The later change of the commit order replaced them, so they are not
+    in the line of the pull requests. Their model changes are now the changes
+    `mqooltmzrtru`, `zostppkxpwoz` and `lwyoxwkymzym`, whose trees do not have corpus 60.
+  - Lean code lines, scc 3.7.0, at the end of the slice: packages 92,227, tests 23,003,
+    other 825, total 116,055. The slice adds 4,624 (packages 3,532, tests 1,092). The guess
+    of D13 was 250 to 450. The main costs are the proofs of the demand of a compound over
+    every choice of its operands, the readiness law over every valid certificate, and the restored
+    end-to-end laws of the switch. Milestone row "End of ADR 0035 slice 3" in
+    `docs/development/lean-simplification-goal.md`.
+  - Review of the milestone row: four rounds in a row had new "must" findings of R19, all on
+    the wording of the row (the cited tree, the kinds of D13, the three admission tests). The
+    correction of the fourth round is in the commit "refactor: name the unordered window in
+    the admission tests of slice 3" and has no review of its own; the owner is told.
+
+- **Slice 4, done without completeness** (2026-12-06 and 2026-12-07, local commits, not
+  pushed). Completeness for roots with expression readers waits for the owner's answer.
+  - Done, M1 to M3: the split of the quiet-context premise for the write laws; the
+    descriptors of expression subqueries with their shared keys and the P7 table
+    (`Queries/Evaluation/ExpressionLink.lean`); the table run with the validity of each entry
+    and the Level 1 check (`Schema/Dispatch/ExpressionTableRun.lean`,
+    `Queries/Steps/ExpressionTableValidity.lean`).
+  - Done, M4a: the meaning of a root with expression readers (`ExpressionRoot.meaning` in
+    `ExpressionMeaning.lean`) and its soundness, sample law and Level 1 soundness
+    (`ExpressionRootSound.lean`). The laws have the premise that each table read succeeds
+    for each enclosing row (`ExpressionRoot.ReadsSucceed`), also for a row that no run reads.
+    This is narrower than D1.
+  - Done, M5a: the decidable test `ExpressionRoot.totalReads` with its law for every valid
+    table, and `ExpressionRoot.readiness` with `readiness_run`
+    (`Schema/Dispatch/ExpressionReadiness.lean`). At M5a, a body with a derived source inside
+    did not pass the test; an example is `SELECT (SELECT v FROM (SELECT 1 AS v))`. The entry
+    "the literal UNION ALL gap" below changes this for bodies with sorted literal UNION ALL
+    terms.
+  - Done, M6 (finder part): `ExpressionRoot.findCertificate`
+    (`Queries/Steps/Finders/ExpressionFinder.lean`) tries the sample, then entries for shared
+    keys, each with the Level 1 check under one budget.
+  - Done, M7: the dispatch switch (`Schema/Dispatch/NestedDispatch.lean`,
+    `ExpressionAdmission.lean`, `ExpressionAgreement.lean`, `PermittedSound.lean`). For a root
+    with expression readers, exact rows and an error stay only when the observations are
+    fixed; else the root gives a permitted sample when its reads are total, readiness gives
+    done, the run has a ranking and the admission test passes; else the output is unmodeled.
+    Writes keep their raw contexts. `docs/records/adr-0035-slice-4-changed-claims.md` lists
+    each changed output and each restated law.
+  - Tests of the commits: `tests/surface_select_sources_test.py` (fixtures
+    `ExpressionTableCases.lean`, `ExpressionMeaningCases.lean`, `ExpressionReadinessCases.lean`,
+    `ExpressionFinderCases.lean`, `ExpressionDispatchCases.lean`, `ExpressionWriteCases.lean`),
+    `tests/surface_claims_test.py`, `tests/model_bag_axioms_test.py`,
+    `tests/model_bag_imports_test.py`, `tests/conformance_permitted_results_test.py`,
+    `tests/conformance_nested_results_test.py`, and the mutant test
+    `tests/conformance_query_feature_mutants_test.py::test_every_subquery_mutant_changes_a_verdict`
+    (the group of the mutant `outer_row_dropped`).
+  - Decisions of the integrator that await the owner's confirmation: wrong exact claims on
+    aggregates that read their input in scan order become permitted or unmodeled (for
+    example `SELECT (SELECT group_concat(x) FROM t)`); the wrapped sum with a mixed-order
+    overflow becomes unmodeled; a varying read gives a permitted output also when the final
+    rows are fixed; an error output needs fixed observations; the statement
+    `SELECT 7 UNION ALL SELECT count((SELECT 1 LIMIT ?)) FROM u a, u b WHERE json_valid('0')
+    HAVING 0 LIMIT 1` without a binding loses its exact row 7.
+  - Done, M8: removed the Lean realizability experiment (253 code lines). Its findings name
+    the revision and command for replay. The native experiment stays available.
+  - Done, the literal UNION ALL gap: `Occurrences.totalStructure` with
+    `totalStructure_guarantees` (`Queries/Steps/ExpressionStructureTotal.lean`) lets a body
+    with sorted literal UNION ALL terms pass the total-read test, and the admission test
+    accepts it. A tied scalar or a cut `IN` on a raw table stays unmodeled.
+  - Done, the experiment: `experiments/realizable-results/lean/` is deleted (253 Lean code
+    lines). `experiments/realizable-results/README.md` names the revision at which the four
+    modules and `Axioms.lean` built.
+  - Done, the judge part: corpus 61 with four authored cases (a scalar and an `IN` subquery
+    over a tie, correlated and uncorrelated), their claims and the judge lock
+    (`conformance/authored_expression_results.py`, `conformance/expression_result_evidence.py`,
+    `tests/conformance_nested_results_test.py`). These files are in the judge commits
+    "test: record tied expression subquery results in corpus 61" and "refactor: share the
+    corpus part for tied expression reads". The judge commits of slices 3 and 4 are above all
+    model commits, so a model revision does not contain corpus 60 or corpus 61.
+  - Done, fixtures after the dispatch switch: `S6RulesQueryPattern.lean`,
+    `CertificateAfterDrop.lean` and `SuccessBalanceObservation.lean` apply the laws with their
+    new premises; the second copy of `statementContext_aggregates` is removed.
+  - Checks of the slice end at commit `af1c9137`, which had the model and the judge commits.
+    The later change of the commit order replaced this commit, so it is not in the line of
+    the pull requests. Its model change is now the change `plzsylskxxuq`, whose tree does not
+    have corpus 60 or corpus 61. On the tip of the judge commits after that change, the
+    packages, the judge files and the tests are the same as in `af1c9137`; the ADR, the
+    milestone row, this file and review records differ.
+    `just test-full` passed, and
+    `just verdict` passed with 5,822 AGREE, 2,104 MODEL_UNSUPPORTED and no DISAGREE; the four
+    records of corpus 61 are AGREE. The test `test_stateful_modes[True]` of
+    `tests/conformance_generation_test.py` failed two earlier runs on its limit of 120 seconds
+    for one Lean compile while other test groups ran; it passed when it ran alone. The
+    subquery mutant test (`test_every_subquery_mutant_changes_a_verdict`) ran by name on this
+    machine. Its result is pending until the Nix mutant suite of CI reports after the push.
+  - Limitations kept or introduced: issues 530 and 531.
+  - Open: completeness, the Level 1 completeness law and the exact listing for roots with
+    expression readers; the text of the ADR for the staged slice (needs the owner's
+    acceptance).
+  - Checks before the pull requests, on the tree with the model and the judge commits:
+    `just test-nix` passed (98 tests) and `just test-scheduled-checks` passed.
+  - Maintained Lean code at the end of the slice, scc 3.7.0, local count: packages 94,383,
+    tests 23,967, other 572, total 118,922 (end of slice 3: 116,055).
+- 2026-12-07, slice 4, stage 2, first part (local commits on top of the judge commits of
+  pull request 533; pull requests 532 and 533 hold slice 3 and stage 1):
+  - `ExpressionRoot.complete`: under `ExpressionRoot.Success`, each ranking that
+    `ExpressionRoot.meaning` permits has a valid certificate whose run ends with `.done`, has
+    a ranking and gives the same canonical ranking. The law also covers a root without
+    readers. `ExpressionRoot.check_complete` is the completeness half of Level 1.
+  - `ExpressionRoot.Success` says that each valid certificate succeeds and that each valid
+    table gives successful reads on all enclosing rows. `ExpressionRoot.success_of_readiness`
+    proves it from the two tests of the permitted-sample branch of the dispatcher
+    (`totalReads`, readiness `some .done`). Thus each statement with a permitted output of
+    stage 1 has both laws without a new test.
+  - The proof collects the finite set of enclosing rows that one derivation reads, makes one
+    table entry for each distinct key by height, and keeps the sample at all other keys.
+  - Kernel examples in `tests/surface/Queries/Tests/ExpressionCompleteCases.lean` and
+    `ExpressionSharedCompleteCases.lean`: `SELECT (SELECT group_concat(x) FROM t)` on rows 1, 2
+    permits `1,2` and `2,1`, each with a passing certificate; the tied scalar permits 9 and
+    3; for the correlated scalar and the correlated `IN` of corpus 61, two outer rows with
+    the same key get the same answer in each permitted ranking; an independent tied scalar
+    that two outer rows read does not permit 9 on one row and 3 on the other.
+  - No definition that the runner evaluates changed. The meaning, the dispatcher, the public
+    outputs, the finder, the judge and the corpora are unchanged.
+  - Tests of the commits: `tests/model_bag_axioms_test.py`,
+    `tests/surface_expression_completeness_test.py`, `tests/model_bag_imports_test.py`,
+    `tests/model_finder_imports_test.py`, `tests/model_run_imports_test.py`. They ran; the
+    results are pending until the Nix checks of CI report after the push.
+  - Maintained Lean code, scc 3.7.0, local count: packages +1,184, tests +171.
+  - Open in stage 2: the exact listing of alternatives for these roots (issue 531).
+- 2026-12-07, slice 4, stage 2, second part (local commits on top of the first part):
+  - `ExpressionRoot.listings` lists the canonical rankings of an admitted root within a work
+    budget (`expressionListingBudget`, 4,096 units). `ExpressionRoot.mem_listings_iff`: a
+    ranking is in a returned list exactly when `ExpressionRoot.meaning` permits a ranking
+    with that canonical form. `ExpressionRoot.listings_ne_nil`: a returned list has a member.
+    Both laws hold for each budget. When the lister declines, the output stays the permitted
+    sample of stage 1.
+  - The lister covers a root that projects or filters the one-row seed or one unconditional
+    scan of a current or initial table, with one expression descriptor: an independent
+    ungrouped `group_concat` on the seed, a scalar read of a fixed ranking with ties, or a
+    membership read that depends on the enclosing row, also through a window that cuts a tie.
+    Each distinct enclosing key chooses once; rows with the same key share the choice.
+  - `NestedAnswer.rows` carries the sample and the optional list. `Query.possibleOn` and
+    `Query.outputOn` use the list; the prediction path keeps the sample rows in execution
+    order. `ExpressionRoot.listings_agree` has one more premise, the agreement of the root
+    sources, which its callers already have.
+  - Changed public outputs, with `t(x)` = 1, 2 and `o(g)` = 1, 2, 1 and
+    `V` = `(SELECT 9 AS v,1 AS k UNION ALL SELECT 3,1)`:
+    `SELECT (SELECT group_concat(x) FROM t)` gives `oneOf` of `1,2` and `2,1` (before: permitted
+    `1,2`); the same subquery compared with `'never'` in WHERE gives the exact empty result;
+    `SELECT (SELECT v FROM V ORDER BY k)` gives `oneOf` of 3 and 9; the correlated scalar and
+    the correlated `IN ... LIMIT 1` on `o` each give two alternatives, in which the two rows
+    with `g` = 1 agree. `docs/records/adr-0035-slice-4-changed-claims.md` has the old and new
+    expectations. Three expectations of `ExpressionDispatchCases.lean` changed from
+    `.permitted` to the stronger `.oneOf`.
+  - Kept as a permitted sample: an eight-row concatenation (8! orders) and a scalar with
+    thirteen distinct enclosing keys (8,192 assignments), both over the budget. Still
+    unmodeled: rows 3 to 6 of issue 531 (a body with HAVING or GROUP BY, and an aggregate
+    root with the reader in WHERE).
+  - No prediction changed: the judge, the corpora and the claims are unchanged.
+  - Tests of the commits: `tests/model_bag_axioms_test.py`,
+    `tests/surface_select_sources_test.py`, `tests/surface_expression_completeness_test.py`,
+    `tests/model_bag_imports_test.py`, `tests/model_finder_imports_test.py`,
+    `tests/model_run_imports_test.py`. They ran; the results are pending until the Nix
+    checks of CI report after the push.
+  - Maintained Lean code, scc 3.7.0, local count: packages +980, tests +65.
+  - Open: the owner's acceptance of the amendment of D11, which now has the bound of the
+    listing.
+  - Checks at the end of the slice, on the tree with the model commits below the four judge
+    commits: `just test-full` passed in its second run. In the first run,
+    `tests/conformance_generation_test.py::test_stateful_modes[True]` exceeded its limit of
+    120 seconds while other test groups ran; the other 87 tests of its group passed.
+    `just verdict` passed with `integrity/judge.lock.json` unchanged: 5,822 AGREE, 2,104
+    MODEL_UNSUPPORTED, no DISAGREE. The mutant test
+    `tests/conformance_query_feature_mutants_test.py::test_every_subquery_mutant_changes_a_verdict`
+    ran on the host; its result is pending until the daily CI run.
+  - Milestone row in `docs/development/lean-simplification-goal.md`: packages 96,547, tests
+    24,203, other 572, total 121,322 (local count).
+  - Checks before the update of the pull requests, on the same tree: `just test-nix` passed
+    (98 tests) and `just test-scheduled-checks` passed (56 tests).
+- **External review of slices 3 and 4, addressed** (2026-12-07).
+  - Findings 1 and 2 (wrong exact results of the block evaluator for an aggregate that reads
+    an order that SQLite does not fix, issue 494): dispatch gives each such statement to the
+    linked answer and refuses it when the link has no answer (`Query.linkedAnswer`,
+    `Query.structuralAnswer`, `Query.orderFixed`). Commits: "fix: refuse order-sensitive
+    reads that the block evaluator answered exactly" and three refactor commits after its
+    reviews. Changed claims and the right exact outputs that the fix loses:
+    `docs/records/adr-0035-slice-3-changed-claims.md`, sections "Exact block results that
+    became samples or refusals" and "A NULL alternative that SQLite cannot return". The
+    losses need an owner decision.
+  - Finding 3 (the fallback to the block evaluator rests on resolver invariants): issue 534.
+  - Findings 4 and 5 (tied scalar and membership reads on tables, and set operators with a
+    tied representative, stay unmodeled): confirmed against SQLite 3.51.0. They were
+    unmodeled before ADR 0035, so no output is lost. Issue 538 has the three options; the
+    owner decides.
+  - Finding 6 (the scalar lister keys a read on all cells of the enclosing row, so a list
+    can have results that SQLite cannot give, and thirteen rows exceed the budget): issue
+    535. The list is a superset, so no claim over all listed results is wrong.
+  - Finding 7 (right outputs lost by the total-read test): already in
+    `docs/records/adr-0035-slice-4-changed-claims.md` and issues 530 and 531.
+  - Finding 8 (surface bridges need `coveredWith`): issue 537. Finding 9 (cost of the
+    finders): issue 536.
+  - Finding 10 (documents): the ADR text of stage 2 names the bound of the listing as a part
+    of the amendment of D11; this file and the milestone rows cite the tested commits and
+    say that the later change of the commit order replaced them; the README of the
+    realizability experiment names the replay revision by the title of its commit. Time
+    limits of tests: issue 539.
+  - Two defects of the fix that the slice-end checks found: the support proof
+    `tests/surface/Queries/Evaluation/SelectOneWhereSupport.lean` did not unfold the linked
+    answer, and the absent-link case of `Query.structuralAnswer_agrees` used `rfl`, which
+    took 42 seconds of kernel time in a local measurement. Both have their own commits.
+  - Tests of the commits: `tests/surface_select_sources_test.py`,
+    `tests/surface_select_rules_test.py`, `tests/surface_assertion_examples_test.py`,
+    `tests/test_model_ownership.py`, `tests/docs_test.py`. They ran on the host.
+  - Maintained Lean code, scc 3.7.0, local count: packages 96,551, tests 24,203, other 572,
+    total 121,326 (4 lines more than the last milestone row).
+  - Nix checks on the tree of the judge commit `542847d5`: `just test-full` passed. The
+    later insertion of the commit of this entry below the judge commits replaced that
+    commit. At the push of this entry the judge tip was commit `977a32ec` (change
+    `luvtpvzl`), and its tree differed from the tested tree only in this file and in one
+    review record.
+    `just verdict` gave 5,822 AGREE, 2,104 MODEL_UNSUPPORTED and no DISAGREE, the same
+    counts as at the end of stage 2. The mutant test
+    `test_every_subquery_mutant_changes_a_verdict` passed on the host.
+  - Time limits: `just test-full` passed in the eleventh run. After the two defects above
+    were fixed, each failure was a time limit while a second task used four of the eight
+    processor cores: the setup of `tests/test_model_ownership.py` (90 seconds for one module,
+    300 seconds for the fixture), `test_stateful_modes[True]` (120 seconds), two cases of
+    `tests/conformance_progress_views_test.py`, and the limits of three surface test groups.
+    A failed group stops the build of the package, so each new run built the package again
+    in parallel with the same tests. One run with `--keep-going` completed the other groups,
+    and the next plain run passed. Issue 539 has these limits.
+  - Open: the owner's decisions on the lost outputs of the fix of findings 1 and 2, on the
+    options of issue 538, and the decisions that the entries above name.
+- 2026-12-08: External review of the ADR after slices 3 and 4, and a second external report.
+  No Lean file changed.
+  - Six findings on the ADR (all R19) are addressed in the amendment of 2026-12-08 of
+    `docs/adr/adr-0035-composable-bag-results.md` (changes `puxmytzr`, `uptsrtsl`,
+    `ouopxyox`, `qnmotqot`, `wsslqnpy`). The amendment states what the code does: the
+    two-step selection of the path and the three readiness checks (D6), the two new sources
+    of a listed form (D3, D9), the full-prefix key of slice 4 against rule 13c (D5, issue
+    535), the refusal of flagged queries outside the D11 shapes (D5, issue 538), the two
+    cases of stage 1 that keep the block answer, the structural refusal rule and the
+    total-read test (D11). It changes no decision. When the amendment was written, the
+    owner had not accepted it or the amendment of 2026-12-07; the decision below accepts
+    both. The losses that the text records are not accepted.
+  - The same review: the status entry above no longer cites the replaced judge commit as
+    the current one, and the goal file has a row for the count after the review, 121,326.
+  - Review: the amendment commit had 8 "must" findings and the three correction commits
+    had 3, 1 and 1; each is fixed. That is four rounds in a row with new "must" findings,
+    so the work stopped for the owner. The owner then asked for reviews until no "must"
+    finding remains. The fifth round, on the last correction (`wsslqnpy`), had no findings.
+  - Second report (design and research): no code change. Its items map to issues 530, 534,
+    535, 536, 537 and 538, which have a comment each where the report adds facts. New
+    issues: 542 (linked readiness reads no rows of the child), 543 (the expression finder
+    proposes each table of m entries m! times; measured 4, 14, 80, 634 checks for 1 to 4
+    keys on the host), 544 (the four design proposals and the research directions, with
+    measured sizes and a pilot for each).
+  - Test of the commits: `python3 -m pytest tests/docs_test.py`.
+  - Owner decision of 2026-12-08: both amendments are accepted as a record of the code.
+    The lost right outputs and the options of issue 538 stay open, and issue 535 keeps the
+    correction of the key. The ADR names the acceptance at each amendment.
+  - Open for the owner: the decisions of the entries above; which pilots of issue 544 to
+    start.
+
 ## Correction of ADR 0035 D3
 
 - D3 gave a type without the proof; the ADR is corrected in the same commit as this note, and
@@ -766,3 +1131,42 @@ on a choice.
   - Open for the owner: accept the second amendment of D9; decide whether group S02 is
     retained with the three-valued tests in place of a compiled `Decidable` instance; decide
     the order of the two pull requests against D10.
+- **Owner decisions of 2026-12-08 after the two amendments, and issue 543.**
+  - Issue 538: option (b), the judge checks that the native result is in the meaning. The
+    finder fixes come first (issues 543 and 536); the judge change is its own pull request.
+  - The lost and weakened outputs of issues 530 and 531 are accepted for now. The issues
+    stay open. The fix of issue 530 waits for the pilot of proposal 1 of issue 544.
+  - A statement that fails in some valid orders and gives a result in others keeps the
+    refusal of D6. Proposal 3 of issue 544 gets no pilot now.
+  - Work order: issue 543, issue 542, then the pilot of proposal 1 of issue 544.
+  - Later the same day: the lost outputs of the fix of issue 494 are accepted for now
+    (the join shape is issue 545), the second D9 amendment is accepted, and the order of
+    the pull requests is approved as an exception to D10 for slices 2, 3 and 4. The ADR
+    has all decisions of the day (Owner decisions). Not decided: slice 5.
+  - Issue 542: commit "fix: check a parent block on the rows of its derived source (issue
+    542)". Review: no "must"; two "should" (each error in its own case of
+    `Query.checkedBlockEnding`; the ADR table of the structural refusal rule), fixed in the
+    next commit. The `sum(1)` statement of the issue stays unmodeled.
+  - Issue 543, done. Commits: "fix: build each table of the expression finder one time
+    (issue 543)" and "refactor: keep taller keys selectable after a smaller key (issue
+    543)". The finder builds each set of entries one time. Tests:
+    `tests/surface/Queries/Tests/ExpressionFinderCases.lean` through
+    `python3 -m pytest tests/surface_select_sources_test.py`. Reviews: no "must"; one
+    "should" (a test for the order by body height), fixed in the second commit.
+- **Issue 542.** For the four IDs in the slice 3 changed-claims record, both
+  `json_group_array(id)` queries give a permitted sample of `[1,2,3,4]`. This applies
+  with and without the child's `ORDER BY id`. Block readiness is invariant under a
+  permutation of the source rows. The linked check uses this law when a successful
+  child supplies a fixed bag. The parent sum with order-dependent overflow stays
+  unmodeled. The skipped overflowing operand still gives no NULL alternative.
+  The constant sum over a concatenation stays unmodeled because the child bags differ.
+  Surface tests: `test_derived_cases` in `tests/surface_select_sources_test.py`,
+  including `NestedDispatchCases.lean`.
+- **Slice 5 (owner decision of 2026-12-08).** Slice 5 does not start now. The ADR records
+  the decision in "Owner decisions".
+- **Pilot of proposal 1 of issue 544.** Done as a local experiment (change `mounqqtw`, not
+  in a pull request). The result is a comment on issue 544.
+- **Issue 536.** The finders pass visible result cells through direct scalar reads and
+  derived columns. Hidden cells give no decoding hint. The block finder accepts a partial
+  row and keeps enumeration as its fallback. Surface tests: `test_expression_finder`
+  and `test_derived_cases` in `tests/surface_select_sources_test.py`.

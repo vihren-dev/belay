@@ -1,0 +1,72 @@
+{
+  "caller": "claude",
+  "commit": "cf5512bd086875c19c1a034f440b69b5cb291f85",
+  "date": "2026-12-08T07:31:12+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0035-composable-bag-results.md",
+    "plans/20261130-composable-bag-results.status.md",
+    "reviews/20261208T072859Z-81904989/resolution-1-20261208T072934Z.json",
+    "reviews/20261208T072859Z-81904989/resolution-10-20261208T072942Z.json",
+    "reviews/20261208T072859Z-81904989/resolution-2-20261208T072934Z.json",
+    "reviews/20261208T072859Z-81904989/resolution-3-20261208T072935Z.json",
+    "reviews/20261208T072859Z-81904989/resolution-4-20261208T072936Z.json",
+    "reviews/20261208T072859Z-81904989/resolution-5-20261208T072937Z.json",
+    "reviews/20261208T072859Z-81904989/resolution-6-20261208T072939Z.json",
+    "reviews/20261208T072859Z-81904989/resolution-7-20261208T072940Z.json",
+    "reviews/20261208T072859Z-81904989/resolution-8-20261208T072941Z.json",
+    "reviews/20261208T072859Z-81904989/resolution-9-20261208T072942Z.json",
+    "reviews/20261208T072859Z-81904989/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261208T073112Z-cf5512bd#1",
+      "line": 534,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "`Query.described` can return `true` when there is no modeled run because `Query.readyWith` can accept an absent run and the resulting output is still unmodeled. Fix: Describe the Boolean as the readiness flag that `runStatement` stores for the query."
+    },
+    {
+      "id": "20261208T073112Z-cf5512bd#2",
+      "line": 741,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The D9 introduction places stage 2 listings on roots where `Query.listable` is false, but the outer block of `SELECT (SELECT group_concat(x) FROM t)` is listable and stage 2 lists both scalar answers in the two-row example. Fix: Describe the two additional sources of listed output without conditioning them on `Query.listable` being false, and use the same wording in the D9 cross-reference at line 859."
+    },
+    {
+      "id": "20261208T073112Z-cf5512bd#3",
+      "line": 746,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The singleton rule requires one ranking at every occurrence, but `Query.onlyBlockRanking` returns the empty ranking for a skipped derived source before it checks the child rankings. Fix: Require `LinkedRoot.onlyRanking` to return a ranking and state that a bound `LIMIT 0` can skip a child whose ranking is uncertain."
+    }
+  ],
+  "id": "20261208T073112Z-cf5512bd",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "adr-0035-slices-3-4",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

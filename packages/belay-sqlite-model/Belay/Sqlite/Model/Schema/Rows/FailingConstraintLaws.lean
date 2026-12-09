@@ -136,7 +136,8 @@ theorem failingConstraints_ne_nil {clock : Int} {counters : Counters} {parameter
       | (cases plain; done)
       | (try simp only [Resolved.Statement.writeRules] at plain
          try subst plain
-         simp only [runStatement, step, StatementRun.withKeys, queryEffect] at failed
+         simp only [runStatement, step, StatementRun.withKeys,
+           dispatchedEffect, queryEffect] at failed
          repeat' split at failed
          all_goals (try injection failed with failed; try injection failed with failed; try subst failed)
          all_goals simp_all [ExecutionError.isConstraint])

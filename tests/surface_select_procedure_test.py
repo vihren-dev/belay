@@ -16,7 +16,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_
               pytest.mark.timeout(180)]
 
 CORE_CASES = (("SelectProjectionCases", 6), ("SelectFilterCases", 3), ("SelectComparisonCases", 5),
-              ("SelectCardinalityCases", 5), ("SelectGroupSupport", 0), ("SelectGroupChoices", 0),
+              ("SelectCardinalityCases", 5), ("SelectGroupSupport", 0),
               ("SelectGroupMeaning", 0), ("SelectGroupCases", 6), ("SelectCallChoices", 3),
               ("SelectCountCases", 5), ("SelectHavingCases", 4), ("SelectOrderCases", 4),
               ("SelectProcedureCases", 9))

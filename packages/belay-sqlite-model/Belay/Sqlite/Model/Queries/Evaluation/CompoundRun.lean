@@ -67,20 +67,29 @@ def directTerms (context : EvalContext) (outer : List Value) (count : WindowCoun
       | .overflow grouped => .overflow grouped
       | .mismatch => .mismatch
 
+/-- The representative choice for an operator and the index of its right operand.
+Use the right-term index from {name}`Compound.rest`. -/
+abbrev OperandChoices := Nat → (op : CompoundOperator) → OperatorChoice op
+
 /-- The rows and the end of an operand that SQLite runs into a temporary table, from the rows
 and the end of its left part and the steps after it, in order: each step runs its term
 ({name}`RunEnd.intoTable`) unless a term before it did not end with {lean}`RunEnd.done`, or the
-operator is {lit}`EXCEPT` or {lit}`INTERSECT` and the left rows are empty. -/
-def fillSteps (context : EvalContext) (compound : Compound) (outer : List Value) :
-    List (List Value) × RunEnd → List (CompoundOperator × Nat) → List (List Value) × RunEnd :=
-  List.foldl fun (rows, ending) (operator, index) => match ending with
+operator is {lit}`EXCEPT` or {lit}`INTERSECT` and the left rows are empty.
+Use the default choice to keep input order. -/
+def fillSteps (context : EvalContext) (compound : Compound) (outer : List Value)
+    (state : List (List Value) × RunEnd) (steps : List (CompoundOperator × Nat))
+    (choose : OperandChoices := fun _ => OperatorChoice.sample) :
+    List (List Value) × RunEnd :=
+  steps.foldl (fun (rows, ending) (operator, index) => match ending with
     | .done =>
       let run := context.subqueries index outer
       let skipped := match operator with
         | .except | .intersect => rows.isEmpty
         | .unionAll | .union => false
-      if skipped then ([], .done) else (operator.combine compound.collations rows run.rows, run.ending.intoTable)
-    | .may | .function | .overflow _ | .mismatch => (rows, ending)
+      if skipped then ([], .done) else
+        (operator.combine compound.collations rows run.rows (choose index operator),
+          run.ending.intoTable)
+    | .may | .function | .overflow _ | .mismatch => (rows, ending)) state
 
 /-- The end of a compound without {lit}`ORDER BY` whose last step before the {lit}`UNION ALL`
 chain at its end has the operator and the right term {lit}`index`, after the steps before it in
@@ -89,13 +98,16 @@ reverse order: its left operand runs into a table ({name}`fillSteps`). For {lit}
 SQLite reads the window first, and runs the right term only without {lit}`LIMIT 0`. SQLite skips
 the right term of {lit}`EXCEPT` and {lit}`INTERSECT` when the left rows are empty. Then the
 chain gives its rows ({name}`directTerms`). The window is none when a value of it is not an
-integer. -/
+integer. Each operator uses the choice for its right operand. -/
 def stepEnd (context : EvalContext) (compound : Compound) (outer : List Value) (window : Option WindowCount)
-    (operator : CompoundOperator) (index : Nat) (earlier : List (CompoundOperator × Nat)) (chain : List Nat) : RunEnd :=
+    (operator : CompoundOperator) (index : Nat) (earlier : List (CompoundOperator × Nat)) (chain : List Nat)
+    (choose : OperandChoices := fun _ => OperatorChoice.sample) :
+    RunEnd :=
   let first := context.subqueries compound.first outer
-  let (left, leftEnd) := fillSteps context compound outer (first.rows, first.ending.intoTable) earlier.reverse
+  let (left, leftEnd) := fillSteps context compound outer (first.rows, first.ending.intoTable)
+    earlier.reverse choose
   let right := context.subqueries index outer
-  let rows := operator.combine compound.collations left right.rows
+  let rows := operator.combine compound.collations left right.rows (choose index operator)
   let rightEnd := match operator with
     | .except | .intersect => if left.isEmpty then .done else right.ending.intoTable
     | .unionAll | .union => right.ending.intoTable
@@ -116,26 +128,36 @@ def stepEnd (context : EvalContext) (compound : Compound) (outer : List Value) (
 /-- The end of a compound without {lit}`ORDER BY`, over its steps in reverse order and the terms
 of the {lit}`UNION ALL` chain at its end: with no step left, SQLite reads the window before the
 first term, and the first term starts the chain; a {lit}`UNION ALL` step joins the chain; any
-other step is the last before the chain ({name}`stepEnd`). -/
-def chainEnd (context : EvalContext) (compound : Compound) (outer : List Value) (window : Option WindowCount) :
-    List (CompoundOperator × Nat) → List Nat → RunEnd
-  | [], chain => match window with
+other step is the last before the chain ({name}`stepEnd`). Each step receives its operand choice. -/
+def chainEnd (context : EvalContext) (compound : Compound) (outer : List Value) (window : Option WindowCount)
+    (steps : List (CompoundOperator × Nat)) (chain : List Nat)
+    (choose : OperandChoices := fun _ => OperatorChoice.sample) :
+    RunEnd :=
+  match steps with
+  | [] => match window with
     | none => .mismatch
     | some count => directTerms context outer count (compound.first :: chain)
-  | (.unionAll, index) :: earlier, chain => chainEnd context compound outer window earlier (index :: chain)
-  | (.union, index) :: earlier, chain => stepEnd context compound outer window .union index earlier chain
-  | (.except, index) :: earlier, chain => stepEnd context compound outer window .except index earlier chain
-  | (.intersect, index) :: earlier, chain => stepEnd context compound outer window .intersect index earlier chain
+  | (.unionAll, index) :: earlier =>
+    chainEnd context compound outer window earlier (index :: chain) choose
+  | (.union, index) :: earlier =>
+    stepEnd context compound outer window .union index earlier chain choose
+  | (.except, index) :: earlier =>
+    stepEnd context compound outer window .except index earlier chain choose
+  | (.intersect, index) :: earlier =>
+    stepEnd context compound outer window .intersect index earlier chain choose
 
 /-- How SQLite ends the run of a compound query for an outer row (ADR 0019, D3). With
 {lit}`ORDER BY`, SQLite reads the window before the first term, runs nothing for
 {lit}`LIMIT 0`, and merges the sorted terms, so that a term that does not end with
 {lean}`RunEnd.done` makes the end {lean}`RunEnd.may`. Without {lit}`ORDER BY`, the order of
 {name}`chainEnd`. A window value that is not an integer is {lean}`RunEnd.mismatch` at the point
-where SQLite reads it. -/
-def Compound.ending (context : EvalContext) (query : Query) (compound : Compound) (outer : List Value) : RunEnd :=
+where SQLite reads it. Supply choices by right-term index, or use input order. -/
+def Compound.ending (context : EvalContext) (query : Query) (compound : Compound) (outer : List Value)
+    (choose : OperandChoices := fun _ => OperatorChoice.sample) :
+    RunEnd :=
   let window := (query.bindWindow context.parameters).map fun bound => ({ offset := bound.offset, limit := bound.limit } : WindowCount)
-  if query.orderBy.isEmpty then chainEnd context compound outer window compound.rest.reverse []
+  if query.orderBy.isEmpty then
+    chainEnd context compound outer window compound.rest.reverse [] choose
   else match window with
     | none => .mismatch
     | some count =>

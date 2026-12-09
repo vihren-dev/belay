@@ -1,0 +1,100 @@
+{
+  "caller": "codex",
+  "commit": "0fdaf823784e3adbfa9ac17d56362eb18a5434aa",
+  "date": "2026-12-06T11:53:47+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/NestedBlockReadiness.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/NestedCompoundReadiness.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/NestedDemand.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/NestedListing.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/NestedReadinessLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/NestedReadiness.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/QueryReadiness.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/SumFreeOverflow.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "reviews/20261206T113636Z-95c7d038/resolution-1-20261206T113700Z.json",
+    "reviews/20261206T113636Z-95c7d038/review.json",
+    "tests/surface/Queries/Tests/NestedReadinessCases.lean",
+    "tests/surface/Queries/Tests/SelectDerivedCases.lean",
+    "tests/surface/Queries/Tests/SelectDerivedSupport.lean",
+    "tests/surface_fixture_roots.json",
+    "tests/surface_select_sources_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261206T115347Z-0fdaf823#1",
+      "line": 46,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/NestedBlockReadiness.lean",
+      "rule": "R2",
+      "severity": "must",
+      "text": "The restatement of `RunEnd.Guarantees` says \"Every certificate has an available result\", but the formula has no certificate and speaks of one optional result `o`. Fix: state that `o` is some result `r`, and that when `r.valid` is true, `r.ending` is `e` and, if `e` is `.done`, `r.hasRanking` is true; say that an invalid result requires nothing more."
+    },
+    {
+      "id": "20261206T115347Z-0fdaf823#2",
+      "line": 51,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/NestedBlockReadiness.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The restatement of `Query.leafEnding_guarantees` omits the assumptions that the query is not a compound, that `skipsDerived` is false, that the unbound direct projection case is excluded, and that the block runs with no child occurrences. Fix: list these assumptions and state the conclusion as `RunEnd.Guarantees` of the leaf ending for the run of each block certificate."
+    },
+    {
+      "id": "20261206T115347Z-0fdaf823#3",
+      "line": 82,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Steps/NestedBlockReadiness.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The docstring of `Query.singleSource_guarantees` describes the mechanism but does not restate the formula: the single derived source, the faultless seed, the two excluded early returns, the child hypothesis `ending.Guarantees o`, the hypothesis `singleSourceEnding = some e`, and the conclusion `e.Guarantees` of the block run. Fix: restate each assumption and the conclusion with checked `{name}` references, and keep the mechanism as the proof sketch."
+    },
+    {
+      "id": "20261206T115347Z-0fdaf823#4",
+      "line": 21,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/NestedReadiness.lean",
+      "rule": "R5",
+      "severity": "should",
+      "text": "The match in `Query.leafEnding` over the result of `joinOccurrences` uses a catch-all `_` for both `none` (an unavailable lookup) and `some (.error _)` (a child failure with a known ending), which have different meanings. Fix: write one case for `none` and one for `some (.error _)`."
+    },
+    {
+      "id": "20261206T115347Z-0fdaf823#5",
+      "line": 36,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/NestedReadiness.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The docstring of `Compound.readEndings` does not explain the `nested` parameter, and does not say when the third branch returns the uncertain ending and when it returns no answer. Fix: say what `nested` means and state the result of each of the three branches."
+    },
+    {
+      "id": "20261206T115347Z-0fdaf823#6",
+      "line": 120,
+      "path": "tests/surface/Queries/Tests/SelectDerivedSupport.lean",
+      "rule": "R11",
+      "severity": "should",
+      "text": "The new hypothesis `_stable : AggregateReturns innerQuery db inner` of `derived_returns` is not used by the proof, and each of the three callers discharges it vacuously with `by intro h; cases h`, so the change checks no code of this commit. Fix: remove `AggregateReturns` and the hypothesis, or add a case with an aggregate child that proves it from `LinkedRoot.readiness_run`."
+    }
+  ],
+  "id": "20261206T115347Z-0fdaf823",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

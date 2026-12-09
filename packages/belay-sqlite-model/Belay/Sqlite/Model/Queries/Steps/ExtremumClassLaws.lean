@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Steps.ExtremumStep
+import Belay.Sqlite.Model.Queries.Steps.ExtremumClass
 
 set_option doc.verso true
 

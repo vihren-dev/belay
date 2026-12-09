@@ -14,8 +14,8 @@ certificate: for a query that is not listable, the records of a permitted result
 another certificate. The window premises read the query {lit}`bound` that
 {lit}`Query.bindWindow` gives with the values of the context. For a query without window
 parameters, {lit}`bound` is the query ({lit}`Query.bindWindow_literal`). Each rule comes from
-the order law over the meaning ({lit}`Query.exists_sorted_of_meaningOn`) or from the law of the
-block step ({lit}`Query.exists_certificate_of_meaningOn`).
+the order law over the meaning ({lit}`Query.exists_sorted_of_meaningOn`) or from the
+completeness law for a block ({lit}`Query.exists_certificate_of_meaningOn`).
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -123,7 +123,7 @@ theorem Query.exists_sorted_of_meaningOn_window {context : EvalContext} {query b
 permits: some certificate is valid for the rows, and the bag of all the rows of the result
 ({name}`Ranked.toBag`) has as many rows as the result rows of {lit}`bound` with that certificate
 ({name}`Query.results`).
-Proof sketch: the law of the block step gives a valid certificate whose ranked run is the result
+Proof sketch: the block completeness law gives a valid certificate whose ranked run is the result
 ({name}`Query.exists_certificate_of_meaningOn`), and the result rows of {lit}`bound` with it are
 an arrangement of its ranked result ({name}`Query.rankedResults_arrange`). -/
 theorem Query.card_toBag_of_meaningOn {context : EvalContext} {query bound : Query}

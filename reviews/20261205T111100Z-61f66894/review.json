@@ -1,0 +1,74 @@
+{
+  "caller": "codex",
+  "commit": "61f66894af36049a7def5afdae500f42e4fda3ab",
+  "date": "2026-12-05T11:11:00+00:00",
+  "exit": 1,
+  "files": [
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/CompoundChoices.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/NestedCertificate.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/NestedCoverage.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/NestedQuery.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/NestedShapeExamples.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model.lean",
+    "packages/belay-sqlite-model/lakefile.toml"
+  ],
+  "findings": [
+    {
+      "id": "20261205T111100Z-61f66894#1",
+      "line": 22,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/NestedQuery.lean",
+      "rule": "R5",
+      "severity": "must",
+      "text": "`Query.childIndices` matches on `Source` with a catch-all `_` case, so a new source constructor that reads a query compiles and is silently treated as having no child. Fix: list the other constructors by name (`.table _ | .initialTable _ | .each .. | .pragma _ => none`), as `Source.isSubquery` and `QuerySource.expressions` do."
+    },
+    {
+      "id": "20261205T111100Z-61f66894#2",
+      "line": 10,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/NestedCoverage.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The restatement of `Query.nestedCoveredWith_of_coveredWith` adds \"In-bounds expression indices suffice\", which the formula does not state and Lean does not check, and it refers to `Query.coveredWith` as \"the old test\" without a checked name. Fix: remove the sentence or state it as a remark about how to discharge the `resolved` assumption, and name the test with `{name}`."
+    },
+    {
+      "id": "20261205T111100Z-61f66894#3",
+      "line": 19,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/NestedQuery.lean",
+      "rule": "R11",
+      "severity": "should",
+      "text": "No example or theorem covers the compound branch of `Query.childIndices`, so a change to it (for example, dropping `terms.first`) fails no check. Fix: add an example to `NestedShapeExamples.lean` that expands a compound root and shows its terms as children in term order."
+    },
+    {
+      "id": "20261205T111100Z-61f66894#4",
+      "line": 1,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/NestedQuery.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The five new modules (`NestedQuery`, `NestedCertificate`, `NestedCoverage`, `CompoundChoices`, `NestedShapeExamples`) have no module docstring that gives the reason for the module. Fix: add a `/-! ... -/` module docstring to each file that says what it provides and why."
+    }
+  ],
+  "id": "20261205T111100Z-61f66894",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

@@ -11,12 +11,6 @@ them. It has no fact about a catalog. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
-/-- The cells of the outer row that a subquery sees ({name}`Query.sourceAfter`): the outer row cut at the width
-{lit}`outer` of the subquery, or filled with NULL up to it. -/
-def outerCells (outer : Nat) (outerRow : List Value) : List Value :=
-  outerRow.take outer ++ List.replicate (outer - outerRow.length) .null
-
-
 /-- For every width and outer row, the outer cells that a subquery sees have exactly the width {lit}`outer`. Proof
 sketch: the row is cut at the width or filled with NULL up to it; arithmetic on the lengths. -/
 theorem outerCells_length (outer : Nat) (outerRow : List Value) : (outerCells outer outerRow).length = outer := by

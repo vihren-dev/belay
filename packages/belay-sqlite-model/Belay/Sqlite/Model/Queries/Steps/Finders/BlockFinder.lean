@@ -1,38 +1,11 @@
 import Belay.Sqlite.Model.Queries.Steps.Finders.GroupFinder
 import Belay.Sqlite.Model.Queries.Steps.Finders.TieFinder
-import Belay.Sqlite.Model.Queries.Steps.BlockCheckIn
+import Belay.Sqlite.Model.Queries.Steps.BlockCheck
 
 set_option doc.verso true
 
-/-!
-# Finders of one query block
-
-A finder of a block ({lit}`Finder`) proposes block certificates for a ranked result: the decoded
-arrangements of the text aggregates of the result columns, and the choices of a bounded search, for
-the rows of the readers, the members of the extremum classes, the arrangement before {lit}`DISTINCT`
-and the arrangements of the tie groups before {lit}`OFFSET` and {lit}`LIMIT`. {lit}`Query.finderOn`
-is the finder of the check over source rows ({lit}`Query.checkStepOn`), and {lit}`Query.finder` the
-finder of the Level 1 check over a database ({lit}`Query.checkStep`). The search
-({lit}`Finder.search`) checks at most {lit}`limit` proposals with the check; a certificate that it
-finds shows that the result is permitted ({lit}`Query.searchWithOn_found`,
-{lit}`Query.searchWith_found`). A finder has no law: when it gives no certificate, nothing follows
-about the result. The limit bounds the number of proposals that the search checks. The proposals are
-lazy lists ({lit}`Proposals`): the kernel and compiled code build them only as far as the search
-reads them, so a search that finds the first proposal does not build the permutations of a large
-group. The tie arrangements of one arrangement before {lit}`DISTINCT` are lazy too: one for each
-choice of the cut tie groups, each made when the search reads it. The proposals are the
-decoder proposals, then the candidates
-({lit}`Finder.proposals`). The list of the candidates has, for each product of one choice of each
-reader of each group and each arrangement before {lit}`DISTINCT`, one proposal for each choice of
-the records that the window takes from the tie groups that it cuts, both cut groups together
-({lit}`cutTieCandidates`); the first has the default order of the tie groups. The list of the
-decoder proposals has the same over the decoded arrangements of the columns, each first with the tie
-arrangement that the result rows show ({lit}`decodedCutTies`). It is empty when no result column
-decodes and the default representatives and tie arrangement cover the shown rows. A call or
-result column can still have factorially many arrangements. For DISTINCT the bound is the product
-of the numbers of different records in its classes. A cut tie group has at most a binomial
-coefficient of choices.
--/
+/-! Proposals for one block of a query. The finder tries the choices visible in the target
+before it enumerates other choices. The check validates each proposal against the block. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -136,37 +109,56 @@ def Query.blockCandidates (context : EvalContext) (query : Query) (rows : List (
     (if (decoded group).isEmpty then [[]] else decoded group))).flatMap
     fun choices => query.orderCandidates context rows shown { groups := groups.zip choices }
 
-/-- The finder of the check over source rows ({name}`Query.checkStepOn`):
-- the decoder reads the arrangements of the text aggregates of the result columns of each group
-  from each row of the result in turn ({name}`Query.decodedColumns`, each tie group in the order
-  of {name}`rowOrder`), and proposes {name}`Query.blockCandidates` with these arrangements and
-  the arrangements of the cut tie groups that the result rows give; it proposes nothing when it
-  decodes no column, the default representatives contain each shown row and the result gives no
-  tie arrangement for the default certificate;
-- the candidates are {name}`Query.blockCandidates` without decoded columns and result rows. -/
-def Query.finderOn (context : EvalContext) (query : Query) :
-    Finder (query.checkStepOn context) where
-  decode rows result :=
-    let shown := result.flatMap (·.sample rowOrder)
-    let decoded := fun group => query.decodedColumns context group shown
+/-- Rows of visible result cells for the block decoders. Each absent cell marks a hidden
+column. Use {lean}`([] : List (List (Option Value)))` to enumerate without a hint. -/
+abbrev FinderHint := List (List (Option Value))
+
+/-- Read all the cells of a ranked target in sample order. A single output row gives one
+hint row with a value at each column. -/
+def FinderHint.ofResult (result : Ranked (List Value)) : FinderHint :=
+  (result.flatMap (·.sample rowOrder)).map (·.map some)
+
+/-- Try the choices visible in the supplied cells before enumeration. For example, a caller
+can supply one known aggregate value. Only complete rows guide DISTINCT and cut ties.
+Use an empty hint for enumeration alone. -/
+def Query.proposalsWithHint (context : EvalContext) (query : Query) (rows : List (List Value))
+    (hint : FinderHint) : Proposals BlockCertificate :=
+  let proposals :=
+    let shown := hint.filterMap (·.mapM id)
+    let decoded := fun group => query.decodedColumns context group hint
     let needsRepresentative := query.distinct.isSome && query.compound.isNone &&
       (let kept := query.uniqueRecords context rows
        shown.any fun row => !kept.any (·.1 == row))
-    if needsRepresentative ||
+    if !hint.isEmpty && (needsRepresentative ||
         (query.runGroups context rows).any (fun group => !(decoded group).isEmpty) ||
-        !(query.decodedTies context rows shown {}).isEmpty then
+        !(query.decodedTies context rows shown {}).isEmpty) then
       query.blockCandidates context rows decoded (some shown)
     else .nil
-  candidates rows := query.blockCandidates context rows (fun _ => []) none
+  proposals.append fun _ => query.blockCandidates context rows (fun _ => []) none
 
-/-- The finder of the Level 1 check over a database ({name}`Query.checkStep`): the finder over the
-source rows that {name}`Query.source` gives ({name}`Query.finderOn`). Without source rows, the one
-candidate is the default certificate. -/
-def Query.finder (context : EvalContext) (query : Query) (initial : Option Database) :
-    Finder (query.checkStep context initial) where
-  decode database result := ((query.source context database initial).map fun source =>
-    (query.finderOn context).decode source.rows result).getD .nil
-  candidates database := ((query.source context database initial).map fun source =>
-    (query.finderOn context).candidates source.rows).getD (.ofList [{}])
+/-- Propose certificates over source rows with all target cells visible. For a partial
+target, supply its visible cells to {name}`Query.proposalsWithHint`. -/
+def Query.proposalsOn (context : EvalContext) (query : Query) (rows : List (List Value))
+    (result : Ranked (List Value)) : Proposals BlockCertificate :=
+  query.proposalsWithHint context rows (.ofResult result)
+
+/-- Search for a certificate over source rows. Try at most {lit}`limit` proposals from
+{name}`Query.proposalsOn`. For example, a budget of one checks only the first proposal. -/
+def Query.findOn (context : EvalContext) (query : Query) (rows : List (List Value))
+    (result : Ranked (List Value)) (limit : Nat) : SearchOutcome BlockCertificate :=
+  (query.proposalsOn context rows result).search (fun c => query.checkOn context rows c result)
+    limit
+
+/-- Search over the rows of a database block. Each proposal must pass the check over the
+source rows, and the source itself must be faultless. If the source is missing or faulty,
+even the default proposal fails. Use an empty initial database option for a single state. -/
+def Query.findCertificate (context : EvalContext) (query : Query) (database : Database)
+    (initial : Option Database) (result : Ranked (List Value)) (limit : Nat) :
+    SearchOutcome BlockCertificate :=
+  match query.source context database initial with
+  | some src =>
+    (query.proposalsOn context src.rows result).search
+      (fun c => src.fault == .none && query.checkOn context src.rows c result) limit
+  | none => (Proposals.ofList [({} : BlockCertificate)]).search (fun _ => false) limit
 
 end Belay.Sqlite.Model.Resolved

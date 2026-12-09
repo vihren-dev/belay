@@ -69,6 +69,7 @@ theorem resolvedStepOutput_in_eq_exists (clock : Option Clock)
       (agree row member)
   refine resolvedStepOutput_oneTable_congr clock index outerPosition connection parameters outerTable _ _ columns
     namesMain namesMain _ _ presentOuter inCondition existsCondition calmIn calmExists ?_ ?_ ?_
+      ?_ ?_
   · intro row _ expression inside
     simp only [Option.toList_some, List.mem_singleton] at inside
     subst inside
@@ -83,5 +84,15 @@ theorem resolvedStepOutput_in_eq_exists (clock : Option Clock)
       innerTable row presentInner (servedExists row)).1
   · intro row member
     simp only [Resolved.conditionKeeps, Option.all_some, Resolved.Expr.eval, (filterLaw row member).1]
+  all_goals
+    apply Resolved.Query.nestedAnswer_of_plainScans _ _ _ _ rfl
+    · exact Bool.and_eq_true_iff.mpr ⟨by rfl, by
+        first | exact calmStatementIn.subqueries_plain | exact calmStatementExists.subqueries_plain⟩
+    · first
+      | exact Bool.or_eq_true_iff.mpr (Or.inr (Bool.and_eq_true_iff.mpr
+          ⟨by rfl, calmStatementIn.subqueries_plain⟩))
+      | exact Bool.or_eq_true_iff.mpr (Or.inr (Bool.and_eq_true_iff.mpr
+          ⟨by rfl, calmStatementExists.subqueries_plain⟩))
+
 
 end Belay.Sqlite.Model

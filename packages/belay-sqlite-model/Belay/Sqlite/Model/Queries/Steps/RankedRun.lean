@@ -11,9 +11,7 @@ set_option doc.verso true
 
 The run of a query block with a certificate gives a ranked result: its tie groups after the
 window, each group as a bag ({lit}`Query.rankedResults`). {lit}`Query.rankedRun` binds the window
-as {lit}`Query.run` binds it, and {lit}`Query.rankedRunIn` reads the source rows of a database.
-These are plain functions with no law. The laws of ADR 0035, D1 are in {lit}`BlockMeaning.lean`
-and {lit}`BlockLaws.lean`.
+as {lit}`Query.run` binds it. The block laws on source rows are in {lit}`BlockMeaning.lean`.
 -/
 
 namespace Belay.Sqlite.Model.Resolved
@@ -38,14 +36,5 @@ mismatch. -/
 def Query.rankedRun (context : EvalContext) (query : Query) (rows : List (List Value))
     (certificate : BlockCertificate := {}) : Ranked (List Value) :=
   ((query.bindWindow context.parameters).map (·.rankedResults context rows certificate)).getD []
-
-/-- The ranked result of a query over a database with a certificate: the ranked result of the run
-on the source rows ({name}`Query.rankedRun`), or no group when {name}`Query.source` gives
-{lean}`(none : Option SourceRows)`. Source rows with zero rows are run, so an aggregate query can
-give a group there, for example the count 0. The
-theorems read it only for a certificate that does not fail. -/
-def Query.rankedRunIn (context : EvalContext) (query : Query) (database : Database)
-    (initial : Option Database) (certificate : BlockCertificate) : Ranked (List Value) :=
-  ((query.source context database initial).map (query.rankedRun context ·.rows certificate)).getD []
 
 end Belay.Sqlite.Model.Resolved

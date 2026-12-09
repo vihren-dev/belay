@@ -63,7 +63,7 @@ theorem resolvedStepOutput_query_isPermitted {clock : Option Clock} {index : Nat
       · exact Output.ofStep_query_isPermitted (listed _)
 
 /-- For each clock value, values, resolved statement, state, run, transition, initial database and
-ranked result {lit}`sample`: if the output of the statement ({name}`Output.ofStep`) is
+ranked result {lit}`sample`: when the statement has linked expressions and the output of the statement ({name}`Output.ofStep`) is
 {lean}`Output.permitted sample`, the meaning of the statement permits {lit}`sample`
 ({name}`Resolved.Statement.MeaningPermits`) with the counters and the database of the state.
 Proof sketch: only a query that {name}`Resolved.Query.permittedOn` covers gives the output
@@ -71,6 +71,7 @@ Proof sketch: only a query that {name}`Resolved.Query.permittedOn` covers gives 
 theorem Output.ofStep_permitted {value : Int} {parameters : List Value}
     {resolved : Resolved.Statement} {state : SqlState} {run : StatementRun}
     {transition : SqlTransition} {initial : Option Database} {sample : Bags.Ranked (List Value)}
+    (linked : resolved.ExpressionsLinked)
     (permitted : Output.ofStep value parameters resolved state run transition initial =
       .permitted sample) :
     resolved.MeaningPermits value state.counters parameters state.database sample initial := by
@@ -84,7 +85,7 @@ theorem Output.ofStep_permitted {value : Int} {parameters : List Value}
   · split at permitted
     · rename_i found
       cases permitted
-      exact Resolved.Query.permittedOn_sound found
+      exact Resolved.Query.permittedOn_sound linked found
     · split at permitted
       · have shape := congrArg Output.isPermitted permitted
         rw [Output.ofResults_isPermitted] at shape
@@ -96,7 +97,8 @@ theorem Output.ofStep_permitted {value : Int} {parameters : List Value}
     · cases permitted
 
 /-- The sample of an output {name}`Output.permitted` is permitted (ADR 0035, D9 (p2)): for each
-context, clock, index, connection, statement, values and ranked result {lit}`sample`, if the output
+context, clock, index, connection, statement, values and ranked result {lit}`sample`, if query resolution with an empty list gives an
+expression-free root and the output
 of the step ({name}`runScriptStep`) is {lean}`Output.permitted sample`, the step permits
 {lit}`sample` ({name}`runScriptPermits`).
 Proof sketch: the output of the step is the output of the resolved statement
@@ -105,6 +107,8 @@ output gives the meaning ({name}`Output.ofStep_permitted`). -/
 theorem runScriptPermits_of_output {context : ResolveContext} {clock : Option Clock}
     {index : Nat} {connection : Connection} {statement : Syntax.Statement}
     {parameters : List Value} {sample : Bags.Ranked (List Value)}
+    (linked : ∀ q subs after, resolveStatement context connection.resolveState statement =
+      .ok (.query q subs, after) → subs = [] → q.withoutExpressionSubqueries = true)
     (output : (runScriptStep context clock index connection statement parameters).output =
       .permitted sample) :
     runScriptPermits context clock index connection statement parameters sample := by
@@ -145,6 +149,8 @@ theorem runScriptPermits_of_output {context : ResolveContext} {clock : Option Cl
           cases shown
         · rename_i ready
           simp only [ready] at shown
-          exact Output.ofStep_permitted shown.symm
+          apply Output.ofStep_permitted _ shown.symm
+          cases resolved <;> try trivial
+          exact linked _ _ _ found
 
 end Belay.Sqlite.Model

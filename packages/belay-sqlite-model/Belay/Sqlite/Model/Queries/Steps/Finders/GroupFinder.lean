@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Steps.Finders.CallDecoders
 import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateValid
-import Belay.Sqlite.Model.Certificates.Finder
+import Belay.Sqlite.Model.Certificates.FinderProposals
 
 set_option doc.verso true
 
@@ -21,20 +21,21 @@ open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
 /-- The choices of the aggregate result columns of a group that the one result row {lit}`row`
 shows: for each aggregate result column whose call has a decoder
 ({name}`Aggregate.decodeArrangement`) and whose value in {lit}`row` decodes, the arrangement that
-the value gives. -/
+the value gives. Use {lean}`(none : Option Value)` for a hidden cell. -/
 def Query.decodedRow (context : EvalContext) (query : Query) (group : List (List Value))
-    (row : List Value) : List (Nat × CallChoice) :=
+    (row : List (Option Value)) : List (Nat × CallChoice) :=
   query.columns.zipIdx.filterMap fun
-    | (.aggregate call, index) => (row[index]?.bind (call.decodeArrangement context group)).map
+    | (.aggregate call, index) => (row[index]?.join.bind (call.decodeArrangement context group)).map
         fun arranged => (index, { rows := some arranged })
     | (.scalar _, _) => none
 
 /-- The proposals of the choices of the aggregate result columns of a group, one for each result
 row of {lit}`shown` that shows a choice ({name}`Query.decodedRow`), in the order of the rows and
 without repeats. The decoder does not know which result row belongs to the group, so it reads
-each row in turn, and all columns of a proposal come from the same row. -/
+each row in turn, and all columns of a proposal come from the same row. A hidden column
+contributes no choice. Supply an empty list when no row is visible. -/
 def Query.decodedColumns (context : EvalContext) (query : Query) (group : List (List Value))
-    (shown : List (List Value)) : List (List (Nat × CallChoice)) :=
+    (shown : List (List (Option Value))) : List (List (Nat × CallChoice)) :=
   ((shown.map (query.decodedRow context group)).filter (!·.isEmpty)).eraseDups
 
 /-- The choices of one call over a group to try, the default choice first:

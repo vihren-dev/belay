@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-07T00:20:03+00:00",
+  "finding": "20261207T001951Z-1fa5492e#1",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "The dated implementation instruction supplied to this workspace on 2026-12-07 explicitly accepts all three wrapped SUM corrections, including LIMIT 0, in decision 14 of the integrator brief. It replaces rule E. The record identifies the trial and reports both native results. It makes no claim of owner approval or change to the ADR. Listing this input as a new implementation blocker would contradict that instruction."
+}

@@ -15,7 +15,7 @@ def Resolved.Query.copyOf (position width : Nat) (names : List String) : Resolve
   .simple [.first position] none ((List.range width).map fun i => .scalar (.column i)) names
 
 /-- For every source table satisfying {name}`Table.Admitted` at the given position in the
-database, every list of result names, context satisfying {name}`Resolved.EvalContext.Quiet` and
+database, every list of result names, context with faultless and certain subquery runs and
 either value of the streaming flag, take the query {name}`Resolved.Query.copyOf` at that
 position with width equal to the number of columns of the source table. It selects every
 source column in order. Each order in {name}`Table.accessOrders` gives one production
@@ -25,6 +25,7 @@ a simple projection contains no fallible calls. Each scan permutes the rows,
 so its cells have the source width and projecting all its columns is identity. -/
 theorem Resolved.Query.productions_copyOf (context : Resolved.EvalContext) (database : Database) (position : Nat)
     (table : Table) (names : List String) (streaming : Bool) (quiet : context.Quiet)
+    (certain : context.Certain)
     (present : database.table position = some table) (admitted : table.Admitted) :
     (copyOf position table.shape.columns.length names).productions context database streaming =
       some (((Table.accessOrders database.catalog position table).map fun order =>
@@ -35,7 +36,7 @@ theorem Resolved.Query.productions_copyOf (context : Resolved.EvalContext) (data
       Resolved.QuerySource.first, Resolved.QuerySource.expressions, Resolved.Output.scalars, Resolved.Output.operands,
       List.all_eq_true, Resolved.Expr.any, Resolved.Expr.isFallibleCall]
   rw [query.productions_scan context database position table streaming rfl rfl rfl rfl rfl rfl rfl rfl
-    plain quiet present (by rfl)]
+    plain quiet certain present (by rfl)]
   congr 2
   apply List.map_congr_left
   intro order member

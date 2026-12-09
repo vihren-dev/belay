@@ -52,6 +52,7 @@
     "tests/conformance_insert_queries_test.py",
     "tests/conformance_group_values_test.py",
     "tests/conformance_expression_grouping_test.py",
+    "tests/conformance_nested_results_test.py",
     "tests/conformance_permitted_results_test.py"
   ],
   "coverageStatements": [
@@ -251,6 +252,7 @@
     "tests/surface_automatic_cancel_test.py"
   ],
   "surfaceSelect": [
+    "tests/surface_expression_completeness_test.py",
     "tests/surface_permitted_results_test.py",
     "tests/surface_select_aggregate_test.py",
     "tests/surface_select_automation_test.py",

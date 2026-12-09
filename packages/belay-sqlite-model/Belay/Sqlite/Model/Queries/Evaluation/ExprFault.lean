@@ -173,16 +173,23 @@ names gives no rows and no fault, which resolution never needs. -/
 def EvalContext.plain (clock : Int) : EvalContext :=
   { clock, subqueries := fun _ _ => { rows := [], fault := .none } }
 
-/-- Whether no subquery of the context has a fault or uncertain rows: for every index and
-outer row, the fault of the subquery's run is {lean}`Fault.none`, and its first row and its
-rows are certain ({name}`SubqueryRun.firstCertain`, {name}`SubqueryRun.rowsCertain`). -/
+/-- Every subquery index gives a faultless run for every outer row. -/
 def EvalContext.Quiet (context : EvalContext) : Prop :=
-  ∀ index row, (context.subqueries index row).fault = .none ∧ (context.subqueries index row).firstCertain = true ∧
+  ∀ index row, (context.subqueries index row).fault = .none
+
+/-- For every index and outer row, both reader flags are true. The scalar reader has a
+certain first value ({name}`SubqueryRun.firstCertain`). The membership reader has a certain
+multiset of first-column values ({name}`SubqueryRun.rowsCertain`). -/
+def EvalContext.Certain (context : EvalContext) : Prop :=
+  ∀ index row, (context.subqueries index row).firstCertain = true ∧
     (context.subqueries index row).rowsCertain = true
 
-/-- For every clock value, the plain context of the clock value is quiet
-({name}`EvalContext.Quiet`). Proof sketch: the plain context gives the fault
-{lean}`Fault.none` and certain rows for every index and outer row by definition. -/
-theorem EvalContext.plain_quiet (clock : Int) : (EvalContext.plain clock).Quiet := fun _ _ => ⟨rfl, rfl, rfl⟩
+/-- Every plain context is quiet. Its empty run has no fault by definition. -/
+theorem EvalContext.plain_quiet (clock : Int) : (EvalContext.plain clock).Quiet :=
+  fun _ _ => rfl
+
+/-- Every plain context has certain runs. Both flags of its empty run are true by definition. -/
+theorem EvalContext.plain_certain (clock : Int) : (EvalContext.plain clock).Certain :=
+  fun _ _ => ⟨rfl, rfl⟩
 
 end Belay.Sqlite.Model.Resolved

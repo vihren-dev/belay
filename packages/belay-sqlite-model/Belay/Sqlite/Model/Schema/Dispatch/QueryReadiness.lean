@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.Execution
+import Belay.Sqlite.Model.Schema.Dispatch.Subqueries
 import Belay.Sqlite.Model.Queries.Evaluation.QueryRun
 import Belay.Sqlite.Model.Queries.Evaluation.SumCertain
 import Belay.Sqlite.Model.Shared.Execution.Execution
@@ -54,6 +54,23 @@ def Query.overflowExits (context : EvalContext) (query : Query) (group : List (L
     query.columns.filterMap fun
       | .aggregate call => some (call.overflowExit context group)
       | .scalar _ => none
+
+/-- Whether an aggregate call is a {lit}`SUM` call. For example,
+{lean}`(Aggregate.sum (.column 0)).isSum` is true and {lean}`Aggregate.countRows.isSum` is false. -/
+def Aggregate.isSum : Aggregate → Bool
+  | .sum _ => true
+  | .countRows | .count _ | .min .. | .max .. | .avg _ | .jsonGroupArray .. | .jsonGroupObject ..
+  | .groupConcat .. | .total _ => false
+
+/-- Whether no call that {name}`Query.overflowExits` reads is a {lit}`SUM` call: no call of
+{name}`Query.aggregates` and no aggregate result column is a {lit}`SUM` call
+({name}`Aggregate.isSum`). A query that is not an aggregate query can still have such a call in its
+fields; the test reads the fields only. -/
+def Query.sumFree (query : Query) : Bool :=
+  query.aggregates.all (!·.isSum) &&
+    query.columns.all fun
+      | .aggregate call => !call.isSum
+      | .scalar _ => true
 
 /-- The overflow of a query that is not compound over its source rows ({name}`Query.fails`), for
 each valid arrangement of the calls:
@@ -140,16 +157,5 @@ def Query.readyWith (query : Query) (subqueries : List Query) (context : EvalCon
   subqueriesPlain (query.nestedSubqueries subqueries) &&
     ran.all fun (source, run) => query.readinessWith context source run != .refused &&
       (query.coveredWith subqueries || !query.refusesDistinct context source.rows run)
-
-/-- Whether the model describes a query statement on a database, with the counters that it reads:
-{name}`Query.readyWith` in the context of the statement ({name}`statementContext`) with the run of
-the query ({lit}`Query.runOn`). It is the support check of the query statements of
-{lit}`runStatement`. Use {lean}`(none : Option Database)` for the initial database outside a
-two-state observation. -/
-def Query.described (query : Query) (clock : Int) (counters : Counters) (parameters : List Value)
-    (database : Database) (subqueries : List Query) (initial : Option Database := none) : Bool :=
-  query.readyWith subqueries (statementContext clock counters parameters database subqueries
-    initial)
-    (query.runOn clock counters parameters database subqueries initial)
 
 end Belay.Sqlite.Model.Resolved

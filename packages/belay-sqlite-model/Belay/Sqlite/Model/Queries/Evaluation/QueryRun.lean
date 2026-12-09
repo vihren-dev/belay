@@ -34,6 +34,15 @@ def Output.operands : Output → List Expr
   | .aggregate (.groupConcat operand separator) => operand :: separator.toList
   | .aggregate (.total operand) => [operand]
 
+/-- The operands that select a group's representative row. A block without a deciding
+aggregate has no such operands. -/
+def Query.decidingOperands (q : Query) : List Expr :=
+  q.deciding.toList.flatMap fun a => (Output.aggregate a).operands
+
+/-- Whether a deciding operand names a subquery that can select the group's representative. -/
+def Query.decidingReads (q : Query) : Bool :=
+  q.decidingOperands.any (·.any Expr.namesSubquery)
+
 /-- The expressions of an {lit}`ORDER BY` key: an expression, or none for a result
 column, which the result columns already cover. -/
 def SortKey.expressions : SortKey → List Expr

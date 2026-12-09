@@ -1,7 +1,7 @@
 # Frozen progress and measured coverage (W7)
 
 Status: record of 2026-10-06, for corpus v5. The numbers on this page are not current: the
-repository now has 58 frozen corpora, and the verdict job gives the current results.
+repository has more frozen corpora now, and the verdict job gives the current results.
 
 Current state, 2026-10-06: [v5](../../conformance/corpus-v5/manifest.json) contains
 4,376 cases in 109 shards: 4,307 upstream cases and 69 authored cases.
@@ -263,3 +263,13 @@ replaces the headline use of the [historical report](../../reports/20260929-adr4
 whose 6,003/16,272 native arcs included harness queries. The denominators are not
 comparable. Live measurements are aarch64-darwin; Linux remains for native CI.
 Coverage guides further work and does not prove refinement.
+
+## Nested SELECT evidence, 2026-12-06
+
+Corpus 60 records 15 authored cases against SQLite 3.51.0. Ten claims cover
+one or two nested limits through a derived table, a common table, or a view,
+a UNION with one visible spelling, an ordered concatenation, and a bound limit
+that either demands or skips an overflowing sum. Five controls check refusals
+for mixed UNION spellings, DISTINCT order, a window on a set operation,
+an order-dependent sum, and an expression subquery. The derived and common
+table cases compare bags. The view cases also check ordering.

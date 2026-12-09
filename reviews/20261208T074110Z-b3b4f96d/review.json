@@ -1,0 +1,47 @@
+{
+  "caller": "claude",
+  "commit": "b3b4f96d9d2293b1edf55d2454bcfd2029935e72",
+  "date": "2026-12-08T07:41:10+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0035-composable-bag-results.md",
+    "reviews/20261208T073450Z-c82bd524/resolution-1-20261208T074020Z.json",
+    "reviews/20261208T073450Z-c82bd524/resolution-2-20261208T074022Z.json",
+    "reviews/20261208T073450Z-c82bd524/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261208T074110Z-b3b4f96d#1",
+      "line": 753,
+      "path": "docs/adr/adr-0035-composable-bag-results.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The amendment treats the listed conditions as sufficient, but `Query.linkedAnswer` returns `none` whenever `Query.usesBlock` is true, even if the linked tree passes every listed check. Fix: Add `Query.usesBlock q subs = false` as a prerequisite for both linked output cases."
+    }
+  ],
+  "id": "20261208T074110Z-b3b4f96d",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "adr-0035-slices-3-4",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

@@ -97,6 +97,21 @@ example (first second : EvalContext) (row : List Value) (parameters : first.para
       malformedJson.givesJson first row = malformedJson.givesJson second row :=
   malformedJson.evaluate_rowAndParameters rfl first second row parameters
 
+/-- The membership case of {name}`Expr.evaluate_congr` accepts opposite orders of two
+different candidate cells. The operand and the observed fault agree. -/
+example (x : Value) :
+    let ctx := fun (rows : List (List Value)) =>
+      { EvalContext.plain 0 with subqueries := fun _ _ => {rows, fault := .none} }
+    let test := Expr.inQuery (.literal x) 0 none .binary false
+    test.evaluate (ctx [[.integer 1], [.null]]) [] = test.evaluate (ctx [[.null], [.integer 1]]) [] := by
+  dsimp only
+  apply (Expr.evaluate_congr _ _ _ _ (fun node => !(node matches .inQuery .. | .literal _))
+    _ _ rfl).1
+  intro node allowed
+  cases node <;> try contradiction
+  · trivial
+  · exact ⟨List.Perm.swap .., rfl⟩
+
 #print axioms Expr.evaluate_congr
 #print axioms Expr.Rowwise.localReads
 #print axioms Expr.any_false

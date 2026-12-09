@@ -70,9 +70,9 @@ theorem deleteStep {catalog : Database} {stmt : Syntax.Statement} {p : Option Re
     apply List.any_eq_false.mpr
     intro e mem
     have safe := (calm e (by simpa [Resolved.Statement.clockExpressions, Resolved.WriteRules.expressions] using mem)).1
-    have quiet : ctx.Quiet := fun _ _ => ⟨rfl, rfl, rfl⟩
+    have quiet : ctx.Quiet := fun _ _ => rfl
     unfold Resolved.Expr.mayFailOn
-    rw [Resolved.Expr.fault_of_plain_at _ row (quiet.at row) e safe]
+    rw [Resolved.Expr.fault_of_plain_at _ row (quiet.at row) (fun _ => ⟨rfl, rfl⟩) e safe]
     decide
   have step := runScriptStep_plainDelete_eq (clock := s.clock) (index := s.index) (parameters := args) found
   simp only [PlainDeleteCoverage.timed_without_read calm.readsClock, calm.counterReads, Counters.firstUnknown_nil,
