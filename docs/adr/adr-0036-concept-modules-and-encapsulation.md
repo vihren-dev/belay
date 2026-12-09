@@ -98,10 +98,11 @@ optional for small concepts `< 1,000` lines / `≤ 3` files) while allowing dire
 `*Laws` imports inside the model, auto-syncs `lakefile.toml` `globs` in Slice 1, adopts Lean
 4.34.1's `module` system bottom-up across `belay-sqlite-model` and `verifier-conformance` with
 **hidden bodies by default, `import all` in same-concept `*Laws` files, and API lemmas preferred
-over `@[expose]`**, splits Phase 3 into mechanical relocation/`module` conversion under freeze
-(Phase 3a, `8` PRs) followed by intra-concept file merging without a global freeze (Phase 3b), gates
-restructure PRs on a compact digest of **type + proof-erased value fingerprints**, and adds a
-Slice 1 compiled-root audit check for unreached laws to feed separate follow-up deletion PRs.
+over `@[expose]`**, separates Phase 3 into mechanical relocation/`module` conversion (Phase 3a, `8`
+PRs) followed by intra-concept file and namespace merging (Phase 3b, per concept) under exclusive
+repository focus until all ADR 0036 stages merge, gates restructure PRs on a fixed-size SHA-256
+digest of **type + proof-erased value fingerprints**, and adds a Slice 1 compiled-root audit check
+for unreached laws to feed separate follow-up deletion PRs.
 
 ## Context
 
@@ -532,8 +533,9 @@ helpers), and `ConformanceRunner.lean`.
    - `globs` keeps explicit sorted module names so native link order stays independent of filesystem
      enumeration order, **but manual manifest editing stops in Slice 1**: `tools/sync_model_lakefile.py`
      generates the lexicographically sorted `globs` list from tracked package files, and
-     `tests/test_model_package.py` verifies exact equality (`1,476` entries in Slice 1, shrinking as
-     examples move and concepts consolidate).
+     `tests/test_model_package.py` verifies exact equality (`1,477` entries on `main` at `6cc78de7`,
+     up from `1,476` on the `c26a6d55` audit snapshot, shrinking as examples move and concepts
+     consolidate).
    - Once all 11 model concepts are converted, the `34` ad-hoc `roots` of `Belay.Sqlite.Model`
      collapse to `Belay.Sqlite.Model` (`10` core concept facades), `Belay.Sqlite.Model.Exec`
      (executable entry points of the `10` core concepts), and `Belay.Sqlite.Model.Finders`, plus the
@@ -667,31 +669,36 @@ helpers), and `ConformanceRunner.lean`.
    (such as `"part of the public operator law set for M01–M13"` under
    `docs/development/lean-simplification-goal.md`) — happens in separate follow-up PRs per concept.
 
-## Order, sizing, and freeze policy
+## Order, sizing, and exclusive-focus policy
 
-Non-example `belay-sqlite-model` holds `68,155` non-root code lines (`68,336` with
+On `c26a6d55`, non-example `belay-sqlite-model` holds `68,155` non-root code lines (`68,336` with
 `Belay/Sqlite/Model.lean`; **`~28×` `Bags`'s `2,441` lines**, where `E-MOD1` took `2` coder runs
 primarily because file and namespace merging requires design judgment whereas relocation and `module`
 conversion are largely mechanical), includes `96` mixed-concept files requiring splits, and removes
 `137` standalone theorems from `Classify`'s closure (`2` theorem-only modules / `4` theorems plus
-`51` mixed modules / `133` theorems). To **minimize the hard model-branch freeze** (owner decisions
-7, 10, 11, and 13, 2026-12-08 / 2026-12-09):
+`51` mixed modules / `133` theorems). All prerequisites from the earlier pre-freeze gate are now
+satisfied: **ADR 0035 Slices 3–4 (`#533`) merged to `main` (`6cc78de7` on 2026-12-09**, adding net
+`+1` model `.lean` file in `Queries/Steps/`, `1,476 → 1,477` `globs` entries, inside the existing
+`Query/` stratum), and **issue `#531` and ADR 0035 Slice 5 were explicitly deferred by the owner on
+2026-12-08** (`plans/20261130-composable-bag-results.status.md`). By owner decisions 7, 10, 11, 13,
+and 14 (2026-12-08 / 2026-12-09):
 
-- **Slices 1 and 2 require no model freeze** and may land while active ADR 0035 follow-ups continue.
-- **Phase 3a (`8` mechanical relocation + `module` conversion PRs, small concepts batched) runs under
-  the hard model-branch freeze** (estimated at `~8–12` coder runs across the `8` deterministic PRs,
-  with no file or namespace merging) and waits until **ADR 0035 Slice 4 (`#533`), issue `#531`, and
-  ADR 0035 Slice 5** have merged or been explicitly deferred by the owner.
-- **Phase 3b (intra-concept file and namespace merging to `≤ 350` lines) requires NO global model
-  freeze**: once Phase 3a finishes and the global freeze lifts, concepts merge their internal
-  micro-files one concept at a time (accepting a second path update in `conformance/*_mutants.py` and
-  `conformance/coverage_catalog.py` for merged files in exchange for a shorter freeze).
+- **Exclusive repository focus until ADR 0036 completes:** Once this ADR merges, no concurrent
+  feature or model implementation work (including implementation of open design proposals such as
+  ADR 0037) runs until all five stages below have merged.
+- **Phase 3a and Phase 3b remain separate stages for single-concern diffs:** Even with exclusive
+  focus removing competing branches, **Phase 3a** (`8` mechanical relocation + closure/concept split
+  + `module` conversion PRs, small concepts batched, estimated at `~8–12` coder runs, with `0` file
+  merging) stays separate from **Phase 3b** (per-concept intra-concept file and namespace merging to
+  `≤ 350` lines), accepting a second path update across `conformance/*_mutants.py`,
+  `conformance/coverage_catalog.py`, and direct `*Laws` imports so mechanical moves/visibility
+  changes never mix with judgment-heavy file consolidation in the same PR.
 
-Work lands in five stages, each PR with its own task and status files in `plans/` and passing all Nix
-suites, D6.2's fingerprint digest check, and frozen corpus verdicts:
+Work lands in five stages under exclusive focus, each PR with its own task and status files in
+`plans/` and passing all Nix suites, D6.2's fingerprint digest check, and frozen corpus verdicts:
 
 1. **Slice 1 — Guardrails, line-limit rule, auto-synced `lakefile.toml`, Nix fingerprint-digest &
-   unreached-law derivations, and `module`-ready tooling (no freeze).**
+   unreached-law derivations, and `module`-ready tooling.**
    Amend `review-checklist.md` R12 and `AGENTS.md` (D1); add `tools/sync_model_lakefile.py` and the
    sorted-`globs` equality check in `tests/test_model_package.py` (D4.3); add the fingerprint
    exporter, digest/manifest checker, parent-revision diff helper, and cacheable
@@ -701,8 +708,7 @@ suites, D6.2's fingerprint digest check, and frozen corpus verdicts:
    `model_finder_imports_test.py`, and generic `module`/`isExported` parsing in
    `model_run_imports_test.py` and `test_model_package.py`); add `tests/test_concept_dag.py`
    ratcheting current directory edges and banning cross-concept `Internal.*` imports.
-2. **Slice 2 — Extract `249` model and conformance example modules to `tests/model/` (D3, no
-   freeze).**
+2. **Slice 2 — Extract `249` model and conformance example modules to `tests/model/` (D3).**
    Move all `239` model example modules (`8,376` code lines, including `Queries/Fixtures/*` and
    `Values/Json/ExampleSupport.lean`) and `10` conformance example modules (`166` code lines: `7`
    `*Examples.lean` plus `3` `#guard`-only `VerifierConformance/*/QueryOutputs.lean`) into
@@ -710,12 +716,12 @@ suites, D6.2's fingerprint digest check, and frozen corpus verdicts:
    `roots`; add `tests/model/lakefile.toml`, the `modelExamplesPackage` Lake derivation in
    `build-support/default.nix` (over `leanToolchain`, `modelPackage`, and `verifierConformance`),
    wire `modelExamplesPackage` into `unreachedModelLaws`, and add `tests/test_model_examples.py` in
-   `tests/nix_suites.json`. Record the exact transferred `scc` line count (`8,542`) in
+   `tests/nix_suites.json`. Record the exact transferred `scc` line count (`8,542` on `c26a6d55`) in
    `docs/development/lean-simplification-goal.md`.
 3. **Phase 3a — Mechanical concept relocation, closure/concept splits, and `module` + hidden-body
-   conversion (`8` bottom-up PRs, under hard model freeze; no file merging).**
+   conversion (`8` bottom-up PRs; no file merging).**
    Land `8` independently revertible bottom-up PRs batching the five small concepts with adjacent
-   strata (owner decisions 10, 11, and 13):
+   strata (owner decisions 10, 11, 13, and 14):
    1. `Bags` (moving the `4` unreferenced theorems identified by P2 to `Bags/*Laws.lean` and hiding
       `Choices`/`Eval` bodies with `import all`),
    2. `Certificates + Values`,
@@ -731,21 +737,19 @@ suites, D6.2's fingerprint digest check, and frozen corpus verdicts:
       four public entrypoints; and flipping `tests/test_concept_dag.py` to require **0** concept-DAG
       cycles across `belay-sqlite-model` and `verifier-conformance`).
    Each Phase 3a PR relocates files into their target concept directories (and navigation
-   subdirectories), splits only the `96` mixed-concept and `51` mixed-`Classify`-closure files, adds
-   `module` + hidden bodies + `import all` + characterizing lemmas / minimal `@[expose]`, runs
-   `lake shake`, updates mutant/coverage paths once, and passes D6.2 (`0` law deletions). Lifting the
-   global model freeze immediately after PR 8 unblocks normal feature work.
-4. **Phase 3b — Intra-concept file and namespace merging to `≤ 350` code lines (per concept, no
-   global model freeze).**
+   subdirectories), splits only the mixed-concept and mixed-`Classify`-closure files, adds `module`
+   + hidden bodies + `import all` + characterizing lemmas / minimal `@[expose]`, runs `lake shake`,
+   updates mutant/coverage paths once, and passes D6.2 (`0` law deletions).
+4. **Phase 3b — Intra-concept file and namespace merging to `≤ 350` code lines (per concept).**
    In standalone per-concept PRs (consolidating files inside `<Concept>/` and updating any
    higher-concept `*Laws.lean` direct imports of removed `<Concept>/*Laws` module names per D4.1
    together with `lakefile.toml` `globs`, `conformance/*_mutants.py`,
    `conformance/coverage_catalog.py`, and affected documentation paths per D6.1), merge micro-files
-   and duplicate `namespace`/`variable` wrappers (`~1,243` non-example model files → `~250–300`
-   cohesive files, realizing the `~3,900`-line model boilerplate reduction), re-run `lake shake`,
-   and pass D6.2's digest check (`0` law deletions; unreached non-capability laws are pruned in
-   separate D6.3 follow-up PRs).
-5. **Phase 4 — Reorganize `packages/belay` into its 6 user-DSL concepts (D2.2, no model freeze).**
+   and duplicate `namespace`/`variable` wrappers (`~1,244` non-example model files on `main` →
+   `~250–300` cohesive files, realizing the `~3,900`-line model boilerplate reduction), re-run
+   `lake shake`, and pass D6.2's digest check (`0` law deletions; unreached non-capability laws are
+   pruned in separate D6.3 follow-up PRs after ADR 0036 completes).
+5. **Phase 4 — Reorganize `packages/belay` into its 6 user-DSL concepts (D2.2).**
    Consolidate the `347` surface module and tool files (keeping `packages/belay/lakefile.lean` at
    the package root) into `Syntax`, `Program`, `Claims`, `Tactics`, `Check`, and `ProofCost`
    (`≤ 350` code lines, merged namespaces, unchanged declaration names, plain files importing
@@ -809,13 +813,14 @@ across `belay-sqlite-model` and `verifier-conformance`.
   reduction (`5.16 MB → 0.64 MB`) reflects the repository's most law-heavy leaf concept rather than
   a uniform model-wide ratio. The concrete gain of `Belay.Sqlite.Model.Exec` is **decoupling
   `VerifierConformance.Classify` and mutant builds from `*Laws.lean` edits**.
-- **Execution cost, shortened freeze window, and two-pass mutant-anchor updates.** Relocating
-  `68,155` non-root non-example model lines (`~28×` `Bags`), splitting `96` mixed-concept files and
-  `51` mixed `Classify`-closure files, and rerouting `2` theorem-only `Classify`-closure modules
-  runs under a shortened hard model-branch freeze in Phase 3a (`8` mechanical relocation + `module`
-  PRs, estimated at `~8–12` coder runs), while judgment-heavy file and namespace merging runs after
-  the global freeze lifts in Phase 3b — at the accepted cost of updating file paths in
-  `conformance/*_mutants.py` and `conformance/coverage_catalog.py` twice (once on Phase 3a relocation
+- **Execution cost, exclusive-focus window, and two-pass mutant-anchor updates.** All five stages
+  run under exclusive repository focus (no concurrent feature branches). Relocating `~68.2k`
+  non-root non-example model lines (`~28×` `Bags`), splitting mixed-concept and mixed
+  `Classify`-closure files, and rerouting the `2` theorem-only `Classify`-closure modules runs in
+  `8` mechanical relocation + `module` PRs in Phase 3a (estimated at `~8–12` coder runs), while
+  judgment-heavy file and namespace merging runs in focused per-concept PRs in Phase 3b — at the
+  accepted cost of updating file paths in `conformance/*_mutants.py`,
+  `conformance/coverage_catalog.py`, and direct `*Laws` imports twice (once on Phase 3a relocation
   and once on Phase 3b intra-concept merging).
 
 ## Alternatives considered
@@ -836,14 +841,15 @@ review (owner decision 9, 2026-12-08): mixing law deletion into file-consolidati
 1:1 D6.2 fingerprint review. Adding the unreached-law audit check in Slice 1 and pruning unreached
 non-capability laws in separate follow-up PRs keeps restructure PRs mechanically auditable.
 
-**Group concepts 1–11 into two monolithic slices, or merge files inline under the hard model freeze.**
-Rejected after the second and third external reviews (owner decisions 10, 11, and 13, 2026-12-08 /
-2026-12-09): two multi-concept slices are too large to review or revert, while combining file
-relocation, `module` conversion, and judgment-heavy file/namespace merging into 12 single-pass PRs
-prolongs the hard model freeze across `68,155` lines (`~28×` `Bags`). Batching adjacent small
-concepts into `8` mechanical relocation + `module` PRs under freeze (Phase 3a) and deferring
-intra-concept file merging to post-freeze per-concept PRs (Phase 3b) keeps every PR small and lifts
-the freeze early.
+**Group concepts 1–11 into two monolithic slices, or combine relocation, `module` conversion, and
+file merging into single-pass PRs.** Rejected after the second and third external reviews and
+post-ADR-0035 scheduling review (owner decisions 10, 11, 13, and 14, 2026-12-08 / 2026-12-09): two
+multi-concept slices are too large to review or revert, and mixing mechanical relocation + `module`
+visibility changes with judgment-heavy file and namespace merging in the same PR complicates
+generation and review across `~68.2k` model lines (`~28×` `Bags`). Even under exclusive repository
+focus, batching adjacent small concepts into `8` mechanical relocation + `module` PRs (Phase 3a) and
+performing intra-concept file merging in separate per-concept PRs (Phase 3b) keeps every PR small
+and single-concern.
 
 **Commit megabyte declaration-fingerprint baseline files per PR and fix an 80-line exporter algorithm
 in the ADR.** Rejected after the third external review (2026-12-09): pilot P3 hashes all `13,308`
@@ -935,9 +941,9 @@ whereas namespace consolidation in Run 2 deleted `139` code lines (`−5.5%`, to
 6. **Surface `module` scope and rebuild claim (D5.1, Consequences, 2026-12-08):** Keep
    `packages/belay` and `packages/belay-sqlite-text` as plain files in ADR 0036 and explicitly scope
    replay to model and conformance builds, deferring surface `module` + `meta` conversion.
-7. **Slice gating and model freeze (Order, 2026-12-08):** Allow Slices 1 and 2 to land before a
-   model freeze, and gate Phase 3 on a model-branch freeze after ADR 0035 Slice 4 (`#533`), issue
-   `#531`, and ADR 0035 Slice 5.
+7. **Slice gating and model freeze (Order, 2026-12-08; superseded by decision 14 on 2026-12-09):**
+   Allow Slices 1 and 2 to land before a model freeze, and gate Phase 3 on a model-branch freeze
+   after ADR 0035 Slice 4 (`#533`), issue `#531`, and ADR 0035 Slice 5.
 8. **Hidden bodies by default with `import all` (D5.2, 2026-12-08):** Default executable evaluator
    files (`Choices`, `Eval`) to hidden bodies (`public section`, no `@[expose]`) with `import all`
    in same-concept `*Laws.lean` files, exposing only type-level `Defs` and a documented list of
@@ -960,8 +966,14 @@ whereas namespace consolidation in Run 2 deleted `139` code lines (`−5.5%`, to
     (`@[simp]`, `@[traced]*`, `@[statement_arms]`, `@[step_rule]`, `instance`); report standalone
     `tests/surface` and doc text mentions separately so they do not by themselves shield an unused
     law from cleanup.
-13. **Two-stage Phase 3a / 3b to shorten the model freeze (Order, 2026-12-09):** Run mechanical
-    concept relocation, mixed/closure file splits, `module` + hidden-body conversion, and `lake
-    shake` under the hard model freeze (`8` PRs in Phase 3a), then lift the global freeze and merge
-    files and namespaces to `≤ 350` lines per concept in Phase 3b (accepting a second mutant-path
-    update for merged files).
+13. **Two-stage Phase 3a / 3b separating relocation from merging (Order, 2026-12-09; refined by
+    decision 14):** Separate mechanical concept relocation, mixed/closure file splits, `module` +
+    hidden-body conversion, and `lake shake` (`8` PRs in Phase 3a) from per-concept file and
+    namespace merging to `≤ 350` lines (Phase 3b, accepting a second mutant-path update for merged
+    files).
+14. **Exclusive focus after ADR 0035 merge, retaining separate Phase 3a and 3b (Order,
+    2026-12-09):** With ADR 0035 Slices 3–4 (`#533`) merged to `main` (`6cc78de7`) and `#531` plus
+    ADR 0035 Slice 5 deferred (`2026-12-08`), run no concurrent feature or model work from Slice 1
+    until all five stages of ADR 0036 merge, while keeping Phase 3a (mechanical relocation +
+    `module`) separate from Phase 3b (intra-concept file/namespace merging) so each PR has a single
+    review concern.
