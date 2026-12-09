@@ -10,6 +10,10 @@ from tests.test_concept_dag import imports
 ROOT: Path = Path(__file__).resolve().parents[1]
 MODEL: str = "Belay.Sqlite.Model."
 CONFORMANCE: str = "VerifierConformance."
+ALLOWED_EXTERNAL_PREFIXES: tuple[str, ...] = ("Init.",)
+"""Standard Lean prelude module prefixes that example modules may import directly."""
+ALLOWED_PRODUCTION_PREFIXES: tuple[str, ...] = (MODEL, CONFORMANCE)
+"""First-party production package prefixes allowed for example module imports (ADR 0036 D3.3)."""
 QUERY_OUTPUTS: set[str] = {
     CONFORMANCE + name + ".QueryOutputs"
     for name in ("Queries.Preparation", "Schema.Dispatch", "Tooling.Conformance")
@@ -49,9 +53,9 @@ def check_package(package: Path, production: set[str]) -> None:
     )
     for module, path in sources.items():
         for dependency, _ in imports(path.read_text()):
-            if dependency in sources or dependency.startswith("Init."):
+            if dependency in sources or dependency.startswith(ALLOWED_EXTERNAL_PREFIXES):
                 continue
-            assert (dependency.startswith((MODEL, CONFORMANCE)) and dependency in production
+            assert (dependency.startswith(ALLOWED_PRODUCTION_PREFIXES) and dependency in production
                     and not is_production_example(dependency)), f"{module}: forbidden import {dependency}"
 
 
