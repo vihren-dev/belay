@@ -8,6 +8,16 @@ import json
 from typing import TypedDict
 
 
+EXAMPLES_PACKAGE: str = "belay-sqlite-model-examples"
+"""The destination package for declarations moved to examples."""
+VALID_VISIBILITIES: tuple[str, ...] = ("private", "exported")
+"""Visibility labels emitted by the exporter."""
+VALID_ORIGINS: tuple[str, ...] = ("authored", "generated")
+"""Source classifications emitted by the exporter."""
+VALID_KINDS: tuple[str, ...] = ("axiom", "def", "theorem", "opaque", "quot", "inductive", "constructor", "recursor")
+"""Lean constant kinds represented in the inventory."""
+
+
 @dataclass(frozen=True)
 class Row:
     """One declaration as identified by its package, user name and compiler evidence."""
@@ -68,8 +78,8 @@ def parse_row(value: object) -> Row:
     if not isinstance(value, dict) or set(value) != {f.name for f in fields(Row)}:
         raise ValueError("Expected the nine declaration fingerprint fields")
     for field, choices in (
-        ("visibility", ("private", "exported")), ("origin", ("authored", "generated")),
-        ("kind", ("axiom", "def", "theorem", "opaque", "quot", "inductive", "constructor", "recursor")),
+        ("visibility", VALID_VISIBILITIES), ("origin", VALID_ORIGINS),
+        ("kind", VALID_KINDS),
     ):
         if value[field] not in choices:
             raise ValueError(f"Invalid {field}: {value[field]!r}")
@@ -110,7 +120,7 @@ def apply_manifest_rewrites(rows: Iterable[Row], newly_hidden: Iterable[str],
             row = replace(row, visibility="private")
         if row.userName in moved:
             found_moved.add(row.userName)
-            row = replace(row, package="belay-sqlite-model-examples")
+            row = replace(row, package=EXAMPLES_PACKAGE)
         result.append(row)
     if hidden - found_hidden:
         raise ValueError(f"Missing exported declarations to hide: {sorted(hidden - found_hidden)}")

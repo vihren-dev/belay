@@ -1,0 +1,101 @@
+{
+  "caller": "person",
+  "commit": "f058b942a48d58cbe592a5e4e239a66a430cf390",
+  "date": "2026-12-09T09:45:57+00:00",
+  "exit": 1,
+  "files": [
+    "build-support/declaration-fingerprints.nix",
+    "build-support/default.nix",
+    "build-support/tests.nix",
+    "plans/20261209-adr36-slice-1.status.md",
+    "tests/nix_suites.json",
+    "tests/test_declaration_fingerprints.py",
+    "tests/test_lean_categories.py",
+    "tools/check_declaration_preservation.py",
+    "tools/declaration_fingerprints.py",
+    "tools/export_declaration_fingerprints.lean"
+  ],
+  "findings": [
+    {
+      "id": "20261209T094557Z-f058b942#1",
+      "line": 133,
+      "path": "tools/export_declaration_fingerprints.lean",
+      "rule": "R11",
+      "severity": "must",
+      "text": "The `!isHelper name` filter drops every declaration whose last name component starts with `eq_`, `match_` or `_proof_` or equals `splitter`, so authored laws such as `eq_of_perm_of_all_equal`, `Value.eq_null_of_isNull` and `RunStep.eq_of_rows` (11 in `packages/`) are absent from the inventory and the gate cannot see their deletion or change, and no test covers an authored name of this shape. Fix: apply the helper filter only to declarations without a source range (keep each `authored` name), and add a fixture theorem named `eq_of_x` that must appear in the rows."
+    },
+    {
+      "id": "20261209T094557Z-f058b942#2",
+      "line": 136,
+      "path": "tools/export_declaration_fingerprints.lean",
+      "rule": "R11",
+      "severity": "should",
+      "text": "For a non-exported declaration the exporter keeps only constructors, recursors and projections of an authored inductive, so `casesOn`, `noConfusion`, `recOn` and similar rows exist while the type is exported and vanish when it is hidden; `newlyHidden` then cannot pass `--verify` for an inductive or structure, the task file requires \"hidden generated declarations belonging to source-written inductives/structures\", and `test_private_import` pins the gap with `\"Hidden.noConfusion\" not in rows`. Fix: keep each generated declaration whose owner is an authored inductive at both visibilities, and add a test that hides a structure from compiled fixtures and verifies it against a `newlyHidden` manifest."
+    },
+    {
+      "id": "20261209T094557Z-f058b942#3",
+      "line": 168,
+      "path": "tools/export_declaration_fingerprints.lean",
+      "rule": "R11",
+      "severity": "should",
+      "text": "The `--modules-file` mode has no caller and no test. Fix: delete the flag, or add a test that would fail without it."
+    },
+    {
+      "id": "20261209T094557Z-f058b942#4",
+      "line": 113,
+      "path": "tools/declaration_fingerprints.py",
+      "rule": "R1",
+      "severity": "should",
+      "text": "The target package of `movedToExamples`, `\"belay-sqlite-model-examples\"`, is a literal inside the rewrite mechanism and is repeated in the test. Fix: define a named constant with a docstring and use it in `apply_manifest_rewrites` and the test."
+    },
+    {
+      "id": "20261209T094557Z-f058b942#5",
+      "line": 71,
+      "path": "tools/declaration_fingerprints.py",
+      "rule": "R1",
+      "severity": "should",
+      "text": "The allowed values of `visibility`, `origin` and `kind` are literals inside `parse_row`. Fix: define them as named constants with docstrings and use them in `parse_row`."
+    },
+    {
+      "id": "20261209T094557Z-f058b942#6",
+      "line": 32,
+      "path": "tools/check_declaration_preservation.py",
+      "rule": "R10",
+      "severity": "should",
+      "text": "A manifest with a missing or malformed `digest`, `baseRevision` or name list fails with `Expected a nonempty string, got None`, which names neither the manifest file nor the field. Fix: catch the `ValueError` in `read_manifest` and raise it again with the path and the field name."
+    },
+    {
+      "id": "20261209T094557Z-f058b942#7",
+      "line": 59,
+      "path": "build-support/default.nix",
+      "rule": "R12",
+      "severity": "should",
+      "text": "The commit grows `build-support/default.nix` from 195 to 213 physical lines, over the limit of 200 for non-Lean source files. Fix: move the `declarationPreservation` helper into `build-support/declaration-fingerprints.nix` and import it from there."
+    }
+  ],
+  "id": "20261209T094557Z-f058b942",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

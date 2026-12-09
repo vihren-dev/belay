@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import replace
 import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -10,11 +11,12 @@ import subprocess
 import pytest
 
 from tools.check_declaration_preservation import main, read_rows
-from tools.declaration_fingerprints import Row, canonical
+from tools.declaration_fingerprints import EXAMPLES_PACKAGE, Row, canonical
+
+pytestmark = pytest.mark.timeout(10)
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = Row("f", "model", "exported", "authored", "def", "10", "20", (), ())
-EXAMPLES = "belay-sqlite-model-examples"
 
 
 def write_rows(path: Path, rows: Sequence[Row]) -> None:
@@ -23,7 +25,6 @@ def write_rows(path: Path, rows: Sequence[Row]) -> None:
 
 
 @pytest.mark.unit
-@pytest.mark.timeout(10)
 def test_digest_order(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """The CLI hashes canonical sorted rows and retains duplicate observations."""
     path = tmp_path / "rows"
@@ -35,10 +36,9 @@ def test_digest_order(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
 
 
 @pytest.mark.unit
-@pytest.mark.timeout(10)
 @pytest.mark.parametrize(("flag", "after"), [
     (None, BASE), ("--newly-hidden", replace(BASE, visibility="private")),
-    ("--moved-to-examples", replace(BASE, package=EXAMPLES)),
+    ("--moved-to-examples", replace(BASE, package=EXAMPLES_PACKAGE)),
 ])
 def test_manifest(tmp_path: Path, flag: str | None, after: Row) -> None:
     """The CLI permits authorized field rewrites while preserving both hashes."""
@@ -56,7 +56,6 @@ def test_manifest(tmp_path: Path, flag: str | None, after: Row) -> None:
 
 
 @pytest.mark.unit
-@pytest.mark.timeout(10)
 def test_manifest_names(tmp_path: Path) -> None:
     """The CLI rejects stale additions, missing moves and changes to already private names."""
     path, manifest = tmp_path / "rows", tmp_path / "manifest"
@@ -72,7 +71,16 @@ def test_manifest_names(tmp_path: Path) -> None:
 
 
 @pytest.mark.unit
-@pytest.mark.timeout(10)
+def test_manifest_field(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """The CLI identifies the manifest and the invalid permission list."""
+    path, rows = tmp_path / "manifest", tmp_path / "rows"
+    write_rows(rows, [])
+    path.write_text(json.dumps(dict(formatVersion=1, baseRevision="rev", digest="0" * 64, newlyHidden=[0])))
+    assert main(["--verify", "--manifest", str(path), "--fingerprints", str(rows)]) == 1
+    assert f"{path}: newlyHidden" in capsys.readouterr().err
+
+
+@pytest.mark.unit
 def test_diff(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """The diff names unexpected fields and suppresses only manifest-authorized changes."""
     before, after, manifest = (tmp_path / name for name in ("before", "after", "manifest"))
@@ -121,20 +129,23 @@ def test_compiled_values(runtime_root: Path, tmp_path: Path) -> None:
     for module, proof, amount in (("Fixture.A", "h", 1), ("Fixture.B", "id h", 2)):
         compile_module(runtime_root, tmp_path, module, f"""module
 public axiom h : True
+public theorem eq_of_x : True := h
 public def decision : Decidable True := isTrue ({proof})
-public def inc (n : Nat) : Nat := n + {amount}
+public def eq_inc (n : Nat) : Nat := n + {amount}
+public def callInc := eq_inc
 public inductive Box where | wrap : Nat → Box
-private structure Secret where
-  value : Nat
+private structure Secret where value : Nat
 """)
         result = export(runtime_root, tmp_path, module)
         assert result.returncode == 0, result.stdout + result.stderr
         snapshots.append({r.userName: r for r in read_rows(tmp_path / "rows")})
     first, second = snapshots
+    assert first["eq_of_x"].origin == "authored"
     assert first["decision"].proofErasedValueHash is not None
     assert first["decision"] == second["decision"]
     assert first["decision"].axioms == ("h",)
-    assert first["inc"].proofErasedValueHash != second["inc"].proofErasedValueHash
+    assert first["eq_inc"].proofErasedValueHash != second["eq_inc"].proofErasedValueHash
+    assert first["callInc"] == second["callInc"]
     assert first["Box"].constructorSignatures == (("Box.wrap", first["Box.wrap"].normalizedTypeHash),)
     assert first["Secret"].origin == "authored"
     for name in ("Secret", "Secret.mk", "Secret.rec", "Secret.value"):
@@ -157,26 +168,30 @@ def test_private_collision(runtime_root: Path, tmp_path: Path) -> None:
 @pytest.mark.integration
 @pytest.mark.requires_lean("compiler")
 @pytest.mark.timeout(120)
-def test_private_import(runtime_root: Path, tmp_path: Path) -> None:
-    """The exporter follows only public edges and retains authored members of hidden modules."""
+@pytest.mark.parametrize("roots", [("Fixture.Entry",), ("--package-modules", "modules")])
+def test_private_import(runtime_root: Path, tmp_path: Path, roots: tuple[str, ...]) -> None:
+    """Both root modes retain the full inventory when an import becomes private."""
     compile_module(runtime_root, tmp_path, "Fixture.Hidden", """module
 public structure Hidden where
   number : Nat
 public instance : Inhabited Hidden := ⟨⟨1⟩⟩
 """)
-    compile_module(runtime_root, tmp_path, "Fixture.Entry", """module
-import Fixture.Hidden
-public def exposed : Nat := 0
-""")
-    result = export(runtime_root, tmp_path, "Fixture.Entry")
+    (tmp_path / "modules").write_text("Fixture.Hidden\nFixture.Entry\n")
+    entry = "module\n{}import Fixture.Hidden\npublic def exposed : Nat := 0\n"
+    compile_module(runtime_root, tmp_path, "Fixture.Entry", entry.format("public "))
+    result = export(runtime_root, tmp_path, *roots)
     assert result.returncode == 0, result.stdout + result.stderr
+    fingerprints, manifest = str(tmp_path / "rows"), str(tmp_path / "manifest")
+    hidden = [r.userName for r in read_rows(Path(fingerprints)) if r.visibility == "exported" and r.userName != "exposed"]
+    assert main(["--write-manifest", "--fingerprints", fingerprints, "--output", manifest,
+                 "--base-revision", "rev", "--newly-hidden", *hidden]) == 0
+    compile_module(runtime_root, tmp_path, "Fixture.Entry", entry.format(""))
+    result = export(runtime_root, tmp_path, *roots)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert main(["--verify", "--fingerprints", fingerprints, "--manifest", manifest]) == 0
     rows = {r.userName: r for r in read_rows(tmp_path / "rows")}
     assert rows["exposed"].visibility == "exported"
     for name in ("Hidden", "Hidden.rec", "Hidden.mk", "Hidden.number", "instInhabitedHidden"):
         assert rows[name].visibility == "private"
     assert rows["instInhabitedHidden"].origin == "authored"
-    assert "Hidden.noConfusion" not in rows
-    (tmp_path / "modules").write_text("Fixture.Hidden\nFixture.Entry\n")
-    result = export(runtime_root, tmp_path, "--package-modules", "modules")
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert {r.userName: r for r in read_rows(tmp_path / "rows")} == rows
+    assert rows["Hidden.noConfusion"].visibility == "private"

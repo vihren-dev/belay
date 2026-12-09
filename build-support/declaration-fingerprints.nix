@@ -1,13 +1,20 @@
 # Inspect the compiled modules that each package owns, including standalone modules.
-{ pkgs, leanToolchain, fingerprintTools, modelPackage, extraPackages ? [] }:
+{ pkgs, leanToolchain, root, modelPackage, extraPackages ? [] }:
 let
+  fingerprintTools = pkgs.lib.fileset.toSource {
+    inherit root;
+    fileset = pkgs.lib.fileset.unions [ (root + /tools/__init__.py)
+      (root + /tools/export_declaration_fingerprints.lean) (root + /tools/declaration_fingerprints.py)
+      (root + /tools/check_declaration_preservation.py) ];
+  };
   packages = [ { package = "belay-sqlite-model"; prefix = "Belay"; derivation = modelPackage; } ] ++ extraPackages;
   libDir = p: "${p.derivation}/.lake/build/lib/lean";
-in pkgs.runCommand "belay-declaration-fingerprints" {
-  nativeBuildInputs = [ leanToolchain pkgs.python3 ];
-  PYTHONPATH = fingerprintTools;
-  LEAN_PATH = pkgs.lib.concatMapStringsSep ":" libDir packages;
-} ''
+in rec {
+  declarationFingerprints = pkgs.runCommand "belay-declaration-fingerprints" {
+    nativeBuildInputs = [ leanToolchain pkgs.python3 ];
+    PYTHONPATH = fingerprintTools;
+    LEAN_PATH = pkgs.lib.concatMapStringsSep ":" libDir packages;
+  } ''
   mkdir -p "$out" parts
   ${pkgs.lib.concatMapStrings (p: ''
     (cd ${libDir p} && find . -name '*.olean' -printf '%P\n') |
@@ -30,4 +37,14 @@ Path(sys.argv[1]).write_text("".join(sorted(lines, key=lambda line: key(json.loa
 PY
   python3 -m tools.check_declaration_preservation --digest \
     --fingerprints "$out/fingerprints.jsonl" > "$out/digest.sha256"
-''
+'';
+  declarationPreservation = { manifest, fingerprints ? declarationFingerprints }:
+    pkgs.runCommand "belay-declaration-preservation" {
+      nativeBuildInputs = [ pkgs.python3 ];
+      PYTHONPATH = fingerprintTools;
+    } ''
+      python3 -m tools.check_declaration_preservation --verify --manifest ${manifest} \
+        --fingerprints ${fingerprints}/fingerprints.jsonl
+      touch "$out"
+    '';
+}
