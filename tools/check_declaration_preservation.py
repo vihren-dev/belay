@@ -2,7 +2,6 @@
 
 import argparse
 from collections.abc import Callable
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -29,7 +28,7 @@ def read_rows(path: Path) -> list[Row]:
 def sha256(value: object) -> str:
     """Require the lowercase hex encoding used in the Nix digest file."""
     if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{64}", value):
-        raise ValueError("Expected a SHA-256 digest")
+        raise ValueError("Expected 64 lowercase hex digits")
     return value
 
 
@@ -67,8 +66,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.digest is not None and (args.verify or args.diff or bool(args.digest) != args.write_manifest):
             parser.error("Use --digest HEX with --write-manifest, or --digest alone with --fingerprints")
         if args.diff:
-            if not args.before or not args.after:
-                parser.error("--diff requires --before and --after")
+            if not args.before:
+                parser.error("--diff requires --before PATH")
+            if not args.after:
+                parser.error("--diff requires --after PATH")
             manifest = read_manifest(args.manifest) if args.manifest else None
             diff = diff_fingerprints(read_rows(args.before), read_rows(args.after), manifest)
             for row in diff["added"]:
@@ -79,18 +80,30 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"changed {change['userName']}: {', '.join(change['fields'])}")
             return int(any(diff.values()))
         if args.write_manifest:
-            if not args.base_revision or not args.output or not (args.fingerprints or args.digest):
-                parser.error("--write-manifest requires --base-revision, --output and --fingerprints or --digest HEX")
+            if not args.base_revision:
+                parser.error("--write-manifest requires --base-revision REV")
+            if not args.output:
+                parser.error("--write-manifest requires --output PATH")
             if args.digest:
-                digest = sha256(args.digest)
+                try:
+                    digest = sha256(args.digest)
+                except ValueError as error:
+                    parser.error(f"--digest: {error}")
+            elif args.fingerprints:
+                digest = compute_digest(read_rows(args.fingerprints))
             else:
-                with args.fingerprints.open("rb") as source:
-                    digest = hashlib.file_digest(source, "sha256").hexdigest()
+                parser.error("--write-manifest requires --fingerprints PATH or --digest HEX")
             manifest = build_manifest(digest, args.base_revision, args.newly_hidden, args.moved_to_examples, args.newly_added)
             args.output.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-        elif args.fingerprints and args.digest == "":
+        elif args.digest == "":
+            if not args.fingerprints:
+                parser.error("--digest requires --fingerprints PATH")
             print(compute_digest(read_rows(args.fingerprints)))
-        elif args.verify and args.manifest and args.fingerprints:
+        elif args.verify:
+            if not args.manifest:
+                parser.error("--verify requires --manifest PATH")
+            if not args.fingerprints:
+                parser.error("--verify requires --fingerprints PATH")
             verify_against_manifest(read_rows(args.fingerprints), read_manifest(args.manifest))
         else:
             parser.error("Select an operation and supply its input files")

@@ -42,11 +42,15 @@ def owner? (env : Environment) (name : Name) : Option Name := do
   let index ← env.getModuleIdxFor? name
   return env.header.modules[index.toNat]!.module
 
+/-- Simplification attributes that the dependency report records for each declaration. -/
+private def modelAttributeNames : List Name :=
+  [`simp, `statement_arms, `step_rule, `traced, `traced_arms, `traced_drop]
+
 /-- Index global and scoped model simplification rules from the imported module entries. -/
 def modelAttributes (env : Environment) : IO (NameMap (Array String)) := do
   let extensions ← Meta.simpExtensionMapRef.get
   let mut result : NameMap (Array String) := {}
-  for attr in [`simp, `statement_arms, `step_rule, `traced, `traced_arms, `traced_drop] do
+  for attr in modelAttributeNames do
     let some ext := extensions[attr]? | continue
     for i in [:env.header.modules.size] do
       -- The private import populates the main entry table for dynamically registered extensions.

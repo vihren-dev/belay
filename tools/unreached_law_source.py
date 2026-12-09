@@ -12,6 +12,7 @@ class SourceIndex:
     """Cumulative code-line counts for the source of one compiled module."""
 
     counts: list[int]
+    """counts[i] is the number of code lines before zero-based line i."""
 
     @staticmethod
     def _mask_comments(source: str) -> str:

@@ -135,10 +135,9 @@ def reverse_rewrites(rows: Iterable[Row], manifest: Manifest) -> list[Row]:
     return result
 
 
-def build_manifest(before_rows: Iterable[Row] | str, base_revision: str, newly_hidden: Iterable[str],
+def build_manifest(digest: str, base_revision: str, newly_hidden: Iterable[str],
                    moved_to_examples: Iterable[str], newly_added: Iterable[str]) -> Manifest:
     """Record the raw parent digest and the names that authorize changes."""
-    digest = before_rows if isinstance(before_rows, str) else compute_digest(before_rows)
     return Manifest(formatVersion=1, baseRevision=string(base_revision), digest=digest,
                     newlyHidden=sorted(set(newly_hidden)), movedToExamples=sorted(set(moved_to_examples)),
                     newlyAdded=sorted(set(newly_added)))
