@@ -5,6 +5,9 @@ from bisect import bisect_right
 from dataclasses import dataclass
 
 ATTRIBUTES = {"simp", "traced", "traced_arms", "traced_drop", "statement_arms", "step_rule"}
+IDENT = r"(?:«[^«»\n]+»|[^\W\d][\w'!?]*)"
+TOKEN = re.compile(rf"{IDENT}(?:\.{IDENT})*")
+ATTRIBUTE = re.compile(rf"\s*\[([^\]]*)\]\s+({TOKEN.pattern}(?:\s+{TOKEN.pattern})*)")
 LEXEME = re.compile(r'/\-|--[^\n]*|"(?:(?:\\.)|[^"\\])*"', re.DOTALL)
 BLOCK = re.compile(r"/-|-/")
 HEADER = re.compile(
@@ -36,18 +39,21 @@ def masked_source(source: str) -> str:
     return "".join(pieces) + source[pos:]
 
 
+def has_model_attribute(group: str) -> bool:
+    """Check the attribute name at the start of each comma-separated entry."""
+    for item in group.split(","):
+        name = re.match(r"\s*(?:(?:local|scoped)\s+)?([\w'.!?]+)", item)
+        if name and name[1] in ATTRIBUTES:
+            return True
+    return False
+
+
 def registered(header: re.Match[str]) -> bool:
-    """Recognize instance commands and the specified attribute names in attribute position."""
+    """Recognize instances and theorem headers with model attributes."""
     if header["kind"] == "instance":
         return True
-    if header["kind"] not in {"theorem", "lemma"}:
-        return False
-    for group in re.findall(r"@\[([^\]]*)\]", header["attrs"]):
-        for item in group.split(","):
-            name = re.match(r"\s*(?:(?:local|scoped)\s+)?([\w'.!?]+)", item)
-            if name and name[1] in ATTRIBUTES:
-                return True
-    return False
+    groups = re.findall(r"@\[([^\]]*)\]", header["attrs"])
+    return header["kind"] in {"theorem", "lemma"} and any(map(has_model_attribute, groups))
 
 
 @dataclass
@@ -56,6 +62,8 @@ class SourceIndex:
 
     starts: list[int]
     commands: list[tuple[int, bool]]
+
+    attribute_targets: set[str]
 
     @classmethod
     def read(cls, source: str) -> "SourceIndex":
@@ -71,7 +79,14 @@ class SourceIndex:
             (sum(bool(line.strip()) for line in lines[start:end]), registered(header))
             for start, end, header in zip(starts, starts[1:] + [len(lines)], headers)
         ]
-        return cls(starts, commands)
+        targets: set[str] = set()
+        for index, header in enumerate(headers):
+            if header["kind"] == "attribute":
+                end = headers[index + 1].start() if index + 1 < len(headers) else len(masked)
+                match = ATTRIBUTE.match(masked, header.end(), end)
+                if match and has_model_attribute(match[1]):
+                    targets.update(TOKEN.findall(match[2]))
+        return cls(starts, commands, targets)
 
     def command(self, line: int) -> tuple[int, bool]:
         """Return the code lines and registration flag for the selected command."""

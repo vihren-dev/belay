@@ -2,15 +2,24 @@
 
 import argparse
 import json
-import re
 from pathlib import Path
 from typing import TypedDict, cast
 
-from tools.unreached_law_source import SourceIndex
+from tools.unreached_law_source import TOKEN, SourceIndex
 
 MODEL = "Belay.Sqlite.Model"
-IDENT = r"(?:«[^«»\n]+»|[^\W\d][\w'!?]*)"
-TOKEN = re.compile(rf"{IDENT}(?:\.{IDENT})*")
+# The package that supplies model laws.
+MODEL_PACKAGE = "belay-sqlite-model"
+# Modules with this suffix contain example consumers.
+EXAMPLE_MODULE_SUFFIX = "Examples"
+# This companion module supplies shared example code.
+EXAMPLE_SUPPORT_LEAF = "ExampleSupport"
+
+
+def is_example_module(module: str) -> bool:
+    """Identify model example consumers by the final component of the module name."""
+    leaf = module.rsplit(".", 1)[-1]
+    return leaf.endswith(EXAMPLE_MODULE_SUFFIX) or leaf == EXAMPLE_SUPPORT_LEAF
 
 
 class Module(TypedDict):
@@ -28,6 +37,7 @@ class Declaration(TypedDict):
     displayName: str
     module: str
     kind: str
+    private: bool
     internal: bool
     selection: list[int] | None
     typeReferences: list[str]
@@ -71,31 +81,32 @@ def audit(paths: list[Path], mentions: set[str]) -> dict[str, object]:
         modules.update((m["name"], m) for m in data["modules"])
         declarations.update((d["name"], d) for d in data["declarations"])
 
-    sources: dict[str, SourceIndex] = {}
+    sources = {name: SourceIndex.read(module["sourceText"]) for name, module in modules.items()
+               if module["package"] == MODEL_PACKAGE or name == MODEL or name.startswith(MODEL + ".")}
+    targets = {target for source in sources.values() for target in source.attribute_targets}
     laws: list[Law] = []
     reached: set[str] = set()
     for name, decl in declarations.items():
         module = modules[decl["module"]]
-        leaf = decl["module"].rsplit(".", 1)[-1]
-        example = leaf.endswith("Examples") or leaf == "ExampleSupport"
+        example = is_example_module(decl["module"])
         model_module = decl["module"] == MODEL or decl["module"].startswith(MODEL + ".")
-        if module["package"] != "belay-sqlite-model" or example or decl["kind"] != "theorem":
+        if module["package"] != MODEL_PACKAGE or example or decl["kind"] != "theorem":
             reached.add(name)
         if example or decl["kind"] != "theorem":
             continue
-        if module["package"] != "belay-sqlite-model" and not model_module:
+        if module["package"] != MODEL_PACKAGE and not model_module:
             continue
         selection = decl["selection"]
         if selection is None:
             continue
-        if decl["module"] not in sources:
-            sources[decl["module"]] = SourceIndex.read(module["sourceText"])
         size, registered = sources[decl["module"]].command(selection[0])
-        if registered:
-            reached.add(name)
-        if decl["internal"] or not model_module:
-            continue
         display = decl["displayName"]
+        if registered or name in targets or any(
+            display == target or display.endswith("." + target) for target in targets
+        ):
+            reached.add(name)
+        if (decl["internal"] and not decl["private"]) or not model_module:
+            continue
         laws.append(Law(name=name, displayName=display, module=decl["module"], codeLines=size,
                         namedOnlyInTestsOrDocs=bool({name, display, display.removeprefix(MODEL + ".")} & mentions)))
 
