@@ -40,7 +40,7 @@ REPOSITORY_RULES = Rules(
     # The tests of the top-level package build its one module with Lake.
     direct_fixture=("tests/public_doc_inventory/", "tests/surface/", "tests/docgen/", "conformance/regressions/",
                     "tests/theorem_dependencies/", "tools/theorem_dependency_exporter.lean", "examples/table-rebuild/",
-                    ROOT_MODULE),
+                    "tools/export_declaration_fingerprints.lean", ROOT_MODULE),
     # The templates of the skill are copied into a user's project and built there.
     excluded=("experiments/", "skills/belay/templates/"),
 )
