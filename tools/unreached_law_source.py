@@ -58,16 +58,22 @@ def registered(header: re.Match[str]) -> bool:
 
 @dataclass
 class SourceIndex:
-    """Map zero-based selection lines to their enclosing source commands."""
+    """Index source command boundaries, inline registrations, and standalone `attribute` targets.
+
+    The audit needs both inline `@[...]` headers and namespace-resolved targets of standalone
+    `attribute [...]` commands so model-attribute roots stay scoped to their declared namespaces.
+    """
 
     starts: list[int]
+    """Zero-based starting line of each top-level command in the module."""
     commands: list[tuple[int, bool]]
-
+    """Code-line count and inline model-attribute registration flag for each indexed command."""
     attribute_targets: set[str]
+    """Qualified candidate names registered by standalone model-attribute commands in this module."""
 
     @classmethod
     def read(cls, source: str) -> "SourceIndex":
-        """Index command boundaries once per module, including preceding attribute lines."""
+        """Index command boundaries and resolve standalone model-attribute targets in `source`."""
         masked = masked_source(source)
         lines = masked.split("\n")
         offsets = [0]
@@ -80,12 +86,38 @@ class SourceIndex:
             for start, end, header in zip(starts, starts[1:] + [len(lines)], headers)
         ]
         targets: set[str] = set()
+        scopes: list[tuple[list[str], list[str]]] = []
         for index, header in enumerate(headers):
-            if header["kind"] == "attribute":
-                end = headers[index + 1].start() if index + 1 < len(headers) else len(masked)
+            kind = header["kind"]
+            end = headers[index + 1].start() if index + 1 < len(headers) else len(masked)
+            rest = masked[header.end():end]
+            if kind == "namespace":
+                first = TOKEN.match(rest.lstrip())
+                scopes.append((first[0].split(".") if first else [], []))
+            elif kind == "section":
+                scopes.append(([], []))
+            elif kind == "open":
+                opened = [t for t in TOKEN.findall(rest.split("\n", 1)[0])
+                          if t not in {"scoped", "in", "hiding", "renaming"}]
+                if scopes:
+                    scopes[-1][1].extend(opened)
+                else:
+                    scopes.append(([], opened))
+            elif kind == "end" and scopes:
+                scopes.pop()
+            elif kind == "attribute":
                 match = ATTRIBUTE.match(masked, header.end(), end)
                 if match and has_model_attribute(match[1]):
-                    targets.update(TOKEN.findall(match[2]))
+                    ns_parts = [part for parts, _ in scopes for part in parts]
+                    prefixes = [".".join(ns_parts[:k]) for k in range(1, len(ns_parts) + 1)]
+                    for _, opened in scopes:
+                        for name in opened:
+                            prefixes.append(name)
+                            if ns_parts:
+                                prefixes.append(".".join(ns_parts) + "." + name)
+                    for target in TOKEN.findall(match[2]):
+                        targets.add(target)
+                        targets.update(f"{prefix}.{target}" for prefix in prefixes)
         return cls(starts, commands, targets)
 
     def command(self, line: int) -> tuple[int, bool]:

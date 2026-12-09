@@ -101,9 +101,7 @@ def audit(paths: list[Path], mentions: set[str]) -> dict[str, object]:
             continue
         size, registered = sources[decl["module"]].command(selection[0])
         display = decl["displayName"]
-        if registered or name in targets or any(
-            display == target or display.endswith("." + target) for target in targets
-        ):
+        if registered or name in targets or display in targets:
             reached.add(name)
         if (decl["internal"] and not decl["private"]) or not model_module:
             continue
