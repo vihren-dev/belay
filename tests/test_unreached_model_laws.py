@@ -7,10 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from tools.unreached_model_laws import MODEL, Declaration, Dependencies, Module, audit
+from tools.unreached_model_laws import MODEL, MODEL_PACKAGE, Declaration, Dependencies, Law, Module, audit
 
 pytestmark = [pytest.mark.unit, pytest.mark.timeout(10)]
-MODEL_PACKAGE = "belay-sqlite-model"
 
 
 def module(name: str = MODEL, package: str = MODEL_PACKAGE, source: str = "") -> Module:
@@ -21,7 +20,7 @@ def module(name: str = MODEL, package: str = MODEL_PACKAGE, source: str = "") ->
 def decl(name: str, owner: str = MODEL, kind: str = "theorem", line: int = 0,
          body: tuple[str, ...] = (), signature: tuple[str, ...] = ()) -> Declaration:
     """Create one graph node with independent type and body edges."""
-    return Declaration(name=name, displayName=name, module=owner, kind=kind, internal=False,
+    return Declaration(name=name, displayName=name, module=owner, kind=kind, internal=False, private=False,
                        selection=[line, 0, line, 1], bodyReferences=list(body),
                        typeReferences=list(signature))
 
@@ -83,6 +82,32 @@ def test_registrations(tmp_path: Path) -> None:
                                 "totalCodeLines": 16, "unreachedCodeLines": 2, "namedOnlyInTestsOrDocs": 0}
 
 
+def test_standalone_attributes(tmp_path: Path) -> None:
+    """The audit roots laws registered in another module and ignores commented commands."""
+    names = [MODEL + ".Bag." + leaf for leaf in ("a", "b", "c", "unused")]
+    laws = [decl(name, line=i) for i, name in enumerate(names)]
+    model = module(source="\n".join(f"theorem {name} := trivial" for name in names))
+    registrations = module(MODEL + ".Rules", source=(
+        f"namespace {MODEL}\nlocal attribute [simp] Bag.a /- gap -/ Bag.b\n"
+        "scoped attribute [traced] Bag.c -- Bag.unused\n"
+        "/- attribute [simp] Bag.unused -/\nend\n"))
+    path = write(tmp_path / "deps", [model, registrations], laws)
+    assert audit([path], set())["unreached"] == [
+        Law(name=names[3], displayName=names[3], module=MODEL, codeLines=1, namedOnlyInTestsOrDocs=False)]
+
+
+def test_private_theorem(tmp_path: Path) -> None:
+    """The audit counts and reports a source-written private theorem with an internal kernel name."""
+    law = decl("_private.Belay.Sqlite.Model.0.hidden")
+    law.update(internal=True, private=True, displayName="hidden")
+    path = write(tmp_path / "deps", [module(source="private theorem hidden := trivial")], [law])
+    report = audit([path], set())
+    assert report["counts"] == {"totalModelTheorems": 1, "reached": 0, "unreached": 1,
+                                "totalCodeLines": 1, "unreachedCodeLines": 1, "namedOnlyInTestsOrDocs": 0}
+    assert report["unreached"] == [
+        Law(name=law["name"], displayName="hidden", module=MODEL, codeLines=1, namedOnlyInTestsOrDocs=False)]
+
+
 def test_cli_diagnostics(tmp_path: Path) -> None:
     """The CLI keeps text mentions diagnostic and writes identical bytes for reordered input."""
     names = [MODEL + ".Bag." + name for name in ("surface", "docs", "silent", "live")]
@@ -102,10 +127,10 @@ def test_cli_diagnostics(tmp_path: Path) -> None:
     cmd = [sys.executable, "-m", "tools.unreached_model_laws", "--dependencies", str(main),
            "--extra-dependencies", str(extra), "--diagnostic-root", str(surface),
            "--diagnostic-root", str(docs), "--output", str(out)]
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd, check=True, timeout=30)
     original = out.read_bytes()
     write(main, [module(source=source)], list(reversed(rows)))
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd, check=True, timeout=30)
     assert out.read_bytes() == original
     assert json.loads(original) == {
         "schemaVersion": 1,
