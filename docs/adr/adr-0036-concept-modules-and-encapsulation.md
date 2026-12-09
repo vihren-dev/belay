@@ -520,10 +520,9 @@ helpers), and `ConformanceRunner.lean`.
    and `Bag.ofList_append` (used only by `Bags/*Laws`), `ND.ext` (used by proofs and by
    `ND.instLawfulMonad` in `Bags/Defs`), and `ND.instLawfulMonad` (a `Prop` typeclass instance used
    only in proofs — including proofs inside mixed non-`Classify` modules such as
-   `Queries.Steps.BlockCertainty` and `Queries.Steps.BlockListing`, which import `Bags` /
-   `Bags.BagLaws` when `ND.ext` and `ND.instLawfulMonad` move together to `Bags/BagLaws.lean` and
-   whose proof parts later split from their finder functions in the `Query` PR). The exact D4.2
-   check
+   `Queries.Steps.BlockCertainty` and `Queries.Steps.BlockListing`, which import `Bags` when
+   `ND.ext` and `ND.instLawfulMonad` move together to `Bags/BagLaws.lean` in the `Bags` PR). The
+   exact D4.2 check
    (starting strictly from non-theorem definitions and `Type`-valued instances of `Model.Exec`, and
    including source-written `private theorem` declarations) must run on `Bags` before declaring the
    `34` reached declarations compliant or the `4` moves exhaustive. Once all core concepts are
