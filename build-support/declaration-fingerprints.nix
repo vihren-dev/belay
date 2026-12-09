@@ -7,6 +7,8 @@ let
       (root + /tools/export_declaration_fingerprints.lean) (root + /tools/declaration_fingerprints.py)
       (root + /tools/check_declaration_preservation.py) ];
   };
+  # Matches `allModulesPrefix` in `tools/export_declaration_fingerprints.lean`.
+  allModulesPrefix = "*";
   packages = [ { package = "belay-sqlite-model"; prefix = "Belay"; derivation = modelPackage; } ] ++ extraPackages;
   libDir = package: "${package}/.lake/build/lib/lean";
 in rec {
@@ -19,7 +21,7 @@ in rec {
   ${pkgs.lib.concatMapStrings (p: ''
     (cd ${libDir p.derivation} && find . -name '*.olean' -printf '%P\n') |
       sed -e 's/\.olean$//' -e 's|/|.|g' |
-      awk -v p=${pkgs.lib.escapeShellArg p.prefix} 'p == "*" || $0 == p || index($0, p ".") == 1' |
+      awk -v p=${pkgs.lib.escapeShellArg p.prefix} -v all=${pkgs.lib.escapeShellArg allModulesPrefix} 'p == all || $0 == p || index($0, p ".") == 1' |
       LC_ALL=C sort > modules
     lean --run ${fingerprintTools}/tools/export_declaration_fingerprints.lean \
       --package ${pkgs.lib.escapeShellArg p.package} --prefix ${pkgs.lib.escapeShellArg p.prefix} \
