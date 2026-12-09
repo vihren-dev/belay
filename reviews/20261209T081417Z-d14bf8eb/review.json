@@ -1,0 +1,46 @@
+{
+  "caller": "person",
+  "commit": "d14bf8eb614e590f95c9157372871b3c8a355890",
+  "date": "2026-12-09T08:14:17+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+    "reviews/20261209T081131Z-a260e72f/resolution-1-20261209T081301Z.json",
+    "reviews/20261209T081131Z-a260e72f/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261209T081417Z-d14bf8eb#1",
+      "line": 525,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The ADR requires the `Query` PR to split proofs from finder functions in `BlockCertainty` and `BlockListing`, but those modules define a Boolean check (`Query.blockCertain`) and a record computation (`Query.defaultBlockRecords`), and neither module is in the `Classify` closure that motivates the split. Fix: Remove the planned split from this sentence and retain the import guidance for the `Bags` PR."
+    }
+  ],
+  "id": "20261209T081417Z-d14bf8eb",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
