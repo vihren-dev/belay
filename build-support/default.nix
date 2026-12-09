@@ -47,10 +47,13 @@ in rec {
   publicDocumentation = import ./public-documentation.nix {
     inherit pkgs leanToolchain inventoryTools docTools modelPackage;
   };
+  inherit (import ./declaration-fingerprints.nix { inherit pkgs root leanToolchain modelPackage; })
+    declarationFingerprints declarationPreservation;
   theoremDependencies = import ./theorem-dependencies.nix {
     inherit pkgs leanToolchain dependencyTools modelPackage textPackage
       surfacePackage verifierConformance plausiblePackage;
   };
+  unreachedModelLaws = import ./unreached-model-laws.nix { inherit pkgs root theoremDependencies; };
   conformanceNative = import ./conformance-native.nix { inherit pkgs; };
   conformanceDocs = import ./conformance-docs.nix {
     inherit pkgs; inherit (conformanceNative) fixture upstream;
@@ -60,20 +63,15 @@ in rec {
     parserLibrary = parserLibrary.testRoot;
     inherit leanPackages surfacePackage textPackage;
   };
-  # Suites that only main pushes and scheduled runs build (`just test-scheduled`), so that the CI
-  # time of pull requests does not grow; tests/nix_scheduled_suites.json lists them.
+  # Main pushes and scheduled runs build these suites with `just test-scheduled`.
   scheduledSuites = builtins.fromJSON (builtins.readFile ../tests/nix_scheduled_suites.json);
   tests = pkgs.lib.removeAttrs allTests scheduledSuites;
   scheduledTests = pkgs.lib.getAttrs scheduledSuites allTests;
-  # The scheduled suites of the mutants of the model, which CI runs in their own job, one runner
-  # each (`just test-mutants SUITE`); tests/nix_mutant_suites.json lists them.
+  # CI builds each mutant suite in a separate job with `just test-mutants SUITE`.
   mutantSuites = builtins.fromJSON (builtins.readFile ../tests/nix_mutant_suites.json);
-  # `just test` skips the slow model comparisons, the kernel proofs of the coverage cases, the frozen evidence and the locked-corpus
-  # validation; `just test-full` runs them.
+  # `just test-full` also runs the suites that the local development loop skips.
   developmentTests = pkgs.lib.removeAttrs tests [ "model" "columnDefaults" "schemaChanges" "queries" "coverageStatements" "coverageFeatures" "frozen" "corpora" ];
-  # One folder per suite, named after the suite, for the justfile recipes: for example
-  # build/nix-tests-full/frozen/junit.xml. `nix-build -A tests` would instead number its
-  # out-links in alphabetical order of the suites.
+  # Give each test report a stable suite path such as build/nix-tests-full/frozen/junit.xml.
   testReports = pkgs.linkFarm "belay-test-reports" tests;
   developmentTestReports = pkgs.linkFarm "belay-development-test-reports" developmentTests;
   scheduledTestReports = pkgs.linkFarm "belay-scheduled-test-reports" scheduledTests;

@@ -56,9 +56,17 @@ private def writtenTheorems (data : ModuleData) : Array String :=
     | .axiomInfo _ | .defnInfo _ | .opaqueInfo _ | .quotInfo _ | .inductInfo _ | .ctorInfo _ | .recInfo _ => none
 
 /-- Read the compiled module {lit}`olean`. The Lean file {lit}`source` is the file that the module
-was compiled from; it tells whether the records are stale. A module without records cannot be stale. -/
+was compiled from; it tells whether the records are stale. For a module file, read the private
+part with its preceding parts to get the authored theorem bodies and their source ranges. A module without records cannot be stale. -/
 def readModuleCosts (module : String) (olean source : FilePath) : IO ModuleCosts := do
-  let (data, _) ← readModuleData olean
+  let (header, _) ← readModuleData olean
+  let data ← if header.isModule then do
+    let parts ← readModuleDataParts #[olean, OLeanLevel.server.adjustFileName olean,
+      OLeanLevel.private.adjustFileName olean]
+    let some (data, _) := parts.back?
+      | throw <| IO.userError s!"Missing compiled data for {module} at {olean}. Rebuild the library."
+    pure data
+  else pure header
   let records := match data.entries.find? (·.1 == proofCostExtensionName) with
     | some (_, entries) => decodeRecords entries
     | none => #[]

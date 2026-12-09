@@ -13,6 +13,7 @@ from tools.theorem_dependencies import export_dependencies
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests/theorem_dependencies"
+type CompiledReport = tuple[Path, list[dict[str, str]], dict[str, object]]
 pytestmark = [pytest.mark.integration, pytest.mark.environment]
 
 
@@ -31,12 +32,11 @@ def export(runtime: Path, directory: Path, modules: list[dict[str, str]],
 
 
 @pytest.fixture(scope="module")
-def compiled_report(tmp_path_factory: pytest.TempPathFactory, runtime_root: Path
-                    ) -> tuple[Path, list[dict[str, str]], dict[str, object]]:
+def compiled_report(tmp_path_factory: pytest.TempPathFactory, runtime_root: Path) -> CompiledReport:
     """Compile original fixtures, including a module outside the main import closure."""
     directory = tmp_path_factory.mktemp("theorem-dependencies")
     modules: list[dict[str, str]] = []
-    for name in ("DependencyFixture", "Standalone"):
+    for name in ("RuleAttributes", "DependencyFixture", "Standalone"):
         source = directory / f"{name}.lean"
         shutil.copyfile(FIXTURES / source.name, source)
         result = subprocess.run(
@@ -45,7 +45,8 @@ def compiled_report(tmp_path_factory: pytest.TempPathFactory, runtime_root: Path
             capture_output=True, text=True, timeout=30,
         )
         assert result.returncode == 0, result.stdout + result.stderr
-        modules.append({"name": name, "source": str(source), "package": "fixture"})
+        if name != "RuleAttributes":
+            modules.append({"name": name, "source": str(source), "package": "fixture"})
     result = export(runtime_root, directory, modules)
     assert result.returncode == 0, result.stdout + result.stderr
     return directory, modules, cast(dict[str, object], json.loads((directory / "dependencies.json").read_text()))
@@ -61,12 +62,16 @@ def references(declaration: dict[str, object], field: str = "bodyReferences") ->
     return cast(list[str], declaration[field])
 
 
-def test_compiled_proof_dependencies_include_tactic_private_and_generated_paths(
-    compiled_report: tuple[Path, list[dict[str, str]], dict[str, object]],
-) -> None:
-    """The exporter retains elaborated proof edges that a source-only or theorem-only graph loses."""
+def test_compiled_proof_dependencies_include_tactic_private_and_generated_paths(compiled_report: CompiledReport) -> None:
+    """The exporter preserves compiled registration scopes, instances and generated proof edges."""
     _, _, report = compiled_report
     declarations = {str(row["name"]): row for row in objects(report, "declarations")}
+    rules = {str(r["displayName"]).split(".")[-1]: r for r in declarations.values()}
+    for name in ("unwrap", "standaloneRule", "scopedRule"):
+        assert rules[name]["modelAttributes"] == ["simp"]
+    assert rules["localRule"]["modelAttributes"] == []
+    assert rules["customRule"]["modelAttributes"] == ["statement_arms", "step_rule", "traced", "traced_arms", "traced_drop"]
+    assert rules["wrappedInhabited"]["isInstance"] is True and rules["unwrap"]["isInstance"] is False
     statement = declarations["DependencyFixture.statementOnly"]
     assert "DependencyFixture.statementPredicate" in references(statement, "typeReferences")
     assert "DependencyFixture.statementPredicate" not in references(statement)
@@ -86,10 +91,9 @@ def test_compiled_proof_dependencies_include_tactic_private_and_generated_paths(
         name, path = frontier.pop()
         if name == private[0]:
             paths.append(path)
-        if name in visited or name not in declarations:
-            continue
-        visited.add(name)
-        frontier.extend((target, [*path, target]) for target in references(declarations[name]))
+        if name not in visited and name in declarations:
+            visited.add(name)
+            frontier.extend((target, [*path, target]) for target in references(declarations[name]))
     assert paths and all(len(path) > 2 for path in paths)
     assert any(declarations[name]["kind"] == "definition" for path in paths for name in path[1:-1])
     assert any(declarations[name]["internal"] for path in paths for name in path[1:-1])
@@ -97,7 +101,7 @@ def test_compiled_proof_dependencies_include_tactic_private_and_generated_paths(
 
 
 def test_selected_scope_source_ranges_and_repeatability(
-    compiled_report: tuple[Path, list[dict[str, str]], dict[str, object]], runtime_root: Path,
+    compiled_report: CompiledReport, runtime_root: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The exporter includes separate selections, preserves UTF-16 ranges and sorts output deterministically."""
@@ -127,9 +131,7 @@ def test_selected_scope_source_ranges_and_repeatability(
     assert (directory / "dependencies.json").read_bytes() == (directory / "repeat.json").read_bytes()
 
 
-def test_source_hash_normalizes_line_endings(
-    compiled_report: tuple[Path, list[dict[str, str]], dict[str, object]], runtime_root: Path,
-) -> None:
+def test_source_hash_normalizes_line_endings(compiled_report: CompiledReport, runtime_root: Path) -> None:
     """The exporter's source hash matches proof-cost normalization for Windows line endings."""
     directory, modules, _ = compiled_report
     source = Path(modules[0]["source"])
@@ -143,9 +145,7 @@ def test_source_hash_normalizes_line_endings(
         source.write_bytes(original)
 
 
-def test_missing_private_artifact_fails(
-    compiled_report: tuple[Path, list[dict[str, str]], dict[str, object]], runtime_root: Path, tmp_path: Path,
-) -> None:
+def test_missing_private_artifact_fails(compiled_report: CompiledReport, runtime_root: Path, tmp_path: Path) -> None:
     """The exporter requires split private data instead of silently losing compiled theorem bodies."""
     directory, modules, _ = compiled_report
     assert (directory / "Standalone.olean.private").exists()
@@ -160,7 +160,7 @@ def test_missing_private_artifact_fails(
 
 @pytest.mark.parametrize("damage", ["missing-module", "missing-source", "duplicate", "empty"])
 def test_invalid_selected_scope_fails(
-    compiled_report: tuple[Path, list[dict[str, str]], dict[str, object]], runtime_root: Path,
+    compiled_report: CompiledReport, runtime_root: Path,
     tmp_path: Path, damage: str,
 ) -> None:
     """The exporter fails explicit selections that would otherwise produce misleading coverage."""
@@ -185,7 +185,7 @@ def test_invalid_selected_scope_fails(
 
 
 def test_report_pipeline_preserves_compiled_provenance(
-    compiled_report: tuple[Path, list[dict[str, str]], dict[str, object]], runtime_root: Path, tmp_path: Path,
+    compiled_report: CompiledReport, runtime_root: Path, tmp_path: Path,
 ) -> None:
     """The shipped pipeline exports real proofs, embeds sources and identifies every selected artifact."""
     directory, modules, _ = compiled_report

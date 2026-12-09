@@ -146,3 +146,36 @@ EXPECTED = {
 """The named proofs of `ProofCostCases.lean`, with their kind and identity. Four more records are
 anonymous examples; a predicate, a data definition, an embedded proof and a theorem with the
 option off have none."""
+
+
+MEASURED = '''import Belay.Sqlite.Tooling.ProofCost.ProofCost
+
+/-- A cheap proof. -/
+theorem cheap : True := True.intro
+
+/-- A costly proof. -/
+theorem costly : (List.range 40).length = 40 := by decide
+
+/-- A private theorem, whose name changes with edits. -/
+private theorem hidden : True := True.intro
+
+example : True := True.intro
+'''
+"""A library module compiled with collection on by the library option."""
+PLAIN = '''import Belay
+
+/-- A theorem that nothing measured. -/
+theorem unmeasured : True := True.intro
+
+/-- The proof of the helper belongs to the parent theorem, and the structure's generated lemmas are
+not theorems of the author. -/
+theorem withHelper : True := helper
+where
+  helper : True := True.intro
+
+structure Pair where
+  first : Nat
+'''
+"""A library module compiled without collection."""
+COLLECTION_ON = "  leanOptions := #[⟨`weak.belay.proofCosts, true⟩]"
+"""The setting that a library uses to turn collection on for all its modules."""

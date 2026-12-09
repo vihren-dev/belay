@@ -3,58 +3,18 @@
 import os
 import json
 from pathlib import Path
-import subprocess
 
 import pytest
 
+from tests.public_doc_inventory.support import fixture_report, modules, rows
 from tools import public_doc_inventory
-from tools.public_doc_inventory import inventory, require_complete
-from tools.public_doc_coverage import mapping, module_coverage, position, sequence, text
+from tools.public_doc_inventory import require_complete
+from tools.public_doc_coverage import module_coverage, position, text
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/public_doc_inventory/InventoryFixture.lean"
 """One compiling source covers fields, constructors, defaults, deriving and generated-looking names."""
 pytestmark = [pytest.mark.integration, pytest.mark.environment]
-
-
-def compiler(runtime_root: Path) -> Path:
-    """Use the selected pinned runtime compiler; inventory code never depends on Elan."""
-    return runtime_root / "lean/bin/lean"
-
-
-def fixture_report(tmp_path: Path, runtime_root: Path, source: str,
-                   dependencies: dict[str, str] | None = None,
-                   entries: tuple[str, ...] = ("InventoryFixture",)) -> dict[str, object]:
-    """Compile original source and its reference file, then run the real metadata inventory over
-    the closures of `entries`."""
-    path = tmp_path / "InventoryFixture.lean"
-    path.write_text(source)
-    lean = compiler(runtime_root)
-    original = os.environ.get("LEAN_PATH")
-    os.environ["LEAN_PATH"] = str(tmp_path)
-    try:
-        for module, contents in (dependencies or {}).items():
-            (tmp_path / f"{module}.lean").write_text(contents)
-        for module in [*(dependencies or {}), "InventoryFixture"]:
-            subprocess.run([str(lean), "-o", f"{module}.olean", "-i", f"{module}.ilean", f"{module}.lean"],
-                           cwd=tmp_path, check=True, capture_output=True, text=True, timeout=15)
-        return inventory(tmp_path, entries, lean, tmp_path / "coverage.json",
-                         runtime_root / "packages/public-doc-tools")
-    finally:
-        if original is None:
-            os.environ.pop("LEAN_PATH", None)
-        else:
-            os.environ["LEAN_PATH"] = original
-
-
-def modules(report: dict[str, object]) -> list[dict[str, object]]:
-    """Read validated report objects without assuming a fixed public import closure."""
-    return [mapping(module, "coverage module") for module in sequence(report["modules"], "modules")]
-
-
-def rows(report: dict[str, object], category: str) -> list[dict[str, object]]:
-    """Keep exact compiler names and evidence for the selected coverage category."""
-    return [mapping(row, category) for module in modules(report) for row in sequence(module[category], category)]
 
 
 def test_invalid_selection_identifies_its_declaration() -> None:
@@ -72,7 +32,7 @@ def test_invalid_documentation_array_identifies_its_source(tmp_path: Path, damag
     references.write_text(json.dumps({"module": "InventoryFixture", "references": {
         identity: {"definition": [0, 4, 0, 8]}}}))
     slot: dict[str, object] = {"selection": [0, 4, 0, 8], "documentation": "broken"}
-    raw: dict[str, object] = {"module": "InventoryFixture", "source": str(source),
+    raw: dict[str, object] = {"module": "InventoryFixture", "exported": True, "source": str(source),
         "references": str(references), "declarators": [slot],
         "constants": [{"name": "item", "verso": True}], "checked_module_documentation_ranges": []}
     if damage == "module":
@@ -197,3 +157,36 @@ def test_missing_or_unchecked_docs_fail_the_real_gate(tmp_path: Path, runtime_ro
     gaps = {text(row["name"], "authored name") for row in rows(report, "authored") if not row["verso"]}
     assert expected <= gaps
     assert not require_complete(report, tmp_path / "coverage.json")
+
+
+@pytest.mark.timeout(60)
+@pytest.mark.parametrize("export_internal", [False, True])
+def test_module_sections_and_private_import(tmp_path: Path, runtime_root: Path, export_internal: bool) -> None:
+    """The inventory checks public sections and checks an internal API when another entry exports it."""
+    source = """module
+import InternalFixture
+set_option doc.verso true
+def hidden := 9
+@[expose] public section
+/-- The sample value. -/
+def sample := 2
+end
+public section
+/-- The sample has value two. -/
+theorem sample_eq : sample = 2 := rfl
+end
+"""
+    entries = ("InventoryFixture", "InternalFixture") if export_internal else ("InventoryFixture",)
+    report = fixture_report(tmp_path, runtime_root, source,
+                            {"InternalFixture": "module\npublic def internalApi := 1\ndef internalHelper := 0\n"},
+                            entries)
+    assert report["complete"] is (not export_internal)
+    authored = {text(row["name"], "authored name"): row for row in rows(report, "authored")}
+    assert {name for name, row in authored.items() if row["verso"]} == {"sample", "sample_eq"}
+    assert {name for name, row in authored.items() if not row["verso"]} == (
+        {"internalApi"} if export_internal else set())
+    excluded = {str(row.get("name")): row["reason"] for row in rows(report, "excluded")}
+    assert any(name.endswith(".hidden") for name in excluded)
+    assert any(name.endswith(".internalHelper") for name in excluded)
+    if not export_internal:
+        assert excluded["internalApi"] == "module is private to the entry point"

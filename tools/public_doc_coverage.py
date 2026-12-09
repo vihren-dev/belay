@@ -62,8 +62,10 @@ def original_binders(references: dict[str, object], module: str) -> dict[str, Po
     return result
 
 
-def constant_exclusion_reason(constant: dict[str, object], selection: Position | None) -> str | None:
-    """Only compiler-private constants and constants without authored binder evidence escape public coverage."""
+def constant_exclusion_reason(constant: dict[str, object], selection: Position | None, exported: bool) -> str | None:
+    """Give the reason to exclude a constant from the entry's authored public API."""
+    if not exported:
+        return "module is private to the entry point"
     if constant.get("private") is True:
         return "compiler-private declaration"
     if selection is None:
@@ -86,6 +88,9 @@ def module_coverage(raw: object) -> dict[str, object]:
     """Require compiler binder names and source grammar roles to agree at exact positions."""
     module = mapping(raw, "module")
     name = text(module.get("module"), "module name")
+    exported = module.get("exported")
+    if not isinstance(exported, bool):
+        raise ValueError(f"Missing export status for {name}; rebuild the documentation inventory")
     source = Path(text(module.get("source"), "module source"))
     reference_path = Path(text(module.get("references"), "compiler references"))
     references = mapping(json.loads(reference_path.read_text()), "compiler references")
@@ -118,7 +123,7 @@ def module_coverage(raw: object) -> dict[str, object]:
         if base["verso"] is True and slot is not None:
             checked_ranges.extend(position(value, f"{name}: {constant_name} documentation")
                                   for value in sequence(slot.get("documentation"), f"{name}: {constant_name} documentation"))
-        exclusion = constant_exclusion_reason(constant, selection)
+        exclusion = constant_exclusion_reason(constant, selection, exported)
         if exclusion is not None:
             excluded.append({**base, "reason": exclusion})
             if selection is not None and slot is not None:

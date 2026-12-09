@@ -88,9 +88,12 @@ such as ADR numbers.
 are deterministic, and each subprocess call in a test has a timeout.
 *Applies to:* all files.
 
-**R12. Size and types.** A source file stays below 200 lines. Python code has
-complete type hints and no `Any`.
-*Applies to:* `*.py`, `*.lean`.
+**R12. Size and types.** Keep each `.lean` file at or below 350 non-comment, non-blank code lines.
+Use the `Code` field from `scc 3.7.0`. Aim for 150–300 code lines when the
+definitions belong together. When merging files, consolidate their `namespace`
+and `variable` blocks. Keep Python (`.py`) and other non-Lean source files
+below 200 physical lines. Give Python code complete type hints and use no `Any`.
+*Applies to:* all source files.
 
 **R13. Documentation follows the code.** Documentation that describes changed
 behavior (README, `docs/`, CLI help) changes in the same commit.
