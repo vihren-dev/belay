@@ -5,43 +5,11 @@ from pathlib import Path
 
 import pytest
 
+from tests.proof_cost_support import COLLECTION_ON, MEASURED, PLAIN
 from tests.runtime_support import CommandResult
 from tests.sql_file_support import installed_layout, lake_build, run_checker, write_lean_package
 
 pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_lean("compiler")]
-
-MEASURED = '''import Belay.Sqlite.Tooling.ProofCost.ProofCost
-
-/-- A cheap proof. -/
-theorem cheap : True := True.intro
-
-/-- A costly proof. -/
-theorem costly : (List.range 40).length = 40 := by decide
-
-/-- A private theorem, whose name changes with edits. -/
-private theorem hidden : True := True.intro
-
-example : True := True.intro
-'''
-"""A library module compiled with collection on by the library option."""
-PLAIN = '''import Belay
-
-/-- A theorem that nothing measured. -/
-theorem unmeasured : True := True.intro
-
-/-- The proof of the helper belongs to the parent theorem, and the structure's generated lemmas are
-not theorems of the author. -/
-theorem withHelper : True := helper
-where
-  helper : True := True.intro
-
-structure Pair where
-  first : Nat
-'''
-"""A library module compiled without collection."""
-COLLECTION_ON = "  leanOptions := #[⟨`weak.belay.proofCosts, true⟩]"
-"""The setting that a library uses to turn collection on for all its modules."""
-
 
 def make_consumer(runtime_root: Path, tmp_path: Path) -> tuple[Path, Path]:
     """A package with the library Measured (collection on) and the library Plain (collection off), both built."""
@@ -196,3 +164,23 @@ def test_changed_source_is_stale_and_a_failed_recompile_leaves_nothing_to_read(r
     source.write_text(MEASURED)
     assert lake_build(installed, package, "Measured").returncode == 0
     assert run_checker(installed, package, "--costs", "--library", "Measured").returncode == 0
+
+
+@pytest.mark.timeout(180)
+def test_costs_include_unmeasured_theorems_of_module_files(runtime_root: Path, tmp_path: Path) -> None:
+    """The cost reader finds public and private theorem bodies and source ranges in module artifacts."""
+    installed = installed_layout(runtime_root, tmp_path)
+    package = tmp_path / "consumer"
+    write_lean_package(package, "Costs", installed, ["Result"])
+    (package / "lean/Result.lean").write_text(
+        "module\n"
+        "public theorem sample_eq : 1 + 1 = 2 := rfl\n"
+        "theorem hidden : True := trivial\n")
+    built = lake_build(installed, package, "Result")
+    assert built.returncode == 0, built.diagnostic()
+    report = baseline_of(installed, package)
+    library, = report["libraries"]
+    unmeasured = library["unmeasured"]
+    assert isinstance(unmeasured, list)
+    names = {item["declaration"] for item in unmeasured}
+    assert names == {"sample_eq", "_private.Result.0.hidden"}

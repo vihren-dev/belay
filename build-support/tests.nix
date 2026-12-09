@@ -351,7 +351,7 @@ in {
   };
   documentation = suite "documentation" {
     inputs = [ (root + /tools/__init__.py) (root + /tools/public_doc_inventory.py) (root + /tools/public_doc_coverage.py)
-               (root + /tests/public_doc_inventory) ];
+               (fs.fileFilter (file: file.hasExt "lean" || file.hasExt "py") (root + /tests/public_doc_inventory)) ];
     runtime = documentationRoot;
   };
   theoremDependencies = suite "theoremDependencies" {

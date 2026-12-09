@@ -78,7 +78,7 @@ def root_import_closure(root: str = ROOT_MODULE) -> tuple[set[str], list[tuple[s
         if module in reached:
             continue
         reached.add(module)
-        for line in re.findall(r"(?m)^import (.+)$", module_path(module).read_text()):
+        for line in re.findall(r"(?m)^(?:public[ \t]+)?(?:meta[ \t]+)?import[ \t]+(?:all[ \t]+)?(.+)$", module_path(module).read_text()):
             for dependency in line.split():
                 if dependency == ROOT_MODULE or dependency.startswith(ROOT_MODULE + "."):
                     pending.append(dependency)

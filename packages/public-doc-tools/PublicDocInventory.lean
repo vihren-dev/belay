@@ -44,11 +44,26 @@ def constantMetadata (env : Environment) (info : ConstantInfo) : Json :=
     ("range", ranges.map (sourceSelection ·.range) |>.getD Json.null),
     ("compiler_recursion_helper", toJson (isAuxRecursor env name || isNoConfusion env name))]
 
+/-- Follow public imports from the entry. The compiler stores each dependency before its importers. -/
+def exportedModules (env : Environment) (entry : Name) : NameSet := Id.run do
+  let mut exported := ({} : NameSet).insert entry
+  for index in (List.range env.header.modules.size).reverse do
+    if exported.contains env.header.modules[index]!.module then
+      for dep in env.header.moduleData[index]!.imports do
+        if dep.isExported then
+          exported := exported.insert dep.module
+  return exported
+
 /-- Obtain module sources from the compiled import closure, rather than a fixed module-name list. -/
 unsafe def readModules (root : System.FilePath) (entry : Name) : IO (Array Json) := do
   initSearchPath (← findSysroot)
   enableInitializersExecution
   let env ← importModules #[{ module := entry }] {} (loadExts := true)
+  let exported := exportedModules env entry
+  let mut constantsByModule : Array (Array ConstantInfo) := Array.replicate env.header.moduleNames.size #[]
+  for (name, info) in env.constants.toList do
+    if let some index := env.getModuleIdxFor? name then
+      constantsByModule := constantsByModule.modify index.toNat (·.push info)
   let mut modules := #[]
   for index in [:env.header.moduleNames.size] do
     let name := env.header.moduleNames[index]!
@@ -58,13 +73,12 @@ unsafe def readModules (root : System.FilePath) (entry : Name) : IO (Array Json)
       let ilean ← (← searchPathRef.get).findModuleWithExt "ilean" name
       let some ilean := ilean
         | throw <| IO.userError s!"Compiler references are missing for {name}; build the public library first"
-      let constants := env.constants.toList.filterMap fun (constantName, info) => do
-        let moduleIndex ← env.getModuleIdxFor? constantName
-        if moduleIndex.toNat == index then some (constantMetadata env info) else none
+      let constants := constantsByModule[index]!.map (constantMetadata env)
       let checkedDocs := (getVersoModuleDoc? env name).getD #[] |>.map
         (sourceSelection ·.declarationRange)
       modules := modules.push <| Json.mkObj [
-        ("module", toJson name.toString), ("source", toJson path.toString),
+        ("module", toJson name.toString), ("exported", toJson (exported.contains name)),
+        ("source", toJson path.toString),
         ("references", toJson ilean.toString), ("declarators", toJson declarations),
         ("checked_module_documentation_ranges", toJson checkedDocs),
         ("constants", toJson constants)]

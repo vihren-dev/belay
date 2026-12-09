@@ -51,7 +51,10 @@ def inventory(root: Path, entries: Sequence[str], lean: Path, output: Path,
         found = mapping(json.loads(metadata.read_text()), "inventory input")
         merged = {**found, "entry": ", ".join(entries)}
         for raw in sequence(found["modules"], "module inventory"):
-            modules.setdefault(text(mapping(raw, "module")["module"], "module name"), raw)
+            module = mapping(raw, "module")
+            name = text(module["module"], "module name")
+            if name not in modules or module["exported"] is True:
+                modules[name] = module
     report = coverage_report({**merged, "modules": list(modules.values())})
     output.write_text(json.dumps(report, indent=2) + "\n")
     return report
