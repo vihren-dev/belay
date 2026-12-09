@@ -114,12 +114,12 @@ def test_diff(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     (["--write-manifest"], "--write-manifest requires --base-revision REV"),
     (["--write-manifest", "--base-revision", "r"], "--write-manifest requires --output PATH"),
     (["--write-manifest", "--base-revision", "r", "--output", "o"], "--write-manifest requires --fingerprints PATH or --digest HEX"),
-    (["--write-manifest", "--base-revision", "r", "--output", "o", "--digest", "bad"], "64 lowercase hex digits"),
+    (["--write-manifest", "--base-revision", "r", "--output", "o", "--digest", "bad"], "--digest: Expected 64 lowercase hex digits"),
     (["--digest"], "--digest requires --fingerprints PATH"),
     (["--verify"], "--verify requires --manifest PATH"), (["--verify", "--manifest", "m"], "--verify requires --fingerprints PATH"),
 ])
 def test_cli_errors(argv: list[str], message: str, capsys: pytest.CaptureFixture[str]) -> None:
-    """Missing options and malformed digests exit with usage status 2 and name what is wrong."""
+    """`tools.check_declaration_preservation.main` exits 2 with option-specific usage errors."""
     with pytest.raises(SystemExit) as exited:
         main(argv)
     assert exited.value.code == 2 and message in capsys.readouterr().err
