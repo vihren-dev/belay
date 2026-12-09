@@ -512,14 +512,16 @@ helpers), and `ConformanceRunner.lean`.
    in a `Belay.Sqlite.Model.*` module of `Classify`'s closure is transitively referenced in the
    compiled constant graph (`tools/theorem_dependency_exporter.lean`) by a non-theorem definition or
    `Type`-valued instance of `Belay.Sqlite.Model.Exec`.
-   *Pilot gap in `E-MOD1` (archived review pilot P2 on `uwovltuu`):* Under this exact definition
-   (counting private theorems and `Prop` instances), `34` of `38` authored theorems in `E-MOD1`'s
-   `Bags/{Defs,Choices,Eval}` pass and **`4` must move to `Bags/*Laws.lean`** when the `Bags` PR
-   lands: `Bag.card_ofList`, `Bag.ofList_append`, `ND.ext` (used only by law files), and
-   `ND.instLawfulMonad` (a `Prop` typeclass instance used only by law files, so moving it to
-   `Bags/BagLaws.lean` keeps `Bags.Exec` free of unused `Prop` instances). Once all core concepts
-   are converted, `EARLIER_LAW_MODULES` in `tests/model_run_imports_test.py` is deleted (empty) and
-   the check covers the entire `Belay.Sqlite.Model` prefix.
+   *Pilot gap in `E-MOD1` (archived review pilot P2 on `uwovltuu`):* In P2's `!internal` subset
+   (`38` public theorems and `Prop` instances in `E-MOD1`'s `Bags/{Defs,Choices,Eval}`, excluding
+   Lean's mangled `_private.*` names), `34` pass and **`4` fail and must move to `Bags/*Laws.lean`**
+   when the `Bags` PR lands: `Bag.card_ofList`, `Bag.ofList_append`, `ND.ext` (used only by law
+   files), and `ND.instLawfulMonad` (a `Prop` typeclass instance used only by law files, so moving
+   it to `Bags/BagLaws.lean` keeps `Bags.Exec` free of unused `Prop` instances); the source-aware
+   check (including `private theorem` declarations) must run on `Bags` before treating those four
+   moves as exhaustive. Once all core concepts are converted, `EARLIER_LAW_MODULES` in
+   `tests/model_run_imports_test.py` is deleted (empty) and the check covers the entire
+   `Belay.Sqlite.Model` prefix.
 3. **Four Lake roots and auto-synced sorted `globs` in `packages/belay-sqlite-model/lakefile.toml`.**
    - `globs` keeps explicit sorted module names so native link order stays independent of filesystem
      enumeration order, **but manual manifest editing stops in Slice 1**: `tools/sync_model_lakefile.py`
@@ -595,35 +597,44 @@ helpers), and `ConformanceRunner.lean`.
    paths are deleted in the PR that replaces them; no re-export alias modules are left at old paths.
    Each PR updates `lakefile.toml` (via `tools/sync_model_lakefile.py`), `conformance/*_mutants.py`,
    `conformance/coverage_catalog.py`, and affected documentation paths in the same commit.
-2. **Declarative declaration-preservation check via a compact digest manifest (R20).** Archived pilot
-   P3 (`experiments/adr36-review-pilots/p3_declaration_values.lean`) demonstrated that a ~100-line
-   Lean exporter computes normalized type and value hashes across all `13,308` authored model
-   declarations in **`~6 s`** (`0.9` MB four-column output; across two revisions differing in `101`
-   model files it reported `5` differences: `4` real changes in the edited files plus `1` tactic-proof
-   subterm change in `Ranked.decidableForallArrange`, eliminated by erasing `Prop` proof subterms from
-   values), and pilot P8 verified that **no two of the `126` private source declarations share a user
-   name** (`0` collisions with private or public names). Rather than fixing an exporter algorithm in
-   this ADR or committing `~0.9+` MB baseline tables per PR, this ADR specifies the **required
-   preservation property** and leaves the exporter/checker implementation to Slice 1's task file:
+2. **Declarative declaration-preservation check via a fixed-size SHA-256 digest and exception
+   manifest (R20).** Archived pilot P3 (`experiments/adr36-review-pilots/p3_declaration_values.lean`,
+   `raw/p3-whole-model.txt`) demonstrated that a ~100-line Lean exporter computes normalized type
+   and value hashes across all `13,308` authored model declarations in **`~6 s`** (`0.9` MB
+   four-column output; across two revisions differing in `101` model files, `13,303` shared
+   declarations showed `5` fingerprint differences — `1` type and `3` values in edited files plus `1`
+   tactic-proof subterm change in `Ranked.decidableForallArrange`, eliminated by erasing `Prop` proof
+   subterms — alongside `5` declarations present only before and `2` present only after), and pilot
+   P8 verified that **no two of the `126` private source declarations share a user name** (`0`
+   collisions with private or public names). Rather than fixing an exporter algorithm in this ADR or
+   committing `~0.9+` MB full baseline tables per PR, this ADR specifies the **required preservation
+   property** and leaves the exporter/checker implementation to Slice 1's task file:
    - **Required property:** In the target compiled package (plus `modelExamplesPackage` in Slice 2),
      (i) no two private declarations share a namespace-qualified user name, and (ii) the one-to-one
      inventory of all exported declarations (every `ConstantInfo` kind) and all source-written
      non-exported declarations — characterized by `(userName, package, visibility, kind,
      normalizedTypeHash, proofErasedValueHash, constructorSignatures, collectAxioms)` — is
      **unchanged relative to the PR's parent revision**, except for declarations explicitly listed in
-     that PR's small visibility/transfer manifest (`newlyHidden` changing `visibility` from exported
-     to non-exported within the same package while preserving all other fields, `movedToExamples`
-     moving from a production package to `modelExamplesPackage` in Slice 2 while preserving its name
-     and fingerprints, and `newlyAdded` for intentionally added declarations).
-   - **Compact digest in Nix (`declarationFingerprints` + `declarationPreservation`), parent diff on
-     failure:** `declarationFingerprints` is keyed narrowly on `leanToolchain`, the exporter script,
-     and the compiled package derivations on `LEAN_PATH` (R20). To keep the Nix check pure and
-     offline without committing megabyte baselines across 16+ PRs, each restructure PR commits only a
-     `< 1` KB manifest (`plans/<pr>-preservation.json`, derived from its parent revision and never
-     overwritten at PR completion) holding **one SHA-256 digest** of the sorted unchanged fingerprint
-     lines plus the explicit records of any `newlyHidden`, `movedToExamples`, or `newlyAdded` names.
-     When a digest mismatches during development, running the diff helper locally against `@-` prints
-     the exact declaration differences.
+     that PR's visibility/transfer manifest (`newlyHidden` changing `visibility` from exported to
+     non-exported within the same package while preserving all other fields, `movedToExamples` moving
+     from a production package to `modelExamplesPackage` in Slice 2 while preserving its name and all
+     fingerprints, and `newlyAdded` for intentionally added declarations).
+   - **Fixed-size SHA-256 digest in Nix (`declarationFingerprints` + `declarationPreservation`),
+     recorded-base diff on failure:** `declarationFingerprints` is keyed narrowly on `leanToolchain`,
+     the exporter script, and the compiled package derivations on `LEAN_PATH` (R20). To keep the Nix
+     check pure and offline without committing megabyte full-inventory tables across 16+ PRs, each
+     restructure PR commits `plans/<pr>-preservation.json` (derived from its parent revision
+     `baseRevision`, recorded in the manifest and never overwritten at PR completion) containing a
+     **fixed-size SHA-256 digest** plus the exception list (`newlyHidden`, `movedToExamples`,
+     `newlyAdded` — tiny in Phase 3–4 PRs, and proportional only to the transferred example
+     declarations in Slice 2). The parent digest is computed over **all** pre-PR rows *after*
+     applying the authorized `visibility` (`newlyHidden`) and `package` (`movedToExamples`) rewrites,
+     and must equal the post-PR digest over all post-PR rows excluding `newlyAdded` (whose post-PR
+     fingerprints are verified against `newlyAdded`), so an altered evaluator body inside a hidden or
+     moved declaration still fails the digest check immediately. On a mismatch during development,
+     the local diff helper compares the working tree against the manifest's recorded `baseRevision`
+     (not `@-`, which may be an earlier commit within a multi-commit PR) and prints the exact
+     changed declarations.
 3. **Unreached-law audit check with fixed compiled roots, and pure restructure PRs (owner decisions 9
    and 12, 2026-12-08 / 2026-12-09).** Archived pilot P5 (`experiments/adr36-review-pilots/README.md`)
    measured `3,138` non-example authored model theorems (`42,668` code lines) on `uwovltuu`: **`1,541`
@@ -718,12 +729,14 @@ suites, D6.2's fingerprint digest check, and frozen corpus verdicts:
    global model freeze immediately after PR 8 unblocks normal feature work.
 4. **Phase 3b — Intra-concept file and namespace merging to `≤ 350` code lines (per concept, no
    global model freeze).**
-   In standalone per-concept PRs (touching only files inside `<Concept>/` plus `lakefile.toml` `globs`
-   and `conformance/*_mutants.py` / `conformance/coverage_catalog.py` paths), merge micro-files and
-   duplicate `namespace`/`variable` wrappers (`~1,243` non-example model files → `~250–300` cohesive
-   files, realizing the `~3,900`-line model boilerplate reduction), re-run `lake shake`, and pass
-   D6.2's digest check (`0` law deletions; unreached non-capability laws are pruned in separate D6.3
-   follow-up PRs).
+   In standalone per-concept PRs (consolidating files inside `<Concept>/` and updating any
+   higher-concept `*Laws.lean` direct imports of removed `<Concept>/*Laws` module names per D4.1
+   together with `lakefile.toml` `globs`, `conformance/*_mutants.py`,
+   `conformance/coverage_catalog.py`, and affected documentation paths per D6.1), merge micro-files
+   and duplicate `namespace`/`variable` wrappers (`~1,243` non-example model files → `~250–300`
+   cohesive files, realizing the `~3,900`-line model boilerplate reduction), re-run `lake shake`,
+   and pass D6.2's digest check (`0` law deletions; unreached non-capability laws are pruned in
+   separate D6.3 follow-up PRs).
 5. **Phase 4 — Reorganize `packages/belay` into its 6 user-DSL concepts (D2.2, no model freeze).**
    Consolidate the `347` surface module and tool files (keeping `packages/belay/lakefile.lean` at
    the package root) into `Syntax`, `Program`, `Claims`, `Tactics`, `Check`, and `ProofCost`
@@ -754,8 +767,9 @@ across `belay-sqlite-model` and `verifier-conformance`.
   `14,048` statement lines (`20.6%`), `28,892` proof lines (`42.3%`), and `25,396` other code lines
   (`37.2%`), this ADR makes no claim of progress toward `45,000` beyond its `~5,100`–`5,500`-line
   structural boilerplate deletion; further reductions require separate unreached-law pruning (D6.3
-  follow-up PRs, `7,186`+ lines in archived pilot P5) and semantic/law simplification ("Not decided
-  here").
+  follow-up PRs; archived pilot P5 identified `7,186` historical candidate lines, with the actual
+  removable total left open until D6.3's compiled-root audit and capability-retention review) and
+  semantic/law simplification ("Not decided here").
 - **Capability effects.** This ADR plans no capability losses relative to its pre-PR baseline
   (`S01–S17`, `M01–M13`). D6.2's proof-erased value-hash digest check catches silent evaluator-body
   changes mechanically in addition to type and axiom preservation; each milestone recorded in
@@ -826,8 +840,9 @@ the freeze early.
 **Commit megabyte declaration-fingerprint baseline files per PR and fix an 80-line exporter algorithm
 in the ADR.** Rejected after the third external review (2026-12-09): pilot P3 hashes all `13,308`
 model declarations in `~6 s` (`0.9` MB), and pilot P8 confirmed `0` duplicate private user names.
-Stating the declarative preservation property in D6.2 and committing one `< 1` KB SHA-256 digest +
-visibility manifest per PR avoids ~15 MB of snapshot churn while keeping Nix checks pure (R20).
+Stating the declarative preservation property in D6.2 and committing one fixed-size SHA-256 digest +
+exception manifest per PR avoids ~15 MB of full-table snapshot churn while keeping Nix checks pure
+(R20).
 
 **Force internal cross-concept `*Laws.lean` files to import coarse `<Concept>` facades.** Rejected
 after external review (owner decision 5, 2026-12-08): `raw/concept-dag-audit.json` shows that an

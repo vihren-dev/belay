@@ -54,7 +54,7 @@ partial def exprHash (env : Environment) (e : Expr) : StateM Fingerprints UInt64
   return renamed.hash
 
 /-- The fingerprint of a helper: its type, and its value unless it is a theorem. A helper that
-refers to itself gets the hash of its stable name at the inner reference. -/
+refers to itself gets the shared recursion marker hash (`` `self ``) at the inner reference. -/
 partial def helperHash (env : Environment) (name : Name) : StateM Fingerprints UInt64 := do
   if let some found := (← get).done.find? name then return found
   if (← get).open_.contains name then return hash `self
@@ -62,8 +62,8 @@ partial def helperHash (env : Environment) (name : Name) : StateM Fingerprints U
   modify fun s => { s with open_ := s.open_.insert name }
   let typeHash ← exprHash env info.type
   let valueHash ← match info with
-    | .thmInfo _ => pure 0
-    | _ => match info.value? (allowOpaque := true) with
+    | .thmInfo _ | .axiomInfo _ | .quotInfo _ | .inductInfo _ | .ctorInfo _ | .recInfo _ => pure 0
+    | .defnInfo _ | .opaqueInfo _ => match info.value? (allowOpaque := true) with
       | some value => exprHash env value
       | none => pure 0
   let result := mixHash typeHash valueHash
