@@ -1,6 +1,7 @@
 """Read declaration fingerprints and create, verify or diagnose preservation manifests."""
 
 import argparse
+from collections.abc import Callable
 import json
 from pathlib import Path
 import re
@@ -29,12 +30,19 @@ def read_manifest(path: Path) -> Manifest:
     data: object = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or type(data.get("formatVersion")) is not int or data["formatVersion"] != 1:
         raise ValueError(f"{path}: expected manifest formatVersion 1")
-    digest = string(data.get("digest"))
+    def field[T](name: str, validate: Callable[[object], T]) -> T:
+        """Attach the manifest path and field name to validation errors."""
+        try:
+            return validate(data.get(name))
+        except ValueError as error:
+            raise ValueError(f"{path}: {name}: {error}") from error
+
+    digest = field("digest", string)
     if not re.fullmatch("[0-9a-f]{64}", digest):
         raise ValueError(f"{path}: expected a SHA-256 digest")
-    return Manifest(formatVersion=1, baseRevision=string(data.get("baseRevision")), digest=digest,
-                    newlyHidden=strings(data.get("newlyHidden")), movedToExamples=strings(data.get("movedToExamples")),
-                    newlyAdded=strings(data.get("newlyAdded")))
+    return Manifest(formatVersion=1, baseRevision=field("baseRevision", string), digest=digest,
+                    newlyHidden=field("newlyHidden", strings), movedToExamples=field("movedToExamples", strings),
+                    newlyAdded=field("newlyAdded", strings))
 
 
 def main(argv: list[str] | None = None) -> int:

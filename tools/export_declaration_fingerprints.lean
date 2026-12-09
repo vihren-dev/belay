@@ -7,10 +7,15 @@ open Lean
 /-- The name without the module part of a private name. -/
 def stableName (name : Name) : Name := privateToUserName name
 
+/-- Whether Lean recorded a source range for this declaration. -/
+def authored (env : Environment) (name : Name) : Bool :=
+  (declRangeExt.find? (level := .server) env name).isSome
+
 /-- Whether Lean generated the declaration as a helper of an authored declaration. -/
-def isHelper (name : Name) : Bool :=
+def isHelper (env : Environment) (name : Name) : Bool := Id.run do
+  if authored env name then return false
   let name := stableName name
-  name.isInternalDetail || match name with
+  return name.isInternalDetail || match name with
     | .str _ last => last.startsWith "eq_" || last.startsWith "_proof_" || last == "splitter" || last.startsWith "match_"
     | _ => false
 
@@ -54,7 +59,7 @@ mutual
 partial def exprHash (e : Expr) : FingerprintM UInt64 := do
   let mut names : NameMap Name := {}
   for n in e.getUsedConstants do
-    if isHelper n then names := names.insert n (.num `helper (← helperHash n).toNat)
+    if isHelper (← getEnv) n then names := names.insert n (.num `helper (← helperHash n).toNat)
     else if isPrivateName n then names := names.insert n (stableName n)
   return if names.isEmpty then e.hash else (normalizeNames names e).hash
 
@@ -104,6 +109,11 @@ def parentInductive? (env : Environment) : ConstantInfo → Option Name
   | .recInfo r => some r.getMajorInduct
   | i => env.getProjectionStructureName? i.name
 
+/-- Check each enclosing namespace for an owning inductive. -/
+def hasOwnerPrefix (owns : Name → Bool) : Name → Bool
+  | .str p _ | .num p _ => owns p || hasOwnerPrefix owns p
+  | .anonymous => false
+
 /-- Serialize the kernel type, computation, constructor signatures and axiom dependencies. -/
 def fingerprint (info : ConstantInfo) (package visibility origin : String) : FingerprintM Json := do
   let mut ctors : Array (String × String) := #[]
@@ -124,17 +134,19 @@ def rows (package : String) (modulePrefix : Name) (entries : Array Name)
   let env ← getEnv
   let exported := exportedModules env entries
   let isPublic := fun n owner => !isPrivateName n && exported.contains owner
-  let authored := fun n => (declRangeExt.find? (level := .server) env n).isSome
+  let hiddenInductive := fun idx n => env.getModuleIdxFor? n == some idx &&
+    (env.find? n).any (·.isInductive) && authored env n &&
+    !isPublic n env.header.modules[idx.toNat]!.module
   let mut privateNames : Std.HashMap String (Name × Name) := {}
   let mut result := #[]
   for (name, info) in env.constants.toList do
     let some idx := env.getModuleIdxFor? name | continue
     let owner := env.header.modules[idx.toNat]!.module
-    unless modulePrefix.isPrefixOf owner && (owned.all (·.contains owner)) && !isHelper name do continue
+    unless modulePrefix.isPrefixOf owner && (owned.all (·.contains owner)) && !isHelper env name do continue
     let publicDecl := isPublic name owner
-    let source := authored name
-    unless publicDecl || source || (parentInductive? env info).any
-      (fun p => authored p && !isPublic p owner) do continue
+    let source := authored env name
+    unless publicDecl || source || (parentInductive? env info).any (hiddenInductive idx) ||
+      hasOwnerPrefix (hiddenInductive idx) name do continue
     let user := (stableName name).toString
     unless publicDecl do
       if let some (other, mod) := privateNames[user]? then
@@ -164,8 +176,8 @@ unsafe def exportRows (package modPrefix output : String) (roots : List String)
 unsafe def main (args : List String) : IO UInt32 := do
   if let "--package" :: pkg :: "--prefix" :: pref :: "--output" :: out :: rest := args then
     let roots ← match rest with
-      | [flag, path] =>
-        if ["--modules-file", "--package-modules"].contains flag && !path.isEmpty && !path.startsWith "-" then
+      | ["--package-modules", path] =>
+        if !path.isEmpty && !path.startsWith "-" then
           let content ← IO.FS.readFile path
           pure ((content.splitOn "\n").map (·.trimAscii.toString) |>.filter (!·.isEmpty))
         else pure rest
@@ -173,5 +185,5 @@ unsafe def main (args : List String) : IO UInt32 := do
     if !roots.isEmpty && (pkg :: pref :: out :: roots).all (fun s => !s.isEmpty && !s.startsWith "-") then
       exportRows pkg pref out roots (rest.head? == some "--package-modules")
       return 0
-  IO.eprintln "Usage: --package LABEL --prefix MODULE_PREFIX --output PATH (ROOT_MODULE... | --modules-file PATH | --package-modules PATH)"
+  IO.eprintln "Usage: --package LABEL --prefix MODULE_PREFIX --output PATH (ROOT_MODULE... | --package-modules PATH)"
   return 2
