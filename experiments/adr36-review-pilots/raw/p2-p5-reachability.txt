@@ -1,0 +1,33 @@
+# P2: the closure rule of D4.2 on the pilot tree
+model modules in the classifier closure: 399
+authored theorems in them: 204; referenced by a definition or instance: 38; not referenced (break the rule): 166
+of these in the pilot `Bags` executable files: 38 theorems, 4 not referenced:
+  Bags.Bag.card_ofList  in Defs; used by modules: Bags.OrderingLaws, Bags.WindowLaws, Bags.WindowListLaws
+  Bags.Bag.ofList_append  in Defs; used by modules: Bags.ArrangementLaws, Bags.BagLaws, Bags.SelectionLaws
+  Bags.ND.ext  in Defs; used by modules: Bags.ArrangementLaws, Bags.BagLaws, Bags.CanonicalFormLaws, Bags.Defs ...
+  Bags.ND.instLawfulMonad  in Defs; used by modules: Bags.BagLaws, Queries.Steps.BlockCertainty, Queries.Steps.BlockListing, Queries.Steps.CompoundListing ...
+
+# P5: authored model theorems that no root reaches
+authored theorems in non-example model modules: 3138, 42668 code lines
+  roots + other packages (surface, text, conformance)   : unreached  1569 theorems,  20352 lines (47.7%)
+  roots + model examples                                : unreached  1541 theorems,  20128 lines (47.2%)
+  roots + names in Lean test files                      : unreached   836 theorems,   9815 lines (23.0%)
+  roots + names in documents                            : unreached   719 theorems,   8239 lines (19.3%)
+  roots + theorems with an attribute                    : unreached   601 theorems,   7186 lines (16.8%)
+unreached with all roots, by folder (theorems, lines):
+  Queries.Steps                       115   2165
+  Schema.Rows                          72   1015
+  Queries.Evaluation                  121    755
+  Schema.Ddl                           50    577
+  Programs.Scripts                     47    561
+  Schema.Dispatch                      19    451
+  Queries.Select                       33    374
+  Queries.Preparation                  16    128
+  Bags.CanonicalFormLaws               10    118
+  Bags.SelectionLaws                   16    118
+  Bags.Internal                         5    117
+  Bags.BagLaws                         30    116
+  Schema.Writes                         3    113
+  Schema.Columns                        9     90
+reached only through the other packages: 98 theorems, 1724 lines
+model theorems that the other packages reference directly: 193

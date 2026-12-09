@@ -91,10 +91,10 @@ modules raise `ValueError`):
 - **Dependency slack (`partitionSlack`):** `8,876` of `13,746` non-internal kernel declarations
   (`64.6%`) have dependencies permitting a lower concept than their assigned stratum (`2,061` of
   `2,130` in `Mutation`, `2,538` of `3,477` in `Resolution`, `1,571` of `1,856` in `Query`).
-  Transitive paths between pinned anchors demonstrate `Values < Syntax < Expressions < Resolution <
+  Transitive paths between pinned anchors demonstrate `Values < Forms < Expressions < Resolution <
   Query < Mutation < Execution`, `Catalog < Resolution`, and `Bags < Query`; additional edges
   observed after seed assignment place `Bags < Certificates`, `Bags < Values`,
-  `Values + Syntax < Catalog`, `Certificates < Query`, and `Execution < Codec`, while much of the
+  `Values + Forms < Catalog`, `Certificates < Query`, and `Execution < Codec`, while much of the
   separation—especially `Query < Mutation` and `Certificates` apart from `Bags`—is an explicit
   domain-organization choice.
 
@@ -103,14 +103,21 @@ modules raise `ValueError`):
 | 1 | `Bags` | 626 | 287 | 2,405 | 7 | none | 216 | 65 |
 | 2 | `Certificates` | 195 | 77 | 214 | 1 | `Bags` | 21 | 7 |
 | 3 | `Values` | 3,266 | 1,911 | 4,107 | 12 | `Bags` | 1,037 | 27 |
-| 4 | `Syntax` | 2,471 | 1,623 | 656 | 2 | `Values` | 805 | 0 |
-| 5 | `Catalog` | 824 | 543 | 371 | 2 | `Values`, `Syntax` | 788 | 11 |
-| 6 | `Expressions` | 504 | 173 | 410 | 2 | `Values`, `Syntax` | 380 | 8 |
-| 7 | `Resolution` | 8,110 | 3,477 | 10,216 | 30 | `Values`, `Syntax`, `Catalog`, `Expressions` | 543 | 89 |
-| 8 | `Query` | 7,001 | 1,856 | 15,160 | 44 | `Bags`, `Certificates`, `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution` | 374 | 101 |
-| 9 | `Mutation` | 6,248 | 2,130 | 16,818 | 49 | `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution`, `Query` | 177 | 92 |
-| 10 | `Execution` | 6,374 | 1,323 | 17,435 | 50 | `Bags`, `Certificates`, `Values`, `Syntax`, `Catalog`, `Expressions`, `Resolution`, `Query`, `Mutation` | 1 | 0 |
-| 11 | `Codec` | 502 | 346 | 271 | 1 | `Values`, `Syntax`, `Catalog`, `Resolution`, `Query`, `Mutation`, `Execution` | 0 | 0 |
+| 4 | `Forms` | 2,471 | 1,623 | 656 | 2 | `Values` | 805 | 0 |
+| 5 | `Catalog` | 824 | 543 | 371 | 2 | `Values`, `Forms` | 788 | 11 |
+| 6 | `Expressions` | 504 | 173 | 410 | 2 | `Values`, `Forms` | 380 | 8 |
+| 7 | `Resolution` | 8,110 | 3,477 | 10,216 | 30 | `Values`, `Forms`, `Catalog`, `Expressions` | 543 | 89 |
+| 8 | `Query` | 7,001 | 1,856 | 15,160 | 44 | `Bags`, `Certificates`, `Values`, `Forms`, `Catalog`, `Expressions`, `Resolution` | 374 | 101 |
+| 9 | `Mutation` | 6,248 | 2,130 | 16,818 | 49 | `Values`, `Forms`, `Catalog`, `Expressions`, `Resolution`, `Query` | 177 | 92 |
+| 10 | `Execution` | 6,374 | 1,323 | 17,435 | 50 | `Bags`, `Certificates`, `Values`, `Forms`, `Catalog`, `Expressions`, `Resolution`, `Query`, `Mutation` | 1 | 0 |
+| 11 | `Codec` | 502 | 346 | 271 | 1 | `Values`, `Forms`, `Catalog`, `Resolution`, `Query`, `Mutation`, `Execution` | 0 | 0 |
+
+- **Intra-concept coupling inside the four large concepts:** Within `Resolution`, `Query`,
+  `Mutation`, and `Execution`, sibling topic areas have two-way kernel references (for example,
+  `Writes ↔ ForeignKeys ↔ Triggers ↔ Ddl` in `Mutation`, `Scope ↔ Select ↔ Write` in `Resolution`,
+  `Eval ↔ Calm ↔ Steps` in `Query`, and `State ↔ Dispatch ↔ Frame ↔ Claims` in `Execution`),
+  confirming that topic subdirectories inside a large concept (other than `Query/Finders/` and
+  `<Concept>/Internal/`) are navigation groupings rather than enforced sub-strata.
 
 ### 3. `Classify` closure theorem audit and theorem-reference counts
 
@@ -134,7 +141,7 @@ modules raise `ValueError`):
 - Across all `854` theorem-declaring model modules today, an individual theorem-declaring module is
   referenced by a **median of `1` external model module** (`max: 47`), whereas the current model
   modules containing cross-concept references to a concept's source-written theorems (including
-  prerequisite theorems that will reside in `<C>.Exec`) number `0` (`Syntax`, `Execution`), `7`
+  prerequisite theorems that will reside in `<C>.Exec` or `<C>`) number `0` (`Forms`, `Execution`), `7`
   (`Certificates`), `8` (`Expressions`), `11` (`Catalog`), `27` (`Values`), `65` (`Bags`), `89`
   (`Resolution`), `92` (`Mutation`), and `101` (`Query`) across the 10 core concepts (and total
   cross-concept declaration referrers span `1` to `1,037`). Exact module-rebuild differences between

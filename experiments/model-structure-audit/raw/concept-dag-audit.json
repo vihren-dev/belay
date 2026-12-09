@@ -113,7 +113,7 @@
       "index": 4,
       "kernelDeclarations": 2471,
       "minFilesAt350": 2,
-      "name": "Syntax",
+      "name": "Forms",
       "referencedConcepts": [
         "Values"
       ],
@@ -129,7 +129,7 @@
       "name": "Catalog",
       "referencedConcepts": [
         "Values",
-        "Syntax"
+        "Forms"
       ],
       "userDeclarations": 543
     },
@@ -143,7 +143,7 @@
       "name": "Expressions",
       "referencedConcepts": [
         "Values",
-        "Syntax"
+        "Forms"
       ],
       "userDeclarations": 173
     },
@@ -157,7 +157,7 @@
       "name": "Resolution",
       "referencedConcepts": [
         "Values",
-        "Syntax",
+        "Forms",
         "Catalog",
         "Expressions"
       ],
@@ -175,7 +175,7 @@
         "Bags",
         "Certificates",
         "Values",
-        "Syntax",
+        "Forms",
         "Catalog",
         "Expressions",
         "Resolution"
@@ -192,7 +192,7 @@
       "name": "Mutation",
       "referencedConcepts": [
         "Values",
-        "Syntax",
+        "Forms",
         "Catalog",
         "Expressions",
         "Resolution",
@@ -212,7 +212,7 @@
         "Bags",
         "Certificates",
         "Values",
-        "Syntax",
+        "Forms",
         "Catalog",
         "Expressions",
         "Resolution",
@@ -231,7 +231,7 @@
       "name": "Codec",
       "referencedConcepts": [
         "Values",
-        "Syntax",
+        "Forms",
         "Catalog",
         "Resolution",
         "Query",
@@ -314,7 +314,7 @@
       {
         "count": 2,
         "from": "Values",
-        "to": "Syntax"
+        "to": "Forms"
       },
       {
         "count": 1,
@@ -350,7 +350,7 @@
       },
       {
         "byChoice": 440,
-        "concept": "Syntax",
+        "concept": "Forms",
         "forced": 1183
       },
       {

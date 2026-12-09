@@ -1,0 +1,25 @@
+36121 ['bodyAvailable', 'bodyReferences', 'displayName', 'internal', 'kind', 'module', 'name', 'private', 'selection', 'typeReferences']
+theorems 20368 with body refs 20368
+cross-concept uses of an equation lemma of a lower-concept definition (referrer declarations incl. helpers): 121
+  Bags         definitions unfolded from a higher concept:    2 of    72 authored definitions; referrers 2
+  Values       definitions unfolded from a higher concept:    1 of  1237 authored definitions; referrers 1
+  Syntax       definitions unfolded from a higher concept:    1 of   898 authored definitions; referrers 3
+  Catalog      definitions unfolded from a higher concept:    4 of   374 authored definitions; referrers 12
+  Expressions  definitions unfolded from a higher concept:    4 of   110 authored definitions; referrers 3
+  Resolution   definitions unfolded from a higher concept:    7 of  2012 authored definitions; referrers 9
+  Query        definitions unfolded from a higher concept:   15 of   800 authored definitions; referrers 25
+  Mutation     definitions unfolded from a higher concept:    3 of   776 authored definitions; referrers 4
+   ('Expressions', 'Mutation') 48
+   ('Query', 'Execution') 27
+   ('Catalog', 'Mutation') 7
+   ('Resolution', 'Mutation') 7
+   ('Query', 'Mutation') 6
+   ('Syntax', 'Query') 6
+   ('Catalog', 'Resolution') 6
+   ('Mutation', 'Execution') 5
+   ('Expressions', 'Query') 2
+   ('Bags', 'Query') 2
+   ('Resolution', 'Query') 2
+   ('Resolution', 'Execution') 2
+Counter({'definition': 7038, 'theorem': 5179, 'constructor': 964, 'recursor': 279, 'inductive': 274, 'opaque': 12})
+private source declarations: 126 user names shared by >1 private declaration: 0 declarations involved: 0 private names equal to a public name: 0
