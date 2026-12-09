@@ -65,27 +65,30 @@ def finder_import_problems(imports: Mapping[str, Sequence[str]]) -> list[str]:
             for imported in names if imported in reaching]
 
 
-def header_imports(path: Path, record: object) -> list[str]:
-    """The module names in the result of `lean --deps-json` for one file. A result with errors of
-    the header, or with a form other than `{"errors": [], "result": {"imports": [{"module":
-    NAME}, ...]}}`, fails the test."""
+def header_imports(path: Path, record: object, *, exported_only: bool = False) -> list[str]:
+    """Read each dependency from a successful compiler header. With `exported_only`, include
+    public edges of a module file and all edges of a plain file."""
     assert isinstance(record, dict) and record.get("errors") == [], f"{path}: {record}"
     result = record.get("result")
     entries = result.get("imports") if isinstance(result, dict) else None
+    assert isinstance(result, dict) and isinstance(result.get("isModule"), bool), f"{path}: {record}"
     assert isinstance(entries, list), f"{path}: {record}"
     modules: list[str] = []
     for entry in entries:
         module = entry.get("module") if isinstance(entry, dict) else None
         assert isinstance(module, str), f"{path}: {entry}"
-        modules.append(module)
+        assert isinstance(entry.get("isExported"), bool), f"{path}: {entry}"
+        if not exported_only or not result["isModule"] or entry["isExported"]:
+            modules.append(module)
     return modules
 
 
-def compiler_imports(package: Path, files: Sequence[Path], lean_sysroot: Path) -> dict[str, list[str]]:
+def compiler_imports(package: Path, files: Sequence[Path], lean_sysroot: Path, *,
+                     exported_only: bool = False) -> dict[str, list[str]]:
     """The modules that the header of each file of `files`, Lean files of the package directory
     `package`, imports, by the module name of the file in the package, as the pinned compiler reads
     the headers (`lean --deps-json`, one result for each file in the order of the files). A header
-    that the compiler cannot read fails the test."""
+    that the compiler cannot read fails the test. With `exported_only`, follow only public imports."""
     result = run_command([str(lean_sysroot / "bin/lean"), "--deps-json", *map(str, files)],
                          cwd=package, timeout=DEPS_DEADLINE_SECONDS)
     assert result.returncode == 0, result.diagnostic()
@@ -93,7 +96,7 @@ def compiler_imports(package: Path, files: Sequence[Path], lean_sysroot: Path) -
     headers = decoded.get("imports") if isinstance(decoded, dict) else None
     assert isinstance(headers, list) and len(headers) == len(files), (
         f"no one result for each of {len(files)} files: {result.stdout[:200]}")
-    return {".".join(path.relative_to(package).with_suffix("").parts): header_imports(path, header)
+    return {".".join(path.relative_to(package).with_suffix("").parts): header_imports(path, header, exported_only=exported_only)
             for path, header in zip(files, headers, strict=True)}
 
 
@@ -141,3 +144,15 @@ def test_no_file_of_laws_imports_a_finder(runtime_root: Path, lean_sysroot: Path
         "model package with its sources (`--runtime-root`)")
     problems = finder_import_problems(imports)
     assert problems == [], f"files of laws import finders: {problems}"
+
+
+@pytest.mark.unit
+@pytest.mark.timeout(10)
+@pytest.mark.parametrize("is_module", [False, True])
+def test_exported_header_imports(is_module: bool) -> None:
+    """The compiler header reader follows private edges only for full closures or plain files."""
+    header = {"errors": [], "result": {"isModule": is_module, "imports": [
+        {"module": "Shared", "isExported": True}, {"module": "Helper", "isExported": False}]}}
+    path = Path("Consumer.lean")
+    assert header_imports(path, header) == ["Shared", "Helper"]
+    assert header_imports(path, header, exported_only=True) == (["Shared"] if is_module else ["Shared", "Helper"])

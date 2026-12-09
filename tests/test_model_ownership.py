@@ -46,7 +46,7 @@ def model_closure() -> dict[str, set[str]]:
         active.add(module)
         source = PACKAGE / (module.replace(".", "/") + ".lean")
         dependencies: set[str] = set()
-        for line in re.findall(r"(?m)^import (.+)$", source.read_text()):
+        for line in re.findall(r"(?m)^(?:public[ \t]+)?(?:meta[ \t]+)?import[ \t]+(?:all[ \t]+)?(.+)$", source.read_text()):
             for dependency in line.split():
                 if dependency.startswith(PROJECT_MODULE_PREFIXES):
                     visit(dependency)
@@ -97,7 +97,7 @@ def isolated_model(tmp_path_factory: pytest.TempPathFactory,
     def compile_module(module: str) -> None:
         """Compile one copied module against the artifacts of its imports."""
         source = directory / (module.replace(".", "/") + ".lean")
-        result = run_command([str(lean_sysroot / "bin/lean"), "-o", str(source.with_suffix(".olean")),
+        result = run_command([str(lean_sysroot / "bin/lean"), "-R", str(directory), "-o", str(source.with_suffix(".olean")),
                               str(source)], cwd=directory, environment=environment,
                              timeout=MODULE_TIMEOUT_SECONDS)
         assert result.returncode == 0, result.diagnostic()
@@ -138,7 +138,7 @@ def test_neutral_consumer_uses_structural_facts(isolated_model: Path,
         "#check Belay.Sqlite.Model.TableExtends.project\n#check Belay.Sqlite.Model.Database.table_addColumn\n"
         "#check Belay.Sqlite.Model.Table.project_newColumn\n"
         "#check Belay.Sqlite.Model.Conformance.statement_atomicity\n")
-    result = run_command([str(lean_sysroot / "bin/lean"), str(source)], cwd=isolated_model,
+    result = run_command([str(lean_sysroot / "bin/lean"), "-R", str(isolated_model), str(source)], cwd=isolated_model,
         environment={**os.environ, "LEAN_PATH": str(isolated_model), "LEAN_SRC_PATH": str(isolated_model)},
         timeout=15)
     assert result.returncode == 0, result.diagnostic()
