@@ -8,17 +8,22 @@ import pytest
 
 from tests.model_finder_imports_test import FINDER_ROOT, compiler_imports, finder_import_problems, is_finder_module
 
-ROOT = Path(__file__).resolve().parents[1]
-PACKAGE = ROOT / "packages/belay-sqlite-model"
-ROOT_MODULE = "Belay.Sqlite.Model"
-CORE_LIBRARY = "Belay.Sqlite.Model"
+from tools.sync_model_lakefile import model_globs, package_modules
+
+ROOT: Path = Path(__file__).resolve().parents[1]
+"""The repository root."""
+PACKAGE: Path = ROOT / "packages/belay-sqlite-model"
+"""The Lean model package directory."""
+ROOT_MODULE: str = "Belay.Sqlite.Model"
+"""The public module that imports the core."""
+CORE_LIBRARY: str = "Belay.Sqlite.Model"
 """The Lake library of `lakefile.toml` whose modules, except the examples and the finders, form the
 core."""
-CODEC_LIBRARY = "Belay.Sqlite.Model.Codec"
+CODEC_LIBRARY: str = "Belay.Sqlite.Model.Codec"
 """The Lake library of `lakefile.toml` whose roots are the codec modules, in the directories of their divisions."""
-ALLOWED_EXTERNAL_IMPORT_ROOTS = {"Init"}
+ALLOWED_EXTERNAL_IMPORT_ROOTS: set[str] = {"Init"}
 """The core uses only Lean's prelude; `Std` and the Lean compiler API add import cost it does not need."""
-ALLOWED_EXTERNAL_IMPORT_MODULES = {"Lean.Meta.Tactic.Simp.RegisterCommand"}
+ALLOWED_EXTERNAL_IMPORT_MODULES: set[str] = {"Lean.Meta.Tactic.Simp.RegisterCommand"}
 """The one module outside the prelude that the core may import (ADR 0006, amendment of 2026-10-26): it gives
 `register_simp_attr`, for the named simp sets of the name-trace proofs. Any other `Lean` or `Std` import fails."""
 
@@ -26,12 +31,6 @@ ALLOWED_EXTERNAL_IMPORT_MODULES = {"Lean.Meta.Tactic.Simp.RegisterCommand"}
 def module_path(module: str) -> Path:
     """The source file of a model module."""
     return PACKAGE / (module.replace(".", "/") + ".lean")
-
-
-def all_package_modules() -> set[str]:
-    """Every module that has a source file in the model package."""
-    return {".".join(path.relative_to(PACKAGE).with_suffix("").parts)
-            for path in (PACKAGE / "Belay").rglob("*.lean")}
 
 
 def lake_glob_modules(pattern: str, modules: set[str]) -> set[str]:
@@ -61,7 +60,7 @@ def library_modules() -> set[str]:
     finders (`is_finder_module`)."""
     configuration = tomllib.loads((PACKAGE / "lakefile.toml").read_text())
     library = next(entry for entry in configuration["lean_lib"] if entry["name"] == CORE_LIBRARY)
-    modules = all_package_modules()
+    modules = package_modules(PACKAGE)
     selected: set[str] = set()
     for pattern in library["roots"] + library["globs"]:
         selected |= lake_glob_modules(pattern, modules)
@@ -86,6 +85,15 @@ def root_import_closure(root: str = ROOT_MODULE) -> tuple[set[str], list[tuple[s
                 else:
                     external.append((module, dependency))
     return reached, external
+
+
+@pytest.mark.unit
+@pytest.mark.timeout(10)
+def test_model_globs_match_sorted_sources() -> None:
+    """Check that the model manifest lists each source file that the sync tool selects, in order."""
+    configuration = tomllib.loads((PACKAGE / "lakefile.toml").read_text())
+    model = next(entry for entry in configuration["lean_lib"] if entry["name"] == CORE_LIBRARY)
+    assert model["globs"] == model_globs(PACKAGE, codec_root_modules())
 
 
 @pytest.mark.unit

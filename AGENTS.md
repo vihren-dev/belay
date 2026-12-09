@@ -3,6 +3,14 @@
 The workspace rules in the parent directory's `AGENTS.md` also apply. This
 file adds rules that are specific to this repository.
 
+## Source file size and types
+
+Keep each `.lean` file at or below 350 non-comment, non-blank code lines.
+Use the `Code` field from `scc 3.7.0`. Aim for 150–300 code lines when the
+definitions belong together. When merging files, consolidate their `namespace`
+and `variable` blocks. Keep Python (`.py`) and other non-Lean source files
+below 200 physical lines. Give Python code complete type hints and use no `Any`.
+
 ## Writing style
 
 All text in this repository follows these style guides:
