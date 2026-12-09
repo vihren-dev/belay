@@ -53,6 +53,7 @@ in rec {
     inherit pkgs leanToolchain dependencyTools modelPackage textPackage
       surfacePackage verifierConformance plausiblePackage;
   };
+  unreachedModelLaws = import ./unreached-model-laws.nix { inherit pkgs root theoremDependencies; };
   conformanceNative = import ./conformance-native.nix { inherit pkgs; };
   conformanceDocs = import ./conformance-docs.nix {
     inherit pkgs; inherit (conformanceNative) fixture upstream;
