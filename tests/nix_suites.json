@@ -1,4 +1,5 @@
 {
+  "modelExamples": ["tests/test_model_examples.py"],
   "model": [
     "tests/conformance_model_test.py",
     "tests/conformance_generation_test.py",

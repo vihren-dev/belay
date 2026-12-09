@@ -32,6 +32,9 @@ in rec {
     targets = [ "Belay.Sqlite.Model" "Belay.Sqlite.Model.Codec"
                 "Belay.Sqlite.Model:shared" "Belay.Sqlite.Model.Codec:shared" ];
   };
+  modelExamplesPackage = import ./model-examples.nix {
+    inherit leanPackage sources modelPackage verifierConformance;
+  };
   sqlite3534 = native.sqlite3534;
   docGen4 = import ./doc-gen4.nix { inherit pkgs leanToolchain; };
   apiReferenceCore = import ./api-reference-core.nix { inherit pkgs leanToolchain docGen4; };
@@ -59,7 +62,7 @@ in rec {
     inherit pkgs; inherit (conformanceNative) fixture upstream;
   };
   allTests = import ./tests.nix {
-    inherit pkgs leanToolchain native conformance modelPackage root;
+    inherit pkgs leanToolchain native conformance modelPackage modelExamplesPackage root;
     parserLibrary = parserLibrary.testRoot;
     inherit leanPackages surfacePackage textPackage;
   };
