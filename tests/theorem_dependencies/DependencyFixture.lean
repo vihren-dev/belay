@@ -1,3 +1,5 @@
+import RuleAttributes
+
 set_option doc.verso true
 
 /-! Exercise dependency export through source statements, tactic elaboration and generated helpers. -/
@@ -34,5 +36,22 @@ theorem throughGenerated (n : Nat) : True := by
 
 /-- The selection follows a non-BMP character, so its UTF-16 column differs from a character count. -/
 /- 𝄞 -/ theorem unicodeSelected : True := True.intro
+
+/-- A standalone command registers this theorem in the global simp set. -/
+theorem standaloneRule (n : Nat) : Wrapped n := Wrapped.intro
+attribute [simp] standaloneRule
+
+/-- This simplification rule is available when its namespace is open. -/
+@[scoped simp] theorem scopedRule (n : Nat) : Wrapped n := Wrapped.intro
+
+/-- The compiled module omits this local registration. -/
+@[local simp] theorem localRule (n : Nat) : Wrapped n := Wrapped.intro
+
+/-- Each custom simp set registers the same theorem. -/
+@[traced, traced_arms, traced_drop, statement_arms, step_rule]
+theorem customRule (n : Nat) : Wrapped n := Wrapped.intro
+
+/-- The exporter records this compiled instance. -/
+instance wrappedInhabited : Inhabited (Wrapped 0) := ⟨Wrapped.intro⟩
 
 end DependencyFixture

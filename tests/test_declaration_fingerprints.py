@@ -4,19 +4,18 @@ from collections.abc import Sequence
 from dataclasses import replace
 import hashlib
 import json
-import os
+import re
 from pathlib import Path
-import subprocess
 
 import pytest
 
+from tests.theorem_dependencies.fingerprint_fixture import compile_module, export
 from tools.check_declaration_preservation import main, read_rows
-from tools.declaration_fingerprints import EXAMPLES_PACKAGE, Row, canonical
+from tools.declaration_fingerprints import EXAMPLES_PACKAGE, MODEL_PACKAGE, Row, canonical, compute_digest
 
 pytestmark = pytest.mark.timeout(10)
 
-ROOT = Path(__file__).resolve().parents[1]
-BASE = Row("f", "model", "exported", "authored", "def", "10", "20", (), ())
+BASE = Row("f", MODEL_PACKAGE, "exported", "authored", "def", "10", "20", (), ())
 
 
 def write_rows(path: Path, rows: Sequence[Row]) -> None:
@@ -48,6 +47,7 @@ def test_manifest(tmp_path: Path, flag: str | None, after: Row) -> None:
     verify = ["--verify", "--manifest", str(manifest), *shared]
     assert main(["--write-manifest", *shared, "--base-revision", "rev", "--output", str(manifest),
                  *([flag, "f"] if flag else [])]) == 0
+    assert json.loads(manifest.read_text())["digest"] == compute_digest([BASE])
     write_rows(path, [after])
     assert main(verify) == 0
     for changed in (replace(after, proofErasedValueHash="21"), replace(after, normalizedTypeHash="11")):
@@ -57,16 +57,21 @@ def test_manifest(tmp_path: Path, flag: str | None, after: Row) -> None:
 
 @pytest.mark.unit
 def test_manifest_names(tmp_path: Path) -> None:
-    """The CLI rejects stale additions, missing moves and changes to already private names."""
+    """The CLI rejects stale additions, missing names and declarations with the wrong destination."""
     path, manifest = tmp_path / "rows", tmp_path / "manifest"
-    write_rows(path, [replace(BASE, visibility="private")])
-    create = ["--write-manifest", "--fingerprints", str(path), "--base-revision", "rev", "--output", str(manifest)]
+    digest = compute_digest([BASE])
+    create = ["--write-manifest", "--digest", digest, "--base-revision", "rev", "--output", str(manifest)]
     verify = ["--verify", "--fingerprints", str(path), "--manifest", str(manifest)]
-    assert main([*create, "--newly-hidden", "f"]) == 1
-    assert main([*create, "--moved-to-examples", "absent"]) == 1
+    write_rows(path, [BASE])
+    diff = ["--diff", "--before", str(path), "--after", str(path), "--manifest", str(manifest)]
+    for flag in ("--newly-hidden", "--moved-to-examples"):
+        for name in ("f", "absent"):
+            assert main([*create, flag, name]) == 0
+            assert main(verify) == main(diff) == 1
     assert main([*create, "--newly-added", "g"]) == 0
+    assert json.loads(manifest.read_text())["digest"] == compute_digest([BASE])
     assert main(verify) == 1
-    write_rows(path, [replace(BASE, userName="g"), replace(BASE, visibility="private")])
+    write_rows(path, [replace(BASE, userName="g"), BASE])
     assert main(verify) == 0
 
 
@@ -85,9 +90,10 @@ def test_diff(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """The diff names unexpected fields and suppresses only manifest-authorized changes."""
     before, after, manifest = (tmp_path / name for name in ("before", "after", "manifest"))
     gone = replace(BASE, userName="gone")
-    write_rows(before, [gone, BASE])
+    write_rows(before, [BASE, gone])
     assert main(["--write-manifest", "--fingerprints", str(before), "--base-revision", "rev",
                  "--output", str(manifest), "--newly-hidden", "f", "--newly-added", "allowed"]) == 0
+    assert json.loads(manifest.read_text())["digest"] == compute_digest([BASE, gone])
     args = ["--diff", "--before", str(before), "--after", str(after), "--manifest", str(manifest)]
     allowed, hidden = replace(BASE, userName="allowed"), replace(BASE, visibility="private")
     write_rows(after, [hidden, allowed, gone])
@@ -95,29 +101,7 @@ def test_diff(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     write_rows(after, [allowed, replace(hidden, normalizedTypeHash="11"), replace(BASE, userName="extra")])
     assert main(args) == 1
     assert capsys.readouterr().out.splitlines() == [
-        "added extra (model, exported)", "removed gone (model, exported)", "changed f: normalizedTypeHash"]
-
-
-def lean(runtime: Path, directory: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    """Run the pinned compiler with only the fixture directory on its import path."""
-    return subprocess.run([runtime / "lean/bin/lean", *args], cwd=directory, text=True,
-                          capture_output=True, timeout=30, env={**os.environ, "LEAN_PATH": str(directory),
-                          "LEAN_SYSROOT": str((runtime / "lean").resolve())})
-
-
-def compile_module(runtime: Path, directory: Path, name: str, source: str) -> None:
-    """Write a module and compile all its import data in the isolated fixture."""
-    path = directory / (name.replace(".", "/") + ".lean")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(source)
-    result = lean(runtime, directory, "-R", ".", "-o", str(path.with_suffix(".olean")), str(path))
-    assert result.returncode == 0, result.stdout + result.stderr
-
-
-def export(runtime: Path, directory: Path, *roots: str) -> subprocess.CompletedProcess[str]:
-    """Invoke the exporter on selected roots and preserve its collision diagnostic."""
-    return lean(runtime, directory, "--run", str(ROOT / "tools/export_declaration_fingerprints.lean"),
-                "--package", "fixture", "--prefix", "Fixture", "--output", "rows", *roots)
+        "added extra (belay-sqlite-model, exported)", "removed gone (belay-sqlite-model, exported)", "changed f: normalizedTypeHash"]
 
 
 @pytest.mark.integration
@@ -139,6 +123,11 @@ private structure Secret where value : Nat
         result = export(runtime_root, tmp_path, module)
         assert result.returncode == 0, result.stdout + result.stderr
         snapshots.append({r.userName: r for r in read_rows(tmp_path / "rows")})
+    for rows in snapshots:
+        for row in rows.values():
+            assert re.fullmatch("[0-9a-f]{16}", row.normalizedTypeHash)
+            if row.proofErasedValueHash is not None:
+                assert re.fullmatch("[0-9a-f]{16}", row.proofErasedValueHash)
     first, second = snapshots
     assert first["eq_of_x"].origin == "authored"
     assert first["decision"].proofErasedValueHash is not None

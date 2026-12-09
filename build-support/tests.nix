@@ -360,7 +360,8 @@ in {
       (root + /tools/check_declaration_preservation.py)
       (fs.fileFilter (file: pkgs.lib.hasPrefix "theorem_dependenc" file.name
         && builtins.any file.hasExt [ "py" "html" "css" "js" "lean" ]) (root + /tools))
-      (root + /tests/theorem_dependencies) (root + /tests/theorem_dependency_graph_test.js) ];
+      (fs.fileFilter (file: file.hasExt "lean" || file.hasExt "py") (root + /tests/theorem_dependencies))
+      (root + /tests/theorem_dependency_graph_test.js) ];
     runtime = pkgs.linkFarm "belay-test-lean" [ { name = "lean"; path = leanToolchain; } ];
     tools = [ pkgs.nodejs ];
   };

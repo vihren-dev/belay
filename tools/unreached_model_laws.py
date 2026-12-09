@@ -39,6 +39,9 @@ class Declaration(TypedDict):
     kind: str
     private: bool
     internal: bool
+    isInstance: bool
+    modelAttributes: list[str]
+    range: list[int] | None
     selection: list[int] | None
     typeReferences: list[str]
     bodyReferences: list[str]
@@ -83,26 +86,24 @@ def audit(paths: list[Path], mentions: set[str]) -> dict[str, object]:
 
     sources = {name: SourceIndex.read(module["sourceText"]) for name, module in modules.items()
                if module["package"] == MODEL_PACKAGE or name == MODEL or name.startswith(MODEL + ".")}
-    targets = {target for source in sources.values() for target in source.attribute_targets}
     laws: list[Law] = []
     reached: set[str] = set()
     for name, decl in declarations.items():
         module = modules[decl["module"]]
         example = is_example_module(decl["module"])
         model_module = decl["module"] == MODEL or decl["module"].startswith(MODEL + ".")
-        if module["package"] != MODEL_PACKAGE or example or decl["kind"] != "theorem":
+        if module["package"] != MODEL_PACKAGE or example or decl["kind"] != "theorem" or (
+                decl["isInstance"] or decl["modelAttributes"]):
             reached.add(name)
         if example or decl["kind"] != "theorem":
             continue
         if module["package"] != MODEL_PACKAGE and not model_module:
             continue
-        selection = decl["selection"]
-        if selection is None:
+        span = decl["range"]
+        if decl["selection"] is None or span is None:
             continue
-        size, registered = sources[decl["module"]].command(selection[0])
+        size = sources[decl["module"]].code_lines(span)
         display = decl["displayName"]
-        if registered or name in targets or display in targets:
-            reached.add(name)
         if (decl["internal"] and not decl["private"]) or not model_module:
             continue
         laws.append(Law(name=name, displayName=display, module=decl["module"], codeLines=size,

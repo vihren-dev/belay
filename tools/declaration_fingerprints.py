@@ -8,6 +8,8 @@ import json
 from typing import TypedDict
 
 
+MODEL_PACKAGE: str = "belay-sqlite-model"
+"""The parent package for declarations moved to examples."""
 EXAMPLES_PACKAGE: str = "belay-sqlite-model-examples"
 """The destination package for declarations moved to examples."""
 VALID_VISIBILITIES: tuple[str, ...] = ("private", "exported")
@@ -34,7 +36,7 @@ class Row:
 
 
 class Manifest(TypedDict):
-    """The expected digest after applying the authorized changes to a base revision."""
+    """The raw base digest and the changes to reverse in the current revision."""
 
     formatVersion: int
     baseRevision: str
@@ -107,71 +109,61 @@ def compute_digest(rows: Iterable[Row]) -> str:
     return digest.hexdigest()
 
 
-def apply_manifest_rewrites(rows: Iterable[Row], newly_hidden: Iterable[str],
-                            moved_to_examples: Iterable[str]) -> list[Row]:
-    """Rewrite authorized visibility and package fields after checking their source names."""
-    hidden, moved = set(newly_hidden), set(moved_to_examples)
+def reverse_rewrites(rows: Iterable[Row], manifest: Manifest) -> list[Row]:
+    """Recover parent rows and require evidence of each authorized change."""
+    hidden, moved, added = set(manifest["newlyHidden"]), set(manifest["movedToExamples"]), set(manifest["newlyAdded"])
+    missing_hidden, missing_moved, missing_added = hidden.copy(), moved.copy(), added.copy()
     result: list[Row] = []
-    found_hidden: set[str] = set()
-    found_moved: set[str] = set()
     for row in rows:
-        if row.userName in hidden and row.visibility == "exported":
-            found_hidden.add(row.userName)
-            row = replace(row, visibility="private")
-        if row.userName in moved:
-            found_moved.add(row.userName)
-            row = replace(row, package=EXAMPLES_PACKAGE)
+        name = row.userName
+        if name in added:
+            missing_added.discard(name)
+            continue
+        if name in hidden and row.visibility == "private":
+            missing_hidden.discard(name)
+            row = replace(row, visibility="exported")
+        if name in moved and row.package == EXAMPLES_PACKAGE:
+            missing_moved.discard(name)
+            row = replace(row, package=MODEL_PACKAGE)
         result.append(row)
-    if hidden - found_hidden:
-        raise ValueError(f"Missing exported declarations to hide: {sorted(hidden - found_hidden)}")
-    if moved - found_moved:
-        raise ValueError(f"Missing declarations to move: {sorted(moved - found_moved)}")
+    if missing_added:
+        raise ValueError(f"Missing newlyAdded declarations: {sorted(missing_added)}")
+    if missing_hidden:
+        raise ValueError(f"Expected private newlyHidden declarations: {sorted(missing_hidden)}")
+    if missing_moved:
+        raise ValueError(f"Expected movedToExamples declarations in {EXAMPLES_PACKAGE}: {sorted(missing_moved)}")
     return result
 
 
-def build_manifest(before_rows: Iterable[Row], base_revision: str, newly_hidden: Iterable[str],
+def build_manifest(before_rows: Iterable[Row] | str, base_revision: str, newly_hidden: Iterable[str],
                    moved_to_examples: Iterable[str], newly_added: Iterable[str]) -> Manifest:
-    """Record the digest of the rewritten baseline and the names that authorize changes."""
-    hidden, moved, added = (sorted(set(names)) for names in (newly_hidden, moved_to_examples, newly_added))
-    baseline = apply_manifest_rewrites(before_rows, hidden, moved)
-    existing = {r.userName for r in baseline}.intersection(added)
-    if existing:
-        raise ValueError(f"New declarations already exist in the baseline: {sorted(existing)}")
-    return Manifest(formatVersion=1, baseRevision=string(base_revision), digest=compute_digest(baseline),
-                    newlyHidden=hidden, movedToExamples=moved, newlyAdded=added)
+    """Record the raw parent digest and the names that authorize changes."""
+    digest = before_rows if isinstance(before_rows, str) else compute_digest(before_rows)
+    return Manifest(formatVersion=1, baseRevision=string(base_revision), digest=digest,
+                    newlyHidden=sorted(set(newly_hidden)), movedToExamples=sorted(set(moved_to_examples)),
+                    newlyAdded=sorted(set(newly_added)))
 
 
 def verify_against_manifest(after_rows: Iterable[Row], manifest: Manifest) -> None:
-    """Reject stale additions and any difference in the remaining declaration inventory."""
-    rows = list(after_rows)
-    added = set(manifest["newlyAdded"])
-    missing = added.difference(r.userName for r in rows)
-    if missing:
-        raise ValueError(f"Missing newlyAdded declarations: {sorted(missing)}")
-    actual = compute_digest(r for r in rows if r.userName not in added)
+    """Check that reversing the listed changes reproduces the parent digest."""
+    actual = compute_digest(reverse_rewrites(after_rows, manifest))
     if actual != manifest["digest"]:
         raise ValueError(f"Digest mismatch: expected {manifest['digest']}, got {actual}")
 
 
 def diff_fingerprints(before_rows: Iterable[Row], after_rows: Iterable[Row],
                       manifest: Manifest | None = None) -> Diff:
-    """Match identical rows first, then compare declarations that share a user name."""
-    added_names: set[str] = set()
-    if manifest:
-        before_rows = apply_manifest_rewrites(before_rows, manifest["newlyHidden"], manifest["movedToExamples"])
-        added_names.update(manifest["newlyAdded"])
+    """Compare raw parent rows with the current rows after reversing authorized changes."""
     before: dict[str, list[Row]] = defaultdict(list)
     after: dict[str, list[Row]] = defaultdict(list)
+    if manifest:
+        before_rows = list(before_rows)
+        if compute_digest(before_rows) != manifest["digest"]:
+            raise ValueError(f"Base fingerprints do not match the manifest for {manifest['baseRevision']}")
     for row in before_rows:
         before[row.userName].append(row)
-    observed_additions: set[str] = set()
-    for row in after_rows:
-        if row.userName in added_names:
-            observed_additions.add(row.userName)
-        else:
-            after[row.userName].append(row)
-    if missing := added_names - observed_additions:
-        raise ValueError(f"Missing newlyAdded declarations: {sorted(missing)}")
+    for row in reverse_rewrites(after_rows, manifest) if manifest else after_rows:
+        after[row.userName].append(row)
     result = Diff(added=[], removed=[], changed=[])
     for name in sorted(before.keys() | after.keys()):
         old, new = sorted(before[name], key=canonical), sorted(after[name], key=canonical)
