@@ -1,0 +1,138 @@
+{
+  "caller": "person",
+  "commit": "af71e1e0e8a0cd1d06a4c93372b062dd739f0623",
+  "date": "2026-12-09T08:04:06+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+    "experiments/adr36-review-pilots/README.md",
+    "experiments/adr36-review-pilots/p1_partition_lifts.py",
+    "experiments/adr36-review-pilots/p1b_partition_slack.py",
+    "experiments/adr36-review-pilots/p2_p5_reachability.py",
+    "experiments/adr36-review-pilots/p3_compare.py",
+    "experiments/adr36-review-pilots/p3_declaration_values.lean",
+    "experiments/adr36-review-pilots/p6_law_line_shape.py",
+    "experiments/adr36-review-pilots/probe-import-all/Q/Defs.lean",
+    "experiments/adr36-review-pilots/probe-import-all/Q/Laws.lean",
+    "experiments/adr36-review-pilots/probe-import-all/Q/UserDef.lean",
+    "experiments/adr36-review-pilots/probe-import-all/Q/UserDouble.lean",
+    "experiments/adr36-review-pilots/probe-import-all/Q/UserLaw.lean",
+    "experiments/adr36-review-pilots/probe-import-all/lakefile.toml",
+    "experiments/adr36-review-pilots/probe-import-all/lean-toolchain",
+    "experiments/adr36-review-pilots/raw/p1-partition-lifts.txt",
+    "experiments/adr36-review-pilots/raw/p1b-partition-slack.txt",
+    "experiments/adr36-review-pilots/raw/p2-p5-reachability.txt",
+    "experiments/adr36-review-pilots/raw/p3-declaration-values.txt",
+    "experiments/adr36-review-pilots/raw/p3-fingerprints-after.tsv",
+    "experiments/adr36-review-pilots/raw/p3-fingerprints-before.tsv",
+    "experiments/adr36-review-pilots/raw/p3-whole-model.txt",
+    "experiments/adr36-review-pilots/raw/p4-hide-bodies.patch",
+    "experiments/adr36-review-pilots/raw/p4-import-all-probe.txt",
+    "experiments/adr36-review-pilots/raw/p5-unreached-theorems.txt",
+    "experiments/adr36-review-pilots/raw/p6-law-line-shape.txt",
+    "experiments/adr36-review-pilots/raw/p7-certificates-module.patch",
+    "experiments/adr36-review-pilots/raw/p8-unfold-lower-bound-and-private-names.txt",
+    "experiments/model-structure-audit/README.md",
+    "experiments/model-structure-audit/concept_strata.py",
+    "experiments/model-structure-audit/raw/concept-dag-audit.json"
+  ],
+  "findings": [
+    {
+      "id": "20261209T080406Z-af71e1e0#1",
+      "line": 515,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "D4.2 says P2 counted private theorems under the exact closure rule, but the pilot excludes every declaration marked `internal`, including Lean’s mangled private names. Fix: Describe the four reported moves as findings for the measured subset and require a source-aware count before treating the list as exhaustive."
+    },
+    {
+      "id": "20261209T080406Z-af71e1e0#2",
+      "line": 602,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The ADR reports five differences across the two inventories, but `p3-whole-model.txt` also records five names present only before and two present only after. Fix: State that five shared declarations changed fingerprints and report the seven one-sided names separately."
+    },
+    {
+      "id": "20261209T080406Z-af71e1e0#3",
+      "line": 622,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The manifest cannot fit below 1 KB in Slice 2 because it must explicitly name the transferred declarations from 249 example modules. Fix: Keep the SHA-256 digest fixed-size and let the exception list grow with the number of transfers."
+    },
+    {
+      "id": "20261209T080406Z-af71e1e0#4",
+      "line": 623,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "A digest covering only unchanged rows leaves no parent fingerprint for a `newlyHidden` or `movedToExamples` declaration, so the check can accept a changed evaluator body during an authorized move. Fix: Include those declarations in the parent and child digests after normalizing only their authorized package or visibility changes."
+    },
+    {
+      "id": "20261209T080406Z-af71e1e0#5",
+      "line": 625,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The diagnostic compares against `@-`, which can be the preceding commit within a multi-commit PR even though the manifest was derived from the PR’s parent revision. Fix: Record the baseline revision in the manifest and use it for the diagnostic comparison."
+    },
+    {
+      "id": "20261209T080406Z-af71e1e0#6",
+      "line": 721,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Phase 3b restricts edits to the concept being merged and the listed path files, but D4.1 allows other concepts to import a law module directly and D6.1 requires its old path to disappear. Fix: Include all importers and documentation that reference a removed module in the same merge PR."
+    },
+    {
+      "id": "20261209T080406Z-af71e1e0#7",
+      "line": 757,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The `7,186+` figure treats P5’s unreached lines as a lower bound on pruning, although P5 omits the model executable roots required by D6.3 and unreached laws may still need retention for a capability. Fix: Describe 7,186 lines as the historical candidate count and leave the removable total open until the specified audit and retention review."
+    },
+    {
+      "id": "20261209T080406Z-af71e1e0#8",
+      "line": 66,
+      "path": "experiments/adr36-review-pilots/p3_declaration_values.lean",
+      "rule": "R5",
+      "severity": "should",
+      "text": "`helperHash` handles every non-theorem `ConstantInfo` constructor through a catch-all, so a new constructor silently inherits its value-hashing behavior. Fix: Enumerate the current constructors and group those that use the same hashing rule."
+    },
+    {
+      "id": "20261209T080406Z-af71e1e0#9",
+      "line": 57,
+      "path": "experiments/adr36-review-pilots/p3_declaration_values.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The docstring says a recursive helper reference receives the hash of its stable name, but the implementation gives every such reference the same `self` hash. Fix: Describe the shared recursion marker used by the pilot."
+    }
+  ],
+  "id": "20261209T080406Z-af71e1e0",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
