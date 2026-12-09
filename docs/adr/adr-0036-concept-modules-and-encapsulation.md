@@ -677,11 +677,12 @@ primarily because file and namespace merging requires design judgment whereas re
 conversion are largely mechanical), includes `96` mixed-concept files requiring splits, and removes
 `137` standalone theorems from `Classify`'s closure (`2` theorem-only modules / `4` theorems plus
 `51` mixed modules / `133` theorems). All prerequisites from the earlier pre-freeze gate are now
-satisfied: **ADR 0035 Slices 3–4 (`#533`) merged to `main` (`6cc78de7` on 2026-12-09**, adding net
-`+1` model `.lean` file in `Queries/Steps/`, `1,476 → 1,477` `globs` entries, inside the existing
-`Query/` stratum), and **issue `#531` and ADR 0035 Slice 5 were explicitly deferred by the owner on
-2026-12-08** (`plans/20261130-composable-bag-results.status.md`). By owner decisions 7, 10, 11, 13,
-and 14 (2026-12-08 / 2026-12-09):
+satisfied: **ADR 0035 Slices 3–4 (`#533`) merged to `main` (`6cc78de7` on 2026-12-09**, adding one
+model `.lean` file in `Queries/Steps/` relative to the `c26a6d55` audit snapshot — `1,476 → 1,477`
+`globs` entries, inside the existing `Query/` stratum), and **issue `#531` and ADR 0035 Slice 5
+were explicitly deferred by the owner on 2026-12-08**
+(`plans/20261130-composable-bag-results.status.md`). By owner decisions 7, 10, 11, 13, and 14
+(2026-12-08 / 2026-12-09):
 
 - **Exclusive repository focus until ADR 0036 completes:** Once this ADR merges, no concurrent
   feature or model implementation work (including implementation of open design proposals such as
@@ -952,9 +953,10 @@ whereas namespace consolidation in Run 2 deleted `139` code lines (`−5.5%`, to
    unreached-law audit check in Slice 1, keep concept restructure PRs pure fingerprint-verified
    moves (`0` deletions), and delete or justify unreached non-capability laws in separate follow-up
    PRs per concept.
-10. **Bottom-up concept PRs instead of two monolithic slices (Order, 2026-12-08):** Replace two
-    multi-concept slices with small bottom-up concept PRs mechanically verified by D6.2 type+value
-    fingerprints, gated on the post-ADR-0035 freeze.
+10. **Bottom-up concept PRs instead of two monolithic slices (Order, 2026-12-08; freeze clause
+    superseded by decision 14 on 2026-12-09):** Replace two multi-concept slices with small
+    bottom-up concept PRs mechanically verified by D6.2 type+value fingerprints (originally gated
+    on the post-ADR-0035 freeze).
 11. **Small-concept handling and `Forms/` naming (D2.1, D4.1, Order, 2026-12-09):** Keep the 11
     type-stratum directories, rename stratum #4 from `Syntax/` to `Forms/` (since it holds both
     `Syntax.*` and catalog-independent `Resolved.Expr`/`Resolved.Query`, while keeping Lean
@@ -973,7 +975,7 @@ whereas namespace consolidation in Run 2 deleted `139` code lines (`−5.5%`, to
     files).
 14. **Exclusive focus after ADR 0035 merge, retaining separate Phase 3a and 3b (Order,
     2026-12-09):** With ADR 0035 Slices 3–4 (`#533`) merged to `main` (`6cc78de7`) and `#531` plus
-    ADR 0035 Slice 5 deferred (`2026-12-08`), run no concurrent feature or model work from Slice 1
-    until all five stages of ADR 0036 merge, while keeping Phase 3a (mechanical relocation +
-    `module`) separate from Phase 3b (intra-concept file/namespace merging) so each PR has a single
-    review concern.
+    ADR 0035 Slice 5 deferred (`2026-12-08`), once this ADR merges, run no concurrent feature or
+    model work until all five stages of ADR 0036 merge, while keeping Phase 3a (mechanical
+    relocation + `module`) separate from Phase 3b (intra-concept file/namespace merging) so each PR
+    has a single review concern.
