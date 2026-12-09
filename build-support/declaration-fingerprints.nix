@@ -1,5 +1,5 @@
 # Inspect the compiled modules that each package owns, including standalone modules.
-{ pkgs, leanToolchain, root, modelPackage, extraPackages ? [] }:
+{ pkgs, leanToolchain, root, modelPackage, extraPackages ? [], extraLeanPaths ? [] }:
 let
   fingerprintTools = pkgs.lib.fileset.toSource {
     inherit root;
@@ -8,18 +8,18 @@ let
       (root + /tools/check_declaration_preservation.py) ];
   };
   packages = [ { package = "belay-sqlite-model"; prefix = "Belay"; derivation = modelPackage; } ] ++ extraPackages;
-  libDir = p: "${p.derivation}/.lake/build/lib/lean";
+  libDir = package: "${package}/.lake/build/lib/lean";
 in rec {
   declarationFingerprints = pkgs.runCommand "belay-declaration-fingerprints" {
     nativeBuildInputs = [ leanToolchain pkgs.python3 ];
     PYTHONPATH = fingerprintTools;
-    LEAN_PATH = pkgs.lib.concatMapStringsSep ":" libDir packages;
+    LEAN_PATH = pkgs.lib.concatMapStringsSep ":" libDir ((map (p: p.derivation) packages) ++ extraLeanPaths);
   } ''
   mkdir -p "$out" parts
   ${pkgs.lib.concatMapStrings (p: ''
-    (cd ${libDir p} && find . -name '*.olean' -printf '%P\n') |
+    (cd ${libDir p.derivation} && find . -name '*.olean' -printf '%P\n') |
       sed -e 's/\.olean$//' -e 's|/|.|g' |
-      awk -v p=${pkgs.lib.escapeShellArg p.prefix} '$0 == p || index($0, p ".") == 1' |
+      awk -v p=${pkgs.lib.escapeShellArg p.prefix} 'p == "*" || $0 == p || index($0, p ".") == 1' |
       LC_ALL=C sort > modules
     lean --run ${fingerprintTools}/tools/export_declaration_fingerprints.lean \
       --package ${pkgs.lib.escapeShellArg p.package} --prefix ${pkgs.lib.escapeShellArg p.prefix} \
