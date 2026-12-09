@@ -12,6 +12,8 @@ DEFAULT_LAKEFILE: Path = Path(__file__).resolve().parents[1] / "packages/belay-s
 """The model package manifest in this checkout."""
 MODEL: str = "Belay.Sqlite.Model"
 """The library whose globs enumerate the model modules."""
+CODEC_LIBRARY: str = "Belay.Sqlite.Model.Codec"
+"""The separate codec library whose roots are excluded from the model globs."""
 GLOBS: re.Pattern[str] = re.compile(
     r'''(?m)^[ \t]*globs[ \t]*=[ \t]*\[(?P<body>(?:[^\]"'#]|"(?:\\.|[^"\\])*"|'[^']*'|\#[^\n]*)*)\]'''
 )
@@ -76,7 +78,7 @@ def differences(current: list[str], wanted: list[str]) -> list[str]:
 def sync(lakefile: Path, check: bool) -> int:
     """Check or update only the contents of the model library's globs array."""
     source = lakefile.read_bytes().decode("utf-8")
-    roots = library_field(source, MODEL + ".Codec", "roots")
+    roots = library_field(source, CODEC_LIBRARY, "roots")
     wanted = model_globs(lakefile.parent, set(roots))
     current = library_field(source, MODEL, "globs")
     match = globs_body(source)
