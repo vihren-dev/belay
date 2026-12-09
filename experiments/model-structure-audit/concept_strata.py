@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TypedDict
 
 CONCEPTS: dict[int, str] = {
-    1: "Bags", 2: "Certificates", 3: "Values", 4: "Syntax", 5: "Catalog",
+    1: "Bags", 2: "Certificates", 3: "Values", 4: "Forms", 5: "Catalog",
     6: "Expressions", 7: "Resolution", 8: "Query", 9: "Mutation", 10: "Execution", 11: "Codec",
 }
 """Target concept directories in bottom-up partial order."""

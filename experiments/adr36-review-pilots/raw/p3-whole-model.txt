@@ -1,0 +1,19 @@
+declarations before: 13308, after: 13305, in both: 13303
+definitions with a value in both: 6647
+kind differs: 0
+type differs: 1
+  ~ Belay.Sqlite.Model.Resolved.compareNormal_lex
+value differs: 4
+  ~ Belay.Sqlite.Model.Bags.Ranked.decidableForallArrange
+  ~ Belay.Sqlite.Model.Resolved.LinkedRoot.readiness
+  ~ Belay.Sqlite.Model.Resolved.Query.structuralAnswer
+  ~ Belay.Sqlite.Model.Resolved.compareNormal
+only before: 5
+  Belay.Sqlite.Model.Resolved.Query.ignoresRowOrder  (def)
+  Belay.Sqlite.Model.Resolved.Query.linkedAnswer  (def)
+  Belay.Sqlite.Model.Resolved.Query.linkedAnswer_agrees  (theorem)
+  Belay.Sqlite.Model.Resolved.Query.orderFixed  (def)
+  Belay.Sqlite.Model.Resolved.integerValue  (def)
+only after: 2
+  Belay.Sqlite.Model.Resolved.Query.fillsFirst  (def)
+  Belay.Sqlite.Model.Resolved.Query.keepsAggregate  (def)

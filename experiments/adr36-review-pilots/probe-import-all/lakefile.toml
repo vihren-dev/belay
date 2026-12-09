@@ -1,0 +1,4 @@
+name = "probeImportAll"
+[[lean_lib]]
+name = "Q"
+globs = ["Q.+"]
