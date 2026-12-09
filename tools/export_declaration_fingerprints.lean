@@ -53,6 +53,48 @@ partial def normalizeNames (names : NameMap Name) (e : Expr) : Expr :=
     | .proj n i b => (names.find? n).map fun stable => .proj stable i (normalizeNames names b)
     | _ => none
 
+/-- Hash each name component with its constructor tag, including numeric helper hashes. -/
+private def nameHash64 : Name → UInt64
+  | .anonymous => 0
+  | .str p s => mixHash (mixHash 1 (nameHash64 p)) (hash s)
+  | .num p n => mixHash (mixHash 2 (nameHash64 p)) (hash (toString n))
+
+/-- Hash universe structure without using the truncated cached level hash. -/
+private def levelHash64 : Level → UInt64
+  | .zero => 0
+  | .succ u => mixHash 1 (levelHash64 u)
+  | .max u v => mixHash 2 (mixHash (levelHash64 u) (levelHash64 v))
+  | .imax u v => mixHash 3 (mixHash (levelHash64 u) (levelHash64 v))
+  | .param n => mixHash 4 (nameHash64 n)
+  | .mvar id => mixHash 5 (nameHash64 id.name)
+
+/-- Hash the expression tree once per shared subterm with full-width intermediate hashes. -/
+private partial def hashExpr64 (e : Expr) : StateM (ExprStructMap UInt64) UInt64 := do
+  if let some h := (← get)[(e : ExprStructEq)]? then return h
+  let h ← match e with
+    | .bvar i => pure (mixHash 0 (hash i))
+    | .fvar id => pure (mixHash 1 (nameHash64 id.name))
+    | .mvar id => pure (mixHash 2 (nameHash64 id.name))
+    | .sort u => pure (mixHash 3 (levelHash64 u))
+    | .const n us => pure (us.foldl (fun h u => mixHash h (levelHash64 u)) (mixHash 4 (nameHash64 n)))
+    | .app f a => pure (mixHash 5 (mixHash (← hashExpr64 f) (← hashExpr64 a)))
+    | .lam n t b bi | .forallE n t b bi =>
+      let binder := mixHash (nameHash64 n) (hash bi)
+      pure (mixHash (if e.isLambda then 6 else 7)
+        (mixHash binder (mixHash (← hashExpr64 t) (← hashExpr64 b))))
+    | .letE n t v b nd =>
+      pure (mixHash 8 (mixHash (mixHash (nameHash64 n) (hash nd))
+        (mixHash (← hashExpr64 t) (mixHash (← hashExpr64 v) (← hashExpr64 b)))))
+    | .lit (.natVal n) => pure (mixHash 9 (hash (toString n)))
+    | .lit (.strVal s) => pure (mixHash 10 (hash s))
+    | .mdata m b => pure (mixHash 11 (mixHash (hash (reprStr m)) (← hashExpr64 b)))
+    | .proj n i b => pure (mixHash 12 (mixHash (nameHash64 n) (mixHash (hash i) (← hashExpr64 b))))
+  modify (·.insert e h)
+  return h
+
+/-- Format all 64 bits as sixteen lowercase hexadecimal digits. -/
+private def hexHash (h : UInt64) : String := h.toBitVec.toHex
+
 mutual
 
 /-- Replace module-local names and helper references before hashing. -/
@@ -61,7 +103,7 @@ partial def exprHash (e : Expr) : FingerprintM UInt64 := do
   for n in e.getUsedConstants do
     if isHelper (← getEnv) n then names := names.insert n (.num `helper (← helperHash n).toNat)
     else if isPrivateName n then names := names.insert n (stableName n)
-  return if names.isEmpty then e.hash else (normalizeNames names e).hash
+  return (hashExpr64 (if names.isEmpty then e else normalizeNames names e)).run' {}
 
 /-- Fold the type and proof-erased value of each referenced helper into its caller. -/
 partial def helperHash (name : Name) : FingerprintM UInt64 := do
@@ -119,13 +161,13 @@ def fingerprint (info : ConstantInfo) (package visibility origin : String) : Fin
   let mut ctors : Array (String × String) := #[]
   if let .inductInfo iv := info then
     for ctor in iv.ctors do
-      ctors := ctors.push ((stableName ctor).toString, toString (← exprHash (← getConstInfo ctor).type))
-  let body ← (computation info).mapM fun v => do return toString (← exprHash (← eraseProofs v))
+      ctors := ctors.push ((stableName ctor).toString, hexHash (← exprHash (← getConstInfo ctor).type))
+  let body ← (computation info).mapM fun v => do return hexHash (← exprHash (← eraseProofs v))
   let axioms := (← collectAxioms info.name).map ((·.toString) ∘ stableName)
   return Json.mkObj [
     ("userName", toJson (stableName info.name).toString), ("package", toJson package),
     ("visibility", toJson visibility), ("origin", toJson origin), ("kind", toJson (kindOf info)),
-    ("normalizedTypeHash", toJson (toString (← exprHash info.type))), ("proofErasedValueHash", toJson body),
+    ("normalizedTypeHash", toJson (hexHash (← exprHash info.type))), ("proofErasedValueHash", toJson body),
     ("constructorSignatures", toJson (ctors.qsort (·.1 < ·.1))), ("axioms", toJson (axioms.qsort (· < ·)))]
 
 /-- Collect selected declarations and reject ambiguous private user names before writing output. -/

@@ -21,7 +21,7 @@ def decl(name: str, owner: str = MODEL, kind: str = "theorem", line: int = 0,
          body: tuple[str, ...] = (), signature: tuple[str, ...] = ()) -> Declaration:
     """Create one graph node with independent type and body edges."""
     return Declaration(name=name, displayName=name, module=owner, kind=kind, internal=False, private=False,
-                       selection=[line, 0, line, 1], bodyReferences=list(body),
+                       isInstance=False, modelAttributes=[], range=[line, 0, line, 1], selection=[line, 0, line, 1], bodyReferences=list(body),
                        typeReferences=list(signature))
 
 
@@ -56,46 +56,23 @@ def test_compiled_consumers(tmp_path: Path, package: str, owner: str, kind: str)
 def test_registrations(tmp_path: Path) -> None:
     """Only model registrations and instances root a law and its transitive dependencies."""
     attributes = ["simp", "traced", "traced_arms", "traced_drop", "statement_arms", "step_rule"]
-    lines: list[str] = []
-    nodes: list[Declaration] = []
-    for attr in attributes:
-        lines.extend([f"@[irreducible, {attr}]", "/- nested /- comment -/ -/"])
-        nodes.append(decl(attr, line=len(lines)))
-        lines.append(f"public theorem {attr} := trivial")
-    nodes.append(decl("inst", line=len(lines), body=("helper",)))
-    lines.append("instance inst : P := helper")
-    nodes.append(decl("helper", line=len(lines)))
-    lines.append("theorem helper := trivial")
-    lines.append('/- @[traced] -/ @[deprecated "use @[simp], traced"] -- @[step_rule]')
-    nodes.append(decl("alone", line=len(lines)))
-    lines.append("theorem alone := trivial")
-    nodes.append(decl("generated", line=1))
-    nodes[-1]["internal"] = True
-    nodes.append(decl("noSelection"))
-    nodes[-1]["selection"] = None
-    path = write(tmp_path / "deps", [module(source="\n".join(lines))], nodes)
+    nodes = [decl(attr, line=i) for i, attr in enumerate(attributes)]
+    for node in nodes:
+        node["modelAttributes"] = [node["name"]]
+    inst = decl("inst", line=6, body=("helper",))
+    inst["isInstance"] = True
+    nodes.extend([inst, decl("helper", line=7), decl("alone", line=8)])
+    generated, no_selection = decl("generated"), decl("noSelection")
+    generated["internal"] = True
+    no_selection["selection"] = None
+    nodes.extend([generated, no_selection])
+    source = "\n".join(f"@[local simp] theorem {node['name']} := trivial" for node in nodes)
+    path = write(tmp_path / "deps", [module(source=source)], nodes)
     report = audit([path], set())
     assert report["unreached"] == [
-        {"name": "alone", "displayName": "alone", "module": MODEL, "codeLines": 2,
-         "namedOnlyInTestsOrDocs": False}]
+        Law(name="alone", displayName="alone", module=MODEL, codeLines=1, namedOnlyInTestsOrDocs=False)]
     assert report["counts"] == {"totalModelTheorems": 9, "reached": 8, "unreached": 1,
-                                "totalCodeLines": 16, "unreachedCodeLines": 2, "namedOnlyInTestsOrDocs": 0}
-
-
-def test_standalone_attributes(tmp_path: Path) -> None:
-    """The audit roots laws registered in their open namespace and keeps same-suffix siblings unreached."""
-    names = [MODEL + ".Bag." + leaf for leaf in ("a", "b", "c", "unused")] + [MODEL + ".Other.Bag.a"]
-    laws = [decl(name, line=i) for i, name in enumerate(names)]
-    model = module(source="\n".join(f"theorem {name} := trivial" for name in names))
-    registrations = module(MODEL + ".Rules", source=(
-        f"namespace {MODEL}\nlocal attribute [simp] Bag.a /- gap -/ Bag.b\n"
-        "scoped attribute [traced] Bag.c -- Bag.unused\n"
-        "/- attribute [simp] Bag.unused -/\nend\n"))
-    path = write(tmp_path / "deps", [model, registrations], laws)
-    assert audit([path], set())["unreached"] == [
-        Law(name=names[3], displayName=names[3], module=MODEL, codeLines=1, namedOnlyInTestsOrDocs=False),
-        Law(name=names[4], displayName=names[4], module=MODEL, codeLines=1, namedOnlyInTestsOrDocs=False),
-    ]
+                                "totalCodeLines": 9, "unreachedCodeLines": 1, "namedOnlyInTestsOrDocs": 0}
 
 
 def test_private_theorem(tmp_path: Path) -> None:
@@ -116,6 +93,7 @@ def test_cli_diagnostics(tmp_path: Path) -> None:
     source = "\n".join(f"theorem {name} := trivial" for name in names) + "\n"
     source = source.replace("docs := trivial", "docs := by\n  /- proof -/\n  trivial")
     rows = [decl(name, line=line) for name, line in zip(names, (0, 1, 4, 5))]
+    rows[1]["range"] = [1, 0, 3, 9]
     main = write(tmp_path / "deps", [module(source=source)], rows)
     extra = write(tmp_path / "extra", [module("Examples", "belay-sqlite-model-examples")],
                   [decl("consumer", "Examples", body=(names[-1],))])
