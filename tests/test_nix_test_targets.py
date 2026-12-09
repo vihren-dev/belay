@@ -38,7 +38,7 @@ PRELUDE = f'''let
 def expression(root: Path) -> str:
     """Reuse the actual test definitions with a private source tree and unchanged built dependencies."""
     return f'''{PRELUDE} {import_file("tests.nix")} {{
-      inherit pkgs; inherit (builds) leanToolchain conformance modelPackage leanPackages surfacePackage textPackage;
+      inherit pkgs; inherit (builds) leanToolchain conformance modelPackage modelExamplesPackage leanPackages surfacePackage textPackage;
       parserLibrary = builds.parserLibrary.testRoot;
       root = /. + {nix_string(root)};
     }}'''
@@ -57,7 +57,7 @@ def test_bounded_commands_keep_complete_suite_ownership() -> None:
     ownership = json.loads((ROOT / 'tests/nix_suites.json').read_text())
     mutant_suites = set(json.loads((ROOT / 'tests/nix_mutant_suites.json').read_text()))
     assert set(scripts) == set(ownership) == mutant_suites | {
-        'model', 'columnDefaults', 'schemaChanges', 'queries', 'coverageStatements', 'coverageFeatures', 'frozen',
+        'modelExamples', 'model', 'columnDefaults', 'schemaChanges', 'queries', 'coverageStatements', 'coverageFeatures', 'frozen',
         'corpora', 'harness', 'observability', 'sample', 'upstream', 'parserLibrary', 'packages', 'documentation', 'theoremDependencies',
         'surface', 'surfaceAssertions', 'surfaceClaims', 'surfaceChecks', 'surfaceSchemaChecks',
         'surfaceS6', 'surfaceAutomation', 'surfaceSelect', 'surfaceProofCost', 'writers'}
