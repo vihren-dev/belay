@@ -15,7 +15,7 @@ from tools.declaration_fingerprints import EXAMPLES_PACKAGE, MODEL_PACKAGE, Row,
 
 pytestmark = pytest.mark.timeout(10)
 
-BASE = Row("f", MODEL_PACKAGE, "exported", "authored", "def", "10", "20", (), ())
+BASE: Row = Row("f", MODEL_PACKAGE, "exported", "authored", "def", "10", "20", (), ())
 
 
 def write_rows(path: Path, rows: Sequence[Row]) -> None:
@@ -24,14 +24,18 @@ def write_rows(path: Path, rows: Sequence[Row]) -> None:
 
 
 @pytest.mark.unit
-def test_digest_order(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """The CLI hashes canonical sorted rows and retains duplicate observations."""
+def test_unsorted_manifest_digest(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """The digest, manifest writer and verifier agree on unsorted rows with duplicates."""
     path = tmp_path / "rows"
     later = replace(BASE, userName="g", axioms=("h",))
     write_rows(path, [later, BASE, BASE])
     expected = hashlib.sha256("".join(canonical(r) + "\n" for r in (BASE, BASE, later)).encode())
     assert main(["--digest", "--fingerprints", str(path)]) == 0
     assert capsys.readouterr().out.strip() == expected.hexdigest()
+    manifest = str(tmp_path / "manifest")
+    assert main(["--write-manifest", "--fingerprints", str(path), "--base-revision", "rev", "--output", manifest]) == 0
+    assert json.loads(Path(manifest).read_text())["digest"] == expected.hexdigest()
+    assert main(["--verify", "--manifest", manifest, "--fingerprints", str(path)]) == 0
 
 
 @pytest.mark.unit
@@ -108,7 +112,7 @@ def test_diff(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
 @pytest.mark.requires_lean("compiler")
 @pytest.mark.timeout(120)
 def test_compiled_values(runtime_root: Path, tmp_path: Path) -> None:
-    """The exporter erases proof changes, detects computations, and records constructor types and axioms."""
+    """The exporter preserves hashes across module moves and detects changes to computational content."""
     snapshots: list[dict[str, Row]] = []
     for module, proof, amount in (("Fixture.A", "h", 1), ("Fixture.B", "id h", 2)):
         compile_module(runtime_root, tmp_path, module, f"""module
@@ -117,6 +121,7 @@ public theorem eq_of_x : True := h
 public def decision : Decidable True := isTrue ({proof})
 public def eq_inc (n : Nat) : Nat := n + {amount}
 public def callInc := eq_inc
+public def sumPair : Nat × Nat → Nat := fun ⟨a, b⟩ => a + b
 public inductive Box where | wrap : Nat → Box
 private structure Secret where value : Nat
 """)
@@ -134,6 +139,9 @@ private structure Secret where value : Nat
     assert first["decision"] == second["decision"]
     assert first["decision"].axioms == ("h",)
     assert first["eq_inc"].proofErasedValueHash != second["eq_inc"].proofErasedValueHash
+    assert first["sumPair"].normalizedTypeHash == second["sumPair"].normalizedTypeHash
+    assert first["sumPair"].proofErasedValueHash is not None
+    assert first["sumPair"].proofErasedValueHash == second["sumPair"].proofErasedValueHash
     assert first["callInc"] == second["callInc"]
     assert first["Box"].constructorSignatures == (("Box.wrap", first["Box.wrap"].normalizedTypeHash),)
     assert first["Secret"].origin == "authored"

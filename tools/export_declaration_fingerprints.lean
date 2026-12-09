@@ -78,16 +78,13 @@ private partial def hashExpr64 (e : Expr) : StateM (ExprStructMap UInt64) UInt64
     | .sort u => pure (mixHash 3 (levelHash64 u))
     | .const n us => pure (us.foldl (fun h u => mixHash h (levelHash64 u)) (mixHash 4 (nameHash64 n)))
     | .app f a => pure (mixHash 5 (mixHash (← hashExpr64 f) (← hashExpr64 a)))
-    | .lam n t b bi | .forallE n t b bi =>
-      let binder := mixHash (nameHash64 n) (hash bi)
-      pure (mixHash (if e.isLambda then 6 else 7)
-        (mixHash binder (mixHash (← hashExpr64 t) (← hashExpr64 b))))
-    | .letE n t v b nd =>
-      pure (mixHash 8 (mixHash (mixHash (nameHash64 n) (hash nd))
-        (mixHash (← hashExpr64 t) (mixHash (← hashExpr64 v) (← hashExpr64 b)))))
+    | .lam _ t b _ | .forallE _ t b _ =>
+      pure (mixHash (if e.isLambda then 6 else 7) (mixHash (← hashExpr64 t) (← hashExpr64 b)))
+    | .letE _ t v b _ =>
+      pure (mixHash 8 (mixHash (← hashExpr64 t) (mixHash (← hashExpr64 v) (← hashExpr64 b))))
     | .lit (.natVal n) => pure (mixHash 9 (hash (toString n)))
     | .lit (.strVal s) => pure (mixHash 10 (hash s))
-    | .mdata m b => pure (mixHash 11 (mixHash (hash (reprStr m)) (← hashExpr64 b)))
+    | .mdata _ b => hashExpr64 b
     | .proj n i b => pure (mixHash 12 (mixHash (nameHash64 n) (mixHash (hash i) (← hashExpr64 b))))
   modify (·.insert e h)
   return h
