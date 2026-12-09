@@ -22,6 +22,10 @@ TEAM_DIVISIONS: frozenset[str] = frozenset({"Frontend", "Programs", "Queries", "
 """In the original layout, the directory below each of these divisions identifies the team."""
 BASELINE: Path = Path(__file__).with_name("concept_dag_ratchet.json")
 """The directed edges that already belonged to directory cycles before the refactor."""
+CONSUMER_TREES: tuple[str, ...] = ("packages", "examples", "tests", "conformance", "skills", "tools")
+"""Top-level repository trees scanned for maintained Lean consumer files."""
+SKIPPED_DIRECTORIES: frozenset[str] = frozenset({"build"})
+"""Non-hidden directory names excluded while walking Lean consumer trees."""
 TOKEN: re.Pattern[str] = re.compile(r"(?:«[^»]+»|[\w'!?]+)(?:\.(?:«[^»]+»|[\w'!?]+))*|\S")
 """One module name, header keyword, or punctuation token."""
 pytestmark: list[pytest.MarkDecorator] = [pytest.mark.unit, pytest.mark.timeout(10)]
@@ -103,9 +107,9 @@ def cycle_problems(edges: dict[tuple[str, str], str], allowed: set[tuple[str, st
 def consumer_sources() -> Iterator[Path]:
     """Visit maintained Lean consumers, including package roots, examples and test packages."""
     yield from ROOT.glob("*.lean")
-    for tree in ("packages", "examples", "tests", "conformance", "skills", "tools"):
+    for tree in CONSUMER_TREES:
         for folder, children, names in (ROOT / tree).walk():
-            children[:] = [name for name in children if not name.startswith(".") and name != "build"]
+            children[:] = [name for name in children if not name.startswith(".") and name not in SKIPPED_DIRECTORIES]
             yield from (folder / name for name in names if name.endswith(".lean"))
 
 

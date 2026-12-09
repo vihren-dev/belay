@@ -33,6 +33,15 @@ MODULE_TIMEOUT_SECONDS = 90
 """`Queries.Evaluation.Scalar` alone took 26 s with four parallel compilations on a loaded host."""
 
 
+IMPORT_LINE_PATTERN: re.Pattern[str] = re.compile(r"(?m)^(?:public[ \t]+)?(?:meta[ \t]+)?import[ \t]+(?:all[ \t]+)?(.+)$")
+"""Match plain and Lean `module` import statements, capturing the imported module list."""
+
+
+def source_imports(text: str) -> list[str]:
+    """Return every module name imported in `text`, including `public`, `meta`, and `all` forms."""
+    return [dependency for line in IMPORT_LINE_PATTERN.findall(text) for dependency in line.split()]
+
+
 def model_closure() -> dict[str, set[str]]:
     """Map each model module of the closure to its model imports; reject other Lean dependencies."""
     imports: dict[str, set[str]] = {}
@@ -46,13 +55,12 @@ def model_closure() -> dict[str, set[str]]:
         active.add(module)
         source = PACKAGE / (module.replace(".", "/") + ".lean")
         dependencies: set[str] = set()
-        for line in re.findall(r"(?m)^(?:public[ \t]+)?(?:meta[ \t]+)?import[ \t]+(?:all[ \t]+)?(.+)$", source.read_text()):
-            for dependency in line.split():
-                if dependency.startswith(PROJECT_MODULE_PREFIXES):
-                    visit(dependency)
-                    dependencies.add(dependency)
-                else:
-                    assert dependency.split(".")[0] in ALLOWED_EXTERNAL_IMPORT_ROOTS, (module, dependency)
+        for dependency in source_imports(source.read_text()):
+            if dependency.startswith(PROJECT_MODULE_PREFIXES):
+                visit(dependency)
+                dependencies.add(dependency)
+            else:
+                assert dependency.split(".")[0] in ALLOWED_EXTERNAL_IMPORT_ROOTS, (module, dependency)
         active.remove(module)
         imports[module] = dependencies
 
@@ -125,6 +133,25 @@ def test_independent_modules_compile_at_the_same_time() -> None:
 
     compile_in_import_order({"left": set(), "right": set(), "consumer": {"left", "right"}}, compile_module)
     assert finished[-1] == "consumer"
+
+
+@pytest.mark.unit
+@pytest.mark.timeout(10)
+def test_source_imports_parses_module_modifiers() -> None:
+    """`source_imports` reads `public`, `meta`, and `all` import forms alongside plain imports."""
+    header = (
+        "module\n"
+        "public import Belay.Sqlite.Model.A\n"
+        "public meta import all Belay.Sqlite.Model.B\n"
+        "import all Belay.Sqlite.Model.C\n"
+        "meta import Init.Data.List.Basic\n"
+    )
+    assert source_imports(header) == [
+        "Belay.Sqlite.Model.A",
+        "Belay.Sqlite.Model.B",
+        "Belay.Sqlite.Model.C",
+        "Init.Data.List.Basic",
+    ]
 
 
 @pytest.mark.integration

@@ -67,6 +67,15 @@ def library_modules() -> set[str]:
     return {module for module in selected if not is_example_module(module)}
 
 
+IMPORT_LINE_PATTERN: re.Pattern[str] = re.compile(r"(?m)^(?:public[ \t]+)?(?:meta[ \t]+)?import[ \t]+(?:all[ \t]+)?(.+)$")
+"""Match plain and Lean `module` import statements, capturing the imported module list."""
+
+
+def source_imports(text: str) -> list[str]:
+    """Return every module name imported in `text`, including `public`, `meta`, and `all` forms."""
+    return [dependency for line in IMPORT_LINE_PATTERN.findall(text) for dependency in line.split()]
+
+
 def root_import_closure(root: str = ROOT_MODULE) -> tuple[set[str], list[tuple[str, str]]]:
     """The model modules that the module `root` reaches through imports, and each import from
     outside the model."""
@@ -78,13 +87,29 @@ def root_import_closure(root: str = ROOT_MODULE) -> tuple[set[str], list[tuple[s
         if module in reached:
             continue
         reached.add(module)
-        for line in re.findall(r"(?m)^(?:public[ \t]+)?(?:meta[ \t]+)?import[ \t]+(?:all[ \t]+)?(.+)$", module_path(module).read_text()):
-            for dependency in line.split():
-                if dependency == ROOT_MODULE or dependency.startswith(ROOT_MODULE + "."):
-                    pending.append(dependency)
-                else:
-                    external.append((module, dependency))
+        for dependency in source_imports(module_path(module).read_text()):
+            if dependency == ROOT_MODULE or dependency.startswith(ROOT_MODULE + "."):
+                pending.append(dependency)
+            else:
+                external.append((module, dependency))
     return reached, external
+
+
+@pytest.mark.unit
+@pytest.mark.timeout(10)
+def test_source_imports_parses_module_modifiers() -> None:
+    """`source_imports` reads `public`, `meta`, and `all` import forms alongside plain imports."""
+    header = (
+        "module\n"
+        "public import Belay.Sqlite.Model.A\n"
+        "public meta import all Belay.Sqlite.Model.B\n"
+        "import all Belay.Sqlite.Model.C\n"
+    )
+    assert source_imports(header) == [
+        "Belay.Sqlite.Model.A",
+        "Belay.Sqlite.Model.B",
+        "Belay.Sqlite.Model.C",
+    ]
 
 
 @pytest.mark.unit
