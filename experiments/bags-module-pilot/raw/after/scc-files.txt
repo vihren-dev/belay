@@ -1,0 +1,209 @@
+$ scc --no-gitignore --no-ignore --no-scc-ignore packages/belay-sqlite-model/Belay/Sqlite/Model/Bags.lean
+───────────────────────────────────────────────────────────────────────────────
+Language            Files       Lines    Blanks  Comments       Code Complexity
+───────────────────────────────────────────────────────────────────────────────
+Lean                    1           9         0         0          9          0
+───────────────────────────────────────────────────────────────────────────────
+Total                   1           9         0         0          9          0
+───────────────────────────────────────────────────────────────────────────────
+Estimated Cost to Develop (organic) $192
+Estimated Schedule Effort (organic) 0.53 months
+Estimated People Required (organic) 0.03
+───────────────────────────────────────────────────────────────────────────────
+Processed 411 bytes, 0.000 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+$ scc --no-gitignore --no-ignore --no-scc-ignore packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/ArrangementLaws.lean
+───────────────────────────────────────────────────────────────────────────────
+Language            Files       Lines    Blanks  Comments       Code Complexity
+───────────────────────────────────────────────────────────────────────────────
+Lean                    1         379        35       125        219          0
+───────────────────────────────────────────────────────────────────────────────
+Total                   1         379        35       125        219          0
+───────────────────────────────────────────────────────────────────────────────
+Estimated Cost to Develop (organic) $5,483
+Estimated Schedule Effort (organic) 1.90 months
+Estimated People Required (organic) 0.26
+───────────────────────────────────────────────────────────────────────────────
+Processed 20173 bytes, 0.020 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+$ scc --no-gitignore --no-ignore --no-scc-ignore packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/BagLaws.lean
+───────────────────────────────────────────────────────────────────────────────
+Language            Files       Lines    Blanks  Comments       Code Complexity
+───────────────────────────────────────────────────────────────────────────────
+Lean                    1         427        58       151        218          7
+───────────────────────────────────────────────────────────────────────────────
+Total                   1         427        58       151        218          7
+───────────────────────────────────────────────────────────────────────────────
+Estimated Cost to Develop (organic) $5,457
+Estimated Schedule Effort (organic) 1.90 months
+Estimated People Required (organic) 0.26
+───────────────────────────────────────────────────────────────────────────────
+Processed 23587 bytes, 0.024 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+$ scc --no-gitignore --no-ignore --no-scc-ignore packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/CanonicalFormLaws.lean
+───────────────────────────────────────────────────────────────────────────────
+Language            Files       Lines    Blanks  Comments       Code Complexity
+───────────────────────────────────────────────────────────────────────────────
+Lean                    1         327        29        79        219          1
+───────────────────────────────────────────────────────────────────────────────
+Total                   1         327        29        79        219          1
+───────────────────────────────────────────────────────────────────────────────
+Estimated Cost to Develop (organic) $5,483
+Estimated Schedule Effort (organic) 1.90 months
+Estimated People Required (organic) 0.26
+───────────────────────────────────────────────────────────────────────────────
+Processed 16988 bytes, 0.017 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+$ scc --no-gitignore --no-ignore --no-scc-ignore packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Choices.lean
+───────────────────────────────────────────────────────────────────────────────
+Language            Files       Lines    Blanks  Comments       Code Complexity
+───────────────────────────────────────────────────────────────────────────────
+Lean                    1         369        36       144        189          4
+───────────────────────────────────────────────────────────────────────────────
+Total                   1         369        36       144        189          4
+───────────────────────────────────────────────────────────────────────────────
+Estimated Cost to Develop (organic) $4,697
+Estimated Schedule Effort (organic) 1.79 months
+Estimated People Required (organic) 0.23
+───────────────────────────────────────────────────────────────────────────────
+Processed 21133 bytes, 0.021 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+$ scc --no-gitignore --no-ignore --no-scc-ignore packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Defs.lean
+───────────────────────────────────────────────────────────────────────────────
+Language            Files       Lines    Blanks  Comments       Code Complexity
+───────────────────────────────────────────────────────────────────────────────
+Lean                    1         356        66       171        119          1
+───────────────────────────────────────────────────────────────────────────────
+Total                   1         356        66       171        119          1
+───────────────────────────────────────────────────────────────────────────────
+Estimated Cost to Develop (organic) $2,890
+Estimated Schedule Effort (organic) 1.49 months
+Estimated People Required (organic) 0.17
+───────────────────────────────────────────────────────────────────────────────
+Processed 17663 bytes, 0.018 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+$ scc --no-gitignore --no-ignore --no-scc-ignore packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Eval.lean
+───────────────────────────────────────────────────────────────────────────────
+Language            Files       Lines    Blanks  Comments       Code Complexity
+───────────────────────────────────────────────────────────────────────────────
+Lean                    1         428        59       195        174         19
+───────────────────────────────────────────────────────────────────────────────
+Total                   1         428        59       195        174         19
+───────────────────────────────────────────────────────────────────────────────
+Estimated Cost to Develop (organic) $4,306
+Estimated Schedule Effort (organic) 1.74 months
+Estimated People Required (organic) 0.22
+───────────────────────────────────────────────────────────────────────────────
+Processed 21722 bytes, 0.022 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+$ scc --no-gitignore --no-ignore --no-scc-ignore packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Exec.lean
+───────────────────────────────────────────────────────────────────────────────
+Language            Files       Lines    Blanks  Comments       Code Complexity
+───────────────────────────────────────────────────────────────────────────────
+Lean                    1           3         0         0          3          0
+───────────────────────────────────────────────────────────────────────────────
+Total                   1           3         0         0          3          0
+───────────────────────────────────────────────────────────────────────────────
+Estimated Cost to Develop (organic) $60
+Estimated Schedule Effort (organic) 0.34 months
+Estimated People Required (organic) 0.02
+───────────────────────────────────────────────────────────────────────────────
+Processed 93 bytes, 0.000 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+$ scc --no-gitignore --no-ignore --no-scc-ignore packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Internal/Arrangements.lean
+───────────────────────────────────────────────────────────────────────────────
+Language            Files       Lines    Blanks  Comments       Code Complexity
+───────────────────────────────────────────────────────────────────────────────
+Lean                    1         221        25        52        144          3
+───────────────────────────────────────────────────────────────────────────────
+Total                   1         221        25        52        144          3
+───────────────────────────────────────────────────────────────────────────────
+Estimated Cost to Develop (organic) $3,530
+Estimated Schedule Effort (organic) 1.61 months
+Estimated People Required (organic) 0.19
+───────────────────────────────────────────────────────────────────────────────
+Processed 11904 bytes, 0.012 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+$ scc --no-gitignore --no-ignore --no-scc-ignore packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Internal/Picks.lean
+───────────────────────────────────────────────────────────────────────────────
+Language            Files       Lines    Blanks  Comments       Code Complexity
+───────────────────────────────────────────────────────────────────────────────
+Lean                    1         272        20        41        211          0
+───────────────────────────────────────────────────────────────────────────────
+Total                   1         272        20        41        211          0
+───────────────────────────────────────────────────────────────────────────────
+Estimated Cost to Develop (organic) $5,273
+Estimated Schedule Effort (organic) 1.87 months
+Estimated People Required (organic) 0.25
+───────────────────────────────────────────────────────────────────────────────
+Processed 15223 bytes, 0.015 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+$ scc --no-gitignore --no-ignore --no-scc-ignore packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/OrderingLaws.lean
+───────────────────────────────────────────────────────────────────────────────
+Language            Files       Lines    Blanks  Comments       Code Complexity
+───────────────────────────────────────────────────────────────────────────────
+Lean                    1         335        23        94        218          6
+───────────────────────────────────────────────────────────────────────────────
+Total                   1         335        23        94        218          6
+───────────────────────────────────────────────────────────────────────────────
+Estimated Cost to Develop (organic) $5,457
+Estimated Schedule Effort (organic) 1.90 months
+Estimated People Required (organic) 0.26
+───────────────────────────────────────────────────────────────────────────────
+Processed 18254 bytes, 0.018 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+$ scc --no-gitignore --no-ignore --no-scc-ignore packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/SelectionLaws.lean
+───────────────────────────────────────────────────────────────────────────────
+Language            Files       Lines    Blanks  Comments       Code Complexity
+───────────────────────────────────────────────────────────────────────────────
+Lean                    1         354        31       103        220          4
+───────────────────────────────────────────────────────────────────────────────
+Total                   1         354        31       103        220          4
+───────────────────────────────────────────────────────────────────────────────
+Estimated Cost to Develop (organic) $5,509
+Estimated Schedule Effort (organic) 1.91 months
+Estimated People Required (organic) 0.26
+───────────────────────────────────────────────────────────────────────────────
+Processed 19177 bytes, 0.019 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+$ scc --no-gitignore --no-ignore --no-scc-ignore packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/WindowLaws.lean
+───────────────────────────────────────────────────────────────────────────────
+Language            Files       Lines    Blanks  Comments       Code Complexity
+───────────────────────────────────────────────────────────────────────────────
+Lean                    1         313        20        74        219          3
+───────────────────────────────────────────────────────────────────────────────
+Total                   1         313        20        74        219          3
+───────────────────────────────────────────────────────────────────────────────
+Estimated Cost to Develop (organic) $5,483
+Estimated Schedule Effort (organic) 1.90 months
+Estimated People Required (organic) 0.26
+───────────────────────────────────────────────────────────────────────────────
+Processed 16285 bytes, 0.016 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────
+
+$ scc --no-gitignore --no-ignore --no-scc-ignore packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/WindowListLaws.lean
+───────────────────────────────────────────────────────────────────────────────
+Language            Files       Lines    Blanks  Comments       Code Complexity
+───────────────────────────────────────────────────────────────────────────────
+Lean                    1         313        19        78        216          2
+───────────────────────────────────────────────────────────────────────────────
+Total                   1         313        19        78        216          2
+───────────────────────────────────────────────────────────────────────────────
+Estimated Cost to Develop (organic) $5,404
+Estimated Schedule Effort (organic) 1.89 months
+Estimated People Required (organic) 0.25
+───────────────────────────────────────────────────────────────────────────────
+Processed 16911 bytes, 0.017 megabytes (SI)
+───────────────────────────────────────────────────────────────────────────────

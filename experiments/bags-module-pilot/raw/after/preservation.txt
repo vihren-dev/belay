@@ -1,0 +1,19 @@
+Visibility changed: Bag.perm_pairs
+Visibility changed: Ranked.arrangeGroups_nil
+Visibility changed: Bag.union_perm
+Visibility changed: Ranked.arrange_tieGroups_of_sorted
+Visibility changed: Ranked.windowLists_cons
+Visibility changed: Bag.heads_facts
+Original complete declaration blocks matched: 267 of 267
+Original declaration docstrings retained: 276 of 276
+Audited extension declarations preserved: WindowZero
+Audited extension declarations preserved: MeaningOrderLaws
+Audited extension declarations preserved: ReaderChoices
+Moved examples identical after stripping imports: True
+Run 1 to run 2: all 276 authored kernel types match, including binder names, order and instance arguments. Compared reprStr of ConstantInfo.type with generated macro scopes erased from binder names.
+Run 1 to run 2: all 272 complete authored commands occur exactly once with the same declaration text, docstring and proof.
+Run 1 to run 2: all 37 module docstrings have identical text and multiplicity.
+Original query-step extensions: ['Belay.Sqlite.Model.Bags.ND.mapM_iff_choices', 'Belay.Sqlite.Model.Bags.Ranked.exists_sorted_of_arrange_windowLists', 'Belay.Sqlite.Model.Bags.Ranked.windowLists_zero', 'Belay.Sqlite.Model.Bags.Ranked.windowResults_zero', 'Belay.Sqlite.Model.Bags.Ranked.window_zero']
+Pre-pilot comparison: 271 original bag types and 5 types from the original query-step namespace blocks match. Private names were matched to their source names. Ranked.windowLists_cons uses a renamed compiler matcher with an identical type and body.
+Run 1 SHA-256 of sorted (full name, normalized ConstantInfo.type) pairs: 63903a3c3029e01f2068db363a39505f0e137a3690f84d9725d2e03ce5486a2f
+Run 2 SHA-256 of sorted (full name, normalized ConstantInfo.type) pairs: 63903a3c3029e01f2068db363a39505f0e137a3690f84d9725d2e03ce5486a2f

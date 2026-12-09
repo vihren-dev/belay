@@ -1,0 +1,5 @@
+lean -o /tmp/emod1.53FoBz/bare/src/Part.olean /tmp/emod1.53FoBz/bare/src/Part.lean exit 0  
+lean -R /tmp/emod1.53FoBz/bare/src -o /tmp/emod1.53FoBz/bare/src/Part.olean /tmp/emod1.53FoBz/bare/src/Part.lean exit 0  
+cwd /home/codex/work/sqlite-verifier-emod1 exit 1  input file '/tmp/emod1.53FoBz/bare/src/Part.lean' must be contained in root directory (/home/codex/work/sqlite-verifier-emod1/)
+
+Lean outputs: ['Part.ir', 'Part.ir.sig', 'Part.lean', 'Part.olean', 'Part.olean.private', 'Part.olean.server']

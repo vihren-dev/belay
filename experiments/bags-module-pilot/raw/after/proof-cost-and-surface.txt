@@ -1,0 +1,3 @@
+........................................                                 [100%]
+- generated report log file: /home/codex/work/sqlite-verifier-emod1/build/observability/74960285-bb4b-4d85-810d-fe5441d9ebd7/report.jsonl -
+40 passed in 524.48s (0:08:44)

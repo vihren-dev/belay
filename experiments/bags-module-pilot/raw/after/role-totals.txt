@@ -1,0 +1,6 @@
+Role | files | scc Code
+facades | 2 | 12
+executable | 3 | 482
+internal | 2 | 355
+laws | 7 | 1529
+total | 14 | 2378

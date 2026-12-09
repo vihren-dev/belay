@@ -1,0 +1,60 @@
+{
+  "caller": "person",
+  "commit": "35ca4896c5bf336672dba0e817ecb1e92b7bd181",
+  "date": "2026-12-09T08:45:34+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0036-concept-modules-and-encapsulation.md"
+  ],
+  "findings": [
+    {
+      "id": "20261209T084534Z-35ca4896#1",
+      "line": 680,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The text attributes a net gain of one model file to PR #533, but the merge added 59 model files and raised the `globs` count from 1,418 to 1,477 relative to its first parent on `main`. Fix: State that the one-file increase is relative to the audit snapshot `c26a6d55`."
+    },
+    {
+      "id": "20261209T084534Z-35ca4896#2",
+      "line": 957,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "Decision 10 still presents the post-ADR-0035 freeze as a Phase 3 gate even though decision 14 replaced that gate with exclusive focus across all five stages. Fix: Mark the freeze clause as superseded by decision 14 and retain the bottom-up PR decision."
+    },
+    {
+      "id": "20261209T084534Z-35ca4896#3",
+      "line": 976,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Decision 14 starts exclusive focus at Slice 1, while line 686 starts it when the ADR merges, leaving conflicting instructions about whether feature work may proceed between those events. Fix: Use the same start event in both statements."
+    }
+  ],
+  "id": "20261209T084534Z-35ca4896",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

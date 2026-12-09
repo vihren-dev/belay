@@ -1,0 +1,106 @@
+{
+  "caller": "person",
+  "commit": "16d504203fe0ca8f4c97efa2553f02fb6793dea8",
+  "date": "2026-12-08T13:57:25+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+    "experiments/model-structure-audit/README.md",
+    "experiments/model-structure-audit/audit_test.py",
+    "experiments/model-structure-audit/concept_strata.py",
+    "experiments/model-structure-audit/partition_diagnostics.py",
+    "experiments/model-structure-audit/raw/concept-dag-audit.json",
+    "experiments/model-structure-audit/verify_concept_dag.py"
+  ],
+  "findings": [
+    {
+      "id": "20261208T135725Z-16d50420#1",
+      "line": 469,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The classifier rule says `!name.isInternalDetail` includes private theorems, but the pinned exporter marks the source-written private theorem `Bag.perm_pairs` as `internal: true`, so the proposed check skips it. Fix: identify source-written private theorems using their source declarations and apply the reachability check to them."
+    },
+    {
+      "id": "20261208T135725Z-16d50420#2",
+      "line": 571,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "D6.2 claims to detect every evaluator-body change, but a change inside a private helper such as `Compound.admits` can leave its user name and every exported caller’s fingerprint unchanged. Fix: include the normalized contents of reachable private computational helpers in the fingerprint."
+    },
+    {
+      "id": "20261208T135725Z-16d50420#3",
+      "line": 578,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "A declaration listed in `newlyHidden` passes the proposed check even if it was deleted, contradicting D6.3’s guarantee of zero law deletions during restructuring. Fix: require each `newlyHidden` entry to match a surviving declaration in the post-PR private environment with the required fingerprints."
+    },
+    {
+      "id": "20261208T135725Z-16d50420#4",
+      "line": 619,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Slice 1 records an immutable pre-Slice-2 baseline while model changes may still merge, so an intervening feature can make Slice 2 fail preservation even when it only moves examples. Fix: derive each baseline from the actual parent revision of the restructure PR."
+    },
+    {
+      "id": "20261208T135725Z-16d50420#5",
+      "line": 280,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The reported 13,746 declarations are selected by `!internal`, which includes generated recursors such as `Affinity.rec` and excludes authored private declarations. Fix: label the population and its derived move, slack, and size statistics as non-internal kernel declarations throughout the ADR."
+    },
+    {
+      "id": "20261208T135725Z-16d50420#6",
+      "line": 299,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The ADR says kernel dependencies force the `Bags < Values` anchor order, but no pinned `Values` anchor transitively references a pinned `Bags` anchor in the audited graph. Fix: distinguish edges observed after seed assignment from ordering constraints demonstrated by paths between pinned anchors."
+    },
+    {
+      "id": "20261208T135725Z-16d50420#7",
+      "line": 103,
+      "path": "experiments/model-structure-audit/audit_test.py",
+      "rule": "R11",
+      "severity": "should",
+      "text": "Both test declarations are pinned anchors in separate files, so the test passes if moves, mixed files, and slack are always zero and never exercises proportional allocation within a file. Fix: add a mixed-file fixture with a forced move and positive slack, and assert the resulting counts and split line totals."
+    },
+    {
+      "id": "20261208T135725Z-16d50420#8",
+      "line": 126,
+      "path": "experiments/model-structure-audit/partition_diagnostics.py",
+      "rule": "R1",
+      "severity": "should",
+      "text": "The 350-code-line file limit is an inline literal in the sizing calculation. Fix: define a documented constant for the limit and use it to calculate the minimum file count."
+    }
+  ],
+  "id": "20261208T135725Z-16d50420",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

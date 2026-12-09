@@ -1,0 +1,151 @@
+diff --git a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/ArrangementLaws.lean b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/ArrangementLaws.lean
+index c55de6a95e..b8a84d31c4 100644
+--- a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/ArrangementLaws.lean
++++ b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/ArrangementLaws.lean
+@@ -1,4 +1,6 @@ module
+ module
++import all Belay.Sqlite.Model.Bags.Choices
++import all Belay.Sqlite.Model.Bags.Eval
+ public import Belay.Sqlite.Model.Bags.Exec
+ public import Belay.Sqlite.Model.Bags.BagLaws
+ 
+diff --git a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/BagLaws.lean b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/BagLaws.lean
+index b6565c1339..f1a170e66d 100644
+--- a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/BagLaws.lean
++++ b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/BagLaws.lean
+@@ -1,4 +1,6 @@ module
+ module
++import all Belay.Sqlite.Model.Bags.Choices
++import all Belay.Sqlite.Model.Bags.Eval
+ public import Belay.Sqlite.Model.Bags.Exec
+ 
+ public section
+@@ -277,7 +279,7 @@ theorem card_product (b : Bag α) (c : Bag β) : (b.product c).card = b.card * c
+ 
+ /-- For each sort order {lit}`o` and list {lit}`l`: the sample of the bag of {lit}`l` is the sort of {lit}`l`. -/
+ @[simp] theorem sample_ofList (o : SortOrder α) (l : List α) :
+-    (ofList l).sample o = stableSort o.le l := rfl
++    (ofList l).sample o = stableSort o.le l := by rfl
+ 
+ /-- For each bag {lit}`b`: there is at least one arrangement of {lit}`b`.
+ Proof sketch: each class of the quotient has a list in it ({name}`Quotient.exists_rep`). -/
+diff --git a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/CanonicalFormLaws.lean b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/CanonicalFormLaws.lean
+index d65514b1bb..f5693b144f 100644
+--- a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/CanonicalFormLaws.lean
++++ b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/CanonicalFormLaws.lean
+@@ -1,4 +1,6 @@ module
+ module
++import all Belay.Sqlite.Model.Bags.Choices
++import all Belay.Sqlite.Model.Bags.Eval
+ public import Belay.Sqlite.Model.Bags.Exec
+ public import Belay.Sqlite.Model.Bags.OrderingLaws
+ import Belay.Sqlite.Model.Bags.Internal.Arrangements
+diff --git a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Choices.lean b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Choices.lean
+index 47a75923be..38e1b1c57b 100644
+--- a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Choices.lean
++++ b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Choices.lean
+@@ -1,7 +1,7 @@ module
+ module
+ public import Belay.Sqlite.Model.Bags.Defs
+ 
+-@[expose] public section
++public section
+ 
+ set_option doc.verso true
+ 
+diff --git a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Eval.lean b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Eval.lean
+index 0eec6be1dc..f166983cd2 100644
+--- a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Eval.lean
++++ b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Eval.lean
+@@ -1,7 +1,7 @@ module
+ module
+ public import Belay.Sqlite.Model.Bags.Choices
+ 
+-@[expose] public section
++public section
+ 
+ set_option doc.verso true
+ 
+diff --git a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Internal/Arrangements.lean b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Internal/Arrangements.lean
+index 5b945a97ae..fd3012efd5 100644
+--- a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Internal/Arrangements.lean
++++ b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Internal/Arrangements.lean
+@@ -1,4 +1,6 @@ module
+ module
++import all Belay.Sqlite.Model.Bags.Choices
++import all Belay.Sqlite.Model.Bags.Eval
+ public import Belay.Sqlite.Model.Bags.OrderingLaws
+ 
+ public section
+diff --git a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Internal/Picks.lean b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Internal/Picks.lean
+index 5391410c84..eca68c375c 100644
+--- a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Internal/Picks.lean
++++ b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Internal/Picks.lean
+@@ -1,4 +1,6 @@ module
+ module
++import all Belay.Sqlite.Model.Bags.Choices
++import all Belay.Sqlite.Model.Bags.Eval
+ public import Belay.Sqlite.Model.Bags.ArrangementLaws
+ 
+ public section
+diff --git a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/OrderingLaws.lean b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/OrderingLaws.lean
+index 635e8e3706..e95ba82b84 100644
+--- a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/OrderingLaws.lean
++++ b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/OrderingLaws.lean
+@@ -1,4 +1,6 @@ module
+ module
++import all Belay.Sqlite.Model.Bags.Choices
++import all Belay.Sqlite.Model.Bags.Eval
+ public import Belay.Sqlite.Model.Bags.Exec
+ public import Belay.Sqlite.Model.Bags.ArrangementLaws
+ import Belay.Sqlite.Model.Bags.Internal.Picks
+@@ -330,6 +332,6 @@ variable [DecidableEq α]
+ /-- For each list {lit}`l`: the canonical groups of the bag of {lit}`l` are those of {lit}`l`.
+ Proof sketch: by definition. -/
+ @[simp] theorem canonGroup_ofList (l : List α) :
+-    canonGroup (Bag.ofList l) = canonGroupOfList l := rfl
++    canonGroup (Bag.ofList l) = canonGroupOfList l := by rfl
+ 
+ end Belay.Sqlite.Model.Bags.Ranked
+diff --git a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/SelectionLaws.lean b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/SelectionLaws.lean
+index 494409baa7..7e3052de10 100644
+--- a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/SelectionLaws.lean
++++ b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/SelectionLaws.lean
+@@ -1,4 +1,6 @@ module
+ module
++import all Belay.Sqlite.Model.Bags.Choices
++import all Belay.Sqlite.Model.Bags.Eval
+ public import Belay.Sqlite.Model.Bags.Exec
+ public import Belay.Sqlite.Model.Bags.ArrangementLaws
+ import Belay.Sqlite.Model.Bags.Internal.Picks
+@@ -285,7 +287,7 @@ Proof sketch: the quotient lift on {lit}`ofList l` reduces to its list function 
+ Proof sketch: the quotient lift on {lit}`ofList l` reduces to its list function by definition. -/
+ theorem groupBy_ofList (equivalence : Equivalence fun a b => same a b = true) (l : List α) :
+     groupBy same equivalence (ofList l) =
+-      ofList ((firstOfEach same l).map fun r => ofList (l.filter (same r))) := rfl
++      ofList ((firstOfEach same l).map fun r => ofList (l.filter (same r))) := by rfl
+ 
+ variable (equivalence : Equivalence fun a b => same a b = true)
+ 
+diff --git a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/WindowLaws.lean b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/WindowLaws.lean
+index de47032fa0..b5d2ab02ac 100644
+--- a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/WindowLaws.lean
++++ b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/WindowLaws.lean
+@@ -1,4 +1,6 @@ module
+ module
++import all Belay.Sqlite.Model.Bags.Choices
++import all Belay.Sqlite.Model.Bags.Eval
+ public import Belay.Sqlite.Model.Bags.Exec
+ public import Belay.Sqlite.Model.Bags.SelectionLaws
+ import Belay.Sqlite.Model.Bags.Internal.Arrangements
+diff --git a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/WindowListLaws.lean b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/WindowListLaws.lean
+index 93477557b5..a38f9a54f8 100644
+--- a/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/WindowListLaws.lean
++++ b/packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/WindowListLaws.lean
+@@ -1,4 +1,6 @@ module
+ module
++import all Belay.Sqlite.Model.Bags.Choices
++import all Belay.Sqlite.Model.Bags.Eval
+ public import Belay.Sqlite.Model.Bags.Exec
+ public import Belay.Sqlite.Model.Bags.WindowLaws
+ import Belay.Sqlite.Model.Bags.Internal.Arrangements

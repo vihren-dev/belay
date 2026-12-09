@@ -1,0 +1,4 @@
+Belay.Sqlite.Frontend.Embedding.DbBang extract exit 0
+Belay.Sqlite.Frontend.Embedding.DbBang {'authored': 1, 'checked': 1, 'ordinary': 0, 'missing': 0, 'unclassified': 1, 'excluded': 0} [{'name': 'Belay.Sqlite.dbBangTerm', 'kind': 'definition', 'selection': [13, 16, 13, 26], 'compiler_range': [9, 0, 13, 45], 'compiler_recursion_helper': False, 'original_source_binder': True, 'documented': True, 'verso': True, 'reason': 'original compiler binder has no recognized source declarator'}]
+Belay.Sqlite.Frontend.Embedding.SqlBang extract exit 0
+Belay.Sqlite.Frontend.Embedding.SqlBang {'authored': 0, 'checked': 0, 'ordinary': 0, 'missing': 0, 'unclassified': 1, 'excluded': 0} [{'name': 'Belay.Sqlite.sqlBangTerm', 'kind': 'definition', 'selection': [14, 20, 14, 31], 'compiler_range': [9, 0, 14, 60], 'compiler_recursion_helper': False, 'original_source_binder': True, 'documented': True, 'verso': True, 'reason': 'original compiler binder has no recognized source declarator'}]

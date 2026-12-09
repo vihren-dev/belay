@@ -1,0 +1,10 @@
+first build:
+Built Q.Defs;Built Q.Laws;Built Q.UserDef;Built Q.UserDouble;Replayed Q.UserLaw;
+edit the body of the hidden Q.triple (3 * n -> 3 * n + 0):
+Built Q.Defs;Built Q.Laws;Replayed Q.UserDef;Replayed Q.UserDouble;Replayed Q.UserLaw;
+edit the body of the exposed Q.double (n + n -> n + n + 0):
+Built Q.Defs;Built Q.Laws;Built Q.UserDef;Built Q.UserDouble;Built Q.UserLaw;
+edit only a docstring in Q.Defs:
+Built Q.Defs;Built Q.Laws;Replayed Q.UserDef;Replayed Q.UserDouble;Replayed Q.UserLaw;
+edit the proof of Q.triple_eq in Q.Laws (rfl -> exact rfl):
+Built Q.Laws;Replayed Q.Defs;Replayed Q.UserDef;Replayed Q.UserDouble;Replayed Q.UserLaw;

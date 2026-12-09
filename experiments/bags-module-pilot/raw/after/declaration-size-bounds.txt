@@ -1,0 +1,3 @@
+executable declaration blocks 101 Code in preserved declarations alone 443
+internal helpers declaration blocks 21 Code in preserved declarations alone 324
+laws declaration blocks 150 Code in preserved declarations alone 1449

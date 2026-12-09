@@ -1,0 +1,17 @@
+✔ [0/15] Ran job computation
+✔ [1/15] Ran belaySqliteModel:extraDep
+ℹ [2/15] Built Belay.Sqlite.Model.Bags.Defs (635ms)
+ℹ [3/15] Built Belay.Sqlite.Model.Bags.Choices (661ms)
+ℹ [4/15] Built Belay.Sqlite.Model.Bags.Eval (556ms)
+ℹ [5/15] Built Belay.Sqlite.Model.Bags.Exec (172ms)
+ℹ [6/15] Built Belay.Sqlite.Model.Bags.BagLaws (469ms)
+ℹ [7/15] Built Belay.Sqlite.Model.Bags.ArrangementLaws (429ms)
+ℹ [8/15] Built Belay.Sqlite.Model.Bags.Internal.Picks (477ms)
+ℹ [9/15] Built Belay.Sqlite.Model.Bags.OrderingLaws (478ms)
+ℹ [10/15] Built Belay.Sqlite.Model.Bags.Internal.Arrangements (435ms)
+ℹ [11/15] Built Belay.Sqlite.Model.Bags.SelectionLaws (933ms)
+ℹ [12/15] Built Belay.Sqlite.Model.Bags.CanonicalFormLaws (505ms)
+ℹ [13/15] Built Belay.Sqlite.Model.Bags.WindowLaws (699ms)
+ℹ [14/15] Built Belay.Sqlite.Model.Bags.WindowListLaws (586ms)
+ℹ [15/15] Built Belay.Sqlite.Model.Bags (173ms)
+Build completed successfully (15 jobs).
