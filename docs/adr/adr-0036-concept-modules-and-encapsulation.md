@@ -668,7 +668,9 @@ helpers), and `ConformanceRunner.lean`.
    (Phases 3a, 3b, and 4) remain pure moves (`0` law deletions)** so D6.2 fingerprints stay 1:1
    verifiable; deleting unreached laws — or retaining them with an explicit capability-baseline reason
    (such as `"part of the public operator law set for M01–M13"` under
-   `docs/development/lean-simplification-goal.md`) — happens in separate follow-up PRs per concept.
+   `docs/development/lean-simplification-goal.md`) — happens in separate non-preservation PRs
+   (either in a pre-Phase-3a pruning pass after Slice 2 per owner decision 15, or in follow-up PRs
+   per concept after Phase 3b).
 
 ## Order, sizing, and exclusive-focus policy
 
@@ -720,6 +722,12 @@ Work lands in five stages under exclusive focus, each PR with its own task and s
    wire `modelExamplesPackage` into `unreachedModelLaws`, and add `tests/test_model_examples.py` in
    `tests/nix_suites.json`. Record the exact transferred `scc` line count (`8,542` on `c26a6d55`) in
    `docs/development/lean-simplification-goal.md`.
+2b. **Pre-Phase-3a unreached-law pruning (owner decision 15, 2026-12-10; optional non-preservation PR).**
+   Before Phase 3a PR #1 (`Bags`) starts, delete strictly unreferenced model theorems identified by
+   `unreachedModelLaws` (excluding all laws referenced by tactics, `tests/surface`, `tests/*.py`,
+   docs, their transitive helpers, and any capability-baseline laws retained for `M01–M13`),
+   recording the post-deletion Nix `declarationFingerprints` digest as the starting hash-chain base
+   for Phase 3a PR #1 (`Bags`).
 3. **Phase 3a — Mechanical concept relocation, closure/concept splits, and `module` + hidden-body
    conversion (`8` bottom-up PRs; no file merging).**
    Land `8` independently revertible bottom-up PRs batching the five small concepts with adjacent
@@ -980,3 +988,10 @@ whereas namespace consolidation in Run 2 deleted `139` code lines (`−5.5%`, to
     model work until all five stages of ADR 0036 merge, while keeping Phase 3a (mechanical
     relocation + `module`) separate from Phase 3b (intra-concept file/namespace merging) so each PR
     has a single review concern.
+15. **Pre-Phase-3a pruning of strictly unreferenced model laws (D6.3, Order, 2026-12-10):** After
+    Slice 2 and before Phase 3a PR #1 (`Bags`), allow a dedicated non-preservation PR to delete
+    strictly unreferenced model theorems (preserving every law referenced by compiled packages,
+    `tests/model`, `packages/belay` tactic `Name` literals, `tests/surface`, `tests/*.py`, docs,
+    their transitive helpers, and any capability-baseline laws required for `S01–S17` / `M01–M13`)
+    so Phase 3a does not relocate or convert dead laws. Phase 3a PR #1 starts its D6.2 hash chain
+    from the post-deletion Nix `declarationFingerprints` digest.

@@ -10,10 +10,10 @@ Pre-deletion Nix `unreachedModelLaws`: `3,244` total model theorems, `1,958` rea
 
 ## Relevant files
 
-- Target modules: `packages/belay-sqlite-model/Belay/Sqlite/Model/**/*.lean` (`48` whole files + `152` partial files; `552` strictly unreferenced theorems, `6,671` theorem code lines)
-- Manifests & ratchets: `packages/belay-sqlite-model/lakefile.toml`, `packages/belay-sqlite-model/Belay/Sqlite/Model.lean`, `tests/concept_dag_ratchet.json`
+- Target modules: `packages/belay-sqlite-model/Belay/Sqlite/Model/**/*.lean` (local pre-deletion estimate: `48` whole files + `152` partial files; `552` strictly unreferenced theorems, `6,671` theorem code lines)
+- Specification & manifests: `docs/adr/adr-0036-concept-modules-and-encapsulation.md` (Owner Decision 15), `packages/belay-sqlite-model/lakefile.toml`, `packages/belay-sqlite-model/Belay/Sqlite/Model.lean`, `tests/concept_dag_ratchet.json`
 - Documentation: `docs/development/lean-simplification-goal.md`
 
 ## Progress log
 
-- 2026-12-10: Created pre-Phase-3a unreached-law pruning task and status files stacked on `adr-0036-slice-2` (`e7014711`).
+- 2026-12-10: Created pre-Phase-3a unreached-law pruning task and status files stacked on `adr-0036-slice-2` (`e7014711`) (`1075d066`); resolved all 4 Claude Code review findings (`20261210T091221Z-1075d066`: added Owner Decision 15 + Stage 2b to ADR 0036, added capability-group retention check, marked pre-deletion counts as local estimates, and added `just test-nix` + `just test-scheduled-checks`).
