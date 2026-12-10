@@ -97,11 +97,6 @@ theorem Value.store_store (affinity : Affinity) (value : Value) :
     | blob bytes =>
       rw [Value.store_real_other (.blob bytes) (by simp)]; exact Value.store_real_realRead _ (numericStore_numericStore _)
 
-/-- For every value, {name}`Value.store` with TEXT affinity is not an INTEGER or a REAL. -/
-theorem Value.store_text_not_number (value : Value) :
-    (∀ whole, Value.store .text value ≠ .integer whole) ∧ (∀ bits, Value.store .text value ≠ .real bits) := by
-  cases value <;> simp [Value.store]
-
 /-- For every affinity, {name}`Value.store` keeps NULL. Proof sketch: each affinity's case
 returns NULL unchanged by its definition. -/
 theorem Value.store_null (affinity : Affinity) : Value.store affinity .null = .null := by

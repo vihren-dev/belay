@@ -44,21 +44,6 @@ theorem SourceRows.joinCandidates_toBag (state : SourceRows) (context : EvalCont
       state.toBag.joinCandidates context join width (Bag.ofList rows) := by
   simp [SourceRows.toBag, SourceBag.joinCandidates, ofList_joinRows]
 
-/-- For any derived source, a permitted child ranking and any list with its bag, the executable
-join of that list gives a permitted next state. List order may differ even across child ties.
-Proof sketch: supply the child ranking and use {name}`SourceRows.joinCandidates_toBag`. -/
-theorem QuerySource.sourceMeaning_of_child (context : EvalContext) (db : Database)
-    (initial : Option Database) (state : SourceRows) (join : QuerySource) {index width : Nat}
-    (derived : join.source = .subquery index width)
-    (child : List Value → ND (Ranked (List Value))) (r : Ranked (List Value))
-    (rows : List (List Value)) (allowed : child state.outer r) (same : Bag.ofList rows = r.toBag) :
-    join.sourceMeaning context db initial state.toBag child
-      ({ state with
-        rows := joinRows context state.width state.rows join width rows state.outer,
-        width := state.width + width } : SourceRows).toBag := by
-  rw [QuerySource.sourceMeaning, derived, SourceRows.joinCandidates_toBag, same]
-  exact ⟨r, allowed, rfl⟩
-
 /-- Every state permitted for a derived source is the bag join for some permitted child ranking.
 Conversely each such join is permitted. Proof sketch: expose the witness of the child relation. -/
 theorem QuerySource.sourceMeaning_derived_iff (context : EvalContext) (db : Database)

@@ -86,14 +86,6 @@ theorem resolveRenameColumn_outcome (context : ResolveContext) (catalog after : 
     | (cases ok; exact .inl ⟨rfl, _, rfl⟩)
     | (cases ok)
 
-/-- For every outcome of a rename: the catalog change is one step. Proof sketch: a prepare error keeps the
-catalog; a rewrite has unique names, because its catalog is supported ({name}`Catalog.supported_iff`). -/
-theorem RenameOutcome.step {limits : Limits} {catalog after : Catalog} {statement : Resolved.Statement}
-    (outcome : RenameOutcome limits catalog after statement) : CatalogStep catalog after := by
-  rcases outcome with ⟨rfl, _⟩ | ⟨_, _, supported⟩
-  · exact .same
-  · exact .rewrite after ((Catalog.supported_iff limits after).mp supported).1
-
 /-- For every outcome of a rename: the catalog after it is the catalog change of its statement, which is
 not transaction control. Proof sketch: a prepare error and a rewrite each define it. -/
 theorem RenameOutcome.applyCatalog {limits : Limits} {catalog after : Catalog} {statement : Resolved.Statement}

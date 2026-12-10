@@ -73,13 +73,6 @@ theorem mem_filtered (context : EvalContext) (query : Query) (rows : List (List 
       row ∈ rows ∧ query.filter.all (fun condition => truthy (condition.eval context row)) = true := by
   simp [filtered]
 
-/-- For every list of records, offset and limit, the window keeps the records after
-the first {lit}`offset`, at most {lit}`limit` of them: its length is the smaller of
-the limit and the number of records after the offset. -/
-theorem window_length (items : List Record) (offset limit : Nat) :
-    ((items.drop offset).take limit).length = min limit (items.length - offset) := by
-  simp
-
 /-- For every evaluation context and group of rows, {lit}`COUNT(*)` is the number of rows
 in the group. -/
 theorem countRows_eval (context : EvalContext) (group : List (List Value)) :

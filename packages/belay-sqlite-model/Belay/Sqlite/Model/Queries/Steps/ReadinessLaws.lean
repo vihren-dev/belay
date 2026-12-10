@@ -53,16 +53,6 @@ theorem Query.overflow_of_overflowOn {context : EvalContext} {query : Query}
       rw [bound] at outcome
       exact Query.fails_of_overflowOutcome outcome arranges
 
-/-- For each run with an error ({name}`QueryRun.error`): the run has a fault that is not
-{lean}`Fault.none`, an overflow or a mismatch. Proof sketch: each branch of
-{name}`QueryRun.error` that gives an error reads one of the three flags. -/
-theorem QueryRun.fails_of_error {run : QueryRun} {error : ExecutionError}
-    (failed : run.error = some error) :
-    (run.fault != .none || run.overflow || run.mismatch) = true := by
-  unfold QueryRun.error at failed
-  cases m : run.mismatch <;> cases o : run.overflow <;> cases f : run.fault <;>
-    simp_all
-
 /-- For each context, query and source rows on which {name}`Query.readinessOn` gives
 {name}`Readiness.noneFails`, and each certificate whose arrangements are permutations of their
 groups ({name}`BlockCertificate.ArrangesGroups`):

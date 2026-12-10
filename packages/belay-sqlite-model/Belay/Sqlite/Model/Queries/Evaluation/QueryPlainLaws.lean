@@ -111,18 +111,6 @@ theorem Query.mustFail_of_faultless (context : EvalContext) (query : Query) (row
   · simp only [List.mem_flatMap] at member
     simp [Query.expressions, Query.keptExpressions, List.mem_flatMap, member]
 
-/-- For every context satisfying {name}`EvalContext.Quiet` and {name}`EvalContext.Certain`, all rows
-and every query without a fallible call in any of its expressions ({name}`Query.expressions`),
-no call of the query may fail over the rows in the context ({name}`Query.mayFail`). Proof sketch:
-{name}`Query.mayFail_of_faultless`, with {name}`Expr.fault_of_plain` for the fault of each
-expression. -/
-theorem Query.mayFail_of_plain (context : EvalContext) (quiet : context.Quiet)
-    (certain : context.Certain) (query : Query) (rows : List (List Value))
-    (plain : query.expressions.all (!·.any Expr.isFallibleCall) = true) : query.mayFail context rows = false := by
-  refine Query.mayFail_of_faultless context query rows plain fun row _ expression member => ?_
-  simp only [List.all_eq_true, Bool.not_eq_true'] at plain
-  exact Expr.fault_of_plain context quiet certain row expression (plain expression member)
-
 /-- Faultless run rule: for every context, query that is no compound and has no window parameter,
 and rows, when no expression of the query has a fallible call, its expressions have no fault over
 the empty row and over each of the rows, it has no failing aggregate over the rows

@@ -28,29 +28,6 @@ theorem Query.distinctSettled_single {context : EvalContext} {query bound : Quer
       else bound.distinctRowsCertain context rows := by
   simp [Query.distinctSettled, single, window]
 
-/-- For each context, query and source rows: when the DISTINCT test of the records holds
-({name}`Query.distinctRecordsCertain`), the DISTINCT test of the result rows holds
-({name}`Query.distinctRowsCertain`). So each reader that reads the second test accepts each run
-that a reader of the first test accepts. Proof sketch: both tests are
-{name}`Certificates.classesSingle`; two result rows of one class are the rows of two records
-of one class, and these records are equal. -/
-theorem Query.distinctRowsCertain_of_records {context : EvalContext} {query : Query}
-    {rows : List (List Value)} (certain : query.distinctRecordsCertain context rows = true) :
-    query.distinctRowsCertain context rows = true := by
-  unfold Query.distinctRecordsCertain at certain
-  unfold Query.distinctRowsCertain
-  cases distinct : query.distinct with
-  | none => rfl
-  | some collations =>
-    rw [distinct] at certain
-    rw [Certificates.classesSingle_iff (fun record => sameOutput_self collations record.1)]
-      at certain
-    rw [Certificates.classesSingle_iff (sameOutput_self collations)]
-    intro first firstMember second secondMember same
-    obtain ⟨a, aMember, rfl⟩ := List.mem_map.1 firstMember
-    obtain ⟨b, bMember, rfl⟩ := List.mem_map.1 secondMember
-    exact congrArg Prod.fst (certain a aMember b bMember same)
-
 /-- For each context, query, source rows, choice {lit}`readsOrder` and certificate: when the
 DISTINCT is settled for the choice ({name}`Query.distinctSettled`), the settled run with the
 choice is the run ({name}`Query.run`). Proof sketch: a settled DISTINCT makes
@@ -61,21 +38,6 @@ theorem Query.settledRun_of_settled {context : EvalContext} {query : Query}
     (certificate : BlockCertificate := {}) :
     query.settledRun context rows certificate readsOrder = query.run context rows certificate := by
   simp [Query.settledRun, Query.refusesDistinct, settled]
-
-/-- For each context, query, source rows, certificate and choice {lit}`readsOrder`: the settled
-run has the rows, the overflow and the mismatch of the run ({name}`Query.run`). Only the fault
-can differ. -/
-theorem Query.settledRun_parts (context : EvalContext) (query : Query) (rows : List (List Value))
-    (certificate : BlockCertificate := {}) (readsOrder : Bool := true) :
-    (query.settledRun context rows certificate readsOrder).rows =
-        (query.run context rows certificate).rows ∧
-      (query.settledRun context rows certificate readsOrder).overflow =
-        (query.run context rows certificate).overflow ∧
-      (query.settledRun context rows certificate readsOrder).mismatch =
-        (query.run context rows certificate).mismatch := by
-  unfold Query.settledRun
-  dsimp only
-  split <;> simp
 
 /-- For each context, query that is not compound, source rows, certificate, query {lit}`bound`
 that the window binds to with the values of the context and choice {lit}`readsOrder`: the settled

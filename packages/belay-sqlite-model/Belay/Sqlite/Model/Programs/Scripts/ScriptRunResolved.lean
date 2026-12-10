@@ -31,27 +31,6 @@ def sqlTraceFrom (position : Nat) : List (Resolved.Statement × List Value) → 
       let later := sqlTraceFrom (position + 1) rest next
       { later with outputs := output :: later.outputs }
 
-/-- For every position, script of statements with values, state and final state: if the trace
-has the final state, then
-{name}`runSqlFrom` gives the success or the pending transaction of {name}`SqlState.finish` of
-that state. Proof sketch: induction on the script; a halt has no final state. -/
-theorem sqlTraceFrom_final :
-    ∀ (position : Nat) (script : List (Resolved.Statement × List Value)) (state final : SqlState),
-    (sqlTraceFrom position script state).final = some final →
-    runSqlFrom position script state = final.finish (.success final.database)
-  | _, [], state, final, ended => by
-    simp only [sqlTraceFrom, Option.some.injEq] at ended
-    subst ended
-    rfl
-  | position, (statement, parameters) :: rest, state, final, ended => by
-    simp only [sqlTraceFrom] at ended
-    simp only [runSqlFrom]
-    split at ended
-    · cases ended
-    · rename_i next continued
-      rw [continued]
-      exact sqlTraceFrom_final (position + 1) rest next final ended
-
 /-- For every context, optional clock, index, connection, statement, list of values, resolved
 statement and resolution state: if the statement resolves against the connection's resolution
 state, and the connection's clock assignment gives the statement's clock value
