@@ -20,15 +20,4 @@ theorem findPosition_append_none {test : α → Bool} {items : List α} (absent 
       have tail := ih (by simpa using absent)
       simp [findPosition, List.cons_append, rejected, tail]
 
-/-- For every table and name list, {name}`Covers` implies that
-{name}`columnPosition` finds every requested name. An empty list satisfies both
-conditions vacuously. Use it where code checks the lookup of each name. The
-proof turns each successful lookup into its Boolean test. -/
-theorem Covers.columnsPresent (covered : Covers table names) :
-    names.all (fun name => (columnPosition table.shape.columns name).isSome) = true := by
-  apply List.all_eq_true.mpr
-  intro name member
-  obtain ⟨index, found⟩ := covered name member
-  simp [found]
-
 end Belay.Sqlite.Model

@@ -25,15 +25,6 @@ theorem advance_eq_next {position : Nat} {statement : Resolved.Statement} {param
         counters := transitioned.counters.apply (SqlState.statementRun state (state.clock position) parameters statement).counts } :=
   SqlTransition.counted_eq_next.mp continued
 
-/-- For every position, statement, values, state and outcome: if {name}`advance` halts with the
-outcome, then {name}`advanceWith` of the effect ({name}`literalStep`) halts with it. Proof sketch:
-{name}`SqlTransition.counted_eq_halt`. -/
-theorem advance_eq_halt {position : Nat} {statement : Resolved.Statement} {parameters : List Value} {state : SqlState}
-    {outcome : Outcome} (halted : advance position statement parameters state = .halt outcome) :
-    advanceWith position statement state ((SqlState.statementRun state (state.clock position) parameters statement).effect) =
-      .halt outcome :=
-  SqlTransition.counted_eq_halt.mp halted
-
 /-- Check {name}`statementReady` at every reached statement and follow the actual
 transition, both from one run of the statement ({name}`runStatement`). After a halt,
 unreachable statements impose no obligation. An empty script passes. -/

@@ -33,16 +33,8 @@ def Scope.nameFlexibleNumeric (scope : Scope) : NameResolution → Bool
   | .found _ [position] => !scope.triggerCell position && scope.flexibleNumericAt position
   | .found _ _ | .missing | .ambiguous => false
 
-/-- In the scope of one physical table, every name resolution has ordinary
-affinity metadata. Proof sketch: the table supplies no FLEXNUM flags. -/
-theorem Scope.nameFlexibleNumeric_single (name : Identifier) (columns : List CatalogColumn)
-    (hasRowid : Bool) (resolution : NameResolution) :
-    (Scope.single name columns hasRowid).nameFlexibleNumeric resolution = false := by
-  unfold Scope.nameFlexibleNumeric
-  split <;> simp [Scope.flexibleNumericAt, Scope.single]
-
 /-- In the scope of one physical table read from the catalog, every name resolution has ordinary
-affinity metadata. Proof sketch: as for {lit}`Scope.nameFlexibleNumeric_single`. The result is the same whether the source has an alias or not ({lit}`aliased`), because the flag only tells a name trace whether the table was written with an alias. -/
+affinity metadata. Proof sketch: split on the name resolution and simplify the metadata of the single-table scope. The result is the same whether the source has an alias or not ({lit}`aliased`), because the flag only tells a name trace whether the table was written with an alias. -/
 theorem Scope.nameFlexibleNumeric_singleAt (position : Option Nat) (name : Identifier)
     (columns : List CatalogColumn) (hasRowid aliased : Bool) (resolution : NameResolution) :
     (Scope.singleAt position name columns hasRowid aliased).nameFlexibleNumeric resolution = false := by
@@ -61,18 +53,8 @@ def Syntax.Expr.flexibleNumeric (scope : Scope) (shapes : SubqueryShapes) : Synt
   | .cast .. | .exists _ | .inQuery .. | .inList .. | .between .. | .caseOf ..
   | .concatenate .. | .raise .. => false
 
-/-- Every expression in a physical table scope with no resolved subqueries
-has ordinary affinity metadata. Proof sketch: names have no FLEXNUM flag,
-subquery lookup is empty, and COLLATE preserves the induction hypothesis. -/
-theorem Syntax.Expr.flexibleNumeric_single (name : Identifier) (columns : List CatalogColumn)
-    (hasRowid : Bool) (current : Option Nat) (value : Syntax.Expr) :
-    value.flexibleNumeric (Scope.single name columns hasRowid) { current } = false := by
-  fun_induction Syntax.Expr.flexibleNumeric (Scope.single name columns hasRowid) { current } value <;>
-    simp_all [Scope.nameFlexibleNumeric_single,
-      SubqueryShapes.find, SubqueryShapes.base]
-
 /-- Every expression in a physical table scope read from the catalog, with no resolved subqueries,
-has ordinary affinity metadata. Proof sketch: as for {lit}`Syntax.Expr.flexibleNumeric_single`. The result is the same whether the source has an alias or not ({lit}`aliased`), because the flag only tells a name trace whether the table was written with an alias. -/
+has ordinary affinity metadata. Proof sketch: follow the recursion on the expression and apply {name}`Scope.nameFlexibleNumeric_singleAt` to column names. The result is the same whether the source has an alias or not ({lit}`aliased`), because the flag only tells a name trace whether the table was written with an alias. -/
 theorem Syntax.Expr.flexibleNumeric_singleAt (position : Option Nat) (name : Identifier)
     (columns : List CatalogColumn) (hasRowid aliased : Bool) (current : Option Nat) (value : Syntax.Expr) :
     value.flexibleNumeric (Scope.singleAt position name columns hasRowid aliased) { current } = false := by

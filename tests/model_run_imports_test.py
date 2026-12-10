@@ -31,7 +31,7 @@ no theorem."""
 EARLIER_LAW_MODULES = frozenset(MODEL + name for name in (
     "Queries.Evaluation.Comparison", "Queries.Evaluation.ExprFault", "Queries.Evaluation.GroupRow",
     "Queries.Evaluation.QueryWindow", "Queries.Evaluation.Scalar", "Queries.Evaluation.Truth",
-    "Schema.Dispatch.QueryFunctions", "Schema.Dispatch.Subqueries",
+    "Schema.Dispatch.Subqueries",
     "Schema.Dispatch.ViewTableInfo"))
 """The modules that were in the closure with a theorem before slice 2 of ADR 0035: evaluator and
 dispatch definitions with a few lemmas, mostly `simp` lemmas, beside them."""

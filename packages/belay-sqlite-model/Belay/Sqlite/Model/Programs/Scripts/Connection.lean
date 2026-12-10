@@ -63,14 +63,4 @@ theorem Connection.afterError_failed (connection : Connection) (after : ResolveS
   cases snapshot : connection.state.snapshot <;>
     simp [Connection.afterError, Connection.afterWrite, snapshot, other]
 
-/-- For every connection, database and counts: when the database has the catalog of the database of
-the connection, the connection after the write ({name}`Connection.afterWrite`) has the
-resolution state of the connection. So a write that changes rows and counters keeps the state in
-which the next statements resolve. For example, {lean}`Database.setRows` keeps the catalog. Proof
-sketch: the write changes neither the catalog, nor the snapshot, nor the settings. -/
-theorem Connection.resolveState_afterWrite (connection : Connection) {database : Database}
-    (counts : Counts) (catalog : database.catalog = connection.state.database.catalog) :
-    (connection.afterWrite database counts).resolveState = connection.resolveState := by
-  simp [Connection.resolveState, Connection.afterWrite, catalog]
-
 end Belay.Sqlite.Model

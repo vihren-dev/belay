@@ -1,7 +1,6 @@
 import Belay.Sqlite.Model.Schema.Rows.KeysUniqueAddColumn
 import Belay.Sqlite.Model.Schema.Columns.AddColumn
 import Belay.Sqlite.Model.Schema.Columns.ReadDefaultLaws
-import Belay.Sqlite.Model.Values.Scalar.ReadDefaultLaws
 import Belay.Sqlite.Model.Schema.Rows.TableAtomFrames
 
 set_option doc.verso true

@@ -99,29 +99,4 @@ theorem StatementExecution.ofAlternatives_continues {index : Nat} {parameters : 
       subst same
       rfl
 
-/-- For every execution, each execution that it stands for ({name}`StatementExecution.expand`) has
-its next connection. Proof sketch: split on the output; a result keeps the connection. -/
-theorem StatementExecution.expand_next (execution : StatementExecution) :
-    ∀ other ∈ execution.expand, other.next = execution.next := by
-  unfold StatementExecution.expand
-  split <;> simp_all
-
-/-- For every execution with the output {name}`Output.oneOf` of the results and every ranked
-result: some execution that it stands for ({name}`StatementExecution.expand`) has the output
-{name}`Output.rows` of the result exactly when the result is one of the results. A result outside
-the list occurs in no execution that it stands for. Proof sketch: the executions are the results,
-one for each. -/
-theorem StatementExecution.mem_expand_rows {execution : StatementExecution}
-    {results : List (Bags.Ranked (List Value))} (output : execution.output = .oneOf results)
-    (rows : Bags.Ranked (List Value)) :
-    (∃ other ∈ execution.expand, other.output = .rows rows) ↔ rows ∈ results := by
-  unfold StatementExecution.expand
-  simp only [output, List.mem_map]
-  constructor
-  · rintro ⟨_, ⟨found, member, rfl⟩, same⟩
-    cases same
-    exact member
-  · intro member
-    exact ⟨_, ⟨rows, member, rfl⟩, rfl⟩
-
 end Belay.Sqlite.Model

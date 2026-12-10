@@ -188,8 +188,4 @@ def EvalContext.Certain (context : EvalContext) : Prop :=
 theorem EvalContext.plain_quiet (clock : Int) : (EvalContext.plain clock).Quiet :=
   fun _ _ => rfl
 
-/-- Every plain context has certain runs. Both flags of its empty run are true by definition. -/
-theorem EvalContext.plain_certain (clock : Int) : (EvalContext.plain clock).Certain :=
-  fun _ _ => ⟨rfl, rfl⟩
-
 end Belay.Sqlite.Model.Resolved

@@ -17,10 +17,11 @@ ROOT = Path(__file__).resolve().parents[1]
 pytestmark = [pytest.mark.integration, pytest.mark.environment, pytest.mark.requires_nix]
 PACKAGES: dict[str, str] = {"verifier-conformance": "verifierConformance", "public-doc-tools": "docTools"}
 """The Lean package folders under packages/ that `sources.nix` selects one by one, to their attributes."""
-COMPONENTS: set[str] = {"model", "surface", "text", "parser", "rootPackage", *PACKAGES.values()}
+COMPONENTS: set[str] = {"model", "surface", "text", "parser", "rootPackage", "modelExamples", *PACKAGES.values()}
 DYNAMIC: dict[str, set[str]] = {
     "packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Catalog/Database.lean": {"model"},
     "packages/belay-sqlite-model/Belay/Sqlite/Model/Frontend/Codecs/Codec.lean": {"model"},
+    "tests/model/Programs/Clock/ClockExamples.lean": {"modelExamples"},
     "packages/belay/Belay.lean": {"surface"}, "packages/belay/lakefile.lean": {"surface"},
     "packages/belay-sqlite-text/Belay/Sqlite/Frontend/Grammar/Parse.lean": {"text"},
     "packages/belay-sqlite-text/lakefile.lean": {"text"},
@@ -38,6 +39,7 @@ DYNAMIC: dict[str, set[str]] = {
 FIXED: dict[str, set[str]] = {
     **{f"packages/belay-sqlite-model/{name}": {"model"}
        for name in ("lakefile.toml", "lake-manifest.json", "lean-toolchain")},
+    **{f"tests/model/{name}": {"modelExamples"} for name in ("lakefile.toml", "lake-manifest.json", "lean-toolchain")},
     **{f"packages/belay/{name}": {"surface"} for name in ("lake-manifest.json", "lean-toolchain")},
     **{f"packages/belay-sqlite-text/{name}": {"text"} for name in ("lake-manifest.json", "lean-toolchain", "c/parser_shim.c")},
     **{f"parser/{name}": {"parser"} for name in (
@@ -47,7 +49,7 @@ FIXED: dict[str, set[str]] = {
     **{f"packages/{folder}/{name}": {attribute} for folder, attribute in PACKAGES.items()
        for name in ("lakefile.toml", "lake-manifest.json", "lean-toolchain")},
 }
-PARENTS: tuple[str, ...] = (".", "parser", "belay/sqlite", "tests", "tools",
+PARENTS: tuple[str, ...] = (".", "parser", "belay/sqlite", "tests", "tests/model", "tools",
            "conformance", "packages/belay-sqlite-model", "packages/belay-sqlite-model/Belay/Sqlite/Model",
            "packages/belay", "packages/belay-sqlite-text", "packages/belay-sqlite-text/Belay/Sqlite",
            *(f"packages/{folder}" for folder in PACKAGES),

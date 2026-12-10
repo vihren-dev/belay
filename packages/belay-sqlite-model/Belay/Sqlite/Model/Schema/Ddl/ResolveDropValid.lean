@@ -157,20 +157,4 @@ theorem resolveDropView_valid (limits : Limits) (catalog after : Catalog) (name 
        exact valid.drop (Catalog.DropClosed.single valid atPosition (by simp [entry])))
     | cases ok
 
-/-- Every DROP VIEW resolution to removed positions from a valid catalog keeps
-all table dependencies closed. Proof sketch: a found view is not a physical
-table; an absent view with IF EXISTS removes nothing. -/
-theorem resolveDropView_closed (limits : Limits) (catalog after : Catalog) (name : Identifier)
-    (ifExists : Bool) (positions : List Nat) (valid : catalog.Valid limits)
-    (ok : resolveDropView catalog name ifExists = .ok (.drop positions, after)) : catalog.DropClosed positions := by
-  unfold resolveDropView at ok
-  simp only [prepareError] at ok
-  repeat' split at ok
-  all_goals first
-    | (cases ok; exact Catalog.DropClosed.nil catalog)
-    | (cases ok
-       obtain ⟨object, atPosition, entry⟩ := Catalog.findView_some (by assumption)
-       exact Catalog.DropClosed.single valid atPosition (by simp [entry]))
-    | cases ok
-
 end Belay.Sqlite.Model

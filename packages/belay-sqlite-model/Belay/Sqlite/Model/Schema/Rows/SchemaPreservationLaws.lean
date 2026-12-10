@@ -13,17 +13,6 @@ order; a position beyond a row's width selects {name}`Option.none`. -/
 def Table.projectPositions (table : Table) (positions : List Nat) : List (Int × List (Option Value)) :=
   table.rows.map fun row => (row.rowid, positions.map (row.values[·]?))
 
-/-- For every before/after table satisfying {name}`TableExtends`, the keys, the
-rowid alias and the prefix of new columns with the old length are unchanged. No
-validity or row premise is required. Use this for retained types, defaults,
-nullability and keys. The proof unfolds the column append witness. -/
-theorem TableExtends.declarations (extension : TableExtends before after) :
-    after.shape.columns.take before.shape.columns.length = before.shape.columns ∧
-    after.shape.primaryKey = before.shape.primaryKey ∧ after.shape.uniqueKeys = before.shape.uniqueKeys ∧
-    after.shape.rowidAlias = before.shape.rowidAlias := by
-  obtain ⟨columns, rfl⟩ := extension
-  simp [Table.appendColumns]
-
 /-- For every before/after table and position list, assume {name}`TableExtends`,
 one old cell per original column in every old row, and every position below the
 old width. Then the position projections are equal, including rowids. With no
@@ -62,21 +51,6 @@ theorem TableExtends.keysValid (extension : TableExtends before after)
   intro key member
   rw [extension.projectPositions width (inside key member)]
   exact valid key member
-
-/-- For every before/after table, column name and predicate, assume
-{name}`TableExtends`, correct old row widths, coverage of the name and the
-predicate on the name and its old projection. Then the predicate holds for the
-same name and the new projection. With no old rows, widths are vacuous. Use this
-to retain any fact about this observation. The proof rewrites the projection
-using {name}`TableExtends.project`. -/
-theorem TableExtends.columnInvariant {name : Identifier}
-    {predicate : Identifier → List (Int × List (Option Value)) → Prop} (extension : TableExtends before after)
-    (width : ∀ row ∈ before.rows, row.values.length = before.shape.columns.length)
-    (covered : Covers before [name])
-    (valid : predicate name (before.project [name])) :
-    predicate name (after.project [name]) := by
-  rw [extension.project width covered]
-  exact valid
 
 #print axioms TableExtends.keysValid
 
