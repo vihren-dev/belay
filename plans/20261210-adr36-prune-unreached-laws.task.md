@@ -1,10 +1,7 @@
 # ADR 0036 Pre-Phase-3a: Prune Strictly Unreferenced Model Laws (D6.3)
 
 Date: 2026-12-10.
-Status: IN PROGRESS.
-
-Full end-of-task verification is pending on the revised tree after the review fixes.
-The pending checks are `just test-full`, `just verdict`, `just test-nix` and `just test-scheduled-checks`.
+Status: DONE.
 Governing specification: [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md) (D6.3, Stage 2b, and Owner Decision 15 of 2026-12-10).
 
 ## What must be true when this task is done

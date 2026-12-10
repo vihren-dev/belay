@@ -1,7 +1,7 @@
 # Status: ADR 0036 Pre-Phase-3a — Prune Strictly Unreferenced Model Laws
 
 Date: 2026-12-10.
-State: IN PROGRESS.
+State: DONE.
 Task file: [20261210-adr36-prune-unreached-laws.task.md](20261210-adr36-prune-unreached-laws.task.md).
 Governing ADR: [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md) (D6.3).
 Base branch: `adr-0036-slice-2` (`e7014711`, stacked on PR #551 `d25e8064` / PR #540 `15600bb4`).
@@ -50,16 +50,13 @@ declaration in `Queries.Preparation.ScopeLaws`, so that module was removed.
 
 ## Verification
 
-Full end-of-task verification is pending on the revised tree after the review fixes.
-The pending checks are `just test-full`, `just verdict`, `just test-nix` and `just test-scheduled-checks`.
+All required end-of-task checks passed on the final revised tree (`6ad0fa31`, which passed Codex re-review `20261210T114230Z-6ad0fa31` with `No findings.`, `must=0, should=0`):
 
-After review, all four Nix targets built: `publicDocumentation`,
-`declarationFingerprints`, `unreachedModelLaws` and `modelExamplesPackage`.
-
-At `1043f4db`, all 26 suites in Nix `testReports` passed, including the nine surface suites
-and the model examples. The seven requested Nix targets built successfully. The locked verdict reported
-5,824 agreements, 2,102 unsupported predictions and zero disagreements across
-61 numbered corpora and the synthetic workload. All 56 scheduled checks passed.
+- `just test-full` (in `nix develop path:./nix`): `603` source checks + `publicDocumentation` (`7,259`/`7,259` checked, `0` gaps) + all `26` suites in Nix `testReports` passed (`1,588` tests, `0` failures/errors/skipped).
+- `nix-build integrity/judge.nix -A verdict`: passed (`0` `DISAGREE` across all 61 numbered corpora + `synthetic-workload`).
+- `just test-nix`: all `103` host Nix checks passed.
+- `just test-scheduled-checks`: all `56` scheduled corpus-writer checks passed (`/nix/store/nxj6r2wpg09ik0777a6pxbk8vmn2p88x-belay-scheduled-check-reports`).
+- Nix `declarationFingerprints` (`14,747` rows, digest `0de7c4525252365bca22cc87a8d39f2675cc0888d7ad970a800f48647015a861`), `unreachedModelLaws` (`3,111` total / `1,956` reached / `1,155` unreached), and `modelExamplesPackage` all built cleanly.
 
 The host Nix source-identity fixture now includes the model examples package,
 its configuration and a representative Lean module. The previous fixture failed
