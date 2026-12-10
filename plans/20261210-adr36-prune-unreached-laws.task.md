@@ -6,12 +6,12 @@ Governing specification: [ADR 0036](../docs/adr/adr-0036-concept-modules-and-enc
 
 ## What must be true when this task is done
 
-1. **All strictly unreferenced model theorems deleted cleanly (local pre-deletion estimate: `552` theorems across `200` modules — `48` whole files and `152` partial files — `6,671` theorem code lines before whole-file header savings, computed by intersecting Nix `unreachedModelLaws` + `theoremDependencies` with non-model consumer text mentions).**
+1. **All strictly unreferenced model theorems deleted cleanly.** The filter that protects suffix and specific leaf-name references in documentation, tactics and tests reduced the superseded local estimate of 552 candidates (200 modules, 48 whole files) to 326 candidates (125 modules, 23 whole files).
    - Every authored theorem in `packages/belay-sqlite-model/` that is:
      - reported as unreached by `unreachedModelLaws` (not reached from compiled `belay`, `belay-sqlite-text`, `verifier-conformance`, `modelExamplesPackage`, non-theorem model definitions/`Type`-valued instances, or global/scoped model attributes/instances), AND
      - NOT mentioned by name (nor transitively required by any theorem mentioned by name) in `packages/belay`, `packages/belay-sqlite-text`, `packages/verifier-conformance`, `tests/`, `conformance/`, `examples/`, `docs/`, `skills/`, or `README.md`
      is removed cleanly from `packages/belay-sqlite-model/` unless retained for a capability-baseline reason below.
-   - Any model module whose authored declarations are 100% in the deletion set (estimated `48` whole files) is deleted as a whole file, with its imports removed from `Belay/Sqlite/Model.lean` (or any other importing model module) and any dead references in Verso docstrings (`{name}`) updated so `publicDocumentation` and `--wfail` builds remain clean.
+   - Any model module whose authored declarations are 100% in the deletion set is deleted as a whole file, with its imports removed from `Belay/Sqlite/Model.lean` (or any other importing model module) and any dead references in Verso docstrings (`{name}`) updated so `publicDocumentation` and `--wfail` builds remain clean.
    - `packages/belay-sqlite-model/lakefile.toml` `globs` is re-synced via `python3 -m tools.sync_model_lakefile`.
    - Obsolete edges in `tests/concept_dag_ratchet.json` referencing deleted modules are pruned.
 

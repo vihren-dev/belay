@@ -10,7 +10,7 @@ Pre-deletion Nix `unreachedModelLaws`: `3,244` total model theorems, `1,958` rea
 
 ## Relevant files
 
-- Target modules: `packages/belay-sqlite-model/Belay/Sqlite/Model/**/*.lean` (local pre-deletion estimate: `48` whole files + `152` partial files; `552` strictly unreferenced theorems, `6,671` theorem code lines)
+- Target modules: `packages/belay-sqlite-model/Belay/Sqlite/Model/**/*.lean`
 - Specification & manifests: `docs/adr/adr-0036-concept-modules-and-encapsulation.md` (Owner Decision 15), `packages/belay-sqlite-model/lakefile.toml`, `packages/belay-sqlite-model/Belay/Sqlite/Model.lean`, `tests/concept_dag_ratchet.json`
 - Documentation: `docs/development/lean-simplification-goal.md`
 
@@ -20,31 +20,40 @@ Pre-deletion Nix `unreachedModelLaws`: `3,244` total model theorems, `1,958` rea
 
 ## Pruning result at parent `b500e13c`
 
-The refined list contains 326 candidates in 125 modules.
-The change deletes 146 theorems, removes 10 whole modules and removes
-theorems from 63 surviving modules. The root imports the surviving dependencies of the deleted modules.
+The filter that protects suffix and specific leaf-name references in documentation, tactics and tests reduced the superseded local estimate of 552 candidates (200 modules, 48 whole files) to 326 candidates (125 modules, 23 whole files).
+The change deletes 133 theorems, removes 9 whole modules and removes
+theorems from 56 surviving modules. The root imports the surviving dependencies of the deleted modules.
 All concept directories remain. The deletion removes the directory edge from
 `Resolution` to `Schema.Triggers` from the cycle ratchet.
 
+scc 3.7.0 counted 119,472 Lean code lines across packages and tests, down from
+121,077. All 1,605 lines saved came from packages.
+
 ## Phase 3a starting baseline
 
-Nix `declarationFingerprints` produced 14,735 rows. Its raw `digest.sha256` is
-`452564bab4663238e0fdde5ce835614f409b284664f60018e824cc740d47c502`.
-The 146-row decrease matches the number of deleted theorems.
+Nix `declarationFingerprints` produced 14,747 rows. Its raw `digest.sha256` is
+`0de7c4525252365bca22cc87a8d39f2675cc0888d7ad970a800f48647015a861`.
+The 134-row decrease accounts for 133 theorems and one predicate.
 
-Nix `publicDocumentation` reported `complete = true`. All 7,247 authored
+Nix `publicDocumentation` reported `complete = true`. All 7,259 authored
 entries have checked documentation, with zero ordinary, missing or unclassified
 entries.
 
-The Nix reachability report counts 3,098 model theorems, 1,956 reached and
-1,142 unreached. It counts 401 named only in tests or documentation and
-41,337 total theorem code lines, including 14,051 unreached lines.
-Two surviving laws entered the unreached set, `Connection.afterError_database`
-and `sqlStatesFrom_head`. Both are outside the deletion list.
+The Nix reachability report counts 3,111 model theorems, 1,956 reached and
+1,155 unreached. It counts 401 named only in tests or documentation and
+41,628 total theorem code lines, including 14,342 unreached lines.
+Of the 326 candidates, 195 were retained and 131 were deleted. The pruning also
+left `Connection.afterError_database` and `sqlStatesFrom_head` without consumers.
+Only a historical reachability list named them outside the plans and review records.
+Both were deleted. The unused predicate `NameResolution.single` was the last
+declaration in `Queries.Preparation.ScopeLaws`, so that module was removed.
 
 ## Verification
 
-All 26 suites in Nix `testReports` passed, including the nine surface suites
+After review, all four Nix targets built: `publicDocumentation`,
+`declarationFingerprints`, `unreachedModelLaws` and `modelExamplesPackage`.
+
+At `1043f4db`, all 26 suites in Nix `testReports` passed, including the nine surface suites
 and the model examples. The seven requested Nix targets built successfully. The locked verdict reported
 5,824 agreements, 2,102 unsupported predictions and zero disagreements across
 61 numbered corpora and the synthetic workload. All 56 scheduled checks passed.
@@ -58,12 +67,15 @@ The model import check now removes the exception for
 `Schema.Dispatch.QueryFunctions`. The module has no remaining theorem.
 The model suite passed all 90 tests with the stricter import check.
 
-## The 180 candidates kept under owner decision 15
+## The 195 candidates kept under owner decision 15
 
 The bag and expression operator laws cover public operations.
 The execution and preservation laws cover clock assignments, rollback, schema
 changes, row-local atoms and projected keys. The pragma laws connect SQLite's
-check results to database validity. These contracts retain their proof dependencies.
+check results to database validity. These contracts retain their proof dependencies. ADR 0030 protects the CREATE INDEX
+error rules. ADR 0019 protects unique catalog names across statements and scripts,
+including the supporting catalog steps. The INSERT resolution theorem connects
+`RowWidth` to each resolved row.
 
 Two candidates are structure fields, `Resolved.LinkedRoot.plain` and
 `CatalogTable.DropsCleanly.generated`. Other entries have source consumers that
@@ -110,11 +122,18 @@ retained candidate and uses names relative to `Belay.Sqlite.Model`.
 | Schema.Columns.PreservationLaws | `TableExtends.trans`, `DatabaseExtends.trans` |
 | Schema.Columns.TableExtensionLaws | `TableExtends.rowids`, `TableExtends.oldValues` |
 | Schema.Ddl.ColumnDropSpec | `CatalogTable.DropsCleanly.generated` |
+| Schema.Ddl.DefinitionSpec | `resolveCreateIndex_missing`, `resolveCreateIndex_used` |
 | Schema.Ddl.DropColumnAdmittedLaws | `Database.RowidsDistinct.dropColumn`, `Database.RowidsInRange.dropColumn`, `Database.RowsWide.dropColumn`, `Database.RowsStored.dropColumn`, `Database.RowsAliased.dropColumn`, `Database.NotNull.dropColumn` |
+| Schema.Ddl.DropColumnOutcome | `DropOutcome.step` |
 | Schema.Ddl.DropColumnValidLaws | `Database.TypesFit.dropColumn`, `Database.ChecksHold.dropColumn` |
 | Schema.Ddl.DropPositionLaws | `Database.drop_rows` |
+| Schema.Ddl.DropSpec | `resolveDropTable_step`, `resolveDropIndex_step`, `resolveDropView_step` |
+| Schema.Ddl.NamesSpec | `resolveAddColumn_step`, `resolveStatement_namesUnique` |
 | Schema.Ddl.OutlineDatabaseLaws | `Database.RowidsDistinct.of_outline`, `Database.RowidsInRange.of_outline`, `Database.RowsWide.of_outline`, `Database.RowsStored.of_outline`, `Database.RowsAliased.of_outline` |
+| Schema.Ddl.RenameSpec | `RenameOutcome.step` |
 | Schema.Ddl.StatementDropColumn | `step_dropColumn_of_runs` |
+| Schema.Ddl.ViewDefinitionSpec | `resolveCreateView_step` |
+| Schema.Dispatch.NamesSpecScript | `resolve_namesUnique` |
 | Schema.Rows.CheckFailures | `CheckFailure.text_ne_ok` |
 | Schema.Rows.ConstraintMessages | `Catalog.candidates_ne_nil` |
 | Schema.Rows.FailingConstraintLaws | `SourceFailure.toError_not_constraint`, `failingConstraints_ne_nil` |
@@ -132,4 +151,6 @@ retained candidate and uses names relative to `Belay.Sqlite.Model`.
 | Schema.Rows.TableFailure | `LiteralData.tableFailuresWith_eq_nil_iff_ordered`, `LiteralData.failingKeys_eq_nil_iff`, `LiteralData.tableFailuresWith_eq_nil_iff`, `LiteralData.firstFailureWith_isSome`, `LiteralData.firstFailure_eq_none_iff`, `LiteralData.firstFailure_isSome`, `LiteralData.rowFailure_eq_none` |
 | Schema.Rows.UpdateFailure | `Catalog.rowCandidates_ne_nil`, `Catalog.updateReport_ne_nil` |
 | Schema.Rows.WriteFailure | `LiteralData.insertFailure_isSome`, `LiteralData.checkedRow_failure`, `LiteralData.upsertRowFailure_isSome`, `LiteralData.upsertSteps_error` |
+| Schema.Triggers.TriggerDefinitionSpec | `resolveCreateTrigger_step`, `resolveDropTrigger_step` |
+| Schema.Writes.RowSpec | `fullCells_rowWidth`, `resolveInsert_rowWidth` |
 | Tooling.Counterexamples.ForeignKeyCheckContinues | `filterMap_length_le_one`, `Database.foreignKeyCheckRows_isSome` |

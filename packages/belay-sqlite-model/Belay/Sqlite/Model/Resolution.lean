@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Schema.Dispatch.NamesSpecScript
 import Belay.Sqlite.Model.Queries.Preparation.RestrictionRegistry
 import Belay.Sqlite.Model.Schema.Writes.RowSpec
 import Belay.Sqlite.Model.Schema.Ddl.PrepareSpec

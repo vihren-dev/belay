@@ -179,19 +179,23 @@ tracked Lean files in the fixed scope.
 
 | Scope | Before | After | Code lines removed |
 | --- | ---: | ---: | ---: |
-| Packages | 88,264 | 86,364 | 1,900 |
+| Packages | 88,264 | 86,659 | 1,605 |
 | Tests | 32,813 | 32,813 | 0 |
-| Packages and tests | 121,077 | 119,177 | 1,900 |
+| Packages and tests | 121,077 | 119,472 | 1,605 |
 | Other maintained Lean | 864 | 864 | 0 |
-| All maintained Lean | 121,941 | 120,041 | 1,900 |
+| All maintained Lean | 121,941 | 120,336 | 1,605 |
 
-All 1,900 lines count toward the goal. The change removes proofs and their unused module headers and imports. It transfers no code. The [pruning
+All 1,605 lines count toward the goal. The change removes proofs and their unused module headers and imports. It transfers no code. The [pruning
 record](../../plans/20261210-adr36-prune-unreached-laws.status.md) lists the
 candidates kept for proof contracts, source references and their dependencies.
 
-The Nix reachability audit counts 3,098 model theorems and 41,337 theorem
-code lines. It reaches 1,956 theorems. The remaining 1,142 theorems account
-for 14,051 code lines. Of those theorems, the audit finds 401 named only in
+The change removes 133 theorems and one predicate. Nix `declarationFingerprints`
+contains 14,747 declarations. The raw `digest.sha256` is
+`0de7c4525252365bca22cc87a8d39f2675cc0888d7ad970a800f48647015a861`.
+
+The Nix reachability audit counts 3,111 model theorems and 41,628 theorem
+code lines. It reaches 1,956 theorems. The remaining 1,155 theorems account
+for 14,342 code lines. Of those theorems, the audit finds 401 named only in
 tests or documentation. The locked verdict reports 5,824 agreements, 2,102
 unsupported predictions and zero disagreements across all 62 corpora.
 
