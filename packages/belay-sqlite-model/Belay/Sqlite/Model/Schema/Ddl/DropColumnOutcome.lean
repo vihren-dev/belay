@@ -57,6 +57,14 @@ theorem resolveDropColumn_outcome (context : ResolveContext) (catalog after : Ca
     | (cases ok; exact .inl ⟨rfl, _, rfl⟩)
     | (cases ok)
 
+/-- For every outcome of DROP COLUMN: the catalog change is one step. Proof sketch: a prepare error keeps the
+catalog; a drop has unique names, because its catalog is supported ({name}`Catalog.supported_iff`). -/
+theorem DropOutcome.step {limits : Limits} {catalog after : Catalog} {statement : Resolved.Statement}
+    (outcome : DropOutcome limits catalog after statement) : CatalogStep catalog after := by
+  rcases outcome with ⟨rfl, _⟩ | ⟨_, _, _, _, _, supported⟩
+  · exact .same
+  · exact .rewrite after ((Catalog.supported_iff limits after).mp supported).1
+
 /-- For every outcome of DROP COLUMN: the catalog after it is the catalog change of its statement, which is not
 transaction control. Proof sketch: a prepare error and a drop each define it. -/
 theorem DropOutcome.applyCatalog {limits : Limits} {catalog after : Catalog} {statement : Resolved.Statement}

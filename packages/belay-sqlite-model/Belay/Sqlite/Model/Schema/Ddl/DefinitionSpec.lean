@@ -3,8 +3,8 @@ import Belay.Sqlite.Model.Schema.Ddl.CatalogSpec
 
 set_option doc.verso true
 
-/-! The prepare-error rule for ADD COLUMN and CREATE INDEX, and the transaction rule.
-See {lit}`PrepareSpec.lean` for the prepare-error rule. -/
+/-! CREATE INDEX resolution classifies named prepare errors and gives the error rules for a
+missing table and an index name already in use. -/
 
 namespace Belay.Sqlite.Model
 
@@ -29,5 +29,38 @@ theorem resolveCreateIndex_named (context : ResolveContext) (catalog after : Cat
     | exact absurd rfl (named _)
     | exact ⟨.inr (.inr rfl), rfl⟩
     | (simp_all; done)
+
+/-- For every CREATE INDEX: when no table or view has the folded table name, the resolution is
+{lit}`no such table`, and the catalog is unchanged. -/
+theorem resolveCreateIndex_missing (context : ResolveContext) (catalog : Catalog)
+    (name : Identifier) (unique : Bool) (tableName : Identifier) (terms : List Syntax.OrderTerm)
+    (filter : Option Syntax.Expr)
+    (missing : catalog.findTable tableName = none)
+    (notView : catalog.findView tableName = none) :
+    resolveCreateIndex context catalog name unique tableName terms filter =
+      .ok (.prepareError (.noSuchTable tableName), catalog) := by
+  unfold resolveCreateIndex
+  simp [missing, notView, prepareError]
+
+/-- For every CREATE INDEX on a table that the folded name
+finds, where SQLite reserves neither name: when an object has the folded index name,
+the resolution is a prepare error that names a catalog object. -/
+theorem resolveCreateIndex_used (context : ResolveContext) (catalog : Catalog)
+    (name : Identifier) (unique : Bool) (tableName : Identifier) (terms : List Syntax.OrderTerm)
+    (filter : Option Syntax.Expr)
+    (position : Nat) (table : CatalogTable) (found : catalog.findTable tableName = some (position, table))
+    (tableAllowed : reservedName tableName = false) (nameAllowed : reservedName name = false)
+    (used : (catalog.find name).isSome = true) :
+    ∃ error, (∀ cause, error ≠ .expression cause) ∧
+      resolveCreateIndex context catalog name unique tableName terms filter = .ok (.prepareError error, catalog) := by
+  unfold resolveCreateIndex
+  simp only [found, tableAllowed, nameAllowed, Bool.false_eq_true, ite_false, prepareError]
+  cases hfind : catalog.find name with
+  | none => simp [hfind] at used
+  | some result =>
+    obtain ⟨_, object⟩ := result
+    have live := Catalog.find_not_trigger _ _ _ _ hfind
+    cases object with
+    | mk objectName entry => cases entry <;> simp_all [CatalogObject.isTrigger, CatalogEntry.isTrigger]
 
 end Belay.Sqlite.Model

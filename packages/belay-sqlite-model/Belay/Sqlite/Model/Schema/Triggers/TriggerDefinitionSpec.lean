@@ -10,6 +10,34 @@ of its resolved statement. {lit}`NamesSpec.lean` and {lit}`ResolveStatementFacts
 
 namespace Belay.Sqlite.Model
 
+/-- For every successful resolution of CREATE TRIGGER, the catalog changes by one
+{name}`CatalogStep`: unchanged after a prepare error, the removal of no positions with
+{lit}`IF NOT EXISTS`, else one trigger appended. Proof sketch: split every branch of the
+resolver. -/
+theorem resolveCreateTrigger_step (catalog after : Catalog) (name : Identifier) (ifNotExists : Bool)
+    (trigger : CatalogTrigger) (statement : Resolved.Statement)
+    (ok : resolveCreateTrigger catalog name ifNotExists trigger = .ok (statement, after)) :
+    CatalogStep catalog after := by
+  unfold resolveCreateTrigger at ok
+  simp only [prepareError] at ok
+  repeat' split at ok
+  all_goals first
+    | (cases ok; exact .same)
+    | (cases ok; exact .remove _)
+    | (cases ok; exact .appendTrigger _ rfl)
+    | cases ok
+
+/-- For every successful resolution of DROP TRIGGER, the catalog changes by one
+{name}`CatalogStep`: unchanged after a prepare error, else the removal of its positions.
+Proof sketch: as for CREATE TRIGGER. -/
+theorem resolveDropTrigger_step (catalog after : Catalog) (name : Identifier) (ifExists : Bool)
+    (statement : Resolved.Statement) (ok : resolveDropTrigger catalog name ifExists = .ok (statement, after)) :
+    CatalogStep catalog after := by
+  unfold resolveDropTrigger at ok
+  simp only [prepareError] at ok
+  repeat' split at ok
+  all_goals first | (cases ok; exact .same) | (cases ok; exact .remove _) | cases ok
+
 /-- For every successful resolution of CREATE TRIGGER, the catalog after it is
 {name}`Resolved.Statement.applyCatalog` of the resolved statement, which is not
 transaction control. Proof sketch: every branch returns the input catalog with a prepare
