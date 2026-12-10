@@ -42,9 +42,11 @@ theorem resolveCreateIndex_missing (context : ResolveContext) (catalog : Catalog
   unfold resolveCreateIndex
   simp [missing, notView, prepareError]
 
-/-- For every CREATE INDEX on a table that the folded name
-finds, where SQLite reserves neither name: when an object has the folded index name,
-the resolution is a prepare error that names a catalog object. -/
+/-- Suppose {name}`Catalog.findTable` finds the target table, SQLite reserves neither
+name, and {name}`Catalog.find` finds a non-trigger object with the folded index name.
+Then CREATE INDEX resolves to a prepare error and returns the input catalog unchanged.
+For every expression error cause, the returned error differs from the expression error
+with that cause. -/
 theorem resolveCreateIndex_used (context : ResolveContext) (catalog : Catalog)
     (name : Identifier) (unique : Bool) (tableName : Identifier) (terms : List Syntax.OrderTerm)
     (filter : Option Syntax.Expr)
