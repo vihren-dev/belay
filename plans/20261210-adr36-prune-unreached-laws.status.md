@@ -1,7 +1,7 @@
 # Status: ADR 0036 Pre-Phase-3a — Prune Strictly Unreferenced Model Laws
 
 Date: 2026-12-10.
-State: DONE.
+State: IN PROGRESS.
 Task file: [20261210-adr36-prune-unreached-laws.task.md](20261210-adr36-prune-unreached-laws.task.md).
 Governing ADR: [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md) (D6.3).
 Base branch: `adr-0036-slice-2` (`e7014711`, stacked on PR #551 `d25e8064` / PR #540 `15600bb4`).
@@ -49,6 +49,9 @@ Both were deleted. The unused predicate `NameResolution.single` was the last
 declaration in `Queries.Preparation.ScopeLaws`, so that module was removed.
 
 ## Verification
+
+Full end-of-task verification is pending on the revised tree after the review fixes.
+The pending checks are `just test-full`, `just verdict`, `just test-nix` and `just test-scheduled-checks`.
 
 After review, all four Nix targets built: `publicDocumentation`,
 `declarationFingerprints`, `unreachedModelLaws` and `modelExamplesPackage`.

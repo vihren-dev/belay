@@ -4,14 +4,15 @@ import Belay.Sqlite.Model.Queries.Preparation.ViewDefinitions
 
 set_option doc.verso true
 
-/-! CREATE VIEW preserves the resolver's catalog-step and execution-catalog links.
-Only a fresh name appends a definition; IF NOT EXISTS can remove no positions. -/
+/-! Every successful CREATE VIEW resolution takes one {name}`Belay.Sqlite.Model.CatalogStep`. -/
 
 namespace Belay.Sqlite.Model
 
-/-- Every successful CREATE VIEW resolution gives one catalog step: a prepare error
-keeps the catalog, IF NOT EXISTS can drop nothing, and creation appends at a fresh
-name. Proof sketch: split the parameter, reserved-name and catalog lookup checks. -/
+/-- For every successful CREATE VIEW resolution, one {name}`CatalogStep` relates the
+input catalog to the output catalog.
+
+Proof sketch: a prepare error keeps the catalog. For an existing table or view,
+{lit}`IF NOT EXISTS` removes no positions. Fresh creation appends the view. -/
 theorem resolveCreateView_step (catalog after : Catalog) (name : Identifier) (ifNotExists : Bool)
     (view : CatalogView) (statement : Resolved.Statement)
     (ok : resolveCreateView catalog name ifNotExists view = .ok (statement, after)) :

@@ -11,11 +11,12 @@ statement. -/
 
 namespace Belay.Sqlite.Model
 
-/-- For every successful resolution of DROP TABLE, the catalog changes by one
-{name}`CatalogStep`: unchanged after a prepare error, else the removal of its positions.
-Proof sketch: split every branch of the resolver; a prepare error returns the catalog
-({name}`CatalogStep.same`), and every other branch returns {name}`Catalog.drop` of the
-positions of its statement ({name}`CatalogStep.remove`). -/
+/-- For every successful DROP TABLE resolution, one {name}`CatalogStep` relates the
+input catalog to the output catalog.
+
+Proof sketch: split the resolver branches. A prepare error keeps the catalog by
+{name}`CatalogStep.same`. A resolved drop removes the statement's positions by
+{name}`CatalogStep.remove`. -/
 theorem resolveDropTable_step (catalog after : Catalog) (name : Identifier) (ifExists : Bool)
     (statement : Resolved.Statement) (ok : resolveDropTable catalog name ifExists = .ok (statement, after)) :
     CatalogStep catalog after := by
@@ -24,9 +25,12 @@ theorem resolveDropTable_step (catalog after : Catalog) (name : Identifier) (ifE
   repeat' split at ok
   all_goals first | (cases ok; exact .same) | (cases ok; exact .remove _) | cases ok
 
-/-- For every successful resolution of DROP INDEX, the catalog changes by one
-{name}`CatalogStep`: unchanged after a prepare error, else the removal of its positions.
-Proof sketch: as for DROP TABLE; the restriction branch has no resolution. -/
+/-- For every successful DROP INDEX resolution, one {name}`CatalogStep` relates the
+input catalog to the output catalog.
+
+Proof sketch: split the resolver branches. A prepare error keeps the catalog by
+{name}`CatalogStep.same`. A resolved drop removes the statement's positions by
+{name}`CatalogStep.remove`. The restriction branch cannot resolve successfully. -/
 theorem resolveDropIndex_step (catalog after : Catalog) (name : Identifier) (ifExists : Bool)
     (statement : Resolved.Statement) (ok : resolveDropIndex catalog name ifExists = .ok (statement, after)) :
     CatalogStep catalog after := by
@@ -59,9 +63,12 @@ theorem resolveDropIndex_applyCatalog (catalog after : Catalog) (name : Identifi
   repeat' split at ok
   all_goals first | (cases ok; exact ⟨rfl, rfl⟩) | (cases ok)
 
-/-- Every successful DROP VIEW resolution removes catalog positions or keeps the
-catalog after a prepare error. Proof sketch: split the resolver branches and use
-{name}`CatalogStep.remove` or {name}`CatalogStep.same`. -/
+/-- For every successful DROP VIEW resolution, one {name}`CatalogStep` relates the
+input catalog to the output catalog.
+
+Proof sketch: split the resolver branches. A prepare error keeps the catalog by
+{name}`CatalogStep.same`. A resolved drop removes the statement's positions by
+{name}`CatalogStep.remove`. -/
 theorem resolveDropView_step (catalog after : Catalog) (name : Identifier) (ifExists : Bool)
     (statement : Resolved.Statement) (ok : resolveDropView catalog name ifExists = .ok (statement, after)) :
     CatalogStep catalog after := by
