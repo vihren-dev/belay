@@ -44,21 +44,23 @@ This is a Phase 3a PR: perform mechanical splits and `module` conversion only â€
 
 ## Verification and test suite
 
-- **D4.2 executable-closure reachability check on `Belay.Sqlite.Model.Bags.Exec`:** Verify in a dedicated test (or checked against the Nix-built `theoremDependencies` / compiled environment) that `Belay.Sqlite.Model.Bags.Exec`'s import closure contains zero `*Laws` modules and that 100% of source-written theorems (public and `private`) and `Prop`-valued instances in `Belay.Sqlite.Model.Bags.Exec`'s closure are transitively referenced in the compiled constant graph by non-theorem definitions or `Type`-valued instances of `Belay.Sqlite.Model.Bags.Exec`.
+- **D4.2 executable-closure reachability check on `Belay.Sqlite.Model.Bags.Exec`:** Verify against the cached Nix `theoremDependencies` derivation (combined with `lean --deps-json` import closure and source-declaration / `privateToUserName?` classification â€” never recompiling the model) that `Belay.Sqlite.Model.Bags.Exec`'s import closure contains zero `*Laws` modules and that 100% of source-written theorems (public and `private`) and `Prop`-valued instances in `Belay.Sqlite.Model.Bags.Exec`'s closure are transitively referenced in the compiled constant graph by non-theorem definitions or `Type`-valued instances of `Belay.Sqlite.Model.Bags.Exec`.
 - **`tests/test_model_examples.py`:** Unit tests confirm `Belay.Sqlite.Model` root imports are accepted while leaf `Belay.Sqlite.Model.Bags.*` imports are rejected.
 - **Nix preservation & documentation checks:**
   - `nix-build --no-out-link -E 'let p = import ./build-support {}; in p.declarationPreservation { manifest = ./plans/adr36-phase3a-bags-preservation.json; }'` passes.
   - `nix-build --no-out-link ./build-support -A publicDocumentation` reports `complete = true` with zero gaps.
   - Record the new Nix `declarationFingerprints` raw `digest.sha256` in the status file as the parent digest for Phase 3a PR #2 (`Certificates + Values`).
 - **Full repository regression suite:**
-  - `just test-full` (in `nix develop path:./nix`): all source checks, `publicDocumentation`, and all `26` Nix `testReports` suites pass (including `model_bag_imports_test.py`, `model_bag_axioms_test.py`, `model_run_imports_test.py`, `test_concept_dag.py`, `test_model_package.py`, `test_model_examples.py`, `modelExamples`).
+  - `just test-full`: all source checks, `publicDocumentation`, and all `26` Nix `testReports` suites pass (including `model_bag_imports_test.py`, `model_bag_axioms_test.py`, `model_run_imports_test.py`, `test_concept_dag.py`, `test_model_package.py`, `test_model_examples.py`, `modelExamples`).
   - `nix-build integrity/judge.nix -A verdict`: `0` `DISAGREE` across all 62 corpora.
+  - `just test-nix`: all host Nix checks pass.
+  - `just test-scheduled-checks`: all scheduled corpus-writer checks pass.
 
 ## Key tricky points
 
 - **`tests/model_bag_imports_test.py` with `module` files:** `tests/model_bag_imports_test.py` runs `lean --deps` on every file under `packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/`. Verify that `lean --deps` works on `module` files (including `import all` and `public import`) and that `Bags/Exec.lean` only imports `Bags.*` and `Init`.
 - **`tests/model_bag_axioms_test.py`:** Prints axioms of `AUDITED_THEOREMS` via `import Belay.Sqlite.Model` + `import Belay.Sqlite.Model.Finders`. Every audited `Bags` theorem must remain publicly exported by `Belay.Sqlite.Model.Bags` (and therefore `Belay.Sqlite.Model`) under its exact existing name and namespace.
-- **`ND.instLawfulMonad` and `ND.ext`:** Moving `ND.instLawfulMonad` and `ND.ext` from `Bags/ND.lean` to `Bags/NDLaws.lean` means non-`Bags` proof files that rely on `LawfulMonad ND` (e.g. `Queries.Steps.BlockCertainty`, `Queries.Steps.BlockListing`, `Certificates.Certainty`) must import `Bags.NDLaws` (or a `Bags` law module that imports it).
+- **`ND.instLawfulMonad` and `ND.ext`:** Moving `ND.instLawfulMonad` and `ND.ext` together from `Bags/ND.lean` to `Bags/BagLaws.lean` (per ADR 0036 D4.2) means non-`Bags` proof files that rely on `LawfulMonad ND` or `ND.ext` (e.g. `Queries.Steps.BlockCertainty`, `Queries.Steps.BlockListing`, `Certificates.Certainty`) must import `Bags.BagLaws` (or a `Bags` law module that imports it).
 - **Bare `:= rfl` proofs on hidden bodies:** As pilot P4 showed, inside same-concept `import all` law files, `:= rfl` as a term proof may fail on hidden definitions unless written `:= by rfl` (or `simp`).
 - **`PublicDocInventory`:** Only declarations reachable via `public import` from `Belay.Sqlite.Model` / `Belay.Sqlite.Model.Finders` require Verso docstrings. Every public declaration in `Bags` (including any newly added characterizing lemma) must have a checked Verso docstring (`set_option doc.verso true`).
 - **`build-support/default.nix` line limit:** Currently `192` physical lines (`< 200` limit); PR #1 should not need to touch `build-support/default.nix`.
