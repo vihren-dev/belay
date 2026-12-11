@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Bags.ArrangeGroupsLaws
 import Belay.Sqlite.Model.Bags.TieGroupsApart
 import Belay.Sqlite.Model.Queries.Steps.RecordChoices
 import Belay.Sqlite.Model.Queries.Steps.RankedRun

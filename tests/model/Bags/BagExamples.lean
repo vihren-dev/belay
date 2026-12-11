@@ -1,15 +1,4 @@
-import Belay.Sqlite.Model.Bags.DistinctResults
-import Belay.Sqlite.Model.Bags.RankLists
-import Belay.Sqlite.Model.Bags.WindowResultsLaws
-import Belay.Sqlite.Model.Bags.Canonical
-import Belay.Sqlite.Model.Bags.Permits
-import Belay.Sqlite.Model.Bags.ForallArrange
-import Belay.Sqlite.Model.Bags.ChoiceSamples
-import Belay.Sqlite.Model.Bags.GroupByLaws
-import Belay.Sqlite.Model.Bags.NDOrder
-import Belay.Sqlite.Model.Bags.Traverse
-import Belay.Sqlite.Model.Bags.FilterMap
-import Belay.Sqlite.Model.Bags.WindowLists
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Bags.WindowLists
+import Belay.Sqlite.Model.Bags.WindowListsLaws
 
 set_option doc.verso true
 
@@ -108,7 +108,7 @@ theorem windowLists_same : ∀ (skip : Nat) (keep : Option Nat) (gs cs₁ cs₂ 
     have p₁ := Bag.ofList_eq_iff.mp e₁.1
     have p₂ := Bag.ofList_eq_iff.mp e₂.1
     have rest : r₁.map Bag.ofList = r₂.map Bag.ofList := e₁.2.trans e₂.2.symm
-    simp only [Ranked.windowLists, p₁.length_eq, p₂.length_eq]
+    simp only [Ranked.windowLists_cons, p₁.length_eq, p₂.length_eq]
     simp only [windowCertain] at ht
     split
     · rename_i short

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Shared.Execution.Comparison
-import Belay.Sqlite.Model.Bags.Sample
+import Belay.Sqlite.Model.Bags.Exec
 
 set_option doc.verso true
 set_option exponentiation.threshold 2048
