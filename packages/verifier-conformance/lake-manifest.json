@@ -3,6 +3,13 @@
  "packages":
  [{"type": "path",
    "scope": "",
+   "name": "belaySqliteText",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "../belay-sqlite-text",
+   "configFile": "lakefile.lean"},
+  {"type": "path",
+   "scope": "",
    "name": "belaySqliteModel",
    "manifestFile": "lake-manifest.json",
    "inherited": false,

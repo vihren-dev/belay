@@ -111,10 +111,15 @@ namespace Conformance
 source spelling in statement syntax. Version 4 lacked that spelling. -/
 def caseVersion : Nat := 5
 
-/-- Check one native table: folded-name uniqueness is checked by the caller; here,
-distinct bounded rowids, except in a {lit}`WITHOUT ROWID` table, and one cell per column. -/
+private def adjacentDistinct : List Int → Bool
+  | a :: b :: rest => a != b && adjacentDistinct (b :: rest)
+  | _ => true
+
+set_option doc.verso true in
+/-- Check the width and bounded rowid of each row. For a table with physical rowids,
+sort the rowids and check adjacent pairs for duplicates. An empty table passes. -/
 def checkNativeTable (table : NativeTable) : Except String Unit := do
-  unless table.withoutRowid || (table.rows.map Row.rowid).eraseDups.length == table.rows.length do
+  unless table.withoutRowid || adjacentDistinct ((table.rows.map Row.rowid).mergeSort (· ≤ ·)) do
     throw "duplicate physical rowid"
   for row in table.rows do
     unless LiteralData.boundedInteger row.rowid && row.values.length == table.columns.length do

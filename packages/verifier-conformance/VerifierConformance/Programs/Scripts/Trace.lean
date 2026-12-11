@@ -7,16 +7,10 @@ correspondence. -/
 
 namespace Belay.Sqlite.Model.Conformance
 
-/-- Insert a row in physical order using structural recursion the kernel reduces. -/
-def insertByRowid (row : Row) : List Row → List Row
-  | [] => [row]
-  | head :: rest =>
-    if row.rowid ≤ head.rowid then row :: head :: rest else head :: insertByRowid row rest
-
-/-- Rows in rowid order, so storage order does not affect a comparison.
-ponytail: quadratic sorting suits small fixtures; replace with a kernel-reducible
-merge sort if measured corpus sizes make this a bottleneck. -/
-def sortRows (rows : List Row) : List Row := rows.foldr insertByRowid []
+set_option doc.verso true in
+/-- Sort rows by physical rowid for comparison. An empty table gives {lean}`([] : List Row)`. -/
+def sortRows (rows : List Row) : List Row :=
+  rows.mergeSort (fun a b => decide (a.rowid ≤ b.rowid))
 
 /-- Observe a database: its catalog, and the rows of each object in rowid order. -/
 def observeDatabase (database : Database) : Database :=

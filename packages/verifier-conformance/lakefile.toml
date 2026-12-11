@@ -8,6 +8,10 @@ defaultTargets = ["conformance-runner"]
 name = "belaySqliteModel"
 path = "../belay-sqlite-model"
 
+[[require]]
+name = "belaySqliteText"
+path = "../belay-sqlite-text"
+
 [[lean_lib]]
 name = "VerifierConformance"
 roots = ["VerifierConformance.Programs.Scripts.Trace", "VerifierConformance.Tooling.Conformance.Outputs", "VerifierConformance.Tooling.Conformance.PossibleOutputs", "VerifierConformance.Tooling.Conformance.PossibleOutputsExamples", "VerifierConformance.Tooling.Conformance.Pass", "VerifierConformance.Schema.Columns.Native", "VerifierConformance.Tooling.Conformance.Native", "VerifierConformance.Tooling.Conformance.Case", "VerifierConformance.Programs.Scripts.RunPass", "VerifierConformance.Tooling.Conformance.RunPass", "VerifierConformance.Tooling.Conformance.RunPassLaws", "VerifierConformance.Programs.Clock.Classify", "VerifierConformance.Tooling.Conformance.Classify", "VerifierConformance.Programs.Claims.RunPassExamples", "VerifierConformance.Schema.Writes.RunPassExamples", "VerifierConformance.Tooling.Conformance.RunPassExamples", "VerifierConformance.Programs.Scripts.RunPassExecutionsExamples", "VerifierConformance.Queries.Preparation.RunPassExecutionsExamples", "VerifierConformance.Tooling.Conformance.RunPassExecutionsExamples", "VerifierConformance.Programs.Scripts.Json", "VerifierConformance.Tooling.Conformance.Json", "VerifierConformance.Queries.Preparation.Predict", "VerifierConformance.Tooling.Conformance.Predict", "VerifierConformance.Schema.ForeignKeys.PredictTables", "VerifierConformance.Tooling.Conformance.PredictTables", "VerifierConformance.Tooling.Conformance.ViewObservation", "VerifierConformance.Queries.Preparation.QueryOutputs", "VerifierConformance.Schema.Dispatch.QueryOutputs", "VerifierConformance.Tooling.Conformance.QueryOutputs"]
@@ -15,3 +19,7 @@ roots = ["VerifierConformance.Programs.Scripts.Trace", "VerifierConformance.Tool
 [[lean_exe]]
 name = "conformance-runner"
 root = "ConformanceRunner"
+
+[[lean_exe]]
+name = "belay-check-proto"
+root = "BelayCheckProto"
