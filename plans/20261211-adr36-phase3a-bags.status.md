@@ -15,4 +15,4 @@ Starting Nix `declarationFingerprints` digest (`90041f96`): `0de7c4525252365bca2
 
 ## Progress log
 
-- 2026-12-11: Created Phase 3a PR #1 (`Bags`) task and status files stacked on `adr-0036-prune-unreached-laws` (`90041f96`).
+- 2026-12-11: Created Phase 3a PR #1 (`Bags`) task and status files stacked on `adr-0036-prune-unreached-laws` (`90041f96`) (`3f50ebe6`); resolved all 4 Claude Code review `should` findings (`20261211T122717Z-3f50ebe6`: aligned `ND.ext`/`ND.instLawfulMonad` target to `Bags/BagLaws.lean` per ADR 0036 D4.2, removed `nix develop` wording, added `just test-nix` and `just test-scheduled-checks`, and pinned D4.2 reachability check to cached Nix `theoremDependencies`).
