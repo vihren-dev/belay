@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Steps.GroupCertain
-import Belay.Sqlite.Model.Bags.Choice
+import Belay.Sqlite.Model.Bags.ChoiceLaws
 import Belay.Sqlite.Model.Queries.Steps.KeyedEntries
 
 set_option doc.verso true

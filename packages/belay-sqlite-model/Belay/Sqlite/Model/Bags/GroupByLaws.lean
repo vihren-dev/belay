@@ -1,4 +1,13 @@
-import Belay.Sqlite.Model.Bags.GroupBy
+module
+
+public import Belay.Sqlite.Model.Bags.GroupBy
+import Belay.Sqlite.Model.Bags.BagLaws
+import all Belay.Sqlite.Model.Bags.Bag
+import all Belay.Sqlite.Model.Bags.Distinct
+import all Belay.Sqlite.Model.Bags.DistinctPicks
+import all Belay.Sqlite.Model.Bags.GroupBy
+
+public section
 
 set_option doc.verso true
 
@@ -15,7 +24,17 @@ that its groups are the groups of the bag.
 namespace Belay.Sqlite.Model.Bags
 
 namespace Bag
-variable {α : Type} (same : α → α → Bool) (equivalence : Equivalence fun a b => same a b = true)
+variable {α β : Type} (same : α → α → Bool)
+
+/-- For each equivalence {lit}`same` and list {lit}`l`: the groups of the bag of {lit}`l` are, for
+the first row {lit}`r` of each class of {lit}`l`, the bag of the rows of {lit}`l` in the class of
+{lit}`r`.
+Proof sketch: the quotient lift on {lit}`ofList l` reduces to its list function by definition. -/
+theorem groupBy_ofList (equivalence : Equivalence fun a b => same a b = true) (l : List α) :
+    groupBy same equivalence (ofList l) =
+      ofList ((firstOfEach same l).map fun r => ofList (l.filter (same r))) := by rfl
+
+variable (equivalence : Equivalence fun a b => same a b = true)
 
 /-- For each equivalence {lit}`same`, bag {lit}`b` and bag {lit}`g`: {lit}`g` is a group of {lit}`b`
 if and only if {lit}`g` is the bag of the rows of {lit}`b` in the class of some row {lit}`x` of

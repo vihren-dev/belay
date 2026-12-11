@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Dispatch.ExpressionReadiness
-import Belay.Sqlite.Model.Bags.ForallArrange
+import Belay.Sqlite.Model.Bags.Exec
 import Belay.Sqlite.Model.Queries.Evaluation.PossibleResults
 
 set_option doc.verso true

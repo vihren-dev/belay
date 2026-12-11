@@ -1,6 +1,6 @@
 import VerifierConformance.Tooling.Conformance.Outputs
 import Belay.Sqlite.Model.Programs.Scripts.PossibleOutput
-import Belay.Sqlite.Model.Bags.Permits
+import Belay.Sqlite.Model.Bags.Exec
 
 set_option doc.verso true
 

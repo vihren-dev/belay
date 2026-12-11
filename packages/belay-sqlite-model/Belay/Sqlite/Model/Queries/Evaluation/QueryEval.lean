@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Queries.Evaluation.ExprEval
 import Belay.Sqlite.Model.Queries.Evaluation.Summation
 import Belay.Sqlite.Model.Shared.Execution.Comparison
-import Belay.Sqlite.Model.Bags.Sample
+import Belay.Sqlite.Model.Bags.Exec
 import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificate
 
 set_option doc.verso true

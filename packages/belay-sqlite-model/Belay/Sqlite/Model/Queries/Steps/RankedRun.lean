@@ -1,7 +1,6 @@
 import Belay.Sqlite.Model.Queries.Evaluation.PossibleResults
 import Belay.Sqlite.Model.Queries.Evaluation.QueryRun
-import Belay.Sqlite.Model.Bags.ArrangeGroups
-import Belay.Sqlite.Model.Bags.WindowLists
+import Belay.Sqlite.Model.Bags.Exec
 import Belay.Sqlite.Model.Schema.Dispatch.QueryFunctions
 
 set_option doc.verso true

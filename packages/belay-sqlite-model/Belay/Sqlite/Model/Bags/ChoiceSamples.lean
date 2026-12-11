@@ -1,6 +1,25 @@
-import Belay.Sqlite.Model.Bags.Distinct
-import Belay.Sqlite.Model.Bags.Rank
-import Belay.Sqlite.Model.Bags.Window
+module
+
+public import Belay.Sqlite.Model.Bags.Choice
+public import Belay.Sqlite.Model.Bags.Distinct
+public import Belay.Sqlite.Model.Bags.Rank
+public import Belay.Sqlite.Model.Bags.Slice
+public import Belay.Sqlite.Model.Bags.TieGroups
+public import Belay.Sqlite.Model.Bags.Window
+import Belay.Sqlite.Model.Bags.RankedLaws
+import Belay.Sqlite.Model.Bags.WindowLaws
+import all Belay.Sqlite.Model.Bags.Arrange
+import all Belay.Sqlite.Model.Bags.Bag
+import all Belay.Sqlite.Model.Bags.Choice
+import all Belay.Sqlite.Model.Bags.Distinct
+import all Belay.Sqlite.Model.Bags.ND
+import all Belay.Sqlite.Model.Bags.Rank
+import all Belay.Sqlite.Model.Bags.Ranked
+import all Belay.Sqlite.Model.Bags.Slice
+import all Belay.Sqlite.Model.Bags.TieGroups
+import all Belay.Sqlite.Model.Bags.Window
+
+public section
 
 set_option doc.verso true
 

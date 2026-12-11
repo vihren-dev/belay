@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.CompoundRows
-import Belay.Sqlite.Model.Bags.Distinct
+import Belay.Sqlite.Model.Bags.DistinctLaws
 
 set_option doc.verso true
 
