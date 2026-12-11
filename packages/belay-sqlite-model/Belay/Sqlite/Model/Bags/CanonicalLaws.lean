@@ -1,4 +1,17 @@
+module
+
+public import Belay.Sqlite.Model.Bags.Canonical
+import Belay.Sqlite.Model.Bags.Algebra
+import Belay.Sqlite.Model.Bags.CanonicalGroupLaws
 import Belay.Sqlite.Model.Bags.CanonicalUnique
+import Belay.Sqlite.Model.Bags.RankedLaws
+import all Belay.Sqlite.Model.Bags.Arrange
+import all Belay.Sqlite.Model.Bags.Bag
+import all Belay.Sqlite.Model.Bags.Canonical
+import all Belay.Sqlite.Model.Bags.ND
+import all Belay.Sqlite.Model.Bags.Ranked
+
+public section
 
 set_option doc.verso true
 

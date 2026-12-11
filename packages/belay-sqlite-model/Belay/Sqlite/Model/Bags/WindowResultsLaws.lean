@@ -1,4 +1,20 @@
-import Belay.Sqlite.Model.Bags.WindowResults
+module
+
+public import Belay.Sqlite.Model.Bags.SqliteWindow
+public import Belay.Sqlite.Model.Bags.Window
+public import Belay.Sqlite.Model.Bags.WindowResults
+import Belay.Sqlite.Model.Bags.BagLaws
+import Belay.Sqlite.Model.Bags.SubBagsLaws
+import all Belay.Sqlite.Model.Bags.Bag
+import all Belay.Sqlite.Model.Bags.Choice
+import all Belay.Sqlite.Model.Bags.ND
+import all Belay.Sqlite.Model.Bags.Ranked
+import all Belay.Sqlite.Model.Bags.SqliteWindow
+import all Belay.Sqlite.Model.Bags.SubBags
+import all Belay.Sqlite.Model.Bags.Window
+import all Belay.Sqlite.Model.Bags.WindowResults
+
+public section
 
 set_option doc.verso true
 

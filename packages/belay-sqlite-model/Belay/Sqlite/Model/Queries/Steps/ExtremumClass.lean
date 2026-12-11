@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Evaluation.AggregateValueRules
 import Belay.Sqlite.Model.Queries.Steps.CallCertain
-import Belay.Sqlite.Model.Bags.Choice
+import Belay.Sqlite.Model.Bags.ChoiceLaws
 
 set_option doc.verso true
 

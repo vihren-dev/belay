@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificate
-import Belay.Sqlite.Model.Bags.SubBags
-import Belay.Sqlite.Model.Bags.WindowLists
+import Belay.Sqlite.Model.Bags.SubBagsLaws
+import Belay.Sqlite.Model.Bags.WindowListsLaws
 import Belay.Sqlite.Model.Certificates.FinderProposals
 
 set_option doc.verso true

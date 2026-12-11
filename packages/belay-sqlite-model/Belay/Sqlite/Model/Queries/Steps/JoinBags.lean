@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Select.QueryJoins
-import Belay.Sqlite.Model.Bags.Traverse
+import Belay.Sqlite.Model.Bags.TraverseLaws
 
 set_option doc.verso true
 

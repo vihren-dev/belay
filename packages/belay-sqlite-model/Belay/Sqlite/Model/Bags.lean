@@ -1,39 +1,37 @@
-import Belay.Sqlite.Model.Bags.Algebra
-import Belay.Sqlite.Model.Bags.Arrange
-import Belay.Sqlite.Model.Bags.ArrangeGroups
-import Belay.Sqlite.Model.Bags.Bag
-import Belay.Sqlite.Model.Bags.Canonical
-import Belay.Sqlite.Model.Bags.CanonicalLaws
-import Belay.Sqlite.Model.Bags.CanonicalUnique
-import Belay.Sqlite.Model.Bags.Choice
-import Belay.Sqlite.Model.Bags.ChoiceSamples
-import Belay.Sqlite.Model.Bags.Distinct
-import Belay.Sqlite.Model.Bags.DistinctPicks
-import Belay.Sqlite.Model.Bags.DistinctResults
-import Belay.Sqlite.Model.Bags.Equivalence
-import Belay.Sqlite.Model.Bags.FilterMap
-import Belay.Sqlite.Model.Bags.ForallArrange
-import Belay.Sqlite.Model.Bags.GroupBy
-import Belay.Sqlite.Model.Bags.GroupByLaws
-import Belay.Sqlite.Model.Bags.ND
-import Belay.Sqlite.Model.Bags.NDOrder
-import Belay.Sqlite.Model.Bags.Permits
-import Belay.Sqlite.Model.Bags.Rank
-import Belay.Sqlite.Model.Bags.RankLists
-import Belay.Sqlite.Model.Bags.Ranked
-import Belay.Sqlite.Model.Bags.RankedSample
-import Belay.Sqlite.Model.Bags.Sample
-import Belay.Sqlite.Model.Bags.Slice
-import Belay.Sqlite.Model.Bags.SqliteWindow
-import Belay.Sqlite.Model.Bags.SubBags
-import Belay.Sqlite.Model.Bags.TieGroups
-import Belay.Sqlite.Model.Bags.TieGroupsApart
-import Belay.Sqlite.Model.Bags.Traverse
-import Belay.Sqlite.Model.Bags.Window
-import Belay.Sqlite.Model.Bags.WindowLists
-import Belay.Sqlite.Model.Bags.WindowMap
-import Belay.Sqlite.Model.Bags.WindowResults
-import Belay.Sqlite.Model.Bags.WindowResultsLaws
+module -- shake: keep-all
+
+public import Belay.Sqlite.Model.Bags.Algebra
+public import Belay.Sqlite.Model.Bags.ArrangeGroupsLaws
+public import Belay.Sqlite.Model.Bags.ArrangeLaws
+public import Belay.Sqlite.Model.Bags.BagLaws
+public import Belay.Sqlite.Model.Bags.CanonicalGroupLaws
+public import Belay.Sqlite.Model.Bags.CanonicalLaws
+public import Belay.Sqlite.Model.Bags.CanonicalUnique
+public import Belay.Sqlite.Model.Bags.ChoiceLaws
+public import Belay.Sqlite.Model.Bags.ChoiceSamples
+public import Belay.Sqlite.Model.Bags.DistinctLaws
+public import Belay.Sqlite.Model.Bags.DistinctPicksLaws
+public import Belay.Sqlite.Model.Bags.DistinctResultsLaws
+public import Belay.Sqlite.Model.Bags.EquivalenceLaws
+public import Belay.Sqlite.Model.Bags.Exec
+public import Belay.Sqlite.Model.Bags.FilterMapLaws
+public import Belay.Sqlite.Model.Bags.GroupByLaws
+public import Belay.Sqlite.Model.Bags.NDOrderLaws
+public import Belay.Sqlite.Model.Bags.RankLaws
+public import Belay.Sqlite.Model.Bags.RankListsLaws
+public import Belay.Sqlite.Model.Bags.RankedLaws
+public import Belay.Sqlite.Model.Bags.RankedSample
+public import Belay.Sqlite.Model.Bags.SampleLaws
+public import Belay.Sqlite.Model.Bags.SliceLaws
+public import Belay.Sqlite.Model.Bags.SqliteWindowLaws
+public import Belay.Sqlite.Model.Bags.SubBagsLaws
+public import Belay.Sqlite.Model.Bags.TieGroupsApart
+public import Belay.Sqlite.Model.Bags.TieGroupsLaws
+public import Belay.Sqlite.Model.Bags.TraverseLaws
+public import Belay.Sqlite.Model.Bags.WindowLaws
+public import Belay.Sqlite.Model.Bags.WindowListsLaws
+public import Belay.Sqlite.Model.Bags.WindowMap
+public import Belay.Sqlite.Model.Bags.WindowResultsLaws
 
 /-! The bag module of the model: query results as bags and ranked bags, their algebra, the
 choices of an arrangement and of a window, and the enumerations of these choices. It has no SQLite

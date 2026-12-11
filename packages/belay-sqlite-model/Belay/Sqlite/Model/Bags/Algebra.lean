@@ -1,4 +1,11 @@
-import Belay.Sqlite.Model.Bags.Bag
+module
+
+public import Belay.Sqlite.Model.Bags.Append
+import Belay.Sqlite.Model.Bags.BagLaws
+import all Belay.Sqlite.Model.Bags.Append
+import all Belay.Sqlite.Model.Bags.Bag
+
+public section
 
 set_option doc.verso true
 
@@ -53,21 +60,6 @@ theorem map_append (f : α → β) (b c : Bag α) : (b ++ c).map f = b.map f ++ 
   induction b using induction_on with
   | of_list l => induction c using induction_on with
     | of_list m => simp only [ofList_append, map_ofList, List.map_append]
-
-/-- For all bags {lit}`b` and {lit}`c`: UNION ALL is commutative, {lit}`b ++ c = c ++ b`.
-Proof sketch: on the bags of two lists: {lit}`l ++ m` is a permutation of {lit}`m ++ l`. -/
-theorem append_comm (b c : Bag α) : b ++ c = c ++ b := by
-  induction b using induction_on with
-  | of_list l => induction c using induction_on with
-    | of_list m => exact ofList_eq_iff.mpr List.perm_append_comm
-
-/-- For all bags {lit}`b`, {lit}`c` and {lit}`d`: UNION ALL is associative.
-Proof sketch: on the bags of three lists, the law of lists {name}`List.append_assoc`. -/
-theorem append_assoc (b c d : Bag α) : b ++ c ++ d = b ++ (c ++ d) := by
-  induction b using induction_on with
-  | of_list l => induction c using induction_on with
-    | of_list m => induction d using induction_on with
-      | of_list n => simp only [ofList_append, List.append_assoc]
 
 /-- For each bag {lit}`b`: the empty bag is a unit of UNION ALL on the left.
 Proof sketch: on the bag of a list, by definition. -/

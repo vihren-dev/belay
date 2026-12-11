@@ -1,5 +1,14 @@
-import Belay.Sqlite.Model.Bags.Ranked
-import Belay.Sqlite.Model.Bags.Sample
+module
+
+public import Belay.Sqlite.Model.Bags.Ranked
+public import Belay.Sqlite.Model.Bags.Sample
+import all Belay.Sqlite.Model.Bags.Arrange
+import all Belay.Sqlite.Model.Bags.Bag
+import all Belay.Sqlite.Model.Bags.ND
+import all Belay.Sqlite.Model.Bags.Ranked
+import all Belay.Sqlite.Model.Bags.Sample
+
+public section
 
 set_option doc.verso true
 

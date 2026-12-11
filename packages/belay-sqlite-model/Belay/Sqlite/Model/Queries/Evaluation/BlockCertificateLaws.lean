@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Bags.TieGroupsLaws
 import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificate
 
 set_option doc.verso true

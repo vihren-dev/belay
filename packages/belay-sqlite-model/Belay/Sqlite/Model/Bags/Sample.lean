@@ -1,4 +1,9 @@
-import Belay.Sqlite.Model.Bags.Bag
+module
+
+public import Belay.Sqlite.Model.Bags.Bag
+import all Belay.Sqlite.Model.Bags.Bag
+
+public section
 
 set_option doc.verso true
 
@@ -133,10 +138,6 @@ order that SQLite promises: SQLite can give the rows of the bag in any order. A 
 sample is a claim about the sorted rows. -/
 def sample (o : SortOrder α) : Bag α → List α :=
   Quotient.lift (stableSort o.le) fun _ _ p => o.stableSort_eq_of_perm p
-
-/-- For each sort order {lit}`o` and list {lit}`l`: the sample of the bag of {lit}`l` is the sort of {lit}`l`. -/
-@[simp] theorem sample_ofList (o : SortOrder α) (l : List α) :
-    (ofList l).sample o = stableSort o.le l := rfl
 
 /-- For each sort order {lit}`o` and bag {lit}`b`: the bag of the sample of {lit}`b` is {lit}`b`.
 Proof sketch: the sample of the bag of {lit}`l` is the sort of {lit}`l`, a permutation of {lit}`l`. -/

@@ -1,8 +1,6 @@
 import Belay.Sqlite.Model.Queries.Evaluation.QueryResults
 import Belay.Sqlite.Model.Shared.Execution.RowOrder
-import Belay.Sqlite.Model.Bags.RankLists
-import Belay.Sqlite.Model.Bags.WindowResults
-import Belay.Sqlite.Model.Bags.Canonical
+import Belay.Sqlite.Model.Bags.Exec
 
 set_option doc.verso true
 
