@@ -9,6 +9,8 @@ public section
 
 set_option doc.verso true
 
+/-! Order and certainty laws for nondeterministic computations. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 namespace ND

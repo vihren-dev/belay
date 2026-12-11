@@ -12,6 +12,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for flat-mapping and traversing bags. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 namespace Bag

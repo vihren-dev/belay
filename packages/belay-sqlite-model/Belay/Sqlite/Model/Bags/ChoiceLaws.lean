@@ -15,6 +15,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for taking prefixes, sub-bags, and aggregate choices over bags. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 namespace Bag

@@ -28,3 +28,6 @@ public import Belay.Sqlite.Model.Bags.Traverse
 public import Belay.Sqlite.Model.Bags.Window
 public import Belay.Sqlite.Model.Bags.WindowLists
 public import Belay.Sqlite.Model.Bags.WindowResults
+
+/-! Law-free executable facade for the {lit}`Bags` concept: exports bag, ranked-bag, choice,
+window, and enumeration definitions and executable instances without standalone law modules. -/

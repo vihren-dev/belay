@@ -7,6 +7,9 @@ public section
 
 set_option doc.verso true
 
+/-! Bag append ({lit}`UNION ALL`) and its commutativity and associativity prerequisites used by
+quotient lifts in executable bag definitions. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 namespace Bag

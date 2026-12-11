@@ -12,6 +12,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for ranked bags, bag projections, and ranked arrangements. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 namespace Ranked

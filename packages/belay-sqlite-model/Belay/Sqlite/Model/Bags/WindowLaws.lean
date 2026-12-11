@@ -18,6 +18,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for windowing ranked bags by offset and limit. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 namespace Ranked

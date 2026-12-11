@@ -12,6 +12,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for enumerating distinct-row results of a bag. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 namespace Bag

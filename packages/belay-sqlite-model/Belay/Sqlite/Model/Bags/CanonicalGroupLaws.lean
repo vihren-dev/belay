@@ -13,6 +13,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for canonicalization of tie groups in ranked bags. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 namespace Ranked

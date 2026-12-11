@@ -9,6 +9,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for group-wise arrangements of ranked bags. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 namespace Ranked

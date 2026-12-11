@@ -11,6 +11,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for valid distinct-row picks over bags. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 namespace Bag

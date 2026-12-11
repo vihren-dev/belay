@@ -22,6 +22,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for SQLite LIMIT/OFFSET parameter normalization. -/
+
 namespace Belay.Sqlite.Model.Bags
 variable {α : Type}
 

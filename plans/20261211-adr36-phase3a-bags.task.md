@@ -1,7 +1,7 @@
 # Task: ADR 0036 Phase 3a PR #1 — `Bags` Relocation, Closure Split, and `module` Conversion
 
 Date: 2026-12-11.
-Status: IN PROGRESS.
+Status: DONE.
 Status file: [20261211-adr36-phase3a-bags.status.md](20261211-adr36-phase3a-bags.status.md).
 Governing ADR: [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md) (D2, D3.3, D4, D5, D6.2, Phase 3a PR #1).
 
