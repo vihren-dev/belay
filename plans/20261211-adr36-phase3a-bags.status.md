@@ -1,7 +1,7 @@
 # Status: ADR 0036 Phase 3a PR #1 — `Bags` Relocation, Closure Split, and `module` Conversion
 
 Date: 2026-12-11.
-State: Implementation complete. Regression checks pending.
+State: DONE.
 Task file: [20261211-adr36-phase3a-bags.task.md](20261211-adr36-phase3a-bags.task.md).
 Governing ADR: [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md) (D2, D3.3, D4, D5, D6.2, Phase 3a PR #1).
 Base branch: `adr-0036-prune-unreached-laws` (`90041f96`, PR #553, stacked on PR #552 `e7014711` / PR #551 `d25e8064` / PR #540 `15600bb4`).
@@ -16,6 +16,7 @@ Starting Nix `declarationFingerprints` digest (`90041f96`): `0de7c4525252365bca2
 ## Progress log
 
 - 2026-12-11: Created Phase 3a PR #1 (`Bags`) task and status files stacked on `adr-0036-prune-unreached-laws` (`90041f96`) (`3f50ebe6`); resolved all 4 Claude Code review `should` findings (`20261211T122717Z-3f50ebe6`: aligned `ND.ext`/`ND.instLawfulMonad` target to `Bags/BagLaws.lean` per ADR 0036 D4.2, removed `nix develop` wording, added `just test-nix` and `just test-scheduled-checks`, and pinned D4.2 reachability check to cached Nix `theoremDependencies`).
+- 2026-12-11: Completed `Bags` split, `Bags.Exec` facade, `module` + hidden-body conversion, and full Nix verification (`ed3decf2`). Resolved all 4 Claude Code review `should` findings (`20261211T163336Z-ed3decf2`, `must=0, should=4`): added `/-! ... -/` module docstrings to all 24 newly added `Bags` modules, updated `Ranked.Equations.windowLists_cons`'s Verso docstring with case-by-case plain-words restatement and proof sketch, updated status state, and re-verified Nix `publicDocumentation` and `declarationPreservation` (`/nix/store/gr17rwwp97b025a5fvax2d60p0llm111-belay-declaration-preservation`).
 
 ## Working-copy changes
 

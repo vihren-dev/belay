@@ -18,6 +18,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for observational equivalence of nondeterministic bag computations. -/
+
 namespace Belay.Sqlite.Model.Bags
 variable {α : Type}
 

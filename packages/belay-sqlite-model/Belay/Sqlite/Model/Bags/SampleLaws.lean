@@ -8,6 +8,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for stable sorting, canonical sampling, and sample-based bag equality. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 variable {α : Type}

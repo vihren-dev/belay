@@ -7,6 +7,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for partitioning sorted rows into tie groups. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 namespace Ranked

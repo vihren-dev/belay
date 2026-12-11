@@ -10,6 +10,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for filtering and mapping bags in a single pass. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 namespace Bag

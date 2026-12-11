@@ -19,6 +19,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for enumerating ranked tie-group lists. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 namespace Ranked

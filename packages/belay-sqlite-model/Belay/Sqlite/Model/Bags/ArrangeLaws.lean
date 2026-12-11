@@ -10,6 +10,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for arrangements of unordered bags. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 namespace Bag

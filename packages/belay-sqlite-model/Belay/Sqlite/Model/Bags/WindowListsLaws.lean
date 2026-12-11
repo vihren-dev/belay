@@ -19,6 +19,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws and characterizing equations for list-level windowing over tie groups. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 variable {α : Type}
@@ -63,8 +65,13 @@ private theorem windowLists_cons (skip : Nat) (keep : Option Nat) {c : List α} 
             windowLists 0 (some (n + 1 - min (n + 1) (m - skip))) cs := by
   subst h; rfl
 
-/-- For every offset, limit, and first group, skip the group when it fits in the offset.
-Otherwise keep its suffix up to the limit and apply the remaining limit to the later groups. -/
+/-- For every offset {lit}`skip`, limit {lit}`keep`, first group {lit}`g`, and remaining groups
+{lit}`gs`, {name}`windowLists` unfolds on {lit}`g :: gs` into four cases:
+- if {lit}`g` has length at most {lit}`skip`, skip {lit}`g` and apply {name}`windowLists` to {lit}`gs` with offset {lit}`skip - g.length`;
+- otherwise, if {lit}`keep` is {lit}`none`, drop {lit}`skip` rows from {lit}`g` and keep all later groups {lit}`gs` unchanged;
+- otherwise, if {lit}`keep` is {lit}`some 0`, return the empty list of groups;
+- otherwise, if {lit}`keep` is {lit}`some (n + 1)`, keep {lit}`min (n + 1) (g.length - skip)` rows from {lit}`g.drop skip` and apply {name}`windowLists` with offset {lit}`0` and the remaining limit to {lit}`gs`.
+Proof sketch: by the definition of {name}`windowLists`, by {lit}`rfl` on the visible body. -/
 theorem Equations.windowLists_cons (skip : Nat) (keep : Option Nat) (g : List α) (gs : List (List α)) :
     windowLists skip keep (g :: gs) =
       if g.length ≤ skip then windowLists (skip - g.length) keep gs

@@ -15,6 +15,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for offset-and-limit list slices. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 variable {α : Type}

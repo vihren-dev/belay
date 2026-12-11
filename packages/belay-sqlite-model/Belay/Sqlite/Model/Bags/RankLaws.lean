@@ -17,6 +17,8 @@ public section
 
 set_option doc.verso true
 
+/-! Laws for ranking bags by a sort order. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 namespace Ranked

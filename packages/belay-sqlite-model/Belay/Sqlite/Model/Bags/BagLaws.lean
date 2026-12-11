@@ -10,6 +10,8 @@ public section
 
 set_option doc.verso true
 
+/-! Standalone laws for bags and nondeterministic choices, including extensionality and the lawful monad instance. -/
+
 namespace Belay.Sqlite.Model.Bags
 
 namespace ND
