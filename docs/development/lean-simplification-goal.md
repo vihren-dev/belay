@@ -172,6 +172,50 @@ ADR 0036 slice 2 moves 249 files with 8,542 Lean code lines (scc 3.7.0) to
 `packages/verifier-conformance/`. The transfer leaves the maintained total
 across `packages/` and `tests/` unchanged and earns zero line-reduction credit. The new conformance root adds 19 import lines.
 
+### ADR 0036 before Phase 3a, 2026-12-10
+
+The pruning change starts at `b500e13c`. Both counts use scc 3.7.0 on the
+tracked Lean files in the fixed scope.
+
+| Scope | Before | After | Code lines removed |
+| --- | ---: | ---: | ---: |
+| Packages | 88,264 | 86,659 | 1,605 |
+| Tests | 32,813 | 32,813 | 0 |
+| Packages and tests | 121,077 | 119,472 | 1,605 |
+| Other maintained Lean | 864 | 864 | 0 |
+| All maintained Lean | 121,941 | 120,336 | 1,605 |
+
+All 1,605 lines count toward the goal. The change removes proofs and their unused module headers and imports. It transfers no code. The [pruning
+record](../../plans/20261210-adr36-prune-unreached-laws.status.md) lists the
+candidates kept for proof contracts, source references and their dependencies.
+
+The change removes 133 theorems and one predicate. Nix `declarationFingerprints`
+contains 14,747 declarations. The raw `digest.sha256` is
+`0de7c4525252365bca22cc87a8d39f2675cc0888d7ad970a800f48647015a861`.
+
+The Nix reachability audit counts 3,111 model theorems and 41,628 theorem
+code lines. It reaches 1,956 theorems. The remaining 1,155 theorems account
+for 14,342 code lines. Of those theorems, the audit finds 401 named only in
+tests or documentation. The locked verdict reports 5,824 agreements, 2,102
+unsupported predictions and zero disagreements across all 62 corpora.
+
+The assessment carries forward the last recorded group scores. This pruning
+identified no additional loss. A complete audit against the fixed baseline
+is still needed to award points to the unknown groups.
+
+| Fixed-baseline assessment | Groups |
+| --- | --- |
+| Retained and verified in full | None |
+| Unknown | S01, S02, S05, S11–S17, M01–M06, M09, M11–M13 |
+| Lost in the prior ADR 0035 assessment | S03, S04, S06–S10, M07, M08, M10 |
+
+This gives 0 verified points, 20 unknown groups and 10 previously scored
+as lost. Essential S01 and S02 remain unknown. Essential S03, S04 and S06
+carry their prior losses. The owner decision on S02 and a full reassessment
+after the restored claims in S04, S07, M07 and M08 remain open.
+
+### ADR 0025 and ADR 0026 acceptance evidence
+
 The ADR25/26 count uses the same Nix-pinned scc 3.7.0 executable and the same
 31 byte-identical historical exclusions as the baseline. Its revision, counter
 hash, 1,458 tracked Lean file hashes and totals are retained in

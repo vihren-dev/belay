@@ -74,19 +74,6 @@ theorem Database.tableNamed_createTable {database : Database} {name : Identifier
   rw [Database.tableNamed_of_findTable (by exact moved), Database.table_createTable created definition present]
   rfl
 
-/-- For every database, name, table found by the name and target position other than the table's: after
-{name}`Database.setRows` at the target, the name finds the same table, with the same rows, at the same
-position. In plain words, writing the rows of one table does not disturb a table found by another
-position. Proof sketch: the catalog is unchanged, and {name}`Database.table_setRows_other` keeps the table at
-the other position. -/
-theorem Database.tableNamed_setRows_other {database : Database} {name : Identifier} {position : Nat} {table : Table}
-    (found : database.tableNamed name = some (position, table)) {target : Nat} (rows : List Row)
-    (other : position ≠ target) : (database.setRows target rows).tableNamed name = some (position, table) := by
-  obtain ⟨lookup, present⟩ := Database.tableNamed_some found
-  have moved : (database.setRows target rows).catalog.findTable name = some (position, table.shape) := lookup
-  rw [Database.tableNamed_of_findTable moved, Database.table_setRows_other database rows other, present]
-  rfl
-
 /-- For every database, name, table found by the name and catalog in which the name finds the table's definition at
 the same position: the database with that catalog finds the same table, with the same rows, at the same position.
 In plain words, a rewrite of the catalog that leaves one table's name, position and definition as they are, such as

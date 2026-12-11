@@ -142,33 +142,4 @@ theorem failingConstraints_ne_nil {clock : Int} {counters : Counters} {parameter
          all_goals (try injection failed with failed; try injection failed with failed; try subst failed)
          all_goals simp_all [ExecutionError.isConstraint])
 
-/-- For every clock value, counters, list of values, statement and database such that the statement can
-fire no trigger and checks no foreign key ({name}`Resolved.Statement.writeRules` is none): the
-candidates of {name}`failingConstraints` with the values are empty exactly when every error with
-which {name}`runStatement` with the values fails is not a constraint error ({name}`ExecutionError.isConstraint`). So the model names at
-least one constraint exactly when the statement fails with a constraint error. The formula is
-weaker than the intent: it does not say that SQLite's constraint is among the candidates, which
-only the tests against the native {lit}`sqlite3` shell check. A statement that
-does not fail satisfies the right side. Proof sketch: from left to right by
-{name}`failingConstraints_ne_nil`; from right to left, {name}`failingConstraints` gives no
-candidate for a statement that does not fail with a constraint error. -/
-theorem failingConstraints_eq_nil_iff {clock : Int} {counters : Counters} {parameters : List Value} {statement : Resolved.Statement}
-    {database : Database}
-    (plain : statement.writeRules = none) :
-    (failingConstraints clock counters parameters statement database).candidates = [] ↔
-      ∀ reason reached, (runStatement clock counters parameters statement database).effect = .error (reason, reached) →
-        reason.isConstraint = false := by
-  constructor
-  · intro empty reason reached failed
-    cases constraint : reason.isConstraint with
-    | false => rfl
-    | true => exact absurd empty (failingConstraints_ne_nil plain failed constraint)
-  · intro noConstraint
-    unfold failingConstraints
-    cases effect : (runStatement clock counters parameters statement database).effect with
-    | ok _ => rfl
-    | error pair =>
-      obtain ⟨reason, reached⟩ := pair
-      simp [noConstraint reason reached effect]
-
 end Belay.Sqlite.Model

@@ -67,16 +67,6 @@ theorem Aggregate.eval_allNull (context : EvalContext) (rows : List (List Value)
   · simp [Aggregate.eval, extremum, noValue]
   · simp [Aggregate.eval, groupConcatValue, concat none rows nulls]
 
-/-- Non-NULL count rule: for every context, rows and operand that is not NULL on any row,
-{lit}`count(x)` is {lit}`count(*)`: the number of rows. Proof sketch: the filter of the counted
-rows keeps every row. -/
-theorem Aggregate.eval_count_of_notNull (context : EvalContext) (rows : List (List Value)) (operand : Expr)
-    (present : ∀ row ∈ rows, (operand.eval context row).isNull = false) :
-    (Aggregate.count operand).eval context rows = Aggregate.countRows.eval context rows := by
-  have keep : rows.filter (fun row => !(operand.eval context row).isNull) = rows :=
-    List.filter_eq_self.mpr fun row member => by simp [present row member]
-  simp only [Aggregate.eval, CallChoice.arrange_default, keep]
-
 /-- One step of the extremum fold keeps its invariant: for every comparison that is a total order,
 value that is not NULL, previous best and seen values, if the best is NULL with nothing seen, or a
 seen value that is not NULL and at most every seen value, then after the step the same holds with

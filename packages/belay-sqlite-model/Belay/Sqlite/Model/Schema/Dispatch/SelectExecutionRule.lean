@@ -124,16 +124,6 @@ theorem Connection.SelectReady.clean {connection : Connection} {value : Int}
       (Resolved.BlockCertificate.valid_default
         (connection.queryContextAt value parameters query subqueries) query source.rows))
 
-/-- For each query statement that is ready ({name}`Connection.SelectReady`): the source rows do not
-possibly fail. -/
-theorem Connection.SelectReady.sourceCertain {connection : Connection} {value : Int}
-    {parameters : List Value} {query : Resolved.Query} {subqueries : List Resolved.Query}
-    {source : Resolved.SourceRows} {bound : Resolved.Query}
-    (ready : connection.SelectReady value parameters query subqueries source bound) :
-    source.fault ≠ .may := by
-  rw [ready.clean.1]
-  decide
-
 /-- For each query statement that is ready ({name}`Connection.SelectReady`): the run has no window
 mismatch. -/
 theorem Connection.SelectReady.mismatch {connection : Connection} {value : Int}

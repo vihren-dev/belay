@@ -55,11 +55,12 @@ theorem resolveCreateIndex_step (context : ResolveContext) (catalog after : Cata
         CatalogEntry.isTrigger]))
     | (cases ok)
 
-/-- For every successful resolution of ADD COLUMN, the catalog changes by one
-{name}`CatalogStep`: unchanged after a prepare error, else the table's object gets a
-new entry and keeps its name. Proof sketch: split every branch; the successful branch
-replaces the object that {name}`Catalog.findTable_some` gives at the table's position.
-It holds for either value of {lit}`enforced`, which sets only the refusal field of an ADD COLUMN statement. -/
+/-- For every successful ADD COLUMN resolution, one {name}`CatalogStep` relates the
+input catalog to the output catalog.
+
+Proof sketch: a prepare error keeps the catalog. In the branch that adds the column,
+{name}`Catalog.findTable_some` locates the target table. Replacing the table at
+that position preserves its name and gives the required step. -/
 theorem resolveAddColumn_step (context : ResolveContext) (enforced : Bool) (catalog after : Catalog)
     (tableName : Identifier) (definition : Syntax.ColumnDefinition) (statement : Resolved.Statement)
     (ok : resolveAddColumn context catalog enforced tableName definition = .ok (statement, after)) :
@@ -82,13 +83,14 @@ names, and so does the catalog that an open transaction saved, if there is one. 
 def ResolveState.NamesUnique (state : ResolveState) : Prop :=
   state.catalog.NamesUnique ∧ ∀ saved, state.saved = some saved → saved.NamesUnique
 
-/-- The unique-names rule ({lit}`lang_createtable.html`, R-01232-54838): for every
-context, state and statement, if the state's catalogs have unique folded names
-and the statement resolves, then the next state's catalogs have unique folded names.
-Proof sketch: BEGIN, COMMIT and ROLLBACK only copy catalogs that have unique names, and
-a pragma keeps them ({name}`resolvePragma_cases`); every other statement changes the catalog by one
-{name}`CatalogStep`, or is a prepare error of its foreign keys that keeps the state
-({name}`ResolveState.withWrite_cases`). -/
+/-- Suppose the folded names of tables, views and indexes are jointly unique in the
+current catalog and separately in any saved catalog. Trigger names are excluded.
+If a statement resolves successfully in any context, the same uniqueness holds
+in the resulting current catalog and in any resulting saved catalog.
+
+Proof sketch: transaction control copies or discards catalogs, and pragmas preserve
+their names. For other statements, use {name}`CatalogStep` to preserve uniqueness.
+A foreign-key prepare error keeps the state by {name}`ResolveState.withWrite_cases`. -/
 theorem resolveStatement_namesUnique (context : ResolveContext) (state next : ResolveState)
     (statement : Syntax.Statement) (resolved : Resolved.Statement)
     (unique : state.NamesUnique)

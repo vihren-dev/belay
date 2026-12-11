@@ -78,23 +78,6 @@ theorem Query.uniqueRecords_outputs_plain (context : EvalContext) {query : Query
   simp only [Query.uniqueRecords, single, noDistinct]
   exact records_outputs_plain context plain _
 
-/-- Plain result rule: for every context, query that is no compound and has no {lit}`DISTINCT` and
-no aggregation, rows, result that the model permits ({name}`Query.possibleResults`) and list
-{lit}`L` that the result permits ({name}`Bags.Ranked.arrange`), some sublist of the rows that
-{lit}`WHERE` keeps ({name}`filtered`) has result rows ({name}`Query.rowOutput`) of which {lit}`L`
-is a permutation. This holds for every {lit}`ORDER BY`, {lit}`OFFSET` and {lit}`LIMIT`. Proof
-sketch: {name}`Query.exists_sublist_of_mem_possibleResults` with
-{name}`Query.uniqueRecords_outputs_plain`; a sublist of the mapped rows is the map of a sublist. -/
-theorem Query.exists_rows_of_mem_possibleResults_plain {context : EvalContext} {query : Query}
-    {rows : List (List Value)} {result : Bags.Ranked (List Value)} {L : List (List Value)}
-    (single : query.compound = none) (noDistinct : query.distinct = none) (plain : query.aggregate = false)
-    (member : result ∈ query.possibleResults context rows) (arranged : result.arrange L) :
-    ∃ picked : List (List Value), picked.Sublist (filtered context query rows) ∧ L.Perm (picked.map (query.rowOutput context)) := by
-  obtain ⟨outputs, sublist, perm⟩ := Query.exists_sublist_of_mem_possibleResults member arranged
-  rw [Query.uniqueRecords_outputs_plain context single noDistinct plain] at sublist
-  obtain ⟨picked, pickedSublist, rfl⟩ := List.sublist_map_iff.mp sublist
-  exact ⟨picked, pickedSublist, perm⟩
-
 /-- Plain row rule: for every context, query that is no compound and has no {lit}`DISTINCT` and no
 aggregation, rows, result that the model permits and row of the bag of the rows of the result
 ({name}`Bags.Ranked.toBag`), some source row is in the rows, the {lit}`WHERE` condition, if any, is

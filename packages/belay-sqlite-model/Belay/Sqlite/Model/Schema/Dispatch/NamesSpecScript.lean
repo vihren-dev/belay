@@ -7,9 +7,12 @@ folded names of the catalog unique, by induction with {lit}`resolveStatement_nam
 
 namespace Belay.Sqlite.Model
 
-/-- For every context, starting catalog and script with a successful resolution: if
-the starting catalog has unique folded names, so does the resulting catalog.
-Proof sketch: induction on the script with {name}`resolveStatement_namesUnique`. -/
+/-- For every context and script, suppose the folded names of tables, views and indexes
+are jointly unique in the starting catalog. If the script resolves successfully,
+these names are jointly unique in the resulting catalog. Trigger names are excluded.
+
+Proof sketch: induct on the script and apply {name}`resolveStatement_namesUnique`
+to each statement. -/
 theorem resolve_namesUnique (context : ResolveContext) (catalog after : Catalog)
     (script : List Syntax.Statement) (statements : List Resolved.Statement)
     (unique : catalog.NamesUnique)

@@ -22,14 +22,6 @@ theorem joinMatches_eq (context : EvalContext) (row : List Value) (join : QueryS
     unfold joinMatches at later ⊢
     by_cases matched : join.matches context (row ++ cells) = true <;> simp_all
 
-/-- For every context, join, candidate rows and left row, the left row has no match
-({name}`matchedRows` is empty) exactly when the condition is false for every candidate. Proof sketch:
-the map of a filter is empty exactly when the filter keeps nothing. -/
-theorem matchedRows_eq_nil (context : EvalContext) (join : QuerySource) (candidates : List (List Value))
-    (row : List Value) :
-    matchedRows context join candidates row = [] ↔ ∀ cells ∈ candidates, join.matches context (row ++ cells) = false := by
-  simp [matchedRows, List.filter_eq_nil_iff]
-
 /-- The rows of a left join for one left row: its {name}`matchedRows`, or, without a match, the
 left row followed by one NULL for each of the {lit}`columns` columns of the source. -/
 def paddedRows (context : EvalContext) (join : QuerySource) (columns : Nat) (candidates : List (List Value))

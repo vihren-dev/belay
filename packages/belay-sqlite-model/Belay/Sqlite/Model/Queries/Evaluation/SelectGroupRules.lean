@@ -50,17 +50,6 @@ theorem queryGroups_grouped (context : EvalContext) {query : Query} (grouped : q
     (rows : List (List Value)) : queryGroups context query rows = groups context query.groupBy rows := by
   simp [queryGroups, List.isEmpty_iff, grouped]
 
-/-- Multiplicity rule: for every context, query, rows and row, the groups of the query
-({name}`queryGroups`), one after the other, have the row as often as the rows have it, with or
-without {lit}`GROUP BY`. Proof sketch: without terms the groups are the rows; with terms they are a
-permutation of them ({name}`groups_partition`). -/
-theorem queryGroups_count (context : EvalContext) (query : Query) (rows : List (List Value)) (row : List Value) :
-    (queryGroups context query rows).flatten.count row = rows.count row := by
-  by_cases grouped : query.groupBy = []
-  · simp [queryGroups_ungrouped context grouped]
-  · rw [queryGroups_grouped context grouped]
-    exact (groups_partition context query.groupBy rows).1.count_eq row
-
 /-- Group-member rule: for every context, query with {lit}`GROUP BY` terms, rows and group of the
 query ({name}`queryGroups`), the group has a first row, each later row of the group is the same as
 it under the grouping terms ({name}`sameGroup`), and each row of the group is one of the rows. Proof

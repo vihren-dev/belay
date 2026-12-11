@@ -16,19 +16,6 @@ def compoundFoldMeaning {β : Type} (cols : List Collation) (read : β → Bag (
   | (op, term) :: rest, left =>
     op.meaning cols left (read term) >>= compoundFoldMeaning cols read rest
 
-/-- For any terms, starting rows and choices, the rows from {name}`combinedRows` are independent
-of both the accumulated Boolean and its test. Proof sketch: each step updates the same rows,
-then apply induction with the new flags. -/
-theorem combinedRows_rows_eq {β : Type} (cols : List Collation) (read : β → List (List Value))
-    (test test' : (op : CompoundOperator) → List (List Value) → List (List Value) →
-      OperatorChoice op → Bool) (terms : List (CompoundOperator × β))
-    (choices : CompoundChoices (compoundOperators terms)) (left : List (List Value))
-    (ok ok' : Bool) : (combinedRows cols read test terms choices (left, ok)).1 =
-      (combinedRows cols read test' terms choices (left, ok')).1 := by
-  induction terms generalizing left ok ok' with
-  | nil => rfl
-  | cons pair rest ih => exact ih choices.2 _ _ _
-
 /-- A fold with a false incoming flag cannot finish with a true flag. Proof sketch: each step
 takes the conjunction with the previous flag. -/
 private theorem combinedRows_false {β : Type} (cols : List Collation)

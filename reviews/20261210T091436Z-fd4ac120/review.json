@@ -1,0 +1,75 @@
+{
+  "caller": "person",
+  "commit": "fd4ac1200c7d638438ab2edc9c692c1da11737d5",
+  "date": "2026-12-10T09:14:36+00:00",
+  "exit": 0,
+  "files": [
+    "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+    "plans/20261210-adr36-prune-unreached-laws.status.md",
+    "plans/20261210-adr36-prune-unreached-laws.task.md",
+    "reviews/20261210T091221Z-1075d066/resolution-1-20261210T091340Z.json",
+    "reviews/20261210T091221Z-1075d066/resolution-2-20261210T091340Z.json",
+    "reviews/20261210T091221Z-1075d066/resolution-3-20261210T091341Z.json",
+    "reviews/20261210T091221Z-1075d066/resolution-4-20261210T091342Z.json",
+    "reviews/20261210T091221Z-1075d066/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261210T091436Z-fd4ac120#1",
+      "line": 701,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The stage list assumes \"five stages\", each PR passing D6.2's fingerprint digest check (also \"all five stages\" at lines 692, 826 and 988), but the list now has a sixth item, Stage 2b, which is a non-preservation PR that cannot pass that check. Fix: state that the optional Stage 2b is in addition to the five stages and is exempt from the D6.2 digest check, and say whether the exclusive-focus window covers it."
+    },
+    {
+      "id": "20261210T091436Z-fd4ac120#2",
+      "line": 673,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The changed D6.3 text assumes that law deletion happens before Phase 3a or \"per concept after Phase 3b\", but line 761 still says such laws are pruned \"after ADR 0036 completes\" (after Phase 4), and owner decision 9 (line 963) and the rejected alternative (line 852) still give follow-up PRs as the only path, with no note that decision 15 refines them. Fix: use one timing for the follow-up PRs in lines 673 and 761, and mark decision 9 as \"refined by decision 15 on 2026-12-10\", as decisions 7, 10 and 13 are marked."
+    },
+    {
+      "id": "20261210T091436Z-fd4ac120#3",
+      "line": 728,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "Stage 2b assumes a retention set of laws referenced by tactics, `tests/surface`, `tests/*.py` and docs, plus capability laws for `M01–M13`, but owner decision 15 (lines 993-995) also preserves capability laws for `S01–S17`, and the task file (line 12) also protects names mentioned in `conformance/`, `examples/`, `skills/` and `README.md`. Fix: make Stage 2b refer to the retention set of owner decision 15 instead of restating a narrower one, and include `S01–S17`."
+    },
+    {
+      "id": "20261210T091436Z-fd4ac120#4",
+      "line": 4,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The `Date` and `Status` lines assume that the last amendment is that of 2026-12-09, but this commit adds owner decision 15 and Stage 2b, dated 2026-12-10. Fix: add the 2026-12-10 amendment and its acceptance to lines 3 and 4."
+    }
+  ],
+  "id": "20261210T091436Z-fd4ac120",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
