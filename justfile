@@ -117,6 +117,7 @@ dev-build: _dev-shell-warning
     cd packages/belay-sqlite-text && lake build --wfail BelaySqliteText BelaySqliteText:shared parserLibrary:shared belay-sqlite-translate
     cd packages/verifier-conformance && lake build VerifierConformance conformance-runner
     cd packages/belay && lake build --wfail Belay Belay:shared
+    cd tests/model && lake build --wfail ModelExamples
 
 # Run the judge with locally built programs over all claimed corpora or the named ones; not evidence, `just verdict` decides.
 [positional-arguments]

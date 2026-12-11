@@ -58,7 +58,7 @@ for the third (probe P0). So the output did not record which order SQLite promis
 
 Slice 2 of the ADR made the outputs ranked results and deleted `CurrentOutputs.lean`. A model
 test of the three queries replaces it, in
-[`PossibleResultsExamples.lean`](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/PossibleResultsExamples.lean):
+[`PossibleResultsExamples.lean`](../../tests/model/Schema/Dispatch/PossibleResultsExamples.lean):
 the query without ORDER BY and the query with the tied `ORDER BY p` give equal outputs, one tie
 group `{ada, bob}`, and the query with `ORDER BY name` gives two groups, `ada` then `bob`.
 

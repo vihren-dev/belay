@@ -205,6 +205,9 @@ def rows (package : String) (modulePrefix : Name) (entries : Array Name)
     result := result.push ([user, package, vis, origin, kindOf info], row.compress)
   return (result.qsort (·.1 < ·.1)).map (·.2)
 
+/-- Reserved `--prefix` value selecting every module (use with `--package-modules` to bound ownership). -/
+def allModulesPrefix : String := "*"
+
 /-- Load all compiled parts and fingerprint declarations visible from the selected roots. -/
 unsafe def exportRows (package modPrefix output : String) (roots : List String)
     (limitOwnership : Bool) : IO Unit := do
@@ -215,11 +218,13 @@ unsafe def exportRows (package modPrefix output : String) (roots : List String)
   let owned := if limitOwnership then some (entries.foldl (·.insert ·) ({} : NameSet)) else none
   let roots := if limitOwnership then packageRoots env entries else entries
   let opts := maxHeartbeats.set {} 0
-  let lines ← ((rows package modPrefix.toName roots owned).run' {}).run'.toIO'
+  let modulePrefix := if modPrefix == allModulesPrefix then Name.anonymous else modPrefix.toName
+  let lines ← ((rows package modulePrefix roots owned).run' {}).run'.toIO'
     { fileName := output, fileMap := default, options := opts } { env }
   IO.FS.withFile output .write fun handle => lines.forM handle.putStrLn
 
-/-- Accept a package label, module prefix, destination and either roots or a module list. -/
+/-- Accept a package label, module prefix (`*` selects every module; without `--package-modules`
+that owns all imported modules), destination and either roots or a module list. -/
 unsafe def main (args : List String) : IO UInt32 := do
   if let "--package" :: pkg :: "--prefix" :: pref :: "--output" :: out :: rest := args then
     let roots ← match rest with
@@ -232,5 +237,5 @@ unsafe def main (args : List String) : IO UInt32 := do
     if !roots.isEmpty && (pkg :: pref :: out :: roots).all (fun s => !s.isEmpty && !s.startsWith "-") then
       exportRows pkg pref out roots (rest.head? == some "--package-modules")
       return 0
-  IO.eprintln "Usage: --package LABEL --prefix MODULE_PREFIX --output PATH (ROOT_MODULE... | --package-modules PATH)"
+  IO.eprintln "Usage: --package LABEL --prefix (MODULE_PREFIX | *) --output PATH (ROOT_MODULE... | --package-modules PATH)"
   return 2

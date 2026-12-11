@@ -175,9 +175,9 @@ witnesses after final Nix acceptance and record retirement in the existing statu
 [script-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/ScriptRunLaws.lean
 [script-constraints]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/ScriptRunConstraints.lean
 [effects]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/SuccessfulScriptEffects.lean
-[condition-examples-queries-preparation]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Preparation/AdmittedRunsConditionExamples.lean
-[condition-examples-schema-ddl]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/AdmittedRunsConditionExamples.lean
-[condition-examples-programs-scripts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/AdmittedRunsConditionExamples.lean
+[condition-examples-queries-preparation]: ../../tests/model/Queries/Preparation/AdmittedRunsConditionExamples.lean
+[condition-examples-schema-ddl]: ../../tests/model/Schema/Ddl/AdmittedRunsConditionExamples.lean
+[condition-examples-programs-scripts]: ../../tests/model/Programs/Scripts/AdmittedRunsConditionExamples.lean
 [script-applied]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/ScriptRunApplied.lean
 [drop-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/DropSpec.lean
 [trigger-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Triggers/TriggerDefinitionSpec.lean

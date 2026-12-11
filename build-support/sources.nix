@@ -10,8 +10,8 @@ let
     else if type == "regular" then path + "/${name}" else fs.unions []) (builtins.readDir path));
   filtered = predicate: path: fs.intersection (clean path) (fs.fileFilter predicate path);
   extensions = names: filtered (file: builtins.any file.hasExt names);
-  # A Lean package under packages/: its Lean sources and its Lake files, relative to the package.
-  package = directory: let folder = root + "/packages/${directory}"; in fs.toSource {
+  # A Lean package: its Lean sources and its Lake files, relative to the package.
+  package = folder: fs.toSource {
     root = folder;
     fileset = fs.unions ([ (extensions [ "lean" ] folder) ]
       ++ map (name: folder + "/${name}") [ "lakefile.toml" "lake-manifest.json" "lean-toolchain" ]);
@@ -55,6 +55,7 @@ in {
     inherit root;
     fileset = fs.unions (map (name: root + "/${name}") [ "lakefile.toml" "lake-manifest.json" "lean-toolchain" "BelayRoot.lean" ]);
   };
-  verifierConformance = package "verifier-conformance";
-  docTools = package "public-doc-tools";
+  verifierConformance = package (root + /packages/verifier-conformance);
+  modelExamples = package (root + /tests/model);
+  docTools = package (root + /packages/public-doc-tools);
 }
