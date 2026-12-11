@@ -14,4 +14,4 @@ Starting Nix `declarationFingerprints` digest (`0856ef30`): `78de75977023702ca50
 
 ## Progress log
 
-- 2026-12-11: Created Phase 3a PR #2 (`Certificates + Values`) task and status files stacked on `adr-0036-phase3a-bags` (`0856ef30`, PR #554).
+- 2026-12-11: Created Phase 3a PR #2 (`Certificates + Values`) task and status files stacked on `adr-0036-phase3a-bags` (`0856ef30`, PR #554) (`11fb4035`); resolved the single Claude Code review `should` finding (`20261211T180527Z-11fb4035`: corrected `Values/Json/Resolution.lean` Codec reason to `Lean.ToExpr` for `Resolved.JsonFunction`).
