@@ -1,6 +1,10 @@
-import Belay.Sqlite.Model.Shared.Values.Declarations
+module
+
+public section
 
 set_option doc.verso true
+
+/-! Time keywords in SQL literals. -/
 
 namespace Belay.Sqlite.Model
 

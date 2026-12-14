@@ -1,7 +1,14 @@
-import Belay.Sqlite.Model.Shared.Values.Arithmetic
-import Belay.Sqlite.Model.Shared.Values.Declarations
+module
+
+public import Belay.Sqlite.Model.Values.Core.Declarations
+import all Belay.Sqlite.Model.Values.Core.Arithmetic
+import all Belay.Sqlite.Model.Values.Core.NumberConvert
+
+public section
 
 set_option doc.verso true
+
+/-! SQLite storage affinity conversions. -/
 
 namespace Belay.Sqlite.Model
 

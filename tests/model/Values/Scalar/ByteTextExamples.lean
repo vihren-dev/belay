@@ -1,5 +1,4 @@
-import Belay.Sqlite.Model.Shared.Values.ByteText
-import Belay.Sqlite.Model.Values.Scalar.ByteText
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

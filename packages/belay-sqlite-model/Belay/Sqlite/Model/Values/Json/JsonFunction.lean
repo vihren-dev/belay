@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Shared.Resolved.JsonFunction
+module
+
+public import Belay.Sqlite.Model.Values.Core.JsonFunction
+
+public section
 
 set_option doc.verso true
 

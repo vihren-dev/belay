@@ -1,5 +1,10 @@
-import Belay.Sqlite.Model.Shared.Execution.Comparison
-import Belay.Sqlite.Model.Bags.Exec
+module
+
+public import Belay.Sqlite.Model.Bags.Sample
+public import Belay.Sqlite.Model.Values.Core.Declarations
+import all Belay.Sqlite.Model.Values.Core.Comparison
+
+public section
 
 set_option doc.verso true
 set_option exponentiation.threshold 2048
@@ -52,20 +57,12 @@ private theorem compareNormal_lex :
 
 private instance : Std.TransCmp compareNormal := compareNormal_lex ▸ inferInstance
 
-/-- For two model values, {name}`compareNormal` gives equality exactly when they are identical.
-Proof sketch: equality gives equal SQL ranks, scaled numbers and bytes. The tie-break recovers the
-exact real bits. Equal scaled integers have equal integer values. -/
-theorem compareNormal_eq_iff (first second : Value) : compareNormal first second = .eq ↔ first = second := by
-  constructor
-  · rw [compareNormal_lex]
+private instance : Std.LawfulEqCmp compareNormal where
+  eq_of_compare {first second} := by
+    rw [compareNormal_lex]
     simp only [Value.compare, compareLex_eq_eq, compareOn, Std.LawfulEqCmp.compare_eq_iff_eq]
     rintro ⟨⟨rank, number, bytes⟩, bits⟩
     cases first <;> cases second <;> simp_all [Value.rank, Value.scaled, Value.bytes, realBits] <;> omega
-  · rintro rfl
-    exact Std.ReflCmp.compare_self
-
-private instance : Std.LawfulEqCmp compareNormal where
-  eq_of_compare := (compareNormal_eq_iff _ _).mp
 
 /-- Row comparison is the list lexicographic comparator on normal values. -/
 private theorem compareRows_lex : compareRows = List.compareLex compareNormal := by

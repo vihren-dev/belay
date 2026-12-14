@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Rows.LiteralData
-import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
+import Belay.Sqlite.Model.Values
 
 set_option doc.verso true
 

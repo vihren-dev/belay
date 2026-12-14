@@ -69,6 +69,8 @@ def measure(cases: list[dict[str, Json]], runtime: Path) -> dict[str, Json]:
             if Path(filename).stem == "Execution":
                 # Reuse production statement/outcome types; only the step definition is shadowed.
                 text = schema_step_source(text)
+            # Copy the public declarations of a module into the mutant namespace.
+            text = text.split("\npublic section\n", 1)[-1]
             text = "\n".join(line for line in text.splitlines() if not line.startswith("import "))
             text = text.replace("namespace Belay.Sqlite.Model", f"namespace Belay.Sqlite.Model.{name}")
             text = text.replace("end Belay.Sqlite.Model", f"end Belay.Sqlite.Model.{name}")

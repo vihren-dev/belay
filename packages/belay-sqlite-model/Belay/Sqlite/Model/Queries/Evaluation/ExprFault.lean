@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Shared.Catalog.Database
 import Belay.Sqlite.Model.Queries.Evaluation.QueryForm
-import Belay.Sqlite.Model.Values.Json.JsonApply
+import Belay.Sqlite.Model.Values.Exec
 import Belay.Sqlite.Model.Queries.Evaluation.Scalar
 
 set_option doc.verso true

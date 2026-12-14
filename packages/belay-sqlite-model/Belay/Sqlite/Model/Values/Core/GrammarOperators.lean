@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Shared.Resolved.Operators
+module
+
+public import Belay.Sqlite.Model.Values.Core.ResolvedOperators
+
+public section
 
 set_option doc.verso true
 

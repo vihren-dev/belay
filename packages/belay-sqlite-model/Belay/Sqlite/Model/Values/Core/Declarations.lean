@@ -1,4 +1,9 @@
-import Belay.Sqlite.Model.Shared.Values.Identifier
+module
+
+public import Belay.Sqlite.Model.Values.Core.Identifier
+import Belay.Sqlite.Model.Values.Core.ByteText
+
+public section
 
 set_option doc.verso true
 

@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Resolved.Operators
+import Belay.Sqlite.Model.Values.Exec
 import Belay.Sqlite.Model.Shared.Resolved.CommonTableErrors
 import Belay.Sqlite.Model.Shared.Resolved.ViewErrors
 

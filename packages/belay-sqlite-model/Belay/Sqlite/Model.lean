@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Shared.Resolved.QueryNumeric
+import Belay.Sqlite.Model.Values
 import Belay.Sqlite.Model.Queries.Evaluation.PlainScanProductions
 import Belay.Sqlite.Model.Queries.Preparation.TransactionSpec
 import Belay.Sqlite.Model.Queries.Steps.ExpressionGuardLaws

@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Shared.Execution.Comparison
+module
+
+public import Belay.Sqlite.Model.Values.Core.Comparison
+
+public section
 
 set_option doc.verso true
 

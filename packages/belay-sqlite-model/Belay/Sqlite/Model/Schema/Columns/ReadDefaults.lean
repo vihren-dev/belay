@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Queries.Select.Defaults
 import Belay.Sqlite.Model.Schema.Columns.Defaults
 import Belay.Sqlite.Model.Queries.Select.ClockText
-import Belay.Sqlite.Model.Values.Scalar.ReadDefaults
+import Belay.Sqlite.Model.Values.Exec
 
 set_option doc.verso true
 

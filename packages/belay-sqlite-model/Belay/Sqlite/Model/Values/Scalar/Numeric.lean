@@ -1,4 +1,12 @@
+module
+
+public import Belay.Sqlite.Model.Values.Core.Declarations
+import Belay.Sqlite.Model.Values.Scalar.Arithmetic
+import Belay.Sqlite.Model.Values.Scalar.NumberConvert
+import Belay.Sqlite.Model.Values.Scalar.RealText
 import Belay.Sqlite.Model.Values.Scalar.StoreValue
+
+public section
 
 set_option doc.verso true
 

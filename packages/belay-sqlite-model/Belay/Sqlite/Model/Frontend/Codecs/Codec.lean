@@ -1,8 +1,6 @@
 import Lean
-import Belay.Sqlite.Model.Shared.Execution.Comparison
-import Belay.Sqlite.Model.Values.Scalar.LiteralData
+import Belay.Sqlite.Model.Values.Exec
 import Belay.Sqlite.Model.Shared.Execution.SqlExecution
-import Belay.Sqlite.Model.Values.Scalar.ReadDefaults
 import Belay.Sqlite.Model.Shared.Resolved.Context
 
 set_option doc.verso true
@@ -13,7 +11,7 @@ constructs data; the kernel still checks every proposition about those values.
 statements.
 
 This module imports {module}`Lean`; the model's modules, such as
-{module}`Belay.Sqlite.Model.Shared.Values.Declarations`, do not. It imports only the model's definitions,
+{module}`Belay.Sqlite.Model.Values.Core.Declarations`, do not. It imports only the model's definitions,
 so that programs that use it, such as the conformance runner, do not compile the
 model's proofs. -/
 

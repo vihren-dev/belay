@@ -2,8 +2,9 @@
 
 The division for the operations on SQL values and the built-in functions.
 
-The teams of this division in this tree:
+The following directories define value operations.
 
+- [Core](Core/README.md) defines value types, identifiers, operators, counters and execution profiles.
 - [DateTime](DateTime/README.md): dates and times: the parser of time values, the modifiers, and the
   conversion to and from Julian days.
 - [Json](Json/README.md): JSON: JSON text, JSONB bytes, the JSON functions and the JSON table
@@ -11,5 +12,5 @@ The teams of this division in this tree:
 - [Scalar](Scalar/README.md): scalar values and functions: text, numbers, conversion by affinity,
   `printf`, LIKE and GLOB.
 
-A file of this division can import files of this division and of the divisions below it: Shared. It
-cannot import a file of a division above it.
+Import `Belay.Sqlite.Model.Values.Exec` for executable operations. Import
+`Belay.Sqlite.Model.Values` to use their laws as well.

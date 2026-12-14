@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Resolved.ReservedNames
+import Belay.Sqlite.Model.Values.Exec
 import Belay.Sqlite.Model.Shared.Syntax.SyntaxDefinitions
 
 set_option doc.verso true

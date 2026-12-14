@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Values.Scalar.LiteralData
+import Belay.Sqlite.Model.Values.Exec
 import Belay.Sqlite.Model.Queries.Evaluation.IntegerCompareLaws
 import Belay.Sqlite.Model.Queries.Evaluation.ExprFault
 
