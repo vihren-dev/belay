@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Values.Scalar.StoreValue
+import Belay.Sqlite.Model.Values.Exec
 import Belay.Sqlite.Model.Queries.Evaluation.QueryForm
 import Belay.Sqlite.Model.Queries.Evaluation.Arithmetic
 

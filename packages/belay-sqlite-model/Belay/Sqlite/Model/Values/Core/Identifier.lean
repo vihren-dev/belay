@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Shared.Values.ByteText
+module
+
+import Belay.Sqlite.Model.Values.Core.ByteText
+
+public section
 
 set_option doc.verso true
 
@@ -39,10 +43,6 @@ def Identifier.folded (name : Identifier) : List UInt8 := name.bytes.map lowerAs
 /-- Whether two names are the same name for SQLite: equal after
 {name}`Identifier.folded`. -/
 def Identifier.sameName (left right : Identifier) : Bool := left.folded == right.folded
-
-/-- Every name is the same name as itself. -/
-@[simp] theorem Identifier.sameName_self (name : Identifier) : name.sameName name = true := by
-  simp [Identifier.sameName]
 
 /-- Whether the name is a keyword without ASCII case ({name}`equalsKeyword`); the keyword
 is given in lowercase. -/

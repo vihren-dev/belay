@@ -1,6 +1,10 @@
-import Belay.Sqlite.Model.Shared.Values.Declarations
+module
+
+public section
 
 set_option doc.verso true
+
+/-! Names of resolved JSON functions. -/
 
 namespace Belay.Sqlite.Model.Resolved
 

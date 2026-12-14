@@ -39,7 +39,7 @@ This is a Phase 3a PR: perform mechanical relocation, mixed-file splitting, and 
    - `packages/belay-sqlite-model/lakefile.toml` `roots` (replacing moved roots) and sorted `globs` (via `tools/sync_model_lakefile.py`) and `tests/concept_dag_ratchet.json` (removing eliminated `Shared.Values` cyclic edges) are updated.
    - All `.lean` files stay within `≤ 350` `scc 3.7.0` code lines and all `.py`/`.nix` files stay strictly `< 200` physical lines (R12).
 5. **1:1 declaration preservation (ADR 0036 D6.2):**
-   - `plans/adr36-phase3a-certificates-values-preservation.json` records `baseRevision: "0856ef30"` and raw parent Nix `declarationFingerprints` digest `78de75977023702ca501903393b803c03c4da025a8c8cb2174024af654d936bc`.
+   - `plans/adr36-phase3a-certificates-values-preservation.json` records `baseRevision: "f3536ddc"` and the parent Nix `declarationFingerprints` digest `05feb829e0e623eba0b4a8d8493952aa3203d527c9930a186fac249c306116a0` under decision 16. The model sources match `0856ef30`.
    - Zero declarations are deleted or renamed; `movedToExamples` is empty; `newlyHidden` and `newlyAdded` list only intentionally hidden internal helpers or newly added characterizing API lemmas (if any).
    - Nix `declarationPreservation` passes against `plans/adr36-phase3a-certificates-values-preservation.json`.
 

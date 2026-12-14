@@ -10,7 +10,7 @@ restriction or lets the query run, so the case no longer agrees.
 
 from conformance.resolve_mutants import SQLITE
 
-COMPARISON = SQLITE + "Shared/Execution/Comparison.lean"
+COMPARISON = SQLITE + "Values/Core/Comparison.lean"
 """The Values level: the comparison of two values."""
 OPERATORS = SQLITE + "Queries/Evaluation/Comparison.lean"
 """The Expressions level: the comparison operators and the collations."""

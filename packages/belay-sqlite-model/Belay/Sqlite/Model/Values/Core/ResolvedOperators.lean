@@ -1,4 +1,10 @@
+module
+
+public section
+
 set_option doc.verso true
+
+/-! Resolved comparison, arithmetic and compound query operators. -/
 
 namespace Belay.Sqlite.Model
 

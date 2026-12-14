@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Values
+import Belay.Sqlite.Model.Certificates.CertaintyLaws
 import Belay.Sqlite.Model.Queries.Steps.AggregateChoices
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderValues
 

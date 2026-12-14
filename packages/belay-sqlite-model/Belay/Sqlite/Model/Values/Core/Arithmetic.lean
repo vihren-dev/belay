@@ -1,7 +1,10 @@
-import Belay.Sqlite.Model.Shared.Values.NumberConvert
-import Belay.Sqlite.Model.Shared.Resolved.Operators
+module
+
+public section
 
 set_option doc.verso true
+
+/-! Bounds for signed SQLite integers. -/
 
 namespace Belay.Sqlite.Model
 

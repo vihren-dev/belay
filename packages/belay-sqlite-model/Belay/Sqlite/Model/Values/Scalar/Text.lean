@@ -1,6 +1,11 @@
+module
+
+public import Belay.Sqlite.Model.Values.Core.ScalarFunction
 import Belay.Sqlite.Model.Values.Scalar.Arithmetic
+import Belay.Sqlite.Model.Values.Scalar.ByteText
 import Belay.Sqlite.Model.Values.Scalar.Utf8
-import Belay.Sqlite.Model.Shared.Resolved.ScalarFunction
+
+public section
 
 set_option doc.verso true
 

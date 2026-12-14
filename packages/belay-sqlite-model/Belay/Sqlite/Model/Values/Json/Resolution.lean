@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Resolved.JsonFunction
+import Belay.Sqlite.Model.Values.Core.JsonFunction
 import Lean.Expr
 import Lean.Level
 import Lean.ToExpr

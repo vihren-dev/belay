@@ -1,7 +1,13 @@
-import Belay.Sqlite.Model.Shared.Values.Declarations
-import Belay.Sqlite.Model.Shared.Resolved.Operators
+module
+
+public import Belay.Sqlite.Model.Values.Core.Declarations
+import Belay.Sqlite.Model.Values.Core.ByteText
+
+public section
 
 set_option doc.verso true
+
+/-! Storage class ordering and collations. -/
 
 namespace Belay.Sqlite.Model
 

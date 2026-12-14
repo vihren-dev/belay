@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Resolved.ClockText
+import Belay.Sqlite.Model.Values.Exec
 
 set_option doc.verso true
 

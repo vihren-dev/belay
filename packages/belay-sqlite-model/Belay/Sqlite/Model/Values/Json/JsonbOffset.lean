@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Values.Json.Node
+module
+
+public import Belay.Sqlite.Model.Values.Json.Node
+
+public section
 
 set_option doc.verso true
 

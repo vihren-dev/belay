@@ -1,4 +1,10 @@
+module
+
+public section
+
 set_option doc.verso true
+
+/-! SQLite byte text operations. -/
 
 namespace Belay.Sqlite.Model
 

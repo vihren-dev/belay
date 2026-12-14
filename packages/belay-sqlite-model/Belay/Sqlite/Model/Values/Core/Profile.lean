@@ -1,3 +1,7 @@
+module
+
+public section
+
 set_option doc.verso true
 
 /-! The execution profile that name resolution reads: the SQLite release, its

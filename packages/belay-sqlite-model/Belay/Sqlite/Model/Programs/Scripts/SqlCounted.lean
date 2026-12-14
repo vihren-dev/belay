@@ -7,10 +7,9 @@ counters after the counts of its statement. -/
 namespace Belay.Sqlite.Model
 
 /-- For every transition, counting the counts of a statement that leaves the counters gives the
-same transition. Proof sketch: a halt stays, and a state keeps its counters
-({name}`Counters.apply_default`). -/
+same transition. Proof sketch: a halt stays, and {name}`Counters.apply` preserves each field of a continuing state. -/
 @[simp] theorem SqlTransition.counted_default (transition : SqlTransition) : transition.counted {} = transition := by
-  cases transition <;> simp [SqlTransition.counted]
+  cases transition <;> simp [SqlTransition.counted, Counters.apply, Option.or]
 
 /-- For every transition, counts and outcome, the transition with the counts applied halts with the
 outcome exactly when the transition halts with it. Proof sketch: case analysis on the

@@ -1,4 +1,10 @@
+module
+
+public section
+
 set_option doc.verso true
+
+/-! SQLite numeric conversion primitives. -/
 
 namespace Belay.Sqlite.Model
 

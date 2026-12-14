@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Values.Scalar.Functions.Printf
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 
