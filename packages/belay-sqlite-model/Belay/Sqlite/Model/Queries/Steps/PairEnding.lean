@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Steps.OperandRanking
+import Belay.Sqlite.Model.Query.Steps.OperandRankingLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedCompoundReadiness
 
 set_option doc.verso true

@@ -4,6 +4,7 @@ public import Belay.Sqlite.Model.Query.Calm.CheckFailuresLaws
 public import Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
 public import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
 public import Belay.Sqlite.Model.Query.Calm.ReadinessLaws
+public import Belay.Sqlite.Model.Query.Calm.ReadinessPermutationLaws
 public import Belay.Sqlite.Model.Query.Calm.TableBlocksLaws
 public import Belay.Sqlite.Model.Query.Eval.AggregateValueLaws
 public import Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
@@ -37,13 +38,19 @@ public import Belay.Sqlite.Model.Query.Steps.BlockMeaningDemandLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
 public import Belay.Sqlite.Model.Query.Steps.CompoundDistinctLaws
+public import Belay.Sqlite.Model.Query.Steps.CompoundEndingAgreementLaws
+public import Belay.Sqlite.Model.Query.Steps.CompoundFillAgreementLaws
 public import Belay.Sqlite.Model.Query.Steps.CompoundFoldLaws
 public import Belay.Sqlite.Model.Query.Steps.CompoundListingLaws
+public import Belay.Sqlite.Model.Query.Steps.CompoundPrefixesLaws
 public import Belay.Sqlite.Model.Query.Steps.CompoundRelationLaws
+public import Belay.Sqlite.Model.Query.Steps.CompoundStepAgreementLaws
+public import Belay.Sqlite.Model.Query.Steps.ConcatListingLaws
 public import Belay.Sqlite.Model.Query.Steps.DerivedSourceLaws
 public import Belay.Sqlite.Model.Query.Steps.ExpressionBodySoundLaws
 public import Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
 public import Belay.Sqlite.Model.Query.Steps.ExpressionGuardLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionKeyProductLaws
 public import Belay.Sqlite.Model.Query.Steps.ExpressionLinkLaws
 public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 public import Belay.Sqlite.Model.Query.Steps.ExpressionReadSoundLaws
@@ -63,6 +70,7 @@ public import Belay.Sqlite.Model.Query.Steps.JoinBagsLaws
 public import Belay.Sqlite.Model.Query.Steps.KeyedEntriesLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedBlockCompleteLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedBlockSoundLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedCheckLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedCompoundCompleteLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedCompoundSoundLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedDemandLaws
@@ -75,9 +83,12 @@ public import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedRankLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedRootLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedValidityLaws
+public import Belay.Sqlite.Model.Query.Steps.OccurrenceMeaningDemandLaws
+public import Belay.Sqlite.Model.Query.Steps.OperandRankingLaws
 public import Belay.Sqlite.Model.Query.Steps.ReaderChoicesLaws
 public import Belay.Sqlite.Model.Query.Steps.RecordChoicesLaws
 public import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
+public import Belay.Sqlite.Model.Query.Steps.SourceMeaningDemandLaws
 public import Belay.Sqlite.Model.Query.Steps.WindowZeroLaws
 
 /-! Query evaluation and its laws. Certificate search is available through the separate Finders module. -/

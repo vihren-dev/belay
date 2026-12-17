@@ -1,5 +1,6 @@
 module
 
+import Belay.Sqlite.Model.Bags.ChoiceLaws
 public import Belay.Sqlite.Model.Bags.Slice
 public import Belay.Sqlite.Model.Bags.Window
 import Belay.Sqlite.Model.Bags.ArrangeLaws
@@ -24,6 +25,12 @@ namespace Belay.Sqlite.Model.Bags
 
 namespace Ranked
 variable {α : Type}
+
+/-- For any row, a window with no offset or limit keeps its singleton ranking.
+Proof sketch: the only group is nonempty and the window takes its entire bag. -/
+theorem window_singleton (x : α) :
+    window 0 none [Bag.ofList [x]] = pure [Bag.ofList [x]] := by
+  simp [window, Bag.take_of_card_le]
 
 /-- For each offset {lit}`skip`, limit {lit}`keep` and ranking {lit}`r`: the lists that the window of {lit}`r`
 permits are exactly the slices of the lists that {lit}`r` permits. The structural window agrees

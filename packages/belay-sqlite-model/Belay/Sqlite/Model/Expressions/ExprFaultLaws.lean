@@ -31,4 +31,8 @@ theorem EvalContext.certain_iff (ctx : EvalContext) :
     ctx.Certain ↔ ∀ index row, (ctx.subqueries index row).firstCertain = true ∧
       (ctx.subqueries index row).rowsCertain = true := by rfl
 
+/-- For every fault, joining it after a faultless computation leaves it unchanged.
+Proof sketch: the first clause of {name}`Fault.join` returns the second argument. -/
+theorem Fault.none_join (other : Fault) : Fault.none.join other = other := by rfl
+
 end Belay.Sqlite.Model.Resolved

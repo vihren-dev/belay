@@ -1,8 +1,19 @@
-import Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
-import Belay.Sqlite.Model.Query.Steps.FiniteDemandLaws
-import Belay.Sqlite.Model.Query.Steps.JoinBagsLaws
-import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
-import Belay.Sqlite.Model.Query.Steps.BlockMeaningDemandLaws
+module
+
+import all Belay.Sqlite.Model.Query.Calm.PragmaRun
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+import all Belay.Sqlite.Model.Query.Steps.BlockMeaningDemandLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
+import all Belay.Sqlite.Model.Query.Steps.FiniteDemandLaws
+import all Belay.Sqlite.Model.Query.Steps.JoinBagsLaws
+import all Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
+public import Belay.Sqlite.Model.Query.Steps.FiniteDemandLaws
+public import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
+
+public section
 
 set_option doc.verso true
 

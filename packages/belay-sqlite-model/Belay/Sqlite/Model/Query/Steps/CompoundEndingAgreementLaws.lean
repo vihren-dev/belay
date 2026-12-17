@@ -1,6 +1,23 @@
-import Belay.Sqlite.Model.Queries.Steps.CompoundStepAgreement
+module
+
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.CompoundRun
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Steps.CompoundFillAgreementLaws
+import all Belay.Sqlite.Model.Query.Steps.CompoundPrefixesLaws
+import all Belay.Sqlite.Model.Query.Steps.CompoundStepAgreementLaws
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.CompoundRows
+public import Belay.Sqlite.Model.Query.Eval.CompoundRun
+public import Belay.Sqlite.Model.Query.Steps.CompoundFillAgreementLaws
+public import Belay.Sqlite.Model.Query.Steps.CompoundPrefixesLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Agreement on successive prefixes determines the end of a compound query. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags
@@ -70,7 +87,7 @@ theorem Compound.ending_refines (a b : EvalContext) (q : Query) (cmp : Compound)
           apply List.all_eq_true.mpr
           intro i mem
           have re := beq_iff_eq.mp (List.all_eq_true.mp terms i mem)
-          rw [ends i (by simp [re]), re]; decide
+          rw [ends i (by simp [re]), re]; exact beq_iff_eq.mpr rfl
         simp [ok, RunEnd.Refines]
     · exact fun no => False.elim (no rfl)
 

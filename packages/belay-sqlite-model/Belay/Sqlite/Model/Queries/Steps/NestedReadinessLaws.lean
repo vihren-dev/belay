@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.OperandRankingLaws
 import Belay.Sqlite.Model.Query.Steps.NestedForestLaws
 import Belay.Sqlite.Model.Query.Steps.NestedRootLaws
 import Belay.Sqlite.Model.Query.Steps.NestedValidityLaws

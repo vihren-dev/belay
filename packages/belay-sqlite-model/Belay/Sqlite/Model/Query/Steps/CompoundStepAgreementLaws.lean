@@ -1,6 +1,21 @@
-import Belay.Sqlite.Model.Queries.Steps.CompoundFillAgreement
+module
+
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.CompoundRun
+import all Belay.Sqlite.Model.Query.Steps.CompoundFillAgreementLaws
+import all Belay.Sqlite.Model.Query.Steps.CompoundPrefixesLaws
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.CompoundRows
+public import Belay.Sqlite.Model.Query.Eval.CompoundRun
+public import Belay.Sqlite.Model.Query.Steps.CompoundFillAgreementLaws
+public import Belay.Sqlite.Model.Query.Steps.CompoundPrefixesLaws
+
+public section
 
 set_option doc.verso true
+
+/-! How agreement on each operand determines the end of one compound step. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags
@@ -53,7 +68,9 @@ private theorem finish_refines (window : Option WindowCount) (early : Bool) (a b
   | done | mismatch | function | overflow _ =>
     have eq := right (by simp)
     subst a
-    cases window <;> simp only [finishStep] <;> repeat' split <;>
+    cases window <;> simp only [finishStep]
+    all_goals repeat' split
+    all_goals
       first | exact fun _ => rfl | exact same _
 
 /-- Suppose every definite reference operand ending fixes its actual ending and row bag.

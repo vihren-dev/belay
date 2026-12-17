@@ -1,6 +1,17 @@
-import Belay.Sqlite.Model.Queries.Steps.CompoundPrefixes
+module
+
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.CompoundRun
+import all Belay.Sqlite.Model.Query.Steps.CompoundPrefixesLaws
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.CompoundRun
+
+public section
 
 set_option doc.verso true
+
+/-! Agreement on the operands that fill a compound query window. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags

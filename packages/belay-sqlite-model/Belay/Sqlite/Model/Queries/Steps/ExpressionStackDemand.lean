@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
 import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
-import Belay.Sqlite.Model.Queries.Steps.OccurrenceMeaningDemand
+import Belay.Sqlite.Model.Query.Steps.OccurrenceMeaningDemandLaws
 import Belay.Sqlite.Model.Queries.Steps.OccurrenceArrangements
 
 set_option doc.verso true
