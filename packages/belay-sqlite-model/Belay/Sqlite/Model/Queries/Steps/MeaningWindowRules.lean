@@ -2,7 +2,7 @@ import Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
 import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Queries.Steps.MeaningOrderLaws
+import Belay.Sqlite.Model.Query.Steps.MeaningOrderLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SelectWindowOrderRules
 
 set_option doc.verso true

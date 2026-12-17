@@ -1,9 +1,40 @@
-import Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionEntryDemand
-import Belay.Sqlite.Model.Queries.Steps.ExpressionScalarListing
+module
+
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Steps.ExpressionEntryDemandLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionListings
+import all Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionScalarListingLaws
+import all Belay.Sqlite.Model.Query.Steps.SourceKind
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.NestedRun
+public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionListings
+public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Agreement on the listed keys preserves expression reads and scan results. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags

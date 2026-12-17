@@ -20,7 +20,7 @@ theorem fitsInt64Range_iff (value : Int) :
     fitsInt64Range value = true ↔ int64Minimum ≤ value ∧ value ≤ int64Maximum := by
   simp [fitsInt64Range]
 
-/-- The initial sum of zero fits before any input has been read.
+/-- {name}`fitsInt64Range` holds for the integer 0.
 Proof sketch: reduce the two comparisons against the signed 64-bit bounds. -/
 theorem fitsInt64Range_zero : fitsInt64Range 0 = true := by decide
 

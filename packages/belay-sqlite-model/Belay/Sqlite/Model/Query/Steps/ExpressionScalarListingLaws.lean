@@ -1,15 +1,35 @@
-import Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
-import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionRootSoundLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionTotalReadsLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionSingleLevel
-import Belay.Sqlite.Model.Queries.Steps.ExpressionSeedMeaning
-import Belay.Sqlite.Model.Query.Steps.NestedListingLaws
+module
+
+import all Belay.Sqlite.Model.Query.Calm.ExpressionReadiness
+import all Belay.Sqlite.Model.Query.Calm.SingleRanking
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Steps.ExpressionBodyListings
+import all Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionRootSoundLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionSeedMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionSingleLevelLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTotalReadsLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedListingLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
+public import Belay.Sqlite.Model.Query.Calm.ExpressionReadiness
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Steps.ExpressionBodyListings
+public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Possible first rows and rankings for scalar reads. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags

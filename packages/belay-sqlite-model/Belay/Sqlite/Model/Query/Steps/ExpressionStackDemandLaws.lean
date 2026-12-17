@@ -1,13 +1,28 @@
-import Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
-import Belay.Sqlite.Model.Query.Steps.FiniteDemandLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
-import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
-import Belay.Sqlite.Model.Query.Steps.OccurrenceMeaningDemandLaws
-import Belay.Sqlite.Model.Queries.Steps.OccurrenceArrangements
+module
+
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+import all Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.FiniteDemandLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.OccurrenceArrangementsLaws
+import all Belay.Sqlite.Model.Query.Steps.OccurrenceMeaningDemandLaws
+import all Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Agreement on a finite set of reads for a stack of contexts. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags

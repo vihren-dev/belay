@@ -1,15 +1,41 @@
-import Belay.Sqlite.Model.Query.Steps.ExpressionRootCompleteLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionTotalReadsLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionTableDepthLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
-import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
-import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionLevelRealization
+module
+
+import all Belay.Sqlite.Model.Query.Calm.ExpressionReadiness
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionLevelRealizationLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionRootCompleteLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionStackDemandLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableDepthLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTotalReadsLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedCertificate
+import all Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+public import Belay.Sqlite.Model.Query.Calm.ExpressionReadiness
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Eval.NestedRun
+public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
+public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
+public import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Realizing a permitted ranking with a checked expression certificate. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags

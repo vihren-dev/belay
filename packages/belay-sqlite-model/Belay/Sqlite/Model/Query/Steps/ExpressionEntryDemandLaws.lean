@@ -1,14 +1,42 @@
-import Belay.Sqlite.Model.Query.Steps.ExpressionBodySoundLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionTableDepthLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
-import Belay.Sqlite.Model.Query.Steps.FiniteDemandLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionStackDemand
-import Belay.Sqlite.Model.Schema.Dispatch.CorrelatedSubquerySource
+module
+
+import Belay.Sqlite.Model.Bags.CanonicalGroupLaws
+import Belay.Sqlite.Model.Bags.CanonicalLaws
+import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubquerySourceLaws
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+import all Belay.Sqlite.Model.Query.Steps.ExpressionBodySoundLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionStackDemandLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableDepthLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
+import all Belay.Sqlite.Model.Query.Steps.FiniteDemandLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedCertificate
+import all Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.OccurrenceArrangementsLaws
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionStackDemandLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
+public import Belay.Sqlite.Model.Query.Steps.FiniteDemandLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
+public import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Record the finite set of expression entries needed to replay an input. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags
@@ -31,14 +59,13 @@ which contains its first row. -/
 theorem scalarPickValid_head {α : Type} [DecidableEq α] (gs : List (List α)) :
     scalarPickValid gs gs.flatten.head? := by
   induction gs with
-  | nil => trivial
+  | nil => simp [scalarPickValid, Ranked.canon_nil]
   | cons g gs ih =>
     cases g with
     | nil =>
-      simpa [scalarPickValid, Ranked.canon, Ranked.canonGroupOfList, Ranked.allEqual] using ih
+      simpa [scalarPickValid, Ranked.canon_cons_ofList, Ranked.allEqual_iff] using ih
     | cons x xs =>
-      simp only [scalarPickValid, Ranked.canon, List.map_cons, List.flatMap_cons,
-        Ranked.canonGroup_ofList, Ranked.canonGroupOfList, List.flatten_cons,
+      simp only [scalarPickValid, List.map_cons, Ranked.canon_cons_ofList, List.flatten_cons,
         List.cons_append, List.head?_cons]
       by_cases eq : Ranked.allEqual (x :: xs) = true <;> simp [eq, Bag.mem_ofList]
 
@@ -69,6 +96,8 @@ def ExpressionEntry.Replays {q : Query} {p : ExpressionRoot q} (e : ExpressionEn
   e.cells = b.cells (e.cells.getD []) ∧ r.all (·.valid) = true ∧ b.reader.ValidPick e.pick r ∧
     (input.fault = .none → input = f b.index (e.cells.getD []))
 
+-- Keep the descriptor bounds proof in the theorem type across the module boundary.
+set_option backward.proofsInPublic true in
 /-- A permitted body at the head of its height stack needs only finitely many lower
 reads to choose an entry for its key. The entry is valid even if the body fails.
 If the body succeeds its rows reproduce the permitted arrangement. Preserve the
@@ -82,7 +111,7 @@ theorem ExpressionRoot.demand_entry {q : Query} (p : ExpressionRoot q) (base : E
       StackAgreesAt base ls (p.levels base db initial t n) key) fun t =>
       ∃ e : ExpressionEntry p, e.body = j ∧ e.cells = p.expansion.bodies[j].cells row ∧
         e.Replays (p.levels base db initial t n) db initial f := by
-  let b := p.expansion.bodies[j]
+  let b := (p.expansion.bodies[j]'j.isLt)
   change b.height = n at height
   have fit : b.height < ls.length := by omega
   obtain ⟨coherent, choice⟩ := reads.2 b (List.getElem_mem ..) row

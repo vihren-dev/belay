@@ -151,3 +151,17 @@ Created 2026-12-17. IN PROGRESS.
   and offset leaves the query’s
   expressions unchanged. Checks cover compiler imports, finder isolation,
   ownership, examples, package roots, Lake shake and mutant anchors.
+- 2026-12-17. Query.Steps relates listings to the permitted rankings
+  and constructs a valid certificate for each ranking under the
+  success premises. Query.Eval describes the outer cells available to
+  correlated subqueries. Bags gives the first step of canonicalization
+  for a list of rows. The proofs about table indices use explicit bounds
+  from the dependent entries. Checks cover Lake shake, compiler
+  imports, ownership, examples, finder isolation and mutant anchors.
+  Reviews of 50267645 and 65363b89 led to corrections to the statements
+  about zero, foreign-key lookup and scanning, and the empty set of
+  classifier exemptions. PR 8 removes that set with the compiled check.
+- 2026-12-18. Five ExpressionRoot theorem statements keep their
+  indexed reads' bounds proofs inline with scoped backward.proofsInPublic.
+  Otherwise Lean extracts those proofs and changes the theorem types.
+  Checks include comparing the declaration fingerprints.
