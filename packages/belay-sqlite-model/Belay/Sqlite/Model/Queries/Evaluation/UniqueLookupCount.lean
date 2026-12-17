@@ -1,8 +1,8 @@
 import Belay.Sqlite.Model.Queries.Evaluation.UniqueLookupCompare
 import Belay.Sqlite.Model.Queries.Evaluation.CountMatchingLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SelectCalmRule
-import Belay.Sqlite.Model.Queries.Evaluation.ExprEvalLaws
-import Belay.Sqlite.Model.Queries.Evaluation.EvalContextLaws
+import Belay.Sqlite.Model.Expressions.ExprEvalLaws
+import Belay.Sqlite.Model.Expressions.EvalContextLaws
 
 set_option doc.verso true
 

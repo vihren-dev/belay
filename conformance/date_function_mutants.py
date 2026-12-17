@@ -7,7 +7,7 @@ builds and runs against its target case of `conformance.authored_date_functions`
 
 from conformance.resolve_mutants import SQLITE
 
-EVALUATION = SQLITE + "Queries/Evaluation/ExprEval.lean"
+EVALUATION = SQLITE + "Expressions/ExprEval.lean"
 """The value of an expression at the statement's clock value."""
 FUNCTIONS = SQLITE + "Values/DateTime/Functions.lean"
 """The values of the six functions."""

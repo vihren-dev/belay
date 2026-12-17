@@ -1,6 +1,14 @@
-import Belay.Sqlite.Model.Queries.Evaluation.Truth
-import Belay.Sqlite.Model.Queries.Evaluation.Functions
-import Belay.Sqlite.Model.Values.Exec
+module
+
+public import Belay.Sqlite.Model.Expressions.ExprFault
+public import Belay.Sqlite.Model.Expressions.Scalar
+public import Belay.Sqlite.Model.Expressions.Comparison
+public import Belay.Sqlite.Model.Expressions.Arithmetic
+public import Belay.Sqlite.Model.Expressions.Truth
+public import Belay.Sqlite.Model.Expressions.Functions
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

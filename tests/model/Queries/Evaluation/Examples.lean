@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.Scalar
+import Belay.Sqlite.Model
 import Values.Scalar.Examples
 
 set_option doc.verso true

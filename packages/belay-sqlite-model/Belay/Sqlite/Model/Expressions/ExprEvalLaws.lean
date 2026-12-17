@@ -1,4 +1,13 @@
-import Belay.Sqlite.Model.Queries.Evaluation.ExprEval
+module
+
+public import Belay.Sqlite.Model.Expressions.ExprEval
+import Belay.Sqlite.Model.Expressions.TruthLaws
+import all Belay.Sqlite.Model.Expressions.ExprEval
+import all Belay.Sqlite.Model.Expressions.ExprFault
+import all Belay.Sqlite.Model.Expressions.Truth
+import all Belay.Sqlite.Model.Expressions.Comparison
+
+public section
 
 set_option doc.verso true
 
@@ -14,17 +23,17 @@ namespace Belay.Sqlite.Model.Resolved
 /-- The value of a column on a row is the cell at its position, or NULL past the end of the
 row. Proof sketch: the definition computes. -/
 theorem Expr.eval_column (context : EvalContext) (row : List Value) (position : Nat) :
-    (Expr.column position).eval context row = row.getD position .null := rfl
+    (Expr.column position).eval context row = row.getD position .null := by rfl
 
 /-- The value of a literal is the literal. Proof sketch: the definition computes. -/
 theorem Expr.eval_literal (context : EvalContext) (row : List Value) (value : Value) :
-    (Expr.literal value).eval context row = value := rfl
+    (Expr.literal value).eval context row = value := by rfl
 
 /-- The value of parameter {lit}`number` is the item of the values of the context at that
 number, or NULL when there is none ({name}`parameterValue`). Proof sketch: the definition
 computes. -/
 theorem Expr.eval_parameter (context : EvalContext) (row : List Value) (number : Nat) :
-    (Expr.parameter number).eval context row = parameterValue context.parameters number := rfl
+    (Expr.parameter number).eval context row = parameterValue context.parameters number := by rfl
 
 /-- The value of a comparison is the comparison of the operands after the affinity converted them
 ({name}`comparisonOperands`), under the collation of the comparison. Proof sketch: the definition
@@ -33,30 +42,30 @@ theorem Expr.eval_compare (context : EvalContext) (row : List Value) (operator :
     (affinity : Option Affinity) (left right : Expr) (collation : Collation) :
     (Expr.compare operator affinity left right collation).eval context row =
       operator.apply (comparisonOperands affinity (left.eval context row) (right.eval context row)).1
-        (comparisonOperands affinity (left.eval context row) (right.eval context row)).2 collation := rfl
+        (comparisonOperands affinity (left.eval context row) (right.eval context row)).2 collation := by rfl
 
 /-- The value of {lit}`AND` is SQLite's {lit}`AND` of the values of the operands
 ({name}`Value.and`). Proof sketch: the definition computes. -/
 theorem Expr.eval_and (context : EvalContext) (row : List Value) (left right : Expr) :
-    (Expr.and left right).eval context row = (left.eval context row).and (right.eval context row) := rfl
+    (Expr.and left right).eval context row = (left.eval context row).and (right.eval context row) := by rfl
 
 /-- The value of {lit}`OR` is SQLite's {lit}`OR` of the values of the operands
 ({name}`Value.or`). Proof sketch: the definition computes. -/
 theorem Expr.eval_or (context : EvalContext) (row : List Value) (left right : Expr) :
-    (Expr.or left right).eval context row = (left.eval context row).or (right.eval context row) := rfl
+    (Expr.or left right).eval context row = (left.eval context row).or (right.eval context row) := by rfl
 
 /-- The value of {lit}`NOT` is SQLite's {lit}`NOT` of the value of the operand
 ({name}`Value.not`). Proof sketch: the definition computes. -/
 theorem Expr.eval_not (context : EvalContext) (row : List Value) (operand : Expr) :
-    (Expr.not operand).eval context row = (operand.eval context row).not := rfl
+    (Expr.not operand).eval context row = (operand.eval context row).not := by rfl
 
 /-- The value of {lit}`IS NULL` is 1 when the operand is NULL, else 0, and the reverse for
 {lit}`IS NOT NULL`. Proof sketch: the definition computes. -/
 theorem Expr.eval_isNull (context : EvalContext) (row : List Value) (operand : Expr) (negated : Bool) :
-    (Expr.isNull operand negated).eval context row = truth ((operand.eval context row).isNull != negated) := rfl
+    (Expr.isNull operand negated).eval context row = truth ((operand.eval context row).isNull != negated) := by rfl
 
 /-- SQLite does not read NULL as true. Proof sketch: the definition computes. -/
-@[simp] theorem truthy_null : truthy Value.null = false := rfl
+@[simp] theorem truthy_null : truthy Value.null = false := by rfl
 
 /-- A value that is the result of {lit}`AND` is true exactly when both values are true. Proof
 sketch: split on whether each value is NULL and whether SQLite reads it as true; the values 1
@@ -92,24 +101,24 @@ theorem truthy_apply_ordinary (operator : Comparison) (notIs : operator ≠ .is)
 /-- The value of {lit}`EXISTS (q)` on a row is 1 when the subquery gives a row for the row, else 0.
 Proof sketch: the definition computes. -/
 theorem Expr.eval_exists (context : EvalContext) (row : List Value) (index : Nat) :
-    (Expr.exists index).eval context row = truth !(context.subqueries index row).rows.isEmpty := rfl
+    (Expr.exists index).eval context row = truth !(context.subqueries index row).rows.isEmpty := by rfl
 
 /-- The fault of {lit}`EXISTS (q)` on a row is the fault of the subquery for the row. Proof
 sketch: the definition computes. -/
 theorem Expr.fault_exists (context : EvalContext) (row : List Value) (index : Nat) :
-    ((Expr.exists index).evaluate context row).2 = (context.subqueries index row).fault := rfl
+    ((Expr.exists index).evaluate context row).2 = (context.subqueries index row).fault := by rfl
 
 /-- The value of a scalar subquery on a row is the first value of its first row for the row, or NULL when
 it has none. Proof sketch: the definition computes. -/
 theorem Expr.eval_subquery (context : EvalContext) (row : List Value) (index : Nat) :
     (Expr.subquery index).eval context row =
-      ((context.subqueries index row).rows.head?.bind List.head?).getD .null := rfl
+      ((context.subqueries index row).rows.head?.bind List.head?).getD .null := by rfl
 
 /-- The fault of a scalar subquery on a row is the fault of the subquery for the row when the first
 value of its first row is certain, else {lean}`Fault.may`. Proof sketch: the definition computes. -/
 theorem Expr.fault_subquery (context : EvalContext) (row : List Value) (index : Nat) :
     ((Expr.subquery index).evaluate context row).2 =
-      if (context.subqueries index row).firstCertain then (context.subqueries index row).fault else .may := rfl
+      if (context.subqueries index row).firstCertain then (context.subqueries index row).fault else .may := by rfl
 
 /-- The value of {lit}`x [NOT] IN (q)` on a row is the value of the membership test
 ({name}`inValue`) of the operand among the first values of the rows of the subquery for the row. Proof sketch: the
@@ -118,7 +127,7 @@ theorem Expr.eval_inQuery (context : EvalContext) (row : List Value) (operand : 
     (affinity : Option Affinity) (collation : Collation) (negated : Bool) :
     (Expr.inQuery operand index affinity collation negated).eval context row =
       inValue affinity collation negated (operand.eval context row)
-        ((context.subqueries index row).rows.filterMap List.head?) := rfl
+        ((context.subqueries index row).rows.filterMap List.head?) := by rfl
 
 /-- The fault of {lit}`x [NOT] IN (q)` on a row is the fault of the operand, joined with the fault of
 the subquery for the row when the rows of the subquery are certain, and joined with {lean}`Fault.may` when
@@ -127,11 +136,11 @@ theorem Expr.fault_inQuery (context : EvalContext) (row : List Value) (operand :
     (affinity : Option Affinity) (collation : Collation) (negated : Bool) :
     ((Expr.inQuery operand index affinity collation negated).evaluate context row).2 =
       (operand.evaluate context row).2.join
-        (if (context.subqueries index row).rowsCertain then (context.subqueries index row).fault else .may) := rfl
+        (if (context.subqueries index row).rowsCertain then (context.subqueries index row).fault else .may) := by rfl
 
 /-- The fault of {lit}`NOT x` on a row is the fault of the operand. Proof sketch: the definition
 computes. -/
 theorem Expr.fault_not (context : EvalContext) (row : List Value) (operand : Expr) :
-    ((Expr.not operand).evaluate context row).2 = (operand.evaluate context row).2 := rfl
+    ((Expr.not operand).evaluate context row).2 = (operand.evaluate context row).2 := by rfl
 
 end Belay.Sqlite.Model.Resolved

@@ -1,0 +1,40 @@
+module
+
+public import Belay.Sqlite.Model.Forms.ExprAny
+import all Belay.Sqlite.Model.Forms.ExprAny
+
+public section
+
+set_option doc.verso true
+
+/-! Congruence proofs can inspect one level of a traversal while keeping its recursion private. -/
+
+namespace Belay.Sqlite.Model.Resolved
+
+/-- For every test and expression, traversal checks the root and its immediate subtrees.
+Proof sketch: each constructor gives the corresponding traversal equation. -/
+theorem Expr.any_step (test : Expr → Bool) (node : Expr) :
+    node.any test = match node with
+  | expression@(.column _) | expression@(.literal _) | expression@(.now _) | expression@(.exists ..)
+  | expression@(.aggregateValue _) | expression@(.parameter _) | expression@(.counter _)
+  | expression@(.subquery _) => test expression
+  | expression@(.compare _ _ left right _) | expression@(.and left right) | expression@(.or left right)
+  | expression@(.arithmetic _ left right) | expression@(.coalesce left right) =>
+    test expression || left.any test || right.any test
+  | expression@(.not operand) | expression@(.isNull operand _) | expression@(.cast _ operand)
+  | expression@(.inQuery operand ..) =>
+    test expression || operand.any test
+  | expression@(.json _ arguments) | expression@(.date _ arguments) | expression@(.scalar _ arguments) =>
+    test expression || arguments.any test
+  | expression@(.inList operand values ..) => test expression || operand.any test || values.any test
+    := by cases node <;> rfl
+
+/-- For every test, traversal of arguments checks each expression in turn.
+Proof sketch: split the argument list into its empty and nonempty cases. -/
+theorem Arguments.any_step (test : Expr → Bool) (args : Arguments) :
+    args.any test = match args with
+  | .nil => false
+  | .cons head tail => head.any test || tail.any test
+    := by cases args <;> rfl
+
+end Belay.Sqlite.Model.Resolved

@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.ExprEval
+import Belay.Sqlite.Model.Expressions.Exec
 import Belay.Sqlite.Model.Queries.Evaluation.Summation
 import Belay.Sqlite.Model.Values.Exec
 import Belay.Sqlite.Model.Bags.Exec

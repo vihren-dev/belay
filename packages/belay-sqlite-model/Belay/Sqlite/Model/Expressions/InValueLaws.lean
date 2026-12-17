@@ -1,4 +1,13 @@
-import Belay.Sqlite.Model.Queries.Evaluation.ExprEval
+module
+
+public import Belay.Sqlite.Model.Expressions.ExprEval
+import all Belay.Sqlite.Model.Expressions.ExprEval
+import all Belay.Sqlite.Model.Expressions.ExprFault
+import all Belay.Sqlite.Model.Expressions.Comparison
+
+import Belay.Sqlite.Model.Expressions.TruthLaws
+
+public section
 
 set_option doc.verso true
 

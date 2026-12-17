@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.Arithmetic
+import Belay.Sqlite.Model.Expressions.Exec
 import Belay.Sqlite.Model.Values.Exec
 import Belay.Sqlite.Model.Shared.Resolved.Values
 
