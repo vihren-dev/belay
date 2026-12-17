@@ -1,5 +1,5 @@
 import Schema.Dispatch.Examples
-import Belay.Sqlite.Model.Schema.Dispatch.QueryFunctions
+import Belay.Sqlite.Model
 import Queries.Select.JoinExamples
 
 set_option doc.verso true

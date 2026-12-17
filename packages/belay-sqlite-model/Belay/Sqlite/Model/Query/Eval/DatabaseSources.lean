@@ -1,5 +1,14 @@
-import Belay.Sqlite.Model.Schema.Rows.PragmaRun
-import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+module
+
+import Belay.Sqlite.Model.Query.Calm.PragmaRun
+import Belay.Sqlite.Model.Query.Eval.QueryJoins
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

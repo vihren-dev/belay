@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Evaluation.NestedCompound
 import Belay.Sqlite.Model.Queries.Steps.SourceKind
-import Belay.Sqlite.Model.Schema.Dispatch.QueryFunctions
+import Belay.Sqlite.Model.Query.Eval.DatabaseSources
 
 set_option doc.verso true
 

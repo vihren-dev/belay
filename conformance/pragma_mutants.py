@@ -7,9 +7,9 @@ target cases of `conformance.authored_pragmas`.
 
 from conformance.resolve_mutants import SQLITE
 
-KEY_CHECK = SQLITE + "Schema/Rows/ForeignKeyCheck.lean"
+KEY_CHECK = SQLITE + "Query/Calm/ForeignKeyCheck.lean"
 """The rows of `PRAGMA foreign_key_check` for one table."""
-SATISFIED = SQLITE + "Schema/Rows/ForeignKeySatisfied.lean"
+SATISFIED = SQLITE + "Query/Calm/ForeignKeySatisfied.lean"
 """Whether a child row has the parent row that its foreign key requires."""
 PRAGMA_ROWS = SQLITE + "Resolution/Ddl/PragmaRows.lean"
 """The rows of `PRAGMA table_info` and `PRAGMA foreign_key_list`."""

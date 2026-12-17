@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Calm.TableBlocksLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyMappingLaws
 
 set_option doc.verso true

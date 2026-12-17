@@ -1,6 +1,18 @@
+module
+
+import Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import Belay.Sqlite.Model.Query.Eval.QueryResults
+import Belay.Sqlite.Model.Query.Eval.QueryWindow
 import Belay.Sqlite.Model.Query.Eval.SettledRun
-import Belay.Sqlite.Model.Schema.Dispatch.QueryFunctions
 import Belay.Sqlite.Model.Query.Eval.Subqueries
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 
@@ -88,16 +100,6 @@ the values of a statement that binds none, such as a trigger body. -/
 def statementContext (clock : Int) (counters : Counters) (parameters : List Value) (database : Database) (subqueries : List Query)
     (initial : Option Database := none) : EvalContext :=
   subqueryContext clock counters parameters database subqueries initial subqueries.length
-
-/-- For every clock value, counters, list of values, database and optional initial database, the context of a
-statement without subqueries is the plain context of the clock value with the counters and the values as its
-parameters, whatever the initial database. Proof
-sketch: an empty list gives depth 0, and {name}`subqueryContext` at depth 0 is that context by
-definition. -/
-@[simp] theorem statementContext_nil (clock : Int) (counters : Counters) (parameters : List Value) (database : Database)
-    (initial : Option Database) :
-    statementContext clock counters parameters database [] initial =
-      { EvalContext.plain clock with parameters, counters } := rfl
 
 end Belay.Sqlite.Model.Resolved
 

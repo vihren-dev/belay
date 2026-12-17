@@ -1,6 +1,11 @@
-import Belay.Sqlite.Model.Schema.Rows.CheckFailures
+module
+
+import Belay.Sqlite.Model.Query.Calm.RowChecks
+import Belay.Sqlite.Model.Query.Calm.TableBlocks
 import Belay.Sqlite.Model.Query.Eval.QueryEval
-import Belay.Sqlite.Model.Schema.Rows.TableBlocks
+public import Belay.Sqlite.Model.Query.Calm.CheckFailures
+
+public section
 
 set_option doc.verso true
 

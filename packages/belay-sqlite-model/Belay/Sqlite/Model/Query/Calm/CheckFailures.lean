@@ -1,5 +1,8 @@
-import Belay.Sqlite.Model.Schema.Rows.LiteralData
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 
@@ -41,12 +44,6 @@ def CheckFailure.text : CheckFailure → List UInt8
 
 /-- The text of the row of a check pragma without failures. -/
 def checkOk : List UInt8 := bytes! "ok"
-
-/-- For every failure, its text is not the text {lit}`ok` ({name}`checkOk`), so the row
-{lit}`ok` means that no check failed. Proof sketch: each text starts with a byte other than
-{lit}`o`. -/
-theorem CheckFailure.text_ne_ok (failure : CheckFailure) : failure.text ≠ checkOk := by
-  cases failure <;> simp [CheckFailure.text, checkOk]
 
 /-- A unique index of a table as {lit}`integrity_check` checks it: its name as declared, its
 key, whether it is a {lit}`REPLACE` index, which SQLite keeps at the end of its list, and the

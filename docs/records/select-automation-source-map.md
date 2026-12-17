@@ -71,7 +71,7 @@ special-case theorem elsewhere can help prove them.
 | Output construction | `Output.ofResults_listed`, `Output.listed_iff` in OutputResultsLaws ([Programs/Claims][output-laws-programs-claims], [Tooling/Counterexamples][output-laws-tooling-counterexamples]) | Successful-result predicates and their nonempty-alternative bridges |
 | Execution | `resolvedStepOutput_query`, `resolvedStepOutput_query_source` and `Query.described` in [QueryOutputFacts][output-facts]; `Sql.check_query_select` in [ReadStepRule][read-rule]; `Connection.SelectReady.of_faultless` in [SelectCalmRule][calm-rule]; `Run.query_returnsResult_faultless` in [SelectCalmExecution][calm-execution]; `Sql.check_query_of_step_rows` in [SelectContextExecution][context-execution], with `ExecutionContext.HasCatalog` and `select_resolution_of_same_catalog` for a read after a write | General phase-to-execution adapters retaining actual readiness and context |
 
-The pure pipeline already exists: [QueryEval][query-eval-queries-evaluation] supplies filtering,
+The pure pipeline already exists: [QueryEval][query-eval] supplies filtering,
 grouping and aggregates, and the bag module's [Sample][bag-sample] supplies sorting; [QueryResults][query-results] supplies records,
 DISTINCT and results. [QueryRun][query-run] supplies faults and window binding.
 New characterization lemmas can expose fused phases without replacing evaluators.
@@ -95,7 +95,7 @@ New characterization lemmas can expose fused phases without replacing evaluators
   [CompoundRows][compound-rows] has corresponding `keepsCertain` checks.
   Uncertain representatives become `.may`; pure chosen rows do not certify
   a successful statement.
-- Subqueries ([Queries/Evaluation][subqueries-queries-evaluation], [Schema/Dispatch][subqueries-schema-dispatch]) distinguishes first-cell certainty, first-column
+- [Subqueries][subqueries] and [SubqueryContext][subquery-context] distinguish first-cell certainty, first-column
   multiset certainty and complete-row multiset certainty. Scalar, IN and FROM
   consumers use different conditions. A derived source also needs no fault and
   `RunEnd.done`. `EvalContext.Quiet` omits complete-row certainty and the ending.
@@ -158,13 +158,13 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [output-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/QueryOutputFacts.lean
 [read-rule]: ../../packages/belay/Belay/Sqlite/Programs/Claims/ReadStepRule.lean
 [bag-sample]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Sample.lean
-[query-eval-queries-evaluation]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryEval.lean
+[query-eval]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryEval.lean
 [query-results]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryResults.lean
 [query-run]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryRun.lean
 [joins]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryJoins.lean
 [compound-rows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/CompoundRows.lean
-[subqueries-queries-evaluation]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/Subqueries.lean
-[subqueries-schema-dispatch]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/Subqueries.lean
+[subqueries]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/Subqueries.lean
+[subquery-context]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SubqueryContext.lean
 [compound-run]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/CompoundRun.lean
 [output-cases]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Claims/QueryOutputCases.lean
 [row-order]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Core/RowOrder.lean

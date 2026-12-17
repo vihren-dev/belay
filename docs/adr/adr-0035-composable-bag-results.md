@@ -79,7 +79,7 @@ outermost query, and each choice of a window that cuts a group. `Output.ofResult
 
 A false check gives the fault `.may` (`ExprEval.lean`, `QueryRun.lean`); the statement is then
 not ready (`M/Schema/Dispatch/StatementStep.lean`) and its output is `Output.unmodeled`. For a
-derived source, `QuerySource.join` (`M/Schema/Dispatch/QueryFunctions.lean`) gives no source rows
+derived source, `QuerySource.join` (`M/Query/Eval/DatabaseSources.lean`) gives no source rows
 instead. The query then has no run. The readiness check of the statement does not read a missing
 run (its `ran.all` holds), and when the statement is ready, `Output.ofStep` gives
 `Output.unmodeled` because the query has no result. Examples: the
@@ -429,7 +429,7 @@ and D7 uses them in the membership check.
   for each uncorrelated subquery, and for each correlated subquery and value of `outer` that it
   gives a choice for. The key of an entry of an uncorrelated subquery is its index only, so each
   outer row reads the one entry. The key of an entry of a correlated subquery is its index and
-  the outer cells as `Query.sourceAfter` (`M/Schema/Dispatch/Subqueries.lean`) makes them: the
+  the outer cells as `Query.sourceAfter` (`M/Query/Eval/SubqueryContext.lean`) makes them: the
   first `Query.outer` cells of the outer row, filled with NULL. So two outer rows that give the
   same cells read one entry. An entry holds a certificate of the inner query and, only for a
   scalar subquery, an optional chosen row. `Valid` holds when the certificate of each entry is

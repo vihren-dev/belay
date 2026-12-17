@@ -4,7 +4,7 @@ The conformance run classifies each case with `CLASSIFY`, and each mutant of the
 builds only its import closure. A law file there makes each mutant build longer and lets an edit
 of a law break the run. ADR 0035 and ADR 0036 D4.2 restrict theorems in the query steps,
 evaluation, dispatch, resolution and conditional creation modules that the classifier imports.
-Only the shrinking list in `EARLIER_LAW_MODULES` is exempt. The kernel test reads the imports of the
+No exemptions remain. The kernel test reads the imports of the
 built model package and of the conformance package in one `lean --deps-json` call; the unit
 tests check the rule on a map of imports and the theorem match on text.
 """
@@ -27,8 +27,8 @@ MODEL = "Belay.Sqlite.Model."
 """The module prefix of the model package."""
 LAW_FREE_PREFIXES = ("Resolution.", "Query.", "Queries.Steps.", "Queries.Evaluation.", "Schema.Dispatch.")
 """The module prefixes, below `MODEL`, that exclude theorem declarations from the run."""
-EARLIER_LAW_MODULES = frozenset({MODEL + "Schema.Dispatch.Subqueries"})
-"""Only the subquery dispatcher still includes proofs alongside executable definitions."""
+EARLIER_LAW_MODULES: frozenset[str] = frozenset()
+"""ADR 0035 allowed preexisting laws. Moving statementContext_nil out of Subqueries removed the last exemption."""
 THEOREM = re.compile(r"(?<![\w.'])theorem(?![\w'!?])")
 """The keyword `theorem`, which no identifier can be; `lean_code` removes quoted names `«…»`."""
 CHARACTER = re.compile(r"'(?:\\.|[^\\'\n])'")
@@ -174,7 +174,7 @@ def package_modules(package: Path) -> dict[str, Path]:
 @pytest.mark.timeout(120)
 def test_conformance_run_imports_no_new_law_module(runtime_root: Path, lean_sysroot: Path) -> None:
     """No module under `LAW_FREE_PREFIXES` in the closure of `CLASSIFY`
-    declares a theorem, except `EARLIER_LAW_MODULES` (`run_law_problems`). The imports come from
+    declares a theorem. The imports come from
     `lean --deps-json` over the built model package of the runtime root and the conformance
     package of the repository, which has no copy in the runtime root."""
     model = runtime_root / "packages/belay-sqlite-model"

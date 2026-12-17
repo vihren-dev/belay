@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.SubqueryContextLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SimpleQueryAppend
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectCalmRule
 import Belay.Sqlite.Model.Schema.Dispatch.TableSourceLaws

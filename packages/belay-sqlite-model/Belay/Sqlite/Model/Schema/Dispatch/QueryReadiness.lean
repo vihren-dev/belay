@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.Subqueries
+import Belay.Sqlite.Model.Query.Eval.SubqueryContext
 import Belay.Sqlite.Model.Query.Eval.QueryRun
 import Belay.Sqlite.Model.Queries.Evaluation.SumCertain
 import Belay.Sqlite.Model.Shared.Execution.Execution

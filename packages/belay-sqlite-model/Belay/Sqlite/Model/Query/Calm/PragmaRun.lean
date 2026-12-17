@@ -1,5 +1,10 @@
-import Belay.Sqlite.Model.Schema.Rows.IntegrityCheck
-import Belay.Sqlite.Model.Schema.Rows.ForeignKeyCheck
+module
+
+import Belay.Sqlite.Model.Query.Calm.ForeignKeyCheck
+import Belay.Sqlite.Model.Query.Calm.IntegrityCheck
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

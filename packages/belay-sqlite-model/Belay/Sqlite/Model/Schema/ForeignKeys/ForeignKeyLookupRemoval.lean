@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyComparison
-import Belay.Sqlite.Model.Schema.Rows.ForeignKeySatisfied
+import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Schema.Ddl.DatabaseLaws
 
 set_option doc.verso true

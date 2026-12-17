@@ -40,3 +40,14 @@ Created 2026-12-17. IN PROGRESS.
   certainty checks, and subquery window checks. The dispatcher imports
   SettledRun directly. Checks also cover joins, compound execution,
   subqueries and the affected mutant tables.
+- 2026-12-17. Query.Calm evaluates integrity and foreign-key pragmas.
+  RowChecks and ParentLookup supply the read-only predicates used by
+  those pragmas and writes. The write operations remain in Schema.
+  The laws for empty table blocks and failure messages stay outside
+  Query.Exec. KeyExamples checks the Verso example for identical text.
+  Checks cover Lake shake, compiler imports, package and example
+  boundaries, ownership, keys, checks, indexes and affected mutants.
+  DatabaseSources and SubqueryContext supply the runs of nested queries
+  over a database. SubqueryContextLaws owns statementContext_nil. The
+  classifier test now uses an empty exemption set. Its replacement by
+  the compiled check remains part of PR 8.
