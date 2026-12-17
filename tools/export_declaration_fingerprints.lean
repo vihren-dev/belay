@@ -37,8 +37,40 @@ partial def eraseProofs (e : Expr) : MetaM Expr := do
   | .mdata _ b => eraseProofs b
   | _ => return e
 
+/-- Recognize Lean's aux_def spelling only for registered macro handlers. Keep the
+namespace, exact parser key and ordinal. Reject identities shared by two modules. -/
+def macroNames (env : Environment) (owns : Name → Bool) : MetaM (NameMap Name) := do
+  let table := (Elab.macroAttribute.ext.getState env).table
+  let mut names : NameMap Name := {}
+  let mut seen : NameSet := {}
+  for (key, entries) in table.fold (fun acc k es => (k, es) :: acc) [] do
+    for entry in entries do
+      let n := entry.declName
+      let some idx := env.getModuleIdxFor? n | continue
+      let owner := env.header.modules[idx.toNat]!.module
+      unless owns owner do continue
+      let .str ns last := stableName n | continue
+      let base := `_aux ++ owner ++ `_ ++ `macroRules ++ key
+      let stem := String.intercalate "_" (base.components.map (·.toString (escape := false))) ++ "_"
+      unless last.startsWith stem do continue
+      let some ordinal := (last.drop stem.length).toString.toNat? | continue
+      let id := Name.num (ns ++ `_macroRules ++ key) ordinal
+      if seen.contains id || env.contains id then
+        throwError "Ambiguous macro handler {id} in {owner}. Give the parser a unique name."
+      seen := seen.insert id
+      names := names.insert n id
+  return names
+
+/-- Only hygienic parameters have compiler scopes. Preserve their original binding
+positions, including positions occupied by ordinary parameters. -/
+def normalizeLevels (info : ConstantInfo) (e : Expr) : Expr :=
+  if info.levelParams.any (·.hasMacroScopes) then
+    e.instantiateLevelParams info.levelParams (info.levelParams.zipIdx.map fun (n, i) =>
+      .param (if n.hasMacroScopes then .num .anonymous i else n))
+  else e
+
 /-- Cache the hashes of shared compiler helpers across declarations. -/
-abbrev FingerprintM := StateRefT (NameMap UInt64) MetaM
+abbrev FingerprintM := ReaderT (NameMap Name) (StateRefT (NameMap UInt64) MetaM)
 
 /-- Return the body whose computation the preservation gate checks. -/
 def computation : ConstantInfo → Option Expr
@@ -103,11 +135,13 @@ private def hexHash (h : UInt64) : String := h.toBitVec.toHex
 mutual
 
 /-- Replace module-local names and helper references before hashing. -/
-partial def exprHash (e : Expr) : FingerprintM UInt64 := do
+partial def exprHash (info : ConstantInfo) (e : Expr) : FingerprintM UInt64 := do
   let mut names : NameMap Name := {}
   for n in e.getUsedConstants do
-    if isHelper (← getEnv) n then names := names.insert n (.num `helper (← helperHash n).toNat)
+    if let some id := (← read).find? n then names := names.insert n id
+    else if isHelper (← getEnv) n then names := names.insert n (.num `helper (← helperHash n).toNat)
     else if isPrivateName n then names := names.insert n (stableName n)
+  let e := normalizeLevels info e
   return (hashExpr64 (if names.isEmpty then e else normalizeNames names e)).run' {}
 
 /-- Fold the type and proof-erased value of each referenced helper into its caller. -/
@@ -115,9 +149,9 @@ partial def helperHash (name : Name) : FingerprintM UInt64 := do
   if let some h := (← get).find? name then return h
   modify (·.insert name (hash `self))
   let info ← getConstInfo name
-  let t ← exprHash info.type
+  let t ← exprHash info info.type
   let v ← match computation info with
-    | some body => do exprHash (← eraseProofs body)
+    | some body => do exprHash info (← eraseProofs body)
     | none => pure 0
   let h := mixHash t v
   modify (·.insert name h)
@@ -162,17 +196,18 @@ def hasOwnerPrefix (owns : Name → Bool) : Name → Bool
   | .anonymous => false
 
 /-- Serialize the kernel type, computation, constructor signatures and axiom dependencies. -/
-def fingerprint (info : ConstantInfo) (package visibility origin : String) : FingerprintM Json := do
+def fingerprint (info : ConstantInfo) (user package visibility origin : String) : FingerprintM Json := do
   let mut ctors : Array (String × String) := #[]
   if let .inductInfo iv := info then
     for ctor in iv.ctors do
-      ctors := ctors.push ((stableName ctor).toString, hexHash (← exprHash (← getConstInfo ctor).type))
-  let body ← (computation info).mapM fun v => do return hexHash (← exprHash (← eraseProofs v))
+      let ci ← getConstInfo ctor
+      ctors := ctors.push ((stableName ctor).toString, hexHash (← exprHash ci ci.type))
+  let body ← (computation info).mapM fun v => do return hexHash (← exprHash info (← eraseProofs v))
   let axioms := (← collectAxioms info.name).map ((·.toString) ∘ stableName)
   return Json.mkObj [
-    ("userName", toJson (stableName info.name).toString), ("package", toJson package),
+    ("userName", toJson user), ("package", toJson package),
     ("visibility", toJson visibility), ("origin", toJson origin), ("kind", toJson (kindOf info)),
-    ("normalizedTypeHash", toJson (hexHash (← exprHash info.type))), ("proofErasedValueHash", toJson body),
+    ("normalizedTypeHash", toJson (hexHash (← exprHash info info.type))), ("proofErasedValueHash", toJson body),
     ("constructorSignatures", toJson (ctors.qsort (·.1 < ·.1))), ("axioms", toJson (axioms.qsort (· < ·)))]
 
 /-- Collect selected declarations and reject ambiguous private user names before writing output. -/
@@ -194,14 +229,14 @@ def rows (package : String) (modulePrefix : Name) (entries : Array Name)
     let source := authored env name
     unless publicDecl || source || (parentInductive? env info).any (hiddenInductive idx) ||
       hasOwnerPrefix (hiddenInductive idx) name do continue
-    let user := (stableName name).toString
+    let user := ((← read).getD name (stableName name)).toString
     unless publicDecl do
       if let some (other, mod) := privateNames[user]? then
         throwError "Private name {user} is ambiguous: {other.toString} in {mod} and {name.toString} in {owner}. Rename one declaration."
       privateNames := privateNames.insert user (name, owner)
     let vis := if publicDecl then "exported" else "private"
     let origin := if source then "authored" else "generated"
-    let row ← fingerprint info package vis origin
+    let row ← fingerprint info user package vis origin
     result := result.push ([user, package, vis, origin, kindOf info], row.compress)
   return (result.qsort (·.1 < ·.1)).map (·.2)
 
@@ -219,7 +254,10 @@ unsafe def exportRows (package modPrefix output : String) (roots : List String)
   let roots := if limitOwnership then packageRoots env entries else entries
   let opts := maxHeartbeats.set {} 0
   let modulePrefix := if modPrefix == allModulesPrefix then Name.anonymous else modPrefix.toName
-  let lines ← ((rows package modulePrefix roots owned).run' {}).run'.toIO'
+  let collect : MetaM (Array String) := do
+    let names ← macroNames env fun owner => modulePrefix.isPrefixOf owner && owned.all (·.contains owner)
+    ((rows package modulePrefix roots owned).run names).run' {}
+  let lines ← collect.run'.toIO'
     { fileName := output, fileMap := default, options := opts } { env }
   IO.FS.withFile output .write fun handle => lines.forM handle.putStrLn
 

@@ -1,7 +1,7 @@
 # ADR 0036: Concept modules and Lean module boundaries
 
-Date: 2026-12-07; amended 2026-12-08, 2026-12-09 after three external reviews, and 2026-12-10 (owner decision 15).
-Status: ACCEPTED by the owner on 2026-12-07 (amendments accepted on 2026-12-08, 2026-12-09, and 2026-12-10).
+Date: 2026-12-07; amended 2026-12-08, 2026-12-09 after three external reviews, 2026-12-10 (owner decision 15), and 2026-12-17 (owner decision 16).
+Status: ACCEPTED by the owner on 2026-12-07 (amendments accepted on 2026-12-08, 2026-12-09, 2026-12-10, and 2026-12-17).
 Audience: designers and reviewers.
 Evidence (local analysis, not evidence in the sense of ADR 0011):
 - The reproducible structural and compiled-declaration audit on single immutable revision
@@ -624,12 +624,12 @@ helpers), and `ConformanceRunner.lean`.
      inventory of all exported declarations (every `ConstantInfo` kind) and all source-written
      non-exported declarations — characterized by `(userName, package, visibility, kind,
      normalizedTypeHash, proofErasedValueHash, constructorSignatures, collectAxioms)` — is
-     **unchanged relative to the PR's parent revision**, except for declarations explicitly listed in
+     **unchanged relative to the PR's parent revision** after the generated-name normalization of decision 16, except for declarations explicitly listed in
      that PR's visibility/transfer manifest (`newlyHidden` changing `visibility` from exported to
      non-exported within the same package while preserving all other fields, `movedToExamples` moving
      from a production package to `modelExamplesPackage` in Slice 2 while preserving its name and all
      fingerprints, and `newlyAdded` for intentionally added declarations).
-   - **Owner decision B (2026-12-17).** Compare compiler-generated universe parameters by
+   - **Owner decision 16 (2026-12-17).** Compare compiler-generated universe parameters by
      binding position and generated macro handlers by stable identity across module moves.
      Keep the parameter uses, parser identity and handler computations in the comparison.
      Reject ambiguous identities. Use the same exporter on both revisions when changing
@@ -1002,3 +1002,6 @@ whereas namespace consolidation in Run 2 deleted `139` code lines (`−5.5%`, to
     their transitive helpers, and any capability-baseline laws required for `S01–S17` / `M01–M13`)
     so Phase 3a does not relocate or convert dead laws. Phase 3a PR #1 starts its D6.2 hash chain
     from the post-deletion Nix `declarationFingerprints` digest.
+16. **Generated names (D6.2, 2026-12-17).** Normalize hygienic universe parameters and
+    compiler-generated macro handlers across module moves. Keep their uses and computations
+    in the comparison. The first affected move is Certificates and Values.
