@@ -38,3 +38,10 @@ Created 2026-12-17. IN PROGRESS.
   covers universe parameters and macro handlers. The owner decision
   about these registration names is pending. No new exception has been
   added and the preservation check remains unchanged.
+- 2026-12-17. Split the four CREATE TABLE and CREATE INDEX case and
+  simplification proofs into Schema/Ddl/ConditionalCreationLaws.
+  Only proof consumers import the case lemmas. The classifier import
+  test now guards both conditional creation prefixes, including the
+  noOpOr_ok helper. The focused checks cover the model import graph,
+  package inventory and the conditional creation conformance and
+  public proof cases.

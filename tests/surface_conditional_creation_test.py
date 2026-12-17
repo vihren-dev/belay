@@ -11,7 +11,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_
 
 
 def test_conditional_creation_keeps_the_database_or_creates(runtime_root: Path, tmp_path: Path) -> None:
-    """`{Queries/Preparation,Schema/Ddl}/ConditionalCreation.lean`, `ConditionalCreationSteps.lean` and the generalised
+    """`Schema/Ddl/ConditionalCreationLaws.lean`, `ConditionalCreationSteps.lean` and the generalised
     `Script.createIndex_allOk_iff`: kernel-checked no-ops keep the database, the counters and a
     rollback; the checks before the name check keep their errors; the general laws give the no-op
     step and the step with a free name. No proof uses an unchecked axiom."""
