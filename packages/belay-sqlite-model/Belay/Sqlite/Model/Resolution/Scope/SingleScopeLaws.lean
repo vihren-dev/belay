@@ -1,6 +1,14 @@
-import Belay.Sqlite.Model.Queries.Preparation.ResolveNamesBelow
+module
+
+import all Belay.Sqlite.Model.Resolution.Scope.NameBoundsLaws
+import all Belay.Sqlite.Model.Resolution.Scope.Scope
+public import Belay.Sqlite.Model.Resolution.Scope.NameBoundsLaws
+
+public section
 
 set_option doc.verso true
+
+/-! A single table fits the width of its columns. -/
 
 namespace Belay.Sqlite.Model
 

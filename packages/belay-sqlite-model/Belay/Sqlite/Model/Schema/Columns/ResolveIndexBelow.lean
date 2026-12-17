@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
 import Belay.Sqlite.Model.Schema.Columns.ResolveTermsBelow
 import Belay.Sqlite.Model.Resolution.Exec
 

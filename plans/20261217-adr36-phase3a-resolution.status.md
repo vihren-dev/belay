@@ -152,3 +152,8 @@ Created 2026-12-17. IN PROGRESS.
   roots drop Queries.Preparation.ResolveStatementSingle. Checks
   cover compiler imports, proof declarations in the executable
   closure, Lake shake, package roots and examples.
+- 2026-12-17. Forms owns expression traversal and column read bounds.
+  Catalog owns the column position bound. Resolution proves the bounds
+  for names and scopes, the identity of syntax reindexing and the
+  absence of unexpanded views in resolved sources. Checks cover
+  compiler imports, Lake shake, package roots and ownership.

@@ -1,10 +1,22 @@
+module
+
+import Belay.Sqlite.Model.Catalog.CatalogLaws
+import Belay.Sqlite.Model.Resolution.Scope.ResolveAllFromLaws
 import Belay.Sqlite.Model.Resolution.Scope.SourceIssueLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
-import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Catalog.CatalogLaws
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Queries.Preparation.RowSpec
 import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
+import Belay.Sqlite.Model.Resolution.TracedAttr
+import Lean.Meta.Tactic.Simp.RegisterCommand -- shake: keep (compile-time simp dependencies)
+import all Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+import all Belay.Sqlite.Model.Resolution.Scope.SourceIssue
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.CommonTableCopies
+import all Belay.Sqlite.Model.Resolution.Select.SourceReference
+import all Belay.Sqlite.Model.Resolution.Select.TableReference
+public import Belay.Sqlite.Model.Resolution.Select.CommonTableCopies
+public import Belay.Sqlite.Model.Resolution.Select.SourceList
+
+public section
 
 set_option doc.verso true
 

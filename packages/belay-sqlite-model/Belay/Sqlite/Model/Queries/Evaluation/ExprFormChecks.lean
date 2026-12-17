@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Queries.Evaluation.DerivedColumnTable
 import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
 import Belay.Sqlite.Model.Queries.Evaluation.StatementCalm
-import Belay.Sqlite.Model.Queries.Select.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.TraversalLaws
 
 set_option doc.verso true
 
