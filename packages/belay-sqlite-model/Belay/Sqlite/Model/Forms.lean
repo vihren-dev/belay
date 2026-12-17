@@ -3,6 +3,7 @@ module -- shake: keep-all
 public import Belay.Sqlite.Model.Forms.ColumnReadLaws
 public import Belay.Sqlite.Model.Forms.Exec
 public import Belay.Sqlite.Model.Forms.ExprAnyLaws
+public import Belay.Sqlite.Model.Forms.PragmaLaws
 public import Belay.Sqlite.Model.Forms.SyntaxEqualityLaws
 public import Belay.Sqlite.Model.Forms.TraversalLaws
 

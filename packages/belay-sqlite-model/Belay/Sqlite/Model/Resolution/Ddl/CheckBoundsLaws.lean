@@ -1,7 +1,16 @@
-import Belay.Sqlite.Model.Queries.Select.ResolveReadsBelow
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+import Belay.Sqlite.Model.Resolution.Select.CallBoundsLaws
+import Belay.Sqlite.Model.Resolution.Select.OperandBoundsLaws
+import all Belay.Sqlite.Model.Resolution.Ddl.TableChecks
+public import Belay.Sqlite.Model.Resolution.Ddl.TableChecks
+public import Belay.Sqlite.Model.Resolution.Scope.NameBoundsLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Resolved CHECK expressions read only the columns in scope. -/
 
 namespace Belay.Sqlite.Model
 

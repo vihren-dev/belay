@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Columns.ResolveDraft
-import Belay.Sqlite.Model.Queries.Preparation.ResolveKeyCases
+import Belay.Sqlite.Model.Resolution.Ddl.KeyPositionLaws
 import Belay.Sqlite.Model.Schema.Rows.ResolveKeyCases
 
 set_option doc.verso true

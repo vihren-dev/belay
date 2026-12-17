@@ -162,3 +162,13 @@ Created 2026-12-17. IN PROGRESS.
   resolver bodies without exporting them. The schema proofs import
   these equations by name. Checks cover the generated registration
   comparison, compiler imports, Lake shake and the package tests.
+- 2026-12-17. Moved the bounds proofs for calls, operands, keys,
+  CHECK expressions, index predicates and table checks into Resolution,
+  with the read-default and read-only pragma laws. The proofs inspect
+  one expression constructor at a time. Forms characterizes argument
+  traversal, column positions and setting pragmas. Catalog characterizes
+  the order of column and table checks. Updated the ADR 0036 Lean
+  import inventory to include both proofs that need the simp command
+  module at compile time. Checks cover compiler imports,
+  the concept graph, ownership, example imports, restriction registries,
+  package roots and Lake shake.

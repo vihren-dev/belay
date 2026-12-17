@@ -37,4 +37,20 @@ theorem Arguments.any_step (test : Expr → Bool) (args : Arguments) :
   | .cons head tail => head.any test || tail.any test
     := by cases args <;> rfl
 
+/-- A column violates the width bound exactly when its position reaches the width.
+Proof sketch: inspect the expression constructor. Only a column has a position. -/
+theorem Expr.isColumnFrom_step (width : Nat) (node : Expr) :
+    Expr.isColumnFrom width node = match node with
+    | .column read => decide (read ≥ width)
+    | _ => false := by cases node <;> rfl
+
+/-- A nonempty argument list tests its head and then its tail.
+Proof sketch: specialize traversal to the nonempty constructor. -/
+theorem Arguments.any_cons (test : Expr → Bool) (head : Expr) (tail : Arguments) :
+    (Arguments.cons head tail).any test = (head.any test || tail.any test) := by rfl
+
+/-- An empty argument list has no matching expression.
+Proof sketch: specialize traversal to the empty constructor. -/
+theorem Arguments.any_nil (test : Expr → Bool) : Arguments.nil.any test = false := by rfl
+
 end Belay.Sqlite.Model.Resolved
