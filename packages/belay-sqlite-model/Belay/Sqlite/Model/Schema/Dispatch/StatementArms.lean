@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Resolution.TracedAttr
 import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Frontend.Codecs.StatementAttr
-import Belay.Sqlite.Model.Queries.Preparation.WriteTracedLaws
+import Belay.Sqlite.Model.Resolution.Write.WriteTracedLaws
 
 set_option doc.verso true
 

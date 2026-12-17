@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Programs.Scripts.Laws
 import Belay.Sqlite.Model.Programs.Scripts.InsertSelectLaws
-import Belay.Sqlite.Model.Queries.Preparation.ResolveStateSpec
+import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
 
 set_option doc.verso true
 

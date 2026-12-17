@@ -1,6 +1,13 @@
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+import all Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
+public import Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
+
+public section
 
 set_option doc.verso true
+
+/-! Control statements and settings preserve the catalog. -/
 
 namespace Belay.Sqlite.Model
 

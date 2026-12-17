@@ -1,7 +1,16 @@
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Resolution.Select.SelectResolutionLaws
+module
+
+import Belay.Sqlite.Model.Resolution.Select.SelectResolutionLaws -- shake: keep (Verso reference to resolveSelect_same)
+import all Belay.Sqlite.Model.Resolution.Scope.Context
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.SelectResolution
+public import Belay.Sqlite.Model.Resolution.Select.SelectResolution
+
+public section
 
 set_option doc.verso true
+
+/-! A SELECT resolves to a query or a prepare error. -/
 
 namespace Belay.Sqlite.Model
 

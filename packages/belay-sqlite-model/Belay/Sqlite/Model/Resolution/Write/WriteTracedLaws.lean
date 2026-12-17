@@ -1,8 +1,21 @@
+module
+
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedListLaws
 import Belay.Sqlite.Model.Resolution.Select.SourceStageLaws
-import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Resolution.Exec
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.QuerySourceExpansion
+import all Belay.Sqlite.Model.Resolution.Select.SubqueryResolution
+import all Belay.Sqlite.Model.Resolution.Write.CommonTableWrites
+import all Belay.Sqlite.Model.Resolution.Write.WriteResolution
+public import Belay.Sqlite.Model.Resolution.Select.QuerySourceExpansion
+public import Belay.Sqlite.Model.Resolution.Select.SubqueryResolution
+public import Belay.Sqlite.Model.Resolution.Select.ViewColumns
+public import Belay.Sqlite.Model.Resolution.Write.CommonTableWrites
+public import Belay.Sqlite.Model.Resolution.Write.WriteResolution
+
+public section
 
 set_option doc.verso true
 
