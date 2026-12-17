@@ -63,3 +63,62 @@ macro_rules | `(sample!) => `(1)
     assert result.returncode != 0
     for detail in ("Ambiguous macro handler", "Fixture.Left", "Fixture.Right"):
         assert detail in result.stdout + result.stderr
+
+
+def registration(runtime: Path, directory: Path, module: str, attribute: str = "sample_rules",
+                 description: str = "Sample rules.", literal: str = "First") -> list[Row]:
+    """Compile both registrations and a name literal outside the registration calls."""
+    compile_module(runtime, directory, module, f"""module
+import Lean.Meta.Tactic.Simp.RegisterCommand
+public meta import Lean.Meta.Tactic.Simp.RegisterCommand
+public section
+/-- {description} -/
+register_simp_attr {attribute}
+def savedName : Lean.Name := `Fixture.{literal}
+""")
+    result = export(runtime, directory, module)
+    assert result.returncode == 0, result.stdout + result.stderr
+    return list(read_rows(directory / "rows"))
+
+
+def test_registration_move(runtime_root: Path, tmp_path: Path) -> None:
+    """The exporter keeps both extension and initializer pairs when only the module changes."""
+    before = registration(runtime_root, tmp_path, "Fixture.First")
+    assert before == registration(runtime_root, tmp_path, "Fixture.Nested.Second")
+    assert sorted(row.userName.split("._@.")[0] for row in before if "._@." in row.userName) == [
+        "ext", "extProc", "initFn", "initFn"]
+
+
+def test_registration_inputs(runtime_root: Path, tmp_path: Path) -> None:
+    """Descriptions, attribute names and ordinary Lean names remain observable."""
+    before = registration(runtime_root, tmp_path, "Fixture.First")
+    after = registration(runtime_root, tmp_path, "Fixture.Second", description="Other rules.", literal="Second")
+    values = {row.userName: row.proofErasedValueHash for row in after}
+    changed = [row.userName for row in before if row.proofErasedValueHash != values.get(row.userName)]
+    assert "savedName" in changed
+    assert any(name.startswith("initFn.") for name in changed)
+    renamed = registration(runtime_root, tmp_path, "Fixture.Third", attribute="different_rules")
+    assert {row.userName for row in before} != {row.userName for row in renamed}
+
+
+def test_registration_collision(runtime_root: Path, tmp_path: Path) -> None:
+    """The exporter rejects an occupied stable name before comparing two registrations."""
+    compile_module(runtime_root, tmp_path, "Fixture.Collision", """import Lean
+open Lean
+register_simp_attr collision_rules
+run_cmd do
+  for (n, _) in (← getEnv).constants.toList do
+    let base := Name.str `ext "_@"
+    let owner := base ++ `Fixture.Collision
+    if owner.isPrefixOf n then
+      let id := n.replacePrefix owner base
+      Elab.Command.liftCoreM <| addDecl <| .defnDecl {
+        name := id, levelParams := [], type := mkConst ``Nat,
+        value := mkNatLit 0, hints := .abbrev, safety := .safe}
+      return
+  throwError "No generated simp extension"
+""")
+    result = export(runtime_root, tmp_path, "Fixture.Collision")
+    assert result.returncode != 0
+    for detail in ("Registration", "Fixture.Collision", "conflicts with"):
+        assert detail in result.stdout + result.stderr

@@ -4,6 +4,10 @@ Created 2026-12-17. IN PROGRESS.
 
 ## Outcome
 
+Moving TracedAttr into Resolution changes eight generated names and
+fails the preservation comparison. On 2026-12-17 the owner approved
+extending decision 16 to account for those module moves.
+
 Moving a Lean simp attribute between modules preserves the fingerprints
 of its simp and simproc extensions and their initialization functions.
 Decision 16 permits a change to the owning module in those generated

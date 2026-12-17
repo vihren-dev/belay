@@ -78,3 +78,6 @@ Created 2026-12-17. IN PROGRESS.
   registration names. The [registration task](20261217-adr36-registration-names.task.md)
   covers the exporter and the parent comparison. The previous PR 556
   digest remains the historical value under the earlier exporter.
+- 2026-12-17. The [registration comparison](20261217-adr36-registration-names.status.md)
+  records the updated parent digest. Use that comparison on both
+  revisions. No registration needs a declaration exception.
