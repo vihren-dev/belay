@@ -9,8 +9,11 @@ public import Belay.Sqlite.Model.Resolution.Ddl.SelectViewLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.StatementPragmaLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.UpdateLastLaws
 public import Belay.Sqlite.Model.Resolution.Exec
+public import Belay.Sqlite.Model.Resolution.Scope.NameBoundsLaws
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveAllFromLaws
 public import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
 public import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
+public import Belay.Sqlite.Model.Resolution.Scope.SingleScopeLaws
 public import Belay.Sqlite.Model.Resolution.Scope.SourceIssueLaws
 public import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
 public import Belay.Sqlite.Model.Resolution.Scope.SyntaxScopeLaws
@@ -25,6 +28,7 @@ public import Belay.Sqlite.Model.Resolution.Select.OperandProjectionLaws
 public import Belay.Sqlite.Model.Resolution.Select.QueriesLaws
 public import Belay.Sqlite.Model.Resolution.Select.QueryAggregatesArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.QueryBodyArmsLaws
+public import Belay.Sqlite.Model.Resolution.Select.QuerySourceCopyLaws
 public import Belay.Sqlite.Model.Resolution.Select.ResultColumnArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.SelectResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.SelectShapeLaws
@@ -32,6 +36,7 @@ public import Belay.Sqlite.Model.Resolution.Select.SourceListArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.SourceReferenceLaws
 public import Belay.Sqlite.Model.Resolution.Select.SourceStageLaws
+public import Belay.Sqlite.Model.Resolution.Select.SyntaxReindexLaws
 public import Belay.Sqlite.Model.Resolution.Select.TableReferenceLaws
 public import Belay.Sqlite.Model.Resolution.Select.TwoStateQueryLaws
 public import Belay.Sqlite.Model.Resolution.Select.TwoStateStatementLaws

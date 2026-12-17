@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Columns.ResolveFinishShaped
-import Belay.Sqlite.Model.Queries.Preparation.ResolveCreateTableValid
+import Belay.Sqlite.Model.Resolution.Scope.SingleScopeLaws
 
 set_option doc.verso true
 

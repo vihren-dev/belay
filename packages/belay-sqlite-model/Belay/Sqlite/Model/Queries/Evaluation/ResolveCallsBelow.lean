@@ -1,4 +1,5 @@
-import Belay.Sqlite.Model.Queries.Preparation.ResolveNamesBelow
+import Belay.Sqlite.Model.Resolution.Exec
+import Belay.Sqlite.Model.Resolution.Scope.NameBoundsLaws
 
 set_option doc.verso true
 

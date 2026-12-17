@@ -1,7 +1,13 @@
-import Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+import all Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+
+public section
 
 set_option doc.verso true
+
+/-! Successful resolution preserves the length and order of a list. -/
 
 namespace Belay.Sqlite.Model
 

@@ -1,4 +1,9 @@
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+import all Belay.Sqlite.Model.Resolution.Select.SyntaxReindex
+public import Belay.Sqlite.Model.Resolution.Select.SyntaxReindex
+
+public section
 
 set_option doc.verso true
 

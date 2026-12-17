@@ -3,7 +3,7 @@ import Belay.Sqlite.Model.Resolution.Scope.TracedListLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
 import Belay.Sqlite.Model.Queries.Evaluation.PlainQueryRules
 import Belay.Sqlite.Model.Resolution.Select.QueryBodyArmsLaws
-import Belay.Sqlite.Model.Queries.Select.QuerySourceCopyLaws
+import Belay.Sqlite.Model.Resolution.Select.QuerySourceCopyLaws
 import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true

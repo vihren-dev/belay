@@ -4,6 +4,8 @@ import Belay.Sqlite.Model.Values.Core.IdentifierLaws
 import all Belay.Sqlite.Model.Catalog.CatalogObjects
 public import Belay.Sqlite.Model.Catalog.CatalogObjects
 
+import Belay.Sqlite.Model.Catalog.LookupBoundsLaws
+
 public section
 
 set_option doc.verso true
@@ -87,5 +89,14 @@ theorem columnPosition_eq_some_iff (columns : List CatalogColumn) (name : Identi
   constructor
   · rintro ⟨_, column, match_, rfl⟩; exact ⟨column, match_⟩
   · rintro ⟨column, match_⟩; exact ⟨position, column, match_, rfl⟩
+
+/-- For every list of columns, name and found position, the position is below the number of
+columns ({name}`columnPosition`). Proof sketch: it is the position of {name}`findPosition`, which
+is below the length ({name}`findPosition_lt`). -/
+theorem columnPosition_lt {columns : List CatalogColumn} {name : Identifier} {index : Nat}
+    (found : columnPosition columns name = some index) : index < columns.length := by
+  obtain ⟨⟨position, column⟩, search, same⟩ := Option.map_eq_some_iff.mp found
+  cases same
+  exact findPosition_lt search
 
 end Belay.Sqlite.Model

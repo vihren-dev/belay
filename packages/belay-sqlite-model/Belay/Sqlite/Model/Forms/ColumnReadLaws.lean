@@ -1,6 +1,13 @@
-import Belay.Sqlite.Model.Forms.Exec
+module
+
+import all Belay.Sqlite.Model.Forms.ExprAny
+public import Belay.Sqlite.Model.Forms.ExprAny
+
+public section
 
 set_option doc.verso true
+
+/-! Increasing the width preserves the bound on column reads. -/
 
 namespace Belay.Sqlite.Model
 

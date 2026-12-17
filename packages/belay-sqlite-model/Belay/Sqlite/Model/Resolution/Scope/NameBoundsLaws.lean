@@ -1,5 +1,11 @@
-import Belay.Sqlite.Model.Catalog.LookupBoundsLaws
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+import Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
+import all Belay.Sqlite.Model.Resolution.Scope.Scope
+import all Belay.Sqlite.Model.Resolution.Scope.ScopeNames
+public import Belay.Sqlite.Model.Resolution.Scope.ScopeNames
+
+public section
 
 set_option doc.verso true
 
@@ -22,15 +28,6 @@ width. A missing or ambiguous name requires nothing. -/
 def NameResolution.Below (width : Nat) : NameResolution → Prop
   | .found _ reads => ∀ position ∈ reads, position < width
   | .missing | .ambiguous => True
-
-/-- For every list of columns, name and found position, the position is below the number of
-columns ({name}`columnPosition`). Proof sketch: it is the position of {name}`findPosition`, which
-is below the length ({name}`findPosition_lt`). -/
-theorem columnPosition_lt {columns : List CatalogColumn} {name : Identifier} {index : Nat}
-    (found : columnPosition columns name = some index) : index < columns.length := by
-  obtain ⟨⟨position, column⟩, search, same⟩ := Option.map_eq_some_iff.mp found
-  cases same
-  exact findPosition_lt search
 
 /-- For every width, name, resolution so far and source that ends below the width: if the
 resolution so far reads below the width, so does the resolution after the source

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
-import Belay.Sqlite.Model.Queries.Select.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.TraversalLaws
 import Belay.Sqlite.Model.Expressions.EvalContextLaws
 
 set_option doc.verso true

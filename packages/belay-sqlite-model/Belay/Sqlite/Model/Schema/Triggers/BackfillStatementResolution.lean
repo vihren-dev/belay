@@ -5,7 +5,7 @@ import Belay.Sqlite.Model.Queries.Preparation.BackfillUpdateResolution
 import Belay.Sqlite.Model.Schema.Columns.BackfillUpdateResolution
 import Belay.Sqlite.Model.Queries.Select.SimpleStatementResolution
 import Belay.Sqlite.Model.Schema.Dispatch.SimpleStatementResolution
-import Belay.Sqlite.Model.Queries.Select.SyntaxReindexLaws
+import Belay.Sqlite.Model.Resolution.Select.SyntaxReindexLaws
 
 set_option doc.verso true
 

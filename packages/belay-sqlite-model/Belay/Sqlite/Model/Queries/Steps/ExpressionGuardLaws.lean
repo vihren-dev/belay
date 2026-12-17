@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Select.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.TraversalLaws
 import Belay.Sqlite.Model.Schema.Dispatch.NestedRun
 import Belay.Sqlite.Model.Queries.Evaluation.NestedQuery
 
