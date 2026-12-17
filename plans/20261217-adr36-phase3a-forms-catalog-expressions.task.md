@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3a PR 3. Forms, Catalog and Expressions
 
-Status: IN PROGRESS.
+Status: DONE. See the [verification record](20261217-adr36-phase3a-forms-catalog-expressions.status.md).
 
 Created 2026-12-17. [Architecture and acceptance rules](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
 D2.1, D3.3, D4, D5, D6 and decision 16 apply.
@@ -49,10 +49,10 @@ mutant and coverage anchors, and documentation refer to the new locations.
 
 ## Points that affect the boundaries
 
-Shared/Catalog/Checks imports Shared/Resolved/ResolvedExprForm. The two
-QueryForm files in Shared/Resolved and Queries/Evaluation have different
-roles. Shared/Execution/StatementCounterReads and Queries/Evaluation/ClockReads
-contain expression predicates that belong in Forms. ExprFault imports Database and
-defines both SubqueryRun and EvalContext. Pulling recursive query execution
-into that context would make the layers cyclic. The BINARY comparison
-mutants target Collation.key in Queries/Evaluation/Comparison.
+In the parent, Shared/Catalog/Checks imported Shared/Resolved/ResolvedExprForm.
+Catalog/Checks now uses Forms.Exec. Forms/QueryForm holds the query data
+and Forms/QueryTests holds the structural checks. Forms/StatementCounterReads
+and Forms/ClockReads inspect expressions without running them.
+Expressions/ExprFault defines SubqueryRun and EvalContext. Pulling recursive
+query execution into that context would make the layers cyclic.
+The BINARY comparison mutants target Collation.key in Expressions/Comparison.
