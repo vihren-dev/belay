@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Values.Json.JsonbValid
+module
+
+public import Belay.Sqlite.Model.Values.Json.JsonbValid
+
+public section
 
 set_option doc.verso true
 

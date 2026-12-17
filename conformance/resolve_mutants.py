@@ -32,7 +32,7 @@ SQLITE = "belay-sqlite-model/Belay/Sqlite/Model/"
 """The model sources, relative to `packages/`."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
-    "non_ascii_fold": (SQLITE + "Shared/Values/Identifier.lean",
+    "non_ascii_fold": (SQLITE + "Values/Core/Identifier.lean",
         "def Identifier.folded (name : Identifier) : List UInt8 := name.bytes.map lowerAscii",
         "def Identifier.folded (name : Identifier) : List UInt8 :=\n"
         "  name.bytes.map fun byte => if 0x80 ≤ byte && byte ≤ 0x9e && byte != 0x97 then byte + 32 else lowerAscii byte"),

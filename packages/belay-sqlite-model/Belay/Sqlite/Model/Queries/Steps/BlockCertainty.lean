@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Certificates.CertaintyLaws
 import Belay.Sqlite.Model.Queries.Steps.BlockListing
 
 set_option doc.verso true

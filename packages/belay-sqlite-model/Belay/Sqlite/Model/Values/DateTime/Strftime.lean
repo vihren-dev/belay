@@ -1,5 +1,11 @@
-import Belay.Sqlite.Model.Values.DateTime.DateTime
+module
+
+public import Belay.Sqlite.Model.Values.DateTime.DateTime
+import Belay.Sqlite.Model.Values.DateTime.ClockText
 import Belay.Sqlite.Model.Values.Scalar.Date.Printf
+import Belay.Sqlite.Model.Values.Scalar.RealText
+
+public section
 
 set_option doc.verso true
 

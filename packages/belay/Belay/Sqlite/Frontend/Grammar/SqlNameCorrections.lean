@@ -1,6 +1,6 @@
 import Belay.Sqlite.Frontend.Grammar.SqlKeywords
 import Lean.Data.EditDistance
-import Belay.Sqlite.Model.Shared.Values.Declarations
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

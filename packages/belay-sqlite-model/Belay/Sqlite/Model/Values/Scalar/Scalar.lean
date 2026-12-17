@@ -1,7 +1,11 @@
-import Belay.Sqlite.Model.Values.Scalar.Pattern
-import Belay.Sqlite.Model.Values.Scalar.Quote
-import Belay.Sqlite.Model.Values.Scalar.Numeric
-import Belay.Sqlite.Model.Values.Scalar.Functions.Printf
+module
+
+public import Belay.Sqlite.Model.Values.Scalar.Failure
+public import Belay.Sqlite.Model.Values.Scalar.Pattern
+import Belay.Sqlite.Model.Values.Scalar.Arithmetic
+import Belay.Sqlite.Model.Values.Scalar.ByteText
+
+public section
 
 set_option doc.verso true
 

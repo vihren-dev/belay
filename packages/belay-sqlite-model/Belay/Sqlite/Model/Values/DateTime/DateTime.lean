@@ -1,5 +1,8 @@
-import Belay.Sqlite.Model.Shared.Resolved.ClockText
+module
+
 import Belay.Sqlite.Model.Values.DateTime.ClockText
+
+public section
 
 set_option doc.verso true
 

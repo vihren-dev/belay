@@ -1,4 +1,13 @@
+module
+
+public import Belay.Sqlite.Model.Values.Core.Declarations
+public import Belay.Sqlite.Model.Values.Json.JsonbOffset
+import Belay.Sqlite.Model.Values.Json.Extract
 import Belay.Sqlite.Model.Values.Json.Functions
+import Belay.Sqlite.Model.Values.Json.JsonbValid
+import Belay.Sqlite.Model.Values.Json.SqlValue
+
+public section
 
 set_option doc.verso true
 

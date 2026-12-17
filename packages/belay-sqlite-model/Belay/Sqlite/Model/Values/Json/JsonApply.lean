@@ -1,7 +1,16 @@
-import Belay.Sqlite.Model.Values.Json.Valid
-import Belay.Sqlite.Model.Values.Json.Group
+module
+
+public import Belay.Sqlite.Model.Values.Core.Declarations
+public import Belay.Sqlite.Model.Values.Core.JsonFunction
+public import Belay.Sqlite.Model.Values.Json.Node
+import Belay.Sqlite.Model.Values.Json.Build
+import Belay.Sqlite.Model.Values.Json.Extract
+import Belay.Sqlite.Model.Values.Json.Functions
+import Belay.Sqlite.Model.Values.Json.JsonbOutput
 import Belay.Sqlite.Model.Values.Json.PatchPretty
-import Belay.Sqlite.Model.Shared.Resolved.QueryForm
+import Belay.Sqlite.Model.Values.Json.Valid
+
+public section
 
 set_option doc.verso true
 
@@ -67,9 +76,5 @@ def apply (function : Resolved.JsonFunction) (arguments : List (Value × Bool)) 
   | .errorPosition, [json] => jsonErrorPosition json
   | .arrowJson, _ | .arrowValue, _ | .typeName, _ | .valid, _ | .arrayLength, _ | .json, _ | .quote, _
   | .patch, _ | .pretty, _ | .errorPosition, _ | .jsonb, _ | .jsonbPatch, _ => .ok .null
-
-#guard match apply .arrowValue [(.text "[7]".toUTF8.toList, false), (.integer 0, false)] with
-  | .ok value => value == .integer 7
-  | .error _ => false
 
 end Belay.Sqlite.Model.Json

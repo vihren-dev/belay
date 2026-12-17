@@ -1,5 +1,11 @@
-import Belay.Sqlite.Model.Certificates.Search
-import Belay.Sqlite.Model.Bags.Exec
+module
+
+public import Belay.Sqlite.Model.Certificates.Search
+import Belay.Sqlite.Model.Bags.ForallArrange
+import Belay.Sqlite.Model.Bags.SubBags
+import all Belay.Sqlite.Model.Certificates.Search
+
+public section
 
 set_option doc.verso true
 

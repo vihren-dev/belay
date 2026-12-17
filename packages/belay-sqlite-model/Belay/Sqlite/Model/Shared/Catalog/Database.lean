@@ -1,7 +1,6 @@
 import Belay.Sqlite.Model.Shared.Catalog.CatalogDrop
 import Belay.Sqlite.Model.Shared.Catalog.ParentKeys
-import Belay.Sqlite.Model.Shared.Resolved.Profile
-import Belay.Sqlite.Model.Shared.Values.StoreValue
+import Belay.Sqlite.Model.Values.Exec
 
 set_option doc.verso true
 

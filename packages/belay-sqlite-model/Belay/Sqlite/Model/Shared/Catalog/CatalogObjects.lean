@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Shared.Catalog.Keys
 import Belay.Sqlite.Model.Shared.Catalog.Checks
 import Belay.Sqlite.Model.Shared.Catalog.ForeignKeys
 import Belay.Sqlite.Model.Shared.Catalog.StrictTypes
-import Belay.Sqlite.Model.Shared.Resolved.ReservedNames
+import Belay.Sqlite.Model.Values.Exec
 import Belay.Sqlite.Model.Shared.Catalog.Triggers
 
 set_option doc.verso true

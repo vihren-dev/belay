@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Values.Scalar.PrintfNumbers
+module
+
+public import Belay.Sqlite.Model.Values.Scalar.PrintfNumbers
+
+public section
 
 set_option doc.verso true
 

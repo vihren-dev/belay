@@ -1,3 +1,7 @@
+module
+
+public section
+
 set_option doc.verso true
 
 /-! The parse tree of a JSON text and the errors of the JSON functions. The tree has the

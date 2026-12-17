@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Evaluation.SelectCalmRule
 import Belay.Sqlite.Model.Queries.Evaluation.ExprEvalLaws
-import Belay.Sqlite.Model.Values.Scalar.LiteralData
+import Belay.Sqlite.Model.Values.Exec
 import Belay.Sqlite.Model.Queries.Evaluation.CountOf
 import Belay.Sqlite.Model.Queries.Evaluation.Subqueries
 import Belay.Sqlite.Model.Queries.Evaluation.ComparisonLaws

@@ -1,4 +1,10 @@
+module
+
+public import Belay.Sqlite.Model.Values.DateTime.DateTime
+import Belay.Sqlite.Model.Values.DateTime.ClockText
 import Belay.Sqlite.Model.Values.DateTime.Strftime
+
+public section
 
 set_option doc.verso true
 

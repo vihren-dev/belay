@@ -1,5 +1,11 @@
+module
+
+public import Belay.Sqlite.Model.Values.Core.Declarations
+import Belay.Sqlite.Model.Values.Scalar.Arithmetic
 import Belay.Sqlite.Model.Values.Scalar.StoreValue
 import Belay.Sqlite.Model.Values.Scalar.Values
+
+public section
 
 set_option doc.verso true
 
@@ -12,7 +18,7 @@ to zero. Negating the hexadecimal minimum integer produces a REAL value.
 Separators are removed as the parser does. For example,
 {lean}`readNumericDefault .text "1.50" false` reads the spelling {lit}`1.50`
 for a TEXT column.
-Use {name}`queryNumeric` for INSERT expression evaluation instead. -/
+INSERT expressions use query literal evaluation. -/
 def readNumericDefault (affinity : Affinity) (token : String) (negated : Bool) : Value :=
   let text := String.ofList (token.toList.filter (· ≠ '_'))
   let value := match numericValue text false with

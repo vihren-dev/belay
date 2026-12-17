@@ -1,0 +1,70 @@
+{
+  "caller": "codex",
+  "commit": "135b28ef746641b34d2b39bb74e772c550ff551a",
+  "date": "2026-12-17T15:01:43+00:00",
+  "exit": 0,
+  "files": [
+    "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+    "plans/20261217-adr36-generated-names.status.md",
+    "plans/20261217-adr36-generated-names.task.md"
+  ],
+  "findings": [
+    {
+      "id": "20261217T150143Z-135b28ef#1",
+      "line": 632,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The amendment is labeled \"Owner decision B\", but the ADR numbers its owner decisions 1–15 in \"Owner decisions\". Neither that list nor the `Date:`/`Status:` lines at the top (lines 3–4) record the 2026-12-17 amendment, so the top of the ADR still says the last amendment was on 2026-12-10. Fix: add the decision to \"Owner decisions\" as number 16 and refer to it by that number in D6.2, and add the 2026-12-17 amendment to the `Date:` and `Status:` lines."
+    },
+    {
+      "id": "20261217T150143Z-135b28ef#2",
+      "line": 632,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The \"Required property\" bullet just above still requires `userName` and `normalizedTypeHash` to be unchanged without exceptions. The new decision lets compiler-generated universe names and generated macro-handler names change, so the two bullets disagree about which identity is compared. Fix: change the \"Required property\" bullet to say that generated universe parameters are compared by binding position and generated macro handlers by stable identity, as decision B defines."
+    },
+    {
+      "id": "20261217T150143Z-135b28ef#3",
+      "line": 5,
+      "path": "plans/20261217-adr36-generated-names.task.md",
+      "rule": "R18",
+      "severity": "should",
+      "text": "The task changes supporting tooling (the fingerprint exporter) but does not name the present problem with evidence. It does not say that the declaration preservation check now fails on the pending Certificates and Values relocation, and it gives no failing declarations or check output. Fix: state that the check fails for the relocation in change `vtmpoups`, and cite the failing check output or name the declarations it reports."
+    },
+    {
+      "id": "20261217T150143Z-135b28ef#4",
+      "line": 10,
+      "path": "plans/20261217-adr36-generated-names.status.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The status says in the present tense that \"Tests cover compiled fixtures and the Nix declaration preservation check\". In `tests/test_declaration_fingerprints.py`, the compiled fixtures do not yet test generated universe names or macro-handler names, which this task requires. Fix: write the line as planned work, or name the tests that already exist and say which ones are still to be written."
+    }
+  ],
+  "id": "20261217T150143Z-135b28ef",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

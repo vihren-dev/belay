@@ -1,4 +1,11 @@
+module
+
+public import Belay.Sqlite.Model.Values.Core.Declarations
+public import Belay.Sqlite.Model.Values.Json.Node
 import Belay.Sqlite.Model.Values.Json.Extract
+import Belay.Sqlite.Model.Values.Json.Render
+
+public section
 
 set_option doc.verso true
 

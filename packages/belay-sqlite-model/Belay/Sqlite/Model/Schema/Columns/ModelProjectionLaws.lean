@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Values
 import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
 import Belay.Sqlite.Model.Queries.Preparation.ModelProjectionLaws
 

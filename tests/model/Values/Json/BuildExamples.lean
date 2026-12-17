@@ -1,5 +1,5 @@
 import Values.Json.ExampleSupport
-import Belay.Sqlite.Model.Values.Json.JsonApply
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 
