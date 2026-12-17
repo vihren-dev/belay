@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Preparation.ResolveAll
-import Belay.Sqlite.Model.Queries.Preparation.NameTraceSettled
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

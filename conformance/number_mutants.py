@@ -16,8 +16,6 @@ NUMBER_TEXT = SQLITE + "Values/Scalar/NumberText.lean"
 """The parse of text to numbers."""
 VALUES = SQLITE + "Expressions/ExprEval.lean"
 """The value and fault of an expression over one row."""
-EXPRESSIONS = SQLITE + "Resolution/QueryExprs.lean"
-"""Resolution of query expressions."""
 CALLS = SQLITE + "Queries/Select/FunctionCalls.lean"
 """The catalog checks of a call: the number of arguments of each function (ADR 0015)."""
 

@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Queries.Preparation.NameTraceTypes
+module
+
+public import Belay.Sqlite.Model.Resolution.Scope.NameTraceTypes
+
+public section
 
 set_option doc.verso true
 

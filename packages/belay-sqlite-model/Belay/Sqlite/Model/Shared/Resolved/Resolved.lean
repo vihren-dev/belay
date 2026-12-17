@@ -1,7 +1,6 @@
 import Belay.Sqlite.Model.Shared.Resolved.TriggerProgram
-import Belay.Sqlite.Model.Shared.Resolved.StatementPrepareError
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Shared.Resolved.ConflictPolicy
-import Belay.Sqlite.Model.Shared.Resolved.RestrictionText
 
 set_option doc.verso true
 

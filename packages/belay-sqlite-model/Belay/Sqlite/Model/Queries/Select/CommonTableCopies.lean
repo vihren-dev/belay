@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Select.CommonTableScope
 import Belay.Sqlite.Model.Queries.Select.SourceExpansion
-import Belay.Sqlite.Model.Queries.Preparation.NameResultSources
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

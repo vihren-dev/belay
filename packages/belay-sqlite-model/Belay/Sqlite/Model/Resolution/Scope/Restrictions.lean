@@ -1,3 +1,7 @@
+module
+
+public section
+
 set_option doc.verso true
 
 /-! The registry of model restrictions: SQL that SQLite accepts but the model does not describe. Resolution
