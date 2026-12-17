@@ -1,6 +1,15 @@
-import Belay.Sqlite.Model.Values.Scalar.ArithmeticLaws
-import Belay.Sqlite.Model.Queries.Evaluation.RunningSumRange
-import Belay.Sqlite.Model.Queries.Evaluation.SumBoundLaws
+module
+
+import all Belay.Sqlite.Model.Query.Calm.SumCertain
+import all Belay.Sqlite.Model.Query.Eval.RunningSumRangeLaws
+import all Belay.Sqlite.Model.Query.Eval.SumBoundLaws
+import all Belay.Sqlite.Model.Query.Eval.SumIntegerLaws
+import all Belay.Sqlite.Model.Query.Eval.Summation
+public import Belay.Sqlite.Model.Query.Calm.SumCertain
+public import Belay.Sqlite.Model.Query.Eval.RunningSumRangeLaws
+public import Belay.Sqlite.Model.Query.Eval.Summation
+
+public section
 
 set_option doc.verso true
 

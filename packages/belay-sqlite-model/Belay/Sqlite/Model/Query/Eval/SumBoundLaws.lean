@@ -1,4 +1,12 @@
-import Belay.Sqlite.Model.Query.Eval.SumIntegerLaws
+module
+
+import Belay.Sqlite.Model.Values.Scalar.ArithmeticLaws
+import all Belay.Sqlite.Model.Query.Eval.SumIntegerLaws
+import all Belay.Sqlite.Model.Query.Eval.Summation
+public import Belay.Sqlite.Model.Query.Eval.SumIntegerLaws
+public import Belay.Sqlite.Model.Query.Eval.Summation
+
+public section
 
 set_option doc.verso true
 
@@ -105,8 +113,7 @@ theorem sumOf_no_overflow_of_bound (values : List Value) (bound : Int)
     have lengthBound : (((integerCells values).take k).length : Int) ≤ (values.length : Int) := by
       exact Int.ofNat_le.mpr (Nat.le_trans (by simp only [List.length_take]; exact Nat.min_le_right _ _) (List.length_filterMap_le ..))
     have multBound := Int.mul_le_mul_of_nonneg_right lengthBound nonnegative
-    simp only [fitsInt64Range, Bool.and_eq_true, decide_eq_true_eq]
-    change -9223372036854775808 ≤ _ ∧ _ ≤ 9223372036854775807
+    apply fitsInt64Range_of_bounds
     simp only [Int.neg_mul] at sumBound
     omega
   have safe := sumFold_numeric_safe values numeric {} rfl rfl (by simpa using prefixes)

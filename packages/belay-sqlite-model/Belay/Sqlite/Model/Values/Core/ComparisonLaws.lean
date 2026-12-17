@@ -34,4 +34,23 @@ theorem Value.compare_eq_text {first second : Value} (equal : Value.compare firs
     have impossible := parts.1
     split at impossible <;> contradiction
 
+/-- For every positive integer, multiplying two integers by it keeps their order. Proof sketch: the three cases of
+the order of the integers; a product with a positive number keeps a strict order and an equality. -/
+theorem Int.compare_mul_positive (first second scale : Int) (positive : 0 < scale) :
+    Ord.compare (first * scale) (second * scale) = Ord.compare first second := by
+  rcases Int.lt_trichotomy first second with less | equal | greater
+  · rw [Int.compare_eq_lt.2 less, Int.compare_eq_lt.2 (Int.mul_lt_mul_of_pos_right less positive)]
+  · rw [equal, Int.compare_eq_eq.2 rfl, Int.compare_eq_eq.2 rfl]
+  · rw [Int.compare_eq_gt.2 greater, Int.compare_eq_gt.2 (Int.mul_lt_mul_of_pos_right greater positive)]
+
+/-- For every pair of integer values, the SQLite comparison agrees with integer order.
+Proof sketch: the ranks agree and the scale is positive, so {name}`Int.compare_mul_positive`
+reduces the scaled comparison to the original one. -/
+theorem Value.compare_integer (first second : Int) :
+    Value.compare (.integer first) (.integer second) = Ord.compare first second := by
+  have positive : (0 : Int) < 2 ^ 1074 := Int.pow_pos (by decide)
+  simp only [Value.compare, compareLex, compareOn, Value.rank, Value.scaled, Value.bytes,
+    Int.compare_mul_positive _ _ _ positive]
+  cases Ord.compare first second <;> rfl
+
 end Belay.Sqlite.Model

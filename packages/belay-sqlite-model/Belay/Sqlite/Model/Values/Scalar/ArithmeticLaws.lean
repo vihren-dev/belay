@@ -24,4 +24,11 @@ theorem fitsInt64Range_iff (value : Int) :
 Proof sketch: reduce the two comparisons against the signed 64-bit bounds. -/
 theorem fitsInt64Range_zero : fitsInt64Range 0 = true := by decide
 
+/-- Every integer between the signed 64-bit endpoints passes the range check.
+Proof sketch: reduce the powers of two in the bounds of {name}`fitsInt64Range_iff`. -/
+theorem fitsInt64Range_of_bounds {value : Int}
+    (bounds : -9223372036854775808 ≤ value ∧ value ≤ 9223372036854775807) :
+    fitsInt64Range value = true := by
+  exact (fitsInt64Range_iff value).mpr bounds
+
 end Belay.Sqlite.Model

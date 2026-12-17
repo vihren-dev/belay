@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Query.Eval.RunningSumExitLaws
+import Belay.Sqlite.Model.Query.Eval.SumOrderTestLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Schema.Dispatch.QueryReadinessLaws
 import Belay.Sqlite.Model.Queries.Steps.BlockMeaning

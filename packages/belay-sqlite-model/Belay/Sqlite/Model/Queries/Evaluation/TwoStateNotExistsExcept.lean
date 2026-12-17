@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Queries.Evaluation.SelectSubqueryRules
 import Belay.Sqlite.Model.Queries.Evaluation.RowwiseExpr
 import Belay.Sqlite.Model.Queries.Evaluation.ExceptSubqueryRun
-import Belay.Sqlite.Model.Queries.Evaluation.ExceptCombineLaws
+import Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
 
 set_option doc.verso true
 

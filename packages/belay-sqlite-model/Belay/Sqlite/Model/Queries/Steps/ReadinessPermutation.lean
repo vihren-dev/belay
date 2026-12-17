@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.RunningSumRangeLaws
 import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
 import Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedDemand

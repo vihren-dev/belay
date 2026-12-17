@@ -1,6 +1,12 @@
+module
+
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
-import Belay.Sqlite.Model.Query.Eval.CompoundRows
-import Belay.Sqlite.Model.Queries.Evaluation.IntegerCompareLaws
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.CompoundRows
+
+public section
 
 set_option doc.verso true
 

@@ -1,5 +1,23 @@
-import Belay.Sqlite.Model.Query.Eval.SumValueLaws
-import Belay.Sqlite.Model.Queries.Evaluation.SumOrderTest
+module
+
+import Belay.Sqlite.Model.Values.Scalar.ArithmeticLaws
+import all Belay.Sqlite.Model.Query.Calm.SumCertain
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.RunningSumExitLaws
+import all Belay.Sqlite.Model.Query.Eval.RunningSumRangeLaws
+import all Belay.Sqlite.Model.Query.Eval.SumIntegerLaws
+import all Belay.Sqlite.Model.Query.Eval.SumOrderFoldsLaws
+import all Belay.Sqlite.Model.Query.Eval.SumOrderTestLaws
+import all Belay.Sqlite.Model.Query.Eval.SumValueLaws
+import all Belay.Sqlite.Model.Query.Eval.Summation
+public import Belay.Sqlite.Model.Query.Calm.SumCertain
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.RunningSumRangeLaws
+public import Belay.Sqlite.Model.Query.Eval.Summation
+
+public section
 
 set_option doc.verso true
 
@@ -82,7 +100,7 @@ theorem sumOf_perm_of_never {β : Type} (input : β → Value) (rows : List β)
       exact classes
     have stays : StaysWithin int64Minimum int64Maximum 0
         ((arranged.map input).map Value.sumWeight) := Classical.byContradiction fun leaves =>
-      describes arranged p ((sumFold_fails_iff _ arrangedClasses {} rfl (by decide)).mpr leaves)
+      describes arranged p ((sumFold_fails_iff _ arrangedClasses {} rfl fitsInt64Range_zero).mpr leaves)
     simpa [sumOf] using sumFold_of_staysWithin _ arrangedClasses {} rfl stays
   intro arranged p
   rw [state arranged p, state rows (.refl rows), (p.map input).countP_eq,

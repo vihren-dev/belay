@@ -1,6 +1,24 @@
-import Belay.Sqlite.Model.Queries.Evaluation.RunningSumExit
-import Belay.Sqlite.Model.Queries.Evaluation.SumOrderFolds
-import Belay.Sqlite.Model.Query.Eval.SumValueLaws
+module
+
+import Belay.Sqlite.Model.Values.Scalar.ArithmeticLaws
+import all Belay.Sqlite.Model.Query.Calm.SumCertain
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.RunningSumExitLaws
+import all Belay.Sqlite.Model.Query.Eval.RunningSumRangeLaws
+import all Belay.Sqlite.Model.Query.Eval.SumBoundLaws
+import all Belay.Sqlite.Model.Query.Eval.SumIntegerLaws
+import all Belay.Sqlite.Model.Query.Eval.SumOrderFoldsLaws
+import all Belay.Sqlite.Model.Query.Eval.SumValueLaws
+import all Belay.Sqlite.Model.Query.Eval.Summation
+public import Belay.Sqlite.Model.Query.Calm.SumCertain
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.RunningSumExitLaws
+public import Belay.Sqlite.Model.Query.Eval.RunningSumRangeLaws
+public import Belay.Sqlite.Model.Query.Eval.Summation
+
+public section
 
 set_option doc.verso true
 
@@ -102,13 +120,13 @@ theorem sumOrderTest_describes {β : Type} (input : β → Value) (rows : List �
         fun row member => (fitsInt64Range_iff _).mp
           (List.all_eq_true.mp fits _ (List.mem_map_of_mem member))
       have holds := rangeExit_describes int64Minimum int64Maximum 0
-        (fun row => (input row).sumWeight) rows (by decide) inRange
+        (fun row => (input row).sumWeight) rows ((fitsInt64Range_iff 0).mp fitsInt64Range_zero) inRange
       rw [List.map_map]
       refine (RangeExit.describes_congr _ fun arranged p => ?_).mp holds
       have arrangedClasses : ∀ value ∈ arranged.map input, value.sumIntegerClass = true := by
         rw [← List.all_eq_true, (p.map input).all_eq]
         exact classes
-      rw [sumOf, sumFold_fails_iff _ arrangedClasses {} rfl (by decide), List.map_map]
+      rw [sumOf, sumFold_fails_iff _ arrangedClasses {} rfl fitsInt64Range_zero, List.map_map]
       rfl
     · cases test
   · rename_i double

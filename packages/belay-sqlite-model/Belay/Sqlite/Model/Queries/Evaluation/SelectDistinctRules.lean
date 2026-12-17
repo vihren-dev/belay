@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
 import Belay.Sqlite.Model.Query.Eval.QueryResults
-import Belay.Sqlite.Model.Queries.Evaluation.ExceptCombineLaws
+import Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
 
 set_option doc.verso true
 

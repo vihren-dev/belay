@@ -2,7 +2,7 @@ import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
 import Belay.Sqlite.Model.Certificates.CertaintyLaws
 import Belay.Sqlite.Model.Query.Calm.SingleRanking
 import Belay.Sqlite.Model.Queries.Steps.NestedMeaning
-import Belay.Sqlite.Model.Queries.Evaluation.ExceptCombineLaws
+import Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
 
 set_option doc.verso true
 

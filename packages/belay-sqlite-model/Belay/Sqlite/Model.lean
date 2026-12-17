@@ -92,12 +92,6 @@ import Belay.Sqlite.Model.Schema.Rows.GroupKeyConflictLaws
 import Belay.Sqlite.Model.Programs.Scripts.ConditionalCreationSteps
 import Belay.Sqlite.Model.Schema.Dispatch.AggregateSelectResolution
 import Belay.Sqlite.Model.Queries.Evaluation.SumRangeLaws
-import Belay.Sqlite.Model.Queries.Evaluation.RunningSumRange
-import Belay.Sqlite.Model.Queries.Evaluation.RunningSumOrders
-import Belay.Sqlite.Model.Queries.Evaluation.RunningSumExit
-import Belay.Sqlite.Model.Queries.Evaluation.SumOrderFolds
-import Belay.Sqlite.Model.Queries.Evaluation.SumOrderTest
-import Belay.Sqlite.Model.Queries.Evaluation.SumOrderValues
 import Belay.Sqlite.Model.Queries.Evaluation.SettledRunLaws
 import Belay.Sqlite.Model.Schema.Dispatch.QueryReadinessLaws
 import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun

@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Certificates.CertaintyLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedLeaf
 import Belay.Sqlite.Model.Queries.Steps.BlockListing
-import Belay.Sqlite.Model.Queries.Evaluation.ExceptCombineLaws
+import Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
 import Belay.Sqlite.Model.Queries.Steps.MeaningAggregateRules
 
 set_option doc.verso true
