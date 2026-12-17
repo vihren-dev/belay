@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Preparation.ColumnSpec
-import Belay.Sqlite.Model.Queries.Evaluation.InsertCells
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

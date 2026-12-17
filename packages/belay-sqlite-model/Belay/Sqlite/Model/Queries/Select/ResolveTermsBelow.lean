@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Select.ResolveReadsBelow
-import Belay.Sqlite.Model.Queries.Select.TableChecks
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

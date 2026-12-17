@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Forms.SyntaxEqualityLaws
 import Belay.Sqlite.Model.Queries.Evaluation.CountOf
 import Belay.Sqlite.Model.Queries.Select.SimpleSourceResolution
 

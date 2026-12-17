@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Columns.Definitions
-import Belay.Sqlite.Model.Queries.Select.AddColumn
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

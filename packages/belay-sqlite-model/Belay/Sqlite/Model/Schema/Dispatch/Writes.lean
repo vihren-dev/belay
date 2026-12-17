@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Columns.AddColumn
 import Belay.Sqlite.Model.Schema.Writes.InsertCells
-import Belay.Sqlite.Model.Queries.Preparation.Writes
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Schema.Triggers.ScopeNames
 import Belay.Sqlite.Model.Schema.Writes.ConflictPolicy
 

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Resolution.Select.ColumnTypeNamesLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SelectNoFromResolution
 import Belay.Sqlite.Model.Schema.Dispatch.SubquerySelectResolution
 import Belay.Sqlite.Model.Schema.Dispatch.SelectOneResolution

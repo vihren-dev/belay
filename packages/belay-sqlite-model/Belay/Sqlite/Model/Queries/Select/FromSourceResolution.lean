@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
+import Belay.Sqlite.Model.Resolution.TracedAttr
 import Belay.Sqlite.Model.Queries.Select.SubqueryExprResolutionLaws
 
 set_option doc.verso true

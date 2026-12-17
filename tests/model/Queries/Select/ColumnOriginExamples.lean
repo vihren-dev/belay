@@ -1,5 +1,5 @@
 import Queries.Select.DerivedColumnExamples
-import Belay.Sqlite.Model.Queries.Select.CommonTableCopies
+import Belay.Sqlite.Model
 import Belay.Sqlite.Model.Queries.Select.SubqueryResolution
 
 set_option doc.verso true

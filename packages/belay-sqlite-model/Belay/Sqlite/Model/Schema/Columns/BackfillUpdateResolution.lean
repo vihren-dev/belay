@@ -1,3 +1,8 @@
+import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+import Belay.Sqlite.Model.Resolution.TracedAttr
+import Belay.Sqlite.Model.Resolution.Write.WriteStagesLaws
+import Belay.Sqlite.Model.Resolution.Select.OperandProjectionLaws
 import Belay.Sqlite.Model.Queries.Preparation.ColumnPositionAppend
 import Belay.Sqlite.Model.Schema.Ddl.ColumnPositionAppend
 import Belay.Sqlite.Model.Queries.Select.ExprResolutionLaws

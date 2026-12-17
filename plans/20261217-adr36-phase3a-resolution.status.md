@@ -99,3 +99,13 @@ Created 2026-12-17. IN PROGRESS.
   Removed three obsolete cycle edges. Checks cover Lake shake, package
   roots, examples, ownership, the graph, restriction registries, native
   function names and arities, and column defaults.
+- 2026-12-17. Split projection laws from operands, writes, sources
+  and query bodies. Forms owns the reflexivity law of its structural
+  comparison. Resolution owns the name and expression computations
+  that select columns, resolve joins and writes and expand compound
+  queries and CTEs. The checked writtenName example joins columnNumber
+  in CompoundResolutionExamples. The classifier import test guards all
+  Resolution modules. The SELECT source map links to the relocated
+  query terms and traced query body. Checks cover compiler headers, Lake shake,
+  the concept graph, package roots, examples, ownership, registries,
+  grouping, group values and queries.

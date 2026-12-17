@@ -1,3 +1,8 @@
+import Belay.Sqlite.Model.Resolution.Select.SourceStageLaws
+import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+import Belay.Sqlite.Model.Resolution.TracedAttr
+import Belay.Sqlite.Model.Resolution.Write.WriteStagesLaws
 import Belay.Sqlite.Model.Schema.Columns.ResolveAddColumnCatalog
 import Belay.Sqlite.Model.Schema.Ddl.NamesSpec
 
