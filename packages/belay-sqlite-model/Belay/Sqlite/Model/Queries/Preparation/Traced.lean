@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Preparation.NameTraceTypes
-import Belay.Sqlite.Model.Frontend.Codecs.TracedAttr
+import Belay.Sqlite.Model.Resolution.TracedAttr
 
 set_option doc.verso true
 

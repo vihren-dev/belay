@@ -1,3 +1,7 @@
+module
+
+public section
+
 set_option doc.verso true
 
 /-! The kinds of sources that a scope has. A scope source carries its kind so that a name
