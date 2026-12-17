@@ -74,8 +74,8 @@ outermost query, and each choice of a window that cuts a group. `Output.ofResult
 | `SubqueryRun.firstCertain` | `M/Expressions/ExprFault.lean` | a scalar subquery |
 | `SubqueryRun.rowsCertain` | same | `IN` with a subquery |
 | `SubqueryRun.sourceCertain` | same | a derived source (`QuerySource.join`) |
-| `Query.distinctCertain` | `M/Queries/Evaluation/QueryResults.lean` | `SELECT DISTINCT` |
-| `CompoundOperator.keepsCertain` | `M/Queries/Evaluation/CompoundRows.lean` | `UNION`, `INTERSECT`, `EXCEPT` |
+| `Query.distinctCertain` | `M/Query/Eval/QueryResults.lean` | `SELECT DISTINCT` |
+| `CompoundOperator.keepsCertain` | `M/Query/Eval/CompoundRows.lean` | `UNION`, `INTERSECT`, `EXCEPT` |
 
 A false check gives the fault `.may` (`ExprEval.lean`, `QueryRun.lean`); the statement is then
 not ready (`M/Schema/Dispatch/StatementStep.lean`) and its output is `Output.unmodeled`. For a
@@ -95,7 +95,7 @@ value as the certain result:
   group's rows. Issue 494: over `(SELECT * FROM t ORDER BY x)` with a tie on `x` and an index on
   `(x, id DESC)`, SQLite 3.51.0 gives `4,2,3,1`, and the model gives `2,4,3,1` as certain.
 - `sum`, `total` and `avg` can read the order when an input is *double-class*: `Value.sumInput?`
-  (`M/Queries/Evaluation/Summation.lean`) makes it a double (a REAL, a BLOB, or a TEXT that does
+  (`M/Query/Eval/Summation.lean`) makes it a double (a REAL, a BLOB, or a TEXT that does
   not convert to an integer). Whether `sum` fails can depend on the order (D6). The record
   (correction 2) shows cases.
 - `min` and `max` over values that compare equal but differ give one of them; with an index,
@@ -296,7 +296,7 @@ The module stays pure: its files import only the Lean core library and other fil
     example a pick for each group.
   - `Bag.groupBy`, of a relation `same : α → α → Bool` and a proof that `same` is an
     equivalence, from `Bag α` to `Bag (Bag α)`: the non-empty groups of a bag, the bag form of
-    `groups` (`M/Queries/Evaluation/QueryEval.lean`). The definition needs the proof (corrected
+    `groups` (`M/Query/Eval/QueryEval.lean`). The definition needs the proof (corrected
     in slice 1): a function on bags gives one value for each arrangement of the rows, and without
     the proof the groups can depend on the arrangement. A group has no key: a reader of the grouping
     values reads them on a row of the group (P6). The comparison of the grouping terms under their
@@ -344,7 +344,7 @@ that the step adds.
 | Result columns | inside `records` | `Ranked.map` | none |
 
 **Records.** The steps from the result columns to ORDER BY work on records, as the evaluator
-does (`records`, `M/Queries/Evaluation/QueryResults.lean`): an output row with its sort values.
+does (`records`, `M/Query/Eval/QueryResults.lean`): an output row with its sort values.
 The class of DISTINCT compares the output rows only (`sameOutput`), and the kept member
 brings its sort values. So for a block, `Bag.distinct` and `Ranked.rank` of the table are over
 records, and `Ranked.map` to the output rows is the last step. A compound operator combines the
@@ -707,7 +707,7 @@ database with this schema, the result is permitted") needs a proof with the laws
   sort terms, so two readers of one group can read different rows. The finders are in
   `M/Queries/Steps/Finders/` and in the file of `M/Certificates/` whose name begins with
   `Finder`, with the root `M/Finders.lean`, so no file of laws imports a finder.
-- **Dispatch.** `Aggregate.eval` and `Aggregate.fails` (`M/Queries/Evaluation/QueryEval.lean`)
+- **Dispatch.** `Aggregate.eval` and `Aggregate.fails` (`M/Query/Eval/QueryEval.lean`)
   and `Aggregate.decidingRow` (`GroupRow.lean`) are each one `match` over all aggregates. The end
   property: one definition gives the value of each arm. The evaluator keeps the definition, and
   the law of a call reads the evaluator with a choice (`call.eval context rows choice` in

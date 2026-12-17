@@ -11,3 +11,20 @@ Created 2026-12-17. IN PROGRESS.
   Schema/Dispatch/QueryReadiness imports Shared/Execution/Execution for the
   error type. Model/Finders imports the decoders and searchers directly.
   The preservation baseline depends on the final Resolution revision.
+- 2026-12-17. The task review raised no findings. Query.Exec supplies the
+  list evaluator, compound choices, block certificates and summation.
+  Query also exports the integer overflow laws and groupRow_none.
+  The classifier no longer needs the exemption for GroupRow.
+  Values owns fitsInt64Range_iff and the new fitsInt64Range_zero,
+  which establishes the initial sum without unfolding the range check.
+  OperatorChoice and CompoundChoices are dependent types. The index
+  compoundOperators must also reduce across modules. Otherwise Lean
+  infers different compilation types for CompoundChoices.foldl in
+  the defining module and its clients, even with a private import all.
+  An equality theorem cannot change the inferred compilation type.
+  Six imports in Bags supply names for Verso references. The keep
+  comments tell Lake shake why those imports are necessary.
+  Checks cover Lake shake, compiler imports, the GroupRowLaws guard,
+  package roots, examples, ownership, finder isolation and the anchors
+  for aggregate, compound, DISTINCT, numeric, query and WITHOUT ROWID
+  mutants.

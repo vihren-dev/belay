@@ -147,7 +147,7 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [context-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExprContextLaws.lean
 [query-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/QueryLaws.lean
 [group-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/GroupsPairwise.lean
-[group-row]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/GroupRow.lean
+[group-row]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/GroupRow.lean
 [ungrouped-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/UngroupedQueryRules.lean
 [except-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExceptCombineLaws.lean
 [window]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/QueryWindow.lean
@@ -158,11 +158,11 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [output-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/QueryOutputFacts.lean
 [read-rule]: ../../packages/belay/Belay/Sqlite/Programs/Claims/ReadStepRule.lean
 [bag-sample]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Sample.lean
-[query-eval-queries-evaluation]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/QueryEval.lean
-[query-results]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/QueryResults.lean
+[query-eval-queries-evaluation]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryEval.lean
+[query-results]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryResults.lean
 [query-run]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/QueryRun.lean
 [joins]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Select/QueryJoins.lean
-[compound-rows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/CompoundRows.lean
+[compound-rows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/CompoundRows.lean
 [subqueries-queries-evaluation]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/Subqueries.lean
 [subqueries-schema-dispatch]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/Subqueries.lean
 [compound-run]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/CompoundRun.lean

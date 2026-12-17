@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.QueryResults
+import Belay.Sqlite.Model.Query.Eval.QueryResults
 import Belay.Sqlite.Model.Values.Exec
 import Belay.Sqlite.Model.Bags.Exec
 

@@ -1,5 +1,8 @@
-import Belay.Sqlite.Model.Expressions.Exec
-import Belay.Sqlite.Model.Values.Exec
+module
+
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

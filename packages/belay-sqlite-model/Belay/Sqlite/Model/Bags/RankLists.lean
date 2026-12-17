@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Bags.Rank
+import Belay.Sqlite.Model.Bags.Rank -- shake: keep (Verso reference to Ranked.rank)
 import Belay.Sqlite.Model.Bags.Sample
 import Belay.Sqlite.Model.Bags.TieGroups
 

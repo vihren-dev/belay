@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Rows.CheckFailures
-import Belay.Sqlite.Model.Queries.Evaluation.QueryEval
+import Belay.Sqlite.Model.Query.Eval.QueryEval
 import Belay.Sqlite.Model.Schema.Rows.TableBlocks
 
 set_option doc.verso true

@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.SumIntegerLaws
+import Belay.Sqlite.Model.Query.Eval.SumIntegerLaws
 
 set_option doc.verso true
 

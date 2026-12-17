@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificate
+import Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import Belay.Sqlite.Model.Bags.SubBagsLaws
 import Belay.Sqlite.Model.Bags.WindowListsLaws
 import Belay.Sqlite.Model.Certificates.FinderProposals
