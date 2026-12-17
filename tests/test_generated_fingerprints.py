@@ -122,3 +122,20 @@ run_cmd do
     assert result.returncode != 0
     for detail in ("Registration", "Fixture.Collision", "conflicts with"):
         assert detail in result.stdout + result.stderr
+
+
+def test_ambiguous_registrations(runtime_root: Path, tmp_path: Path) -> None:
+    """The exporter names both owners when two generated registrations have one identity."""
+    compile_module(runtime_root, tmp_path, "Fixture.Command", """import Lean
+open Lean
+elab "register_fixture" : command => do
+  let attr := (← getMainModule)
+  Elab.Command.elabCommand (← `(public meta initialize ext : Lean.Meta.SimpExtension ←
+      Lean.Meta.registerSimpAttr $(quote attr) "Fixture"))
+""")
+    for module in ("Fixture.Left", "Fixture.Right"):
+        compile_module(runtime_root, tmp_path, module, "import Fixture.Command\nregister_fixture\n")
+    result = export(runtime_root, tmp_path, "Fixture.Left", "Fixture.Right")
+    assert result.returncode != 0
+    for detail in ("Ambiguous registration", "Fixture.Left", "Fixture.Right"):
+        assert detail in result.stdout + result.stderr
