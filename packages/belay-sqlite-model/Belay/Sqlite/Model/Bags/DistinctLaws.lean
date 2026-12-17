@@ -18,6 +18,20 @@ namespace Belay.Sqlite.Model.Bags
 namespace Bag
 variable {α : Type}
 
+/-- For each test and input list, first occurrences come from scanning the list in
+order and appending only new classes. Proof sketch: unfold the fold and its step. -/
+theorem firstOfEach_eq (same : α → α → Bool) (rows : List α) :
+    firstOfEach same rows = rows.foldl (fun kept x => if kept.any (same · x) then kept else kept ++ [x]) [] := by
+  rfl
+
+/-- For every equality test and input bag, DISTINCT can return an output bag exactly
+when some ordering of the input gives that bag by keeping the first of each class.
+Proof sketch: reduce the map over arrangements and the choice of first rows. -/
+theorem distinct_iff (same : α → α → Bool) (input output : Bag α) :
+    input.distinct same output ↔ ∃ rows, ofList rows = input ∧
+      output = ofList (firstOfEach same rows) := by
+  rfl
+
 /-- For each {lit}`same`, each set of rows {lit}`inside` on which {lit}`same` is equality, and all lists {lit}`l`
 and {lit}`kept` of rows in {lit}`inside`: if {lit}`kept` has no duplicates, then the fold of {name}`keepFirst`
 over {lit}`l` from {lit}`kept` has no duplicates, and its members are the members of {lit}`kept` and of {lit}`l`.

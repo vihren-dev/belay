@@ -84,3 +84,15 @@ Created 2026-12-17. IN PROGRESS.
   (review 20261218T001456Z-708bb35d). Checks cover Lake shake,
   compiler imports, package and example imports, ownership, finder
   isolation and the affected mutant anchors.
+- 2026-12-17. RankedRun and BlockCheck supply the ranked evaluator and
+  certificate checker in Query.Exec. Query.Steps proves the block laws
+  separately. Bags owns the zero-limit laws for rankings and lists.
+  Its new equations describe canonical empty rankings, aggregate
+  choices, first occurrences, DISTINCT, rank lists and arrangements.
+  Values.Json proves that skipping NULL labels preserves JSON objects.
+  ADR 0035 now names the checker and law files separately (review
+  20261218T001651Z-5e2a31bc). The group and choice examples qualify
+  Resolved.Output. The block finder example imports the model root
+  for the proof that a successful search yields a valid certificate.
+  Checks cover Lake shake, compiler imports, package and example
+  boundaries, ownership, finder isolation and affected mutant anchors.

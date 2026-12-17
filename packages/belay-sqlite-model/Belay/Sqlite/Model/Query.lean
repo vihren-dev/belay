@@ -24,12 +24,24 @@ public import Belay.Sqlite.Model.Query.Eval.SumOrderTestLaws
 public import Belay.Sqlite.Model.Query.Eval.SumOrderValuesLaws
 public import Belay.Sqlite.Model.Query.Eval.SumValueLaws
 public import Belay.Sqlite.Model.Query.Exec
+public import Belay.Sqlite.Model.Query.Steps.AggregateChoiceLaws
 public import Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
+public import Belay.Sqlite.Model.Query.Steps.BlockCertificateLaws
+public import Belay.Sqlite.Model.Query.Steps.BlockCheckLaws
+public import Belay.Sqlite.Model.Query.Steps.BlockListingLaws
+public import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
 public import Belay.Sqlite.Model.Query.Steps.ExtremumClassLaws
 public import Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
+public import Belay.Sqlite.Model.Query.Steps.GroupCertaintyLaws
+public import Belay.Sqlite.Model.Query.Steps.GroupCertificateLaws
+public import Belay.Sqlite.Model.Query.Steps.GroupCertificateReadersLaws
 public import Belay.Sqlite.Model.Query.Steps.GroupInputsLaws
 public import Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
+public import Belay.Sqlite.Model.Query.Steps.GroupReaderLaws
 public import Belay.Sqlite.Model.Query.Steps.KeyedEntriesLaws
+public import Belay.Sqlite.Model.Query.Steps.ReaderChoicesLaws
+public import Belay.Sqlite.Model.Query.Steps.RecordChoicesLaws
+public import Belay.Sqlite.Model.Query.Steps.WindowZeroLaws
 
 /-! Query evaluation and its laws. Certificate search is available through the separate Finders module. -/

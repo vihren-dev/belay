@@ -1,7 +1,8 @@
+import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Queries.Steps.CompoundListing
-import Belay.Sqlite.Model.Queries.Steps.BlockListing
+import Belay.Sqlite.Model.Query.Steps.BlockListingLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedRootLaws
 
 set_option doc.verso true

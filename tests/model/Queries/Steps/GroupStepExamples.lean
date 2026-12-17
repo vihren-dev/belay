@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Steps.RecordChoices
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 
@@ -40,7 +40,7 @@ def context : EvalContext := .plain 0
 
 /-- An aggregate query without {lit}`FROM` sources, {lit}`WHERE` and {lit}`ORDER BY` with the
 given result columns and {lit}`GROUP BY` terms. -/
-def block (columns : List Output) (groupBy : List (Expr × Collation)) : Query :=
+def block (columns : List Resolved.Output) (groupBy : List (Expr × Collation)) : Query :=
   { sources := [], filter := none, aggregate := true, groupBy, columns,
     names := columns.map fun _ => "c", orderBy := [], offset := 0, limit := none }
 

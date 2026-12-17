@@ -702,7 +702,8 @@ database with this schema, the result is permitted") needs a proof with the laws
   of a block (`BlockCertificate`, with a `GroupCertificate` for each group) and its validity as
   a decidable predicate, next to the evaluator that reads them. `M/Query/Steps/` has the
   relation of a block (`Query.blockMeaning` in `BlockRelationLaws.lean`), the pairs of laws of D1
-  and the Level 1 check (`Query.checkOn`, `Query.check`) with its laws. A group certificate
+  and the Level 1 check (`Query.checkOn` in `BlockCheck.lean`), whose laws are in
+  `BlockCheckLaws.lean`. A group certificate
   holds the choices of the shared aggregate calls, of the result columns, of HAVING and of the
   sort terms, so two readers of one group can read different rows. The finders are in
   `M/Queries/Steps/Finders/` and in the file of `M/Certificates/` whose name begins with
@@ -711,7 +712,7 @@ database with this schema, the result is permitted") needs a proof with the laws
   and `Aggregate.decidingRow` (`GroupRow.lean`) are each one `match` over all aggregates. The end
   property: one definition gives the value of each arm. The evaluator keeps the definition, and
   the law of a call reads the evaluator with a choice (`call.eval context rows choice` in
-  `callMeaning_iff`, `Queries/Steps/AggregateChoiceLaws.lean`), so the files of the laws add no
+  `callMeaning_iff`, `Query/Steps/AggregateChoiceLaws.lean`), so the files of the laws add no
   second logic of the choice.
   The arrangement of each call (D2) is an argument of `Aggregate.eval`, because one list feeds
   all calls of a group today. The review of slice 2 checks it; no permanent reviewer rule is

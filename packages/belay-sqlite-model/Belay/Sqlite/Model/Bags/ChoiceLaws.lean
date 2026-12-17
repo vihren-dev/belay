@@ -22,6 +22,11 @@ namespace Belay.Sqlite.Model.Bags
 namespace Bag
 variable {α : Type}
 
+/-- For every bag and aggregate, a result is possible exactly when an arrangement yields it.
+Proof sketch: reduce the map of the aggregate over the possible arrangements. -/
+theorem aggregate_iff {β : Type} (f : List α → β) (bag : Bag α) (value : β) :
+    bag.aggregate f value ↔ ∃ rows, bag.arrange rows ∧ value = f rows := by rfl
+
 /-- For each limit {lit}`n` and all bags {lit}`b` and {lit}`c`: LIMIT {lit}`n` on {lit}`b` permits {lit}`c` if and only if
 {lit}`c` is the bag of the first {lit}`n` rows of an arrangement of {lit}`b`.
 Proof sketch: by the definition of {name}`Bag.take`. -/

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Values.Core.CountersLaws
 import Belay.Sqlite.Model.Schema.Dispatch.NestedAgreement
 import Belay.Sqlite.Model.Programs.Clock.SqlExecution
 import Belay.Sqlite.Model.Programs.Scripts.SqlStateLaws

@@ -1,12 +1,38 @@
-import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
-import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
-import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Certificates.CertaintyLaws
-import Belay.Sqlite.Model.Bags.DistinctLaws
-import Belay.Sqlite.Model.Queries.Steps.BlockMeaning
-import Belay.Sqlite.Model.Queries.Steps.WindowZero
-import Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
+module
+
+import Belay.Sqlite.Model.Bags.BagLaws
+import Belay.Sqlite.Model.Bags.RankedLaws
 import Belay.Sqlite.Model.Bags.WindowMap
+import Belay.Sqlite.Model.Bags.WindowZeroLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+import all Belay.Sqlite.Model.Query.Steps.BlockListable
+import all Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+import all Belay.Sqlite.Model.Query.Steps.GroupCertain
+import all Belay.Sqlite.Model.Query.Steps.RecordChoicesLaws
+import all Belay.Sqlite.Model.Query.Steps.WindowZeroLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+public import Belay.Sqlite.Model.Query.Steps.BlockListable
+public import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+public import Belay.Sqlite.Model.Query.Steps.GroupCertain
+
+public section
 
 set_option doc.verso true
 
@@ -28,7 +54,8 @@ theorem Query.blockMeaning_of_limit_zero (context : EvalContext) {query : Query}
   · rintro ⟨_, _, _, _, ranked, _, w, hw, rfl⟩
     rw [Ranked.window_zero] at hw
     cases hw
-    rfl
+    change Ranked.map Prod.fst ([] : Ranked Record) = []
+    rw [Ranked.map_groups, List.map_nil]
   · rintro rfl
     let kept := filtered context query rows
     let found := records context query kept
@@ -37,12 +64,14 @@ theorem Query.blockMeaning_of_limit_zero (context : EvalContext) {query : Query}
       | none => found
     refine ⟨Bag.ofList found, Query.recordsMeaning_of_valid kept (c := {}) (by simp),
       Bag.ofList unique, (distinctMeaning_iff ..).mpr ⟨none, by simp, ?_⟩,
-      (Ranked.rankLists query.recordOrder unique).map Bag.ofList, ?_, [], ?_, rfl⟩
+      (Ranked.rankLists query.recordOrder unique).map Bag.ofList, ?_, [], ?_, ?_⟩
     · rfl
     · rw [Ranked.rank_ofList _ query.recordOrder_total query.recordOrder_trans]
       rfl
     · rw [Ranked.window_zero]
       rfl
+    · change [] = Ranked.map Prod.fst ([] : Ranked Record)
+      rw [Ranked.map_groups, List.map_nil]
 
 /-- The records that a block ranks with default group choices and DISTINCT representatives.
 Use the block's own records here, including when a compound query contains this block. -/
@@ -74,8 +103,10 @@ theorem Query.blockMeaning_of_certainRecords {context : EvalContext} {query : Qu
       rw [hd] at distinct
       have cmp := (Certificates.classesSingle_iff (same := sameRecord cols)
         (fun r => sameOutput_self cols r.1) found).mp distinct
-      exact Bag.distinct_ofList _ _ fun x hx y hy =>
+      have h := Bag.distinct_ofList (sameRecord cols) found fun x hx y hy =>
         ⟨cmp x hx y hy, fun eq => eq ▸ sameOutput_self cols x.1⟩
+      rw [Bag.firstOfEach_eq] at h
+      exact h
   unfold Query.blockMeaning
   rw [Bag.filter_ofList]
   change (query.recordsMeaning context (Bag.ofList kept) >>= _) = _
@@ -99,7 +130,7 @@ theorem Query.blockMeaning_of_listable {context : EvalContext} {query : Query} {
   · rw [Query.blockMeaning_of_limit_zero context rows zero, zero, Ranked.window_zero]
   obtain ⟨head, distinct⟩ := Bool.and_eq_true_iff.mp listable
   rw [Query.blockMeaning_of_certainRecords head distinct, Ranked.window_map]
-  simp only [Query.tieGroupRows, Ranked.map, List.map_map, Query.uniqueRecords, simple]
+  simp only [Query.tieGroupRows, Ranked.map_groups, Function.comp_def, Bag.map_ofList, List.map_map, Query.uniqueRecords, simple]
   rfl
 
 /-- For each context, query, query {lit}`bound` that {name}`Query.bindWindow` gives for it with the

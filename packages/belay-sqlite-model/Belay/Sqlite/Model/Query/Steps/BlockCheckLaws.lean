@@ -1,6 +1,22 @@
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
-import Belay.Sqlite.Model.Queries.Steps.BlockMeaning
-import Belay.Sqlite.Model.Certificates.Search
+module
+
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+import all Belay.Sqlite.Model.Query.Steps.BlockCheck
+import all Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.RankedRun
+public import Belay.Sqlite.Model.Certificates.Search
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+public import Belay.Sqlite.Model.Query.Steps.BlockCheck
+public import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.RankedRun
+
+public section
 
 set_option doc.verso true
 
@@ -21,28 +37,11 @@ namespace Belay.Sqlite.Model.Resolved
 
 open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
 
-/-- Whether two ranked results have the same canonical form ({name}`Ranked.canon`). Two ranked
-results permit the same lists exactly then. -/
-def sameCanon {α : Type} [DecidableEq α] [DecidableEq (Bag α)] (first second : Ranked α) : Bool :=
-  first.canon == second.canon
-
 /-- For all ranked results {lit}`first` and {lit}`second`: {name}`sameCanon` is true exactly when
 their canonical forms are equal. Proof sketch: the Boolean equality of a decidable equality. -/
 theorem sameCanon_iff {α : Type} [DecidableEq α] [DecidableEq (Bag α)] (first second : Ranked α) :
     sameCanon first second = true ↔ first.canon = second.canon := by
   simp [sameCanon]
-
-/-- Whether a run of a query fails: its fault is not {lean}`Fault.none`, it overflows, or it is a
-mismatch. -/
-def QueryRun.failed (run : QueryRun) : Bool :=
-  run.fault != .none || run.overflow || run.mismatch
-
-/-- The check with a certificate over source rows. It accepts a valid certificate when the run
-succeeds and its ranked result has the canonical form of {lit}`result`. -/
-def Query.checkOn (context : EvalContext) (query : Query) (rows : List (List Value))
-    (certificate : BlockCertificate) (result : Ranked (List Value)) : Bool :=
-  certificate.valid context query rows && !(query.run context rows certificate).failed &&
-    sameCanon (query.rankedRun context rows certificate) result
 
 /-- For each context, query, source rows, certificate and ranked result: the check over the rows is
 true exactly when

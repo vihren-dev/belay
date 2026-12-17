@@ -1,11 +1,30 @@
+module
+
+import Belay.Sqlite.Model.Bags.FilterMapLaws
 import Belay.Sqlite.Model.Bags.TraverseLaws
-import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
-import Belay.Sqlite.Model.Query.Steps.GroupInputsLaws
-import Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
-import Belay.Sqlite.Model.Query.Steps.KeyedEntriesLaws
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
-import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
-import Belay.Sqlite.Model.Queries.Steps.GroupCertainty
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+import all Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+import all Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+import all Belay.Sqlite.Model.Query.Steps.GroupCertain
+import all Belay.Sqlite.Model.Query.Steps.GroupCertaintyLaws
+import all Belay.Sqlite.Model.Query.Steps.GroupCertificateLaws
+import all Belay.Sqlite.Model.Query.Steps.GroupInputsLaws
+import all Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
+import all Belay.Sqlite.Model.Query.Steps.KeyedEntriesLaws
+import all Belay.Sqlite.Model.Query.Steps.ReaderChoicesLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+public import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+public import Belay.Sqlite.Model.Query.Steps.GroupCertain
+
+public section
 
 set_option doc.verso true
 
@@ -46,8 +65,7 @@ private theorem aggregate_recordsMeaning (context : EvalContext) {query : Query}
     · rfl
     · rw [groupBy_ofList_groups]
   simp only [Query.recordsMeaning, agg, ite_true, groupsEq, pure_bind, Bag.traverse_ofList,
-    List.mapM_map, Functor.map_map]
-  rfl
+    List.mapM_map, Functor.map_map, Function.comp_def, Bag.filterMap_ofList]
 
 /-- The group outcomes permitted on a list of distinct groups are exactly those obtained
 by choosing a valid certificate for each group. The assignment has no restriction outside the

@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+import Belay.Sqlite.Model.Query.Steps.RecordChoicesLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Query.Eval.SelectGroupLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws

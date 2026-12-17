@@ -1,5 +1,6 @@
 import Belay.Sqlite.Model.Queries.Steps.Finders.BlockFinder
 import Queries.Steps.BlockCheckExamples
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 
@@ -27,7 +28,7 @@ open Belay.Sqlite.Model.Certificates BlockCheckExamples
 
 /-- An aggregate query without {lit}`FROM` sources, {lit}`WHERE`, {lit}`GROUP BY` and
 {lit}`ORDER BY` over the given source rows. -/
-def block (columns : List Output) (having : Option Expr := none) : Query :=
+def block (columns : List Resolved.Output) (having : Option Expr := none) : Query :=
   { sources := [], filter := none, aggregate := true, groupBy := [], columns,
     names := columns.map fun _ => "c", orderBy := [], offset := 0, limit := none, having }
 

@@ -1,12 +1,29 @@
-import Belay.Sqlite.Model.Query.Eval.SumBoundLaws
-import Belay.Sqlite.Model.Query.Steps.ExtremumClassLaws
-import Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
-import Belay.Sqlite.Model.Query.Eval.AggregateValueLaws
-import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
-import Belay.Sqlite.Model.Values
+module
+
+import Belay.Sqlite.Model.Bags.BagLaws
+import Belay.Sqlite.Model.Bags.ChoiceLaws
 import Belay.Sqlite.Model.Certificates.CertaintyLaws
-import Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
-import Belay.Sqlite.Model.Query.Eval.SumOrderValuesLaws
+import Belay.Sqlite.Model.Values.Json.GroupLaws
+import all Belay.Sqlite.Model.Query.Calm.SumCertain
+import all Belay.Sqlite.Model.Query.Eval.AggregateValueLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.SumBoundLaws
+import all Belay.Sqlite.Model.Query.Eval.SumOrderValuesLaws
+import all Belay.Sqlite.Model.Query.Eval.Summation
+import all Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+import all Belay.Sqlite.Model.Query.Steps.CallCertain
+import all Belay.Sqlite.Model.Query.Steps.ExtremumClassLaws
+import all Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
+public import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+public import Belay.Sqlite.Model.Query.Steps.CallCertain
+public import Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
+
+public section
 
 set_option doc.verso true
 
@@ -63,6 +80,7 @@ theorem callMeaning_iff (context : EvalContext) (rows : List (List Value))
       (Bag.ofList rows).aggregate (fun l => c.eval context l) value ↔
         ∃ choice : CallChoice, choice.valid context rows c = true ∧
           c.eval context rows choice = value := by
+    rw [Bag.aggregate_iff]
     constructor
     · rintro ⟨arranged, perm, rfl⟩
       exact ⟨{ rows := some arranged }, by
@@ -101,7 +119,7 @@ theorem eq_of_callMeaning_of_certain (context : EvalContext) (rows : List (List 
     (call : Aggregate) (certain : callCertain context call rows = true) {value : Value}
     (member : callMeaning context call (Bag.ofList rows) value) :
     value = call.eval context rows := by
-  cases call
+  cases call <;> simp only [callMeaning, Bag.map_ofList, Bag.aggregate_iff] at member
   case min operand collation =>
     exact eq_extremum_of_certain _ certain ((inExtremumClass_iff ..).mpr member)
   case max operand collation =>
@@ -136,7 +154,7 @@ theorem eq_of_callMeaning_of_certain (context : EvalContext) (rows : List (List 
   case jsonGroupObject label expr binary =>
     exact kept_perm (fun row => (label.eval context row, expr.eval context row,
       expr.givesJson context row)) _ (fun xs => Json.groupOutput binary (Json.groupObject xs))
-      (fun _ => by rw [Json.groupObject, Json.groupObject, Json.groupMembers_filter]) certain perm
+      (fun _ => by rw [Json.groupObject_filter]) certain perm
   case jsonGroupArray operand binary =>
     exact kept_perm (fun row => (operand.eval context row, operand.givesJson context row)) _
       (fun xs => Json.groupOutput binary (Json.groupArray xs))

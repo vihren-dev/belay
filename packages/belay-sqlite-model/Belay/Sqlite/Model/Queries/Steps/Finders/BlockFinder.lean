@@ -1,6 +1,7 @@
 import Belay.Sqlite.Model.Queries.Steps.Finders.GroupFinder
 import Belay.Sqlite.Model.Queries.Steps.Finders.TieFinder
-import Belay.Sqlite.Model.Queries.Steps.BlockCheck
+import Belay.Sqlite.Model.Query.Exec
+import Belay.Sqlite.Model.Certificates.Search
 
 set_option doc.verso true
 
