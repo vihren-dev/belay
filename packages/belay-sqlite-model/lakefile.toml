@@ -791,6 +791,7 @@ globs = [
   "Belay.Sqlite.Model.Schema.Ddl.ColumnDropTable",
   "Belay.Sqlite.Model.Schema.Ddl.ColumnPositionAppend",
   "Belay.Sqlite.Model.Schema.Ddl.ConditionalCreation",
+  "Belay.Sqlite.Model.Schema.Ddl.ConditionalCreationLaws",
   "Belay.Sqlite.Model.Schema.Ddl.ConditionalCreationSteps",
   "Belay.Sqlite.Model.Schema.Ddl.CreateIndexSuccessLaws",
   "Belay.Sqlite.Model.Schema.Ddl.DatabaseDropColumn",
