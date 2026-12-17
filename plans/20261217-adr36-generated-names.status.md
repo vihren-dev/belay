@@ -19,3 +19,6 @@ Created 2026-12-17. Active. [Task](20261217-adr36-generated-names.task.md).
   diagnostic identifies both owners and explains how to group the rules.
   The fixture checks both names. The level normalization comment now explains
   why the exporter uses the original binding position.
+- 2026-12-17. Clarified the advice for a conflict with an existing
+  declaration in b366af49. Changing the namespace avoids a generated name
+  collision without asking the reader to rename compiler output.
