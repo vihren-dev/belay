@@ -1,6 +1,9 @@
 import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Queries.Preparation.SourceRecords
-import Belay.Sqlite.Model.Queries.Preparation.TracedList
+import Belay.Sqlite.Model.Resolution.TracedAttr
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
+import Belay.Sqlite.Model.Resolution.Scope.TracedListLaws
 
 set_option doc.verso true
 
