@@ -84,6 +84,7 @@ public import Belay.Sqlite.Model.Resolution.Scope.SyntaxScope
 public import Belay.Sqlite.Model.Resolution.Scope.Traced
 public import Belay.Sqlite.Model.Resolution.Scope.TracedIssues
 public import Belay.Sqlite.Model.Resolution.Scope.TracedList
+public import Belay.Sqlite.Model.Resolution.Scope.TransactionControl
 public import Belay.Sqlite.Model.Resolution.Scope.ValueIssue
 public import Belay.Sqlite.Model.Resolution.Scope.Values
 public import Belay.Sqlite.Model.Resolution.Scope.ViewErrors
@@ -157,6 +158,7 @@ public import Belay.Sqlite.Model.Resolution.Write.ForeignKeyPlan
 public import Belay.Sqlite.Model.Resolution.Write.ForeignKeyResolution
 public import Belay.Sqlite.Model.Resolution.Write.InsertCells
 public import Belay.Sqlite.Model.Resolution.Write.InsertQueries
+public import Belay.Sqlite.Model.Resolution.Write.QueryInsert
 public import Belay.Sqlite.Model.Resolution.Write.ResolveTriggerBodies
 public import Belay.Sqlite.Model.Resolution.Write.ResolveTriggerPrograms
 public import Belay.Sqlite.Model.Resolution.Write.ResolveTriggerRaise

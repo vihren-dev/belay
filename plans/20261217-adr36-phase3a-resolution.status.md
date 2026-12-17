@@ -146,3 +146,9 @@ Created 2026-12-17. IN PROGRESS.
   equality of folded names without exposing the implementation of
   Identifier.sameName (D5). Checks cover Lake shake, compiler imports,
   the concept graph, package roots and ownership.
+- 2026-12-17. Resolution identifies transaction control and INSERT
+  from SELECT. The SELECT, CREATE VIEW, common table write and
+  last-element update proofs use the local definitions. The Lake
+  roots drop Queries.Preparation.ResolveStatementSingle. Checks
+  cover compiler imports, proof declarations in the executable
+  closure, Lake shake, package roots and examples.

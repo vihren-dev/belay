@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Preparation.InsertSelectKeeps
+import Belay.Sqlite.Model.Resolution.Write.QueryInsertLaws
 import Belay.Sqlite.Model.Schema.Columns.ValidAtomsStatement
 import Belay.Sqlite.Model.Schema.Columns.KeysUniqueRunStep
 

@@ -1,12 +1,23 @@
-import Belay.Sqlite.Model.Resolution.Select.ViewColumnsLaws
+module
+
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedListLaws
 import Belay.Sqlite.Model.Resolution.Select.SourceStageLaws
-import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+import Belay.Sqlite.Model.Resolution.Select.ViewColumnsLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Queries.Preparation.ResolveStatementSingleOthers
-import Belay.Sqlite.Model.Resolution.Exec
+import all Belay.Sqlite.Model.Resolution.Scope.Context
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Write.CommonTableWrites
+import all Belay.Sqlite.Model.Resolution.Write.QueryInsert
+import all Belay.Sqlite.Model.Resolution.Write.WriteResolution
+public import Belay.Sqlite.Model.Resolution.Write.CommonTableWrites
+public import Belay.Sqlite.Model.Resolution.Write.QueryInsert
+
+public section
 
 set_option doc.verso true
+
+/-! A common table clause preserves the restriction on query inserts. -/
 
 namespace Belay.Sqlite.Model
 
@@ -38,13 +49,5 @@ theorem resolveCommonTableWrite_single (context : ResolveContext) (catalog after
       | (cases found)
       | (obtain h | ⟨rfl, error, rfl⟩ := resolveViewTarget_cases found; exact each _ _ _ _ _ h; rfl)
       | exact each _ _ _ _ _ found
-
-/-- Whether the statement is INSERT from a query ({lit}`INSERT INTO t SELECT ...`), the one syntax whose
-resolved statement can be an INSERT from a query without rules. -/
-def Syntax.Statement.isInsertSelect : Syntax.Statement → Bool
-  | .insertSelect .. => true
-  | .createView .. | .createTable .. | .createIndex .. | .createTrigger .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
-  | .dropIndex .. | .dropTrigger .. | .begin | .commit | .rollback | .insert .. | .update .. | .delete .. | .select ..
-  | .pragma _ => false
 
 end Belay.Sqlite.Model

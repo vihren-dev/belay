@@ -1,6 +1,13 @@
-import Belay.Sqlite.Model.Queries.Preparation.StatementSingleton
+module
+
+import all Belay.Sqlite.Model.Resolution.Write.QueryInsert
+public import Belay.Sqlite.Model.Resolution.Write.QueryInsert
+
+public section
 
 set_option doc.verso true
+
+/-! A query insert without rules has the corresponding resolved fields. -/
 
 namespace Belay.Sqlite.Model
 

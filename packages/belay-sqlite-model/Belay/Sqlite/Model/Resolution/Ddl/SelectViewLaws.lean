@@ -1,7 +1,19 @@
-import Belay.Sqlite.Model.Queries.Preparation.StatementSingleton
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+import all Belay.Sqlite.Model.Resolution.Ddl.ViewDefinitions
+import all Belay.Sqlite.Model.Resolution.Scope.Context
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.SelectResolution
+import all Belay.Sqlite.Model.Resolution.Write.QueryInsert
+public import Belay.Sqlite.Model.Resolution.Ddl.ViewDefinitions
+public import Belay.Sqlite.Model.Resolution.Select.SelectResolution
+public import Belay.Sqlite.Model.Resolution.Write.QueryInsert
+
+public section
 
 set_option doc.verso true
+
+/-! Resolving SELECT or CREATE VIEW cannot produce an INSERT from a query. -/
 
 namespace Belay.Sqlite.Model
 

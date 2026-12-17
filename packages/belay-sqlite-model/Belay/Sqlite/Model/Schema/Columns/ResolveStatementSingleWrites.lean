@@ -3,7 +3,7 @@ import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
 import Belay.Sqlite.Model.Resolution.Write.WriteStagesLaws
 import Belay.Sqlite.Model.Schema.Ddl.ResolveStatementLink
-import Belay.Sqlite.Model.Queries.Preparation.StatementSingleton
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Schema.Writes.StatementSingleton
 
 set_option doc.verso true

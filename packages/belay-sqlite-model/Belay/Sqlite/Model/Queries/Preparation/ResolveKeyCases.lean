@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Preparation.ResolveTableShaped
+import Belay.Sqlite.Model.Resolution.Ddl.UpdateLastLaws
 import Belay.Sqlite.Model.Queries.Evaluation.ResolveCallsBelow
 
 set_option doc.verso true

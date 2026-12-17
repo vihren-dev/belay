@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Forms.Exec
+module
+
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! Identify transaction control in SQL syntax before resolution. -/
 
 namespace Belay.Sqlite.Model
 

@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Programs.Scripts.InsertSelectLaws
 import Belay.Sqlite.Model.Programs.Scripts.StatementSingleton
 import Belay.Sqlite.Model.Programs.Scripts.RunHolds
-import Belay.Sqlite.Model.Queries.Preparation.InsertSelectKeeps
+import Belay.Sqlite.Model.Resolution.Write.QueryInsertLaws
 
 set_option doc.verso true
 

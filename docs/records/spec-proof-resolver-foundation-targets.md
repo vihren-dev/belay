@@ -92,7 +92,7 @@ These reused families are not all edit targets. Retain their independent premise
 | [Schema/Ddl/RenameSpec.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/RenameSpec.lean) | `RenameOutcome`, `resolveRenameTable_outcome`, `resolveRenameColumn_outcome`, `RenameOutcome.applyCatalog`, `RenameOutcome.valid`; reuse these existing certificates. |
 | [Schema/Ddl/DropColumnOutcome.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/DropColumnOutcome.lean) | `DropOutcome`, `resolveDropColumn_outcome`, `DropOutcome.applyCatalog`, `DropOutcome.valid`; retain the prepare-error branch and successful-drop droppable/output-supported evidence. |
 | [Schema/Ddl/DropSpec.lean][drop-spec] | `resolveDropTable_applyCatalog`, `resolveDropIndex_applyCatalog`, `resolveDropView_applyCatalog` |
-| [Schema/Triggers/TriggerDefinitionSpec.lean][trigger-spec]; [Queries/Preparation/ViewDefinitionSpec.lean][view-spec] | `resolveCreateTrigger_applyCatalog`, `resolveDropTrigger_applyCatalog`; `resolveCreateView_applyCatalog` |
+| [Schema/Triggers/TriggerDefinitionSpec.lean][trigger-spec]; [Resolution/Ddl/CreateViewLaws.lean][view-spec] | `resolveCreateTrigger_applyCatalog`, `resolveDropTrigger_applyCatalog`; `resolveCreateView_applyCatalog` |
 | [Schema/Writes/WriteCatalogSpec.lean][write-spec] and [Resolution/Write/WriteCatalogLaws.lean][common-table-write]; [Resolution/Select/SelectResolutionLaws.lean][select-resolution] | `resolveInsert_same`, `resolveUpdate_same`, `resolveDelete_same`, `resolveCommonTableWrite_same`; new `resolveInsertQuery_form`/`resolveInsertQuery_same` use success of `resolveInsertQueryTraced(...).drop`; `resolveSelect_same` retains its existing role. |
 | [ResolveStatementForms.lean][forms] | `resolveCreateTable_schemaLink`, `resolveCreateIndex_schemaLink`, `resolveCreateTrigger_schemaLink`, `resolveInsert_schemaLink`, `resolveUpdate_schemaLink`, `resolveDelete_schemaLink`, `resolveSelect_schemaLink`, `resolveCommonTableWrite_schemaLink` |
 | [ResolveStatementLink.lean][statement-link] | `resolveCreateView_schemaLink`, `resolveAddColumn_schemaLink`, `resolveDropTable_schemaLink`, `resolveDropIndex_schemaLink`, `resolveDropTrigger_schemaLink`, `resolveDropView_schemaLink` |
@@ -183,7 +183,7 @@ witnesses after final Nix acceptance and record retirement in the existing statu
 [script-applied]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/ScriptRunApplied.lean
 [drop-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/DropSpec.lean
 [trigger-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Triggers/TriggerDefinitionSpec.lean
-[view-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Preparation/ViewDefinitionSpec.lean
+[view-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/CreateViewLaws.lean
 [common-table-write]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Write/WriteCatalogLaws.lean
 [write-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/WriteCatalogSpec.lean
 [select-resolution]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/SelectResolutionLaws.lean
