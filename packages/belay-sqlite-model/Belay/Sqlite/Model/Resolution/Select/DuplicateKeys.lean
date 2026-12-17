@@ -10,11 +10,11 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model.Resolved
 
-/-- The duplicate-key query of the given sources, optional {lit}`WHERE` condition, result column with its name, grouping
-key and collation: an aggregate query with the one grouping term, the one result column, the one aggregate
-{lit}`count(*)` and the condition {lit}`HAVING count(*) > 1`, and without ordering, window, {lit}`DISTINCT` or
-compound, that reads no cell of an outer query. The result column is the literal one named {lit}`"1"` for the query
-of S4, and a grouped expression such as the key for the query of the guide. -/
+/-- Group the given sources by one key with the supplied collation, after applying the
+optional {lit}`WHERE` condition. Keep groups with {lit}`HAVING count(*) > 1`. The only
+aggregate is {lit}`count(*)`. The single named result column uses the supplied expression,
+for example the literal {lit}`1` or the grouping key. The query has no ordering, window,
+{lit}`DISTINCT` or compound and reads no outer cells. -/
 def Query.duplicateKeys (sources : List QuerySource) (filter : Option Expr) (column : Expr) (name : String) (key : Expr)
     (collation : Collation) : Query :=
   { sources, filter, aggregate := true, groupBy := [(key, collation)],

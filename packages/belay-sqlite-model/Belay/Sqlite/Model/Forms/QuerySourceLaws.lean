@@ -11,7 +11,8 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model.Resolved
 
-/-- A first table source is an inner source without a join condition.
+/-- For every position, {name}`QuerySource.first` gives an inner source for the table
+at that position with no join condition.
 Proof sketch: expand the constructor at the given table position. -/
 theorem QuerySource.first_eq (position : Nat) :
     QuerySource.first position = { kind := .inner, source := .table position, condition := none } := by rfl

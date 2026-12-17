@@ -13,7 +13,7 @@ public section
 set_option doc.verso true
 
 /-! The CHECK lemma for CREATE TABLE (ADR 0022, D3, slice 4): the CHECK constraints that
-resolution gives for a table read only columns of the table. {lit}`ResolveReadsBelow` has the
+resolution gives for a table read only columns of the table. {lit}`OperandBoundsLaws` has the
 lemma for one expression; this file follows it through the resolution of the constraints.
 "Reads below the width" means that {lit}`Expr.any` of {lit}`Expr.isColumnFrom` for the width is
 false. -/

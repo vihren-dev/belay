@@ -220,9 +220,9 @@ The [manifest](adr36-phase3a-resolution-preservation.json) records the
 14,753 declarations of 2747304a under the revised exporter described in
 the [registration record](20261217-adr36-registration-names.status.md).
 Nix produced 14,768 rows in
-`/nix/store/qcxm2817qgg8ijgzbcrqp5cd1rnzb2n5-belay-declaration-fingerprints`.
+`/nix/store/j0dp8lcmwqmb3i2mm9hb4ikvk143gk0d-belay-declaration-fingerprints`.
 The check passed in
-`/nix/store/s08appvmk9lpp77yf916w82q1c5qcc71-belay-declaration-preservation`.
+`/nix/store/nxa8qa47i2ia5d9dhm5kn67agb7d9vh5-belay-declaration-preservation`.
 No declaration was removed. The 28 generated congruence equations for
 Syntax.Expr.flexibleNumeric changed only in visibility.
 
@@ -239,7 +239,7 @@ readsOnly_setting_some and the literal SELECT proof uses numericValue_one.
 
 The Nix [dependency exporter](../tools/theorem_dependency_exporter.lean)
 loaded all 1,720 selected modules. The report is in
-`/nix/store/gfs11x31d6qrpgixjavnil655i14fyi7-belay-theorem-dependencies`.
+`/nix/store/870by9p5dhr3h55cqkbkc3zzgppsv0bz-belay-theorem-dependencies`.
 Compiler headers give 313 model modules reachable from Resolution.Exec
 through private or public imports. Of these, 190 belong to Resolution.
 None is a separate law module. Following type and body references from
@@ -248,5 +248,24 @@ source definitions, abbreviations and non-proof instances reaches all
 Resolution modules themselves introduce none of these proofs.
 
 The Nix documentation inventory in
-`/nix/store/2abbibi4l47jgfpkwwcbh3zam5xgpqbc-belay-public-documentation-1`
+`/nix/store/fsc97knz9ijrk61jcrpq9hd6pfwbs32q-belay-public-documentation-1`
 checked all 7,280 authored public declarations with no gaps.
+
+## Review corrections
+
+- 2026-12-17. Addressed the four documentation findings from review
+  20261217T222327Z-67576ee5. The call, name and table bounds comments
+  now point to OperandBoundsLaws. The statement of Expr.isColumnFrom_step
+  covers every width and both column and non-column nodes. Checks cover
+  the old module names, the package boundary and the Verso comments.
+- 2026-12-17. Addressed review 20261217T225216Z-24d20d8e. The
+  statement of QuerySource.first_eq now names the constructor and
+  specifies which table position it reads. The module check includes
+  its Verso reference.
+- 2026-12-17. Addressed review 20261217T225626Z-a9634e08. The BINARY
+  comparison law states the quantifiers and the consequence for NULL
+  and numbers. Checks cover the documentation in ComparisonLaws.
+- 2026-12-17. Addressed review 20261217T231428Z-4b5c5258. The
+  duplicate-key query documentation describes the grouping and the
+  supplied result expression. Its module check covers the examples
+  of projecting a constant or the group key in the comment.

@@ -11,7 +11,7 @@ set_option doc.verso true
 
 /-! The positions that name resolution reads (ADR 0022, D3, slice 4). Over a scope whose sources
 all end below a width, an unqualified or qualified name reads only positions below the width.
-{lit}`ResolveReadsBelow` uses this to show that the CHECK constraints and the index terms that
+{lit}`OperandBoundsLaws` uses this to show that the CHECK constraints and the index terms that
 resolution makes read only the columns of their table. -/
 
 namespace Belay.Sqlite.Model

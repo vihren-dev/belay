@@ -16,7 +16,7 @@ set_option doc.verso true
 
 /-! The pieces of the CHECK lemma that do not recurse (ADR 0022, D3, slice 4): the expressions
 that resolution builds from names and from resolved arguments read no column at or after a
-width when the names and the arguments do not. {lit}`ResolveReadsBelow` combines them. In this
+width when the names and the arguments do not. {lit}`OperandBoundsLaws` combines them. In this
 file "reads below the width" means that {lit}`Expr.any` of {lit}`Expr.isColumnFrom` for the
 width is false. -/
 
