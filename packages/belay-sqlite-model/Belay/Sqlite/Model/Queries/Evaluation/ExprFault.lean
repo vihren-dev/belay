@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Catalog.Database
+import Belay.Sqlite.Model.Catalog.Exec
 import Belay.Sqlite.Model.Forms.Exec
 import Belay.Sqlite.Model.Values.Exec
 import Belay.Sqlite.Model.Queries.Evaluation.Scalar

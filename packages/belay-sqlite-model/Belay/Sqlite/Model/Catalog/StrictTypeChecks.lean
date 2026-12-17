@@ -1,4 +1,9 @@
-import Belay.Sqlite.Model.Shared.Catalog.StrictTypes
+module
+
+public import Belay.Sqlite.Model.Catalog.StrictTypes
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Ddl.RewriteText
-import Belay.Sqlite.Model.Shared.Catalog.Checks
+import Belay.Sqlite.Model.Catalog.Exec
 
 set_option doc.verso true
 

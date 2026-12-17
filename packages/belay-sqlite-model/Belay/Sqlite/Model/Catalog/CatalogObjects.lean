@@ -1,11 +1,14 @@
-import Belay.Sqlite.Model.Shared.Catalog.ColumnDefault
-import Belay.Sqlite.Model.Shared.Catalog.TypeAffinity
-import Belay.Sqlite.Model.Shared.Catalog.Keys
-import Belay.Sqlite.Model.Shared.Catalog.Checks
-import Belay.Sqlite.Model.Shared.Catalog.ForeignKeys
-import Belay.Sqlite.Model.Shared.Catalog.StrictTypes
-import Belay.Sqlite.Model.Values.Exec
-import Belay.Sqlite.Model.Shared.Catalog.Triggers
+module
+
+public import Belay.Sqlite.Model.Catalog.ColumnDefault
+public import Belay.Sqlite.Model.Catalog.Keys
+public import Belay.Sqlite.Model.Catalog.Checks
+public import Belay.Sqlite.Model.Catalog.ForeignKeys
+public import Belay.Sqlite.Model.Catalog.StrictTypes
+public import Belay.Sqlite.Model.Values.Exec
+public import Belay.Sqlite.Model.Catalog.Triggers
+
+public section
 
 set_option doc.verso true
 

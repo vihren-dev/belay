@@ -19,7 +19,7 @@ PACKAGES: dict[str, str] = {"verifier-conformance": "verifierConformance", "publ
 """The Lean package folders under packages/ that `sources.nix` selects one by one, to their attributes."""
 COMPONENTS: set[str] = {"model", "surface", "text", "parser", "rootPackage", "modelExamples", *PACKAGES.values()}
 DYNAMIC: dict[str, set[str]] = {
-    "packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Catalog/Database.lean": {"model"},
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/Database.lean": {"model"},
     "packages/belay-sqlite-model/Belay/Sqlite/Model/Frontend/Codecs/Codec.lean": {"model"},
     "tests/model/Programs/Clock/ClockExamples.lean": {"modelExamples"},
     "packages/belay/Belay.lean": {"surface"}, "packages/belay/lakefile.lean": {"surface"},
@@ -177,7 +177,7 @@ def test_model_change_reaches_the_conformance_runtime(
     assert changed['modelPackage'] == before['modelPackage']
     assert changed['conformanceRuntime'] != before['conformanceRuntime']
     runner.write_bytes(original)
-    model = root / 'packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Catalog/Database.lean'
+    model = root / 'packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/Database.lean'
     model.write_bytes(model.read_bytes()+b'\nmodel change\n')
     changed = derivations()
     assert all(changed[name] != before[name] for name in before)

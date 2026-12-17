@@ -7,8 +7,9 @@ public section
 
 set_option doc.verso true
 
-/-! These predicates classify one node of a resolved expression. Combine them with
-{lit}`Expr.any` to check a whole expression for features such as JSON calls. -/
+/-! The one-node predicates identify features such as JSON calls.
+{lit}`Expr.readsRunValue` uses {lit}`Expr.any` to search the whole expression
+for parameters and counters whose values are known only at run time. -/
 
 namespace Belay.Sqlite.Model.Resolved
 

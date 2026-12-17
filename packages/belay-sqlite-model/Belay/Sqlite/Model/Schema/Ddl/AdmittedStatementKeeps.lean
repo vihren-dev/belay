@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Preparation.InsertSelectKeeps
-import Belay.Sqlite.Model.Schema.Rows.DatabaseFacts
+import Belay.Sqlite.Model.Catalog.Exec
 import Belay.Sqlite.Model.Shared.Resolved.StatementCatalog
 
 set_option doc.verso true

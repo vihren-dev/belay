@@ -1,4 +1,9 @@
-import Belay.Sqlite.Model.Shared.Catalog.Catalog
+module
+
+public import Belay.Sqlite.Model.Catalog.CatalogObjects
+import Belay.Sqlite.Model.Catalog.Catalog
+
+public section
 
 set_option doc.verso true
 

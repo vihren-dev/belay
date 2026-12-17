@@ -1,6 +1,5 @@
 import Belay.Sqlite.Model.Schema.Ddl.ColumnDropSpec
-import Belay.Sqlite.Model.Schema.ForeignKeys.ParentKeys
-import Belay.Sqlite.Model.Shared.Catalog.ParentKeys
+import Belay.Sqlite.Model.Catalog.Exec
 
 set_option doc.verso true
 
