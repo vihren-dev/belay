@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Evaluation.SelectWindowRules
 import Belay.Sqlite.Model.Queries.Evaluation.QueryPlainLaws
-import Belay.Sqlite.Model.Schema.Dispatch.Subqueries
+import Belay.Sqlite.Model.Query.Eval.SubqueryContext
 
 set_option doc.verso true
 

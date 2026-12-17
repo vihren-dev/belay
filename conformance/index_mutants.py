@@ -7,15 +7,15 @@ builds and runs against its target case of `conformance.authored_indexes`.
 
 from conformance.resolve_mutants import SQLITE
 
-LITERAL_DATA = SQLITE + "Schema/Rows/LiteralData.lean"
+ROW_CHECKS = SQLITE + "Query/Calm/RowChecks.lean"
 """The key equality of the execution semantics."""
 EXECUTION = SQLITE + "Schema/Dispatch/Execution.lean"
 """The execution of CREATE INDEX."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
-    "index_filter_ignored": (LITERAL_DATA, "  | some filter => Resolved.truthy (filter.eval (.plain 0) row.values)",
+    "index_filter_ignored": (ROW_CHECKS, "  | some filter => Resolved.truthy (filter.eval (.plain 0) row.values)",
         "  | some filter => true"),
-    "index_expression_as_column": (LITERAL_DATA, "  | .expression value => some (value.eval (.plain 0) row.values)",
+    "index_expression_as_column": (ROW_CHECKS, "  | .expression value => some (value.eval (.plain 0) row.values)",
         "  | .expression value => read row 0"),
     "index_built_without_check": (EXECUTION,
         "        if index.unique && !LiteralData.uniqueRows index.uniqueKey table.rows then",

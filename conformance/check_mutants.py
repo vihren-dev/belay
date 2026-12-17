@@ -7,8 +7,10 @@ builds and runs against its target case of `conformance.authored_checks`.
 
 from conformance.resolve_mutants import SQLITE
 
+ROW_CHECKS = SQLITE + "Query/Calm/RowChecks.lean"
+"""The cell comparisons and CHECK predicates shared with integrity checks."""
 LITERAL_DATA = SQLITE + "Schema/Rows/LiteralData.lean"
-"""The CHECK of a row and the constraints of a stored table."""
+"""The constraints of a stored table."""
 UPSERT_RUN = SQLITE + "Schema/Writes/UpsertRun.lean"
 """The rows of an INSERT with clauses or conflict algorithms."""
 
@@ -18,7 +20,7 @@ CHECK_STEP = ("    if !checksHold table.shape proposed then failedConstraint tab
 the unique keys."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
-    "check_null_fails": (LITERAL_DATA, "  value.isNull || Resolved.truthy value", "  Resolved.truthy value"),
+    "check_null_fails": (ROW_CHECKS, "  value.isNull || Resolved.truthy value", "  Resolved.truthy value"),
     "check_after_keys": (UPSERT_RUN, CHECK_STEP, "    match handlingClause keys clauses table proposed with"),
     "check_replace_skips": (UPSERT_RUN, CHECK_STEP,
         CHECK_STEP.replace("failedConstraint table policy.check",

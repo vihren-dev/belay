@@ -8,6 +8,8 @@ mutant is one text change in a copy of the model, which
 
 from conformance.resolve_mutants import SQLITE
 
+ROW_CHECKS = SQLITE + "Query/Calm/RowChecks.lean"
+"""The cell comparisons and CHECK predicates shared with integrity checks."""
 LITERAL_DATA = SQLITE + "Schema/Rows/LiteralData.lean"
 """The key equality of the execution semantics."""
 
@@ -18,17 +20,17 @@ FOLD = "(fun b => if 65 ≤ b && b ≤ 90 then b + 32 else b)"
 """ASCII lower case of one byte."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
-    "key_text_without_case": (LITERAL_DATA, BODY,
+    "key_text_without_case": (ROW_CHECKS, BODY,
         "  first != .null && second != .null && (match first, second with\n"
         f"    | .text a, .text b => a.map {FOLD} == b.map {FOLD}\n"
         "    | _, _ => Value.compare first second == .eq)"),
-    "storage_classes_ignored": (LITERAL_DATA, BODY,
+    "storage_classes_ignored": (ROW_CHECKS, BODY,
         "  first != .null && second != .null && first.scaled == second.scaled && first.bytes == second.bytes"),
-    "integer_real_unequal": (LITERAL_DATA, BODY,
+    "integer_real_unequal": (ROW_CHECKS, BODY,
         BODY + " && (match first, second with\n"
         "    | .integer _, .real _ | .real _, .integer _ => false\n"
         "    | _, _ => true)"),
-    "null_cells_equal": (LITERAL_DATA, BODY, "  (first == .null && second == .null) ||\n" + BODY),
+    "null_cells_equal": (ROW_CHECKS, BODY, "  (first == .null && second == .null) ||\n" + BODY),
     "first_key_column_only": (LITERAL_DATA,
         "    key.terms.all fun term => match termValue first term.term, termValue second term.term with",
         "    (key.terms.take 1).all fun term => match termValue first term.term, termValue second term.term with"),

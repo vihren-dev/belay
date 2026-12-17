@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.QueryFunctions
+import Belay.Sqlite.Model.Query.Eval.DatabaseSources
 import Belay.Sqlite.Model.Queries.Select.QueryJoinLaws
 
 set_option doc.verso true

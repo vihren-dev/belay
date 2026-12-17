@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Queries.Evaluation.PossibleResults
 import Belay.Sqlite.Model.Query.Eval.QueryRun
 import Belay.Sqlite.Model.Bags.Exec
-import Belay.Sqlite.Model.Schema.Dispatch.QueryFunctions
+import Belay.Sqlite.Model.Query.Eval.DatabaseSources
 
 set_option doc.verso true
 

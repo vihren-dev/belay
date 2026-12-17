@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Writes.DerivedColumnRows
 import Belay.Sqlite.Model.Queries.Evaluation.ScanRowMap
-import Belay.Sqlite.Model.Schema.Dispatch.Subqueries
+import Belay.Sqlite.Model.Query.Exec
 
 set_option doc.verso true
 

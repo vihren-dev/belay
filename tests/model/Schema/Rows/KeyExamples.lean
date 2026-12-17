@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Rows.LiteralPreservationLaws
+import Belay.Sqlite.Model
 import Values.Scalar.KeyExamples
 
 set_option doc.verso true
@@ -9,6 +9,9 @@ composite keys, and the uniqueness check of a table. -/
 
 namespace Belay.Sqlite.Model.KeyExamples
 open Belay.Sqlite.Model LiteralData
+
+/-! The default collation compares identical text as equal.
+{assert}`keyCellsEqual (.text [97]) (.text [97]) = true`. -/
 
 -- Numbers by value, TEXT and BLOB by bytes, different storage classes never, NULL never.
 #guard keyCellsEqual (.integer 1) realOne
