@@ -68,3 +68,9 @@ Created 2026-12-17. IN PROGRESS.
   subquery, merged column, join and USING mutant tables follow ScopeNames.
   Checks cover Lake shake, package roots, examples, ownership, the
   concept graph and restriction registry.
+- 2026-12-17. Traced, ResolveAll and TracedList now separate trace
+  computations from their projection laws. The proofs use import all
+  within Resolution. The mixed preparation files that still use
+  traced_drop need their own proof splits before the final classifier
+  check. Checks cover Lake shake, the graph, examples, ownership and
+  package roots.
