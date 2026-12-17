@@ -128,9 +128,9 @@ def run_law_problems(imports: Mapping[str, Sequence[str]], law_modules: Collecti
 @pytest.mark.unit
 @pytest.mark.timeout(10)
 def test_problems_name_a_new_law_module_and_a_stale_entry() -> None:
-    """`run_law_problems` names a law module of the query steps that the closure reaches through a
-    definition file, and an earlier entry that the closure no longer reaches; it accepts a law
-    module outside the closure, a law module of another directory and the earlier entries."""
+    """Report the conditional creation law imported directly by the classifier, the query step
+    law reached through a definition, and the stale exemption. Accept the current exemption,
+    laws outside the closure and laws outside the guarded prefixes."""
     steps, laws = MODEL + "Queries.Steps.Block", MODEL + "Queries.Steps.BlockLaws"
     kept, stale = MODEL + "Queries.Evaluation.Kept", MODEL + "Schema.Dispatch.Stale"
     creation = MODEL + "Schema.Ddl.ConditionalCreationLaws"

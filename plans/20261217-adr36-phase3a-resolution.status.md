@@ -45,3 +45,6 @@ Created 2026-12-17. IN PROGRESS.
   noOpOr_ok helper. The focused checks cover the model import graph,
   package inventory and the conditional creation conformance and
   public proof cases.
+- 2026-12-17. Claude found one test documentation omission in 87aa1ea9.
+  The model import test now describes both the direct conditional
+  creation import and the indirect query step import in its fixture.
