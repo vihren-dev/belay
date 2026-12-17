@@ -3,6 +3,8 @@ module -- shake: keep-all
 public import Belay.Sqlite.Model.Values.Exec
 public import Belay.Sqlite.Model.Values.Core.CountersLaws
 public import Belay.Sqlite.Model.Values.Core.IdentifierLaws
+public import Belay.Sqlite.Model.Values.Core.ComparisonLaws
+public import Belay.Sqlite.Model.Values.Core.ScalarFunctionLaws
 public import Belay.Sqlite.Model.Values.Core.RowOrderLaws
 public import Belay.Sqlite.Model.Values.Json.GroupLaws
 public import Belay.Sqlite.Model.Values.Scalar.InValueEqualsLaws

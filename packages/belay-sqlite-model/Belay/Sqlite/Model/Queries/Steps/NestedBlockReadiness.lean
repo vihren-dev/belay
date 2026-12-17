@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Schema.Dispatch.NestedReadiness
 import Belay.Sqlite.Model.Queries.Steps.NestedRootLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedDemand
 import Belay.Sqlite.Model.Queries.Evaluation.QueryPlainLaws
-import Belay.Sqlite.Model.Queries.Evaluation.ExprCongruence
+import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SumFreeOverflow
 
 set_option doc.verso true

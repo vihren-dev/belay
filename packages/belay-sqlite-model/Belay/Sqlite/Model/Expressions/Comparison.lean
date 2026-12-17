@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Values.Exec
+module
+
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 
@@ -8,15 +12,6 @@ state it. Each value maps to a sort key of three parts, compared in order: the
 storage class, the exact number, and the bytes. -/
 
 namespace Belay.Sqlite.Model
-
-/-- For every value of nonzero rank ({name}`Value.rank`), NULL comes before it in
-{name}`Value.compare`. Rank 0 holds NULL and also a NaN REAL, which the model never makes and
-which compares equal to NULL. Proof sketch: NULL has rank 0, and a nonzero rank is positive, so
-the first comparison of {name}`Value.compare`, by rank, gives {lean}`Ordering.lt`. -/
-theorem Value.compare_null (value : Value) (ranked : value.rank ≠ 0) : Value.compare .null value = .lt := by
-  have before : Ord.compare (0 : Nat) value.rank = .lt := Nat.compare_eq_lt.mpr (Nat.pos_of_ne_zero ranked)
-  have null : Value.rank .null = 0 := rfl
-  simp only [Value.compare, compareLex, compareOn, null, before, Ordering.then]
 
 /-- The name of a collation in capitals, as SQLite registers it: {lit}`BINARY`, {lit}`NOCASE` or
 {lit}`RTRIM`. {name}`Collation.named?` reads each name back. -/
@@ -42,12 +37,6 @@ def Collation.key : Collation → Value → Value
 collation keys ({name}`Collation.key`). Under {lit}`BINARY` it is {name}`Value.compare`. -/
 def Collation.compare (collation : Collation) (left right : Value) : Ordering :=
   Value.compare (collation.key left) (collation.key right)
-
-/-- For every collation, {name}`Collation.compare` is a transitive, oriented comparison, as
-a sort and a grouping need: it is {name}`Value.compare` of the keys. -/
-instance (collation : Collation) : Std.TransCmp collation.compare where
-  eq_swap := Std.OrientedCmp.eq_swap (cmp := Value.compare)
-  isLE_trans := Std.TransCmp.isLE_trans (cmp := Value.compare)
 
 /-- Whether an ordering satisfies the operator, for operands that are not NULL. -/
 def Comparison.holds : Comparison → Ordering → Bool

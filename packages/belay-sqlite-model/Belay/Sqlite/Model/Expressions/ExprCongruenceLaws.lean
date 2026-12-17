@@ -1,5 +1,15 @@
-import Belay.Sqlite.Model.Queries.Evaluation.ExprEval
-import Belay.Sqlite.Model.Forms.Exec
+module
+
+public import Belay.Sqlite.Model.Expressions.ExprEval
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+import all Belay.Sqlite.Model.Expressions.ExprEval
+import all Belay.Sqlite.Model.Expressions.ExprFault
+import all Belay.Sqlite.Model.Expressions.Comparison
+import all Belay.Sqlite.Model.Expressions.Truth
+
+import Belay.Sqlite.Model.Forms.ExprAnyLaws
+
+public section
 
 set_option doc.verso true
 
@@ -63,8 +73,9 @@ theorem Expr.evaluate_congr (first second : EvalContext) (row other : List Value
         arguments.givesJson first row = arguments.givesJson second other ∧
         ∀ head tail, arguments = .cons head tail → head.evaluate first row = head.evaluate second other ∧
           tail.evaluate first row = tail.evaluate second other)
+  all_goals try rw [Expr.any_step] at allowed
   case json function arguments ih =>
-    have same := ih (by simpa [Expr.any] using (Bool.or_eq_false_iff.mp allowed).2)
+    have same := ih (Bool.or_eq_false_iff.mp allowed).2
     refine ⟨by simp only [Expr.evaluate, same.1, same.2], ?_⟩
     have values := congrArg Prod.fst same.1
     cases function <;> try rfl
@@ -118,7 +129,11 @@ theorem Expr.evaluate_congr (first second : EvalContext) (row other : List Value
     have same := agree (.date function arguments) top
     simp only [Expr.ReadsAgree] at same
     simp [Expr.evaluate, Expr.givesJson, (ih below).1, same]
-  all_goals simp_all [Expr.any, Arguments.any, Expr.evaluate, Arguments.evaluate, Expr.givesJson,
+  case cons =>
+    rename_i allowed
+    rw [Arguments.any_step] at allowed
+    simp_all [Arguments.evaluate, Arguments.givesJson]
+  all_goals simp_all [Expr.evaluate, Arguments.evaluate, Expr.givesJson,
       Arguments.givesJson]
 
 /-- Whether a node reads a clock, counter, aggregate slot or subquery, rather than only

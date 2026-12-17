@@ -9,7 +9,7 @@ from conformance.resolve_mutants import SQLITE
 
 EXPRESSIONS = SQLITE + "Queries/Select/OperandForms.lean"
 """The resolution of query expressions, with the forms of slice 2."""
-SCALAR = SQLITE + "Queries/Evaluation/Scalar.lean"
+SCALAR = SQLITE + "Expressions/Scalar.lean"
 """The scalar functions, with the operator ||."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

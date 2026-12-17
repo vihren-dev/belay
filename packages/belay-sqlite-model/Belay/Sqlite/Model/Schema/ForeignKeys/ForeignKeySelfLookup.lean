@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.ComparisonLaws
+import Belay.Sqlite.Model.Expressions.ComparisonLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyParentUnique
 
 set_option doc.verso true

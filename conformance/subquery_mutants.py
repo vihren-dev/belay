@@ -7,7 +7,7 @@ builds and runs against its target case of `conformance.authored_subqueries`.
 
 from conformance.resolve_mutants import SQLITE
 
-EVALUATION = SQLITE + "Queries/Evaluation/ExprEval.lean"
+EVALUATION = SQLITE + "Expressions/ExprEval.lean"
 """The evaluation of expressions, with `IN` of a subquery and the scalar subquery."""
 SUBQUERIES = SQLITE + "Schema/Dispatch/Subqueries.lean"
 """The run of a subquery for an outer row."""

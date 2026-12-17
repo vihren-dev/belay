@@ -38,3 +38,29 @@ Created 2026-12-17. In progress.
   --keep-implied to check these dependencies.
   The Forms docstring now distinguishes readsRunValue from the one-node
   predicates, addressing the follow-up review of 670dfe81.
+- 2026-12-17. Expressions separates single-row evaluation from its proofs.
+  SubqueryRun and EvalContext remain with ExprFault. The caller supplies
+  subquery results. The TransCmp instance for Collation.compare is used
+  only in proofs and now lives in ComparisonOrderLaws. Four mixed
+  Queries.Evaluation entries leave the conformance import exception list.
+  Mutant paths now refer to Expressions. The tests include the concept
+  graph, model examples, ownership, package inventory and run imports.
+
+### D5 and D6.2 decisions for Expressions
+
+The manifest adds four theorems. None changes a computation.
+
+- Value.compare_eq_text lets the collation proof use BINARY equality
+  without unfolding the rank and byte projections. Value.compare_null
+  moves to the same Values law file and keeps its name and statement.
+- ScalarFunction.canFail_iff identifies the six cases the safety proof
+  excludes without exposing the implementation of canFail.
+- Expr.any_step gives the immediate children inspected by a traversal.
+  The congruence proof uses it for the expression induction cases.
+- Arguments.any_step gives the corresponding equation for a list of
+  arguments. Congruence uses it in the nonempty list case.
+
+Value.isNull has the one new exposure. The existing checked Verso example
+for Value.truth computes the truth of integer 2 by definitional equality.
+A theorem about isNull cannot make that reduction happen. Truth imports
+ExprFault privately with import all for the same example.

@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Select.ExprAnyLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionMeaning
-import Belay.Sqlite.Model.Queries.Evaluation.ExprCongruence
+import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
 
 set_option doc.verso true
 

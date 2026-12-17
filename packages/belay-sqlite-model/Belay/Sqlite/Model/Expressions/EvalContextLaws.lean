@@ -1,4 +1,9 @@
-import Belay.Sqlite.Model.Queries.Evaluation.ExprFault
+module
+
+public import Belay.Sqlite.Model.Expressions.ExprFault
+import all Belay.Sqlite.Model.Expressions.ExprFault
+
+public section
 
 set_option doc.verso true
 
@@ -27,29 +32,29 @@ def EvalContext.withRuns (context : EvalContext) (runs : List SubqueryRun) : Eva
 the result at that index of the list, or no row and no fault past the list. Proof sketch: the definition
 computes. -/
 theorem EvalContext.withRuns_subqueries (context : EvalContext) (runs : List SubqueryRun) (index : Nat) (outer : List Value) :
-    (context.withRuns runs).subqueries index outer = (runs[index]?).getD { rows := [], fault := .none } := rfl
+    (context.withRuns runs).subqueries index outer = (runs[index]?).getD { rows := [], fault := .none } := by rfl
 
 /-- For every context and list of results, the values bound to the parameters of the context with the results are
 those of the context. Proof sketch: the definition computes. -/
 theorem EvalContext.withRuns_parameters (context : EvalContext) (runs : List SubqueryRun) :
-    (context.withRuns runs).parameters = context.parameters := rfl
+    (context.withRuns runs).parameters = context.parameters := by rfl
 
 /-- The result of a subquery with its first row marked certain. A scalar subquery reads that mark; {lit}`EXISTS` and
 {lit}`IN` do not. -/
 def SubqueryRun.certainFirst (run : SubqueryRun) : SubqueryRun := { run with firstCertain := true }
 
 /-- For every result, marking its first row certain keeps its rows. Proof sketch: the definition computes. -/
-@[simp] theorem SubqueryRun.certainFirst_rows (run : SubqueryRun) : run.certainFirst.rows = run.rows := rfl
+@[simp] theorem SubqueryRun.certainFirst_rows (run : SubqueryRun) : run.certainFirst.rows = run.rows := by rfl
 
 /-- For every result, marking its first row certain keeps its fault. Proof sketch: the definition computes. -/
-@[simp] theorem SubqueryRun.certainFirst_fault (run : SubqueryRun) : run.certainFirst.fault = run.fault := rfl
+@[simp] theorem SubqueryRun.certainFirst_fault (run : SubqueryRun) : run.certainFirst.fault = run.fault := by rfl
 
 /-- For every result, marking its first row certain keeps the certainty of its rows. Proof sketch: the definition
 computes. -/
-@[simp] theorem SubqueryRun.certainFirst_rowsCertain (run : SubqueryRun) : run.certainFirst.rowsCertain = run.rowsCertain := rfl
+@[simp] theorem SubqueryRun.certainFirst_rowsCertain (run : SubqueryRun) : run.certainFirst.rowsCertain = run.rowsCertain := by rfl
 
 /-- For every result, marking its first row certain makes the first row certain. Proof sketch: the definition
 computes. -/
-@[simp] theorem SubqueryRun.certainFirst_firstCertain (run : SubqueryRun) : run.certainFirst.firstCertain = true := rfl
+@[simp] theorem SubqueryRun.certainFirst_firstCertain (run : SubqueryRun) : run.certainFirst.firstCertain = true := by rfl
 
 end Belay.Sqlite.Model.Resolved

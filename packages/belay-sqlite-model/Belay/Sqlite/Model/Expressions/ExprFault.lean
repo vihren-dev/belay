@@ -1,7 +1,10 @@
-import Belay.Sqlite.Model.Catalog.Exec
-import Belay.Sqlite.Model.Forms.Exec
-import Belay.Sqlite.Model.Values.Exec
-import Belay.Sqlite.Model.Queries.Evaluation.Scalar
+module
+
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 
@@ -183,9 +186,5 @@ multiset of first-column values ({name}`SubqueryRun.rowsCertain`). -/
 def EvalContext.Certain (context : EvalContext) : Prop :=
   ∀ index row, (context.subqueries index row).firstCertain = true ∧
     (context.subqueries index row).rowsCertain = true
-
-/-- Every plain context is quiet. Its empty run has no fault by definition. -/
-theorem EvalContext.plain_quiet (clock : Int) : (EvalContext.plain clock).Quiet :=
-  fun _ _ => rfl
 
 end Belay.Sqlite.Model.Resolved

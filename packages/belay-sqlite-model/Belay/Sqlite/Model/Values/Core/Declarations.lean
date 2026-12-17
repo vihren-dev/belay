@@ -46,9 +46,10 @@ inductive Value where
   | blob (bytes : List UInt8)
   deriving Repr, DecidableEq
 
+-- The checked Verso example for Value.truth reduces isNull on an integer during elaboration.
 /-- Whether the value is NULL. Only NULL is: a REAL is not, also with NaN bits, which the
 model never creates ({lean}`Value.real`). -/
-def Value.isNull : Value → Bool
+@[expose] def Value.isNull : Value → Bool
   | .null => true
   | .integer _ | .real _ | .text _ | .blob _ => false
 

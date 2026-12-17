@@ -1,4 +1,5 @@
-import Belay.Sqlite.Model.Queries.Evaluation.ExprEvalLaws
+import Belay.Sqlite.Model.Expressions.TruthLaws
+import Belay.Sqlite.Model.Expressions.ExprEvalLaws
 
 set_option doc.verso true
 

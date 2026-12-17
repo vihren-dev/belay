@@ -1,8 +1,8 @@
 import Belay.Sqlite.Model.Schema.Dispatch.SelectCalmRule
 import Belay.Sqlite.Model.Schema.Writes.AdmittedCellLaws
-import Belay.Sqlite.Model.Queries.Evaluation.ExprEvalLaws
+import Belay.Sqlite.Model.Expressions.ExprEvalLaws
 import Belay.Sqlite.Model.Queries.Evaluation.CountOf
-import Belay.Sqlite.Model.Queries.Evaluation.ComparisonLaws
+import Belay.Sqlite.Model.Expressions.ComparisonLaws
 import Belay.Sqlite.Model.Schema.Ddl.CatalogSpec
 
 set_option doc.verso true

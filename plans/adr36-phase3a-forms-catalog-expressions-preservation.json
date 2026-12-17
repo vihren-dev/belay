@@ -4,5 +4,10 @@
   "digest": "05feb829e0e623eba0b4a8d8493952aa3203d527c9930a186fac249c306116a0",
   "newlyHidden": [],
   "movedToExamples": [],
-  "newlyAdded": []
+  "newlyAdded": [
+    "Belay.Sqlite.Model.Resolved.Arguments.any_step",
+    "Belay.Sqlite.Model.Resolved.Expr.any_step",
+    "Belay.Sqlite.Model.Resolved.ScalarFunction.canFail_iff",
+    "Belay.Sqlite.Model.Value.compare_eq_text"
+  ]
 }

@@ -1,6 +1,9 @@
-import Belay.Sqlite.Model.Queries.Evaluation.Arithmetic
-import Belay.Sqlite.Model.Queries.Evaluation.Comparison
-import Belay.Sqlite.Model.Values.Exec
+module
+
+import Belay.Sqlite.Model.Expressions.Comparison
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 
@@ -99,14 +102,5 @@ def ScalarFunction.apply : ScalarFunction → List Value → Except FunctionFail
   | .min _, _ | .max _, _ | .like, _ | .glob, _ | .lower, _ | .upper, _ | .substr, _ | .instr, _ | .replace, _
   | .trim _, _ | .hex, _ | .unhex, _ | .quote, _ | .unistrQuote, _ | .unicode, _ | .unistr, _ | .concatWs, _ | .pipes, _ =>
     .ok .null
-
-/-- For every scalar function that cannot fail ({name}`ScalarFunction.canFail` is false) and
-all argument values, {name}`ScalarFunction.apply` gives a value. Proof sketch: split on the
-function, which leaves the functions that cannot fail, and on the case of
-{name}`ScalarFunction.apply` for the argument list; each case of these functions is a value. -/
-theorem ScalarFunction.apply_ok (function : ScalarFunction) (values : List Value)
-    (safe : function.canFail = false) : ∃ value, function.apply values = .ok value := by
-  cases function <;> simp [ScalarFunction.canFail] at safe <;> unfold ScalarFunction.apply <;> split <;>
-    first | exact ⟨_, rfl⟩ | simp_all
 
 end Belay.Sqlite.Model.Resolved
