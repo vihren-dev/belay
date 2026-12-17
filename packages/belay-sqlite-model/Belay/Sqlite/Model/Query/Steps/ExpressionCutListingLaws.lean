@@ -1,15 +1,38 @@
-import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
-import Belay.Sqlite.Model.Query.Steps.NestedListingLaws
-import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
-import Belay.Sqlite.Model.Query.Steps.BlockListingLaws
-import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
-import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionScalarListing
+module
+
+import all Belay.Sqlite.Model.Query.Calm.SingleRanking
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+import all Belay.Sqlite.Model.Query.Steps.BlockListable
+import all Belay.Sqlite.Model.Query.Steps.BlockListingLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionBodyListings
+import all Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionScalarListingLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedCertificate
+import all Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedListingLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Steps.ExpressionBodyListings
+public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
+
+public section
 
 set_option doc.verso true
+
+/-! Relate choices at a window cut to the possible lists of input rows. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags

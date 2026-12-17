@@ -1,12 +1,45 @@
-import Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
-import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
-import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.BlockCertificateLaws
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
-import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
-import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionRootCompleteLaws
-import Belay.Sqlite.Model.Queries.Steps.MeaningOrderLaws
+module
+
+import Belay.Sqlite.Model.Bags.ArrangeLaws
+import Belay.Sqlite.Model.Bags.TieGroupsApart
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.CompoundRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+import all Belay.Sqlite.Model.Query.Steps.ExpressionRootCompleteLaws
+import all Belay.Sqlite.Model.Query.Steps.MeaningOrderLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedCertificate
+import all Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Eval.NestedRun
+public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
+public import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+
+public section
 
 set_option doc.verso true
 
@@ -20,11 +53,11 @@ arrangement at its group boundary. -/
 theorem exists_lists_of_arrange {α} {r : Ranked α} {l : List α} (h : r.arrange l) :
     ∃ cs : List (List α), cs.map Bag.ofList = r ∧ cs.flatten = l := by
   induction r generalizing l with
-  | nil => exact ⟨[], rfl, h.symm⟩
+  | nil => exact ⟨[], rfl, ((arrange_nil_apply _).mp h).symm⟩
   | cons g gs ih =>
-    obtain ⟨a, ha, b, hb, rfl⟩ := h
+    obtain ⟨a, ha, b, hb, rfl⟩ := (arrange_cons_apply ..).mp h
     obtain ⟨cs, rfl, rfl⟩ := ih hb
-    exact ⟨a :: cs, congrArg (· :: cs.map Bag.ofList) ha, rfl⟩
+    exact ⟨a :: cs, congrArg (· :: cs.map Bag.ofList) ((Bag.arrange_iff ..).mp ha), rfl⟩
 
 end Belay.Sqlite.Model.Bags.Ranked
 
@@ -48,7 +81,8 @@ theorem Query.exists_ties_of_arrange (q : Query) (rs : List Record) (c : BlockCe
   obtain ⟨cs, same, flat⟩ := Ranked.exists_lists_of_arrange
     ((Ranked.arrange_rankLists _ q.recordOrder_total q.recordOrder_trans rs sorted).mpr
       ⟨perm, ordered⟩)
-  have lookup := Ranked.arrangeGroups_self _ cs (Ranked.tieGroups_ne_nil _ _)
+  have lookup := Ranked.arrangeGroups_self (Ranked.rankLists q.recordOrder rs) cs
+    (by rw [Ranked.rankLists_eq]; exact Ranked.tieGroups_ne_nil _ _)
     (Ranked.rankLists_apart _ q.recordOrder_total q.recordOrder_trans rs) same
   change Ranked.arrangeGroups cs (Ranked.rankLists q.recordOrder rs) = cs at lookup
   refine ⟨cs, ?_, ?_⟩
@@ -77,7 +111,7 @@ theorem Query.reorder_block (q : Query) (ctx : EvalContext) (db : Database)
   · rename_i h
     simp only [h, ↓reduceIte] at ran ⊢
     cases ran
-    exact ⟨c, _, rfl, valid, arranged.symm⟩
+    exact ⟨c, _, rfl, valid, ((Ranked.arrange_nil_apply _).mp arranged).symm⟩
   · rename_i h
     simp only [h] at ran ⊢
     split at ran
@@ -114,6 +148,7 @@ theorem Query.reorder_block (q : Query) (ctx : EvalContext) (db : Database)
                 obtain ⟨l, o, h⟩ := Query.bindWindow_some _ q b hb
                 subst b
                 rw [same]
+                rw [Ranked.rankLists_eq] at hg
                 exact ⟨g, hg, hp⟩
             refine ⟨d, _, rfl, ?_, ?_⟩
             · exact Bool.and_eq_true_iff.mpr ⟨valid.1, (BlockCertificate.valid_iff ..).mpr good⟩

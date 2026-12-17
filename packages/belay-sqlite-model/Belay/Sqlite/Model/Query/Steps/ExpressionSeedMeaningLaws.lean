@@ -1,11 +1,37 @@
-import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
-import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.ConcatListingLaws
-import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+import all Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.ConcatListingLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionListings
+import all Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Eval.NestedRun
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+public import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionListings
+public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
+
+public section
 
 set_option doc.verso true
+
+/-! The meaning of inputs to expression bodies with no children. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags

@@ -1,8 +1,26 @@
-import Belay.Sqlite.Model.Query.Steps.BlockCertificateLaws
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
-import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
-import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+module
+
+import Belay.Sqlite.Model.Bags.BagLaws
+import Belay.Sqlite.Model.Bags.RankedLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.RankedRun
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.RankedRun
+
+public section
 
 set_option doc.verso true
 
@@ -54,7 +72,7 @@ theorem exists_sorted_of_arrange_windowLists {le : α → α → Bool}
       fun group => Bag.ofList (group.map project)) = Ranked.map project
         ((windowLists skip keep (arrangeGroups arrangements (rankLists le l))).map
           Bag.ofList) := by
-    simp [Ranked.map, Function.comp_def]
+    simp [Ranked.map_groups, Function.comp_def]
   rw [bags, arrange_map, ND.map_apply] at arranged
   obtain ⟨M, windowed, rfl⟩ := arranged
   have inWindow : window skip keep ((rankLists le l).map Bag.ofList)

@@ -1,8 +1,29 @@
-import Belay.Sqlite.Model.Query.Steps.ExpressionLinkLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionTableLayer
+module
+
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Steps.ExpressionEntryDemandLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionLinkLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionStackDemandLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableLayerLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedCertificate
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Steps.ExpressionEntryDemandLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionStackDemandLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
+public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
+
+public section
 
 set_option doc.verso true
+
+/-! Tables that cover the required keys supply the same expression reads. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags
@@ -18,11 +39,11 @@ theorem ExpressionRoot.read_covered {q : Query} (p : ExpressionRoot q) (db : Dat
     (same : ∀ other, b.cells row = b.cells other → f b.index row = f b.index other)
     (safe : (p.read (es ++ t) db initial ls b.index row).fault = .none) :
     p.read (es ++ t) db initial ls b.index row = f b.index row := by
-  let pred (e : ExpressionEntry p) := let a := p.expansion.bodies[e.body]
+  let pred (e : ExpressionEntry p) := let a := (p.expansion.bodies[e.body]'e.body.isLt)
       a.index == b.index && e.cells == a.cells row
   obtain ⟨e, he, hk⟩ := List.mem_map.mp covered
   have bi := p.body_eq (List.getElem_mem e.body.isLt) mem (congrArg Prod.fst hk)
-  change p.expansion.bodies[e.body] = b at bi
+  change (p.expansion.bodies[e.body]'e.body.isLt) = b at bi
   have hc : e.cells = b.cells row := congrArg Prod.snd hk
   have exists_ : (es.find? pred).isSome := List.find?_isSome.mpr
     ⟨e, he, by simp only [pred, bi, hc, beq_self_eq_true, Bool.and_self]⟩
@@ -33,16 +54,12 @@ theorem ExpressionRoot.read_covered {q : Query} (p : ExpressionRoot q) (db : Dat
   obtain ⟨idx, cells⟩ := Bool.and_eq_true_iff.mp found
   have body := p.body_eq (List.getElem_mem a.body.isLt) mem (beq_iff_eq.mp idx)
   have cell : a.cells = b.cells row := (beq_iff_eq.mp cells).trans (congrArg (·.cells row) body)
-  have actual : p.read (es ++ t) db initial ls b.index row = _ := show _ =
-      expressionInput ((p.expansion.bodies[a.body]).run ls db initial a.cells a.inner)
-        ((p.expansion.bodies[a.body]).reader.first? a.pick) by
-    unfold ExpressionRoot.read
-    rw [hit]
-    rfl
-  rw [actual] at safe ⊢
+  unfold read at safe ⊢
+  rw [hit] at safe ⊢
   have matchInput := (replay a (List.mem_of_find?_eq_some ha)).2.2.2 safe
-  change p.expansion.bodies[a.body] = b at body
-  rw [matchInput, body, cell]
+  change (p.expansion.bodies[a.body]'a.body.isLt) = b at body
+  refine matchInput.trans ?_
+  rw [body, cell]
   exact (same _ (b.cells_idem row).symm).symm
 
 /-- At one row, two permitted reads agree when they agree at the current height and the

@@ -1,10 +1,25 @@
-import Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionLinkLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionEntryDemand
-import Belay.Sqlite.Model.Queries.Steps.ExpressionTableHeight
-import Belay.Sqlite.Model.Query.Steps.ExpressionRootSoundLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Steps.ExpressionEntryDemandLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionLinkLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionRootSoundLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableHeightLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Steps.ExpressionEntryDemandLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
+
+public section
 
 set_option doc.verso true
+
+/-! Building a table for the next level of reads. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags
@@ -27,6 +42,8 @@ theorem witnesses_for_keys {α β : Type} [DecidableEq α] (keys : List α)
       · simp [he]
       · exact List.mem_cons_of_mem _ (covered _ hi)
 
+-- Keep the descriptor bounds proof in the theorem type across the module boundary.
+set_option backward.proofsInPublic true in
 /-- Suppose the old table is valid and all its entries lie below the given height.
 Suppose the new entries have distinct keys, lie at that height and replay their inputs.
 Adding the new entries gives a valid table and preserves every stack through that height.
@@ -41,7 +58,7 @@ theorem ExpressionRoot.extend_height {q : Query} (p : ExpressionRoot q) (base : 
     (es ++ t : ExpressionTable p).Valid base db initial ∧
       ∀ d ≤ n, p.levels base db initial (es ++ t) d = p.levels base db initial t d := by
   have same (d : Nat) (hd : d ≤ n) := p.levels_eq_of_filter base db initial (es ++ t) t n d hd
-  have drop : (es.filter fun e => p.expansion.bodies[e.body].height < n) = [] := by
+  have drop : (es.filter fun e => (p.expansion.bodies[e.body]'e.body.isLt).height < n) = [] := by
     apply List.filter_eq_nil_iff.mpr
     intro e mem
     rw [decide_eq_true_eq]

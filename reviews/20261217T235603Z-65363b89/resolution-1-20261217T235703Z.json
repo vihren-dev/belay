@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-17T23:57:03+00:00",
+  "finding": "20261217T235603Z-65363b89#1",
+  "kind": "resolution",
+  "outcome": "deferred",
+  "reason": "ADR 0036 Phase 3a PR 8 removes the exemption mechanism when the compiled reachability check replaces it."
+}

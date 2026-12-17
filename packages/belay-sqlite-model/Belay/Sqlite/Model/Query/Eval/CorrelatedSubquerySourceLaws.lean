@@ -1,13 +1,21 @@
-import Belay.Sqlite.Model.Schema.Dispatch.ExceptSubqueryRun
-import Belay.Sqlite.Model.Queries.Evaluation.InIntegerProbe
+module
+
+import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+
+public section
 
 set_option doc.verso true
 
-/-! The source rows of a subquery for one row of an outer query (task 20261027). A subquery row is the outer row
-followed by the cells of a row of the subquery's table, so a subquery reads the outer cells at their own
-positions and its own cells after the width {lit}`outer` of the outer query. The module gives the outer cells that a
-subquery sees for any outer row, the source rows of a subquery of one table, and the run of a simple subquery over
-them. It has no fact about a catalog. -/
+/-! A correlated subquery reads the outer row at a fixed width. The first
+table source appends each of its rows to those outer cells in scan order. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -46,7 +54,7 @@ theorem Query.sourceAfter_first (context : EvalContext) (database : Database) (i
              width := (outerCells query.outer outerRow).length + table.shape.columns.length
              fault := .none
              outer := outerCells query.outer outerRow } := by
-  simp [Query.sourceAfter, outerCells, sources, List.foldlM, QuerySource.join, QuerySource.first,
+  simp [Query.sourceAfter, outerCells, sources, List.foldlM, QuerySource.join, QuerySource.first_eq,
     QuerySource.joinTable, joinRows, joinRow, joinMatches, QuerySource.matches, bind, Option.bind, pure, present]
 
 end Belay.Sqlite.Model.Resolved

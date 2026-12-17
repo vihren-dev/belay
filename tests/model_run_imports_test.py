@@ -28,7 +28,7 @@ MODEL = "Belay.Sqlite.Model."
 LAW_FREE_PREFIXES = ("Resolution.", "Query.", "Queries.Steps.", "Queries.Evaluation.", "Schema.Dispatch.")
 """The module prefixes, below `MODEL`, that exclude theorem declarations from the run."""
 EARLIER_LAW_MODULES: frozenset[str] = frozenset()
-"""ADR 0035 allowed preexisting laws. Moving statementContext_nil out of Subqueries removed the last exemption."""
+"""Modules allowed to contain preexisting laws in the classifier closure. None remain."""
 THEOREM = re.compile(r"(?<![\w.'])theorem(?![\w'!?])")
 """The keyword `theorem`, which no identifier can be; `lean_code` removes quoted names `«…»`."""
 CHARACTER = re.compile(r"'(?:\\.|[^\\'\n])'")

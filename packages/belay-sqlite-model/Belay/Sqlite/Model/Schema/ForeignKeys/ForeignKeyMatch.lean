@@ -3,17 +3,11 @@ import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 
-/-! How SQLite's {lit}`fkey.c` compares the key of a child row with the key of a parent row
-(ADR 0018, D4). Three comparisons differ, and the model keeps each one:
-
-* a child row looks up its parent ({lit}`fkLookupParent`): the child's values take the
-  parent index's affinity and are found in the index under the parent key's collation; for a
-  rowid key, a value that is no integer after NUMERIC affinity finds no row;
-* a parent row finds its child rows ({lit}`fkScanChildren`) and an action finds the rows that it
-  changes ({lit}`fkActionTrigger`): each pair compares as {lit}`parent = child` does, with the
-  comparison affinity of the two columns and the parent column's collation;
-* a new row of a table that references itself is its own parent when each child value equals
-  its own parent value with no affinity and {lit}`BINARY`.
+/-! When a parent row changes, SQLite scans its children ({lit}`fkScanChildren`)
+and selects the rows for a foreign-key action ({lit}`fkActionTrigger`). Each
+pair compares as {lit}`parent = child` with the affinity of both columns and
+the parent's collation. An update action also compares the old and new parent
+keys under that collation (ADR 0018, D4).
 
 Checked natively: over {lit}`p(k TEXT UNIQUE)` and {lit}`c(x INTEGER REFERENCES p(k))` with the
 rows {lit}`'1'` and {lit}`'01'` of {lit}`p` and {lit}`1` of {lit}`c`, the child finds the parent

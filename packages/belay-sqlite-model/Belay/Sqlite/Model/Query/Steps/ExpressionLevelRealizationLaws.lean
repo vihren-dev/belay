@@ -1,15 +1,38 @@
-import Belay.Sqlite.Model.Query.Steps.ExpressionRootSoundLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
-import Belay.Sqlite.Model.Query.Steps.FiniteDemandLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionLayerAgreement
+module
+
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+import all Belay.Sqlite.Model.Query.Steps.ExpressionEntryDemandLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionLayerAgreementLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionRootSoundLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionStackDemandLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableLayerLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
+import all Belay.Sqlite.Model.Query.Steps.FiniteDemandLaws
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionStackDemandLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
+
+public section
 
 set_option doc.verso true
+
+/-! Realize a permitted stack of expression contexts by a table of entries. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags
 
+-- Keep the descriptor bounds proof in the theorem type across the module boundary.
+set_option backward.proofsInPublic true in
 /-- For any finite list of rows, a valid finite table reproduces a permitted stack on
 those rows. Its entries lie strictly below the stack depth. Assume reads in valid
 tables succeed. At each height collect the lower demands, realize them first, and add
@@ -30,13 +53,13 @@ theorem ExpressionRoot.realize_levels {q : Query} (p : ExpressionRoot q) (base :
   | succ n ih =>
     obtain ⟨lower, f, permitted, reads, coherent, rfl⟩ := allowed
     let indices := (List.finRange p.expansion.bodies.length).filter fun j =>
-      p.expansion.bodies[j].height == n
+      (p.expansion.bodies.get j).height == n
     let jobs := indices.flatMap fun j => rows.map fun row => (j, row)
     let key := fun (job : Fin p.expansion.bodies.length × List Value) =>
-      let b := p.expansion.bodies[job.1]
+      let b := p.expansion.bodies.get job.1
       (b.index, b.cells job.2)
     let suitable (t : ExpressionTable p) (e : ExpressionEntry p) :=
-      p.expansion.bodies[e.body].height = n ∧ e.Replays (p.levels base db initial t n) db initial f
+      (p.expansion.bodies.get e.body).height = n ∧ e.Replays (p.levels base db initial t n) db initial f
     have demands := FiniteDemand.all (agree := fun row t =>
       StackAgreesAt base lower (p.levels base db initial t n) row) jobs
       (P := fun job t => ∃ e, e.key = key job ∧ suitable t e) (by
@@ -48,9 +71,8 @@ theorem ExpressionRoot.realize_levels {q : Query} (p : ExpressionRoot q) (base :
           j hn row).imp
         intro t h
         obtain ⟨e, ej, cells, ok⟩ := h
-        have heights := congrArg (fun k : Fin p.expansion.bodies.length =>
-          p.expansion.bodies[k].height) ej
-        exact ⟨e, by simp only [ExpressionEntry.key, key, ej, cells], heights.trans hn, ok⟩)
+        subst j
+        exact ⟨e, Prod.ext rfl cells, hn, ok⟩)
     obtain ⟨extra, entries⟩ := demands
     obtain ⟨t, valid, low, old⟩ := ih lower permitted (rows ++ extra)
     have supply := entries t fun row hr => old row (List.mem_append_right _ hr)

@@ -7,7 +7,11 @@ public section
 
 set_option doc.verso true
 
-/-! Foreign-key checks and writes both look up a child key using the parent index affinity. -/
+/-! Foreign-key checks and writes look up a child's parent ({lit}`fkLookupParent`,
+ADR 0018, D4). A rowid lookup requires an integer after NUMERIC affinity.
+A column lookup uses the parent index's affinity and collation. For a new row
+that references its own columns, SQLite also compares the child and parent
+values of that row under BINARY without applying affinity. -/
 
 namespace Belay.Sqlite.Model
 
