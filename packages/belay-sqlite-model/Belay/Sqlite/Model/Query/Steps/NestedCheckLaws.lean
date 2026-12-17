@@ -1,7 +1,21 @@
-import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
-import Belay.Sqlite.Model.Query.Steps.NestedValidityLaws
-import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.NestedRootLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Steps.NestedCertificate
+import all Belay.Sqlite.Model.Query.Steps.NestedCheck
+import all Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedRootLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedValidityLaws
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.NestedRun
+public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
+public import Belay.Sqlite.Model.Query.Steps.NestedCheck
+public import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedValidityLaws
+
+public section
 
 set_option doc.verso true
 

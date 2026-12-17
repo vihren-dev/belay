@@ -1,4 +1,6 @@
-import Belay.Sqlite.Model.Queries.Steps.CompoundEndingAgreement
+import Belay.Sqlite.Model.Query.Steps.CompoundFillAgreementLaws
+import Belay.Sqlite.Model.Query.Steps.CompoundPrefixesLaws
+import Belay.Sqlite.Model.Query.Steps.CompoundEndingAgreementLaws
 import Belay.Sqlite.Model.Queries.Steps.DirectReadiness
 
 set_option doc.verso true

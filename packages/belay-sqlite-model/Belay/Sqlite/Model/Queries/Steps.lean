@@ -12,7 +12,7 @@ import Belay.Sqlite.Model.Query.Steps.GroupReaderLaws
 import Belay.Sqlite.Model.Query.Steps.ReaderChoicesLaws
 import Belay.Sqlite.Model.Query.Steps.RecordChoicesLaws
 import Belay.Sqlite.Model.Query.Steps.BlockCheckLaws
-import Belay.Sqlite.Model.Queries.Steps.NestedCheckLaws
+import Belay.Sqlite.Model.Query.Steps.NestedCheckLaws
 import Belay.Sqlite.Model.Query.Steps.BlockListable
 import Belay.Sqlite.Model.Query.Steps.BlockListingLaws
 import Belay.Sqlite.Model.Queries.Steps.BlockListingDistinct

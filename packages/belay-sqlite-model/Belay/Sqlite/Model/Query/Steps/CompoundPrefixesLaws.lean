@@ -1,9 +1,24 @@
-import Belay.Sqlite.Model.Query.Steps.CompoundDistinctLaws
-import Belay.Sqlite.Model.Query.Steps.CompoundRelationLaws
-import Belay.Sqlite.Model.Query.Steps.CompoundListingLaws
-import Belay.Sqlite.Model.Query.Eval.FixedOperands
+module
+
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.CompoundRun
+import all Belay.Sqlite.Model.Query.Eval.FixedOperands
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Steps.CompoundDistinctLaws
+import all Belay.Sqlite.Model.Query.Steps.CompoundListingLaws
+import all Belay.Sqlite.Model.Query.Steps.CompoundRelationLaws
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.CompoundRows
+public import Belay.Sqlite.Model.Query.Eval.CompoundRun
+public import Belay.Sqlite.Model.Query.Eval.FixedOperands
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+
+public section
 
 set_option doc.verso true
+
+/-! The bag of rows after each prefix of a compound query. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags

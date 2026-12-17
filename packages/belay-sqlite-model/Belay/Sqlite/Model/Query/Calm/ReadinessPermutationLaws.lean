@@ -1,13 +1,41 @@
-import Belay.Sqlite.Model.Query.Calm.NestedReadiness
-import Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
-import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
-import Belay.Sqlite.Model.Query.Calm.ReadinessLaws
-import Belay.Sqlite.Model.Query.Eval.RunningSumRangeLaws
-import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
-import Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
-import Belay.Sqlite.Model.Query.Steps.NestedDemandLaws
+module
+
+import Belay.Sqlite.Model.Expressions.ExprFaultLaws
+import all Belay.Sqlite.Model.Query.Calm.ExecutionError
+import all Belay.Sqlite.Model.Query.Calm.NestedReadiness
+import all Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
+import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
+import all Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
+import all Belay.Sqlite.Model.Query.Calm.ReadinessLaws
+import all Belay.Sqlite.Model.Query.Calm.SumCertain
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.RunningSumRangeLaws
+import all Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedDemandLaws
+public import Belay.Sqlite.Model.Query.Calm.ExecutionError
+public import Belay.Sqlite.Model.Query.Calm.NestedReadiness
+public import Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
+public import Belay.Sqlite.Model.Query.Calm.QueryReadiness
+public import Belay.Sqlite.Model.Query.Calm.SumCertain
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.NestedRun
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Eval.RunningSumRangeLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Permuting the input rows preserves query readiness and overflow decisions. -/
 
 namespace Belay.Sqlite.Model
 open Bags
@@ -88,7 +116,7 @@ theorem Query.blockEnding_of_checked {q : Query} {ctx : EvalContext} {src : Sour
   | refused => simp [h] at known
   | noneFails =>
     obtain ⟨quiet, fault, overflow, mismatch⟩ := Query.readinessOn_noneFails h valid
-    simp [QueryRun.blockEnding, quiet, fault, overflow, mismatch, Fault.join]
+    simp [QueryRun.blockEnding, quiet, fault, overflow, mismatch, Fault.none_join]
   | fails err =>
     have error := Query.readinessOn_fails h valid
     have quiet := q.readinessWith_ne_refused (by
@@ -97,7 +125,7 @@ theorem Query.blockEnding_of_checked {q : Query} {ctx : EvalContext} {src : Sour
     have same := (q.run_fault_mismatch ctx src.rows c).1
     unfold QueryRun.error at error
     split at error <;> (try split at error) <;> (try split at error) <;>
-      cases error <;> simp_all [QueryRun.blockEnding, Fault.join]
+      cases error <;> simp_all [QueryRun.blockEnding, Fault.none_join]
 
 end Resolved
 end Belay.Sqlite.Model

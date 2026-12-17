@@ -20,17 +20,14 @@ import Belay.Sqlite.Model.Schema.Dispatch.ListingAgreement
 import Belay.Sqlite.Model.Queries.Steps.ExpressionSeedMeaning
 import Belay.Sqlite.Model.Queries.Steps.ExpressionSingleLevel
 import Belay.Sqlite.Model.Queries.Steps.ExpressionScalarListing
-import Belay.Sqlite.Model.Queries.Steps.ExpressionKeyProduct
 import Belay.Sqlite.Model.Queries.Steps.ExpressionKeyReads
 import Belay.Sqlite.Model.Queries.Steps.ExpressionCutListing
 import Belay.Sqlite.Model.Queries.Steps.ExpressionListingLaws
-import Belay.Sqlite.Model.Queries.Steps.ConcatListing
 import Belay.Sqlite.Model.Queries.Steps.ExpressionCompleteness
 import Belay.Sqlite.Model.Queries.Steps.ExpressionLeafReadiness
 import Belay.Sqlite.Model.Queries.Steps.ExpressionStructureTotal
 import Belay.Sqlite.Model.Queries.Steps.ExpressionRootReadiness
 import Belay.Sqlite.Model.Queries.Steps.NestedReadinessLaws
-import Belay.Sqlite.Model.Queries.Steps.NestedCheckLaws
 import Belay.Sqlite.Model.Queries.Evaluation.NestedCoverage
 import Belay.Sqlite.Model.Programs.Scripts.QueryRule
 import Belay.Sqlite.Model.Programs.Scripts.CreateObjectRules

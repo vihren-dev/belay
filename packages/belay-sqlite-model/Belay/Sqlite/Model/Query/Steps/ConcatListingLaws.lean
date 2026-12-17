@@ -1,18 +1,45 @@
-import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
-import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
-import Belay.Sqlite.Model.Query.Steps.GroupInputsLaws
-import Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
-import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
-import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
-import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Query.Steps.BlockListingLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionListings
-import Belay.Sqlite.Model.Query.Steps.CompoundListingLaws
+module
 
-import Belay.Sqlite.Model.Bags.FilterMapLaws
+import Belay.Sqlite.Model.Bags.BagLaws
+import Belay.Sqlite.Model.Bags.ChoiceLaws
+import Belay.Sqlite.Model.Bags.WindowLaws
+import all Belay.Sqlite.Model.Query.Calm.SingleRanking
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
+import all Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockListingLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+import all Belay.Sqlite.Model.Query.Steps.CompoundListingLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionBodyListings
+import all Belay.Sqlite.Model.Query.Steps.ExpressionListings
+import all Belay.Sqlite.Model.Query.Steps.GroupCertain
+import all Belay.Sqlite.Model.Query.Steps.GroupInputsLaws
+import all Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
+import all Belay.Sqlite.Model.Query.Steps.SourceKind
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.NestedRun
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionListings
+
+public section
 
 set_option doc.verso true
+
+/-! Listing the inputs to a single concatenation aggregate. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags
@@ -52,20 +79,21 @@ private theorem block_one {q : Query} (ctx : EvalContext) (rows : List (List Val
   intro r
   simp only [ND.map_apply, ND.bind_apply, ND.pure_apply]
   have win (x : Record) : Ranked.window 0 none [Bag.ofList [x]] = pure [Bag.ofList [x]] :=
-    Ranked.window_of_certainWindow [[x]] 0 none (by rfl)
+    Ranked.window_singleton x
   constructor
   · rintro ⟨_, ⟨_, ⟨_, ⟨_, ⟨v,h,rfl⟩, rfl⟩, rfl⟩, rfl⟩, rank, hr, w, hw, rfl⟩
     rw [Bag.filterMap_ofList, Ranked.rank_ofList _ q.recordOrder_total q.recordOrder_trans] at hr
     cases hr
-    change Ranked.window 0 none [Bag.ofList [([v], [])]] w at hw
+    simp only [List.filterMap_cons, id_eq, List.filterMap_nil, Ranked.rankLists_singleton, List.map_cons, List.map_nil] at hw
     rw [win] at hw
     cases hw
+    simp only [Ranked.map_groups, List.map_cons, List.map_nil, Bag.map_ofList]
     exact ⟨v,h,rfl⟩
   · rintro ⟨v,h,rfl⟩
     refine ⟨_, ⟨_, ⟨_, ⟨_, ⟨v,h,rfl⟩, rfl⟩, rfl⟩, rfl⟩,
-      [Bag.ofList [([v], [])]], ?_, [Bag.ofList [([v], [])]], ?_, rfl⟩
+      [Bag.ofList [([v], [])]], ?_, [Bag.ofList [([v], [])]], ?_, by simp [Ranked.map_groups]⟩
     · rw [Bag.filterMap_ofList, Ranked.rank_ofList _ q.recordOrder_total q.recordOrder_trans]
-      rfl
+      simp [Ranked.rankLists_singleton]
     · rw [win]
       rfl
 
@@ -109,7 +137,7 @@ theorem Query.concatInputs_iff (q : Query) (ctx : EvalContext) (db : Database)
     have formula := body cols (by simp [Query.groupCalls, calls]) having sort agg group dist
       offset limit
     simp only [Query.meaningOn, hb, Option.some.injEq, exists_eq_left', formula,
-      callMeaning, Bag.aggregate, ND.map_apply, Bag.arrange_ofList_iff, List.mem_eraseDups,
+      callMeaning, Bag.aggregate_iff, ND.map_apply, Bag.arrange_ofList_iff, List.mem_eraseDups,
       List.mem_map, mem_permutationsOf]
     constructor
     · rintro ⟨order, perm, rfl⟩

@@ -127,3 +127,10 @@ Created 2026-12-17. IN PROGRESS.
   Expressions characterizes empty contexts and certain reads.
   The permitted_reads proof has a local heartbeat limit for checking
   the dependent picks and certificates of table entries.
+- 2026-12-17. Moved the proofs about operand rankings, compound
+  endings, nested checks, concatenation and finite read sets to
+  Query.Steps. Query.Calm proves that reordering input rows preserves
+  readiness. The proofs use the public singleton ranking and window
+  laws from Bags and the faultless join law from Expressions. Checks
+  cover compiler imports, example and finder boundaries, ownership,
+  Lake shake, package roots and affected mutant anchors.

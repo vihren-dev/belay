@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
 import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
-import Belay.Sqlite.Model.Queries.Steps.ConcatListing
+import Belay.Sqlite.Model.Query.Steps.ConcatListingLaws
 import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 

@@ -1,6 +1,13 @@
-import Belay.Sqlite.Model.Query.Steps.ExpressionListings
+module
+
+import all Belay.Sqlite.Model.Query.Steps.ExpressionListings
+public import Belay.Sqlite.Model.Query.Steps.ExpressionListings
+
+public section
 
 set_option doc.verso true
+
+/-! Characterize the joint choices for a finite set of expression keys. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags

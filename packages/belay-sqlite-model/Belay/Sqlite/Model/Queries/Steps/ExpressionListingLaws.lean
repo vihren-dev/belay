@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.ConcatListingLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionReadSoundLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionTableDepthLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
@@ -10,7 +11,7 @@ import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.KeyedEntriesLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionCutListing
-import Belay.Sqlite.Model.Queries.Steps.ExpressionKeyProduct
+import Belay.Sqlite.Model.Query.Steps.ExpressionKeyProductLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionKeyReads
 set_option doc.verso true
 
