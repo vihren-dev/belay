@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Bags.RankListsLaws
 import Belay.Sqlite.Model.Bags.SqliteWindowLaws
 import Belay.Sqlite.Model.Bags.WindowLaws
-import Belay.Sqlite.Model.Queries.Evaluation.PossibleResults
+import Belay.Sqlite.Model.Query.Eval.PossibleResults
 import Belay.Sqlite.Model.Queries.Evaluation.QueryLaws
 import Belay.Sqlite.Model.Bags.WindowResultsLaws
 import Belay.Sqlite.Model.Bags.CanonicalLaws

@@ -130,7 +130,7 @@ Python: 7 REPLAY tests (`surface_replay`, `surface_rebuild`, `surface_rebuild_af
 `surface_schema_script`, `surface_derived_column`, `surface_application`, `surface_search`),
 2 prediction tests, 2 judge tests, 1 tie-group test, and 4 files with embedded Lean that uses
 `oneOf` or `possibleResults`. `conformance/possible_result_mutants.py` patches lines of
-`Queries/Evaluation/PossibleResults.lean` by their text.
+`Query/Eval/PossibleResults.lean` by their text.
 
 ## User documentation
 

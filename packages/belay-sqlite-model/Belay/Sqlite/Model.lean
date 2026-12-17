@@ -20,8 +20,6 @@ import Belay.Sqlite.Model.Queries.Steps.ExpressionRootComplete
 import Belay.Sqlite.Model.Queries.Steps.ExpressionStackDemand
 import Belay.Sqlite.Model.Queries.Steps.ExpressionTableLayer
 import Belay.Sqlite.Model.Queries.Steps.ExpressionLevelRealization
-import Belay.Sqlite.Model.Schema.Dispatch.ExpressionBodyListings
-import Belay.Sqlite.Model.Schema.Dispatch.ExpressionListings
 import Belay.Sqlite.Model.Schema.Dispatch.ListingAgreement
 import Belay.Sqlite.Model.Queries.Steps.ExpressionSeedMeaning
 import Belay.Sqlite.Model.Queries.Steps.ExpressionSingleLevel
@@ -33,7 +31,6 @@ import Belay.Sqlite.Model.Queries.Steps.ExpressionListingLaws
 import Belay.Sqlite.Model.Queries.Steps.ConcatListing
 import Belay.Sqlite.Model.Queries.Steps.ExpressionCompleteness
 import Belay.Sqlite.Model.Queries.Steps.ExpressionRootSound
-import Belay.Sqlite.Model.Schema.Dispatch.ExpressionReadiness
 import Belay.Sqlite.Model.Queries.Steps.ExpressionLeafReadiness
 import Belay.Sqlite.Model.Queries.Steps.ExpressionStructureTotal
 import Belay.Sqlite.Model.Queries.Steps.ExpressionRootReadiness
@@ -45,7 +42,6 @@ import Belay.Sqlite.Model.Queries.Steps.NestedValidity
 import Belay.Sqlite.Model.Queries.Steps.DerivedSourceLaws
 import Belay.Sqlite.Model.Queries.Steps.CompoundFoldLaws
 import Belay.Sqlite.Model.Queries.Evaluation.NestedCoverage
-import Belay.Sqlite.Model.Queries.Evaluation.NestedCertificate
 import Belay.Sqlite.Model.Programs.Scripts.QueryRule
 import Belay.Sqlite.Model.Programs.Scripts.CreateObjectRules
 import Belay.Sqlite.Model.Programs.Scripts.AddColumnRule
@@ -103,7 +99,6 @@ import Belay.Sqlite.Model.Queries.Evaluation.RunningSumExit
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderFolds
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderTest
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderValues
-import Belay.Sqlite.Model.Queries.Evaluation.SumCertain
 import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SettledRunLaws
 import Belay.Sqlite.Model.Schema.Dispatch.QueryReadinessLaws

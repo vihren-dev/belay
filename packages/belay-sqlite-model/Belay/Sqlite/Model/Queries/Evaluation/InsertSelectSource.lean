@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Evaluation.SourceScanOrders
 import Belay.Sqlite.Model.Query.Eval.QueryRun
-import Belay.Sqlite.Model.Queries.Evaluation.PossibleResults
+import Belay.Sqlite.Model.Query.Eval.PossibleResults
 import Belay.Sqlite.Model.Query.Eval.QueryFunctions
 
 set_option doc.verso true

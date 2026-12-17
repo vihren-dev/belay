@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Bags.CanonicalGroupLaws
 import Belay.Sqlite.Model.Bags.RankedLaws
-import Belay.Sqlite.Model.Schema.Dispatch.ExpressionTableRun
+import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
 import Belay.Sqlite.Model.Queries.Steps.NestedValidity
 
 set_option doc.verso true

@@ -61,7 +61,7 @@ aggregates over the list of each group (`Aggregate.eval`), reads the group's row
 operators (`CompoundOperator.combine`), sorts with a stable sort, and cuts the window
 (`Query.results`). Each stage gives one list.
 
-**Bags at the end.** `Query.possibleResults` (`M/Queries/Evaluation/PossibleResults.lean`) is
+**Bags at the end.** `Query.possibleResults` (`M/Query/Eval/PossibleResults.lean`) is
 `(windowResults offset limit (tieGroupRows …)).map canon`: the tie groups of the records of the
 outermost query, and each choice of a window that cuts a group. `Output.ofResults` makes
 `Output.rows` of one result and `Output.oneOf` of two or more.
@@ -514,11 +514,11 @@ The check is three definitions, one for each kind of root, and not one:
 
 | Root | Check | Law |
 | --- | --- | --- |
-| One block (slice 2) | `Resolved.Query.readiness` (`M/Schema/Dispatch/QueryReadiness.lean`) | `Query.readinessOn_noneFails`, `Query.readinessOn_fails` |
-| A root with a derived source, CTE, view or compound term (slice 3) | `LinkedRoot.readiness` (`M/Schema/Dispatch/NestedReadiness.lean`) | `LinkedRoot.readiness_run`, over the certificates of the linked tree |
-| A root with an expression subquery (slice 4) | `ExpressionRoot.readiness` (`M/Schema/Dispatch/ExpressionReadiness.lean`) | `ExpressionRoot.readiness_run`, over the certificate tables of P7 |
+| One block (slice 2) | `Resolved.Query.readiness` (`M/Query/Calm/QueryReadiness.lean`) | `Query.readinessOn_noneFails`, `Query.readinessOn_fails` |
+| A root with a derived source, CTE, view or compound term (slice 3) | `LinkedRoot.readiness` (`M/Query/Calm/NestedReadiness.lean`) | `LinkedRoot.readiness_run`, over the certificates of the linked tree |
+| A root with an expression subquery (slice 4) | `ExpressionRoot.readiness` (`M/Query/Calm/ExpressionReadiness.lean`) | `ExpressionRoot.readiness_run`, over the certificate tables of P7 |
 
-`Query.nestedAnswer` (`M/Schema/Dispatch/NestedDispatch.lean`) selects the check in two
+`Query.nestedAnswer` (`M/Query/Eval/NestedDispatch.lean`) selects the check in two
 steps. First, `Query.readerRoot?` gives an expression root when the expression link with its
 checks succeeds (`Query.linkReaders?`) and the link has a subquery body or the context has
 an aggregate of an enclosing query; a statement without subqueries in a context without
@@ -529,7 +529,7 @@ and the block check give the output. This is the case for a statement of one blo
 root with expression subqueries that keeps the answer of the block evaluator (D11, stage
 1), and for a statement that the linked answer declines and the structural refusal rule
 does not refuse ([issue 534](https://github.com/vihren-dev/belay/issues/534)).
-`Resolved.Query.described` is now in `M/Schema/Dispatch/NestedDispatch.lean`. It has an
+`Resolved.Query.described` is now in `M/Query/Eval/NestedDispatch.lean`. It has an
 optional initial database with the default of none, and `runStatement`
 (`M/Schema/Dispatch/StatementStep.lean`) gives its initial database to it. So one function
 gives the readiness flag that `runStatement` stores for the query, on both paths. The flag
@@ -1000,7 +1000,7 @@ D13 says more. Each example is checked with SQLite 3.51.0, and "unmodeled" is
 
 - *Set operators (slice 3).* A compound gets its meaning and a sample only when each set
   operator keeps certain representatives on the sample (`certainCompoundRows` in
-  `Compound.admits`, `M/Schema/Dispatch/ExpressionAdmission.lean`). On `t(x TEXT COLLATE
+  `Compound.admits`, `M/Query/Calm/ExpressionAdmission.lean`). On `t(x TEXT COLLATE
   NOCASE)`, `SELECT x FROM t UNION SELECT 'a'` is modeled for the rows `'a'`, `'a'` and stays
   unmodeled for the rows `'a'`, `'A'`, where SQLite gives `a`. So `keepsCertain` does not
   stop refusing: the gain "compounds over equal rows that differ" of D13 is not reached.

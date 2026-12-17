@@ -13,18 +13,18 @@ import Belay.Sqlite.Model.Queries.Steps.ReaderChoices
 import Belay.Sqlite.Model.Queries.Steps.RecordChoices
 import Belay.Sqlite.Model.Queries.Steps.BlockCheck
 import Belay.Sqlite.Model.Queries.Steps.NestedCheckLaws
-import Belay.Sqlite.Model.Queries.Steps.BlockListable
+import Belay.Sqlite.Model.Query.Steps.BlockListable
 import Belay.Sqlite.Model.Queries.Steps.BlockListing
 import Belay.Sqlite.Model.Queries.Steps.BlockListingDistinct
 import Belay.Sqlite.Model.Queries.Steps.BlockRelation
 import Belay.Sqlite.Model.Queries.Steps.BlockMeaning
-import Belay.Sqlite.Model.Queries.Steps.CallCertain
+import Belay.Sqlite.Model.Query.Steps.CallCertain
 import Belay.Sqlite.Model.Queries.Steps.ExtremumClassLaws
-import Belay.Sqlite.Model.Queries.Steps.GroupCertain
+import Belay.Sqlite.Model.Query.Steps.GroupCertain
 import Belay.Sqlite.Model.Queries.Steps.JoinBags
 import Belay.Sqlite.Model.Queries.Steps.KeyedEntries
 import Belay.Sqlite.Model.Queries.Steps.RankedRun
 import Belay.Sqlite.Model.Queries.Steps.SourceBags
-import Belay.Sqlite.Model.Queries.Steps.SourceKind
+import Belay.Sqlite.Model.Query.Steps.SourceKind
 
 /-! Source bags, block certificates, permitted rankings and their laws. -/

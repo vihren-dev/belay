@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.DirectReadiness
+import Belay.Sqlite.Model.Query.Calm.DirectReadiness
 import Belay.Sqlite.Model.Queries.Steps.PairEnding
 
 set_option doc.verso true

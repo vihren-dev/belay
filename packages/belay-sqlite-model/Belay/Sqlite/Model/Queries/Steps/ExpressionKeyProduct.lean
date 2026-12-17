@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.ExpressionListings
+import Belay.Sqlite.Model.Query.Steps.ExpressionListings
 
 set_option doc.verso true
 

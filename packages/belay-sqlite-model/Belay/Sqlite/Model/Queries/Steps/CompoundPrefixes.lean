@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Steps.CompoundListing
-import Belay.Sqlite.Model.Queries.Evaluation.FixedOperands
+import Belay.Sqlite.Model.Query.Eval.FixedOperands
 
 set_option doc.verso true
 

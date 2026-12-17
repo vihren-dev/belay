@@ -1,6 +1,15 @@
-import Belay.Sqlite.Model.Queries.Steps.GroupCertain
+module
+
 import Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import Belay.Sqlite.Model.Query.Eval.QueryResults
 import Belay.Sqlite.Model.Query.Eval.QueryWindow
+import Belay.Sqlite.Model.Query.Steps.GroupCertain
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

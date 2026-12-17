@@ -181,7 +181,7 @@ def test_conformance_run_imports_no_new_law_module(runtime_root: Path, lean_sysr
     require_file(model / ".lake/build/lib/lean/Belay/Sqlite/Model.olean")
     conformance = ROOT / "packages/verifier-conformance"
     files = {**package_modules(model), **package_modules(conformance)}
-    assert CLASSIFY in files and MODEL + "Queries.Steps.BlockListable" in files, (
+    assert CLASSIFY in files and MODEL + "Query.Steps.BlockListable" in files, (
         f"the sources are missing in {model} or {conformance}; check `--runtime-root`")
     result = run_command([str(lean_sysroot / "bin/lean"), "--deps-json", *map(str, files.values())],
                          cwd=ROOT, timeout=DEPS_DEADLINE_SECONDS)

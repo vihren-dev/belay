@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Steps.BlockMeaning
 import Belay.Sqlite.Model.Queries.Steps.ReadinessLaws
-import Belay.Sqlite.Model.Schema.Dispatch.NestedRun
+import Belay.Sqlite.Model.Query.Eval.NestedRun
 
 set_option doc.verso true
 

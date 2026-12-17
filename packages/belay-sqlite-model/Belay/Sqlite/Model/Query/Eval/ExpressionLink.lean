@@ -1,6 +1,15 @@
-import Belay.Sqlite.Model.Queries.Evaluation.NestedCheck
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
 import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+import Belay.Sqlite.Model.Query.Steps.NestedCheck
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
+public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 
@@ -141,7 +150,7 @@ def ExpressionBody.Checked (subs : List Query) (b : ExpressionBody) : Prop :=
   b.height < subs.length ∧ ∀ pos ∈ b.lowest, pos < b.query.outer
 
 /-- Decide descriptor agreement by lookup, bounded expansion and numeric comparisons. -/
-instance (subs : List Query) (b : ExpressionBody) : Decidable (b.Checked subs) := by
+@[no_expose] instance (subs : List Query) (b : ExpressionBody) : Decidable (b.Checked subs) := by
   unfold ExpressionBody.Checked
   infer_instance
 
@@ -174,10 +183,13 @@ def Query.readerRoot? (q : Query) (subs : List Query) (ctx : EvalContext) :
   return p
 
 /-- A scalar entry can choose a row. Other readers need only the structural certificate. -/
-def ExpressionReader.Pick : ExpressionReader → Type
+@[expose] def ExpressionReader.Pick : ExpressionReader → Type
   | .scalar => Option (List Value)
   | .membership | .existence => Unit
 
+-- Keep the index proofs in the constructor type. A private auxiliary proof
+-- would change the kernel signature of both dependent fields (ADR 0036 D6.2).
+set_option backward.proofsInPublic true in
 /-- An explicit choice for one reachable body. An independent body has no outer cells
 in its key. A dependent body's key must match its resolved width. -/
 structure ExpressionEntry {q : Query} (root : ExpressionRoot q) where

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Steps.BlockMeaning
-import Belay.Sqlite.Model.Queries.Evaluation.NestedCompound
+import Belay.Sqlite.Model.Query.Eval.NestedCompound
 
 set_option doc.verso true
 

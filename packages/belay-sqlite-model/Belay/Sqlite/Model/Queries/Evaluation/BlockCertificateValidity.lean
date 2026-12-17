@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateValid
+import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
 
 set_option doc.verso true
 
