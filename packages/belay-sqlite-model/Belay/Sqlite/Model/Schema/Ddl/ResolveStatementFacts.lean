@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Resolution.Select.SelectResolutionLaws
 import Belay.Sqlite.Model.Schema.Ddl.ConditionalCreationLaws
 import Belay.Sqlite.Model.Schema.Dispatch.ResolverCertificate
 import Belay.Sqlite.Model.Schema.Columns.ApplyCatalogSpec

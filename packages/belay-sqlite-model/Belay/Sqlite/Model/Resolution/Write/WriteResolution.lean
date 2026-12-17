@@ -1,5 +1,21 @@
-import Belay.Sqlite.Model.Queries.Preparation.ViewColumns
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+import Belay.Sqlite.Model.Resolution.Scope.TracedList
+import Belay.Sqlite.Model.Resolution.Select.SourceStage
+import Belay.Sqlite.Model.Resolution.Select.SubqueryResolution
+import Belay.Sqlite.Model.Resolution.Select.ViewColumns
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Scope.Context
+public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
+public import Belay.Sqlite.Model.Resolution.Scope.Scope
+public import Belay.Sqlite.Model.Resolution.Scope.Traced
+public import Belay.Sqlite.Model.Resolution.Select.SubqueryShapes
+public import Belay.Sqlite.Model.Resolution.Write.WriteStages
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

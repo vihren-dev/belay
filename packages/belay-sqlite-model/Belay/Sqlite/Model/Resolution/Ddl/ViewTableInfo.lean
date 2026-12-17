@@ -1,7 +1,20 @@
-import Belay.Sqlite.Model.Queries.Preparation.ViewColumns
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+import Belay.Sqlite.Model.Resolution.Ddl.PragmaQueries
+import Belay.Sqlite.Model.Resolution.Ddl.PragmaRows
+import Belay.Sqlite.Model.Resolution.Select.ViewColumns
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Scope.Context
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveState
+public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! A stored view supplies its output columns to {lit}`PRAGMA table_info`. -/
 
 namespace Belay.Sqlite.Model
 

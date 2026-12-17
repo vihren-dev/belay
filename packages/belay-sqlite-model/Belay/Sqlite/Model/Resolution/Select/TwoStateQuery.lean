@@ -1,8 +1,16 @@
-import Belay.Sqlite.Model.Queries.Preparation.TwoStateStatementLaws
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Queries.Select.SelectResolution
+module
+
+import Belay.Sqlite.Model.Resolution.Ddl.SyntaxSchema
+import Belay.Sqlite.Model.Resolution.Select.SelectResolution
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Scope.Context
+
+public section
 
 set_option doc.verso true
+
+/-! Query preparation can resolve source names against the initial database. -/
 
 namespace Belay.Sqlite.Model
 
@@ -22,14 +30,5 @@ def resolveTwoState (context : ResolveContext) (initial current : Catalog) (quer
     (subqueries : List Syntax.Subquery) : StatementResolution :=
   if usesSchema query subqueries then resolveSelect context current query subqueries (some initial)
   else resolveSelect context current query subqueries
-
-/-- For every context, catalogs, query and subqueries such that neither the query nor a subquery has a source
-with a schema name, {name}`resolveTwoState` is {name}`resolveSelect` without an initial catalog, whatever the
-initial catalog is. In plain words: if no source names a schema, the initial catalog is not used. Proof sketch:
-the premise selects the ordinary branch of {name}`resolveTwoState`, and the branch is the right side. -/
-theorem resolveTwoState_ordinary (context : ResolveContext) (initial current : Catalog) (query : Syntax.Subquery)
-    (subqueries : List Syntax.Subquery) (plain : usesSchema query subqueries = false) :
-    resolveTwoState context initial current query subqueries = resolveSelect context current query subqueries := by
-  simp [resolveTwoState, plain]
 
 end Belay.Sqlite.Model

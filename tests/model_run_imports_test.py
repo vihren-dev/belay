@@ -148,9 +148,8 @@ def test_problems_name_a_new_law_module_and_a_stale_entry() -> None:
 @pytest.mark.unit
 @pytest.mark.timeout(10)
 def test_theorem_match_sees_attributes_and_modifiers() -> None:
-    """`declares_theorem` finds a theorem after attributes and modifiers and at any indentation,
-    and not the word in a docstring, a nested block comment, a line comment, a string, a quoted
-    name or a name."""
+    """Match theorems with modifiers and attributes at any indentation.
+    Ignore docstrings, comments, string literals and identifiers."""
     assert declares_theorem("@[simp] theorem a : True := trivial")
     assert declares_theorem("def b := 1\nprivate theorem c : True := trivial")
     assert declares_theorem("section\n  @[simp]\n  protected theorem d : True := trivial")

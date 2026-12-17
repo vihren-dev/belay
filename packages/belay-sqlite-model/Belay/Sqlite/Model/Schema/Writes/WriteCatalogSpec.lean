@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Resolution.Select.ViewColumnsLaws
 import Belay.Sqlite.Model.Resolution.Select.SourceStageLaws
 import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedLaws

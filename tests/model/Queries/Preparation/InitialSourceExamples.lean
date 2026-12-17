@@ -1,5 +1,5 @@
 import Queries.Fixtures.InitialSourceFixtureExamples
-import Belay.Sqlite.Model.Queries.Select.SelectResolution
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

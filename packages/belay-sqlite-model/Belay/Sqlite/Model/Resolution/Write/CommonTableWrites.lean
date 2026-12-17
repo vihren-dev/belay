@@ -1,4 +1,22 @@
-import Belay.Sqlite.Model.Queries.Preparation.WriteResolution
+module
+
+import Belay.Sqlite.Model.Resolution.Select.ViewColumns -- shake: keep (Verso reference to resolveViewTarget)
+import Belay.Sqlite.Model.Resolution.Scope.TracedList
+import Belay.Sqlite.Model.Resolution.Select.QuerySourceExpansion
+import Belay.Sqlite.Model.Resolution.Select.SourceStage
+import Belay.Sqlite.Model.Resolution.Write.WriteResolution
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Scope.Context
+public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+public import Belay.Sqlite.Model.Resolution.Scope.Scope
+public import Belay.Sqlite.Model.Resolution.Scope.Traced
+public import Belay.Sqlite.Model.Resolution.Scope.ValueIssue
+public import Belay.Sqlite.Model.Resolution.Select.SubqueryShapes
+public import Belay.Sqlite.Model.Resolution.Write.WriteStages
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

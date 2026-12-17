@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Rows.PragmaResolution
-import Belay.Sqlite.Model.Queries.Preparation.ViewTableInfo
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

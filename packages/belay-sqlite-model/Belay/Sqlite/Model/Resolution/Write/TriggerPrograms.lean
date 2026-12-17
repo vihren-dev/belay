@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Queries.Preparation.TriggerStatements
+module
+
+public import Belay.Sqlite.Model.Resolution.Scope.Traced
+
+public section
 
 set_option doc.verso true
+
+/-! Trigger preparation can retain a failed attempt and its name trace. -/
 
 namespace Belay.Sqlite.Model
 

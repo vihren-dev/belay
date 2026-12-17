@@ -1,18 +1,15 @@
-import Belay.Sqlite.Model.Forms.Exec
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+public import Belay.Sqlite.Model.Resolution.Select.TwoStateStatement
+import all Belay.Sqlite.Model.Resolution.Select.TwoStateStatement
+
+public section
 
 set_option doc.verso true
 
-namespace Belay.Sqlite.Model
+/-! Reads of the initial database include each subquery of a statement. -/
 
-/-- Whether a resolved statement reads the initial database: it is a query, or has a subquery, with a
-source in it ({name}`Resolved.Query.readsInitial`). A statement that is not a query reads no
-initial database, because the resolver gives sources of the initial origin only to queries. -/
-def Resolved.Statement.readsInitial : Resolved.Statement → Bool
-  | .query main inner => main.readsInitial || inner.any Resolved.Query.readsInitial
-  | .createView .. | .createTable .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .drop ..
-  | .begin | .commit | .rollback | .insert .. | .update .. | .upsert .. | .insertSelect .. | .delete .. | .prepareError _
-  | .setting .. => false
+namespace Belay.Sqlite.Model
 
 /-- For every query and subqueries, if the statement {lit}`query subqueries` reads no initial database, then
 neither does the query and neither does any subquery. Proof sketch: unfold {name}`Resolved.Statement.readsInitial`;

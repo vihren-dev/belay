@@ -1,4 +1,5 @@
-import Belay.Sqlite.Model.Queries.Select.SelectResolution
+import Belay.Sqlite.Model.Resolution.Exec
+import Belay.Sqlite.Model.Resolution.Select.SelectResolutionLaws
 
 set_option doc.verso true
 

@@ -1,7 +1,5 @@
-import Belay.Sqlite.Model.Queries.Preparation.CommonTableWrites
 import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Schema.Triggers.TriggerRaise
-import Belay.Sqlite.Model.Schema.Writes.StatementClock
 import Belay.Sqlite.Model.Schema.Triggers.ScopeNames
 
 set_option doc.verso true

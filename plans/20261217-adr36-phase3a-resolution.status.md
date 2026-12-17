@@ -109,3 +109,11 @@ Created 2026-12-17. IN PROGRESS.
   query terms and traced query body. Checks cover compiler headers, Lake shake,
   the concept graph, package roots, examples, ownership, registries,
   grouping, group values and queries.
+- 2026-12-17. Extracted query, upsert and statement expression
+  traversal from the evaluator. Preparation now reads counter references
+  without importing row execution. Resolution also owns subquery, SELECT,
+  two-state, view and common table write preparation, with their proof
+  files separate. Surface clients use the model root. Conformance uses
+  Resolution.Exec until Model.Exec exists, following the Catalog.Exec
+  precedent. Tests include model_run_imports_test, test_model_package,
+  test_concept_dag, test_model_examples and test_model_ownership.

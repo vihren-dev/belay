@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Triggers.TriggerStatements
-import Belay.Sqlite.Model.Queries.Preparation.TriggerPrograms
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

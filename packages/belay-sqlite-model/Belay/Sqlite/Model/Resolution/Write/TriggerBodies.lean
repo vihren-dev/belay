@@ -1,8 +1,14 @@
-import Belay.Sqlite.Model.Queries.Preparation.CommonTableWrites
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Queries.Evaluation.StatementClock
+module
+
+import Belay.Sqlite.Model.Resolution.Select.QueryExpressions
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! A raising SELECT must have a single unambiguous evaluation order. -/
 
 namespace Belay.Sqlite.Model
 

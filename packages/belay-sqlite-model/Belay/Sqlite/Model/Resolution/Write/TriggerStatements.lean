@@ -1,6 +1,14 @@
-import Belay.Sqlite.Model.Queries.Select.TriggerBodies
+module
+
+import Belay.Sqlite.Model.Resolution.Write.TriggerRaise -- shake: keep (Verso reference to raiseMessagePaths)
+public import Belay.Sqlite.Model.Resolution.Scope.NameTraceTypes
+public import Belay.Sqlite.Model.Resolution.Scope.Traced
+
+public section
 
 set_option doc.verso true
+
+/-! The resolver records the location of errors in trigger statements. -/
 
 namespace Belay.Sqlite.Model
 
