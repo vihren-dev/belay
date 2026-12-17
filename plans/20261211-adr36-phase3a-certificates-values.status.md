@@ -142,7 +142,16 @@ The selected identifier and row-write mutant measurements passed. The two compar
 
 ## Review of f2898688
 
-- 2026-12-17. Restored the lawful equality assumption in the statement of
+- 2026-12-17. Restored the lawful equality assumption in the plain-words docstring of
   window_of_certain, explained why the executable and law modules are separate,
   and updated the execution profile path. Checks include the package builds,
   documentation inventory and declaration preservation.
+
+- 2026-12-17. Corrected the description of the documentation fix after
+  review of d78a2402. The Lean formula stayed the same.
+- 2026-12-17. The comparison mutants now inject integer rounding and ASCII
+  case folding into BINARY SQL comparison keys. This isolates both faults
+  from the row-order equality proof. The checks are the existing
+  integer_as_double and text_without_case cases in
+  tests/conformance_query_mutants_test.py and tests/mutant_guards_test.py.
+  The expected verdicts and production code stay the same.
