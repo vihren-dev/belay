@@ -15,3 +15,7 @@ Created 2026-12-17. Active. [Task](20261217-adr36-generated-names.task.md).
   The compiled checks in tests/test_generated_fingerprints.py exercise moves,
   changed definitions and a collision. The original, revised and relocated
   Nix inventories are building.
+- 2026-12-17. Addressed both review findings on a3005df3. The collision
+  diagnostic identifies both owners and explains how to group the rules.
+  The fixture checks both names. The level normalization comment now explains
+  why the exporter uses the original binding position.

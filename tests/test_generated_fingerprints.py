@@ -61,4 +61,5 @@ macro_rules | `(sample!) => `(1)
 """)
     result = export(runtime_root, tmp_path, "Fixture.Left", "Fixture.Right")
     assert result.returncode != 0
-    assert "Ambiguous macro handler" in result.stdout + result.stderr
+    for detail in ("Ambiguous macro handler", "Fixture.Left", "Fixture.Right"):
+        assert detail in result.stdout + result.stderr
