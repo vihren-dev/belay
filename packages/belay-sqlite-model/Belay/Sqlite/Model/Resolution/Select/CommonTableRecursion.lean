@@ -1,4 +1,9 @@
-import Belay.Sqlite.Model.Queries.Select.CommonTableScope
+module
+
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Scope.CommonTableErrors
+
+public section
 
 set_option doc.verso true
 

@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+public import Belay.Sqlite.Model.Resolution.Scope.ViewErrors
+
+public section
 
 set_option doc.verso true
 

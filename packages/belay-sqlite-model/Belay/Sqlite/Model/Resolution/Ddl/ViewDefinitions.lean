@@ -1,7 +1,16 @@
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Catalog.Exec
-import Belay.Sqlite.Model.Queries.Select.SyntaxParameters
-import Belay.Sqlite.Model.Queries.Preparation.SyntaxSchema
+module
+
+import Belay.Sqlite.Model.Resolution.Ddl.SyntaxSchema
+import Belay.Sqlite.Model.Resolution.Select.SyntaxParameters
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Scope.Context
+public import Belay.Sqlite.Model.Resolution.Scope.PrepareErrors
+public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
+public import Belay.Sqlite.Model.Resolution.Scope.StatementPrepareError
+public import Belay.Sqlite.Model.Resolution.Write.TriggerProgram
+
+public section
 
 set_option doc.verso true
 

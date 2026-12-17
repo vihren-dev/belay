@@ -12,7 +12,7 @@ from conformance.resolve_mutants import SQLITE
 
 OPERANDS = SQLITE + "Queries/Select/OperandTraced.lean"
 """The resolution of the operands of an expression, with their affinities."""
-TERMS = SQLITE + "Queries/Select/QueryTerms.lean"
+TERMS = SQLITE + "Resolution/Select/QueryTerms.lean"
 """The result column that an `ORDER BY` or `GROUP BY` term names."""
 WINDOW = SQLITE + "Queries/Evaluation/QueryWindow.lean"
 """The integer that SQLite reads from a bound `LIMIT` or `OFFSET` value."""

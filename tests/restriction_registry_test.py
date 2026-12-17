@@ -1,7 +1,7 @@
 """The registry of model restrictions and its documentation table.
 
 `Resolution/Scope/Restrictions.lean` lists every model restriction of name resolution as a
-constructor of `RestrictionKind`, and `Queries/Preparation/RestrictionText.lean` gives each one
+constructor of `RestrictionKind`, and `Resolution/Scope/RestrictionIds.lean` gives each one
 its stable id. `docs/semantic-subset.md` must list every id in its restriction table,
 so that the documentation cannot drift from the registry, and
 `conformance/restriction_examples.py` must have an example script for every id, so that
@@ -23,7 +23,7 @@ MODEL = ROOT / "packages/belay-sqlite-model/Belay/Sqlite/Model"
 
 def registry_ids() -> dict[str, str]:
     """The id of each constructor, read from `RestrictionKind.id`."""
-    text = (MODEL / "Queries/Preparation/RestrictionText.lean").read_text()
+    text = (MODEL / "Resolution/Scope/RestrictionIds.lean").read_text()
     section = text.split("def RestrictionKind.id", 1)[1].split("def RestrictionKind.all", 1)[0]
     return dict(re.findall(r'\| \.(\w+) => "([^"]*)"', section))
 
@@ -56,7 +56,7 @@ def test_documentation_lists_every_id_once() -> None:
 
 def registries() -> dict[str, str]:
     """The registry of each constructor, read from `RestrictionKind.registry`."""
-    text = (MODEL / "Queries/Preparation/RestrictionRegistry.lean").read_text().split("def RestrictionKind.registry", 1)[1]
+    text = (MODEL / "Resolution/Scope/RestrictionRegistry.lean").read_text().split("def RestrictionKind.registry", 1)[1]
     return {name: registry for names, registry in re.findall(r"((?:\s*\|\s*\.\w+)+)\s*=>\s*\.(\w+)", text)
             for name in re.findall(r"\.(\w+)", names)}
 

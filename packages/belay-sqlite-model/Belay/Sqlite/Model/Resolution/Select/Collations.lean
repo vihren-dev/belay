@@ -1,4 +1,10 @@
-import Belay.Sqlite.Model.Queries.Preparation.MergedNames
+module
+
+import Belay.Sqlite.Model.Resolution.Scope.ScopeNames
+import Belay.Sqlite.Model.Resolution.Select.MergedNames
+public import Belay.Sqlite.Model.Resolution.Scope.Scope
+
+public section
 
 set_option doc.verso true
 

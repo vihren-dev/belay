@@ -1,6 +1,5 @@
 import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Queries.Select.OperandForms
-import Belay.Sqlite.Model.Queries.Select.ClockText
 
 set_option doc.verso true
 

@@ -1,4 +1,3 @@
-import Belay.Sqlite.Model.Queries.Preparation.RestrictionText
 import Belay.Sqlite.Model.Resolution.Exec
 import Lean.Data.Json.Basic
 import Lean.Data.Json.FromToJson.Basic

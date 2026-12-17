@@ -639,7 +639,7 @@ Each model restriction has a stable id. A rejection reports it in the field
 `restriction`, next to its message, and the conformance predictions record it too.
 Under `packages/belay-sqlite-model/Belay/Sqlite/Model/`, the registry is
 `RestrictionKind` in `Resolution/Scope/Restrictions.lean`. The ids are in
-`Queries/Preparation/RestrictionText.lean` and the messages are in
+`Resolution/Scope/RestrictionIds.lean` and the messages are in
 `Resolution/Scope/RestrictionText.lean`. Every id has one row in this table;
 `tests/restriction_registry_test.py` checks that the table and the registry list the
 same ids. `conformance/restriction_examples.py` has, for every id, a schema and a

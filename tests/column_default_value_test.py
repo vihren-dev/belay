@@ -103,7 +103,7 @@ def test_oversized_hex_default_prepare_error(version: str, negated: bool, tmp_pa
     source = f'''import Lean
 import Belay.Sqlite.Model.Schema.Writes.InsertCells
 import Belay.Sqlite.Model.Schema.Columns.ReadDefaults
-import Belay.Sqlite.Model.Queries.Preparation.Messages
+import Belay.Sqlite.Model.Resolution.Exec
 open Belay.Sqlite.Model Lean
 #eval do
   let some resolved := resolveColumnDefault (affinityOf none) ⟨({expression}), {quoted_string(sql)}⟩

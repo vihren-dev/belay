@@ -1,5 +1,10 @@
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Forms.Exec
+module
+
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
+public import Belay.Sqlite.Model.Resolution.Scope.ValueIssue
+
+public section
 
 set_option doc.verso true
 
@@ -61,7 +66,7 @@ def namedResult (names : List (Option Identifier)) : Syntax.Expr → Option (Exc
 /-- The column number of an {lit}`ORDER BY` or {lit}`GROUP BY` term ({lit}`sqlite3ExprIsInteger`): an
 integer literal from 0 to 2147483647, also in hexadecimal, under unary plus and minus, which
 negates it; none for any other expression, such as {lit}`2147483648` or {lit}`1.0`. For example
-{assert}`columnNumber (.negate (.numeric "1")) = some (-1)`. -/
+{lean}`columnNumber (.negate (.numeric "1")) = some (-1)`. -/
 def columnNumber : Syntax.Expr → Option Int
   | .numeric text => match numericValue text false with
     | .integer value => if 0 ≤ value ∧ value ≤ 2147483647 then some value else none

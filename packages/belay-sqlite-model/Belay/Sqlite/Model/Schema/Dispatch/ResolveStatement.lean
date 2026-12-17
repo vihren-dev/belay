@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Dispatch.InsertQueries
 import Belay.Sqlite.Model.Schema.Ddl.DropColumnResolve
-import Belay.Sqlite.Model.Queries.Preparation.ViewDefinitions
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Schema.Ddl.ConditionalCreation
 import Belay.Sqlite.Model.Schema.Triggers.TriggerDefinitions
 import Belay.Sqlite.Model.Schema.Dispatch.ViewTableInfo

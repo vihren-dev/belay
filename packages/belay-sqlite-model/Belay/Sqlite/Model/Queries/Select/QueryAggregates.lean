@@ -1,5 +1,4 @@
 import Belay.Sqlite.Model.Queries.Select.OperandProjection
-import Belay.Sqlite.Model.Queries.Select.QueryTerms
 import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true

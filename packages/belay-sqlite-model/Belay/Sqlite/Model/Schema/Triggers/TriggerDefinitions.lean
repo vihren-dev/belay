@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Ddl.Drops
-import Belay.Sqlite.Model.Queries.Select.SyntaxParameters
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

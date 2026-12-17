@@ -89,3 +89,13 @@ Created 2026-12-17. IN PROGRESS.
   tests/test_generated_fingerprints.py checks that only visibility
   changes. Each hidden equation still needs a newlyHidden entry
   and a matching full fingerprint.
+- 2026-12-17. Moved function lookup, call forms, CTE scope, collations,
+  name records, diagnostic text, view checks, pragma queries, literal
+  defaults and trigger RAISE recognition. The ordinal examples privately
+  import Init.Data.Repr to compute decimal digits. The columnNumber
+  equality remains a checked Lean term in the API and its computation
+  is checked in CompoundResolutionExamples, where the numeric literal
+  implementation is visible. Neither operation needs a new exposure.
+  Removed three obsolete cycle edges. Checks cover Lake shake, package
+  roots, examples, ownership, the graph, restriction registries, native
+  function names and arities, and column defaults.

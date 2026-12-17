@@ -1,4 +1,3 @@
-import Belay.Sqlite.Model.Queries.Select.CommonTableScope
 import Belay.Sqlite.Model.Queries.Select.SourceExpansion
 import Belay.Sqlite.Model.Resolution.Exec
 

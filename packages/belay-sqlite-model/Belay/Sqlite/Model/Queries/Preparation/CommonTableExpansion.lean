@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Select.CommonTableCopies
-import Belay.Sqlite.Model.Queries.Select.CommonTableRecursion
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

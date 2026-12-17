@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! Trigger resolution recognizes RAISE calls and their error messages. -/
 
 namespace Belay.Sqlite.Model
 

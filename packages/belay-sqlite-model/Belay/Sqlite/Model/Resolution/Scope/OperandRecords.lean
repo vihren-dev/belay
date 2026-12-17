@@ -1,4 +1,11 @@
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+import Belay.Sqlite.Model.Resolution.Scope.ScopeBindings
+import Belay.Sqlite.Model.Resolution.Scope.ScopeNames -- shake: keep (Verso reference to Scope.inSchema)
+public import Belay.Sqlite.Model.Resolution.Scope.NameTraceTypes
+public import Belay.Sqlite.Model.Resolution.Scope.Scope
+
+public section
 
 set_option doc.verso true
 
