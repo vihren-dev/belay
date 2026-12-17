@@ -172,7 +172,7 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [statement]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/TwoStateStatementLaws.lean
 [append]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExprAppendLaws.lean
 [context]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExprContextLaws.lean
-[evalcontext]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/EvalContextLaws.lean
+[evalcontext]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/EvalContextLaws.lean
 [rowwise]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/RowwiseExpr.lean
 [queryform]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/QueryTests.lean
 [twostate]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/TwoStateQuery.lean

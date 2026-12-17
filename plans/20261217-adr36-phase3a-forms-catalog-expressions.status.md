@@ -64,3 +64,6 @@ Value.isNull has the one new exposure. The existing checked Verso example
 for Value.truth computes the truth of integer 2 by definitional equality.
 A theorem about isNull cannot make that reduction happen. Truth imports
 ExprFault privately with import all for the same example.
+- 2026-12-17. Corrected the expression and context proof links in the
+  SELECT source map and proof agreement record and both ExprFault
+  references in ADR 0035 after review of 34fc6417.
