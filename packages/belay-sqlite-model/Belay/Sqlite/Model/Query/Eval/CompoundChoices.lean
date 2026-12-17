@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Forms.Exec
+module
+
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 
@@ -8,7 +12,7 @@ namespace Belay.Sqlite.Model.Resolved
 
 /-- The representative choice for one operator. UNION ALL takes unit. Each other operator takes
 an optional arrangement of the rows it deduplicates. Use none for the input order. -/
-def OperatorChoice : CompoundOperator → Type
+@[expose] def OperatorChoice : CompoundOperator → Type
   | .unionAll => Unit
   | .union | .intersect | .except => Option (List (List Value))
 
@@ -19,12 +23,13 @@ def OperatorChoice.sample : (op : CompoundOperator) → OperatorChoice op
 
 /-- The operator spine of a compound, independent of the data attached to each term.
 Structural recursion exposes the head operator when compiling dependent choices. -/
-def compoundOperators {β : Type} : List (CompoundOperator × β) → List CompoundOperator
+-- Lean must reduce the choice index when compiling CompoundChoices.foldl across modules.
+@[expose] def compoundOperators {β : Type} : List (CompoundOperator × β) → List CompoundOperator
   | [] => []
   | (op, _) :: rest => op :: compoundOperators rest
 
 /-- Choices in term order. Each position carries only the type of choice its operator reads. -/
-def CompoundChoices : List CompoundOperator → Type
+@[expose] def CompoundChoices : List CompoundOperator → Type
   | [] => Unit
   | op :: rest => OperatorChoice op × CompoundChoices rest
 

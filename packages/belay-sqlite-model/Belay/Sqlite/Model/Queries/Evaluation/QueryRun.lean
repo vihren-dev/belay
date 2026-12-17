@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Queries.Evaluation.QueryResults
+import Belay.Sqlite.Model.Query.Eval.QueryResults
 import Belay.Sqlite.Model.Queries.Evaluation.CompoundRun
 import Belay.Sqlite.Model.Forms.Exec
 

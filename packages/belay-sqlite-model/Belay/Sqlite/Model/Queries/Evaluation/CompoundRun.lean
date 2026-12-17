@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.QueryWindow
-import Belay.Sqlite.Model.Queries.Evaluation.CompoundRows
+import Belay.Sqlite.Model.Query.Eval.CompoundRows
 
 set_option doc.verso true
 

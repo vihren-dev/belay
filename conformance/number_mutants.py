@@ -10,7 +10,7 @@ from conformance.resolve_mutants import SQLITE
 
 ARITHMETIC = SQLITE + "Values/Scalar/Arithmetic.lean"
 """Arithmetic and CAST of values."""
-SUMMATION = SQLITE + "Queries/Evaluation/Summation.lean"
+SUMMATION = SQLITE + "Query/Eval/Summation.lean"
 """SUM and AVG."""
 NUMBER_TEXT = SQLITE + "Values/Scalar/NumberText.lean"
 """The parse of text to numbers."""

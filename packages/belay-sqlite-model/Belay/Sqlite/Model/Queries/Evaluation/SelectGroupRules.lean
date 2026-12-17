@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.GroupPartition
-import Belay.Sqlite.Model.Queries.Evaluation.GroupRow
+import Belay.Sqlite.Model.Query.Eval.GroupRowLaws
 
 set_option doc.verso true
 

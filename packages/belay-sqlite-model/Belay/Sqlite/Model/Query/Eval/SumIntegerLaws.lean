@@ -1,4 +1,11 @@
-import Belay.Sqlite.Model.Queries.Evaluation.Summation
+module
+
+import Belay.Sqlite.Model.Values.Scalar.ArithmeticLaws
+public import Belay.Sqlite.Model.Query.Eval.Summation
+import all Belay.Sqlite.Model.Query.Eval.Summation
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 
@@ -143,7 +150,7 @@ theorem sumOf_fails_iff (values : List Value)
       ∃ k, fitsInt64Range (((integerCells values).take k).sum) = false := by
   unfold sumOf
   rw [foldl_add_integerCells values cells, SumState.sumValue_isNone_iff]
-  obtain ⟨count, leaves, stays⟩ := sumFold_integers (integerCells values) {} rfl (by decide)
+  obtain ⟨count, leaves, stays⟩ := sumFold_integers (integerCells values) {} rfl fitsInt64Range_zero
   simp only [Int.zero_add] at leaves stays
   change (∃ k, fitsInt64Range (((integerCells values).take k).sum) = false) → _ at leaves
   constructor
@@ -158,6 +165,7 @@ theorem sumOf_fails_iff (values : List Value)
     intro zero
     have empty : integerCells values = [] := List.eq_nil_of_length_eq_zero (by simpa using zero)
     simp [empty] at outside
-    exact absurd outside (by decide)
+    rw [fitsInt64Range_zero] at outside
+    contradiction
 
 end Belay.Sqlite.Model

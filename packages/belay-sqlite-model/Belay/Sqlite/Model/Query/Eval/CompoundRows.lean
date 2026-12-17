@@ -1,5 +1,9 @@
-import Belay.Sqlite.Model.Queries.Evaluation.CompoundChoices
-import Belay.Sqlite.Model.Expressions.Exec
+module
+
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+
+public section
 
 set_option doc.verso true
 

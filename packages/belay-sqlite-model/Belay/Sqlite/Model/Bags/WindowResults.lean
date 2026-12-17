@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Bags.Ranked
 public import Belay.Sqlite.Model.Bags.SubBags
-import Belay.Sqlite.Model.Bags.Window
+import Belay.Sqlite.Model.Bags.Window -- shake: keep (Verso reference to Ranked.window)
 
 public section
 

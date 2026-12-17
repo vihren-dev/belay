@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Queries.Evaluation.QueryEval
+import Belay.Sqlite.Model.Query.Eval.QueryEval
 
 set_option doc.verso true
 

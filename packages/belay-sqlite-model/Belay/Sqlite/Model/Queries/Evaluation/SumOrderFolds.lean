@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Values.Scalar.ArithmeticLaws
 import Belay.Sqlite.Model.Queries.Evaluation.RunningSumRange
 import Belay.Sqlite.Model.Queries.Evaluation.SumBoundLaws
 
@@ -22,13 +23,6 @@ premise makes the two states equal. -/
 theorem SumState.add_of_sumInput {value other : Value} (same : value.sumInput? = other.sumInput?)
     (state : SumState) : state.add value = state.add other := by
   unfold SumState.add; rw [same]
-
-/-- For each integer: {name}`fitsInt64Range` holds if and only if the integer is in the range from
-{name}`int64Minimum` to {name}`int64Maximum`. Proof sketch: unfold {name}`fitsInt64Range`; the
-Boolean test is the two inclusive bounds. -/
-theorem fitsInt64Range_iff (value : Int) :
-    fitsInt64Range value = true ↔ int64Minimum ≤ value ∧ value ≤ int64Maximum := by
-  simp [fitsInt64Range]
 
 /-- For all values each of which is NULL or converts to an integer
 ({name}`Value.sumIntegerClass`), and each approximate state with the overflow flag and

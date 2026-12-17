@@ -7,6 +7,7 @@ public import Belay.Sqlite.Model.Values.Core.ComparisonLaws
 public import Belay.Sqlite.Model.Values.Core.ScalarFunctionLaws
 public import Belay.Sqlite.Model.Values.Core.RowOrderLaws
 public import Belay.Sqlite.Model.Values.Json.GroupLaws
+public import Belay.Sqlite.Model.Values.Scalar.ArithmeticLaws
 public import Belay.Sqlite.Model.Values.Scalar.InValueEqualsLaws
 public import Belay.Sqlite.Model.Values.Scalar.NumericLiteralLaws
 public import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws

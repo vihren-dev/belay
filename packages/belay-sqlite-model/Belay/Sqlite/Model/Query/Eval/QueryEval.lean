@@ -1,8 +1,11 @@
-import Belay.Sqlite.Model.Expressions.Exec
-import Belay.Sqlite.Model.Queries.Evaluation.Summation
-import Belay.Sqlite.Model.Values.Exec
-import Belay.Sqlite.Model.Bags.Exec
-import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificate
+module
+
+import Belay.Sqlite.Model.Query.Eval.Summation
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

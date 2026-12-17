@@ -1,5 +1,5 @@
+import Belay.Sqlite.Model
 import Belay.Sqlite.Model.Queries.Steps.CompoundFoldLaws
-import Belay.Sqlite.Model.Queries.Evaluation.QueryResults
 import Queries.Evaluation.CompoundExamples
 import Belay.Sqlite.Model.Schema.Dispatch.NestedRun
 

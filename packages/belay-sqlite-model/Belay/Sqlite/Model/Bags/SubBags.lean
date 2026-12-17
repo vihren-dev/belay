@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Bags.Bag
-import Belay.Sqlite.Model.Bags.Choice
+import Belay.Sqlite.Model.Bags.Choice -- shake: keep (Verso reference to Bag.take)
 
 public section
 

@@ -1,5 +1,9 @@
-import Belay.Sqlite.Model.Forms.Exec
-import Belay.Sqlite.Model.Bags.Exec
+module
+
+import Belay.Sqlite.Model.Bags.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

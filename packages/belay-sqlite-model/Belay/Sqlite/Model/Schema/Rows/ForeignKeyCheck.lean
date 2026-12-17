@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Rows.ForeignKeySatisfied
 import Belay.Sqlite.Model.Schema.Rows.TableBlocks
-import Belay.Sqlite.Model.Queries.Evaluation.QueryEval
+import Belay.Sqlite.Model.Query.Eval.QueryEval
 
 set_option doc.verso true
 

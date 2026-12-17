@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.CompoundChoices
+import Belay.Sqlite.Model.Query.Eval.CompoundChoices
 import Belay.Sqlite.Model.Queries.Evaluation.NestedQuery
 
 set_option doc.verso true
