@@ -6,7 +6,8 @@ public section
 
 set_option doc.verso true
 
-/-! Catalog positions connect foreign keys to the tables and indexes that supply their parent keys. -/
+/-! Read a table at a catalog position without resolving a foreign key.
+ParentKeyLookup.lean uses the catalog to find parent keys. -/
 
 namespace Belay.Sqlite.Model
 

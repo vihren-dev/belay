@@ -67,3 +67,9 @@ ExprFault privately with import all for the same example.
 - 2026-12-17. Corrected the expression and context proof links in the
   SELECT source map and proof agreement record and both ExprFault
   references in ADR 0035 after review of 34fc6417.
+++++++ xvmrmwkk 62f016f2 "reviews: record follow-up review of the expression references" (rebase destination)
+- 2026-12-17. Addressed the four documentation findings on 4668c804.
+  The preservation record separates the column checks from CHECK and
+  uniqueness. ADR 0014 points at Catalog/Keys. ADR 0022 distinguishes
+  the original admission invariant from the current Database.Valid.
+  ParentKeys documents table lookup and points to ParentKeyLookup.
