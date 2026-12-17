@@ -1,8 +1,8 @@
 # Stable fingerprints for relocated declarations
 
-Created 2026-12-17. Active. Owner decision 16 in [ADR 0036 D6.2](../docs/adr/adr-0036-concept-modules-and-encapsulation.md).
+Created 2026-12-17. DONE. Owner decision 16 in [ADR 0036 D6.2](../docs/adr/adr-0036-concept-modules-and-encapsulation.md).
 
-The Nix preservation check fails on change vtmpoups. It reports changed hashes
+The original Nix preservation check failed on the pending relocation. It reported changed hashes
 for Affinity.noConfusion and 19 related rules, plus removed and added macro
 handlers for bytes! and name! after moving their source modules.
 

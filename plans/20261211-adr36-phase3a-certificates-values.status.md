@@ -1,7 +1,7 @@
 # Status: ADR 0036 Phase 3a PR #2 — `Certificates + Values` Relocation, Closure Split, and `module` Conversion
 
 Date: 2026-12-11.
-State: Preservation passed. Review and regression checks in progress.
+State: DONE.
 Task file: [20261211-adr36-phase3a-certificates-values.task.md](20261211-adr36-phase3a-certificates-values.task.md).
 Governing ADR: [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md) (D2, D3.3, D4, D5, D6.1, D6.2, Phase 3a PR #2).
 Base branch: `adr-0036-phase3a-bags` (`0856ef30`, PR #554, stacked on PR #553 `90041f96`).
@@ -138,7 +138,7 @@ The Values closure contains 13 source theorem declarations and three Prop-valued
 
 The host Nix suite passed all 103 selected tests. The first full run found that the mutant generator copied the module header of `Values.Scalar.LiteralData` into the middle of its generated program. The generator now copies the public section of that module. The targeted error-seeking generation test passed with the correction. A concurrent run exceeded the existing 120-second limit for the generated program. The same Nix model suite then passed all 90 tests in isolation, and the final full run passed.
 
-The selected identifier and row-write mutant measurements passed. The two comparison mutants, `integer_as_double` and `text_without_case`, failed while compiling the lawful equality proof for the total row order. Both failures also occur on the parent. The parent classifier imports `Shared.Execution.RowOrder` through `Shared.Execution.Output`. Compiling the two original edits separately against the parent's Nix model reproduced each error in `Shared/Execution/RowOrder.lean` at line 63. These mutants cannot produce runtime verdicts on either revision.
+The selected identifier and row-write mutant measurements passed. The two comparison mutants, `integer_as_double` and `text_without_case`, failed while compiling the lawful equality proof for the total row order. Both failures also occur on the parent. The parent classifier imports `Shared.Execution.RowOrder` through `Shared.Execution.Output`. Compiling the two original edits separately against the parent's Nix model reproduced each error in `Shared/Execution/RowOrder.lean` at line 63. The original edits could not produce runtime verdicts on either revision. The revised tests below target the SQL keys.
 
 ## Review of f2898688
 
@@ -155,3 +155,34 @@ The selected identifier and row-write mutant measurements passed. The two compar
   integer_as_double and text_without_case cases in
   tests/conformance_query_mutants_test.py and tests/mutant_guards_test.py.
   The expected verdicts and production code stay the same.
+
+## Reviewed model on 2026-12-17
+
+Claude reviewed 917c1236 without findings. The Nix outputs below supersede
+the earlier inventory and documentation outputs after the docstring edits.
+The original model at f3536ddc and the reviewed relocation have byte-identical
+fingerprints.jsonl files. Use the digest recorded above for PR 3.
+
+| Check | Nix store output |
+| --- | --- |
+| Preservation with no exceptions | `/nix/store/26zdrhlznxvcv3hj022mcs00qmaarn99-belay-declaration-preservation` |
+| Fingerprints | `/nix/store/x11f671g3q0kxdba8ngi1bjwxv5bnx2s-belay-declaration-fingerprints` |
+| Documentation, 7,261 of 7,261 | `/nix/store/b8bccgk7wwdih4fq7d1v6q0s641z6r70-belay-public-documentation-1` |
+| Dependencies, 1,666 of 1,666 modules | `/nix/store/ykbh78nyw64djk54rdwbwbwd41y59xkl-belay-theorem-dependencies` |
+
+The import sets match the earlier audit. Following type and body references
+in the new graph reproduced the D4.2 table above. The three Certainty roots
+need no theorem. The 530 Values roots reach all 13 source theorems and all
+three proof instances. Neither set contains a law module.
+
+## Completion on 2026-12-17
+
+The reviewed model passed all 26 Nix suites (1,600 tests, zero skips) in
+`/nix/store/02s6b8kgqh7rpsp5060nwdq7rajs8j3c-belay-test-reports`.
+An earlier parent run timed out during the package ownership fixture. That
+suite passed in isolation and in the reviewed run with three concurrent Nix jobs.
+The host Nix suite passed 103 tests. All 56 scheduled checks passed in
+`/nix/store/sf24v739z4pf8fss7rgad55nz3sf0mqm-belay-scheduled-check-reports`.
+The judge reported 5,824 agreements, 2,102 unsupported cases and zero
+disagreements across 62 corpora in
+`/nix/store/2xkk0fjxakchmbv4pp6c89yc6jd9pzww-belay-verdict`.
