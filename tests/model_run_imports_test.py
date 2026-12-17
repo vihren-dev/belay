@@ -25,14 +25,12 @@ CLASSIFY = "VerifierConformance.Tooling.Conformance.Classify"
 """The module of the conformance run whose import closure the rule restricts."""
 MODEL = "Belay.Sqlite.Model."
 """The module prefix of the model package."""
-LAW_FREE_PREFIXES = ("Resolution.", "Queries.Steps.", "Queries.Evaluation.", "Schema.Dispatch.",
-                     "Queries.Preparation.ConditionalCreation", "Schema.Ddl.ConditionalCreation")
+LAW_FREE_PREFIXES = ("Resolution.", "Queries.Steps.", "Queries.Evaluation.", "Schema.Dispatch.")
 """The module prefixes, below `MODEL`, that exclude theorem declarations from the run."""
 EARLIER_LAW_MODULES = frozenset(MODEL + name for name in (
     "Queries.Evaluation.GroupRow",
     "Queries.Evaluation.QueryWindow",
-    "Schema.Dispatch.Subqueries",
-    "Schema.Dispatch.ViewTableInfo"))
+    "Schema.Dispatch.Subqueries"))
 """The modules that were in the closure with a theorem before slice 2 of ADR 0035: evaluator and
 dispatch definitions with a few lemmas, mostly `simp` lemmas, beside them."""
 THEOREM = re.compile(r"(?<![\w.'])theorem(?![\w'!?])")
@@ -133,23 +131,23 @@ def test_problems_name_a_new_law_module_and_a_stale_entry() -> None:
     the current exemption, laws outside the closure and laws outside the guarded prefixes."""
     steps, laws = MODEL + "Queries.Steps.Block", MODEL + "Queries.Steps.BlockLaws"
     kept, stale = MODEL + "Queries.Evaluation.Kept", MODEL + "Schema.Dispatch.Stale"
-    creation = MODEL + "Schema.Ddl.ConditionalCreationLaws"
+    creation = MODEL + "Resolution.Ddl.ConditionalCreationLaws"
     trace = MODEL + "Resolution.Scope.TracedLaws"
     imports = {CLASSIFY: [steps, MODEL + "Bags.BagLaws", kept, creation, trace], steps: [laws],
                MODEL + "Queries.Steps.Other": [MODEL + "Queries.Steps.OtherLaws"]}
     law_modules = {laws, creation, trace, MODEL + "Bags.BagLaws", MODEL + "Queries.Steps.OtherLaws", kept, stale}
     assert run_law_problems(imports, law_modules, {kept, stale}) == [
         f"{laws} declares a theorem and {steps} imports it",
-        f"{trace} declares a theorem and {CLASSIFY} imports it",
         f"{creation} declares a theorem and {CLASSIFY} imports it",
+        f"{trace} declares a theorem and {CLASSIFY} imports it",
         f"{stale} is not a law module of the closure; remove it from EARLIER_LAW_MODULES"]
 
 
 @pytest.mark.unit
 @pytest.mark.timeout(10)
 def test_theorem_match_sees_attributes_and_modifiers() -> None:
-    """Match theorems with modifiers and attributes at any indentation.
-    Ignore docstrings, comments, string literals and identifiers."""
+    """`declares_theorem` matches theorems with modifiers and attributes at any indentation.
+    It ignores docstrings, comments, string literals and identifiers."""
     assert declares_theorem("@[simp] theorem a : True := trivial")
     assert declares_theorem("def b := 1\nprivate theorem c : True := trivial")
     assert declares_theorem("section\n  @[simp]\n  protected theorem d : True := trivial")

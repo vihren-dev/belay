@@ -117,3 +117,10 @@ Created 2026-12-17. IN PROGRESS.
   Resolution.Exec until Model.Exec exists, following the Catalog.Exec
   precedent. Tests include model_run_imports_test, test_model_package,
   test_concept_dag, test_model_examples and test_model_ownership.
+- 2026-12-17. Resolution.Ddl and Resolution.Write own catalog changes,
+  pragma queries, conditional creation, write preparation, trigger
+  programs and foreign key checks during preparation. Catalog owns the
+  catalog drop laws. The import guard drops its ViewTableInfo exception
+  and checks the conditional creation laws under Resolution. Checks
+  cover compiler imports of Classify and Resolution.Exec, Lake shake,
+  the concept graph, package roots, examples and changed mutant anchors.

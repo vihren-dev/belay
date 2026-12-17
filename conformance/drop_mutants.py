@@ -7,7 +7,7 @@ builds and runs against its target case of `conformance.authored_drops`.
 
 from conformance.resolve_mutants import SQLITE
 
-DROPS = SQLITE + "Schema/Ddl/Drops.lean"
+DROPS = SQLITE + "Resolution/Ddl/Drops.lean"
 """The resolution of DROP TABLE and DROP INDEX."""
 CATALOG_DROP = SQLITE + "Catalog/CatalogDrop.lean"
 """The catalog function of a DROP."""

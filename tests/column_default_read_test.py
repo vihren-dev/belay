@@ -58,7 +58,7 @@ def test_added_default_readback(version: str, tmp_path: Path,
     inputs = ", ".join(f"⟨({expression}), {quoted_string(literal)}⟩" for literal, expression in READ_CASES)
     affinities = ", ".join(quoted_string(affinity) for affinity in AFFINITIES)
     source = f'''import Belay.Sqlite.Model.Frontend.Codecs.Codec
-import Belay.Sqlite.Model.Schema.Columns.ReadDefaults
+import Belay.Sqlite.Model.Resolution.Exec
 open Belay.Sqlite.Model Lean
 #eval do
   let inputs : List Syntax.DefaultExpression := [{inputs}]

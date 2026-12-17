@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Ddl.ConditionalCreationLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ConditionalCreationLaws
 import Belay.Sqlite.Model.Programs.Claims.QueryOutputOn
 import Belay.Sqlite.Model.Programs.Scripts.PrepareErrorOutput
 import Belay.Sqlite.Model.Schema.Ddl.CreateIndexSuccessLaws

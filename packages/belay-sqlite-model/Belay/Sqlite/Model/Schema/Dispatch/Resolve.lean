@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.ResolveStatement
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

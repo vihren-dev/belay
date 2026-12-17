@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Ddl.RenameChecks
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

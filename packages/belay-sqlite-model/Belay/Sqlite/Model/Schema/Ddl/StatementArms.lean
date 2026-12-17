@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.ResolveStatement
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Frontend.Codecs.StatementAttr
 import Belay.Sqlite.Model.Queries.Preparation.WriteTracedLaws
 

@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Ddl.ResolveCreateIndexCatalog
 import Belay.Sqlite.Model.Schema.Ddl.CatalogValidDrop
-import Belay.Sqlite.Model.Schema.Triggers.TriggerDefinitions
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

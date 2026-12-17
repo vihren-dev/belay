@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Resolution.Write.WithWriteLaws
 import Belay.Sqlite.Model.Queries.Preparation.ResolveStateSpec
 import Belay.Sqlite.Model.Schema.Ddl.ResolveStatementLink
 

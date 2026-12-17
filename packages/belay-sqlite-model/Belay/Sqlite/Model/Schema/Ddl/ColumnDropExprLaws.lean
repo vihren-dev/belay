@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.ExprAppendLaws
-import Belay.Sqlite.Model.Schema.Ddl.ColumnDropExpr
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

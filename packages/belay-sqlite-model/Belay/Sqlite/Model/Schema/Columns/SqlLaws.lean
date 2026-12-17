@@ -1,7 +1,6 @@
 import Belay.Sqlite.Model.Shared.Execution.SqlExecution
 import Belay.Sqlite.Model.Queries.Evaluation.QueryPlainLaws
 import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Schema.Columns.ReadDefaults
 import Belay.Sqlite.Model.Schema.Dispatch.SumFreeOverflow
 
 set_option doc.verso true

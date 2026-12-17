@@ -1,5 +1,7 @@
+import Belay.Sqlite.Model.Resolution.Ddl.StatementPragmaLaws
+import Belay.Sqlite.Model.Resolution.Write.WithWriteLaws
 import Belay.Sqlite.Model.Resolution.Select.SelectResolutionLaws
-import Belay.Sqlite.Model.Schema.Ddl.ConditionalCreationLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ConditionalCreationLaws
 import Belay.Sqlite.Model.Schema.Ddl.StatementArms
 import Belay.Sqlite.Model.Schema.Dispatch.StatementArms
 import Belay.Sqlite.Model.Schema.Ddl.DropColumnOutcome

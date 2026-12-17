@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Ddl.ResolveDropValid
 import Belay.Sqlite.Model.Schema.Ddl.CatalogValidSet
-import Belay.Sqlite.Model.Schema.Columns.AddColumn
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

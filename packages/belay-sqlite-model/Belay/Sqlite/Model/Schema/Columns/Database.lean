@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Ddl.CatalogDrop
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Catalog.Exec
 import Belay.Sqlite.Model.Values.Exec
 
