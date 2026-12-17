@@ -1,4 +1,9 @@
+module
+
 import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

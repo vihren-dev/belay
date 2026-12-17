@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Queries.Steps.Finders.CallDecoders
+module
+
+import Belay.Sqlite.Model.Query.Finders.CallDecoders
 import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
-import Belay.Sqlite.Model.Certificates.FinderProposals
+public import Belay.Sqlite.Model.Certificates.FinderProposals
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+
+public section
 
 set_option doc.verso true
 

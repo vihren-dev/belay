@@ -2,7 +2,7 @@
 
 The finders of the model have no law, and no theorem may read them: the Level 1 check checks each
 certificate that they propose (ADR 0035, D7, D8). They are the files of the directory
-`Belay/Sqlite/Model/Queries/Steps/Finders`, the files of `Belay/Sqlite/Model/Certificates` whose
+`Belay/Sqlite/Model/Query/Finders`, the files of `Belay/Sqlite/Model/Certificates` whose
 names begin with `Finder`, and their root `Belay.Sqlite.Model.Finders`, which a user imports to
 search. A finder or an example file may reach a finder through its imports; each other file of
 the model has no import path to a finder, also through an example file. The root module
@@ -24,7 +24,7 @@ from tests.runtime_support import run_command
 
 FINDER_ROOT = "Belay.Sqlite.Model.Finders"
 """The root module of the finders, which imports each finder of the model."""
-STEP_FINDERS = "Belay.Sqlite.Model.Queries.Steps.Finders"
+STEP_FINDERS = "Belay.Sqlite.Model.Query.Finders"
 """The module prefix of the decoders and the finders of the query steps."""
 CERTIFICATES = "Belay.Sqlite.Model.Certificates"
 """The module prefix of the certificate module, whose finders have names that begin with

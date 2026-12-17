@@ -11,9 +11,6 @@ import Belay.Sqlite.Model.Catalog
 import Belay.Sqlite.Model.Forms
 import Belay.Sqlite.Model.Values
 import Belay.Sqlite.Model.Queries.Evaluation.PlainScanProductions
-import Belay.Sqlite.Model.Queries.Steps.ExpressionTableValidity
-import Belay.Sqlite.Model.Queries.Steps.ExpressionBodySound
-import Belay.Sqlite.Model.Queries.Steps.ExpressionReadSound
 import Belay.Sqlite.Model.Queries.Steps.ExpressionTableHeight
 import Belay.Sqlite.Model.Queries.Steps.ExpressionRootComplete
 import Belay.Sqlite.Model.Queries.Steps.ExpressionStackDemand
@@ -29,7 +26,6 @@ import Belay.Sqlite.Model.Queries.Steps.ExpressionCutListing
 import Belay.Sqlite.Model.Queries.Steps.ExpressionListingLaws
 import Belay.Sqlite.Model.Queries.Steps.ConcatListing
 import Belay.Sqlite.Model.Queries.Steps.ExpressionCompleteness
-import Belay.Sqlite.Model.Queries.Steps.ExpressionRootSound
 import Belay.Sqlite.Model.Queries.Steps.ExpressionLeafReadiness
 import Belay.Sqlite.Model.Queries.Steps.ExpressionStructureTotal
 import Belay.Sqlite.Model.Queries.Steps.ExpressionRootReadiness

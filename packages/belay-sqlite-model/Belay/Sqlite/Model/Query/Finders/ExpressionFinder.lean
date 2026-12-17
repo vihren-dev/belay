@@ -1,5 +1,15 @@
-import Belay.Sqlite.Model.Queries.Steps.Finders.NestedFinder
-import Belay.Sqlite.Model.Queries.Steps.ExpressionTableValidity
+module
+
+import Belay.Sqlite.Model.Query.Eval.NestedRun
+import Belay.Sqlite.Model.Query.Eval.QueryEval
+import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+import Belay.Sqlite.Model.Query.Finders.NestedFinder
+import Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
+public import Belay.Sqlite.Model.Bags.Exec -- shake: keep
+public import Belay.Sqlite.Model.Certificates.Search
+public import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+
+public section
 
 set_option doc.verso true
 

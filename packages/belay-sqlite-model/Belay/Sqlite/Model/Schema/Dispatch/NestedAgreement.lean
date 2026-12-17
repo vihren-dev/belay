@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Query.Steps.NestedListingLaws
 import Belay.Sqlite.Model.Schema.Dispatch.ListingAgreement
-import Belay.Sqlite.Model.Queries.Steps.ExpressionTableDepth
+import Belay.Sqlite.Model.Query.Steps.ExpressionTableDepthLaws
 
 set_option doc.verso true
 

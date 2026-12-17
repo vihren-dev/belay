@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionBodySoundLaws
+import Belay.Sqlite.Model.Query.Steps.ExpressionTableDepthLaws
 import Belay.Sqlite.Model.Schema.Dispatch.ReaderOccurrenceLaws
 
 set_option doc.verso true

@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Steps.Finders.CallDecoders
+import Belay.Sqlite.Model.Finders
 import Queries.Steps.BlockCheckExamples
 
 set_option doc.verso true

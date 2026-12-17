@@ -637,7 +637,7 @@ A ranked result `r` is *permitted* when `∃ r', meaning r' ∧ r'.canon = r.can
   When a finder gives no certificate, nothing follows about `r`.
   - A step can give a *decoder*, which reads its choice from the result (the record, 2a), in a
     file next to the step (D8).
-  - The finder of a block (`M/Queries/Steps/Finders/BlockFinder.lean`) proposes block
+  - The finder of a block (`M/Query/Finders/BlockFinder.lean`) proposes block
     certificates lazily. `Query.proposalsOn` gives the proposals on source rows; it can
     use the decoders on the target result. This decision gives no contract for the set of the
     proposals, for their sequence or for repeated proposals: the docstrings of the module
@@ -707,7 +707,7 @@ database with this schema, the result is permitted") needs a proof with the laws
   `LinkedRoot.check` in `NestedCheck.lean`. A group certificate
   holds the choices of the shared aggregate calls, of the result columns, of HAVING and of the
   sort terms, so two readers of one group can read different rows. The finders are in
-  `M/Queries/Steps/Finders/` and in the file of `M/Certificates/` whose name begins with
+  `M/Query/Finders/` and in the file of `M/Certificates/` whose name begins with
   `Finder`, with the root `M/Finders.lean`, so no file of laws imports a finder.
 - **Dispatch.** `Aggregate.eval` and `Aggregate.fails` (`M/Query/Eval/QueryEval.lean`)
   and `Aggregate.decidingRow` (`GroupRow.lean`) are each one `match` over all aggregates. The end

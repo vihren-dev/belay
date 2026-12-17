@@ -1,8 +1,27 @@
-import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
-import Belay.Sqlite.Model.Query.Steps.NestedDemandLaws
-import Belay.Sqlite.Model.Query.Eval.SettledRunLaws
+module
+
+import Belay.Sqlite.Model.Expressions.ExprFaultLaws
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.SettledRunLaws
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+import all Belay.Sqlite.Model.Query.Steps.ExpressionBodySoundLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedCertificate
+import all Belay.Sqlite.Model.Query.Steps.NestedDemandLaws
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.NestedRun
+public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
+
+public section
 
 set_option doc.verso true
+
+/-! Increasing the depth of a stack of expression reads preserves available answers. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -36,7 +55,7 @@ theorem ExpressionRoot.withTable_succ {q : Query} (p : ExpressionRoot q) (base :
     (db : Database) (initial : Option Database) (t : ExpressionTable p) (n i : Nat)
     (row : List Value) :
     (p.withTable base db initial t (n + 1)).subqueries i row =
-      p.read t db initial (p.levels base db initial t n) i row := rfl
+      p.read t db initial (p.levels base db initial t n) i row := by rfl
 
 /-- If every descriptor for this index fits both remaining depths, its read is the same at
 either depth. An absent index has the empty run at both depths. For a supplied entry or a
@@ -72,7 +91,7 @@ theorem ExpressionRoot.withTable_absent {q : Query} (p : ExpressionRoot q) (base
     (row : List Value) (absent : ∀ b ∈ p.expansion.bodies, b.index ≠ i) :
     (p.withTable base db initial t n).subqueries i row = { rows := [], fault := .none } := by
   cases n with
-  | zero => rfl
+  | zero => exact EvalContext.plain_subqueries ..
   | succ n =>
     rw [withTable_succ]
     unfold read
@@ -93,9 +112,13 @@ or the faultless empty lookup. -/
 theorem ExpressionRoot.withTable_certain {q : Query} (p : ExpressionRoot q) (base : EvalContext)
     (db : Database) (initial : Option Database) (t : ExpressionTable p) (n : Nat) :
     (p.withTable base db initial t n).Certain := by
+  rw [EvalContext.certain_iff]
   intro i row
   cases n with
-  | zero => exact ⟨rfl, rfl⟩
+  | zero =>
+    rw [show (p.withTable base db initial t 0).subqueries i row = _ from
+      EvalContext.plain_subqueries base.clock i row]
+    exact ⟨rfl, rfl⟩
   | succ n =>
     rw [withTable_succ]
     unfold read
@@ -108,7 +131,9 @@ theorem statementContext_aggregates (clock : Int) (counters : Counters) (params 
     (db : Database) (subs : List Query) (initial : Option Database) :
     (statementContext clock counters params db subs initial).aggregates = [] := by
   unfold statementContext
-  cases subs.length <;> rfl
+  cases subs.length with
+  | zero => exact EvalContext.plain_aggregates clock
+  | succ => rfl
 
 /-- For every root, context, database pair and certificate, suppose the root has no expression
 bodies and the context has no aggregate values. Then {name}`ExpressionRoot.run` gives the

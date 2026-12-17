@@ -1,7 +1,18 @@
-import Belay.Sqlite.Model.Queries.Steps.Finders.BlockFinder
-import Belay.Sqlite.Model.Query.Steps.NestedCheck
+module
+
+import Belay.Sqlite.Model.Query.Eval.CompoundRows
+import Belay.Sqlite.Model.Query.Eval.NestedRun
+import Belay.Sqlite.Model.Query.Eval.PossibleResults
+import Belay.Sqlite.Model.Query.Eval.QueryResults
+import Belay.Sqlite.Model.Query.Finders.TieFinder
+public import Belay.Sqlite.Model.Query.Finders.BlockFinder
+public import Belay.Sqlite.Model.Query.Steps.NestedCheck
+
+public section
 
 set_option doc.verso true
+
+/-! Proposals for the source queries and compound operators of a linked root. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags Certificates
