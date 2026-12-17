@@ -1,8 +1,13 @@
-import Belay.Sqlite.Model.Shared.Resolved.StatementCatalog
-import Belay.Sqlite.Model.Forms.Exec
-import Belay.Sqlite.Model.Shared.Resolved.Context
+module
+
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Scope.Context
+
+public section
 
 set_option doc.verso true
+
+/-! The resolver tracks schema changes and settings across the statements in a transaction. -/
 
 namespace Belay.Sqlite.Model
 

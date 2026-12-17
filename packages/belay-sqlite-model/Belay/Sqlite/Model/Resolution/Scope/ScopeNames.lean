@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+public import Belay.Sqlite.Model.Resolution.Scope.Scope
+
+public section
 
 set_option doc.verso true
+
+/-! Unqualified names can refer to several columns merged by a join. -/
 
 namespace Belay.Sqlite.Model
 

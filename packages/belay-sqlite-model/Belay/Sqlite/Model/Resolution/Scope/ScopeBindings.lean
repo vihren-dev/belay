@@ -1,5 +1,10 @@
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Queries.Preparation.ScopeNames
+module
+
+public import Belay.Sqlite.Model.Resolution.Scope.NameTraceTypes
+import Belay.Sqlite.Model.Resolution.Scope.ScopeNames
+public import Belay.Sqlite.Model.Resolution.Scope.Scope
+
+public section
 
 set_option doc.verso true
 

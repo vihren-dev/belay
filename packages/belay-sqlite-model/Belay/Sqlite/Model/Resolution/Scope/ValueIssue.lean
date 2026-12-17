@@ -1,7 +1,14 @@
-import Belay.Sqlite.Model.Values.Exec
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+public import Belay.Sqlite.Model.Resolution.Scope.PrepareErrors
+public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! A literal can fail preparation or fall outside the expressions the model supports. -/
 
 namespace Belay.Sqlite.Model
 

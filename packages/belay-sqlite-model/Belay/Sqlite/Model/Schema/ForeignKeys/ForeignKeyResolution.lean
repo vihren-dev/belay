@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyPlan
 import Belay.Sqlite.Model.Schema.Columns.Context
-import Belay.Sqlite.Model.Shared.Resolved.Context
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Schema.Writes.ConflictPolicy
 
 set_option doc.verso true

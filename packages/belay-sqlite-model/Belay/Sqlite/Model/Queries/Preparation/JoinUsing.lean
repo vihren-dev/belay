@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Preparation.MergedLeft
-import Belay.Sqlite.Model.Queries.Preparation.ScopeBindings
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Queries.Preparation.TracedList
 
 set_option doc.verso true

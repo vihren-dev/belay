@@ -62,3 +62,9 @@ Created 2026-12-17. IN PROGRESS.
   Catalog.writePolicy, so the import stays even though the kernel does
   not need it. Checks cover Lake shake, package roots, examples,
   ownership, the concept graph and restriction registry.
+- 2026-12-17. Resolution owns the preparation context, transaction
+  state, value issues, literal conversion, catalog changes, scope lookup
+  and rename diagnostics. Examples use the public model root. The
+  subquery, merged column, join and USING mutant tables follow ScopeNames.
+  Checks cover Lake shake, package roots, examples, ownership, the
+  concept graph and restriction registry.

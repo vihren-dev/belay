@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+public import Belay.Sqlite.Model.Resolution.Scope.NameTraceTypes
+
+public section
 
 set_option doc.verso true
+
+/-! Renaming a column requires identifying its references in views and triggers. -/
 
 namespace Belay.Sqlite.Model
 

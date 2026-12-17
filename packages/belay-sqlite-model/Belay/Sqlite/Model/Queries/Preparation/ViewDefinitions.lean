@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Resolved.Context
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Catalog.Exec
 import Belay.Sqlite.Model.Queries.Select.SyntaxParameters
 import Belay.Sqlite.Model.Queries.Preparation.SyntaxSchema

@@ -1,6 +1,10 @@
-import Belay.Sqlite.Model.Expressions.Exec
-import Belay.Sqlite.Model.Values.Exec
-import Belay.Sqlite.Model.Shared.Resolved.Values
+module
+
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Scope.ValueIssue
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 
