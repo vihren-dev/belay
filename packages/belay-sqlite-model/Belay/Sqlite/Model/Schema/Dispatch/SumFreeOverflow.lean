@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.QueryReadinessLaws
+import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
 
 set_option doc.verso true
 

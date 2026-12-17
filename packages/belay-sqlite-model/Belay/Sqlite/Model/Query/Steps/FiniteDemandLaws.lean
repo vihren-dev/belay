@@ -1,4 +1,9 @@
-import Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
+module
+
+import all Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
+public import Belay.Sqlite.Model.Bags.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

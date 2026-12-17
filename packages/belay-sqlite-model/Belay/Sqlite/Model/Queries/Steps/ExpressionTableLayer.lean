@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionLinkLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionEntryDemand
 import Belay.Sqlite.Model.Queries.Steps.ExpressionTableHeight
 import Belay.Sqlite.Model.Queries.Steps.ExpressionRootSound

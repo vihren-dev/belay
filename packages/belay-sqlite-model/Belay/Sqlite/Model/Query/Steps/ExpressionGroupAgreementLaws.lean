@@ -1,10 +1,27 @@
-import Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
-import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
-import Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
-import Belay.Sqlite.Model.Query.Steps.GroupInputsLaws
-import Belay.Sqlite.Model.Forms.TraversalLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+module
+
+import Belay.Sqlite.Model.Bags.ArrangeLaws
+import Belay.Sqlite.Model.Bags.BagLaws
+import Belay.Sqlite.Model.Bags.ChoiceLaws
 import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.Summation
+import all Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
+import all Belay.Sqlite.Model.Query.Steps.GroupCertain
+import all Belay.Sqlite.Model.Query.Steps.GroupInputsLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
+public import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+public import Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
+public import Belay.Sqlite.Model.Query.Steps.GroupCertain
+public import Belay.Sqlite.Model.Query.Steps.GroupInputsLaws
+
+public section
 
 set_option doc.verso true
 
@@ -24,11 +41,7 @@ agree. The primitive reads required by {name}`Expr.evaluate_congr` all agree the
 theorem EvalContext.AgreesAt.eval {a b : EvalContext} {row : List Value}
     (h : a.AgreesAt b row) (e : Expr) :
     e.eval a row = e.eval b row ∧ e.givesJson a row = e.givesJson b row := by
-  obtain ⟨clock, params, counts, slots, reads⟩ := h
-  have eq := Expr.evaluate_congr a b row row (fun _ => false) (by
-    intro node _
-    cases node <;> simp [Expr.ReadsAgree, clock, params, counts, slots, reads]) e (Expr.any_false e)
-  exact ⟨congrArg Prod.fst eq.1, eq.2⟩
+  exact Expr.eval_of_same_reads h e
 
 /-- Giving both contexts the same values for the aggregate calls preserves agreement on
 each row. The slots depend only on those values and the query. -/
@@ -64,13 +77,6 @@ theorem Aggregate.eval_agrees {a b : EvalContext} (call : Aggregate)
       intro r hr
       simp [fun e => ((agree r hr).eval e).1]
 
-/-- Every bag map depends on the mapping function only on members of the bag. Use a
-list representing the bag and apply list map congruence. -/
-theorem _root_.Belay.Sqlite.Model.Bags.Bag.map_congr_mem {α β} {f g : α → β} (b : Bag α)
-    (h : ∀ x ∈ b, f x = g x) : b.map f = b.map g := by
-  obtain ⟨l, rfl⟩ := Bag.exists_ofList b
-  exact congrArg Bag.ofList (List.map_congr_left h)
-
 /-- Every value permitted by an aggregate on a bag is also permitted when the contexts
 agree on its rows. Extremum classes read a mapped bag. Every other call uses an
 arrangement of the same bag. -/
@@ -79,14 +85,13 @@ theorem callMeaning_agrees {a b : EvalContext} (call : Aggregate) (rows : Bag (L
     callMeaning b call rows v := by
   have mapped (e : Expr) := rows.map_congr_mem (f := e.eval a) (g := e.eval b)
     fun r hr => ((h r hr).eval e).1
-  cases call <;> simp only [callMeaning] at hv ⊢
+  cases call <;> simp only [callMeaning, Bag.aggregate_iff, Bag.arrange_iff] at hv ⊢
   all_goals first
     | simpa only [mapped] using hv
     | obtain ⟨xs, hx, rfl⟩ := hv
       refine ⟨xs, hx, ?_⟩
       apply Aggregate.eval_agrees
       intro r hr
-      change Bag.ofList xs = rows at hx
       rw [← hx] at h
       exact h r hr
 

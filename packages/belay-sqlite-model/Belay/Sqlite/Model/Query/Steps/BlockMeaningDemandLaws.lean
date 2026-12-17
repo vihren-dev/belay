@@ -1,8 +1,21 @@
-import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
-import Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
-import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
-import Belay.Sqlite.Model.Queries.Steps.FiniteDemand
-import Belay.Sqlite.Model.Queries.Steps.ExpressionGroupAgreement
+module
+
+import Belay.Sqlite.Model.Bags.DistinctLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
+import all Belay.Sqlite.Model.Query.Steps.FiniteDemandLaws
+import all Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
+public import Belay.Sqlite.Model.Query.Steps.FiniteDemandLaws
+
+public section
 
 set_option doc.verso true
 
@@ -13,13 +26,6 @@ open Bags
 
 variable {ι κ α β : Type} {R : κ → ι → Prop}
 
-/-- A bag filter depends only on the tests of its members. Choose a list representing
-the bag and compare the tests on that list. -/
-theorem _root_.Belay.Sqlite.Model.Bags.Bag.filter_congr_mem (b : Bag α) {f g : α → Bool}
-    (h : ∀ x ∈ b, f x = g x) : b.filter f = b.filter g := by
-  obtain ⟨l, rfl⟩ := Bag.exists_ofList b
-  exact congrArg Bag.ofList (List.filter_congr h)
-
 /-- The grouping relation on a fixed bag requires finitely many comparisons when
 each pair comparison has a finite demand. Preserve the fold that selects class heads
 and the filter of each selected head. -/
@@ -29,22 +35,25 @@ theorem FiniteDemand.groupBy (b : Bag α) (f : α → α → Bool) (g : ι → �
     (pair : ∀ x y, FiniteDemand R fun i => f x y = g i x y) :
     FiniteDemand R fun i => b.groupBy f ef = b.groupBy (g i) (eg i) := by
   obtain ⟨xs, rfl⟩ := Bag.exists_ofList b
+  let retain (same : α → α → Bool) (acc : List α) (x : α) :=
+    if acc.any (same · x) then acc else acc ++ [x]
   have step (acc : List α) (x : α) : FiniteDemand R fun i =>
-      Bag.keepFirst f acc x = Bag.keepFirst (g i) acc x := by
+      retain f acc x = retain (g i) acc x := by
     apply (all acc (fun y _ => pair y x)).imp
     intro i h
     have hits : acc.any (f · x) = acc.any (g i · x) := by
       apply Bool.eq_iff_iff.mpr
       simp only [List.any_eq_true]
       constructor <;> rintro ⟨y, hy, hit⟩ <;> exact ⟨y, hy, by simpa [← h y hy] using hit⟩
-    simp [Bag.keepFirst, hits]
+    simp only [retain, hits]
   have heads := fold step xs []
   let hs := Bag.firstOfEach f xs
   have members (x : α) := all xs (fun y _ => pair x y)
   apply (heads.both (all hs fun x _ => members x)).imp
   intro i h
   simp only [Bag.groupBy_ofList]
-  have headsEq : hs = Bag.firstOfEach (g i) xs := h.1
+  have headsEq : hs = Bag.firstOfEach (g i) xs := by
+    simpa only [hs, Bag.firstOfEach_eq, retain] using h.1
   rw [← headsEq]
   apply congrArg Bag.ofList
   apply List.map_congr_left

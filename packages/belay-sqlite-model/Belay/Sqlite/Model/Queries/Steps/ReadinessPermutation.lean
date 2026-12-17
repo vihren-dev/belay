@@ -1,7 +1,11 @@
+import Belay.Sqlite.Model.Query.Calm.NestedReadiness
+import Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
+import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
+import Belay.Sqlite.Model.Query.Calm.ReadinessLaws
 import Belay.Sqlite.Model.Query.Eval.RunningSumRangeLaws
 import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
 import Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
-import Belay.Sqlite.Model.Queries.Steps.NestedDemand
+import Belay.Sqlite.Model.Query.Steps.NestedDemandLaws
 
 set_option doc.verso true
 

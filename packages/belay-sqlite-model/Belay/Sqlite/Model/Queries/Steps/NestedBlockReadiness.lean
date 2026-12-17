@@ -1,10 +1,11 @@
+import Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
 import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Queries.Steps.ReadinessPermutation
 import Belay.Sqlite.Model.Query.Steps.JoinBagsLaws
 import Belay.Sqlite.Model.Query.Calm.NestedReadiness
 import Belay.Sqlite.Model.Query.Steps.NestedRootLaws
-import Belay.Sqlite.Model.Queries.Steps.NestedDemand
+import Belay.Sqlite.Model.Query.Steps.NestedDemandLaws
 import Belay.Sqlite.Model.Queries.Evaluation.QueryPlainLaws
 import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SumFreeOverflow

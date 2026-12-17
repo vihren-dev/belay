@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
+import Belay.Sqlite.Model.Query.Steps.FiniteDemandLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
 import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
