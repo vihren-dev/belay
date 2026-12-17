@@ -105,7 +105,8 @@ private def fingerprintNames (env : Environment) (owns : Name → Bool) : MetaM 
     for (original, id) in [(n, extId), (init, initId)] do
       if let some previous := seen.find? id then
         throwError "Ambiguous registration {id} in {previous} and {owner}. Give the attributes distinct names."
-      if env.contains id then throwError "Registration {original} in {owner} conflicts with {id}."
+      if env.contains id then
+        throwError "Registration {original} in {owner} conflicts with {id}. Rename {id} or move the attribute to another namespace."
       seen := seen.insert id owner
       result := { result with ids := result.ids.insert original id }
     let normalized := mkApp body.appFn! (registrationLiteral extId)

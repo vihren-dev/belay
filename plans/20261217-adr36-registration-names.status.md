@@ -29,3 +29,9 @@ agree exactly on 14,737 rows. The remaining 16 names belong to
 TracedAttr, StatementAttr and StepRuleAttr. Only the eight initializer
 rows also change their computation hashes. The revised parent digest is
 `823742fd6cc9a766b3eb89ba0743202553dee3708710b47d08f90fb9114ee9c0`.
+- 2026-12-17. Review follow-up. The occupied-name diagnostic suggests
+  a new name or namespace. A second collision fixture uses two compiled
+  modules with distinct attribute names and the same generated identity.
+  Both owners must appear in the error. The updated exporter reproduces
+  the revised parent digest in
+  `/nix/store/d5s6dznz0l9ywyjin6a1qfk38byymbiz-belay-declaration-fingerprints`.
