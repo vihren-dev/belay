@@ -23,3 +23,6 @@ Created 2026-12-17. In progress.
   in import headers. The two import fixtures cover this case. The import
   audit uses lake shake --keep-implied to keep direct dependencies on
   Values.Exec that are also available through other form definitions.
+- 2026-12-17. Addressed the four documentation findings on ca9a89ed.
+  The source maps point at the moved definitions and tests. The Forms
+  entry point and the predicate files now explain when to use them.

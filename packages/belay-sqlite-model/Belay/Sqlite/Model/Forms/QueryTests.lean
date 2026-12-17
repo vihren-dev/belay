@@ -6,11 +6,8 @@ public section
 
 set_option doc.verso true
 
-/-! The resolved form of a single-table query of ADR 0012, slice 1: what
-{lit}`resolve` gives for a {lit}`SELECT` and what the Queries level evaluates: its
-sources with their joins, and its parts over the values of {lit}`ResolvedExprForm.lean`.
-Names are already table positions, and the affinity rules of a comparison are
-already applied to its literal operands, so evaluation needs no catalog. -/
+/-! These helpers inspect resolved sources and queries so callers can tell which
+tables and database states a query reads without evaluating it. -/
 
 namespace Belay.Sqlite.Model.Resolved
 

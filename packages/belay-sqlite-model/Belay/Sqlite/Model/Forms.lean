@@ -2,4 +2,5 @@ module -- shake: keep-all
 
 public import Belay.Sqlite.Model.Forms.Exec
 
-/-! The structural forms include the equality proof needed to decide expression equality. -/
+/-! Import Forms for SQL syntax and catalog-independent resolved forms in proofs.
+Executable clients import Forms.Exec to keep their dependency boundary explicit. -/
