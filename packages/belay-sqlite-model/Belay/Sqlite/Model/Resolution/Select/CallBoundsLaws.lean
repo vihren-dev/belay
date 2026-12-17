@@ -1,5 +1,16 @@
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Resolution.Scope.NameBoundsLaws
+module
+
+import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import all Belay.Sqlite.Model.Resolution.Select.Calls
+import all Belay.Sqlite.Model.Resolution.Select.ExprForms
+import all Belay.Sqlite.Model.Resolution.Select.FunctionCalls
+import all Belay.Sqlite.Model.Resolution.Select.MergedNames
+public import Belay.Sqlite.Model.Resolution.Select.Calls
+public import Belay.Sqlite.Model.Resolution.Select.ExprForms
+public import Belay.Sqlite.Model.Resolution.Select.FunctionCalls
+public import Belay.Sqlite.Model.Resolution.Select.MergedNames
+
+public section
 
 set_option doc.verso true
 
@@ -53,14 +64,16 @@ positions reads below the width ({name}`coalesceColumns`). Proof sketch: inducti
 positions; each column is one of them. -/
 theorem coalesceColumns_below {width : Nat} : ∀ {reads : List Nat}, (∀ position ∈ reads, position < width) →
     (coalesceColumns reads).any (Expr.isColumnFrom width) = false
-  | [], _ => by simp [coalesceColumns, Expr.any, Expr.isColumnFrom]
+  | [], _ => by simp [coalesceColumns, Expr.any_step, Expr.isColumnFrom_step]
   | [position], below => by
     have := below position (by simp)
-    simp [coalesceColumns, Expr.any, Expr.isColumnFrom, this]
+    simp [coalesceColumns, Expr.any_step, Expr.isColumnFrom_step, this]
   | position :: next :: rest, below => by
     have head := below position (by simp)
     have tail := coalesceColumns_below (reads := next :: rest) fun p m => below p (List.mem_cons_of_mem _ m)
-    simp [coalesceColumns, Expr.any, Expr.isColumnFrom, head, tail]
+    simp only [coalesceColumns]
+    rw [Expr.any_step]
+    simp [Expr.isColumnFrom_step, tail, head, Expr.any_step _ (.column position)]
 
 /-- For every scope, positions that are all below a width and operand: if the name that reads the
 positions resolves to the operand ({name}`Scope.nameRead`), the operand reads below the width. A
@@ -76,27 +89,29 @@ theorem nameRead_below {width : Nat} {scope : Scope} {reads : List Nat} {operand
   · cases ok
     unfold Scope.nameOperand
     split
-    · simp_all [Expr.any, Expr.isColumnFrom]
+    · (rw [Expr.any_step] <;> simp_all [Expr.isColumnFrom_step])
     · exact coalesceColumns_below below
 
 /-- For every arguments that read below a width, the coalesce of them reads below the width
 ({name}`coalesceOf`). Proof sketch: induction over the arguments. -/
 theorem coalesceOf_below {width : Nat} : ∀ {arguments : Arguments},
     arguments.any (Expr.isColumnFrom width) = false → (coalesceOf arguments).any (Expr.isColumnFrom width) = false
-  | .nil, _ => by simp [coalesceOf, Expr.any, Expr.isColumnFrom]
-  | .cons _ .nil, h => by simpa [coalesceOf, Arguments.any, Expr.any] using h
+  | .nil, _ => by simp [coalesceOf, Expr.any_step, Expr.isColumnFrom_step]
+  | .cons _ .nil, h => by simpa [coalesceOf, Arguments.any_cons, Arguments.any_nil] using h
   | .cons head (.cons next rest), h => by
-    have := coalesceOf_below (width := width) (arguments := .cons next rest) (by simp_all [Arguments.any])
-    simp only [Arguments.any, Bool.or_eq_false_iff] at h
-    simp [coalesceOf, Expr.any, Expr.isColumnFrom, h.1, this]
+    have := coalesceOf_below (width := width) (arguments := .cons next rest) (by simp_all [Arguments.any_cons])
+    simp only [Arguments.any_cons, Bool.or_eq_false_iff] at h
+    simp only [coalesceOf]
+    rw [Expr.any_step]
+    simp [Expr.isColumnFrom_step, h.1, this]
 
 /-- For every arguments that read below a width, the first of them reads below the width
 ({name}`Resolved.Arguments.first`). Proof sketch: the first argument is NULL or a part of the
 arguments. -/
 theorem first_below {width : Nat} : ∀ {arguments : Arguments},
     arguments.any (Expr.isColumnFrom width) = false → arguments.first.any (Expr.isColumnFrom width) = false
-  | .nil, _ => by simp [Arguments.first, Expr.any, Expr.isColumnFrom]
-  | .cons _ _, h => by simp_all [Arguments.first, Arguments.any]
+  | .nil, _ => by simp [Arguments.first, Expr.any_step, Expr.isColumnFrom_step]
+  | .cons _ _, h => by simp_all [Arguments.first, Arguments.any_cons]
 
 /-- For every function, name and arguments that read below a width: if the JSON call resolves to
 an operand, the operand reads below the width ({name}`jsonCall`). A refused call requires
@@ -111,7 +126,7 @@ theorem jsonCall_below {width : Nat} {name function arguments operand}
   split at ok
   · cases ok
   · cases ok
-    simp_all [Expr.any, Expr.isColumnFrom]
+    (rw [Expr.any_step] <;> simp_all [Expr.isColumnFrom_step])
 
 /-- For every scope, name, written arguments and resolved arguments that read below a width: if
 the scalar call resolves to an operand, the operand reads below the width
@@ -128,7 +143,9 @@ theorem scalarCall_below {width : Nat} {scope name written arguments operand}
   all_goals dsimp only at ok
   all_goals first
     | (cases ok; done)
-    | (cases ok; simp_all [Expr.any, Expr.isColumnFrom]; done)
+    | (cases ok; exact coalesced)
+    | (cases ok; exact firsts)
+    | (cases ok; (rw [Expr.any_step] <;> simp_all [Expr.isColumnFrom_step]); done)
     | (exact jsonCall_below below ok)
 
 /-- For every scope, name, written arguments and resolved arguments that read below a width: if

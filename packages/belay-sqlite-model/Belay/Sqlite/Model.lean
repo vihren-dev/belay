@@ -181,7 +181,6 @@ import Belay.Sqlite.Model.Schema.Columns.CopyInsertRows
 import Belay.Sqlite.Model.Tooling.Counterexamples.CopyInsertRows
 
 import Belay.Sqlite.Model.Schema.Columns.SchemaFailureLaws
-import Belay.Sqlite.Model.Schema.Rows.PragmaStepLaws
 import Belay.Sqlite.Model.Programs.Scripts.ReadOnlyFrame
 import Belay.Sqlite.Model.Bags
 import Belay.Sqlite.Model.Certificates

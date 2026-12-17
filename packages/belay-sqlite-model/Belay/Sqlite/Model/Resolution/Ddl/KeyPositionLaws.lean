@@ -1,8 +1,14 @@
+module
+
 import Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
-import Belay.Sqlite.Model.Resolution.Ddl.UpdateLastLaws
-import Belay.Sqlite.Model.Queries.Evaluation.ResolveCallsBelow
+import all Belay.Sqlite.Model.Resolution.Ddl.Definitions
+public import Belay.Sqlite.Model.Resolution.Ddl.Definitions
+
+public section
 
 set_option doc.verso true
+
+/-! Resolved keys have one position per name and stay within the column list. -/
 
 namespace Belay.Sqlite.Model
 

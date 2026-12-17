@@ -21,4 +21,9 @@ theorem Catalog.findView_none_of_table {catalog : Catalog} {name : Identifier}
   unfold Catalog.findView
   split at found <;> simp_all
 
+/-- Column checks precede table checks and keep column order.
+Proof sketch: expand the catalog's list of checks. -/
+theorem CatalogTable.allChecks_eq (table : CatalogTable) :
+    table.allChecks = table.columns.flatMap (·.checks) ++ table.checks := by rfl
+
 end Belay.Sqlite.Model

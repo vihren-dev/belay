@@ -1,7 +1,20 @@
-import Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
-import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
+module
+
+import Belay.Sqlite.Model.Forms.PragmaLaws
+import all Belay.Sqlite.Model.Resolution.Ddl.PragmaQueries
+import all Belay.Sqlite.Model.Resolution.Ddl.PragmaResolution
+import all Belay.Sqlite.Model.Resolution.Ddl.StatementPragma
+import all Belay.Sqlite.Model.Resolution.Ddl.ViewTableInfo
+import all Belay.Sqlite.Model.Resolution.Scope.Context
+import all Belay.Sqlite.Model.Resolution.Select.ViewColumns
+public import Belay.Sqlite.Model.Resolution.Ddl.PragmaResolution
+public import Belay.Sqlite.Model.Resolution.Ddl.StatementPragma
+
+public section
 
 set_option doc.verso true
+
+/-! Read-only pragmas resolve to queries or preparation errors. -/
 
 namespace Belay.Sqlite.Model
 
@@ -15,7 +28,7 @@ theorem resolvePragma_readOnly {state next : ResolveState} {pragma : Syntax.Prag
   cases pragma with
   | setting setting value =>
     cases value with
-    | some on => simp [Syntax.Pragma.readsOnly] at reads
+    | some on => simp [Syntax.Pragma.readsOnly_setting_some] at reads
     | none =>
       simp only [resolvePragma, Except.ok.injEq, Prod.mk.injEq] at ok
       obtain ⟨rfl, -⟩ := ok

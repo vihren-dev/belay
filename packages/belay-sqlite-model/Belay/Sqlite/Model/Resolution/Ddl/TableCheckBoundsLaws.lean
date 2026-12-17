@@ -1,5 +1,14 @@
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Queries.Select.ResolveTermsBelow
+module
+
+import Belay.Sqlite.Model.Catalog.CatalogLaws
+import Belay.Sqlite.Model.Resolution.Ddl.CheckBoundsLaws
+import Belay.Sqlite.Model.Resolution.Select.CallBoundsLaws
+import all Belay.Sqlite.Model.Resolution.Ddl.ResolveTableChecks
+import all Belay.Sqlite.Model.Resolution.Ddl.TableChecks
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveTableChecks
+public import Belay.Sqlite.Model.Resolution.Scope.NameBoundsLaws
+
+public section
 
 set_option doc.verso true
 
@@ -93,7 +102,7 @@ theorem resolveTableChecks_below {width : Nat} {scope : Scope} (bounded : scope.
   obtain ⟨checked, hc, tableChecks, ht, same⟩ := ok
   cases same
   intro check member
-  simp only [CatalogTable.allChecks, List.mem_append, List.mem_flatMap] at member
+  simp only [CatalogTable.allChecks_eq, List.mem_append, List.mem_flatMap] at member
   rcases member with ⟨column, inColumns, inChecks⟩ | inTable
   · rcases inColumns with fromChecked | fromRest
     · obtain ⟨⟨⟨original, definition⟩, position⟩, _, hf⟩ := mapM_ok_mem _ hc column fromChecked

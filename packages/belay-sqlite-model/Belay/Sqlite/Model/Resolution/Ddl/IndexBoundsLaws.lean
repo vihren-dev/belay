@@ -1,7 +1,16 @@
-import Belay.Sqlite.Model.Queries.Select.ResolveTermsBelow
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+import Belay.Sqlite.Model.Resolution.Select.CallBoundsLaws
+import Belay.Sqlite.Model.Resolution.Select.OperandBoundsLaws
+import all Belay.Sqlite.Model.Resolution.Ddl.IndexTerms
+public import Belay.Sqlite.Model.Resolution.Ddl.IndexTerms
+public import Belay.Sqlite.Model.Resolution.Scope.NameBoundsLaws
+
+public section
 
 set_option doc.verso true
+
+/-! An index filter reads only the columns in its scope. -/
 
 namespace Belay.Sqlite.Model
 
