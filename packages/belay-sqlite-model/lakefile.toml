@@ -4,7 +4,7 @@ defaultTargets = ["Belay.Sqlite.Model", "Belay.Sqlite.Model.Codec"]
 
 [[lean_lib]]
 name = "Belay.Sqlite.Model"
-roots = ["Belay.Sqlite.Model", "Belay.Sqlite.Model.Resolution", "Belay.Sqlite.Model.Resolution.Exec", "Belay.Sqlite.Model.Expressions", "Belay.Sqlite.Model.Expressions.Exec", "Belay.Sqlite.Model.Catalog", "Belay.Sqlite.Model.Catalog.Exec", "Belay.Sqlite.Model.Forms", "Belay.Sqlite.Model.Forms.Exec", "Belay.Sqlite.Model.Programs.Scripts.SqlAdvance", "Belay.Sqlite.Model.Schema.Dispatch.SqlAdvance", "Belay.Sqlite.Model.Shared.Execution.SqlAdvance", "Belay.Sqlite.Model.Programs.Claims.OutputRepr", "Belay.Sqlite.Model.Programs.Scripts.Output", "Belay.Sqlite.Model.Shared.Execution.Output", "Belay.Sqlite.Model.Schema.Rows.DatabaseConstraintChecks", "Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyFacts", "Belay.Sqlite.Model.Schema.Rows.ForeignKeyFacts", "Belay.Sqlite.Model.Programs.Scripts.ScriptRunAppend", "Belay.Sqlite.Model.Programs.Claims.QueryOutputs", "Belay.Sqlite.Model.Queries.Preparation.QueryOutputs", "Belay.Sqlite.Model.Schema.Triggers.ResolveStatementSingle", "Belay.Sqlite.Model.Programs.Scripts.TwoStateQuery", "Belay.Sqlite.Model.Schema.Dispatch.TwoStateQuery", "Belay.Sqlite.Model.Programs.Claims.OutputTable", "Belay.Sqlite.Model.Queries.Preparation.OutputTable", "Belay.Sqlite.Model.Tooling.Counterexamples.OutputTable", "Belay.Sqlite.Model.Finders", "Belay.Sqlite.Model.Values", "Belay.Sqlite.Model.Values.Exec"]
+roots = ["Belay.Sqlite.Model", "Belay.Sqlite.Model.Resolution", "Belay.Sqlite.Model.Resolution.Exec", "Belay.Sqlite.Model.Expressions", "Belay.Sqlite.Model.Expressions.Exec", "Belay.Sqlite.Model.Catalog", "Belay.Sqlite.Model.Catalog.Exec", "Belay.Sqlite.Model.Forms", "Belay.Sqlite.Model.Forms.Exec", "Belay.Sqlite.Model.Programs.Scripts.SqlAdvance", "Belay.Sqlite.Model.Schema.Dispatch.SqlAdvance", "Belay.Sqlite.Model.Shared.Execution.SqlAdvance", "Belay.Sqlite.Model.Programs.Claims.OutputRepr", "Belay.Sqlite.Model.Programs.Scripts.Output", "Belay.Sqlite.Model.Shared.Execution.Output", "Belay.Sqlite.Model.Schema.Rows.DatabaseConstraintChecks", "Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyFacts", "Belay.Sqlite.Model.Schema.Rows.ForeignKeyFacts", "Belay.Sqlite.Model.Programs.Scripts.ScriptRunAppend", "Belay.Sqlite.Model.Programs.Claims.QueryOutputs", "Belay.Sqlite.Model.Schema.Triggers.ResolveStatementSingle", "Belay.Sqlite.Model.Programs.Scripts.TwoStateQuery", "Belay.Sqlite.Model.Schema.Dispatch.TwoStateQuery", "Belay.Sqlite.Model.Programs.Claims.OutputTable", "Belay.Sqlite.Model.Tooling.Counterexamples.OutputTable", "Belay.Sqlite.Model.Finders", "Belay.Sqlite.Model.Values", "Belay.Sqlite.Model.Values.Exec"]
 # Explicit names keep native link traces independent of filesystem enumeration order.
 globs = [
   "Belay.Sqlite.Model",
@@ -449,8 +449,6 @@ globs = [
   "Belay.Sqlite.Model.Queries.Evaluation.UniqueLookupCount",
   "Belay.Sqlite.Model.Queries.Preparation.BackfillUpdateResolution",
   "Belay.Sqlite.Model.Queries.Preparation.CountSelectResolution",
-  "Belay.Sqlite.Model.Queries.Preparation.OutputTable",
-  "Belay.Sqlite.Model.Queries.Preparation.QueryOutputs",
   "Belay.Sqlite.Model.Queries.Preparation.SelectColumnResolution",
   "Belay.Sqlite.Model.Queries.Preparation.SingleSourceNameLaws",
   "Belay.Sqlite.Model.Queries.Preparation.StepCatalogLiteral",
@@ -667,6 +665,7 @@ globs = [
   "Belay.Sqlite.Model.Resolution.Scope.NameTraceTypes",
   "Belay.Sqlite.Model.Resolution.Scope.OperandRecords",
   "Belay.Sqlite.Model.Resolution.Scope.PrepareErrors",
+  "Belay.Sqlite.Model.Resolution.Scope.ReadOnly",
   "Belay.Sqlite.Model.Resolution.Scope.ResolveAll",
   "Belay.Sqlite.Model.Resolution.Scope.ResolveAllFromLaws",
   "Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws",
@@ -677,6 +676,7 @@ globs = [
   "Belay.Sqlite.Model.Resolution.Scope.RestrictionRegistry",
   "Belay.Sqlite.Model.Resolution.Scope.RestrictionText",
   "Belay.Sqlite.Model.Resolution.Scope.Restrictions",
+  "Belay.Sqlite.Model.Resolution.Scope.ResultNames",
   "Belay.Sqlite.Model.Resolution.Scope.Scope",
   "Belay.Sqlite.Model.Resolution.Scope.ScopeBindings",
   "Belay.Sqlite.Model.Resolution.Scope.ScopeNames",

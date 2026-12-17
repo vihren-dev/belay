@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Shared.Execution.ScriptRun
+module
+
+public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+
+public section
 
 set_option doc.verso true
+
+/-! Column names of the result set produced by a resolved statement. -/
 
 namespace Belay.Sqlite.Model
 

@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Shared.Execution.Output
+module
+
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! Classify read-only statements before resolution. -/
 
 namespace Belay.Sqlite.Model
 
