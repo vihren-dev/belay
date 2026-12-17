@@ -1,23 +1,29 @@
-import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
+module
+
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.Select.SourceListArmsLaws
-import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
+import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
+import Belay.Sqlite.Model.Values.Core.IdentifierLaws
+import all Belay.Sqlite.Model.Resolution.Ddl.PragmaRows
+import all Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+import all Belay.Sqlite.Model.Resolution.Scope.Scope
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.FunctionSources
+import all Belay.Sqlite.Model.Resolution.Select.SourceReference
+import all Belay.Sqlite.Model.Resolution.Select.Sources
+import all Belay.Sqlite.Model.Resolution.Select.TableReference
+public import Belay.Sqlite.Model.Resolution.Ddl.PragmaRows
+public import Belay.Sqlite.Model.Resolution.Select.FunctionSources
+public import Belay.Sqlite.Model.Resolution.Select.SourceList
+
+public section
 
 set_option doc.verso true
 
-namespace Belay.Sqlite.Model
+/-! Resolve a table-valued pragma into a single source. -/
 
-/-- For every name that is the keyword {lit}`pragma_table_info` without ASCII case, the lowercase name starts with
-{lit}`pragma_`, which is the test of {name}`resolveReference` for a table-valued pragma. Proof sketch: the lowercase
-name is the keyword ({name}`equalsKeyword`), which starts with {lit}`pragma_` by computation. -/
-theorem Identifier.pragma_prefix_of_isKeyword (name : Identifier)
-    (isFunction : name.isKeyword (bytes! "pragma_table_info") = true) :
-    (bytes! "pragma_").isPrefixOf name.folded = true := by
-  have folded : name.folded = bytes! "pragma_table_info" := by
-    simpa [Identifier.isKeyword, equalsKeyword, Identifier.folded] using isFunction
-  rw [folded]
-  decide
+namespace Belay.Sqlite.Model
 
 /-- The scope of the source {lit}`pragma_table_info('t')` with the rows of the table: the eight cells of
 {name}`pragmaSource`, the six columns of the pragma and the two hidden cells, under the alias of the reference or

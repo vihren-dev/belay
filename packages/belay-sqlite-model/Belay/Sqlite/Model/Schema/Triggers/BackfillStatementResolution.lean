@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Catalog.CatalogLaws
 import Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
 import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
-import Belay.Sqlite.Model.Queries.Preparation.BackfillUpdateResolution
+import Belay.Sqlite.Model.Resolution.Write.AssignmentBoundsLaws
 import Belay.Sqlite.Model.Schema.Columns.BackfillUpdateResolution
 import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SimpleStatementResolution

@@ -1,8 +1,17 @@
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Catalog.ColumnAppendLaws
-import Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
+module
+
+import Belay.Sqlite.Model.Forms.ColumnReadLaws
+import all Belay.Sqlite.Model.Resolution.Scope.Scope
+import all Belay.Sqlite.Model.Resolution.Scope.SyntaxScope
+import all Belay.Sqlite.Model.Resolution.Write.Assignments
+public import Belay.Sqlite.Model.Resolution.Scope.SyntaxScope
+public import Belay.Sqlite.Model.Resolution.Write.Assignments
+
+public section
 
 set_option doc.verso true
+
+/-! Assignments that read a row preserve the bounds on its column positions. -/
 
 namespace Belay.Sqlite.Model
 
@@ -35,6 +44,6 @@ theorem assignedExpression_readsBelow {scope : Scope} {position : Nat} {expressi
   unfold assignedExpression
   split
   · exact below
-  · simp [Resolved.Expr.readsBelow, Resolved.Expr.any, Resolved.Expr.isColumnFrom]
+  · exact Resolved.Expr.readsBelow_literal _ _
 
 end Belay.Sqlite.Model

@@ -190,3 +190,11 @@ Created 2026-12-17. IN PROGRESS.
   The statements using those proofs still have their execution
   claims in Schema.Dispatch. Checks cover compiler imports, Lake
   shake, ownership, package roots and query examples.
+- 2026-12-17. Moved table-valued pragma resolution and assignment
+  bounds to Resolution. The comparison of a BINARY value with text
+  belongs to Expressions, and the identifier prefix law to Values.
+  Characterizing laws for literal reads, column lookup, default
+  affinity and identifier folding keep the computations private.
+  The two table-info proofs use the allowed simp command module.
+  Checks cover Lake shake, compiler imports, ownership, the package
+  graph, examples and pragma resolution.

@@ -34,4 +34,9 @@ theorem Expr.readsBelow_mono {width other : Nat} (le : width ≤ other) {express
   simp only [Expr.readsBelow, Bool.not_eq_true'] at below ⊢
   exact Expr.any_isColumnFrom_mono le expression below
 
+/-- Literal values never read a column, at any width.
+Proof sketch: traversal tests only the literal itself. -/
+theorem Resolved.Expr.readsBelow_literal (width : Nat) (value : Value) :
+    (Resolved.Expr.literal value).readsBelow width = true := by rfl
+
 end Belay.Sqlite.Model
