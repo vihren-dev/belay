@@ -172,3 +172,8 @@ Created 2026-12-17. IN PROGRESS.
   module at compile time. Checks cover compiler imports,
   the concept graph, ownership, example imports, restriction registries,
   package roots and Lake shake.
+- 2026-12-17. Read-only classification and result column names now
+  live in Resolution.Scope. They need no script execution definitions.
+  The surface imports the public model for both. Checks cover the
+  query and table-output guide examples, the import graph, Lake shake,
+  model roots, ownership and example boundaries.

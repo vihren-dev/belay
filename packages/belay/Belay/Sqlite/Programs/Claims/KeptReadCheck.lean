@@ -1,5 +1,5 @@
 import Belay.Sqlite.Programs.Claims.KeptRead
-import Belay.Sqlite.Model.Queries.Preparation.OutputTable
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-17T22:24:19+00:00",
+  "finding": "20261217T222327Z-67576ee5#4",
+  "kind": "resolution",
+  "outcome": "deferred",
+  "reason": "Complete the Expr.isColumnFrom_step statement for every constructor in the same pre-PR documentation check, after the remaining edits to ExprAnyLaws."
+}

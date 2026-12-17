@@ -65,6 +65,7 @@ public import Belay.Sqlite.Model.Resolution.Scope.NameTraceSettled
 public import Belay.Sqlite.Model.Resolution.Scope.NameTraceTypes
 public import Belay.Sqlite.Model.Resolution.Scope.OperandRecords
 public import Belay.Sqlite.Model.Resolution.Scope.PrepareErrors
+public import Belay.Sqlite.Model.Resolution.Scope.ReadOnly
 public import Belay.Sqlite.Model.Resolution.Scope.ResolveAll
 public import Belay.Sqlite.Model.Resolution.Scope.ResolveState
 public import Belay.Sqlite.Model.Resolution.Scope.Resolved
@@ -72,6 +73,7 @@ public import Belay.Sqlite.Model.Resolution.Scope.RestrictionIds
 public import Belay.Sqlite.Model.Resolution.Scope.RestrictionRegistry
 public import Belay.Sqlite.Model.Resolution.Scope.RestrictionText
 public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
+public import Belay.Sqlite.Model.Resolution.Scope.ResultNames
 public import Belay.Sqlite.Model.Resolution.Scope.Scope
 public import Belay.Sqlite.Model.Resolution.Scope.ScopeBindings
 public import Belay.Sqlite.Model.Resolution.Scope.ScopeNames
