@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.NestedValidityLaws
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws

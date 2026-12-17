@@ -1,8 +1,35 @@
+module
+
+import Belay.Sqlite.Model.Forms.ExprAnyLaws
 import Belay.Sqlite.Model.Forms.TraversalLaws
-import Belay.Sqlite.Model.Query.Eval.NestedRun
-import Belay.Sqlite.Model.Query.Eval.NestedQuery
+import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.CompoundRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Eval.NestedRun
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+
+public section
 
 set_option doc.verso true
+
+/-! The runs of nested queries when expression reads are absent or yield a ranking. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -15,7 +42,7 @@ theorem Expr.readsSoftened_of_plain (ctx : EvalContext) (row : List Value) {e : 
   intro hit
   apply Bool.noConfusion (plain.symm.trans (Expr.any_mono _ Expr.namesSubquery ?_ e hit))
   intro n
-  cases n <;> simp [Expr.namesSubquery]
+  cases n <;> simp [Expr.namesSubquery_step]
 
 /-- For every query that satisfies {name}`Query.withoutExpressionSubqueries` and has
 no deciding operand with a subquery, every context
@@ -32,11 +59,11 @@ theorem Query.blockReadsSoftened_of_plain {q : Query} (plain : q.withoutExpressi
   · intro row _ hit
     cases he : q.filter with
     | none => simp [he] at hit
-    | some e => simp [he, clean (e := e) (by simp [expressions, he]) row] at hit
+    | some e => simp [he, clean (e := e) (by simp [expressions_eq, he]) row] at hit
   · intro row _ hit
     obtain ⟨e, he, bad⟩ := List.any_eq_true.mp hit
     rcases List.mem_append.mp he with kept | operand
-    · exact Bool.noConfusion ((clean (by simp [expressions, kept]) row).symm.trans bad)
+    · exact Bool.noConfusion ((clean (by simp [expressions_eq, kept]) row).symm.trans bad)
     · have cleanDeciding : q.decidingOperands.any (·.any Expr.namesSubquery) = false := deciding
       have h := Bool.eq_false_iff.mpr (List.any_eq_false.mp cleanDeciding e operand)
       exact Bool.noConfusion ((Expr.readsSoftened_of_plain ctx row h).symm.trans bad)
@@ -58,7 +85,7 @@ theorem Query.runBlockOccurrences_of_plain {q : Query} (plain : q.withoutExpress
     apply List.any_eq_false.mpr
     intro j hj hit
     obtain ⟨e, he, reader⟩ := List.any_eq_true.mp (Bool.and_eq_true_iff.mp hit).2
-    exact plain e (by simp [expressions]; grind) reader
+    exact plain e (by simp [expressions_eq]; grind) reader
   simp [runBlockOccurrences, q.blockReadsSoftened_of_plain plain deciding, sources]
 
 /-- For every context, query, compound, enclosing row, operand list, block certificate

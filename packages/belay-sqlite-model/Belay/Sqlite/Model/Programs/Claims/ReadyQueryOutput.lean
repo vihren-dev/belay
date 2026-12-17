@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Programs.Claims.QueryOutputOn

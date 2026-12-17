@@ -1,3 +1,7 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+import Belay.Sqlite.Model.Query.Steps.NestedRootLaws
+import Belay.Sqlite.Model.Query.Steps.NestedValidityLaws
 import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws

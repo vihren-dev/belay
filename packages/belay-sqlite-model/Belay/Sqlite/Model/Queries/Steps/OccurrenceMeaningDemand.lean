@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
 import Belay.Sqlite.Model.Query.Steps.CompoundFoldLaws
 import Belay.Sqlite.Model.Query.Steps.DerivedSourceLaws
 import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws

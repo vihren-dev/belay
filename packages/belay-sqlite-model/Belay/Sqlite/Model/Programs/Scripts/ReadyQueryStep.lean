@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 import Belay.Sqlite.Model.Programs.Claims.ReadyQueryOutput
 import Belay.Sqlite.Model.Programs.Scripts.PermittedMeaning
 import Belay.Sqlite.Model.Programs.Scripts.QueryOutputFacts

@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionGuardLaws
+import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionStructureTotal
 import Belay.Sqlite.Model.Queries.Steps.ExpressionLeafReadiness
 import Belay.Sqlite.Model.Queries.Steps.ExpressionReadSound

@@ -103,3 +103,10 @@ Created 2026-12-17. IN PROGRESS.
   (review 20261218T001854Z-aa465957). Checks cover Lake
   shake, compiler imports, ownership, finder isolation, package roots,
   examples and mutant anchors.
+- 2026-12-17. Query.Steps relates nested runs to the rankings of
+  subqueries. The block and compound proofs give soundness and
+  completeness for the nested choices. Bags characterizes arrangements
+  with arrange_iff. Forms describes the nodes that name subqueries.
+  Resolution gives the order of the expressions of a query. Checks
+  cover compiler imports, package and example imports, ownership,
+  finder isolation, Lake shake and the affected mutant anchors.

@@ -1,6 +1,8 @@
+import Belay.Sqlite.Model.Query.Steps.NestedForestLaws
+import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionGuardLaws
+import Belay.Sqlite.Model.Query.Steps.ExpressionGuardLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedCompoundReadiness
 import Belay.Sqlite.Model.Query.Calm.ExpressionReadiness
 
