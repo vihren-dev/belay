@@ -8,7 +8,7 @@ on this page.
 ## The profile in Lean
 
 A profile is a value of `Belay.Sqlite.Model.Profile`
-(`packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Resolved/Profile.lean`).
+(`packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Core/Profile.lean`).
 It has these fields:
 
 | Field | Meaning | Default |
