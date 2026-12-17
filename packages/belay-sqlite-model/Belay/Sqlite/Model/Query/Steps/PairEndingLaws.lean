@@ -1,7 +1,31 @@
-import Belay.Sqlite.Model.Query.Steps.OperandRankingLaws
-import Belay.Sqlite.Model.Queries.Steps.NestedCompoundReadiness
+module
+
+import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import all Belay.Sqlite.Model.Query.Calm.OperandReadiness
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.CompoundRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Steps.NestedBlockReadinessLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedCompoundReadinessLaws
+import all Belay.Sqlite.Model.Query.Steps.OperandRankingLaws
+public import Belay.Sqlite.Model.Query.Calm.OperandReadiness
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.CompoundRun
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Steps.NestedBlockReadinessLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Relate the ending of a two-operand compound query to its operand runs. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags
@@ -18,7 +42,7 @@ theorem twoEnd_equal (ctx : EvalContext) (q : Query) (op : CompoundOperator)
         (ctx.subqueries 1 outer).ending := by
   by_cases union : op = .union
   · subst op
-    simp only [CompoundOperator.twoEnd, Compound.ending, Compound.terms,
+    simp only [CompoundOperator.twoEnd, Compound.ending, Compound.terms_eq,
       List.reverse_cons, List.reverse_nil, List.nil_append, chainEnd, stepEnd,
       fillSteps, List.foldl_nil, List.map_cons, List.map_nil, List.all_cons, List.all_nil,
       Bool.and_true, beq_self_eq_true, Nat.reduceBEq, ↓reduceIte]
@@ -26,7 +50,7 @@ theorem twoEnd_equal (ctx : EvalContext) (q : Query) (op : CompoundOperator)
   have lengths := size union
   have empty : (ctx.subqueries 0 outer).rows.isEmpty = left.isEmpty := by
     cases h : (ctx.subqueries 0 outer).rows <;> cases left <;> simp_all
-  cases op <;> simp only [CompoundOperator.twoEnd, Compound.ending, Compound.terms,
+  cases op <;> simp only [CompoundOperator.twoEnd, Compound.ending, Compound.terms_eq,
     List.reverse_cons, List.reverse_nil, List.nil_append, chainEnd, stepEnd,
     fillSteps, List.foldl_nil, List.map_cons, List.map_nil, List.all_cons, List.all_nil,
     Bool.and_true, beq_self_eq_true, Nat.reduceBEq, ↓reduceIte, empty]

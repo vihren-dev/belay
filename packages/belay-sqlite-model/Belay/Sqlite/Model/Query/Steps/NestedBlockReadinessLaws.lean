@@ -1,30 +1,46 @@
-import Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
-import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
-import Belay.Sqlite.Model.Query.Calm.ReadinessPermutationLaws
-import Belay.Sqlite.Model.Query.Steps.JoinBagsLaws
-import Belay.Sqlite.Model.Query.Calm.NestedReadiness
-import Belay.Sqlite.Model.Query.Steps.NestedRootLaws
-import Belay.Sqlite.Model.Query.Steps.NestedDemandLaws
-import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
-import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
-import Belay.Sqlite.Model.Query.Calm.SumFreeOverflowLaws
+module
+
+import Belay.Sqlite.Model.Expressions.ExprFaultLaws
+import all Belay.Sqlite.Model.Query.Calm.NestedReadiness
+import all Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
+import all Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
+import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
+import all Belay.Sqlite.Model.Query.Calm.ReadinessPermutationLaws
+import all Belay.Sqlite.Model.Query.Calm.SumFreeOverflowLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+import all Belay.Sqlite.Model.Query.Steps.JoinBagsLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedDemandLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedRootLaws
+public import Belay.Sqlite.Model.Query.Calm.NestedReadiness
+public import Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
+public import Belay.Sqlite.Model.Query.Calm.QueryReadiness
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.NestedRun
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+
+public section
 
 set_option doc.verso true
 
-namespace Belay.Sqlite.Model.Resolved
+/-! A definite block ending determines the corresponding run on every valid choice. -/
 
-/-- On each row an expression with neither a fallible call nor a subquery has no fault.
-Replace the unused subquery reader by a quiet reader and apply the plain-expression law. -/
-theorem Expr.fault_without_subqueries (ctx : EvalContext) (row : List Value) (e : Expr)
-    (plain : e.any Expr.isFallibleCall = false) (clean : e.any Expr.namesSubquery = false) :
-    (e.evaluate ctx row).2 = .none := by
-  let other := { ctx with subqueries := (EvalContext.plain ctx.clock).subqueries }
-  have eq := Expr.evaluate_congr ctx other row row Expr.namesSubquery
-    (fun node ok => by cases node <;> simp_all [Expr.namesSubquery, Expr.ReadsAgree, other])
-    e clean
-  rw [eq.1]
-  exact e.fault_of_plain_at other row (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) plain
+namespace Belay.Sqlite.Model.Resolved
 
 /-- For every bound simple block with no sum, suppose all expressions are plain and
 faultless on the test rows. A faultless source and valid group arrangements give a successful
@@ -40,7 +56,7 @@ theorem Query.blockEnding_of_faultless (ctx : EvalContext) (q bound : Query) (sr
     (bound.overflowOutcome_of_sumFree (context := ctx) sum src.rows) valid
   simp [run, simple, binds, QueryRun.blockEnding, overflow, quiet,
     bound.mustFail_of_faultless ctx src.rows fault,
-    bound.mayFail_of_faultless ctx src.rows plain fault, Fault.join]
+    bound.mayFail_of_faultless ctx src.rows plain fault, Fault.none_join]
 
 /-- On any faultless source, a bound noncompound block that passes the safety test ends
 successfully for every certificate with valid aggregate arrangements. The expression test

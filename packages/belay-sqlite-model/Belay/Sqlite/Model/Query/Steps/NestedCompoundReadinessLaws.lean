@@ -1,7 +1,29 @@
-import Belay.Sqlite.Model.Queries.Steps.NestedBlockReadiness
-import Belay.Sqlite.Model.Query.Eval.SelectCompoundRulesLaws
+module
+
+import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import all Belay.Sqlite.Model.Query.Calm.NestedReadiness
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.CompoundRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.SelectCompoundRulesLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedBlockReadinessLaws
+public import Belay.Sqlite.Model.Query.Calm.NestedReadiness
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Steps.NestedBlockReadinessLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Readiness of compound queries under the structural certificate checks. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -50,7 +72,7 @@ theorem Compound.guarantees_done (ctx : EvalContext) (q : Query) (cmp : Compound
     · exact binds
     intro i mem
     have hi : i < children.length := by
-      simp only [Compound.terms, List.mem_cons, List.mem_map] at mem
+      simp only [Compound.terms_eq, List.mem_cons, List.mem_map] at mem
       rcases mem with rfl | ⟨step, inside, rfl⟩
       · simp [count]
       have h := mem_numberTerms_lt (compoundOperators cmp.rest) 1 step inside

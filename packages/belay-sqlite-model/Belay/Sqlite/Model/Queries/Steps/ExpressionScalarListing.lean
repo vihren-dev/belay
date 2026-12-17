@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
 import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionRootSoundLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionTotalReads
+import Belay.Sqlite.Model.Query.Steps.ExpressionTotalReadsLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionSingleLevel
 import Belay.Sqlite.Model.Queries.Steps.ExpressionSeedMeaning
 import Belay.Sqlite.Model.Query.Steps.NestedListingLaws

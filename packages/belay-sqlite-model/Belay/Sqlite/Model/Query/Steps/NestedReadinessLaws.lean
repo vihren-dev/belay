@@ -1,10 +1,54 @@
-import Belay.Sqlite.Model.Query.Steps.OperandRankingLaws
-import Belay.Sqlite.Model.Query.Steps.NestedForestLaws
-import Belay.Sqlite.Model.Query.Steps.NestedRootLaws
-import Belay.Sqlite.Model.Query.Steps.NestedValidityLaws
-import Belay.Sqlite.Model.Queries.Steps.FixedOperandLaws
+module
+
+import all Belay.Sqlite.Model.Query.Calm.DirectReadiness
+import all Belay.Sqlite.Model.Query.Calm.NestedReadiness
+import all Belay.Sqlite.Model.Query.Calm.OperandReadiness
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.CompoundRun
+import all Belay.Sqlite.Model.Query.Eval.FixedOperands
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+import all Belay.Sqlite.Model.Query.Steps.DirectReadinessLaws
+import all Belay.Sqlite.Model.Query.Steps.FixedOperandLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedBlockReadinessLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedCertificate
+import all Belay.Sqlite.Model.Query.Steps.NestedCheck
+import all Belay.Sqlite.Model.Query.Steps.NestedCompoundReadinessLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedForestLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedRootLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedValidityLaws
+import all Belay.Sqlite.Model.Query.Steps.OperandRankingLaws
+import all Belay.Sqlite.Model.Query.Steps.SourceKind
+public import Belay.Sqlite.Model.Query.Calm.NestedReadiness
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.CompoundRows
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Eval.NestedRun
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+public import Belay.Sqlite.Model.Query.Steps.NestedBlockReadinessLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
+public import Belay.Sqlite.Model.Query.Steps.NestedCheck
+public import Belay.Sqlite.Model.Query.Steps.NestedValidityLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Readiness of a linked query tree describes its checked run. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -74,7 +118,7 @@ theorem Occurrences.ending_guarantees (ctx : EvalContext) (db : Database)
                     some .done := by simp_all [List.getElem?_eq_getElem len]
                 change j < (cs.run ctx db initial c.2.1 (some cells)).length at hj
                 simpa only [List.getElem?_eq_getElem hj, Option.join_some] using
-                  children _ j checked (by decide) c.2.1
+                  children _ j checked (by intro h; cases h) c.2.1
             · split at ans <;> cases ans
               contradiction
           change ((if !(((cs.endings ctx db initial (some cells)).all (· == some .done)) &&
@@ -109,7 +153,7 @@ theorem Occurrences.ending_guarantees (ctx : EvalContext) (db : Database)
               · simp only [size, run_length]
               · apply cs.rankFlags_of_knownRanks ctx db initial _ _ test.2.2 c.2.1 _ allValid
                 intro i picked
-                obtain ⟨r, ran, law⟩ := children _ i picked (by decide) c.2.1
+                obtain ⟨r, ran, law⟩ := children _ i picked (by intro h; cases h) c.2.1
                 exact ⟨r, ran, fun valid => (law valid).2 rfl⟩
               · simpa only [run_length] using cs.rowsAt_lt ctx db initial (some cells)
               · exact cs.rowsAt_perm ctx db initial _ c.2.1
@@ -165,7 +209,7 @@ theorem Occurrences.ending_guarantees (ctx : EvalContext) (db : Database)
                   obtain ⟨rows, found, result⟩ := Option.bind_eq_some_iff.mp claimed
                   cases result
                   apply q.singleBag_guarantees ctx db initial child seed c.1.1 from_ simple
-                    read direct (children _ 0 checked (by decide) c.2.1) rows _ known
+                    read direct (children _ 0 checked (by intro h; cases h) c.2.1) rows _ known
                   intro r ran valid rank
                   exact Occurrences.firstRows_perm ctx db initial _ _ c.2.1 found ran valid rank
                 | some answer =>

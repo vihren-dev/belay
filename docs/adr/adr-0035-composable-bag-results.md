@@ -463,7 +463,7 @@ their output rows: the step works on records, and the kept member brings its sor
 ORDER BY step (D4, Records). Slice 2 replaces `Query.distinctCertain` by this test,
 `Query.distinctRecordsCertain`, in the evaluator and in each law that names it.
 `EvalContext.Quiet` (`M/Expressions/ExprFault.lean`) and `EvalContext.QuietAt`
-(`M/Query/Calm/QueryPlainLaws.lean`) lose their two certainty conjuncts together.
+(`M/Expressions/PlainExprLaws.lean`) lose their two certainty conjuncts together.
 "Certain" in a proof is the proposition `ND.Certain`.
 
 **Writes keep their refusals.** These write paths read the flags today: `INSERT … SELECT`

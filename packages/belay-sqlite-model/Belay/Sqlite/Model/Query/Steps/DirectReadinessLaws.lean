@@ -1,8 +1,37 @@
-import Belay.Sqlite.Model.Query.Steps.OperandRankingLaws
-import Belay.Sqlite.Model.Query.Calm.DirectReadiness
-import Belay.Sqlite.Model.Queries.Steps.PairEnding
+module
+
+import all Belay.Sqlite.Model.Query.Calm.DirectReadiness
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.CompoundRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Steps.NestedBlockReadinessLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedCertificate
+import all Belay.Sqlite.Model.Query.Steps.NestedCompoundReadinessLaws
+import all Belay.Sqlite.Model.Query.Steps.OperandRankingLaws
+import all Belay.Sqlite.Model.Query.Steps.PairEndingLaws
+public import Belay.Sqlite.Model.Query.Calm.DirectReadiness
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.CompoundRun
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Eval.NestedRun
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Steps.NestedBlockReadinessLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
+
+public section
 
 set_option doc.verso true
+
+/-! Summarize the operand runs needed to determine a compound ending. -/
 
 namespace Belay.Sqlite.Model.Resolved
 

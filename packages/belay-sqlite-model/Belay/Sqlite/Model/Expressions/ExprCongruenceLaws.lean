@@ -174,4 +174,15 @@ theorem Expr.eval_of_same_reads {a b : EvalContext} {row : List Value}
     cases node <;> simp [Expr.ReadsAgree, clock, params, counts, slots, reads]) e (Expr.any_false e)
   exact ⟨congrArg Prod.fst eq.1, eq.2⟩
 
+/-- Changing only the subquery lookup preserves agreement at every node whose
+lookup stays the same on the given row. Proof sketch: split on the node and
+rewrite the three subquery readers with the supplied equality. -/
+theorem Expr.readsAgree_of_lookup (ctx : EvalContext) (row : List Value)
+    (lookup : Nat → List Value → SubqueryRun) (node : Expr)
+    (same : match node with
+      | .exists i | .subquery i | .inQuery _ i .. => ctx.subqueries i row = lookup i row
+      | _ => True) :
+    Expr.ReadsAgree ctx { ctx with subqueries := lookup } row row node := by
+  cases node <;> simp_all [Expr.ReadsAgree]
+
 end Belay.Sqlite.Model.Resolved
