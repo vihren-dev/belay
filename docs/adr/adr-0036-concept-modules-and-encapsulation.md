@@ -629,6 +629,11 @@ helpers), and `ConformanceRunner.lean`.
      non-exported within the same package while preserving all other fields, `movedToExamples` moving
      from a production package to `modelExamplesPackage` in Slice 2 while preserving its name and all
      fingerprints, and `newlyAdded` for intentionally added declarations).
+   - **Owner decision B (2026-12-17).** Compare compiler-generated universe parameters by
+     binding position and generated macro handlers by stable identity across module moves.
+     Keep the parameter uses, parser identity and handler computations in the comparison.
+     Reject ambiguous identities. Use the same exporter on both revisions when changing
+     normalization. Keep historical manifests with their original revisions.
    - **Fixed-size SHA-256 digest in Nix (`declarationFingerprints` + `declarationPreservation`),
      recorded-base diff on failure:** `declarationFingerprints` is keyed narrowly on `leanToolchain`,
      the exporter script, and the compiled package derivations on `LEAN_PATH` (R20). To keep the Nix
