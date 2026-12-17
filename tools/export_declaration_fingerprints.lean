@@ -58,7 +58,7 @@ def macroNames (env : Environment) (owns : Name → Bool) : MetaM (NameMap Name)
       if let some previous := seen.find? id then
         throwError "Ambiguous macro handler {id} in {previous} and {owner}. Put the macro rules for {key} in one module."
       if env.contains id then
-        throwError "Macro handler {n} in {owner} conflicts with {id}. Rename the conflicting declaration."
+        throwError "Macro handler {n} in {owner} conflicts with {id}. Move the macro rules to a different namespace."
       seen := seen.insert id owner
       names := names.insert n id
   return names
