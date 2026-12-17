@@ -1,6 +1,13 @@
-import Belay.Sqlite.Model.Catalog.Exec
+module
+
+import all Belay.Sqlite.Model.Catalog.CatalogObjects
+public import Belay.Sqlite.Model.Catalog.Database
+
+public section
 
 set_option doc.verso true
+
+/-! The position of a match stays in bounds and survives appends. -/
 
 namespace Belay.Sqlite.Model
 

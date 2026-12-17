@@ -16,4 +16,9 @@ identifier. Proof sketch: the folded byte list equals itself. -/
 @[simp] theorem Identifier.sameName_self (name : Identifier) : name.sameName name = true := by
   simp [Identifier.sameName]
 
+/-- For any two identifiers, {name}`Identifier.sameName` compares their ASCII-folded bytes.
+Proof sketch: this is the defining comparison. -/
+theorem Identifier.sameName_eq (left right : Identifier) :
+    left.sameName right = (left.folded == right.folded) := by rfl
+
 end Belay.Sqlite.Model

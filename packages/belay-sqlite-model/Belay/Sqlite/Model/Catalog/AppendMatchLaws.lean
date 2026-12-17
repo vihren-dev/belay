@@ -1,6 +1,13 @@
-import Belay.Sqlite.Model.Queries.Preparation.ModelLaws
+module
+
+import all Belay.Sqlite.Model.Catalog.CatalogObjects
+public import Belay.Sqlite.Model.Catalog.CatalogObjects
+
+public section
 
 set_option doc.verso true
+
+/-! An appended match is the first match if the original lookup failed. -/
 
 namespace Belay.Sqlite.Model
 

@@ -1,6 +1,13 @@
-import Belay.Sqlite.Model.Catalog.Exec
+module
+
+import all Belay.Sqlite.Model.Catalog.CatalogObjects
+public import Belay.Sqlite.Model.Catalog.CatalogObjects
+
+public section
 
 set_option doc.verso true
+
+/-! Changing items without changing their tests preserves the position of a match. -/
 
 namespace Belay.Sqlite.Model
 

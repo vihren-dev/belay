@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Preparation.CatalogSpec
+import Belay.Sqlite.Model.Catalog.LookupFailureLaws
 import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true

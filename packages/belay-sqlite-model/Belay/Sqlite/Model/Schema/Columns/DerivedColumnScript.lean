@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Columns.AddColumnPlainStep
 import Belay.Sqlite.Model.Schema.Triggers.CreateTriggerStep
-import Belay.Sqlite.Model.Queries.Preparation.ColumnPositionAppend
+import Belay.Sqlite.Model.Catalog.ColumnAppendLaws
 import Belay.Sqlite.Model.Schema.Ddl.ColumnPositionAppend
 
 set_option doc.verso true

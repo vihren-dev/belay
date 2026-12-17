@@ -1,7 +1,15 @@
-import Belay.Sqlite.Model.Queries.Preparation.ColumnSpec
-import Belay.Sqlite.Model.Catalog.Exec
+module
+
+import all Belay.Sqlite.Model.Catalog.Catalog
+import all Belay.Sqlite.Model.Catalog.CatalogObjects
+import all Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
+public import Belay.Sqlite.Model.Catalog.Catalog
+
+public section
 
 set_option doc.verso true
+
+/-! Adding a column preserves view lookup. -/
 
 namespace Belay.Sqlite.Model
 

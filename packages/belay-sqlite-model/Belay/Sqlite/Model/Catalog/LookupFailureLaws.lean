@@ -1,7 +1,13 @@
-import Belay.Sqlite.Model.Queries.Preparation.ColumnSpec
-import Belay.Sqlite.Model.Catalog.Exec
+module
+
+import all Belay.Sqlite.Model.Catalog.CatalogObjects
+public import Belay.Sqlite.Model.Catalog.CatalogObjects
+
+public section
 
 set_option doc.verso true
+
+/-! A lookup fails if and only if every item fails its test. -/
 
 namespace Belay.Sqlite.Model
 

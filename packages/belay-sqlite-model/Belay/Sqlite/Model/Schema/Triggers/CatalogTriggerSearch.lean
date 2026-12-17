@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Columns.ModelProjectionLaws
 import Belay.Sqlite.Model.Schema.Ddl.CatalogValidSet
-import Belay.Sqlite.Model.Queries.Preparation.CatalogTriggerSearch
+import Belay.Sqlite.Model.Catalog.AppendRejectedLaws
 
 set_option doc.verso true
 

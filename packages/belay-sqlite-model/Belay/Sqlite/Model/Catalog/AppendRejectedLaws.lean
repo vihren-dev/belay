@@ -1,6 +1,13 @@
-import Belay.Sqlite.Model.Queries.Preparation.ModelProjectionLaws
+module
+
+import all Belay.Sqlite.Model.Catalog.CatalogObjects
+public import Belay.Sqlite.Model.Catalog.CatalogObjects
+
+public section
 
 set_option doc.verso true
+
+/-! An extra item that fails the test preserves a failed lookup. -/
 
 namespace Belay.Sqlite.Model
 

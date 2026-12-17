@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
 import Belay.Sqlite.Model.Schema.Columns.PreservationLaws
-import Belay.Sqlite.Model.Queries.Preparation.ModelLaws
+import Belay.Sqlite.Model.Catalog.LookupBoundsLaws
 
 set_option doc.verso true
 

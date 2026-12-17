@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Preparation.ColumnSpec
+import Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
 import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
