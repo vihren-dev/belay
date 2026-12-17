@@ -1,6 +1,20 @@
+module
+
 import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Resolution.Exec
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.OperandForms
+import all Belay.Sqlite.Model.Resolution.Select.OperandProjection
+import all Belay.Sqlite.Model.Resolution.Select.QueryAggregates
+public import Belay.Sqlite.Model.Resolution.Scope.SyntaxScope
+public import Belay.Sqlite.Model.Resolution.Scope.Values
+public import Belay.Sqlite.Model.Resolution.Select.Collations
+public import Belay.Sqlite.Model.Resolution.Select.MergedNames
+public import Belay.Sqlite.Model.Resolution.Select.OperandProjection
+public import Belay.Sqlite.Model.Resolution.Select.QueryAggregates
+public import Belay.Sqlite.Model.Resolution.Select.QueryTerms
+
+public section
 
 set_option doc.verso true
 
@@ -15,7 +29,7 @@ namespace Belay.Sqlite.Model
 example {lit}`count(*)`, is the aggregate that counts rows. Proof
 sketch: both sides are equal by definition. -/
 @[traced_arms] theorem resolveAggregateCall_callStar (dqs : Bool) (scope : Scope) (shapes : SubqueryShapes)
-    (name : String) : resolveAggregateCall dqs scope shapes (.callStar name) = .ok .countRows := rfl
+    (name : String) : resolveAggregateCall dqs scope shapes (.callStar name) = .ok .countRows := by rfl
 
 /-- For every grouping term that is an unqualified name which a column of the scope has: the term
 reads that column, with the collation of the term, and an issue is moved to the term. Proof sketch:

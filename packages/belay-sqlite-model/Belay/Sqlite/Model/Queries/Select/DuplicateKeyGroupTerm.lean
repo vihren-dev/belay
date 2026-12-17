@@ -3,7 +3,7 @@ import Belay.Sqlite.Model.Resolution.TracedAttr
 import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Queries.Select.CountStatementResolution
 import Belay.Sqlite.Model.Queries.Select.ScalarSubqueryResolution
-import Belay.Sqlite.Model.Queries.Select.QueryAggregatesArms
+import Belay.Sqlite.Model.Resolution.Select.QueryAggregatesArmsLaws
 
 set_option doc.verso true
 

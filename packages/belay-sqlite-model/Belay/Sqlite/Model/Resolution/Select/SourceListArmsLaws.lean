@@ -1,8 +1,22 @@
+module
+
 import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedIssuesLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Resolution.Exec
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.FunctionSources
+import all Belay.Sqlite.Model.Resolution.Select.OperandProjection
+import all Belay.Sqlite.Model.Resolution.Select.SourceList
+import all Belay.Sqlite.Model.Resolution.Select.Sources
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+public import Belay.Sqlite.Model.Resolution.Select.ExprForms
+public import Belay.Sqlite.Model.Resolution.Select.FunctionSources
+public import Belay.Sqlite.Model.Resolution.Select.OperandProjection
+public import Belay.Sqlite.Model.Resolution.Select.SourceList
+public import Belay.Sqlite.Model.Resolution.Select.Sources
+
+public section
 
 set_option doc.verso true
 
@@ -15,11 +29,11 @@ namespace Belay.Sqlite.Model
 /-- For every scope and join position: a join without a condition resolves to no condition. Proof
 sketch: both sides are equal by definition. -/
 @[traced_arms] theorem resolveJoinCondition_none (dqs : Bool) (scope : Scope) (index : Nat) :
-    resolveJoinCondition dqs scope index .none = .ok none := rfl
+    resolveJoinCondition dqs scope index .none = .ok none := by rfl
 
 /-- A merged condition resolves to itself. -/
 @[traced_arms] theorem resolveJoinCondition_merged (dqs : Bool) (scope : Scope) (index : Nat)
-    (condition : Resolved.Expr) : resolveJoinCondition dqs scope index (.merged condition) = .ok (some condition) := rfl
+    (condition : Resolved.Expr) : resolveJoinCondition dqs scope index (.merged condition) = .ok (some condition) := by rfl
 
 /-- For every written condition: it resolves over the whole scope, and must then read only the sources
 up to its own. Proof sketch: unfold the traced form and push the projection through the monad. -/

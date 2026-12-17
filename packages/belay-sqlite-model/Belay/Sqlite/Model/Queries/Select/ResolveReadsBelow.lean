@@ -1,6 +1,7 @@
 import Belay.Sqlite.Model.Resolution.TracedAttr
 import Belay.Sqlite.Model.Queries.Evaluation.ResolveCallsBelow
-import Belay.Sqlite.Model.Queries.Select.OperandArmsMore
+import Belay.Sqlite.Model.Resolution.Select.OperandArmsLaws
+import Belay.Sqlite.Model.Resolution.Select.OperandArmsMoreLaws
 
 set_option doc.verso true
 

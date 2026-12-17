@@ -1,8 +1,25 @@
+module
+
+import Belay.Sqlite.Model.Resolution.Scope.TracedIssuesLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Queries.Select.OperandArms
+import Lean.Meta.Tactic.Simp.RegisterCommand -- shake: keep (compile-time simp dependencies)
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.OperandForms
+import all Belay.Sqlite.Model.Resolution.Select.OperandProjection
+import all Belay.Sqlite.Model.Resolution.Select.OperandTraced
+public import Belay.Sqlite.Model.Resolution.Scope.Values
+public import Belay.Sqlite.Model.Resolution.Select.Collations
+public import Belay.Sqlite.Model.Resolution.Select.ExprForms
+public import Belay.Sqlite.Model.Resolution.Select.FunctionCalls
+public import Belay.Sqlite.Model.Resolution.Select.OperandProjection
+public import Belay.Sqlite.Model.Resolution.Select.SyntaxEquality
+
+public section
 
 set_option doc.verso true
+
+/-! Equations for resolving function calls, literals, parameters and subqueries without their traces. -/
 
 namespace Belay.Sqlite.Model
 
@@ -39,19 +56,19 @@ the issue of a star call. Proof sketch: unfold the definitions, push the project
 
 /-- For every constant: the null literal has the value null and no affinity. Proof sketch: both sides are equal by definition. -/
 @[traced_arms] theorem resolveOperand_arm_null :
-    resolveOperand dqs scope shapes misuse .null = .ok (.literal .null, none) := rfl
+    resolveOperand dqs scope shapes misuse .null = .ok (.literal .null, none) := by rfl
 
 /-- For every text literal: its bytes as a text value. Proof sketch: both sides are equal by definition. -/
 @[traced_arms] theorem resolveOperand_arm_string (bytes : List UInt8) :
-    resolveOperand dqs scope shapes misuse (.string bytes) = .ok (.literal (.text bytes), none) := rfl
+    resolveOperand dqs scope shapes misuse (.string bytes) = .ok (.literal (.text bytes), none) := by rfl
 
 /-- For every blob literal: its bytes as a blob value. Proof sketch: both sides are equal by definition. -/
 @[traced_arms] theorem resolveOperand_arm_blob (bytes : List UInt8) :
-    resolveOperand dqs scope shapes misuse (.blob bytes) = .ok (.literal (.blob bytes), none) := rfl
+    resolveOperand dqs scope shapes misuse (.blob bytes) = .ok (.literal (.blob bytes), none) := by rfl
 
 /-- For every parameter: the parameter of its number. Proof sketch: both sides are equal by definition. -/
 @[traced_arms] theorem resolveOperand_arm_parameter (number : Nat) :
-    resolveOperand dqs scope shapes misuse (.parameter number) = .ok (.parameter number, none) := rfl
+    resolveOperand dqs scope shapes misuse (.parameter number) = .ok (.parameter number, none) := by rfl
 
 /-- For every {lit}`EXISTS`: it names a subquery that resolution resolved before, else it is a model
 restriction. Proof sketch: unfold the definitions, push the projection through the monad with {lit}`traced_drop`, and split on the cases of the arm. -/
@@ -65,7 +82,7 @@ restriction. Proof sketch: unfold the definitions, push the projection through t
 /-- For every scalar subquery: it has the affinity of its result column. Proof sketch: both sides are equal by definition. -/
 @[traced_arms] theorem resolveOperand_arm_subquery (index : Nat) :
     resolveOperand dqs scope shapes misuse (.subquery index) =
-    (shapes.column index).map fun shape => (.subquery index, shape.affinity) := rfl
+    (shapes.column index).map fun shape => (.subquery index, shape.affinity) := by rfl
 
 /-- For every {lit}`IN` over a list: the operand and the list resolve, and the comparison uses the
 affinity and the collation of the operand, except that a list of one constant value with an explicit
@@ -117,7 +134,7 @@ collation is {lit}`x = +c`. Proof sketch: unfold the definitions, push the proje
 
 /-- For every {lit}`RAISE`: it is an error outside a trigger's statements. Proof sketch: both sides are equal by definition. -/
 @[traced_arms] theorem resolveOperand_arm_raise (kind : Syntax.RaiseKind) (message : Option Syntax.Expr) :
-    resolveOperand dqs scope shapes misuse (.raise kind message) = .error (.prepare .raiseOutsideTrigger) := rfl
+    resolveOperand dqs scope shapes misuse (.raise kind message) = .error (.prepare .raiseOutsideTrigger) := by rfl
 
 /-- For every {lit}`IN` over a query: the operand resolves, and the comparison uses the affinity of
 {name}`comparisonAffinity` and the collation of {name}`inCollation`. Proof sketch: unfold the definitions and push the projection through the monad with {lit}`traced_drop`. -/
@@ -130,7 +147,7 @@ collation is {lit}`x = +c`. Proof sketch: unfold the definitions, push the proje
 
 /-- For no arguments: nothing resolves. Proof sketch: both sides are equal by definition. -/
 @[traced_arms] theorem resolveArguments_arm_nil (index : Nat) :
-    resolveArguments dqs scope shapes misuse index [] = .ok .nil := rfl
+    resolveArguments dqs scope shapes misuse index [] = .ok .nil := by rfl
 
 /-- For an argument and the rest: each resolves in written order, the issue of argument {lit}`k` at
 {lit}`[1, k]`. Proof sketch: unfold the definitions and push the projection through the monad with {lit}`traced_drop`. -/
@@ -143,7 +160,7 @@ collation is {lit}`x = +c`. Proof sketch: unfold the definitions, push the proje
 
 /-- For no operands: nothing resolves. Proof sketch: both sides are equal by definition. -/
 @[traced_arms] theorem resolveCase_arm_nil (needsBase : Bool) (base : Option (Syntax.Expr × Operand)) (index : Nat) :
-    resolveCase dqs scope shapes misuse needsBase base index [] = .ok .nil := rfl
+    resolveCase dqs scope shapes misuse needsBase base index [] = .ok .nil := by rfl
 
 /-- For an operand and the rest of a {lit}`CASE`: the base comes first when it is needed, a
 {lit}`WHEN` value is compared with the base as {lit}`=` compares them, and every other operand is

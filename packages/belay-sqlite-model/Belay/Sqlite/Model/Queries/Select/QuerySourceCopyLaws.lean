@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Resolution.TracedAttr
 import Belay.Sqlite.Model.Catalog.CatalogLaws
 import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Queries.Preparation.RowSpec
-import Belay.Sqlite.Model.Queries.Select.SourceListFromArms
+import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
 
 set_option doc.verso true
 
