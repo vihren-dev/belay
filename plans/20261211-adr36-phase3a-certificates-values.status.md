@@ -5,7 +5,7 @@ State: DONE.
 Task file: [20261211-adr36-phase3a-certificates-values.task.md](20261211-adr36-phase3a-certificates-values.task.md).
 Governing ADR: [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md) (D2, D3.3, D4, D5, D6.1, D6.2, Phase 3a PR #2).
 Base branch: `adr-0036-phase3a-bags` (`0856ef30`, PR #554, stacked on PR #553 `90041f96`).
-Starting Nix `declarationFingerprints` digest (`0856ef30`): `78de75977023702ca501903393b803c03c4da025a8c8cb2174024af654d936bc` (`14,749` declarations).
+Original exporter (superseded by decision 16). Starting Nix `declarationFingerprints` digest (`0856ef30`): `78de75977023702ca501903393b803c03c4da025a8c8cb2174024af654d936bc` (`14,749` declarations).
 
 ## Relevant files
 
@@ -161,7 +161,8 @@ The selected identifier and row-write mutant measurements passed. The two compar
 Claude reviewed 917c1236 without findings. The Nix outputs below supersede
 the earlier inventory and documentation outputs after the docstring edits.
 The original model at f3536ddc and the reviewed relocation have byte-identical
-fingerprints.jsonl files. Use the digest recorded above for PR 3.
+fingerprints.jsonl files. Use the decision 16 digest for PR 3,
+`05feb829e0e623eba0b4a8d8493952aa3203d527c9930a186fac249c306116a0`.
 
 | Check | Nix store output |
 | --- | --- |
