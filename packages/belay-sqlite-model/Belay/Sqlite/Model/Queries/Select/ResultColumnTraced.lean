@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Resolved.StatementCatalog
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Queries.Select.SourceList
 import Belay.Sqlite.Model.Queries.Select.QueryAggregates
 

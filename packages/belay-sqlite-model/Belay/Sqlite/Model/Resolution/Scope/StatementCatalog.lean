@@ -1,5 +1,9 @@
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Catalog.Exec
+module
+
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+
+public section
 
 set_option doc.verso true
 

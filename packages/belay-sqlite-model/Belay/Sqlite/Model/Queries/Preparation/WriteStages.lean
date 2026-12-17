@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Resolved.Context
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Queries.Preparation.SourceRecords
 import Belay.Sqlite.Model.Queries.Preparation.TracedList
 

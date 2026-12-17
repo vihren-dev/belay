@@ -10,7 +10,7 @@ from conformance.resolve_mutants import SQLITE
 
 SCOPE = SQLITE + "Resolution/Scope/Scope.lean"
 """The names in scope, with the merged columns."""
-SCOPE_NAMES = SQLITE + "Queries/Preparation/ScopeNames.lean"
+SCOPE_NAMES = SQLITE + "Resolution/Scope/ScopeNames.lean"
 """The resolution of names over the scope."""
 MERGED_LEFT = SQLITE + "Queries/Preparation/MergedLeft.lean"
 """The left side of the generated condition."""

@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Frontend.Codecs.Resolution
 import Belay.Sqlite.Model.Queries.Preparation.RestrictionText
-import Belay.Sqlite.Model.Queries.Preparation.SchemaScript
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

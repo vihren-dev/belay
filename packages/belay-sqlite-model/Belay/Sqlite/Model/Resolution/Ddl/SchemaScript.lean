@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+
+public section
 
 set_option doc.verso true
+
+/-! Schema preparation records which statement prevented the script from running. -/
 
 namespace Belay.Sqlite.Model
 

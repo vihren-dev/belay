@@ -1,6 +1,13 @@
-import Belay.Sqlite.Model.Shared.Resolved.Values
+module
+
+public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+public import Belay.Sqlite.Model.Resolution.Scope.ValueIssue
+
+public section
 
 set_option doc.verso true
+
+/-! Statement preparation uses the current mode to check defaults and constraints. -/
 
 namespace Belay.Sqlite.Model
 

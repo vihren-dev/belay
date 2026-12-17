@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Resolved.QueryNumeric
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Queries.Select.OperandProjection
 
 set_option doc.verso true

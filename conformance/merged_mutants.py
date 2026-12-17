@@ -8,7 +8,7 @@ mutant is one text change in a copy of the model, which
 
 from conformance.resolve_mutants import SQLITE
 
-SCOPE = SQLITE + "Queries/Preparation/ScopeNames.lean"
+SCOPE = SQLITE + "Resolution/Scope/ScopeNames.lean"
 """The resolution of unqualified names over the sources."""
 MERGED_NAMES = SQLITE + "Queries/Preparation/MergedNames.lean"
 """The operands of merged names and the expansion of `*`."""

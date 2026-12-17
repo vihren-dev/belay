@@ -1,4 +1,3 @@
-import Belay.Sqlite.Model.Queries.Preparation.SchemaScript
 import Belay.Sqlite.Model.Queries.Preparation.Messages
 import Belay.Sqlite.Model
 

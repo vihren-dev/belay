@@ -1,6 +1,6 @@
 import Queries.Preparation.CounterReadExamples
 import Queries.Preparation.ForeignKeyExamples
-import Belay.Sqlite.Model.Shared.Resolved.Context
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Ddl.RewriteBody
-import Belay.Sqlite.Model.Queries.Preparation.RenameEdits
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 
