@@ -1,6 +1,15 @@
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Values.Exec
-import Belay.Sqlite.Model.Queries.Preparation.ViewErrors
+module
+
+import Belay.Sqlite.Model.Resolution.Scope.CommonTableMessages
+import Belay.Sqlite.Model.Resolution.Scope.ViewMessages
+import all Init.Data.Repr -- shake: keep (Verso evaluates Nat.repr in ordinal examples)
+public import Belay.Sqlite.Model.Resolution.Scope.CommonTableErrors
+public import Belay.Sqlite.Model.Resolution.Scope.PrepareErrors
+public import Belay.Sqlite.Model.Resolution.Scope.StatementPrepareError
+public import Belay.Sqlite.Model.Resolution.Scope.ViewErrors
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

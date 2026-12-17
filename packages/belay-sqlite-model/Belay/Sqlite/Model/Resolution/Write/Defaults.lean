@@ -1,7 +1,16 @@
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Values.Exec
+module
+
+import Belay.Sqlite.Model.Resolution.Select.QueryNumeric
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
+public import Belay.Sqlite.Model.Resolution.Scope.ValueIssue
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! Literal defaults can be checked during preparation before any row is written. -/
 
 namespace Belay.Sqlite.Model
 

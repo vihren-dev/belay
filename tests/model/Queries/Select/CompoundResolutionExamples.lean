@@ -37,6 +37,9 @@ def compoundSubquery (operators : List CompoundOperator) (orderBy : List OrderTe
 /-- A result column with an alias. -/
 def named (value : Expr) (alias : String) : ResultColumn := .expression value (some (Identifier.ofString alias)) alias
 
+/-! A negative ORDER BY term keeps its sign when resolution reads a result column number.
+{assert}`columnNumber (.negate (.numeric "1")) = some (-1)`. -/
+
 /-- An ascending {lit}`ORDER BY` term. -/
 def ascending (value : Expr) : OrderTerm := { expression := value, descending := false }
 

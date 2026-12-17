@@ -1,4 +1,13 @@
-import Belay.Sqlite.Model.Queries.Preparation.Messages
+module
+
+import Belay.Sqlite.Model.Resolution.Scope.CommonTableMessages
+import Belay.Sqlite.Model.Resolution.Scope.ViewMessages
+public import Belay.Sqlite.Model.Resolution.Scope.CommonTableErrors
+public import Belay.Sqlite.Model.Resolution.Scope.PrepareErrors
+public import Belay.Sqlite.Model.Resolution.Scope.StatementPrepareError
+public import Belay.Sqlite.Model.Resolution.Scope.ViewErrors
+
+public section
 
 set_option doc.verso true
 

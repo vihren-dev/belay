@@ -1,7 +1,12 @@
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Queries.Preparation.PragmaRows
+module
+
+public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+
+public section
 
 set_option doc.verso true
+
+/-! The resolver represents PRAGMA results as queries with fixed column names. -/
 
 namespace Belay.Sqlite.Model
 

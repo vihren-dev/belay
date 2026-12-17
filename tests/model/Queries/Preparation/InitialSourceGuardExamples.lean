@@ -1,5 +1,5 @@
 import Queries.Preparation.InitialSourceExamples
-import Belay.Sqlite.Model.Queries.Preparation.ViewDefinitions
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

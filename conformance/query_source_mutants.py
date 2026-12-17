@@ -3,7 +3,7 @@
 from conformance.resolve_mutants import SQLITE
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
-    "cte_outer_scope_ignored": (SQLITE + "Queries/Select/CommonTableScope.lean",
+    "cte_outer_scope_ignored": (SQLITE + "Resolution/Select/CommonTableScope.lean",
         "        | some query => findCommonTable queries name fuel query.parent\n",
         "        | some query => none\n"),
     "cte_recursion_not_registered": (SQLITE + "Queries/Preparation/CommonTableExpansion.lean",

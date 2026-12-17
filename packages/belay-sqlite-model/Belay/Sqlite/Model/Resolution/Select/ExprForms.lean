@@ -1,5 +1,13 @@
-import Belay.Sqlite.Model.Queries.Evaluation.Calls
-import Belay.Sqlite.Model.Queries.Select.FunctionCatalog
+module
+
+import Belay.Sqlite.Model.Resolution.Scope.Values
+import Belay.Sqlite.Model.Resolution.Select.FunctionCatalog
+public import Belay.Sqlite.Model.Resolution.Scope.PrepareErrors
+public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
+public import Belay.Sqlite.Model.Resolution.Scope.ValueIssue
+public import Belay.Sqlite.Model.Resolution.Select.QueryAffinity
+
+public section
 
 set_option doc.verso true
 

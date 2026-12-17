@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Preparation.TwoStateStatementLaws
-import Belay.Sqlite.Model.Queries.Preparation.SyntaxSchema
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Queries.Select.SelectResolution
 
 set_option doc.verso true

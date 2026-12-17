@@ -1,7 +1,13 @@
-import Belay.Sqlite.Model.Catalog.Exec
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+import Belay.Sqlite.Model.Resolution.Ddl.ForeignKeyAction
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! These columns and rows describe catalog objects for SQLite PRAGMA queries. -/
 
 namespace Belay.Sqlite.Model
 

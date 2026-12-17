@@ -1,10 +1,8 @@
 import Belay.Sqlite.Model.Resolution
 import Belay.Sqlite.Model.Schema.Dispatch.NamesSpecScript
-import Belay.Sqlite.Model.Queries.Preparation.RestrictionRegistry
 import Belay.Sqlite.Model.Schema.Writes.RowSpec
 import Belay.Sqlite.Model.Schema.Ddl.PrepareSpec
 import Belay.Sqlite.Model.Schema.Ddl.DefinitionSpec
-import Belay.Sqlite.Model.Queries.Preparation.ErrorNames
 import Belay.Sqlite.Model.Schema.Dispatch.SchemaScript
 import Belay.Sqlite.Model.Expressions
 import Belay.Sqlite.Model.Catalog
@@ -182,7 +180,6 @@ import Belay.Sqlite.Model.Queries.Evaluation.ExprFormChecks
 import Belay.Sqlite.Model.Schema.Dispatch.SelectTableParts
 import Belay.Sqlite.Model.Schema.Columns.CopyInsertRows
 import Belay.Sqlite.Model.Tooling.Counterexamples.CopyInsertRows
-import Belay.Sqlite.Model.Queries.Preparation.RestrictionText
 
 import Belay.Sqlite.Model.Schema.Columns.SchemaFailureLaws
 import Belay.Sqlite.Model.Schema.Rows.PragmaStepLaws

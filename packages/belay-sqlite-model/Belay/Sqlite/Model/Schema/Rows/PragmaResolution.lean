@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Triggers.ResolveState
 import Belay.Sqlite.Model.Schema.Rows.PragmaRows
-import Belay.Sqlite.Model.Queries.Preparation.PragmaResolution
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

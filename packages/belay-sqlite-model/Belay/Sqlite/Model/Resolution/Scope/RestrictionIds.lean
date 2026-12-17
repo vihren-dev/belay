@@ -1,8 +1,12 @@
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
+
+public section
 
 set_option doc.verso true
 
-/-! The stable ids and the messages of the model restrictions in
+/-! The stable ids and the complete list of model restrictions in
 {name}`Belay.Sqlite.Model.RestrictionKind`. An id names the restriction in reports and in
 {lit}`docs/semantic-subset.md`; it does not change when the message changes. -/
 

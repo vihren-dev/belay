@@ -10,9 +10,9 @@ from conformance.resolve_mutants import SQLITE
 
 SCOPE = SQLITE + "Resolution/Scope/ScopeNames.lean"
 """The resolution of unqualified names over the sources."""
-MERGED_NAMES = SQLITE + "Queries/Preparation/MergedNames.lean"
+MERGED_NAMES = SQLITE + "Resolution/Select/MergedNames.lean"
 """The operands of merged names and the expansion of `*`."""
-MERGED_LEFT = SQLITE + "Queries/Preparation/MergedLeft.lean"
+MERGED_LEFT = SQLITE + "Resolution/Select/MergedLeft.lean"
 """The left side of a generated condition."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
