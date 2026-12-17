@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.CompoundDefaultLaws
-import Belay.Sqlite.Model.Queries.Evaluation.CompoundRun
+import Belay.Sqlite.Model.Query.Eval.CompoundRun
 
 set_option doc.verso true
 

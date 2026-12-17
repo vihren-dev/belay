@@ -145,7 +145,7 @@ Claims about results, outputs, `described`, `Holds`, `Succeeds` and `runStatemen
 | M/Programs/Scripts/SelectOutputShape.lean | `Output.ofStep_query_shape`, `runScriptStep_select_output` | rows ∨ error ∨ oneOf ∨ … | + `∨ ∃ sample, … = .permitted sample` | **[WEAKER]** one more disjunct |
 | M/Query/Eval/QueryResults.lean | `Query.distinctCertain` | equal output rows identical | DELETED. Replaced by `Query.distinctRecordsCertain` (records incl. sort values, `classesSingle`) | renamed + stricter test |
 | same | `records`, `Query.uniqueRecords`, `Query.results`, `Query.groupContext`, `Query.groupRecord`, `Query.keepsGroup` | — | + optional `certificate`/`choice` (default = old behaviour) | generalized |
-| M/Queries/Evaluation/QueryRun.lean | `Query.fails`, `Query.run`, `Query.compoundRun` | — | + optional `certificate`; `run.fault` no longer includes the DISTINCT test | generalized / restated |
+| M/Query/Eval/QueryRun.lean | `Query.fails`, `Query.run`, `Query.compoundRun` | — | + optional `certificate`; `run.fault` no longer includes the DISTINCT test | generalized / restated |
 | M/Query/Eval/QueryEval.lean | `Aggregate.eval`, `Aggregate.fails` | — | + optional `choice : CallChoice` | generalized |
 | M/Queries/Evaluation/QueryPlainLaws.lean | `Query.run_of_faultless`, `Query.run_quiet` | premise `distinctCertain = true` | premise removed | strengthened |
 | M/Queries/Evaluation/SelectRunRule.lean | `Query.run_clean_iff`, `Query.run_single` | condition includes `distinctCertain` | condition without it | restated (fault no longer reads DISTINCT) |

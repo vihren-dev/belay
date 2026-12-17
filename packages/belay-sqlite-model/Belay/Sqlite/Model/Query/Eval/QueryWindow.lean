@@ -1,6 +1,10 @@
-import Belay.Sqlite.Model.Values.Exec
-import Belay.Sqlite.Model.Forms.Exec
-import Belay.Sqlite.Model.Expressions.Exec
+module
+
+import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 
@@ -13,8 +17,7 @@ namespace Belay.Sqlite.Model
 /-- The integer that SQLite's {lit}`OP_MustBeInt` reads from a {lit}`LIMIT` or {lit}`OFFSET`
 value: the integer of the NUMERIC store of the value ({name}`numericStore`) when it is a 64-bit
 integer; {lean}`(none : Option Int)`, a {lit}`datatype mismatch`, for every other value.
-{assert}`windowInteger (.text [50]) = some 2`, and
-{assert}`windowInteger .null = none`. -/
+For example, the text {lit}`2` gives {lean}`some (2 : Int)` and NULL gives {lean}`(none : Option Int)`. -/
 def windowInteger (value : Value) : Option Int :=
   match numericStore value with
   | .integer whole => if fitsInt64Range whole then some whole else none
@@ -54,26 +57,5 @@ parameters is the same query. -/
 def Query.bindWindow (parameters : List Value) (query : Query) : Option Query :=
   (query.boundLimit parameters).bind fun limit => (query.boundOffset parameters limit).map fun offset =>
     { query with limit, offset, limitParameter := none, offsetParameter := none }
-
-/-- For every list of values and every query whose {name}`Query.limitParameter` and
-{name}`Query.offsetParameter` are none, {name}`Query.bindWindow` gives the same query. -/
-theorem Query.bindWindow_literal (parameters : List Value) (query : Query) (limit : query.limitParameter = none)
-    (offset : query.offsetParameter = none) : query.bindWindow parameters = some query := by
-  cases query
-  simp_all [Query.bindWindow, Query.boundLimit, Query.boundOffset]
-
-/-- For every list of values and all queries {lit}`query` and {lit}`bound`, when
-{name}`Query.bindWindow` gives {lit}`bound` for {lit}`query`, then {lit}`bound` is {lit}`query` with
-some {lit}`limit` and {lit}`offset` and without window parameters: every other field is the same.
-Proof sketch: a successful {name}`Query.bindWindow` is a bind of the bound LIMIT and the bound
-OFFSET, so the two values that it found are the witnesses, and the record update that it
-builds is the stated query. -/
-theorem Query.bindWindow_some (parameters : List Value) (query bound : Query)
-    (found : query.bindWindow parameters = some bound) :
-    ∃ (limit : Option Nat) (offset : Nat),
-      bound = { query with limit, offset, limitParameter := none, offsetParameter := none } := by
-  simp only [Query.bindWindow, Option.bind_eq_some_iff, Option.map_eq_some_iff] at found
-  obtain ⟨limit, -, offset, -, rfl⟩ := found
-  exact ⟨limit, offset, rfl⟩
 
 end Belay.Sqlite.Model.Resolved

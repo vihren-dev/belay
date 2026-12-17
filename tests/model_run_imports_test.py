@@ -27,11 +27,8 @@ MODEL = "Belay.Sqlite.Model."
 """The module prefix of the model package."""
 LAW_FREE_PREFIXES = ("Resolution.", "Query.", "Queries.Steps.", "Queries.Evaluation.", "Schema.Dispatch.")
 """The module prefixes, below `MODEL`, that exclude theorem declarations from the run."""
-EARLIER_LAW_MODULES = frozenset(MODEL + name for name in (
-    "Queries.Evaluation.QueryWindow",
-    "Schema.Dispatch.Subqueries"))
-"""The modules that were in the closure with a theorem before slice 2 of ADR 0035: evaluator and
-dispatch definitions with a few lemmas, mostly `simp` lemmas, beside them."""
+EARLIER_LAW_MODULES = frozenset({MODEL + "Schema.Dispatch.Subqueries"})
+"""Only the subquery dispatcher still includes proofs alongside executable definitions."""
 THEOREM = re.compile(r"(?<![\w.'])theorem(?![\w'!?])")
 """The keyword `theorem`, which no identifier can be; `lean_code` removes quoted names `«…»`."""
 CHARACTER = re.compile(r"'(?:\\.|[^\\'\n])'")

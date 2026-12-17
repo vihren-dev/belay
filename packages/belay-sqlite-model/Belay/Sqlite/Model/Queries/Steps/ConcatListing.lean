@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Queries.Steps.BlockListing
 import Belay.Sqlite.Model.Schema.Dispatch.ExpressionListings
 import Belay.Sqlite.Model.Queries.Steps.CompoundListing

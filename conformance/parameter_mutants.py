@@ -14,7 +14,7 @@ OPERANDS = SQLITE + "Resolution/Select/OperandTraced.lean"
 """The resolution of the operands of an expression, with their affinities."""
 TERMS = SQLITE + "Resolution/Select/QueryTerms.lean"
 """The result column that an `ORDER BY` or `GROUP BY` term names."""
-WINDOW = SQLITE + "Queries/Evaluation/QueryWindow.lean"
+WINDOW = SQLITE + "Query/Eval/QueryWindow.lean"
 """The integer that SQLite reads from a bound `LIMIT` or `OFFSET` value."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

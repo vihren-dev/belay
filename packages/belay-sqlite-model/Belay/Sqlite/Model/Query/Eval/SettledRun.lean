@@ -1,4 +1,11 @@
-import Belay.Sqlite.Model.Queries.Evaluation.QueryRun
+module
+
+import Belay.Sqlite.Model.Query.Eval.QueryResults
+import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+
+public section
 
 set_option doc.verso true
 

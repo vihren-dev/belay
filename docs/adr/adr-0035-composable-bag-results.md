@@ -70,7 +70,7 @@ outermost query, and each choice of a window that cuts a group. `Output.ofResult
 
 | Check | Where | Consumer |
 | --- | --- | --- |
-| `certainCut`, `Query.windowCertain` | `M/Queries/Evaluation/Subqueries.lean` | the window of a subquery |
+| `certainCut`, `Query.windowCertain` | `M/Query/Eval/Subqueries.lean` | the window of a subquery |
 | `SubqueryRun.firstCertain` | `M/Expressions/ExprFault.lean` | a scalar subquery |
 | `SubqueryRun.rowsCertain` | same | `IN` with a subquery |
 | `SubqueryRun.sourceCertain` | same | a derived source (`QuerySource.join`) |
@@ -183,7 +183,7 @@ proves. Its decoders and formulas are input for finders, which have no law (D7).
   certificate `c` that gives the choice of each step that chooses (the record's table "Tool 1").
   A certificate is finite data. For one query, database and context, the evaluator is a
   deterministic function from certificates to a run: a ranked result, a fault, an overflow and a
-  mismatch, as `QueryRun` has them today (`M/Queries/Evaluation/QueryRun.lean`). A decidable
+  mismatch, as `QueryRun` has them today (`M/Query/Eval/QueryRun.lean`). A decidable
   predicate `Valid c` says that each choice in `c` is one that its step permits. Whether a choice
   is valid depends on the input that its step gets in that run, for example that an arrangement
   is a permutation of the group that the earlier steps gave. So `Valid` is a predicate of the
@@ -550,7 +550,7 @@ that depend on a choice follows:
   aggregate query also over one empty row; the answer of a subquery can change the rows that
   pass. `Query.mustFail` also reads one context.
 - **Terms that run only for some choices.** For a compound without `ORDER BY`, `Compound.ending`
-  (`M/Queries/Evaluation/CompoundRun.lean`) does not run a term of a `UNION ALL` chain when the
+  (`M/Query/Eval/CompoundRun.lean`) does not run a term of a `UNION ALL` chain when the
   `LIMIT` is full, and does not run the right term of `EXCEPT` and `INTERSECT` when the left rows
   are empty. With `ORDER BY`, it gives a mismatch for a window value that is not an integer, no
   failure for `LIMIT 0` or when no term fails, and `.may` in each other case. Reasoned from that

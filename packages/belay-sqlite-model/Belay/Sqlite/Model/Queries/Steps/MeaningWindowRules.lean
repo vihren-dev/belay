@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Queries.Steps.MeaningOrderLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SelectWindowOrderRules
 
