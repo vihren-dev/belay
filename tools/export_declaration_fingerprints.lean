@@ -63,6 +63,55 @@ def macroNames (env : Environment) (owns : Name → Bool) : MetaM (NameMap Name)
       names := names.insert n id
   return names
 
+/-- Match the literal that Lean puts in the last argument of a registration call. -/
+private def registrationLiteral : Name → Expr
+  | .anonymous => mkConst ``Name.anonymous
+  | .str p s => mkApp2 (mkConst ``Name.mkStr) (registrationLiteral p) (mkStrLit s)
+  | .num p i => mkApp2 (mkConst ``Name.mkNum) (registrationLiteral p) (mkNatLit i)
+
+/-- Keep the scope number and local ordinal of a compiler-generated registration name. -/
+private def registrationId? (owner n : Name) (stem : String) : Option Name := do
+  let .str ns last := n.eraseMacroScopes | none
+  guard (last == stem)
+  let .num (.str (.str (.num p scope) "_hygCtx") "_hyg") index := n | none
+  let base := Name.str (.str ns stem) "_@"
+  guard (p == base ++ owner)
+  return .num (.str (.str (.num base scope) "_hygCtx") "_hyg") index
+
+/-- Stable names and the registered initializer bodies with only their extension argument renamed. -/
+structure FingerprintNames where
+  ids : NameMap Name
+  initializers : NameMap Expr := {}
+
+/-- Use Lean's initializer table to pair a generated extension with its registration.
+An unrelated name literal, even in the same module, remains part of the computation. -/
+private def fingerprintNames (env : Environment) (owns : Name → Bool) : MetaM FingerprintNames := do
+  let mut result : FingerprintNames := { ids := ← macroNames env owns }
+  let mut seen : NameMap Name := {}
+  for (n, ci) in env.constants.toList do
+    let .opaqueInfo _ := ci | continue
+    unless n.hasMacroScopes do continue
+    let some idx := env.getModuleIdxFor? n | continue
+    let owner := env.header.modules[idx.toNat]!.module
+    unless owns owner do continue
+    let some init := getInitFnNameFor? env n | continue
+    unless env.getModuleIdxFor? init == some idx && isPrivateName init do continue
+    let some body := (env.find? init).bind (·.value?) | continue
+    let proc := body.isAppOfArity ``Meta.Simp.registerSimprocAttr 4
+    unless proc || body.isAppOfArity ``Meta.registerSimpAttr 3 do continue
+    let some extId := registrationId? owner n (if proc then "extProc" else "ext") | continue
+    let some initId := registrationId? owner (stableName init) "initFn" | continue
+    unless body.appArg! == registrationLiteral n do continue
+    for (original, id) in [(n, extId), (init, initId)] do
+      if let some previous := seen.find? id then
+        throwError "Ambiguous registration {id} in {previous} and {owner}. Give the attributes distinct names."
+      if env.contains id then throwError "Registration {original} in {owner} conflicts with {id}."
+      seen := seen.insert id owner
+      result := { result with ids := result.ids.insert original id }
+    let normalized := mkApp body.appFn! (registrationLiteral extId)
+    result := { result with initializers := result.initializers.insert init normalized }
+  return result
+
 /-- Module moves change the scopes in hygienic universe names. Replace each such
 name with its binding position, counting ordinary parameters too. -/
 def normalizeLevels (info : ConstantInfo) (e : Expr) : Expr :=
@@ -72,7 +121,7 @@ def normalizeLevels (info : ConstantInfo) (e : Expr) : Expr :=
   else e
 
 /-- Cache the hashes of shared compiler helpers across declarations. -/
-abbrev FingerprintM := ReaderT (NameMap Name) (StateRefT (NameMap UInt64) MetaM)
+abbrev FingerprintM := ReaderT FingerprintNames (StateRefT (NameMap UInt64) MetaM)
 
 /-- Return the body whose computation the preservation gate checks. -/
 def computation : ConstantInfo → Option Expr
@@ -140,7 +189,7 @@ mutual
 partial def exprHash (info : ConstantInfo) (e : Expr) : FingerprintM UInt64 := do
   let mut names : NameMap Name := {}
   for n in e.getUsedConstants do
-    if let some id := (← read).find? n then names := names.insert n id
+    if let some id := (← read).ids.find? n then names := names.insert n id
     else if isHelper (← getEnv) n then names := names.insert n (.num `helper (← helperHash n).toNat)
     else if isPrivateName n then names := names.insert n (stableName n)
   let e := normalizeLevels info e
@@ -204,7 +253,9 @@ def fingerprint (info : ConstantInfo) (user package visibility origin : String) 
     for ctor in iv.ctors do
       let ci ← getConstInfo ctor
       ctors := ctors.push ((stableName ctor).toString, hexHash (← exprHash ci ci.type))
-  let body ← (computation info).mapM fun v => do return hexHash (← exprHash info (← eraseProofs v))
+  let body ← (computation info).mapM fun v => do
+    let value := (← read).initializers.getD info.name v
+    return hexHash (← exprHash info (← eraseProofs value))
   let axioms := (← collectAxioms info.name).map ((·.toString) ∘ stableName)
   return Json.mkObj [
     ("userName", toJson user), ("package", toJson package),
@@ -231,7 +282,7 @@ def rows (package : String) (modulePrefix : Name) (entries : Array Name)
     let source := authored env name
     unless publicDecl || source || (parentInductive? env info).any (hiddenInductive idx) ||
       hasOwnerPrefix (hiddenInductive idx) name do continue
-    let user := ((← read).getD name (stableName name)).toString
+    let user := ((← read).ids.getD name (stableName name)).toString
     unless publicDecl do
       if let some (other, mod) := privateNames[user]? then
         throwError "Private name {user} is ambiguous: {other.toString} in {mod} and {name.toString} in {owner}. Rename one declaration."
@@ -257,7 +308,7 @@ unsafe def exportRows (package modPrefix output : String) (roots : List String)
   let opts := maxHeartbeats.set {} 0
   let modulePrefix := if modPrefix == allModulesPrefix then Name.anonymous else modPrefix.toName
   let collect : MetaM (Array String) := do
-    let names ← macroNames env fun owner => modulePrefix.isPrefixOf owner && owned.all (·.contains owner)
+    let names ← fingerprintNames env fun owner => modulePrefix.isPrefixOf owner && owned.all (·.contains owner)
     ((rows package modulePrefix roots owned).run names).run' {}
   let lines ← collect.run'.toIO'
     { fileName := output, fileMap := default, options := opts } { env }

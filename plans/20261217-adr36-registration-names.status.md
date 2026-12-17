@@ -12,3 +12,20 @@ in `tests/test_generated_fingerprints.py`.
   registrations. Moving TracedAttr changes eight names. Four
   initializers pass an extension name to registerSimpAttr or
   registerSimprocAttr. The comparison must preserve the other inputs.
+- 2026-12-17. The exporter checks the link in Lean's initializer table,
+  the owner and generated name shapes, the registration function and
+  arity and the exact extension name literal. Only a matching call
+  gets a stable final argument. The compiled tests cover relocation,
+  name and description changes, an unrelated literal and an occupied
+  identity. The task now records the original failure and approval.
+
+## PR 556 parent under the revised comparison
+
+Both Nix inventories contain 14,753 distinct names. The original output
+`/nix/store/4jw3b2lcvspzagx9jyd469k9kbx0dbjv-belay-declaration-fingerprints`
+and the revised output
+`/nix/store/1ka0gnk1mwivim1lg0fgrj2kmc2cgxgx-belay-declaration-fingerprints`
+agree exactly on 14,737 rows. The remaining 16 names belong to
+TracedAttr, StatementAttr and StepRuleAttr. Only the eight initializer
+rows also change their computation hashes. The revised parent digest is
+`823742fd6cc9a766b3eb89ba0743202553dee3708710b47d08f90fb9114ee9c0`.
