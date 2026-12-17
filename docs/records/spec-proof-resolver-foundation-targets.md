@@ -36,7 +36,7 @@ and `insertSelect`; retain resolved `rewrite`/`dropColumn`/`insertSelect`, trans
 prepare errors and write rules. The old prototype has not validated these additions.
 Reuse the projection `resolveStatementRun` → `resolveStatementTraced` →
 `resolveStatement` in [Resolution/Ddl/ResolveStatement.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/ResolveStatement.lean)
-and `resolveStatementTraced_fst`/`statement_arms` in [Schema/Dispatch/StatementArms.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/StatementArms.lean); preserve name traces and registrations.
+and `resolveStatementTraced_fst`/`statement_arms` in [Resolution/Ddl/StatementArmsLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/StatementArmsLaws.lean); preserve name traces and registrations.
 To preserve PR #292, the executable [Schema/Dispatch/Resolve.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/Resolve.lean)
 imports [Resolution/Exec.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Exec.lean).
 That module exports the statement resolver and keeps the dispatch equations out of the executable closure.

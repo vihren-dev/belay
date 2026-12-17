@@ -157,3 +157,8 @@ Created 2026-12-17. IN PROGRESS.
   for names and scopes, the identity of syntax reindexing and the
   absence of unexpanded views in resolved sources. Checks cover
   compiler imports, Lake shake, package roots and ownership.
+- 2026-12-17. StatementAttr and the two sets of statement equations
+  now belong to Resolution. The statement dispatch proofs can use the
+  resolver bodies without exporting them. The schema proofs import
+  these equations by name. Checks cover the generated registration
+  comparison, compiler imports, Lake shake and the package tests.

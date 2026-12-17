@@ -1,5 +1,5 @@
-import Belay.Sqlite.Model.Schema.Ddl.StatementArms
-import Belay.Sqlite.Model.Schema.Dispatch.StatementArms
+import Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
+import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
 import Belay.Sqlite.Model.Schema.Writes.KeysUniqueWrites
 import Belay.Sqlite.Model.Resolution.Select.SelectShapeLaws
 
