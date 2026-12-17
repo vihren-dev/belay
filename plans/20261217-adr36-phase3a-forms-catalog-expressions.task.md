@@ -1,5 +1,7 @@
 # ADR 0036 Phase 3a PR 3. Forms, Catalog and Expressions
 
+Status: PREPARED. Implementation has not started.
+
 Created 2026-12-17. [Architecture and acceptance rules](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
 D2.1, D3.3, D4, D5, D6 and decision 16 apply.
 
