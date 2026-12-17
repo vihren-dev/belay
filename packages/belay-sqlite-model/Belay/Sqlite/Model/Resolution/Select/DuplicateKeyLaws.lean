@@ -1,10 +1,32 @@
-import Belay.Sqlite.Model.Resolution.Select.QueryBodyArmsLaws
-import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
-import Belay.Sqlite.Model.Forms.SyntaxEqualityLaws
-import Belay.Sqlite.Model.Queries.Select.DuplicateKeyGroupTerm
-import Belay.Sqlite.Model.Queries.Evaluation.DuplicateKeyQuery
+module
+
+import Belay.Sqlite.Model.Forms.AggregateOutputLaws
+import all Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+import all Belay.Sqlite.Model.Resolution.Scope.SyntaxScope
+import all Belay.Sqlite.Model.Resolution.Select.Collations
+import all Belay.Sqlite.Model.Resolution.Select.DuplicateKeys
+import all Belay.Sqlite.Model.Resolution.Select.ExprForms
+import all Belay.Sqlite.Model.Resolution.Select.GroupAssociation
+import all Belay.Sqlite.Model.Resolution.Select.GroupTermLaws
+import all Belay.Sqlite.Model.Resolution.Select.QueryAggregates
+import all Belay.Sqlite.Model.Resolution.Select.QueryBodyTraced
+import all Belay.Sqlite.Model.Resolution.Select.QueryTerms
+import all Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+import all Belay.Sqlite.Model.Resolution.Select.SyntaxEquality
+public import Belay.Sqlite.Model.Forms.ExprAnyLaws
+public import Belay.Sqlite.Model.Resolution.Scope.ScopeOwn
+public import Belay.Sqlite.Model.Resolution.Select.DuplicateKeys
+public import Belay.Sqlite.Model.Resolution.Select.GroupAssociation
+public import Belay.Sqlite.Model.Resolution.Select.GroupTermLaws
+public import Belay.Sqlite.Model.Resolution.Select.QueryBodyTraced
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Prove the resolved form of a query that finds repeated keys. -/
 
 namespace Belay.Sqlite.Model
 
@@ -19,7 +41,7 @@ theorem decidingCall_duplicateKeys (scope : Scope) (source : Option Syntax.Table
         (some (.compare .gt (.callStar name) (.numeric "1"))) false none none) [.callStar name] [.countRows]
       (writtenResults scope [.expression value none text]) outputs = none := by
   simp [decidingCall, noCalls, Syntax.Expr.aggregateCalls, aggregateCall, count, Syntax.Expr.indexIn, Syntax.Expr.same_self,
-    Resolved.Aggregate.minOrMax]
+    Resolved.Aggregate.minOrMax_countRows]
 
 /-- For every query {lit}`SELECT c FROM … [WHERE w] GROUP BY k HAVING count(*) > 1` without join, ordering and window,
 whose result column {lit}`c` has no alias, calls no aggregate and resolves to a column that the grouping key
@@ -78,7 +100,9 @@ theorem resolveQueryBody_duplicateKeys (dqs : Bool) (scope : Scope) (current : O
     simp [resolveAll, resolveAllFrom]
   have havingFeeds : ((Resolved.Expr.compare .gt none (.aggregateValue 0) (.literal (.integer 1)) .binary).any
       fun node => node.isFallibleCall && node.any (· matches .aggregateValue _)) = false := by
-    simp [Resolved.Expr.any, Resolved.Expr.isFallibleCall]
+    rw [Resolved.Expr.any_step]
+    simp [Resolved.Expr.any_step _ (.aggregateValue 0), Resolved.Expr.any_step _ (.literal (.integer 1)),
+      Resolved.Expr.isFallibleCall_step]
   rcases filterResolves with ⟨rfl, rfl⟩ | ⟨filterTerm, expression, filterAffinity, rfl, rfl, filterNames, filterOk⟩
   · simp only [own, columnResolves, pendingOk, aliases, collations, List.flatten_cons, List.flatten_nil, List.append_nil,
       aggregates, terms, names, having, Bind.bind, Except.bind, Pure.pure, Except.pure]
@@ -103,6 +127,6 @@ theorem resultColumn_one_facts (dqs : Bool) (scope : Scope) (shapes : SubquerySh
     ((Resolved.Expr.literal (.integer 1)).any fun node => node.isFallibleCall && node.any (· matches .aggregateValue _)) =
       false :=
   ⟨by simp [aggregateCall], by simp [Syntax.Expr.aggregateCalls, aggregateCall], resolveColumns_one dqs scope shapes,
-    by simp [Resolved.Expr.grouped], by simp [Resolved.Expr.any, Resolved.Expr.isFallibleCall]⟩
+    by simp [Resolved.Expr.grouped], by rw [Resolved.Expr.any_step]; simp [Resolved.Expr.isFallibleCall_step]⟩
 
 end Belay.Sqlite.Model

@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Schema.Dispatch.CountStatementResolution
 import Belay.Sqlite.Model.Schema.Dispatch.ExistsStatementResolution
 import Belay.Sqlite.Model.Schema.Dispatch.ScalarSubqueryResolution
-import Belay.Sqlite.Model.Queries.Select.DuplicateKeyResolution
+import Belay.Sqlite.Model.Resolution.Select.DuplicateKeyLaws
 
 set_option doc.verso true
 

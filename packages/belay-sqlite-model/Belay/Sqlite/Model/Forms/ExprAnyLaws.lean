@@ -3,6 +3,9 @@ module
 public import Belay.Sqlite.Model.Forms.ExprAny
 import all Belay.Sqlite.Model.Forms.ExprAny
 
+public import Belay.Sqlite.Model.Forms.ExpressionTests
+import all Belay.Sqlite.Model.Forms.ExpressionTests
+
 public section
 
 set_option doc.verso true
@@ -52,5 +55,13 @@ theorem Arguments.any_cons (test : Expr → Bool) (head : Expr) (tail : Argument
 /-- An empty argument list has no matching expression.
 Proof sketch: specialize traversal to the empty constructor. -/
 theorem Arguments.any_nil (test : Expr → Bool) : Arguments.nil.any test = false := by rfl
+
+/-- A fallible call is a JSON call or a scalar function that can fail.
+Proof sketch: inspect the constructor at the root of the expression. -/
+theorem Expr.isFallibleCall_step (node : Expr) :
+    node.isFallibleCall = match node with
+    | .json .. => true
+    | .scalar function _ => function.canFail
+    | _ => false := by cases node <;> rfl
 
 end Belay.Sqlite.Model.Resolved

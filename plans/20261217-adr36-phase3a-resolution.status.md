@@ -208,3 +208,45 @@ Created 2026-12-17. IN PROGRESS.
   registrations stay visible to proof clients. Checks cover Lake shake,
   compiler imports, package and example
   boundaries, column output and aggregate queries.
+- 2026-12-17. Resolution constructs the repeated-key query and proves
+  its grouping and resolution laws. Evaluation stays in Queries.
+  Forms exposes the fallible-call test on a step through a law.
+  Checks cover Lake shake, compiler imports, package and example
+  boundaries, grouping terms and duplicate-key queries.
+
+## Preservation against PR 556
+
+The [manifest](adr36-phase3a-resolution-preservation.json) records the
+14,753 declarations of 2747304a under the revised exporter described in
+the [registration record](20261217-adr36-registration-names.status.md).
+Nix produced 14,768 rows in
+`/nix/store/qcxm2817qgg8ijgzbcrqp5cd1rnzb2n5-belay-declaration-fingerprints`.
+The check passed in
+`/nix/store/s08appvmk9lpp77yf916w82q1c5qcc71-belay-declaration-preservation`.
+No declaration was removed. The 28 generated congruence equations for
+Syntax.Expr.flexibleNumeric changed only in visibility.
+
+The 15 new theorems let clients reason about lower concepts without
+unfolding their implementations. Identifier comparison and construction
+account for sameName_eq and sameName_ofString. Catalog checks use
+affinity_undeclared, allChecks_eq and columnPosition_cons. Traversal
+uses any_cons, any_nil, isColumnFrom_step, isFallibleCall_step and
+readsBelow_literal. Aggregate shape uses minOrMax_countRows and
+canFail_aggregate. Source lookup uses first_eq, pragma reads use
+readsOnly_setting_some and the literal SELECT proof uses numericValue_one.
+
+## Executable imports and documentation
+
+The Nix [dependency exporter](../tools/theorem_dependency_exporter.lean)
+loaded all 1,720 selected modules. The report is in
+`/nix/store/gfs11x31d6qrpgixjavnil655i14fyi7-belay-theorem-dependencies`.
+Compiler headers give 313 model modules reachable from Resolution.Exec
+through private or public imports. Of these, 190 belong to Resolution.
+None is a separate law module. Following type and body references from
+source definitions, abbreviations and non-proof instances reaches all
+14 source theorems and all three proof instances in the closure. The
+Resolution modules themselves introduce none of these proofs.
+
+The Nix documentation inventory in
+`/nix/store/2abbibi4l47jgfpkwwcbh3zam5xgpqbc-belay-public-documentation-1`
+checked all 7,280 authored public declarations with no gaps.

@@ -40,7 +40,9 @@ public import Belay.Sqlite.Model.Resolution.Select.CorrelatedScopeLaws
 public import Belay.Sqlite.Model.Resolution.Select.CorrelatedSelectLaws
 public import Belay.Sqlite.Model.Resolution.Select.CountSelectLaws
 public import Belay.Sqlite.Model.Resolution.Select.CountShapeLaws
+public import Belay.Sqlite.Model.Resolution.Select.DuplicateKeyLaws
 public import Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Select.GroupTermLaws
 public import Belay.Sqlite.Model.Resolution.Select.JoinUsingLaws
 public import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
 public import Belay.Sqlite.Model.Resolution.Select.OperandArmsLaws
