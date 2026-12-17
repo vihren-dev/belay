@@ -42,7 +42,7 @@ namespace, exact parser key and ordinal. Reject identities shared by two modules
 def macroNames (env : Environment) (owns : Name → Bool) : MetaM (NameMap Name) := do
   let table := (Elab.macroAttribute.ext.getState env).table
   let mut names : NameMap Name := {}
-  let mut seen : NameSet := {}
+  let mut seen : NameMap Name := {}
   for (key, entries) in table.fold (fun acc k es => (k, es) :: acc) [] do
     for entry in entries do
       let n := entry.declName
@@ -55,14 +55,16 @@ def macroNames (env : Environment) (owns : Name → Bool) : MetaM (NameMap Name)
       unless last.startsWith stem do continue
       let some ordinal := (last.drop stem.length).toString.toNat? | continue
       let id := Name.num (ns ++ `_macroRules ++ key) ordinal
-      if seen.contains id || env.contains id then
-        throwError "Ambiguous macro handler {id} in {owner}. Give the parser a unique name."
-      seen := seen.insert id
+      if let some previous := seen.find? id then
+        throwError "Ambiguous macro handler {id} in {previous} and {owner}. Put the macro rules for {key} in one module."
+      if env.contains id then
+        throwError "Macro handler {n} in {owner} conflicts with {id}. Rename the conflicting declaration."
+      seen := seen.insert id owner
       names := names.insert n id
   return names
 
-/-- Only hygienic parameters have compiler scopes. Preserve their original binding
-positions, including positions occupied by ordinary parameters. -/
+/-- Module moves change the scopes in hygienic universe names. Replace each such
+name with its binding position, counting ordinary parameters too. -/
 def normalizeLevels (info : ConstantInfo) (e : Expr) : Expr :=
   if info.levelParams.any (·.hasMacroScopes) then
     e.instantiateLevelParams info.levelParams (info.levelParams.zipIdx.map fun (n, i) =>
