@@ -1,6 +1,13 @@
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+import all Belay.Sqlite.Model.Resolution.Ddl.Definitions
+public import Belay.Sqlite.Model.Resolution.Ddl.Definitions
+
+public section
 
 set_option doc.verso true
+
+/-! Changing the last element preserves earlier lookups and unchanged projections. -/
 
 namespace Belay.Sqlite.Model
 

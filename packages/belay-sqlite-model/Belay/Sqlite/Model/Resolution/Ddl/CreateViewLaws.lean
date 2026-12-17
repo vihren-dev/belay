@@ -1,7 +1,16 @@
-import Belay.Sqlite.Model.Catalog.LookupFailureLaws
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+import all Belay.Sqlite.Model.Resolution.Ddl.ViewDefinitions
+import all Belay.Sqlite.Model.Resolution.Scope.Context
+import all Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
+public import Belay.Sqlite.Model.Resolution.Ddl.ViewDefinitions
+public import Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
+
+public section
 
 set_option doc.verso true
+
+/-! The catalog after resolving CREATE VIEW agrees with the resolved statement. -/
 
 namespace Belay.Sqlite.Model
 

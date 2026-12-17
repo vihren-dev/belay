@@ -9,7 +9,6 @@ import Belay.Sqlite.Model.Catalog
 import Belay.Sqlite.Model.Forms
 import Belay.Sqlite.Model.Values
 import Belay.Sqlite.Model.Queries.Evaluation.PlainScanProductions
-import Belay.Sqlite.Model.Queries.Preparation.TransactionSpec
 import Belay.Sqlite.Model.Queries.Steps.ExpressionGuardLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionTableValidity
 import Belay.Sqlite.Model.Queries.Steps.ExpressionBodySound
