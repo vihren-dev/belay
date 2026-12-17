@@ -74,3 +74,7 @@ Created 2026-12-17. IN PROGRESS.
   traced_drop need their own proof splits before the final classifier
   check. Checks cover Lake shake, the graph, examples, ownership and
   package roots.
+- 2026-12-17. The owner approved extending decision 16 for generated
+  registration names. The [registration task](20261217-adr36-registration-names.task.md)
+  covers the exporter and the parent comparison. The previous PR 556
+  digest remains the historical value under the earlier exporter.
