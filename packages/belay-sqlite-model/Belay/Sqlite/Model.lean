@@ -39,8 +39,6 @@ import Belay.Sqlite.Model.Queries.Steps.NestedReadinessLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedDemand
 import Belay.Sqlite.Model.Queries.Steps.NestedCheckLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedValidity
-import Belay.Sqlite.Model.Queries.Steps.DerivedSourceLaws
-import Belay.Sqlite.Model.Queries.Steps.CompoundFoldLaws
 import Belay.Sqlite.Model.Queries.Evaluation.NestedCoverage
 import Belay.Sqlite.Model.Programs.Scripts.QueryRule
 import Belay.Sqlite.Model.Programs.Scripts.CreateObjectRules

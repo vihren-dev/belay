@@ -1,6 +1,17 @@
-import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
-import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
-import Belay.Sqlite.Model.Query.Eval.NestedCompound
+module
+
+import Belay.Sqlite.Model.Bags.BagLaws
+import Belay.Sqlite.Model.Bags.RankedLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+
+public section
 
 set_option doc.verso true
 
@@ -27,7 +38,7 @@ theorem Query.rankWindow_groups (q : Query) (rs : List Record) (c : BlockCertifi
     rfl
   · exact (Ranked.window_iff ..).mpr ⟨_, Ranked.arrangeGroups_ofList .., rfl⟩
   · change (q.windowGroups rs c).map Bag.ofList = Ranked.map Prod.fst _
-    simp [windowGroups, Ranked.map, gs, Function.comp_def]
+    simp [windowGroups, Ranked.map_groups, gs, Function.comp_def]
 
 /-- Every ranking of a record list has a tie certificate that passes each permutation check
 and gives that ranking. Distinct sorted groups have disjoint members, so each group finds
@@ -42,7 +53,9 @@ theorem Query.exists_ties_of_rankWindow {q : Query} {rs : List Record} {r : Rank
   change rank = _ at hr
   subst rank
   obtain ⟨cs, same, rfl⟩ := (Ranked.window_iff ..).mp hw
-  have lookup := Ranked.arrangeGroups_self _ cs (Ranked.tieGroups_ne_nil _ _)
+  have lookup := Ranked.arrangeGroups_self _ cs (show ∀ g ∈ Ranked.rankLists q.recordOrder rs, g ≠ [] by
+      rw [Ranked.rankLists_eq]
+      exact Ranked.tieGroups_ne_nil _ _)
     (Ranked.rankLists_apart _ q.recordOrder_total q.recordOrder_trans rs) same
   change Ranked.arrangeGroups cs (Ranked.rankLists q.recordOrder rs) = cs at lookup
   refine ⟨{ ties := cs }, rfl, rfl, ?_, ?_⟩
@@ -52,6 +65,6 @@ theorem Query.exists_ties_of_rankWindow {q : Query} {rs : List Record} {r : Rank
     rw [same] at inBags
     obtain ⟨g, hg, eq⟩ := List.mem_map.mp inBags
     exact List.any_eq_true.mpr ⟨g, hg, List.isPerm_iff.mpr (Bag.ofList_eq_iff.mp eq.symm)⟩
-  · simp [windowGroups, lookup, Ranked.map, Function.comp_def]
+  · simp [windowGroups, lookup, Ranked.map_groups, Function.comp_def]
 
 end Belay.Sqlite.Model.Resolved

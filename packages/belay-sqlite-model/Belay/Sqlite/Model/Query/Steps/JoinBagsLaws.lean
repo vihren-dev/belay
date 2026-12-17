@@ -1,5 +1,11 @@
-import Belay.Sqlite.Model.Query.Eval.QueryJoins
+module
+
+import Belay.Sqlite.Model.Bags.BagLaws
 import Belay.Sqlite.Model.Bags.TraverseLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+public import Belay.Sqlite.Model.Query.Eval.QueryJoins
+
+public section
 
 set_option doc.verso true
 

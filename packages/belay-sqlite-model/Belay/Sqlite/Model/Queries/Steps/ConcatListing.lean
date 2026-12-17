@@ -8,7 +8,7 @@ import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Query.Steps.BlockListingLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionListings
-import Belay.Sqlite.Model.Queries.Steps.CompoundListing
+import Belay.Sqlite.Model.Query.Steps.CompoundListingLaws
 
 import Belay.Sqlite.Model.Bags.FilterMapLaws
 

@@ -1,5 +1,17 @@
-import Belay.Sqlite.Model.Queries.Steps.SourceBags
-import Belay.Sqlite.Model.Bags.RankedLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+import all Belay.Sqlite.Model.Query.Steps.JoinBagsLaws
+import all Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
+import all Belay.Sqlite.Model.Query.Steps.SourceKind
+public import Belay.Sqlite.Model.Bags.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryJoins
+public import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
+public import Belay.Sqlite.Model.Query.Steps.SourceKind
+
+public section
 
 set_option doc.verso true
 

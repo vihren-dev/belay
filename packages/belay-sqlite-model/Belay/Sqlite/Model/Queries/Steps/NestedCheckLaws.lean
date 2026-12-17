@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedRootLaws
 
 set_option doc.verso true

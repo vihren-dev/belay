@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Queries.Steps.ReadinessPermutation
-import Belay.Sqlite.Model.Queries.Steps.JoinBags
+import Belay.Sqlite.Model.Query.Steps.JoinBagsLaws
 import Belay.Sqlite.Model.Query.Calm.NestedReadiness
 import Belay.Sqlite.Model.Queries.Steps.NestedRootLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedDemand

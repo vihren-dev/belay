@@ -1,4 +1,14 @@
-import Belay.Sqlite.Model.Queries.Steps.CompoundDistinctLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Steps.CompoundDistinctLaws
+import all Belay.Sqlite.Model.Query.Steps.CompoundRelationLaws
+public import Belay.Sqlite.Model.Bags.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.CompoundRows
+
+public section
 
 set_option doc.verso true
 

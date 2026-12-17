@@ -1,4 +1,6 @@
-import Belay.Sqlite.Model.Queries.Steps.CompoundListing
+import Belay.Sqlite.Model.Query.Steps.CompoundDistinctLaws
+import Belay.Sqlite.Model.Query.Steps.CompoundRelationLaws
+import Belay.Sqlite.Model.Query.Steps.CompoundListingLaws
 import Belay.Sqlite.Model.Query.Eval.FixedOperands
 
 set_option doc.verso true

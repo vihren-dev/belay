@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Query.Steps.JoinBagsLaws
+import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
 import Belay.Sqlite.Model.Queries.Steps.BlockMeaningDemand
 
 set_option doc.verso true

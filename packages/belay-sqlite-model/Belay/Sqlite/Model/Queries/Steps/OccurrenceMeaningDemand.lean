@@ -1,3 +1,8 @@
+import Belay.Sqlite.Model.Query.Steps.CompoundFoldLaws
+import Belay.Sqlite.Model.Query.Steps.DerivedSourceLaws
+import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+import Belay.Sqlite.Model.Query.Steps.NestedRankLaws
+import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
 import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
 import Belay.Sqlite.Model.Queries.Steps.SourceMeaningDemand

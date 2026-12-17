@@ -1,6 +1,18 @@
-import Belay.Sqlite.Model.Queries.Steps.JoinBags
-import Belay.Sqlite.Model.Query.Eval.DatabaseSources
-import Belay.Sqlite.Model.Query.Steps.SourceKind
+module
+
+import all Belay.Sqlite.Model.Query.Calm.PragmaRun
+import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+import all Belay.Sqlite.Model.Query.Steps.JoinBagsLaws
+import all Belay.Sqlite.Model.Query.Steps.SourceKind
+public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Steps.SourceKind
+
+public section
 
 set_option doc.verso true
 

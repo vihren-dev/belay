@@ -702,8 +702,9 @@ database with this schema, the result is permitted") needs a proof with the laws
   of a block (`BlockCertificate`, with a `GroupCertificate` for each group) and its validity as
   a decidable predicate, next to the evaluator that reads them. `M/Query/Steps/` has the
   relation of a block (`Query.blockMeaning` in `BlockRelationLaws.lean`), the pairs of laws of D1
-  and the Level 1 check (`Query.checkOn` in `BlockCheck.lean`), whose laws are in
-  `BlockCheckLaws.lean`. A group certificate
+  and the check of a block over source rows (`Query.checkOn` in `BlockCheck.lean`).
+  Its laws are in `BlockCheckLaws.lean`. The Level 1 check over a database is
+  `LinkedRoot.check` in `NestedCheck.lean`. A group certificate
   holds the choices of the shared aggregate calls, of the result columns, of HAVING and of the
   sort terms, so two readers of one group can read different rows. The finders are in
   `M/Queries/Steps/Finders/` and in the file of `M/Certificates/` whose name begins with

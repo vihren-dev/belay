@@ -31,6 +31,11 @@ public import Belay.Sqlite.Model.Query.Steps.BlockCheckLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockListingLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+public import Belay.Sqlite.Model.Query.Steps.CompoundDistinctLaws
+public import Belay.Sqlite.Model.Query.Steps.CompoundFoldLaws
+public import Belay.Sqlite.Model.Query.Steps.CompoundListingLaws
+public import Belay.Sqlite.Model.Query.Steps.CompoundRelationLaws
+public import Belay.Sqlite.Model.Query.Steps.DerivedSourceLaws
 public import Belay.Sqlite.Model.Query.Steps.ExtremumClassLaws
 public import Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
 public import Belay.Sqlite.Model.Query.Steps.GroupCertaintyLaws
@@ -39,9 +44,13 @@ public import Belay.Sqlite.Model.Query.Steps.GroupCertificateReadersLaws
 public import Belay.Sqlite.Model.Query.Steps.GroupInputsLaws
 public import Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
 public import Belay.Sqlite.Model.Query.Steps.GroupReaderLaws
+public import Belay.Sqlite.Model.Query.Steps.JoinBagsLaws
 public import Belay.Sqlite.Model.Query.Steps.KeyedEntriesLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedRankLaws
 public import Belay.Sqlite.Model.Query.Steps.ReaderChoicesLaws
 public import Belay.Sqlite.Model.Query.Steps.RecordChoicesLaws
+public import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
 public import Belay.Sqlite.Model.Query.Steps.WindowZeroLaws
 
 /-! Query evaluation and its laws. Certificate search is available through the separate Finders module. -/
