@@ -1,8 +1,8 @@
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Schema.Dispatch.QueryReadinessLaws
 import Belay.Sqlite.Model.Queries.Steps.BlockMeaning
-import Belay.Sqlite.Model.Queries.Steps.KeyedEntries
-import Belay.Sqlite.Model.Queries.Steps.AggregateChoices
+import Belay.Sqlite.Model.Query.Steps.KeyedEntriesLaws
+import Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
 
 set_option doc.verso true
 

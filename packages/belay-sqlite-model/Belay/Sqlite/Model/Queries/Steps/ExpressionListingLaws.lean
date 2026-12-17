@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.KeyedEntriesLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionCutListing
 import Belay.Sqlite.Model.Queries.Steps.ExpressionKeyProduct

@@ -70,3 +70,8 @@ Created 2026-12-17. IN PROGRESS.
   windows and maps without seeing how the lower concepts implement them.
   Checks cover Lake shake, compiler imports, package and example imports,
   finder isolation, model ownership and the affected mutant anchors.
+- 2026-12-17. Query.Steps states what rows and aggregate choices a
+  query block permits. The grouping and extremum proofs import the
+  Bags laws separately from the executable interface. Checks cover
+  Lake shake, compiler imports, package and example imports, finder
+  isolation, ownership and affected mutant anchors.

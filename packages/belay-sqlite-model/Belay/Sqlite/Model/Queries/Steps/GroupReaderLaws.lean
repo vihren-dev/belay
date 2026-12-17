@@ -1,4 +1,6 @@
-import Belay.Sqlite.Model.Queries.Steps.BlockRelation
+import Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
+import Belay.Sqlite.Model.Query.Steps.GroupInputsLaws
+import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
 import Belay.Sqlite.Model.Queries.Steps.AggregateChoiceLaws
 
 set_option doc.verso true

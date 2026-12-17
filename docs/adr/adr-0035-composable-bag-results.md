@@ -220,7 +220,7 @@ The theorems:
 **How the theorems are proved.** Amended on 2026-12-04 for issue 524; the owner accepted
 the amendment on 2026-12-05. The meaning and the evaluator are two definitions, and the theorems are
 not proved for each shape of a query. The meaning of a block is one relation over the bag of its
-source rows, `Query.blockMeaning` (`M/Queries/Steps/BlockRelation.lean`): WHERE, the records of
+source rows, `Query.blockMeaning` (`M/Query/Steps/BlockRelationLaws.lean`): WHERE, the records of
 the rows or of the groups, DISTINCT, the rank and the window, in this sequence. The evaluator
 reads a `BlockCertificate`, which holds the choice of each reader of a block. One pair of laws
 for each level relates the two definitions directly: an aggregate call (`callMeaning_iff`), a group

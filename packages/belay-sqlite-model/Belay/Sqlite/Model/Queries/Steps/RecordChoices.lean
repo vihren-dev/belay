@@ -1,3 +1,8 @@
+import Belay.Sqlite.Model.Bags.TraverseLaws
+import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+import Belay.Sqlite.Model.Query.Steps.GroupInputsLaws
+import Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
+import Belay.Sqlite.Model.Query.Steps.KeyedEntriesLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
 import Belay.Sqlite.Model.Queries.Steps.GroupCertainty

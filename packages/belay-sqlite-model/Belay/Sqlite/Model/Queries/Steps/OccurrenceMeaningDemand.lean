@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
 import Belay.Sqlite.Model.Queries.Steps.SourceMeaningDemand
 
 set_option doc.verso true

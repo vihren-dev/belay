@@ -1,8 +1,10 @@
+import Belay.Sqlite.Model.Query.Steps.ExtremumClassLaws
+import Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
 import Belay.Sqlite.Model.Query.Eval.AggregateValueLaws
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
 import Belay.Sqlite.Model.Values
 import Belay.Sqlite.Model.Certificates.CertaintyLaws
-import Belay.Sqlite.Model.Queries.Steps.AggregateChoices
+import Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderValues
 
 set_option doc.verso true
