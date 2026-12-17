@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Select.SyntaxReindex
-import Belay.Sqlite.Model.Queries.Preparation.CommonTableErrors
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

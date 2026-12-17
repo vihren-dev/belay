@@ -1,7 +1,13 @@
-import Belay.Sqlite.Model.Catalog.Exec
-import Belay.Sqlite.Model.Forms.Exec
+module
+
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! Write preparation combines the statement conflict policy with each constraint’s algorithm. -/
 
 namespace Belay.Sqlite.Model
 

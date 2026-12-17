@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Rows.LiteralData
 import Belay.Sqlite.Model.Schema.Writes.ConflictPolicy
-import Belay.Sqlite.Model.Shared.Resolved.ConflictPolicy
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 
