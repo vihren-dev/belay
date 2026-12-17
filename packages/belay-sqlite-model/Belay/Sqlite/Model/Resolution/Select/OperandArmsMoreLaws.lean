@@ -19,7 +19,8 @@ public section
 
 set_option doc.verso true
 
-/-! Equations for resolving function calls, literals, parameters and subqueries without their traces. -/
+/-! Equations for resolving function calls, literals, parameters and subqueries without their traces.
+They preserve the case split used by proofs written before the resolver recorded name traces. -/
 
 namespace Belay.Sqlite.Model
 

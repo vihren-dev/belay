@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Preparation.WriteCatalogSpec
+import Belay.Sqlite.Model.Resolution.Write.WriteCatalogLaws
 import Belay.Sqlite.Model.Schema.Writes.WriteCatalogSpec
 
 set_option doc.verso true

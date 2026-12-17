@@ -7,7 +7,9 @@ public import Belay.Sqlite.Model.Resolution.Ddl.PragmaResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.StatementPragmaLaws
 public import Belay.Sqlite.Model.Resolution.Exec
 public import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
 public import Belay.Sqlite.Model.Resolution.Scope.SourceIssueLaws
+public import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
 public import Belay.Sqlite.Model.Resolution.Scope.SyntaxScopeLaws
 public import Belay.Sqlite.Model.Resolution.Scope.TracedIssuesLaws
 public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
@@ -22,6 +24,7 @@ public import Belay.Sqlite.Model.Resolution.Select.QueryAggregatesArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.QueryBodyArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.ResultColumnArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.SelectResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Select.SelectShapeLaws
 public import Belay.Sqlite.Model.Resolution.Select.SourceListArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.SourceReferenceLaws
@@ -31,7 +34,9 @@ public import Belay.Sqlite.Model.Resolution.Select.TwoStateQueryLaws
 public import Belay.Sqlite.Model.Resolution.Select.TwoStateStatementLaws
 public import Belay.Sqlite.Model.Resolution.Select.ViewColumnsLaws
 public import Belay.Sqlite.Model.Resolution.Write.WithWriteLaws
+public import Belay.Sqlite.Model.Resolution.Write.WriteCatalogLaws
 public import Belay.Sqlite.Model.Resolution.Write.WriteStagesLaws
+public import Belay.Sqlite.Model.Resolution.Write.WriteTracedLaws
 
 /-! Name resolution gives proof clients the scopes, name traces and errors of SQL preparation.
 Executable clients use Resolution.Exec. -/

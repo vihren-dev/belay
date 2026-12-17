@@ -1,5 +1,5 @@
 import Queries.Fixtures.Examples
-import Belay.Sqlite.Model.Queries.Preparation.ResolveStateSpec
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

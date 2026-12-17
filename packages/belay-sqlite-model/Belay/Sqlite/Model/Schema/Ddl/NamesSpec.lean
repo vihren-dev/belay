@@ -8,7 +8,7 @@ import Belay.Sqlite.Model.Schema.Ddl.DropColumnOutcome
 import Belay.Sqlite.Model.Schema.Ddl.DropSpec
 import Belay.Sqlite.Model.Queries.Preparation.ViewDefinitionSpec
 import Belay.Sqlite.Model.Schema.Ddl.ViewDefinitionSpec
-import Belay.Sqlite.Model.Queries.Preparation.WriteCatalogSpec
+import Belay.Sqlite.Model.Resolution.Write.WriteCatalogLaws
 import Belay.Sqlite.Model.Schema.Writes.WriteCatalogSpec
 import Belay.Sqlite.Model.Schema.Triggers.TriggerDefinitionSpec
 

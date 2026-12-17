@@ -1,11 +1,23 @@
-import Belay.Sqlite.Model.Resolution.Select.ViewColumnsLaws
+module
+
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedListLaws
 import Belay.Sqlite.Model.Resolution.Select.SourceStageLaws
-import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+import Belay.Sqlite.Model.Resolution.Select.ViewColumnsLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Resolution.Exec
+import all Belay.Sqlite.Model.Resolution.Scope.Context
+import all Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Write.CommonTableWrites
+import all Belay.Sqlite.Model.Resolution.Write.WriteResolution
+public import Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
+public import Belay.Sqlite.Model.Resolution.Write.CommonTableWrites
+
+public section
 
 set_option doc.verso true
+
+/-! A write with common tables preserves the catalog. -/
 
 namespace Belay.Sqlite.Model
 

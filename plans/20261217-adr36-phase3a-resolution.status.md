@@ -131,3 +131,11 @@ Created 2026-12-17. IN PROGRESS.
   import of the Std tree implementation that Lake shake suggested
   would violate the model package boundary. Checks cover Lake shake,
   the compiler import graph, package roots and examples.
+- 2026-12-17. Resolution owns the catalog and name trace laws for
+  writes with subqueries and common tables, the SELECT result shape
+  law, and the effects of transaction control on resolution state.
+  Updated the resolver inventory and explained why the operand laws
+  preserve the original case split.
+  Proof clients can use ResolveState.after and ResolveState.Valid
+  without importing execution. Checks cover Lake shake, compiler
+  imports, package roots, examples and the concept graph.
