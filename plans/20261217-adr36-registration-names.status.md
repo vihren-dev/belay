@@ -35,3 +35,12 @@ rows also change their computation hashes. The revised parent digest is
   Both owners must appear in the error. The updated exporter reproduces
   the revised parent digest in
   `/nix/store/d5s6dznz0l9ywyjin6a1qfk38byymbiz-belay-declaration-fingerprints`.
+- 2026-12-17. The collision diagnostic now recommends distinct
+  namespaces. The compiled ambiguity test covers the case where
+  the two attributes already have different names. The exporter
+  also retains private matcher equations for the Resolution
+  [visibility check](20261217-adr36-phase3a-resolution.status.md).
+  The parent inventory at
+  `/nix/store/53dykmv88g1pjhkqbdrmjrzvhh8a117b-belay-declaration-fingerprints`
+  is byte-identical to the previous revised parent. The full Nix
+  comparison of the moved declarations remains part of PR 4.

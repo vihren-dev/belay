@@ -1,5 +1,6 @@
 """Check the preservation gate on declarations with compiler-generated names."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -139,3 +140,23 @@ elab "register_fixture" : command => do
     assert result.returncode != 0
     for detail in ("Ambiguous registration", "Fixture.Left", "Fixture.Right"):
         assert detail in result.stdout + result.stderr
+
+
+def test_hidden_matcher_equations(runtime_root: Path, tmp_path: Path) -> None:
+    """The exporter retains match congruence equations when a module hides the matcher."""
+    source = """def countDown : Nat → Nat
+  | 0 => 0
+  | n+1 => countDown n + 1
+theorem countDown_id (n : Nat) : countDown n = n := by
+  fun_induction countDown n <;> simp_all
+"""
+    equations: list[list[Row]] = []
+    for module, header in (("Fixture.Plain", ""), ("Fixture.Hidden", "module\npublic section\n")):
+        compile_module(runtime_root, tmp_path, module, header + source)
+        result = export(runtime_root, tmp_path, module)
+        assert result.returncode == 0, result.stdout + result.stderr
+        equations.append([row for row in read_rows(tmp_path / "rows")
+                          if row.userName.startswith("countDown.match_1.congr_eq_")])
+    before, after = equations
+    assert len(before) == 2 and all(row.visibility == "exported" for row in before)
+    assert after == [replace(row, visibility="private") for row in before]

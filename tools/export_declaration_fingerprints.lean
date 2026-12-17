@@ -104,7 +104,7 @@ private def fingerprintNames (env : Environment) (owns : Name → Bool) : MetaM 
     unless body.appArg! == registrationLiteral n do continue
     for (original, id) in [(n, extId), (init, initId)] do
       if let some previous := seen.find? id then
-        throwError "Ambiguous registration {id} in {previous} and {owner}. Give the attributes distinct names."
+        throwError "Ambiguous registration {id} in {previous} and {owner}. Declare the extensions in different namespaces."
       if env.contains id then
         throwError "Registration {original} in {owner} conflicts with {id}. Rename {id} or move the attribute to another namespace."
       seen := seen.insert id owner
@@ -264,6 +264,14 @@ def fingerprint (info : ConstantInfo) (user package visibility origin : String) 
     ("normalizedTypeHash", toJson (hexHash (← exprHash info info.type))), ("proofErasedValueHash", toJson body),
     ("constructorSignatures", toJson (ctors.qsort (·.1 < ·.1))), ("axioms", toJson (axioms.qsort (· < ·)))]
 
+/-- Keep the generated congruence equations when a module hides its matcher's body.
+The preservation manifest must account for the visibility change of each equation. -/
+def hiddenMatcherEquation (env : Environment) (info : ConstantInfo) : Bool := Id.run do
+  let .thmInfo thm := info | return false
+  let .str matcher suffix := thm.name | return false
+  return isPrivateName matcher && Meta.Match.isCongrEqnReservedNameSuffix suffix &&
+    Meta.isMatcherCore env matcher
+
 /-- Collect selected declarations and reject ambiguous private user names before writing output. -/
 def rows (package : String) (modulePrefix : Name) (entries : Array Name)
     (owned : Option NameSet) : FingerprintM (Array String) := do
@@ -281,7 +289,7 @@ def rows (package : String) (modulePrefix : Name) (entries : Array Name)
     unless modulePrefix.isPrefixOf owner && (owned.all (·.contains owner)) && !isHelper env name do continue
     let publicDecl := isPublic name owner
     let source := authored env name
-    unless publicDecl || source || (parentInductive? env info).any (hiddenInductive idx) ||
+    unless publicDecl || source || hiddenMatcherEquation env info || (parentInductive? env info).any (hiddenInductive idx) ||
       hasOwnerPrefix (hiddenInductive idx) name do continue
     let user := ((← read).ids.getD name (stableName name)).toString
     unless publicDecl do
