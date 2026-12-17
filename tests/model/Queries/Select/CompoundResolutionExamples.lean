@@ -38,7 +38,9 @@ def compoundSubquery (operators : List CompoundOperator) (orderBy : List OrderTe
 def named (value : Expr) (alias : String) : ResultColumn := .expression value (some (Identifier.ofString alias)) alias
 
 /-! A negative ORDER BY term keeps its sign when resolution reads a result column number.
-{assert}`columnNumber (.negate (.numeric "1")) = some (-1)`. -/
+{assert}`columnNumber (.negate (.numeric "1")) = some (-1)`.
+COLLATE keeps the spelling of an identifier in a derived column name.
+{assert}`(Syntax.Expr.collate (.identifier (name! "A") .none) (name! "nocase")).writtenName = some "A"`. -/
 
 /-- An ascending {lit}`ORDER BY` term. -/
 def ascending (value : Expr) : OrderTerm := { expression := value, descending := false }

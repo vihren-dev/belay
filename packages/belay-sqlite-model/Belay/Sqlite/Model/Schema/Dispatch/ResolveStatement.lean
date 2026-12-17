@@ -4,7 +4,6 @@ import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Schema.Ddl.ConditionalCreation
 import Belay.Sqlite.Model.Schema.Triggers.TriggerDefinitions
 import Belay.Sqlite.Model.Schema.Dispatch.ViewTableInfo
-import Belay.Sqlite.Model.Queries.Preparation.StatementTraced
 import Belay.Sqlite.Model.Schema.Dispatch.StatementTraced
 
 set_option doc.verso true

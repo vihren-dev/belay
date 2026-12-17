@@ -1,3 +1,6 @@
+import Belay.Sqlite.Model.Resolution.Select.QueriesLaws
+import Belay.Sqlite.Model.Resolution.Scope.TracedListLaws
+import Belay.Sqlite.Model.Resolution.TracedAttr
 import Belay.Sqlite.Model.Queries.Evaluation.PlainQueryRules
 import Belay.Sqlite.Model.Queries.Select.QueryBodyArms
 import Belay.Sqlite.Model.Queries.Select.QuerySourceCopyLaws

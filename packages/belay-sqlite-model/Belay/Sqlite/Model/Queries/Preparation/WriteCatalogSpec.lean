@@ -1,3 +1,7 @@
+import Belay.Sqlite.Model.Resolution.Scope.TracedListLaws
+import Belay.Sqlite.Model.Resolution.Select.SourceStageLaws
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+import Belay.Sqlite.Model.Resolution.TracedAttr
 import Belay.Sqlite.Model.Queries.Preparation.CommonTableWrites
 
 set_option doc.verso true

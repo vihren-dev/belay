@@ -11,7 +11,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_
 
 
 def test_expression_grouping_in_the_kernel(runtime_root: Path, tmp_path: Path) -> None:
-    """`resolveGroupTermTraced` and `resolveGroupExpressionTraced` of `Queries/Select/QueryAggregates.lean`:
+    """`resolveGroupTermTraced` and `resolveGroupExpressionTraced` of `Resolution/Select/QueryAggregates.lean`:
     kernel-checked queries group by an expression without affinity and under its collation, read a number
     as a result column or a constant, and refuse an alias inside a term and a subquery; a column that
     reads any row of a group gives a permitted output. No proof uses an unchecked axiom."""

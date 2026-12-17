@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Schema.Columns.TableOptions
 import Belay.Sqlite.Model.Catalog.Exec
 import Belay.Sqlite.Model.Schema.Ddl.SpelledNames
 import Belay.Sqlite.Model.Schema.Ddl.StatisticsTables
-import Belay.Sqlite.Model.Queries.Preparation.Definitions
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

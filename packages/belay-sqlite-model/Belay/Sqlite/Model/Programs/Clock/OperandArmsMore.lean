@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Resolution.TracedAttr
 import Belay.Sqlite.Model.Queries.Select.OperandArms
 
 set_option doc.verso true

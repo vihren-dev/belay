@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Resolution.TracedAttr
 import Belay.Sqlite.Model.Queries.Preparation.TableInfoLaws
 
 set_option doc.verso true

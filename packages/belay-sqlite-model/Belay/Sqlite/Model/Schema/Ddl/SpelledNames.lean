@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Columns.GeneratedColumns
 import Belay.Sqlite.Model.Schema.Columns.Context
-import Belay.Sqlite.Model.Queries.Preparation.SpelledNames
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

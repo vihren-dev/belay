@@ -120,7 +120,7 @@ New characterization lemmas can expose fused phases without replacing evaluators
 Resolver restrictions remain separate from proof-search limits. Examples are
 bare aggregate columns, fallible calls consuming aggregate values, a subquery or an
 alias inside a grouping term, and grouped SUM with a window. See
-[QueryBodyTraced][query-body], QueryTerms ([Values/Scalar][query-terms-values-scalar], [Queries/Select][query-terms-queries-select]) and the
+[QueryBodyTraced][query-body], QueryTerms ([Values/Scalar][query-terms-values-scalar], [Resolution/Select][query-terms-resolution-select]) and the
 [supported subset](../semantic-subset.md). Rule coverage must retain those branches;
 it does not add SQL syntax or turn an unsupported observation into successful rows.
 
@@ -172,6 +172,6 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [possible-schema-dispatch]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/PossibleResults.lean
 [choices]: ../../packages/belay/Belay/Sqlite/Programs/Claims/ExecutionBranches.lean
 [run]: ../../packages/belay/Belay/Sqlite/Programs/Scripts/ProgramRun.lean
-[query-body]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Select/QueryBodyTraced.lean
+[query-body]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/QueryBodyTraced.lean
 [query-terms-values-scalar]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Scalar/QueryTerms.lean
-[query-terms-queries-select]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Select/QueryTerms.lean
+[query-terms-resolution-select]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/QueryTerms.lean

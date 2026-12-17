@@ -10,7 +10,7 @@ measurement copies only the model and the conformance runner, so they are not in
 
 from conformance.resolve_mutants import SQLITE
 
-OPERANDS = SQLITE + "Queries/Select/OperandTraced.lean"
+OPERANDS = SQLITE + "Resolution/Select/OperandTraced.lean"
 """The resolution of the operands of an expression, with their affinities."""
 TERMS = SQLITE + "Resolution/Select/QueryTerms.lean"
 """The result column that an `ORDER BY` or `GROUP BY` term names."""

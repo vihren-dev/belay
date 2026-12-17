@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Forms.SyntaxEqualityLaws
 import Belay.Sqlite.Model.Queries.Select.DuplicateKeyGroupTerm
 import Belay.Sqlite.Model.Queries.Evaluation.DuplicateKeyQuery
 

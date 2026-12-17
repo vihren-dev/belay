@@ -1,5 +1,4 @@
-import Belay.Sqlite.Model.Queries.Select.CompoundResolution
-import Belay.Sqlite.Model.Queries.Select.SubqueryScopes
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Queries.Evaluation.QueryRun
 
 set_option doc.verso true

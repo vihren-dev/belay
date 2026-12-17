@@ -2,8 +2,19 @@ module -- shake: keep-all
 
 public import Belay.Sqlite.Model.Resolution.Exec
 public import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
+public import Belay.Sqlite.Model.Resolution.Scope.SourceIssueLaws
+public import Belay.Sqlite.Model.Resolution.Scope.SyntaxScopeLaws
+public import Belay.Sqlite.Model.Resolution.Scope.TracedIssuesLaws
 public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 public import Belay.Sqlite.Model.Resolution.Scope.TracedListLaws
+public import Belay.Sqlite.Model.Resolution.Select.ColumnTypeNamesLaws
+public import Belay.Sqlite.Model.Resolution.Select.JoinUsingLaws
+public import Belay.Sqlite.Model.Resolution.Select.OperandProjectionLaws
+public import Belay.Sqlite.Model.Resolution.Select.QueriesLaws
+public import Belay.Sqlite.Model.Resolution.Select.SourceReferenceLaws
+public import Belay.Sqlite.Model.Resolution.Select.SourceStageLaws
+public import Belay.Sqlite.Model.Resolution.Select.TableReferenceLaws
+public import Belay.Sqlite.Model.Resolution.Write.WriteStagesLaws
 
 /-! Name resolution gives proof clients the scopes, name traces and errors of SQL preparation.
 Executable clients use Resolution.Exec. -/

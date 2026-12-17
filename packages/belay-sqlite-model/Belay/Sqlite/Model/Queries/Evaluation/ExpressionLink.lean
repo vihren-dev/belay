@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.NestedCheck
-import Belay.Sqlite.Model.Queries.Select.SubqueryShapes
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Schema.Dispatch.Subqueries
 
 set_option doc.verso true

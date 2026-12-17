@@ -1,5 +1,8 @@
+import Belay.Sqlite.Model.Resolution.Scope.SourceIssueLaws
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+import Belay.Sqlite.Model.Resolution.TracedAttr
 import Belay.Sqlite.Model.Catalog.CatalogLaws
-import Belay.Sqlite.Model.Queries.Select.QuerySourceExpansion
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Queries.Preparation.RowSpec
 import Belay.Sqlite.Model.Queries.Select.SourceListFromArms
 

@@ -1,4 +1,7 @@
-import Belay.Sqlite.Model.Queries.Select.ResultColumnTraced
+import Belay.Sqlite.Model.Resolution.Scope.TracedIssuesLaws
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+import Belay.Sqlite.Model.Resolution.TracedAttr
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

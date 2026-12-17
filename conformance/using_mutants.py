@@ -14,8 +14,8 @@ SCOPE_NAMES = SQLITE + "Resolution/Scope/ScopeNames.lean"
 """The resolution of names over the scope."""
 MERGED_LEFT = SQLITE + "Resolution/Select/MergedLeft.lean"
 """The left side of the generated condition."""
-JOIN_USING = SQLITE + "Queries/Preparation/JoinUsing.lean"
-JOIN_MERGE = SQLITE + "Queries/Select/JoinMerge.lean"
+JOIN_USING = SQLITE + "Resolution/Select/JoinUsing.lean"
+JOIN_MERGE = SQLITE + "Resolution/Select/JoinMerge.lean"
 """The merged names and the generated condition of USING and NATURAL joins."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

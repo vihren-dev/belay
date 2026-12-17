@@ -3,7 +3,7 @@
 The conformance run classifies each case with `CLASSIFY`, and each mutant of the mutant suites
 builds only its import closure. A law file there makes each mutant build longer and lets an edit
 of a law break the run. ADR 0035 and ADR 0036 D4.2 restrict theorems in the query steps,
-evaluation, dispatch and conditional creation modules that the classifier imports.
+evaluation, dispatch, resolution and conditional creation modules that the classifier imports.
 Only the shrinking list in `EARLIER_LAW_MODULES` is exempt. The kernel test reads the imports of the
 built model package and of the conformance package in one `lean --deps-json` call; the unit
 tests check the rule on a map of imports and the theorem match on text.
@@ -25,7 +25,7 @@ CLASSIFY = "VerifierConformance.Tooling.Conformance.Classify"
 """The module of the conformance run whose import closure the rule restricts."""
 MODEL = "Belay.Sqlite.Model."
 """The module prefix of the model package."""
-LAW_FREE_PREFIXES = ("Queries.Steps.", "Queries.Evaluation.", "Schema.Dispatch.",
+LAW_FREE_PREFIXES = ("Resolution.", "Queries.Steps.", "Queries.Evaluation.", "Schema.Dispatch.",
                      "Queries.Preparation.ConditionalCreation", "Schema.Ddl.ConditionalCreation")
 """The module prefixes, below `MODEL`, that exclude theorem declarations from the run."""
 EARLIER_LAW_MODULES = frozenset(MODEL + name for name in (
@@ -128,17 +128,19 @@ def run_law_problems(imports: Mapping[str, Sequence[str]], law_modules: Collecti
 @pytest.mark.unit
 @pytest.mark.timeout(10)
 def test_problems_name_a_new_law_module_and_a_stale_entry() -> None:
-    """`run_law_problems` reports the conditional creation law that `CLASSIFY` imports directly,
+    """`run_law_problems` reports the creation and resolution laws that `CLASSIFY` imports directly,
     the query step law it reaches through a definition, and the stale exemption. It accepts
     the current exemption, laws outside the closure and laws outside the guarded prefixes."""
     steps, laws = MODEL + "Queries.Steps.Block", MODEL + "Queries.Steps.BlockLaws"
     kept, stale = MODEL + "Queries.Evaluation.Kept", MODEL + "Schema.Dispatch.Stale"
     creation = MODEL + "Schema.Ddl.ConditionalCreationLaws"
-    imports = {CLASSIFY: [steps, MODEL + "Bags.BagLaws", kept, creation], steps: [laws],
+    trace = MODEL + "Resolution.Scope.TracedLaws"
+    imports = {CLASSIFY: [steps, MODEL + "Bags.BagLaws", kept, creation, trace], steps: [laws],
                MODEL + "Queries.Steps.Other": [MODEL + "Queries.Steps.OtherLaws"]}
-    law_modules = {laws, creation, MODEL + "Bags.BagLaws", MODEL + "Queries.Steps.OtherLaws", kept, stale}
+    law_modules = {laws, creation, trace, MODEL + "Bags.BagLaws", MODEL + "Queries.Steps.OtherLaws", kept, stale}
     assert run_law_problems(imports, law_modules, {kept, stale}) == [
         f"{laws} declares a theorem and {steps} imports it",
+        f"{trace} declares a theorem and {CLASSIFY} imports it",
         f"{creation} declares a theorem and {CLASSIFY} imports it",
         f"{stale} is not a law module of the closure; remove it from EARLIER_LAW_MODULES"]
 

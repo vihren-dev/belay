@@ -1,5 +1,5 @@
 import Queries.Select.CompoundResolutionExamples
-import Belay.Sqlite.Model.Queries.Select.DerivedColumns
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

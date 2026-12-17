@@ -1,4 +1,6 @@
-import Belay.Sqlite.Model.Queries.Select.QueryAggregates
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+import Belay.Sqlite.Model.Resolution.TracedAttr
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 
