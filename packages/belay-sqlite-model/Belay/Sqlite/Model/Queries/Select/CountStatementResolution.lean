@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Preparation.CountSelectResolution
-import Belay.Sqlite.Model.Queries.Select.SubquerySelectResolution
+import Belay.Sqlite.Model.Resolution.Select.SubquerySelectLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SelectOneResolution
 
 set_option doc.verso true

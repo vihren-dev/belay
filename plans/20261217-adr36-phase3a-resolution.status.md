@@ -185,3 +185,8 @@ Created 2026-12-17. IN PROGRESS.
   by ADR 0006 for compile-time simp dependencies. Checks cover the
   concept graph, classifier imports, Lake shake, package ownership,
   public examples and resolution of simple statements.
+- 2026-12-17. Moved the single-subquery SELECT proofs and the
+  correlated scope and outer source laws into Resolution.Select.
+  The statements using those proofs still have their execution
+  claims in Schema.Dispatch. Checks cover compiler imports, Lake
+  shake, ownership, package roots and query examples.
