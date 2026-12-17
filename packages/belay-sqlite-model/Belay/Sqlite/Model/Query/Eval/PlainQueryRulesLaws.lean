@@ -1,20 +1,31 @@
-import Belay.Sqlite.Model.Query.Steps.WindowZeroLaws
-import Belay.Sqlite.Model.Bags.WindowZeroLaws
-import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Queries.Evaluation.SelectWindowRules
-import Belay.Sqlite.Model.Queries.Evaluation.QueryPlainLaws
-import Belay.Sqlite.Model.Query.Eval.Subqueries
+module
+
+import Belay.Sqlite.Model.Bags.SampleLaws
+import Belay.Sqlite.Model.Bags.SliceLaws
+import Belay.Sqlite.Model.Bags.UnorderedLaws
+import all Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.Subqueries
+import all Belay.Sqlite.Model.Query.Steps.WindowZeroLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.Subqueries
+public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 
-namespace Belay.Sqlite.Model.Resolved
+/-! The result and errors of SELECT queries without fallible calls. -/
 
-/-- The expressions of {lit}`SELECT 1 WHERE c` are the condition and the literal 1. Proof sketch: the
-definitions compute. -/
-theorem Query.selectOneWhere_expressions (condition : Expr) :
-    (Query.selectOneWhere condition).expressions = [condition, .literal (.integer 1)] := rfl
+namespace Belay.Sqlite.Model.Resolved
 
 /-- For every context and condition whose evaluation over the row with no cells has no fault, every
 expression of {lit}`SELECT 1 WHERE c` has none: the condition, and the literal 1. Proof sketch:
@@ -28,7 +39,7 @@ theorem Query.selectOneWhere_faultless (context : EvalContext) (condition : Expr
   · exact none
   · simp only [List.mem_singleton] at member
     subst member
-    rfl
+    exact Expr.literal_fault ..
 
 /-- Whole window rule: for every context, query without {lit}`OFFSET`, rows and choice of complete
 rows, the window without {lit}`LIMIT` is certain ({name}`Query.windowCertain`): it cuts nowhere.
@@ -41,9 +52,7 @@ theorem Query.windowCertain_whole (context : EvalContext) {query : Query} (noOff
 {lit}`LIMIT`, and rows, the only result that the model permits ({name}`Query.possibleResults`) is
 one bag of its result rows ({name}`Query.results`), in canonical form
 ({name}`Bags.Ranked.canon`). The query may aggregate, group or have {lit}`DISTINCT`. Proof sketch:
-no term orders the records, so the sort keeps them ({name}`stableSort_of_total`) and they are one
-tie group ({name}`Bags.Ranked.tieGroups_append`); the window takes the whole group, which is its
-one choice ({name}`Bags.Bag.subBagsOf_length`). -/
+the comparison holds for every pair, so {name}`Bags.Ranked.unordered_results` applies. -/
 theorem Query.possibleResults_unordered (context : EvalContext) {query : Query} (unordered : query.orderBy = [])
     (noOffset : query.offset = 0) (noLimit : query.limit = none) (rows : List (List Value)) :
     query.possibleResults context rows = [Bags.Ranked.canon [Bags.Bag.ofList (query.results context rows)]] := by
@@ -52,19 +61,9 @@ theorem Query.possibleResults_unordered (context : EvalContext) {query : Query} 
     stableSort_of_total _ always _
   have results : query.results context rows = (query.uniqueRecords context rows).map Prod.fst := by
     rw [Query.results_slice, sorted]
-    simp [noOffset, noLimit, Bags.slice]
-  unfold Query.possibleResults Query.tieGroupRows Bags.Ranked.rankLists
-  rw [sorted, results]
-  by_cases empty : query.uniqueRecords context rows = []
-  · rw [empty]
-    rfl
-  · have one : Bags.Ranked.tieGroups (Bags.Ranked.ties query.recordOrder) (query.uniqueRecords context rows) =
-        [query.uniqueRecords context rows] := by
-      simpa [Bags.Ranked.tieGroups] using Bags.Ranked.tieGroups_append (Bags.Ranked.ties query.recordOrder) [] _ empty
-        (fun _ _ _ _ => by simp [Bags.Ranked.ties, always]) (by simp)
-    have whole := Bags.Bag.subBagsOf_length ((query.uniqueRecords context rows).map Prod.fst)
-    rw [one]
-    rw [List.length_map] at whole
-    simp [noOffset, noLimit, Bags.Ranked.windowResults, empty, whole]
+    simp [noOffset, noLimit, Bags.slice_none]
+  unfold Query.possibleResults Query.tieGroupRows
+  rw [results, noOffset, noLimit]
+  exact Bags.Ranked.unordered_results _ always Prod.fst _
 
 end Belay.Sqlite.Model.Resolved

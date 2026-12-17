@@ -1,6 +1,6 @@
-import Belay.Sqlite.Model.Queries.Evaluation.SelectCompoundRules
+import Belay.Sqlite.Model.Query.Eval.SelectCompoundRulesLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SelectCalmRule
-import Belay.Sqlite.Model.Queries.Evaluation.SelectWindowRules
+import Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
 
 set_option doc.verso true
 

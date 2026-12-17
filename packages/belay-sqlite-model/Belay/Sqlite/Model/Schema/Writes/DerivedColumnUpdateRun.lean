@@ -2,7 +2,7 @@ import Belay.Sqlite.Model.Schema.Writes.DerivedColumnConstraints
 import Belay.Sqlite.Model.Schema.Dispatch.DerivedColumnBackfill
 import Belay.Sqlite.Model.Schema.Writes.JsonReady
 import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
-import Belay.Sqlite.Model.Queries.Evaluation.QueryPlainLaws
+import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 
 set_option doc.verso true
 

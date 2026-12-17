@@ -1,5 +1,17 @@
-import Belay.Sqlite.Model.Queries.Evaluation.CompoundDefaultLaws
-import Belay.Sqlite.Model.Query.Eval.CompoundRun
+module
+
+import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundDefaultLaws
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.CompoundRun
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.CompoundRows
+public import Belay.Sqlite.Model.Query.Eval.CompoundRun
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+
+public section
 
 set_option doc.verso true
 
@@ -116,8 +128,8 @@ theorem Compound.ending_done (context : EvalContext) {query bound : Query} (comp
   unfold Compound.ending
   simp only [window, Option.map_some]
   split
-  · exact chainEnd_done context compound outer _ (done _ List.mem_cons_self) choose _ [] (fun step member => done _ (by
-      simp only [Compound.terms, List.mem_cons, List.mem_map]
+  · exact chainEnd_done context compound outer _ (done _ (by rw [Compound.terms_eq]; exact List.mem_cons_self)) choose _ [] (fun step member => done _ (by
+      simp only [Compound.terms_eq, List.mem_cons, List.mem_map]
       exact .inr ⟨step, List.mem_reverse.mp member, rfl⟩)) (by simp)
   · have all : (compound.terms.all fun index => (context.subqueries index outer).ending == RunEnd.done) = true := by
       simpa using done

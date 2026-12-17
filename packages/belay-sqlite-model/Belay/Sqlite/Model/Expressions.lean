@@ -9,6 +9,7 @@ public import Belay.Sqlite.Model.Expressions.ExprEvalLaws
 public import Belay.Sqlite.Model.Expressions.ExprFaultLaws
 public import Belay.Sqlite.Model.Expressions.InValueLaws
 public import Belay.Sqlite.Model.Expressions.IntegerCompareLaws
+public import Belay.Sqlite.Model.Expressions.PlainExprLaws
 public import Belay.Sqlite.Model.Expressions.ScalarLaws
 public import Belay.Sqlite.Model.Expressions.TruthLaws
 

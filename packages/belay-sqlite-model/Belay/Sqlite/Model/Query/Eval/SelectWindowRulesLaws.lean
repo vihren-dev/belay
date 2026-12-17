@@ -1,5 +1,16 @@
-import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
+module
+
+import Belay.Sqlite.Model.Bags.SliceLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+
+public section
 
 set_option doc.verso true
 
@@ -21,8 +32,8 @@ of the list. Proof sketch: a drop and a take of a drop are sublists. -/
 theorem slice_sublist {α : Type} (skip : Nat) (keep : Option Nat) (items : List α) :
     (Bags.slice skip keep items).Sublist items := by
   cases keep with
-  | none => exact List.drop_sublist _ _
-  | some keep => exact (List.take_sublist _ _).trans (List.drop_sublist _ _)
+  | none => rw [Bags.slice_none]; exact List.drop_sublist _ _
+  | some keep => rw [Bags.slice_some]; exact (List.take_sublist _ _).trans (List.drop_sublist _ _)
 
 /-- Result rule: for every context, query, rows, result that the model permits
 ({name}`Query.possibleResults`) and list {lit}`L` that the result permits
@@ -71,26 +82,6 @@ theorem Query.perm_of_mem_possibleResults {context : EvalContext} {query : Query
     (limit : query.limit = none) (member : result ∈ query.possibleResults context rows) (arranged : result.arrange L) :
     L.Perm ((query.uniqueRecords context rows).map Prod.fst) := by
   obtain ⟨sorted, perm, -, rfl⟩ := Query.exists_sorted_of_arrange member arranged
-  simpa [offset, limit, Bags.slice] using perm.map Prod.fst
-
-/-- For every order that holds between any two items, inserting an item puts it at the end of the list. Proof
-sketch: induction on the list; each leading item is at most the new item. -/
-theorem insertStable_of_total {α : Type} (le : α → α → Bool) (always : ∀ a b, le a b = true) (item : α) :
-    ∀ items : List α, Bags.insertStable le item items = items ++ [item]
-  | [] => rfl
-  | head :: tail => by simp [Bags.insertStable, always, insertStable_of_total le always item tail]
-
-/-- For every order that holds between any two items, the stable sort keeps the list as it is. Proof sketch:
-each step of the fold appends the next item ({name}`insertStable_of_total`). -/
-theorem stableSort_of_total {α : Type} (le : α → α → Bool) (always : ∀ a b, le a b = true) (items : List α) :
-    Bags.stableSort le items = items := by
-  have step : ∀ (sorted items : List α), items.foldl (fun sorted item => Bags.insertStable le item sorted) sorted =
-      sorted ++ items := by
-    intro sorted items
-    induction items generalizing sorted with
-    | nil => simp
-    | cons head tail ih => rw [List.foldl_cons, insertStable_of_total le always, ih, List.append_assoc,
-        List.singleton_append]
-  simpa [Bags.stableSort] using step [] items
+  simpa [offset, limit, Bags.slice_none] using perm.map Prod.fst
 
 end Belay.Sqlite.Model.Resolved

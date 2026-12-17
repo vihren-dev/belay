@@ -55,8 +55,8 @@ special-case theorem elsewhere can help prove them.
 
 | Phase | Existing reusable declarations | Required extension |
 | --- | --- | --- |
-| Source lookup | `Database.table_of_findTable`, `Query.source_first` in [TableSourceLaws][table-laws]; `Query.source_none` in [QueryJoinLaws][join-laws]; `Query.source_two_tables` in [SelectJoinRules][join-rules]; `Query.source_derived`, `source_derived_uncertain`, `windowCertain_unwindowed` in [SelectDerivedRules][derived-rules]; `Query.source_pragma`, `source_each`, `source_each_fault` in [SelectSourceRules][source-rules] | Collection specifications for every source constructor and the source fold |
-| Joins | `sourceRows_width`, `joinMatches_width`, `joinRow_width`, `joinRows_width`, `joinRows_left_keeps`, `joinRows_right_keeps` in [QueryJoinLaws][join-laws]; `joinRows_inner`, `joinRows_left`, `joinRows_right`, `joinRows_full`, `joinRows_inner_length` in [SelectJoinRules][join-rules] | Matched/unmatched collection rules retaining multiplicity and outer cells |
+| Source lookup | `Database.table_of_findTable`, `Query.source_first` in [TableSourceLaws][table-laws]; `Query.source_none` in [QueryJoinLaws][joined-source]; `Query.source_two_tables` in [SelectJoinRules][join-rules]; `Query.source_derived`, `source_derived_uncertain`, `windowCertain_unwindowed` in [SelectDerivedRules][derived-rules]; `Query.source_pragma`, `source_each`, `source_each_fault` in [SelectSourceRules][source-rules] | Collection specifications for every source constructor and the source fold |
+| Joins | `sourceRows_width`, `joinRows_width` in [QueryJoinLaws][joined-source]; `joinMatches_width`, `joinRow_width`, `joinRows_left_keeps`, `joinRows_right_keeps` in [QueryJoinLaws][join-laws]; `joinRows_inner`, `joinRows_left`, `joinRows_right`, `joinRows_full`, `joinRows_inner_length` in [SelectJoinRules][join-rules] | Matched/unmatched collection rules retaining multiplicity and outer cells |
 | Expressions | `Expr.eval_column`, `eval_parameter`, logic and nested-query equations in [ExprEvalLaws][expr-laws]; `Expr.evaluate_withSubqueries` in [ExprContextLaws][context-laws] | Value/fault rules for each constructor with explicit context premises |
 | Subqueries | `EvalContext.statement_subqueries`, `statement_one`, `Query.subqueryRun_clean`, `subqueryRun_of_faultless`, `results_eq_nil_iff_plain`, `results_plain_unordered`, `windowCertain_of_short` in [SelectSubqueryRules][subquery-rules] | Run rules for each outer row, with the emptiness, first-column and first-value facts that EXISTS, IN and a scalar subquery read |
 | Filter | `mem_filtered` in [QueryLaws][query-laws] | Complete-collection and cardinality rules, beyond unary membership |
@@ -128,14 +128,15 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [query-form-queries-evaluation]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/QueryTests.lean
 [expr-form]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/ResolvedExprForm.lean
 [table-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/TableSourceLaws.lean
-[join-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Select/QueryJoinLaws.lean
+[joined-source]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/QueryJoinLaws.lean
+[join-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryJoinLaws.lean
 [join-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Select/SelectJoinRules.lean
 [subquery-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/SelectSubqueryRules.lean
 [calm-rule]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/SelectCalmRule.lean
 [calm-execution]: ../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/SelectCalmExecution.lean
 [context-execution]: ../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/SelectContextExecution.lean
 [model-connection]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/Connection.lean
-[compound-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SelectCompoundRules.lean
+[compound-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SelectCompoundRulesLaws.lean
 [derived-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/SelectDerivedRules.lean
 [source-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/SelectSourceRules.lean
 [compound-ready-queries-evaluation]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SelectCompoundReady.lean
@@ -151,7 +152,7 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [ungrouped-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/UngroupedQueryRules.lean
 [except-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/ExceptCombineLaws.lean
 [window]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryWindowLaws.lean
-[window-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SelectWindowRules.lean
+[window-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SelectWindowRulesLaws.lean
 [possible-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/PossibleResultsLaws.lean
 [output-laws-programs-claims]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Claims/OutputResultsLaws.lean
 [output-laws-tooling-counterexamples]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Tooling/Counterexamples/OutputResultsLaws.lean

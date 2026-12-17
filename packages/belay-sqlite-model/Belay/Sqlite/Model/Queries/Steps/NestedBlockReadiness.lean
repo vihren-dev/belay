@@ -6,9 +6,9 @@ import Belay.Sqlite.Model.Query.Steps.JoinBagsLaws
 import Belay.Sqlite.Model.Query.Calm.NestedReadiness
 import Belay.Sqlite.Model.Query.Steps.NestedRootLaws
 import Belay.Sqlite.Model.Query.Steps.NestedDemandLaws
-import Belay.Sqlite.Model.Queries.Evaluation.QueryPlainLaws
+import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
-import Belay.Sqlite.Model.Schema.Dispatch.SumFreeOverflow
+import Belay.Sqlite.Model.Query.Calm.SumFreeOverflowLaws
 
 set_option doc.verso true
 

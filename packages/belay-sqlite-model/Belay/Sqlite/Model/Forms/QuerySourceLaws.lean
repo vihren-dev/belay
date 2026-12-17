@@ -17,4 +17,9 @@ Proof sketch: expand the constructor at the given table position. -/
 theorem QuerySource.first_eq (position : Nat) :
     QuerySource.first position = { kind := .inner, source := .table position, condition := none } := by rfl
 
+/-- For every compound, {name}`Compound.terms` lists the first operand followed by each
+remaining operand in order. Proof sketch: unfold the projection of the operand indices. -/
+theorem Compound.terms_eq (compound : Compound) :
+    compound.terms = compound.first :: compound.rest.map (·.2) := by rfl
+
 end Belay.Sqlite.Model.Resolved

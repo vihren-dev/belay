@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
+import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
 import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws

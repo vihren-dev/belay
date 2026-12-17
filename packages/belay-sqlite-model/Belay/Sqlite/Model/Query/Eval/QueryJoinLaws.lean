@@ -1,7 +1,15 @@
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
-import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+module
+
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+import all Belay.Sqlite.Model.Query.Eval.QueryLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryJoins
+
+public section
 
 set_option doc.verso true
+
+/-! Rows of a query source and join conditions. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
