@@ -11,7 +11,7 @@ public section
 
 set_option doc.verso true
 
-/-! Laws for certificate certainty decisions. -/
+/-! These laws justify certainty decisions. Keeping the proofs here lets the classifier import only the decisions. -/
 
 namespace Belay.Sqlite.Model.Certificates
 
@@ -114,7 +114,8 @@ theorem windowLists_same : ∀ (skip : Nat) (keep : Option Nat) (gs cs₁ cs₂ 
         · rw [z, List.drop_zero, List.take_of_length_le (by rw [pc.length_eq]; omega)]
         · simpa using ht.1
 
-/-- For every offset, optional limit and list of tie groups for which {name}`windowCertain`
+/-- For each row type whose Boolean equality agrees with equality ({name}`LawfulBEq`),
+for every offset, optional limit and list of tie groups for which {name}`windowCertain`
 returns true, {name}`Ranked.window` permits exactly the group bags that {name}`Ranked.windowLists`
 produces in input order. Proof sketch: {name}`windowLists_same` identifies each permitted
 arrangement with this result. The input lists witness permission in the reverse direction. -/

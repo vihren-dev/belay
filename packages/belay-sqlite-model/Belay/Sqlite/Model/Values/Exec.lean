@@ -73,4 +73,4 @@ public import Belay.Sqlite.Model.Values.Scalar.Text
 public import Belay.Sqlite.Model.Values.Scalar.Utf8
 public import Belay.Sqlite.Model.Values.Scalar.Values
 
-/-! Executable SQLite value operations. -/
+/-! Import SQLite value operations here to run the model without importing the separate law modules. -/

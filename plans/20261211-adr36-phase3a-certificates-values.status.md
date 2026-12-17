@@ -139,3 +139,10 @@ The Values closure contains 13 source theorem declarations and three Prop-valued
 The host Nix suite passed all 103 selected tests. The first full run found that the mutant generator copied the module header of `Values.Scalar.LiteralData` into the middle of its generated program. The generator now copies the public section of that module. The targeted error-seeking generation test passed with the correction. A concurrent run exceeded the existing 120-second limit for the generated program. The same Nix model suite then passed all 90 tests in isolation, and the final full run passed.
 
 The selected identifier and row-write mutant measurements passed. The two comparison mutants, `integer_as_double` and `text_without_case`, failed while compiling the lawful equality proof for the total row order. Both failures also occur on the parent. The parent classifier imports `Shared.Execution.RowOrder` through `Shared.Execution.Output`. Compiling the two original edits separately against the parent's Nix model reproduced each error in `Shared/Execution/RowOrder.lean` at line 63. These mutants cannot produce runtime verdicts on either revision.
+
+## Review of f2898688
+
+- 2026-12-17. Restored the lawful equality assumption in the statement of
+  window_of_certain, explained why the executable and law modules are separate,
+  and updated the execution profile path. Checks include the package builds,
+  documentation inventory and declaration preservation.
