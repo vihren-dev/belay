@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionMeaning
 import Belay.Sqlite.Model.Queries.Steps.NestedCheckLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedDemand

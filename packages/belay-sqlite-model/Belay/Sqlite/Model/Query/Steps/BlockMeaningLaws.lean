@@ -1,8 +1,28 @@
-import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
-import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Queries.Steps.BlockCertificateLaws
+module
+
+import Belay.Sqlite.Model.Bags.ArrangeGroupsLaws
+import Belay.Sqlite.Model.Bags.SliceLaws
+import Belay.Sqlite.Model.Bags.TieGroupsApart
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+import all Belay.Sqlite.Model.Query.Steps.RankedRun
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Steps.RankedRun
+
+public section
 
 set_option doc.verso true
 
@@ -41,7 +61,8 @@ theorem Query.rankedResults_arrange (context : EvalContext) (query : Query)
         (query.uniqueRecords context rows certificate)))).map (·.map Prod.fst)).flatten := by
     rw [← List.map_flatten, Ranked.flatten_windowLists, Query.results,
       arrangeTies_eq]
-    cases query.limit <;> rfl
+    rw [Ranked.rankLists_eq, Ranked.arrangeGroups_eq]
+    cases query.limit <;> simp only [slice_none, slice_some] <;> rfl
   rw [lists]
   have arranged := Ranked.arrange_map_ofList ((Ranked.windowLists query.offset query.limit
     (Ranked.arrangeGroups certificate.ties (Ranked.rankLists query.recordOrder

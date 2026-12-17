@@ -1,11 +1,34 @@
-import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
-import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
+module
+
 import Belay.Sqlite.Model.Bags.ArrangeGroupsLaws
+import Belay.Sqlite.Model.Bags.BagLaws
+import Belay.Sqlite.Model.Bags.DistinctLaws
+import Belay.Sqlite.Model.Bags.RankedLaws
 import Belay.Sqlite.Model.Bags.TieGroupsApart
-import Belay.Sqlite.Model.Queries.Steps.RecordChoices
-import Belay.Sqlite.Model.Queries.Steps.RankedRun
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
+import Belay.Sqlite.Model.Bags.WindowListsLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+import all Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+import all Belay.Sqlite.Model.Query.Steps.GroupCertain
+import all Belay.Sqlite.Model.Query.Steps.RankedRun
+import all Belay.Sqlite.Model.Query.Steps.RecordChoicesLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+public import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+public import Belay.Sqlite.Model.Query.Steps.GroupCertain
+public import Belay.Sqlite.Model.Query.Steps.RankedRun
+
+public section
 
 set_option doc.verso true
 
@@ -48,6 +71,8 @@ theorem distinctMeaning_iff (d : Option (List Collation)) (found : List Record)
   | none =>
     exact ⟨fun h => ⟨none, by simp, h⟩, fun ⟨_, _, h⟩ => h⟩
   | some cols =>
+    rw [distinctMeaning, Bag.distinct_iff]
+    simp only [Bag.firstOfEach_eq]
     constructor
     · rintro ⟨xs, perm, eq⟩
       exact ⟨some xs, fun ys mem => by cases mem; exact ⟨rfl, Bag.ofList_eq_iff.mp perm⟩, eq⟩
@@ -82,7 +107,7 @@ theorem Query.blockMeaning_of_valid {context : EvalContext} {query : Query}
     · rw [Ranked.rank_ofList _ query.recordOrder_total query.recordOrder_trans]
       rfl
     · change query.rankedResults context rows c = Ranked.map Prod.fst _
-      simp [Query.rankedResults, Ranked.map, lists, gs, unique, Function.comp_def]
+      simp [Query.rankedResults, Ranked.map_groups, lists, gs, unique, Function.comp_def]
 
 /-- For every noncompound query, context and list of source rows, each ranking permitted by
 {name}`Query.blockMeaning` on their bag has a certificate with both properties:
@@ -119,7 +144,9 @@ theorem Query.exists_certificate_of_blockMeaning {context : EvalContext} {query 
     (c₁ := c) (c₂ := base) rfl
   have sameUnique : query.uniqueRecords context rows c = unique :=
     Query.uniqueRecords_congr context query rows rfl rfl
-  have lookup := Ranked.arrangeGroups_self _ cs (Ranked.tieGroups_ne_nil _ _)
+  have lookup := Ranked.arrangeGroups_self _ cs (show ∀ g ∈ Ranked.rankLists query.recordOrder unique, g ≠ [] by
+      rw [Ranked.rankLists_eq]
+      exact Ranked.tieGroups_ne_nil _ _)
     (Ranked.rankLists_apart _ query.recordOrder_total query.recordOrder_trans unique) same
   change Ranked.arrangeGroups cs (Ranked.rankLists query.recordOrder unique) = cs at lookup
   refine ⟨c, ⟨fun e mem => ⟨(groups e mem).1, simple, (groups e mem).2⟩,
@@ -128,10 +155,11 @@ theorem Query.exists_certificate_of_blockMeaning {context : EvalContext} {query 
   · have inBags := List.mem_map_of_mem (f := Bag.ofList) (show xs ∈ cs from mem)
     rw [same] at inBags
     obtain ⟨g, hg, eq⟩ := List.mem_map.mp inBags
+    rw [Ranked.rankLists_eq] at hg
     rw [sameUnique]
     exact ⟨g, hg, Bag.ofList_eq_iff.mp eq.symm⟩
   · unfold Query.rankedResults
     rw [sameUnique, show c.ties = cs from rfl, lookup]
-    simp [Ranked.map, Function.comp_def]
+    simp [Ranked.map_groups, Function.comp_def]
 
 end Belay.Sqlite.Model.Resolved

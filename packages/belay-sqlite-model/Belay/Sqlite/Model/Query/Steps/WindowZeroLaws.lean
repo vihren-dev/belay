@@ -1,6 +1,15 @@
-import Belay.Sqlite.Model.Bags.WindowResultsLaws
-import Belay.Sqlite.Model.Query.Eval.PossibleResults
-import Belay.Sqlite.Model.Query.Steps.BlockListable
+module
+
+import Belay.Sqlite.Model.Bags.CanonicalLaws
+import Belay.Sqlite.Model.Bags.WindowZeroLaws
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Steps.BlockListable
+public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Steps.BlockListable
+
+public section
 
 set_option doc.verso true
 
@@ -14,48 +23,6 @@ evaluator is the empty result only ({lit}`Query.possibleResults_of_limit_zero`).
 {lit}`Query.windowEmpty` reads the bound {lit}`LIMIT` ({lit}`Query.boundLimit`), so it also holds
 for {lit}`LIMIT ?` with the value 0.
 -/
-
-namespace Belay.Sqlite.Model.Bags.Ranked
-
-variable {α : Type}
-
-/-- For each offset {lit}`skip` and ranking {lit}`r`: the window with {lit}`LIMIT 0` permits only
-the empty ranking. Proof sketch: induction on {lit}`r`; a skipped group shifts the offset, and the
-first group that is not skipped meets the limit 0. -/
-theorem window_zero (skip : Nat) (r : Ranked α) : r.window skip (some 0) = pure [] := by
-  induction r generalizing skip with
-  | nil => rfl
-  | cons g gs ih =>
-    simp only [window]
-    split
-    · exact ih _
-    · rfl
-
-/-- For each offset {lit}`skip` and list of groups {lit}`gs`: the window with {lit}`LIMIT 0` keeps
-no group ({name}`windowLists`). Proof sketch: as {name}`window_zero`. -/
-theorem windowLists_zero (skip : Nat) (gs : List (List α)) : windowLists skip (some 0) gs = [] := by
-  induction gs generalizing skip with
-  | nil => rfl
-  | cons g gs ih =>
-    simp only [windowLists]
-    split
-    · exact ih _
-    · rfl
-
-/-- For each offset {lit}`skip` and list of groups {lit}`gs`: the list of the results of the
-window with {lit}`LIMIT 0` ({name}`windowResults`) is the empty ranking only. Proof sketch: as
-{name}`window_zero`. -/
-theorem windowResults_zero [DecidableEq (Bag α)] (skip : Nat) (gs : List (List α)) :
-    windowResults skip (some 0) gs = [[]] := by
-  induction gs generalizing skip with
-  | nil => rfl
-  | cons g gs ih =>
-    simp only [windowResults]
-    split
-    · exact ih _
-    · rfl
-
-end Belay.Sqlite.Model.Bags.Ranked
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -89,6 +56,6 @@ theorem Query.possibleResults_of_limit_zero (context : EvalContext) {query : Que
     (rows : List (List Value)) (zero : query.limit = some 0) :
     query.possibleResults context rows = [[]] := by
   rw [Query.possibleResults, zero, Ranked.windowResults_zero]
-  rfl
+  simp only [List.map_cons, List.map_nil, Ranked.canon_nil]
 
 end Belay.Sqlite.Model.Resolved

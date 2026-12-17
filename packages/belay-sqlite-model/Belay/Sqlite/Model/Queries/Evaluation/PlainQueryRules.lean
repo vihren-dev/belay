@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Query.Steps.WindowZeroLaws
+import Belay.Sqlite.Model.Bags.WindowZeroLaws
 import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Resolution.Exec

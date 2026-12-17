@@ -1,4 +1,9 @@
+module
+
 import Belay.Sqlite.Model.Bags.BagLaws
+public import Belay.Sqlite.Model.Bags.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

@@ -16,6 +16,12 @@ namespace Belay.Sqlite.Model.Bags
 namespace Ranked
 variable {α : Type} [BEq α]
 
+/-- For every list of proposed arrangements and groups, choose the first permutation
+of each group or keep the group if there is none. Proof sketch: unfold {name}`arrangeGroups`. -/
+theorem arrangeGroups_eq (arrangements groups : List (List α)) :
+    arrangeGroups arrangements groups =
+      groups.map fun group => (arrangements.find? (·.isPerm group)).getD group := by rfl
+
 /-- For all lists of groups {lit}`groups`: without entries, the groups stay as they are. -/
 @[simp] theorem arrangeGroups_nil (groups : List (List α)) :
     arrangeGroups ([] : List (List α)) groups = groups := by

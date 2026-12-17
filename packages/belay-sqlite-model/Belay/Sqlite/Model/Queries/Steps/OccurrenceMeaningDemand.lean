@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
 import Belay.Sqlite.Model.Queries.Steps.SourceMeaningDemand
 

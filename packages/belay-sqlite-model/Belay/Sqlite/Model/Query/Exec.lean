@@ -44,6 +44,7 @@ public import Belay.Sqlite.Model.Query.Eval.Subqueries
 public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
 public import Belay.Sqlite.Model.Query.Eval.Summation
 public import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+public import Belay.Sqlite.Model.Query.Steps.BlockCheck
 public import Belay.Sqlite.Model.Query.Steps.BlockListable
 public import Belay.Sqlite.Model.Query.Steps.CallCertain
 public import Belay.Sqlite.Model.Query.Steps.ExpressionBodyListings
@@ -51,6 +52,7 @@ public import Belay.Sqlite.Model.Query.Steps.ExpressionListings
 public import Belay.Sqlite.Model.Query.Steps.GroupCertain
 public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
 public import Belay.Sqlite.Model.Query.Steps.NestedCheck
+public import Belay.Sqlite.Model.Query.Steps.RankedRun
 public import Belay.Sqlite.Model.Query.Steps.SourceKind
 
 /-! Operations for evaluating resolved queries, including SQLite's aggregate arithmetic. -/

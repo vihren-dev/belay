@@ -32,6 +32,7 @@ public import Belay.Sqlite.Model.Bags.WindowLaws
 public import Belay.Sqlite.Model.Bags.WindowListsLaws
 public import Belay.Sqlite.Model.Bags.WindowMap
 public import Belay.Sqlite.Model.Bags.WindowResultsLaws
+public import Belay.Sqlite.Model.Bags.WindowZeroLaws
 
 /-! The bag module of the model: query results as bags and ranked bags, their algebra, the
 choices of an arrangement and of a window, and the enumerations of these choices. It has no SQLite

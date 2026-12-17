@@ -1,7 +1,15 @@
+module
+
+import Belay.Sqlite.Model.Query.Eval.QueryRun -- shake: keep (Verso reference to Query.run)
 import Belay.Sqlite.Model.Query.Eval.PossibleResults
-import Belay.Sqlite.Model.Query.Eval.QueryRun
-import Belay.Sqlite.Model.Bags.Exec
-import Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import Belay.Sqlite.Model.Query.Eval.QueryResults
+import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Bags.Exec -- shake: keep
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+
+public section
 
 set_option doc.verso true
 
@@ -10,7 +18,7 @@ set_option doc.verso true
 
 The run of a query block with a certificate gives a ranked result: its tie groups after the
 window, each group as a bag ({lit}`Query.rankedResults`). {lit}`Query.rankedRun` binds the window
-as {lit}`Query.run` binds it. The block laws on source rows are in {lit}`BlockMeaning.lean`.
+as {lit}`Query.run` binds it. The block laws on source rows are in {lit}`BlockMeaningLaws.lean`.
 -/
 
 namespace Belay.Sqlite.Model.Resolved

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
-import Belay.Sqlite.Model.Queries.Steps.BlockMeaning
+import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 import Belay.Sqlite.Model.Queries.Steps.ReadinessLaws
 import Belay.Sqlite.Model.Query.Eval.NestedRun
 
