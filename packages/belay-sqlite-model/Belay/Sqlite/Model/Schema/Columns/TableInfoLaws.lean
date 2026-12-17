@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Dispatch.TableInfoResolution
-import Belay.Sqlite.Model.Queries.Select.OperandArms
+import Belay.Sqlite.Model.Resolution.Select.OperandArmsLaws
 
 set_option doc.verso true
 

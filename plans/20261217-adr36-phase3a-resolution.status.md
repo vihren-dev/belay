@@ -124,3 +124,10 @@ Created 2026-12-17. IN PROGRESS.
   and checks the conditional creation laws under Resolution. Checks
   cover compiler imports of Classify and Resolution.Exec, Lake shake,
   the concept graph, package roots, examples and changed mutant anchors.
+- 2026-12-17. Seven sets of SELECT equations now live in
+  Resolution.Select. Their proofs use the local resolver bodies.
+  The examples import the model root. OperandArmsMoreLaws imports
+  the simp command module for its compile-time dependencies. A direct
+  import of the Std tree implementation that Lake shake suggested
+  would violate the model package boundary. Checks cover Lake shake,
+  the compiler import graph, package roots and examples.

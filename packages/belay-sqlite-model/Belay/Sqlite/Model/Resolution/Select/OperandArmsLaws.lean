@@ -1,7 +1,23 @@
+module
+
 import Belay.Sqlite.Model.Resolution.Scope.TracedIssuesLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Resolution.Exec
+import all Belay.Sqlite.Model.Resolution.Scope.OperandRecords
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.OperandForms
+import all Belay.Sqlite.Model.Resolution.Select.OperandProjection
+import all Belay.Sqlite.Model.Resolution.Select.OperandTraced
+public import Belay.Sqlite.Model.Resolution.Scope.ScopeNames
+public import Belay.Sqlite.Model.Resolution.Scope.Values
+public import Belay.Sqlite.Model.Resolution.Select.Collations
+public import Belay.Sqlite.Model.Resolution.Select.ExprForms
+public import Belay.Sqlite.Model.Resolution.Select.MergedNames
+public import Belay.Sqlite.Model.Resolution.Select.OperandForms
+public import Belay.Sqlite.Model.Resolution.Select.OperandProjection
+public import Belay.Sqlite.Model.Resolution.Select.QueryNumeric
+
+public section
 
 set_option doc.verso true
 

@@ -1,8 +1,18 @@
-import Belay.Sqlite.Model.Resolution.Select.SourceReferenceLaws
+module
+
 import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+import Belay.Sqlite.Model.Resolution.Select.SourceReferenceLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Resolution.Exec
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.SourceList
+import all Belay.Sqlite.Model.Resolution.Select.Sources
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+public import Belay.Sqlite.Model.Resolution.Scope.Values
+public import Belay.Sqlite.Model.Resolution.Select.SourceList
+public import Belay.Sqlite.Model.Resolution.Select.Sources
+
+public section
 
 set_option doc.verso true
 
@@ -44,6 +54,6 @@ theorem resolveSourcesTraced_drop (catalog : Catalog) (source : Option Syntax.Ta
     (joins : List Syntax.Join) (start : Nat)
     (queries : Nat → Except SourceIssue ScopeSource) (prefix_ : List Nat) (initial : Option Catalog) :
     (resolveSourcesTraced catalog source joins start queries prefix_ initial).drop =
-      resolveSources catalog source joins start queries prefix_ initial := rfl
+      resolveSources catalog source joins start queries prefix_ initial := by rfl
 
 end Belay.Sqlite.Model

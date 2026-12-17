@@ -37,7 +37,9 @@ prepare errors and write rules. The old prototype has not validated these additi
 Reuse the projection `resolveStatementRun` → `resolveStatementTraced` →
 `resolveStatement` in [Resolution/Ddl/ResolveStatement.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/ResolveStatement.lean)
 and `resolveStatementTraced_fst`/`statement_arms` in [Schema/Dispatch/StatementArms.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/StatementArms.lean); preserve name traces and registrations.
-Preserve PR #292: executable [Schema/Dispatch/Resolve.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/Resolve.lean) imports `ResolveStatement`, not `StatementArms`.
+To preserve PR #292, the executable [Schema/Dispatch/Resolve.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/Resolve.lean)
+imports [Resolution/Exec.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Exec.lean).
+That module exports the statement resolver and keeps the dispatch equations out of the executable closure.
 Proof clients import equations explicitly; certificate placement must keep them out of executable/mutant dependencies.
 
 ## Separate prerequisites from their consumers
