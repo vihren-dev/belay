@@ -1,8 +1,11 @@
+import Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
+import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+import Belay.Sqlite.Model.Query.Steps.NestedValidityLaws
 import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionMeaning
+import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionTableValidity
-import Belay.Sqlite.Model.Queries.Steps.NestedForestLaws
+import Belay.Sqlite.Model.Query.Steps.NestedForestLaws
 
 set_option doc.verso true
 

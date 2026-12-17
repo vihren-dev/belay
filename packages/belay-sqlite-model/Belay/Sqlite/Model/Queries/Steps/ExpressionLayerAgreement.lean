@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionTableLayer
 
 set_option doc.verso true

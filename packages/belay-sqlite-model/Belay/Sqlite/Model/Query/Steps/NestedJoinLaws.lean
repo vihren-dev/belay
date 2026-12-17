@@ -1,6 +1,24 @@
-import Belay.Sqlite.Model.Query.Steps.DerivedSourceLaws
-import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
-import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+module
+
+import Belay.Sqlite.Model.Bags.ArrangeLaws
+import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+import all Belay.Sqlite.Model.Query.Steps.DerivedSourceLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
+import all Belay.Sqlite.Model.Query.Steps.SourceKind
+public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.NestedRun
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
+public import Belay.Sqlite.Model.Query.Steps.SourceKind
+
+public section
 
 set_option doc.verso true
 
@@ -17,7 +35,7 @@ def NestedResult.ranked (r : NestedResult) : Ranked (List Value) := r.groups.map
 The groups themselves witness an arrangement. -/
 theorem NestedResult.rows_toBag (r : NestedResult) :
     Bag.ofList r.groups.flatten = r.ranked.toBag :=
-  Ranked.arrange_toBag (Ranked.arrange_map_ofList r.groups)
+  (Bag.arrange_iff ..).mp (Ranked.arrange_toBag (Ranked.arrange_map_ofList r.groups))
 
 /-- If a source fold succeeds on a list of child results, each selected ranking gives the
 same source bag in the meaning. Conversely that source bag is the only one permitted by

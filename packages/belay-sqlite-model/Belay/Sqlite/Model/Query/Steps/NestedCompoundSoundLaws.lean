@@ -1,7 +1,26 @@
-import Belay.Sqlite.Model.Query.Steps.CompoundFoldLaws
-import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.NestedRankLaws
-import Belay.Sqlite.Model.Queries.Steps.NestedInputs
+module
+
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.CompoundRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Steps.CompoundFoldLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedRankLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+
+public section
 
 set_option doc.verso true
 
@@ -18,9 +37,9 @@ theorem operandRows_bag (answers : List (Option NestedResult)) (i : Nat) :
       Ranked.toBag ((answers.map resultRank)[i]?.getD []) := by
   simp only [List.getElem?_map, Option.map_map]
   cases answers[i]? with
-  | none => rfl
+  | none => exact NestedResult.rows_toBag { ending := .may }
   | some a => cases a with
-    | none => rfl
+    | none => exact NestedResult.rows_toBag { ending := .may }
     | some r => exact r.rows_toBag
 
 /-- If all available child choices pass and all child rankings have inputs, every child is

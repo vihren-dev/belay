@@ -1,4 +1,11 @@
-import Belay.Sqlite.Model.Queries.Steps.NestedJoinLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+
+public section
 
 set_option doc.verso true
 

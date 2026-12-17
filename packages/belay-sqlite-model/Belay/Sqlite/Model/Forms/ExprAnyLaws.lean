@@ -14,6 +14,13 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model.Resolved
 
+/-- For every node, exactly EXISTS, IN with a query and scalar subqueries name
+another query. Proof sketch: inspect the outer constructor. -/
+theorem Expr.namesSubquery_step (node : Expr) :
+    node.namesSubquery = match node with
+    | .exists _ | .inQuery .. | .subquery _ => true
+    | _ => false := by cases node <;> rfl
+
 /-- For every test and expression, traversal checks the root and its immediate subtrees.
 Proof sketch: each constructor gives the corresponding traversal equation. -/
 theorem Expr.any_step (test : Expr → Bool) (node : Expr) :

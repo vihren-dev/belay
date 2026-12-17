@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Steps.NestedInputs
+import Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
 
 set_option doc.verso true
 

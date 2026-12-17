@@ -53,6 +53,7 @@ public import Belay.Sqlite.Model.Resolution.Select.OuterSourceLaws
 public import Belay.Sqlite.Model.Resolution.Select.QueriesLaws
 public import Belay.Sqlite.Model.Resolution.Select.QueryAggregatesArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.QueryBodyArmsLaws
+public import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
 public import Belay.Sqlite.Model.Resolution.Select.QuerySourceCopyLaws
 public import Belay.Sqlite.Model.Resolution.Select.ResultColumnArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.ScalarColumnLaws

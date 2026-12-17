@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 import Belay.Sqlite.Model.Programs.Scripts.PermittedSample
 
 set_option doc.verso true

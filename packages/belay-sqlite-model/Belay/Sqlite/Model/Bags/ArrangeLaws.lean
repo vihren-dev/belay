@@ -17,6 +17,10 @@ namespace Belay.Sqlite.Model.Bags
 namespace Bag
 variable {α β : Type}
 
+/-- A list arranges a bag exactly when its rows give that bag, for every list
+and bag. Proof sketch: unfold {name}`arrange`. -/
+theorem arrange_iff (bag : Bag α) (rows : List α) : bag.arrange rows ↔ ofList rows = bag := by rfl
+
 /-- For each bag {lit}`b`: there is at least one arrangement of {lit}`b`.
 Proof sketch: each class of the quotient has a list in it ({name}`Quotient.exists_rep`). -/
 theorem arrange_nonempty (b : Bag α) : ∃ l, b.arrange l :=

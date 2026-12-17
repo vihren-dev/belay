@@ -1,3 +1,6 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+import Belay.Sqlite.Model.Query.Steps.NestedForestLaws
+import Belay.Sqlite.Model.Query.Steps.NestedRootLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionTotalReads
 
 set_option doc.verso true

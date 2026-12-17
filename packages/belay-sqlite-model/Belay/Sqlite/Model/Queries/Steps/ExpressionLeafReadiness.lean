@@ -2,7 +2,7 @@ import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Query.Calm.ExpressionReadiness
 import Belay.Sqlite.Model.Queries.Steps.NestedBlockReadiness
-import Belay.Sqlite.Model.Queries.Steps.ExpressionGuardLaws
+import Belay.Sqlite.Model.Query.Steps.ExpressionGuardLaws
 
 set_option doc.verso true
 

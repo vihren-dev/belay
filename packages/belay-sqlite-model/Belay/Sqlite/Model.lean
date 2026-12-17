@@ -10,10 +10,8 @@ import Belay.Sqlite.Model.Catalog
 import Belay.Sqlite.Model.Forms
 import Belay.Sqlite.Model.Values
 import Belay.Sqlite.Model.Queries.Evaluation.PlainScanProductions
-import Belay.Sqlite.Model.Queries.Steps.ExpressionGuardLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionTableValidity
 import Belay.Sqlite.Model.Queries.Steps.ExpressionBodySound
-import Belay.Sqlite.Model.Queries.Steps.ExpressionMeaning
 import Belay.Sqlite.Model.Queries.Steps.ExpressionReadSound
 import Belay.Sqlite.Model.Queries.Steps.ExpressionTableHeight
 import Belay.Sqlite.Model.Queries.Steps.ExpressionRootComplete
@@ -38,7 +36,6 @@ import Belay.Sqlite.Model.Queries.Steps.ExpressionLinkLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedReadinessLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedDemand
 import Belay.Sqlite.Model.Queries.Steps.NestedCheckLaws
-import Belay.Sqlite.Model.Queries.Steps.NestedValidity
 import Belay.Sqlite.Model.Queries.Evaluation.NestedCoverage
 import Belay.Sqlite.Model.Programs.Scripts.QueryRule
 import Belay.Sqlite.Model.Programs.Scripts.CreateObjectRules
