@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Dispatch.SelectColumnResolution
-import Belay.Sqlite.Model.Queries.Select.SimpleSelectResolution
-import Belay.Sqlite.Model.Queries.Select.ExprResolutionLaws
+import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+import Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
 
 set_option doc.verso true
 

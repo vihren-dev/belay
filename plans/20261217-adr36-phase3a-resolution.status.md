@@ -177,3 +177,11 @@ Created 2026-12-17. IN PROGRESS.
   The surface imports the public model for both. Checks cover the
   query and table-output guide examples, the import graph, Lake shake,
   model roots, ownership and example boundaries.
+- 2026-12-17. Separated Query.simple from the rules that evaluate it.
+  Resolution now proves the simple SELECT, one-table and no-source
+  cases and how column names, predicates and subquery operands resolve.
+  Forms characterizes a first table source and Values characterizes
+  decimal literal one. Two more proofs use the command module allowed
+  by ADR 0006 for compile-time simp dependencies. Checks cover the
+  concept graph, classifier imports, Lake shake, package ownership,
+  public examples and resolution of simple statements.

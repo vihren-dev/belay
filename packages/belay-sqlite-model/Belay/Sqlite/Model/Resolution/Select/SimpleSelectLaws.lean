@@ -1,10 +1,38 @@
-import Belay.Sqlite.Model.Resolution.Select.QueriesLaws
+module
+
+import Belay.Sqlite.Model.Resolution.Scope.TracedIssuesLaws
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedListLaws
-import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Queries.Evaluation.PlainQueryRules
+import Belay.Sqlite.Model.Resolution.Select.QueriesLaws
 import Belay.Sqlite.Model.Resolution.Select.QueryBodyArmsLaws
 import Belay.Sqlite.Model.Resolution.Select.QuerySourceCopyLaws
-import Belay.Sqlite.Model.Resolution.Exec
+import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
+import Belay.Sqlite.Model.Resolution.TracedAttr
+import all Belay.Sqlite.Model.Resolution.Scope.Context
+import all Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.CommonTableCopies
+import all Belay.Sqlite.Model.Resolution.Select.CompoundTerms
+import all Belay.Sqlite.Model.Resolution.Select.ExprForms
+import all Belay.Sqlite.Model.Resolution.Select.QueryBodyTraced
+import all Belay.Sqlite.Model.Resolution.Select.QuerySourceExpansion
+import all Belay.Sqlite.Model.Resolution.Select.QueryTerms
+import all Belay.Sqlite.Model.Resolution.Select.SelectResolution
+import all Belay.Sqlite.Model.Resolution.Select.SimpleQuery
+import all Belay.Sqlite.Model.Resolution.Select.SourceExpansion
+import all Belay.Sqlite.Model.Resolution.Select.SubqueryResolution
+import all Belay.Sqlite.Model.Resolution.Select.SubqueryScopes
+import all Belay.Sqlite.Model.Resolution.Select.SyntaxEquality
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+public import Belay.Sqlite.Model.Resolution.Select.CompoundTerms
+public import Belay.Sqlite.Model.Resolution.Select.Queries
+public import Belay.Sqlite.Model.Resolution.Select.QueryAggregates
+public import Belay.Sqlite.Model.Resolution.Select.ResultColumnTraced
+public import Belay.Sqlite.Model.Resolution.Select.SelectResolution
+public import Belay.Sqlite.Model.Resolution.Select.SimpleQuery
+public import Belay.Sqlite.Model.Resolution.Select.SourceList
+
+public section
 
 set_option doc.verso true
 

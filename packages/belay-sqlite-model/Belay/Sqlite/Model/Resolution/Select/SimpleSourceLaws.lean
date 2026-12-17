@@ -1,8 +1,30 @@
-import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
-import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Queries.Select.SimpleSelectResolution
-import Belay.Sqlite.Model.Resolution.Select.SourceListArmsLaws
+module
+
+import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+import Belay.Sqlite.Model.Resolution.Select.OperandArmsLaws
 import Belay.Sqlite.Model.Resolution.Select.ResultColumnArmsLaws
+import Belay.Sqlite.Model.Resolution.Select.SourceListArmsLaws
+import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
+import Belay.Sqlite.Model.Resolution.TracedAttr
+import Belay.Sqlite.Model.Values.Scalar.NumericLiteralLaws
+import all Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+import all Belay.Sqlite.Model.Resolution.Scope.Scope
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.OperandForms
+import all Belay.Sqlite.Model.Resolution.Select.OperandProjection
+import all Belay.Sqlite.Model.Resolution.Select.OperandTraced
+import all Belay.Sqlite.Model.Resolution.Select.QueryNumeric
+import all Belay.Sqlite.Model.Resolution.Select.ResultColumnTraced
+import all Belay.Sqlite.Model.Resolution.Select.SourceReference
+import all Belay.Sqlite.Model.Resolution.Select.Sources
+import all Belay.Sqlite.Model.Resolution.Select.TableReference
+import all Belay.Sqlite.Model.Resolution.Write.Returning
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+public import Belay.Sqlite.Model.Resolution.Select.ResultColumnTraced
+public import Belay.Sqlite.Model.Resolution.Select.SourceList
+
+public section
 
 set_option doc.verso true
 
@@ -49,7 +71,7 @@ theorem resolvePendingSources_table (dqs : Bool) (scope : Scope) (position : Nat
     resolvePendingSources dqs scope [{ item := .table position, kind := .inner, condition := .none }] =
       .ok [Resolved.QuerySource.first position] := by
   simp [resolvePendingSources_arm, resolveJoinCondition_none, resolveAll, resolveAllFrom, Bind.bind, Except.bind, Pure.pure, Except.pure,
-    Resolved.QuerySource.first]
+    Resolved.QuerySource.first_eq]
 
 /-- The result column {lit}`1` resolves, in any scope and with any shapes of subqueries, to the integer
 literal one with the name {lit}`"1"` and no affinity.
@@ -58,7 +80,7 @@ Proof sketch: unfold the resolver; a numeric literal needs no scope. -/
 theorem resolveColumns_one (dqs : Bool) (scope : Scope) (shapes : SubqueryShapes) :
     resolveAll (resolveResultColumn dqs scope shapes) [.expression (.numeric "1") none "1"] =
       .ok [[(.scalar (.literal (.integer 1)), "1", none)]] := by
-  simp [resolveAll, resolveAllFrom, resolveResultColumn_expression, resolveOperand, Bind.bind, Except.bind, Pure.pure, Except.pure]
+  simp [resolveAll, resolveAllFrom, resolveResultColumn_expression, resolveOperand_arm_numeric_literal, queryNumeric, numericValue_one, Bind.bind, Except.bind, Pure.pure, Except.pure]
   rfl
 
 end Belay.Sqlite.Model

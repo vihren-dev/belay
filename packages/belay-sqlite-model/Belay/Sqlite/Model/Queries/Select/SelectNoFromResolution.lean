@@ -1,4 +1,5 @@
-import Belay.Sqlite.Model.Queries.Select.SimpleStatementResolution
+import Belay.Sqlite.Model.Resolution.Select.ResultColumnArmsLaws
+import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
 import Belay.Sqlite.Model.Queries.Evaluation.StatementCalm
 import Belay.Sqlite.Model.Forms.TraversalLaws
 

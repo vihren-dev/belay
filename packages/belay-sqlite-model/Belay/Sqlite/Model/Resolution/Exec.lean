@@ -131,6 +131,7 @@ public import Belay.Sqlite.Model.Resolution.Select.QuerySourceExpansion
 public import Belay.Sqlite.Model.Resolution.Select.QueryTerms
 public import Belay.Sqlite.Model.Resolution.Select.ResultColumnTraced
 public import Belay.Sqlite.Model.Resolution.Select.SelectResolution
+public import Belay.Sqlite.Model.Resolution.Select.SimpleQuery
 public import Belay.Sqlite.Model.Resolution.Select.SourceExpansion
 public import Belay.Sqlite.Model.Resolution.Select.SourceList
 public import Belay.Sqlite.Model.Resolution.Select.SourceReference

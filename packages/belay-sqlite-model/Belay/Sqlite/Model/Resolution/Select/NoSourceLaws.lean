@@ -1,7 +1,16 @@
+module
+
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Queries.Select.SimpleSourceResolution
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.SourceList
+public import Belay.Sqlite.Model.Resolution.Select.SourceList
+
+public section
 
 set_option doc.verso true
+
+/-! A SELECT without FROM or joins has no sources. -/
 
 namespace Belay.Sqlite.Model
 
