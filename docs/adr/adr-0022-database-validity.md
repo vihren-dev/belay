@@ -31,11 +31,13 @@ order in which the user surface needs them.
 
 Measured on this tree on 2026-10-22:
 
-- **Today's invariant.** `Database.Valid` (`Model/Shared/Catalog/Database.lean:148`) requires a supported
+- **Invariant at the time of measurement.** The original `Database.Valid` (now
+  `Database.Admitted` in `Model/Catalog/DatabaseFacts.lean`) requires a supported
   catalog (`Catalog.Valid`), one row list for each catalog object, no rows at an index's
   position, and for each table: distinct rowids, each in the signed 64-bit range, one cell for
   each column, each cell in its stored form, and the rowid in the cell of a rowid alias. Its
-  docstring says: "Native representability and constraint truth are separate claims."
+  original docstring says "Native representability and constraint truth are separate claims."
+  The stronger `Database.Valid` now lives in `Model/Schema/Rows/DatabaseConstraints.lean`.
 - **Why it is weak.** ADR 0012, decision 5: an invariant may join it "only if it holds for every
   database that SQLite can reach". Constraints can fail in such databases: after
   `PRAGMA ignore_check_constraints`, after a write to the schema with `writable_schema`, in a file
