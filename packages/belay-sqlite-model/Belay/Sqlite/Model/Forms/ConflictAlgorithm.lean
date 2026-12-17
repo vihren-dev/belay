@@ -1,3 +1,7 @@
+module
+
+public section
+
 set_option doc.verso true
 
 /-! The conflict algorithms of SQLite (ADR 0012, amendment 4, slice 5d): what a statement

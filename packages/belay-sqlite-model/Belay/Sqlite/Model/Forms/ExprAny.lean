@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Shared.Resolved.QueryForm
+module
+
+public import Belay.Sqlite.Model.Forms.ResolvedExprForm
+
+public section
 
 set_option doc.verso true
+
+/-! Structural traversal lets catalog checks inspect column references before an evaluator is available. -/
 
 namespace Belay.Sqlite.Model.Resolved
 

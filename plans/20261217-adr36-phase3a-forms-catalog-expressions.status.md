@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3a PR 3. Forms, Catalog and Expressions
 
-Created 2026-12-17. Prepared. Implementation has not started.
+Created 2026-12-17. In progress.
 [Task](20261217-adr36-phase3a-forms-catalog-expressions.task.md).
 [ADR](../docs/adr/adr-0036-concept-modules-and-encapsulation.md).
 [Previous change](20261211-adr36-phase3a-certificates-values.status.md).
@@ -11,3 +11,15 @@ Created 2026-12-17. Prepared. Implementation has not started.
   Check the import graph, compiled dependencies and declaration fingerprints
   against the final PR 2 revision. The test suite is in the task file.
 - 2026-12-17. Made the task state explicit after review of 8df0564d.
+- 2026-12-17. Forms now owns the unresolved syntax and resolved query
+  data, pragma forms, rewrite edits, and structural predicates for clock and
+  counter reads. Forms.Exec exports the executable files. SyntaxEquality
+  supplies the proof used by the decidable equality instance. The clock
+  predicate uses Values.Exec directly. The counter predicate imports ExprAny
+  for its checked documentation. The preservation manifest uses the PR 2
+  parent 47917ee9 and decision 16. Tests cover the concept graph, example
+  imports, package roots and declaration preservation.
+  The package and ownership tests now ignore trailing Lake shake comments
+  in import headers. The two import fixtures cover this case. The import
+  audit uses lake shake --keep-implied to keep direct dependencies on
+  Values.Exec that are also available through other form definitions.

@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Values.Exec
+module
+
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! These forms describe the rows of a pragma independently of the database that supplies them. -/
 
 namespace Belay.Sqlite.Model.Resolved
 

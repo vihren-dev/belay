@@ -1,6 +1,11 @@
-import Belay.Sqlite.Model.Shared.Syntax.SyntaxDefinitions
-import Belay.Sqlite.Model.Shared.Syntax.SyntaxEquality
-import Belay.Sqlite.Model.Shared.Syntax.SyntaxPragma
+module
+
+public import Belay.Sqlite.Model.Forms.SyntaxDefinitions
+public import Belay.Sqlite.Model.Forms.SyntaxPragma
+public import Belay.Sqlite.Model.Forms.SyntaxSubquery
+import Belay.Sqlite.Model.Forms.SyntaxEquality
+
+public section
 
 set_option doc.verso true
 

@@ -1,4 +1,10 @@
+module
+
+public section
+
 set_option doc.verso true
+
+/-! The syntax tree records foreign key actions before the catalog resolves the referenced tables. -/
 
 namespace Belay.Sqlite.Model.Syntax
 

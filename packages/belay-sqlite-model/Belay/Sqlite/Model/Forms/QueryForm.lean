@@ -1,7 +1,13 @@
-import Belay.Sqlite.Model.Shared.Resolved.ResolvedExprForm
-import Belay.Sqlite.Model.Shared.Resolved.PragmaSource
+module
+
+public import Belay.Sqlite.Model.Forms.ResolvedExprForm
+public import Belay.Sqlite.Model.Forms.PragmaSource
+
+public section
 
 set_option doc.verso true
+
+/-! Resolved query data lets the catalog represent expressions without importing query execution. -/
 
 namespace Belay.Sqlite.Model.Resolved
 

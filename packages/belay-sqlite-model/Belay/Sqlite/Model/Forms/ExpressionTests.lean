@@ -1,5 +1,9 @@
-import Belay.Sqlite.Model.Queries.Evaluation.QueryForm
-import Belay.Sqlite.Model.Shared.Catalog.ExprAny
+module
+
+public import Belay.Sqlite.Model.Forms.ResolvedExprForm
+import Belay.Sqlite.Model.Forms.ExprAny
+
+public section
 
 set_option doc.verso true
 

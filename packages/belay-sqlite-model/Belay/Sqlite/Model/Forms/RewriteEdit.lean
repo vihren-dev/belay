@@ -1,6 +1,13 @@
-import Belay.Sqlite.Model.Shared.Syntax.SyntaxTokens
+module
+
+public import Belay.Sqlite.Model.Forms.SyntaxTokens
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! Source edits describe the text changes needed when a schema object is renamed. -/
 
 namespace Belay.Sqlite.Model.Syntax
 

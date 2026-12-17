@@ -1,5 +1,9 @@
-import Belay.Sqlite.Model.Values.Exec
-import Belay.Sqlite.Model.Shared.Syntax.SyntaxExpr
+module
+
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.SyntaxExpr
+
+public section
 
 set_option doc.verso true
 

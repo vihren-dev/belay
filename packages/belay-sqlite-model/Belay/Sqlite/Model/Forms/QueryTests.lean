@@ -1,5 +1,8 @@
-import Belay.Sqlite.Model.Queries.Evaluation.PragmaSource
-import Belay.Sqlite.Model.Shared.Resolved.QueryForm
+module
+
+public import Belay.Sqlite.Model.Forms.QueryForm
+
+public section
 
 set_option doc.verso true
 
