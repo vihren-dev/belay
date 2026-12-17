@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
 import Belay.Sqlite.Model.Queries.Steps.GroupCertainty
 
 set_option doc.verso true

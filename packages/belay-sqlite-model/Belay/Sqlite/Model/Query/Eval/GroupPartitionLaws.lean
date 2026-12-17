@@ -1,4 +1,9 @@
-import Belay.Sqlite.Model.Queries.Evaluation.GroupsPairwise
+module
+
+import all Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
+public import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
+
+public section
 
 set_option doc.verso true
 

@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Evaluation.RunningSumExit
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderFolds
-import Belay.Sqlite.Model.Queries.Evaluation.SumValueLaws
+import Belay.Sqlite.Model.Query.Eval.SumValueLaws
 
 set_option doc.verso true
 

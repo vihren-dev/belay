@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionRootSound
 import Belay.Sqlite.Model.Queries.Steps.ExpressionRootReadiness
 import Belay.Sqlite.Model.Queries.Steps.NestedLeaf

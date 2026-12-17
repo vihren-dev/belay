@@ -1,6 +1,16 @@
-import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateLaws
-import Belay.Sqlite.Model.Queries.Evaluation.QueryLaws
-import Belay.Sqlite.Model.Queries.Evaluation.SumValueLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryLaws
+import all Belay.Sqlite.Model.Query.Eval.SumValueLaws
+import all Belay.Sqlite.Model.Query.Eval.Summation
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.Summation
+
+public section
 
 set_option doc.verso true
 

@@ -1,8 +1,10 @@
+import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
 import Belay.Sqlite.Model.Bags.ArrangeGroupsLaws
 import Belay.Sqlite.Model.Bags.TieGroupsApart
 import Belay.Sqlite.Model.Queries.Steps.RecordChoices
 import Belay.Sqlite.Model.Queries.Steps.RankedRun
-import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateLaws
+import Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
 
 set_option doc.verso true
 

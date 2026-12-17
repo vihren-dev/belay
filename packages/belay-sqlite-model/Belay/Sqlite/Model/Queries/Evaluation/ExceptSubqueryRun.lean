@@ -1,5 +1,6 @@
+import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateLaws
+import Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
 import Belay.Sqlite.Model.Queries.Evaluation.PlainQueryRules
 
 set_option doc.verso true

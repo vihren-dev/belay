@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.AggregateValueLaws
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
 import Belay.Sqlite.Model.Values
 import Belay.Sqlite.Model.Certificates.CertaintyLaws

@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
+import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SelectProjectionRules
 
 set_option doc.verso true

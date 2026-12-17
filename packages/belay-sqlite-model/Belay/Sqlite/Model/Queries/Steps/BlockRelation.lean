@@ -3,7 +3,7 @@ import Belay.Sqlite.Model.Queries.Steps.GroupInputs
 import Belay.Sqlite.Model.Queries.Steps.GroupPartition
 import Belay.Sqlite.Model.Queries.Steps.AggregateChoices
 import Belay.Sqlite.Model.Bags.FilterMapLaws
-import Belay.Sqlite.Model.Queries.Evaluation.PossibleResultsLaws
+import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
 
 set_option doc.verso true
 

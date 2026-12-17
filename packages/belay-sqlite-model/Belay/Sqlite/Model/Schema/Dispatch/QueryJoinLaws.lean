@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Query.Eval.DatabaseSources
 import Belay.Sqlite.Model.Queries.Select.QueryJoinLaws
 

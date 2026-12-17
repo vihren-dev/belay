@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
 import Belay.Sqlite.Model.Queries.Evaluation.DuplicateKeyQuery
 import Belay.Sqlite.Model.Schema.Rows.KeysUniqueLookup
-import Belay.Sqlite.Model.Queries.Evaluation.QueryLaws
+import Belay.Sqlite.Model.Query.Eval.QueryLaws
 
 set_option doc.verso true
 

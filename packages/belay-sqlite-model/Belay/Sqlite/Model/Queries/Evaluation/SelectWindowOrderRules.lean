@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SelectOrderRules
 
 set_option doc.verso true

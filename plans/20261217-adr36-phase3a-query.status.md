@@ -63,3 +63,10 @@ Created 2026-12-17. IN PROGRESS.
   ExpressionEntry alone uses backward.proofsInPublic. Lean otherwise
   extracts the bounds proofs for the two indexed fields into an extra
   auxiliary theorem, changing the constructor and ten related fingerprints.
+- 2026-12-17. Query.Eval now owns the laws for grouping, aggregates,
+  block certificates, scans and possible results. Catalog supplies
+  Table.filterRows_rows. Bags supplies slice_none, slice_some and
+  Ranked.map_groups. These lemmas let clients reason about filtering,
+  windows and maps without seeing how the lower concepts implement them.
+  Checks cover Lake shake, compiler imports, package and example imports,
+  finder isolation, model ownership and the affected mutant anchors.

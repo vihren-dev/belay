@@ -1,5 +1,7 @@
+import Belay.Sqlite.Model.Query.Eval.GroupPartitionLaws
+import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
-import Belay.Sqlite.Model.Queries.Evaluation.SelectGroupRules
+import Belay.Sqlite.Model.Query.Eval.SelectGroupLaws
 import Belay.Sqlite.Model.Bags.GroupByLaws
 
 set_option doc.verso true

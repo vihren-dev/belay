@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.AggregateValueLaws
 import Belay.Sqlite.Model.Queries.Steps.ExtremumClass
 
 set_option doc.verso true

@@ -1,10 +1,24 @@
+module
+
+import Belay.Sqlite.Model.Bags.BagLaws
+import Belay.Sqlite.Model.Bags.CanonicalGroupLaws
+import Belay.Sqlite.Model.Bags.CanonicalLaws
 import Belay.Sqlite.Model.Bags.RankListsLaws
+import Belay.Sqlite.Model.Bags.RankedLaws
+import Belay.Sqlite.Model.Bags.SliceLaws
 import Belay.Sqlite.Model.Bags.SqliteWindowLaws
 import Belay.Sqlite.Model.Bags.WindowLaws
-import Belay.Sqlite.Model.Query.Eval.PossibleResults
-import Belay.Sqlite.Model.Queries.Evaluation.QueryLaws
 import Belay.Sqlite.Model.Bags.WindowResultsLaws
-import Belay.Sqlite.Model.Bags.CanonicalLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+
+public section
 
 set_option doc.verso true
 
@@ -40,7 +54,7 @@ theorem Query.recordOrder_trans (query : Query) (a b c : Record) :
 window over the list. Proof sketch: a map commutes with a drop and a take. -/
 theorem slice_map {α β : Type} (skip : Nat) (keep : Option Nat) (f : α → β) (items : List α) :
     Bags.slice skip keep (items.map f) = (Bags.slice skip keep items).map f := by
-  cases keep <;> simp [Bags.slice, List.map_drop, List.map_take]
+  cases keep <;> simp [Bags.slice_none, Bags.slice_some, List.map_drop, List.map_take]
 
 /-- Results law: for every context, query, rows and list {lit}`L` of rows, some result that the
 model permits for the query over the rows ({name}`Query.possibleResults`) permits {lit}`L`
@@ -64,7 +78,7 @@ theorem Query.exists_arrange_possibleResults_iff (context : EvalContext) (query 
   have groups : (query.tieGroupRows context rows).map Bags.Bag.ofList =
       Bags.Ranked.map Prod.fst ((Bags.Ranked.rankLists query.recordOrder (query.uniqueRecords context rows)).map
         Bags.Bag.ofList) := by
-    simp [Query.tieGroupRows, Bags.Ranked.map, Function.comp_def]
+    simp [Query.tieGroupRows, Bags.Ranked.map_groups, Function.comp_def]
   have windows := congrFun (Bags.Ranked.window_arrange query.offset query.limit
     ((query.tieGroupRows context rows).map Bags.Bag.ofList)) L
   have sortedLists (whole : List (List Value)) :
@@ -119,7 +133,7 @@ theorem Query.results_slice (context : EvalContext) (query : Query) (rows : List
       (Bags.slice query.offset query.limit (Bags.stableSort query.recordOrder (query.uniqueRecords context rows))).map
         Prod.fst := by
   unfold Query.results Query.recordOrder
-  cases query.limit <;> rfl
+  cases query.limit <;> simp only [Bags.slice_none, Bags.slice_some] <;> rfl
 
 /-- For every context, query and rows, some result that the model permits for the query
 ({name}`Query.possibleResults`) permits the one result that the model computes

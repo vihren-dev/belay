@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
+import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Queries.Steps.BlockListing
 import Belay.Sqlite.Model.Query.Steps.ExpressionListings

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.SumValueLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderTest
 
 set_option doc.verso true

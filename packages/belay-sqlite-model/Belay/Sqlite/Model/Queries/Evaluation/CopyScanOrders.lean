@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.SourceScanOrders
-import Belay.Sqlite.Model.Queries.Evaluation.QueryLaws
+import Belay.Sqlite.Model.Query.Eval.QueryLaws
 
 set_option doc.verso true
 

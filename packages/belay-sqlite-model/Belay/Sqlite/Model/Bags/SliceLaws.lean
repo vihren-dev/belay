@@ -21,6 +21,15 @@ namespace Belay.Sqlite.Model.Bags
 
 variable {α : Type}
 
+/-- For every offset and list, a window without a limit drops just the offset.
+Proof sketch: reduce the branch for an absent limit. -/
+theorem slice_none (skip : Nat) (items : List α) : slice skip none items = items.drop skip := by rfl
+
+/-- For every offset, limit and list, take the limit after dropping the offset.
+Proof sketch: reduce the branch for a present limit. -/
+theorem slice_some (skip keep : Nat) (items : List α) :
+    slice skip (some keep) items = (items.drop skip).take keep := by rfl
+
 /-- For each window and all lists {lit}`l` and {lit}`m`: if {lit}`l` has at most {lit}`skip` rows, then the slice
 of {lit}`l ++ m` is the slice of {lit}`m` with {lit}`skip - l.length` rows skipped.
 Proof sketch: OFFSET {lit}`skip` drops all of {lit}`l` and {lit}`skip - l.length` rows of {lit}`m`
