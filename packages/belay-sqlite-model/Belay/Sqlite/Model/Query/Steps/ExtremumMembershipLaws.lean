@@ -1,6 +1,14 @@
-import Belay.Sqlite.Model.Query.Eval.AggregateValueLaws
-import Belay.Sqlite.Model.Query.Steps.CallCertain
-import Belay.Sqlite.Model.Bags.ChoiceLaws
+module
+
+import Belay.Sqlite.Model.Bags.BagLaws
+import all Belay.Sqlite.Model.Query.Eval.AggregateValueLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Steps.CallCertain
+public import Belay.Sqlite.Model.Bags.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Steps.CallCertain
+
+public section
 
 set_option doc.verso true
 

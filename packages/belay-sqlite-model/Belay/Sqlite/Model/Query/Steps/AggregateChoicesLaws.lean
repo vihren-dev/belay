@@ -1,7 +1,18 @@
-import Belay.Sqlite.Model.Query.Eval.AggregateValueLaws
-import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
-import Belay.Sqlite.Model.Queries.Steps.ExtremumClassLaws
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.AggregateValueLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+import all Belay.Sqlite.Model.Query.Steps.ExtremumClassLaws
+import all Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+public import Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
+
+public section
 
 set_option doc.verso true
 
@@ -105,7 +116,7 @@ sketch: both sides unfold to the same Boolean expression, by reduction. -/
 theorem extremumMember_min (context : EvalContext) (operand : Expr) (collation : Collation)
     (rows : List (List Value)) (value : Value) :
     (Aggregate.min operand collation).extremumMember context rows value =
-      memberCheck collation.compare (rows.map (operand.eval context)) value := rfl
+      memberCheck collation.compare (rows.map (operand.eval context)) value := by rfl
 
 /-- For each context, operand, collation, list of rows and value: the check of a member of
 {lit}`max` in the certificate is {name}`memberCheck` under the opposite comparison of the

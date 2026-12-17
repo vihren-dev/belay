@@ -1,3 +1,7 @@
+import Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
+import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+import Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
+import Belay.Sqlite.Model.Query.Steps.GroupInputsLaws
 import Belay.Sqlite.Model.Forms.TraversalLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionMeaning
 import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws

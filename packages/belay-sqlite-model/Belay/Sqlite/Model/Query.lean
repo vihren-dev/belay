@@ -16,5 +16,12 @@ public import Belay.Sqlite.Model.Query.Eval.SubqueryContextLaws
 public import Belay.Sqlite.Model.Query.Eval.SumIntegerLaws
 public import Belay.Sqlite.Model.Query.Eval.SumValueLaws
 public import Belay.Sqlite.Model.Query.Exec
+public import Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
+public import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+public import Belay.Sqlite.Model.Query.Steps.ExtremumClassLaws
+public import Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
+public import Belay.Sqlite.Model.Query.Steps.GroupInputsLaws
+public import Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
+public import Belay.Sqlite.Model.Query.Steps.KeyedEntriesLaws
 
 /-! Query evaluation and its laws. Certificate search is available through the separate Finders module. -/

@@ -1,5 +1,12 @@
-import Belay.Sqlite.Model.Query.Eval.AggregateValueLaws
-import Belay.Sqlite.Model.Queries.Steps.ExtremumClass
+module
+
+import all Belay.Sqlite.Model.Query.Eval.AggregateValueLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
+
+public section
 
 set_option doc.verso true
 

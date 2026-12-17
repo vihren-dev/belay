@@ -1,8 +1,17 @@
-import Belay.Sqlite.Model.Query.Eval.GroupPartitionLaws
-import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
-import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
-import Belay.Sqlite.Model.Query.Eval.SelectGroupLaws
+module
+
 import Belay.Sqlite.Model.Bags.GroupByLaws
+import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
+import all Belay.Sqlite.Model.Query.Eval.GroupPartitionLaws
+import all Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.SelectGroupLaws
+public import Belay.Sqlite.Model.Bags.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.GroupPartitionLaws
+public import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+
+public section
 
 set_option doc.verso true
 

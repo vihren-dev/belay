@@ -1,9 +1,15 @@
+import Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
+import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+import Belay.Sqlite.Model.Query.Steps.GroupInputsLaws
+import Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
 import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
 import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Queries.Steps.BlockListing
 import Belay.Sqlite.Model.Query.Steps.ExpressionListings
 import Belay.Sqlite.Model.Queries.Steps.CompoundListing
+
+import Belay.Sqlite.Model.Bags.FilterMapLaws
 
 set_option doc.verso true
 
