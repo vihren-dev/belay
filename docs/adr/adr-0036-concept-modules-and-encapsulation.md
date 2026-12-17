@@ -152,8 +152,8 @@ definitions (`Shared/Catalog/Checks`) store `Resolved.Expr` (`Shared/Resolved/Re
 
 Five files in `packages/belay-sqlite-model` outside the structural closure of
 `tests/test_model_ownership.py` import `Lean` modules: `Frontend/Codecs/Codec.lean`,
-`Frontend/Codecs/StatementAttr.lean` (defining `@[statement_arms]` for `resolveStatement`
-equations in `Schema/Ddl/StatementArms` and `Schema/Dispatch/StatementArms`),
+`Resolution/StatementAttr.lean` (defining `@[statement_arms]` for `resolveStatement`
+equations in `Resolution/Ddl/SchemaStatementArmsLaws` and `Resolution/Ddl/StatementArmsLaws`),
 `Resolution/TracedAttr.lean` (defining `@[traced_drop]` and `@[traced_arms]` for
 `Queries/Preparation/Traced`), `Values/Json/Resolution.lean` (for `Belay.Sqlite.Model.Codec`), and
 `Programs/Scripts/StepRuleAttr.lean` (`register_simp_attr step_rule`). Every other file of the

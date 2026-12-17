@@ -1,7 +1,34 @@
+module
+
+import Belay.Sqlite.Model.Resolution.StatementAttr
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Frontend.Codecs.StatementAttr
 import Belay.Sqlite.Model.Resolution.Write.WriteTracedLaws
+import all Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+import all Belay.Sqlite.Model.Resolution.Scope.ResolveState
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.SelectResolution
+import all Belay.Sqlite.Model.Resolution.Write.Deletes
+import all Belay.Sqlite.Model.Resolution.Write.ResolveWriteTraced
+import all Belay.Sqlite.Model.Resolution.Write.ResolveWrites
+import all Belay.Sqlite.Model.Resolution.Write.StatementTraced
+import all Belay.Sqlite.Model.Resolution.Write.Updates
+import all Belay.Sqlite.Model.Resolution.Write.WithWrite
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveAddColumn
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+public import Belay.Sqlite.Model.Resolution.Ddl.StatementPragma
+public import Belay.Sqlite.Model.Resolution.Ddl.ViewDefinitions
+public import Belay.Sqlite.Model.Resolution.Select.SelectResolution
+public import Belay.Sqlite.Model.Resolution.Select.SyntaxReindex
+public import Belay.Sqlite.Model.Resolution.Write.CommonTableWrites
+public import Belay.Sqlite.Model.Resolution.Write.Deletes
+public import Belay.Sqlite.Model.Resolution.Write.InsertQueries
+public import Belay.Sqlite.Model.Resolution.Write.ResolveWrites
+public import Belay.Sqlite.Model.Resolution.Write.TriggerDefinitions
+public import Belay.Sqlite.Model.Resolution.Write.Updates
+public import Belay.Sqlite.Model.Resolution.Write.WithWrite
+public import Belay.Sqlite.Model.Resolution.Write.WriteResolution
+
+public section
 
 set_option doc.verso true
 
@@ -18,41 +45,41 @@ function does, for success and for failure. Proof sketch: {name}`resolveStatemen
 component. -/
 theorem resolveStatementTraced_fst (context : ResolveContext) (state : ResolveState)
     (statement : Syntax.Statement) :
-    (resolveStatementTraced context state statement).1 = resolveStatement context state statement := rfl
+    (resolveStatementTraced context state statement).1 = resolveStatement context state statement := by rfl
 
 /-- BEGIN always succeeds. It keeps the saved catalog when there is one, else it saves the current
 catalog. Proof sketch: both sides are equal by definition. -/
 @[statement_arms] theorem resolveStatement_begin (context : ResolveContext) (state : ResolveState) :
-    resolveStatement context state .begin = .ok (.begin, { state with saved := state.saved.getD state.catalog }) := rfl
+    resolveStatement context state .begin = .ok (.begin, { state with saved := state.saved.getD state.catalog }) := by rfl
 
 /-- COMMIT always succeeds and drops the saved catalog, whether there is one or not. Proof sketch: both
 sides are equal by definition. -/
 @[statement_arms] theorem resolveStatement_commit (context : ResolveContext) (state : ResolveState) :
-    resolveStatement context state .commit = .ok (.commit, { state with saved := none }) := rfl
+    resolveStatement context state .commit = .ok (.commit, { state with saved := none }) := by rfl
 
 /-- ROLLBACK always succeeds. It restores the saved catalog when there is one, keeps the current catalog
 otherwise, and drops the saved catalog in both cases. Proof sketch: both sides are equal by definition. -/
 @[statement_arms] theorem resolveStatement_rollback (context : ResolveContext) (state : ResolveState) :
     resolveStatement context state .rollback =
-      .ok (.rollback, { state with catalog := state.saved.getD state.catalog, saved := none }) := rfl
+      .ok (.rollback, { state with catalog := state.saved.getD state.catalog, saved := none }) := by rfl
 
 /-- A pragma resolves with {name}`resolveStatementPragma`. Proof sketch: both sides are equal by definition. -/
 @[statement_arms] theorem resolveStatement_pragma (context : ResolveContext) (state : ResolveState)
     (pragma : Syntax.Pragma) :
-    resolveStatement context state (.pragma pragma) = resolveStatementPragma context state pragma := rfl
+    resolveStatement context state (.pragma pragma) = resolveStatementPragma context state pragma := by rfl
 
 /-- CREATE VIEW resolves against the catalog of the state. Proof sketch: both sides are equal by definition. -/
 @[statement_arms] theorem resolveStatement_createView (context : ResolveContext) (state : ResolveState)
     (name : Identifier) (ifNotExists : Bool) (columns : Option (List Identifier)) (query : Syntax.Subquery)
     (subqueries : List Syntax.Subquery) :
     resolveStatement context state (.createView name ifNotExists columns query subqueries) =
-      state.withCatalog (resolveCreateView state.catalog name ifNotExists { columns, query, subqueries }) := rfl
+      state.withCatalog (resolveCreateView state.catalog name ifNotExists { columns, query, subqueries }) := by rfl
 
 /-- ALTER TABLE ADD COLUMN resolves against the catalog and the foreign key setting of the state. Proof sketch: both sides are equal by definition. -/
 @[statement_arms] theorem resolveStatement_addColumn (context : ResolveContext) (state : ResolveState)
     (table : Identifier) (column : Syntax.ColumnDefinition) :
     resolveStatement context state (.addColumn table column) =
-      state.withCatalog (resolveAddColumn context state.catalog state.foreignKeys table column) := rfl
+      state.withCatalog (resolveAddColumn context state.catalog state.foreignKeys table column) := by rfl
 
 /-- CREATE TRIGGER resolves against the catalog of the state. Proof sketch: both sides are equal by definition. -/
 @[statement_arms] theorem resolveStatement_createTrigger (context : ResolveContext) (state : ResolveState)
@@ -60,13 +87,13 @@ otherwise, and drops the saved catalog in both cases. Proof sketch: both sides a
     (table : Identifier) (condition : Option Syntax.Expr) (body : List Syntax.BodyStatement) :
     resolveStatement context state (.createTrigger name ifNotExists time event table condition body) =
       state.withCatalog (resolveCreateTrigger state.catalog name ifNotExists
-        { table, time, event, condition, body }) := rfl
+        { table, time, event, condition, body }) := by rfl
 
 /-- DROP TRIGGER resolves against the catalog of the state. Proof sketch: both sides are equal by definition. -/
 @[statement_arms] theorem resolveStatement_dropTrigger (context : ResolveContext) (state : ResolveState)
     (name : Identifier) (ifExists : Bool) :
     resolveStatement context state (.dropTrigger name ifExists) =
-      state.withCatalog (resolveDropTrigger state.catalog name ifExists) := rfl
+      state.withCatalog (resolveDropTrigger state.catalog name ifExists) := by rfl
 
 /-- INSERT is a write: its CTEs and views are copied first, then the rows, conflicts and
 {lit}`RETURNING` resolve. Proof sketch: unfold the entry point and the projection of the traced write with {lit}`traced_drop`; then both sides are equal by definition. -/
@@ -132,6 +159,6 @@ resolve. Proof sketch: unfold the entry point and the projection of the traced w
       having distinct compound) =
       state.withCatalog (resolveSelect context state.catalog
         { columns, source, joins, filter, groupBy, orderBy, limit, offset, parent := none, having, distinct,
-          compound } subqueries) := rfl
+          compound } subqueries) := by rfl
 
 end Belay.Sqlite.Model
