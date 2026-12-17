@@ -1,9 +1,33 @@
-import Belay.Sqlite.Model.Resolution.Select.QueriesLaws
+module
+
+import Belay.Sqlite.Model.Resolution.Select.SubquerySelectLaws -- shake: keep (Verso reference to resolveSelect_noFrom_one_subquery)
+import Belay.Sqlite.Model.Resolution.Scope.TracedIssuesLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedListLaws
+import Belay.Sqlite.Model.Resolution.Select.QueriesLaws
+import Belay.Sqlite.Model.Resolution.Select.QuerySourceCopyLaws
+import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Queries.Select.FromSourceResolution
-import Belay.Sqlite.Model.Queries.Select.SubquerySelectResolution
+import all Belay.Sqlite.Model.Resolution.Scope.Scope
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.CommonTableCopies
+import all Belay.Sqlite.Model.Resolution.Select.CompoundResolution
+import all Belay.Sqlite.Model.Resolution.Select.CompoundTerms
+import all Belay.Sqlite.Model.Resolution.Select.QuerySourceExpansion
+import all Belay.Sqlite.Model.Resolution.Select.SelectResolution
+import all Belay.Sqlite.Model.Resolution.Select.SourceExpansion
+import all Belay.Sqlite.Model.Resolution.Select.SourceList
+import all Belay.Sqlite.Model.Resolution.Select.SubqueryResolution
+import all Belay.Sqlite.Model.Resolution.Select.SubqueryScopes
+public import Belay.Sqlite.Model.Resolution.Select.CompoundTerms
+public import Belay.Sqlite.Model.Resolution.Select.Queries
+public import Belay.Sqlite.Model.Resolution.Select.ResultColumnTraced
+public import Belay.Sqlite.Model.Resolution.Select.SelectResolution
+public import Belay.Sqlite.Model.Resolution.Select.SourceExpansion
+public import Belay.Sqlite.Model.Resolution.Select.SourceList
+public import Belay.Sqlite.Model.Resolution.Select.SubqueryResolution
+
+public section
 
 set_option doc.verso true
 

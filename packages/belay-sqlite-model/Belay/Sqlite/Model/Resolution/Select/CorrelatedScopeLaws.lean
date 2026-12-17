@@ -1,7 +1,15 @@
+module
+
 import Belay.Sqlite.Model.Resolution.Scope.SingleSourceNameLaws
-import Belay.Sqlite.Model.Queries.Select.FromSubquerySelectResolution
+import all Belay.Sqlite.Model.Resolution.Scope.Scope
+import all Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+
+public section
 
 set_option doc.verso true
+
+/-! The inner source follows the outer columns in a correlated query. -/
 
 namespace Belay.Sqlite.Model
 

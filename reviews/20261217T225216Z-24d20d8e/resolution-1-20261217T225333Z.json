@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-17T22:53:33+00:00",
+  "finding": "20261217T225216Z-24d20d8e#1",
+  "kind": "resolution",
+  "outcome": "deferred",
+  "reason": "Include the position and checked reference in the Resolution documentation change before PR 4, together with the other comment corrections."
+}

@@ -1,12 +1,22 @@
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
-import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
-import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
-import Belay.Sqlite.Model.Resolution.Select.QueryBodyArmsLaws
-import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
-import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
-import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Resolution.Select.SubqueryExprResolutionLaws
+module
+
+import all Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+import all Belay.Sqlite.Model.Resolution.Scope.Scope
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.ExprForms
+import all Belay.Sqlite.Model.Resolution.Select.QueryBodyTraced
+import all Belay.Sqlite.Model.Resolution.Select.QueryTerms
+import all Belay.Sqlite.Model.Resolution.Select.SimpleQuery
+import all Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+import all Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+import all Belay.Sqlite.Model.Resolution.Select.SourceReference
+import all Belay.Sqlite.Model.Resolution.Select.Sources
+import all Belay.Sqlite.Model.Resolution.Select.SyntaxEquality
+import all Belay.Sqlite.Model.Resolution.Select.TableReference
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+
+public section
 
 set_option doc.verso true
 

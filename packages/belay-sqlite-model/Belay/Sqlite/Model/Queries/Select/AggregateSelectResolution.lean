@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Resolution.Select.ResultColumnArmsLaws
 import Belay.Sqlite.Model.Forms.SyntaxEqualityLaws
 import Belay.Sqlite.Model.Queries.Preparation.CountSelectResolution
-import Belay.Sqlite.Model.Queries.Select.SubquerySelectResolution
+import Belay.Sqlite.Model.Resolution.Select.SubquerySelectLaws
 import Belay.Sqlite.Model.Queries.Evaluation.StatementCalm
 
 set_option doc.verso true
