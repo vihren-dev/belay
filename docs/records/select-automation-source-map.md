@@ -143,7 +143,7 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [compound-membership]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SelectCompoundMembership.lean
 [overflow-rule]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/SelectOverflowRule.lean
 [overflow-execution]: ../../packages/belay/Belay/Sqlite/Programs/Claims/SelectOverflow.lean
-[expr-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExprEvalLaws.lean
+[expr-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ExprEvalLaws.lean
 [context-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExprContextLaws.lean
 [query-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/QueryLaws.lean
 [group-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/GroupsPairwise.lean
