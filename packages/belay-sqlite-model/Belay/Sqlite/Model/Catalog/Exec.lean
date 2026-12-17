@@ -7,7 +7,7 @@ public import Belay.Sqlite.Model.Catalog.Checks
 public import Belay.Sqlite.Model.Catalog.ColumnDefault
 public import Belay.Sqlite.Model.Catalog.Database
 public import Belay.Sqlite.Model.Catalog.DatabaseFacts
-public import Belay.Sqlite.Model.Catalog.DeclaredTypes
+public import Belay.Sqlite.Model.Catalog.ReportedTypes
 public import Belay.Sqlite.Model.Catalog.ForeignKeys
 public import Belay.Sqlite.Model.Catalog.Keys
 public import Belay.Sqlite.Model.Catalog.ParentKeyLookup

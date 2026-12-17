@@ -72,3 +72,7 @@ ExprFault privately with import all for the same example.
   uniqueness. ADR 0014 points at Catalog/Keys. ADR 0022 distinguishes
   the original admission invariant from the current Database.Valid.
   ParentKeys documents table lookup and points to ParentKeyLookup.
+- 2026-12-17. Chose Catalog/ReportedTypes to avoid using a retired
+  type name as part of a module name. The existing ADR 0008 source
+  check covers imports as well as definitions. The type reporting
+  functions and their Lean names are unchanged.
