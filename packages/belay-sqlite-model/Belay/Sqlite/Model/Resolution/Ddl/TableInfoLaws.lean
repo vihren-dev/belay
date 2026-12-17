@@ -1,8 +1,27 @@
-import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Queries.Preparation.TableInfoResolution
+module
+
+import Belay.Sqlite.Model.Catalog.CatalogLaws
+import Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
 import Belay.Sqlite.Model.Resolution.Select.OperandArmsLaws
+import Belay.Sqlite.Model.Values.Core.IdentifierLaws
+import Lean.Meta.Tactic.Simp.RegisterCommand -- shake: keep (compile-time simp dependencies)
+import all Belay.Sqlite.Model.Resolution.Ddl.PragmaRows
+import all Belay.Sqlite.Model.Resolution.Ddl.TableInfoSourceLaws
+import all Belay.Sqlite.Model.Resolution.Scope.Scope
+import all Belay.Sqlite.Model.Resolution.Scope.ScopeNames
+import all Belay.Sqlite.Model.Resolution.Select.FunctionSources
+import all Belay.Sqlite.Model.Resolution.Select.MergedNames
+import all Init.Data.ByteArray.Basic
+import all Init.Data.String.Defs
+public import Belay.Sqlite.Model.Resolution.Ddl.TableInfoSourceLaws
+public import Belay.Sqlite.Model.Resolution.Scope.ScopeNames
+public import Belay.Sqlite.Model.Resolution.Select.OperandProjection
+
+public section
 
 set_option doc.verso true
+
+/-! The name column of pragma_table_info has position one and binary collation. -/
 
 namespace Belay.Sqlite.Model
 
@@ -12,17 +31,6 @@ the rows of the table that the pragma gives ({name}`CatalogTable.infoRows`). Pro
 theorem Catalog.tableInfoRows_of_findTable (catalog : Catalog) (name : Identifier) (position : Nat) (table : CatalogTable)
     (found : catalog.findTable name = some (position, table)) : catalog.tableInfoRows name = some table.infoRows := by
   simp [Catalog.tableInfoRows, found]
-
-/-- For every value and bytes, the value compares equal to the text of the bytes under {lit}`BINARY` exactly when the value is that
-text. The formula includes a NULL and the numbers: they rank below a text, so they never compare equal to it. Proof
-sketch: a value of another storage class has another rank; a text has the same rank and number, so only the bytes are
-compared. -/
-theorem Collation.binary_compare_text (value : Value) (bytes : List UInt8) :
-    Collation.binary.compare value (.text bytes) = .eq ↔ value = .text bytes := by
-  cases value <;> simp [Collation.compare, Collation.key, Value.compare, compareLex, compareOn, Value.rank, Value.scaled,
-    Value.bytes, Ordering.then]
-  rename_i bits
-  by_cases ranked : (realScaled bits).isSome = true <;> simp [ranked]
 
 /-- For every reference, argument and rows, the unqualified name {lit}`name` resolves in the scope of
 {lit}`pragma_table_info` ({name}`tableInfoScope`) to the cell 1 of the pragma, read alone. Proof sketch: the scope has
@@ -35,6 +43,8 @@ theorem tableInfoScope_resolveName_name (reference : Syntax.TableReference) (arg
       ({ name := Identifier.ofString name, declaredType := none } : CatalogColumn)) ++
       [{ name := Identifier.ofString "arg", declaredType := none }, { name := Identifier.ofString "schema", declaredType := none }])
       (name! "name") = some 1 := by
+    simp only [tableInfoNames, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
+      columnPosition_cons, Identifier.sameName_ofString]
     decide +kernel
   simp [tableInfoScope, pragmaSource, Scope.place, Scope.resolveName, Scope.depths, Scope.resolveAt, Scope.resolveStep,
     position]
@@ -49,7 +59,7 @@ theorem resolveOperand_tableInfo_name (dqs : Bool) (reference : Syntax.TableRefe
       .ok (.column 1, some .blob) := by
   simp only [traced_arms, tableInfoScope_resolveName_name]
   simp [Scope.nameRead, Scope.nameOperand, Scope.affinityAt, tableInfoScope, pragmaSource, Scope.place, Scope.argumentCell,
-    Scope.triggerCell, Scope.columns, tableInfoNames, CatalogColumn.affinity, affinityOf]
+    Scope.triggerCell, Scope.columns, tableInfoNames, CatalogColumn.affinity_undeclared]
 
 /-- For every reference, argument and rows, the collation of cell 1 of the pragma {lit}`pragma_table_info`, which holds the
 name, is {lit}`BINARY` ({name}`tableInfoScope`): the cells of the pragma have no declared collation, so the comparison of the

@@ -90,7 +90,6 @@ import Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnOutputs
 import Belay.Sqlite.Model.Programs.StatementRunLaws.InSubqueryQueryRowidAlias
 import Belay.Sqlite.Model.Schema.Dispatch.InSubqueryStatementResolution
 import Belay.Sqlite.Model.Schema.Dispatch.CorrelatedExistsResolution
-import Belay.Sqlite.Model.Queries.Select.TableInfoColumnLaws
 import Belay.Sqlite.Model.Schema.Columns.TableInfoColumnLaws
 import Belay.Sqlite.Model.Schema.Dispatch.DuplicateKeyResolution
 import Belay.Sqlite.Model.Schema.Rows.GroupKeyConflictLaws

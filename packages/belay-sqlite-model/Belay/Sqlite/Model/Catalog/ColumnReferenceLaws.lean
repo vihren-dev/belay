@@ -99,4 +99,15 @@ theorem columnPosition_lt {columns : List CatalogColumn} {name : Identifier} {in
   cases same
   exact findPosition_lt search
 
+/-- A matching first column wins. Otherwise every later match moves one place.
+Proof sketch: expand the search at the head and inspect its result on the tail. -/
+theorem columnPosition_cons (column : CatalogColumn) (columns : List CatalogColumn) (name : Identifier) :
+    columnPosition (column :: columns) name =
+      if column.name.sameName name then some 0 else (columnPosition columns name).map Nat.succ := by
+  unfold columnPosition
+  rw [findPosition]
+  split
+  · rfl
+  · cases findPosition (fun entry : CatalogColumn => entry.name.sameName name) columns <;> rfl
+
 end Belay.Sqlite.Model

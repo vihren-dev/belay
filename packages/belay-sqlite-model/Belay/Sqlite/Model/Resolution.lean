@@ -15,6 +15,9 @@ public import Belay.Sqlite.Model.Resolution.Ddl.SelectViewLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.StatementPragmaLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.TableCheckBoundsLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.TableInfoColumnLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.TableInfoLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.TableInfoSourceLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.UpdateLastLaws
 public import Belay.Sqlite.Model.Resolution.Exec
 public import Belay.Sqlite.Model.Resolution.Scope.NameBoundsLaws
@@ -62,6 +65,7 @@ public import Belay.Sqlite.Model.Resolution.Select.TwoStateQueryLaws
 public import Belay.Sqlite.Model.Resolution.Select.TwoStateStatementLaws
 public import Belay.Sqlite.Model.Resolution.Select.ViewColumnsLaws
 public import Belay.Sqlite.Model.Resolution.StatementAttr
+public import Belay.Sqlite.Model.Resolution.Write.AssignmentBoundsLaws
 public import Belay.Sqlite.Model.Resolution.Write.QueryInsertLaws
 public import Belay.Sqlite.Model.Resolution.Write.SingleWriteLaws
 public import Belay.Sqlite.Model.Resolution.Write.WithWriteLaws
