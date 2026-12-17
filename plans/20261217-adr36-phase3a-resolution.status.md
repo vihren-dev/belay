@@ -26,3 +26,15 @@ Created 2026-12-17. IN PROGRESS.
   allowed by ADR 0006. Lake shake would otherwise substitute two other
   Lean modules for the meta import. The checks cover the concept graph,
   model roots, ownership, imports and the packages that use traced_arms.
+- 2026-12-17. Claude reported no findings on the first Resolution change
+  (7589a944 before rebasing). The verified parent is PR 556, 2747304a.
+  Its declaration digest is
+  `6432b78908ffbf4bda21b0c7fa8aaae131a08e0c98db25e31927d46420ef46d1`.
+  Moving TracedAttr changes the generated names of eight registrations
+  for traced_drop and traced_arms. Four initializers also encode the
+  generated extension name as a Lean.Name argument. The registration
+  names, descriptions and initializer expressions agree after substituting
+  the module component in those generated names. Decision 16 currently
+  covers universe parameters and macro handlers. The owner decision
+  about these registration names is pending. No new exception has been
+  added and the preservation check remains unchanged.
