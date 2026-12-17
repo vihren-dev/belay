@@ -198,3 +198,13 @@ Created 2026-12-17. IN PROGRESS.
   The two table-info proofs use the allowed simp command module.
   Checks cover Lake shake, compiler imports, ownership, the package
   graph, examples and pragma resolution.
+- 2026-12-17. Resolution builds count and aggregate queries and proves
+  the shape of the result, including scalar subqueries. The execution
+  properties remain with the query engine. Forms characterizes the
+  failure flag of aggregate outputs and the absence of a deciding row
+  for COUNT. The count and scalar shape laws import the allowed command
+  module. ADR 0036 now points to the importer list in ADR 0006.
+  The proof facade exports both attribute modules so the trace
+  registrations stay visible to proof clients. Checks cover Lake shake,
+  compiler imports, package and example
+  boundaries, column output and aggregate queries.

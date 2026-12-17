@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Dispatch.SelectOneResolution
-import Belay.Sqlite.Model.Queries.Preparation.SelectColumnResolution
+import Belay.Sqlite.Model.Resolution.Select.ColumnOutputLaws
 
 set_option doc.verso true
 

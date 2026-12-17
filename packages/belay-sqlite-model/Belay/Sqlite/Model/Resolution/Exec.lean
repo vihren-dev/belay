@@ -92,6 +92,7 @@ public import Belay.Sqlite.Model.Resolution.Scope.Values
 public import Belay.Sqlite.Model.Resolution.Scope.ViewErrors
 public import Belay.Sqlite.Model.Resolution.Scope.ViewMessages
 public import Belay.Sqlite.Model.Resolution.Scope.ViewReadErrors
+public import Belay.Sqlite.Model.Resolution.Select.AggregateQueries
 public import Belay.Sqlite.Model.Resolution.Select.Calls
 public import Belay.Sqlite.Model.Resolution.Select.ClockText
 public import Belay.Sqlite.Model.Resolution.Select.Collations

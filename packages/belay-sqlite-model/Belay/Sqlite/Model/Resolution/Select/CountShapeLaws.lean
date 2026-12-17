@@ -1,8 +1,21 @@
-import Belay.Sqlite.Model.Queries.Preparation.CountSelectResolution
-import Belay.Sqlite.Model.Resolution.Select.SubquerySelectLaws
-import Belay.Sqlite.Model.Queries.Evaluation.SelectOneResolution
+module
+
+import Lean.Meta.Tactic.Simp.RegisterCommand -- shake: keep (compile-time simp dependencies)
+import all Belay.Sqlite.Model.Resolution.Scope.Scope
+import all Belay.Sqlite.Model.Resolution.Select.Collations
+import all Belay.Sqlite.Model.Resolution.Select.ColumnOrigins
+import all Belay.Sqlite.Model.Resolution.Select.ColumnTypeNames
+import all Belay.Sqlite.Model.Resolution.Select.Queries
+import all Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+import all Belay.Sqlite.Model.Resolution.Select.SubqueryResolution
+import all Belay.Sqlite.Model.Resolution.Select.SubqueryShapes
+public import Belay.Sqlite.Model.Resolution.Select.SubqueryResolution
+
+public section
 
 set_option doc.verso true
+
+/-! The shape of a count subquery has one result column. -/
 
 namespace Belay.Sqlite.Model
 

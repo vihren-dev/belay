@@ -1,10 +1,26 @@
+module
+
 import Belay.Sqlite.Model.Resolution.Scope.SingleSourceNameLaws
-import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
-import Belay.Sqlite.Model.Queries.Select.SelectNoFromResolution
-import Belay.Sqlite.Model.Resolution.Select.SubquerySelectLaws
-import Belay.Sqlite.Model.Queries.Evaluation.SelectOneResolution
+import Lean.Meta.Tactic.Simp.RegisterCommand -- shake: keep (compile-time simp dependencies)
+import all Belay.Sqlite.Model.Resolution.Scope.Scope
+import all Belay.Sqlite.Model.Resolution.Select.Collations
+import all Belay.Sqlite.Model.Resolution.Select.ColumnOrigins
+import all Belay.Sqlite.Model.Resolution.Select.ColumnTypeNames
+import all Belay.Sqlite.Model.Resolution.Select.Queries
+import all Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+import all Belay.Sqlite.Model.Resolution.Select.SubqueryResolution
+import all Belay.Sqlite.Model.Resolution.Select.SubqueryShapes
+public import Belay.Sqlite.Model.Resolution.Select.Collations
+public import Belay.Sqlite.Model.Resolution.Select.ColumnOrigins
+public import Belay.Sqlite.Model.Resolution.Select.ColumnTypeNames
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+public import Belay.Sqlite.Model.Resolution.Select.SubqueryResolution
+
+public section
 
 set_option doc.verso true
+
+/-! A scalar subquery preserves the origin and collation of its result. -/
 
 namespace Belay.Sqlite.Model
 
