@@ -1,6 +1,7 @@
 import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
 import Belay.Sqlite.Model.Schema.Rows.WriteFailure
 import Belay.Sqlite.Model.Schema.Rows.UpdateFailure
+import Belay.Sqlite.Model.Schema.Triggers.ResolveState
 
 set_option doc.verso true
 

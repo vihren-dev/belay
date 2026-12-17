@@ -48,3 +48,10 @@ Created 2026-12-17. IN PROGRESS.
 - 2026-12-17. Claude found one test documentation omission in 87aa1ea9.
   The model import test names `run_law_problems` and describes both the direct conditional
   creation import and the indirect query step import in its fixture.
+- 2026-12-17. Resolution.Exec now exports scope, name traces, errors
+  and restrictions. Resolution no longer imports the upper layers.
+  Model imports those modules directly, and KeyCandidates takes its
+  catalog types from Catalog.Exec. The consumers of the empty QueryExprs
+  wrapper now import OperandProjection. The concept graph test removes
+  18 obsolete cycle edges. Checks cover the graph, examples, ownership,
+  package roots, the restriction registry and its examples, and Lake shake.

@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Shared.Resolved.Restrictions
+module
+
+public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
+
+public section
 
 set_option doc.verso true
+
+/-! These messages explain to SQL authors why the model cannot prepare a statement. -/
 
 namespace Belay.Sqlite.Model
 

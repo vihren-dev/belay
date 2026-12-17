@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Shared.Resolved.PrepareErrors
+module
+
+public import Belay.Sqlite.Model.Resolution.Scope.PrepareErrors
+
+public section
 
 set_option doc.verso true
 

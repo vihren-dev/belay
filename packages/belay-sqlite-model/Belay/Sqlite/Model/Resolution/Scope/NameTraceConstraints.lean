@@ -1,4 +1,9 @@
-import Belay.Sqlite.Model.Queries.Preparation.NameResultSources
+module
+
+public import Belay.Sqlite.Model.Resolution.Scope.NameTraceTypes
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

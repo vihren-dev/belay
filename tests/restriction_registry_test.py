@@ -1,6 +1,6 @@
 """The registry of model restrictions and its documentation table.
 
-`Shared/Resolved/Restrictions.lean` lists every model restriction of name resolution as a
+`Resolution/Scope/Restrictions.lean` lists every model restriction of name resolution as a
 constructor of `RestrictionKind`, and `Queries/Preparation/RestrictionText.lean` gives each one
 its stable id. `docs/semantic-subset.md` must list every id in its restriction table,
 so that the documentation cannot drift from the registry, and
@@ -30,7 +30,7 @@ def registry_ids() -> dict[str, str]:
 
 def constructors() -> list[str]:
     """The constructors of `RestrictionKind`, in order."""
-    return re.findall(r"^  \| (\w+)$", (MODEL / "Shared/Resolved/Restrictions.lean").read_text(), re.MULTILINE)
+    return re.findall(r"^  \| (\w+)$", (MODEL / "Resolution/Scope/Restrictions.lean").read_text(), re.MULTILINE)
 
 
 def documented_ids() -> list[str]:

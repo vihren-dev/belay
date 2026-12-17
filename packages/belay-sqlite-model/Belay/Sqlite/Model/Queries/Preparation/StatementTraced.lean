@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Shared.Resolved.ResolveState
 import Belay.Sqlite.Model.Queries.Preparation.WriteStages
-import Belay.Sqlite.Model.Queries.Preparation.NameTraceConstraints
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

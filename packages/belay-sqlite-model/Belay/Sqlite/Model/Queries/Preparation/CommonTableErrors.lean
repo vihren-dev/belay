@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Resolved.CommonTableErrors
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 
