@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3a PR 3. Forms, Catalog and Expressions
 
-Created 2026-12-17. In progress.
+Created 2026-12-17. DONE.
 [Task](20261217-adr36-phase3a-forms-catalog-expressions.task.md).
 [ADR](../docs/adr/adr-0036-concept-modules-and-encapsulation.md).
 [Previous change](20261211-adr36-phase3a-certificates-values.status.md).
@@ -76,3 +76,45 @@ ExprFault privately with import all for the same example.
   type name as part of a module name. The existing ADR 0008 source
   check covers imports as well as definitions. The type reporting
   functions and their Lean names are unchanged.
+
+### Nix preservation and dependency evidence, 2026-12-17
+
+The PR 2 parent has 14,749 declarations. All remain unchanged. The four
+theorems listed above bring the inventory to 14,753. No visibility change,
+transfer or deletion was needed. The digest for the Resolution comparison is
+`6432b78908ffbf4bda21b0c7fa8aaae131a08e0c98db25e31927d46420ef46d1`.
+
+| Nix check | Result path |
+| --- | --- |
+| Preservation | `/nix/store/rsfld3v15jg0rbn4q2iw6drjblw9w72r-belay-declaration-preservation` |
+| Fingerprints | `/nix/store/4jw3b2lcvspzagx9jyd469k9kbx0dbjv-belay-declaration-fingerprints` |
+| Documentation, 7,265 of 7,265 | `/nix/store/8mgbxnhz7p1xvgw7f1zvsmb2irq3jyl6-belay-public-documentation-1` |
+| Dependencies, 1,683 of 1,683 modules | `/nix/store/yqwj3mcyjnbgkk8mma5cv7ma27ra2fh8-belay-theorem-dependencies` |
+
+For each entry point the compiler headers include both private and public
+imports. The Nix graph includes type and body references. Starting from the
+source definitions, abbreviations and non-proof instances and following
+those references reaches all 14 source theorems and all 3 proof instances
+in each closure. None contains a separate law module.
+
+| Entry point | Modules | Starting declarations | Unreached proofs |
+| --- | ---: | ---: | ---: |
+| Forms.Exec | 97 | 591 | 0 |
+| Catalog.Exec | 115 | 679 | 0 |
+| Expressions.Exec | 123 | 721 | 0 |
+
+### Completion on 2026-12-17
+
+The full Nix test reports contain 1,603 tests across 26 suites, with no
+failures, errors or skips, in
+`/nix/store/wjzd1j7dlqw8084arvqhz59vkv8kff69-belay-test-reports`.
+The host Nix suite passed 103 tests. All 56 scheduled checks passed in
+`/nix/store/m7n8ismzbhf5zbmr9ihw84fgj8hxr9qr-belay-scheduled-check-reports`.
+The judge reported 5,824 agreements, 2,102 unsupported cases and zero
+disagreements across 62 corpora in
+`/nix/store/sih777b29daibslkvfxv9y6nq5n0b7ad-belay-verdict`.
+
+The selected mutation tests cover coalesce, date inputs, subqueries,
+expression forms, collation, strict types, dropping objects, type affinity,
+the three comparison mutations and text functions. The final selection
+uses the Nix conformance runtime for the renamed module.
