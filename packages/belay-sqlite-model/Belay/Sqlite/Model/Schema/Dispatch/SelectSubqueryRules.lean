@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Query.Eval.SettledRunLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SelectCalmRule

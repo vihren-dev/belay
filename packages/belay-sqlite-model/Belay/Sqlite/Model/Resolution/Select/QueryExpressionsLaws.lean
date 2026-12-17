@@ -3,6 +3,9 @@ module
 public import Belay.Sqlite.Model.Resolution.Select.QueryExpressions
 import all Belay.Sqlite.Model.Resolution.Select.QueryExpressions
 
+public import Belay.Sqlite.Model.Resolution.Select.SimpleQuery
+import all Belay.Sqlite.Model.Resolution.Select.SimpleQuery
+
 public section
 
 set_option doc.verso true
@@ -17,5 +20,19 @@ theorem Query.expressions_eq (query : Query) :
     query.expressions =
       query.filter.toList ++ query.sources.flatMap QuerySource.expressions ++ query.keptExpressions := by
   rfl
+
+/-- The expressions of {lit}`SELECT 1 WHERE c` are the condition and the literal 1. Proof sketch: the
+definitions compute. -/
+theorem Query.selectOneWhere_expressions (condition : Expr) :
+    (Query.selectOneWhere condition).expressions = [condition, .literal (.integer 1)] := by rfl
+
+/-- For each query, {name}`Query.keptExpressions` lists scalar columns, column
+operands, aggregate operands, grouping expressions, order keys and the optional
+HAVING expression, in that order. Proof sketch: unfold the concatenation. -/
+theorem Query.keptExpressions_eq (query : Query) :
+    query.keptExpressions =
+    query.columns.flatMap Output.scalars ++ query.columns.flatMap Output.operands ++
+      query.aggregates.flatMap (Output.aggregate · |>.operands) ++ query.groupBy.map Prod.fst ++
+      query.orderBy.flatMap (·.key.expressions) ++ query.having.toList := by rfl
 
 end Belay.Sqlite.Model.Resolved

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
-import Belay.Sqlite.Model.Queries.Evaluation.SelectWindowRules
+import Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
 
 set_option doc.verso true
 

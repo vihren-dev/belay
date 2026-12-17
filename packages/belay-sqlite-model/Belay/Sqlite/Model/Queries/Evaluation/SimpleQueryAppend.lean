@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Evaluation.ExprAppendLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SelectSubqueryRules
-import Belay.Sqlite.Model.Queries.Evaluation.PlainQueryRules
+import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
 
 set_option doc.verso true
 

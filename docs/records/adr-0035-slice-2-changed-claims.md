@@ -147,7 +147,7 @@ Claims about results, outputs, `described`, `Holds`, `Succeeds` and `runStatemen
 | same | `records`, `Query.uniqueRecords`, `Query.results`, `Query.groupContext`, `Query.groupRecord`, `Query.keepsGroup` | — | + optional `certificate`/`choice` (default = old behaviour) | generalized |
 | M/Query/Eval/QueryRun.lean | `Query.fails`, `Query.run`, `Query.compoundRun` | — | + optional `certificate`; `run.fault` no longer includes the DISTINCT test | generalized / restated |
 | M/Query/Eval/QueryEval.lean | `Aggregate.eval`, `Aggregate.fails` | — | + optional `choice : CallChoice` | generalized |
-| M/Queries/Evaluation/QueryPlainLaws.lean | `Query.run_of_faultless`, `Query.run_quiet` | premise `distinctCertain = true` | premise removed | strengthened |
+| M/Query/Calm/QueryPlainLaws.lean | `Query.run_of_faultless`, `Query.run_quiet` | premise `distinctCertain = true` | premise removed | strengthened |
 | M/Queries/Evaluation/SelectRunRule.lean | `Query.run_clean_iff`, `Query.run_single` | condition includes `distinctCertain` | condition without it | restated (fault no longer reads DISTINCT) |
 | M/Queries/Evaluation/SelectAggregateRules.lean | `Query.keepsGroup_of_having` | `keepsGroup context = fun group => …` | stated per `group` and `choice` | generalized |
 | M/Schema/Dispatch/SelectSubqueryRules.lean | `Query.subqueryRun_clean`, `subqueryRun_of_faultless` | `distinctCertain` | `distinctRecordsCertain` | **[WEAKER]** at slice 2 end. On 2026-12-04 issue 524 restored the row premise. The record test enters the flags described in section 3. |

@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Bags.SampleLaws
+import Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SelectCalmRule
 import Belay.Sqlite.Model.Queries.Evaluation.SelectProjectionRules

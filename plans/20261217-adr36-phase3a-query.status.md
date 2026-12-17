@@ -134,3 +134,10 @@ Created 2026-12-17. IN PROGRESS.
   laws from Bags and the faultless join law from Expressions. Checks
   cover compiler imports, example and finder boundaries, ownership,
   Lake shake, package roots and affected mutant anchors.
+- 2026-12-17. Query.Calm proves when a query has no expression faults
+  or SUM overflow. Query.Eval covers joins, compound runs and the
+  results allowed by a window. The expression-only premises belong
+  to Expressions. Resolution gives the lists of expressions checked
+  for a query. Bags describes the ranking of unordered projected
+  rows. Checks cover compiler imports, finder isolation, package roots,
+  ownership, query examples, Lake shake and affected mutant anchors.

@@ -1,4 +1,13 @@
-import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
+module
+
+import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
+import all Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
+import all Belay.Sqlite.Model.Query.Calm.SumCertain
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Calm.QueryReadiness
+public import Belay.Sqlite.Model.Query.Calm.SumCertain
+
+public section
 
 set_option doc.verso true
 

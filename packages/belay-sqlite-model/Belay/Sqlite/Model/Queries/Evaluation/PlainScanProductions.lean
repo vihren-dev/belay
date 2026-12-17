@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.InsertSelectSource
-import Belay.Sqlite.Model.Queries.Evaluation.PlainQueryRules
+import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
 
 set_option doc.verso true
 

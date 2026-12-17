@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Evaluation.SelectRunRule
 import Belay.Sqlite.Model.Queries.Evaluation.StatementQuiet
-import Belay.Sqlite.Model.Queries.Evaluation.QueryPlainLaws
+import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import Belay.Sqlite.Model.Queries.Evaluation.QueryStatementOutput
 
 set_option doc.verso true

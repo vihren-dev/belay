@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
 import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
 import Belay.Sqlite.Model.Query.Eval.SubqueryContextLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SimpleQueryAppend

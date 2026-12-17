@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import Belay.Sqlite.Model.Queries.Evaluation.StatementCalm
 import Belay.Sqlite.Model.Expressions.ExprEvalLaws
 import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
