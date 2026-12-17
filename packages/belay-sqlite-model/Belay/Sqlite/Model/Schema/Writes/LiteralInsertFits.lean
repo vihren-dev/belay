@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Schema.Writes.CopyInsertFits
 import Belay.Sqlite.Model.Schema.Columns.CatalogTableLaws
 import Belay.Sqlite.Model.Schema.Rows.GroupKeyConflictLaws

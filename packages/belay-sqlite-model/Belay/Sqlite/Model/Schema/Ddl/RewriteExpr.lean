@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Frontend.Grammar.RewriteEdit
+import Belay.Sqlite.Model.Forms.Exec
 import Belay.Sqlite.Model.Schema.Ddl.RewriteEdit
 
 set_option doc.verso true

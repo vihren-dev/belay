@@ -84,13 +84,13 @@ Names below have the prefix `Belay.Sqlite.Model.Resolved`.
 
 | Current owner | Exact declarations | Disposition |
 | --- | --- | --- |
-| [Queries/Evaluation/QueryForm.lean][queryform] | `Query.readsInitial`; `Query.readsCurrent` | Moved below the source agreement/origin adapters; meanings unchanged. |
+| [Forms/QueryTests.lean][queryform] | `Query.readsInitial`; `Query.readsCurrent` | Moved below the source agreement/origin adapters; meanings unchanged. |
 | [EvalContextLaws.lean][evalcontext] | `EvalContext.RowFree` | Moved below its congruence adapter; meaning unchanged. |
 | [EvalContextLaws.lean][evalcontext] | `EvalContext.plain_rowFree` | Plain-context evidence remains with the predicate. |
 | [EvalContextLaws.lean][evalcontext] | `SubqueryRun.certainFirst` | Moved below the certainty adapter; record update unchanged. |
 
 `Source.isInitial` and `Source.readsCurrent` already live in
-[Queries/Evaluation/QueryForm.lean][queryform]. Retain them there unless another concrete
+[Forms/QueryTests.lean][queryform]. Retain them there unless another concrete
 ownership requirement arises. `Resolved.Statement.readsInitial` and
 `Resolved.Statement.readsInitial_query` in [TwoStateStatementLaws.lean][statement]
 remain useful statement-level classification facts; they are not duplicated
@@ -172,9 +172,9 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [statement]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/TwoStateStatementLaws.lean
 [append]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExprAppendLaws.lean
 [context]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExprContextLaws.lean
-[evalcontext]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/EvalContextLaws.lean
+[evalcontext]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/EvalContextLaws.lean
 [rowwise]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/RowwiseExpr.lean
-[queryform]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/QueryForm.lean
+[queryform]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/QueryTests.lean
 [twostate]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/TwoStateQuery.lean
 [except]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/TwoStateNotExistsExcept.lean
 [keys]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/KeysUniqueAddColumn.lean

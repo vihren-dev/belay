@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
 import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
 import Belay.Sqlite.Model.Schema.Rows.AdmittedAddColumnLaws
 import Belay.Sqlite.Model.Schema.Ddl.DatabaseShapedLaws

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
 import Belay.Sqlite.Model.Schema.Rows.IntegrityCheckTables
 
 set_option doc.verso true

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyAddColumnLink
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyAddColumnPairs
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyUpdateCoverage

@@ -7,7 +7,7 @@ builds and runs against its target case of `conformance.authored_collations`.
 
 from conformance.resolve_mutants import SQLITE
 
-COMPARISON = SQLITE + "Queries/Evaluation/Comparison.lean"
+COMPARISON = SQLITE + "Expressions/Comparison.lean"
 """The comparison operators."""
 COLLATIONS = SQLITE + "Queries/Select/Collations.lean"
 """The collation that resolution decides for a comparison."""

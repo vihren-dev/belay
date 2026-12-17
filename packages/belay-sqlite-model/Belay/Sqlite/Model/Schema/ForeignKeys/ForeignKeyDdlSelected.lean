@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDdlConditions
 
 set_option doc.verso true

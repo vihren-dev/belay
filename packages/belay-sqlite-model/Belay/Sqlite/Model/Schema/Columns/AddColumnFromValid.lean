@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Schema.Columns.ResolveAddColumnCatalog
 import Belay.Sqlite.Model.Schema.Columns.RowLocalAddColumn
 

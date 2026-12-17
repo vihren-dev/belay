@@ -1,5 +1,6 @@
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
 import Belay.Sqlite.Model.Schema.Ddl.DatabaseLaws
-import Belay.Sqlite.Model.Schema.Rows.DatabaseFacts
+import Belay.Sqlite.Model.Catalog.Exec
 
 set_option doc.verso true
 

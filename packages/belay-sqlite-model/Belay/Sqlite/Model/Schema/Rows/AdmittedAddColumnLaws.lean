@@ -1,4 +1,5 @@
-import Belay.Sqlite.Model.Schema.Rows.DatabaseFacts
+import Belay.Sqlite.Model.Schema.Columns.Database
+import Belay.Sqlite.Model.Catalog.Exec
 import Belay.Sqlite.Model.Values
 
 set_option doc.verso true

@@ -29,8 +29,8 @@ LAW_FREE_DIRECTORIES = ("Queries.Steps.", "Queries.Evaluation.", "Schema.Dispatc
 """The module prefixes, below `MODEL`, of the directories whose modules in the closure declare
 no theorem."""
 EARLIER_LAW_MODULES = frozenset(MODEL + name for name in (
-    "Queries.Evaluation.Comparison", "Queries.Evaluation.ExprFault", "Queries.Evaluation.GroupRow",
-    "Queries.Evaluation.QueryWindow", "Queries.Evaluation.Scalar", "Queries.Evaluation.Truth",
+    "Queries.Evaluation.GroupRow",
+    "Queries.Evaluation.QueryWindow",
     "Schema.Dispatch.Subqueries",
     "Schema.Dispatch.ViewTableInfo"))
 """The modules that were in the closure with a theorem before slice 2 of ADR 0035: evaluator and

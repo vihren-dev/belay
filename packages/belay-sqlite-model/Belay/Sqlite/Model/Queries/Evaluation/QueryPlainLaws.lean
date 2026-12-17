@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Expressions.ScalarLaws
 import Belay.Sqlite.Model.Queries.Evaluation.QueryRun
 import Belay.Sqlite.Model.Queries.Evaluation.QueryLaws
 

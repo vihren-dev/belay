@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Preparation.CatalogAddColumnSearch
 import Belay.Sqlite.Model.Queries.Preparation.CatalogTriggerSearch
-import Belay.Sqlite.Model.Queries.Evaluation.ExprEval
+import Belay.Sqlite.Model.Expressions.Exec
 
 set_option doc.verso true
 

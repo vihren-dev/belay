@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Shared.Resolved.Resolved
-import Belay.Sqlite.Model.Shared.Catalog.CatalogDrop
+import Belay.Sqlite.Model.Catalog.Exec
 
 set_option doc.verso true
 
