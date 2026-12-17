@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Catalog.Exec
-import Belay.Sqlite.Model.Queries.Preparation.SourceKind
+import Belay.Sqlite.Model.Resolution.SourceKind
 
 set_option doc.verso true
 

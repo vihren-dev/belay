@@ -1,4 +1,11 @@
+module
+
 import Lean.Meta.Tactic.Simp.RegisterCommand
+public meta import Lean.Meta.Tactic.Simp.RegisterCommand -- shake: keep
+
+public section
+
+/-! These simp sets let proofs recover resolver equations after the introduction of name traces. -/
 
 /-- The lemmas that push the projection of a traced computation through its monad. A proof
 about a resolver function that is the projection of its traced form restates the old

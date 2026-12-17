@@ -19,3 +19,10 @@ Created 2026-12-17. IN PROGRESS.
   preparation, while Query.compoundRun evaluates a compound query.
   Check the declaration references against the PR 3 graph before
   settling the mixed-file boundaries.
+- 2026-12-17. SourceKind and the traced_drop and traced_arms registrations
+  now belong to Resolution. Scope and Traced import them there.
+  RegisterCommand supplies the command and its compile-time registration
+  code. The ordinary and meta imports keep the single Lean dependency
+  allowed by ADR 0006. Lake shake would otherwise substitute two other
+  Lean modules for the meta import. The checks cover the concept graph,
+  model roots, ownership, imports and the packages that use traced_arms.
