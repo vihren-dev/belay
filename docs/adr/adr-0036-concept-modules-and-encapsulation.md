@@ -632,6 +632,10 @@ helpers), and `ConformanceRunner.lean`.
    - **Owner decision 16 (2026-12-17).** Compare compiler-generated universe parameters by
      binding position and generated macro handlers by stable identity across module moves.
      Keep the parameter uses, parser identity and handler computations in the comparison.
+     For Lean's generated simp and simproc registrations, replace only the owning module
+     in the hygienic names of the extension and its initializer, including the matching
+     extension name argument of the registration call. Keep the attribute, registration
+     kind, namespace, scope numbers, description and all other arguments in the comparison.
      Reject ambiguous identities. Use the same exporter on both revisions when changing
      normalization. Keep historical manifests with their original revisions.
    - **Fixed-size SHA-256 digest in Nix (`declarationFingerprints` + `declarationPreservation`),
@@ -1004,4 +1008,6 @@ whereas namespace consolidation in Run 2 deleted `139` code lines (`−5.5%`, to
     from the post-deletion Nix `declarationFingerprints` digest.
 16. **Generated names (D6.2, 2026-12-17).** Normalize hygienic universe parameters and
     compiler-generated macro handlers across module moves. Keep their uses and computations
-    in the comparison. The first affected move is Certificates and Values.
+    in the comparison. The first affected move is Certificates and Values. Extend this rule
+    to the generated extension and initializer names of simp and simproc registrations in
+    Resolution. The comparison still checks each registration and its computation.
