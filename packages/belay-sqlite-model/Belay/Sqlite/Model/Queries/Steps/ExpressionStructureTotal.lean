@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionGuardLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedCompoundReadiness
 import Belay.Sqlite.Model.Schema.Dispatch.ExpressionReadiness

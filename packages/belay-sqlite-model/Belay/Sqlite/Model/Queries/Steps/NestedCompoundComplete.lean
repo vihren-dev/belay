@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedCompoundSound
 import Belay.Sqlite.Model.Queries.Steps.NestedValidity
 

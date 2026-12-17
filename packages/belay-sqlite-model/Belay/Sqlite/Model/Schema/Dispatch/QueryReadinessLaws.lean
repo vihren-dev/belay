@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Schema.Dispatch.Execution
 import Belay.Sqlite.Model.Schema.Dispatch.QueryReadiness
 

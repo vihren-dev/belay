@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Queries.Steps.BlockCertificateLaws
 
 set_option doc.verso true

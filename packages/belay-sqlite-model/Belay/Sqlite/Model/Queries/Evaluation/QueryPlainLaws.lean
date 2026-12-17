@@ -1,5 +1,6 @@
+import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Expressions.ScalarLaws
-import Belay.Sqlite.Model.Queries.Evaluation.QueryRun
+import Belay.Sqlite.Model.Query.Eval.QueryRun
 import Belay.Sqlite.Model.Queries.Evaluation.QueryLaws
 
 set_option doc.verso true

@@ -1,5 +1,6 @@
+import Belay.Sqlite.Model.Query.Eval.SettledRun
 import Belay.Sqlite.Model.Schema.Dispatch.QueryFunctions
-import Belay.Sqlite.Model.Queries.Evaluation.Subqueries
+import Belay.Sqlite.Model.Query.Eval.Subqueries
 
 set_option doc.verso true
 

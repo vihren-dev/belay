@@ -1,5 +1,5 @@
+import Belay.Sqlite.Model
 import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateValidity
-import Belay.Sqlite.Model.Queries.Evaluation.QueryRun
 
 set_option doc.verso true
 

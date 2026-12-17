@@ -28,3 +28,15 @@ Created 2026-12-17. IN PROGRESS.
   package roots, examples, ownership, finder isolation and the anchors
   for aggregate, compound, DISTINCT, numeric, query and WITHOUT ROWID
   mutants.
+- 2026-12-17. Split binding of LIMIT and OFFSET from the laws about a
+  successful binding and a window without parameters. The proof clients
+  import QueryWindowLaws directly. The classifier exemption now covers
+  only Schema.Dispatch.Subqueries. The checked Verso assertions about
+  text and NULL live in QueryWindowExamples beside the kernel examples,
+  since numericStore stays private to Values. Checks cover the compiler
+  imports, QueryWindowExamples, Lake shake, the query boundary, ownership,
+  package roots and parameter mutant anchors.
+  Query.Eval also owns the join and compound evaluators, failure and
+  certainty checks, and subquery window checks. The dispatcher imports
+  SettledRun directly. Checks also cover joins, compound execution,
+  subqueries and the affected mutant tables.

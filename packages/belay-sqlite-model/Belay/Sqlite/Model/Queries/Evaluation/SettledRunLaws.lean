@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.SettledRun
+import Belay.Sqlite.Model.Query.Eval.SettledRun
 import Belay.Sqlite.Model.Queries.Evaluation.ExceptCombineLaws
 
 set_option doc.verso true
