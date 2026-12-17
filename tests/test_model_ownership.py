@@ -39,7 +39,7 @@ IMPORT_LINE_PATTERN: re.Pattern[str] = re.compile(r"(?m)^(?:public[ \t]+)?(?:met
 
 def source_imports(text: str) -> list[str]:
     """Return every module name imported in `text`, including `public`, `meta`, and `all` forms."""
-    return [dependency for line in IMPORT_LINE_PATTERN.findall(text) for dependency in line.split()]
+    return [dependency for line in IMPORT_LINE_PATTERN.findall(text) for dependency in line.partition("--")[0].split()]
 
 
 def model_closure() -> dict[str, set[str]]:
@@ -138,11 +138,11 @@ def test_independent_modules_compile_at_the_same_time() -> None:
 @pytest.mark.unit
 @pytest.mark.timeout(10)
 def test_source_imports_parses_module_modifiers() -> None:
-    """`source_imports` reads `public`, `meta`, and `all` import forms alongside plain imports."""
+    """`source_imports` keeps module names and ignores trailing Lake shake annotations."""
     header = (
         "module\n"
         "public import Belay.Sqlite.Model.A\n"
-        "public meta import all Belay.Sqlite.Model.B\n"
+        "public meta import all Belay.Sqlite.Model.B -- shake: keep\n"
         "import all Belay.Sqlite.Model.C\n"
         "meta import Init.Data.List.Basic\n"
     )

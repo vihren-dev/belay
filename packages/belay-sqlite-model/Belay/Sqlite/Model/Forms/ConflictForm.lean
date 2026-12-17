@@ -1,5 +1,9 @@
-import Belay.Sqlite.Model.Shared.Resolved.QueryForm
-import Belay.Sqlite.Model.Shared.Syntax.ConflictAlgorithm
+module
+
+public import Belay.Sqlite.Model.Forms.ConflictAlgorithm
+public import Belay.Sqlite.Model.Forms.ResolvedExprForm
+
+public section
 
 set_option doc.verso true
 

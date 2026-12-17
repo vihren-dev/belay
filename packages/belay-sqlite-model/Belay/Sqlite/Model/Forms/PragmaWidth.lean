@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Shared.Resolved.PragmaSource
+module
+
+public import Belay.Sqlite.Model.Forms.PragmaSource
+
+public section
 
 set_option doc.verso true
 

@@ -1,6 +1,13 @@
-import Belay.Sqlite.Model.Shared.Catalog.ExprAny
+module
+
+public import Belay.Sqlite.Model.Forms.ResolvedExprForm
+import Belay.Sqlite.Model.Forms.ExprAny -- shake: keep (Verso reference to Expr.any)
+
+public section
 
 set_option doc.verso true
+
+/-! This predicate lets statement analysis recognize counter reads without evaluating the expression. -/
 
 namespace Belay.Sqlite.Model.Resolved
 

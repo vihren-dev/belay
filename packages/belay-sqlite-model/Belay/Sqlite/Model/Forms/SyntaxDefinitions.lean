@@ -1,6 +1,10 @@
-import Belay.Sqlite.Model.Shared.Syntax.SyntaxSubquery
-import Belay.Sqlite.Model.Shared.Resolved.ForeignKeyAction
-import Belay.Sqlite.Model.Shared.Syntax.ConflictAlgorithm
+module
+
+public import Belay.Sqlite.Model.Forms.ConflictAlgorithm
+public import Belay.Sqlite.Model.Forms.ForeignKeyAction
+public import Belay.Sqlite.Model.Forms.SyntaxExpr
+
+public section
 
 set_option doc.verso true
 

@@ -1,6 +1,13 @@
-import Belay.Sqlite.Model.Shared.Syntax.SyntaxExpr
+module
+
+public import Belay.Sqlite.Model.Forms.SyntaxExpr
+import all Belay.Sqlite.Model.Forms.SyntaxExpr
+
+public section
 
 set_option doc.verso true
+
+/-! The decision procedure uses the equality theorem to compare syntax trees during preparation. -/
 
 namespace Belay.Sqlite.Model
 

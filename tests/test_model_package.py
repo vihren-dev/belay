@@ -73,7 +73,7 @@ IMPORT_LINE_PATTERN: re.Pattern[str] = re.compile(r"(?m)^(?:public[ \t]+)?(?:met
 
 def source_imports(text: str) -> list[str]:
     """Return every module name imported in `text`, including `public`, `meta`, and `all` forms."""
-    return [dependency for line in IMPORT_LINE_PATTERN.findall(text) for dependency in line.split()]
+    return [dependency for line in IMPORT_LINE_PATTERN.findall(text) for dependency in line.partition("--")[0].split()]
 
 
 def root_import_closure(root: str = ROOT_MODULE) -> tuple[set[str], list[tuple[str, str]]]:
@@ -98,11 +98,11 @@ def root_import_closure(root: str = ROOT_MODULE) -> tuple[set[str], list[tuple[s
 @pytest.mark.unit
 @pytest.mark.timeout(10)
 def test_source_imports_parses_module_modifiers() -> None:
-    """`source_imports` reads `public`, `meta`, and `all` import forms alongside plain imports."""
+    """`source_imports` keeps module names and ignores trailing Lake shake annotations."""
     header = (
         "module\n"
         "public import Belay.Sqlite.Model.A\n"
-        "public meta import all Belay.Sqlite.Model.B\n"
+        "public meta import all Belay.Sqlite.Model.B -- shake: keep\n"
         "import all Belay.Sqlite.Model.C\n"
     )
     assert source_imports(header) == [
