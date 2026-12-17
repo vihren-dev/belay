@@ -107,6 +107,7 @@ public import Belay.Sqlite.Model.Resolution.Select.CompoundOrderBy
 public import Belay.Sqlite.Model.Resolution.Select.CompoundResolution
 public import Belay.Sqlite.Model.Resolution.Select.CompoundTerms
 public import Belay.Sqlite.Model.Resolution.Select.DerivedColumns
+public import Belay.Sqlite.Model.Resolution.Select.DuplicateKeys
 public import Belay.Sqlite.Model.Resolution.Select.ExprForms
 public import Belay.Sqlite.Model.Resolution.Select.ExpressionTypes
 public import Belay.Sqlite.Model.Resolution.Select.FunctionCalls

@@ -1,6 +1,6 @@
 # ADR 0036. Generated registration names
 
-Created 2026-12-17. IN PROGRESS.
+Created 2026-12-17. DONE.
 
 ## Outcome
 

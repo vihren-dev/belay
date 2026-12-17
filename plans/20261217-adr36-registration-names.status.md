@@ -1,6 +1,6 @@
 # Generated registration names
 
-Created 2026-12-17. IN PROGRESS.
+Created 2026-12-17. DONE.
 
 [Task](20261217-adr36-registration-names.task.md) and
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
@@ -44,3 +44,9 @@ rows also change their computation hashes. The revised parent digest is
   `/nix/store/53dykmv88g1pjhkqbdrmjrzvhh8a117b-belay-declaration-fingerprints`
   is byte-identical to the previous revised parent. The full Nix
   comparison of the moved declarations remains part of PR 4.
+- 2026-12-17. DONE. The Nix preservation check passed for the Resolution
+  move of TracedAttr and StatementAttr. The [manifest](adr36-phase3a-resolution-preservation.json)
+  has no exceptions for registrations or their initializers. The complete
+  model and example inventory accounts for every parent row. The
+  [Resolution status](20261217-adr36-phase3a-resolution.status.md)
+  records the Nix outputs and the unrelated visibility and proof changes.

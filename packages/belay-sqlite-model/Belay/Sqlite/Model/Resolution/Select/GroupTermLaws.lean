@@ -1,12 +1,27 @@
+module
+
+import Belay.Sqlite.Model.Forms.SyntaxEqualityLaws
 import Belay.Sqlite.Model.Resolution.Scope.SingleSourceNameLaws
-import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
-import Belay.Sqlite.Model.Resolution.Select.OperandArmsMoreLaws
 import Belay.Sqlite.Model.Resolution.Scope.SyntaxScopeLaws
-import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Resolution.Select.CountShapeLaws
-import Belay.Sqlite.Model.Resolution.Select.ScalarShapeLaws
+import Belay.Sqlite.Model.Resolution.Select.OperandArmsMoreLaws
 import Belay.Sqlite.Model.Resolution.Select.QueryAggregatesArmsLaws
+import Belay.Sqlite.Model.Resolution.Select.ScalarShapeLaws
+import all Belay.Sqlite.Model.Resolution.Scope.Scope
+import all Belay.Sqlite.Model.Resolution.Select.Collations
+import all Belay.Sqlite.Model.Resolution.Select.ExprForms
+import all Belay.Sqlite.Model.Resolution.Select.MergedNames
+import all Belay.Sqlite.Model.Resolution.Select.QueryAffinity
+import all Belay.Sqlite.Model.Resolution.Select.QueryAggregates
+import all Belay.Sqlite.Model.Resolution.Select.QueryNumeric
+import all Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+import all Belay.Sqlite.Model.Resolution.Select.SyntaxEquality
+public import Belay.Sqlite.Model.Resolution.Select.Collations
+public import Belay.Sqlite.Model.Resolution.Select.OperandProjection
+public import Belay.Sqlite.Model.Resolution.Select.QueryAggregates
+public import Belay.Sqlite.Model.Resolution.Select.QueryTerms
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+
+public section
 
 set_option doc.verso true
 
@@ -93,8 +108,8 @@ theorem resolveOperand_moreThanOne (dqs : Bool) (scope : Scope) (shapes : Subque
     (aggregates : shapes.aggregates = [.callStar name]) :
     resolveOperand dqs scope shapes false (.compare .gt (.callStar name) (.numeric "1")) =
       .ok (.compare .gt none (.aggregateValue 0) (.literal (.integer 1)) .binary, none) := by
-  have literal : queryNumeric "1" false = .ok (.integer 1) := by rfl
-  simp [traced_arms, aggregates, Syntax.Expr.indexIn, Syntax.Expr.same, literal, truthTest, comparisonAffinity,
+  have literal : queryNumeric "1" false = .ok (.integer 1) := by simp [queryNumeric, numericValue_one]
+  simp [traced_arms, aggregates, Syntax.Expr.indexIn, Syntax.Expr.same_self, literal, truthTest, comparisonAffinity,
     comparisonCollation, Syntax.Expr.explicitCollation, Syntax.Expr.columnCollation, Bind.bind, Except.bind]
   rfl
 
