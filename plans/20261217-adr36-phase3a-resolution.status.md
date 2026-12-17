@@ -12,3 +12,10 @@ Created 2026-12-17. IN PROGRESS.
   Schema/Ddl/ConditionalCreation. Its two case proofs use noOpOr_ok.
   The executable name checks do not need that theorem.
   The preservation baseline depends on the final PR 3 revision.
+- 2026-12-17. The task review raised no findings. The source import graph
+  for resolver definitions reaches query evaluation via QueryRun and
+  write operations via RowUpdate. Do not equate that file graph with
+  the required definitions. For example, Query.expressions is used in
+  preparation, while Query.compoundRun evaluates a compound query.
+  Check the declaration references against the PR 3 graph before
+  settling the mixed-file boundaries.
