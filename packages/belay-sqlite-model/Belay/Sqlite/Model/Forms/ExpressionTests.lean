@@ -7,9 +7,8 @@ public section
 
 set_option doc.verso true
 
-/-! A generic traversal of resolved expressions (ADR 0013, D7): whether a test holds for
-the expression or one of its parts. Classification rules, such as "has a JSON call",
-are a test over one node and this traversal, instead of a hand-written recursion each. -/
+/-! These predicates classify one node of a resolved expression. Combine them with
+{lit}`Expr.any` to check a whole expression for features such as JSON calls. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
