@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog
 import Belay.Sqlite.Model.Forms
 import Belay.Sqlite.Model.Shared.Resolved.QueryNumeric
 import Belay.Sqlite.Model.Values

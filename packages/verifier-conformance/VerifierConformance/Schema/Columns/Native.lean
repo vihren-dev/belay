@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Catalog.CatalogObjects
+import Belay.Sqlite.Model.Catalog.Exec
 
 namespace Belay.Sqlite.Model.Conformance
 

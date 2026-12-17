@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Shared.Catalog.TypeAffinity
+module
+
+import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

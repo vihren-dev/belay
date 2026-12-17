@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.CatalogLaws
 import Belay.Sqlite.Model.Queries.Select.QuerySourceExpansion
 import Belay.Sqlite.Model.Queries.Preparation.RowSpec
 import Belay.Sqlite.Model.Queries.Select.SourceListFromArms

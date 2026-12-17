@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Schema.Columns.AddColumnFromValid
 import Belay.Sqlite.Model.Schema.Rows.TableAtomWrites
 

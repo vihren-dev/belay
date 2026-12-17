@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Shared.Catalog.Catalog
+module
+
+public import Belay.Sqlite.Model.Catalog.CatalogObjects
+
+public section
 
 set_option doc.verso true
+
+/-! Catalog positions connect foreign keys to the tables and indexes that supply their parent keys. -/
 
 namespace Belay.Sqlite.Model
 

@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Values.Exec
+module
+
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! Column declarations determine which conversions SQLite applies to stored values. -/
 
 namespace Belay.Sqlite.Model
 

@@ -26,3 +26,15 @@ Created 2026-12-17. In progress.
 - 2026-12-17. Addressed the four documentation findings on ca9a89ed.
   The source maps point at the moved definitions and tests. The Forms
   entry point and the predicate files now explain when to use them.
+- 2026-12-17. Catalog now owns the schema, database, parent key lookup,
+  declared types, admission predicates, NOT NULL and strict column checks.
+  The lookup and admission proofs live in three separate law modules.
+  Table.KeysUnique needs LiteralData.keyEqual to evaluate index expressions
+  and filters. It stays with the CHECK predicate in Schema.Rows.
+  ADD COLUMN clients import Schema.Columns.Database directly. The native
+  column adapter uses Catalog.Exec, following the Bags.Exec precedent until
+  Model.Exec exists. Importing the proof root there would bring all three
+  law modules into Classify. Use the compiler header audit and lake shake
+  --keep-implied to check these dependencies.
+  The Forms docstring now distinguishes readsRunValue from the one-node
+  predicates, addressing the follow-up review of 670dfe81.

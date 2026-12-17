@@ -1,8 +1,17 @@
-import Belay.Sqlite.Model.Shared.Catalog.CatalogDrop
-import Belay.Sqlite.Model.Shared.Catalog.ParentKeys
-import Belay.Sqlite.Model.Values.Exec
+module
+
+public import Belay.Sqlite.Model.Catalog.CatalogObjects
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+import Belay.Sqlite.Model.Catalog.ParentKeys
+import Belay.Sqlite.Model.Catalog.CatalogDrop
+import Belay.Sqlite.Model.Catalog.Catalog
+import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! A database pairs the catalog with stored rows so the model can check shapes and read tables by position. -/
 
 namespace Belay.Sqlite.Model
 
@@ -42,15 +51,6 @@ def Database.table (database : Database) (position : Nat) : Option Table :=
 database the new table is at position 0 with no rows. -/
 def Database.createTable (database : Database) (name : Identifier) (table : CatalogTable) : Database :=
   { catalog := database.catalog.createTable name table, rows := database.rows ++ [[]] }
-
-/-- For every database and position of a table in it, the catalog has that table's entry at the position
-({name}`Catalog.tableAt`). Proof sketch: {name}`Database.table` maps the entry of the catalog. -/
-theorem Database.tableAt_of_table {database : Database} {target : Nat} {table : Table}
-    (present : database.table target = some table) : database.catalog.tableAt target = some table.shape := by
-  unfold Database.table at present
-  cases found : database.catalog.tableAt target with
-  | none => simp [found] at present
-  | some shape => simp [found] at present; rw [← present]
 
 /-- A database with the named tables at positions 0, 1, … in order, each with its
 entry and rows: {lean}`Database.ofTables [(name! "t", { shape := { columns := [] }, rows := [] })]`

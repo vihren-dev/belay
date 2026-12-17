@@ -1,6 +1,10 @@
-import Belay.Sqlite.Model.Values.Exec
+module
+
+public section
 
 set_option doc.verso true
+
+/-! The catalog records the declared type so writes can enforce STRICT column constraints. -/
 
 namespace Belay.Sqlite.Model
 

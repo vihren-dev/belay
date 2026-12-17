@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.Exec
 import Belay.Sqlite.Model.Schema.Rows.LiteralData
 
 set_option doc.verso true
@@ -10,23 +11,6 @@ statements, but not after a pragma or a file that bypasses them, so {lit}`Databa
 not {lit}`Database.Valid`, admits a database. The checks are in {lit}`DatabaseConstraintChecks`. -/
 
 namespace Belay.Sqlite.Model
-
-/-- For the given table: in every row, at every position at which both a column and a cell
-exist, a column with NOT NULL holds no NULL. Positions without a column or a cell impose
-nothing; {name}`Table.RowsWide` excludes them. A table without rows satisfies it. -/
-def Table.NotNull (table : Table) : Prop :=
-  ∀ row ∈ table.rows, ∀ (position : Nat) (column : CatalogColumn) (value : Value),
-    table.shape.columns[position]? = some column → row.values[position]? = some value →
-    column.notNull = true → value ≠ .null
-
-/-- For the given table: in every row, at every position at which both a column and a cell
-exist, the cell fits the column's {lit}`STRICT` type when the column has one
-({name}`StrictType.fits`). A column without a strict type takes every value, and a table
-without rows satisfies it. -/
-def Table.TypesFit (table : Table) : Prop :=
-  ∀ row ∈ table.rows, ∀ (position : Nat) (column : CatalogColumn) (value : Value),
-    table.shape.columns[position]? = some column → row.values[position]? = some value →
-    column.strictType.all (·.fits value) = true
 
 /-- For the given table: every row satisfies every CHECK constraint of the table
 ({name}`CatalogTable.allChecks`), which means that its condition is not false on the row
@@ -41,12 +25,6 @@ conflict, nor do two rows of a partial index whose filter is false or NULL for o
 With no keys or with at most one row it holds. -/
 def Table.KeysUnique (keys : List UniqueKey) (table : Table) : Prop :=
   ∀ key ∈ keys, table.rows.Pairwise fun first second => LiteralData.keyEqual key first second = false
-
-/-- For the given database: every table satisfies {name}`Table.NotNull`. -/
-def Database.NotNull (database : Database) : Prop := database.EveryTable fun _ table => table.NotNull
-
-/-- For the given database: every table satisfies {name}`Table.TypesFit`. -/
-def Database.TypesFit (database : Database) : Prop := database.EveryTable fun _ table => table.TypesFit
 
 /-- For the given database: every table satisfies {name}`Table.ChecksHold`. -/
 def Database.ChecksHold (database : Database) : Prop := database.EveryTable fun _ table => table.ChecksHold

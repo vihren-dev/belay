@@ -1,4 +1,10 @@
-import Belay.Sqlite.Model.Schema.Columns.Database
+module
+
+public import Belay.Sqlite.Model.Catalog.Database
+import Belay.Sqlite.Model.Catalog.ParentKeys
+import Belay.Sqlite.Model.Catalog.Catalog
+
+public section
 
 set_option doc.verso true
 
@@ -74,13 +80,6 @@ structure Table.Admitted (table : Table) : Prop where
   /-- The table satisfies {name}`Table.RowsAliased`: a rowid alias cell is the rowid. -/
   rowsAliased : table.RowsAliased
 
-/-- For every table without rows, the table satisfies {name}`Table.Admitted`: each of its facts
-is about rows. Proof sketch: each field quantifies over the rows, and with no rows
-{lit}`simp` closes it. -/
-theorem Table.Admitted.ofEmpty {table : Table} (empty : table.rows = []) : table.Admitted := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
-    simp [Table.RowidsDistinct, Table.RowidsInRange, Table.RowsWide, Table.RowsStored, Table.RowsAliased, empty]
-
 /-- For the given database, require both:
 * {lit}`rows` has exactly one entry for each catalog object.
 * At every position without a table (an index, view, trigger, or past the end), the stored row
@@ -123,30 +122,6 @@ structure Database.Admitted (profile : Profile) (database : Database) : Prop whe
   rowsStored : database.RowsStored
   /-- The database satisfies {name}`Database.RowsAliased`. -/
   rowsAliased : database.RowsAliased
-
-/-- For every admitted database and every table at a position of it, the table satisfies
-{name}`Table.Admitted`. Proof sketch: each database field holds at every table, so it gives
-the table field at the table's position. -/
-theorem Database.Admitted.table {database : Database} {position : Nat} {table : Table}
-    (admitted : database.Admitted profile)
-    (present : database.table position = some table) : table.Admitted :=
-  ⟨admitted.rowidsDistinct position table present, admitted.rowidsInRange position table present,
-    admitted.rowsWide position table present, admitted.rowsStored position table present,
-    admitted.rowsAliased position table present⟩
-
-/-- For every database: if its catalog satisfies {name}`Catalog.Valid` under the profile's
-limits, it satisfies {name}`Database.RowsShaped`, and every table satisfies
-{name}`Table.Admitted`, then the database satisfies {name}`Database.Admitted`. Proof sketch:
-the catalog and row-shape fields are the premises, and each other field takes the same field of
-{name}`Table.Admitted` at each table. -/
-theorem Database.Admitted.ofTables {database : Database} (catalogSupported : database.catalog.Valid profile.limits)
-    (rowsShaped : database.RowsShaped) (tables : database.EveryTable fun _ table => table.Admitted) :
-    database.Admitted profile :=
-  ⟨catalogSupported, rowsShaped, fun position table present => (tables position table present).rowidsDistinct,
-    fun position table present => (tables position table present).rowidsInRange,
-    fun position table present => (tables position table present).rowsWide,
-    fun position table present => (tables position table present).rowsStored,
-    fun position table present => (tables position table present).rowsAliased⟩
 
 /-- For the given profile, catalog and database, require both:
 * The database's catalog is the given catalog.

@@ -1,4 +1,9 @@
-import Belay.Sqlite.Model.Shared.Catalog.CatalogObjects
+module
+
+public import Belay.Sqlite.Model.Catalog.CatalogObjects
+import Belay.Sqlite.Model.Catalog.TypeAffinity
+
+public section
 
 set_option doc.verso true
 
@@ -46,15 +51,6 @@ def Catalog.findView (catalog : Catalog) (name : Identifier) : Option (Nat × Ca
   | some (position, { entry := .view view, .. }) => some (position, view)
   | some (_, { entry := .table _, .. }) | some (_, { entry := .index _, .. })
   | some (_, { entry := .trigger _, .. }) | none => none
-
-/-- A name that finds a physical table cannot also find a view. Proof sketch:
-both lookups read the same first object in their shared namespace. -/
-theorem Catalog.findView_none_of_table {catalog : Catalog} {name : Identifier}
-    {position : Nat} {table : CatalogTable} (found : catalog.findTable name = some (position, table)) :
-    catalog.findView name = none := by
-  unfold Catalog.findTable at found
-  unfold Catalog.findView
-  split at found <;> simp_all
 
 /-- Add the index with the name at the end of the catalog, as CREATE INDEX does. -/
 def Catalog.createIndex (catalog : Catalog) (name : Identifier) (index : CatalogIndex) : Catalog :=
