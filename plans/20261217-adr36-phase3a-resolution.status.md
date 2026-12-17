@@ -81,3 +81,11 @@ Created 2026-12-17. IN PROGRESS.
 - 2026-12-17. The [registration comparison](20261217-adr36-registration-names.status.md)
   records the updated parent digest. Use that comparison on both
   revisions. No registration needs a declaration exception.
+- 2026-12-17. The move of Syntax.Expr.flexibleNumeric makes its
+  matcher's 28 congruence equations private. The previous exporter
+  omitted these private generated declarations. Retain the theorems
+  whose parent Lean identifies as a matcher and whose suffix is a
+  reserved congruence equation name. The compiled fixture in
+  tests/test_generated_fingerprints.py checks that only visibility
+  changes. Each hidden equation still needs a newlyHidden entry
+  and a matching full fingerprint.
