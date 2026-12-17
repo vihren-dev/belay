@@ -1,9 +1,17 @@
+module
+
 import Belay.Sqlite.Model.Resolution.Select.ResultColumnArmsLaws
-import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
-import Belay.Sqlite.Model.Queries.Evaluation.StatementCalm
-import Belay.Sqlite.Model.Forms.TraversalLaws
+import all Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+public import Belay.Sqlite.Model.Resolution.Select.OperandProjection
+public import Belay.Sqlite.Model.Resolution.Select.ResultColumnTraced
+public import Belay.Sqlite.Model.Resolution.Write.Returning
+
+public section
 
 set_option doc.verso true
+
+/-! Resolve a scalar projection other than a call. -/
 
 namespace Belay.Sqlite.Model
 

@@ -150,18 +150,13 @@ definitions (`Shared/Catalog/Checks`) store `Resolved.Expr` (`Shared/Resolved/Re
 `Frontend/Codecs/Codec` imports `Lean`, `Shared/Resolved/Context`, and
 `Shared/Execution/SqlExecution`.
 
-At the Resolution stage of Phase 3a, seven model files import Lean modules.
-All seven lie outside the structural closure of `tests/test_model_ownership.py`.
+At the Resolution stage of Phase 3a, the model imports Lean outside the structural
+closure of `tests/test_model_ownership.py` for the following purposes.
 
 - `Frontend/Codecs/Codec.lean` and `Values/Json/Resolution.lean` support the codec.
-- `Resolution/StatementAttr.lean` registers `@[statement_arms]` for the
-  `resolveStatement` equations in `Resolution/Ddl/SchemaStatementArmsLaws` and
-  `Resolution/Ddl/StatementArmsLaws`.
-- `Resolution/TracedAttr.lean` registers `@[traced_drop]` and `@[traced_arms]`
-  for `Resolution/Scope/Traced`. `Programs/Scripts/StepRuleAttr.lean` registers `step_rule`.
-- `Resolution/Select/OperandArmsMoreLaws.lean` and
-  `Resolution/Select/QuerySourceCopyLaws.lean` import
-  `Lean.Meta.Tactic.Simp.RegisterCommand` for compile-time simp dependencies.
+- [ADR 0006](adr-0006-model-boundary-and-execution-levels.md) lists the attribute
+  registrations and the Resolution proofs that need
+  `Lean.Meta.Tactic.Simp.RegisterCommand` at compile time.
 
 ### 2. Findings from the `E-MOD1` pilot (`uwovltuu` on `d046996a`) and archived review pilots (P2–P4, P7–P8)
 
@@ -330,9 +325,8 @@ non-internal kernel declarations are:
 Listed from base to top; each directory imports only itself, `Init` (plus
 `Lean.Meta.Tactic.Simp.RegisterCommand` in `Resolution/TracedAttr`, `Resolution/StatementAttr`, and
 `Execution/StepRuleAttr` under [ADR 0006](adr-0006-model-boundary-and-execution-levels.md)'s narrow
-exception for attribute registration, the same command module for compile-time simp
-dependencies in `Resolution/Select/OperandArmsMoreLaws` and
-`Resolution/Select/QuerySourceCopyLaws`, and `Lean` in `Codec/`), and directories in its allowed lower
+exception for attribute registration, the same command module for the Resolution
+proofs listed in ADR 0006, and `Lean` in `Codec/`), and directories in its allowed lower
 concepts. Estimated code lines share each file's `scc` code lines proportionally across its
 non-internal kernel declarations (`raw/concept-dag-audit.json`):
 

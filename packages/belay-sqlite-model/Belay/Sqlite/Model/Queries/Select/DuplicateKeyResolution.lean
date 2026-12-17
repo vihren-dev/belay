@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Resolution.Select.QueryBodyArmsLaws
+import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
 import Belay.Sqlite.Model.Forms.SyntaxEqualityLaws
 import Belay.Sqlite.Model.Queries.Select.DuplicateKeyGroupTerm
 import Belay.Sqlite.Model.Queries.Evaluation.DuplicateKeyQuery

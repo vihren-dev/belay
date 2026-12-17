@@ -18,10 +18,11 @@ Amended 2026-10-26 (owner decision): the core may import the one module
 `statement_arms`) that the proofs about the name trace need, and the simp set `step_rule` of the
 exact kind rules of the script step (added 2026-11-23). Three core modules register the attributes:
 `Resolution/TracedAttr.lean`, `Resolution/StatementAttr.lean` and
-`Programs/Scripts/StepRuleAttr.lean`. Six proof modules import the same command module for
+`Programs/Scripts/StepRuleAttr.lean`. Eight proof modules import the same command module for
 compile-time simp dependencies. They are `Resolution/Scope/SingleSourceNameLaws.lean`,
 `Resolution/Ddl/TableInfoLaws.lean`, `Resolution/Ddl/TableInfoColumnLaws.lean` and
-the files `OperandArmsMoreLaws.lean`, `QuerySourceCopyLaws.lean` and
+the files `CountShapeLaws.lean`, `OperandArmsMoreLaws.lean`, `QuerySourceCopyLaws.lean`,
+`ScalarShapeLaws.lean` and
 `SubqueryExprResolutionLaws.lean` in `Resolution/Select/`. Every importer of the
 model also loads the `Lean.Meta` modules that this import pulls in. `tests/test_model_package.py`
 allows exactly this module.

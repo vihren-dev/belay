@@ -32,10 +32,14 @@ public import Belay.Sqlite.Model.Resolution.Scope.SyntaxScopeLaws
 public import Belay.Sqlite.Model.Resolution.Scope.TracedIssuesLaws
 public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 public import Belay.Sqlite.Model.Resolution.Scope.TracedListLaws
+public import Belay.Sqlite.Model.Resolution.Select.AggregateSelectLaws
 public import Belay.Sqlite.Model.Resolution.Select.CallBoundsLaws
+public import Belay.Sqlite.Model.Resolution.Select.ColumnOutputLaws
 public import Belay.Sqlite.Model.Resolution.Select.ColumnTypeNamesLaws
 public import Belay.Sqlite.Model.Resolution.Select.CorrelatedScopeLaws
 public import Belay.Sqlite.Model.Resolution.Select.CorrelatedSelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.CountSelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.CountShapeLaws
 public import Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.JoinUsingLaws
 public import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
@@ -49,6 +53,8 @@ public import Belay.Sqlite.Model.Resolution.Select.QueryAggregatesArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.QueryBodyArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.QuerySourceCopyLaws
 public import Belay.Sqlite.Model.Resolution.Select.ResultColumnArmsLaws
+public import Belay.Sqlite.Model.Resolution.Select.ScalarColumnLaws
+public import Belay.Sqlite.Model.Resolution.Select.ScalarShapeLaws
 public import Belay.Sqlite.Model.Resolution.Select.SelectResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.SelectShapeLaws
 public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
@@ -65,6 +71,7 @@ public import Belay.Sqlite.Model.Resolution.Select.TwoStateQueryLaws
 public import Belay.Sqlite.Model.Resolution.Select.TwoStateStatementLaws
 public import Belay.Sqlite.Model.Resolution.Select.ViewColumnsLaws
 public import Belay.Sqlite.Model.Resolution.StatementAttr
+public import Belay.Sqlite.Model.Resolution.TracedAttr
 public import Belay.Sqlite.Model.Resolution.Write.AssignmentBoundsLaws
 public import Belay.Sqlite.Model.Resolution.Write.QueryInsertLaws
 public import Belay.Sqlite.Model.Resolution.Write.SingleWriteLaws

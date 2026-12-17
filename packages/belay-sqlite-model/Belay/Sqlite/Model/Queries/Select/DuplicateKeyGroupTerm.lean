@@ -1,9 +1,11 @@
+import Belay.Sqlite.Model.Resolution.Scope.SingleSourceNameLaws
+import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
 import Belay.Sqlite.Model.Resolution.Select.OperandArmsMoreLaws
 import Belay.Sqlite.Model.Resolution.Scope.SyntaxScopeLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
 import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Queries.Select.CountStatementResolution
-import Belay.Sqlite.Model.Queries.Select.ScalarSubqueryResolution
+import Belay.Sqlite.Model.Resolution.Select.CountShapeLaws
+import Belay.Sqlite.Model.Resolution.Select.ScalarShapeLaws
 import Belay.Sqlite.Model.Resolution.Select.QueryAggregatesArmsLaws
 
 set_option doc.verso true

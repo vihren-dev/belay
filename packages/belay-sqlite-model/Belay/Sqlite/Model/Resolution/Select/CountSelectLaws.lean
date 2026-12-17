@@ -1,8 +1,22 @@
-import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
-import Belay.Sqlite.Model.Resolution.Select.QueryBodyArmsLaws
+module
+
+import Belay.Sqlite.Model.Forms.AggregateOutputLaws
 import Belay.Sqlite.Model.Forms.SyntaxEqualityLaws
-import Belay.Sqlite.Model.Queries.Evaluation.CountOf
-import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+import Belay.Sqlite.Model.Resolution.Select.ResultColumnArmsLaws
+import all Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+import all Belay.Sqlite.Model.Resolution.Select.AggregateQueries
+import all Belay.Sqlite.Model.Resolution.Select.ExprForms
+import all Belay.Sqlite.Model.Resolution.Select.GroupAssociation
+import all Belay.Sqlite.Model.Resolution.Select.QueryAggregates
+import all Belay.Sqlite.Model.Resolution.Select.QueryBodyTraced
+import all Belay.Sqlite.Model.Resolution.Select.QueryTerms
+import all Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+import all Belay.Sqlite.Model.Resolution.Select.SyntaxEquality
+public import Belay.Sqlite.Model.Resolution.Select.AggregateQueries
+public import Belay.Sqlite.Model.Resolution.Select.QueryBodyArmsLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+
+public section
 
 set_option doc.verso true
 
@@ -51,10 +65,10 @@ theorem resolveQueryBody_count (dqs : Bool) (scope : Scope) (current : Option Na
     List.append_nil, Option.toList_none, Syntax.Expr.distinctList, List.foldl_nil, Bool.not_eq_true',
     columns, nothing, Bind.bind, Except.bind, Pure.pure, Except.pure]
   rcases resolves with ⟨found, rfl⟩ | ⟨term, expression, affinity, found, rfl, names, ok⟩
-  · simp [aliasJoinItem?, found, pendingOk, windowValue, windowSkipsFailure, groupedOutput, Resolved.Query.countOf, Resolved.Output.canFail,
-      decidingCall, writtenResults, Syntax.Expr.indexIn, aggregates, Syntax.Expr.same_self, Resolved.Aggregate.minOrMax]
+  · simp [aliasJoinItem?, found, pendingOk, windowValue, windowSkipsFailure, groupedOutput, Resolved.Query.countOf, Resolved.Output.canFail_aggregate,
+      decidingCall, writtenResults, Syntax.Expr.indexIn, aggregates, Syntax.Expr.same_self, Resolved.Aggregate.minOrMax_countRows]
   · simp [aliasJoinItem?, found, pendingOk, names, ok, windowValue, windowSkipsFailure, groupedOutput, Resolved.Query.countOf,
-      Model.condition, Resolved.Output.canFail, decidingCall, writtenResults,
-      Syntax.Expr.indexIn, aggregates, Syntax.Expr.same_self, Resolved.Aggregate.minOrMax]
+      Model.condition, Resolved.Output.canFail_aggregate, decidingCall, writtenResults,
+      Syntax.Expr.indexIn, aggregates, Syntax.Expr.same_self, Resolved.Aggregate.minOrMax_countRows]
 
 end Belay.Sqlite.Model

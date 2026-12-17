@@ -1,7 +1,9 @@
+import Belay.Sqlite.Model.Resolution.Select.CountSelectLaws
+import Belay.Sqlite.Model.Resolution.Select.SubquerySelectLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SubquerySelectResolution
 import Belay.Sqlite.Model.Schema.Dispatch.SelectOneResolution
 import Belay.Sqlite.Model.Schema.Dispatch.PlainQueryRules
-import Belay.Sqlite.Model.Queries.Select.CountStatementResolution
+import Belay.Sqlite.Model.Resolution.Select.CountShapeLaws
 
 set_option doc.verso true
 

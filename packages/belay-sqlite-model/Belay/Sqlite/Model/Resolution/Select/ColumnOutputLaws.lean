@@ -1,7 +1,16 @@
-import Belay.Sqlite.Model.Queries.Evaluation.SelectOneResolution
+module
+
 import Belay.Sqlite.Model.Resolution.Scope.SingleSourceNameLaws
+import Belay.Sqlite.Model.Resolution.Select.ResultColumnArmsLaws
+import all Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+public import Belay.Sqlite.Model.Resolution.Select.ResultColumnTraced
+
+public section
 
 set_option doc.verso true
+
+/-! A single named result column resolves to the position of its source column. -/
 
 namespace Belay.Sqlite.Model
 open Resolved
