@@ -698,10 +698,10 @@ database with this schema, the result is permitted") needs a proof with the laws
   - the lazy list of proposals of a finder (`Proposals`), with its search;
   - the decisions that the certainty tests of D4 share: equal members of a list, single classes
     of an equivalence, and a window that cuts no tie group, each with its law.
-- **One relation and one certificate for a block.** `M/Queries/Evaluation/` has the certificate
+- **One relation and one certificate for a block.** `M/Query/Eval/` has the certificate
   of a block (`BlockCertificate`, with a `GroupCertificate` for each group) and its validity as
-  a decidable predicate, next to the evaluator that reads them. `M/Queries/Steps/` has the
-  relation of a block (`Query.blockMeaning` in `BlockRelation.lean`), the pairs of laws of D1
+  a decidable predicate, next to the evaluator that reads them. `M/Query/Steps/` has the
+  relation of a block (`Query.blockMeaning` in `BlockRelationLaws.lean`), the pairs of laws of D1
   and the Level 1 check (`Query.checkOn`, `Query.check`) with its laws. A group certificate
   holds the choices of the shared aggregate calls, of the result columns, of HAVING and of the
   sort terms, so two readers of one group can read different rows. The finders are in

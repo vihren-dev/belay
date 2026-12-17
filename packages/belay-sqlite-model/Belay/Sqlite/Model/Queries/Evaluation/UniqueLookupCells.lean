@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Values.Exec
-import Belay.Sqlite.Model.Queries.Evaluation.IntegerCompareLaws
+import Belay.Sqlite.Model.Expressions.IntegerCompareLaws
 import Belay.Sqlite.Model.Expressions.Exec
 
 set_option doc.verso true

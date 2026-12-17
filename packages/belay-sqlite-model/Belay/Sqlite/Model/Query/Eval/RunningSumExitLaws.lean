@@ -1,5 +1,12 @@
-import Belay.Sqlite.Model.Queries.Evaluation.RunningSumOrders
-import Belay.Sqlite.Model.Query.Calm.SumCertain
+module
+
+import all Belay.Sqlite.Model.Query.Calm.SumCertain
+import all Belay.Sqlite.Model.Query.Eval.RunningSumOrdersLaws
+import all Belay.Sqlite.Model.Query.Eval.RunningSumRangeLaws
+public import Belay.Sqlite.Model.Query.Calm.SumCertain
+public import Belay.Sqlite.Model.Query.Eval.RunningSumRangeLaws
+
+public section
 
 set_option doc.verso true
 

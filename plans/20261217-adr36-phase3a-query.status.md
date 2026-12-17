@@ -75,3 +75,12 @@ Created 2026-12-17. IN PROGRESS.
   Bags laws separately from the executable interface. Checks cover
   Lake shake, compiler imports, package and example imports, finder
   isolation, ownership and affected mutant anchors.
+- 2026-12-17. Query.Eval contains the running sum, overflow, order and
+  EXCEPT laws. Expressions owns integer collation comparison. Values
+  supplies Value.compare_integer and fitsInt64Range_of_bounds so the
+  proofs can use the order of integers and the signed 64-bit endpoints
+  without unfolding the value representation. ADR 0035 now identifies
+  the block certificate and relation modules in Query.Eval and Query.Steps
+  (review 20261218T001456Z-708bb35d). Checks cover Lake shake,
+  compiler imports, package and example imports, ownership, finder
+  isolation and the affected mutant anchors.

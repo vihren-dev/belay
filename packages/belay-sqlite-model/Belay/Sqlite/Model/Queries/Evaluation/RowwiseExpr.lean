@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Queries.Evaluation.StatementCalm
 import Belay.Sqlite.Model.Expressions.ExprEvalLaws
 import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
-import Belay.Sqlite.Model.Queries.Evaluation.IntegerCompareLaws
+import Belay.Sqlite.Model.Expressions.IntegerCompareLaws
 
 set_option doc.verso true
 

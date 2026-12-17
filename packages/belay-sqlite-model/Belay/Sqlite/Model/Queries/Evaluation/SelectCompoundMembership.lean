@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SelectDistinctRules
 
 set_option doc.verso true

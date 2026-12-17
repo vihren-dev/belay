@@ -5,7 +5,7 @@ import Belay.Sqlite.Model.Certificates.CertaintyLaws
 import Belay.Sqlite.Model.Bags.DistinctLaws
 import Belay.Sqlite.Model.Queries.Steps.BlockMeaning
 import Belay.Sqlite.Model.Queries.Steps.WindowZero
-import Belay.Sqlite.Model.Queries.Evaluation.ExceptCombineLaws
+import Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
 import Belay.Sqlite.Model.Bags.WindowMap
 
 set_option doc.verso true

@@ -149,7 +149,7 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [group-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/GroupsPairwiseLaws.lean
 [group-row]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/GroupRow.lean
 [ungrouped-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/UngroupedQueryRules.lean
-[except-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExceptCombineLaws.lean
+[except-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/ExceptCombineLaws.lean
 [window]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryWindowLaws.lean
 [window-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SelectWindowRules.lean
 [possible-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/PossibleResultsLaws.lean
