@@ -1,8 +1,20 @@
-import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Queries.Preparation.SingleSourceNameLaws
+module
+
 import Belay.Sqlite.Model.Resolution.Select.OperandArmsLaws
 import Belay.Sqlite.Model.Resolution.Select.OperandArmsMoreLaws
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.ExprForms
+import all Belay.Sqlite.Model.Resolution.Select.OperandProjection
+import all Belay.Sqlite.Model.Resolution.Select.OperandTraced
+import all Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+public import Belay.Sqlite.Model.Resolution.Scope.SyntaxScope
+public import Belay.Sqlite.Model.Resolution.Scope.Values
+public import Belay.Sqlite.Model.Resolution.Select.Collations
+public import Belay.Sqlite.Model.Resolution.Select.OperandProjection
+public import Belay.Sqlite.Model.Resolution.Select.QueryNumeric
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+
+public section
 
 set_option doc.verso true
 
@@ -19,31 +31,31 @@ variable {dqs : Bool} {scope : Scope} {shapes : SubqueryShapes} {misuse : Bool}
 
 /-- NULL resolves to the NULL literal without affinity. Proof sketch: the definition computes. -/
 theorem resolveOperand_null :
-    resolveOperand dqs scope shapes misuse .null = .ok (.literal .null, none) := rfl
+    resolveOperand dqs scope shapes misuse .null = .ok (.literal .null, none) := by rfl
 
 /-- A string literal resolves to the text literal of its bytes, without affinity. Proof sketch: the
 definition computes. -/
 theorem resolveOperand_string (bytes : List UInt8) :
-    resolveOperand dqs scope shapes misuse (.string bytes) = .ok (.literal (.text bytes), none) := rfl
+    resolveOperand dqs scope shapes misuse (.string bytes) = .ok (.literal (.text bytes), none) := by rfl
 
 /-- Parameter {lit}`number` resolves to the parameter, without affinity. Proof sketch: the
 definition computes. -/
 theorem resolveOperand_parameter (number : Nat) :
-    resolveOperand dqs scope shapes misuse (.parameter number) = .ok (.parameter number, none) := rfl
+    resolveOperand dqs scope shapes misuse (.parameter number) = .ok (.parameter number, none) := by rfl
 
 /-- A numeric literal resolves to its value ({name}`queryNumeric`), without affinity. A hexadecimal literal
 outside 64 bits resolves to the issue that {name}`queryNumeric` gives ({lit}`hex literal too big`). Unfolding {name}`queryNumeric` computes the value of a written literal.
 Proof sketch: the definition of the resolver. -/
 theorem resolveOperand_numeric (text : String) :
     resolveOperand dqs scope shapes misuse (.numeric text) =
-      (queryNumeric text false).map fun value => (.literal value, none) := rfl
+      (queryNumeric text false).map fun value => (.literal value, none) := by rfl
 
 /-- A negated numeric literal resolves to its negated value ({name}`queryNumeric`), without
 affinity; a hexadecimal literal outside 64 bits, also after negation, resolves to the issue that
 {name}`queryNumeric` gives. Proof sketch: the definition of the resolver. -/
 theorem resolveOperand_negate_numeric (text : String) :
     resolveOperand dqs scope shapes misuse (.negate (.numeric text)) =
-      (queryNumeric text true).map fun value => (.literal value, none) := rfl
+      (queryNumeric text true).map fun value => (.literal value, none) := by rfl
 
 /-- A comparison other than {lit}`IS` and {lit}`IS NOT` resolves its two operands, left first, and
 compares them with the affinity {name}`comparisonAffinity` of the two and the collation

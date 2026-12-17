@@ -1,6 +1,8 @@
+import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
+import Belay.Sqlite.Model.Resolution.Select.SourceListArmsLaws
 import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Queries.Select.SimpleStatementResolution
+import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
 
 set_option doc.verso true
 

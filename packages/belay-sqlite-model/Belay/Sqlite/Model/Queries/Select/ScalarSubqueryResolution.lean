@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Resolution.Scope.SingleSourceNameLaws
+import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
 import Belay.Sqlite.Model.Queries.Select.SelectNoFromResolution
 import Belay.Sqlite.Model.Queries.Select.SubquerySelectResolution
 import Belay.Sqlite.Model.Queries.Evaluation.SelectOneResolution

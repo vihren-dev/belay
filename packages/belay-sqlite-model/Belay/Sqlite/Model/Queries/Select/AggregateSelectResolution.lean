@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Resolution.Select.ResultColumnArmsLaws
 import Belay.Sqlite.Model.Forms.SyntaxEqualityLaws
 import Belay.Sqlite.Model.Queries.Preparation.CountSelectResolution
 import Belay.Sqlite.Model.Queries.Select.SubquerySelectResolution

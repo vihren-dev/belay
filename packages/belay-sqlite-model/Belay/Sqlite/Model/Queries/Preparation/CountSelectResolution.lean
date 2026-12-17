@@ -1,6 +1,8 @@
+import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+import Belay.Sqlite.Model.Resolution.Select.QueryBodyArmsLaws
 import Belay.Sqlite.Model.Forms.SyntaxEqualityLaws
 import Belay.Sqlite.Model.Queries.Evaluation.CountOf
-import Belay.Sqlite.Model.Queries.Select.SimpleSourceResolution
+import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
 
 set_option doc.verso true
 

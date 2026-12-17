@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Resolution.Select.OperandArmsMoreLaws
 import Belay.Sqlite.Model.Resolution.Scope.SyntaxScopeLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
 import Belay.Sqlite.Model.Resolution.Exec

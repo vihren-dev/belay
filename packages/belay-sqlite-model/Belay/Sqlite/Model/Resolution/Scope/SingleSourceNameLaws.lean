@@ -1,6 +1,15 @@
-import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Queries.Select.SimpleSourceResolution
-import Belay.Sqlite.Model.Resolution.Select.OperandArmsLaws
+module
+
+import Lean.Meta.Tactic.Simp.RegisterCommand -- shake: keep (compile-time simp dependencies)
+import all Belay.Sqlite.Model.Resolution.Scope.Scope
+import all Belay.Sqlite.Model.Resolution.Scope.ScopeNames
+import all Belay.Sqlite.Model.Resolution.Select.MergedNames
+import all Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+public import Belay.Sqlite.Model.Resolution.Scope.ScopeNames
+public import Belay.Sqlite.Model.Resolution.Select.OperandProjection
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+
+public section
 
 set_option doc.verso true
 

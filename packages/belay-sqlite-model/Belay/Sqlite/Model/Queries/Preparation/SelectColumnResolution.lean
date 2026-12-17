@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.SelectOneResolution
-import Belay.Sqlite.Model.Queries.Preparation.SingleSourceNameLaws
+import Belay.Sqlite.Model.Resolution.Scope.SingleSourceNameLaws
 
 set_option doc.verso true
 

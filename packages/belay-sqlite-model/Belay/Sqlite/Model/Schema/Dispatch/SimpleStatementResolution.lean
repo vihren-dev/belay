@@ -1,5 +1,6 @@
+import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Queries.Select.SimpleSourceResolution
+import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
 import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true

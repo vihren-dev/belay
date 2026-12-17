@@ -1,6 +1,12 @@
+import Belay.Sqlite.Model.Resolution.Exec
+import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
+import Belay.Sqlite.Model.Resolution.Select.QueryBodyArmsLaws
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Queries.Select.SubqueryExprResolutionLaws
+import Belay.Sqlite.Model.Resolution.Select.SubqueryExprResolutionLaws
 
 set_option doc.verso true
 

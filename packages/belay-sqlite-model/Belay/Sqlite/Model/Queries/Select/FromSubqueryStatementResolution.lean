@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Resolution.Scope.SingleSourceNameLaws
 import Belay.Sqlite.Model.Queries.Select.FromSubquerySelectResolution
 
 set_option doc.verso true

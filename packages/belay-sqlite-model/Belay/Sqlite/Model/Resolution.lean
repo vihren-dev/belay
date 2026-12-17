@@ -22,6 +22,7 @@ public import Belay.Sqlite.Model.Resolution.Scope.ResolveAllFromLaws
 public import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
 public import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
 public import Belay.Sqlite.Model.Resolution.Scope.SingleScopeLaws
+public import Belay.Sqlite.Model.Resolution.Scope.SingleSourceNameLaws
 public import Belay.Sqlite.Model.Resolution.Scope.SourceIssueLaws
 public import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
 public import Belay.Sqlite.Model.Resolution.Scope.SyntaxScopeLaws
@@ -30,7 +31,9 @@ public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 public import Belay.Sqlite.Model.Resolution.Scope.TracedListLaws
 public import Belay.Sqlite.Model.Resolution.Select.CallBoundsLaws
 public import Belay.Sqlite.Model.Resolution.Select.ColumnTypeNamesLaws
+public import Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.JoinUsingLaws
+public import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
 public import Belay.Sqlite.Model.Resolution.Select.OperandArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.OperandArmsMoreLaws
 public import Belay.Sqlite.Model.Resolution.Select.OperandBoundsLaws
@@ -42,10 +45,13 @@ public import Belay.Sqlite.Model.Resolution.Select.QuerySourceCopyLaws
 public import Belay.Sqlite.Model.Resolution.Select.ResultColumnArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.SelectResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.SelectShapeLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
 public import Belay.Sqlite.Model.Resolution.Select.SourceListArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.SourceReferenceLaws
 public import Belay.Sqlite.Model.Resolution.Select.SourceStageLaws
+public import Belay.Sqlite.Model.Resolution.Select.SubqueryExprResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.SyntaxReindexLaws
 public import Belay.Sqlite.Model.Resolution.Select.TableReferenceLaws
 public import Belay.Sqlite.Model.Resolution.Select.TwoStateQueryLaws

@@ -1,3 +1,7 @@
+import Belay.Sqlite.Model.Resolution.Select.SubqueryExprResolutionLaws
+import Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
+import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
 import Belay.Sqlite.Model.Queries.Select.SubquerySelectResolution
 import Belay.Sqlite.Model.Schema.Dispatch.SubquerySelectResolution
 import Belay.Sqlite.Model.Queries.Evaluation.SelectOneResolution

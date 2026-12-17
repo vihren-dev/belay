@@ -3,7 +3,7 @@ import Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
 import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
 import Belay.Sqlite.Model.Queries.Preparation.BackfillUpdateResolution
 import Belay.Sqlite.Model.Schema.Columns.BackfillUpdateResolution
-import Belay.Sqlite.Model.Queries.Select.SimpleStatementResolution
+import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SimpleStatementResolution
 import Belay.Sqlite.Model.Resolution.Select.SyntaxReindexLaws
 
