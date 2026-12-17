@@ -1,4 +1,9 @@
-import Belay.Sqlite.Model.Query.Eval.QueryEval
+module
+
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+
+public section
 
 set_option doc.verso true
 
@@ -129,7 +134,7 @@ def sameGroup (context : EvalContext) (terms : List (Expr × Collation)) (first 
 /-- The groups of {name}`groups` are the fold of {name}`groupStep` with the test {name}`sameGroup`. Proof sketch: the
 definitions agree after unfolding. -/
 theorem groups_eq_fold (context : EvalContext) (terms : List (Expr × Collation)) (rows : List (List Value)) :
-    groups context terms rows = rows.foldl (groupStep (sameGroup context terms)) [] := rfl
+    groups context terms rows = rows.foldl (groupStep (sameGroup context terms)) [] := by rfl
 
 /-- For every context, grouping terms and rows, every group of the rows has at most one row exactly when no row is the
 same ({name}`sameGroup`) as a row before it. An empty list of rows has no group, and one row has a group of one row.

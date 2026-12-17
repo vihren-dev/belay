@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.AggregateValueRules
+import Belay.Sqlite.Model.Query.Eval.AggregateValueLaws
 import Belay.Sqlite.Model.Query.Steps.CallCertain
 import Belay.Sqlite.Model.Bags.ChoiceLaws
 

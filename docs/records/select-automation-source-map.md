@@ -145,14 +145,14 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [overflow-execution]: ../../packages/belay/Belay/Sqlite/Programs/Claims/SelectOverflow.lean
 [expr-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ExprEvalLaws.lean
 [context-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExprContextLaws.lean
-[query-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/QueryLaws.lean
-[group-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/GroupsPairwise.lean
+[query-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryLaws.lean
+[group-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/GroupsPairwiseLaws.lean
 [group-row]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/GroupRow.lean
 [ungrouped-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/UngroupedQueryRules.lean
 [except-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExceptCombineLaws.lean
 [window]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryWindowLaws.lean
 [window-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SelectWindowRules.lean
-[possible-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/PossibleResultsLaws.lean
+[possible-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/PossibleResultsLaws.lean
 [output-laws-programs-claims]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Claims/OutputResultsLaws.lean
 [output-laws-tooling-counterexamples]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Tooling/Counterexamples/OutputResultsLaws.lean
 [output-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/QueryOutputFacts.lean

@@ -1,5 +1,15 @@
-import Belay.Sqlite.Model.Query.Eval.SumIntegerLaws
-import Belay.Sqlite.Model.Query.Eval.QueryEval
+module
+
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.SumIntegerLaws
+import all Belay.Sqlite.Model.Query.Eval.Summation
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.SumIntegerLaws
+public import Belay.Sqlite.Model.Query.Eval.Summation
+
+public section
 
 set_option doc.verso true
 
@@ -45,18 +55,18 @@ namespace Resolved
 {name}`Aggregate.fails` reports that error separately. Proof sketch: the definition computes. -/
 theorem Aggregate.eval_sum (context : EvalContext) (rows : List (List Value)) (operand : Expr) :
     (Aggregate.sum operand).eval context rows =
-      (sumOf (rows.map (operand.eval context))).sumValue.getD .null := rfl
+      (sumOf (rows.map (operand.eval context))).sumValue.getD .null := by rfl
 
 /-- For every context, rows and operand, {lit}`SUM` fails exactly when its sum has no value.
 Proof sketch: the definition computes. -/
 theorem Aggregate.fails_sum (context : EvalContext) (rows : List (List Value)) (operand : Expr) :
     (Aggregate.sum operand).fails context rows =
-      (sumOf (rows.map (operand.eval context))).sumValue.isNone := rfl
+      (sumOf (rows.map (operand.eval context))).sumValue.isNone := by rfl
 
 /-- For every context and rows, {lit}`count(*)` does not fail.
 Proof sketch: the definition computes. -/
 theorem Aggregate.fails_countRows (context : EvalContext) (rows : List (List Value)) :
-    Aggregate.countRows.fails context rows = false := rfl
+    Aggregate.countRows.fails context rows = false := by rfl
 
 end Resolved
 end Belay.Sqlite.Model

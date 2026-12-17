@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Queries.Evaluation.CorrelatedSubqueryRun
 import Belay.Sqlite.Model.Queries.Evaluation.TwoStateNotExistsExcept
 import Belay.Sqlite.Model.Queries.Evaluation.PlainInsertRows

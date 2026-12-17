@@ -1,4 +1,5 @@
-import Belay.Sqlite.Model.Queries.Evaluation.GroupsPairwise
+import Belay.Sqlite.Model.Query.Eval.QueryLaws
+import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
 import Belay.Sqlite.Model.Schema.Rows.KeysUniqueLookup
 import Belay.Sqlite.Model.Schema.Rows.DatabaseConstraintChecks
 

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Schema.Writes.CopyCompatibility
 import Belay.Sqlite.Model.Schema.Writes.CopyProductions
 set_option doc.verso true

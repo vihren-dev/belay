@@ -1,5 +1,13 @@
+module
+
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
-import Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+
+public section
 
 set_option doc.verso true
 
@@ -77,7 +85,7 @@ theorem mem_filtered (context : EvalContext) (query : Query) (rows : List (List 
 /-- For every evaluation context and group of rows, {lit}`COUNT(*)` is the number of rows
 in the group. -/
 theorem countRows_eval (context : EvalContext) (group : List (List Value)) :
-    Aggregate.countRows.eval context group = .integer group.length := rfl
+    Aggregate.countRows.eval context group = .integer group.length := by rfl
 
 end Belay.Sqlite.Model.Resolved
 
@@ -94,7 +102,9 @@ open scoped _root_.List in
 /-- For every table and row predicate, scanning the filtered table returns a permutation of
 the rows kept by filtering the scan. Proof sketch: apply {name}`Table.scanRows_perm` to both tables. -/
 theorem scan_filterRows (table : Table) (keep : Row → Bool) :
-    (table.filterRows keep).scanRows ~ table.scanRows.filter keep :=
-  (table.filterRows keep).scanRows_perm.trans (table.scanRows_perm.filter keep).symm
+    (table.filterRows keep).scanRows ~ table.scanRows.filter keep := by
+  apply (table.filterRows keep).scanRows_perm.trans
+  rw [Table.filterRows_rows]
+  exact (table.scanRows_perm.filter keep).symm
 
 end Belay.Sqlite.Model.Table

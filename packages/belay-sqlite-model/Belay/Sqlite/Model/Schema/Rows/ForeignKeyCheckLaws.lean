@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Query.Calm.TableBlocksLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyMappingLaws
 

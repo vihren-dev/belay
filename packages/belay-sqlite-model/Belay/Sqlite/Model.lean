@@ -78,7 +78,6 @@ import Belay.Sqlite.Model.Schema.Rows.IntegrityCheckLaws
 import Belay.Sqlite.Model.Programs.Clock.OperandArmsMore
 import Belay.Sqlite.Model.Tooling.Counterexamples.QueryStatementOutput
 import Belay.Sqlite.Model.Queries.Evaluation.SimpleTableCalm
-import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateValidity
 import Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnBackfill
 import Belay.Sqlite.Model.Schema.Dispatch.SelectColumnResolution
 import Belay.Sqlite.Model.Queries.Evaluation.DerivedLookupRows
@@ -99,7 +98,6 @@ import Belay.Sqlite.Model.Queries.Evaluation.RunningSumExit
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderFolds
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderTest
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderValues
-import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SettledRunLaws
 import Belay.Sqlite.Model.Schema.Dispatch.QueryReadinessLaws
 import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun
@@ -122,7 +120,6 @@ import Belay.Sqlite.Model.Tooling.Counterexamples.SelectExecutionRule
 import Belay.Sqlite.Model.Programs.Claims.SelectFailureRule
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectOverflowRule
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectTableOutput
-import Belay.Sqlite.Model.Queries.Evaluation.AggregateValueRules
 import Belay.Sqlite.Model.Queries.Evaluation.SelectWindowOrderRules
 import Belay.Sqlite.Model.Queries.Evaluation.SelectExistenceRules
 import Belay.Sqlite.Model.Queries.Select.SelectJoinRules

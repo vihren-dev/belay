@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
 import Belay.Sqlite.Model.Certificates.CertaintyLaws
 import Belay.Sqlite.Model.Query.Calm.SingleRanking
 import Belay.Sqlite.Model.Queries.Steps.NestedMeaning

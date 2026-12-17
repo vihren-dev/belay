@@ -19,6 +19,10 @@ namespace Belay.Sqlite.Model.Bags
 namespace Ranked
 variable {α β : Type}
 
+/-- For every function and ranking, mapping the ranking maps each group in order.
+Proof sketch: reduce the definition of the ranked map. -/
+theorem map_groups (f : α → β) (r : Ranked α) : map f r = List.map (Bag.map f) r := by rfl
+
 /-- For each bag {lit}`g`: the ranking with the one group {lit}`g` permits the arrangements of {lit}`g`.
 Proof sketch: the only list that the empty ranking permits is the empty list. -/
 theorem arrange_singleton (g : Bag α) : arrange [g] = g.arrange :=

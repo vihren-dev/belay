@@ -1,5 +1,18 @@
-import Belay.Sqlite.Model.Queries.Evaluation.GroupPartition
-import Belay.Sqlite.Model.Query.Eval.GroupRowLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.GroupPartitionLaws
+import all Belay.Sqlite.Model.Query.Eval.GroupRow
+import all Belay.Sqlite.Model.Query.Eval.GroupRowLaws
+import all Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.GroupPartitionLaws
+public import Belay.Sqlite.Model.Query.Eval.GroupRow
+public import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+
+public section
 
 set_option doc.verso true
 
@@ -33,7 +46,7 @@ theorem groups_partition (context : EvalContext) (terms : List (Expr × Collatio
 
 /-- For every context and grouping terms, the rows of no row have no group. Proof sketch:
 {name}`groups` of no row computes to no group. -/
-@[simp] theorem groups_nil (context : EvalContext) (terms : List (Expr × Collation)) : groups context terms [] = [] :=
+@[simp] theorem groups_nil (context : EvalContext) (terms : List (Expr × Collation)) : groups context terms [] = [] := by
   rfl
 
 /-- Ungrouped rule: for every context, query without {lit}`GROUP BY` terms and rows, the groups of
