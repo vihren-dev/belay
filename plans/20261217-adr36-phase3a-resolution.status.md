@@ -55,3 +55,10 @@ Created 2026-12-17. IN PROGRESS.
   wrapper now import OperandProjection. The concept graph test removes
   18 obsolete cycle edges. Checks cover the graph, examples, ownership,
   package roots, the restriction registry and its examples, and Lake shake.
+- 2026-12-17. Resolution now owns resolved statements, trigger programs,
+  conflict policies, common table and view diagnostics and foreign key
+  action names. The trigger and algorithm mutant paths follow the new
+  files. The checked documentation of resolved statements uses
+  Catalog.writePolicy, so the import stays even though the kernel does
+  not need it. Checks cover Lake shake, package roots, examples,
+  ownership, the concept graph and restriction registry.

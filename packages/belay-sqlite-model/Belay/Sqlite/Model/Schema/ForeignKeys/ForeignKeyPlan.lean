@@ -1,6 +1,5 @@
 import Belay.Sqlite.Model.Catalog.Exec
 import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Shared.Resolved.TriggerProgram
 
 set_option doc.verso true
 

@@ -1,6 +1,5 @@
-import Belay.Sqlite.Model.Shared.Resolved.Resolved
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Values.Exec
-import Belay.Sqlite.Model.Queries.Preparation.CommonTableErrors
 import Belay.Sqlite.Model.Queries.Preparation.ViewErrors
 
 set_option doc.verso true

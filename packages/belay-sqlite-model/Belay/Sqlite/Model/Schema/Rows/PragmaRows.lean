@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Catalog.Exec
-import Belay.Sqlite.Model.Queries.Preparation.ForeignKeyAction
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

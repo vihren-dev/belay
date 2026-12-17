@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Shared.Resolved.TriggerProgram
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Shared.Resolved.ConflictPolicy
+module
+
+import Belay.Sqlite.Model.Resolution.Write.ConflictPolicy -- shake: keep (Verso reference to Catalog.writePolicy)
+import Belay.Sqlite.Model.Resolution.Scope.RestrictionText
+public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
+public import Belay.Sqlite.Model.Resolution.Scope.StatementPrepareError
+public import Belay.Sqlite.Model.Resolution.Write.TriggerProgram
+
+public section
 
 set_option doc.verso true
 

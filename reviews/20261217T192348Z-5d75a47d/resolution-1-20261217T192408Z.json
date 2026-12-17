@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-17T19:24:08+00:00",
+  "finding": "20261217T192348Z-5d75a47d#1",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "The entry names the test coverage as required by the each-commit row in AGENTS.md. It reports no local test outcomes. Nix evidence for the slice is still pending."
+}
