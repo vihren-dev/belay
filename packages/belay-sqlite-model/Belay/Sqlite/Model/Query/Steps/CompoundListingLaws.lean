@@ -1,10 +1,34 @@
-import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
-import Belay.Sqlite.Model.Certificates.CertaintyLaws
-import Belay.Sqlite.Model.Query.Calm.SingleRanking
-import Belay.Sqlite.Model.Queries.Steps.NestedMeaning
-import Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
+module
+
+import Belay.Sqlite.Model.Bags.BagLaws
+import all Belay.Sqlite.Model.Query.Calm.SingleRanking
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Steps.CompoundFoldLaws
+import all Belay.Sqlite.Model.Query.Steps.CompoundRelationLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedRankLaws
+public import Belay.Sqlite.Model.Query.Calm.SingleRanking
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.CompoundRows
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Steps.CompoundFoldLaws
+public import Belay.Sqlite.Model.Query.Steps.CompoundRelationLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Single rankings for compound queries and their operands. -/
 
 namespace Belay.Sqlite.Model
 open Bags Resolved
@@ -25,6 +49,10 @@ default bag. -/
 theorem Resolved.distinctRows_certain (cols : List Collation) (rows : List (List Value))
     (certain : equalRowsIdentical cols rows = true) :
     (Bag.ofList rows).distinct (sameOutput cols) = pure (Bag.ofList (distinctRows cols rows)) := by
+  have first : Bag.firstOfEach (sameOutput cols) rows = distinctRows cols rows := by
+    rw [Bag.firstOfEach_eq]
+    rfl
+  rw [← first]
   apply Bag.distinct_ofList
   intro x hx y hy
   refine ⟨?_, fun eq => eq ▸ sameOutput_self cols x⟩
@@ -40,10 +68,12 @@ theorem CompoundOperator.meaning_of_certain (op : CompoundOperator) (cols : List
     op.meaning cols (Bag.ofList left) (Bag.ofList right) =
       pure (Bag.ofList (op.combine cols left right)) := by
   cases op with
-  | unionAll => rfl
-  | union => exact distinctRows_certain cols _ certain
+  | unionAll => rw [meaning, Bag.ofList_append]; rfl
+  | union =>
+    rw [meaning, Bag.ofList_append]
+    exact distinctRows_certain cols _ certain
   | intersect | except =>
-    simp only [meaning, distinctRows_certain cols left certain, map_pure]
+    simp only [meaning, distinctRows_certain cols left certain, map_pure, Bag.filter_ofList]
     rfl
 
 /-- When the fold returns rows, the fold of the bag meanings permits exactly their bag.

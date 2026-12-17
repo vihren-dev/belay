@@ -96,3 +96,10 @@ Created 2026-12-17. IN PROGRESS.
   for the proof that a successful search yields a valid certificate.
   Checks cover Lake shake, compiler imports, package and example
   boundaries, ownership, finder isolation and affected mutant anchors.
+- 2026-12-17. Query.Steps gives the bag semantics of joins, derived
+  sources and compound queries. The proofs use the public Bags laws
+  for traversal, filtering, ranking and DISTINCT. ADR 0035 now distinguishes
+  the check over source rows from the Level 1 check over a database
+  (review 20261218T001854Z-aa465957). Checks cover Lake
+  shake, compiler imports, ownership, finder isolation, package roots,
+  examples and mutant anchors.

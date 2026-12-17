@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
 import Belay.Sqlite.Model.Programs.Scripts.PermittedMeaning
 import Belay.Sqlite.Model.Programs.Scripts.PermittedSample
 import Belay.Sqlite.Model.Queries.Steps.NestedCheckLaws

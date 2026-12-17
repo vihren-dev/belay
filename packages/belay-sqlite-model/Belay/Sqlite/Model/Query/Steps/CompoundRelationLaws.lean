@@ -1,5 +1,11 @@
-import Belay.Sqlite.Model.Query.Eval.CompoundRows
-import Belay.Sqlite.Model.Bags.DistinctLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+public import Belay.Sqlite.Model.Bags.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+
+public section
 
 set_option doc.verso true
 

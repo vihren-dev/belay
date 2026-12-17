@@ -1,4 +1,6 @@
-import Belay.Sqlite.Model.Queries.Steps.NestedMeaning
+import Belay.Sqlite.Model.Query.Steps.DerivedSourceLaws
+import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
+import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
 
 set_option doc.verso true
 

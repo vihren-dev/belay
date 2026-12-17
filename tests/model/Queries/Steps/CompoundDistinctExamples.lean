@@ -1,5 +1,4 @@
 import Belay.Sqlite.Model
-import Belay.Sqlite.Model.Queries.Steps.CompoundFoldLaws
 import Queries.Evaluation.CompoundExamples
 
 set_option doc.verso true

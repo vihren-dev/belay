@@ -1,3 +1,6 @@
+import Belay.Sqlite.Model.Query.Steps.CompoundFoldLaws
+import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+import Belay.Sqlite.Model.Query.Steps.NestedRankLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedInputs
 
 set_option doc.verso true
