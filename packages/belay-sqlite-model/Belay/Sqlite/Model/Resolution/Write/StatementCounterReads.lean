@@ -1,5 +1,10 @@
-import Belay.Sqlite.Model.Schema.Writes.StatementClock
-import Belay.Sqlite.Model.Forms.Exec
+module
+
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+import Belay.Sqlite.Model.Resolution.Write.StatementExpressions
+
+public section
 
 set_option doc.verso true
 

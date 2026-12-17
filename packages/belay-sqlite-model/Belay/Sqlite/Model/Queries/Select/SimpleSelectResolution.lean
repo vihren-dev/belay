@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Resolution.TracedAttr
 import Belay.Sqlite.Model.Queries.Evaluation.PlainQueryRules
 import Belay.Sqlite.Model.Queries.Select.QueryBodyArms
 import Belay.Sqlite.Model.Queries.Select.QuerySourceCopyLaws
-import Belay.Sqlite.Model.Queries.Select.SelectResolution
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

@@ -1,5 +1,30 @@
-import Belay.Sqlite.Model.Queries.Select.SubqueryResolution
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+import Belay.Sqlite.Model.Resolution.Scope.NameTraceSettled -- shake: keep (Verso reference to NameTrace.settled)
+import Belay.Sqlite.Model.Resolution.Scope.TracedList
+import Belay.Sqlite.Model.Resolution.Select.CompoundResolution
+import Belay.Sqlite.Model.Resolution.Select.CompoundTerms
+import Belay.Sqlite.Model.Resolution.Select.QueryBodyTraced
+import Belay.Sqlite.Model.Resolution.Select.QueryExpressions
+import Belay.Sqlite.Model.Resolution.Select.QuerySourceExpansion
+import Belay.Sqlite.Model.Resolution.Select.ResultColumnTraced
+import Belay.Sqlite.Model.Resolution.Select.SourceExpansion
+import Belay.Sqlite.Model.Resolution.Select.SourceList
+import Belay.Sqlite.Model.Resolution.Select.SubqueryResolution
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Scope.Context
+public import Belay.Sqlite.Model.Resolution.Scope.PrepareErrors
+public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
+public import Belay.Sqlite.Model.Resolution.Scope.Scope
+public import Belay.Sqlite.Model.Resolution.Scope.SourceIssue
+public import Belay.Sqlite.Model.Resolution.Scope.StatementPrepareError
+public import Belay.Sqlite.Model.Resolution.Scope.Traced
+public import Belay.Sqlite.Model.Resolution.Scope.ValueIssue
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 
@@ -88,20 +113,5 @@ def resolveSelectTraced (context : ResolveContext) (catalog : Catalog) (query : 
 def resolveSelect (context : ResolveContext) (catalog : Catalog) (query : Syntax.Subquery)
     (subqueries : List Syntax.Subquery) (initial : Option Catalog := none) : StatementResolution :=
   (resolveSelectTraced context catalog query subqueries initial).drop
-
-/-- For every successful resolution of a {lit}`SELECT`, the catalog is unchanged and the
-resolved statement applied to the input catalog gives the input catalog again
-({lit}`Resolved.Statement.applyCatalog`); the statement is not transaction control.
-Proof sketch: every branch of the resolver returns the input catalog and a query or a
-prepare error. -/
-theorem resolveSelect_same (context : ResolveContext) (catalog after : Catalog)
-    (query : Syntax.Subquery) (subqueries : List Syntax.Subquery) (statement : Resolved.Statement)
-    (ok : resolveSelect context catalog query subqueries = .ok (statement, after)) :
-    after = catalog ∧ statement.applyCatalog catalog = catalog ∧ statement.isControl = false := by
-  unfold resolveSelect resolveSelectTraced at ok
-  dsimp only [Traced.drop] at ok
-  simp only [prepareError, issueResolution] at ok
-  repeat' split at ok
-  all_goals first | (cases ok; exact ⟨rfl, rfl, rfl⟩) | (cases ok)
 
 end Belay.Sqlite.Model

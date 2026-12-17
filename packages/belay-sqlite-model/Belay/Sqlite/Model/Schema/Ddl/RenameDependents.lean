@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Ddl.RenameEdits
 import Belay.Sqlite.Model.Schema.Triggers.TriggerPrograms
-import Belay.Sqlite.Model.Queries.Preparation.RenameDependents
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

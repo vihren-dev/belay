@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Preparation.QueryOutputs
 import Belay.Sqlite.Model.Schema.Triggers.ResolveStatementSingle
-import Belay.Sqlite.Model.Queries.Preparation.TwoStateQuery
+import Belay.Sqlite.Model
 import Belay.Sqlite.Model.Schema.Dispatch.TwoStateQuery
 import Lean.Elab.Tactic.Basic
 import Belay.Sqlite.Schema.Dispatch.Run

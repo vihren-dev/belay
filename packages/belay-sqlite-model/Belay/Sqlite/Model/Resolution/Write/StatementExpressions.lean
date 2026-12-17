@@ -1,0 +1,70 @@
+module
+
+import Belay.Sqlite.Model.Resolution.Select.QueryExpressions
+import Belay.Sqlite.Model.Resolution.Write.ConflictExpressions
+public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+public import Belay.Sqlite.Model.Resolution.Write.TriggerProgram
+
+public section
+
+set_option doc.verso true
+
+/-! Preparation inspects the expressions of a statement and its trigger programs before execution. -/
+
+namespace Belay.Sqlite.Model.Resolved
+
+/-- The expression of an INSERT cell, if it has one. -/
+def Cell.expression? : Cell → Option Expr
+  | .value _ => none
+  | .expression term => some term
+
+/-- The expression of a cell of INSERT from a query, if it has one: a cell that does not read the
+query ({name}`SourceCell.cell`) with an expression. -/
+def SourceCell.expression? : SourceCell → Option Expr
+  | .source _ => none
+  | .cell fixed => fixed.expression?
+
+/-- Every expression of a step of a trigger program that evaluation reads (ADR 0018, D5): the
+expression cells of an INSERT and its clauses, the values and filters of writes, the expressions
+of a query, those of each step's subqueries, and the filter and conditions of a raising SELECT. -/
+def Step.expressions : Step → List Expr
+  | .insert _ rows clauses _ subqueries =>
+    rows.flatten.filterMap Cell.expression? ++ clauses.flatMap ConflictClause.expressions ++ subqueries.flatMap Query.expressions
+  | .update _ assignments filter subqueries => assignments.map (·.2) ++ filter.toList ++ subqueries.flatMap Query.expressions
+  | .delete _ filter subqueries => filter.toList ++ subqueries.flatMap Query.expressions
+  | .query inner subqueries => inner.expressions ++ subqueries.flatMap Query.expressions
+  | .raise filter arms _ => filter.toList ++ arms.map (·.1)
+
+/-- Every expression of the trigger programs of a write's rules: the condition and the steps of
+each program ({name}`Step.expressions`); none without rules. -/
+def WriteRules.expressions (rules : Option WriteRules) : List Expr :=
+  (rules.map fun rules => rules.programs.flatMap fun program =>
+    program.condition.toList ++ program.body.flatMap Step.expressions).getD []
+
+/-- Every expression of a statement that evaluation reads: the expression cells of INSERT
+rows ({name}`Cell.expression?`), the {lit}`RETURNING` columns, the values and filters of
+writes, the clauses of an upsert ({name}`ConflictClause.expressions`), the expressions of a
+query ({name}`Query.expressions`), those of each statement's subqueries, and those of the trigger
+programs of a write ({name}`WriteRules.expressions`), DROP TABLE's included; a schema or
+transaction statement and a prepare error have none. -/
+def Statement.clockExpressions : Statement → List Expr
+  | .insert _ rows returning subqueries rules =>
+    rows.flatten.filterMap Cell.expression? ++ returning.map (·.1) ++ subqueries.flatMap Query.expressions ++
+      WriteRules.expressions rules
+  | .upsert _ rows clauses returning _ subqueries rules =>
+    rows.flatten.filterMap Cell.expression? ++ clauses.flatMap ConflictClause.expressions ++ returning.map (·.1) ++
+      subqueries.flatMap Query.expressions ++ WriteRules.expressions rules
+  | .insertSelect _ cells inner clauses returning _ subqueries rules =>
+    cells.filterMap SourceCell.expression? ++ inner.expressions ++ clauses.flatMap ConflictClause.expressions ++
+      returning.map (·.1) ++ subqueries.flatMap Query.expressions ++ WriteRules.expressions rules
+  | .update _ assignments filter returning subqueries rules =>
+    assignments.map (·.2) ++ filter.toList ++ returning.map (·.1) ++ subqueries.flatMap Query.expressions ++
+      WriteRules.expressions rules
+  | .delete _ filter returning subqueries rules =>
+    filter.toList ++ returning.map (·.1) ++ subqueries.flatMap Query.expressions ++ WriteRules.expressions rules
+  | .drop _ rules => WriteRules.expressions rules
+  | .query inner subqueries => inner.expressions ++ subqueries.flatMap Query.expressions
+  | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .begin | .commit
+  | .rollback | .prepareError _ | .setting .. => []
+
+end Belay.Sqlite.Model.Resolved

@@ -1,5 +1,32 @@
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Queries.Evaluation.QueryRun
+module
+
+import Belay.Sqlite.Model.Resolution.Scope.NameTraceSettled -- shake: keep (Verso reference to NameTrace.settled)
+import Belay.Sqlite.Model.Resolution.Scope.TracedIssues
+import Belay.Sqlite.Model.Resolution.Scope.TracedList
+import Belay.Sqlite.Model.Resolution.Select.ColumnOrigins
+import Belay.Sqlite.Model.Resolution.Select.CompoundResolution
+import Belay.Sqlite.Model.Resolution.Select.CompoundTerms
+import Belay.Sqlite.Model.Resolution.Select.DerivedColumns
+import Belay.Sqlite.Model.Resolution.Select.Queries
+import Belay.Sqlite.Model.Resolution.Select.QueryBodyTraced
+import Belay.Sqlite.Model.Resolution.Select.QueryExpressions
+import Belay.Sqlite.Model.Resolution.Select.SourceExpansion
+import Belay.Sqlite.Model.Resolution.Select.SourceList
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Scope.PrepareErrors
+public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
+public import Belay.Sqlite.Model.Resolution.Scope.Scope
+public import Belay.Sqlite.Model.Resolution.Scope.SourceIssue
+public import Belay.Sqlite.Model.Resolution.Scope.Traced
+public import Belay.Sqlite.Model.Resolution.Scope.ValueIssue
+public import Belay.Sqlite.Model.Resolution.Scope.ViewErrors
+public import Belay.Sqlite.Model.Resolution.Select.SourceReference
+public import Belay.Sqlite.Model.Resolution.Select.SubqueryScopes
+public import Belay.Sqlite.Model.Resolution.Select.SubqueryShapes
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

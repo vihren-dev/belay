@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Queries.Evaluation.QueryResults
 import Belay.Sqlite.Model.Queries.Evaluation.CompoundRun
 import Belay.Sqlite.Model.Forms.Exec
@@ -16,24 +17,6 @@ namespace Belay.Sqlite.Model.Resolved
 def anyMayFail (context : EvalContext) (rows : List (List Value)) (expressions : List Expr) : Bool :=
   rows.any fun row => expressions.any (·.mayFailOn context row)
 
-/-- The scalar result columns of a query. -/
-def Output.scalars : Output → List Expr
-  | .scalar term => [term]
-  | .aggregate _ => []
-
-/-- The expressions that an aggregate result column evaluates over each row; none for a
-scalar or {lit}`COUNT(*)`. A value of {lit}`json_group_array` or {lit}`json_group_object` is
-written as {lit}`json_array` writes it, so it is the call {lit}`json_array(value)`, whose fault
-is that of writing the value (a BLOB is JSONB, which the model does not describe). -/
-def Output.operands : Output → List Expr
-  | .scalar _ | .aggregate .countRows => []
-  | .aggregate (.count operand) | .aggregate (.min operand _) | .aggregate (.max operand _)
-  | .aggregate (.sum operand) | .aggregate (.avg operand) => [operand]
-  | .aggregate (.jsonGroupArray operand _) => [.json .array (.cons operand .nil)]
-  | .aggregate (.jsonGroupObject label value _) => [label, .json .array (.cons value .nil)]
-  | .aggregate (.groupConcat operand separator) => operand :: separator.toList
-  | .aggregate (.total operand) => [operand]
-
 /-- The operands that select a group's representative row. A block without a deciding
 aggregate has no such operands. -/
 def Query.decidingOperands (q : Query) : List Expr :=
@@ -43,35 +26,9 @@ def Query.decidingOperands (q : Query) : List Expr :=
 def Query.decidingReads (q : Query) : Bool :=
   q.decidingOperands.any (·.any Expr.namesSubquery)
 
-/-- The expressions of an {lit}`ORDER BY` key: an expression, or none for a result
-column, which the result columns already cover. -/
-def SortKey.expressions : SortKey → List Expr
-  | .expression term => [term]
-  | .output _ => []
-
-/-- The expressions that a query evaluates over each row that passes {lit}`WHERE`: the
-result columns, the aggregate operands, also of the aggregates that its expressions name, the
-{lit}`GROUP BY` and {lit}`ORDER BY` keys, and {lit}`HAVING`. -/
-def Query.keptExpressions (query : Query) : List Expr :=
-  query.columns.flatMap Output.scalars ++ query.columns.flatMap Output.operands ++
-    query.aggregates.flatMap (Output.aggregate · |>.operands) ++ query.groupBy.map Prod.fst ++
-    query.orderBy.flatMap (·.key.expressions) ++ query.having.toList
-
-/-- The expressions of a source of {lit}`FROM`: the arguments of a {lit}`json_each` source,
-and the {lit}`ON` condition. -/
-def QuerySource.expressions (join : QuerySource) : List Expr :=
-  (match join.source with
-    | .each json path => json :: path.toList
-    | .table _ | .initialTable _ | .subquery .. | .pragma _ => []) ++ join.condition.toList
-
 /-- Whether the query joins sources: it has more than one, or a {lit}`json_each` source. -/
 def Query.joined (query : Query) : Bool :=
   query.sources.length > 1 || query.sources.any (·.source.isEach)
-
-/-- Every expression of a query: {lit}`WHERE`, the expressions of its sources
-({name}`QuerySource.expressions`) and {name}`Query.keptExpressions`. -/
-def Query.expressions (query : Query) : List Expr :=
-  query.filter.toList ++ query.sources.flatMap QuerySource.expressions ++ query.keptExpressions
 
 /-- Whether some fallible call of the query ({name}`Expr.isFallibleCall`: a JSON call or a
 function that can fail) may fail over its source rows. The row with no cells, {lit}`[]`,
