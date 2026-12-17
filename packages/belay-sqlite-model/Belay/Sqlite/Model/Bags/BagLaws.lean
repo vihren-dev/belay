@@ -84,6 +84,20 @@ lists. -/
 /-- For each row {lit}`a` and list {lit}`l`: {lit}`a` is in the bag of {lit}`l` if and only if {lit}`a` is in {lit}`l`. -/
 @[simp] theorem mem_ofList {a : α} {l : List α} : a ∈ ofList l ↔ a ∈ l := by rfl
 
+/-- Every bag map depends on the mapping function only on members of the bag. Use a
+list representing the bag and apply list map congruence. -/
+theorem map_congr_mem {α β : Type} {f g : α → β} (b : Bag α)
+    (h : ∀ x ∈ b, f x = g x) : b.map f = b.map g := by
+  obtain ⟨l, rfl⟩ := Bag.exists_ofList b
+  exact congrArg Bag.ofList (List.map_congr_left h)
+
+/-- A bag filter depends only on the tests of its members. Choose a list representing
+the bag and compare the tests on that list. -/
+theorem filter_congr_mem (b : Bag α) {f g : α → Bool}
+    (h : ∀ x ∈ b, f x = g x) : b.filter f = b.filter g := by
+  obtain ⟨l, rfl⟩ := Bag.exists_ofList b
+  exact congrArg Bag.ofList (List.filter_congr h)
+
 end Bag
 
 end Belay.Sqlite.Model.Bags

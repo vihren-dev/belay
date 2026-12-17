@@ -1,28 +1,28 @@
-import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Schema.Dispatch.Execution
-import Belay.Sqlite.Model.Query.Calm.QueryReadiness
+module
+
+import all Belay.Sqlite.Model.Query.Calm.ExecutionError
+import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
+import all Belay.Sqlite.Model.Query.Calm.SumCertain
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
+public import Belay.Sqlite.Model.Query.Calm.ExecutionError
+public import Belay.Sqlite.Model.Query.Calm.QueryReadiness
+public import Belay.Sqlite.Model.Query.Calm.SumCertain
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+
+public section
 
 set_option doc.verso true
 
-/-! Laws of the readiness check of a query ({name}`Belay.Sqlite.Model.Resolved.Query.readiness`):
-the effect of a query is the error of its run, a query that is not compound and not an aggregate
-query does not overflow, and a check that does not refuse rules out a fault of the source rows.
-The definitions are in {lit}`QueryReadiness.lean`, which gives them independently of these
-proofs. -/
+/-! Overflow and fault checks for query blocks. -/
 
 namespace Belay.Sqlite.Model.Resolved
-
-/-- For each database, source rows and run: the effect of the query ({name}`queryEffect`) is the
-error of the run ({name}`QueryRun.error`) with the database, or the database when the run has no
-error. So the readiness laws, which speak of {name}`QueryRun.error`, speak of the error that the
-statement gives. Proof sketch: both definitions test the same flags in the same order. -/
-theorem queryEffect_eq_error (database : Database) (source : SourceRows) (run : QueryRun) :
-    queryEffect database (some (source, run)) =
-      match run.error with
-      | some error => .error (error, database)
-      | none => .ok database := by
-  unfold queryEffect QueryRun.error
-  cases m : run.mismatch <;> cases o : run.overflow <;> cases f : run.fault <;> simp [m, o, f]
 
 /-- For each context, query that is not compound and not an aggregate query, and source rows: the
 overflow of the query ({name}`Query.overflowOn`) is {lean}`some false`. Proof sketch: the bound

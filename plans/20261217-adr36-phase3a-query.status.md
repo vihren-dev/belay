@@ -110,3 +110,10 @@ Created 2026-12-17. IN PROGRESS.
   Resolution gives the order of the expressions of a query. Checks
   cover compiler imports, package and example imports, ownership,
   finder isolation, Lake shake and the affected mutant anchors.
+- 2026-12-17. Query.Calm relates readiness to the errors of query
+  runs. The law for applying the run to a database stays in statement
+  dispatch. Query.Steps proves which reads suffice for a group, block
+  or nested source. Expressions proves agreement on a row and Bags
+  proves that mapping and filtering depend only on members. Checks cover compiler
+  imports, ownership, finder isolation, package roots, examples,
+  Lake shake and the affected mutant anchors.

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionLinkLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionReadSound
 
 set_option doc.verso true

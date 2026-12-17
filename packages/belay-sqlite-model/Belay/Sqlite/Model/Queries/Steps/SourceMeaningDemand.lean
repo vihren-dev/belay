@@ -1,6 +1,8 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
+import Belay.Sqlite.Model.Query.Steps.FiniteDemandLaws
 import Belay.Sqlite.Model.Query.Steps.JoinBagsLaws
 import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
-import Belay.Sqlite.Model.Queries.Steps.BlockMeaningDemand
+import Belay.Sqlite.Model.Query.Steps.BlockMeaningDemandLaws
 
 set_option doc.verso true
 

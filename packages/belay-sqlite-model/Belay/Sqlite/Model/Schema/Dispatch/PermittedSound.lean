@@ -9,7 +9,7 @@ import Belay.Sqlite.Model.Queries.Steps.ExpressionRootSound
 import Belay.Sqlite.Model.Queries.Steps.ExpressionRootReadiness
 import Belay.Sqlite.Model.Queries.Steps.NestedLeaf
 import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun
-import Belay.Sqlite.Model.Queries.Steps.ReadinessLaws
+import Belay.Sqlite.Model.Query.Calm.ReadinessLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedReadinessLaws
 import Belay.Sqlite.Model.Query.Steps.BlockListingLaws
 import Belay.Sqlite.Model.Schema.Dispatch.NestedAgreement

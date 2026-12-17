@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
-import Belay.Sqlite.Model.Queries.Steps.NestedDemand
-import Belay.Sqlite.Model.Queries.Evaluation.SettledRunLaws
+import Belay.Sqlite.Model.Query.Steps.NestedDemandLaws
+import Belay.Sqlite.Model.Query.Eval.SettledRunLaws
 
 set_option doc.verso true
 

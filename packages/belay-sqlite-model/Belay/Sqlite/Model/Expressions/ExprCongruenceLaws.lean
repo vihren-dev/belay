@@ -9,6 +9,8 @@ import all Belay.Sqlite.Model.Expressions.Truth
 
 import Belay.Sqlite.Model.Forms.ExprAnyLaws
 
+import Belay.Sqlite.Model.Forms.TraversalLaws
+
 public section
 
 set_option doc.verso true
@@ -158,5 +160,18 @@ theorem Expr.evaluate_rowAndParameters (expression : Expr)
   apply Expr.evaluate_congr first second row row Expr.readsBeyondRowAndParameters _ expression localReads
   intro node allowed
   cases node <;> simp_all [Expr.readsBeyondRowAndParameters, Expr.ReadsAgree]
+
+/-- Every expression gives the same value and JSON tag on a row on which its contexts
+agree. The primitive reads required by {name}`Expr.evaluate_congr` all agree there. -/
+theorem Expr.eval_of_same_reads {a b : EvalContext} {row : List Value}
+    (h :
+      a.clock = b.clock ∧ a.parameters = b.parameters ∧ a.counters = b.counters ∧
+      a.aggregates = b.aggregates ∧ ∀ i, a.subqueries i row = b.subqueries i row) (e : Expr) :
+    e.eval a row = e.eval b row ∧ e.givesJson a row = e.givesJson b row := by
+  obtain ⟨clock, params, counts, slots, reads⟩ := h
+  have eq := Expr.evaluate_congr a b row row (fun _ => false) (by
+    intro node _
+    cases node <;> simp [Expr.ReadsAgree, clock, params, counts, slots, reads]) e (Expr.any_false e)
+  exact ⟨congrArg Prod.fst eq.1, eq.2⟩
 
 end Belay.Sqlite.Model.Resolved

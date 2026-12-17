@@ -1,5 +1,6 @@
 import Belay.Sqlite.Model.Query
 import Belay.Sqlite.Model.Resolution
+import Belay.Sqlite.Model.Schema.Dispatch.QueryEffectLaws
 import Belay.Sqlite.Model.Schema.Dispatch.NamesSpecScript
 import Belay.Sqlite.Model.Schema.Writes.RowSpec
 import Belay.Sqlite.Model.Schema.Ddl.PrepareSpec
@@ -32,9 +33,7 @@ import Belay.Sqlite.Model.Queries.Steps.ExpressionRootSound
 import Belay.Sqlite.Model.Queries.Steps.ExpressionLeafReadiness
 import Belay.Sqlite.Model.Queries.Steps.ExpressionStructureTotal
 import Belay.Sqlite.Model.Queries.Steps.ExpressionRootReadiness
-import Belay.Sqlite.Model.Queries.Steps.ExpressionLinkLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedReadinessLaws
-import Belay.Sqlite.Model.Queries.Steps.NestedDemand
 import Belay.Sqlite.Model.Queries.Steps.NestedCheckLaws
 import Belay.Sqlite.Model.Queries.Evaluation.NestedCoverage
 import Belay.Sqlite.Model.Programs.Scripts.QueryRule
@@ -87,8 +86,6 @@ import Belay.Sqlite.Model.Schema.Rows.GroupKeyConflictLaws
 import Belay.Sqlite.Model.Programs.Scripts.ConditionalCreationSteps
 import Belay.Sqlite.Model.Schema.Dispatch.AggregateSelectResolution
 import Belay.Sqlite.Model.Queries.Evaluation.SumRangeLaws
-import Belay.Sqlite.Model.Queries.Evaluation.SettledRunLaws
-import Belay.Sqlite.Model.Schema.Dispatch.QueryReadinessLaws
 import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun
 import Belay.Sqlite.Model.Queries.Steps
 
