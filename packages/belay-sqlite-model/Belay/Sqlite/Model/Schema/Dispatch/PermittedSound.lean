@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
 import Belay.Sqlite.Model.Query.Steps.NestedRootLaws
@@ -5,7 +6,7 @@ import Belay.Sqlite.Model.Query.Steps.NestedValidityLaws
 import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionRootSound
+import Belay.Sqlite.Model.Query.Steps.ExpressionRootSoundLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionRootReadiness
 import Belay.Sqlite.Model.Queries.Steps.NestedLeaf
 import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun

@@ -41,10 +41,15 @@ public import Belay.Sqlite.Model.Query.Steps.CompoundFoldLaws
 public import Belay.Sqlite.Model.Query.Steps.CompoundListingLaws
 public import Belay.Sqlite.Model.Query.Steps.CompoundRelationLaws
 public import Belay.Sqlite.Model.Query.Steps.DerivedSourceLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionBodySoundLaws
 public import Belay.Sqlite.Model.Query.Steps.ExpressionGroupAgreementLaws
 public import Belay.Sqlite.Model.Query.Steps.ExpressionGuardLaws
 public import Belay.Sqlite.Model.Query.Steps.ExpressionLinkLaws
 public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionReadSoundLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionRootSoundLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionTableDepthLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
 public import Belay.Sqlite.Model.Query.Steps.ExtremumClassLaws
 public import Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
 public import Belay.Sqlite.Model.Query.Steps.FiniteDemandLaws

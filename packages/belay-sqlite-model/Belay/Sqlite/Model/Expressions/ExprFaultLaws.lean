@@ -15,4 +15,20 @@ namespace Belay.Sqlite.Model.Resolved
 theorem EvalContext.plain_quiet (clock : Int) : (EvalContext.plain clock).Quiet :=
   fun _ _ => rfl
 
+/-- For every clock, {name}`EvalContext.plain` starts with no aggregate slots.
+Proof sketch: the constructor uses the empty default. -/
+theorem EvalContext.plain_aggregates (clock : Int) :
+    (EvalContext.plain clock).aggregates = [] := by rfl
+
+/-- At every clock, index and outer row, the plain context supplies a faultless empty run.
+Proof sketch: apply its constant callback. -/
+theorem EvalContext.plain_subqueries (clock : Int) (index : Nat) (row : List Value) :
+    (EvalContext.plain clock).subqueries index row = { rows := [], fault := .none } := by rfl
+
+/-- A context is certain exactly when every index and outer row give both a certain first
+result and certain rows. Proof sketch: unfold the two requirements. -/
+theorem EvalContext.certain_iff (ctx : EvalContext) :
+    ctx.Certain ↔ ∀ index row, (ctx.subqueries index row).firstCertain = true ∧
+      (ctx.subqueries index row).rowsCertain = true := by rfl
+
 end Belay.Sqlite.Model.Resolved

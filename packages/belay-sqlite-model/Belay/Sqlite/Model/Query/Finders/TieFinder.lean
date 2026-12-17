@@ -1,7 +1,9 @@
-import Belay.Sqlite.Model.Query.Eval.BlockCertificate
-import Belay.Sqlite.Model.Bags.SubBagsLaws
-import Belay.Sqlite.Model.Bags.WindowListsLaws
-import Belay.Sqlite.Model.Certificates.FinderProposals
+module
+
+public import Belay.Sqlite.Model.Bags.Exec -- shake: keep
+public import Belay.Sqlite.Model.Certificates.FinderProposals
+
+public section
 
 set_option doc.verso true
 

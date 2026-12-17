@@ -1,5 +1,7 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionBodySoundLaws
+import Belay.Sqlite.Model.Query.Steps.ExpressionTableDepthLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionLinkLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionReadSound
+import Belay.Sqlite.Model.Query.Steps.ExpressionReadSoundLaws
 
 set_option doc.verso true
 

@@ -1,8 +1,9 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.NestedInputsLaws
 import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionRootSound
+import Belay.Sqlite.Model.Query.Steps.ExpressionRootSoundLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionTotalReads
 import Belay.Sqlite.Model.Queries.Steps.ExpressionSingleLevel
 import Belay.Sqlite.Model.Queries.Steps.ExpressionSeedMeaning

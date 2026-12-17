@@ -1,10 +1,29 @@
-import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionBodySound
-import Belay.Sqlite.Model.Query.Steps.ExpressionLinkLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionTableDepth
+module
+
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Steps.ExpressionBodySoundLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionLinkLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableDepthLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedCertificate
+import all Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
+public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
+
+public section
 
 set_option doc.verso true
+
+/-! Each successful read of a valid expression table gives a permitted answer. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags
@@ -40,6 +59,8 @@ private theorem read_same {q : Query} (p : ExpressionRoot q) (db : Database)
       rw [eqs a (List.mem_of_find?_eq_some ha) (by simpa using List.find?_some ha)]
     · simp_all
 
+-- Matching an entry also checks the dependent certificate and reader pick.
+set_option maxHeartbeats 600000 in
 /-- For every valid table whose reads succeed at each checked height, its read function
 is permitted at every depth. Match the supplied entry or sample. Above the checked height,
 extra levels preserve the run and its validity. Short stacks supply the missing input. -/
@@ -68,11 +89,7 @@ theorem ExpressionRoot.permitted_reads {q : Query} (p : ExpressionRoot q) (base 
   cases he : t.find? (fun e => let a := p.expansion.bodies[e.body]
       a.index == b.index && e.cells == a.cells row) with
   | some e =>
-    have evaluated : p.read t db initial ls b.index row = _ := show _ =
-      expressionInput ((p.expansion.bodies[e.body]).run ls db initial e.cells e.inner)
-        ((p.expansion.bodies[e.body]).reader.first? e.pick) by
-      unfold ExpressionRoot.read; rw [he]; rfl
-    rw [evaluated] at fault ⊢
+    simp only [ExpressionRoot.read, he, Id.run, pure, Pure.pure] at fault ⊢
     have key := List.find?_some he
     simp only [Bool.and_eq_true, beq_iff_eq] at key
     have body := p.body_eq (a := p.expansion.bodies[e.body]) (List.getElem_mem ..) mem key.1

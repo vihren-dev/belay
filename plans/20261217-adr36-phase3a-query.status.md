@@ -117,3 +117,13 @@ Created 2026-12-17. IN PROGRESS.
   proves that mapping and filtering depend only on members. Checks cover compiler
   imports, ownership, finder isolation, package roots, examples,
   Lake shake and the affected mutant anchors.
+- 2026-12-17. The executable expression-table check now lives in
+  Query.Steps. Its proofs show that the table supplies permitted
+  expression reads and that a successful check certifies a ranking.
+  Query.Finders supplies proposals only through the separate Finders
+  entry point. The examples import that entry point. Checks cover
+  compiler imports, finder isolation, the public example imports,
+  the concept graph, package roots and affected mutant anchors.
+  Expressions characterizes empty contexts and certain reads.
+  The permitted_reads proof has a local heartbeat limit for checking
+  the dependent picks and certificates of table entries.

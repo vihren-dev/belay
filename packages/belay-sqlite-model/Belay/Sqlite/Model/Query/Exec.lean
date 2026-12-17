@@ -49,6 +49,7 @@ public import Belay.Sqlite.Model.Query.Steps.BlockListable
 public import Belay.Sqlite.Model.Query.Steps.CallCertain
 public import Belay.Sqlite.Model.Query.Steps.ExpressionBodyListings
 public import Belay.Sqlite.Model.Query.Steps.ExpressionListings
+public import Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
 public import Belay.Sqlite.Model.Query.Steps.GroupCertain
 public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
 public import Belay.Sqlite.Model.Query.Steps.NestedCheck

@@ -1,7 +1,20 @@
-import Belay.Sqlite.Model.Queries.Steps.Finders.GroupFinder
-import Belay.Sqlite.Model.Queries.Steps.Finders.TieFinder
-import Belay.Sqlite.Model.Query.Exec
-import Belay.Sqlite.Model.Certificates.Search
+module
+
+import Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import Belay.Sqlite.Model.Query.Eval.PossibleResults
+import Belay.Sqlite.Model.Query.Eval.QueryEval
+import Belay.Sqlite.Model.Query.Eval.QueryResults
+import Belay.Sqlite.Model.Query.Eval.QueryWindow
+import Belay.Sqlite.Model.Query.Finders.GroupFinder
+import Belay.Sqlite.Model.Query.Finders.TieFinder
+import Belay.Sqlite.Model.Query.Steps.BlockCheck
+public import Belay.Sqlite.Model.Bags.Exec -- shake: keep
+public import Belay.Sqlite.Model.Certificates.FinderProposals
+public import Belay.Sqlite.Model.Certificates.Search
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+
+public section
 
 set_option doc.verso true
 
