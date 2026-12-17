@@ -1,5 +1,5 @@
-import Belay.Sqlite.Model.Queries.Preparation.CatalogAddColumnSearch
-import Belay.Sqlite.Model.Queries.Preparation.CatalogTriggerSearch
+import Belay.Sqlite.Model.Catalog.AddColumnLookupLaws
+import Belay.Sqlite.Model.Catalog.AppendRejectedLaws
 import Belay.Sqlite.Model.Expressions.Exec
 
 set_option doc.verso true

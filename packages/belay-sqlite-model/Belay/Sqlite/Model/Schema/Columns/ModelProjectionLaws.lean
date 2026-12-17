@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Values
 import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
-import Belay.Sqlite.Model.Queries.Preparation.ModelProjectionLaws
+import Belay.Sqlite.Model.Catalog.AppendMatchLaws
 
 set_option doc.verso true
 

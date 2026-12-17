@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-17T21:46:32+00:00",
+  "finding": "20261217T214516Z-413dcaa4#1",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "ResolveStateLaws.lean already has a module docstring at lines 48–50, after the declarations it links. It names the resolver proofs as the clients and explains both the transaction and setting changes in ResolveState.after and the two catalog validity requirements in ResolveState.Valid."
+}

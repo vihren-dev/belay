@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "packages/belay-sqlite-model"
 MODEL_ROOTS = ("Belay.Sqlite.Model.Schema.Ddl.SchemaExtensionLaws", "Belay.Sqlite.Model.Schema.Rows.SchemaPreservationLaws",
                "Belay.Sqlite.Model.Schema.Rows.LiteralPreservationLaws",
-               "Belay.Sqlite.Model.Queries.Preparation.ModelProjectionLaws", "Belay.Sqlite.Model.Schema.Columns.ModelProjectionLaws",
+               "Belay.Sqlite.Model.Catalog.AppendMatchLaws", "Belay.Sqlite.Model.Schema.Columns.ModelProjectionLaws",
                "Belay.Sqlite.Model.Programs.Scripts.Laws", "Belay.Sqlite.Model.Tooling.Conformance.Laws")
 """Mixed-file facts and conformance laws must have a structural import closure."""
 ALLOWED_EXTERNAL_IMPORT_ROOTS = {"Init"}

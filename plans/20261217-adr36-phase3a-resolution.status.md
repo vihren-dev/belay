@@ -139,3 +139,10 @@ Created 2026-12-17. IN PROGRESS.
   Proof clients can use ResolveState.after and ResolveState.Valid
   without importing execution. Checks cover Lake shake, compiler
   imports, package roots, examples and the concept graph.
+- 2026-12-17. Catalog owns nine lookup proof modules that use its
+  position search and column lookup definitions. Schema proofs now
+  import the column reference rule directly. The new
+  Identifier.sameName_eq law in Values lets column lookup use the
+  equality of folded names without exposing the implementation of
+  Identifier.sameName (D5). Checks cover Lake shake, compiler imports,
+  the concept graph, package roots and ownership.

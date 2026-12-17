@@ -1,6 +1,14 @@
-import Belay.Sqlite.Model.Queries.Preparation.ModelProjectionLaws
+module
+
+import Belay.Sqlite.Model.Catalog.LookupBoundsLaws
+import all Belay.Sqlite.Model.Catalog.CatalogObjects
+public import Belay.Sqlite.Model.Catalog.CatalogObjects
+
+public section
 
 set_option doc.verso true
+
+/-! Adding columns after a match preserves the position of the column. -/
 
 namespace Belay.Sqlite.Model
 
