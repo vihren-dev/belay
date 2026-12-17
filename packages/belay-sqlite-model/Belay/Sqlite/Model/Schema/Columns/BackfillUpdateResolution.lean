@@ -7,7 +7,7 @@ import Belay.Sqlite.Model.Queries.Preparation.ColumnPositionAppend
 import Belay.Sqlite.Model.Schema.Ddl.ColumnPositionAppend
 import Belay.Sqlite.Model.Queries.Select.ExprResolutionLaws
 import Belay.Sqlite.Model.Schema.Ddl.CatalogValidSet
-import Belay.Sqlite.Model.Schema.Dispatch.Updates
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

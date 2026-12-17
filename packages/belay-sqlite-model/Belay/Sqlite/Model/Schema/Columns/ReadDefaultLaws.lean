@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Columns.ReadDefaults
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Values
 
 set_option doc.verso true

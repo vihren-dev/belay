@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.CatalogDropLaws
 import Belay.Sqlite.Model.Schema.Ddl.CatalogValidLaws
 import Belay.Sqlite.Model.Schema.Ddl.KeysUniqueDrop
 

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.DropColumnLinkLaws
 import Belay.Sqlite.Model.Schema.Ddl.DropColumnDatabaseLaws
 import Belay.Sqlite.Model.Schema.Ddl.ColumnDropForeignLaws

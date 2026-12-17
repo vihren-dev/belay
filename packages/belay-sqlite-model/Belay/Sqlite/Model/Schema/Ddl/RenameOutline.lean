@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Ddl.CatalogOutline
-import Belay.Sqlite.Model.Schema.Ddl.RenameCatalog
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Schema.Columns.ResolveFinishShaped
 
 set_option doc.verso true

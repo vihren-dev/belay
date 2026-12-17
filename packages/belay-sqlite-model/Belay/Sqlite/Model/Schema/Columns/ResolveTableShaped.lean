@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Columns.CatalogTableLaws
-import Belay.Sqlite.Model.Schema.Columns.Definitions
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Queries.Preparation.ResolveTableShaped
 
 set_option doc.verso true

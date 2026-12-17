@@ -1,5 +1,10 @@
 module -- shake: keep-all
 
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ConditionalCreationLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.NoOpOrLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.PragmaResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.StatementPragmaLaws
 public import Belay.Sqlite.Model.Resolution.Exec
 public import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
 public import Belay.Sqlite.Model.Resolution.Scope.SourceIssueLaws
@@ -18,6 +23,7 @@ public import Belay.Sqlite.Model.Resolution.Select.TableReferenceLaws
 public import Belay.Sqlite.Model.Resolution.Select.TwoStateQueryLaws
 public import Belay.Sqlite.Model.Resolution.Select.TwoStateStatementLaws
 public import Belay.Sqlite.Model.Resolution.Select.ViewColumnsLaws
+public import Belay.Sqlite.Model.Resolution.Write.WithWriteLaws
 public import Belay.Sqlite.Model.Resolution.Write.WriteStagesLaws
 
 /-! Name resolution gives proof clients the scopes, name traces and errors of SQL preparation.

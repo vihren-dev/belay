@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Ddl.DropColumnResolve
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Schema.Ddl.RenameSpec
 
 set_option doc.verso true
