@@ -29,7 +29,9 @@ theorem Collation.compare_eq_of_binary {first second : Value} (equal : Value.com
     unchanged second (fun bytes => (neither bytes).2)]
   exact equal
 
-/-- A BINARY comparison to text succeeds exactly for identical text.
+/-- For every value and byte list, a BINARY comparison with the text of those bytes
+gives equality exactly when the value is text with the same bytes. In particular,
+NULL and numeric values never compare equal to text.
 Proof sketch: BINARY keeps both values unchanged. Equal values compare
 equal, and the alternative in {name}`Value.compare_eq_text` excludes text. -/
 theorem Collation.binary_compare_text (value : Value) (bytes : List UInt8) :

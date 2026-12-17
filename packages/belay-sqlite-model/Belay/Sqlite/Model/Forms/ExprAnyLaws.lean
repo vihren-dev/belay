@@ -40,7 +40,8 @@ theorem Arguments.any_step (test : Expr → Bool) (args : Arguments) :
   | .cons head tail => head.any test || tail.any test
     := by cases args <;> rfl
 
-/-- A column violates the width bound exactly when its position reaches the width.
+/-- For every width and expression node, a column read returns true exactly when its position
+is at or above the width. Every other node returns false.
 Proof sketch: inspect the expression constructor. Only a column has a position. -/
 theorem Expr.isColumnFrom_step (width : Nat) (node : Expr) :
     Expr.isColumnFrom width node = match node with
