@@ -1,5 +1,5 @@
-import Belay.Sqlite.Model.Schema.Dispatch.NestedDispatch
-import Belay.Sqlite.Model.Queries.Steps.BlockListable
+import Belay.Sqlite.Model.Query.Eval.NestedDispatch
+import Belay.Sqlite.Model.Query.Steps.BlockListable
 import Belay.Sqlite.Model.Queries.Steps.RankedRun
 
 set_option doc.verso true

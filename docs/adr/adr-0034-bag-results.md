@@ -61,7 +61,7 @@ replaces the normal form and deletes `CurrentOutputs.lean`.
 
 `Output` (`Shared/Execution/Output.lean` of the model package) has the constructors `rows`,
 `done`, `error`, `oneOf` and `unmodeled`. `Query.possibleResults`
-(`Queries/Evaluation/PossibleResults.lean`) lists the results that SQLite may give (ADR 0018,
+(`Query/Eval/PossibleResults.lean`) lists the results that SQLite may give (ADR 0018,
 D6): it puts each tie group of the ORDER BY terms in normal form (`Resolved.normalForm`), joins
 the groups into one list, and lists each choice of a group that LIMIT or OFFSET cuts.
 `Output.ofResults` gives `Output.rows` for one result and `Output.oneOf` for two or more

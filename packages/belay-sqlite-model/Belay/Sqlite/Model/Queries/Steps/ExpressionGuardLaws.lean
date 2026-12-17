@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Forms.TraversalLaws
-import Belay.Sqlite.Model.Schema.Dispatch.NestedRun
-import Belay.Sqlite.Model.Queries.Evaluation.NestedQuery
+import Belay.Sqlite.Model.Query.Eval.NestedRun
+import Belay.Sqlite.Model.Query.Eval.NestedQuery
 
 set_option doc.verso true
 

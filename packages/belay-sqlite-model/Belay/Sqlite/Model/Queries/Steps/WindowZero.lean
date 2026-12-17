@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Bags.WindowResultsLaws
-import Belay.Sqlite.Model.Queries.Evaluation.PossibleResults
-import Belay.Sqlite.Model.Queries.Steps.BlockListable
+import Belay.Sqlite.Model.Query.Eval.PossibleResults
+import Belay.Sqlite.Model.Query.Steps.BlockListable
 
 set_option doc.verso true
 

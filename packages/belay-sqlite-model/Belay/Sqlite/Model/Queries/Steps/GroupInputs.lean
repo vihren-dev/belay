@@ -1,4 +1,5 @@
-import Belay.Sqlite.Model.Queries.Steps.GroupCertain
+import Belay.Sqlite.Model.Query.Eval.QueryResults
+import Belay.Sqlite.Model.Query.Steps.GroupCertain
 import Belay.Sqlite.Model.Bags.ChoiceLaws
 import Belay.Sqlite.Model.Queries.Steps.KeyedEntries
 

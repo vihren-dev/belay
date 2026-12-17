@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Forms.Exec
-import Belay.Sqlite.Model.Queries.Evaluation.StatementClock
+import Belay.Sqlite.Model.Query.Calm.StatementClock
 
 set_option doc.verso true
 

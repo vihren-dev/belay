@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.OperandReadiness
+import Belay.Sqlite.Model.Query.Calm.OperandReadiness
 import Belay.Sqlite.Model.Queries.Steps.NestedListing
 
 set_option doc.verso true

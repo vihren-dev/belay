@@ -1,5 +1,11 @@
-import Belay.Sqlite.Model.Query.Eval.CompoundChoices
-import Belay.Sqlite.Model.Queries.Evaluation.NestedQuery
+module
+
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+
+public section
 
 set_option doc.verso true
 
@@ -12,7 +18,7 @@ abbrev NodeChoices (query : Query) :=
   BlockCertificate × CompoundChoices (compoundOperators ((query.compound.map (·.rest)).getD []))
 
 /-- A certificate for each occurrence in a forest, including each repeated use. -/
-def Occurrences.Cert : Occurrences → Type
+@[expose] def Occurrences.Cert : Occurrences → Type
   | .nil => Unit
   | .cons q cs ss => NodeChoices q × cs.Cert × ss.Cert
 

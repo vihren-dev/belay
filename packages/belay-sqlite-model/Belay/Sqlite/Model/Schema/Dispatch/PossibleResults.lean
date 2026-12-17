@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Dispatch.Execution
-import Belay.Sqlite.Model.Queries.Evaluation.PossibleResults
+import Belay.Sqlite.Model.Query.Eval.PossibleResults
 
 set_option doc.verso true
 

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Steps.NestedMeaning
-import Belay.Sqlite.Model.Schema.Dispatch.ExpressionTableRun
+import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
 
 set_option doc.verso true
 

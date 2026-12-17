@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.NestedCertificate
+import Belay.Sqlite.Model
 import Queries.Evaluation.CompoundExamples
 
 set_option doc.verso true

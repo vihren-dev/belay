@@ -51,3 +51,15 @@ Created 2026-12-17. IN PROGRESS.
   over a database. SubqueryContextLaws owns statementContext_nil. The
   classifier test now uses an empty exemption set. Its replacement by
   the compiled check remains part of PR 8.
+- 2026-12-17. Query.Eval now links and runs nested queries. Query.Steps
+  checks certificates and lists expression bodies. Query.Calm supplies
+  readiness, ranking, JSON and statement clock checks. ExecutionError
+  lives with the query checks that report it. Outcome stays in Shared.
+  ExpressionReader.Pick and Occurrences.Cert expose their types to
+  dependent clients. The decision procedure for ExpressionBody.Checked
+  keeps its implementation private. Checks cover compiler imports, Lake
+  shake, source ownership, finder isolation, model and example imports,
+  and mutant anchors for nested expressions, clocks and JSON.
+  ExpressionEntry alone uses backward.proofsInPublic. Lean otherwise
+  extracts the bounds proofs for the two indexed fields into an extra
+  auxiliary theorem, changing the constructor and ten related fingerprints.

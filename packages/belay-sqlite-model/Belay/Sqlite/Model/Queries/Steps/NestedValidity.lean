@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.NestedRun
+import Belay.Sqlite.Model.Query.Eval.NestedRun
 import Belay.Sqlite.Model.Queries.Steps.CompoundRelation
 
 set_option doc.verso true

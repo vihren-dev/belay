@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.ExpressionTableRun
+import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
 import Belay.Sqlite.Model.Queries.Steps.NestedDemand
 import Belay.Sqlite.Model.Queries.Evaluation.SettledRunLaws
 

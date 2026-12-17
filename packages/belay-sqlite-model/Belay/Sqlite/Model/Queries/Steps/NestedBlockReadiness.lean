@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Steps.ReadinessPermutation
 import Belay.Sqlite.Model.Queries.Steps.JoinBags
-import Belay.Sqlite.Model.Schema.Dispatch.NestedReadiness
+import Belay.Sqlite.Model.Query.Calm.NestedReadiness
 import Belay.Sqlite.Model.Queries.Steps.NestedRootLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedDemand
 import Belay.Sqlite.Model.Queries.Evaluation.QueryPlainLaws

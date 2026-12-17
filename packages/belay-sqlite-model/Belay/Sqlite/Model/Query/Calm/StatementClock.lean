@@ -1,6 +1,11 @@
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Forms.Exec
-import Belay.Sqlite.Model.Queries.Evaluation.JsonReady
+module
+
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

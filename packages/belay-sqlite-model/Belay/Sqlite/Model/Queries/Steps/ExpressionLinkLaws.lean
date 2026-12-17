@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.ExpressionLink
+import Belay.Sqlite.Model.Query.Eval.ExpressionLink
 
 set_option doc.verso true
 

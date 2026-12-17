@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.SumCertain
+import Belay.Sqlite.Model.Query.Calm.SumCertain
 
 set_option doc.verso true
 

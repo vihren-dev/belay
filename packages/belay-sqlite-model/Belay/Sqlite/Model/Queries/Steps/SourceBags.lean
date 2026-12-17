@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Queries.Steps.JoinBags
 import Belay.Sqlite.Model.Query.Eval.DatabaseSources
-import Belay.Sqlite.Model.Queries.Steps.SourceKind
+import Belay.Sqlite.Model.Query.Steps.SourceKind
 
 set_option doc.verso true
 
