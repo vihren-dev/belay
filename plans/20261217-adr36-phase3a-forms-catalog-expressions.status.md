@@ -10,3 +10,4 @@ Created 2026-12-17. Prepared. Implementation has not started.
   Queries/Evaluation. ExprEval defines evaluate, eval, mayFailOn and mustFailOn.
   Check the import graph, compiled dependencies and declaration fingerprints
   against the final PR 2 revision. The test suite is in the task file.
+- 2026-12-17. Made the task state explicit after review of 8df0564d.
