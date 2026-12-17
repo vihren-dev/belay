@@ -22,4 +22,10 @@ remaining operand in order. Proof sketch: unfold the projection of the operand i
 theorem Compound.terms_eq (compound : Compound) :
     compound.terms = compound.first :: compound.rest.map (·.2) := by rfl
 
+/-- Only a {lit}`json_each` source passes the test. Proof sketch: inspect each source constructor. -/
+theorem Source.isEach_eq (source : Source) :
+    source.isEach = match source with
+      | .each .. => true
+      | _ => false := by cases source <;> rfl
+
 end Belay.Sqlite.Model.Resolved

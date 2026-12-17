@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.NestedCompoundReadinessLaws
 import Belay.Sqlite.Model.Bags.SampleLaws
 import Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
 import Belay.Sqlite.Model.Query.Steps.NestedValidityLaws

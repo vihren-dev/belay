@@ -5,7 +5,7 @@ import Belay.Sqlite.Model.Query.Steps.BlockCertificateLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionRootComplete
+import Belay.Sqlite.Model.Query.Steps.ExpressionRootCompleteLaws
 import Belay.Sqlite.Model.Queries.Steps.MeaningOrderLaws
 
 set_option doc.verso true

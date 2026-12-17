@@ -141,3 +141,13 @@ Created 2026-12-17. IN PROGRESS.
   for a query. Bags describes the ranking of unordered projected
   rows. Checks cover compiler imports, finder isolation, package roots,
   ownership, query examples, Lake shake and affected mutant anchors.
+- 2026-12-17. Query.Steps relates readiness to the endings of
+  nested blocks and compound queries. It also proves that expressions
+  with no subquery readers admit the required certificates. Expressions
+  describes quiet and certain lookups and when replacing the lookup
+  preserves a node's reads. Forms identifies json_each sources.
+  Addressed review 20261218T024016Z-2086382e by linking QuietAt to
+  PlainExprLaws in ADR 0035. Resolution shows why binding a limit
+  and offset leaves the query’s
+  expressions unchanged. Checks cover compiler imports, finder isolation,
+  ownership, examples, package roots, Lake shake and mutant anchors.

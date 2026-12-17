@@ -6,6 +6,8 @@ import all Belay.Sqlite.Model.Expressions.ExprFault
 import Belay.Sqlite.Model.Expressions.ScalarLaws
 import Belay.Sqlite.Model.Forms.ExprAnyLaws
 
+import all Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
+
 public section
 
 set_option doc.verso true
@@ -71,5 +73,33 @@ theorem Expr.fault_of_plain (context : EvalContext) (quiet : context.Quiet)
     (certain : context.Certain) (row : List Value) (expression : Expr)
     (plain : expression.any Expr.isFallibleCall = false) : (expression.evaluate context row).2 = .none :=
   Expr.fault_of_plain_at context row (quiet.at row) (certain.at row) expression plain
+
+/-- On each row an expression with neither a fallible call nor a subquery has no fault.
+Replace the unused subquery reader by a quiet reader and apply the plain-expression law. -/
+theorem Expr.fault_without_subqueries (ctx : EvalContext) (row : List Value) (e : Expr)
+    (plain : e.any Expr.isFallibleCall = false) (clean : e.any Expr.namesSubquery = false) :
+    (e.evaluate ctx row).2 = .none := by
+  let other := { ctx with subqueries := (EvalContext.plain ctx.clock).subqueries }
+  have eq := Expr.evaluate_congr ctx other row row Expr.namesSubquery
+    (fun node ok => by cases node <;> simp_all [Expr.namesSubquery_step, Expr.ReadsAgree, other])
+    e clean
+  rw [eq.1]
+  exact e.fault_of_plain_at other row (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) plain
+
+/-- At every row, quietness means that each lookup is faultless.
+Proof sketch: unfold the predicate. -/
+theorem EvalContext.quietAt_iff (ctx : EvalContext) (row : List Value) :
+    ctx.QuietAt row ↔ ∀ i, (ctx.subqueries i row).fault = .none := by rfl
+
+/-- At every row, certainty requires both flags for each lookup.
+Proof sketch: unfold the predicate. -/
+theorem EvalContext.certainAt_iff (ctx : EvalContext) (row : List Value) :
+    ctx.CertainAt row ↔ ∀ i, (ctx.subqueries i row).firstCertain = true ∧
+      (ctx.subqueries i row).rowsCertain = true := by rfl
+
+/-- A context is quiet exactly when every subquery lookup on every row is faultless.
+Proof sketch: unfold quietness. -/
+theorem EvalContext.quiet_iff (ctx : EvalContext) :
+    ctx.Quiet ↔ ∀ i row, (ctx.subqueries i row).fault = .none := by rfl
 
 end Belay.Sqlite.Model.Resolved

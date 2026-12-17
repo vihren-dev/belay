@@ -1,15 +1,49 @@
-import Belay.Sqlite.Model.Query.Steps.ExpressionBodySoundLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionTableDepthLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionLinkLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionGuardLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionStructureTotal
-import Belay.Sqlite.Model.Queries.Steps.ExpressionLeafReadiness
-import Belay.Sqlite.Model.Query.Steps.ExpressionReadSoundLaws
-import Belay.Sqlite.Model.Queries.Steps.NestedReadinessLaws
+module
+
+import Belay.Sqlite.Model.Expressions.ExprFaultLaws
+import all Belay.Sqlite.Model.Query.Calm.ExpressionReadiness
+import all Belay.Sqlite.Model.Query.Calm.NestedReadiness
+import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+import all Belay.Sqlite.Model.Query.Steps.ExpressionBodySoundLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionGuardLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionLeafReadinessLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionLinkLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionReadSoundLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionStructureTotalLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableDepthLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedBlockReadinessLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedCertificate
+import all Belay.Sqlite.Model.Query.Steps.NestedReadinessLaws
+public import Belay.Sqlite.Model.Query.Calm.ExpressionReadiness
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
+public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
+
+public section
 
 set_option doc.verso true
+
+/-! Success of expression reads under the readiness assumptions. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -42,7 +76,7 @@ private theorem fixed_guarantees (ctx : EvalContext) (db : Database) (initial : 
     Option.isNone_iff_eq_none, Bool.not_eq_true'] at fixed
   obtain ⟨⟨⟨⟨⟨_, independent⟩, simple⟩, plain⟩, deciding⟩, ending⟩ := fixed
   have g := b.tree.ending_guarantees ctx db initial (some []) 0 (e := .done)
-    (by simpa only [List.head?_eq_getElem?] using ending) (by decide) c
+    (by simpa only [List.head?_eq_getElem?] using ending) (by intro h; cases h) c
   cases b with
   | mk i reader query children lowest height =>
     change children = .nil at leaf
@@ -89,11 +123,14 @@ private theorem body_guarantees {q : Query} (p : ExpressionRoot q) (base : EvalC
   · let ctx := (p.levels base db initial t b.height).headD base
     have params : ctx.parameters = base.parameters := by
       cases h : b.height <;> simp [ctx, h, ExpressionRoot.levels, subqueryContext]
-    have certain : ctx.Certain := p.withTable_certain base db initial t b.height
+    have certain : ctx.Certain := by
+      rw [EvalContext.certain_iff]
+      exact (EvalContext.certain_iff (p.withTable base db initial t b.height)).mp
+        (p.withTable_certain base db initial t b.height)
     have safe (i : Nat) (ok : p.lowerIndex b.height i = true) (row : List Value) :
         (ctx.subqueries i row).fault = .none := by
       cases height : b.height with
-      | zero => simp [ctx, height, ExpressionRoot.levels, subqueryContext, EvalContext.plain]
+      | zero => simp [ctx, height, ExpressionRoot.levels, subqueryContext, EvalContext.plain_subqueries]
       | succ n =>
         change ((p.levels base db initial t b.height).headD base |>.subqueries i row).fault = .none
         rw [height]

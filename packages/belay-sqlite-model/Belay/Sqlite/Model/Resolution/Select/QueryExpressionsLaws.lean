@@ -35,4 +35,10 @@ theorem Query.keptExpressions_eq (query : Query) :
       query.aggregates.flatMap (Output.aggregate · |>.operands) ++ query.groupBy.map Prod.fst ++
       query.orderBy.flatMap (·.key.expressions) ++ query.having.toList := by rfl
 
+/-- Binding the limit and offset of any query preserves its expression list.
+Proof sketch: both projections ignore the window fields. -/
+theorem Query.expressions_window (q : Query) (limit : Option Nat) (offset : Nat) :
+    ({ q with limit, offset, limitParameter := none, offsetParameter := none } : Query).expressions =
+      q.expressions := by rfl
+
 end Belay.Sqlite.Model.Resolved

@@ -1,9 +1,34 @@
-import Belay.Sqlite.Model.Query.Steps.CompoundFillAgreementLaws
-import Belay.Sqlite.Model.Query.Steps.CompoundPrefixesLaws
-import Belay.Sqlite.Model.Query.Steps.CompoundEndingAgreementLaws
-import Belay.Sqlite.Model.Queries.Steps.DirectReadiness
+module
+
+import all Belay.Sqlite.Model.Query.Calm.DirectReadiness
+import all Belay.Sqlite.Model.Query.Calm.OperandReadiness
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.CompoundRun
+import all Belay.Sqlite.Model.Query.Eval.FixedOperands
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Steps.CompoundEndingAgreementLaws
+import all Belay.Sqlite.Model.Query.Steps.CompoundFillAgreementLaws
+import all Belay.Sqlite.Model.Query.Steps.CompoundPrefixesLaws
+import all Belay.Sqlite.Model.Query.Steps.DirectReadinessLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedBlockReadinessLaws
+import all Belay.Sqlite.Model.Query.Steps.PairEndingLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.FixedOperands
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Steps.NestedBlockReadinessLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Fixed and operand-based endings constrain every checked compound run. -/
 
 namespace Belay.Sqlite.Model.Resolved
 open Bags

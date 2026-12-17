@@ -1,3 +1,6 @@
+import Belay.Sqlite.Model.Query.Steps.NestedCompoundReadinessLaws
+import Belay.Sqlite.Model.Query.Steps.NestedReadinessLaws
+import Belay.Sqlite.Model.Query.Steps.PairEndingLaws
 import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
 import Belay.Sqlite.Model.Query.Steps.NestedListingLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SourceAgreement

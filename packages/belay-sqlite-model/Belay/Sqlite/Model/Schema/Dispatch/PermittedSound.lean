@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionTotalReadsLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
@@ -7,11 +8,11 @@ import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionRootSoundLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionRootReadiness
+import Belay.Sqlite.Model.Query.Steps.ExpressionRootReadinessLaws
 import Belay.Sqlite.Model.Queries.Steps.NestedLeaf
 import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun
 import Belay.Sqlite.Model.Query.Calm.ReadinessLaws
-import Belay.Sqlite.Model.Queries.Steps.NestedReadinessLaws
+import Belay.Sqlite.Model.Query.Steps.NestedReadinessLaws
 import Belay.Sqlite.Model.Query.Steps.BlockListingLaws
 import Belay.Sqlite.Model.Schema.Dispatch.NestedAgreement
 set_option doc.verso true

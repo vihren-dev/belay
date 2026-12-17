@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.ExpressionTotalReadsLaws
 import Belay.Sqlite.Model.Query.Steps.ConcatListingLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionReadSoundLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionTableDepthLaws
