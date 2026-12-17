@@ -7,4 +7,11 @@ Created 2026-12-17. Active. [Task](20261217-adr36-generated-names.task.md).
 
 - 2026-12-17. Isolated the pending relocation in change vtmpoups.
   Started the parent Nix fingerprint build with the original exporter.
-  Tests cover compiled fixtures and the Nix declaration preservation check.
+  Planned checks include compiled fixtures and the Nix declaration preservation check.
+- 2026-12-17. Addressed the four findings on 135b28ef. The exporter now
+  replaces hygienic universe parameters by position and checks registered
+  macro handlers against the compiler's auxiliary name format. It preserves
+  the parser key, namespace and ordinal and rejects ambiguous handlers.
+  The compiled checks in tests/test_generated_fingerprints.py exercise moves,
+  changed definitions and a collision. The original, revised and relocated
+  Nix inventories are building.

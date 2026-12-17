@@ -1,6 +1,10 @@
 # Stable fingerprints for relocated declarations
 
-Created 2026-12-17. Active. Owner decision B in [ADR 0036 D6.2](../docs/adr/adr-0036-concept-modules-and-encapsulation.md).
+Created 2026-12-17. Active. Owner decision 16 in [ADR 0036 D6.2](../docs/adr/adr-0036-concept-modules-and-encapsulation.md).
+
+The Nix preservation check fails on change vtmpoups. It reports changed hashes
+for Affinity.noConfusion and 19 related rules, plus removed and added macro
+handlers for bytes! and name! after moving their source modules.
 
 The same compiled inventory must compare equal after a module move that changes
 only compiler-generated universe names or the module component of generated
