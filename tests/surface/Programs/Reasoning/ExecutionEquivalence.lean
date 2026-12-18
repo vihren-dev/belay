@@ -1,6 +1,6 @@
 import ExecutionBranches
-import Belay.Sqlite.Programs.Reasoning.ExecutionEquivalenceBind
-import Belay.Sqlite.Programs.Reasoning.ExecutionObservations
+import Belay.Sqlite.Claims.Equivalence
+import Belay.Sqlite.Claims.ExecutionObservations
 
 set_option doc.verso true
 set_option maxRecDepth 4096

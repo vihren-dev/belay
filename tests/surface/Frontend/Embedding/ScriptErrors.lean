@@ -1,6 +1,6 @@
 import Belay
 
-/-! A fixture of `tests/surface_guide_test.py`: `sql r"..."` (`Belay/Sqlite/SqlTerm.lean`) shows
+/-! A fixture of `tests/surface_guide_test.py`: `sql r"..."` (`Belay/Sqlite/Program/ScriptTerms.lean`) shows
 an error at its position in the SQL text, with columns from 0: a grammar error at `FORM` (line
 11, column 42); in a raw string with `#`, a grammar error at `t`, after the alias `FORM` (line
 12, column 49); in a raw string with three `#`, at `FORM` (line 13, column 49); and a statement

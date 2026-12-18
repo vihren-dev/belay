@@ -1,6 +1,5 @@
 import AssertionContexts
-import Belay.Sqlite.Programs.Claims.AssertionTerms
-import Belay.Sqlite.Tooling.Conformance.AssertionTerms
+import Belay.Sqlite.Claims.Assertions
 
 set_option doc.verso true
 

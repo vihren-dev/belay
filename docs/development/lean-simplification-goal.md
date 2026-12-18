@@ -172,6 +172,27 @@ ADR 0036 slice 2 moves 249 files with 8,542 Lean code lines (scc 3.7.0) to
 `packages/verifier-conformance/`. The transfer leaves the maintained total
 across `packages/` and `tests/` unchanged and earns zero line-reduction credit. The new conformance root adds 19 import lines.
 
+### ADR 0036 Phase 4, 2026-12-19
+
+A standalone Nix comparison with the pinned scc 3.7.0 measured
+[Phase 4](../../plans/20261218-adr36-phase4-surface.status.md)
+against Phase 3b Codec using the same fixed scope and exclusions.
+
+| Scope | Before | After | Code lines removed |
+| --- | ---: | ---: | ---: |
+| Packages | 90,993 | 89,906 | 1,087 |
+| Tests | 32,767 | 32,765 | 2 |
+| Other maintained Lean | 946 | 975 | −29 |
+| All maintained Lean | 124,706 | 123,646 | 1,060 |
+
+The six concepts replace 344 nested surface files with 129. The largest
+has 277 code lines. Shared module context and fewer imports save 1,132
+lines there and 31 in the SQLite entry point. Listing one module per
+line in the Lake file adds 76. Two fixtures each import a consolidated
+module once in place of its two predecessors. The extended declaration
+exporter adds 29 lines. The net saving is 1,060 lines. The capability assessment carries forward 20 unknown
+groups and 10 prior losses, with no new points claimed.
+
 ### ADR 0036 Phase 3b, 2026-12-19
 
 The comparison starts at the Phase 3a Codec tip `d93adc33` and ends

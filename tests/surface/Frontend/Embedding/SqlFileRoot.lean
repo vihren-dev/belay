@@ -1,5 +1,5 @@
 import Lean.Elab.Command
-import Belay.Sqlite.Frontend.Embedding.SqlFileLoad
+import Belay.Sqlite.Syntax.FileSource
 
 open Belay.Sqlite Lean Elab Command System
 

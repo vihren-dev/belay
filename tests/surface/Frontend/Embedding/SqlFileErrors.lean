@@ -3,7 +3,8 @@ import Belay
 open Belay.Sqlite
 
 /-! A fixture of `tests/surface_sql_file_forms_test.py`: each refused `sql_file` and `sql_module`
-(`Belay/Sqlite/SqlFileSyntax.lean`, `Belay/Sqlite/SqlModule.lean`, `Belay/Sqlite/SqlFileLayout.lean`)
+(`Belay/Sqlite/Syntax/LiteralForms.lean`, `Belay/Sqlite/Program/FileScripts.lean`,
+`Belay/Sqlite/Syntax/FileLayout.lean`)
 gives exactly one error that names the SQL file, line and column. `#guard_msgs` fails the file when
 a message differs or an extra message appears, for instance a second error from a database that
 already has one. -/

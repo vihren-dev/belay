@@ -1,4 +1,4 @@
-"""The public `sql` documentation block (`Belay/Sqlite/{Frontend/Embedding,Programs/Claims,Tooling/SqlCommands}/SqlDocBlock.lean`) checks SQL examples while a
+"""The public `sql` documentation block (`Belay/Sqlite/{Check/DocFailure.lean,Check/DocBlock.lean}`) checks SQL examples while a
 file that imports `Belay` elaborates (ADR 0017, checked SQL documentation).
 
 Each fixture under `tests/surface` holds cases. A case starts with a line `--! case NAME`, and the

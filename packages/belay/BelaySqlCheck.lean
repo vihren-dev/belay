@@ -1,7 +1,7 @@
 import Lake
 import Lake.Load
-import Belay.Sqlite.Frontend.Embedding.SqlCheckReport
-import Belay.Sqlite.Tooling.ProofCost.ProofCostRun
+import Belay.Sqlite.Check.Diagnostics
+import Belay.Sqlite.ProofCost.Reader
 
 set_option doc.verso true
 

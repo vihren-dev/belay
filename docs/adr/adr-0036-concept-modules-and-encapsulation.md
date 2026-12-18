@@ -1,7 +1,7 @@
 # ADR 0036: Concept modules and Lean module boundaries
 
-Date: 2026-12-07; amended 2026-12-08, 2026-12-09 after three external reviews, 2026-12-10 (owner decision 15), and 2026-12-17 (owner decision 16).
-Status: ACCEPTED by the owner on 2026-12-07 (amendments accepted on 2026-12-08, 2026-12-09, 2026-12-10, and 2026-12-17).
+Date: 2026-12-07; amended 2026-12-08, 2026-12-09 after three external reviews, 2026-12-10 (owner decision 15), 2026-12-17 (owner decision 16), and 2026-12-19 (Phase 4 import checks and decision 16).
+Status: ACCEPTED by the owner on 2026-12-07 (amendments accepted on 2026-12-08, 2026-12-09, 2026-12-10, 2026-12-17, and 2026-12-19).
 Audience: designers and reviewers.
 Evidence (local analysis, not evidence in the sense of ADR 0011):
 - The reproducible structural and compiled-declaration audit on single immutable revision
@@ -597,7 +597,11 @@ helpers), and `ConformanceRunner.lean`.
      `public import`), alongside the `Classify` executable closure (`tests/model_run_imports_test.py`),
      `Finder` isolation (`tests/model_finder_imports_test.py`), and plain-file package-root imports
      (`packages/belay`, `tests/model/`). `lake shake` (present in the pinned Lean 4.34.1 toolchain)
-     runs at the end of each concept PR and Phase 4 to prune unused imports.
+     runs at the end of each model concept PR to prune unused imports.
+   - **Phase 4 import checks (owner amendment, 2026-12-19).** Lean 4.34.1 restricts
+     `lake shake` to files using `module`. Keep the surface files plain. Inspect their
+     compiled dependencies for redundant imports, validate removals with focused Lake
+     rebuilds and check the resulting import graph. Keep the required package boundaries.
 
 ### D6. No shims, Nix type+value fingerprint preservation, and unreached-law audit
 
@@ -636,6 +640,14 @@ helpers), and `ConformanceRunner.lean`.
      in the hygienic names of the extension and its initializer, including the matching
      extension name argument of the registration call. Keep the attribute, registration
      kind, namespace, scope numbers, description and all other arguments in the comparison.
+     **Phase 4 extension (owner amendment, 2026-12-19).** Treat the module component
+     of generated tactic elaborator, label extension and initializer names the same way.
+     Recognize handlers and initializers from Lean's registration tables. Preserve parser
+     keys, ordinals, scopes, registration arguments and bodies. In a trace or attribute
+     registration, normalize the initializer's own name only in its reference slot.
+     For pre-resolved syntax quotations, remove only the owner module of an authored
+     private declaration in the selected package. Keep its private identity, qualified
+     user name and declaration fingerprint. Other name literals remain unchanged.
      Reject ambiguous identities. Use the same exporter on both revisions when changing
      normalization. Keep historical manifests with their original revisions.
    - **Fixed-size SHA-256 digest in Nix (`declarationFingerprints` + `declarationPreservation`),
@@ -774,7 +786,7 @@ Stage 2b deletion PR) D6.2's fingerprint digest check:
    Consolidate the `347` surface module and tool files (keeping `packages/belay/lakefile.lean` at
    the package root) into `Syntax`, `Program`, `Claims`, `Tactics`, `Check`, and `ProofCost`
    (`≤ 350` code lines, merged namespaces, unchanged declaration names, plain files importing
-   `Belay.Sqlite.Model` and `Belay.Sqlite.Model.Codec`), run `lake shake`, verify D6.2 fingerprints,
+   `Belay.Sqlite.Model` and `Belay.Sqlite.Model.Codec`), check imports as specified in D5.3, verify D6.2 fingerprints,
    align `tests/surface/` imports, and flip `tests/test_concept_dag.py` to require **0** directory
    cycles across `packages/belay`.
 
@@ -1011,3 +1023,5 @@ whereas namespace consolidation in Run 2 deleted `139` code lines (`−5.5%`, to
     in the comparison. The first affected move is Certificates and Values. Extend this rule
     to the generated extension and initializer names of simp and simproc registrations in
     Resolution. The comparison still checks each registration and its computation.
+    On 2026-12-19 the owner extended D6.2 to cover registered tactic elaborators,
+    label extensions, generated initializers and private targets in syntax quotations.

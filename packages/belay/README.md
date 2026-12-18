@@ -148,7 +148,7 @@ row joined by ` | `, and the rows joined by newlines. A block that does not retu
 an error at the block. A named header argument binds the parameter of the same name, for example
 `(v := 5)` for `:v`. `(values := lists)` binds every parameter by number, `(env := environment)`
 gives the clock, `(expected := outputs)` states the exact `List Output`, and `+error` expects the
-first SQL failure. `Belay.Sqlite.Tooling.SqlCommands.SqlDocGuide` explains each option with checked examples.
+first SQL failure. `Belay.Sqlite.Check.DocGuide` explains each option with checked examples.
 A statement with the output `Output.permitted` has results that the model does not list, so its
 expected text fails even when it equals the result of the model; `(expected := outputs)` can
 state the complete output, with the `Output.permitted`.
@@ -167,7 +167,7 @@ The collector is a separate module. `import Belay` does not install it. Import i
 option `belay.proofCosts`, which is false by default:
 
 ```lean
-import Belay.Sqlite.Tooling.ProofCost.ProofCost
+import Belay.Sqlite.ProofCost
 
 set_option belay.proofCosts true
 

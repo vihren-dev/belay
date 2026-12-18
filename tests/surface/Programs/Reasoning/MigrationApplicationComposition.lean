@@ -1,5 +1,5 @@
 import MigrationComposition
-import Belay.Sqlite.Programs.Reasoning.MigrationApplicationLaws
+import Belay.Sqlite.Claims.MigrationApplication
 
 set_option doc.verso true
 set_option maxRecDepth 8192

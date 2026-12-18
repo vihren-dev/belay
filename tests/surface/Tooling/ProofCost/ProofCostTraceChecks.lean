@@ -1,4 +1,4 @@
-import Belay.Sqlite.Tooling.ProofCost.ProofCostTrace
+import Belay.Sqlite.ProofCost.Tracking
 
 /-! Checks of the trace reader of the proof-cost collector: exact counts, the Float limit, and the
 status of a body node. -/
