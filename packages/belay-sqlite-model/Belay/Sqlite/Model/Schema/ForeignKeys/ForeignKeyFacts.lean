@@ -1,4 +1,5 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyMapping
+import Belay.Sqlite.Model.Query.Exec
+import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
 import Belay.Sqlite.Model.Schema.Rows.DatabaseFactChecks
 
 set_option doc.verso true

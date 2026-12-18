@@ -149,3 +149,10 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   and strict type requirements for all tables. Checks cover compiler
   imports, Lake shake, declaration fingerprints, downstream references,
   ownership, finder isolation, examples and affected mutation anchors.
+- 2026-12-18. Catalog.ForeignKeyMapping supplies a parent selection
+  for each child and foreign key. Its equations give the child, key
+  and selected parent. Query.Calm.ForeignKeySatisfiedLaws proves that
+  substituting the selected mapping preserves the row check. Checks
+  cover compiler imports, Lake shake, declaration fingerprints,
+  downstream references, ownership, finder isolation, examples and
+  affected mutation anchors.
