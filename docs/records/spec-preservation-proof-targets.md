@@ -56,7 +56,7 @@ Retain the independent leaf evidence used by those applications:
 
 - [RowLocalAtoms][atoms]: `Table.notNullAtom`, `Table.typesFitAtom`,
   `Table.checksHoldAtom`, and the three table frame lemmas.
-- [AdmittedAtomFrames][atom-frames]: `Table.rowidsDistinctAtom`,
+- [AdmittedAtomLaws][atom-frames]: `Table.rowidsDistinctAtom`,
   `Table.rowidsInRangeAtom`, `Table.rowsWideAtom`, `Table.rowsStoredAtom`,
   `Table.rowsAliasedAtom` and their frame lemmas.
 - [RowEngineFacts][engine-facts]: `TableFacts`, `WriteLaws`, `TableFacts.laws`.
@@ -170,7 +170,7 @@ net source/build savings.
 [each-table]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/EveryTableLaws.lean
 [effect]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/EffectSatisfies.lean
 [table-writes]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/TableAtomWrites.lean
-[atom-frames]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/AdmittedAtomFrames.lean
+[atom-frames]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/AdmittedAtomLaws.lean
 [atoms]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/RowLocalAtoms.lean
 [engine-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/RowEngineFacts.lean
 [plain]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/AdmittedPlainWrites.lean
