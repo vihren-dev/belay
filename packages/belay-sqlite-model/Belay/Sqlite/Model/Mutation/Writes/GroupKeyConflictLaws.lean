@@ -1,11 +1,11 @@
 module
 
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
-public import Belay.Sqlite.Model.Query.Eval.QueryEval
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
-import Belay.Sqlite.Model.Query.Eval.PlainScanLaws
-import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
-import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
+public import Belay.Sqlite.Model.Query.Exec
+import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
+import Belay.Sqlite.Model.Query.Eval.ScanLaws
+import Belay.Sqlite.Model.Query.Eval.GroupPartitionLaws
+import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueLookupLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws

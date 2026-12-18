@@ -1,9 +1,9 @@
 module
 
-import Belay.Sqlite.Model.Query.Calm.ViolationCountLaws
+import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
-public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 
 public section
 

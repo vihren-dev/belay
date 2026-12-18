@@ -3,8 +3,8 @@ module
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
 import Belay.Sqlite.Model.Mutation.Writes.IntegrityCheckKeyLaws
-import Belay.Sqlite.Model.Query.Calm.EntryConflictLaws
-import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
+import Belay.Sqlite.Model.Query.Calm.IntegrityCheckLaws
+import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import Belay.Sqlite.Model.Catalog.KeyReadLaws
 
 public section

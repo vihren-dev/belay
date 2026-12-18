@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 public import Belay.Sqlite.Model.Mutation.Writes.CopyCompatibilityLaws
 public import Belay.Sqlite.Model.Mutation.Writes.CopyProductionLaws
-public import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
+public import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import Belay.Sqlite.Model.Expressions.StructureLaws
@@ -11,9 +11,9 @@ import Belay.Sqlite.Model.Mutation.Writes.CopyRowLaws
 import Belay.Sqlite.Model.Mutation.Writes.InsertReadyLaws
 import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
-import Belay.Sqlite.Model.Query.Eval.CopyScanOrdersLaws
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
-import Belay.Sqlite.Model.Query.Eval.SubqueryContextLaws
+import Belay.Sqlite.Model.Query.Eval.ScanLaws
+import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
+import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectRun
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectSuccessLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep

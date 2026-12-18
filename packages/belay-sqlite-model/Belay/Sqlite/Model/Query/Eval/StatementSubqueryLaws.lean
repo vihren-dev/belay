@@ -1,30 +1,28 @@
 module
 
-import Belay.Sqlite.Model.Expressions.ContextLaws
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import all Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
-import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
-import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
-import all Belay.Sqlite.Model.Query.Eval.QueryResults
-import all Belay.Sqlite.Model.Query.Eval.QueryRun
-import all Belay.Sqlite.Model.Query.Eval.QueryWindow
-import all Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import all Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
-import all Belay.Sqlite.Model.Query.Eval.SettledRun
-import all Belay.Sqlite.Model.Query.Eval.SettledRunLaws
-import all Belay.Sqlite.Model.Query.Eval.StatementContextLaws
-import all Belay.Sqlite.Model.Query.Eval.Subqueries
-import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
-import all Belay.Sqlite.Model.Query.Steps.ExpressionTotalReadsLaws
 public import Belay.Sqlite.Model.Expressions.ContextLaws
-public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
-public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
-public import Belay.Sqlite.Model.Query.Eval.QueryResults
-public import Belay.Sqlite.Model.Query.Eval.QueryRun
-public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.PossibleSources
+public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
+public import Belay.Sqlite.Model.Query.Eval.QueryOperations
+public import Belay.Sqlite.Model.Query.Eval.QueryOutputs
 public import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
-public import Belay.Sqlite.Model.Query.Eval.Subqueries
-public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Select.CorrelatedQueryLaws
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
+import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
+import all Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
+import all Belay.Sqlite.Model.Query.Eval.PossibleSources
+import all Belay.Sqlite.Model.Query.Eval.QueryEvaluation
+import all Belay.Sqlite.Model.Query.Eval.QueryOperations
+import all Belay.Sqlite.Model.Query.Eval.QueryOutputs
+import all Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.StatementContextLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionStructureLaws
 
 public section
 
@@ -163,6 +161,27 @@ theorem Query.subqueryRun_of_faultless (context : EvalContext) (database : Datab
     (Query.bindWindow_literal context.parameters query limitParameter offsetParameter) noOverflow
     (Query.mustFail_of_faultless context query source.rows faultless)
     (Query.mayFail_of_faultless context query source.rows plain faultless) distinct
+
+/-! Filtering rows and projecting a single table with outer bindings. -/
+
+/-- Whether an optional {lit}`WHERE` expression keeps a row in a context: there is no expression, or the expression is
+true for the row. It is the test of {name}`filtered`. -/
+def conditionKeeps (condition : Option Expr) (context : EvalContext) (row : List Value) : Bool :=
+  condition.all fun expression => truthy (expression.eval context row)
+
+/-- An absent condition keeps every row. A present one keeps precisely the rows
+where its result is true in SQL.
+Proof sketch: Expand the condition test and its default for a missing condition. -/
+theorem conditionKeeps_eq (condition : Option Expr) (context : EvalContext) (row : List Value) :
+    conditionKeeps condition context row =
+      condition.all fun expression => truthy (expression.eval context row) := by rfl
+
+/-- The expressions of the query {name}`Query.oneTable` are its condition and its result expressions. Proof sketch:
+unfold the expressions of the query; the one source has no condition and no argument. -/
+theorem Query.oneTable_expressions (table outer : Nat) (condition : Option Expr) (projections : List Expr)
+    (names : List String) :
+    (Query.oneTable table outer condition projections names).expressions = condition.toList ++ projections := by
+  simp [Query.oneTable_eq, Query.expressions_outer, Query.simple_scalar_expressions, QuerySource.first_expressions]
 
 end Resolved
 

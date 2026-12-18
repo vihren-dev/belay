@@ -1,15 +1,12 @@
 module
 
-import Belay.Sqlite.Model.Query.Calm.DirectReadiness
-import Belay.Sqlite.Model.Query.Calm.OperandReadiness
-import Belay.Sqlite.Model.Query.Eval.CompoundChoices
-import Belay.Sqlite.Model.Query.Eval.CompoundRows
-import Belay.Sqlite.Model.Query.Eval.CompoundRun
-import Belay.Sqlite.Model.Query.Eval.NestedCompound
-import Belay.Sqlite.Model.Query.Eval.QueryWindow
 public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
 public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
 public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+import Belay.Sqlite.Model.Query.Calm.OperandReadiness
+import Belay.Sqlite.Model.Query.Eval.CompoundExecution
+import Belay.Sqlite.Model.Query.Eval.NestedExecution
+import Belay.Sqlite.Model.Query.Eval.QueryOperations
 
 public section
 

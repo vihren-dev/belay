@@ -5,8 +5,8 @@ public import Belay.Sqlite.Model.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DerivedColumnTableLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 public import Belay.Sqlite.Model.Query.Eval.SimpleQueryAppendLaws
-import Belay.Sqlite.Model.Query.Calm.SimpleTableCalmLaws
-import Belay.Sqlite.Model.Query.Eval.JoinedSourceLaws
+import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+import Belay.Sqlite.Model.Query.Eval.SourceLaws
 import all Belay.Sqlite.Model.Execution.Claims.CertifiedQueryOutputsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
 import all Belay.Sqlite.Model.Execution.State.Clock

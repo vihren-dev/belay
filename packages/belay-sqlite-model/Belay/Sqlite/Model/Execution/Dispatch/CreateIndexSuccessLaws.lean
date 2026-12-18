@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.CreateIndexConditions
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
-public import Belay.Sqlite.Model.Query.Steps.PermittedRun
+public import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Catalog.IndexSupportLaws
 import Belay.Sqlite.Model.Catalog.KeyReadLaws

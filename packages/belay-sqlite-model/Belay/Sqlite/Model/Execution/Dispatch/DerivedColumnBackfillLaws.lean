@@ -5,7 +5,7 @@ public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Mutation.Writes.BackfillScanLaws
 import Belay.Sqlite.Model.Mutation.Writes.DerivedColumnRowLaws
-import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
+import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.PlainUpdateEffectLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import all Belay.Sqlite.Model.Execution.State.Outcome

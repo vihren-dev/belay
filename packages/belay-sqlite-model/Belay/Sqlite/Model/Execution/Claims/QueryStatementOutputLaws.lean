@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
 public import Belay.Sqlite.Model.Execution.State.StatementClock
-public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+public import Belay.Sqlite.Model.Query.Exec
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputFactsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputOnLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputRowsLaws

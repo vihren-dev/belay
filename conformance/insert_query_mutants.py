@@ -4,7 +4,7 @@ transfer optimization and the output of a source failure (ADR 0019, D4, amended 
 from conformance.resolve_mutants import SQLITE
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
-    "source_scan_order_only": (SQLITE + "Query/Eval/SourceScanOrders.lean",
+    "source_scan_order_only": (SQLITE + "Query/Eval/QueryOperations.lean",
         "(scan :: (catalog.accessKeys position table.shape).map fun",
         "(scan :: ([] : List (List IndexKey × Option Resolved.Expr)).map fun"),
     "alternatives_dropped": (SQLITE + "Execution/Dispatch/InsertSelectRun.lean",

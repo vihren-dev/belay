@@ -3,12 +3,12 @@ module
 import Belay.Sqlite.Model.Bags.BagLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
-import Belay.Sqlite.Model.Query.Eval.CountMatchingLaws
+import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
+import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
-public import Belay.Sqlite.Model.Query.Eval.CountOfLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 
 public section
 

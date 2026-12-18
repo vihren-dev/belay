@@ -7,9 +7,9 @@ target case of `conformance.authored_compound`.
 
 from conformance.resolve_mutants import SQLITE
 
-ROWS = SQLITE + "Query/Eval/CompoundRows.lean"
+ROWS = SQLITE + "Query/Eval/CompoundExecution.lean"
 """The duplicate rule and the rows of each operator of a compound."""
-RUN = SQLITE + "Query/Eval/CompoundRun.lean"
+RUN = SQLITE + "Query/Eval/CompoundExecution.lean"
 """The end of the run of a compound: the terms that SQLite runs and where it reads the window."""
 TERMS = SQLITE + "Resolution/Select/CompoundQueries.lean"
 """The collations of the columns of a compound from the collations of its terms."""

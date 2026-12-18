@@ -6,8 +6,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.State.StatementClock
 public import Belay.Sqlite.Model.Execution.State.StatementOutput
-public import Belay.Sqlite.Model.Query.Eval.PossibleOn
-public import Belay.Sqlite.Model.Query.Steps.PermittedRun
+public import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Query.Eval.TwoStateResultsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputOnLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputRowsLaws

@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatementConditions
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyAddColumnLaws
 import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatement

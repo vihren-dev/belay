@@ -7,7 +7,7 @@ runs against its target case of `conformance.authored_possible_results`.
 
 from conformance.resolve_mutants import SQLITE
 
-RESULTS = SQLITE + "Query/Eval/PossibleResults.lean"
+RESULTS = SQLITE + "Query/Eval/PossibleSources.lean"
 """The results that SQLite may give for a query, and the order of its tie groups."""
 
 WINDOW = SQLITE + "Bags/Window.lean"

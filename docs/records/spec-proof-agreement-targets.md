@@ -18,7 +18,7 @@ consumers are retained evidence, not additional replacement targets.
 ## One traversal for both database origins
 
 The fourteen baseline declarations below are in namespace
-`Belay.Sqlite.Model.Resolved`. [SourceAgreementLaws.lean][agreement] replaces their
+`Belay.Sqlite.Model.Resolved`. [SourceOccurrenceAgreementLaws.lean][agreement] replaces their
 duplicated reasoning with one join argument, one fold induction and one
 induction on arbitrary subquery depth. The old-owner links preserve the reviewed
 baseline inventory; the two old production modules have been removed.
@@ -111,7 +111,7 @@ not an extra deletion inventory.
 | [TwoStateQueryLaws.lean][twostate] | `observeTwoState_initial_irrelevant` uses the output independence law. |
 | `SelectOneSubqueryOutput.lean` (removed by ADR 0027) | `Connection.queryContext_selectOne` used subquery-context replacement. |
 | `SelectOneRowsOutput.lean` (removed by ADR 0027) | `Connection.queryContext_selectOne_rows` used both strengthened context laws. |
-| [TwoStateNotExistsExceptLaws.lean][except] | `Resolved.Query.simple_results_congr` uses rowwise congruence. |
+| [TwoStateLaws.lean][except] | `Resolved.Query.simple_results_congr` uses rowwise congruence. |
 | [KeysUniqueAddColumn.lean][keys] | `LiteralData.termValue_append`; `LiteralData.keyEqual_append` use `Resolved.Expr.eval_append`. |
 | [RowLocalAddColumnTheorems.lean][rowlocal] | `Table.ChecksHold.appendColumn` uses `Resolved.Expr.eval_append`. |
 | [SimpleQueryAppendLaws.lean][simpleappend] | `Resolved.Query.filterKeeps_append`, `.simple_results_agree`, `.simple_results_append`; retain the existing common proof and its specialization. |
@@ -123,7 +123,7 @@ not an extra deletion inventory.
 
 Retain `Resolved.Expr.Rowwise` and `Resolved.Expr.Rowwise.fault_none` in
 [RowwiseLaws.lean][rowwise] and `Resolved.Expr.Rowwise.calm` in
-[RowwiseCalmLaws.lean][rowwise-calm], including their distinct hypotheses.
+[StatementCalmLaws.lean][rowwise-calm], including their distinct hypotheses.
 The results `Resolved.Value.and_cases`,
 `Resolved.truthy_isNot_one_of_cases` and `Resolved.Expr.truthy_isNot_one_and`
 in [RowwiseLaws.lean][rowwise] are separate truth laws. Expression locality does not replace these facts.
@@ -169,7 +169,7 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 
 [adr]: ../adr/adr-0026-semantic-proof-boundaries.md
 [spec]: spec-proof-agreement.md
-[agreement]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Steps/SourceAgreementLaws.lean
+[agreement]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Steps/SourceOccurrenceAgreementLaws.lean
 [reads]: https://github.com/vihren-dev/belay/blob/3e2212ed6983f36144b7fc5bdce9b263f939e50f/packages/belay-sqlite-model/Belay/Sqlite/Model/TwoStateReads.lean
 [current]: https://github.com/vihren-dev/belay/blob/3e2212ed6983f36144b7fc5bdce9b263f939e50f/packages/belay-sqlite-model/Belay/Sqlite/Model/TwoStateCurrentLaws.lean
 [statement-execution]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/TwoStateStatementLaws.lean
@@ -177,14 +177,14 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [append]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
 [context]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
 [evalcontext]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
-[rowwise-calm]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/RowwiseCalmLaws.lean
+[rowwise-calm]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/StatementCalmLaws.lean
 [rowwise]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/RowwiseLaws.lean
 [queryform]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/Resolved.lean
 [statement-reads]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/SelectResolution.lean
 [query-results]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/TwoStateResultsLaws.lean
 [initial-irrelevance]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/InitialIrrelevanceLaws.lean
 [twostate]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/TwoStateQueryLaws.lean
-[except]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/TwoStateNotExistsExceptLaws.lean
+[except]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/TwoStateLaws.lean
 [keys]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/AddColumnKeyLaws.lean
 [rowlocal]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowLocalAddColumnTheoremsLaws.lean
 [simpleappend]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SimpleQueryAppendLaws.lean

@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Mutation.Writes.InsertCells
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 import all Belay.Sqlite.Model.Mutation.Writes.InsertCells
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
-import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
+import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
 import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import Belay.Sqlite.Model.Expressions.InProbeLaws
@@ -42,7 +42,8 @@ theorem rowsAt_two_parameters (value : Int) (counters : Counters) (database : Da
     Resolved.rowsAt (Resolved.statementContext value counters [a, b] database []) [first, second]
       [[.expression (.parameter 1), .expression (.parameter 2)]] =
       [[Value.store first.affinity (boundValue a), Value.store second.affinity (boundValue b)]] := by
-  simp [Resolved.rowsAt, Resolved.Cell.valueAt, List.zipIdx, Resolved.Expr.eval_parameter, parameterValue_eq, Resolved.statementContext_parameters]
+  simp [-Resolved.statementContext_nil, Resolved.rowsAt, Resolved.Cell.valueAt, List.zipIdx,
+    Resolved.Expr.eval_parameter, parameterValue_eq, Resolved.statementContext_parameters]
 
 /-- For every counters, database and three values: the resolved row of an INSERT of the three
 parameters {lit}`?1`, {lit}`?2` and {lit}`?3` into a table with three columns is the one row of
@@ -54,8 +55,8 @@ theorem rowsAt_three_parameters (value : Int) (counters : Counters) (database : 
       [[.expression (.parameter 1), .expression (.parameter 2), .expression (.parameter 3)]] =
       [[Value.store first.affinity (boundValue a), Value.store second.affinity (boundValue b),
         Value.store third.affinity (boundValue c)]] := by
-  simp [Resolved.rowsAt, Resolved.Cell.valueAt, List.zipIdx, Resolved.Expr.eval_parameter, parameterValue_eq,
-    Resolved.statementContext_parameters]
+  simp [-Resolved.statementContext_nil, Resolved.rowsAt, Resolved.Cell.valueAt, List.zipIdx,
+    Resolved.Expr.eval_parameter, parameterValue_eq, Resolved.statementContext_parameters]
 
 /-- For every table without a generated column whose rowid alias is absent or at one position, every
 supplied cells, every rowid and every other position: the cell of the new row at the other position

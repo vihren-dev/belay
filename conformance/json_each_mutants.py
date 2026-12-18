@@ -10,7 +10,7 @@ from conformance.resolve_mutants import SQLITE
 
 EACH = SQLITE + "Values/Json/Functions.lean"
 """The rows of `json_each`."""
-FUNCTIONS = SQLITE + "Query/Eval/DatabaseSources.lean"
+FUNCTIONS = SQLITE + "Query/Eval/QueryOperations.lean"
 """The `json_each` sources of a query."""
 SCOPE = SQLITE + "Resolution/Scope/Bindings.lean"
 """The names in scope."""

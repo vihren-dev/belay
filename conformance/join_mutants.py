@@ -7,7 +7,7 @@ builds and runs against its target case of `conformance.authored_joins`.
 
 from conformance.resolve_mutants import SQLITE
 
-QUERY_JOINS = SQLITE + "Query/Eval/QueryJoins.lean"
+QUERY_JOINS = SQLITE + "Query/Eval/QueryOperations.lean"
 """The rows of joins."""
 SCOPE = SQLITE + "Resolution/Scope/Bindings.lean"
 """The resolution of unqualified names over the sources."""

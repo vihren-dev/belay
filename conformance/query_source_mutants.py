@@ -29,7 +29,7 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
     "source_collation_lost": (SQLITE + "Resolution/Select/DerivedColumns.lean",
         "      { name := Identifier.ofString column.name, declaredType := column.declaredType, collation := column.collation },\n",
         "      { name := Identifier.ofString column.name, declaredType := column.declaredType, collation := .binary },\n"),
-    "source_uncertainty_ignored": (SQLITE + "Query/Eval/SubqueryContext.lean",
+    "source_uncertainty_ignored": (SQLITE + "Query/Eval/PossibleSources.lean",
         "        sourceCertain := bound.windowCertain context source.rows bound.limit true && kept,\n",
         "        sourceCertain := true,\n"),
 }

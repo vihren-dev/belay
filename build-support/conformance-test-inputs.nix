@@ -19,7 +19,7 @@ let
     (root + /tests/conformance_freeze_capture.py)
     (fs.fileFilter (file: file.hasExt "json") (root + /conformance/cases))
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Scope/Context.lean)
-    (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/ExecutionError.lean)
+    (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/QueryReadiness.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/Step.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Scalar/Values.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/RowChecks.lean)

@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Execution.State.StatementClock
-public import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
+public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import all Belay.Sqlite.Model.Execution.State.StatementClock
 
 import Belay.Sqlite.Model.Values.Core.ValueLaws

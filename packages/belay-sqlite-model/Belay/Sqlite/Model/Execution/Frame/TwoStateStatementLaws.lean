@@ -4,8 +4,8 @@ public import Belay.Sqlite.Model.Execution.Dispatch.PossibleOutput
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 public import Belay.Sqlite.Model.Execution.Dispatch.StepOutput
-public import Belay.Sqlite.Model.Query.Steps.PermittedRun
-import Belay.Sqlite.Model.Query.Steps.PermittedOutputLaws
+public import Belay.Sqlite.Model.Query.Exec
+import Belay.Sqlite.Model.Query.Steps.PermittedLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
 import all Belay.Sqlite.Model.Execution.Dispatch.PossibleOutput
@@ -27,7 +27,7 @@ public section
 
 set_option doc.verso true
 
-/-! Source agreement ({lit}`Query/Steps/SourceAgreementLaws.lean`) lifted from the
+/-! Source agreement ({lit}`Query/Steps/SourceOccurrenceAgreementLaws.lean`) lifted from the
 query to the statement and to its output (ADR 0017, S6): the run, the results that SQLite may
 give and the output of a resolved statement do not depend on the initial database when the statement
 has no source in it. A statement that is not a query ignores the initial database. -/
