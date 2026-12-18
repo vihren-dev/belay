@@ -12,7 +12,7 @@ EXECUTION = SQLITE + "Programs/Clock/SqlExecution.lean"
 """The clock assignment with which a script runs."""
 FUNCTIONS = SQLITE + "Values/DateTime/Functions.lean"
 """The date and time functions, which give the time keywords their text."""
-STATEMENT = SQLITE + "Query/Calm/StatementClock.lean"
+STATEMENT = SQLITE + "Mutation/Writes/InsertCells.lean"
 """The cells of INSERT rows at a clock value."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

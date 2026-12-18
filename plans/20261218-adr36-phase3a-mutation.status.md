@@ -580,3 +580,7 @@ Mutation/ForeignKeys/Phases.lean and Mutation/Triggers/TriggerRun.lean.
   check flagged an ordinary docstring for the foreign key check width,
   so Forms.PragmaWidthLaws now enables Verso. Checks included the affected
   Lake targets, tests/docs_test.py, model link targets and just dev-build.
+- Corrected the clock mutant for INSERT defaults after moving
+  Resolved.Cell.valueAt to Mutation/Writes/InsertCells. The target
+  edit and its authored case are unchanged. Checked the clock guard,
+  all source edit anchors, named test selection and just dev-build.
