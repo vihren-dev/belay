@@ -7,7 +7,7 @@ import Belay.Sqlite.Model.Resolution.Select.ResultColumnArmsLaws
 import Belay.Sqlite.Model.Resolution.Select.SourceListArmsLaws
 import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Values.Scalar.NumericLiteralLaws
+import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Resolution.Scope.ResolveAll
 import all Belay.Sqlite.Model.Resolution.Scope.Scope
 import all Belay.Sqlite.Model.Resolution.Scope.Traced

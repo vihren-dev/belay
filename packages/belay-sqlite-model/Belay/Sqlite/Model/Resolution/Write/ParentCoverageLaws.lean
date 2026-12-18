@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Values.Core.IdentifierLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 public import Belay.Sqlite.Model.Resolution.Write.ForeignKeyPlan
 import all Belay.Sqlite.Model.Resolution.Write.ForeignKeyPlan
 import Belay.Sqlite.Model.Resolution.Write.ForeignKeyPlanLaws

@@ -12,8 +12,7 @@ import Belay.Sqlite.Model.Mutation.Ddl.AddColumnKeyLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedUpdateRowLaws
 import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
-import Belay.Sqlite.Model.Values.Scalar.LiteralDataLaws
-import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
+import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 import all Belay.Sqlite.Model.Mutation.Ddl.AppendCellsLaws
 import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints

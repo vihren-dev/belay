@@ -9,9 +9,9 @@ from conformance.resolve_mutants import SQLITE
 
 ROW_UPDATE = SQLITE + "Mutation/Writes/RowUpdate.lean"
 """The execution of UPDATE."""
-STORE = SQLITE + "Values/Scalar/StoreValue.lean"
+STORE = SQLITE + "Values/Scalar/Arithmetic.lean"
 """Store-time affinity."""
-REAL_READ = SQLITE + "Values/Core/StoreValue.lean"
+REAL_READ = SQLITE + "Values/Core/Operators.lean"
 """The read of a value of a REAL column."""
 ROWS = SQLITE + "Resolution/Write/InsertCells.lean"
 """The rows of INSERT, which store each value."""

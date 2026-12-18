@@ -5,7 +5,7 @@ import all Belay.Sqlite.Model.Catalog.ParentKeyLookup
 import all Belay.Sqlite.Model.Catalog.CatalogObjects
 import all Belay.Sqlite.Model.Catalog.Catalog
 import Belay.Sqlite.Model.Catalog.LookupPositionLaws
-import Belay.Sqlite.Model.Values.Core.IdentifierLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 
 public section
 
