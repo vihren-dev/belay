@@ -1,4 +1,11 @@
-import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
+module
+
+public import Belay.Sqlite.Model.Catalog.Database
+public import Belay.Sqlite.Model.Catalog.CatalogDrop
+import all Belay.Sqlite.Model.Catalog.CatalogDrop
+import all Belay.Sqlite.Model.Catalog.Database
+
+public section
 
 set_option doc.verso true
 
@@ -158,6 +165,6 @@ theorem Catalog.drop_eq_keptAfterDrop (catalog : Catalog) (positions : List Nat)
 /-- For every database and positions, the row lists after {name}`Database.drop` are the kept row
 lists ({name}`keptAfterDrop`). Proof sketch: the definition. -/
 theorem Database.drop_rows (database : Database) (positions : List Nat) :
-    (database.drop positions).rows = keptAfterDrop positions database.rows := rfl
+    (database.drop positions).rows = keptAfterDrop positions database.rows := by rfl
 
 end Belay.Sqlite.Model

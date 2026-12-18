@@ -1,6 +1,13 @@
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Catalog.Exec
+module
+
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeys
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropTable
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalog
+import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalog
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
+
+public section
 
 set_option doc.verso true
 
@@ -28,7 +35,7 @@ after the drop has the table without the column at the position. Proof sketch:
 theorem Catalog.tableAt_dropColumn_same {catalog : Catalog} {position index : Nat} {table : CatalogTable}
     (found : catalog.tableAt position = some table) :
     (catalog.dropColumn position index).tableAt position = some (table.dropColumnAt index) := by
-  unfold Catalog.tableAt at found ⊢
+  rw [Catalog.tableAt_eq] at found ⊢
   rw [Catalog.dropColumn_getElem?]
   rcases hold : catalog[position]? with _ | ⟨name, entry⟩
   · simp [hold] at found
@@ -40,7 +47,7 @@ an index at the position stays an index, and the other objects stay. -/
 theorem Catalog.tableAt_dropColumn_other (catalog : Catalog) {position other : Nat} (index : Nat)
     (different : other ≠ position) :
     (catalog.dropColumn position index).tableAt other = catalog.tableAt other := by
-  unfold Catalog.tableAt
+  rw [Catalog.tableAt_eq, Catalog.tableAt_eq]
   rw [Catalog.dropColumn_getElem?]
   rcases hold : catalog[other]? with _ | ⟨name, entry⟩
   · simp
@@ -59,7 +66,7 @@ theorem Catalog.droppable_spec {catalog : Catalog} {position index : Nat} (ok : 
   · cases entry with
     | table table =>
       simp only [hold, Bool.and_eq_true] at ok
-      refine ⟨table, by simp [Catalog.tableAt, hold], CatalogTable.droppable_spec ok.1, ?_⟩
+      refine ⟨table, by simp [Catalog.tableAt_eq, hold], CatalogTable.droppable_spec ok.1, ?_⟩
       intro object member definition same
       have := List.all_eq_true.mp ok.2 object member
       simpa [CatalogObject.allowsDrop, same] using this

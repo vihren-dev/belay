@@ -1,5 +1,16 @@
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
-import Belay.Sqlite.Model.Schema.Ddl.ColumnDropCatalogLaws
+module
+
+import Belay.Sqlite.Model.Catalog.UniqueKeyLaws
+import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalog
+import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropExpr
+import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeys
+import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropTable
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropExpr
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeys
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropTable
+
+public section
 
 set_option doc.verso true
 
@@ -12,7 +23,7 @@ namespace Belay.Sqlite.Model
 /-- For every column and index: the column after the drop of another column has the collation that it had.
 Proof sketch: the drop changes only the CHECK constraints, the generated expression and the foreign keys. -/
 @[simp] theorem CatalogColumn.collation_dropColumn (index : Nat) (column : CatalogColumn) :
-    (column.dropColumn index).collation = column.collation := rfl
+    (column.dropColumn index).collation = column.collation := by rfl
 
 /-- For every columns, index, position other than the index and column map: the column at the image of the
 position in the columns without the column at the index, mapped, is the column at the position, mapped. Proof
@@ -33,7 +44,7 @@ theorem UniqueKey.ofColumns_dropColumn (columns : List CatalogColumn) (index : N
     (other : ∀ position ∈ positions, position ≠ index) :
     UniqueKey.ofColumns ((columns.eraseIdx index).map (·.dropColumn index)) (positions.map (dropPosition index)) =
       (UniqueKey.ofColumns columns positions).dropColumn index := by
-  simp only [UniqueKey.ofColumns, UniqueKey.dropColumn, List.map_map, Option.map_none]
+  simp only [UniqueKey.ofColumns_eq, UniqueKey.dropColumn, List.map_map, Option.map_none]
   congr 1
   apply List.map_congr_left
   intro position member
@@ -92,7 +103,8 @@ theorem Catalog.uniqueKeys_dropColumn_same (catalog : Catalog) {position index :
     (clean : table.DropsCleanly index) :
     (catalog.dropColumn position index).uniqueKeys position (table.dropColumnAt index) =
       (catalog.uniqueKeys position table).map (UniqueKey.dropColumn index) := by
-  unfold Catalog.uniqueKeys Catalog.dropColumn
+  simp only [Catalog.uniqueKeys_eq]
+  unfold Catalog.dropColumn
   rw [CatalogTable.declaredKeys_dropColumnAt clean]
   conv => rhs; rw [List.map_append]
   congr 1
@@ -104,7 +116,7 @@ theorem Catalog.uniqueKeys_dropColumn_same (catalog : Catalog) {position index :
   | index definition =>
     by_cases onTable : definition.table = position
     · simp [CatalogObject.dropColumn, onTable, CatalogIndex.dropColumn]
-      split <;> simp [CatalogIndex.uniqueKey, UniqueKey.dropColumn]
+      split <;> simp [CatalogIndex.uniqueKey_eq, UniqueKey.dropColumn]
     · simp [CatalogObject.dropColumn, onTable, CatalogIndex.dropColumn]
   | view _ => simp [CatalogObject.dropColumn]
   | trigger _ => simp [CatalogObject.dropColumn]
@@ -115,7 +127,8 @@ at the other position is not changed ({name}`CatalogIndex.dropColumn`). -/
 theorem Catalog.uniqueKeys_dropColumn_other (catalog : Catalog) {position other : Nat} (index : Nat)
     (table : CatalogTable) (different : other ≠ position) :
     (catalog.dropColumn position index).uniqueKeys other table = catalog.uniqueKeys other table := by
-  unfold Catalog.uniqueKeys Catalog.dropColumn
+  simp only [Catalog.uniqueKeys_eq]
+  unfold Catalog.dropColumn
   congr 1
   have := List.filterMap_mapIdx_eq_map catalog (CatalogObject.dropColumn position index)
     (fun object => match object.entry with

@@ -1,4 +1,7 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeyLaws
+
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalogLaws
 
 public import Belay.Sqlite.Model.Resolution.Select.CorrelatedExistsResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.InSubqueryStatementResolutionLaws

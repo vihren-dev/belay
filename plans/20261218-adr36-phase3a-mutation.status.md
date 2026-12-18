@@ -64,3 +64,12 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   Checks cover Lake shake, compiler imports, package and example
   boundaries, finder isolation, declaration fingerprints and affected
   mutation anchors.
+- 2026-12-18. Catalog.DropPositionLaws describes the order and new
+  positions of the objects and row lists that survive a drop.
+  Resolution.Ddl supplies the catalog and key laws for DROP COLUMN.
+  Catalog.UniqueKeyLaws gives the equations for keys built from
+  columns or indexes and explains how the catalog combines them.
+  The four database and foreign key proofs that use the catalog
+  changes now import those laws directly. Checks cover compiler
+  imports, downstream references, Lake shake, declaration fingerprints,
+  package ownership, finder isolation, examples and mutation anchors.

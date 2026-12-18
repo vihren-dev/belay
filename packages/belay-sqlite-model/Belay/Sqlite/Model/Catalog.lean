@@ -1,4 +1,7 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Catalog.UniqueKeyLaws
+
+public import Belay.Sqlite.Model.Catalog.DropPositionLaws
 
 public import Belay.Sqlite.Model.Catalog.AddColumnLookupLaws
 public import Belay.Sqlite.Model.Catalog.AppendMatchLaws
