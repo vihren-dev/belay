@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Ddl.ReadDefaults
 import Belay.Sqlite.Model.Catalog.DeclaredTypeLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.TableOptions
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveAddColumn
@@ -51,5 +52,12 @@ theorem addColumn_resolution_cases {context : ResolveContext} {enforced : Bool} 
     | (cases ok; exact .inl ⟨_, rfl, rfl⟩)
     | (cases ok; exact .inr ⟨by simp [definedColumn], rfl⟩)
     | cases ok
+
+/-- A successfully read default that passes the strict check fits the declared column type. -/
+theorem strictDefaultFits_of_read {column : CatalogColumn} {value : Value}
+    (read : readDefaultValue column = .ok value) (fits : strictDefaultFits column = true) :
+    column.strictType.all (·.fits value) = true := by
+  simp only [strictDefaultFits, read] at fits
+  cases kind : column.strictType <;> simp_all
 
 end Belay.Sqlite.Model

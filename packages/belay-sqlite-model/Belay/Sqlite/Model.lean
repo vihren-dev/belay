@@ -15,7 +15,6 @@ import Belay.Sqlite.Model.Programs.Scripts.PlainDeleteCoverage
 import Belay.Sqlite.Model.Programs.Scripts.CreatedTables
 import Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyActionCoverage
 import Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyRuns
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCreateView
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeySelectedRuns
 import Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeySelectedRuns
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeySchemaRuns

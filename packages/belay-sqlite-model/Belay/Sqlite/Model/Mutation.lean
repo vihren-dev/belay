@@ -1,4 +1,6 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnSelectionLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.AppendConstraintLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.TableExtensionLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws

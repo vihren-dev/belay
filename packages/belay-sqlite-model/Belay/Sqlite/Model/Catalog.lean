@@ -1,4 +1,5 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Catalog.SchemaSelectionLaws
 public import Belay.Sqlite.Model.Catalog.AdmissionConditionLaws
 public import Belay.Sqlite.Model.Catalog.DeclaredTypeLaws
 public import Belay.Sqlite.Model.Catalog.DeferredKeyLaws
