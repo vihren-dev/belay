@@ -11,7 +11,7 @@ COMPARISON = SQLITE + "Expressions/Comparison.lean"
 """The comparison operators."""
 COLLATIONS = SQLITE + "Resolution/Select/Collations.lean"
 """The collation that resolution decides for a comparison."""
-LITERAL_DATA = SQLITE + "Schema/Rows/LiteralData.lean"
+LITERAL_DATA = SQLITE + "Mutation/Writes/LiteralData.lean"
 """The key equality of the execution semantics."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

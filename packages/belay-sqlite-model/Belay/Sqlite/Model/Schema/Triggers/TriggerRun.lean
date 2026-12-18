@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
-import Belay.Sqlite.Model.Schema.Writes.Upsert
+import Belay.Sqlite.Model.Mutation.Writes.Upsert
 import Belay.Sqlite.Model.Schema.Writes.StatementClock
 
 set_option doc.verso true

@@ -1,5 +1,10 @@
-import Belay.Sqlite.Model.Schema.Writes.RowUpdate
-import Belay.Sqlite.Model.Schema.Dispatch.Execution
+module
+
+import Belay.Sqlite.Model.Mutation.Writes.LiteralData
+import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
+public import Belay.Sqlite.Model.Query.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

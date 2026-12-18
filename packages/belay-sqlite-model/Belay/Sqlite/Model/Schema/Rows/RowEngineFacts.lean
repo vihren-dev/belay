@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Rows.DatabaseConstraintChecks
-import Belay.Sqlite.Model.Schema.Writes.Upsert
+import Belay.Sqlite.Model.Mutation.Writes.Upsert
 import Belay.Sqlite.Model.Schema.Rows.LiteralAdmittedRow
 
 set_option doc.verso true

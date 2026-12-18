@@ -25,3 +25,10 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   and example boundaries, finder isolation, Lake shake, declaration
   fingerprints and the mutation tables. Clarified when the baseline
   for the final comparison will be available.
+- 2026-12-18. Mutation.Writes supplies the row, key, UPDATE, DELETE,
+  UPSERT and JSON checks. The counterexample and mutant inputs use
+  the new paths. Two checked Verso assertions about stored integers
+  and an empty unique key moved to the kernel examples in
+  tests/model/Schema/Rows/KeyExamples.lean. Checks cover compiler
+  imports, ownership, example isolation, declaration fingerprints,
+  Lake shake, mutant source extraction and the affected edit anchors.

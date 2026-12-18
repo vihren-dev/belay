@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Catalog.Exec
+module
+
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

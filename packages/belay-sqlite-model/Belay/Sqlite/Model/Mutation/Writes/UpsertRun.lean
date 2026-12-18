@@ -1,4 +1,10 @@
-import Belay.Sqlite.Model.Schema.Writes.Upsert
+module
+
+import Belay.Sqlite.Model.Mutation.Writes.LiteralData
+import Belay.Sqlite.Model.Mutation.Writes.Upsert
+public import Belay.Sqlite.Model.Query.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

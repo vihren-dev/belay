@@ -1,7 +1,8 @@
-import Belay.Sqlite.Model.Query.Exec
-import Belay.Sqlite.Model.Expressions.Exec
-import Belay.Sqlite.Model.Catalog.Exec
-import Belay.Sqlite.Model.Values.Exec
+module
+
+public import Belay.Sqlite.Model.Query.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 
@@ -14,15 +15,14 @@ namespace LiteralData
 
 /-- Whether a value is in the stored form of an affinity: {name}`Value.store` keeps it.
 This is the form of every cell that SQLite stores ({name}`Row.Stored`).
-{assert}`storedForm .integer (.integer 5) = true`. -/
+For example, the integer 5 already has the stored form for INTEGER affinity. -/
 def storedForm (affinity : Affinity) (value : Value) : Bool := Value.store affinity value == value
 
 /-- Whether two rows conflict on a key: the key applies to both ({name}`keyApplies`), and
 for each term both values are key cells that conflict under its collation
 ({name}`keyCellsEqual`). A missing
 or NULL value makes the comparison false, so two rows with a NULL in a key never
-conflict, as in SQLite. An empty key compares equal vacuously:
-{assert}`keyEqual { terms := [] } { rowid := 0, values := [] } { rowid := 1, values := [] } = true`. -/
+conflict, as in SQLite. An empty key compares equal vacuously. -/
 def keyEqual (key : UniqueKey) (first second : Row) : Bool :=
   keyApplies key first && keyApplies key second &&
     key.terms.all fun term => match termValue first term.term, termValue second term.term with

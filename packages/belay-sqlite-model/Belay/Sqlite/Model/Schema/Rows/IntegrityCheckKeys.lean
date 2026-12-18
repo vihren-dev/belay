@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Rows.LiteralData
+import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
 import Belay.Sqlite.Model.Query.Calm.IntegrityCheck
 import Belay.Sqlite.Model.Expressions.IntegrityCheckKeysLaws

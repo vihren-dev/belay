@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Writes.ForeignKeyRows
-import Belay.Sqlite.Model.Schema.Writes.UpsertRun
+import Belay.Sqlite.Model.Mutation.Writes.UpsertRun
 import Belay.Sqlite.Model.Schema.Writes.RowCredit
 
 set_option doc.verso true

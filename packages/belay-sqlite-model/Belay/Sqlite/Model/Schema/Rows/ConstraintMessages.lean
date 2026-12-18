@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Rows.TableFailure
-import Belay.Sqlite.Model.Schema.Rows.KeyCandidates
+import Belay.Sqlite.Model.Mutation.Writes.KeyCandidates
 
 set_option doc.verso true
 

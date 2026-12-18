@@ -24,7 +24,7 @@ MUTANTS = {
 
 SHADOWED = (*(f"packages/belay-sqlite-model/Belay/Sqlite/Model/{name}.lean" for name in (
     "Schema/Dispatch/Execution", "Values/Scalar/LiteralData", "Query/Calm/RowChecks",
-    "Schema/Rows/LiteralData", "Shared/Execution/StatementRun",
+    "Mutation/Writes/LiteralData", "Shared/Execution/StatementRun",
     "Schema/Writes/StatementRun", "Schema/Writes/InsertSelectRun", "Schema/Dispatch/StatementStep",
     "Programs/Scripts/StatementStep", "Shared/Execution/SqlAdvance", "Schema/Dispatch/SqlAdvance",
     "Programs/Scripts/SqlAdvance", "Shared/Execution/SqlExecution", "Programs/Clock/SqlExecution",

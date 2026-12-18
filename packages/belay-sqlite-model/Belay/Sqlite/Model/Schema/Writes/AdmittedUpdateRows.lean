@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Writes.AdmittedCellLaws
-import Belay.Sqlite.Model.Schema.Writes.RowUpdate
+import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
 
 set_option doc.verso true
 
