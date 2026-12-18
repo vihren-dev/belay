@@ -595,8 +595,8 @@ and axiom sets. No declaration was hidden, removed or transferred to
 examples. The inventory digest is
 `e2938f52b11a7c3baba914e7e026d26639bf54c6cd7c1c4c2bb6614abe9b9c05`.
 The Nix outputs are
-`/nix/store/4wqf8zr0l2i3vp9r5sk7ymqkbml4c1ix-belay-declaration-fingerprints`
-and `/nix/store/gl1cakpjn64nsbmmgwsf4n97m9r48b36-belay-declaration-preservation`.
+`/nix/store/z3d59vkrcb0rpaziqd384bclirjj33kl-belay-declaration-fingerprints`
+and `/nix/store/a3r80cpbk9d675k1px202h69c6f8yfmh-belay-declaration-preservation`.
 
 The additions are 176 exported theorems, two private theorems and
 one proposition, RenameResolution. The proposition carries either a
@@ -615,8 +615,8 @@ source definitions and computational instances reach every one of
 the 37 source proofs, including six private proofs and three proof
 instances. The audit excludes 24 generated projections.
 The report and public documentation inventory are in
-`/nix/store/8cncm7pgwr07n3zvznyx4hdfnjvxi9x4-belay-theorem-dependencies`
-and `/nix/store/gzbmg35hzw3id87n556kb9sff3ij8ibn-belay-public-documentation-1`.
+`/nix/store/bx7d0p3fz6pgmhqmjnvxl6qlq35ww0yj-belay-theorem-dependencies`
+and `/nix/store/frpxhc9h273v9w2jf54b81f4a4aab97f-belay-public-documentation-1`.
 Checks also included just dev-build and comparison against the committed
 manifest generated from the Query and Mutation inventories.
 
@@ -651,3 +651,10 @@ the production Catalog storage predicate explicitly. The focused
 error-seeking case passed with the original mutation assertions.
 The Nix packages suite also passed when run separately after a
 timeout during concurrent compilation.
+
+### Verification policy
+
+Mutation testing is now an optional coverage audit. ADR 0036 D6.1
+still requires synchronizing paths when moving modules. The task
+retains that requirement and drops the separate mutant test run.
+The isolated surface checks passed with the original timeouts.

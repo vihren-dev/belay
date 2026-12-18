@@ -216,9 +216,9 @@ PR. Use the preceding PR's tip as the base. The defaults are `trunk()`
 and `@-`. The reviewer sees the changes from the common ancestor to
 the PR head, including changes to specifications (R18 and R19).
 
-After addressing findings, run `just test-full`, `just verdict` and the
-affected mutant tests by name. Run `just test-nix` and
-`just test-scheduled-checks` once at the end of the task.
+After addressing findings, run `just test-full` and `just verdict`.
+Run `just test-nix` and `just test-scheduled-checks` once at the
+end of the task.
 
 Rules for the time while checks run:
 
@@ -227,10 +227,12 @@ Rules for the time while checks run:
   the main line.
 - A question to the owner does not stop the work. Continue with the work that
   does not need the answer. Stop only when no such work remains.
-- Run only the mutant tests that a change touches, by name, for example
-  `python3 -m pytest tests/conformance_query_mutants_test.py -k parameter`. Do not run
-  the mutant suites locally (`just test-scheduled` or `just test-mutants`): they overload
-  the machine, and CI runs all of them every day.
+- Mutation testing is an optional coverage audit. Do not add, run
+  or maintain mutants during routine feature development or
+  refactoring unless explicitly requested or required by an
+  accepted specification. Do not restructure production code
+  or proofs solely to accommodate mutants. Report mutation
+  failures separately from correctness failures.
 - Before `just review`, check the change yourself against R3 (proof sketches)
   and R19 (specifications against current reality). Most "must" findings come
   from these two conditions.

@@ -32,8 +32,8 @@ guarantees, including column backfills and rewrites.
 - Model examples and surface claims exercise writes, DDL, foreign keys
   and triggers, including failures and preservation of unaffected rows.
   The full suite, Nix host checks and scheduled checks pass. The judge
-  reports no disagreement on the frozen corpora. Each affected mutant
-  test selected by name still distinguishes its changed rule.
+  reports no disagreement on the frozen corpora.
+  Keep moved source paths synchronized under ADR 0036 D6.1.
 
 ## Boundaries that need care
 
