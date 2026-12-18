@@ -1,7 +1,13 @@
+module
+
+public import Belay.Sqlite.Model.Catalog.DatabaseFacts
+import all Belay.Sqlite.Model.Catalog.DatabaseFacts
+import all Belay.Sqlite.Model.Catalog.Database
 import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Catalog.TableChangesLaws
-import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
-import Belay.Sqlite.Model.Catalog.Exec
+
+public section
 
 set_option doc.verso true
 
@@ -20,14 +26,9 @@ theorem Conforms.setRows {database : Database} {position : Nat} {table : Table} 
   obtain ⟨same, admitted⟩ := conforms
   subst same
   have length := admitted.rowsShaped.1
-  have found : database.catalog.tableAt position = some table.shape := by
-    cases h : database.catalog.tableAt position with
-    | none => simp [Database.table, h] at present
-    | some shape =>
-      simp only [Database.table, h, Option.map_some, Option.some.injEq] at present
-      rw [← present]
+  have found := Database.tableAt_of_table present
   have below : position < database.rows.length := by
-    unfold Catalog.tableAt at found
+    rw [Catalog.tableAt_eq] at found
     cases h : database.catalog[position]? with
     | none => simp [h] at found
     | some _ => exact length ▸ (List.getElem?_eq_some_iff.mp h).1
@@ -58,18 +59,5 @@ theorem Database.setRows_comm (database : Database) (first second : Nat)
       (database.setRows second secondRows).setRows first firstRows := by
   simp only [Database.setRows, Database.mk.injEq, true_and]
   exact List.set_comm _ _ different
-
-/-- For every table, appending no columns gives the same table, including its
-rows and keys. The proof unfolds the table and row operations. -/
-theorem Table.appendColumns_nil (table : Table) : table.appendColumns [] = table := by
-  cases table
-  simp [Table.appendColumns, Row.appendValues]
-
-/-- For every table and two column/value lists, consecutive extensions equal one
-extension by their concatenation. The proof distributes row mapping over append. -/
-theorem Table.appendColumns_append (table : Table) (first second : List (CatalogColumn × Value)) :
-    (table.appendColumns first).appendColumns second = table.appendColumns (first ++ second) := by
-  simp [Table.appendColumns, Row.appendValues, List.map_map,
-    List.append_assoc, Function.comp_def]
 
 end Belay.Sqlite.Model
