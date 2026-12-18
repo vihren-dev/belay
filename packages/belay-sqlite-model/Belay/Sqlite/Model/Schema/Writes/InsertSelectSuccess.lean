@@ -1,6 +1,6 @@
+import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectRun
+import Belay.Sqlite.Model.Execution.Dispatch.PlainCounts
 import Belay.Sqlite.Model.Mutation.Writes.InsertFitsLaws
-import Belay.Sqlite.Model.Schema.Writes.PlainCounts
-import Belay.Sqlite.Model.Schema.Writes.InsertSelectRun
 import Belay.Sqlite.Model.Mutation.Writes.UpsertInsertedLaws
 import Belay.Sqlite.Model.Mutation.Writes.UpsertBoundedLaws
 

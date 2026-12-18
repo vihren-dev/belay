@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Execution.State.SqlCountedLaws
 import Belay.Sqlite.Model.Programs.Scripts.ScriptLaws
 import Belay.Sqlite.Model.Schema.Ddl.ScriptLaws
 import Belay.Sqlite.Model.Catalog.TableChangesLaws

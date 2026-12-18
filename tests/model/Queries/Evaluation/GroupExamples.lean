@@ -1,5 +1,5 @@
 import Queries.Fixtures.Examples
-import Belay.Sqlite.Model.Shared.Execution.Execution
+import Belay.Sqlite.Model.Execution
 
 set_option doc.verso true
 

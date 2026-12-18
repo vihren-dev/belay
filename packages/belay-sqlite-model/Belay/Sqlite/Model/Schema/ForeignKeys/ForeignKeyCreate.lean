@@ -1,6 +1,6 @@
+import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import Belay.Sqlite.Model.Catalog.ParentSchemaAppendLaws
 import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
-import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
 import Belay.Sqlite.Model.Mutation.ForeignKeys.CreateFrameLaws
 import Belay.Sqlite.Model.Catalog.ParentSelectionLaws
 

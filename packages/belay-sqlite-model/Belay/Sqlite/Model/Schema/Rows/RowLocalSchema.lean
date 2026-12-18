@@ -1,5 +1,5 @@
+import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import Belay.Sqlite.Model.Catalog.EveryTableLaws
-import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
 import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
 import Belay.Sqlite.Model.Mutation.Ddl.KeysUniqueDropLaws
 import Belay.Sqlite.Model.Mutation.Writes.RowLocalAtomLaws

@@ -1,5 +1,5 @@
 import VerifierConformance.Tooling.Conformance.Native
-import Belay.Sqlite.Model.Programs.Scripts.QueryStepOutput
+import Belay.Sqlite.Model.Execution.Exec
 
 set_option doc.verso true
 

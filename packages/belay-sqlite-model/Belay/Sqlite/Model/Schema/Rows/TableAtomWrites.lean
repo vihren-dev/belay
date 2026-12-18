@@ -1,10 +1,10 @@
+import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import Belay.Sqlite.Model.Mutation.Writes.PlainInsertLaws
 import Belay.Sqlite.Model.Mutation.Ddl.TableAtomLaws
 import Belay.Sqlite.Model.Schema.Columns.PreservationLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
 import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
-import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
 
 set_option doc.verso true
 

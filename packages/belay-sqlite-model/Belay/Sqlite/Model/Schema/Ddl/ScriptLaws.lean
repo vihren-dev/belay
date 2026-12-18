@@ -1,6 +1,6 @@
+import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import Belay.Sqlite.Model.Query.Eval.SubqueryContextLaws
 import Belay.Sqlite.Model.Schema.Columns.SqlLaws
-import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
 
 set_option doc.verso true
 

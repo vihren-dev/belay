@@ -110,8 +110,11 @@ Keep these transport facts, adapting only their applications/imports:
 `SqlState.publish_holds`, `advanceWith_holds`, `SqlTransition.counted_holds`;
 [ScriptRunHolds][surface] `Connection.afterStep_holds`.
 
-The actual inputs come from SqlAdvance ([Shared/Execution](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/SqlAdvance.lean), [Schema/Dispatch](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/SqlAdvance.lean), [Programs/Scripts](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/SqlAdvance.lean))
-and StatementStep ([Schema/Dispatch](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/StatementStep.lean), [Programs/Scripts](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/StatementStep.lean)).
+The actual inputs come from [AdvanceRun](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/AdvanceRun.lean),
+[SqlAdvance](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SqlAdvance.lean),
+[SupportedSql](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SupportedSql.lean),
+[StatementStep](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/StatementStep.lean)
+and [StatementReady](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/StatementReady.lean).
 Their executable behavior is unchanged. Ordinary runs use `initial := none`;
 state readiness includes counter knowledge beyond raw evaluator readiness.
 Surface runs use `statementClock`. Conditions follow reached states, with the

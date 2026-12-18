@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Scripts.Output
+import Belay.Sqlite.Model.Execution.Dispatch.StepOutput
 
 set_option doc.verso true
 

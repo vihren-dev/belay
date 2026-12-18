@@ -14,32 +14,32 @@ from conformance.model_check import compiled_many
 
 MUTANTS = {
     "update_ignored": ("StatementStep", "LiteralData.updated context table assignments filter", "table"),
-    "add_unpadded": ("Execution", "(database.addColumn target column value)",
+    "add_unpadded": ("Step", "(database.addColumn target column value)",
                      "{ database with catalog := database.catalog.addColumn target column }"),
-    "rollback_ignored": ("SqlAdvance", ".next { state with database := original, snapshot := none }",
+    "rollback_ignored": ("AdvanceRun", ".next { state with database := original, snapshot := none }",
                          ".next { state with snapshot := none }"),
     "unique_disabled": ("LiteralData", "keys.all fun key => uniqueRows key table.rows", "true"),
 }
 
 
 SHADOWED = (*(f"packages/belay-sqlite-model/Belay/Sqlite/Model/{name}.lean" for name in (
-    "Schema/Dispatch/Execution", "Values/Scalar/LiteralData", "Query/Calm/RowChecks",
-    "Mutation/Writes/LiteralData", "Shared/Execution/StatementRun",
-    "Schema/Writes/StatementRun", "Schema/Writes/InsertSelectRun", "Schema/Dispatch/StatementStep",
-    "Programs/Scripts/StatementStep", "Shared/Execution/SqlAdvance", "Schema/Dispatch/SqlAdvance",
-    "Programs/Scripts/SqlAdvance", "Shared/Execution/SqlExecution", "Programs/Clock/SqlExecution",
-    "Shared/Execution/StatementOutput", "Schema/Columns/StatementOutput", "Programs/Scripts/StatementOutput",
-    "Programs/Scripts/PossibleOutput")),
+    "Execution/Dispatch/Step", "Values/Scalar/LiteralData", "Query/Calm/RowChecks",
+    "Mutation/Writes/LiteralData", "Execution/State/StatementRun",
+    "Execution/Dispatch/WriteOutcome", "Execution/Dispatch/InsertSelectRun", "Execution/Dispatch/StatementStep",
+    "Execution/Dispatch/StatementReady", "Execution/Dispatch/AdvanceRun", "Execution/Dispatch/SqlAdvance",
+    "Execution/Dispatch/SupportedSql", "Execution/State/Clock", "Execution/Dispatch/SqlExecution",
+    "Execution/State/StatementOutput", "Execution/State/ColumnOutput", "Execution/Dispatch/StatementOutput",
+    "Execution/Dispatch/PossibleOutput")),
             *(f"packages/verifier-conformance/VerifierConformance/{name}.lean" for name in (
                 "Programs/Scripts/Trace", "Tooling/Conformance/Outputs", "Tooling/Conformance/PossibleOutputs",
                 "Tooling/Conformance/Pass", "Schema/Columns/Native", "Tooling/Conformance/Native",
                 "Tooling/Conformance/Case")))
 """The files that each mutant copies into its own namespace, in an order that compiles: the files of one
-old module from the lowest division up. Of `Execution` only the schema part, which has `step`; the mutants
-use the production types of `Shared/Execution/Execution.lean`."""
+statement transition and its dependencies. The mutants copy only `step` from `Execution/Dispatch/Step.lean` and
+use the production types of `Execution/State/Outcome.lean`."""
 
 def schema_step_source(module: str) -> str:
-    """Copy `def step` up to the last `end Belay.Sqlite.Model` from Schema/Dispatch/Execution.lean.
+    """Copy `def step` up to the last `end Belay.Sqlite.Model` from Execution/Dispatch/Step.lean.
 
     `step` must remain this namespace's final declaration; later declarations
     would also be copied into mutants. Docstrings do not determine either boundary.
@@ -69,7 +69,7 @@ def measure(cases: list[dict[str, Json]], runtime: Path) -> dict[str, Json]:
             hashes[filename] = hashlib.sha256(text.encode()).hexdigest()
             if Path(filename).stem == target:
                 text = text.replace(before, after)
-            if Path(filename).stem == "Execution":
+            if Path(filename).stem == "Step":
                 # Reuse production statement/outcome types; only the step definition is shadowed.
                 text = schema_step_source(text)
             # Copy the public declarations of a module into the mutant namespace.

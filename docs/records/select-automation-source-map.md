@@ -135,7 +135,7 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [calm-rule]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/SelectCalmRule.lean
 [calm-execution]: ../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/SelectCalmExecution.lean
 [context-execution]: ../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/SelectContextExecution.lean
-[model-connection]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/Connection.lean
+[model-connection]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ConnectionStep.lean
 [compound-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SelectCompoundRulesLaws.lean
 [derived-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/DerivedSourceLaws.lean
 [source-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/PragmaAndEachSourceLaws.lean

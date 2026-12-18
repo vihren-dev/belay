@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnKeyLaws
 import Belay.Sqlite.Model.Catalog.AddColumnSearchLaws
 import Belay.Sqlite.Model.Expressions.ExprAppendLaws
@@ -6,7 +7,6 @@ import Belay.Sqlite.Model.Schema.Columns.PreservationLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
 import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
-import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
 
 set_option doc.verso true
 

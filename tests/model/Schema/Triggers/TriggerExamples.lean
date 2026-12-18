@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Execution.SqlExecution
+import Belay.Sqlite.Model.Execution
 import Schema.Dispatch.Examples
 
 set_option doc.verso true

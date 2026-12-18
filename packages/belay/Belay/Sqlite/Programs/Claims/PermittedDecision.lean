@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Execution.Output
+import Belay.Sqlite.Model.Execution
 
 set_option doc.verso true
 

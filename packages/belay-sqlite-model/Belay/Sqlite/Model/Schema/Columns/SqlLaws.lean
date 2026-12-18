@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Execution.SqlExecution
+import Belay.Sqlite.Model.Execution.State.Clock
 import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Query.Calm.SumFreeOverflowLaws

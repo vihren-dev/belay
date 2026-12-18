@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Clock.SqlExecution
+import Belay.Sqlite.Model.Execution
 import Schema.Triggers.TriggerRunExamples
 
 set_option doc.verso true
