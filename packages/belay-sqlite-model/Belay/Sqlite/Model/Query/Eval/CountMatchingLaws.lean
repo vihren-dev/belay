@@ -1,5 +1,12 @@
-import Belay.Sqlite.Model.Queries.Evaluation.CountOf
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.CountOfLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryLaws
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Eval.CountOfLaws
+
+public section
 
 set_option doc.verso true
 

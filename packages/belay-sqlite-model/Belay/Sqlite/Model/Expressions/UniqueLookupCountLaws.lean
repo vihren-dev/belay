@@ -1,13 +1,30 @@
-import Belay.Sqlite.Model.Expressions.IntegerCompareLaws
-import Belay.Sqlite.Model.Expressions.UniqueLookupCompareLaws
-import Belay.Sqlite.Model.Queries.Evaluation.CountMatchingLaws
-import Belay.Sqlite.Model.Expressions.BoundContextLaws
-import Belay.Sqlite.Model.Expressions.ExprEvalLaws
-import Belay.Sqlite.Model.Expressions.EvalContextLaws
+module
+
+import all Belay.Sqlite.Model.Expressions.BoundContextLaws
+import all Belay.Sqlite.Model.Expressions.Comparison
+import all Belay.Sqlite.Model.Expressions.EvalContextLaws
+import all Belay.Sqlite.Model.Expressions.ExprEvalLaws
+import all Belay.Sqlite.Model.Expressions.ExprFault
+import all Belay.Sqlite.Model.Expressions.IntegerCompareLaws
+import all Belay.Sqlite.Model.Expressions.UniqueLookupCompareLaws
+public import Belay.Sqlite.Model.Expressions.BoundContextLaws
+public import Belay.Sqlite.Model.Expressions.Comparison
+public import Belay.Sqlite.Model.Expressions.EvalContextLaws
+public import Belay.Sqlite.Model.Expressions.ExprEval
+public import Belay.Sqlite.Model.Expressions.ExprFault
+
+public section
 
 set_option doc.verso true
 
+/-! A count at most one as a SQL comparison. -/
+
 namespace Belay.Sqlite.Model
+
+/-- The result of a subquery that gives one row with the integer {lit}`count`, no fault and certain rows, as
+{lit}`SELECT count(*) FROM t` does. -/
+def Resolved.SubqueryRun.count (count : Nat) : Resolved.SubqueryRun :=
+  { rows := [[.integer count]], fault := .none }
 
 namespace Resolved
 

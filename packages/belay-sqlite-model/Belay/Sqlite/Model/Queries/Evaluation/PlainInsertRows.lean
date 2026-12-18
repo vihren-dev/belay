@@ -2,7 +2,7 @@ import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Expressions.BoundContextLaws
 import Belay.Sqlite.Model.Expressions.ExprEvalLaws
 import Belay.Sqlite.Model.Values.Exec
-import Belay.Sqlite.Model.Queries.Evaluation.CountOf
+import Belay.Sqlite.Model.Query.Eval.CountOfLaws
 import Belay.Sqlite.Model.Query.Eval.Subqueries
 import Belay.Sqlite.Model.Expressions.ComparisonLaws
 import Belay.Sqlite.Model.Catalog.LookupFailureLaws
