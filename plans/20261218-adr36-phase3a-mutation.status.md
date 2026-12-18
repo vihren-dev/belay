@@ -256,3 +256,9 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   engine and schema changes. Checks cover compiler imports, Lake
   shake, declaration fingerprints, examples, ownership, finder
   isolation, downstream references and affected mutant anchors.
+- Catalog.DatabaseWriteLaws handles conformance after storing rows
+  and commutation of writes to different positions. Mutation.Ddl
+  covers empty and consecutive column extensions using the public
+  equation for appending cells. Checks cover compiler imports, Lake
+  shake, declaration fingerprints, ownership, examples, finder
+  isolation, downstream references and affected mutant anchors.
