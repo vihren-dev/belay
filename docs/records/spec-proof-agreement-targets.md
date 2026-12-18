@@ -109,7 +109,7 @@ not an extra deletion inventory.
 | [TwoStateQuery.lean][twostate] | `observeTwoState_initial_irrelevant` uses the output independence law. |
 | `SelectOneSubqueryOutput.lean` (removed by ADR 0027) | `Connection.queryContext_selectOne` used subquery-context replacement. |
 | `SelectOneRowsOutput.lean` (removed by ADR 0027) | `Connection.queryContext_selectOne_rows` used both strengthened context laws. |
-| [TwoStateNotExistsExcept.lean][except] | `Resolved.Query.simple_results_congr` uses rowwise congruence. |
+| [TwoStateNotExistsExceptLaws.lean][except] | `Resolved.Query.simple_results_congr` uses rowwise congruence. |
 | [KeysUniqueAddColumn.lean][keys] | `LiteralData.termValue_append`; `LiteralData.keyEqual_append` use `Resolved.Expr.eval_append`. |
 | [RowLocalAddColumnTheorems.lean][rowlocal] | `Table.ChecksHold.appendColumn` uses `Resolved.Expr.eval_append`. |
 | [SimpleQueryAppendLaws.lean][simpleappend] | `Resolved.Query.filterKeeps_append`, `.simple_results_agree`, `.simple_results_append`; retain the existing common proof and its specialization. |
@@ -178,7 +178,7 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [rowwise]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/RowwiseExprLaws.lean
 [queryform]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/QueryTests.lean
 [twostate]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/TwoStateQuery.lean
-[except]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/TwoStateNotExistsExcept.lean
+[except]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/TwoStateNotExistsExceptLaws.lean
 [keys]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/KeysUniqueAddColumn.lean
 [rowlocal]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Columns/RowLocalAddColumnTheorems.lean
 [simpleappend]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SimpleQueryAppendLaws.lean

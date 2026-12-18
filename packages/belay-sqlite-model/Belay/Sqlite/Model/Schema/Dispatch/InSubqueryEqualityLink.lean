@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Bags.FilterMapLaws
 import Belay.Sqlite.Model.Query.Eval.CorrelatedSubquerySourceLaws
 import Belay.Sqlite.Model.Schema.Dispatch.InSubqueryFilterLaw
 

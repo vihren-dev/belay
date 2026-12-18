@@ -64,6 +64,13 @@ theorem Expr.Rowwise.evaluate_congr {expression : Expr} (rowwise : expression.Ro
     expression.evaluate first row = expression.evaluate second row :=
   (expression.evaluate_rowAndParameters rowwise.localReads first second row same).1
 
+/-- For every row-wise expression and row, two contexts binding the same parameters
+give the same value. Proof sketch: project the value from {name}`Expr.Rowwise.evaluate_congr`. -/
+theorem Expr.Rowwise.eval_congr {expression : Expr} (rowwise : expression.Rowwise) (first second : EvalContext)
+    (row : List Value) (same : first.parameters = second.parameters) :
+    expression.eval first row = expression.eval second row := by
+  simp only [Expr.eval, rowwise.evaluate_congr first second row same]
+
 /-- For every row-wise expression, context and row, the evaluation has no fault. Proof sketch: induction over
 the expression; no form of it can fail, and the join and the softening of no faults is no fault. -/
 theorem Expr.Rowwise.fault_none {expression : Expr} (rowwise : expression.Rowwise) (context : EvalContext)

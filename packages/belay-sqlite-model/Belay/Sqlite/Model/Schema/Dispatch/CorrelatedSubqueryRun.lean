@@ -3,7 +3,7 @@ import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
 import Belay.Sqlite.Model.Query.Eval.CorrelatedSubquerySourceLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SelectSubqueryRules
-import Belay.Sqlite.Model.Queries.Evaluation.CorrelatedSubqueryRun
+import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 
 set_option doc.verso true
 

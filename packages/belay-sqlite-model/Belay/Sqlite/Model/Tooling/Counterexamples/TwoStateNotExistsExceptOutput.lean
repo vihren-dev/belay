@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Query.Eval.ExceptSubqueryRunLaws
+import Belay.Sqlite.Model.Query.Eval.TwoStateNotExistsExceptLaws
 import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
 import Belay.Sqlite.Model.Query.Steps.NestedAgreementLaws
 import Belay.Sqlite.Model.Expressions.BoundContextLaws
@@ -9,7 +11,7 @@ import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Schema.Dispatch.TwoStateNotExistsExcept
-import Belay.Sqlite.Model.Queries.Evaluation.TwoStateNotExistsExceptOutput
+import Belay.Sqlite.Model.Query.Calm.TwoStateNotExistsExceptOutputLaws
 import Belay.Sqlite.Model.Tooling.Counterexamples.TwoStateQuerySteps
 
 set_option doc.verso true

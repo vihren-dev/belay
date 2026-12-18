@@ -1,7 +1,15 @@
-import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
-import Belay.Sqlite.Model.Queries.Evaluation.InSubqueryEvaluate
+module
+
+import Belay.Sqlite.Model.Bags.FilterMapLaws
+import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+public import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
+public import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+
+public section
 
 set_option doc.verso true
+
+/-! When an IN probe and a correlated filter keep the same rows. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -14,15 +22,6 @@ def CorrelatedEquality (inner : EvalContext) (affinity : Option Affinity) (colla
     (conditionIn conditionExists : Option Expr) (projection : Expr) (value : Value) (rows : List (List Value)) : Prop :=
   ∀ row ∈ rows, conditionKeeps conditionExists inner row =
     (conditionKeeps conditionIn inner row && truthy (equalsValue affinity collation (projection.eval inner row) value))
-
-/-- For every list, tests and function, some element of the mapped kept list passes the second test exactly when some
-element passes both tests after the function. Proof sketch: induction on the list. -/
-theorem any_filter_map {α β : Type} (elements : List α) (keep : α → Bool) (change : α → β) (test : β → Bool) :
-    ((elements.filter keep).map change).any test = elements.any (fun element => keep element && test (change element)) := by
-  induction elements with
-  | nil => rfl
-  | cons element rest ih =>
-    cases hkeep : keep element <;> simp [hkeep, ih]
 
 /-- The kept joined rows have a true equality exactly when the correlated condition keeps a joined row. Proof
 sketch: {name}`any_congr_of_mem` with the link and {name}`any_filter_map`. -/

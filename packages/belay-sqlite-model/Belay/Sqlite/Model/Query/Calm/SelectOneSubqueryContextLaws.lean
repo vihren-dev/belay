@@ -1,25 +1,22 @@
-import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
-import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
-import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
-import Belay.Sqlite.Model.Query.Eval.QueryJoinLaws
-import Belay.Sqlite.Model.Expressions.BoundContextLaws
-import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
-import Belay.Sqlite.Model.Expressions.ExprEvalLaws
-import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
-import Belay.Sqlite.Model.Query.Eval.CountOfLaws
+module
+
+import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
+import all Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
+import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+import all Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
+import all Belay.Sqlite.Model.Query.Eval.CountOfLaws
+import all Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryJoinLaws
+public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+public import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
+
+public section
 
 set_option doc.verso true
 
+/-! Single table reads with calm subqueries and bound parameters. -/
+
 namespace Belay.Sqlite.Model
-
-/-- For every list of parameters, the bound context gives a faultless run at every index
-and outer row. Its subquery lookup returns the empty run by definition. -/
-theorem Resolved.EvalContext.bound_quiet (parameters : List Value) : (Resolved.EvalContext.bound parameters).Quiet :=
-  fun _ _ => rfl
-
-/-- Bound parameters preserve the certainty of every empty run. Both flags reduce to true. -/
-theorem Resolved.EvalContext.bound_certain (parameters : List Value) :
-    (Resolved.EvalContext.bound parameters).Certain := fun _ _ => ⟨rfl, rfl⟩
 
 /-- For every position, condition, column expression and names, the expressions of the simple query of the first
 source of a table with that one result column are its condition, if any, and the expression of the column. Proof
@@ -28,8 +25,7 @@ theorem Resolved.Query.simple_first_expressions (position : Nat) (condition : Op
     (value : Resolved.Expr) (names : List String) :
     (Resolved.Query.simple [Resolved.QuerySource.first position] condition [.scalar value] names).expressions =
       condition.toList ++ [value] := by
-  simp [Resolved.Query.expressions, Resolved.Query.keptExpressions, Resolved.Query.simple, Resolved.QuerySource.first,
-    Resolved.QuerySource.expressions, Resolved.Output.scalars, Resolved.Output.operands]
+  simp [Resolved.Query.simple_expressions, Resolved.QuerySource.first_expressions, Resolved.Output.scalar_parts]
 
 /-- For every calm condition {lit}`c`, every calm condition {lit}`p` of the subquery and every calm column
 expression {lit}`e`, the statement {lit}`SELECT 1 WHERE c` with the one subquery {lit}`SELECT e FROM t WHERE p`
@@ -42,7 +38,7 @@ theorem Resolved.Statement.Calm.selectOne_subquery (position : Nat) (main : Reso
     (Resolved.Statement.query (Resolved.Query.selectOneWhere main)
       [Resolved.Query.simple [Resolved.QuerySource.first position] subCondition [.scalar value] names]).Calm := by
   intro expression member
-  simp only [Resolved.Statement.clockExpressions, Resolved.Query.selectOneWhere_expressions,
+  simp only [Resolved.Statement.clockExpressions_query, Resolved.Query.selectOneWhere_expressions,
     Resolved.Query.simple_first_expressions, List.flatMap_cons, List.flatMap_nil, List.append_nil, List.mem_append,
     List.mem_cons, List.not_mem_nil, or_false] at member
   rcases member with (rfl | rfl) | member | rfl
@@ -61,9 +57,9 @@ theorem Resolved.Statement.Quiet.selectOne_subquery (position : Nat) (main : Res
     (Resolved.Statement.query (Resolved.Query.selectOneWhere main)
       [Resolved.Query.simple [Resolved.QuerySource.first position] subCondition [.scalar value] names]).Quiet := by
   have literal : (Resolved.Expr.literal (.integer 1)).Quiet := by
-    simp [Resolved.Expr.Quiet, Resolved.Expr.any, Resolved.Expr.readsClockHere, Resolved.Expr.readsCounterHere]
+    exact (Resolved.Expr.calm_literal _).quiet
   intro expression member
-  simp only [Resolved.Statement.clockExpressions, Resolved.Query.selectOneWhere_expressions,
+  simp only [Resolved.Statement.clockExpressions_query, Resolved.Query.selectOneWhere_expressions,
     Resolved.Query.simple_first_expressions, List.flatMap_cons, List.flatMap_nil, List.append_nil, List.mem_append,
     List.mem_cons, List.not_mem_nil, or_false] at member
   rcases member with (rfl | rfl) | member | rfl
@@ -82,10 +78,10 @@ theorem Resolved.Statement.Calm.selectOne_count (position : Nat) (main : Resolve
     (Resolved.Statement.query (Resolved.Query.selectOneWhere main)
       [Resolved.Query.countOf [Resolved.QuerySource.first position] subCondition name]).Calm := by
   intro expression member
-  simp only [Resolved.Statement.clockExpressions, Resolved.Query.selectOneWhere_expressions,
-    Resolved.Query.countOf_expressions, Resolved.QuerySource.first, Resolved.QuerySource.expressions,
+  simp only [Resolved.Statement.clockExpressions_query, Resolved.Query.selectOneWhere_expressions,
+    Resolved.Query.countOf_expressions, Resolved.QuerySource.first_expressions,
     List.flatMap_cons, List.flatMap_nil, List.append_nil, List.mem_append,
-    List.mem_cons, List.not_mem_nil, Option.toList_none, or_false] at member
+    List.mem_cons, List.not_mem_nil, or_false] at member
   rcases member with (rfl | rfl) | member
   · exact mainCalm
   · exact Resolved.Expr.calm_literal _

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Bags.RowFilterLaws
-import Belay.Sqlite.Model.Queries.Evaluation.CorrelatedSubqueryRun
+import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 
 import Belay.Sqlite.Model.Schema.Columns.TwoStateKeptRows
 import Belay.Sqlite.Model.Expressions.ComparisonTruthRulesLaws

@@ -261,3 +261,15 @@ Created 2026-12-17. IN PROGRESS.
   with bound parameters, and Values proves that TEXT affinity retains
   text unchanged. Checks cover compiler imports, Lake shake, ownership,
   finder isolation, examples, declaration fingerprints and mutant anchors.
+- 2026-12-18. The checks include RowFilterCases.
+  Query now gives the laws of correlated probes and
+  two-state differences. Resolution describes the expressions in
+  projections, including those with outer bindings. Expressions
+  relates SQL equality to equality of evaluated operands and gives
+  the bound-context facts. Bags proves the general list lookup and
+  filtering results. Checks cover compiler imports, Lake shake,
+  ownership, finder isolation, examples, declaration fingerprints,
+  local links in the agreement record and mutant anchors.
+  The Queries guide links to the new module locations, the example
+  tree and the two remaining preparation files. The check follows
+  each relative link from its containing README.

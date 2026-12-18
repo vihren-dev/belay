@@ -1,5 +1,6 @@
+import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
-import Belay.Sqlite.Model.Queries.Evaluation.InSubqueryEqualityLink
+import Belay.Sqlite.Model.Query.Eval.InSubqueryEqualityLinkLaws
 import Belay.Sqlite.Model.Schema.Dispatch.InSubqueryEqualityLink
 
 set_option doc.verso true

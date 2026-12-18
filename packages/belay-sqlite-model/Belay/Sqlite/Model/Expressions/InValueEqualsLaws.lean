@@ -49,6 +49,14 @@ def compareValue (operator : Comparison) (affinity : Option Affinity) (collation
 def equalsValue (affinity : Option Affinity) (collation : Collation) (left right : Value) : Value :=
   compareValue .eq affinity collation left right
 
+/-- For every context, row, affinity and collation, evaluating an equality gives
+{name}`equalsValue` of the evaluated operands. Proof sketch: compute the value component
+of the comparison without inspecting the faults. -/
+theorem Expr.eval_equalsValue (context : EvalContext) (row : List Value) (affinity : Option Affinity)
+    (left right : Expr) (collation : Collation) :
+    (Expr.compare .eq affinity left right collation).eval context row =
+      equalsValue affinity collation (left.eval context row) (right.eval context row) := by rfl
+
 /-- The value of {lit}`x = c1 OR x = c2 OR ...` over the candidates, with the affinity and the collation of
 the comparison {lit}`=`. The disjunction of no comparison is 0. -/
 def equalsAny (affinity : Option Affinity) (collation : Collation) (value : Value) (candidates : List Value) : Value :=

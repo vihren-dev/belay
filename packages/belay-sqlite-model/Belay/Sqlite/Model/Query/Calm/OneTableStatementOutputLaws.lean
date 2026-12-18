@@ -1,8 +1,18 @@
-import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
-import Belay.Sqlite.Model.Queries.Evaluation.InSubqueryEqualityLink
-import Belay.Sqlite.Model.Queries.Evaluation.SelectOneSubqueryContext
+module
+
+import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
+import all Belay.Sqlite.Model.Query.Calm.SelectOneSubqueryContextLaws
+import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+import all Belay.Sqlite.Model.Query.Eval.InSubqueryEqualityLinkLaws
+public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+public import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Clock independence of a single table projection. -/
 
 namespace Belay.Sqlite.Model
 
@@ -17,7 +27,7 @@ theorem Resolved.Query.oneTable_calm (position : Nat) (condition : Option Resolv
     (innerCalm : ∀ expression ∈ inner.expressions, expression.Calm) :
     (Resolved.Statement.query (Resolved.Query.oneTable position 0 condition projections names) [inner]).Calm := by
   intro expression member
-  simp only [Resolved.Statement.clockExpressions, Resolved.Query.oneTable_expressions, List.mem_append,
+  simp only [Resolved.Statement.clockExpressions_query, Resolved.Query.oneTable_expressions, List.mem_append,
     List.flatMap_cons, List.flatMap_nil, List.append_nil] at member
   rcases member with (member | member) | member
   · exact conditionCalm expression member

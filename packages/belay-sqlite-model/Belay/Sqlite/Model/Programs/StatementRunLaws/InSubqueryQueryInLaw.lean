@@ -1,3 +1,6 @@
+import Belay.Sqlite.Model.Query.Calm.InSubqueryQueryLaws
+import Belay.Sqlite.Model.Query.Calm.OneTableStatementOutputLaws
+import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
 import Belay.Sqlite.Model.Query.Steps.NestedAgreementLaws
 import Belay.Sqlite.Model.Expressions.InValueEqualsLaws

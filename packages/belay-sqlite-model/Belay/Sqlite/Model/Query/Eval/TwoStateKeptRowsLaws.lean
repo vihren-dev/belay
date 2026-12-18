@@ -1,11 +1,25 @@
-import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
-import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
-import Belay.Sqlite.Model.Queries.Evaluation.CorrelatedSubqueryRun
-import Belay.Sqlite.Model.Queries.Evaluation.TwoStateNotExistsExcept
-import Belay.Sqlite.Model.Query.Eval.PlainInsertRowsLaws
+module
+
+import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+import all Belay.Sqlite.Model.Query.Eval.PlainInsertRowsLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.TwoStateNotExistsExceptLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.TwoStateNotExistsExceptLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Membership and inclusion of initial and current rows. -/
 
 namespace Belay.Sqlite.Model
 
@@ -17,8 +31,9 @@ theorem Resolved.initialTerm_mem_results (position : Nat) (condition : Resolved.
     (names : List String) (context : Resolved.EvalContext) (rows : List (List Value)) (output : List Value) :
     output ∈ (Resolved.initialTerm position condition columns names).results context rows ↔
       ∃ row ∈ rows, Resolved.truthy (condition.eval context row) = true ∧ output = columns.map (·.eval context row) := by
-  rw [Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
-  simp only [List.mem_map, Resolved.mem_filtered, Resolved.Query.rowOutput, Resolved.Query.simple, Option.all_some]
+  unfold Resolved.initialTerm
+  rw [Resolved.Query.simple_eq, Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
+  simp only [List.mem_map, Resolved.mem_filtered, Resolved.Query.rowOutput, Option.all_some]
   constructor
   · rintro ⟨row, ⟨member, kept⟩, rfl⟩
     exact ⟨row, member, kept, by simp [Function.comp_def]⟩
@@ -32,8 +47,9 @@ theorem Resolved.currentTerm_mem_results (position : Nat) (columns : List Resolv
     (context : Resolved.EvalContext) (rows : List (List Value)) (output : List Value) :
     output ∈ (Resolved.currentTerm position columns names).results context rows ↔
       ∃ row ∈ rows, output = columns.map (·.eval context row) := by
-  rw [Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
-  simp only [List.mem_map, Resolved.mem_filtered, Resolved.Query.rowOutput, Resolved.Query.simple, Option.all_none,
+  unfold Resolved.currentTerm
+  rw [Resolved.Query.simple_eq, Resolved.Query.results_plain_unordered _ rfl rfl rfl rfl rfl rfl]
+  simp only [List.mem_map, Resolved.mem_filtered, Resolved.Query.rowOutput, Option.all_none,
     and_true]
   constructor
   · rintro ⟨row, member, rfl⟩

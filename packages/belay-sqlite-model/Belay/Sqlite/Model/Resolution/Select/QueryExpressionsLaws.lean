@@ -83,6 +83,25 @@ theorem Query.aggregateOf_expressions (sources : List QuerySource) (filter : Opt
       filter.toList ++ sources.flatMap QuerySource.expressions ++ (Output.aggregate aggregate).operands := by
   simp [Query.expressions, Query.keptExpressions, Query.aggregateOf, Output.scalars]
 
+/-- A table drawn from the initial state with no join condition has no source
+expressions, at every position. Proof sketch: compute the source expression list. -/
+theorem QuerySource.initial_expressions (position : Nat) :
+    ({ kind := .inner, source := .initialTable position, condition := none } : QuerySource).expressions = [] := by
+  rfl
+
+/-- Setting any outer width preserves the expression list of every query.
+Proof sketch: the list ignores that field. -/
+theorem Query.expressions_outer (query : Query) (outer : Nat) :
+    ({ query with outer } : Query).expressions = query.expressions := by rfl
+
+/-- A simple projection lists the optional filter, then the source expressions, then the
+projected expressions in order. Proof sketch: each scalar contributes itself and no operands. -/
+theorem Query.simple_scalar_expressions (sources : List QuerySource) (filter : Option Expr)
+    (columns : List Expr) (names : List String) :
+    (Query.simple sources filter (columns.map Output.scalar) names).expressions =
+      filter.toList ++ sources.flatMap QuerySource.expressions ++ columns := by
+  simp [Query.simple_expressions, List.flatMap_map, Output.scalar_parts]
+
 end Belay.Sqlite.Model.Resolved
 
 namespace Belay.Sqlite.Model
