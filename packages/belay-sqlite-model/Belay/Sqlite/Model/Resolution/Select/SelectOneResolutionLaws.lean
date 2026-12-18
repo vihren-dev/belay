@@ -1,6 +1,15 @@
-import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
-import Belay.Sqlite.Model.Schema.Dispatch.SimpleStatementResolution
-import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
+module
+
+import all Belay.Sqlite.Model.Resolution.Select.ResultColumnTraced
+import all Belay.Sqlite.Model.Resolution.Select.ExprForms
+import all Belay.Sqlite.Model.Resolution.Select.QueryAggregates
+import all Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
+import all Belay.Sqlite.Model.Resolution.Select.SimpleStatementResolutionLaws
+public import Belay.Sqlite.Model.Forms.ExprAnyLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleStatementResolutionLaws
+
+public section
 
 set_option doc.verso true
 
@@ -39,7 +48,7 @@ theorem resolveStatement_select_one_from (context : ResolveContext) (state : Res
     simple rfl _ _ _ condition _ (resolveSources_table state.catalog reference position table namedSource current arguments found)
     (by simp [starIssue]) columns (by simpa [resultAliases] using resolves)
     (resolvePendingSources_table context.profile.dqsDml _ position)
-    (by simp [Resolved.Expr.any, Resolved.Expr.isFallibleCall])
+    (by simp [Resolved.Expr.any_step _ (.literal _), Resolved.Expr.isFallibleCall_step])
   simpa using result
 
 end Belay.Sqlite.Model

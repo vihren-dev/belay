@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
-import Belay.Sqlite.Model.Schema.Dispatch.SimpleStatementResolution
-import Belay.Sqlite.Model.Resolution.Select.SubqueryExprResolutionLaws
+module
+
+import all Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
+import all Belay.Sqlite.Model.Resolution.Select.SimpleStatementResolutionLaws
+import all Belay.Sqlite.Model.Resolution.Select.SubqueryExprResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+public import Belay.Sqlite.Model.Resolution.Select.SelectResolution
+
+public section
 
 set_option doc.verso true
 

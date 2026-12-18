@@ -1,7 +1,15 @@
-import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
+module
+
 import Belay.Sqlite.Model.Forms.TraversalLaws
-import Belay.Sqlite.Model.Schema.Dispatch.SimpleStatementResolution
-import Belay.Sqlite.Model.Resolution.Select.ScalarColumnLaws
+import all Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
+import all Belay.Sqlite.Model.Resolution.Select.ScalarColumnLaws
+import all Belay.Sqlite.Model.Resolution.Select.SelectOneResolutionLaws
+import all Belay.Sqlite.Model.Resolution.Select.SimpleStatementResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+public import Belay.Sqlite.Model.Resolution.Select.ScalarColumnLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+
+public section
 
 set_option doc.verso true
 
@@ -55,6 +63,6 @@ theorem resolveStatement_selectNoFrom (context : ResolveContext) (state : Resolv
       .ok (.query (Resolved.Query.simple [] condition [.scalar expression] [(definedName [] value).getD text]) [], state) := by
   exact resolveStatement_selectNoFrom_columns context state value text _ filter expression affinity condition
     noAggregate (resolveColumns_scalar context.profile.dqsDml [] { later := [] } value text expression affinity notCall operand)
-    (by simpa [Resolved.Expr.isFallibleCall] using Resolved.Expr.any_and_eq_false _ _ expression plain) resolves
+    (Resolved.Expr.any_and_eq_false _ _ expression plain) resolves
 
 end Belay.Sqlite.Model

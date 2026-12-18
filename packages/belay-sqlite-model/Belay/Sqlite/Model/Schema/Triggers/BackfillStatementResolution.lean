@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
 import Belay.Sqlite.Model.Resolution.Write.AssignmentBoundsLaws
 import Belay.Sqlite.Model.Schema.Columns.BackfillUpdateResolution
 import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
-import Belay.Sqlite.Model.Schema.Dispatch.SimpleStatementResolution
+import Belay.Sqlite.Model.Resolution.Select.SimpleStatementResolutionLaws
 import Belay.Sqlite.Model.Resolution.Select.SyntaxReindexLaws
 
 set_option doc.verso true

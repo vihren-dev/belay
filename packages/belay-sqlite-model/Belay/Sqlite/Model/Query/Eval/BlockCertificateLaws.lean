@@ -2,7 +2,7 @@ module
 
 import Belay.Sqlite.Model.Bags.TieGroupsLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
-public import Belay.Sqlite.Model.Bags.TieGroups
+public import Belay.Sqlite.Model.Bags.Exec -- shake: keep (ADR 0036 D4)
 public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
 
 public section

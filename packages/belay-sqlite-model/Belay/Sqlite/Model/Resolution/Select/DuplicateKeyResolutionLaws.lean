@@ -1,7 +1,19 @@
-import Belay.Sqlite.Model.Schema.Dispatch.CountStatementResolution
-import Belay.Sqlite.Model.Schema.Dispatch.ExistsStatementResolution
-import Belay.Sqlite.Model.Schema.Dispatch.ScalarSubqueryResolution
-import Belay.Sqlite.Model.Resolution.Select.DuplicateKeyLaws
+module
+
+import all Belay.Sqlite.Model.Resolution.Scope.ScopeOwn
+import all Belay.Sqlite.Model.Resolution.Select.QueryExpressions
+import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import all Belay.Sqlite.Model.Resolution.Select.CountStatementResolutionLaws
+import all Belay.Sqlite.Model.Resolution.Select.DuplicateKeyLaws
+import all Belay.Sqlite.Model.Resolution.Select.ExistsStatementResolutionLaws
+import all Belay.Sqlite.Model.Resolution.Select.ScalarSubqueryResolutionLaws
+import all Belay.Sqlite.Model.Resolution.Select.SubquerySelectResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+public import Belay.Sqlite.Model.Resolution.Select.DuplicateKeys
+public import Belay.Sqlite.Model.Resolution.Select.GroupTermLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+
+public section
 
 set_option doc.verso true
 
@@ -56,7 +68,7 @@ theorem resolveStatement_selectOne_notExists_duplicateKeys (context : ResolveCon
       | .scalar expression => some expression
       | .aggregate _ => none).any (fun expression =>
         expression.any fun node => node.isFallibleCall && node.any (· matches .aggregateValue _)) = false := by
-    simp [Resolved.Expr.any, Resolved.Expr.isFallibleCall]
+    simp [Resolved.Expr.any_step _ (.literal _), Resolved.Expr.isFallibleCall_step]
   have ownTable : (tableScope state.catalog reference position table).ownSources =
       tableScope state.catalog reference position table := by
     simp [Scope.ownSources, tableScope, Scope.singleAt]
@@ -82,6 +94,7 @@ theorem resolveStatement_selectOne_notExists_duplicateKeys (context : ResolveCon
     (resolveSources_table state.catalog reference position table namedSource current arguments found) (by simp [starIssue]) _ _
     (by simpa [resultAliases] using subBody) _ rfl _ _ (by simpa using mainBody _ rfl) ?_
   simp [Resolved.Query.expressions, Resolved.Query.keptExpressions, Resolved.Query.simple, Resolved.Output.scalars,
-    Resolved.Output.operands, Resolved.Expr.any, Resolved.Expr.isFallibleCall]
+    Resolved.Output.operands, Resolved.Expr.any_step _ (.literal _),
+    Resolved.Expr.any_step _ (.not _), Resolved.Expr.any_step _ (.exists _), Resolved.Expr.isFallibleCall_step]
 
 end Belay.Sqlite.Model

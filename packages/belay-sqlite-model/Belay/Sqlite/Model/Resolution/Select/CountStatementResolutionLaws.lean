@@ -1,9 +1,19 @@
-import Belay.Sqlite.Model.Resolution.Select.CountSelectLaws
-import Belay.Sqlite.Model.Resolution.Select.SubquerySelectLaws
-import Belay.Sqlite.Model.Schema.Dispatch.SubquerySelectResolution
-import Belay.Sqlite.Model.Schema.Dispatch.SelectOneResolution
-import Belay.Sqlite.Model.Query.Eval.OuterSourceLaws
-import Belay.Sqlite.Model.Resolution.Select.CountShapeLaws
+module
+
+import all Belay.Sqlite.Model.Resolution.Select.QueryExpressions
+import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import all Belay.Sqlite.Model.Resolution.Select.CountSelectLaws
+import all Belay.Sqlite.Model.Resolution.Select.CountShapeLaws
+import all Belay.Sqlite.Model.Resolution.Select.SelectOneResolutionLaws
+import all Belay.Sqlite.Model.Resolution.Select.SubquerySelectLaws
+import all Belay.Sqlite.Model.Resolution.Select.SubquerySelectResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+public import Belay.Sqlite.Model.Resolution.Select.AggregateQueries
+public import Belay.Sqlite.Model.Resolution.Select.CountShapeLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+
+public section
 
 set_option doc.verso true
 
@@ -47,7 +57,7 @@ theorem resolveStatement_selectOne_count (context : ResolveContext) (state : Res
       | .scalar expression => some expression
       | .aggregate _ => none).any (fun expression =>
         expression.any fun node => node.isFallibleCall && node.any (· matches .aggregateValue _)) = false := by
-    simp [Resolved.Expr.any, Resolved.Expr.isFallibleCall]
+    simp [Resolved.Expr.any_step _ (.literal _), Resolved.Expr.isFallibleCall_step]
   have subBody := resolveQueryBody_count context.profile.dqsDml (tableScope state.catalog reference position table) (some 0)
     [] [] _ (some reference) subFilter name none text count subCondition _ (by simpa [resultAliases] using subResolves)
     (resolvePendingSources_table _ _ position)
@@ -65,6 +75,6 @@ theorem resolveStatement_selectOne_count (context : ResolveContext) (state : Res
     (resolveSources_table state.catalog reference position table namedSource current arguments found) (by simp [starIssue]) _ _
     (by simpa [resultAliases] using subBody) _ shapeIs.symm _ _ (by simpa using mainBody) ?_
   simp [Resolved.Query.expressions, Resolved.Query.keptExpressions, Resolved.Query.simple, Resolved.Output.scalars,
-    Resolved.Output.operands, plain, Resolved.Expr.any, Resolved.Expr.isFallibleCall]
+    Resolved.Output.operands, plain, Resolved.Expr.any_step _ (.literal _), Resolved.Expr.isFallibleCall_step]
 
 end Belay.Sqlite.Model

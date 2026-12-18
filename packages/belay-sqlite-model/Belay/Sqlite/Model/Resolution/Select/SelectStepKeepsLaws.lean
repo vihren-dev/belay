@@ -1,9 +1,16 @@
-import Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
-import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
-import Belay.Sqlite.Model.Schema.Writes.KeysUniqueWrites
-import Belay.Sqlite.Model.Resolution.Select.SelectShapeLaws
+module
+
+import all Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
+import all Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
+import all Belay.Sqlite.Model.Resolution.Select.SelectShapeLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+public import Belay.Sqlite.Model.Resolution.Select.SelectResolution
+
+public section
 
 set_option doc.verso true
+
+/-! A resolved SELECT retains the statement state. -/
 
 namespace Belay.Sqlite.Model
 

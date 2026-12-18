@@ -1,7 +1,57 @@
-import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
-import Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
-import Belay.Sqlite.Model.Schema.Dispatch.FromSubqueryStatementResolution
-import Belay.Sqlite.Model.Query.Eval.JoinedRowsLaws
+module
+
+import all Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
+import Belay.Sqlite.Model.Resolution.Select.SubqueryExprResolutionLaws
+import all Belay.Sqlite.Model.Resolution.Scope.SyntaxScope
+import all Belay.Sqlite.Model.Resolution.Select.CompoundTerms
+import all Belay.Sqlite.Model.Resolution.Select.OneTableLaws
+import all Belay.Sqlite.Model.Resolution.Select.OperandProjection
+import all Belay.Sqlite.Model.Resolution.Select.ResultColumnTraced
+import all Belay.Sqlite.Model.Resolution.Select.SimpleQuery
+import all Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+import all Belay.Sqlite.Model.Resolution.Select.SubqueryResolution
+import all Belay.Sqlite.Model.Resolution.Select.SubqueryShapes
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+public import Belay.Sqlite.Model.Resolution.Scope.CommonTableErrors
+public import Belay.Sqlite.Model.Resolution.Scope.Context
+public import Belay.Sqlite.Model.Resolution.Scope.NameTraceTypes
+public import Belay.Sqlite.Model.Resolution.Scope.PrepareErrors
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveState
+public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
+public import Belay.Sqlite.Model.Resolution.Scope.Scope
+public import Belay.Sqlite.Model.Resolution.Scope.ScopeNames
+public import Belay.Sqlite.Model.Resolution.Scope.SourceIssue
+public import Belay.Sqlite.Model.Resolution.Scope.StatementPrepareError
+public import Belay.Sqlite.Model.Resolution.Scope.SyntaxScope
+public import Belay.Sqlite.Model.Resolution.Scope.Traced
+public import Belay.Sqlite.Model.Resolution.Scope.ValueIssue
+public import Belay.Sqlite.Model.Resolution.Scope.ViewErrors
+public import Belay.Sqlite.Model.Resolution.Select.CompoundTerms
+public import Belay.Sqlite.Model.Resolution.Select.CorrelatedScopeLaws
+public import Belay.Sqlite.Model.Resolution.Select.ExprForms
+public import Belay.Sqlite.Model.Resolution.Select.FromSubqueryStatementResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Select.JoinMerge
+public import Belay.Sqlite.Model.Resolution.Select.OneTableLaws
+public import Belay.Sqlite.Model.Resolution.Select.OperandProjection
+public import Belay.Sqlite.Model.Resolution.Select.Queries
+public import Belay.Sqlite.Model.Resolution.Select.QueryAffinity
+public import Belay.Sqlite.Model.Resolution.Select.QueryAggregates
+public import Belay.Sqlite.Model.Resolution.Select.ResultColumnTraced
+public import Belay.Sqlite.Model.Resolution.Select.SelectResolution
+public import Belay.Sqlite.Model.Resolution.Select.SimpleQuery
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+public import Belay.Sqlite.Model.Resolution.Select.SourceList
+public import Belay.Sqlite.Model.Resolution.Select.SourceReference
+public import Belay.Sqlite.Model.Resolution.Select.SubqueryResolution
+public import Belay.Sqlite.Model.Resolution.Select.SubqueryScopes
+public import Belay.Sqlite.Model.Resolution.Select.SubqueryShapes
+public import Belay.Sqlite.Model.Resolution.SourceKind
+public import Belay.Sqlite.Model.Resolution.Write.TriggerProgram
+
+public section
 
 set_option doc.verso true
 

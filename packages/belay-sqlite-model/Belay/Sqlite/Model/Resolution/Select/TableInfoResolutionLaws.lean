@@ -1,5 +1,14 @@
-import Belay.Sqlite.Model.Schema.Dispatch.SimpleStatementResolution
-import Belay.Sqlite.Model.Resolution.Ddl.TableInfoSourceLaws
+module
+
+import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import all Belay.Sqlite.Model.Resolution.Ddl.TableInfoSourceLaws
+import all Belay.Sqlite.Model.Resolution.Select.SelectOneResolutionLaws
+import all Belay.Sqlite.Model.Resolution.Select.SimpleStatementResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+public import Belay.Sqlite.Model.Resolution.Ddl.TableInfoSourceLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+
+public section
 
 set_option doc.verso true
 
@@ -38,7 +47,7 @@ theorem resolveStatement_select_one_tableInfo (context : ResolveContext) (state 
     simple rfl _ _ _ condition _ (resolveSources_tableInfo state.catalog reference argument rows namedSource current arguments isFunction notTable notView info)
     (by simp [starIssue]) columns (by simpa [resultAliases] using resolves)
     (resolvePendingSources_pragma context.profile.dqsDml _ _)
-    (by simp [Resolved.Expr.any, Resolved.Expr.isFallibleCall])
+    (by simp [Resolved.Expr.any_step _ (.literal _), Resolved.Expr.isFallibleCall_step])
   simpa using result
 
 end Belay.Sqlite.Model

@@ -1,6 +1,15 @@
-import Belay.Sqlite.Model.Resolution.Select.AggregateSelectLaws
-import Belay.Sqlite.Model.Schema.Dispatch.SubquerySelectResolution
-import Belay.Sqlite.Model.Query.Calm.AggregateSelectResolutionLaws
+module
+
+import all Belay.Sqlite.Model.Resolution.Select.AggregateSelectLaws
+import all Belay.Sqlite.Model.Resolution.Select.SubquerySelectResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+public import Belay.Sqlite.Model.Resolution.Select.AggregateQueries
+public import Belay.Sqlite.Model.Resolution.Select.Collations
+public import Belay.Sqlite.Model.Resolution.Select.OperandProjection
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+
+public section
 
 set_option doc.verso true
 
