@@ -1,5 +1,5 @@
+import Belay.Sqlite.Model.Execution
 import Schema.Dispatch.CompoundExamples
-import Belay.Sqlite.Model.Programs.Scripts.StatementStep
 import Queries.Evaluation.CompoundFailureExamples
 
 set_option doc.verso true

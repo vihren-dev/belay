@@ -1,6 +1,6 @@
+import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 import Belay.Sqlite.Model.Schema.Ddl.ResolveStatementApplied
 import Belay.Sqlite.Model.Programs.StatementRunLaws.AdmittedStatementKeeps
-import Belay.Sqlite.Model.Programs.Scripts.ScriptRun
 
 set_option doc.verso true
 

@@ -1,5 +1,5 @@
+import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import Belay.Sqlite.Model.Mutation.Writes.UpdateFailureLaws
-import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
 import Belay.Sqlite.Model.Mutation.Writes.WriteFailure
 import Belay.Sqlite.Model.Mutation.Writes.UpdateFailure
 import Belay.Sqlite.Model.Resolution.Exec

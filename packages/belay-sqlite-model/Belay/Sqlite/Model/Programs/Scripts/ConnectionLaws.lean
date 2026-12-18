@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Scripts.Connection
+import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 
 set_option doc.verso true
 

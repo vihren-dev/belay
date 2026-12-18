@@ -1,5 +1,5 @@
+import Belay.Sqlite.Model.Execution.State.SqlState
 import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
-import Belay.Sqlite.Model.Shared.Execution.SqlState
 
 set_option doc.verso true
 

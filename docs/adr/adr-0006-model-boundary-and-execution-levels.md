@@ -37,8 +37,8 @@ but model lemmas in `Library`, `LiteralPreservation`, `SchemaExtension` and
 through `NullableProjection`. SQL translation and application Lean generation
 share normalized types in `sql_model.py` (replaced by ADR 0008).
 
-Execution ([Shared/Execution](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/Execution.lean), [Schema/Dispatch](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/Execution.lean)) and
-SqlExecution ([Shared/Execution](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/SqlExecution.lean), [Programs/Clock](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Clock/SqlExecution.lean)) dispatch through `advance`,
+Execution ([Shared/Execution](https://github.com/vihren-dev/belay/blob/f33706c6/packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/Execution.lean), [Schema/Dispatch](https://github.com/vihren-dev/belay/blob/f33706c6/packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/Execution.lean)) and
+SqlExecution ([Shared/Execution](https://github.com/vihren-dev/belay/blob/f33706c6/packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/SqlExecution.lean), [Programs/Clock](https://github.com/vihren-dev/belay/blob/f33706c6/packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Clock/SqlExecution.lean)) dispatch through `advance`,
 `literalStep` and `step`. Their catch-all cases let an added constructor escape
 an explicit domain or effect decision. Positions travel through every level,
 and data atomicity and constraints are tied to literal writes.

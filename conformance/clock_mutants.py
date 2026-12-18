@@ -8,7 +8,7 @@ mutant is one text change in a copy of the model, which
 
 from conformance.resolve_mutants import SQLITE
 
-EXECUTION = SQLITE + "Programs/Clock/SqlExecution.lean"
+EXECUTION = SQLITE + "Execution/Dispatch/SqlExecution.lean"
 """The clock assignment with which a script runs."""
 FUNCTIONS = SQLITE + "Values/DateTime/Functions.lean"
 """The date and time functions, which give the time keywords their text."""

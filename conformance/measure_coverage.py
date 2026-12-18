@@ -11,17 +11,25 @@ import shutil
 import subprocess
 import sys
 
-from conformance.case_format import Json
+from conformance.case_format import CASE_VERSION, Json
 from conformance.corpus import load
 from conformance.model_check import compiled_many
 from conformance.native_replay import prepare
 from conformance.sql_text import runtime_translator
 
 
+def retained_case(path: Path) -> dict[str, Json]:
+    """The version 4 fixtures predate clocks and stop on error, as checked by test_native_model."""
+    case = json.loads(path.read_text())
+    if case["version"] != 4:
+        raise ValueError(f"Expected a version 4 retained fixture at {path}")
+    return {**case, "version": CASE_VERSION, "clocks": [], "continues": False}
+
+
 def workload(runtime: Path, generated: Path) -> tuple[list[dict[str, Json]], dict[str, int]]:
     """Keep generated and frozen denominators explicit, including all five authored originals."""
     cases = [json.loads(line) for line in (generated / "cases.jsonl").read_text().splitlines()]
-    cases += [json.loads(path.read_text()) for path in sorted(Path("conformance/cases").glob("*.json"))]
+    cases += [retained_case(path) for path in sorted(Path("conformance/cases").glob("*.json"))]
     counts: Counter[str] = Counter()
     for record in load(Path("conformance/corpus-v3"))[1]:
         case, error = prepare(record, runtime_translator(runtime))
@@ -38,7 +46,8 @@ def workload(runtime: Path, generated: Path) -> tuple[list[dict[str, Json]], dic
 
 def constructors(declaration: str) -> list[str]:
     """Derive constructor denominators from the measured source, including future model additions."""
-    source = Path("packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/Execution.lean").read_text()
+    owners = {"Statement": "Resolution/Scope/Resolved.lean", "ExecutionError": "Query/Calm/ExecutionError.lean"}
+    source = (Path("packages/belay-sqlite-model/Belay/Sqlite/Model") / owners[declaration]).read_text()
     body = source.split(f"inductive {declaration} where\n", 1)[1].split("  deriving", 1)[0]
     names = re.findall(r"^  \| (\w+)", body, re.MULTILINE)
     if not names:
@@ -54,19 +63,20 @@ def model_coverage(cases: list[dict[str, Json]], instrumented: Path, runtime: Pa
         raise RuntimeError(result.stdout + result.stderr)
     answers = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
     ordinary = compiled_many(cases, runtime)
-    assert [{key: answer[key] for key in ("verdict", "position")} for answer in answers] == ordinary
+    assert answers == ordinary
     hits = Counter(re.findall(r"COVER\|([^\s]+)", result.stdout + result.stderr))
     sites = json.loads((instrumented / "coverage-sites.json").read_text())
     assert not set(hits) - {site["id"] for site in sites}
-    executed_constructors = Counter(next(iter(item)) if isinstance(item, dict) else item
-                           for answer in answers for item in answer["executed"])
-    errors = Counter(error for answer in answers for error in re.findall(r"ExecutionError\.(\w+)", answer["modelError"]))
+    statements, reasons = constructors("Statement"), constructors("ExecutionError")
+    transitions = re.findall(r"TRANSITION\|(\d+)\|(\d+)", result.stdout + result.stderr)
+    executed_constructors = Counter(statements[int(index)] for index, _ in transitions)
+    errors = Counter(reasons[int(code) - 1] for _, code in transitions if code != "0")
     return {"scope": "Explicit match arms in step, finish, literalStep, statementReady, advance, runSqlFrom, supportedSqlFrom",
-        "limitations": "Not every helper or Boolean branch; debug identity instrumentation, not proof evidence. Counts include classifier admission and diagnostic re-execution.",
+        "limitations": "Not every helper or Boolean branch; debug identity instrumentation, not proof evidence. Counts include each evaluated transition, including alternatives.",
         "instrumentedRuntime": str(instrumented), "armsCovered": sum(bool(hits[site["id"]]) for site in sites),
         "armsTotal": len(sites), "arms": [{**site, "hits": hits[site["id"]]} for site in sites],
-        "constructors": {name: executed_constructors[name] for name in constructors("Statement")},
-        "errors": {name: errors[name] for name in constructors("ExecutionError")}}
+        "constructors": {name: executed_constructors[name] for name in statements},
+        "errors": {name: errors[name] for name in reasons}}
 
 
 def gcov_counts(text: str) -> dict[str, Json]:
@@ -107,6 +117,11 @@ def main() -> None:
     casefile = args.output / "cases.jsonl"
     casefile.write_text(payload)
     model = model_coverage(cases, args.model.resolve(), runtime)
+    # The retained commit_without_transaction case exercises both trace channels.
+    statements, errors = model["constructors"], model["errors"]
+    if not (isinstance(statements, dict) and statements.get("commit")
+            and isinstance(errors, dict) and errors.get("noActiveTransaction")):
+        raise ValueError("Missing transaction coverage from the retained workload")
     counters = args.output / "gcov"
     counters.mkdir(exist_ok=True)
     if list(counters.glob("*.gcda")):
@@ -133,7 +148,7 @@ def main() -> None:
     result = {"cases": len(cases), "workloadCounts": workload_counts,
               "corpusVersion": 3, "corpusSha256": load(Path("conformance/corpus-v3"))[0]["casesSha256"],
               "sourceSha256": {str(path): hashlib.sha256(path.read_bytes()).hexdigest()
-                  for path in [*sorted(Path("packages/belay-sqlite-model/Belay/Sqlite/Model").glob("*.lean")), Path(__file__),
+                  for path in [*sorted(Path("packages/belay-sqlite-model/Belay/Sqlite/Model").rglob("*.lean")), Path(__file__),
                       Path("conformance/instrument_model.py"), Path("conformance/measure_native.py"),
                       Path("conformance/native_trace.py"), Path("conformance/native_connection.py")]},
               "casesSha256": hashlib.sha256(payload.encode()).hexdigest(),

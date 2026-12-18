@@ -7,6 +7,7 @@ import json
 import pytest
 
 from conformance.case_format import Json, literal_cell, row_wire
+from conformance.measure_coverage import constructors, retained_case
 from conformance.model_cases import ExpectedTable, cases
 from conformance.native_trace import record
 from conformance.model_check import compiled, prove
@@ -120,3 +121,11 @@ def test_lowered_limit_is_read_from_the_case(runtime_root: Path) -> None:
     assert compiled(case, runtime_root)["verdict"] == "AGREE"
     case["profile"]["limits"]["columns"] = 2000
     assert compiled(case, runtime_root)["verdict"] == "DISAGREE"
+
+
+def test_retained_commit_coverage(runtime_root: Path) -> None:
+    """The coverage workload admits the frozen transaction failure and names its trace indices."""
+    case = retained_case(Path("conformance/cases/commit_without_transaction.json"))
+    assert compiled(case, runtime_root)["verdict"] == "AGREE"
+    assert constructors("Statement")[9] == "commit"
+    assert constructors("ExecutionError")[3] == "noActiveTransaction"

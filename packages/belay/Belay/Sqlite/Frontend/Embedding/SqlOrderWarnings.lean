@@ -1,7 +1,7 @@
+import Belay.Sqlite.Model.Execution
 import Belay.Sqlite.Frontend.Embedding.SqlDiagnostics
 import Belay.Sqlite.Frontend.Embedding.SqlLiteral
 import Lean.Elab.Term
-import Belay.Sqlite.Model.Shared.Execution.Output
 
 set_option doc.verso true
 

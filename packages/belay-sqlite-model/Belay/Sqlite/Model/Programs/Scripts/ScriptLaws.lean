@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Execution.State.SqlCountedLaws
 import Belay.Sqlite.Model.Programs.Scripts.SqlLaws
 
 set_option doc.verso true

@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Execution.SqlState
+import Belay.Sqlite.Model.Execution.State.SqlState
 
 set_option doc.verso true
 

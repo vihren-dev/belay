@@ -1,5 +1,5 @@
+import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 import Belay.Sqlite.Model.Programs.Claims.OutputRepr
-import Belay.Sqlite.Model.Programs.Scripts.ScriptRun
 
 set_option doc.verso true
 

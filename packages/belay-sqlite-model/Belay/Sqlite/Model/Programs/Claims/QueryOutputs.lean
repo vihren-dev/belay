@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Scripts.Output
+import Belay.Sqlite.Model.Execution.Dispatch.StepOutput
 import Belay.Sqlite.Model.Bags.Exec
 
 set_option doc.verso true

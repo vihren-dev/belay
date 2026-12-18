@@ -1,5 +1,5 @@
+import Belay.Sqlite.Model.Execution
 import Programs.Clock.TriggerRunExamples
-import Belay.Sqlite.Model.Programs.Scripts.ScriptRun
 import Schema.Triggers.RecursiveTriggerExamples
 
 set_option doc.verso true

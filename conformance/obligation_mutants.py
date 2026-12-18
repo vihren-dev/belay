@@ -18,7 +18,7 @@ from conformance.resolve_mutants import SQLITE
 
 LITERAL_DATA = SQLITE + "Mutation/Writes/LiteralData.lean"
 """The admission obligations of literal writes."""
-EXECUTION = SQLITE + "Schema/Dispatch/StatementStep.lean"
+EXECUTION = SQLITE + "Execution/Dispatch/StatementStep.lean"
 """The admission obligation of each statement."""
 ROW_UPDATE = SQLITE + "Mutation/Writes/RowUpdate.lean"
 """The admission obligation of UPDATE."""

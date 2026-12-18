@@ -1,5 +1,5 @@
+import Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
 import Belay.Sqlite.Model.Mutation.Writes.InsertReadyLaws
-import Belay.Sqlite.Model.Schema.Writes.StatementRun
 import Belay.Sqlite.Model.Mutation.Writes.LiteralInsertFitsLaws
 
 set_option doc.verso true

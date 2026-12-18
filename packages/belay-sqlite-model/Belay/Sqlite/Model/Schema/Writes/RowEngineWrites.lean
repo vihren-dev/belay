@@ -1,7 +1,8 @@
+import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWritesLaws
+import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 import Belay.Sqlite.Model.Mutation.Writes.RowEngineLaws
 import Belay.Sqlite.Model.Schema.Columns.PreservationLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
-import Belay.Sqlite.Model.Schema.Writes.ForeignKeyWrites
 
 set_option doc.verso true
 

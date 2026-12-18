@@ -1,5 +1,5 @@
+import Belay.Sqlite.Model.Execution.Exec
 import VerifierConformance.Programs.Scripts.Trace
-import Belay.Sqlite.Model.Programs.Scripts.ScriptRun
 
 set_option doc.verso true
 

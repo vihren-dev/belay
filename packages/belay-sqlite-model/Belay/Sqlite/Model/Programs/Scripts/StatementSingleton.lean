@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Scripts.StatementStep
+import Belay.Sqlite.Model.Execution.Dispatch.StatementReady
 import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Schema.Writes.StatementSingleton
 

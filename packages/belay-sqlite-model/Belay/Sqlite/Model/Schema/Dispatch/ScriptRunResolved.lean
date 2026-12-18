@@ -1,5 +1,5 @@
+import Belay.Sqlite.Model.Execution.State.Connection
 import Belay.Sqlite.Model.Queries.Preparation.StepCatalogLiteral
-import Belay.Sqlite.Model.Schema.Dispatch.Connection
 
 set_option doc.verso true
 

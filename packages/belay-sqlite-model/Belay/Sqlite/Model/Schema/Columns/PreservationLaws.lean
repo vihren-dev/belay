@@ -1,8 +1,8 @@
+import Belay.Sqlite.Model.Execution.Dispatch.Step
 import Belay.Sqlite.Model.Mutation.Ddl.TableExtensionLaws
 import Belay.Sqlite.Model.Schema.Columns.SqlLaws
 import Belay.Sqlite.Model.Catalog.DatabaseWriteLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
-import Belay.Sqlite.Model.Schema.Dispatch.Execution
 
 set_option doc.verso true
 

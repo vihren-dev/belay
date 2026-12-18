@@ -1,5 +1,5 @@
+import Belay.Sqlite.Model.Execution.State.Resolve
 import Belay.Sqlite.Model.Programs.Scripts.SchemaPathStep
-import Belay.Sqlite.Model.Schema.Dispatch.Resolve
 
 set_option doc.verso true
 

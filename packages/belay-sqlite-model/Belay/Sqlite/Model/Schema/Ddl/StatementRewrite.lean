@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
+import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import Belay.Sqlite.Model.Mutation.Ddl.TableAtomLaws
 import Belay.Sqlite.Model.Schema.Columns.PreservationLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws

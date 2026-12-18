@@ -1,5 +1,5 @@
+import Belay.Sqlite.Model.Execution.Dispatch.PlainCounts
 import Belay.Sqlite.Model.Catalog.DatabaseFactChecksLaws
-import Belay.Sqlite.Model.Schema.Writes.PlainCounts
 
 set_option doc.verso true
 
