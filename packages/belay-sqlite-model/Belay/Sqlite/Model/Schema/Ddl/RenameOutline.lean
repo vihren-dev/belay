@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Ddl.CatalogOutline
+import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
 import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Schema.Columns.ResolveFinishShaped
 

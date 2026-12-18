@@ -1,6 +1,9 @@
-import Belay.Sqlite.Model.Schema.Columns.Database
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Schema.Ddl.CatalogOutline
+module
+
+import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
+public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

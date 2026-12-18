@@ -1,5 +1,8 @@
 module -- shake: keep-all
 
+public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
+public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
+public import Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.KeyState
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.Match

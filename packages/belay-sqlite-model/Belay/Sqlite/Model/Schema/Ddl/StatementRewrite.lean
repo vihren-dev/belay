@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutlineLaws
 import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
 import Belay.Sqlite.Model.Schema.Rows.TableAtomFrames
 import Belay.Sqlite.Model.Schema.Ddl.OutlineKeyLaws

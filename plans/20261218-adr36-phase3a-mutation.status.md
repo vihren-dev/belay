@@ -49,3 +49,10 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   facts. Checks cover compiler imports, package and example boundaries,
   finder isolation, Lake shake, declaration fingerprints and the
   foreign key, counter and pragma mutation tables.
+- 2026-12-18. Mutation.Ddl now stores added column defaults, removes
+  dropped cells, and checks catalog outlines and selected parents.
+  CatalogOutlineLaws uses Catalog.tableAt_eq to compare the entries
+  at one position without unfolding the lookup across concepts.
+  Checks cover compiler imports, package and example boundaries,
+  finder isolation, Lake shake, declaration fingerprints, the
+  coverage catalog and the column drop mutation table.
