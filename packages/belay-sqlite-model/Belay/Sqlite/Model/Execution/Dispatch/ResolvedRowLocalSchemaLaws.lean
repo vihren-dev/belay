@@ -1,10 +1,22 @@
-import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-import Belay.Sqlite.Model.Catalog.EveryTableLaws
-import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
-import Belay.Sqlite.Model.Mutation.Ddl.KeysUniqueDropLaws
-import Belay.Sqlite.Model.Mutation.Writes.RowLocalAtomLaws
+module
+
+public import Belay.Sqlite.Model.Catalog.EveryTableLaws
+public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+public import Belay.Sqlite.Model.Mutation.Writes.RowLocalAtomLaws
+import Belay.Sqlite.Model.Catalog.TableChangesLaws
+import Belay.Sqlite.Model.Catalog.TriggerSearchLaws
+import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.Step
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
+
+/-! Effects of CREATE statements on properties that depend only on each table. -/
 
 namespace Belay.Sqlite.Model
 
@@ -19,7 +31,7 @@ theorem runStatement_createTable_rowLocal {atom : Table → Prop} (rowLocal : Ro
     (every : database.EachTable atom) :
     (runStatement clock counters parameters (.createTable target name shape) database).effect.Satisfies
       fun after => after.EachTable atom := by
-  simp only [runStatement, step]
+  simp only [runStatement, step, Catalog.createTable_eq]
   split
   · rename_i fits
     simp only [Bool.and_eq_true, beq_iff_eq] at fits
@@ -37,7 +49,7 @@ theorem runStatement_createView_rowLocal {atom : Table → Prop} (rowLocal : Row
     (every : database.EachTable atom) :
     (runStatement clock counters parameters (.createView target name view) database).effect.Satisfies
       fun after => after.EachTable atom := by
-  simp only [runStatement, step]
+  simp only [runStatement, step, Catalog.createView_eq]
   split
   · rename_i fits
     simp only [Bool.and_eq_true, beq_iff_eq] at fits
@@ -55,7 +67,7 @@ theorem runStatement_createTrigger_rowLocal {atom : Table → Prop} (rowLocal : 
     (every : database.EachTable atom) :
     (runStatement clock counters parameters (.createTrigger target name trigger) database).effect.Satisfies
       fun after => after.EachTable atom := by
-  simp only [runStatement, step]
+  simp only [runStatement, step, Catalog.createTrigger_eq]
   split
   · rename_i fits
     simp only [Bool.and_eq_true, beq_iff_eq] at fits
@@ -73,7 +85,7 @@ theorem runStatement_createIndex_rowLocal {atom : Table → Prop} (rowLocal : Ro
     (every : database.EachTable atom) :
     (runStatement clock counters parameters (.createIndex target name index) database).effect.Satisfies
       fun after => after.EachTable atom := by
-  simp only [runStatement, step]
+  simp only [runStatement, step, Catalog.createIndex_eq]
   split
   · rename_i fits
     simp only [Bool.and_eq_true, beq_iff_eq] at fits

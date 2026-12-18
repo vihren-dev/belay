@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Claims.OutputTable
+import Belay.Sqlite.Model.Execution.Claims.OutputTable
 import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true

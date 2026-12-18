@@ -1,5 +1,5 @@
-import Belay.Sqlite.Model.Programs.Scripts.KeysUniqueDrop
-import Belay.Sqlite.Model.Schema.Rows.RowLocalSchema
+import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueDropLaws
+import Belay.Sqlite.Model.Execution.Dispatch.ResolvedRowLocalSchemaLaws
 
 set_option doc.verso true
 

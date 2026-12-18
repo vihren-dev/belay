@@ -1,6 +1,23 @@
-import Belay.Sqlite.Model.Mutation.Writes.WriteFailureLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Claims.FailingConstraints
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+public import Belay.Sqlite.Model.Mutation.Writes.InsertSelectSource
+import Belay.Sqlite.Model.Mutation.Writes.PlainScanProductionLaws
 import Belay.Sqlite.Model.Mutation.Writes.UpdateFailureLaws
-import Belay.Sqlite.Model.Execution.Claims.FailingConstraints
+import Belay.Sqlite.Model.Mutation.Writes.WriteFailureLaws
+import all Belay.Sqlite.Model.Execution.Claims.FailingConstraints
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
+import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectRun
+import all Belay.Sqlite.Model.Execution.Dispatch.PlainCounts
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.Step
+import all Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
+import all Belay.Sqlite.Model.Execution.State.KeyRun
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -13,6 +30,7 @@ namespace Belay.Sqlite.Model
 /-- The error of a failure of a query is no constraint error ({name}`ExecutionError.isConstraint`), so
 a statement that ends with it names no constraint. Proof sketch: a case for each failure. -/
 theorem SourceFailure.toError_not_constraint (failure : SourceFailure) : failure.toError.isConstraint = false := by
+  rw [SourceFailure.toError_eq]
   cases failure <;> rfl
 
 /-- For every clock value, counters, list of values, statement, database, error and database
@@ -50,7 +68,7 @@ theorem failingConstraints_ne_nil {clock : Int} {counters : Counters} {parameter
       simp only [found, StatementRun.withKeys, Option.map_none, insertOutcome] at failed ⊢
       apply candidates_getD_ne_nil
       apply LiteralData.insertFailure_isSome
-      unfold LiteralData.checkedPrefix
+      rw [LiteralData.checkedPrefix_eq]
       split at failed
       · rename_i index aliasAt
         simp only [aliasAt]

@@ -13,7 +13,7 @@ import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectCalmRule
 import Belay.Sqlite.Model.Query.Eval.FirstTableSourceLaws
 import Belay.Sqlite.Model.Catalog.TableByNameLaws
 import Belay.Sqlite.Model.Programs.Scripts.QueryRule
-import Belay.Sqlite.Model.Programs.Claims.OutputResultsLaws
+import Belay.Sqlite.Model.Execution.Claims.OutputResultsLaws
 import Belay.Sqlite.Model.Bags.CanonicalLaws
 
 set_option doc.verso true

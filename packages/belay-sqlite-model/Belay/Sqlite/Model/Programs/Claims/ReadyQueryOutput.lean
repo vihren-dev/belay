@@ -6,7 +6,7 @@ import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Programs.Claims.QueryOutputOn
-import Belay.Sqlite.Model.Programs.Claims.OutputResultsLaws
+import Belay.Sqlite.Model.Execution.Claims.OutputResultsLaws
 import Belay.Sqlite.Model.Query.Steps.PermittedOutputLaws
 import Belay.Sqlite.Model.Query.Eval.PossibleOn
 import Belay.Sqlite.Model.Query.Steps.BlockListingDistinctLaws

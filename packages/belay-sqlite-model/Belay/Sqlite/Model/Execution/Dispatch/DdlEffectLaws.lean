@@ -1,6 +1,19 @@
-import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+module
+
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+public import Belay.Sqlite.Model.Mutation.Exec -- shake: keep (ADR 0036 D4)
 import Belay.Sqlite.Model.Query.Eval.SubqueryContextLaws
-import Belay.Sqlite.Model.Execution.State.SchemaOnly
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
+import all Belay.Sqlite.Model.Execution.Dispatch.PlainCounts
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.Step
+import all Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
+import all Belay.Sqlite.Model.Execution.State.KeyRun
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.SchemaOnly
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 

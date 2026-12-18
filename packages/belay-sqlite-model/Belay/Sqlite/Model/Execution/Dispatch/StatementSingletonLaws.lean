@@ -1,6 +1,22 @@
-import Belay.Sqlite.Model.Execution.Dispatch.StatementReady
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Execution.Dispatch.KeyRunAlternativesLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+public import Belay.Sqlite.Model.Resolution.Exec
+import Belay.Sqlite.Model.Resolution.Write.QueryInsertLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
+import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectRun
+import all Belay.Sqlite.Model.Execution.Dispatch.KeyRunAlternativesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.PlainCounts
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementReady
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.Step
+import all Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
+import all Belay.Sqlite.Model.Execution.State.KeyRun
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.SqlState
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -27,7 +43,7 @@ theorem runStatement_alternatives (clock : Int) (counters : Counters) (parameter
   cases statement with
   | insertSelect target cells query clauses returning algorithm subqueries rules =>
     cases rules with
-    | none => simp [Resolved.Statement.fromQuery] at single
+    | none => simp [Resolved.Statement.fromQuery_insertSelect] at single
     | some rules =>
       simp only [runStatement, insertSelectRun]
       repeat' split

@@ -1,5 +1,11 @@
-import Belay.Sqlite.Model.Execution.Claims.QueryOutputsLaws
-import Belay.Sqlite.Model.Bags.Exec
+module
+
+public import Belay.Sqlite.Model.Bags.Exec
+public import Belay.Sqlite.Model.Execution.State.Output
+import all Belay.Sqlite.Model.Execution.Claims.QueryOutputsLaws
+import all Belay.Sqlite.Model.Execution.State.Output
+
+public section
 
 set_option doc.verso true
 
@@ -31,7 +37,7 @@ noncomputable instance (permits : Bags.Ranked (List Value) → Prop)
   | .rows result => inferInstanceAs (Decidable (result.arrange list))
   | .oneOf results => inferInstanceAs (Decidable (∃ result ∈ results, result.arrange list))
   | .permitted _ => Classical.propDecidable _
-  | .done _ | .error _ | .unmodeled _ => isFalse id
+  | .done _ | .error _ | .unmodeled _ => isFalse (by exact id)
 
 /-- The non-query observation of an output. A completion, error, unmodeled output or empty
 choice keeps its identity. Each other output gives none, so an application compares those

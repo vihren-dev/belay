@@ -3,7 +3,7 @@ import Belay.Sqlite.Model.Mutation.Ddl.AddColumnKeyLaws
 import Belay.Sqlite.Model.Catalog.AddColumnSearchLaws
 import Belay.Sqlite.Model.Expressions.ExprAppendLaws
 import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueFrameLaws
-import Belay.Sqlite.Model.Schema.Columns.PreservationLaws
+import Belay.Sqlite.Model.Execution.Frame.StepExtensionLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
 import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws

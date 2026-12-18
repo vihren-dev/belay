@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Programs.Scripts.InsertSelectLaws
-import Belay.Sqlite.Model.Programs.Scripts.StatementSingleton
+import Belay.Sqlite.Model.Execution.Dispatch.StatementSingletonLaws
 import Belay.Sqlite.Model.Programs.Scripts.RunHolds
 import Belay.Sqlite.Model.Resolution.Write.QueryInsertLaws
 

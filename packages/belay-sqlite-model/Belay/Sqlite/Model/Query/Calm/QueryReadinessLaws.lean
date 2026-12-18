@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
 import all Belay.Sqlite.Model.Query.Calm.ExecutionError
 import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
 import all Belay.Sqlite.Model.Query.Calm.SumCertain
@@ -64,5 +65,13 @@ theorem QueryRun.error_eq (run : QueryRun) :
     run.error = (if run.mismatch then some .datatypeMismatch
       else if run.overflow then some .integerOverflow
       else if run.fault == .must then some .functionError else none) := by rfl
+
+/-- A successful lookup reduces readiness to the check on the source rows.
+Proof sketch: substitute the lookup result in the readiness test. -/
+theorem Query.readiness_of_source {context : EvalContext} {query : Query} {database : Database}
+    {initial : Option Database} {source : SourceRows}
+    (found : query.source context database initial = some source) :
+    query.readiness context database initial = query.readinessOn context source := by
+  simp [Query.readiness, found]
 
 end Belay.Sqlite.Model.Resolved

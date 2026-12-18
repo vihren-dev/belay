@@ -1,7 +1,20 @@
-import Belay.Sqlite.Model.Execution.Dispatch.StatementReady
-import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
-import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+import Belay.Sqlite.Model.Catalog.TableChangesLaws
+import Belay.Sqlite.Model.Catalog.TriggerSearchLaws
 import Belay.Sqlite.Model.Mutation.Ddl.KeysUniqueCreateLaws
+import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
+import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementReady
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.Step
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -19,7 +32,7 @@ namespace Belay.Sqlite.Model
 theorem runStatement_createTable_keysUnique (clock : Int) (counters : Counters) (parameters : List Value) (target : Nat) (name : Identifier)
     (shape : CatalogTable) {database : Database} (unique : database.KeysUnique) :
     (runStatement clock counters parameters (.createTable target name shape) database).effect.Satisfies Database.KeysUnique := by
-  simp only [runStatement, step]
+  simp only [runStatement, step, Catalog.createTable_eq]
   split
   · rename_i fits
     simp only [Bool.and_eq_true, beq_iff_eq] at fits
@@ -35,7 +48,7 @@ requires nothing. A view has no stored keys. Proof sketch:
 theorem runStatement_createView_keysUnique (clock : Int) (counters : Counters) (parameters : List Value) (target : Nat) (name : Identifier)
     (view : CatalogView) {database : Database} (unique : database.KeysUnique) :
     (runStatement clock counters parameters (.createView target name view) database).effect.Satisfies Database.KeysUnique := by
-  simp only [runStatement, step]
+  simp only [runStatement, step, Catalog.createView_eq]
   split
   · rename_i fits
     simp only [Bool.and_eq_true, beq_iff_eq] at fits
@@ -49,7 +62,7 @@ satisfies {name}`Database.KeysUnique`, the effect of {name}`runStatement` satisf
 theorem runStatement_createTrigger_keysUnique (clock : Int) (counters : Counters) (parameters : List Value) (target : Nat) (name : Identifier)
     (trigger : CatalogTrigger) {database : Database} (unique : database.KeysUnique) :
     (runStatement clock counters parameters (.createTrigger target name trigger) database).effect.Satisfies Database.KeysUnique := by
-  simp only [runStatement, step]
+  simp only [runStatement, step, Catalog.createTrigger_eq]
   split
   · rename_i fits
     simp only [Bool.and_eq_true, beq_iff_eq] at fits
@@ -64,7 +77,7 @@ with {name}`uniqueRows_iff` for the key of the new index. -/
 theorem runStatement_createIndex_keysUnique (clock : Int) (counters : Counters) (parameters : List Value) (target : Nat) (name : Identifier)
     (index : CatalogIndex) {database : Database} (unique : database.KeysUnique) :
     (runStatement clock counters parameters (.createIndex target name index) database).effect.Satisfies Database.KeysUnique := by
-  simp only [runStatement, step]
+  simp only [runStatement, step, Catalog.createIndex_eq]
   split
   · rename_i fits
     simp only [Bool.and_eq_true, beq_iff_eq] at fits

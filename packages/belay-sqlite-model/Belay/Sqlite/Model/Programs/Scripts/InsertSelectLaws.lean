@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Execution.State.StatementRunLaws
-import Belay.Sqlite.Model.Schema.Writes.InsertSelectOutcomeLaws
+import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectOutcomeLaws
 
 set_option doc.verso true
 

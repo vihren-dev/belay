@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Execution.State.SqlCountedLaws
-import Belay.Sqlite.Model.Programs.Scripts.SqlLaws
+import Belay.Sqlite.Model.Execution.Dispatch.SqlLaws
 
 set_option doc.verso true
 

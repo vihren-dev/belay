@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Claims.OutputResultsLaws
+import Belay.Sqlite.Model.Execution.Claims.OutputResultsLaws
 
 set_option doc.verso true
 

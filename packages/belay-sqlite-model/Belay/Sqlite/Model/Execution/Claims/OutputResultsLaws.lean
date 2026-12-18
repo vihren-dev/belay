@@ -1,10 +1,19 @@
-import Belay.Sqlite.Model.Execution.Claims.QueryOutputsLaws
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Claims.QueryOutputsLaws
+public import Belay.Sqlite.Model.Resolution.Exec
+import Belay.Sqlite.Model.Bags.BagLaws
 import Belay.Sqlite.Model.Bags.CanonicalLaws
 import Belay.Sqlite.Model.Bags.RankedSample
+import Belay.Sqlite.Model.Bags.Sample
+import all Belay.Sqlite.Model.Execution.Claims.QueryOutputsLaws
+import all Belay.Sqlite.Model.Execution.State.Output
+
+public section
 
 set_option doc.verso true
+
+/-! These laws characterize outputs built from lists of ranked query results. -/
 
 namespace Belay.Sqlite.Model
 
@@ -42,15 +51,19 @@ theorem Output.isError_ofResults (rs : List (Bags.Ranked (List Value))) : (Outpu
 
 /-- For every result {lit}`result`, the results that {name}`Output.ofResults` lists for the list of
 it alone ({name}`Output.listedResults`) are its canonical form ({name}`Bags.Ranked.canon`) alone.
-Proof sketch: by definition. -/
+Proof sketch: sorting preserves the singleton by permutation. -/
 @[simp] theorem Output.listedResults_singleton (result : Bags.Ranked (List Value)) :
-    Output.listedResults [result] = [result.canon] := rfl
+    Output.listedResults [result] = [result.canon] := by
+  unfold Output.listedResults
+  apply List.perm_singleton.mp
+  exact Bags.stableSort_perm _ [result.canon]
 
 /-- For every result {lit}`result`, {name}`Output.ofResults` of the list of it alone is
 {name}`Output.rows` of its canonical form ({name}`Bags.Ranked.canon`). Proof sketch: the list of
 one result, sorted and without repeats, is the list of its canonical form. -/
 theorem Output.ofResults_singleton (result : Bags.Ranked (List Value)) :
-    Output.ofResults [result] = .rows result.canon := rfl
+    Output.ofResults [result] = .rows result.canon := by
+  simp [Output.ofResults]
 
 /-- For every list of rows, the bag of the rows ({name}`Output.bag`) has a row
 ({name}`Output.hasRows`) exactly when the list is not empty. Proof sketch: the canonical form
@@ -58,6 +71,7 @@ keeps the rows ({name}`Bags.Ranked.toBag_canon`). -/
 @[simp] theorem Output.hasRows_bag (rows : List (List Value)) :
     (Output.bag rows).hasRows permits = !rows.isEmpty := by
   simp [Output.bag, Output.hasRows, Output.returnsResult, Bags.Ranked.toBag_canon]
+  rw [Bags.Ranked.toBag_oneGroup, Bags.Bag.card_ofList]
   cases rows <;> rfl
 
 /-- For every list of rows, the bag of the rows ({name}`Output.bag`) has no row
@@ -66,6 +80,7 @@ keeps the rows ({name}`Bags.Ranked.toBag_canon`). -/
 @[simp] theorem Output.hasNoRows_bag (rows : List (List Value)) :
     (Output.bag rows).hasNoRows permits = rows.isEmpty := by
   simp [Output.bag, Output.hasNoRows, Output.returnsResult, Bags.Ranked.toBag_canon]
+  rw [Bags.Ranked.toBag_oneGroup, Bags.Bag.card_ofList]
   cases rows <;> rfl
 
 /-- For every two lists of rows, their bags ({name}`Output.bag`) are equal exactly when one list
@@ -79,7 +94,7 @@ theorem Output.bag_eq_iff_perm (first second : List (List Value)) :
     injection same with canonical
     have rows := congrArg Bags.Ranked.toBag canonical
     rw [Bags.Ranked.toBag_canon, Bags.Ranked.toBag_canon] at rows
-    simp only [Bags.Ranked.toBag, List.foldr_cons, List.foldr_nil, Bags.Bag.ofList_append, List.append_nil] at rows
+    rw [Bags.Ranked.toBag_oneGroup, Bags.Ranked.toBag_oneGroup] at rows
     exact Bags.Bag.ofList_eq_iff.mp rows
   · intro perm
     unfold Output.bag

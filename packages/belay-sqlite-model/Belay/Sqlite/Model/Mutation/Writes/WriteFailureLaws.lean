@@ -130,5 +130,13 @@ theorem upsertSteps_error {context : Resolved.EvalContext} {keys : List UniqueKe
         | cons _ _ => simp_all [List.getLast?_cons_cons]
       · simp at summary
 
+/-- The first alias mismatch ends the prefix checked for constraint errors.
+Proof sketch: unfold the prefix selection. -/
+theorem checkedPrefix_eq (table : Table) (values : List (List Value)) :
+    checkedPrefix table values =
+      match values.findIdx? (aliasMismatch table.shape) with
+      | some index => values.take index
+      | none => values := by rfl
+
 end LiteralData
 end Belay.Sqlite.Model

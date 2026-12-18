@@ -18,4 +18,26 @@ theorem Resolved.Statement.applyCatalog_of_control {statement : Resolved.Stateme
     (control : statement.isControl = true) (catalog : Catalog) : statement.applyCatalog catalog = catalog := by
   cases statement <;> first | rfl | cases control
 
+/-- The two forms of a definition. Proof sketch: inspect the statement kind. -/
+theorem Resolved.Statement.definition_cases {statement : Resolved.Statement}
+    (definition : statement.kind = .definition) :
+    (∃ position name table, statement = .createTable position name table) ∨
+    (∃ position column refuses, statement = .addColumn position column refuses) := by
+  cases statement <;> simp_all [Resolved.Statement.kind]
+
+/-- BEGIN controls a transaction. Proof sketch: reduce the kind test. -/
+theorem Resolved.Statement.kind_begin : Resolved.Statement.begin.kind = .control := by rfl
+
+/-- DROP has the drop kind. Proof sketch: reduce the kind test. -/
+theorem Resolved.Statement.kind_drop (positions : List Nat) (rules : Option Resolved.WriteRules) :
+    (Resolved.Statement.drop positions rules).kind = .drop := by rfl
+
+/-- Replacing the catalog is a rewrite. Proof sketch: reduce the kind test. -/
+theorem Resolved.Statement.kind_rewrite (catalog : Catalog) :
+    (Resolved.Statement.rewrite catalog).kind = .rewrite := by rfl
+
+/-- Dropping a column rewrites the catalog. Proof sketch: reduce the kind test. -/
+theorem Resolved.Statement.kind_dropColumn (table index : Nat) (catalog : Catalog) :
+    (Resolved.Statement.dropColumn table index catalog).kind = .rewrite := by rfl
+
 end Belay.Sqlite.Model

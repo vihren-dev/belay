@@ -1,7 +1,20 @@
-import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-import Belay.Sqlite.Model.Mutation.ForeignKeys.DropFrameLaws
-import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+module
+
+public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+import Belay.Sqlite.Model.Catalog.ForeignKeyMappingLaws
 import Belay.Sqlite.Model.Catalog.ParentSchemaDropLaws
+import Belay.Sqlite.Model.Catalog.RowsShapedLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.DropFrameLaws
+import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.Step
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -27,7 +40,9 @@ theorem runStatement_drop_rowReferences (mapping : Catalog → ForeignKeyMapping
         (mapping database.catalog).parent child key = .located parent comparison → !positions.contains parent) :
     (runStatement clock counters parameters (.drop positions none) database).effect.Satisfies
       (fun after => after.RowReferencesHold (mapping after.catalog)) := by
-  exact Effect.satisfies_of_effectDatabase (holds.drop positions _ moved parents)
+  apply Effect.satisfies_of_effectDatabase
+  simp only [runStatement, step, Option.map_none, StatementRun.withKeys, effectDatabase, Database.drop_catalog]
+  exact (holds.drop positions _ moved parents)
 
 /-- For any catalog-dependent mapping, plain DROP preserves schema compatibility when
 it holds initially and each surviving declaration's mapping and selected link transport.
@@ -47,7 +62,9 @@ theorem runStatement_drop_parentSchemasCompatible (mapping : Catalog → Foreign
           (database.catalog.parentLink key).transport (keptBelow positions)) :
     (runStatement clock counters parameters (.drop positions none) database).effect.Satisfies
       (fun after => after.ParentSchemasCompatible (mapping after.catalog)) := by
-  exact Effect.satisfies_of_effectDatabase (holds.drop positions _ moved selection)
+  apply Effect.satisfies_of_effectDatabase
+  simp only [runStatement, step, Option.map_none, StatementRun.withKeys, effectDatabase, Database.drop_catalog]
+  exact (holds.drop positions _ moved selection)
 
 /-- For any plain DROP, both selected FK atoms survive if both hold initially, every
 surviving declaration's selected parent is kept, and its selected link transports through
@@ -71,8 +88,9 @@ theorem runStatement_drop_foreignKeyAtoms (clock : Int) (counters : Counters) (p
         after.RowReferencesHold after.catalog.foreignKeyMapping) := by
   intro after kept
   exact ⟨runStatement_drop_parentSchemasCompatible Catalog.foreignKeyMapping clock counters parameters
-    positions holds.1 selection selection after kept,
+    positions holds.1 (by simpa only [Catalog.foreignKeyMapping_parent] using selection) selection after kept,
     runStatement_drop_rowReferences Catalog.foreignKeyMapping clock counters parameters
-      positions holds.2 selection parents after kept⟩
+      positions holds.2 (by simpa only [Catalog.foreignKeyMapping_parent] using selection)
+      (by simpa only [Catalog.foreignKeyMapping_parent] using parents) after kept⟩
 
 end Belay.Sqlite.Model

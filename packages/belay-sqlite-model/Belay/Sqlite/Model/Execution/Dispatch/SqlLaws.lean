@@ -1,9 +1,24 @@
-import Belay.Sqlite.Model.Execution.State.SqlCountedLaws
-import Belay.Sqlite.Model.Execution.Dispatch.SqlExecution
-import Belay.Sqlite.Model.Values.Core.CountersLaws
-import Belay.Sqlite.Model.Query.Steps.NestedAgreementLaws
-import Belay.Sqlite.Model.Execution.Frame.SqlStateLaws
-import Belay.Sqlite.Model.Execution.State.SchemaOnly
+module
+
+public import Belay.Sqlite.Model.Execution.Dispatch.SqlAdvance
+public import Belay.Sqlite.Model.Execution.Dispatch.Step
+public import Belay.Sqlite.Model.Execution.State.SchemaOnly
+import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
+import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
+import all Belay.Sqlite.Model.Execution.Dispatch.SqlAdvance
+import all Belay.Sqlite.Model.Execution.Dispatch.SqlExecution
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.Step
+import all Belay.Sqlite.Model.Execution.Frame.SqlStateLaws
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.SchemaOnly
+import all Belay.Sqlite.Model.Execution.State.SqlCounted
+import all Belay.Sqlite.Model.Execution.State.SqlCountedLaws
+import all Belay.Sqlite.Model.Execution.State.SqlState
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -34,13 +49,11 @@ theorem advance_schemaOnly
       | .ok result => .next { database := result }
       | .error (reason, _) => .halt (.failure position reason database) := by
   have first := guard statement (by simp)
-  have literal : literalStep 0 {} parameters statement database = step 0 {} parameters statement database := by
-    cases statement <;> simp_all [literalStep, runStatement]
-  have control : statement.isControl = false := by cases statement <;> simp_all [Resolved.Statement.isControl]
+  have reads := Resolved.Statement.counterReads_definition first
   have ordinary : advance position statement parameters { database := database } =
       ({ database := database } : SqlState).publish position (step 0 {} parameters statement database) := by
-    cases statement <;> simp_all [advance, advanceRun, SqlState.statementRun, Resolved.Statement.counterReads,
-      Resolved.Statement.clockExpressions, runStatement, advanceWith, Resolved.Statement.isControl]
+    rcases Resolved.Statement.definition_cases first with ⟨_, _, _, rfl⟩ | ⟨_, _, _, rfl⟩ <;>
+      simp [advance, advanceRun, SqlState.statementRun, reads, runStatement, advanceWith]
   rw [ordinary]
   cases stepped : step 0 {} parameters statement database with
   | ok result => rfl
@@ -57,7 +70,7 @@ example : Belay.Sqlite.Model.SchemaOnly [] := by
   simp at member
 example : ¬ Belay.Sqlite.Model.SchemaOnly [Belay.Sqlite.Model.Resolved.Statement.begin] := by
   intro guard
-  exact absurd (guard .begin (by simp)) (by decide)
+  exact absurd (guard .begin (by simp)) (by simp [Belay.Sqlite.Model.Resolved.Statement.kind_begin])
 ```
 -/
 

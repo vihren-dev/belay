@@ -1,8 +1,22 @@
-import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+module
+
+public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+import Belay.Sqlite.Model.Catalog.ForeignKeyMappingLaws
 import Belay.Sqlite.Model.Catalog.ParentSchemaAppendLaws
-import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.CreateFrameLaws
 import Belay.Sqlite.Model.Catalog.ParentSelectionLaws
+import Belay.Sqlite.Model.Catalog.TableChangesLaws
+import Belay.Sqlite.Model.Catalog.TriggerSearchLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.CreateFrameLaws
+import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.Step
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -38,7 +52,7 @@ theorem runStatement_create_frame (clock : Int) (counters : Counters) (parameter
   | createTable target name shape | createView target name shape | createTrigger target name shape =>
     change object = _ at creates
     subst object
-    simp only [runStatement, step]
+    simp only [runStatement, step, Catalog.createTable_eq, Catalog.createView_eq, Catalog.createTrigger_eq]
     split
     · rename_i fits
       simp only [Bool.and_eq_true, beq_iff_eq] at fits
@@ -48,7 +62,7 @@ theorem runStatement_create_frame (clock : Int) (counters : Counters) (parameter
   | createIndex target name index =>
     change object = _ at creates
     subst object
-    simp only [runStatement, step]
+    simp only [runStatement, step, Catalog.createIndex_eq]
     split
     · rename_i fits
       simp only [Bool.and_eq_true, beq_iff_eq] at fits
@@ -120,8 +134,11 @@ theorem runStatement_create_foreignKeyAtoms (clock : Int) (counters : Counters) 
   intro after kept
   constructor
   · exact runStatement_create_parentSchemasCompatible Catalog.foreignKeyMapping clock counters parameters statement object creates
-      holds.1 selection selection (fun shape entry key declared => ⟨newKeys shape entry key declared, rfl⟩) after kept
+      holds.1 (by simpa only [Catalog.foreignKeyMapping_parent] using selection) selection
+      (fun shape entry key declared => by
+        rw [Catalog.foreignKeyMapping_parent]
+        exact ⟨newKeys shape entry key declared, rfl⟩) after kept
   · exact runStatement_create_rowReferences Catalog.foreignKeyMapping clock counters parameters statement object creates
-      holds.2 selection after kept
+      holds.2 (by simpa only [Catalog.foreignKeyMapping_parent] using selection) after kept
 
 end Belay.Sqlite.Model

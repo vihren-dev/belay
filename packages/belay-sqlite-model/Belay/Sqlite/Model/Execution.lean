@@ -1,5 +1,21 @@
 module -- shake: keep-all
 
+public import Belay.Sqlite.Model.Execution.Frame.StepExtensionLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementSingletonLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.SqlLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.SelectExecutionRuleLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedRowLocalSchemaLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueDropLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueCreateLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectOutcomeLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDdlDropLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyCreateLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.DdlEffectLaws
+public import Belay.Sqlite.Model.Execution.Claims.RunHoldsStepLaws
+public import Belay.Sqlite.Model.Execution.Claims.OutputTable
+public import Belay.Sqlite.Model.Execution.Claims.OutputResultsLaws
+public import Belay.Sqlite.Model.Execution.Claims.OutputPermits
+public import Belay.Sqlite.Model.Execution.Claims.FailingConstraintLaws
 public import Belay.Sqlite.Model.Execution.State.StatementQuietLaws
 public import Belay.Sqlite.Model.Execution.State.StatementCalmLaws
 public import Belay.Sqlite.Model.Execution.Frame.InitialIrrelevanceLaws
