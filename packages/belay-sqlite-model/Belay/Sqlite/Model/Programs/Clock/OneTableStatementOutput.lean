@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
 import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
 import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws

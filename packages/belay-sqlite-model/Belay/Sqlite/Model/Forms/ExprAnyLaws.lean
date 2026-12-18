@@ -6,6 +6,11 @@ import all Belay.Sqlite.Model.Forms.ExprAny
 public import Belay.Sqlite.Model.Forms.ExpressionTests
 import all Belay.Sqlite.Model.Forms.ExpressionTests
 
+public import Belay.Sqlite.Model.Forms.ClockReads
+import all Belay.Sqlite.Model.Forms.ClockReads
+public import Belay.Sqlite.Model.Forms.StatementCounterReads
+import all Belay.Sqlite.Model.Forms.StatementCounterReads
+
 public section
 
 set_option doc.verso true
@@ -76,5 +81,21 @@ theorem Expr.isFallibleCall_step (node : Expr) :
 column at or above the width. Proof sketch: unfold the test. -/
 theorem Expr.readsBelow_eq (width : Nat) (e : Expr) :
     e.readsBelow width = !e.any (Expr.isColumnFrom width) := by rfl
+
+/-- For every expression node the clock test recognizes the current time and date calls
+that read the current time. Other nodes do not read the clock themselves.
+Proof sketch: inspect the outer constructor. -/
+theorem Expr.readsClockHere_step (node : Expr) :
+    node.readsClockHere = match node with
+    | .now _ => true
+    | .date f args => f.readsNow args
+    | _ => false := by cases node <;> rfl
+
+/-- For every counter kind and expression node, only a counter node of that kind
+reads the counter directly. Proof sketch: inspect the outer constructor. -/
+theorem Expr.readsCounterHere_step (kind : CounterKind) (node : Expr) :
+    node.readsCounterHere kind = match node with
+    | .counter other => decide (other = kind)
+    | _ => false := by cases node <;> rfl
 
 end Belay.Sqlite.Model.Resolved

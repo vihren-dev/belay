@@ -81,7 +81,6 @@ import Belay.Sqlite.Model.Schema.Dispatch.SelectDerivedRules
 import Belay.Sqlite.Model.Queries.Evaluation.SelectSourceRules
 import Belay.Sqlite.Model.Schema.Dispatch.SelectSourceRules
 import Belay.Sqlite.Model.Programs.Clock.ExprValueRules
-import Belay.Sqlite.Model.Queries.Evaluation.ExprCalmRules
 import Belay.Sqlite.Model.Programs.Scripts.ControlRules
 import Belay.Sqlite.Model.Programs.Scripts.CatalogChangeRules
 import Belay.Sqlite.Model.Schema.Writes.PlainScanProductions

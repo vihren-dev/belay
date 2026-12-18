@@ -220,3 +220,9 @@ Created 2026-12-17. IN PROGRESS.
   by readers and foreign key checks. Checks cover compiler imports,
   Lake shake, ownership, finder isolation, examples, declaration
   fingerprints and mutant anchors.
+- 2026-12-18. Query.Calm characterizes expressions and argument lists
+  that contain no fallible calls, clock reads or counter calls. Forms
+  now describes the clock and counter tests at a single expression node,
+  so these proofs use the public laws of the traversal. Checks cover
+  compiler imports, Lake shake, ownership, finder isolation, examples,
+  declaration fingerprints and mutant anchors.

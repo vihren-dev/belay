@@ -5,7 +5,7 @@ import Belay.Sqlite.Model.Query.Eval.QueryJoinLaws
 import Belay.Sqlite.Model.Expressions.BoundContextLaws
 import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
 import Belay.Sqlite.Model.Expressions.ExprEvalLaws
-import Belay.Sqlite.Model.Queries.Evaluation.ExprCalmLaws
+import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
 import Belay.Sqlite.Model.Query.Eval.CountOfLaws
 
 set_option doc.verso true

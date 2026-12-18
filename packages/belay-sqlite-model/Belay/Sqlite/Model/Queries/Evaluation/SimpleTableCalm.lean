@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SimpleQueryAppend
-import Belay.Sqlite.Model.Queries.Evaluation.ExprCalmLaws
+import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
 
 set_option doc.verso true
 
