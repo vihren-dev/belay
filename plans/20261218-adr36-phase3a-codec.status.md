@@ -103,3 +103,15 @@ leave the reachability rules and SQL semantics intact.
 The installed-package consumer now imports Model.Codec. This test
 builds its own Lean source outside the example package. It previously
 named the internal resolution codec directly.
+
+## Fixture paths
+
+The first full Nix test run stopped on an incomplete source copy in
+the model fault-injection fixture. Before flattening, the name Native
+selected both Schema/Columns/Native and Tooling/Conformance/Native.
+The fixture now names ColumnNative too, so both files are selected as
+before. The missing columnHidden was a compilation error in the
+temporary fixture. The injected change and production code are unchanged.
+
+The Nix model suite passed all 93 tests with the corrected paths,
+including the fixture and the locked-snapshot harness check.

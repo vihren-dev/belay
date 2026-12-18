@@ -18,7 +18,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.conformance, pytest.mark.kern
               pytest.mark.requires_lean, pytest.mark.requires_native("translation-program", "sqlite3")]
 COPIED_STEMS = {"StatementStep", "StatementReady", "AdvanceRun", "SqlAdvance", "SupportedSql",
                 "Clock", "SqlExecution", "StatementOutput", "ColumnOutput", "PossibleOutput",
-                "Trace", "Outputs", "PossibleOutputs", "Pass", "Native", "Case"}
+                "Trace", "Outputs", "PossibleOutputs", "Pass", "ColumnNative", "Native", "Case"}
 """The execution modules that the INSERT mutant copies into its own namespace, in the order of `SHADOWED`."""
 MUTATED = "LiteralData.inserted table values"
 """The text of `StatementStep` that the mutant replaces, so that INSERT keeps the table unchanged."""
