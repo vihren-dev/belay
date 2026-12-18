@@ -1,7 +1,11 @@
-import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
-import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
-import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
-import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
+module
+
+public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.EveryTableLaws
+
+public section
 
 set_option doc.verso true
 
@@ -32,7 +36,7 @@ theorem Database.KeysUnique.frame {before after : Database} (unique : before.Key
     {table earlier : Table} (found : before.table old = some earlier) (rows : table.rows = earlier.rows)
     (keys : ∀ key ∈ after.catalog.uniqueKeys position table.shape, key ∈ before.catalog.uniqueKeys old earlier.shape) :
     table.KeysUnique (after.catalog.uniqueKeys position table.shape) :=
-  (unique old earlier found).frame rows keys
+  ((Database.EveryTable_iff _ _).mp unique old earlier found).frame rows keys
 
 /-- For every keys and two tables: if the first table satisfies {name}`Table.KeysUnique` for
 the keys and the rows of the second are a sublist of the rows of the first, the second

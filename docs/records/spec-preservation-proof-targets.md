@@ -14,8 +14,8 @@ one new module per group. Retained evidence can move without changing its claim.
 
 | Current file | Definitions, fields or facts | Intended boundary |
 | --- | --- | --- |
-| [TableAtomFrames][frame] and [EffectSatisfies][effect] | `Database.EachTable`; `Effect.Satisfies`; `Effect.satisfies_of_effectDatabase`; `Effect.satisfies_of_database` | General quantification and success/carried-FAIL preservation now sit below `RowLocalAtoms` and key instances. |
-| [TableAtomFrames][frame] | `TableAtom` and fields `empty`, `sublist`, `renamed`, `dropped`; `Database.EachTable.appendEmpty` | The shared contract is below `RowLocalAtom`; atom-specific frames and instances remain above it. |
+| [EveryTableLaws][each-table] and [EffectSatisfies][effect] | `Database.EachTable`; `Effect.Satisfies`; `Effect.satisfies_of_effectDatabase`; `Effect.satisfies_of_database` | General quantification and success/carried-FAIL preservation now sit below `RowLocalAtoms` and key instances. |
+| [TableAtomLaws][frame] | `TableAtom` and fields `empty`, `sublist`, `renamed`, `dropped`; `Database.EachTable.appendEmpty` | The shared contract is below `RowLocalAtom`; atom-specific frames and instances remain above it. |
 | [RowLocalAtoms][atoms] | `RowLocalAtom.toTableAtom`, `.constraints`; `RowLocalAtom.facts` | Share empty/sublist/rename/drop facts with `TableAtom`, and keep the independent constraint implication. Inheritance now supplies the four frame fields without a second implementation. |
 | [RowEngineFacts][engine-facts] | `Database.Every`, `Database.Every.setRows` | Expose the catalog/position-dependent update primitive below both table-local and key instances; keep its out-of-range row-list behavior. |
 | [TableAtomWrites][table-writes] | `checkedWrite_satisfies`, `insertOutcome_satisfies` | General checked-write/insert facts now serve `RowLocalWrites` without a reverse import. |
@@ -30,8 +30,8 @@ The former reverse paths through `RowLocalFrame` and `RowLocalWrites` are remove
 
 | Current file and declaration | Replacement proof source | Preserve |
 | --- | --- | --- |
-| [TableAtomFrames][frame]: `Database.EachTable.setRows` | `Database.Every.setRows`, ignoring catalog/position | No extra `RowsShaped` assumption. |
-| [KeysUniqueFrame](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/KeysUniqueFrame.lean): `Database.KeysUnique.setRows` | `Database.Every.setRows`, using catalog-selected keys | Selection depends on catalog and table position. |
+| [EveryTableLaws][each-table]: `Database.EachTable.setRows` | `Database.Every.setRows`, ignoring catalog/position | No extra `RowsShaped` assumption. |
+| [KeysUniqueFrameLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/KeysUniqueFrameLaws.lean): `Database.KeysUnique.setRows` | `Database.Every.setRows`, using catalog-selected keys | Selection depends on catalog and table position. |
 | Removed `checkedWrite_rowLocal` | `checkedWrite_satisfies` and `RowLocalAtom.constraints` | Success and carried constraint FAIL. |
 | Removed `insertOutcome_rowLocal` | `insertOutcome_satisfies` and `RowLocalAtom.constraints` | Same shape and original write assumptions. |
 | Removed `Database.EachTable.append` | `Database.EachTable.appendEmpty` with the shared table contract | Original empty-table assumptions. |
@@ -166,7 +166,8 @@ their previous successful builds do not validate the changed contracts.
 These inventories are review guides, not permanent CI manifests or promised
 net source/build savings.
 
-[frame]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/TableAtomFrames.lean
+[frame]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/TableAtomLaws.lean
+[each-table]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/EveryTableLaws.lean
 [effect]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/EffectSatisfies.lean
 [table-writes]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/TableAtomWrites.lean
 [atom-frames]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/AdmittedAtomFrames.lean

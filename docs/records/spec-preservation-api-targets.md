@@ -74,7 +74,7 @@ generic expression shown. This removes naming layers, not invariant premises.
 
 | Baseline owner | Remove or replace | Generic expression or law |
 | --- | --- | --- |
-| [KeysUniqueFrame][key-frame] | `Effect.KeysUnique`; `Effect.keysUnique_of_effectDatabase`; `Effect.keysUnique_of_database` | `Effect.Satisfies Database.KeysUnique`; `Effect.satisfies_of_effectDatabase`; `Effect.satisfies_of_database` |
+| [KeysUniqueFrameLaws][key-frame] | `Effect.KeysUnique`; `Effect.keysUnique_of_effectDatabase`; `Effect.keysUnique_of_database` | `Effect.Satisfies Database.KeysUnique`; `Effect.satisfies_of_effectDatabase`; `Effect.satisfies_of_database` |
 | [KeysUniqueRunStep][key-step] | `SqlState.KeysUnique`; `Outcome.KeysUnique` | `SqlState.Holds Database.KeysUnique`; `Outcome.Holds Database.KeysUnique` |
 | [KeysUniqueRuns][key-runs] | `RunConditions`; `RunConditions.of_unconditioned` | `RunConditionsWith` with `Resolved.Statement.RunCondition`; its generic `of_unconditioned` law |
 | [ValidAtomsRuns][valid-runs] | `NotNullRunConditions`; `TypesFitRunConditions`; `ChecksHoldRunConditions` | `RunConditionsWith` with the corresponding statement condition |
@@ -144,7 +144,7 @@ a permanent test or CI inventory that freezes this table.
 [fk-selected-programs-statementrunlaws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/ForeignKeySelectedRuns.lean
 [fk-selected-tooling-counterexamples]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Tooling/Counterexamples/ForeignKeySelectedRuns.lean
 [add-column]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Columns/RowLocalAddColumnTheorems.lean
-[key-frame]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/KeysUniqueFrame.lean
+[key-frame]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/KeysUniqueFrameLaws.lean
 [key-step]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Columns/KeysUniqueRunStep.lean
 [valid-schema-rows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/ScriptRunValid.lean
 [valid-programs-statementrunlaws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/ScriptRunValid.lean

@@ -222,3 +222,11 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   aliased rows. Checks cover compiler imports, Lake shake, ownership,
   examples, finder isolation, downstream references, declaration
   fingerprints and affected mutant anchors.
+- Catalog.EveryTableLaws specializes the catalog-dependent property
+  to a property of tables alone. Catalog.TableChangesLaws covers
+  lookup after appending an empty row list. Mutation.Ddl.TableAtomLaws
+  describes preservation under deletion, rename and column drop.
+  Mutation.Writes.KeysUniqueFrameLaws covers sublists and replacing
+  rows under the keys selected by the catalog. Checks cover compiler
+  imports, ownership, finder isolation, examples, Lake shake,
+  downstream references, declaration fingerprints and mutant anchors.

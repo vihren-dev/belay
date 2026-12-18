@@ -1,5 +1,7 @@
 module
 
+import Belay.Sqlite.Model.Catalog.RowConstraints -- shake: keep (Verso reference to Table.NotNull)
+
 public import Belay.Sqlite.Model.Catalog.DatabaseFacts
 import all Belay.Sqlite.Model.Catalog.DatabaseFacts
 import all Belay.Sqlite.Model.Catalog.Database
@@ -82,5 +84,20 @@ theorem Database.Every_iff (database : Database) (fact : Catalog → Nat → Tab
 that position alone, with no change beyond the end. Proof sketch: unfold the update. -/
 theorem Database.setRows_eq (database : Database) (position : Nat) (rows : List Row) :
     database.setRows position rows = { database with rows := database.rows.set position rows } := by rfl
+
+/-- For the given property of a table and database: the property holds for every table of the
+database. For {name}`Table.NotNull` this is {name}`Database.NotNull`, and other table properties use the same quantification. -/
+abbrev Database.EachTable (database : Database) (atom : Table → Prop) : Prop :=
+  database.EveryTable fun _ table => atom table
+
+/-- For every atom, database, position, table and rows: if every table of the database has the
+atom, the database has the table at the position, and the table with the rows has the atom, then
+every table of the database after {name}`Database.setRows` with the rows at the position has it.
+Proof sketch: {name}`Database.Every.setRows` with a fact that ignores catalog and position.
+Its out-of-range case needs no assumption about the number of row lists. -/
+theorem Database.EachTable.setRows {atom : Table → Prop} {database : Database} (every : database.EachTable atom)
+    {target : Nat} {table : Table} (found : database.table target = some table) {rows : List Row}
+    (stored : atom { table with rows }) : (database.setRows target rows).EachTable atom :=
+  Database.Every.setRows (fact := fun _ _ table => atom table) every found stored
 
 end Belay.Sqlite.Model
