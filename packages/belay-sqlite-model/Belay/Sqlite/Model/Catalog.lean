@@ -14,5 +14,6 @@ public import Belay.Sqlite.Model.Catalog.Exec
 public import Belay.Sqlite.Model.Catalog.LookupBoundsLaws
 public import Belay.Sqlite.Model.Catalog.LookupFailureLaws
 public import Belay.Sqlite.Model.Catalog.LookupPositionLaws
+public import Belay.Sqlite.Model.Catalog.TableChangesLaws
 
 /-! Proof clients get the catalog and its lookup and admission laws. Executable clients import Catalog.Exec. -/

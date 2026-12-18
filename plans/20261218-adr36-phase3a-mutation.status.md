@@ -56,3 +56,11 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   Checks cover compiler imports, package and example boundaries,
   finder isolation, Lake shake, declaration fingerprints, the
   coverage catalog and the column drop mutation table.
+- 2026-12-18. Catalog.TableChangesLaws covers existing tables after
+  catalog extension, changing a column description or setting stored
+  rows. Mutation.Ddl.AddColumnLaws relates the stored values after
+  ADD COLUMN to the extended table, and keeps other tables unchanged.
+  Database.table_eq supplies the lookup equation across the boundary.
+  Checks cover Lake shake, compiler imports, package and example
+  boundaries, finder isolation, declaration fingerprints and affected
+  mutation anchors.

@@ -38,4 +38,11 @@ theorem Catalog.tableAt_eq (catalog : Catalog) (position : Nat) :
     | some { entry := .index _, .. } | some { entry := .view _, .. } | some { entry := .trigger _, .. } => none
     | none => none := by rfl
 
+/-- At every position, {name}`Database.table` pairs the table shape with the stored rows,
+defaulting to an empty list if no row list exists. A position without a table has no view.
+Proof sketch: unfold the table lookup. -/
+theorem Database.table_eq (database : Database) (position : Nat) :
+    database.table position = (database.catalog.tableAt position).map fun shape =>
+      { shape, rows := database.rows.getD position [] } := by rfl
+
 end Belay.Sqlite.Model

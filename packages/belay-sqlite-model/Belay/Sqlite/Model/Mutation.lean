@@ -4,5 +4,6 @@ public import Belay.Sqlite.Model.Mutation.Exec
 public import Belay.Sqlite.Model.Mutation.Writes.InsertCellsLaws
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralAdmittedRowLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutlineLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 
 /-! Database changes made by resolved statements and the laws of those changes. -/
