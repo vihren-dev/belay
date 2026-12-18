@@ -2,8 +2,7 @@ module -- shake: keep-all
 
 public import Belay.Sqlite.Model.Bags.Exec
 public import Belay.Sqlite.Model.Catalog.Exec
-public import Belay.Sqlite.Model.Certificates.Certainty
-public import Belay.Sqlite.Model.Certificates.Search
+public import Belay.Sqlite.Model.Certificates.Exec
 public import Belay.Sqlite.Model.Execution.Exec
 public import Belay.Sqlite.Model.Expressions.Exec
 public import Belay.Sqlite.Model.Forms.Exec

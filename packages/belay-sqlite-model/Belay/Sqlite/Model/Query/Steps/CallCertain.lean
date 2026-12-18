@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Certificates.Certainty
+public import Belay.Sqlite.Model.Certificates.Exec
 import Belay.Sqlite.Model.Query.Calm.SumCertain
 import Belay.Sqlite.Model.Query.Eval.QueryEval
 public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep

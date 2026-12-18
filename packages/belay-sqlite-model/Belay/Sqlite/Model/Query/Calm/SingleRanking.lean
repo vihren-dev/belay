@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Certificates.Certainty
+public import Belay.Sqlite.Model.Certificates.Exec
 import Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import Belay.Sqlite.Model.Query.Eval.CompoundChoices
 import Belay.Sqlite.Model.Query.Eval.CompoundRows

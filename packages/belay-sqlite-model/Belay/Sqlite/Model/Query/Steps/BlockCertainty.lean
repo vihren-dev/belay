@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Certificates.Certainty
+import Belay.Sqlite.Model.Certificates.Exec
 import Belay.Sqlite.Model.Query.Eval.PossibleResults
 import Belay.Sqlite.Model.Query.Eval.QueryEval
 import Belay.Sqlite.Model.Query.Eval.QueryResults
