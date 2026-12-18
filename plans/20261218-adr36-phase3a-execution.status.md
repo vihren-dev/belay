@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3a PR 7. Execution status
 
-Created 2026-12-18. IN PROGRESS.
+Created 2026-12-18. DONE.
 
 See the [task](20261218-adr36-phase3a-execution.task.md),
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
@@ -201,3 +201,21 @@ are marked fixed. The five dev-build stages, clean Nix documentation
 and dependency reports, declaration preservation and reachability
 checks passed again. The review fixes preserve the SQL semantics
 and the guarantees of the two equations.
+
+## Final verification
+
+The first full run exceeded the package fixture timeout while
+compiling the neutral consumer. The seven package checks passed
+in isolation. The full rerun used three concurrent Nix jobs with
+the original timeouts. All 607 source tests and 55 subtests passed.
+The 26 Nix suite reports contain 1,618 tests with no failures,
+errors or skips. The full test report is
+`/nix/store/ah280b3imvj2p7qclx32cxafcrdpqkmg-belay-test-reports`.
+
+The frozen-corpus verdict passed. The report is
+`/nix/store/lrwkaz7rs8677vlasfmgwsz92g631a6r-belay-verdict`.
+All 103 host tests in `just test-nix` passed.
+All 56 scheduled checks passed after the host tests.
+The report is
+`/nix/store/c2pf5b2qj8fs7qsbzhsifbfp4x0ax7aw-belay-scheduled-check-reports`.
+The optional mutation audit did not run.
