@@ -1,7 +1,16 @@
-import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.LookupRemovalLaws
+module
+
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.TableChangesLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.CountRowLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.LookupRemovalLaws
+import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import Belay.Sqlite.Model.Query.Calm.ViolationCountLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.ComparisonLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
+
+public section
 
 set_option doc.verso true
 
@@ -10,7 +19,8 @@ set_option doc.verso true
 namespace Belay.Sqlite.Model
 
 /-- A predicate count is bounded by two other counts when every counted member satisfies
-at least one of their predicates. -/
+at least one of their predicates.
+Proof sketch: induct on the list and compare the three tests at the head. -/
 private theorem countP_le_two {α : Type} (rows : List α) (after before added : α → Bool)
     (covered : ∀ row ∈ rows, after row = true → before row = true ∨ added row = true) :
     rows.countP after ≤ rows.countP before + rows.countP added := by
@@ -40,15 +50,12 @@ theorem ForeignKeyLink.violationCount_remove_parent {database : Database} {posit
       (database.rowsAt link.child).countP (fun row => !link.satisfied database row) +
       (childRows database link key position old [] true).length := by
   let after := database.setRows position (parent.rows.filter (·.rowid != old.rowid))
-  have atShape : database.catalog.tableAt position = some parent.shape := by
-    obtain ⟨shape, atShape, same⟩ := Option.map_eq_some_iff.mp present
-    subst parent
-    exact atShape
+  have atShape := Database.tableAt_of_table present
   rw [childRows_countP childAt atShape]
   have covered (row : Row) (inside : row ∈ child.rows) (failed : (!link.satisfied after row) = true) :
       (!link.satisfied database row) = true ∨ childMatches child.shape parent.shape link key old row = true := by
     have out := ForeignKeyLink.unsatisfied_remove_parent present aligned distinct stored old member link key
-      located child.shape row (childStored row inside) consistent (by simpa using failed)
+      located child.shape row ((Table.RowsStored_iff_forall _).mp childStored row inside) consistent (by simpa using failed)
     simpa using out
   by_cases self : link.child = position
   · have equal : child = parent := Option.some.inj (childAt.symm.trans (self ▸ present))
@@ -67,17 +74,17 @@ theorem ForeignKeyLink.violationCount_remove_parent {database : Database} {posit
     rw [scan] at bounds
     dsimp only [after] at bounds
     simp only [self, beq_self_eq_true, Bool.true_and] at bounds
-    simp only [self, beq_self_eq_true, Bool.and_true, Database.rowsAt, present,
+    simp only [self, beq_self_eq_true, Bool.and_true, Database.rowsAt_eq, present,
       Database.table_setRows _ present aligned, Option.map_some, Option.getD_some, Bool.true_and]
     omega
   · have other : after.rowsAt link.child = database.rowsAt link.child := by
-      simp only [after, Database.rowsAt, database.table_setRows_other _ self]
+      simp only [after, Database.rowsAt_eq, database.table_setRows_other _ self]
     change (after.rowsAt link.child).countP _ + _ ≤ _
     rw [other]
     have bounds := countP_le_two child.rows (fun row => !link.satisfied after row)
       (fun row => !link.satisfied database row) (fun row => childMatches child.shape parent.shape link key old row) covered
     have childDifferent : (link.child == position) = false := by simp [self]
-    simpa only [Database.rowsAt, childAt, Option.map_some, Option.getD_some, childDifferent,
+    simpa only [Database.rowsAt_eq, childAt, Option.map_some, Option.getD_some, childDifferent,
       Bool.and_false, Bool.false_and, Bool.not_false, Bool.and_true, Bool.false_eq_true,
       ite_false, Nat.add_zero, after] using bounds
 
@@ -99,12 +106,12 @@ theorem ForeignKeyLink.violationCount_remove_other {database : Database} {positi
     rw [ForeignKeyLink.satisfied_setRows_other link database position _ row untouched]
   rw [comparisons]
   by_cases child : link.child = position
-  · simp only [child, beq_self_eq_true, Bool.and_true, Database.rowsAt,
+  · simp only [child, beq_self_eq_true, Bool.and_true, Database.rowsAt_eq,
       Database.table_setRows _ present aligned, present, Option.map_some, Option.getD_some]
     exact countP_remove_rowid _ table.rows old member
   · have other : (database.setRows position (table.rows.filter (·.rowid != old.rowid))).rowsAt link.child =
         database.rowsAt link.child := by
-      simp only [Database.rowsAt, database.table_setRows_other _ child]
+      simp only [Database.rowsAt_eq, database.table_setRows_other _ child]
     simp [other, child]
 
 end Belay.Sqlite.Model
