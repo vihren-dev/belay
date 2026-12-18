@@ -1,8 +1,5 @@
-import Belay.Sqlite.Model.Query.Eval.CountOfLaws
-import Belay.Sqlite.Model.Expressions.UniqueLookupCellsLaws
-import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
 import Belay.Sqlite.Model.Schema.Rows.UniqueLookupCompare
-import Belay.Sqlite.Model.Schema.Rows.KeysUniqueLookup
+import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueLookupLaws
 import Belay.Sqlite.Model.Query.Eval.CountMatchingLaws
 import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
 import Belay.Sqlite.Model.Expressions.ExprEvalLaws

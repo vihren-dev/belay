@@ -100,7 +100,7 @@ The following are retained boundaries, even where their file also loses wrappers
 | ScriptRunValid ([Schema/Rows][valid-schema-rows], [Programs/StatementRunLaws][valid-programs-statementrunlaws]) | Retain `Database.valid_iff`, `Database.valid_empty`, `runScriptAllFrom_valid`, `runScriptStep_valid`; preserve the latter's guarantee for every `RunStep.executions` member. |
 | ForeignKeyRuns ([Schema/ForeignKeys][fk-runs-schema-foreignkeys], [Tooling/Counterexamples][fk-runs-tooling-counterexamples]) | Retain `Database.ParentSchemasCompatible.rowReferences_iff_selected` and `runStatement_foreignKeyAtoms`; migrate the preservation certificates listed in the companion. |
 | [ForeignKeyStatement](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/ForeignKeys/ForeignKeyStatement.lean), [ForeignKeySelectedStatement](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/ForeignKeys/ForeignKeySelectedStatement.lean) | Preserve `Resolved.Statement.ForeignKeyRowsCondition`, `.ForeignKeySchemaCondition`, `.ForeignKeyAtomsCondition`: rename requires equal `selectedParents`; DROP COLUMN requires no additional condition. |
-| [KeysUniqueLookup](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/KeysUniqueLookup.lean) | Retain `Table.KeysUnique.lookup` and `Database.KeysUnique.lookup`; uniqueness lookup is not a run wrapper. |
+| [KeysUniqueLookupLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/KeysUniqueLookupLaws.lean) | Retain `Table.KeysUnique.lookup` and `Database.KeysUnique.lookup`; uniqueness lookup is not a run wrapper. |
 
 ## Migrate clients and retire duplicate formula checks
 

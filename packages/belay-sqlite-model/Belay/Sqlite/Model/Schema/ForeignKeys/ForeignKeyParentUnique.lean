@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Mutation.ForeignKeys.CountDeleteLaws
 import Belay.Sqlite.Model.Schema.Writes.ForeignKeyCounterRun
-import Belay.Sqlite.Model.Schema.Rows.KeysUniqueLookup
+import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueLookupLaws
 
 set_option doc.verso true
 

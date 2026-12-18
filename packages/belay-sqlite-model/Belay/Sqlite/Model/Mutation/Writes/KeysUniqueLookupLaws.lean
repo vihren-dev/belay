@@ -1,5 +1,14 @@
-import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
-import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+module
+
+public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
+public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
+import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+import Belay.Sqlite.Model.Bags.FilterLengthLaws
+import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+
+public section
 
 set_option doc.verso true
 
@@ -11,23 +20,6 @@ symmetric and transitive, which follows from the comparison of a collation
 
 namespace Belay.Sqlite.Model
 namespace LiteralData
-
-/-- For every two values and collation: if they conflict as key cells ({name}`keyCellsEqual`),
-they conflict in the other order. Proof sketch: the comparison of a collation is oriented
-({lit}`Std.OrientedCmp`). -/
-theorem keyCellsEqual_symm {first second : Value} {collation : Collation}
-    (equal : keyCellsEqual first second collation = true) : keyCellsEqual second first collation = true := by
-  simp only [keyCellsEqual, Bool.and_eq_true, beq_iff_eq] at equal ⊢
-  exact ⟨⟨equal.1.2, equal.1.1⟩, Std.OrientedCmp.eq_symm equal.2⟩
-
-/-- For every three values and collation: if the first conflicts with the second and the second
-with the third as key cells ({name}`keyCellsEqual`), the first conflicts with the third. Proof sketch: the comparison of a collation is transitive
-({lit}`Std.TransCmp`). -/
-theorem keyCellsEqual_trans {first second third : Value} {collation : Collation}
-    (left : keyCellsEqual first second collation = true) (right : keyCellsEqual second third collation = true) :
-    keyCellsEqual first third collation = true := by
-  simp only [keyCellsEqual, Bool.and_eq_true, beq_iff_eq] at left right ⊢
-  exact ⟨⟨left.1.1, right.1.2⟩, Std.TransCmp.eq_trans left.2 right.2⟩
 
 /-- For every key and two rows, {name}`keyEqual` is {lean}`true` exactly when all of these hold:
 * the key applies to the first row ({name}`keyApplies`);
@@ -70,21 +62,6 @@ theorem keyEqual_trans {key : UniqueKey} {first second third : Row} (left : keyE
 
 end LiteralData
 
-/-- For every list and property: if no two elements of the list, in list order, both have the
-property, at most one element of the list has it. Proof sketch: induction on the list; when the
-head has the property, no later element has it. -/
-theorem filter_length_le_one_of_pairwise {α} {property : α → Bool} :
-    ∀ {list : List α}, list.Pairwise (fun a b => ¬(property a = true ∧ property b = true)) →
-      (list.filter property).length ≤ 1
-  | [], _ => by simp
-  | head :: rest, pairwise => by
-    rw [List.pairwise_cons] at pairwise
-    by_cases holds : property head = true
-    · have none : rest.filter property = [] :=
-        List.filter_eq_nil_iff.mpr fun other member atOther => pairwise.1 other member ⟨holds, by simpa using atOther⟩
-      simp [holds, none]
-    · simpa [List.filter_cons, holds] using filter_length_le_one_of_pairwise pairwise.2
-
 /-- The lookup lemma, for every keys, table, key in the keys and probe row: if the table
 satisfies {name}`Table.KeysUnique` for the keys, at most one row of the table conflicts with
 the probe on the key ({name}`LiteralData.keyEqual`). The probe need not be a row of the table.
@@ -106,6 +83,6 @@ theorem Database.KeysUnique.lookup {database : Database} (unique : database.Keys
     {table : Table} (found : database.table position = some table) {key : UniqueKey}
     (member : key ∈ database.catalog.uniqueKeys position table.shape) (probe : Row) :
     (table.rows.filter fun row => LiteralData.keyEqual key row probe).length ≤ 1 :=
-  (unique position table found).lookup member probe
+  ((Database.EveryTable_iff _ _).mp unique position table found).lookup member probe
 
 end Belay.Sqlite.Model
