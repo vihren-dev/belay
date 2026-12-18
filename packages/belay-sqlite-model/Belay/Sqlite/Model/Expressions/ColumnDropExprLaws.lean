@@ -1,6 +1,15 @@
-import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
-import Belay.Sqlite.Model.Expressions.ExprAppendLaws
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+public import Belay.Sqlite.Model.Expressions.ColumnDropExpr
+import all Belay.Sqlite.Model.Expressions.ColumnDropExpr
+import Belay.Sqlite.Model.Expressions.ExprAppendLaws -- shake: keep (Verso reference to Expr.evaluate_append)
+public import Belay.Sqlite.Model.Expressions.ExprEval
+public import Belay.Sqlite.Model.Expressions.EvalContextLaws
+import all Belay.Sqlite.Model.Expressions.ExprEval
+import all Belay.Sqlite.Model.Expressions.EvalContextLaws
+import Belay.Sqlite.Model.Forms.ExprAnyLaws
+
+public section
 
 set_option doc.verso true
 
@@ -9,9 +18,18 @@ the row and every position after it moves down ({lit}`Expr.dropColumn`). DROP CO
 from each row, and the CHECK constraints, the generated expressions, the key terms and the filter of an
 index that survive the drop are evaluated over the shorter row (ADR 0019, D4). -/
 
+namespace Belay.Sqlite.Model
+
+/-- For every index and position, positions before the index stay fixed and the rest
+decrease by one with natural number subtraction. Proof sketch: unfold {name}`dropPosition`. -/
+theorem dropPosition_eq (index position : Nat) :
+    dropPosition index position = if position < index then position else position - 1 := by rfl
+
+end Belay.Sqlite.Model
+
 namespace Belay.Sqlite.Model.Resolved
 
-/-- For every position of a cell and every index, a position after the index finds, in the row without
+/-- For every position of a cell and every index, a position different from the index finds, in the row without
 the cell at the index, the cell that it found in the row. Proof sketch: {name}`List.getElem?_eraseIdx`
 and a case split on the position against the index. -/
 theorem dropPosition_getD (index position : Nat) (row : List Value) (other : position ≠ index) :
@@ -43,7 +61,8 @@ theorem Expr.evaluate_dropColumn (context : EvalContext) (rowFree : context.RowF
           (head.dropColumn index).evaluate context (row.eraseIdx index) = head.evaluate context row ∧
           (tail.dropColumn index).evaluate context (row.eraseIdx index) = tail.evaluate context row)
   case json function arguments ih =>
-    have same := ih (by simpa [Expr.readsColumn, Expr.any, Expr.isColumn] using free)
+    rw [Expr.readsColumn_eq, Expr.any_step] at free
+    have same := ih (by simpa [Expr.readsColumn_eq, Expr.isColumn_step] using free)
     refine ⟨by simp only [Expr.dropColumn, Expr.evaluate, same.1, same.2], ?_⟩
     have values := congrArg Prod.fst same.1
     cases function <;> try rfl
@@ -51,15 +70,18 @@ theorem Expr.evaluate_dropColumn (context : EvalContext) (rowFree : context.RowF
     simp only [Arguments.dropColumn, Arguments.evaluate, List.cons.injEq] at values
     simp only [Expr.dropColumn, Arguments.dropColumn, Expr.givesJson, values.1, values.2.1]
   case column position =>
-    have other : position ≠ index := by simpa [Expr.readsColumn, Expr.any, Expr.isColumn] using free
+    rw [Expr.readsColumn_eq, Expr.any_step] at free
+    have other : position ≠ index := by simpa [Expr.readsColumn_eq, Expr.isColumn_step] using free
     simp [Expr.dropColumn, Expr.evaluate, Expr.givesJson, dropPosition_getD index position row other]
   case «exists» number => simp [Expr.dropColumn, Expr.evaluate, Expr.givesJson, rowFree number (row.eraseIdx index) row]
   case subquery number => simp [Expr.dropColumn, Expr.evaluate, Expr.givesJson, rowFree number (row.eraseIdx index) row]
   case inQuery operand number affinity collation negated ih =>
-    have same := ih (by simpa [Expr.readsColumn, Expr.any, Expr.isColumn] using free)
+    rw [Expr.readsColumn_eq, Expr.any_step] at free
+    have same := ih (by simpa [Expr.readsColumn_eq, Expr.isColumn_step] using free)
     simp [Expr.dropColumn, Expr.evaluate, Expr.givesJson, rowFree number (row.eraseIdx index) row, same.1]
   case scalar function arguments ih =>
-    have same := ih (by simpa [Expr.readsColumn, Expr.any, Expr.isColumn] using free)
+    rw [Expr.readsColumn_eq, Expr.any_step] at free
+    have same := ih (by simpa [Expr.readsColumn_eq, Expr.isColumn_step] using free)
     cases function
     case iif =>
       rcases arguments with _ | ⟨condition, rest⟩
@@ -67,7 +89,8 @@ theorem Expr.evaluate_dropColumn (context : EvalContext) (rowFree : context.RowF
       · have parts := same.2.2 condition rest rfl
         simp [Expr.dropColumn, Arguments.dropColumn, Expr.evaluate, Expr.givesJson, parts.1, parts.2]
     all_goals simp [Expr.dropColumn, Expr.evaluate, Expr.givesJson, same.1]
-  all_goals simp_all [Expr.readsColumn, Expr.any, Arguments.any, Expr.isColumn, Expr.dropColumn, Arguments.dropColumn,
+  all_goals try rw [Expr.readsColumn_eq, Expr.any_step] at free
+  all_goals simp_all [Expr.readsColumn_eq, Arguments.any_cons, Arguments.any_nil, Expr.isColumn_step, Expr.dropColumn, Arguments.dropColumn,
       Expr.evaluate, Arguments.evaluate, Expr.givesJson, Arguments.givesJson]
 
 /-- For every context whose subqueries do not depend on the outer row, index, row and expression that

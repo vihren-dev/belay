@@ -117,7 +117,7 @@ not an extra deletion inventory.
 | [ReadCertificatePreservation.lean][readcertificate] | `Belay.Sqlite.ReadCertificate.preservesAt` and `.preservesAt_send`; retain per-branch obligations without requiring all branches to reach one connection. |
 | [DerivedColumnRows.lean][derivedrows] | `assign_derived_append`, `updated_derived_append` use the append congruence for general derived expressions. |
 | [DerivedLookupRowsLaws.lean][derivedlookup] | `Resolved.Expr.eval_compare_stored_left`, `.eval_compare_stored_right` use `Expr.eval_append` for probes. |
-| [Schema/Ddl/ColumnDropExprLaws.lean][drop-expr] | `Resolved.Expr.evaluate_dropColumn`, `.eval_dropColumn` consume `RowFree`; retain their separate expression-reindexing guarantees. |
+| [Expressions/ColumnDropExprLaws.lean][drop-expr] | `Resolved.Expr.evaluate_dropColumn`, `.eval_dropColumn` consume `RowFree`; retain their separate expression-reindexing guarantees. |
 
 Retain `Resolved.Expr.Rowwise` and `Resolved.Expr.Rowwise.fault_none` in
 [RowwiseExprLaws.lean][rowwise] and `Resolved.Expr.Rowwise.calm` in
@@ -186,7 +186,7 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [readcertificate]: ../../packages/belay/Belay/Sqlite/Programs/Reasoning/ReadCertificatePreservation.lean
 [derivedrows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/DerivedColumnRows.lean
 [derivedlookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/DerivedLookupRowsLaws.lean
-[drop-expr]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/ColumnDropExprLaws.lean
+[drop-expr]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ColumnDropExprLaws.lean
 [twotest]: ../../tests/surface_two_state_test.py
 [claimtest]: ../../tests/surface_claims_test.py
 [asserttest]: ../../tests/surface_assertion_examples_test.py

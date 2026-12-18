@@ -2,10 +2,10 @@ module
 
 import Belay.Sqlite.Model.Catalog.UniqueKeyLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalog
-import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropExpr
+import Belay.Sqlite.Model.Expressions.ColumnDropExprLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeys
 import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropTable
-public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropExpr
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeys
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropTable
@@ -32,8 +32,8 @@ theorem dropColumn_getElem? {α β : Type} (items : List α) (index position : N
     (other : position ≠ index) :
     ((items.eraseIdx index).map map)[dropPosition index position]? = items[position]?.map map := by
   by_cases before : position < index
-  · simp [dropPosition, before, List.getElem?_eraseIdx]
-  · simp only [dropPosition, before, ↓reduceIte, List.getElem?_map, List.getElem?_eraseIdx]
+  · simp [dropPosition_eq, before, List.getElem?_eraseIdx]
+  · simp only [dropPosition_eq, before, ↓reduceIte, List.getElem?_map, List.getElem?_eraseIdx]
     simp only [show ¬(position - 1 < index) by omega, ↓reduceIte, Nat.sub_add_cancel (show 1 ≤ position by omega)]
 
 /-- For every columns, index and positions that do not name the index: the key of the positions of the
@@ -149,11 +149,6 @@ theorem Catalog.uniqueKeys_dropColumn_other (catalog : Catalog) {position other 
       · simp [CatalogObject.dropColumn, onTable, CatalogIndex.dropColumn]
     | view _ => simp [CatalogObject.dropColumn]
     | trigger _ => simp [CatalogObject.dropColumn]
-
-/-- For every index and position, positions before the index stay fixed and the rest
-decrease by one with natural number subtraction. Proof sketch: unfold {name}`dropPosition`. -/
-theorem dropPosition_eq (index position : Nat) :
-    dropPosition index position = if position < index then position else position - 1 := by rfl
 
 /-- For every table and index, the new columns are the surviving columns in order
 with references adjusted for the drop. Proof sketch: unfold {name}`CatalogTable.dropColumnAt`. -/

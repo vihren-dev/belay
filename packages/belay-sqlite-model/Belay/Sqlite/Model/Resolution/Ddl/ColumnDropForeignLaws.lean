@@ -5,7 +5,7 @@ import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropParentLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalog
 import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropTable
 public import Belay.Sqlite.Model.Catalog.ParentMapLaws
-public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropExpr
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropTable
 

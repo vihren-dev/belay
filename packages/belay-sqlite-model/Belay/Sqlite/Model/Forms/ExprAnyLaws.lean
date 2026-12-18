@@ -111,4 +111,16 @@ theorem Expr.isCounter_of_readsCounterHere (kind : CounterKind) (node : Expr)
     (read : node.readsCounterHere kind = true) : node.isCounter = true := by
   cases node <;> simp_all [Expr.readsCounterHere, Expr.isCounter]
 
+/-- For every expression and position, {name}`Expr.readsColumn` searches the nodes
+for a column at that position. Proof sketch: unfold the search. -/
+theorem Expr.readsColumn_eq (position : Nat) (e : Expr) :
+    e.readsColumn position = e.any (Expr.isColumn position) := by rfl
+
+/-- At each position, {name}`Expr.isColumn` compares the position of a column node
+with that position and returns false for every other node. Proof sketch: inspect the node. -/
+theorem Expr.isColumn_step (position : Nat) (node : Expr) :
+    Expr.isColumn position node = match node with
+    | .column read => read == position
+    | _ => false := by cases node <;> rfl
+
 end Belay.Sqlite.Model.Resolved

@@ -1,5 +1,6 @@
 module -- shake: keep-all
 
+public import Belay.Sqlite.Model.Expressions.ColumnDropExprLaws
 public import Belay.Sqlite.Model.Expressions.BoundContextLaws
 public import Belay.Sqlite.Model.Expressions.CallSafetyLaws
 public import Belay.Sqlite.Model.Expressions.ComparisonLaws
