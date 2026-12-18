@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
 import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
-import Belay.Sqlite.Model.Queries.Evaluation.RowwiseExpr
+import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
 import Belay.Sqlite.Model.Queries.Evaluation.ExceptSubqueryRun
 import Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
 

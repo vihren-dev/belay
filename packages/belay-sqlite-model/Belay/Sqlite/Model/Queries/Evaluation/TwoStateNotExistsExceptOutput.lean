@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
+import Belay.Sqlite.Model.Query.Calm.RowwiseCalmLaws
 import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import Belay.Sqlite.Model.Queries.Evaluation.TwoStateNotExistsExcept
 

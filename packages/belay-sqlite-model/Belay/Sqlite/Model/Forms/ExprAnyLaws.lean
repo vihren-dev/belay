@@ -98,4 +98,10 @@ theorem Expr.readsCounterHere_step (kind : CounterKind) (node : Expr) :
     | .counter other => decide (other = kind)
     | _ => false := by cases node <;> rfl
 
+/-- A direct read of any given counter comes from a counter node.
+Proof sketch: only the counter constructor passes the direct read test. -/
+theorem Expr.isCounter_of_readsCounterHere (kind : CounterKind) (node : Expr)
+    (read : node.readsCounterHere kind = true) : node.isCounter = true := by
+  cases node <;> simp_all [Expr.readsCounterHere, Expr.isCounter]
+
 end Belay.Sqlite.Model.Resolved
