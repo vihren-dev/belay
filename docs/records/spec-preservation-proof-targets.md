@@ -14,9 +14,9 @@ one new module per group. Retained evidence can move without changing its claim.
 
 | Current file | Definitions, fields or facts | Intended boundary |
 | --- | --- | --- |
-| [EveryTableLaws][each-table] and [EffectSatisfies][effect] | `Database.EachTable`; `Effect.Satisfies`; `Effect.satisfies_of_effectDatabase`; `Effect.satisfies_of_database` | General quantification and success/carried-FAIL preservation now sit below `RowLocalAtoms` and key instances. |
+| [EveryTableLaws][each-table] and [EffectSatisfies][effect] | `Database.EachTable`; `Effect.Satisfies`; `Effect.satisfies_of_effectDatabase`; `Effect.satisfies_of_database` | General quantification and success/carried-FAIL preservation now sit below `RowLocalAtomLaws` and key instances. |
 | [TableAtomLaws][frame] | `TableAtom` and fields `empty`, `sublist`, `renamed`, `dropped`; `Database.EachTable.appendEmpty` | The shared contract is below `RowLocalAtom`; atom-specific frames and instances remain above it. |
-| [RowLocalAtoms][atoms] | `RowLocalAtom.toTableAtom`, `.constraints`; `RowLocalAtom.facts` | Share empty/sublist/rename/drop facts with `TableAtom`, and keep the independent constraint implication. Inheritance now supplies the four frame fields without a second implementation. |
+| [RowLocalAtomLaws][atoms] | `RowLocalAtom.toTableAtom`, `.constraints`; `RowLocalAtom.facts` | Share empty/sublist/rename/drop facts with `TableAtom`, and keep the independent constraint implication. Inheritance now supplies the four frame fields without a second implementation. |
 | [RowEngineFacts][engine-facts] | `Database.Every`, `Database.Every.setRows` | Expose the catalog/position-dependent update primitive below both table-local and key instances; keep its out-of-range row-list behavior. |
 | [TableAtomWrites][table-writes] | `checkedWrite_satisfies`, `insertOutcome_satisfies` | General checked-write/insert facts now serve `RowLocalWrites` without a reverse import. |
 | [RunHoldsStep][step] | `SqlState.Holds`, `Outcome.Holds`, `SqlTransition.Holds` | General state/outcome predicates remain below per-atom run evidence; move only as needed to break specialization imports. |
@@ -54,7 +54,7 @@ to the 84 endpoint deletion count as measured savings.
 
 Retain the independent leaf evidence used by those applications:
 
-- [RowLocalAtoms][atoms]: `Table.notNullAtom`, `Table.typesFitAtom`,
+- [RowLocalAtomLaws][atoms]: `Table.notNullAtom`, `Table.typesFitAtom`,
   `Table.checksHoldAtom`, and the three table frame lemmas.
 - [AdmittedAtomLaws][atom-frames]: `Table.rowidsDistinctAtom`,
   `Table.rowidsInRangeAtom`, `Table.rowsWideAtom`, `Table.rowsStoredAtom`,
@@ -171,7 +171,7 @@ net source/build savings.
 [effect]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/EffectSatisfies.lean
 [table-writes]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/TableAtomWrites.lean
 [atom-frames]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/AdmittedAtomLaws.lean
-[atoms]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/RowLocalAtoms.lean
+[atoms]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/RowLocalAtomLaws.lean
 [engine-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/RowEngineFacts.lean
 [plain]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/AdmittedPlainWrites.lean
 [writes-schema-rows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/RowLocalWrites.lean

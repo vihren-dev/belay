@@ -250,3 +250,9 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   cover compiler imports, Lake shake, declaration fingerprints,
   examples, finder isolation, ownership, downstream references
   and affected mutant anchors.
+- Catalog.ConstraintFrameLaws gives the shared row and column
+  assumptions for NOT NULL and strict typing. RowLocalAtomLaws
+  connects these properties and CHECK constraints to the write
+  engine and schema changes. Checks cover compiler imports, Lake
+  shake, declaration fingerprints, examples, ownership, finder
+  isolation, downstream references and affected mutant anchors.
