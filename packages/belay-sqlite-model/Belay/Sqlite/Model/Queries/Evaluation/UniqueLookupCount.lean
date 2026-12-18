@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Expressions.IntegerCompareLaws
-import Belay.Sqlite.Model.Queries.Evaluation.UniqueLookupCompare
+import Belay.Sqlite.Model.Expressions.UniqueLookupCompareLaws
 import Belay.Sqlite.Model.Queries.Evaluation.CountMatchingLaws
 import Belay.Sqlite.Model.Expressions.BoundContextLaws
 import Belay.Sqlite.Model.Expressions.ExprEvalLaws

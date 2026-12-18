@@ -1,5 +1,6 @@
+import Belay.Sqlite.Model.Expressions.UniqueLookupCellsLaws
 import Belay.Sqlite.Model.Schema.Rows.UniqueLookupCells
-import Belay.Sqlite.Model.Queries.Evaluation.UniqueLookupCompare
+import Belay.Sqlite.Model.Expressions.UniqueLookupCompareLaws
 
 set_option doc.verso true
 

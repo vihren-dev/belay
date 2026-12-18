@@ -1,6 +1,23 @@
-import Belay.Sqlite.Model.Queries.Evaluation.UniqueLookupCells
+module
+
+import all Belay.Sqlite.Model.Expressions.Arithmetic
+import all Belay.Sqlite.Model.Expressions.Comparison
+import all Belay.Sqlite.Model.Expressions.ExprEval
+import all Belay.Sqlite.Model.Expressions.ExprFault
+import all Belay.Sqlite.Model.Expressions.Functions
+import all Belay.Sqlite.Model.Expressions.Scalar
+import all Belay.Sqlite.Model.Expressions.Truth
+import all Belay.Sqlite.Model.Expressions.UniqueLookupCellsLaws
+public import Belay.Sqlite.Model.Expressions.Comparison
+public import Belay.Sqlite.Model.Expressions.ExprFault
+public import Belay.Sqlite.Model.Forms.Exec
+public import Belay.Sqlite.Model.Values.Exec
+
+public section
 
 set_option doc.verso true
+
+/-! When SQL equality succeeds for two cells. -/
 
 namespace Belay.Sqlite.Model.Resolved
 

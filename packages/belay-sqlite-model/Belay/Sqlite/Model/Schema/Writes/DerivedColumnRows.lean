@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Columns.Database
 import Belay.Sqlite.Model.Schema.Writes.AdmittedUpdateRows
-import Belay.Sqlite.Model.Queries.Evaluation.ExprAppendLaws
+import Belay.Sqlite.Model.Expressions.ExprAppendLaws
 
 set_option doc.verso true
 

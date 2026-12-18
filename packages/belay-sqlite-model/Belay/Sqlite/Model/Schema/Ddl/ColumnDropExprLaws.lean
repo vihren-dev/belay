@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
-import Belay.Sqlite.Model.Queries.Evaluation.ExprAppendLaws
+import Belay.Sqlite.Model.Expressions.ExprAppendLaws
 import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true

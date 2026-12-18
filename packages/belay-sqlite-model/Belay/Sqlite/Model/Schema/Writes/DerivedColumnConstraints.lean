@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Expressions.ExprAppendLaws
 import Belay.Sqlite.Model.Schema.Columns.DerivedColumnTable
 import Belay.Sqlite.Model.Schema.Columns.Database
 import Belay.Sqlite.Model.Schema.Rows.KeysUniqueAddColumn

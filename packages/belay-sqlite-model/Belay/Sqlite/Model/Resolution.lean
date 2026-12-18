@@ -1,5 +1,6 @@
 module -- shake: keep-all
 
+public import Belay.Sqlite.Model.Resolution.Select.ComparisonAffinityLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.CheckBoundsLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ConditionalCreationLaws

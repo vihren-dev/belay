@@ -2,7 +2,7 @@ import Belay.Sqlite.Model.Queries.Evaluation.RowFilter
 import Belay.Sqlite.Model.Queries.Evaluation.CorrelatedSubqueryRun
 
 import Belay.Sqlite.Model.Schema.Columns.TwoStateKeptRows
-import Belay.Sqlite.Model.Queries.Evaluation.ComparisonTruthRules
+import Belay.Sqlite.Model.Expressions.ComparisonTruthRulesLaws
 
 set_option doc.verso true
 

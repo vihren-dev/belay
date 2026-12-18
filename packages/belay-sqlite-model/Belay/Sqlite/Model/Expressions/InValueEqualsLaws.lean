@@ -1,5 +1,25 @@
-import Belay.Sqlite.Model.Expressions.InValueLaws
-import Belay.Sqlite.Model.Values
+module
+
+import Belay.Sqlite.Model.Values.Scalar.InValueEqualsLaws
+import all Belay.Sqlite.Model.Expressions.Arithmetic
+import all Belay.Sqlite.Model.Expressions.Comparison
+import all Belay.Sqlite.Model.Expressions.ExprEval
+import all Belay.Sqlite.Model.Expressions.ExprFault
+import all Belay.Sqlite.Model.Expressions.Functions
+import all Belay.Sqlite.Model.Expressions.InValueLaws
+import all Belay.Sqlite.Model.Expressions.Scalar
+import all Belay.Sqlite.Model.Expressions.Truth
+public import Belay.Sqlite.Model.Expressions.Arithmetic
+public import Belay.Sqlite.Model.Expressions.Comparison
+public import Belay.Sqlite.Model.Expressions.ExprEval
+public import Belay.Sqlite.Model.Expressions.ExprFault
+public import Belay.Sqlite.Model.Expressions.Functions
+public import Belay.Sqlite.Model.Expressions.Scalar
+public import Belay.Sqlite.Model.Expressions.Truth
+public import Belay.Sqlite.Model.Forms.Exec
+public import Belay.Sqlite.Model.Values.Exec
+
+public section
 
 set_option doc.verso true
 
@@ -41,15 +61,6 @@ theorem numericOperand_isNull (value : Value) : (numericOperand value).isNull = 
   case text bytes => exact numericText_isNull bytes
   all_goals rfl
 
-/-- For every affinity and value, {name}`Value.store` with the affinity gives NULL exactly for NULL. Proof
-sketch: case analysis on the affinity and the value; a stored number or text is never NULL. -/
-theorem store_isNull (affinity : Affinity) (value : Value) : (Value.store affinity value).isNull = value.isNull := by
-  cases affinity <;> cases value <;> simp only [Value.store] <;>
-    first
-    | rfl
-    | exact numericStore_isNull _
-    | (rw [realRead_isNull]; exact numericStore_isNull _)
-
 /-- For every affinity and operands, {name}`comparisonOperands` keeps the NULL state of both operands: the
 left result is NULL exactly when the left operand is, and the same for the right. Proof sketch: each
 branch of the definition applies {name}`numericOperand` or {name}`Value.store`, which keep NULL
@@ -64,7 +75,7 @@ theorem comparisonOperands_isNull (affinity : Option Affinity) (left right : Val
 
 /-- For every two operands, a comparison without affinity keeps them ({name}`comparisonOperands`). Proof sketch: the case
 without affinity of the definition computes. -/
-theorem comparisonOperands_none (left right : Value) : comparisonOperands none left right = (left, right) := rfl
+theorem comparisonOperands_none (left right : Value) : comparisonOperands none left right = (left, right) := by rfl
 
 /-- For every affinity, collation, probe and candidates, {name}`inValue` is its four cases: the value of an empty
 list (1 when negated), NULL for a NULL probe, the value of a match, and NULL for a NULL candidate, else the
@@ -77,7 +88,7 @@ theorem inValue_cases (affinity : Option Affinity) (collation : Collation) (nega
       else if value.isNull then .null
       else if candidates.any (inMatches affinity collation value) then truth (!negated)
       else if candidates.any (·.isNull) then .null
-      else truth negated := rfl
+      else truth negated := by rfl
 
 /-- For two tests that agree on every element of a list, the list has an element that passes the first
 exactly when it has one that passes the second. Proof sketch: induction on the list. -/

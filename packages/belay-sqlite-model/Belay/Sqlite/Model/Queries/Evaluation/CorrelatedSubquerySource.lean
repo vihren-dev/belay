@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.ExceptSubqueryRun
-import Belay.Sqlite.Model.Queries.Evaluation.InIntegerProbe
+import Belay.Sqlite.Model.Expressions.InIntegerProbeLaws
 
 set_option doc.verso true
 
