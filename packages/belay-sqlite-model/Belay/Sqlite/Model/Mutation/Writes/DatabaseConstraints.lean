@@ -1,5 +1,9 @@
-import Belay.Sqlite.Model.Catalog.Exec
+module
+
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 import Belay.Sqlite.Model.Mutation.Writes.LiteralData
+
+public section
 
 set_option doc.verso true
 
@@ -50,11 +54,5 @@ structure Database.Valid (profile : Profile) (database : Database) : Prop where
   typesFit : database.TypesFit
   /-- The database satisfies {name}`Database.KeysUnique`. -/
   unique : database.KeysUnique
-
-/-- For every valid database, no two rows of a table share a rowid
-({name}`Database.RowidsDistinct`). -/
-theorem Database.Valid.rowid_unique {database : Database} (valid : database.Valid profile) :
-    database.RowidsDistinct :=
-  valid.admitted.rowidsDistinct
 
 end Belay.Sqlite.Model

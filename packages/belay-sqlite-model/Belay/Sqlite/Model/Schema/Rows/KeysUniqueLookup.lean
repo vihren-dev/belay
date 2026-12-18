@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
-import Belay.Sqlite.Model.Schema.Rows.DatabaseConstraints
+import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 
 set_option doc.verso true
 
