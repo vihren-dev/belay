@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Values.Core.IdentifierLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.ColumnDropParentMapLaws
 
 set_option doc.verso true

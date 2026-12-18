@@ -73,3 +73,12 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   changes now import those laws directly. Checks cover compiler
   imports, downstream references, Lake shake, declaration fingerprints,
   package ownership, finder isolation, examples and mutation anchors.
+- 2026-12-18. Resolution.Ddl.ColumnDropParentLaws now proves that
+  dropping a column preserves parent lookup for a foreign key that
+  does not name the changed table. Values provides symmetry of name
+  comparison. Catalog.ParentLookupLaws connects lookup to the object
+  found, and parent selection to the available indexes. It supplies
+  isTrigger_eq, find_named, parentIndexes_eq, parentKey_of_indexes and
+  parentLink_eq. Checks cover compiler and downstream imports, Lake
+  shake, declaration fingerprints, package ownership, finder isolation,
+  examples and mutation anchors.
