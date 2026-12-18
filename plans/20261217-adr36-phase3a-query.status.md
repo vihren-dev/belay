@@ -237,3 +237,9 @@ Created 2026-12-17. IN PROGRESS.
   compares the whole PR with its base after focused checks and before
   full verification. The review tests cover stacked branches, an
   advanced target, file lists and rejection of empty or unreadable diffs.
+- 2026-12-18. Query.Exec supplies the possible scan orders and the
+  tests for streaming, faults and ordering used by INSERT SELECT.
+  Query.Eval proves the permutation and single-order results. The
+  insertion itself remains with the write code. Checks cover compiler
+  imports, Lake shake, ownership, finder isolation, examples,
+  declaration fingerprints and mutant anchors.

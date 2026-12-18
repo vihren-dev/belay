@@ -28,6 +28,7 @@ public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
 public import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
 public import Belay.Sqlite.Model.Query.Eval.FixedOperands
 public import Belay.Sqlite.Model.Query.Eval.GroupRow
+public import Belay.Sqlite.Model.Query.Eval.InsertSelectSource
 public import Belay.Sqlite.Model.Query.Eval.NestedCompound
 public import Belay.Sqlite.Model.Query.Eval.NestedDispatch
 public import Belay.Sqlite.Model.Query.Eval.NestedQuery
@@ -41,11 +42,12 @@ public import Belay.Sqlite.Model.Query.Eval.QueryResults
 public import Belay.Sqlite.Model.Query.Eval.QueryRun
 public import Belay.Sqlite.Model.Query.Eval.QueryWindow
 public import Belay.Sqlite.Model.Query.Eval.SettledRun
+public import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
 public import Belay.Sqlite.Model.Query.Eval.Subqueries
 public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
 public import Belay.Sqlite.Model.Query.Eval.Summation
-public import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
 public import Belay.Sqlite.Model.Query.Steps.BlockCertainty
+public import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
 public import Belay.Sqlite.Model.Query.Steps.BlockCheck
 public import Belay.Sqlite.Model.Query.Steps.BlockListable
 public import Belay.Sqlite.Model.Query.Steps.CallCertain

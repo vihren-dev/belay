@@ -1,9 +1,15 @@
-import Belay.Sqlite.Model.Queries.Evaluation.SourceScanOrders
-import Belay.Sqlite.Model.Query.Eval.QueryRun
+module
+
+import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
 import Belay.Sqlite.Model.Query.Eval.PossibleResults
-import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import Belay.Sqlite.Model.Query.Eval.QueryWindow -- shake: keep (Verso reference to Query.bindWindow)
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! Streaming, failure and ordering tests for SELECT as an insertion source. -/
 
 namespace Belay.Sqlite.Model
 
