@@ -40,3 +40,12 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   and credit for rows of nested writes. Checks cover compiler imports,
   ownership, examples, finder isolation, Lake shake, declaration
   fingerprints and the mutation tables for triggers and counters.
+- 2026-12-18. Mutation.ForeignKeys now applies row actions, and
+  Mutation.Writes runs each row, including INSERT and replacement
+  deletes. LiteralAdmittedRowLaws keeps the row admission proof
+  outside the executable imports. The proof uses boundedInteger_iff
+  from Values and validRowid_iff, Row.Stored_iff and Row.Aliased_iff
+  from Catalog to connect the Boolean check with the four database
+  facts. Checks cover compiler imports, package and example boundaries,
+  finder isolation, Lake shake, declaration fingerprints and the
+  foreign key, counter and pragma mutation tables.

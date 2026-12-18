@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Mutation.Writes.LiteralAdmittedRowLaws
 import Belay.Sqlite.Model.Schema.Rows.AdmittedEngineLaws
 
 set_option doc.verso true

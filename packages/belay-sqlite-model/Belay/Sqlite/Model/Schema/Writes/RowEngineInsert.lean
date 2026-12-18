@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Writes.RowEngineDelete
-import Belay.Sqlite.Model.Schema.Writes.RowInsert
+import Belay.Sqlite.Model.Mutation.Writes.RowInsert
 import Belay.Sqlite.Model.Schema.Writes.RowCreditHolds
 
 set_option doc.verso true
