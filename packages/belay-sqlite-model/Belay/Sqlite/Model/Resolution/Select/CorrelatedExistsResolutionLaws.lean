@@ -9,7 +9,7 @@ import all Belay.Sqlite.Model.Resolution.Select.SimpleQuery
 import all Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
 import all Belay.Sqlite.Model.Resolution.Select.SubqueryResolution
 import all Belay.Sqlite.Model.Resolution.Select.SubqueryShapes
-public import Belay.Sqlite.Model.Forms.ExprAnyLaws
+public import Belay.Sqlite.Model.Forms.FormLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
 public import Belay.Sqlite.Model.Resolution.Scope.CommonTableErrors
 public import Belay.Sqlite.Model.Resolution.Scope.Context

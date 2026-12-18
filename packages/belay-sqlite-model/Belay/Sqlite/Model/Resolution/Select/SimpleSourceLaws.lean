@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.Select.OperandArmsLaws
 import Belay.Sqlite.Model.Resolution.Select.ResultColumnArmsLaws

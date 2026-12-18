@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Expressions.ExprEval
 import all Belay.Sqlite.Model.Expressions.ExprEval
 import all Belay.Sqlite.Model.Expressions.ExprFault
 import Belay.Sqlite.Model.Expressions.ScalarLaws
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 
 import all Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
 

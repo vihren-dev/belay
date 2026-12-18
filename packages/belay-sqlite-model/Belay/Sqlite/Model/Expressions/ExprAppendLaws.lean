@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import all Belay.Sqlite.Model.Expressions.Arithmetic
 import all Belay.Sqlite.Model.Expressions.Comparison
 import all Belay.Sqlite.Model.Expressions.EvalContextLaws

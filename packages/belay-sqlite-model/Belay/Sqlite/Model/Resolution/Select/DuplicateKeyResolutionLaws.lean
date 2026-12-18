@@ -2,7 +2,7 @@ module
 
 import all Belay.Sqlite.Model.Resolution.Scope.ScopeOwn
 import all Belay.Sqlite.Model.Resolution.Select.QueryExpressions
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import all Belay.Sqlite.Model.Resolution.Select.CountStatementResolutionLaws
 import all Belay.Sqlite.Model.Resolution.Select.DuplicateKeyLaws
 import all Belay.Sqlite.Model.Resolution.Select.ExistsStatementResolutionLaws

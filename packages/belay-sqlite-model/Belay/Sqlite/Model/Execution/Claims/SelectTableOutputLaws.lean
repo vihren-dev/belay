@@ -6,7 +6,7 @@ public import Belay.Sqlite.Model.Expressions.BoundContextLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 public import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Expressions.ExprFaultLaws
-import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import Belay.Sqlite.Model.Query.Eval.FirstTableSourceLaws
 import all Belay.Sqlite.Model.Execution.Claims.CounterexampleSelectExecutionRuleLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputsLaws

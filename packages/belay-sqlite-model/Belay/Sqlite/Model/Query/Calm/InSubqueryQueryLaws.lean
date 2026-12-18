@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Query.Calm.ExpressionAdmission
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 public import Belay.Sqlite.Model.Query.Eval.NestedDispatch
 public import Belay.Sqlite.Model.Resolution.Select.OneTableLaws
-import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import all Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
 import all Belay.Sqlite.Model.Query.Calm.ExpressionAdmission
 import all Belay.Sqlite.Model.Query.Calm.OneTableStatementOutputLaws
