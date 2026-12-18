@@ -4,6 +4,10 @@ public import Belay.Sqlite.Model.Catalog.Catalog
 public import Belay.Sqlite.Model.Catalog.DatabaseFacts
 import all Belay.Sqlite.Model.Catalog.DatabaseFacts
 
+public import Belay.Sqlite.Model.Catalog.RowConstraints
+public import Belay.Sqlite.Model.Catalog.StrictTypeChecks
+import all Belay.Sqlite.Model.Catalog.RowConstraints
+
 public section
 
 set_option doc.verso true
@@ -79,5 +83,29 @@ theorem Table.rowidsInRange_iff_forall (table : Table) :
 Proof sketch: unfold {name}`Table.RowsWide`. -/
 theorem Table.rowsWide_iff_forall (table : Table) :
     table.RowsWide ↔ ∀ row ∈ table.rows, row.values.length = table.shape.columns.length := Iff.rfl
+
+/-- For every table, {name}`Table.RowsStored` holds exactly when
+every row is stored with the column affinities. Proof sketch: unfold the predicate. -/
+theorem Table.RowsStored_iff_forall (table : Table) :
+    table.RowsStored ↔ ∀ row ∈ table.rows, row.Stored table.shape.columns := Iff.rfl
+
+/-- For every table, {name}`Table.RowsAliased` holds exactly when
+every row agrees with the rowid alias. Proof sketch: unfold the predicate. -/
+theorem Table.RowsAliased_iff_forall (table : Table) :
+    table.RowsAliased ↔ ∀ row ∈ table.rows, row.Aliased table.shape.rowidAlias := Iff.rfl
+
+/-- For every table, {name}`Table.NotNull` holds exactly when
+each cell in a NOT NULL column differs from NULL. Proof sketch: unfold the predicate. -/
+theorem Table.NotNull_iff_forall (table : Table) :
+    table.NotNull ↔ ∀ row ∈ table.rows, ∀ (position : Nat) (column : CatalogColumn) (value : Value),
+    table.shape.columns[position]? = some column → row.values[position]? = some value →
+    column.notNull = true → value ≠ .null := Iff.rfl
+
+/-- For every table, {name}`Table.TypesFit` holds exactly when
+each cell fits the declared strict type when present. Proof sketch: unfold the predicate. -/
+theorem Table.TypesFit_iff_forall (table : Table) :
+    table.TypesFit ↔ ∀ row ∈ table.rows, ∀ (position : Nat) (column : CatalogColumn) (value : Value),
+    table.shape.columns[position]? = some column → row.values[position]? = some value →
+    column.strictType.all (·.fits value) = true := Iff.rfl
 
 end Belay.Sqlite.Model

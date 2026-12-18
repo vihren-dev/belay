@@ -1,4 +1,5 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCheckLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropForeignLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropParentLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeyLaws
