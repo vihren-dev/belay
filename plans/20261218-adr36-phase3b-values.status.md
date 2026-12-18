@@ -33,3 +33,9 @@ Certificates tip at `da04c093`. Nix preserved all 15,236 model and
 example declarations without exceptions. The documentation inventory
 checked all 7,762 authored entries. The dependency report loaded all
 1,694 selected modules.
+
+## Conformance inputs
+
+The first evaluation of the full Nix test target found the old
+Scalar.LiteralData path in the conformance input list. The file set
+now names Scalar.Values, which owns those declarations.

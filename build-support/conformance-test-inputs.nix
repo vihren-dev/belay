@@ -21,7 +21,7 @@ let
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Scope/Resolved.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/ExecutionError.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/Step.lean)
-    (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Scalar/LiteralData.lean)
+    (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Scalar/Values.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/RowChecks.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/LiteralData.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/State/StatementRun.lean)
