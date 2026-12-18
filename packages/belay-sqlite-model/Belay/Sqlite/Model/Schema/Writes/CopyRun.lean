@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Query.Eval.CopyScanOrdersLaws
+import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Schema.Writes.CopyCompatibility
 import Belay.Sqlite.Model.Schema.Writes.CopyProductions

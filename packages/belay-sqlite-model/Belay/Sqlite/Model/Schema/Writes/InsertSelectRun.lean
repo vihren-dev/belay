@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
 import Belay.Sqlite.Model.Schema.Rows.InsertSelectSource
 import Belay.Sqlite.Model.Schema.Writes.PlainCounts
 

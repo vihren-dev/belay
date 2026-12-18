@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
 import Belay.Sqlite.Model.Programs.Scripts.InsertSelectResults
 import Belay.Sqlite.Model.Programs.Scripts.WriteRuleProofs
 

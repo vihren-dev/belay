@@ -16,6 +16,7 @@ public import Belay.Sqlite.Model.Query.Eval.AggregateValueLaws
 public import Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
 public import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 public import Belay.Sqlite.Model.Query.Eval.CompoundDefaultLaws
+public import Belay.Sqlite.Model.Query.Eval.CopyScanOrdersLaws
 public import Belay.Sqlite.Model.Query.Eval.CorrelatedSubquerySourceLaws
 public import Belay.Sqlite.Model.Query.Eval.CountMatchingLaws
 public import Belay.Sqlite.Model.Query.Eval.CountOfLaws
@@ -26,6 +27,7 @@ public import Belay.Sqlite.Model.Query.Eval.GroupRowLaws
 public import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
 public import Belay.Sqlite.Model.Query.Eval.NestedCoverageLaws
 public import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
+public import Belay.Sqlite.Model.Query.Eval.PlainScanProductionsLaws
 public import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
 public import Belay.Sqlite.Model.Query.Eval.QueryJoinLaws
 public import Belay.Sqlite.Model.Query.Eval.QueryLaws

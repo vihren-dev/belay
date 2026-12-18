@@ -10,7 +10,6 @@ import Belay.Sqlite.Model.Expressions
 import Belay.Sqlite.Model.Catalog
 import Belay.Sqlite.Model.Forms
 import Belay.Sqlite.Model.Values
-import Belay.Sqlite.Model.Queries.Evaluation.PlainScanProductions
 import Belay.Sqlite.Model.Programs.Scripts.QueryRule
 import Belay.Sqlite.Model.Programs.Scripts.CreateObjectRules
 import Belay.Sqlite.Model.Programs.Scripts.AddColumnRule

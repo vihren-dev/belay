@@ -1,7 +1,17 @@
-import Belay.Sqlite.Model.Queries.Evaluation.InsertSelectSource
-import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.InsertSelectSource
+import all Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.SourceScanOrders
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
+
+public section
 
 set_option doc.verso true
+
+/-! Access orders for a scan without indexes. -/
 
 namespace Belay.Sqlite.Model
 

@@ -1,5 +1,11 @@
-import Belay.Sqlite.Model.Queries.Evaluation.SourceScanOrders
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryLaws
+import all Belay.Sqlite.Model.Query.Eval.SourceScanOrders
+public import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
+
+public section
 
 set_option doc.verso true
 
