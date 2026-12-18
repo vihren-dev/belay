@@ -1,6 +1,8 @@
-import Belay.Sqlite.Model.Query.Eval.CountOfLaws
-import Belay.Sqlite.Model.Query.Eval.DuplicateKeyQueryLaws
-import Belay.Sqlite.Model.Schema.Rows.PartialUniqueCount
+import Belay.Sqlite.Model.Mutation.Writes.PartialUniqueCountLaws
+import Belay.Sqlite.Model.Expressions.UniqueLookupCountLaws
+import Belay.Sqlite.Model.Mutation.Writes.UniqueLookupCountLaws
+import Belay.Sqlite.Model.Catalog.UniqueKeyLaws
+import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
 import Belay.Sqlite.Model.Schema.Rows.PartialUniqueKeptRows
 
 set_option doc.verso true

@@ -1,7 +1,17 @@
+module
+
+import Belay.Sqlite.Model.Bags.FilterLengthLaws
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.LiteralPreservationLaws
+import Belay.Sqlite.Model.Expressions.ExprEvalLaws
+import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
 import Belay.Sqlite.Model.Query.Eval.CountMatchingLaws
-import Belay.Sqlite.Model.Query.Eval.CountOfLaws
-import Belay.Sqlite.Model.Expressions.UniqueLookupCountLaws
-import Belay.Sqlite.Model.Schema.Rows.UniqueLookupCount
+import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
+public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+public import Belay.Sqlite.Model.Query.Eval.CountOfLaws
+
+public section
 
 set_option doc.verso true
 
@@ -35,6 +45,7 @@ theorem Table.KeysUnique.countMatching_partial_le_one {keys : List UniqueKey} {t
     (constant : ∀ row : List Value, value.eval context row = cell) :
     Resolved.countMatching context
       (some (.and guard (.compare .eq (some column.affinity) (.column index) value collation))) table ≤ 1 := by
+  rw [Table.RowsStored_iff_forall] at stored
   rw [Resolved.countMatching_eq]
   refine filter_length_le_one_of_pairwise ((unique key member).imp_of_mem fun {first second} firstMember secondMember distinct both => ?_)
   simp only [Option.all_some, Resolved.Expr.eval_and, Resolved.truthy_and, Bool.and_eq_true] at both
@@ -48,13 +59,13 @@ theorem Table.KeysUnique.countMatching_partial_le_one {keys : List UniqueKey} {t
       row.values[index]? = some (row.values.getD index .null) := fun row nonNull => by
     cases cellAt : row.values[index]? <;> simp_all [List.getD_eq_getElem?_getD]
   have nonNull := cellAccepted
-  simp only [LiteralData.keyCellsEqual, Bool.and_eq_true, bne_iff_ne] at nonNull
+  rw [LiteralData.keyCellsEqual_iff] at nonNull
   have firstCell := present first nonNull.1.1
   have secondCell := present second nonNull.1.2
   have conflict : LiteralData.keyEqual key first second = true := by
-    unfold LiteralData.keyEqual LiteralData.keyApplies
-    simp only [filtered, oneTerm, List.all_cons, List.all_nil, LiteralData.termValue,
-      LiteralData.read, firstCell, secondCell, cellAccepted, Bool.and_true, restricts _ firstGuard,
+    unfold LiteralData.keyEqual
+    simp only [LiteralData.keyApplies_eq, filtered, oneTerm, List.all_cons, List.all_nil, LiteralData.termValue_eq,
+      firstCell, secondCell, cellAccepted, Bool.and_true, restricts _ firstGuard,
       restricts _ secondGuard]
   simp [conflict] at distinct
 

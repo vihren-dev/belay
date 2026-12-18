@@ -281,3 +281,10 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   The proof no longer needs write operations. Checks cover compiler
   imports, ownership, examples, Lake shake, declaration fingerprints,
   finder isolation, downstream references and affected mutant anchors.
+- Mutation.Writes proves that equality lookups on one-column unique
+  keys return at most one row, including a partial index when the
+  guard implies its filter. Catalog handles declared keys and stored
+  cells. Query connects two accepted comparisons to a key conflict.
+  Checks cover compiler imports, Lake shake, ownership, examples,
+  finder isolation, downstream references, declaration fingerprints
+  and affected mutant anchors.
