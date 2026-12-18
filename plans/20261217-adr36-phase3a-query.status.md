@@ -325,12 +325,12 @@ all 14,768 parent rows unchanged. The 76 additions are theorems,
 moved to examples. The candidate has 14,844 rows with SHA-256 digest
 `34a0ef65c5e007c7c7b25b0a9128e3d88ac889843b88ce997992b5a3e4c5e826`.
 The inventory and verification result are in
-`/nix/store/6p5sh7jkl4q39qkripakpjaq8vk3srfq-belay-declaration-fingerprints`
-and `/nix/store/yn3sywp2rqqv1qqf9jj46mip9q5nnjng-belay-declaration-preservation`.
+`/nix/store/m3vrhyr92cl7s8yhl7gdh2jqy5mq8blm-belay-declaration-fingerprints`
+and `/nix/store/dv2srq2qk34hid3kjklj7jibajizg1mg-belay-declaration-preservation`.
 
 The Nix dependency report in
-`/nix/store/0q8whqmfgqb1nk78hcgildk2l4njp766-belay-theorem-dependencies`
-loaded all 1,744 selected modules. Compiler headers give 402 model
+`/nix/store/mffg95yjrcrcdq33b7gh9z1yyk5ylvq4-belay-theorem-dependencies`
+loaded all 1,745 selected modules. Compiler headers give 402 model
 modules in the import closure of Query.Exec, including 61 in Query.
 No separate law module occurs there. Following type and body references
 from 1,929 source definitions, abbreviations and non-proof instances
@@ -341,7 +341,7 @@ are compiler projections of structure fields.
 ## Public documentation
 
 The Nix inventory in
-`/nix/store/pvkldyxfkrdwds31wnwzhsqxgzmh30zy-belay-public-documentation-1`
+`/nix/store/gb9sbmmynsmw6r9bwbw02h42xp7cx06r-belay-public-documentation-1`
 checked all 7,354 authored public declarations. Every one of the
 7,280 public names documented in Resolution remains present. The
 74 additions have checked documentation. The two helper theorems
@@ -424,3 +424,17 @@ All 72 selected mutation tests passed against the Nix conformance
 runtime. The host Nix suite passed 103 tests. All 56 scheduled
 checks passed in
 `/nix/store/zc5dbz10gsyy91bdhs29l6hw7y6cz30h-belay-scheduled-check-reports`.
+
+### Transaction mutation check after publication
+
+The table mutation job on PR #558 found that changing the transaction
+snapshot in the intentionally faulty model broke the proof of
+`Connection.afterError_failed` before classification. The theorem and
+its proof now live in `Programs.Scripts.ConnectionLaws`. The seven rule
+modules that use it import that module. The executable definitions and
+the three after-error mutants are unchanged.
+
+The affected rule modules, ownership checks, named after-error mutation
+test and `just dev-build` passed. The refreshed Nix reports above include
+the new proof module. The complete fingerprint file is byte-identical
+to the one from the full verification run.
