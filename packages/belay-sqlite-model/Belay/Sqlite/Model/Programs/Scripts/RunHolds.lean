@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Execution.Dispatch.SqlAdvance
 import Belay.Sqlite.Model.Execution.State.StatementRunLaws
-import Belay.Sqlite.Model.Programs.Scripts.RunHoldsStep
+import Belay.Sqlite.Model.Execution.Claims.RunHoldsStepLaws
 
 set_option doc.verso true
 

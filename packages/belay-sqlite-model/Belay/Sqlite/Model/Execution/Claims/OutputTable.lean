@@ -1,7 +1,14 @@
-import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
-import Belay.Sqlite.Model.Execution.Claims.OutputRepr
+module
+
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep (ADR 0036 D4)
+import all Belay.Sqlite.Model.Execution.Claims.OutputRepr
+import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
+
+public section
 
 set_option doc.verso true
+
+/-! This module formats values and outputs as rows of table text. -/
 
 namespace Belay.Sqlite.Model
 

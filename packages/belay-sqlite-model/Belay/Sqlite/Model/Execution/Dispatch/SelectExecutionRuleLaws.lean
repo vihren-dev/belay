@@ -1,13 +1,18 @@
-import Belay.Sqlite.Model.Query.Eval.SourceFaultLaws
-import Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
-import Belay.Sqlite.Model.Query.Eval.PossibleResults
-import Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws
-import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
-import Belay.Sqlite.Model.Query.Eval.OuterSourceLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws
+public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
 import Belay.Sqlite.Model.Query.Calm.ReadinessLaws
+import all Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws
+import all Belay.Sqlite.Model.Execution.State.Connection
+import all Belay.Sqlite.Model.Execution.State.SqlState
+
+public section
 
 set_option doc.verso true
+
+/-! Readiness conditions ensuring a query statement produces its modeled results. -/
 
 namespace Belay.Sqlite.Model
 
@@ -64,15 +69,14 @@ theorem Connection.SelectReady.clean {connection : Connection} {value : Int}
       (query.run (connection.queryContextAt value parameters query subqueries)
         source.rows).mismatch = false := by
   have answer := ready.readiness
-  unfold Resolved.Query.readiness at answer
-  rw [ready.found] at answer
+  rw [Resolved.Query.readiness_of_source ready.found] at answer
   exact Resolved.Query.readinessOn_noneFails answer
     (Resolved.BlockCertificate.arrangesGroups_of_valid
       (Resolved.BlockCertificate.valid_default
         (connection.queryContextAt value parameters query subqueries) query source.rows))
 
 /-- For each query statement that is ready ({name}`Connection.SelectReady`): the run has no window
-mismatch. -/
+mismatch. Proof sketch: project the mismatch field from {name}`Connection.SelectReady.clean`. -/
 theorem Connection.SelectReady.mismatch {connection : Connection} {value : Int}
     {parameters : List Value} {query : Resolved.Query} {subqueries : List Resolved.Query}
     {source : Resolved.SourceRows} {bound : Resolved.Query}
@@ -82,7 +86,7 @@ theorem Connection.SelectReady.mismatch {connection : Connection} {value : Int}
   ready.clean.2.2.2
 
 /-- For each query statement that is ready ({name}`Connection.SelectReady`): the run has no
-overflow. -/
+overflow. Proof sketch: project the overflow field from {name}`Connection.SelectReady.clean`. -/
 theorem Connection.SelectReady.overflow {connection : Connection} {value : Int}
     {parameters : List Value} {query : Resolved.Query} {subqueries : List Resolved.Query}
     {source : Resolved.SourceRows} {bound : Resolved.Query}
@@ -92,7 +96,7 @@ theorem Connection.SelectReady.overflow {connection : Connection} {value : Int}
   ready.clean.2.2.1
 
 /-- For each query statement that is ready ({name}`Connection.SelectReady`): the run has no fault,
-neither certain nor possible. -/
+neither certain nor possible. Proof sketch: project the fault field from {name}`Connection.SelectReady.clean`. -/
 theorem Connection.SelectReady.fault {connection : Connection} {value : Int}
     {parameters : List Value} {query : Resolved.Query} {subqueries : List Resolved.Query}
     {source : Resolved.SourceRows} {bound : Resolved.Query}

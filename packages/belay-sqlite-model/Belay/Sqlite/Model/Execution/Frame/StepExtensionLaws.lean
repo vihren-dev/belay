@@ -1,10 +1,19 @@
-import Belay.Sqlite.Model.Execution.Dispatch.Step
-import Belay.Sqlite.Model.Mutation.Ddl.TableExtensionLaws
-import Belay.Sqlite.Model.Execution.State.SchemaOnly
-import Belay.Sqlite.Model.Catalog.DatabaseWriteLaws
-import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Dispatch.Step
+public import Belay.Sqlite.Model.Mutation.Ddl.TableExtensionLaws
+import Belay.Sqlite.Model.Catalog.TableChangesLaws
+import Belay.Sqlite.Model.Catalog.TriggerSearchLaws
+import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.Step
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.SchemaOnly
+
+public section
 
 set_option doc.verso true
+
+/-! This law bounds the database changes made by a primitive statement step. -/
 
 namespace Belay.Sqlite.Model
 
@@ -20,9 +29,9 @@ theorem step_extends (clock : Int) (counters : Counters) (parameters : List Valu
     (kept : statement.kind ≠ .drop) (unrenamed : statement.kind ≠ .rewrite) :
     DatabaseExtends database (effectDatabase (step clock counters parameters statement database)) := by
   cases statement with
-  | drop _ _ => exact absurd rfl kept
-  | rewrite _ => exact absurd rfl unrenamed
-  | dropColumn _ _ _ => exact absurd rfl unrenamed
+  | drop _ _ => exact kept (Resolved.Statement.kind_drop _ _) |>.elim
+  | rewrite _ => exact unrenamed (Resolved.Statement.kind_rewrite _) |>.elim
+  | dropColumn _ _ _ => exact unrenamed (Resolved.Statement.kind_dropColumn _ _ _) |>.elim
   | createTable target name table =>
     simp only [step]
     split
@@ -50,7 +59,7 @@ theorem step_extends (clock : Int) (counters : Counters) (parameters : List Valu
             · exact DatabaseExtends.refl database
             · exact DatabaseExtends.add database target table column value h
   | createIndex target name index =>
-    simp only [step]
+    simp only [step, Catalog.createIndex_eq]
     split
     · split
       · exact DatabaseExtends.refl database
@@ -59,12 +68,12 @@ theorem step_extends (clock : Int) (counters : Counters) (parameters : List Valu
         · exact DatabaseExtends.append database _
     · exact DatabaseExtends.refl database
   | createView target name view =>
-    simp only [step]
+    simp only [step, Catalog.createView_eq]
     split
     · exact DatabaseExtends.append database _
     · exact DatabaseExtends.refl database
   | createTrigger target name trigger =>
-    simp only [step]
+    simp only [step, Catalog.createTrigger_eq]
     split
     · exact DatabaseExtends.append database _
     · exact DatabaseExtends.refl database

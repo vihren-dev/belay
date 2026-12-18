@@ -60,3 +60,12 @@ passed their focused Lake build.
 The downstream checks also caught missing imports in SelectCalmRule
 and ValueDisplay. Both now use the moved owners. All stages of
 just dev-build passed after the fixes and the Mutation rebase.
+
+### Output permissions and statement effects
+
+Moved output permissions, result and table observations, script
+steps, and the CREATE and DROP preservation proofs. The proof of
+INSERT from SELECT now consumes the outcome API. The focused Lake
+build and import check passed. The model fingerprint comparison
+preserved every inherited declaration and added only theorems.
+All five stages of `just dev-build` passed.

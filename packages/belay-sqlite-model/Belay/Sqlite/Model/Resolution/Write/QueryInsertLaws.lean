@@ -26,4 +26,13 @@ theorem Resolved.Statement.fromQuery_form {statement : Resolved.Statement} (quer
     | some _ => simp [Resolved.Statement.fromQuery] at query
   | _ => simp [Resolved.Statement.fromQuery] at query
 
+/-- A query insert without rules admits the query execution path.
+Proof sketch: the flag is true by definition on this statement form. -/
+theorem Resolved.Statement.fromQuery_insertSelect (target : Nat) (cells : List Resolved.SourceCell)
+    (source : Resolved.Query) (clauses : List Resolved.ConflictClause)
+    (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
+    (subqueries : List Resolved.Query) :
+    (Resolved.Statement.insertSelect target cells source clauses returning algorithm subqueries none).fromQuery =
+      true := by rfl
+
 end Belay.Sqlite.Model

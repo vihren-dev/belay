@@ -1,8 +1,8 @@
 import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
 import Belay.Sqlite.Model.Programs.Scripts.QueryOutputFacts
-import Belay.Sqlite.Model.Schema.Dispatch.SelectExecutionRule
-import Belay.Sqlite.Model.Programs.Claims.OutputResultsLaws
+import Belay.Sqlite.Model.Execution.Dispatch.SelectExecutionRuleLaws
+import Belay.Sqlite.Model.Execution.Claims.OutputResultsLaws
 import Belay.Sqlite.Model.Bags.CanonicalLaws
 
 set_option doc.verso true

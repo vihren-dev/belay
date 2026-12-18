@@ -2,6 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Bags.Canonical
 import Belay.Sqlite.Model.Bags.Algebra
+import Belay.Sqlite.Model.Bags.BagLaws
 import Belay.Sqlite.Model.Bags.CanonicalGroupLaws
 import Belay.Sqlite.Model.Bags.CanonicalUnique
 import Belay.Sqlite.Model.Bags.RankedLaws
@@ -68,6 +69,11 @@ theorem canon_eq_nil_iff [DecidableEq α] (r : Ranked α) : r.canon = [] ↔ r.t
       rw [canonical] at none
       simp only [toBag, List.foldr_cons, Bag.card_append] at none
       omega
+
+/-- A single group retains the bag of its rows.
+Proof sketch: the fold appends only the empty list to the group. -/
+theorem toBag_oneGroup (rows : List α) : toBag [Bag.ofList rows] = Bag.ofList rows := by
+  simp only [toBag, List.foldr_cons, List.foldr_nil, Bag.ofList_append, List.append_nil]
 
 end Ranked
 

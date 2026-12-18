@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Claims.OutputPermits
+import Belay.Sqlite.Model.Execution.Claims.OutputPermits
 import Belay.Sqlite.Model.Bags.EquivalenceLaws
 
 set_option doc.verso true

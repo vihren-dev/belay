@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Programs.Scripts.ScriptRunAppend
-import Belay.Sqlite.Model.Programs.Claims.OutputTable
+import Belay.Sqlite.Model.Execution
 import Belay.Sqlite.Model
 import Belay.Sqlite.Schema.Dispatch.Run
 

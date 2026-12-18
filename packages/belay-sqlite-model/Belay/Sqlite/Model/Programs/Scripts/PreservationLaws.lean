@@ -1,5 +1,5 @@
-import Belay.Sqlite.Model.Programs.Scripts.SqlLaws
-import Belay.Sqlite.Model.Schema.Columns.PreservationLaws
+import Belay.Sqlite.Model.Execution.Dispatch.SqlLaws
+import Belay.Sqlite.Model.Execution.Frame.StepExtensionLaws
 
 set_option doc.verso true
 

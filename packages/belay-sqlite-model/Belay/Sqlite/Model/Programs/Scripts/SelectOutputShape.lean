@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Resolution.Select.SelectStepKeepsLaws
 import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Programs.Scripts.SelectStepFrame
-import Belay.Sqlite.Model.Programs.Claims.OutputResultsLaws
+import Belay.Sqlite.Model.Execution.Claims.OutputResultsLaws
 import Belay.Sqlite.Model.Programs.Scripts.PrepareErrorOutput
 import Belay.Sqlite.Model.Programs.Scripts.TwoStateQuery
 

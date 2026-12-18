@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Columns.RowLocalAddColumn
 import Belay.Sqlite.Model.Catalog.ValidSelectionLaws
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCreate
+import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyCreateLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDropCatalog
 import Belay.Sqlite.Model.Catalog.SchemaSelectionLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnSelectionLaws
