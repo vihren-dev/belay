@@ -67,3 +67,17 @@ archived version 4 regression term predates the Identifier API.
 The current runner decoded the recorded case with the version 5
 transport fields. The generated proof passed the kernel and axiom
 check. The original archived term and record remain unchanged.
+
+## Native loading
+
+The single Codec root initially made Lake treat its shared library
+as a plugin. Lake loaded it after the precompiled surface, so loading
+the SQL file checker failed on the missing native ToExpr instance for
+Value. An explicit import in the checker reproduced the same error.
+The model lakefile now gives the native library a distinct name.
+Lake loads it between the model and the surface. The Lean root and
+Lake target remain Belay.Sqlite.Model.Codec.
+
+The local belay-sql-check build and surface sampling test passed.
+The sampling test loads the shared libraries with the fixture setup
+and replays the generated SQL in SQLite.
