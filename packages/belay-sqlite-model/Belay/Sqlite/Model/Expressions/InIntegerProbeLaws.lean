@@ -1,6 +1,28 @@
-import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
-import Belay.Sqlite.Model.Queries.Evaluation.InValueEqualsAny
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+import Belay.Sqlite.Model.Values.Core.ComparisonLaws
+import all Belay.Sqlite.Model.Expressions.Arithmetic
+import all Belay.Sqlite.Model.Expressions.Comparison
+import all Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
+import all Belay.Sqlite.Model.Expressions.ExprEval
+import all Belay.Sqlite.Model.Expressions.ExprFault
+import all Belay.Sqlite.Model.Expressions.Functions
+import all Belay.Sqlite.Model.Expressions.InValueEqualsAnyLaws
+import all Belay.Sqlite.Model.Expressions.InValueEqualsLaws
+import all Belay.Sqlite.Model.Expressions.Scalar
+import all Belay.Sqlite.Model.Expressions.Truth
+public import Belay.Sqlite.Model.Expressions.Arithmetic
+public import Belay.Sqlite.Model.Expressions.Comparison
+public import Belay.Sqlite.Model.Expressions.ExprEval
+public import Belay.Sqlite.Model.Expressions.ExprFault
+public import Belay.Sqlite.Model.Expressions.Functions
+public import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
+public import Belay.Sqlite.Model.Expressions.Scalar
+public import Belay.Sqlite.Model.Expressions.Truth
+public import Belay.Sqlite.Model.Forms.Exec
+public import Belay.Sqlite.Model.Values.Exec
+
+public section
 
 set_option doc.verso true
 
@@ -22,9 +44,7 @@ theorem compare_integer_collation_free (collation : Collation) (number : Int) (v
   have keyed : collation.key (.integer number) = .integer number := by cases collation <;> rfl
   cases value with
   | text bytes =>
-    have above : ∀ other : List UInt8, Value.compare (.integer number) (.text other) = .lt := fun _ => by
-      simp only [Value.compare, compareLex, compareOn, Value.rank, Ordering.then]
-      rfl
+    have above := Value.compare_integer_text number
     unfold Collation.compare
     rw [keyed]
     cases collation <;> simp only [Collation.key, above]
@@ -145,20 +165,3 @@ theorem compareValue_collation_free_integer (operator : Comparison) {affinity : 
 
 end Belay.Sqlite.Model.Resolved
 
-namespace Belay.Sqlite.Model
-
-/-- For every two affinities, the comparison affinity ({name}`comparisonAffinity`) does not depend on the order
-of the operands. Proof sketch: case analysis; two affinities give NUMERIC if either is numeric, which is
-symmetric. -/
-theorem comparisonAffinity_comm (left right : Option Affinity) :
-    comparisonAffinity left right = comparisonAffinity right left := by
-  rcases left with _ | left <;> rcases right with _ | right <;> simp [comparisonAffinity, Bool.or_comm]
-
-/-- If one operand has INTEGER affinity, as a rowid alias column has, the comparison affinity is not TEXT, whatever
-affinity the other operand has. Proof sketch: two affinities give NUMERIC, and a missing affinity gives INTEGER. -/
-theorem comparisonAffinity_integer_ne_text (other : Option Affinity) :
-    comparisonAffinity (some .integer) other ≠ some .text := by
-  rcases other with _ | other <;> simp [comparisonAffinity]
-  split <;> simp
-
-end Belay.Sqlite.Model

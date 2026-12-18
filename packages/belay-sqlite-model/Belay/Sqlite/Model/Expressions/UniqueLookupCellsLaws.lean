@@ -1,27 +1,36 @@
-import Belay.Sqlite.Model.Values.Exec
-import Belay.Sqlite.Model.Expressions.IntegerCompareLaws
-import Belay.Sqlite.Model.Expressions.Exec
+module
+
+import all Belay.Sqlite.Model.Expressions.Arithmetic
+import all Belay.Sqlite.Model.Expressions.Comparison
+import all Belay.Sqlite.Model.Expressions.ExprEval
+import all Belay.Sqlite.Model.Expressions.ExprFault
+import all Belay.Sqlite.Model.Expressions.Functions
+import all Belay.Sqlite.Model.Expressions.IntegerCompareLaws
+import all Belay.Sqlite.Model.Expressions.Scalar
+import all Belay.Sqlite.Model.Expressions.Truth
+public import Belay.Sqlite.Model.Expressions.Comparison
+public import Belay.Sqlite.Model.Values.Exec
+
+public section
 
 set_option doc.verso true
+
+/-! Storage classes and probes for equality lookups. -/
 
 namespace Belay.Sqlite.Model
 
 /-- For every collation and value, the collation key of the value has the same storage class
 ({name}`Value.rank`) as the value. Proof sketch: case analysis on the collation and the value. -/
 theorem Collation.key_rank (collation : Collation) (value : Value) : (collation.key value).rank = value.rank := by
-  cases collation <;> cases value <;> simp [Collation.key, Value.rank]
+  cases collation <;> cases value <;> simp [Collation.key, Value.rank_text]
 
 /-- For every collation and two values of different storage classes ({name}`Value.rank`), the comparison of the
 values under the collation is not {lean}`Ordering.eq`. Proof sketch: the comparison starts with the ranks of the
 keys ({name}`Collation.key_rank`), which differ. -/
 theorem Collation.compare_ne_of_rank_ne (collation : Collation) {first second : Value}
     (different : first.rank ≠ second.rank) : collation.compare first second ≠ .eq := by
-  have ranks : Ord.compare (collation.key first).rank (collation.key second).rank ≠ .eq := by
-    rw [Collation.key_rank, Collation.key_rank]
-    exact fun equal => different (Nat.compare_eq_eq.1 equal)
-  unfold Collation.compare Value.compare compareLex compareOn
-  generalize Ord.compare (collation.key first).rank (collation.key second).rank = order at ranks ⊢
-  cases order <;> simp_all [Ordering.then]
+  apply Value.compare_ne_of_rank_ne
+  rwa [Collation.key_rank, Collation.key_rank]
 
 namespace Resolved
 

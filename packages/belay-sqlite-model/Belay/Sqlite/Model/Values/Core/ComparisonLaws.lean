@@ -53,4 +53,22 @@ theorem Value.compare_integer (first second : Int) :
     Int.compare_mul_positive _ _ _ positive]
   cases Ord.compare first second <;> rfl
 
+/-- Every text value has rank two. Proof sketch: compute its rank. -/
+theorem Value.rank_text (bytes : List UInt8) : (Value.text bytes).rank = 2 := by rfl
+
+/-- Two values with different ranks cannot compare equal. Proof sketch:
+the first comparison in {name}`Value.compare` orders the ranks. -/
+theorem Value.compare_ne_of_rank_ne {x y : Value} (h : x.rank ≠ y.rank) :
+    x.compare y ≠ .eq := by
+  intro eq
+  simp only [Value.compare, compareLex, compareOn, Ordering.then_eq_eq] at eq
+  exact h (Nat.compare_eq_eq.mp eq.1)
+
+/-- Every integer sorts before every text value. Proof sketch: their ranks
+are one and two, so the first comparison decides the order. -/
+theorem Value.compare_integer_text (n : Int) (bytes : List UInt8) :
+    Value.compare (.integer n) (.text bytes) = .lt := by
+  simp only [Value.compare, compareLex, compareOn, Value.rank, Ordering.then]
+  rfl
+
 end Belay.Sqlite.Model

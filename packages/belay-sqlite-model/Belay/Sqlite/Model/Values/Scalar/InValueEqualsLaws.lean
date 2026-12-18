@@ -43,4 +43,13 @@ REAL, and the others stay. -/
 theorem realRead_isNull (value : Value) : (realRead value).isNull = value.isNull := by
   cases value <;> rfl
 
+/-- For every affinity and value, {name}`Value.store` with the affinity gives NULL exactly for NULL. Proof
+sketch: case analysis on the affinity and the value; a stored number or text is never NULL. -/
+theorem store_isNull (affinity : Affinity) (value : Value) : (Value.store affinity value).isNull = value.isNull := by
+  cases affinity <;> cases value <;> simp only [Value.store] <;>
+    first
+    | rfl
+    | exact numericStore_isNull _
+    | (rw [realRead_isNull]; exact numericStore_isNull _)
+
 end Belay.Sqlite.Model.Resolved

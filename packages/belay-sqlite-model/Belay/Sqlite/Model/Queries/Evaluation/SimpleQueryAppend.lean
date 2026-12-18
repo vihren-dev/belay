@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
-import Belay.Sqlite.Model.Queries.Evaluation.ExprAppendLaws
+import Belay.Sqlite.Model.Expressions.ExprAppendLaws
 import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
 

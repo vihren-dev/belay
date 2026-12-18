@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
 import Belay.Sqlite.Model.Queries.Evaluation.InSubqueryFilterLaw
 
 set_option doc.verso true

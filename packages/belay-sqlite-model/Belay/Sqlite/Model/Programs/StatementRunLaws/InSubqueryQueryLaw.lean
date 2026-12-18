@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
 import Belay.Sqlite.Model.Expressions.BoundContextLaws
 import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import Belay.Sqlite.Model.Programs.Clock.OneTableStatementOutput

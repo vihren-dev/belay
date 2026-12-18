@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Expressions.UniqueLookupCellsLaws
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
 import Belay.Sqlite.Model.Schema.Rows.UniqueLookupCompare
 import Belay.Sqlite.Model.Schema.Rows.KeysUniqueLookup

@@ -1,3 +1,6 @@
+import Belay.Sqlite.Model.Expressions.InIntegerProbeLaws
+import Belay.Sqlite.Model.Expressions.InValueEqualsAnyLaws
+import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
 import Belay.Sqlite.Model.Expressions.TruthLaws
 import Belay.Sqlite.Model.Schema.Dispatch.InSubqueryEvaluate
 import Belay.Sqlite.Model.Queries.Evaluation.InSubqueryFilterLaw

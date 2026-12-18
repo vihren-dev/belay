@@ -190,3 +190,12 @@ Created 2026-12-17. IN PROGRESS.
   compiler imports, Lake shake,
   ownership, finder isolation, examples, declaration fingerprints and
   mutant anchors.
+- 2026-12-18. Expressions owns SQL comparisons and the truth rules
+  for IN, including the comparison of an integer probe. Resolution
+  supplies comparison affinity laws, also used in the documentation
+  of the rowid alias query law. Values describes the ordering
+  of integer and text values and whether storage preserves NULL.
+  Forms relates readsBelow to the search for an out-of-range column.
+  Checks include ClaimsExpressionCongruence and RowFilterCases.
+  Checks cover compiler imports, Lake shake, ownership, finder
+  isolation, examples, declaration fingerprints and mutant anchors.

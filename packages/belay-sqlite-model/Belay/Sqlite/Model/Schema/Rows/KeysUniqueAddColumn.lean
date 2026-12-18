@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.ExprAppendLaws
+import Belay.Sqlite.Model.Expressions.ExprAppendLaws
 import Belay.Sqlite.Model.Schema.Rows.KeysUniqueFrame
 import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
 

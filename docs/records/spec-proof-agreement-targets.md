@@ -170,7 +170,7 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [reads]: https://github.com/vihren-dev/belay/blob/3e2212ed6983f36144b7fc5bdce9b263f939e50f/packages/belay-sqlite-model/Belay/Sqlite/Model/TwoStateReads.lean
 [current]: https://github.com/vihren-dev/belay/blob/3e2212ed6983f36144b7fc5bdce9b263f939e50f/packages/belay-sqlite-model/Belay/Sqlite/Model/TwoStateCurrentLaws.lean
 [statement]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/TwoStateStatementLaws.lean
-[append]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExprAppendLaws.lean
+[append]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ExprAppendLaws.lean
 [context]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ExprContextLaws.lean
 [evalcontext]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/EvalContextLaws.lean
 [rowwise]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/RowwiseExpr.lean
@@ -183,7 +183,7 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [certified]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/CertifiedQueryOutputs.lean
 [readcertificate]: ../../packages/belay/Belay/Sqlite/Programs/Reasoning/ReadCertificatePreservation.lean
 [derivedrows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/DerivedColumnRows.lean
-[derivedlookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/DerivedLookupRows.lean
+[derivedlookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/DerivedLookupRowsLaws.lean
 [drop-expr]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/ColumnDropExprLaws.lean
 [twotest]: ../../tests/surface_two_state_test.py
 [claimtest]: ../../tests/surface_claims_test.py

@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.DerivedColumnTable
+import Belay.Sqlite.Model.Expressions.DerivedColumnTableLaws
 import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
 import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import Belay.Sqlite.Model.Forms.TraversalLaws
