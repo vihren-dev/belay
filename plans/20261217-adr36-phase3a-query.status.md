@@ -396,3 +396,9 @@ concept. They cover these proof obligations.
   and the obsolete Queries.Evaluation import guard. Updated the source
   map, ExecutionError location and review errors. Checks cover the
   model build, model run imports, review ranges and source map links.
+- Nix model suite. The stateful error-seeking test could not compile
+  its isolated models because they lacked the row checks moved out of
+  LiteralData. Each model now copies Query.Calm.RowChecks before the
+  write definitions that call it. The test still requires every seeded
+  fault to produce a disagreement. Checks cover both stateful modes,
+  mutation source boundaries and the full suite.
