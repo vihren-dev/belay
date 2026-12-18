@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutlineLaws
 import Belay.Sqlite.Model.Schema.Rows.ForeignKeyFacts
-import Belay.Sqlite.Model.Schema.Ddl.OutlineKeyLaws
+import Belay.Sqlite.Model.Mutation.Ddl.OutlineKeyLaws
 
 set_option doc.verso true
 

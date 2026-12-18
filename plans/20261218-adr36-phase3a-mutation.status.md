@@ -136,3 +136,10 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   and the rows at each position. Checks cover compiler imports, Lake
   shake, declaration fingerprints, downstream references, ownership,
   finder isolation, examples and affected mutation anchors.
+- 2026-12-18. Mutation.Ddl.OutlineKeyLaws preserves unique keys when
+  names change and the catalog outline stays the same. The database
+  laws for DROP COLUMN relate a lookup at the affected position to
+  the changed table and preserve lookups at all other positions.
+  Checks cover compiler imports, Lake shake, declaration fingerprints,
+  downstream references, ownership, finder isolation, examples and
+  affected mutation anchors.

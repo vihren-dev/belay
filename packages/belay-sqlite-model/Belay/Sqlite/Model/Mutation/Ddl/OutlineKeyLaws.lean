@@ -1,4 +1,14 @@
+module
+
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.UniqueKeyLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineDatabaseLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
+import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
+public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+
+public section
 
 set_option doc.verso true
 
@@ -9,7 +19,7 @@ before it, and a database with the rows of a database with unique keys has uniqu
 
 namespace Belay.Sqlite.Model
 
-/-- For every tables with one shape after {lit}`CatalogTable.blankNames`: the same collation for
+/-- For every pair of tables with one shape after {lit}`CatalogTable.blankNames`: the same collation for
 the column at each position. Proof sketch: the lists of collations are the collations of the
 blanked column lists, which are equal. -/
 theorem CatalogTable.collations_of_blankNames {first second : CatalogTable}
@@ -40,11 +50,11 @@ theorem Catalog.uniqueKeys_of_outline {old new : Catalog} (same : new.outline = 
   simp only [CatalogTable.blankNames] at primary unique
   have keyOf : UniqueKey.ofColumns second.columns = UniqueKey.ofColumns first.columns := by
     funext positions
-    simp only [UniqueKey.ofColumns, ← List.getElem?_map, collations]
+    simp only [UniqueKey.ofColumns_eq, ← List.getElem?_map, collations]
   let indexKey : CatalogOutline → Option UniqueKey := fun outline => match outline with
     | .index definition => if definition.table == position && definition.unique then some definition.uniqueKey else none
     | .table _ | .view | .trigger => none
-  unfold Catalog.uniqueKeys
+  rw [Catalog.uniqueKeys_eq, Catalog.uniqueKeys_eq]
   rw [primary, unique, keyOf]
   congr 1
   refine List.filterMap_of_map_eq (g := fun object : CatalogObject => object.entry.outline) (h := indexKey) ?_ same
@@ -59,6 +69,8 @@ sketch: a table of the new database has the rows of a table of the old one and t
 theorem Database.KeysUnique.of_outline {database : Database} (unique : database.KeysUnique) {renamed : Catalog}
     (same : renamed.outline = database.catalog.outline) :
     ({ database with catalog := renamed } : Database).KeysUnique := by
+  unfold Database.KeysUnique at unique ⊢
+  rw [Database.EveryTable_iff] at unique ⊢
   intro position second found
   obtain ⟨first, present, rows, shapes⟩ := Database.table_of_outline same found
   have kept := unique position first present

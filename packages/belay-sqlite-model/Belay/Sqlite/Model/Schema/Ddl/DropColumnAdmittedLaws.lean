@@ -1,5 +1,9 @@
 import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
-import Belay.Sqlite.Model.Schema.Ddl.DropColumnDatabaseLaws
+import Belay.Sqlite.Model.Mutation.Ddl.DropColumnDatabaseLaws
+import Belay.Sqlite.Model.Mutation.Ddl.OutlineKeyLaws
+import Belay.Sqlite.Model.Mutation.Ddl.DropColumnKeyLaws
+import Belay.Sqlite.Model.Mutation.Ddl.DropColumnFactLaws
+import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 
 set_option doc.verso true
 
