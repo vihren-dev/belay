@@ -12,7 +12,7 @@ import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
 import Belay.Sqlite.Model.Resolution.Write.AssignmentBoundsLaws
 import Belay.Sqlite.Model.Resolution.Write.BackfillStatementLaws
-import Belay.Sqlite.Model.Values.Core.IdentifierLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AddColumnPlainStepLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep

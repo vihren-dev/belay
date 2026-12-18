@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.State.SqlCounted
 import all Belay.Sqlite.Model.Execution.State.SqlCounted
-import Belay.Sqlite.Model.Values.Core.CountersLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 
 public section
 

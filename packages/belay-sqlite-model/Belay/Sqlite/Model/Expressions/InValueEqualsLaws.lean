@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Values.Scalar.InValueEqualsLaws
+import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Expressions.Arithmetic
 import all Belay.Sqlite.Model.Expressions.Comparison
 import all Belay.Sqlite.Model.Expressions.ExprEval

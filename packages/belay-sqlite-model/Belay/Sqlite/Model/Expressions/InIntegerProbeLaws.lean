@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Values.Core.ComparisonLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 import all Belay.Sqlite.Model.Expressions.Arithmetic
 import all Belay.Sqlite.Model.Expressions.Comparison
 import all Belay.Sqlite.Model.Expressions.ComparisonOrderLaws

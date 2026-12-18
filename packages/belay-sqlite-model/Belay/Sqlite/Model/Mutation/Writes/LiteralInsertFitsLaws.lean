@@ -9,7 +9,7 @@ import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
 import Belay.Sqlite.Model.Catalog.DatabaseFactChecksLaws
 import Belay.Sqlite.Model.Catalog.LiteralPreservationLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
-import Belay.Sqlite.Model.Values.Scalar.LiteralDataLaws
+import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 import Belay.Sqlite.Model.Mutation.Writes.UpsertInsertedLaws
 import Belay.Sqlite.Model.Expressions.IntegrityCheckKeysLaws
 import Belay.Sqlite.Model.Catalog.CatalogValidLaws

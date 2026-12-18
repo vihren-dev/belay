@@ -5,7 +5,7 @@ import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.Select.SourceListArmsLaws
 import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Values.Core.IdentifierLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.PragmaRows
 import all Belay.Sqlite.Model.Resolution.Scope.ResolveAll
 import all Belay.Sqlite.Model.Resolution.Scope.Scope

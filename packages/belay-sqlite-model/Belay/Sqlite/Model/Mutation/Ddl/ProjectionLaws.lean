@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 import all Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 import Belay.Sqlite.Model.Catalog.ColumnAppendLaws
 import Belay.Sqlite.Model.Catalog.DatabaseLaws
-import Belay.Sqlite.Model.Values.Core.IdentifierLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 
 public section
 

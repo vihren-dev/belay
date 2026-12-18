@@ -4,7 +4,7 @@ import all Belay.Sqlite.Model.Expressions.ExprEval
 import all Belay.Sqlite.Model.Expressions.ExprFault
 public import Belay.Sqlite.Model.Expressions.ExprEval
 public import Belay.Sqlite.Model.Expressions.ExprFault
-public import Belay.Sqlite.Model.Values.Json.JsonCallSafetyLaws
+public import Belay.Sqlite.Model.Values.Json.FunctionLaws
 
 public section
 

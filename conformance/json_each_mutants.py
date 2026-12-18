@@ -8,7 +8,7 @@ mutant is one text change in a copy of the model, which
 
 from conformance.resolve_mutants import SQLITE
 
-EACH = SQLITE + "Values/Json/Each.lean"
+EACH = SQLITE + "Values/Json/Functions.lean"
 """The rows of `json_each`."""
 FUNCTIONS = SQLITE + "Query/Eval/DatabaseSources.lean"
 """The `json_each` sources of a query."""

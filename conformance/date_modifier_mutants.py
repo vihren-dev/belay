@@ -7,11 +7,11 @@ builds and runs against its target case of `conformance.authored_date_modifiers`
 
 from conformance.resolve_mutants import SQLITE
 
-ARITHMETIC = SQLITE + "Values/DateTime/ModifierArithmetic.lean"
+ARITHMETIC = SQLITE + "Values/DateTime/Functions.lean"
 """Amounts of time units."""
 FUNCTIONS = SQLITE + "Values/DateTime/Functions.lean"
 """The modifier loop of the functions."""
-MODIFIER = SQLITE + "Values/DateTime/Modifier.lean"
+MODIFIER = SQLITE + "Values/DateTime/Functions.lean"
 """The keyword modifiers."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

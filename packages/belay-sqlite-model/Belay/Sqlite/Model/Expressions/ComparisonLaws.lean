@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Expressions.Comparison
 import all Belay.Sqlite.Model.Expressions.Comparison
 
-import Belay.Sqlite.Model.Values.Core.ComparisonLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
 
 public section

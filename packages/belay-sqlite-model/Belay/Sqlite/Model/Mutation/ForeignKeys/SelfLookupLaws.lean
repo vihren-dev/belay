@@ -7,7 +7,7 @@ import Belay.Sqlite.Model.Mutation.ForeignKeys.ParentUniqueLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
 import Belay.Sqlite.Model.Resolution.Select.ComparisonAffinityLaws
-import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
+import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 public import Belay.Sqlite.Model.Query.Calm.ParentLookup
 public import Belay.Sqlite.Model.Query.Calm.RowChecks
 

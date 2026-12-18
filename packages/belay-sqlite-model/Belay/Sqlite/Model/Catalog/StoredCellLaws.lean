@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Catalog.DatabaseFacts
 public import Belay.Sqlite.Model.Catalog.Catalog
 import all Belay.Sqlite.Model.Catalog.DatabaseFacts
 import all Belay.Sqlite.Model.Catalog.Database
-import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
+import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 
 public section
 

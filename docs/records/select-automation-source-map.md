@@ -168,13 +168,13 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [subquery-context]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SubqueryContext.lean
 [compound-run]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/CompoundRun.lean
 [output-cases]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/QueryOutputCasesLaws.lean
-[row-order]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Core/RowOrder.lean
+[row-order]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Core/Comparison.lean
 [possible-results]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/PossibleResults.lean
 [possible-on]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/PossibleOn.lean
 [choices]: ../../packages/belay/Belay/Sqlite/Programs/Claims/ExecutionBranches.lean
 [run]: ../../packages/belay/Belay/Sqlite/Programs/Scripts/ProgramRun.lean
 [query-body]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/QueryBodyTraced.lean
-[query-terms-values-scalar]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Scalar/QueryTerms.lean
+[query-terms-values-scalar]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Scalar/Values.lean
 [query-terms-resolution-select]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/QueryTerms.lean
 [database-lookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/StoredPositionLaws.lean
 [two-sources]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/TwoTableSourceLaws.lean

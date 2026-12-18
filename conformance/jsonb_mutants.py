@@ -11,7 +11,7 @@ JSONB = SQLITE + "Values/Json/Jsonb.lean"
 """The JSONB encoder and reader."""
 BUILD = SQLITE + "Values/Json/Build.lean"
 """The SQL values that the JSON functions store."""
-EXTRACT = SQLITE + "Values/Json/Extract.lean"
+EXTRACT = SQLITE + "Values/Json/Paths.lean"
 """The JSON argument of a function."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
