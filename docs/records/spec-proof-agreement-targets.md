@@ -166,7 +166,7 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 
 [adr]: ../adr/adr-0026-semantic-proof-boundaries.md
 [spec]: spec-proof-agreement.md
-[agreement]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/SourceAgreement.lean
+[agreement]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Steps/SourceAgreementLaws.lean
 [reads]: https://github.com/vihren-dev/belay/blob/3e2212ed6983f36144b7fc5bdce9b263f939e50f/packages/belay-sqlite-model/Belay/Sqlite/Model/TwoStateReads.lean
 [current]: https://github.com/vihren-dev/belay/blob/3e2212ed6983f36144b7fc5bdce9b263f939e50f/packages/belay-sqlite-model/Belay/Sqlite/Model/TwoStateCurrentLaws.lean
 [statement]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/TwoStateStatementLaws.lean

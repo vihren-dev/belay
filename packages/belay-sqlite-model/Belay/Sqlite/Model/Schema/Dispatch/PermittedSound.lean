@@ -14,7 +14,7 @@ import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun
 import Belay.Sqlite.Model.Query.Calm.ReadinessLaws
 import Belay.Sqlite.Model.Query.Steps.NestedReadinessLaws
 import Belay.Sqlite.Model.Query.Steps.BlockListingLaws
-import Belay.Sqlite.Model.Schema.Dispatch.NestedAgreement
+import Belay.Sqlite.Model.Query.Steps.NestedAgreementLaws
 set_option doc.verso true
 /-! Soundness and absence of permitted samples for SELECT statements. -/
 namespace Belay.Sqlite.Model

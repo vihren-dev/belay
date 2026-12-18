@@ -1,7 +1,39 @@
-import Belay.Sqlite.Model.Schema.Dispatch.ExpressionAgreement
-import Belay.Sqlite.Model.Query.Steps.ExpressionListings
+module
+
+import all Belay.Sqlite.Model.Query.Calm.ExpressionReadiness
+import all Belay.Sqlite.Model.Query.Calm.SingleRanking
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+import all Belay.Sqlite.Model.Query.Steps.BlockListable
+import all Belay.Sqlite.Model.Query.Steps.ExpressionAgreementLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionBodyListings
+import all Belay.Sqlite.Model.Query.Steps.ExpressionListings
+import all Belay.Sqlite.Model.Query.Steps.NestedCertificate
+import all Belay.Sqlite.Model.Query.Steps.OccurrenceAgreementLaws
+import all Belay.Sqlite.Model.Query.Steps.SourceAgreementLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+public import Belay.Sqlite.Model.Query.Steps.ExpressionListings
+public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
+public import Belay.Sqlite.Model.Query.Steps.SourceAgreementLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Agreement of the listed rankings on equal input rows. -/
 
 namespace Belay.Sqlite.Model.Resolved
 variable {a b : Database} {x y : Option Database}

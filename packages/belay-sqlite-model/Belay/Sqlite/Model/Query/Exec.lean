@@ -32,6 +32,7 @@ public import Belay.Sqlite.Model.Query.Eval.NestedCompound
 public import Belay.Sqlite.Model.Query.Eval.NestedDispatch
 public import Belay.Sqlite.Model.Query.Eval.NestedQuery
 public import Belay.Sqlite.Model.Query.Eval.NestedRun
+public import Belay.Sqlite.Model.Query.Eval.PossibleOn
 public import Belay.Sqlite.Model.Query.Eval.PossibleResults
 public import Belay.Sqlite.Model.Query.Eval.QueryEval
 public import Belay.Sqlite.Model.Query.Eval.QueryFunctions

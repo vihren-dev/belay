@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.PossibleOn
 import Belay.Sqlite.Model.Programs.Claims.QueryOutputRows
 import Belay.Sqlite.Model.Schema.Dispatch.QueryOutputFacts
 
