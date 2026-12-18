@@ -102,4 +102,12 @@ instance Database.decidableValid (profile : Profile) (database : Database) : Dec
       database.KeysUnique)
     ⟨fun ⟨a, b, c, d, e⟩ => ⟨a, b, c, d, e⟩, fun ⟨a, b, c, d, e⟩ => ⟨a, b, c, d, e⟩⟩
 
+/-- For every table and keys: if the table passed the check of {lit}`checkedWrite`, its rowids are
+distinct. Proof sketch: the check contains {name}`LiteralData.rowidsDistinct`, which agrees with
+{name}`Table.RowidsDistinct`. -/
+theorem passed_rowidsDistinct {keys : List UniqueKey} {table : Table}
+    (passed : (LiteralData.constraints keys table && LiteralData.rowidsDistinct table) = true) :
+    table.RowidsDistinct :=
+  (Table.rowidsDistinct_iff table).mp (Bool.and_eq_true_iff.mp passed).2
+
 end Belay.Sqlite.Model

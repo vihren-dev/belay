@@ -1,4 +1,5 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Forms.PragmaWidthLaws
 
 public import Belay.Sqlite.Model.Forms.AggregateOutputLaws
 public import Belay.Sqlite.Model.Forms.ColumnReadLaws

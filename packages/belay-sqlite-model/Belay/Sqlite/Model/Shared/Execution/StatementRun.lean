@@ -1,13 +1,9 @@
+import Belay.Sqlite.Model.Catalog.Exec -- shake: keep (ADR 0036 D4)
 import Belay.Sqlite.Model.Shared.Execution.ForeignKeyWrites
 
 set_option doc.verso true
 
 namespace Belay.Sqlite.Model
-
-/-- The unique keys of the table at the position in the database's catalog
-({name}`Catalog.uniqueKeys`), which every write to it keeps unique. -/
-def Database.keys (database : Database) (target : Nat) (table : Table) : List UniqueKey :=
-  database.catalog.uniqueKeys target table.shape
 
 /-- A further possible execution of a statement, beside the execution that the model's own
 traversal takes (ADR 0019, D4, amended 2026-10-25). An index can change rowids, partial writes and

@@ -14,6 +14,11 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
+/-- Filtering changes only the stored rows and retains their relative order. -/
+theorem Table.filterRows_eq (table : Table) (keep : Row → Bool) :
+    table.filterRows keep = { table with rows := table.rows.filter keep } := by rfl
+
+
 /-- For every database and position of a table in it, the catalog has that table's entry at the position
 ({name}`Catalog.tableAt`). Proof sketch: {name}`Database.table` maps the entry of the catalog. -/
 theorem Database.tableAt_of_table {database : Database} {target : Nat} {table : Table}
@@ -49,5 +54,12 @@ theorem Database.table_eq (database : Database) (position : Nat) :
 and extends the values in order. Proof sketch: unfold the row update. -/
 theorem Row.appendValues_eq (row : Row) (extra : List Value) :
     row.appendValues extra = { row with values := row.values ++ extra } := by rfl
+
+/-- For every table and list of requested names, projection reads the corresponding
+cell of each row, keeping its rowid. Proof sketch: unfold the projection. -/
+theorem Table.project_eq (table : Table) (names : List Identifier) :
+    table.project names = table.rows.map fun row => (row.rowid, names.map fun name => do
+      let index ← columnPosition table.shape.columns name
+      row.values[index]?) := by rfl
 
 end Belay.Sqlite.Model

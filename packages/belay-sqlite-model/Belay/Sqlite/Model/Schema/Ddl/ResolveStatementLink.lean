@@ -1,3 +1,6 @@
+import Belay.Sqlite.Model.Catalog.DropClosedLaws
+import Belay.Sqlite.Model.Resolution.Ddl.DropTableLaws
+import Belay.Sqlite.Model.Resolution.Ddl.DropValidLaws
 import Belay.Sqlite.Model.Schema.Dispatch.ResolveStatementForms
 
 set_option doc.verso true

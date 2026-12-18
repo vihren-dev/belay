@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Catalog.DatabaseFactChecksLaws
-import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
+import Belay.Sqlite.Model.Schema.Columns.PreservationLaws
 import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
 

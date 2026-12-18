@@ -116,4 +116,13 @@ theorem runPrograms_holds {invariant} {catalog : Catalog} {nested : NestedRun} (
   · exact good
   · exact runProgram_holds keeps frame cells good program
 
+/-- For any frame with no fired programs at the given table, time and event, running
+programs returns the input state and does not end the row. Proof sketch: the fold is empty. -/
+theorem runPrograms_empty {catalog : Catalog} {nested : NestedRun} {frame : RowFrame}
+    {table : Nat} {time : Syntax.TriggerTime} {event : Resolved.TriggerEvent} {cells : List Value}
+    (empty : frame.fired table time event = []) (state : KeyState) :
+    runPrograms catalog nested frame table time event cells state = .ok (state,false) := by
+  simp only [runPrograms, empty, List.foldlM_nil]
+  rfl
+
 end Belay.Sqlite.Model

@@ -1,8 +1,8 @@
 import Belay.Sqlite.Model.Schema.Writes.ForeignKeyCounterDelete
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCounterUpdate
 import Belay.Sqlite.Model.Schema.Writes.ForeignKeyCounterInsert
-import Belay.Sqlite.Model.Schema.Writes.ForeignKeyCounterNested
-import Belay.Sqlite.Model.Schema.Triggers.ForeignKeyCounterTriggers
+import Belay.Sqlite.Model.Mutation.ForeignKeys.NestedCounterLaws
+import Belay.Sqlite.Model.Mutation.Triggers.ForeignKeyCounterLaws
 
 set_option doc.verso true
 

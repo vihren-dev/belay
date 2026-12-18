@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Schema.Dispatch.Resolve
 import Belay.Sqlite.Model.Programs.StatementRunLaws.StepCatalogLaws
 import Belay.Sqlite.Model.Schema.Dispatch.ResolveFoldSpec
 

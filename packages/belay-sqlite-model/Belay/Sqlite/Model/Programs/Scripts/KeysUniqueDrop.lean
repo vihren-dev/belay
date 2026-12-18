@@ -1,5 +1,6 @@
+import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
 import Belay.Sqlite.Model.Programs.Scripts.StatementStep
-import Belay.Sqlite.Model.Schema.Ddl.KeysUniqueDrop
+import Belay.Sqlite.Model.Mutation.Ddl.KeysUniqueDropLaws
 
 set_option doc.verso true
 

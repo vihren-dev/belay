@@ -2,7 +2,7 @@ import Belay.Sqlite.Model.Catalog.ForeignKeyColumnLaws
 import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
 import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
-import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
+import Belay.Sqlite.Model.Schema.Columns.PreservationLaws
 
 set_option doc.verso true
 

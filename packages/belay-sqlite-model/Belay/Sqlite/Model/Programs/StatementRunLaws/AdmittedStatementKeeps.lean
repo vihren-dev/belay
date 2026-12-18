@@ -1,10 +1,11 @@
+import Belay.Sqlite.Model.Catalog.AdmissionConditionLaws
 import Belay.Sqlite.Model.Programs.Scripts.InsertSelectKeeps
 import Belay.Sqlite.Model.Programs.StatementRunLaws.AdmittedCatalogStatement
 import Belay.Sqlite.Model.Programs.Scripts.AdmittedDistinctStatement
 import Belay.Sqlite.Model.Programs.Scripts.AdmittedRangeWideStatements
 import Belay.Sqlite.Model.Programs.Scripts.AdmittedShapedStatement
 import Belay.Sqlite.Model.Programs.StatementRunLaws.AdmittedStoredAliasedStatements
-import Belay.Sqlite.Model.Schema.Ddl.AdmittedStatementKeeps
+import Belay.Sqlite.Model.Resolution.Scope.AppliedCatalogLaws
 
 set_option doc.verso true
 

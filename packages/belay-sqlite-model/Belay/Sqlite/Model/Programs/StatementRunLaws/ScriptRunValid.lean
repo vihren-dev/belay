@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Programs.Scripts.ScriptRunConstraints
-import Belay.Sqlite.Model.Schema.Rows.ScriptRunValid
+import Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
 
 set_option doc.verso true
 

@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Rows.InSubqueryRowidAlias
+import Belay.Sqlite.Model.Query
 import Queries.Evaluation.InSubqueryExamples
 
 set_option doc.verso true

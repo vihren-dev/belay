@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Rows.ValidAtomsTogether
+import Belay.Sqlite.Model.Mutation
 import Queries.Preparation.ForeignKeyExamples
 import Schema.ForeignKeys.ForeignKeyExamples
 

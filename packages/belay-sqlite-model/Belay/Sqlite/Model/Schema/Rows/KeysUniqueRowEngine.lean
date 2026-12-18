@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Writes.RowEngineWrites
 import Belay.Sqlite.Model.Schema.Writes.KeysUniqueUpsert
-import Belay.Sqlite.Model.Schema.Ddl.KeysUniqueDrop
+import Belay.Sqlite.Model.Mutation.Ddl.KeysUniqueDropLaws
 
 set_option doc.verso true
 

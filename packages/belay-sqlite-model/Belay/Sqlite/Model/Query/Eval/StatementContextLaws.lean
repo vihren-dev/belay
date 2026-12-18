@@ -4,6 +4,9 @@ import Belay.Sqlite.Model.Expressions.BoundContextLaws -- shake: keep (Verso ref
 import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
 public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
 
+public import Belay.Sqlite.Model.Expressions.EvalContextLaws
+import Belay.Sqlite.Model.Query.Eval.SubqueryContextLaws
+
 public section
 
 set_option doc.verso true
@@ -29,5 +32,15 @@ the given values. Proof sketch: every depth of {name}`Resolved.subqueryContext` 
   unfold Resolved.statementContext
   generalize subqueries.length = depth
   cases depth <;> rfl
+
+open Resolved
+
+/-- For every clock value, counters and parameters, the context of a statement without subqueries does
+not depend on the outer row ({name}`EvalContext.RowFree`). Proof sketch: it is the plain context with
+the counters and the parameters, which has the plain subqueries. -/
+theorem statementContext_nil_rowFree (clock : Int) (counters : Counters) (parameters : List Value)
+    (database : Database) : (statementContext clock counters parameters database []).RowFree := by
+  rw [statementContext_nil]
+  exact (EvalContext.plain_rowFree clock).withBindings _ _
 
 end Belay.Sqlite.Model

@@ -139,4 +139,33 @@ theorem CatalogStep.namesUnique (step : CatalogStep catalog after) (unique : cat
       split <;> simp
     simpa [Catalog.NamesUnique, names] using unique
 
+/-- A view with a fresh name is a single catalog append. -/
+theorem CatalogStep.createView {catalog : Catalog} {name : Identifier} (view : CatalogView)
+    (fresh : catalog.find name = none) : CatalogStep catalog (catalog.createView name view) :=
+  .append { name, entry := .view view } fresh
+
+/-- Creating a trigger appends one trigger object to the catalog. -/
+theorem CatalogStep.createTrigger (catalog : Catalog) (name : Identifier) (trigger : CatalogTrigger) :
+    CatalogStep catalog (catalog.createTrigger name trigger) :=
+  .appendTrigger { name, entry := .trigger trigger } rfl
+
+/-- Creating a table with a fresh name appends one table object. -/
+theorem CatalogStep.createTable {catalog : Catalog} {name : Identifier} (table : CatalogTable)
+    (fresh : catalog.find name = none) : CatalogStep catalog (catalog.createTable name table) :=
+  .append { name, entry := .table table } fresh
+
+/-- Creating an index with a fresh name appends one index object. -/
+theorem CatalogStep.createIndex {catalog : Catalog} {name : Identifier} (index : CatalogIndex)
+    (fresh : catalog.find name = none) : CatalogStep catalog (catalog.createIndex name index) :=
+  .append { name, entry := .index index } fresh
+
+/-- Adding a column to a table found by name replaces its entry at the same position. -/
+theorem CatalogStep.addColumn {catalog : Catalog} {name : Identifier} {position : Nat}
+    {table : CatalogTable} (column : CatalogColumn) (found : catalog.findTable name = some (position, table)) :
+    CatalogStep catalog (catalog.addColumn position column) := by
+  obtain ⟨⟨name, entry⟩, atPosition, eq, _⟩ := Catalog.findTable_some _ _ _ _ found
+  cases eq
+  simp only [Catalog.addColumn, atPosition]
+  exact .replace _ _ _ atPosition rfl
+
 end Belay.Sqlite.Model

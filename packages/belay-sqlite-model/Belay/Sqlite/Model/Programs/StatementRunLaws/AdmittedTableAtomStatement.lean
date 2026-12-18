@@ -1,4 +1,5 @@
-import Belay.Sqlite.Model.Schema.Rows.AdmittedRowLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedRowLaws
+import Belay.Sqlite.Model.Schema.Rows.AdmittedEngineLaws
 import Belay.Sqlite.Model.Schema.Rows.AdmittedSchemaStatements
 import Belay.Sqlite.Model.Schema.Columns.RowLocalAddColumnTheorems
 import Belay.Sqlite.Model.Programs.Scripts.RowLocalSchema

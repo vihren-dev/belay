@@ -288,3 +288,265 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   Checks cover compiler imports, Lake shake, ownership, examples,
   finder isolation, downstream references, declaration fingerprints
   and affected mutant anchors.
+- Catalog relates a unique index to the table's key list. Query
+  relates kept rows to the scan filtered by the guard. Mutation
+  combines these facts with database validity for pairwise separation
+  and lookup bounds under a partial index. Checks cover compiler
+  imports, ownership, examples, Lake shake, declaration fingerprints,
+  finder isolation, downstream references and affected mutant anchors.
+- Mutation.ForeignKeys now proves uniqueness of a matching parent and
+  the effect of appending one parent row. The proofs use the public
+  lookup, comparison and table equations. A NULL child cannot match
+  because comparison preserves NULL. Checks cover imports, Lake shake,
+  declaration fingerprints, downstream references, executable closures,
+  examples, ownership and affected mutant anchors.
+- CountAppendLaws applies the lookup result to the number of violations
+  for a single link, including self-references and appends to another
+  table. Checks cover the downstream count proof, Lake shake, executable
+  imports, ownership, examples, anchors and declaration fingerprints.
+- CountInsertLaws, SelfLookupLaws and InsertBoundLaws relate a physical
+  insert to the global violation count and the engine's counter bound.
+  The self-parent proof uses a new Expressions equation identifying
+  BINARY comparison with value comparison. The delete proof imports
+  its counter bound directly. Checks cover dependency closure, downstream
+  references, Lake shake, declaration fingerprints, ownership, examples
+  and affected mutant anchors.
+- EngineFactsLaws defines the foreign key invariant and its comparison
+  premises. TriggerRunLaws explains what happens when no trigger fires.
+  Checks cover downstream write proofs, Lake shake, declaration
+  fingerprints, import closure, ownership, examples and mutant anchors.
+- RowAgreementLaws and RowPermutationLaws describe when the foreign
+  key checks see the same cells and how permutation preserves the
+  violation count. Replacements now import row replacement directly.
+  The nested counter and trigger proofs name the counter run they use.
+  Checks cover downstream references, executable imports, Lake shake,
+  declaration fingerprints, ownership, examples and mutant anchors.
+- Replacement frames and stale lookups now use the public equations for
+  table contents and foreign key checks. Catalog identifies the columns
+  behind a parent key, Resolution proves which columns the UPDATE planner
+  skips, and Mutation proves agreement on the omitted comparisons.
+  The alias proof uses folded-name equality to retain its original axioms.
+  Checks cover declarations and axioms, imports, Lake shake, ownership,
+  examples, downstream references and affected mutant anchors.
+- Mutation.Writes.AdmittedRowLaws establishes the write laws for rowids,
+  width, stored values and aliases. Mutation.ForeignKeys.CountReplaceLaws
+  uses the stored-row law for the intermediate deletion and permutation
+  for the final count. Checks cover declarations, imports, Lake shake,
+  ownership, examples, downstream references and affected mutant anchors.
+- CountSelectionLaws cancels the checks skipped by UPDATE.
+  UpdateBoundLaws combines the old and new row phases with this
+  cancellation to prove the global counter bound. Checks cover imports,
+  Lake shake, declaration fingerprints, ownership, examples, downstream
+  references and affected mutant anchors.
+- Catalog.SupportedNameLaws and TableSupportLaws supply supported-name,
+  table and alias facts. Resolution.Write.AssignmentCoverageLaws uses
+  list induction over the assignment fold so it can state which columns
+  change independently of Mutation. Mutation.ForeignKeys now combines
+  assignment evaluation with action and change coverage. Checks cover
+  the UPDATE proofs, imports, declarations and affected mutant anchors.
+- Catalog.CatalogValidLaws and ParentSelectionLaws show how existing
+  lookups survive catalog extension. Catalog.UniqueKeyLaws classifies
+  keys after an append. Mutation.Ddl.KeysUniqueCreateLaws uses that
+  classification for CREATE. Statement clients import their execution
+  effects directly. Checks cover the clients, downstream declarations,
+  Lake shake, fingerprints, ownership, examples and mutant anchors.
+- CREATE adds no rows to an existing table. Catalog.ParentSchemaAppendLaws
+  proves the parent schema case and Mutation.ForeignKeys.CreateFrameLaws
+  uses the Query row and lookup equations to prove the row case.
+- WorkConditionsLaws states the conditions on trigger steps and foreign
+  key actions. Triggers.ForeignKeyCounterLaws, CounterCreditLaws and
+  ForeignKeys.NestedCounterLaws cover nested work, including FAIL.
+  The SQL effect theorem stays with execution. Checks cover CREATE,
+  trigger and nested clients, Lake shake, declaration fingerprints,
+  imports, ownership, examples and affected mutant anchors.
+- WriteConditionsLaws packages the conditions for the row engine.
+  Resolution.Write.RowWidthLaws and WriteResolutionCatalogLaws give
+  the INSERT width rule and the catalog effect of write preparation.
+  NamesSpecScript now imports script resolution directly. Checks cover
+  the resolution clients, model root, imports and declaration fingerprints.
+- Mutation.Writes.PlainScanProductionLaws describes the source rows
+  available to INSERT SELECT. Query.Eval.PlainScanLaws exposes the
+  no-order, no-DISTINCT and no-aggregate cases and the projection of
+  scan rows. Checks cover CopyProductions, the model root, Lake shake,
+  downstream imports, ownership, examples, anchors and fingerprints.
+- PlainInsertLaws describes row insertion and parameter binding with
+  the expression lookup equation. StoredPositionLaws keeps the row
+  position bounds with Catalog. The admitted write clients use
+  ConstraintCheckLaws for distinct rowids and TableSupportLaws for
+  the alias. Checks cover INSERT, UPDATE, UPSERT, script clients,
+  import dependencies, Lake shake, fingerprints, examples and anchors.
+- ValidSelectionLaws gives the selected parent bounds for ADD COLUMN.
+  AddColumnLaws now gives the stored default and table preservation
+  cases using the catalog lookup law for a missing table. Checks cover
+  the schema clients, imports, Lake shake, declaration fingerprints,
+  model ownership, examples and the affected mutant anchors.
+- Database.keys now lives in Catalog.DatabaseKeys. Catalog.KeyReadLaws
+  and ValidKeyReadLaws give read bounds for unique keys and CHECKs.
+  Mutation.Ddl.AddColumnKeyLaws uses these bounds to preserve pairwise
+  uniqueness. AddColumnConditionsLaws states the constraints on a new
+  cell and its default. Statement effects remain in the SQL layer.
+  Checks cover ADD COLUMN clients, the admitted schema example,
+  imports, fingerprints, Lake shake, ownership and affected anchors.
+- Catalog.AddColumnSupportLaws and ValidSetLaws give lookup and
+  support preservation for a catalog entry replacement. The schema
+  example imports the Catalog interface. TriggerSearchLaws keeps a
+  table lookup unchanged under CREATE TRIGGER. StoredPositionLaws
+  relates catalog positions to table rows. Checks cover the schema
+  examples, affected callers, imports, Lake shake and fingerprints.
+- Catalog.RowsShapedLaws handles row positions and lookup under DROP.
+  Mutation.Ddl.AddColumnLaws handles the shape of the database after
+  adding a column. Catalog.DropKeyLaws characterizes surviving keys,
+  so Mutation.Ddl.KeysUniqueDropLaws can apply the uniqueness frame
+  law without unfolding the catalog. Statement clients import their
+  execution rules directly. Checks cover downstream references,
+  package ownership, examples, anchors, Lake shake and fingerprints.
+- Catalog.ValidDropLaws and RowsShapedLaws give catalog validity and
+  table lookup after DROP. Query supplies the row-frame rule for
+  located parents. Mutation.ForeignKeys.DropFrameLaws applies it
+  to retained children. Checks cover the schema example, the Lake
+  build of affected modules and clients, imports, anchors and fingerprints.
+- Catalog.CreateTableLaws supplies the CREATE TABLE proofs and
+  Conforms_iff. Mutation.Ddl.AdmittedAddColumnLaws now owns column
+  admission and conformance after ADD COLUMN. Catalog.ColumnAppendLaws
+  supplies column positions and Catalog.DatabaseLaws exposes Table.project_eq
+  for Mutation.Ddl.ProjectionLaws. Checks cover affected clients in
+  a focused Lake build, Lake shake, downstream imports, ownership,
+  executable headers, anchors and declaration fingerprints.
+- Catalog.TableByNameLaws tracks the table found after catalog edits.
+  Mutation.Writes.DeleteScanLaws relates scans to DELETE. Query owns
+  equality of projected rows with a rowid alias. The filterRows_eq
+  and conditionKeeps_eq equations expose the needed behavior without
+  opening the underlying definitions. Checks cover script clients,
+  RowFilterCases, imports, Lake shake and declaration fingerprints.
+- Mutation.Writes now supplies RowCheckOrder, TableFailure,
+  ConstraintMessages, UpdateFailure and WriteFailure. Separate laws
+  connect candidate messages to failing checks on INSERT, UPSERT and
+  UPDATE. Statement dispatch and execution messages stay outside
+  Mutation.Exec. Checks cover ExecutionMessages, FailingConstraintLaws,
+  Lake shake, ownership, executable imports, anchors and fingerprints.
+- Catalog.StoredCellLaws now gives the affinity rule for copying rows.
+  Mutation.Ddl.AppendCellsLaws covers arbitrary backfill cells and
+  uses the catalog and expression laws for old cells and checks.
+  Catalog.ParentSchemaDropLaws transports parent selection, Query
+  relates NULL keys to empty parents, and Mutation.ForeignKeys.DropFrameLaws
+  covers surviving children under DROP. Checks cover CopyCompatibility,
+  DerivedColumnUpdateRun, ForeignKeyDropEngine, the three concept
+  interfaces, imports, Lake shake, anchors and fingerprints.
+- BackfillScanLaws and DerivedColumnTableLaws connect the stored
+  result of an UPDATE to the projected rows after a migration.
+  Query owns the context rule for statements without subqueries.
+  EvalContext.RowFree.withBindings exposes independence of the outer
+  row after changing bindings. Catalog.createTrigger_eq exposes the
+  appended entry. StoredPositionLaws now owns tableAt_of_findTable.
+  Checks cover the derived-column scripts, statement clients and
+  catalog changes, imports, Lake shake, ownership and fingerprints.
+- Mutation.Writes.ValidityFailureLaws identifies the first invalid
+  database property with the same decision instances as the validity
+  checks. The surface guide and DbBangChecks point to the new module.
+  Checks cover Mutation, Lake shake, ownership, imports, anchors and
+  declaration fingerprints.
+- InsertSelectRows supplies the values written from a query, the
+  collection decision and candidate transfer rowids. Statement outcome
+  and transfer readiness still use the execution layer. Two mutant
+  edits now target the collection and projection checks in their new
+  module. Checks cover StatementStep, copy counterexamples, imports,
+  changed source anchors, Lake shake and declaration fingerprints.
+- UpsertKeyLaws, UpsertConstraintLaws, UpsertRowLaws, UpsertOriginLaws
+  and UpsertSummaryLaws separate row guarantees from statement results.
+  AdmittedAtomsUpsertExamples imports the Mutation interface. Checks
+  cover that example, RowLocalStatement, admitted rows, Lake shake,
+  downstream imports, ownership and declaration fingerprints.
+- UpsertInsertedLaws and UpsertBoundedLaws connect fresh insertions
+  to successful UPSERTs. PlainInsertLaws owns inserted_shape.
+  InsertFitsLaws and CopyInsertLaws give the premises for loading rows
+  into an empty table with an integer alias. Checks cover CopyRun,
+  InsertSelectSuccess, PlainInsertSuccess, TableAtomWrites, imports,
+  Lake shake, package ordering and fingerprints.
+- GroupKeyConflictLaws connects single-column groups to unique keys.
+  LiteralInsertFitsLaws uses Database.keys_eq and CatalogTable.alias_integer
+  to check a batch against a valid database through the catalog API.
+  Checks cover PlainInsertSuccess, the concept interfaces, Lake shake,
+  downstream imports, ownership, edit anchors and fingerprints.
+- CopyRowLaws establishes the inserted values for an identity projection.
+  Query owns the scan and result laws in CopyScanOrdersLaws, including
+  the fact that an absent filter has no OR condition. CopyProductionLaws
+  and CopyCompatibilityLaws use those facts and the public table predicates
+  to justify copying into an empty table. Updated the rebuild clients.
+  Focused checks covered CopyRun, Lake shake, downstream imports, ownership,
+  executable imports, edit anchors and inherited fingerprints.
+- Resolution owns constraint-key membership. Query relates checked indexes
+  to unique keys and characterizes row and cell failures. Mutation links
+  the cell conditions to LiteralData and the table constraints. Checks
+  covered IntegrityCheckTables, both concept interfaces, Lake shake,
+  downstream imports, ownership, executable imports, edit anchors and
+  inherited fingerprints.
+- Query.Calm.ForeignKeyCheckLaws relates PRAGMA foreign_key_check
+  to table and database references using Database.RowReferencesHold_iff.
+  Checks covered the pragma query, facade, Lake shake, downstream imports,
+  executable imports, ownership, edit anchors and inherited fingerprints.
+- EntryConflictLaws and CheckResultLaws describe index conflicts,
+  scan order and the success row. Mutation.Writes.IntegrityCheckKeyLaws,
+  IntegrityCheckTableLaws and IntegrityCheckLaws connect those checks
+  to write-side equality, uniqueness and database validity. Catalog and
+  Resolution own the primary-key membership and alias facts. Checked the
+  concept facades, downstream imports, Lake shake, ownership, executable
+  imports, edit anchors and inherited fingerprints.
+- Resolution separates foreign-key pragma preparation from the query.
+  Forms supplies the result width and Query proves the source and calm
+  laws. The column proof uses individual expression equations to preserve
+  the inherited axiom set. AdmittedInsertRowLaws establishes width, stored
+  cells and rowid aliases for appended rows. Verified the statement and
+  insertion clients, facades, imports, Lake shake, ownership, edit anchors
+  and inherited fingerprints.
+- PlainScanLaws relates a source row to its integer alias. Catalog
+  now owns key bounds and index support. Resolution proves that resolving
+  index terms respects those bounds and that creating an index preserves
+  catalog validity. Verified the IN subquery examples, the statement
+  resolution facts, concept imports, Lake shake, ownership, edit anchors
+  and inherited fingerprints.
+- CREATE TRIGGER and CREATE VIEW validity now use Catalog append laws.
+  DROP resolution uses the closure facts for tables, indexes and triggers.
+  The branch includes the Query fix that separates the connection proof.
+  Checks covered statement resolution, the affected script rules, Lake
+  shake, downstream imports, facades, ownership, executable imports,
+  edit anchors and inherited fingerprints.
+- AddColumnValidLaws packages ADD COLUMN resolution with the column
+  name and default-value facts. It uses the catalog affinity equation
+  and the reserved-name test on folded bytes. Statement resolution,
+  facades, downstream imports, Lake shake, ownership, executable imports,
+  edit anchors and inherited fingerprints passed the focused checks.
+- CREATE TABLE resolution carries column layouts, key bounds and rowid
+  alias facts through constraint processing and generated columns. Catalog
+  supplies type, deferral, spelling and support laws. Verified the resolver
+  examples and IN subquery examples, statement resolution, rename outline,
+  facades, imports, Lake shake, ownership, edit anchors and inherited
+  fingerprints against the refreshed Query parent.
+- Moved CREATE name checks, DROP resolution, and trigger and view
+  definitions to Resolution. Catalog exposes the view and trigger
+  constructor equations. The focused Lake build, dependency checks,
+  Lake shake, ownership and anchor tests passed. All inherited
+  declaration fingerprints matched the Query parent.
+- Catalog now proves that an empty drop changes nothing. Mutation
+  states CREATE INDEX success conditions and proves rename outline
+  preservation using Resolution equations. Catalog supplies name
+  and position lookup laws and the INTEGER rowid spelling fact for
+  Resolution's pragma_table_info metadata proofs. The focused builds,
+  downstream dependency checks, Lake shake, ownership, anchors and
+  inherited fingerprint comparison passed.
+- Resolution now handles the successful DROP COLUMN and rename cases,
+  backfill UPDATE and trigger selection, catalog effects, uniqueness
+  of names and single-statement forms. A rename carries its original
+  catalog edit so Mutation can prove outline preservation. Checked
+  the derived-column script and Belay query and SQL diagnostics callers.
+- Catalog owns admission conditions and empty-database facts. Mutation
+  combines them with the four independent constraint conditions to
+  prove validity. Checked AdmittedRunsExamples, ValidAtomsExamples and
+  AdmittedRunsConditionExamples through the public Mutation module.
+  The focused Lake builds, Lake shake, ownership, downstream references,
+  import isolation, edit anchors and inherited fingerprints passed.
+- Mutation.Ddl.TableExtensionLaws now proves that extending a schema
+  preserves rowids, old values, named and positional projections and
+  keys. Catalog proves conformance of the empty database for a valid
+  catalog. The statement execution proof remains with step. Checked
+  the affected scripts, imports, anchors, ownership, Lake shake and
+  inherited declaration fingerprints.

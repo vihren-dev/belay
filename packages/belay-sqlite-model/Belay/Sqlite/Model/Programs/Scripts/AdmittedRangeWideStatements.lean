@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Rows.AdmittedAddColumnLaws
+import Belay.Sqlite.Model.Mutation.Ddl.AdmittedAddColumnLaws
 import Belay.Sqlite.Model.Schema.Rows.AdmittedInsertAtoms
 import Belay.Sqlite.Model.Programs.StatementRunLaws.AdmittedTableAtomStatement
 import Belay.Sqlite.Model.Programs.Scripts.AdmittedUpdateAtoms

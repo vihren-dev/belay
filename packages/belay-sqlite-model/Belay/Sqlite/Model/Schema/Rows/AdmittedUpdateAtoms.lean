@@ -1,4 +1,6 @@
-import Belay.Sqlite.Model.Schema.Rows.AdmittedPlainWrites
+import Belay.Sqlite.Model.Catalog.TableSupportLaws
+import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
+import Belay.Sqlite.Model.Schema.Rows.TableAtomWrites
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedUpdatedTableLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedUpdateRowLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws

@@ -1,4 +1,5 @@
-import Belay.Sqlite.Model.Schema.Writes.AdmittedUpsertSummary
+import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
+import Belay.Sqlite.Model.Mutation.Writes.UpsertSummaryLaws
 import Belay.Sqlite.Model.Schema.Rows.AdmittedWriteReady
 
 set_option doc.verso true

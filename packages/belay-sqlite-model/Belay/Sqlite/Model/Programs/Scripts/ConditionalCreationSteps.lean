@@ -1,8 +1,8 @@
 import Belay.Sqlite.Model.Programs.StatementRunLaws.CreateIndexSuccessLaws
 import Belay.Sqlite.Model.Programs.Scripts.CatalogChangeRules
 import Belay.Sqlite.Model.Programs.Scripts.FailedStepFrame
-import Belay.Sqlite.Model.Schema.Ddl.TableByName
-import Belay.Sqlite.Model.Schema.Ddl.ConditionalCreationSteps
+import Belay.Sqlite.Model.Catalog.TableByNameLaws
+import Belay.Sqlite.Model.Catalog.CatalogDropLaws
 
 set_option doc.verso true
 

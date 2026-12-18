@@ -1,4 +1,5 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Values.Core.ReservedNameLaws
 
 public import Belay.Sqlite.Model.Values.Core.ComparisonLaws
 public import Belay.Sqlite.Model.Values.Core.CountersLaws

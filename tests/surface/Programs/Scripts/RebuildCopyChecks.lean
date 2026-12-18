@@ -1,6 +1,5 @@
 import RebuildCopyFacts
-import Belay.Sqlite.Model.Schema.Writes.CopyCompatibility
-import Belay.Sqlite.Model.Schema.Writes.CopyProductions
+import Belay.Sqlite.Model.Mutation
 import Belay.Sqlite.Model.Schema.Writes.CopyRun
 
 /-! Exercise CatalogTable.copyCompatible on the README shapes and on changes to one

@@ -1,5 +1,4 @@
 import Belay.Sqlite.Model.Schema.Dispatch.ResolveStatementValid
-import Belay.Sqlite.Model.Schema.Columns.AddColumnFromValid
 import Schema.Dispatch.Examples
 import Queries.Preparation.AdmittedAtomsSchemaExamples
 
