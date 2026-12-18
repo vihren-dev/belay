@@ -1,7 +1,12 @@
-import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterBoundLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.LookupRemovalLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.CountRowLaws
-import Belay.Sqlite.Model.Schema.Rows.AdmittedRowsOnly
+module
+
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+public import Belay.Sqlite.Model.Catalog.RowsShapedLaws
+public import Belay.Sqlite.Model.Query.Calm.ViolationCountLaws
+import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
+import Belay.Sqlite.Model.Catalog.TableChangesLaws
+
+public section
 
 set_option doc.verso true
 
@@ -22,12 +27,12 @@ satisfaction test reads identical parent rows; sum the identical counts. -/
 theorem Database.foreignKeyViolations_setRows_outside (database : Database) (target : Nat) (rows : List Row)
     (outside : database.catalog.ForeignKeyOutside target) :
     (database.setRows target rows).foreignKeyViolations = database.foreignKeyViolations := by
-  unfold Database.foreignKeyViolations
+  rw [Database.foreignKeyViolations_eq, Database.foreignKeyViolations_eq, Database.setRows_catalog]
   apply congrArg List.sum
   apply List.map_congr_left
   intro link member
   have cells : (database.setRows target rows).rowsAt link.child = database.rowsAt link.child := by
-    simp only [Database.rowsAt, database.table_setRows_other rows (outside link member).1]
+    simp only [Database.rowsAt_eq, database.table_setRows_other rows (outside link member).1]
   rw [cells]
   apply List.countP_congr
   intro row _
@@ -41,7 +46,7 @@ theorem Database.RowReferencesHold.rowsOnlyAt {database after : Database} {targe
     (holds : database.RowReferencesHold database.catalog.foreignKeyMapping)
     (outside : database.catalog.ForeignKeyOutside target) (only : database.RowsOnlyAt target after) :
     after.RowReferencesHold after.catalog.foreignKeyMapping := by
-  rcases only with rfl | ⟨_, rows, _, rfl⟩
+  rcases (database.rowsOnlyAt_iff target after).mp only with rfl | ⟨_, rows, _, rfl⟩
   · exact holds
   · apply (Database.foreignKeyViolations_zero _).mp
     rw [database.foreignKeyViolations_setRows_outside target rows outside]

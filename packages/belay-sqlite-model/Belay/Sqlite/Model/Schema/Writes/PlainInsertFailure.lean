@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.DatabaseFactChecksLaws
 import Belay.Sqlite.Model.Schema.Writes.PlainCounts
 
 set_option doc.verso true
@@ -23,19 +24,6 @@ theorem LiteralData.insertCounts_error_changes {failure : ExecutionError × Data
 theorem LiteralData.insertCounts_error_total {failure : ExecutionError × Database} {keys : List UniqueKey}
     {table : Table} {rows : List (List Value)} :
     (LiteralData.insertCounts (.error failure) keys table rows).total = 0 := rfl
-
-/-- For every table whose rows are two lists one after the other, and a row of each list with the same rowid: the
-rowids of the table are not distinct ({name}`LiteralData.rowidsDistinct`). In plain words, a new row whose rowid a
-stored row has makes the table fail the check of distinct rowids. Each pair of rows at two positions is such a split
-of the rows, so the theorem covers every repeated rowid. Proof sketch: the rowids of the two lists are not disjoint,
-so the list of all rowids has a duplicate. -/
-theorem LiteralData.rowidsDistinct_eq_false_of_repeated {table : Table} {before after : List Row} {old new : Row}
-    (split : table.rows = before ++ after) (stored : old ∈ before) (added : new ∈ after)
-    (same : old.rowid = new.rowid) : LiteralData.rowidsDistinct table = false := by
-  unfold LiteralData.rowidsDistinct
-  rw [split, List.map_append, decide_eq_false_iff_not, List.nodup_append]
-  rintro ⟨-, -, disjoint⟩
-  exact disjoint old.rowid (List.mem_map_of_mem stored) new.rowid (List.mem_map_of_mem added) same
 
 /-- For every database, target, keys, table, rows and result table: if no row has an alias cell that SQLite refuses
 ({name}`LiteralData.aliasMismatch`), and the result violates a constraint of the keys or has a repeated rowid, the

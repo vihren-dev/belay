@@ -1,4 +1,5 @@
 module
+import Belay.Sqlite.Model.Catalog.DropKeyLaws
 
 import Belay.Sqlite.Model.Catalog.RowConstraints -- shake: keep (Verso reference to Table.NotNull)
 
@@ -99,5 +100,14 @@ theorem Database.EachTable.setRows {atom : Table → Prop} {database : Database}
     {target : Nat} {table : Table} (found : database.table target = some table) {rows : List Row}
     (stored : atom { table with rows }) : (database.setRows target rows).EachTable atom :=
   Database.Every.setRows (fact := fun _ _ table => atom table) every found stored
+
+/-- For every atom, database and positions: if every table of the database has the atom, every
+table of the database after {name}`Database.drop` has it. Proof sketch: a table after the drop is
+a table of the database ({name}`Database.table_drop_cases`). -/
+theorem Database.EachTable.drop {atom : Table → Prop} {database : Database} (every : database.EachTable atom)
+    (positions : List Nat) : (database.drop positions).EachTable atom := by
+  intro position table present
+  obtain ⟨old, _, _, found⟩ := Database.table_drop_cases present
+  exact every old table found
 
 end Belay.Sqlite.Model

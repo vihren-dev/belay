@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Mutation.Writes.InsertReadyLaws
 import Belay.Sqlite.Model.Mutation.Writes.InsertCellsLaws
 import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
 import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
@@ -32,19 +33,6 @@ theorem rowsKeys_effect_failure (rules : Resolved.WriteRules) (clock : Int) (tar
     | error _ => exact .inl rfl
     | ok state => exact .inr ⟨reason, rfl⟩
 
-
-/-- For every context and rows of known values ({name}`Resolved.Cell.value`), the rows are ready
-({name}`Resolved.cellsReady`): a known value is no expression that may fail. -/
-theorem cellsReady_values (context : Resolved.EvalContext) (rows : List (List Value)) :
-    Resolved.cellsReady context (rows.map (·.map Resolved.Cell.value)) = true := by
-  have none : (rows.map (·.map Resolved.Cell.value)).flatten.filterMap Resolved.Cell.expression? = [] := by
-    rw [List.filterMap_eq_nil_iff]
-    intro cell member
-    simp only [List.mem_flatten, List.mem_map] at member
-    obtain ⟨_, ⟨row, _, rfl⟩, found⟩ := member
-    obtain ⟨value, _, rfl⟩ := List.mem_map.1 found
-    rfl
-  simp [Resolved.cellsReady, none, Resolved.anyMayFail]
 
 /-- For every clock value, counters, parameters, target, clauses, {lit}`RETURNING` list, algorithm,
 subqueries, database, table at the target and rows of values, the effect of an upsert of the rows

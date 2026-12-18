@@ -39,4 +39,12 @@ theorem insertSelectRows_copy (context : Resolved.EvalContext) (columns : List C
   · have outside : row.length ≤ position := by omega
     simp [inside, List.getElem?_eq_none outside]
 
+/-- A transfer that copies rowids directly is unavailable when write programs run.
+Proof sketch: the transfer condition requires the absence of write rules. -/
+theorem insertSelectTransferRowids_withRules (target : Nat) (cells : List Resolved.SourceCell) (query : Resolved.Query)
+    (table : Table) (db : Database) (rules : Resolved.WriteRules) :
+    insertSelectTransferRowids target cells query table db (some rules) = none := by
+  unfold insertSelectTransferRowids
+  split <;> simp
+
 end Belay.Sqlite.Model
