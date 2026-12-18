@@ -1,4 +1,5 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnKeyLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnFactLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
 

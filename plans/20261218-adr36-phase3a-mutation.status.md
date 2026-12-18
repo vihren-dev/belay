@@ -123,3 +123,10 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   Checks cover compiler imports, Lake shake, declaration fingerprints,
   downstream references, ownership, finder isolation, examples and
   affected mutation anchors.
+- 2026-12-18. Mutation.Ddl.DropColumnKeyLaws preserves term values,
+  partial index filters, key conflicts and uniqueness after a drop.
+  Resolution proves that the surviving keys do not read the removed
+  column. Query gives the term and filter equations. Checks cover
+  compiler imports, Lake shake, declaration fingerprints, downstream
+  references, ownership, finder isolation, examples and affected
+  mutation anchors.

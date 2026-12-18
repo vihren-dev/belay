@@ -16,4 +16,18 @@ theorem checkHolds_eq (row : Row) (check : CheckConstraint) :
       let value := check.condition.eval (.plain 0) row.values
       value.isNull || Resolved.truthy value := by rfl
 
+/-- For every row, a column term reads the cell at its position. An expression term
+evaluates in the plain context at time zero. Proof sketch: inspect the term. -/
+theorem termValue_eq (row : Row) (term : KeyTerm) :
+    termValue row term = match term with
+      | .column position => row.values[position]?
+      | .expression value => some (value.eval (.plain 0) row.values) := by cases term <;> rfl
+
+/-- For every row, an unfiltered key applies. A filtered key applies when its filter
+tests true in the plain context at time zero. Proof sketch: unfold the filter test. -/
+theorem keyApplies_eq (key : UniqueKey) (row : Row) :
+    keyApplies key row = match key.filter with
+      | none => true
+      | some filter => Resolved.truthy (filter.eval (.plain 0) row.values) := by rfl
+
 end Belay.Sqlite.Model.LiteralData

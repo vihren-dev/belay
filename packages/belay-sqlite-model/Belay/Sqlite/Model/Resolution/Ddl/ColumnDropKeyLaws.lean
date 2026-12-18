@@ -155,4 +155,73 @@ with references adjusted for the drop. Proof sketch: unfold {name}`CatalogTable.
 theorem CatalogTable.columns_dropColumnAt (table : CatalogTable) (index : Nat) :
     (table.dropColumnAt index).columns = (table.columns.eraseIdx index).map (·.dropColumn index) := by rfl
 
+/-- At every index, a column term reads only its own position. An expression term
+reads the columns of the expression. Proof sketch: inspect the term. -/
+theorem KeyTerm.readsColumn_eq (index : Nat) (term : KeyTerm) :
+    term.readsColumn index = match term with
+      | .column position => position == index
+      | .expression value => value.readsColumn index := by cases term <;> rfl
+
+/-- At every index, a drop adjusts the position of a column term or all positions
+in an expression term. Proof sketch: inspect the term. -/
+theorem KeyTerm.dropColumn_eq (index : Nat) (term : KeyTerm) :
+    term.dropColumn index = match term with
+      | .column position => .column (dropPosition index position)
+      | .expression value => .expression (value.dropColumn index) := by cases term <;> rfl
+
+/-- For every index key and position, the drop adjusts only its term.
+Proof sketch: unfold the key update. -/
+theorem IndexKey.dropColumn_eq (index : Nat) (key : IndexKey) :
+    key.dropColumn index = { key with term := key.term.dropColumn index } := by rfl
+
+/-- A unique key reads a column if any term or its optional filter reads the column.
+Proof sketch: unfold the search. -/
+theorem UniqueKey.readsColumn_eq (index : Nat) (key : UniqueKey) :
+    key.readsColumn index =
+      (key.terms.any (·.term.readsColumn index) || (key.filter.map (·.readsColumn index)).getD false) := by rfl
+
+/-- For every unique key and position, the drop adjusts all terms and the optional filter.
+Proof sketch: unfold the key update. -/
+theorem UniqueKey.dropColumn_eq (index : Nat) (key : UniqueKey) :
+    key.dropColumn index =
+      { terms := key.terms.map (·.dropColumn index), filter := key.filter.map (·.dropColumn index) } := by rfl
+
+/-- For every catalog, position, index and table that can lose the column, when no index of the catalog reads it:
+no unique key of the table reads the column. Proof sketch: a declared key names positions other than the index
+({name}`CatalogTable.DropsCleanly`) and has no filter; the key of an index is read by no term or filter. -/
+theorem Catalog.uniqueKeys_free {catalog : Catalog} {position index : Nat} {table : CatalogTable}
+    (clean : table.DropsCleanly index)
+    (indexes : ∀ object ∈ catalog, ∀ definition, object.entry = .index definition →
+      definition.readsColumn position index = false) :
+    ∀ key ∈ catalog.uniqueKeys position table, key.readsColumn index = false := by
+  intro key member
+  rw [Catalog.uniqueKeys_eq] at member
+  rcases List.mem_append.mp member with declared | fromIndex
+  · obtain ⟨keyPositions, inDeclared, rfl⟩ := List.mem_map.mp declared
+    have other : ∀ p ∈ keyPositions, p ≠ index := by
+      rcases List.mem_append.mp inDeclared with primary | keys
+      · by_cases empty : table.primaryKey.isEmpty
+        · simp [empty] at primary
+        · simp only [empty, Bool.false_eq_true, ↓reduceIte, List.mem_singleton] at primary
+          subst primary
+          exact clean.primary
+      · exact clean.keys keyPositions keys
+    simp only [UniqueKey.readsColumn, UniqueKey.ofColumns_eq, List.any_map, Option.map_none, Option.getD_none, Bool.or_false,
+      List.any_eq_false, Function.comp, KeyTerm.readsColumn]
+    intro p member
+    simpa using other p member
+  · obtain ⟨object, inCatalog, picked⟩ := List.mem_filterMap.mp fromIndex
+    rcases object with ⟨name, entry⟩
+    cases entry with
+    | index definition =>
+      have free := indexes ⟨name, .index definition⟩ inCatalog definition rfl
+      simp only at picked
+      split at picked
+      · rename_i onTable
+        cases picked
+        have table : definition.table = position := by simpa using (Bool.and_eq_true_iff.mp onTable).1
+        simpa [UniqueKey.readsColumn, CatalogIndex.readsColumn, CatalogIndex.uniqueKey_eq, table] using free
+      · simp at picked
+    | table _ | view _ | trigger _ => simp at picked
+
 end Belay.Sqlite.Model
