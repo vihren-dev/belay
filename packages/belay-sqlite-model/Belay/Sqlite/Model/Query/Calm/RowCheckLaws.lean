@@ -30,4 +30,9 @@ theorem keyApplies_eq (key : UniqueKey) (row : Row) :
       | none => true
       | some filter => Resolved.truthy (filter.eval (.plain 0) row.values) := by rfl
 
+/-- For every table shape and row, the check succeeds exactly when each
+declared CHECK accepts that row. Proof sketch: unfold the list check. -/
+theorem checksHold_eq (shape : CatalogTable) (row : Row) :
+    checksHold shape row = shape.allChecks.all (checkHolds row) := by rfl
+
 end Belay.Sqlite.Model.LiteralData

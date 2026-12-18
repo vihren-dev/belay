@@ -1,4 +1,5 @@
-import Belay.Sqlite.Model.Schema.Rows.DatabaseConstraintChecks
+import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
+import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
 import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
 

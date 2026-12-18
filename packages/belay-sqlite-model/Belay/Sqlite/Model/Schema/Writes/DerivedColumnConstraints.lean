@@ -2,7 +2,6 @@ import Belay.Sqlite.Model.Expressions.ExprAppendLaws
 import Belay.Sqlite.Model.Schema.Columns.DerivedColumnTable
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 import Belay.Sqlite.Model.Schema.Rows.KeysUniqueAddColumn
-import Belay.Sqlite.Model.Schema.Rows.DatabaseConstraintChecks
 
 set_option doc.verso true
 

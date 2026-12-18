@@ -1,4 +1,5 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterOldLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterScansLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterNewLaws

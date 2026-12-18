@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Catalog.Database
 import Belay.Sqlite.Model.Catalog.StrictTypeChecks
-import Belay.Sqlite.Model.Catalog.DatabaseFacts
+public import Belay.Sqlite.Model.Catalog.DatabaseFacts
 
 public section
 
@@ -30,9 +30,11 @@ def Table.TypesFit (table : Table) : Prop :=
     column.strictType.all (·.fits value) = true
 
 /-- For the given database: every table satisfies {name}`Table.NotNull`. -/
-def Database.NotNull (database : Database) : Prop := database.EveryTable fun _ table => table.NotNull
+-- The public Decidable instance must reduce this predicate to EveryTable without a proof cast.
+@[expose] def Database.NotNull (database : Database) : Prop := database.EveryTable fun _ table => table.NotNull
 
 /-- For the given database: every table satisfies {name}`Table.TypesFit`. -/
-def Database.TypesFit (database : Database) : Prop := database.EveryTable fun _ table => table.TypesFit
+-- The public Decidable instance must reduce this predicate to EveryTable without a proof cast.
+@[expose] def Database.TypesFit (database : Database) : Prop := database.EveryTable fun _ table => table.TypesFit
 
 end Belay.Sqlite.Model
