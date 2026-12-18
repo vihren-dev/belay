@@ -1,5 +1,6 @@
+import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 import Belay.Sqlite.Model.Schema.Dispatch.CorrelatedSubqueryRun
-import Belay.Sqlite.Model.Queries.Evaluation.InSubqueryEvaluate
+import Belay.Sqlite.Model.Bags.FilterMapLaws
 
 set_option doc.verso true
 

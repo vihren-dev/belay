@@ -1,7 +1,16 @@
-import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
-import Belay.Sqlite.Model.Queries.Evaluation.InSubqueryFilterLaw
+module
+
+import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+import all Belay.Sqlite.Model.Query.Eval.InSubqueryFilterLaws
+public import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
+public import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+public import Belay.Sqlite.Model.Query.Eval.InSubqueryFilterLaws
+
+public section
 
 set_option doc.verso true
+
+/-! The comparison that relates IN to a correlated EXISTS. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -18,6 +27,6 @@ theorem correlatedEquality_of_compare (inner : EvalContext) (affinity : Option A
   intro row member
   have probe := sameProbe row member
   subst probe
-  rfl
+  exact congrArg truthy (Expr.eval_equalsValue inner row affinity projection probeInner collation)
 
 end Belay.Sqlite.Model.Resolved

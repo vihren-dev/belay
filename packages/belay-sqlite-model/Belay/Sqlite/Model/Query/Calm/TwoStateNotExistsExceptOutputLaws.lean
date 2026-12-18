@@ -1,9 +1,22 @@
-import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
-import Belay.Sqlite.Model.Query.Calm.RowwiseCalmLaws
-import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
-import Belay.Sqlite.Model.Queries.Evaluation.TwoStateNotExistsExcept
+module
+
+import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
+import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
+import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
+import all Belay.Sqlite.Model.Query.Calm.RowwiseCalmLaws
+import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+import all Belay.Sqlite.Model.Query.Eval.ExceptSubqueryRunLaws
+import all Belay.Sqlite.Model.Query.Eval.TwoStateNotExistsExceptLaws
+public import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
+public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+public import Belay.Sqlite.Model.Query.Eval.ExceptSubqueryRunLaws
+public import Belay.Sqlite.Model.Query.Eval.TwoStateNotExistsExceptLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Clock independence of a two-state difference. -/
 
 namespace Belay.Sqlite.Model
 
@@ -19,18 +32,16 @@ theorem Resolved.notExistsExcept_calm (compound : Resolved.Query) (position : Na
     (Resolved.notExistsExcept compound position condition columns names).Calm := by
   have rowwise1 := Resolved.Query.simple_expressions_rowwise
     [{ kind := .inner, source := .initialTable position, condition := none }] (some condition) columns names
-    (by simp [Resolved.QuerySource.expressions]) (by simpa using conditionOk) columnsOk
+    (by simp [Resolved.QuerySource.initial_expressions]) (by simpa using conditionOk) columnsOk
   have rowwise2 := Resolved.Query.simple_expressions_rowwise [Resolved.QuerySource.first position] none columns names
-    (by simp [Resolved.QuerySource.first, Resolved.QuerySource.expressions]) (by simp) columnsOk
+    (by simp [Resolved.QuerySource.first_expressions]) (by simp) columnsOk
   intro expression member
-  simp only [Resolved.Statement.clockExpressions, Resolved.notExistsExceptSubqueries,
+  simp only [Resolved.Statement.clockExpressions_query, Resolved.notExistsExceptSubqueries,
     Resolved.Query.selectOneWhere_expressions, shape.expressions, List.mem_append, List.mem_cons,
     List.mem_nil_iff, or_false, List.flatMap_cons, List.flatMap_nil, List.append_nil, List.nil_append] at member
   rcases member with (rfl | rfl) | member | member
-  · simp [Resolved.Expr.Calm, Resolved.Expr.any, Resolved.Expr.isFallibleCall, Resolved.Expr.readsClockHere,
-      Resolved.Expr.readsCounterHere]
-  · simp [Resolved.Expr.Calm, Resolved.Expr.any, Resolved.Expr.isFallibleCall, Resolved.Expr.readsClockHere,
-      Resolved.Expr.readsCounterHere]
+  · exact (Resolved.Expr.calm_not _).mpr (Resolved.Expr.calm_exists _)
+  · exact Resolved.Expr.calm_literal _
   · exact (rowwise1 expression member).calm
   · exact (rowwise2 expression member).calm
 

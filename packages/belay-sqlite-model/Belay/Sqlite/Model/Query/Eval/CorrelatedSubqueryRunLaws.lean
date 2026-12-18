@@ -1,7 +1,15 @@
-import Belay.Sqlite.Model.Queries.Evaluation.CorrelatedSubquerySource
-import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
+module
+
+import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! Filtering rows and projecting a single table with outer bindings. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -23,7 +31,6 @@ unfold the expressions of the query; the one source has no condition and no argu
 theorem Query.oneTable_expressions (table outer : Nat) (condition : Option Expr) (projections : List Expr)
     (names : List String) :
     (Query.oneTable table outer condition projections names).expressions = condition.toList ++ projections := by
-  simp [Query.oneTable, Query.simple, Query.expressions, Query.keptExpressions, Output.scalars, Output.operands,
-    QuerySource.expressions, QuerySource.first, List.flatMap_map]
+  simp [Query.oneTable, Query.expressions_outer, Query.simple_scalar_expressions, QuerySource.first_expressions]
 
 end Belay.Sqlite.Model.Resolved

@@ -21,4 +21,13 @@ sketch: the definition computes. -/
 theorem Resolved.EvalContext.bound_parameters (parameters : List Value) :
     (Resolved.EvalContext.bound parameters).parameters = parameters := rfl
 
+/-- For every list of parameters, the bound context gives a faultless run at every index
+and outer row. Proof sketch: its subquery lookup returns the empty run by definition. -/
+theorem Resolved.EvalContext.bound_quiet (parameters : List Value) : (Resolved.EvalContext.bound parameters).Quiet :=
+  fun _ _ => rfl
+
+/-- Bound parameters preserve the certainty of every empty run. Proof sketch: both flags reduce to true. -/
+theorem Resolved.EvalContext.bound_certain (parameters : List Value) :
+    (Resolved.EvalContext.bound parameters).Certain := fun _ _ => ⟨rfl, rfl⟩
+
 end Belay.Sqlite.Model

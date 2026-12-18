@@ -1,8 +1,17 @@
-import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
-import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
-import Belay.Sqlite.Model.Queries.Evaluation.OneTableStatementOutput
+module
+
+import all Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
+import all Belay.Sqlite.Model.Query.Calm.OneTableStatementOutputLaws
+import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+public import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Clock independence of column probes. -/
 
 namespace Belay.Sqlite.Model
 

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 import Belay.Sqlite.Model.Expressions.InIntegerProbeLaws
 import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
 import Belay.Sqlite.Model.Programs.StatementRunLaws.InSubqueryQueryInLaw

@@ -1,10 +1,23 @@
-import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
-import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
-import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
-import Belay.Sqlite.Model.Queries.Evaluation.ExceptSubqueryRun
-import Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
+module
+
+import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
+import all Belay.Sqlite.Model.Query.Eval.ExceptSubqueryRunLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
+public import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! Comparing two database states with NOT EXISTS and EXCEPT. -/
 
 namespace Belay.Sqlite.Model
 
@@ -41,20 +54,12 @@ theorem Resolved.Query.simple_expressions_rowwise (sources : List Resolved.Query
     (columnsOk : ∀ c ∈ columns, c.Rowwise) :
     ∀ e ∈ (Resolved.Query.simple sources filter (columns.map Resolved.Output.scalar) names).expressions, e.Rowwise := by
   intro e he
-  simp only [Resolved.Query.expressions, Resolved.Query.keptExpressions, Resolved.Query.simple,
-    Resolved.Output.scalars, Resolved.Output.operands, List.mem_append, List.mem_flatMap, List.mem_map,
-    List.flatMap_map, List.not_mem_nil] at he
-  rcases he with (he | ⟨join, member, he⟩) |
-    (((((⟨column, member, he⟩ | ⟨column, member, he⟩) | ⟨_, no, _⟩) | ⟨_, no, _⟩) | ⟨_, no, _⟩) | he)
+  rw [Resolved.Query.simple_scalar_expressions] at he
+  simp only [List.mem_append, List.mem_flatMap] at he
+  rcases he with (he | ⟨join, member, he⟩) | he
   · exact filterOk e he
   · exact sourcesOk join member e he
-  · simp only [List.mem_singleton] at he
-    exact he ▸ columnsOk column member
-  · exact he.elim
-  · exact no.elim
-  · exact no.elim
-  · exact no.elim
-  · simp at he
+  · exact columnsOk e he
 
 /-- For every simple query whose condition and columns are row-wise, every rows and two contexts with the same bound
 values, the one result is the same in both contexts. In plain words: a term of a compound gives the same rows in the
@@ -68,21 +73,23 @@ theorem Resolved.Query.simple_results_congr (sources : List Resolved.QuerySource
     (Resolved.Query.simple sources filter (columns.map Resolved.Output.scalar) names).results first rows =
       (Resolved.Query.simple sources filter (columns.map Resolved.Output.scalar) names).results second rows := by
   have each : ∀ e : Resolved.Expr, e.Rowwise → ∀ row, e.eval first row = e.eval second row := fun e rowwise row => by
-    simp only [Resolved.Expr.eval, rowwise.evaluate_congr first second row same]
+    exact rowwise.eval_congr first second row same
+  rw [Resolved.Query.simple_eq]
   rw [Resolved.Query.results_plain_unordered first rfl rfl rfl rfl rfl rfl,
     Resolved.Query.results_plain_unordered second rfl rfl rfl rfl rfl rfl]
   have kept : Resolved.filtered first (Resolved.Query.simple sources filter (columns.map Resolved.Output.scalar) names) rows =
       Resolved.filtered second (Resolved.Query.simple sources filter (columns.map Resolved.Output.scalar) names) rows := by
+    rw [Resolved.Query.simple_eq]
     unfold Resolved.filtered
     refine List.filter_congr fun row _ => ?_
     cases filter with
     | none => rfl
     | some condition =>
-      dsimp only [Resolved.Query.simple]
       simp [each condition (filterOk condition (by simp)) row]
+  rw [Resolved.Query.simple_eq] at kept
   rw [kept]
   refine List.map_congr_left fun row _ => ?_
-  dsimp only [Resolved.Query.rowOutput, Resolved.Query.simple]
+  dsimp only [Resolved.Query.rowOutput]
   simp only [List.map_map, Function.comp_def]
   exact List.map_congr_left fun column member => by simp [each column (columnsOk column member) row]
 

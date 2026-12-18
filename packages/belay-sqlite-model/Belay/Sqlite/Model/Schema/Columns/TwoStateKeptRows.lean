@@ -1,12 +1,13 @@
+import Belay.Sqlite.Model.Query.Eval.TwoStateNotExistsExceptLaws
 import Belay.Sqlite.Model.Query.Eval.PlainInsertRowsLaws
 import Belay.Sqlite.Model.Expressions.IntegerCompareLaws
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
-import Belay.Sqlite.Model.Queries.Evaluation.CorrelatedSubqueryRun
+import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 import Belay.Sqlite.Model.Bags.RowFilterLaws
 import Belay.Sqlite.Model.Schema.Dispatch.TwoStateNotExistsExcept
 import Belay.Sqlite.Model.Schema.Writes.PlainInsertRows
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyLookupRemoval
-import Belay.Sqlite.Model.Queries.Evaluation.TwoStateKeptRows
+import Belay.Sqlite.Model.Query.Eval.TwoStateKeptRowsLaws
 
 set_option doc.verso true
 
