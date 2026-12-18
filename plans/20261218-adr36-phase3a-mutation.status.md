@@ -550,3 +550,7 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   catalog. The statement execution proof remains with step. Checked
   the affected scripts, imports, anchors, ownership, Lake shake and
   inherited declaration fingerprints.
+- Updated AGENTS.md to delegate routine work on disjoint files in
+  parallel. The lead handles integration, shared builds, architecture
+  and complex proof repairs. Unresolved tasks return to the lead
+  after two attempts.
