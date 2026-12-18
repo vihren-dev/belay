@@ -159,32 +159,50 @@ and changed tests and checks, including checks that tools run during a build.
   an explicit owner decision on the execution policy before adding or scheduling
   the check. See R20 in [the review checklist](docs/development/review-checklist.md).
 
-## The local build loop
+## Lean development
 
 direnv loads the development shell of `shell.nix` when a session changes into
 the repository. Run `just`, `lake` and `python3` directly. Do not start a shell
 with `nix develop` or `nix-shell`. If `just dev-build` says that the shell is
 not loaded, ask the owner to run `direnv allow` in the workspace.
 
-- While you edit the Lean packages under `packages/`, check each edit with
-  `just dev-build`. When the edit can change a prediction, also run
-  `just dev-verdict`, for all corpora or for the ones that the edit touches.
-- Before each commit, run the checks that "Checks and their cadence" gives for
-  a commit.
-- A local result is not evidence (ADR 0011, ADR 0020). Commit messages, status
-  files and pull requests cite only results of the Nix checks.
+Use a persistent Lean language server (LSP) for the edit loop. Prefer
+goal inspection, hover, go-to-definition and incremental diagnostics
+over reading whole files, searching source text and repeatedly invoking
+the compiler. Reuse the server across edits. Check each edit through
+the LSP and resolve errors before proceeding.
 
-## Checks and their cadence
+Run `just dev-build` before committing and when changes to dependencies
+require it. LSP diagnostics do not replace the required verification
+checks.
 
-`just test-full` takes about 15 minutes. Run each check at the point that this
-table gives, and not more frequently.
+During development, run only the focused checks relevant to the change.
+Run the tests that touch the change before committing and name them in
+the status file. When an edit can change a prediction, also run
+`just dev-verdict` for the affected corpora.
 
-| When | Checks |
-| --- | --- |
-| Each edit of `packages/` | `just dev-build`. Also `just dev-verdict` when the edit can change a prediction. |
-| Each commit | The tests that touch the change, for example its test files with `python3 -m pytest`, then `just review`. The status file names the tests. |
-| End of each slice of the task file | After the review of the slice's last commit: `just test-full`, `just verdict`, and the mutant tests of the mutant tables that the slice adds or changes. |
-| End of the task, before its pull requests | `just test-nix` and `just test-scheduled-checks`, once. |
+A local result is not evidence (ADR 0011, ADR 0020). Commit messages,
+status files and pull requests cite only results of the Nix checks.
+
+## Review and verification
+
+Run `just review` once per PR, after all intended implementation,
+tests and documentation are complete, and before the full test run.
+Review the complete PR diff against its base, including all commits.
+Do not review individual commits.
+
+Address review findings before running the full verification suite.
+Repeat the review only if the fixes introduce substantial new logic
+or change correctness guarantees.
+
+Run `just review --base <base-revision> <head-revision>` for a stacked
+PR. Use the preceding PR's tip as the base. The defaults are `trunk()`
+and `@-`. The reviewer sees the changes from the common ancestor to
+the PR head, including changes to specifications (R18 and R19).
+
+After addressing findings, run `just test-full`, `just verdict` and the
+affected mutant tests by name. Run `just test-nix` and
+`just test-scheduled-checks` once at the end of the task.
 
 Rules for the time while checks run:
 
@@ -214,23 +232,18 @@ native SQLite oracle has two pull requests:
 Do not put recorded SQLite results of corpus cases into the subject's code
 (review condition R17).
 
-## Review after each commit
+## Independent review and findings
 
-An independent reviewer checks each commit against
-[`docs/development/review-checklist.md`](docs/development/review-checklist.md). The reviewer is the other
-agent tool: Codex reviews commits from Claude Code sessions, and Claude Code
-reviews commits from Codex sessions.
+The other agent tool checks the PR against
+[the review checklist](docs/development/review-checklist.md).
+Codex reviews work from Claude Code sessions, and Claude Code reviews
+work from Codex sessions.
 
-- After each commit whose checks pass, run `just review`. It reviews `@-`, the
-  commit before the working copy. A commit that changes only status files
-  (`plans/*.status.md`) or review records needs no review. A commit that adds or
-  changes a specification, such as an ADR or a task file, gets a review like any
-  other commit (conditions R18 and R19).
-- Exit code 0: no "must" findings. Fix "should" findings, or reject or defer
-  them with a reason.
-- Exit code 1: fix each "must" finding in a `refactor:` commit before the next
-  feature commit, and review that commit too. After four review rounds in a row
-  with new "must" findings, stop and report to the owner.
+- Exit code 0 means no "must" findings. Fix "should" findings or
+  reject or defer them with a reason.
+- Exit code 1 means there are "must" findings. Fix each one before
+  full verification. If four successive reviews produce new "must"
+  findings, stop and report to the owner.
 - Record the outcome of every finding with
   `just review-resolve FINDING-ID fixed`, or `rejected "REASON"`, or
   `deferred "REASON"`. `just review` prints the finding ids. Reject a finding

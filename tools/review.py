@@ -1,10 +1,7 @@
-"""Review one commit with the other agent tool, against `docs/development/review-checklist.md`.
+"""Review the full PR diff against the independent review checklist.
 
-A commit written in a Claude Code session is reviewed by Codex, and a commit
-written in a Codex session by Claude Code. The reviewer gets only the commit, the
-checklist and read access to the repository, not the author's reasoning. Each review
-is added to the review log (`tools/review_log.py`) for later statistics. See
-`plans/20261006-review-process.task.md`.
+Pin both endpoints before starting the reviewer so the prompt and the
+recorded files describe the same changes even if the workspace moves.
 """
 
 import argparse
@@ -57,11 +54,7 @@ def jj(*arguments: str) -> subprocess.CompletedProcess[str]:
 
 
 def resolve_commit(revision: str) -> str:
-    """The git commit hash of a jj revision.
-
-    The reviewer reads the commit with `git show` or `jj show`, and the summary line
-    names it. A hash stays valid if the working copy moves while the review runs.
-    """
+    """Resolve exactly one revision to an immutable commit hash."""
     result = jj("log", "-r", revision, "--no-graph", "-T", "commit_id")
     commit = result.stdout.strip()
     if result.returncode or not re.fullmatch(r"[0-9a-f]{40}", commit):
@@ -69,10 +62,15 @@ def resolve_commit(revision: str) -> str:
     return commit
 
 
-def changed_files(commit: str) -> list[str]:
-    """The files that a commit changes; the statistics use them to see which conditions could fire."""
-    result = jj("diff", "-r", commit, "--name-only")
-    return [line for line in result.stdout.splitlines() if line.strip()] if result.returncode == 0 else []
+def changed_files(base: str, head: str) -> list[str]:
+    """Collect all PR paths for the statistics and refuse an empty or unreadable diff."""
+    result = jj("diff", "--from", base, "--to", head, "--name-only")
+    if result.returncode:
+        raise UsageError(f"cannot read PR diff: {result.stderr.strip()}")
+    files = [line for line in result.stdout.splitlines() if line.strip()]
+    if not files:
+        raise UsageError("no changes between the PR base and head")
+    return files
 
 
 def run_reviewer(reviewer: Reviewer, text: str) -> tuple[str, Review]:
@@ -95,22 +93,26 @@ def run_reviewer(reviewer: Reviewer, text: str) -> tuple[str, Review]:
 def main(arguments: Sequence[str]) -> int:
     """Run one review, print it with the ids of its findings, and add it to the review log."""
     parser = argparse.ArgumentParser(prog="just review", description=main.__doc__)
-    parser.add_argument("revision", nargs="?", default="@-", help="jj revision to review (default: @-)")
+    parser.add_argument("revision", nargs="?", default="@-", help="PR head (default: @-)")
+    parser.add_argument("--base", default="trunk()", help="PR target revision (default: trunk())")
     options = parser.parse_args(arguments)
     try:
         if os.environ.get(GUARD):
             raise UsageError("already inside a review; a reviewer must not start another review")
         reviewer = select_reviewer(os.environ)
         commit = resolve_commit(options.revision)
+        target = resolve_commit(options.base)
+        base = resolve_commit(f"heads(::{target} & ::{commit})")
+        files = changed_files(base, commit)
     except UsageError as error:
         print(f"review: {error}", file=sys.stderr)
         return 2
     checklist = CHECKLIST.read_text(encoding="utf-8")
-    output, review = run_reviewer(reviewer, instructions(checklist, options.revision, commit))
+    output, review = run_reviewer(reviewer, instructions(checklist, base, commit))
     print(output, end="")
     code = exit_code(review)
-    record = review_record(commit=commit, revision=options.revision, reviewer=reviewer,
-                           caller=caller_tool(os.environ), files=changed_files(commit), checklist=checklist,
+    record = review_record(commit=commit, revision=f"{base}..{commit}", reviewer=reviewer,
+                           caller=caller_tool(os.environ), files=files, checklist=checklist,
                            exit_code=code, output=output if review.well_formed else "",
                            when=datetime.now(timezone.utc))
     try:

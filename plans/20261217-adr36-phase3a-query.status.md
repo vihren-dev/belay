@@ -232,3 +232,8 @@ Created 2026-12-17. IN PROGRESS.
   the stable sort and Boolean filter results shared with write proofs.
   Checks cover compiler imports, Lake shake, ownership, finder isolation,
   examples, declaration fingerprints and mutant anchors.
+- 2026-12-18. The owner changed the development and review process.
+  Lean edits use a persistent language server. The review command
+  compares the whole PR with its base after focused checks and before
+  full verification. The review tests cover stacked branches, an
+  advanced target, file lists and rejection of empty or unreadable diffs.
