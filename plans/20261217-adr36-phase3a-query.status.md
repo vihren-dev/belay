@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3a PR 5. Query
 
-Created 2026-12-17. IN PROGRESS.
+Created 2026-12-17. DONE 2026-12-18.
 [Task and tests](20261217-adr36-phase3a-query.task.md).
 [ADR](../docs/adr/adr-0036-concept-modules-and-encapsulation.md).
 [Resolution](20261217-adr36-phase3a-resolution.status.md).
@@ -323,13 +323,13 @@ The Nix declaration comparison with Resolution at 16a0073a preserved
 all 14,768 parent rows unchanged. The 76 additions are theorems,
 74 exported and two private. No declaration changed visibility or
 moved to examples. The candidate has 14,844 rows with SHA-256 digest
-`0ff0a54ab135d8fcbcafc94f451580e2d3c00cf6dab9480fa0a89b08e222e9d9`.
+`34a0ef65c5e007c7c7b25b0a9128e3d88ac889843b88ce997992b5a3e4c5e826`.
 The inventory and verification result are in
-`/nix/store/7rghir0g5jfmxqhd72aymxllp3fqdglv-belay-declaration-fingerprints`
-and `/nix/store/095yjnsp7hfvzsd2gkk1ax5p6zdc3696-belay-declaration-preservation`.
+`/nix/store/6p5sh7jkl4q39qkripakpjaq8vk3srfq-belay-declaration-fingerprints`
+and `/nix/store/yn3sywp2rqqv1qqf9jj46mip9q5nnjng-belay-declaration-preservation`.
 
 The Nix dependency report in
-`/nix/store/rs7sd9p2w01ckx3gmfilr98m34x8jr1y-belay-theorem-dependencies`
+`/nix/store/0q8whqmfgqb1nk78hcgildk2l4njp766-belay-theorem-dependencies`
 loaded all 1,744 selected modules. Compiler headers give 402 model
 modules in the import closure of Query.Exec, including 61 in Query.
 No separate law module occurs there. Following type and body references
@@ -341,7 +341,7 @@ are compiler projections of structure fields.
 ## Public documentation
 
 The Nix inventory in
-`/nix/store/fsqdfch5hpfb58fsza6cpphqjqbaq9i7-belay-public-documentation-1`
+`/nix/store/pvkldyxfkrdwds31wnwzhsqxgzmh30zy-belay-public-documentation-1`
 checked all 7,354 authored public declarations. Every one of the
 7,280 public names documented in Resolution remains present. The
 74 additions have checked documentation. The two helper theorems
@@ -410,3 +410,17 @@ concept. They cover these proof obligations.
   Proof work can use the LSP with four documents per server. Related
   mechanical edits use a focused Lake build. The pre-commit build
   and PR-level review and verification requirements remain in place.
+
+## Verification on 2026-12-18
+
+The full Nix test reports contain 1,611 tests across 26 suites, with
+no failures, errors or skips, in
+`/nix/store/y8vgmgh3ykw1pfi3yfg2d0g9qgj9jh4p-belay-test-reports`.
+The judge recorded 5,824 agreements, 2,102 unsupported cases and no
+disagreement across 62 frozen corpora in
+`/nix/store/mjs47qc86ymmi67p3pjlm0686m30m41s-belay-verdict`.
+
+All 72 selected mutation tests passed against the Nix conformance
+runtime. The host Nix suite passed 103 tests. All 56 scheduled
+checks passed in
+`/nix/store/zc5dbz10gsyy91bdhs29l6hw7y6cz30h-belay-scheduled-check-reports`.

@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3a PR 5. Query
 
-Created 2026-12-17. IN PROGRESS.
+Created 2026-12-17. DONE 2026-12-18.
 
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
 D2.1, D3, D4 through D6 and the Phase 3a boundaries apply.
