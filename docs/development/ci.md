@@ -153,9 +153,14 @@ Each test has a 300-second limit (`pytest-timeout`), so a hung test fails with i
 own name. The S6 tests that compile a chain of fixture modules have a 600-second limit, and so does the progress test on
 corpus 5, which processes each case of the corpus (#546). Nix runs several targets at the same time, so a target's total time
 depends on the other targets; its 1200-second limit (2400 seconds on macOS, where
-the suites run about twice as slowly) only guards against a hang outside a test. The recipes that build test suites stop `nix-build` after 2700
-seconds (4500 seconds on macOS, where a run of all suites takes about 57 minutes), so the suite
-limit ends first and names the suite.
+the suites run about twice as slowly) only guards against a hang outside a test.
+
+On Linux, the recipes that build test suites stop `nix-build` after 3300 seconds.
+Runs [50129814614](https://github.com/vihren-dev/belay/actions/runs/50129814614)
+and [50355258360](https://github.com/vihren-dev/belay/actions/runs/50355258360)
+hit the previous 2700-second limit with SELECT at 89%. On macOS, a run of all
+suites takes about 57 minutes and the build limit is 4500 seconds. On both
+systems a single suite times out first, so the report names the suite.
 `tests/test_recipe_limits.py` checks this order. They run
 `timeout --foreground`, which keeps `nix-build` in the caller's process group, so
 the deadline of a CI phase also stops `nix-build`.
