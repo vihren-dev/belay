@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Rows.AdmittedAtomFrames
+import Belay.Sqlite.Model.Mutation.Ddl.AdmittedAtomLaws
 import Belay.Sqlite.Model.Schema.Rows.AdmittedPlainWrites
 import Belay.Sqlite.Model.Schema.Ddl.DatabaseShapedLaws
 import Belay.Sqlite.Model.Schema.Writes.RowEngineWrites

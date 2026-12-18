@@ -230,3 +230,10 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   rows under the keys selected by the catalog. Checks cover compiler
   imports, ownership, finder isolation, examples, Lake shake,
   downstream references, declaration fingerprints and mutant anchors.
+- Catalog.RowFrameLaws gives the row and shape assumptions that
+  preserve distinct and in-range rowids, width, stored form and
+  alias values. Mutation.Ddl.AdmittedAtomLaws combines these with
+  rename and column-drop facts. Checks cover compiler imports, Lake
+  shake, declaration fingerprints, ownership, finder isolation,
+  downstream references, affected mutant anchors and the kernel
+  examples in AdmittedAtomsStatementExamples.

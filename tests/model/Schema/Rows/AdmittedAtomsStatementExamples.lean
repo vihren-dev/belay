@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Rows.AdmittedAtomFrames
+import Belay.Sqlite.Model.Catalog
 import Belay.Sqlite.Model.Mutation
 
 set_option doc.verso true
