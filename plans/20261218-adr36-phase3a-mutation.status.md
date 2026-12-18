@@ -32,3 +32,11 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   tests/model/Schema/Rows/KeyExamples.lean. Checks cover compiler
   imports, ownership, example isolation, declaration fingerprints,
   Lake shake, mutant source extraction and the affected edit anchors.
+- 2026-12-18. Mutation.Writes now supplies the rows of INSERT SELECT,
+  INSERT cell evaluation and readiness. Cell.valueAt moved with its
+  callers from Query.Calm because it evaluates INSERT cells only.
+  InsertCellsLaws proves that literal rows retain their values.
+  Mutation.Triggers provides the nested row frame, trigger programs
+  and credit for rows of nested writes. Checks cover compiler imports,
+  ownership, examples, finder isolation, Lake shake, declaration
+  fingerprints and the mutation tables for triggers and counters.

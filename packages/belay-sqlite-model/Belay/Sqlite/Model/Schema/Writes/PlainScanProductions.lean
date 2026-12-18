@@ -3,7 +3,7 @@ import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
 import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Query.Eval.SettledRunLaws
-import Belay.Sqlite.Model.Schema.Rows.InsertSelectSource
+import Belay.Sqlite.Model.Mutation.Writes.InsertSelectSource
 import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
 import Belay.Sqlite.Model.Query.Eval.OuterSourceLaws
 import Belay.Sqlite.Model.Query.Eval.FirstTableSourceLaws

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Writes.RowEngineKeyState
-import Belay.Sqlite.Model.Schema.Triggers.TriggerRun
+import Belay.Sqlite.Model.Mutation.Triggers.TriggerRun
 
 set_option doc.verso true
 

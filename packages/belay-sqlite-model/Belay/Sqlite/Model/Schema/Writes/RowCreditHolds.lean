@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Writes.RowEngineTriggers
-import Belay.Sqlite.Model.Schema.Writes.RowCredit
+import Belay.Sqlite.Model.Mutation.Triggers.RowCredit
 
 set_option doc.verso true
 

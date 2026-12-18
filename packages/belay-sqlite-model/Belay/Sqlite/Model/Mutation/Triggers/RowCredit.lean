@@ -1,4 +1,9 @@
-import Belay.Sqlite.Model.Schema.Triggers.TriggerRun
+module
+
+public import Belay.Sqlite.Model.Mutation.Triggers.TriggerRun
+public import Belay.Sqlite.Model.Query.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 
