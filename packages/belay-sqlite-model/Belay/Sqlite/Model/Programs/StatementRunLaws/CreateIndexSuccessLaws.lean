@@ -1,9 +1,12 @@
+import Belay.Sqlite.Model.Catalog.StoredPositionLaws
+import Belay.Sqlite.Model.Catalog.CatalogStepLaws
+import Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
 import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Values.Core.CountersLaws
 import Belay.Sqlite.Model.Resolution.Ddl.ConditionalCreationLaws
 import Belay.Sqlite.Model.Programs.Claims.QueryOutputOn
 import Belay.Sqlite.Model.Programs.Scripts.PrepareErrorOutput
-import Belay.Sqlite.Model.Schema.Ddl.CreateIndexSuccessLaws
+import Belay.Sqlite.Model.Mutation.Ddl.CreateIndexConditions
 
 set_option doc.verso true
 

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Mutation.Writes.RowEngineLaws
-import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
+import Belay.Sqlite.Model.Schema.Columns.PreservationLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Schema.Writes.ForeignKeyWrites
 

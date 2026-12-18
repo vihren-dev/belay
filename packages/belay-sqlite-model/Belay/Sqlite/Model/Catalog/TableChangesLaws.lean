@@ -161,4 +161,20 @@ theorem Database.table_append_cases {database : Database} (aligned : database.ro
       | zero => simp
       | succ _ => simp
 
+/-- For any catalog and column, adding the column at a position without a table
+cannot create a table there. Proof sketch: only an existing table can change. -/
+theorem Catalog.tableAt_addColumn_none {catalog : Catalog} {position : Nat}
+    (column : CatalogColumn) (absent : catalog.tableAt position = none) :
+    (catalog.addColumn position column).tableAt position = none := by
+  unfold Catalog.addColumn
+  split
+  · rename_i name shape entry
+    simp [Catalog.tableAt, entry] at absent
+  all_goals exact absent
+
+/-- Creating a table appends exactly one empty row list alongside the catalog entry. -/
+theorem Database.createTable_eq (database : Database) (name : Identifier) (table : CatalogTable) :
+    database.createTable name table =
+      { catalog := database.catalog.createTable name table, rows := database.rows ++ [[]] } := by rfl
+
 end Belay.Sqlite.Model

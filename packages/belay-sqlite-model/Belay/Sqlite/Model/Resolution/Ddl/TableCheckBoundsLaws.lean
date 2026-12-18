@@ -118,4 +118,19 @@ theorem resolveTableChecks_below {width : Nat} {scope : Scope} (bounded : scope.
       exact resolveCheck_below bounded hk
     | primaryKey _ _ | unique _ _ | foreignKey _ _ _ _ _ | deferral _ => cases hf
 
+/-- For every function that can fail, two functions on the results and the elements, and list: if
+the function keeps the value of the first function in the value of the second, and mapping it over the
+list gives the results, the first function over the results gives the second function over the list.
+Proof sketch: induction over the list. -/
+theorem mapM_ok_map_eq {ε α β γ : Type} (f : α → Except ε β) (project : β → γ) (expected : α → γ)
+    (keeps : ∀ item result, f item = .ok result → project result = expected item) :
+    ∀ {items : List α} {results : List β}, items.mapM f = .ok results → results.map project = items.map expected
+  | [], results, ok => by
+    simp only [List.mapM_nil, pure, Except.pure, Except.ok.injEq] at ok; subst ok; rfl
+  | item :: rest, results, ok => by
+    simp only [List.mapM_cons, exceptBind_eq_ok] at ok
+    obtain ⟨first, hfirst, later, hlater, same⟩ := ok
+    simp only [pure, Except.pure, Except.ok.injEq] at same; subst same
+    simp only [List.map_cons, keeps _ _ hfirst, mapM_ok_map_eq f project expected keeps hlater]
+
 end Belay.Sqlite.Model

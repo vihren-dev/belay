@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Expressions.DerivedColumnTableLaws
-import Belay.Sqlite.Model.Schema.Columns.DerivedColumnTable
+import Belay.Sqlite.Model.Mutation.Ddl.DerivedColumnTableLaws
 import Belay.Sqlite.Model.Programs.Scripts.PlainUpdateRule
 
 set_option doc.verso true

@@ -25,6 +25,20 @@ def ParentLink.RowFrame (move : Nat → Nat) (before after : Database) : ParentL
       after.rowsAt (move position) = before.rowsAt position
   | .missing | .mismatch _ => True
 
+/-- For any position mapping and databases, equality of column definitions and
+rows at each located parent suffices for the row frame. Proof sketch: missing
+and mismatched links read no parent data. The located case uses the premise. -/
+theorem ParentLink.rowFrame_of_located {move : Nat → Nat} {before after : Database}
+    {link : ParentLink}
+    (kept : ∀ position key, link = .located position key →
+      (after.catalog.tableAt (move position)).map (·.columns) =
+        (before.catalog.tableAt position).map (·.columns) ∧
+      after.rowsAt (move position) = before.rowsAt position) :
+    link.RowFrame move before after := by
+  cases link with
+  | missing | mismatch _ => trivial
+  | located position key => exact kept position key rfl
+
 /-- For every pair of databases, parent link, child key and row, transporting the link keeps
 satisfaction equal when its parent-column definitions and rows agree. Child positions do not
 affect a row comparison. Proof sketch: missing targets use only the original NULL test;

@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Writes.AdmittedUpsertRows
+import Belay.Sqlite.Model.Mutation
 import Schema.Writes.UpsertExamples
 
 set_option doc.verso true

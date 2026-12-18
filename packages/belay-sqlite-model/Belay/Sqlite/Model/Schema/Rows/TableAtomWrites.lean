@@ -1,5 +1,6 @@
+import Belay.Sqlite.Model.Mutation.Writes.PlainInsertLaws
 import Belay.Sqlite.Model.Mutation.Ddl.TableAtomLaws
-import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
+import Belay.Sqlite.Model.Schema.Columns.PreservationLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
 import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
@@ -10,15 +11,6 @@ set_option doc.verso true
 /-! Constraint-checked row writes preserve arbitrary table properties. -/
 
 namespace Belay.Sqlite.Model
-
-/-- For every table and rows, {name}`LiteralData.inserted` keeps the catalog entry of the table.
-Proof sketch: induction on the rows; {name}`LiteralData.insertRow` changes only the rows. -/
-theorem LiteralData.inserted_shape (table : Table) (rows : List (List Value)) :
-    (LiteralData.inserted table rows).shape = table.shape := by
-  unfold LiteralData.inserted
-  induction rows generalizing table with
-  | nil => rfl
-  | cons values rest ih => exact (ih _).trans rfl
 
 /-- For every atom, database, position, table, keys and result table: if every table of the database
 has the atom, the database has the table at the position, the result has the entry of the table, and the

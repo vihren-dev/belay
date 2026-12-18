@@ -1,8 +1,10 @@
+import Belay.Sqlite.Model.Resolution.Write.AssignmentBoundsLaws
+import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
 import Belay.Sqlite.Model.Expressions.DerivedColumnTableLaws
 import Belay.Sqlite.Model.Programs.StatementRunLaws.AddColumnPlainStep
 import Belay.Sqlite.Model.Programs.StatementRunLaws.CreateTriggerStep
 import Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnBackfillStep
-import Belay.Sqlite.Model.Schema.Triggers.BackfillStatementResolution
+import Belay.Sqlite.Model.Resolution.Write.BackfillStatementLaws
 import Belay.Sqlite.Model.Schema.Columns.DerivedColumnScript
 
 set_option doc.verso true

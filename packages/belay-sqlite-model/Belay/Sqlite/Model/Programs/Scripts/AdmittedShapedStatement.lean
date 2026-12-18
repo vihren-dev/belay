@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Schema.Columns.RowLocalAddColumn
 import Belay.Sqlite.Model.Programs.Scripts.AdmittedRowsOnly
 import Belay.Sqlite.Model.Programs.Scripts.RowLocalWrites
 import Belay.Sqlite.Model.Programs.Scripts.RowLocalSchema

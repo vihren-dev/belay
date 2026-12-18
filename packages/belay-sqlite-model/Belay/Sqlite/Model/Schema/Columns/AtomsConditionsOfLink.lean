@@ -1,7 +1,8 @@
-import Belay.Sqlite.Model.Schema.Columns.AddColumnFromValid
-import Belay.Sqlite.Model.Schema.Ddl.AdmittedStatementKeeps
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumnConditionsLaws
+import Belay.Sqlite.Model.Catalog.ValidKeyReadLaws
+import Belay.Sqlite.Model.Resolution.Scope.AppliedCatalogLaws
 import Belay.Sqlite.Model.Schema.Ddl.ResolveStatementApplied
-import Belay.Sqlite.Model.Schema.Rows.ValidAtomsTogether
+import Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
 
 set_option doc.verso true
 

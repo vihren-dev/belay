@@ -22,6 +22,13 @@ def EvalContext.RowFree (context : EvalContext) : Prop :=
 definition. -/
 theorem EvalContext.plain_rowFree (clock : Int) : (EvalContext.plain clock).RowFree := fun _ _ _ => rfl
 
+/-- Replacing parameters and counters keeps subqueries independent of the outer row.
+Proof sketch: both contexts have the same subquery answers. -/
+theorem EvalContext.RowFree.withBindings {context : EvalContext} (free : context.RowFree)
+    (parameters : List Value) (counters : Counters) :
+    ({ context with parameters, counters } : EvalContext).RowFree := free
+
+
 /-- The context with the given results for the subqueries, by index, for every outer row; the other
 fields are those of the context. An index past the list gives no row and no fault. For example,
 {lit}`context.withRuns [run]` serves subquery 0 with {lit}`run`. -/

@@ -1,8 +1,13 @@
 import Belay.Sqlite.Model.Mutation.Writes.LiteralAdmittedRowLaws
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyEngineFacts
-import Belay.Sqlite.Model.Schema.Writes.ForeignKeyChangeCoverage
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyUpdateCoverage
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyUpdateBound
+import Belay.Sqlite.Model.Catalog.TableSupportLaws
+import Belay.Sqlite.Model.Catalog.CatalogValidLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.RowEngineResultLaws
+import Belay.Sqlite.Model.Schema.Rows.AdmittedWriteLaws
+import Belay.Sqlite.Model.Schema.Rows.KeysUniqueRowEngine
+import Belay.Sqlite.Model.Mutation.ForeignKeys.ChangeCoverageLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.UpdateCoverageLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.UpdateBoundLaws
 
 set_option doc.verso true
 

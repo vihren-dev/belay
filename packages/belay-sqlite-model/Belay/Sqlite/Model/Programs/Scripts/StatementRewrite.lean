@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Programs.Scripts.StatementStep
 import Belay.Sqlite.Model.Mutation.Ddl.TableAtomLaws
-import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
+import Belay.Sqlite.Model.Schema.Columns.PreservationLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
 import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies

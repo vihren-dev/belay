@@ -1,10 +1,15 @@
+import Belay.Sqlite.Model.Mutation.Ddl.RenameOutcomeLaws
+import Belay.Sqlite.Model.Resolution.Ddl.DropValidLaws
+import Belay.Sqlite.Model.Resolution.Ddl.CreateTriggerValidLaws
+import Belay.Sqlite.Model.Resolution.Ddl.CreateIndexValidLaws
+import Belay.Sqlite.Model.Resolution.Ddl.CreateTableValidLaws
 import Belay.Sqlite.Model.Resolution.Ddl.StatementPragmaLaws
 import Belay.Sqlite.Model.Resolution.Select.SelectResolutionLaws
 import Belay.Sqlite.Model.Resolution.Ddl.ConditionalCreationLaws
 import Belay.Sqlite.Model.Schema.Dispatch.ResolverCertificate
-import Belay.Sqlite.Model.Schema.Columns.ApplyCatalogSpec
+import Belay.Sqlite.Model.Resolution.Ddl.DefinitionStatementLaws
 import Belay.Sqlite.Model.Schema.Dispatch.ResolveStatementPragmaLink
-import Belay.Sqlite.Model.Schema.Ddl.ResolveCreateViewCatalog
+import Belay.Sqlite.Model.Resolution.Ddl.CreateViewLaws
 
 set_option doc.verso true
 
