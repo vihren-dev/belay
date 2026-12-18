@@ -1,9 +1,9 @@
 module
 
 import Belay.Sqlite.Model.Resolution.Ddl.ColumnConstraintShapeLaws
-import Belay.Sqlite.Model.Catalog.ColumnAppendLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Values.Core.ValueLaws
-import Belay.Sqlite.Model.Catalog.TypeAffinityLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.TableOptions
 
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveDefinitions

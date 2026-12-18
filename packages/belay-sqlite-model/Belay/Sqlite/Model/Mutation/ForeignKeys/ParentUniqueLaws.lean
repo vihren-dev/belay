@@ -2,9 +2,9 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 public import Belay.Sqlite.Model.Query.Calm.RowChecks
-import Belay.Sqlite.Model.Catalog.ChildPositionLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.UniqueKeyLaws
+import Belay.Sqlite.Model.Catalog.ParentChildLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Catalog.KeyReadLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 public import Belay.Sqlite.Model.Query.Calm.ParentLookup

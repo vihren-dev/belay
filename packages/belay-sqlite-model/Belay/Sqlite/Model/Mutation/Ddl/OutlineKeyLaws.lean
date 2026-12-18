@@ -1,7 +1,7 @@
 module
 
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.UniqueKeyLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Catalog.KeyReadLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineDatabaseLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
 import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints

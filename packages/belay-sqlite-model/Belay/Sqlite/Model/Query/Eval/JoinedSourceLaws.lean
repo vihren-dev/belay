@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
 import all Belay.Sqlite.Model.Query.Eval.QueryEval
 import all Belay.Sqlite.Model.Query.Eval.QueryFunctions

@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Resolution.Write.TriggerDefinitions
 import all Belay.Sqlite.Model.Resolution.Write.TriggerDefinitions
 import all Belay.Sqlite.Model.Resolution.Scope.Context
-public import Belay.Sqlite.Model.Catalog.CatalogStepLaws
+public import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 public import Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
 import all Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
 

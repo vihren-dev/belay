@@ -36,7 +36,7 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
         "def Identifier.folded (name : Identifier) : List UInt8 := name.bytes.map lowerAscii",
         "def Identifier.folded (name : Identifier) : List UInt8 :=\n"
         "  name.bytes.map fun byte => if 0x80 ≤ byte && byte ≤ 0x9e && byte != 0x97 then byte + 32 else lowerAscii byte"),
-    "affinity_order": (SQLITE + "Catalog/TypeAffinity.lean",
+    "affinity_order": (SQLITE + "Catalog/CatalogData.lean",
         'if containsText upper "INT" then .integer\n    else if ["CHAR", "CLOB", "TEXT"].any (containsText upper) then .text',
         'if ["CHAR", "CLOB", "TEXT"].any (containsText upper) then .text\n    else if containsText upper "INT" then .integer'),
     "desc_rowid_alias": (SQLITE + "Resolution/Ddl/ResolveDefinitions.lean",

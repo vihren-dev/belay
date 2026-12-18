@@ -4,8 +4,8 @@ public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
 public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
-import Belay.Sqlite.Model.Catalog.ForeignKeyMappingLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Catalog.ParentMapLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineDatabaseLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineForeignKeyLaws
 

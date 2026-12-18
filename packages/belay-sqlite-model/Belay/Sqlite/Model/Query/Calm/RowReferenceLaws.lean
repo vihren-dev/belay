@@ -1,7 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Catalog.DatabaseFactChecksLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 public import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfied
 
 public section

@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.RowsShapedLaws
+public import Belay.Sqlite.Model.Catalog.DropShapeLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
 import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedEngineLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome

@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.AddColumn
-import Belay.Sqlite.Model.Catalog.ForeignKeyColumnLaws
+import Belay.Sqlite.Model.Catalog.ParentMapLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 
 public section

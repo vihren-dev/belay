@@ -4,8 +4,8 @@ public import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.TableAtomLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AdmittedAtomLaws
 import Belay.Sqlite.Model.Mutation.Writes.LiteralAdmittedRowLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.EveryTableLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
 
 public section
 

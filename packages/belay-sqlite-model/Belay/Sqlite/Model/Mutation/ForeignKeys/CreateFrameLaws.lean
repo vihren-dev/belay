@@ -2,9 +2,9 @@ module
 
 public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
-import Belay.Sqlite.Model.Catalog.TableChangesLaws
-import Belay.Sqlite.Model.Catalog.ForeignKeyMappingLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import Belay.Sqlite.Model.Catalog.ParentMapLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 
 public section
 

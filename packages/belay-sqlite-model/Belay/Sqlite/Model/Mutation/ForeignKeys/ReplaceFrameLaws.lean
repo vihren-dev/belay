@@ -1,15 +1,13 @@
 module
 
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.RowAgreementLaws
 public import Belay.Sqlite.Model.Mutation.Writes.Upsert
 public import Belay.Sqlite.Model.Query.Calm.ViolationCountLaws
 import all Belay.Sqlite.Model.Mutation.Writes.Upsert
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.RowAgreementLaws
-import Belay.Sqlite.Model.Catalog.TableChangesLaws
-import Belay.Sqlite.Model.Catalog.ChildMembershipLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import Belay.Sqlite.Model.Catalog.ParentChildLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import Belay.Sqlite.Model.Query.Calm.ParentRemovalLaws
 

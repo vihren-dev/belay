@@ -1,15 +1,12 @@
 module
 
-import Belay.Sqlite.Model.Catalog.RowFrameLaws -- shake: keep (documentation reference)
+import Belay.Sqlite.Model.Catalog.TableMutationLaws -- shake: keep (documentation reference)
 public import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AdmittedAtomLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedRowLaws
-import Belay.Sqlite.Model.Catalog.DatabaseWriteLaws
-import Belay.Sqlite.Model.Catalog.RowsShapedLaws
+import Belay.Sqlite.Model.Catalog.DropShapeLaws
 
 public section
 

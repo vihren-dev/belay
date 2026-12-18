@@ -5,7 +5,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.DropFrameLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.WriteConditionsLaws
-import Belay.Sqlite.Model.Catalog.RowsShapedLaws
+import Belay.Sqlite.Model.Catalog.DropShapeLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.WorkConditionsLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDdlDropLaws

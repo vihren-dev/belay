@@ -1,15 +1,13 @@
 module
 
-import Belay.Sqlite.Model.Catalog.CatalogLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.TableOptions
 import all Belay.Sqlite.Model.Resolution.Ddl.ReadDefaults
-import Belay.Sqlite.Model.Catalog.StoredPositionLaws
+import Belay.Sqlite.Model.Catalog.IndexSupportLaws
 import Belay.Sqlite.Model.Resolution.Scope.SingleScopeLaws
 import Belay.Sqlite.Model.Resolution.Ddl.TableCheckBoundsLaws
 import Belay.Sqlite.Model.Catalog.ValidSetLaws
-import Belay.Sqlite.Model.Catalog.CatalogStepLaws
-import Belay.Sqlite.Model.Catalog.AddColumnSupportLaws
-import Belay.Sqlite.Model.Catalog.CatalogValidLaws
+import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
 import Belay.Sqlite.Model.Values.Core.ValueLaws
 import Belay.Sqlite.Model.Forms.FormLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveAddColumn

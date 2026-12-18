@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Catalog.ChildPositionLaws
+import Belay.Sqlite.Model.Catalog.ParentChildLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Expressions.ComparisonLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.ParentUniqueLaws

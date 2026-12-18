@@ -5,8 +5,8 @@ import all Belay.Sqlite.Model.Resolution.Ddl.ResolveDefinitions
 import all Belay.Sqlite.Model.Resolution.Scope.Context
 import Belay.Sqlite.Model.Resolution.Ddl.IndexBoundsLaws
 import Belay.Sqlite.Model.Resolution.Scope.SingleScopeLaws
-import Belay.Sqlite.Model.Catalog.CatalogStepLaws
-import Belay.Sqlite.Model.Catalog.ParentLookupLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+import Belay.Sqlite.Model.Catalog.ParentCoverageLaws
 import Belay.Sqlite.Model.Catalog.IndexSupportLaws
 
 public section

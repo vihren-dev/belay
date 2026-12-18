@@ -2,7 +2,7 @@ module
 
 import Belay.Sqlite.Model.Resolution.Ddl.UpdateLastLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.Definitions
-import Belay.Sqlite.Model.Catalog.CatalogLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 
 public section
 

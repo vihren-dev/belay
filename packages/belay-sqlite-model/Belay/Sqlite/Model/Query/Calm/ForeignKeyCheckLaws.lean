@@ -7,7 +7,7 @@ import all Belay.Sqlite.Model.Query.Calm.ForeignKeyCheck
 public import Belay.Sqlite.Model.Query.Calm.TableBlocks
 import all Belay.Sqlite.Model.Query.Calm.TableBlocks
 public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactChecksLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Query.Calm.TableBlocksLaws
 import Belay.Sqlite.Model.Query.Calm.SelectedReferenceLaws

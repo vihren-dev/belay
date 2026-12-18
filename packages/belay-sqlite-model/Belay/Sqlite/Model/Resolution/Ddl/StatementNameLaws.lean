@@ -3,8 +3,8 @@ module
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
 import Belay.Sqlite.Model.Resolution.Ddl.DefinitionStatementLaws
 import Belay.Sqlite.Model.Resolution.StatementAttr
-import Belay.Sqlite.Model.Catalog.SupportedNameLaws
-import Belay.Sqlite.Model.Catalog.CatalogStepLaws
+import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import all Belay.Sqlite.Model.Resolution.Scope.ResolveState
 import Belay.Sqlite.Model.Resolution.Ddl.StatementPragmaLaws
 import Belay.Sqlite.Model.Resolution.Write.WithWriteLaws

@@ -1,10 +1,8 @@
 module
 
-import Belay.Sqlite.Model.Catalog.ChildLinkLaws
-import Belay.Sqlite.Model.Catalog.ChildMembershipLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
-import Belay.Sqlite.Model.Catalog.EveryTableLaws
+import Belay.Sqlite.Model.Catalog.ParentChildLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.CountRemovalLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.StepRowLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.CounterBoundLaws
