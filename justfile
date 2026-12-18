@@ -8,11 +8,10 @@
 
 # Seconds for a nix-build of test suites: more than the per-suite limit in
 # build-support/tests.nix, so a suite that hangs fails with its own name. Nix runs the suites in
-# parallel, and on the 4-vCPU CI runner all suites of `test-full` took more than 1500 s
-# (owner decision of 2026-10-28). On hosted macOS the suites run about twice as slowly, and a run
-# of all suites needs about 57 minutes (run 43689805510; owner decision of 2026-11-15). The phase
-# limit of tools/ci_checks.py and the job limits still hold.
-suite_build_limit := if os() == "macos" { "4500" } else { "2700" }
+# parallel. Linux runs 50129814614 and 50355258360 hit the 45-minute build limit
+# with SELECT at 89%. Allow 55 minutes, leaving 20 minutes in the checks phase
+# for other recipes. Hosted macOS needs about 57 minutes (run 43689805510).
+suite_build_limit := if os() == "macos" { "4500" } else { "3300" }
 # Seconds for a nix-build of one mutant suite: more than its limit in build-support/tests.nix.
 mutant_build_limit := "3000"
 # Seconds for the host Nix tests, including the cold local build.
