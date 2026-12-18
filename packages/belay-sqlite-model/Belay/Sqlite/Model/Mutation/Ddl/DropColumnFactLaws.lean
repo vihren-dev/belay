@@ -1,8 +1,18 @@
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
-import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
-import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+module
+
+public import Belay.Sqlite.Model.Query.Exec -- shake: keep
+import all Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
+public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
+import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import Belay.Sqlite.Model.Expressions.ColumnDropExprLaws
-import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCheckLaws
+
+public section
 
 set_option doc.verso true
 
@@ -19,69 +29,61 @@ sketch: a cell and a column of the table after the drop are those of the table b
 {name}`dropSource`; the drop keeps the affinity of a column. -/
 theorem Table.RowsStored.dropColumn {table : Table} (stored : table.RowsStored) (index : Nat) :
     (table.dropColumn index).RowsStored := by
-  intro row member position column value found cell
+  rw [Table.RowsStored_iff_forall] at stored ⊢
+  intro row member
+  rw [Row.Stored_iff]
+  intro position column value found cell
   obtain ⟨original, inRows, same⟩ := List.mem_map.mp member
   subst same
   rw [Table.dropColumn_column] at found
   rw [Row.dropValue_cell] at cell
   obtain ⟨before, foundBefore, rfl⟩ := Option.map_eq_some_iff.mp found
-  exact stored original inRows _ before value foundBefore cell
+  rw [CatalogColumn.affinity_dropColumn]
+  exact (Row.Stored_iff _ _).mp (stored original inRows) _ before value foundBefore cell
 
 /-- For every table with {name}`Table.RowsAliased` and an index that is not the rowid alias: the table after the
 drop has it. Proof sketch: the alias moves with {lit}`dropPosition`, and the cell at the moved position is the cell
 at the alias ({name}`Row.dropValue_cell`). -/
 theorem Table.RowsAliased.dropColumn {table : Table} (aliased : table.RowsAliased) {index : Nat}
     (notAlias : table.shape.rowidAlias ≠ some index) : (table.dropColumn index).RowsAliased := by
-  intro row member position same
+  rw [Table.RowsAliased_iff_forall] at aliased ⊢
+  intro row member
+  rw [Row.Aliased_iff, Table.dropColumn, CatalogTable.rowidAlias_dropColumnAt]
+  intro position same
   obtain ⟨original, inRows, rfl⟩ := List.mem_map.mp member
   obtain ⟨alias, isAlias, rfl⟩ := Option.map_eq_some_iff.mp (show (table.shape.rowidAlias.map (dropPosition index)) = some position from same)
   have different : alias ≠ index := fun h => notAlias (h ▸ isAlias)
   rw [Row.dropValue_cell]
   have : dropSource index (dropPosition index alias) = alias := dropSource_dropPosition different
   rw [this]
-  exact aliased original inRows alias isAlias
+  exact (Row.Aliased_iff _ _).mp (aliased original inRows) alias isAlias
 
 /-- For every table with {name}`Table.NotNull` and every index: the table after the drop has it. Proof sketch: a
 cell and a column of the table after the drop are those of the table before it at {name}`dropSource`; the drop
 keeps the NOT NULL flag of a column. -/
 theorem Table.NotNull.dropColumn {table : Table} (notNull : table.NotNull) (index : Nat) :
     (table.dropColumn index).NotNull := by
+  rw [Table.NotNull_iff_forall] at notNull ⊢
   intro row member position column value found cell flagged
   obtain ⟨original, inRows, rfl⟩ := List.mem_map.mp member
   rw [Table.dropColumn_column] at found
   rw [Row.dropValue_cell] at cell
   obtain ⟨before, foundBefore, rfl⟩ := Option.map_eq_some_iff.mp found
+  rw [CatalogColumn.notNull_dropColumn] at flagged
   exact notNull original inRows _ before value foundBefore cell flagged
 
 /-- For every table with {name}`Table.TypesFit` and every index: the table after the drop has it. Proof sketch: as
 {name}`Table.NotNull.dropColumn`; the drop keeps the STRICT type of a column. -/
 theorem Table.TypesFit.dropColumn {table : Table} (fits : table.TypesFit) (index : Nat) :
     (table.dropColumn index).TypesFit := by
+  rw [Table.TypesFit_iff_forall] at fits ⊢
   intro row member position column value found cell
   obtain ⟨original, inRows, rfl⟩ := List.mem_map.mp member
   rw [Table.dropColumn_column] at found
   rw [Row.dropValue_cell] at cell
   obtain ⟨before, foundBefore, rfl⟩ := Option.map_eq_some_iff.mp found
+  rw [CatalogColumn.strictType_dropColumn]
   exact fits original inRows _ before value foundBefore cell
-
-/-- For every table: the CHECK constraints of the table after the drop are those that stay
-({name}`CatalogTable.checksAfterDrop`), changed by the drop. Proof sketch: the columns without the dropped column,
-changed, give the changed CHECK constraints of their columns in order. -/
-theorem CatalogTable.allChecks_dropColumnAt (table : CatalogTable) (index : Nat) :
-    (table.dropColumnAt index).allChecks = (table.checksAfterDrop index).map (CheckConstraint.dropColumn index) := by
-  simp [CatalogTable.allChecks, CatalogTable.dropColumnAt, CatalogTable.checksAfterDrop, List.flatMap_map,
-    CatalogColumn.dropColumn, List.map_append, List.map_flatMap]
-
-/-- For every table: a CHECK constraint that stays when the column at the index is dropped is a CHECK
-constraint of the table. Proof sketch: the column of the constraint is a column of the table
-({lit}`List.mem_of_mem_eraseIdx`). -/
-theorem CatalogTable.mem_allChecks_of_checksAfterDrop {table : CatalogTable} {index : Nat} {check : CheckConstraint}
-    (stays : check ∈ table.checksAfterDrop index) : check ∈ table.allChecks := by
-  unfold CatalogTable.checksAfterDrop CatalogTable.allChecks at *
-  rcases List.mem_append.mp stays with inColumns | inTable
-  · obtain ⟨column, inColumn, inChecks⟩ := List.mem_flatMap.mp inColumns
-    exact List.mem_append_left _ (List.mem_flatMap.mpr ⟨column, List.mem_of_mem_eraseIdx inColumn, inChecks⟩)
-  · exact List.mem_append_right _ inTable
 
 /-- For every row, index and CHECK constraint that does not read the column at the index: the constraint after the
 drop holds on the row without the cell exactly when the constraint holds on the row. Proof sketch: the two
@@ -89,8 +91,7 @@ conditions have one value ({lit}`Resolved.Expr.eval_dropColumn`). -/
 theorem LiteralData.checkHolds_dropValue (row : Row) (index : Nat) {check : CheckConstraint}
     (free : check.condition.readsColumn index = false) :
     LiteralData.checkHolds (row.dropValue index) (check.dropColumn index) = LiteralData.checkHolds row check := by
-  unfold LiteralData.checkHolds
-  simp only [CheckConstraint.dropColumn, Row.dropValue]
+  simp only [LiteralData.checkHolds_eq, CheckConstraint.condition_dropColumn, Row.dropValue]
   rw [Resolved.Expr.eval_dropColumn _ (Resolved.EvalContext.plain_rowFree 0) index row.values free]
 
 /-- For every table with {name}`Table.ChecksHold` and an index that the table can lose

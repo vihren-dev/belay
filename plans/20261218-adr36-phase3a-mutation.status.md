@@ -115,3 +115,11 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   Checks cover compiler imports, Lake shake, declaration fingerprints,
   downstream references, ownership, finder isolation, examples and
   affected mutation anchors.
+- 2026-12-18. Mutation.Ddl.DropColumnFactLaws proves that stored
+  cells, rowid aliases, NOT NULL, STRICT types and CHECK constraints
+  survive a clean drop. Resolution describes the surviving constraints
+  and column fields. Catalog states the corresponding predicates for
+  each cell and Query gives the equation for evaluating a CHECK.
+  Checks cover compiler imports, Lake shake, declaration fingerprints,
+  downstream references, ownership, finder isolation, examples and
+  affected mutation anchors.
