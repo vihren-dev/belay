@@ -22,7 +22,8 @@ sketch: each constructor of the link keeps its own classification when the posit
     (link.mapChildren move).isLocated = link.isLocated := by
   cases link <;> rfl
 
-/-- A located parent cannot be a mismatch for any name. -/
+/-- A located parent cannot be a mismatch for any name.
+Proof sketch: A located parent and a mismatch have different constructors. -/
 theorem ParentLink.ne_mismatch_of_located {parent : ParentLink}
     (located : parent.isLocated = true) (name) : parent ≠ .mismatch name := by
   rintro rfl

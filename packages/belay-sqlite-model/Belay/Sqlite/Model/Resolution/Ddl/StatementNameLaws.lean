@@ -29,7 +29,8 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
-/-- A successful rename keeps the catalog or supplies a supported replacement. -/
+/-- A successful rename keeps the catalog or supplies a supported replacement.
+Proof sketch: Split on the resolution witness. A prepare error leaves the catalog unchanged and a supported edit gives a rewrite. -/
 private theorem RenameResolution.step {context : ResolveContext} {catalog after : Catalog}
     {statement : Resolved.Statement} (result : RenameResolution context catalog after statement) :
     CatalogStep catalog after := by

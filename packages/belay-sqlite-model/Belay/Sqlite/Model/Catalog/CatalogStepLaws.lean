@@ -139,22 +139,26 @@ theorem CatalogStep.namesUnique (step : CatalogStep catalog after) (unique : cat
       split <;> simp
     simpa [Catalog.NamesUnique, names] using unique
 
-/-- A view with a fresh name is a single catalog append. -/
+/-- A view with a fresh name is a single catalog append.
+Proof sketch: Use the append case with the view object and the failed name lookup. -/
 theorem CatalogStep.createView {catalog : Catalog} {name : Identifier} (view : CatalogView)
     (fresh : catalog.find name = none) : CatalogStep catalog (catalog.createView name view) :=
   .append { name, entry := .view view } fresh
 
-/-- Creating a trigger appends one trigger object to the catalog. -/
+/-- Creating a trigger appends one trigger object to the catalog.
+Proof sketch: Use the trigger append case, which needs no fresh table name. -/
 theorem CatalogStep.createTrigger (catalog : Catalog) (name : Identifier) (trigger : CatalogTrigger) :
     CatalogStep catalog (catalog.createTrigger name trigger) :=
   .appendTrigger { name, entry := .trigger trigger } rfl
 
-/-- Creating a table with a fresh name appends one table object. -/
+/-- Creating a table with a fresh name appends one table object.
+Proof sketch: Use the append case with the table object and the failed name lookup. -/
 theorem CatalogStep.createTable {catalog : Catalog} {name : Identifier} (table : CatalogTable)
     (fresh : catalog.find name = none) : CatalogStep catalog (catalog.createTable name table) :=
   .append { name, entry := .table table } fresh
 
-/-- Creating an index with a fresh name appends one index object. -/
+/-- Creating an index with a fresh name appends one index object.
+Proof sketch: Use the append case with the index object and the failed name lookup. -/
 theorem CatalogStep.createIndex {catalog : Catalog} {name : Identifier} (index : CatalogIndex)
     (fresh : catalog.find name = none) : CatalogStep catalog (catalog.createIndex name index) :=
   .append { name, entry := .index index } fresh

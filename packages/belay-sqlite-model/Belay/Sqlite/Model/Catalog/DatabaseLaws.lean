@@ -14,7 +14,8 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
-/-- Filtering changes only the stored rows and retains their relative order. -/
+/-- Filtering changes only the stored rows and retains their relative order.
+Proof sketch: Expand the table update to see that it replaces only the rows. -/
 theorem Table.filterRows_eq (table : Table) (keep : Row → Bool) :
     table.filterRows keep = { table with rows := table.rows.filter keep } := by rfl
 

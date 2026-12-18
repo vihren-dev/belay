@@ -19,7 +19,8 @@ set_option doc.verso true
 namespace Belay.Sqlite.Model
 
 /-- A drop is closed when neither a retained index nor a retained trigger
-points at a removed table. These are the two parts of the definition. -/
+points at a removed table. These are the two parts of the definition.
+Proof sketch: Pair the hypotheses for retained indexes and triggers. -/
 theorem Catalog.DropClosed.of_kept {catalog : Catalog} {positions : List Nat}
     (indexes : ∀ place object index, catalog[place]? = some object → object.entry = .index index →
       place ∉ positions → index.table ∉ positions)
@@ -63,7 +64,8 @@ theorem Catalog.DropClosed.single {limits : Limits} {catalog : Catalog} (valid :
     cases atTarget
     exact notTable _ targetEntry
 
-/-- A successful lookup gives the catalog object at the returned position. -/
+/-- A successful lookup gives the catalog object at the returned position.
+Proof sketch: Take the object lookup from the successful position search. -/
 theorem Catalog.object_of_find {catalog : Catalog} {name : Identifier} {position : Nat} {object : CatalogObject}
     (found : catalog.find name = some (position, object)) : catalog[position]? = some object :=
   ((findPosition_eq_some_iff _ _ _ _).mp found).1

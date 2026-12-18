@@ -14,7 +14,8 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
-/-- A write checks the unique keys of the target position and its table shape. -/
+/-- A write checks the unique keys of the target position and its table shape.
+Proof sketch: Expand the database key lookup to its catalog lookup. -/
 theorem Database.keys_eq (database : Database) (position : Nat) (table : Table) :
     database.keys position table = database.catalog.uniqueKeys position table.shape := by rfl
 

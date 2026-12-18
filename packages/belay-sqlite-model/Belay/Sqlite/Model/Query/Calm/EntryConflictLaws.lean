@@ -111,7 +111,8 @@ theorem Table.entryFollows_total (table : Table) (checked : CheckedIndex) (first
   cases checked.ascendingTies <;> cases table.ascendingKeyOrder first second <;> simp [Ordering.swap]
 
 /-- The order check compares only a WITHOUT ROWID primary key in a full
-check. An empty key or a NULL first term skips the comparison. -/
+check. An empty key or a NULL first term skips the comparison.
+Proof sketch: Expand the ordering test to expose its guard and row comparison. -/
 theorem Table.orderConflict_eq (table : Table) (quick : Bool) (first second : Row) :
     table.orderConflict quick first second =
       let key := UniqueKey.ofColumns table.shape.columns table.shape.primaryKey

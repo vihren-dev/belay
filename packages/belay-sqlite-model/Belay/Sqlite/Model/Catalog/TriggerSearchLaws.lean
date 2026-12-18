@@ -15,7 +15,8 @@ and is not in the namespace of tables, so a search for a table by name finds wha
 
 namespace Belay.Sqlite.Model
 
-/-- Creating a trigger appends one trigger entry at the end of the catalog. -/
+/-- Creating a trigger appends one trigger entry at the end of the catalog.
+Proof sketch: Expand trigger creation into its catalog append. -/
 theorem Catalog.createTrigger_eq (catalog : Catalog) (name : Identifier) (trigger : CatalogTrigger) :
     catalog.createTrigger name trigger = catalog ++ [{ name, entry := .trigger trigger }] := by rfl
 

@@ -49,7 +49,8 @@ establish column presence before projection; row width is separate. -/
 def Covers (table : Table) (names : List Identifier) : Prop :=
   ∀ name ∈ names, ∃ index, columnPosition table.shape.columns name = some index
 
-/-- Each requested name has a position in the covered table. -/
+/-- Each requested name has a position in the covered table.
+Proof sketch: Apply coverage to the requested name and its membership proof. -/
 theorem Covers.locate {table : Table} {names : List Identifier} (covered : Covers table names)
     {name : Identifier} (member : name ∈ names) :
     ∃ index, columnPosition table.shape.columns name = some index :=

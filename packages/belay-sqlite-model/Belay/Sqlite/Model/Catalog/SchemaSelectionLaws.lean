@@ -91,7 +91,8 @@ theorem Database.ParentSchemasCompatible.createKeepsSelection {database : Databa
     holds.selection_append [object] position { shape, rows := database.rows.getD position [] }
       (by simp only [Database.table, found, Option.map_some]) key declared
 
-/-- Old foreign keys keep their parents when the lookup reads only the original columns. -/
+/-- Old foreign keys keep their parents when the lookup reads only the original columns.
+Proof sketch: Apply the parent lookup law for adding a column to each selected key. -/
 theorem Catalog.AddColumnKeepsSelection.of_below {database : Database} {target : Nat}
     (column : CatalogColumn) (below : database.SelectionBelowAt target) :
     database.catalog.AddColumnKeepsSelection target column :=

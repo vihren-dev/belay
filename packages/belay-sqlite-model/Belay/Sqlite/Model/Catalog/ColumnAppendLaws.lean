@@ -36,7 +36,8 @@ theorem columnPosition_append_new {columns : List CatalogColumn} {name : Identif
     simpa only [columnPosition, Option.map_eq_none_iff] using fresh
   simp [columnPosition, findPosition_append_none (item := column) absent named]
 
-/-- If a column name is absent, every existing column fails its name test. -/
+/-- If a column name is absent, every existing column fails its name test.
+Proof sketch: Remove the optional projection and use the failed position search to rule out each match. -/
 theorem columnPosition_absent {columns : List CatalogColumn} {name : Identifier}
     (fresh : (columnPosition columns name).isNone = true) :
     ∀ column ∈ columns, column.name.sameName name = false :=

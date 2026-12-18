@@ -574,3 +574,9 @@ Mutation/ForeignKeys/Phases.lean and Mutation/Triggers/TriggerRun.lean.
   example imports, the concept DAG, edit anchors, mutation edits,
   guard and obligation tests, model fingerprints and just dev-build.
   The Query baseline now follows the connection proof fix in PR #558.
+- Updated the proof and API records and SELECT source map to reference
+  the new declaration owners. Added proof sketches for catalog edits,
+  check results, rename projections and readiness. The public documentation
+  check flagged an ordinary docstring for the foreign key check width,
+  so Forms.PragmaWidthLaws now enables Verso. Checks included the affected
+  Lake targets, tests/docs_test.py, model link targets and just dev-build.
