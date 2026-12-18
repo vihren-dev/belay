@@ -85,7 +85,7 @@ def test_installed_core_and_codec_consumer(runtime_root: Path, tmp_path: Path) -
     """
     source = tmp_path / "Consumer.lean"
     source.write_text('''import Belay.Sqlite.Model
-import Belay.Sqlite.Model.Frontend.Codecs.Resolution
+import Belay.Sqlite.Model.Codec.Resolution
 open Belay.Sqlite.Model
 #check Conforms.setRows
 #check TableExtends.project

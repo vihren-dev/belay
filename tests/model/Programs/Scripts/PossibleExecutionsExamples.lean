@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Execution
+import Belay.Sqlite.Model.Exec
 import Programs.Scripts.CounterReadExamples
 import Schema.Triggers.CounterReadExamples
 import Queries.Preparation.PossibleExecutionsExamples

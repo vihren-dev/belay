@@ -1,5 +1,4 @@
-import Belay.Sqlite.Model.Mutation
-import Belay.Sqlite.Model.Execution
+import Belay.Sqlite.Model.Exec
 import Schema.Rows.ValidityExamples
 
 set_option doc.verso true

@@ -147,7 +147,7 @@ def test_db_bang_errors_are_at_the_statement_or_name(runtime_root: Path, tmp_pat
 
 def test_db_bang_names_the_constraint_of_an_insert(runtime_root: Path, tmp_path: Path) -> None:
     """`db! r"..."` names the constraint that a plain INSERT or CREATE UNIQUE INDEX fails with
-    SQLite 3.51's message (`constraintMessage` of `Model/Schema/Rows/ExecutionMessages.lean`, from
+    SQLite 3.51's message (`constraintMessage` of `Model/Codec/ExecutionMessages.lean`, from
     `failingConstraints` of `Model/Execution/Claims/FailingConstraints.lean`, through
     `Belay/Sqlite/{Frontend/Embedding,Schema/Rows,Programs/Scripts}/DbDiagnostics.lean`): NOT NULL in table order, the order of the unique keys, the
     columns or the index of a key, CHECK labels, STRICT types and NOT NULL before CHECK, and both
@@ -185,7 +185,7 @@ def test_db_bang_names_column_failures_in_sqlite_order(runtime_root: Path, tmp_p
 
 def test_db_bang_messages_and_failing_atoms_are_computed(runtime_root: Path, tmp_path: Path) -> None:
     """The model functions of the errors of `db!`: `ExecutionError.message`
-    (`Model/Schema/Rows/ExecutionMessages.lean`) for each constructor, `LiteralData.tableFailures` and
+    (`Model/Codec/ExecutionMessages.lean`) for each constructor, `LiteralData.tableFailures` and
     `keyCandidates` on hand-built tables and keys, `Resolved.Statement.writeRules` of resolved
     INSERTs with and without a trigger, `Database.failingAtom?`
     (`Model/Mutation/Writes/ValidityFailureLaws.lean`) on plain databases with a NULL in a NOT NULL column, a duplicate

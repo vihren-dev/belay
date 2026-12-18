@@ -1,5 +1,4 @@
-import Belay.Sqlite.Model.Execution
-import Belay.Sqlite.Model.Mutation
+import Belay.Sqlite.Model.Exec
 import Schema.Ddl.AdmittedAtomsSchemaExamples
 import Schema.Rows.AdmittedAtomsCounterExamples
 import Queries.Preparation.AdmittedRunsConditionExamples

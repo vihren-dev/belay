@@ -1,6 +1,4 @@
-import Belay.Sqlite.Model.Expressions.ExprAppendLaws
-import Belay.Sqlite.Model.Expressions.ExprContextLaws
-import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

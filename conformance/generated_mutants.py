@@ -9,7 +9,7 @@ from conformance.resolve_mutants import SQLITE
 
 ROW_UPDATE = SQLITE + "Mutation/Writes/RowUpdate.lean"
 """The new row of an UPDATE."""
-NATIVE = "verifier-conformance/VerifierConformance/Schema/Columns/Native.lean"
+NATIVE = "verifier-conformance/VerifierConformance/ColumnNative.lean"
 """The `hidden` value that the harness compares with `PRAGMA table_xinfo`."""
 WRITES = SQLITE + "Resolution/Write/Writes.lean"
 """The column list of an INSERT."""

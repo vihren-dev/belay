@@ -1,5 +1,5 @@
 import Schema.Rows.ValidityExamples
-import Belay.Sqlite.Model.Execution
+import Belay.Sqlite.Model.Exec
 
 set_option doc.verso true
 

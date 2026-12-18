@@ -4,7 +4,7 @@ defaultTargets = ["Belay.Sqlite.Model", "Belay.Sqlite.Model.Codec"]
 
 [[lean_lib]]
 name = "Belay.Sqlite.Model"
-roots = ["Belay.Sqlite.Model", "Belay.Sqlite.Model.Resolution", "Belay.Sqlite.Model.Resolution.Exec", "Belay.Sqlite.Model.Expressions", "Belay.Sqlite.Model.Expressions.Exec", "Belay.Sqlite.Model.Catalog", "Belay.Sqlite.Model.Catalog.Exec", "Belay.Sqlite.Model.Forms", "Belay.Sqlite.Model.Forms.Exec", "Belay.Sqlite.Model.Finders", "Belay.Sqlite.Model.Values", "Belay.Sqlite.Model.Values.Exec", "Belay.Sqlite.Model.Execution", "Belay.Sqlite.Model.Execution.Exec"]
+roots = ["Belay.Sqlite.Model", "Belay.Sqlite.Model.Exec", "Belay.Sqlite.Model.Finders"]
 # Explicit names keep native link traces independent of filesystem enumeration order.
 globs = [
   "Belay.Sqlite.Model",
@@ -166,6 +166,8 @@ globs = [
   "Belay.Sqlite.Model.Certificates.CertaintyLaws",
   "Belay.Sqlite.Model.Certificates.FinderProposals",
   "Belay.Sqlite.Model.Certificates.Search",
+  "Belay.Sqlite.Model.Certificates.SearchLaws",
+  "Belay.Sqlite.Model.Exec",
   "Belay.Sqlite.Model.Execution",
   "Belay.Sqlite.Model.Execution.Claims.CatalogAgreementLaws",
   "Belay.Sqlite.Model.Execution.Claims.CertifiedQueryOutputsLaws",
@@ -362,6 +364,7 @@ globs = [
   "Belay.Sqlite.Model.Execution.Dispatch.SqlExecution",
   "Belay.Sqlite.Model.Execution.Dispatch.SqlExecutionLaws",
   "Belay.Sqlite.Model.Execution.Dispatch.SqlLaws",
+  "Belay.Sqlite.Model.Execution.Dispatch.SqlRunLaws",
   "Belay.Sqlite.Model.Execution.Dispatch.StatementDropColumnLaws",
   "Belay.Sqlite.Model.Execution.Dispatch.StatementExecution",
   "Belay.Sqlite.Model.Execution.Dispatch.StatementOutput",
@@ -520,7 +523,6 @@ globs = [
   "Belay.Sqlite.Model.Forms.SyntaxSubquery",
   "Belay.Sqlite.Model.Forms.SyntaxTokens",
   "Belay.Sqlite.Model.Forms.TraversalLaws",
-  "Belay.Sqlite.Model.Frontend.Embedding.ExecutionMessages",
   "Belay.Sqlite.Model.Mutation",
   "Belay.Sqlite.Model.Mutation.Ddl.AddColumn",
   "Belay.Sqlite.Model.Mutation.Ddl.AddColumnConditionsLaws",
@@ -1317,7 +1319,6 @@ globs = [
   "Belay.Sqlite.Model.Resolution.Write.WriteStagesLaws",
   "Belay.Sqlite.Model.Resolution.Write.WriteTracedLaws",
   "Belay.Sqlite.Model.Resolution.Write.Writes",
-  "Belay.Sqlite.Model.Schema.Rows.ExecutionMessages",
   "Belay.Sqlite.Model.Values",
   "Belay.Sqlite.Model.Values.Core.Arithmetic",
   "Belay.Sqlite.Model.Values.Core.ByteText",
@@ -1411,4 +1412,4 @@ globs = [
 
 [[lean_lib]]
 name = "Belay.Sqlite.Model.Codec"
-roots = ["Belay.Sqlite.Model.Frontend.Codecs.Codec", "Belay.Sqlite.Model.Frontend.Codecs.Resolution", "Belay.Sqlite.Model.Queries.Preparation.Resolution", "Belay.Sqlite.Model.Values.Json.Resolution", "Belay.Sqlite.Model.Frontend.Codecs.SyntaxJson"]
+roots = ["Belay.Sqlite.Model.Codec"]

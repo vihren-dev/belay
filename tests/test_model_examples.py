@@ -12,21 +12,10 @@ MODEL: str = "Belay.Sqlite.Model."
 CONFORMANCE: str = "VerifierConformance."
 ALLOWED_EXTERNAL_PREFIXES: tuple[str, ...] = ("Init.",)
 """Standard Lean prelude module prefixes that example modules may import directly."""
-ALLOWED_PRODUCTION_PREFIXES: tuple[str, ...] = (MODEL, CONFORMANCE)
-"""First-party production package prefixes allowed for example module imports (ADR 0036 D3.3)."""
-CONCEPT_LEAVES: tuple[str, ...] = tuple(
-    MODEL + name + "." for name in ("Bags", "Certificates", "Forms", "Catalog", "Expressions", "Resolution", "Query",
-                                   "Mutation", "Execution")
-)
-"""Examples use the public model entry point for concepts with separate executable and proof imports."""
-PUBLIC_ROOTS: frozenset[str] = frozenset({"Belay.Sqlite.Model", MODEL + "Finders", MODEL + "Codec", "VerifierConformance"})
+PUBLIC_ROOTS: frozenset[str] = frozenset({
+    "Belay.Sqlite.Model", MODEL + "Exec", MODEL + "Finders", MODEL + "Codec", "VerifierConformance"
+})
 """Production library entry points that examples may import."""
-QUERY_OUTPUTS: set[str] = {
-    CONFORMANCE + name + ".QueryOutputs"
-    for name in ("Queries.Preparation", "Schema.Dispatch", "Tooling.Conformance")
-}
-CODEC_VALUE_MODULE: str = MODEL + "Values.Json.Resolution"
-"""The JSON codec stays in the Values directory until the Codec relocation."""
 pytestmark: list[pytest.MarkDecorator] = [pytest.mark.unit, pytest.mark.timeout(5)]
 
 
@@ -45,9 +34,8 @@ def modules(package: Path) -> dict[str, Path]:
 
 
 def is_production_example(module: str) -> bool:
-    """Identify examples, shared example fixtures and the conformance output checks."""
-    return (module.endswith(("Examples", ".ExampleSupport")) or module in QUERY_OUTPUTS
-            or module.startswith(MODEL + "Queries.Fixtures."))
+    """Identify examples and shared example fixtures that belong in the test package."""
+    return module.endswith(("Examples", ".ExampleSupport")) or module.startswith(MODEL + "Queries.Fixtures.")
 
 
 def check_package(package: Path, production: set[str]) -> None:
@@ -64,10 +52,9 @@ def check_package(package: Path, production: set[str]) -> None:
         for dependency, _ in imports(path.read_text()):
             if dependency in sources or dependency.startswith(ALLOWED_EXTERNAL_PREFIXES):
                 continue
-            assert ((dependency in PUBLIC_ROOTS or dependency.startswith(ALLOWED_PRODUCTION_PREFIXES))
-                    and dependency in production and not dependency.startswith(CONCEPT_LEAVES)
-                    and (not dependency.startswith(MODEL + "Values.") or dependency == CODEC_VALUE_MODULE)
-                    and not is_production_example(dependency)), f"{module}: forbidden import {dependency}"
+            assert dependency in PUBLIC_ROOTS and dependency in production and not is_production_example(dependency), (
+                f"{module}: forbidden import {dependency}"
+            )
 
 
 def test_model_examples() -> None:
@@ -94,7 +81,7 @@ def test_unlisted_example(tmp_path: Path) -> None:
     MODEL + "Mutation.Writes.InsertCells", MODEL + "Execution.Dispatch.StatementStep", MODEL + "Execution.Exec",
     MODEL + "Certificates.Certainty", MODEL + "Values.Core.Identifier",
     MODEL + "OldExamples", MODEL + "Values.Json.ExampleSupport", MODEL + "Queries.Fixtures.Helper",
-    CONFORMANCE + "Schema.Dispatch.QueryOutputs",
+    CONFORMANCE + "Schema.Dispatch.QueryOutputs", MODEL + "Values.Json.Resolution",
 ])
 def test_forbidden_import(tmp_path: Path, dependency: str) -> None:
     """`check_package` names the example and its forbidden import, including a concept leaf."""
@@ -105,9 +92,9 @@ def test_forbidden_import(tmp_path: Path, dependency: str) -> None:
     assert f"Example: forbidden import {dependency}" in str(error.value)
 
 
-@pytest.mark.parametrize("dependency", sorted(PUBLIC_ROOTS | {CODEC_VALUE_MODULE}))
+@pytest.mark.parametrize("dependency", sorted(PUBLIC_ROOTS))
 def test_public_root_import(tmp_path: Path, dependency: str) -> None:
-    """The example package accepts production roots and the JSON codec module."""
+    """The example package accepts the four model roots and conformance root."""
     (tmp_path / "lakefile.toml").write_text('[[lean_lib]]\nname = "ModelExamples"\nglobs = ["Example"]\n')
     (tmp_path / "Example.lean").write_text(f"import {dependency}\n")
     check_package(tmp_path, {dependency})

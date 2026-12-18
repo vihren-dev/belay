@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Execution
+import Belay.Sqlite.Model.Exec
 import Queries.Fixtures.Examples
 import Belay.Sqlite.Model
 

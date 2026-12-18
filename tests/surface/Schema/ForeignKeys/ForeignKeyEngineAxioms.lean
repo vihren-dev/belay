@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Execution
+import Belay.Sqlite.Model
 
 /-! Every new row-engine preservation theorem uses only the standard logical axioms. -/
 

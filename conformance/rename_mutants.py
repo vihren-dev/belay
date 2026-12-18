@@ -16,7 +16,7 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
     "duplicate_column_unchecked": (SQLITE + "Resolution/Ddl/RenameCatalog.lean",
         "    | some column => throw (.prepare (.dependentObject .table object.name .afterRename (.expression (.duplicateColumn column))))",
         "    | some _ => pure ()"),
-    "dependent_error_in_prepare_phase": (CONFORMANCE + "Tooling/Conformance/Case.lean",
+    "dependent_error_in_prepare_phase": (CONFORMANCE + "Case.lean",
         "some (if error.reportedWhileRunning then .step else .prepare)",
         "some .prepare"),
     "taken_name_ignored": (SQLITE + "Resolution/Ddl/Renames.lean",

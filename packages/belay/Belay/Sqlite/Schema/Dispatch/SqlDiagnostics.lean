@@ -1,6 +1,6 @@
 import Belay.Sqlite.Schema.Dispatch.Run
-import Belay.Sqlite.Model.Queries.Preparation.Resolution
-import Belay.Sqlite.Model.Resolution
+import Belay.Sqlite.Model.Codec
+import Belay.Sqlite.Model
 import Belay.Sqlite.Queries.Preparation.SqlDiagnostics
 
 set_option doc.verso true

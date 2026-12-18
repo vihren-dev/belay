@@ -16,11 +16,15 @@ PACKAGE: Path = ROOT / "packages/belay-sqlite-model"
 """The Lean model package directory."""
 ROOT_MODULE: str = "Belay.Sqlite.Model"
 """The public module that imports the core."""
+EXEC_ROOT: str = "Belay.Sqlite.Model.Exec"
+"""The public module for executable model operations."""
+MODEL_ROOTS: set[str] = {ROOT_MODULE, EXEC_ROOT, "Belay.Sqlite.Model.Finders"}
+"""The three public roots of the model library (the codec has its own library)."""
 CORE_LIBRARY: str = "Belay.Sqlite.Model"
 """The Lake library of `lakefile.toml` whose modules, except the examples and the finders, form the
 core."""
 CODEC_LIBRARY: str = "Belay.Sqlite.Model.Codec"
-"""The Lake library of `lakefile.toml` whose roots are the codec modules, in the directories of their divisions."""
+"""The Lake library of `lakefile.toml` that contains the transport codecs and error messages."""
 ALLOWED_EXTERNAL_IMPORT_ROOTS: set[str] = {"Init"}
 """The core uses only Lean's prelude; `Std` and the Lean compiler API add import cost it does not need."""
 ALLOWED_EXTERNAL_IMPORT_MODULES: set[str] = {"Lean.Meta.Tactic.Simp.RegisterCommand"}
@@ -122,6 +126,17 @@ def test_model_globs_match_sorted_sources() -> None:
 
 
 @pytest.mark.unit
+def test_model_libraries_have_exact_public_roots() -> None:
+    """The model exposes three roots and the separate codec library exposes the fourth."""
+    configuration = tomllib.loads((PACKAGE / "lakefile.toml").read_text())
+    model = next(entry for entry in configuration["lean_lib"] if entry["name"] == CORE_LIBRARY)
+    codec = next(entry for entry in configuration["lean_lib"] if entry["name"] == CODEC_LIBRARY)
+    assert set(model["roots"]) == MODEL_ROOTS
+    assert len(model["roots"]) == len(MODEL_ROOTS)
+    assert codec["roots"] == [CODEC_LIBRARY]
+
+
+@pytest.mark.unit
 def test_root_imports_the_core_and_only_the_prelude() -> None:
     """The model's boundary (ADR 0006): `import Belay.Sqlite.Model` gives every core module, and only them.
 
@@ -138,7 +153,7 @@ def test_root_imports_the_core_and_only_the_prelude() -> None:
     assert not outside_prelude, f"core modules import more than Lean's prelude: {outside_prelude}"
     examples = sorted(module for module in reached if is_example_module(module))
     assert not examples, f"the root imports compiled examples: {examples}"
-    codec = sorted(reached & codec_root_modules())
+    codec = sorted(name for name in reached if name == CODEC_LIBRARY or name.startswith(CODEC_LIBRARY + "."))
     assert not codec, f"the root imports the codec: {codec}"
     core = {module for module in library_modules() if not is_finder_module(module)}
     assert not reached - core, f"the root imports modules outside the core library: {sorted(reached - core)}"
