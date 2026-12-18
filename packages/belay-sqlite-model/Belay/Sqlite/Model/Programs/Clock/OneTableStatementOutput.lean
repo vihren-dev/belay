@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
 import Belay.Sqlite.Model.Query.Eval.FirstTableSourceLaws
 import Belay.Sqlite.Model.Query.Steps.PermittedOutputLaws
 import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
@@ -6,7 +7,7 @@ import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
 import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Schema.Dispatch.InSubqueryEqualityLink
+import Belay.Sqlite.Model.Query.Eval.JoinedRowLookupLaws
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectOneSubqueryContext
 import Belay.Sqlite.Model.Query.Calm.OneTableStatementOutputLaws
 

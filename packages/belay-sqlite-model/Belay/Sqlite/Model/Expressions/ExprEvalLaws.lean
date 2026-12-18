@@ -158,4 +158,14 @@ computes. -/
 theorem Expr.fault_not (context : EvalContext) (row : List Value) (operand : Expr) :
     ((Expr.not operand).evaluate context row).2 = (operand.evaluate context row).2 := by rfl
 
+/-- The first component of evaluation is the SQL value. Proof sketch: unfold
+the projection used by {name}`Expr.eval`. -/
+theorem Expr.evaluate_fst (context : EvalContext) (row : List Value) (expression : Expr) :
+    (expression.evaluate context row).1 = expression.eval context row := by rfl
+
+/-- Negating a two-valued SQL test flips its Boolean result. Proof sketch:
+check the integer values of the two cases. -/
+theorem not_truth (test : Bool) : (truth test).not = truth (!test) := by
+  cases test <;> rfl
+
 end Belay.Sqlite.Model.Resolved

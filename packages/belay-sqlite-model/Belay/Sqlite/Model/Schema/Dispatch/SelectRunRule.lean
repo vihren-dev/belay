@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
 import Belay.Sqlite.Model.Query.Eval.SourceFaultLaws
 import Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
@@ -15,16 +16,6 @@ that the meaning does not cover also needs {lit}`SELECT DISTINCT` to keep the sa
 order ({lit}`Query.distinctRecordsCertain`). -/
 
 namespace Belay.Sqlite.Model
-
-/-- For every clock value, counters, values, database, subqueries and optional initial database,
-the values of the parameters of the statement's context ({name}`Resolved.statementContext`) are
-the given values. Proof sketch: every depth of {name}`Resolved.subqueryContext` keeps them. -/
-@[simp] theorem Resolved.statementContext_parameters (clock : Int) (counters : Counters) (parameters : List Value)
-    (database : Database) (subqueries : List Resolved.Query) (initial : Option Database) :
-    (Resolved.statementContext clock counters parameters database subqueries initial).parameters = parameters := by
-  unfold Resolved.statementContext
-  generalize subqueries.length = depth
-  cases depth <;> rfl
 
 /-- For every connection, clock value, values, query that is no compound, subqueries, source
 rows and query {lit}`bound` that the window binds to with the values: the query is ready

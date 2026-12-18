@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 import Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
 import Belay.Sqlite.Model.Schema.Dispatch.FromSubqueryStatementResolution
-import Belay.Sqlite.Model.Schema.Dispatch.CorrelatedSubqueryRun
+import Belay.Sqlite.Model.Query.Eval.JoinedRowsLaws
 
 set_option doc.verso true
 

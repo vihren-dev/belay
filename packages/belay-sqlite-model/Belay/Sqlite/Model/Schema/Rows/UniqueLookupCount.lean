@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
 import Belay.Sqlite.Model.Schema.Rows.UniqueLookupCompare
 import Belay.Sqlite.Model.Schema.Rows.KeysUniqueLookup
 import Belay.Sqlite.Model.Query.Eval.CountMatchingLaws
-import Belay.Sqlite.Model.Schema.Dispatch.SelectCalmRule
+import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
 import Belay.Sqlite.Model.Expressions.ExprEvalLaws
 import Belay.Sqlite.Model.Expressions.EvalContextLaws
 

@@ -1,7 +1,24 @@
-import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
-import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
-import Belay.Sqlite.Model.Query.Eval.InSubqueryEqualityLinkLaws
-import Belay.Sqlite.Model.Schema.Dispatch.InSubqueryEqualityLink
+module
+
+import Belay.Sqlite.Model.Expressions.ExprEvalLaws
+import Belay.Sqlite.Model.Expressions.ExprFaultLaws
+import Belay.Sqlite.Model.Expressions.ExprFaultRulesLaws
+import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
+import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+import all Belay.Sqlite.Model.Query.Eval.InEvaluationLaws
+import all Belay.Sqlite.Model.Query.Eval.InFilterLaws
+import all Belay.Sqlite.Model.Query.Eval.InSubqueryEqualityLinkLaws
+import all Belay.Sqlite.Model.Query.Eval.JoinedRowLookupLaws
+import all Belay.Sqlite.Model.Query.Eval.JoinedRowsLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+public import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
+public import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+
+public section
 
 set_option doc.verso true
 
@@ -12,6 +29,18 @@ set_option doc.verso true
 facts about the cells of the outer row and of the table. -/
 
 namespace Belay.Sqlite.Model.Resolved
+
+/-- The comparison of two columns cannot call a fallible function.
+Proof sketch: both leaves are calm, so the comparison is calm. -/
+private theorem comparison_plain (affinity : Option Affinity) (left right : Nat) (collation : Collation) :
+    (Expr.compare .eq affinity (.column left) (.column right) collation).any Expr.isFallibleCall = false :=
+  ((Expr.calm_compare _ _ _ _ _).mpr ⟨Expr.calm_column _, Expr.calm_column _⟩).1
+
+/-- A column probe returns the indexed value or NULL, without a fault.
+Proof sketch: apply the column rules for the two projections. -/
+private theorem column_probe (context : EvalContext) (row : List Value) (key : Nat) :
+    (Expr.column key).evaluate context row = (row.getD key .null, .none) := by
+  exact Prod.ext ((Expr.evaluate_fst _ _ _).trans (Expr.eval_column _ _ _)) (Expr.fault_column _ _ _)
 
 /-- For one outer row, with the key cell at position {lit}`key` inside the width {lit}`outer`, a context that serves
 subquery 0 with {lit}`SELECT c FROM u` and a context that serves subquery 0 with
@@ -49,9 +78,10 @@ theorem Expr.evaluate_notIn_eq_notExists_of_columns (inContext existsContext inn
       ((Expr.inQuery (.column key) 0 inAffinity inCollation true).evaluate inContext outerRow).2 = .none := by
   refine Expr.evaluate_notIn_eq_notExists inContext existsContext inner database initial position outer none _
     (.column (outer + column)) (.column key) _ namesIn namesExists table outerRow inAffinity equalsAffinity inCollation
-    equalsCollation (outerRow.getD key .null) present (by simp [Expr.any, Expr.isFallibleCall])
-    (by simp [Expr.evaluate]) (by simp [Expr.any, Expr.isFallibleCall])
-    (by simp [Expr.evaluate, Fault.join]) servedIn servedExists rfl probe ?_ ?_
+    equalsCollation (outerRow.getD key .null) present (by simp [(Expr.calm_column (outer + column)).1])
+    (by simp [Expr.fault_column]) (by simp [comparison_plain, (Expr.calm_literal (.integer 1)).1])
+    (by simp [Expr.fault_compare, Expr.fault_column, Expr.fault_literal, Fault.none_join])
+    servedIn servedExists (column_probe _ _ _) probe ?_ ?_
     (correlatedEquality_of_compare inner equalsAffinity equalsCollation _ _ _ _ fun row member => by
       rw [Expr.eval_column, joinedRows_getD_outer member keyInside])
   · intro row member _
@@ -90,9 +120,10 @@ theorem Expr.evaluate_in_truthy_eq_exists_of_columns (inContext existsContext in
       ((Expr.exists 0).evaluate existsContext outerRow).2 = .none := by
   refine Expr.evaluate_in_truthy_eq_exists inContext existsContext inner database initial position outer none _
     (.column (outer + column)) (.column key) _ namesIn namesExists table outerRow inAffinity equalsAffinity inCollation
-    equalsCollation (outerRow.getD key .null) present (by simp [Expr.any, Expr.isFallibleCall])
-    (by simp [Expr.evaluate]) (by simp [Expr.any, Expr.isFallibleCall])
-    (by simp [Expr.evaluate, Fault.join]) servedIn servedExists rfl ?_
+    equalsCollation (outerRow.getD key .null) present (by simp [(Expr.calm_column (outer + column)).1])
+    (by simp [Expr.fault_column]) (by simp [comparison_plain, (Expr.calm_literal (.integer 1)).1])
+    (by simp [Expr.fault_compare, Expr.fault_column, Expr.fault_literal, Fault.none_join])
+    servedIn servedExists (column_probe _ _ _) ?_
     (correlatedEquality_of_compare inner equalsAffinity equalsCollation _ _ _ _ fun row member => by
       rw [Expr.eval_column, joinedRows_getD_outer member keyInside])
   intro probe row member _
@@ -115,7 +146,7 @@ theorem Expr.fault_inQuery_of_columns (inContext inner : EvalContext) (database 
     ((Expr.inQuery (.column key) 0 affinity collation negated).evaluate inContext outerRow).2 = .none := by
   rw [Expr.evaluate_inQuery_oneTable inContext inner database initial position outer none (.column (outer + column))
     (.column key) names table outerRow affinity collation negated (outerRow.getD key .null) present
-    (by simp [Expr.any, Expr.isFallibleCall]) (by simp [Expr.evaluate]) served rfl]
+    (by simp [(Expr.calm_column (outer + column)).1]) (by simp [Expr.fault_column]) served (column_probe _ _ _)]
 
 /-- For every outer row of any length, every context that serves subquery 0 with
 {lit}`SELECT 1 FROM u WHERE u.c = x` ({name}`Query.oneTable`), the fault of {lit}`EXISTS` of it is none, and so is the
@@ -132,8 +163,10 @@ theorem Expr.fault_exists_of_columns (existsContext inner : EvalContext) (databa
       ((Expr.not (.exists 0)).evaluate existsContext outerRow).2 = .none := by
   constructor
   · rw [Expr.evaluate_exists_oneTable existsContext inner database initial position outer _ _ names table outerRow
-      present (by simp [Expr.any, Expr.isFallibleCall]) (by simp [Expr.evaluate, Fault.join]) served]
+      present (by simp [comparison_plain, (Expr.calm_literal (.integer 1)).1])
+      (by simp [Expr.fault_compare, Expr.fault_column, Expr.fault_literal, Fault.none_join]) served]
   · rw [Expr.evaluate_notExists_oneTable existsContext inner database initial position outer _ _ names table outerRow
-      present (by simp [Expr.any, Expr.isFallibleCall]) (by simp [Expr.evaluate, Fault.join]) served]
+      present (by simp [comparison_plain, (Expr.calm_literal (.integer 1)).1])
+      (by simp [Expr.fault_compare, Expr.fault_column, Expr.fault_literal, Fault.none_join]) served]
 
 end Belay.Sqlite.Model.Resolved

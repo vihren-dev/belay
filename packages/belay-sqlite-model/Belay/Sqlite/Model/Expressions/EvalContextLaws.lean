@@ -57,4 +57,10 @@ computes. -/
 computes. -/
 @[simp] theorem SubqueryRun.certainFirst_firstCertain (run : SubqueryRun) : run.certainFirst.firstCertain = true := by rfl
 
+/-- The context of fixed runs replaces only the subquery callback. Proof sketch:
+expand the record update in {name}`EvalContext.withRuns`. -/
+theorem EvalContext.withRuns_eq (context : EvalContext) (runs : List SubqueryRun) :
+    context.withRuns runs =
+      { context with subqueries := fun index _ => (runs[index]?).getD { rows := [], fault := .none } } := by rfl
+
 end Belay.Sqlite.Model.Resolved

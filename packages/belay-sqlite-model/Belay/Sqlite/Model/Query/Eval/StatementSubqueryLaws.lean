@@ -1,11 +1,33 @@
-import Belay.Sqlite.Model.Expressions.BoundContextLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionTotalReadsLaws
-import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
-import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Query.Eval.SettledRunLaws
-import Belay.Sqlite.Model.Schema.Dispatch.SelectCalmRule
-import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
+module
+
 import Belay.Sqlite.Model.Expressions.ExprContextLaws
+import Belay.Sqlite.Model.Expressions.ExprFaultLaws
+import all Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.SettledRun
+import all Belay.Sqlite.Model.Query.Eval.SettledRunLaws
+import all Belay.Sqlite.Model.Query.Eval.StatementContextLaws
+import all Belay.Sqlite.Model.Query.Eval.Subqueries
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTotalReadsLaws
+public import Belay.Sqlite.Model.Expressions.BoundContextLaws
+public import Belay.Sqlite.Model.Expressions.EvalContextLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
+public import Belay.Sqlite.Model.Query.Eval.Subqueries
+public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+
+public section
 
 set_option doc.verso true
 
@@ -41,7 +63,8 @@ depth one, and depth 0 is the context of the values. -/
 theorem EvalContext.statement_one (parameters : List Value) (database : Database) (inner : Query)
     (outer : List Value) :
     (EvalContext.statement parameters database [inner]).subqueries 0 outer =
-      inner.subqueryRun (EvalContext.bound parameters) database outer := rfl
+      inner.subqueryRun (EvalContext.bound parameters) database outer := by
+  simp [EvalContext.statement, statementContext, subqueryContext, EvalContext.bound_eq, EvalContext.plain_eq]
 
 /-- One-subquery context rule: for every values, database, subquery {lit}`inner` and expression, the
 expression has the same value and fault over the row with no cells in the statement context of the
@@ -54,12 +77,14 @@ theorem Expr.evaluate_statement_one (parameters : List Value) (database : Databa
     expression.evaluate (EvalContext.statement parameters database [inner]) [] =
       expression.evaluate ((EvalContext.bound parameters).withRuns
         [inner.subqueryRun (EvalContext.bound parameters) database []]) [] := by
+  rw [EvalContext.withRuns_eq]
   refine ((Expr.evaluate_withSubqueries (EvalContext.statement parameters database [inner]) []
     (fun index _ => ([inner.subqueryRun (EvalContext.bound parameters) database []][index]?).getD
-      { rows := [], fault := .none }) (fun index => ?_) expression).1).symm
-  cases index with
-  | zero => rfl
-  | succ later => simp [statementContext, subqueryContext]
+      { rows := [], fault := .none }) (fun index => ?_) expression).1).symm.trans ?_
+  · cases index with
+    | zero => exact EvalContext.statement_one parameters database inner []
+    | succ later => simp [EvalContext.statement, statementContext, subqueryContext]
+  · simp [EvalContext.statement, statementContext, subqueryContext, EvalContext.bound_eq, EvalContext.plain_eq]
 
 /-- For each noncompound query, context, database, outer row and optional initial database,
 suppose {name}`Query.sourceAfter` finds faultless source rows and the window binds to
@@ -102,7 +127,7 @@ theorem Query.subqueryRun_clean (context : EvalContext) (database : Database)
   simp only [window, Query.settledRun_single context bound source.rows (single := boundSingle)
       (window := boundWindow) (readsOrder := false), noOverflow, noMustFail,
     noMayFail, distinct, clean]
-  simp [Fault.join, Fault.soften]
+  simp [Fault.none_join, Fault.soften_none]
 
 /-- Apply {name}`Query.subqueryRun_clean` to a noncompound query without a window
 parameter and without a fallible call, whose expressions have no fault over the empty row and

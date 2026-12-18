@@ -1,10 +1,20 @@
-import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+module
+
 import Belay.Sqlite.Model.Expressions.InIntegerProbeLaws
 import Belay.Sqlite.Model.Expressions.InValueEqualsAnyLaws
-import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
 import Belay.Sqlite.Model.Expressions.TruthLaws
-import Belay.Sqlite.Model.Schema.Dispatch.InSubqueryEvaluate
-import Belay.Sqlite.Model.Query.Eval.InSubqueryFilterLaws
+import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+import all Belay.Sqlite.Model.Query.Eval.InEvaluationLaws
+import all Belay.Sqlite.Model.Query.Eval.InSubqueryFilterLaws
+import all Belay.Sqlite.Model.Query.Eval.JoinedRowsLaws
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+public import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
+public import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+public import Belay.Sqlite.Model.Query.Eval.InSubqueryFilterLaws
+public import Belay.Sqlite.Model.Query.Eval.JoinedRowsLaws
+public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+
+public section
 
 set_option doc.verso true
 

@@ -1,6 +1,15 @@
-import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
-import Belay.Sqlite.Model.Schema.Dispatch.CorrelatedSubqueryRun
-import Belay.Sqlite.Model.Bags.FilterMapLaws
+module
+
+import Belay.Sqlite.Model.Expressions.ExprEvalLaws
+import Belay.Sqlite.Model.Expressions.ExprFaultLaws
+import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+import all Belay.Sqlite.Model.Query.Eval.JoinedRowsLaws
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+public import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+public import Belay.Sqlite.Model.Query.Eval.JoinedRowsLaws
+public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+
+public section
 
 set_option doc.verso true
 
@@ -35,8 +44,11 @@ theorem Expr.evaluate_inQuery_oneTable (context inner : EvalContext) (database :
           (fun row => projection.eval inner row)), .none) := by
   obtain ⟨rows, fault, certain⟩ := Query.oneTable_subqueryRun inner database initial position outer condition
     [projection] names table outerRow present plain faultless
-  simp only [Expr.evaluate, probeValue, served, rows, fault, certain, Fault.join, ite_true, List.filterMap_map]
-  simp [Function.comp_def]
+  have probeResult := congrArg Prod.fst probeValue
+  rw [Expr.evaluate_fst] at probeResult
+  apply Prod.ext
+  · simp [Expr.evaluate_fst, Expr.eval_inQuery, probeResult, served, rows, List.filterMap_map, Function.comp_def]
+  · simp [Expr.fault_inQuery, probeValue, served, fault, certain, Fault.none_join]
 
 /-- For every context that serves subquery 0 with the run of {name}`Query.oneTable` for the outer row, with any result
 expressions, when no expression of the subquery has a fallible call ({lit}`plain`) or a fault over the empty row or a
@@ -55,7 +67,9 @@ theorem Expr.evaluate_exists_oneTable (context inner : EvalContext) (database : 
       (truth ((joinedRows outer outerRow table).any (conditionKeeps condition inner)), .none) := by
   obtain ⟨rows, fault, _⟩ := Query.oneTable_subqueryRun inner database initial position outer condition projections
     names table outerRow present plain faultless
-  simp only [Expr.evaluate, served, rows, fault, isEmpty_filter_map, Bool.not_not]
+  apply Prod.ext
+  · simp only [Expr.evaluate_fst, Expr.eval_exists, served, rows, isEmpty_filter_map, Bool.not_not]
+  · simp [Expr.fault_exists, served, fault]
 
 /-- The same for {lit}`NOT EXISTS (SELECT … FROM u WHERE w)`, under the same premises {lit}`plain` and
 {lit}`faultless`: the value is 1 when no joined row is kept, else 0; the fault is none. Proof sketch: as for {name}`Expr.evaluate_exists_oneTable`, and NOT of a two-valued test is the other two-valued test. -/
@@ -69,9 +83,12 @@ theorem Expr.evaluate_notExists_oneTable (context inner : EvalContext) (database
       (Query.oneTable position outer condition projections names).subqueryRun inner database outerRow initial) :
     (Expr.not (.exists 0)).evaluate context outerRow =
       (truth (!(joinedRows outer outerRow table).any (conditionKeeps condition inner)), .none) := by
-  obtain ⟨rows, fault, _⟩ := Query.oneTable_subqueryRun inner database initial position outer condition projections
-    names table outerRow present plain faultless
-  simp only [Expr.evaluate, served, rows, fault, isEmpty_filter_map, Bool.not_not]
-  cases (joinedRows outer outerRow table).any (conditionKeeps condition inner) <;> rfl
+  have found := Expr.evaluate_exists_oneTable context inner database initial position outer condition
+    projections names table outerRow present plain faultless served
+  have value := congrArg Prod.fst found
+  rw [Expr.evaluate_fst] at value
+  apply Prod.ext
+  · simp [Expr.evaluate_fst, Expr.eval_not, value, not_truth]
+  · rw [Expr.fault_not, found]
 
 end Belay.Sqlite.Model.Resolved

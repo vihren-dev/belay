@@ -41,4 +41,13 @@ theorem Fault.join_may_ne_must {fault : Fault} (clean : fault ≠ .must) :
     fault.join .may ≠ .must := by
   cases fault <;> simp_all [Fault.join]
 
+/-- A plain context starts with the supplied clock and empty subquery results.
+Proof sketch: expand the plain context and its default fields. -/
+theorem EvalContext.plain_eq (clock : Int) :
+    EvalContext.plain clock = { clock, subqueries := fun _ _ => { rows := [], fault := .none } } := by rfl
+
+/-- Softening a faultless result leaves it faultless. Proof sketch: use the
+faultless case of {name}`Fault.soften`. -/
+theorem Fault.soften_none : Fault.none.soften = .none := by rfl
+
 end Belay.Sqlite.Model.Resolved

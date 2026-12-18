@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.SelectSubqueryRules
+import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
 import Belay.Sqlite.Model.Query.Eval.CorrelatedSubquerySourceLaws
 import Belay.Sqlite.Model.Programs.Scripts.PlainDeleteRule
 
