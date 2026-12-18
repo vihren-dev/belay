@@ -64,7 +64,7 @@ def module_setup(runtime_root: Path, directory: Path,
     modules.update(extra_modules or {})
     libraries = runtime_root / "packages/belay/.lake/build/lib"
     dynlibs = [libraries / f"libbelaySqliteModel_Belay_Sqlite_Model{SUFFIX}",
-               libraries / f"libbelaySqliteModel_Belay_Sqlite_Model_Codec{SUFFIX}", libraries / f"libbelayParserLibrary{SUFFIX}",
+               libraries / f"libbelaySqliteModel_Codec{SUFFIX}", libraries / f"libbelayParserLibrary{SUFFIX}",
                libraries / f"libbelaySqliteText_BelaySqliteText{SUFFIX}",
                libraries / f"libplausible_Plausible{SUFFIX}", libraries / f"libbelaySurface_Belay{SUFFIX}"]
     path = directory / "setup.json"

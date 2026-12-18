@@ -1413,3 +1413,6 @@ globs = [
 [[lean_lib]]
 name = "Belay.Sqlite.Model.Codec"
 roots = ["Belay.Sqlite.Model.Codec"]
+# A single root with its default library name becomes a Lean plugin.
+# Load Codec as a shared library before the precompiled surface uses ToExpr.
+libName = "belaySqliteModel_Codec"
