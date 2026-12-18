@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 import Belay.Sqlite.Model.Certificates.CertaintyLaws
-import Belay.Sqlite.Model.Queries.Steps.NestedLeaf
+import Belay.Sqlite.Model.Query.Steps.NestedLeafLaws
 import Belay.Sqlite.Model.Query.Steps.BlockListingLaws
 import Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
 import Belay.Sqlite.Model.Queries.Steps.MeaningAggregateRules

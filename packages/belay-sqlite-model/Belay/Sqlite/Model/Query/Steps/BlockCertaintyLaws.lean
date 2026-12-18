@@ -1,6 +1,22 @@
-import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
-import Belay.Sqlite.Model.Certificates.CertaintyLaws
-import Belay.Sqlite.Model.Query.Steps.BlockListingLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Steps.BlockCertainty
+import all Belay.Sqlite.Model.Query.Steps.BlockListable
+import all Belay.Sqlite.Model.Query.Steps.BlockListingLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+import all Belay.Sqlite.Model.Query.Steps.GroupCertain
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Steps.BlockCertainty
+public import Belay.Sqlite.Model.Query.Steps.BlockListable
+public import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+public import Belay.Sqlite.Model.Query.Steps.GroupCertain
+
+public section
 
 set_option doc.verso true
 
@@ -9,13 +25,6 @@ set_option doc.verso true
 namespace Belay.Sqlite.Model.Resolved
 
 open Belay.Sqlite.Model.Bags
-
-/-- Whether the records and DISTINCT representatives are certain and the window cuts only
-groups of equal records. For example, a window that keeps all rows preserves a full tie. -/
-def Query.blockCertain (context : EvalContext) (query : Query) (rows : GroupRows) : Bool :=
-  query.headCertain context rows && (query.distinctRecordsCertain context rows &&
-    Certificates.windowCertain query.offset query.limit (Ranked.rankLists query.recordOrder
-      (query.defaultBlockRecords context rows)))
 
 /-- A block that passes its certainty check is listable over the same source rows.
 Proof sketch: the first two checks are the record and DISTINCT checks for listing. -/

@@ -1,9 +1,27 @@
-import Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
-import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
-import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Query.Steps.MeaningOrderLaws
-import Belay.Sqlite.Model.Queries.Evaluation.SelectWindowOrderRules
+module
+
+import Belay.Sqlite.Model.Bags.SliceLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectWindowOrderRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.MeaningOrderLaws
+import all Belay.Sqlite.Model.Query.Steps.RankedRun
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.RankedRun
+
+public section
 
 set_option doc.verso true
 
@@ -46,7 +64,7 @@ theorem Query.exists_sorted_perm_of_meaningOn {context : EvalContext} {query bou
         L = ordered.map Prod.fst := by
   obtain ⟨certificate, valid, sorted, perm, pairwise, rfl⟩ :=
     Query.exists_sorted_of_meaningOn simple found permitted arranged
-  exact ⟨certificate, valid, sorted, perm, pairwise, by simp [offset, limit, Bags.slice]⟩
+  exact ⟨certificate, valid, sorted, perm, pairwise, by simp [offset, limit, Bags.slice_none]⟩
 
 /-- Window rule over the meaning: for each context, query that is not compound, query
 {lit}`bound` that {name}`Query.bindWindow` gives for it, source rows, result that the meaning
@@ -58,7 +76,7 @@ with that certificate ({name}`Query.uniqueRecords`):
 - with {lit}`LIMIT` {lit}`limit`, the smaller of {lit}`limit` and that number.
 
 Proof sketch: {lit}`L` is the window over a permutation of the records
-({name}`Query.exists_sorted_of_meaningOn`), whose length {name}`Bags.length_slice` gives. -/
+({name}`Query.exists_sorted_of_meaningOn`), so count the rows after dropping the offset and taking the limit. -/
 theorem Query.length_of_meaningOn {context : EvalContext} {query bound : Query}
     {rows : List (List Value)} {result : Ranked (List Value)} {L : List (List Value)}
     (simple : query.compound = none) (found : query.bindWindow context.parameters = some bound)
@@ -71,10 +89,10 @@ theorem Query.length_of_meaningOn {context : EvalContext} {query bound : Query}
   obtain ⟨certificate, valid, sorted, perm, -, rfl⟩ :=
     Query.exists_sorted_of_meaningOn simple found permitted arranged
   refine ⟨certificate, valid, ?_⟩
-  rw [List.length_map, Bags.length_slice, perm.length_eq]
+  rw [List.length_map]
   refine ⟨fun none => ?_, fun limit some => ?_⟩
-  · simp [none, Bags.sliceCount]
-  · simp [some, Bags.sliceCount]
+  · simp [none, Bags.slice_none, perm.length_eq]
+  · simp [some, Bags.slice_some, perm.length_eq]
 
 /-- Result rule over the meaning, without a window: for each context, query that is not
 compound, query {lit}`bound` that {name}`Query.bindWindow` gives for it with {lit}`OFFSET` 0 and
@@ -93,7 +111,7 @@ theorem Query.perm_of_meaningOn {context : EvalContext} {query bound : Query}
       L.Perm ((query.uniqueRecords context rows certificate).map Prod.fst) := by
   obtain ⟨certificate, valid, sorted, perm, -, rfl⟩ :=
     Query.exists_sorted_of_meaningOn simple found permitted arranged
-  exact ⟨certificate, valid, by simpa [offset, limit, Bags.slice] using perm.map Prod.fst⟩
+  exact ⟨certificate, valid, by simpa [offset, limit, Bags.slice_none] using perm.map Prod.fst⟩
 
 /-- Window order rule over the meaning: for each context, query that is not compound, query
 {lit}`bound` that {name}`Query.bindWindow` gives for it with an {lit}`OFFSET` other than 0 or a

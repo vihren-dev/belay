@@ -165,3 +165,9 @@ Created 2026-12-17. IN PROGRESS.
   indexed reads' bounds proofs inline with scoped backward.proofsInPublic.
   Otherwise Lean extracts those proofs and changes the theorem types.
   Checks include comparing the declaration fingerprints.
+- 2026-12-18. Query.Steps owns the default records for a block and
+  the certainty check over its groups, DISTINCT choices and window.
+  Query.Eval and Query.Steps use the Bags slice laws to count rows
+  after applying the offset and limit. Checks cover compiler imports,
+  Lake shake, ownership, finder isolation, examples, declaration
+  fingerprints and mutant anchors.

@@ -1,5 +1,18 @@
-import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
-import Belay.Sqlite.Model.Queries.Evaluation.SelectOrderRules
+module
+
+import Belay.Sqlite.Model.Bags.SliceLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.SelectOrderRulesLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+
+public section
 
 set_option doc.verso true
 
@@ -26,7 +39,7 @@ theorem Query.exists_sorted_perm_of_mem_possibleResults {context : EvalContext} 
         (compareSort (query.orderBy.map fun term => (term.descending, term.collation)) a.2 b.2).isLE) ∧
       L = ordered.map Prod.fst := by
   obtain ⟨sorted, perm, pairwise, rfl⟩ := Query.exists_sorted_of_arrange member arranged
-  exact ⟨sorted, perm, pairwise, by simp [offset, limit, Bags.slice]⟩
+  exact ⟨sorted, perm, pairwise, by simp [offset, limit, Bags.slice_none]⟩
 
 /-- Window rule: for every context, query, rows, result that the model permits and list
 {lit}`L` that the result permits, {lit}`L` has as many rows as the window takes of the query's
@@ -35,7 +48,7 @@ records ({name}`Query.uniqueRecords`):
 - with {lit}`LIMIT` {lit}`limit`, the smaller of {lit}`limit` and that number.
 
 Proof sketch: {lit}`L` is the window over a permutation of the records
-({name}`Query.exists_sorted_of_arrange`), whose length {name}`Bags.length_slice` gives. -/
+({name}`Query.exists_sorted_of_arrange`), so count the rows after dropping the offset and taking the limit. -/
 theorem Query.length_of_mem_possibleResults {context : EvalContext} {query : Query}
     {rows : List (List Value)} {result : Bags.Ranked (List Value)} {L : List (List Value)}
     (member : result ∈ query.possibleResults context rows) (arranged : result.arrange L) :
@@ -43,10 +56,10 @@ theorem Query.length_of_mem_possibleResults {context : EvalContext} {query : Que
       ∀ limit, query.limit = some limit →
         L.length = min limit ((query.uniqueRecords context rows).length - query.offset) := by
   obtain ⟨sorted, perm, -, rfl⟩ := Query.exists_sorted_of_arrange member arranged
-  rw [List.length_map, Bags.length_slice, perm.length_eq]
+  rw [List.length_map]
   refine ⟨fun none => ?_, fun limit some => ?_⟩
-  · simp [none, Bags.sliceCount]
-  · simp [some, Bags.sliceCount]
+  · simp [none, Bags.slice_none, perm.length_eq]
+  · simp [some, Bags.slice_some, perm.length_eq]
 
 /-- Window order rule: for every context, query with an {lit}`OFFSET` other than 0 or a {lit}`LIMIT`,
 rows, result that the model permits for the query over the rows and list {lit}`L` that the result
