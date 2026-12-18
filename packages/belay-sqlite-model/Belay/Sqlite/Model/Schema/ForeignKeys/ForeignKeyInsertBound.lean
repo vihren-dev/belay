@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeySelfLookup
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCountInsert
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCounterNew
+import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterNewLaws
 
 set_option doc.verso true
 

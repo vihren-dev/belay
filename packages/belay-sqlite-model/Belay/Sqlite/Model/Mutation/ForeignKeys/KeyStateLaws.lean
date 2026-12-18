@@ -1,5 +1,11 @@
-import Belay.Sqlite.Model.Schema.Rows.RowEngineFacts
-import Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
+module
+
+public import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
+
+public section
 
 set_option doc.verso true
 
@@ -24,9 +30,7 @@ the position, the rows of the table are the rows of the state at the position. P
 definition of {name}`Database.table`. -/
 theorem KeyState.table_rows {catalog : Catalog} {state : KeyState} {position : Nat} {table : Table}
     (found : (state.database catalog).table position = some table) : table.rows = state.rows.getD position [] := by
-  obtain ⟨_, _, same⟩ := Option.map_eq_some_iff.mp found
-  rw [← same]
-  rfl
+  exact Database.table_rows_eq found
 
 /-- For every invariant with {name}`WriteLaws`, catalog, state, position, change of rows and table: if
 the state satisfies {name}`KeyState.Holds`, the database of the state has the table at the position, and
@@ -43,18 +47,18 @@ theorem KeyState.holds_write {invariant : Database → Prop} (laws : WriteLaws i
       LiteralData.rowidsDistinct { table with rows := change (state.rows.getD position []) }) = true)
     (fresh : ∀ row ∈ change (state.rows.getD position []),
       row ∈ state.rows.getD position [] ∨ LiteralData.rowAdmitted table.shape row = true) :
-    (state.changeRows position change).Holds invariant catalog :=
-  laws.write (state.database catalog) position table _ holds found passed
+    (state.changeRows position change).Holds invariant catalog := by
+  have written := laws.write (state.database catalog) position table (change (state.rows.getD position [])) holds found passed
     fun row member => (fresh row member).imp_left fun held => by rwa [KeyState.table_rows found]
+  rw [Database.setRows_eq] at written
+  exact written
 
 /-- For every catalog, state, position and table: if the database of the state has the table at
 the position, the catalog has the table's entry there. Proof sketch: the definition of
 {name}`Database.table`. -/
 theorem KeyState.table_shape {catalog : Catalog} {state : KeyState} {position : Nat} {table : Table}
     (found : (state.database catalog).table position = some table) : catalog.tableAt position = some table.shape := by
-  obtain ⟨_, atShape, same⟩ := Option.map_eq_some_iff.mp found
-  rw [← same]
-  exact atShape
+  exact Database.tableAt_of_table found
 
 /-- For every invariant with {name}`WriteLaws`, catalog, state, position and change of rows that gives a
 sublist of each list of rows: if the state satisfies {name}`KeyState.Holds`, the state after
@@ -64,8 +68,10 @@ of the changed state is the database after {name}`Database.setRows`, which is th
 theorem KeyState.holds_changeRows_sublist {invariant : Database → Prop} (laws : WriteLaws invariant)
     {catalog : Catalog} {state : KeyState} (holds : state.Holds invariant catalog) {position : Nat}
     {change : List Row → List Row} (sublist : ∀ rows, (change rows).Sublist rows) :
-    (state.changeRows position change).Holds invariant catalog :=
-  laws.sublist (state.database catalog) position change holds sublist
+    (state.changeRows position change).Holds invariant catalog := by
+  have kept := laws.sublist (state.database catalog) position change holds sublist
+  rw [Database.setRows_eq] at kept
+  exact kept
 
 /-- For every property of databases and database: if the database has the property, the state
 {lit}`{ rows := database.rows }` (the rows of the database, and the default value of each other

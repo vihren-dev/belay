@@ -200,3 +200,11 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   cover compiler imports, Lake shake, declaration fingerprints,
   examples, finder isolation, the concept graph, downstream
   references and affected mutant anchors.
+- Catalog.EveryTableLaws proves how a catalog-dependent property of
+  every table survives a change to one list of rows. The write laws
+  instantiate it for checked rows and deletions. Mutation.ForeignKeys
+  carries these invariants through state updates and errors, and
+  gives the counter changes for old and new rows separately. Checks
+  cover the compiler graph, Lake shake, declaration fingerprints,
+  ownership, finder isolation, examples, downstream references and
+  affected mutant anchors.
