@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3a PR 8. Codec and VerifierConformance
 
-Created 2026-12-18. IN PROGRESS.
+Created 2026-12-18. DONE.
 
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
 D2 through D6 govern the final Phase 3a package boundaries.
