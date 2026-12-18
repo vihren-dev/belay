@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3b. Bags status
 
-Created 2026-12-18. IN PROGRESS.
+Created 2026-12-18. DONE.
 
 See the [task](20261218-adr36-phase3b-bags.task.md),
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
@@ -58,3 +58,12 @@ The complete review against Codec found two issues. The coverage
 path for window results now points to Bags/Window.lean. The coverage
 case and production logic are unchanged. Bag.sample_ofList now shares
 the Bag block with the other collection laws.
+
+## Completion
+
+The Nix preservation check passed again after review. The full run
+passed 608 source tests and 55 subtests. The 26 Nix suites reported
+1,625 tests with no errors, failures or skips. The frozen verdict
+passed across 62 corpora with 5,824 agreements, 2,102 unsupported
+cases and no disagreements. The 56 scheduled checks and 103 host
+Nix tests passed. No optional mutation audit ran.
