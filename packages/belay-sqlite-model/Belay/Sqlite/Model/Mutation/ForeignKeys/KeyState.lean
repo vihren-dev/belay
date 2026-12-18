@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Shared.Execution.Execution
+module
+
+public import Belay.Sqlite.Model.Query.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
+
+/-! Row changes, violation counts and stopping conditions for a write. -/
 
 namespace Belay.Sqlite.Model
 

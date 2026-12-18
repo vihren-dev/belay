@@ -1,7 +1,10 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyMatch
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Schema.Dispatch.Execution
-import Belay.Sqlite.Model.Shared.Execution.ForeignKeyPhases
+module
+
+import Belay.Sqlite.Model.Mutation.ForeignKeys.Match
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.KeyState
+public import Belay.Sqlite.Model.Query.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

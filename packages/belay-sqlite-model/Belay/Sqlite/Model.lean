@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Mutation
 import Belay.Sqlite.Model.Query
 import Belay.Sqlite.Model.Resolution
 import Belay.Sqlite.Model.Schema.Dispatch.QueryEffectLaws

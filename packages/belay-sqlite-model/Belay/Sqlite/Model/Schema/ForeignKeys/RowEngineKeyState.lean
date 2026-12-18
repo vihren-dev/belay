@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Rows.RowEngineFacts
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyPhases
+import Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
 
 set_option doc.verso true
 

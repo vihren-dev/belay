@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyLookupRemoval
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyPhases
+import Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
 
 set_option doc.verso true
