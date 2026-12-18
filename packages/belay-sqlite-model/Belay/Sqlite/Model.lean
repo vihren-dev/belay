@@ -71,10 +71,7 @@ import Belay.Sqlite.Model.Tooling.Counterexamples.SelectExecutionRule
 import Belay.Sqlite.Model.Programs.Claims.SelectFailureRule
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectOverflowRule
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectTableOutput
-import Belay.Sqlite.Model.Schema.Dispatch.SelectJoinRules
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectCompoundReady
-import Belay.Sqlite.Model.Schema.Dispatch.SelectDerivedRules
-import Belay.Sqlite.Model.Schema.Dispatch.SelectSourceRules
 import Belay.Sqlite.Model.Programs.Clock.ExprValueRules
 import Belay.Sqlite.Model.Programs.Scripts.ControlRules
 import Belay.Sqlite.Model.Programs.Scripts.CatalogChangeRules

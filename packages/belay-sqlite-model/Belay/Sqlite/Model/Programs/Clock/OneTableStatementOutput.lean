@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.FirstTableSourceLaws
 import Belay.Sqlite.Model.Query.Steps.PermittedOutputLaws
 import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws

@@ -1,5 +1,16 @@
-import Belay.Sqlite.Model.Schema.Dispatch.QueryJoinLaws
-import Belay.Sqlite.Model.Schema.Ddl.DatabaseLookup
+module
+
+import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import all Belay.Sqlite.Model.Query.Eval.JoinedSourceLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+
+public section
 
 set_option doc.verso true
 
@@ -20,8 +31,9 @@ theorem Resolved.Query.source_first (context : Resolved.EvalContext) (query : Re
     (present : database.table position = some table) :
     query.source context database =
       some { rows := sourceRows table, width := table.shape.columns.length, fault := .none } := by
+  rw [Resolved.QuerySource.first_eq] at sources
   have rows := Resolved.Query.source_single context query database position sources
-  simp only [Resolved.Query.source, sources, List.foldlM, Resolved.QuerySource.join, Resolved.QuerySource.joinTable, Resolved.QuerySource.first, present,
+  simp only [Resolved.Query.source, sources, List.foldlM, Resolved.QuerySource.join, Resolved.QuerySource.joinTable, present,
     Option.map_some, bind, Option.bind, pure, Option.some.injEq] at rows ⊢
   rw [rows, Nat.zero_add]
 

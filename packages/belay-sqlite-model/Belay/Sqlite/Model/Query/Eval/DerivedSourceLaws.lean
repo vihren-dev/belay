@@ -1,4 +1,13 @@
-import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+module
+
+import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+
+public section
 
 set_option doc.verso true
 

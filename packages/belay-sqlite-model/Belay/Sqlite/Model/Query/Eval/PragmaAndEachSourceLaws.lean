@@ -1,6 +1,17 @@
-import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
-import Belay.Sqlite.Model.Schema.Dispatch.PlainQueryRules
-import Belay.Sqlite.Model.Schema.Dispatch.TableInfoResolution
+module
+
+import Belay.Sqlite.Model.Expressions.ExprFaultLaws
+import all Belay.Sqlite.Model.Query.Calm.PragmaRun
+import all Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
+import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import all Belay.Sqlite.Model.Query.Eval.OuterSourceLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+public import Belay.Sqlite.Model.Query.Calm.PragmaRun
+public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+
+public section
 
 set_option doc.verso true
 
@@ -58,6 +69,6 @@ theorem Query.source_each_fault (context : EvalContext) (database : Database) (i
     query.source context database initial = some { rows := [], width := eachWidth, fault := .may } := by
   simp [Query.source, single, List.foldlM, QuerySource.join, failed, joinRow, joinMatches,
     QuerySource.matches, bind, Option.bind, pure, Except.toOption]
-  rfl
+  exact Fault.none_join _
 
 end Belay.Sqlite.Model.Resolved

@@ -1,6 +1,18 @@
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
-import Belay.Sqlite.Model.Query.Eval.DatabaseSources
-import Belay.Sqlite.Model.Query.Eval.QueryJoinLaws
+module
+
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryJoinLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+import all Belay.Sqlite.Model.Query.Eval.QueryLaws
+public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryJoins
+
+public section
 
 set_option doc.verso true
 
@@ -38,7 +50,7 @@ theorem sourceRows_width {table : Table} (wide : table.RowsWide) :
     ∀ cells ∈ sourceRows table, cells.length = table.shape.columns.length := by
   intro cells member
   obtain ⟨row, sorted, rfl⟩ := List.mem_map.mp member
-  exact wide row (table.scanRows_perm.mem_iff.mp sorted)
+  exact wide.length_eq (table.scanRows_perm.mem_iff.mp sorted)
 
 /-- For every evaluation context, width, left rows of that width, join, and candidate rows of
 {lit}`columns` cells each, every row of {name}`joinRows` in the context has the width plus {lit}`columns` cells: a joined

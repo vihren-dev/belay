@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.OuterSourceLaws
 import Belay.Sqlite.Model.Query.Eval.ExceptSubqueryRunLaws
 import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
 import Belay.Sqlite.Model.Query.Calm.RowwiseCalmLaws
