@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.PlainInsertRowsLaws
 import Belay.Sqlite.Model.Expressions.IntegerCompareLaws
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Queries.Evaluation.CorrelatedSubqueryRun

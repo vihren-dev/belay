@@ -112,7 +112,7 @@ not an extra deletion inventory.
 | [TwoStateNotExistsExcept.lean][except] | `Resolved.Query.simple_results_congr` uses rowwise congruence. |
 | [KeysUniqueAddColumn.lean][keys] | `LiteralData.termValue_append`; `LiteralData.keyEqual_append` use `Resolved.Expr.eval_append`. |
 | [RowLocalAddColumnTheorems.lean][rowlocal] | `Table.ChecksHold.appendColumn` uses `Resolved.Expr.eval_append`. |
-| [SimpleQueryAppend.lean][simpleappend] | `Resolved.Query.filterKeeps_append`, `.simple_results_agree`, `.simple_results_append`; retain the existing common proof and its specialization. |
+| [SimpleQueryAppendLaws.lean][simpleappend] | `Resolved.Query.filterKeeps_append`, `.simple_results_agree`, `.simple_results_append`; retain the existing common proof and its specialization. |
 | [CertifiedQueryOutputs.lean][certified] | `runScriptStep_simpleTable_output_agree`, `runScriptStep_simpleTable_output_append`; preserve distinct statements/filters and differing table positions where admitted by their formulas. |
 | [ReadCertificatePreservation.lean][readcertificate] | `Belay.Sqlite.ReadCertificate.preservesAt` and `.preservesAt_send`; retain per-branch obligations without requiring all branches to reach one connection. |
 | [DerivedColumnRows.lean][derivedrows] | `assign_derived_append`, `updated_derived_append` use the append congruence for general derived expressions. |
@@ -181,7 +181,7 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [except]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/TwoStateNotExistsExcept.lean
 [keys]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/KeysUniqueAddColumn.lean
 [rowlocal]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Columns/RowLocalAddColumnTheorems.lean
-[simpleappend]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SimpleQueryAppend.lean
+[simpleappend]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SimpleQueryAppendLaws.lean
 [certified]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/CertifiedQueryOutputs.lean
 [readcertificate]: ../../packages/belay/Belay/Sqlite/Programs/Reasoning/ReadCertificatePreservation.lean
 [derivedrows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/DerivedColumnRows.lean

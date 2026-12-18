@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.SimpleQueryAppendLaws
 import Belay.Sqlite.Model.Expressions.BoundContextLaws
 import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import Belay.Sqlite.Model.Programs.StatementRunLaws.CertifiedQueryOutputs

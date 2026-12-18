@@ -254,3 +254,10 @@ Created 2026-12-17. IN PROGRESS.
   unfolds one traversal step at compound nodes to preserve its axiom
   set. The comment on Query.expressions_eq now states the equality
   and list order explicitly (review 20261218T010708Z-d6bfba91).
+- 2026-12-18. Query relates simple reads before and after a row gains
+  columns. It also gives conditions for calm or quiet SELECT statements,
+  including pragma and aggregate reads. Resolution characterizes the
+  expressions of these queries. Expressions owns comparisons of columns
+  with bound parameters, and Values proves that TEXT affinity retains
+  text unchanged. Checks cover compiler imports, Lake shake, ownership,
+  finder isolation, examples, declaration fingerprints and mutant anchors.

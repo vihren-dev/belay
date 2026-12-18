@@ -1,8 +1,16 @@
-import Belay.Sqlite.Model.Resolution.Select.AggregateSelectLaws
-import Belay.Sqlite.Model.Query.Eval.CountOfLaws
-import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+module
+
+import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
+import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
+import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+import all Belay.Sqlite.Model.Query.Eval.CountOfLaws
+public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Conditions for a calm aggregate read from a single table. -/
 
 namespace Belay.Sqlite.Model
 
@@ -15,15 +23,11 @@ theorem Resolved.Statement.Calm.aggregateOf_first (position : Nat) (condition : 
     (operandsCalm : ∀ expression ∈ (Resolved.Output.aggregate aggregate).operands, expression.Calm) :
     (Resolved.Statement.query
       (Resolved.Query.aggregateOf [Resolved.QuerySource.first position] condition aggregate name) []).Calm := by
+  unfold Resolved.Statement.Calm
+  simp only [Resolved.Statement.clockExpressions_query, Resolved.Query.aggregateOf_expressions,
+    Resolved.QuerySource.first_expressions, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+    List.mem_append]
   intro expression member
-  simp only [Resolved.Statement.clockExpressions, Resolved.Query.expressions, Resolved.Query.keptExpressions,
-    Resolved.Query.aggregateOf, Resolved.QuerySource.first, Resolved.QuerySource.expressions, List.mem_append,
-    List.mem_flatMap, List.flatMap_nil, List.append_nil, List.mem_cons, List.mem_nil_iff, or_false] at member
-  simp only [Resolved.Output.scalars, List.map_nil, List.not_mem_nil, or_false] at member
-  rcases member with (member | ⟨_, rfl, member | member⟩) | member
-  · exact conditionCalm expression member
-  · simp at member
-  · simp at member
-  · simp_all
+  exact member.elim (conditionCalm expression) (operandsCalm expression)
 
 end Belay.Sqlite.Model
