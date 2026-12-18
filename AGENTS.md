@@ -166,15 +166,16 @@ the repository. Run `just`, `lake` and `python3` directly. Do not start a shell
 with `nix develop` or `nix-shell`. If `just dev-build` says that the shell is
 not loaded, ask the owner to run `direnv allow` in the workspace.
 
-Use a persistent Lean language server (LSP) for the edit loop. Prefer
-goal inspection, hover, go-to-definition and incremental diagnostics
-over reading whole files, searching source text and repeatedly invoking
-the compiler. Reuse the server across edits. Check each edit through
-the LSP and resolve errors before proceeding.
+Use Lean LSP selectively for proof development, goal inspection,
+navigation and debugging. Keep at most four documents open per server.
 
-Run `just dev-build` before committing and when changes to dependencies
-require it. LSP diagnostics do not replace the required verification
-checks.
+For mechanical changes and multi-file refactors, batch related edits
+and check them together with a focused Lake build. Do not check every
+edit through LSP or open downstream files individually to validate
+dependencies.
+
+Run `just dev-build` before committing. LSP diagnostics do not replace
+required verification checks.
 
 During development, run only the focused checks relevant to the change.
 Run the tests that touch the change before committing and name them in
