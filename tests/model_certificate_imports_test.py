@@ -48,7 +48,7 @@ def test_problems_accept_the_bag_and_the_certificate_modules() -> None:
     a module of the certificate module, and names a model module outside both."""
     roots = (Path("/model/lib"), Path("/lean/lib"))
     printed = ("/lean/lib/Init.olean\n/model/lib/Belay/Sqlite/Model/Bags/Bag.olean\n"
-               "/model/lib/Belay/Sqlite/Model/Certificates/Search.olean\n"
+               "/model/lib/Belay/Sqlite/Model/Certificates/Exec.olean\n"
                "/model/lib/Belay/Sqlite/Model/Execution/State/Output.olean\n"
                "/model/lib/Belay/Sqlite/Model/CertificatesExtra.olean\n")
     assert import_problems(printed, roots, ALLOWED_MODULES) == [
@@ -60,7 +60,7 @@ def test_finder_problems_name_a_finder_import_of_a_file_of_laws() -> None:
     """`finder_problems` names the finder files that a file of laws imports, also in a subdirectory,
     and accepts each import of a file of finders."""
     roots = (Path("/model/lib"),)
-    printed = ("/model/lib/Belay/Sqlite/Model/Certificates/Search.olean\n"
+    printed = ("/model/lib/Belay/Sqlite/Model/Certificates/Exec.olean\n"
                "/model/lib/Belay/Sqlite/Model/Certificates/FinderProposals.olean\n"
                "/model/lib/Belay/Sqlite/Model/Certificates/Sub/FinderSub.olean\n")
     assert finder_problems("CheckExamples", printed, roots) == [

@@ -16,7 +16,7 @@ import all Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 import all Belay.Sqlite.Model.Query.Steps.MeaningAggregateRulesLaws
 import all Belay.Sqlite.Model.Query.Steps.NestedLeafLaws
 import all Belay.Sqlite.Model.Query.Steps.SourceKind
-public import Belay.Sqlite.Model.Certificates.Certainty
+public import Belay.Sqlite.Model.Certificates.Exec
 public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
 public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
 public import Belay.Sqlite.Model.Query.Eval.ExpressionLink

@@ -1,7 +1,7 @@
 module
 
 import Belay.Sqlite.Model.Bags.Exec -- shake: keep
-import Belay.Sqlite.Model.Certificates.Certainty
+import Belay.Sqlite.Model.Certificates.Exec
 import Belay.Sqlite.Model.Query.Eval.CompoundRows
 import Belay.Sqlite.Model.Query.Eval.GroupRow
 import Belay.Sqlite.Model.Query.Eval.QueryEval

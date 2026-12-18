@@ -6,7 +6,7 @@ import Belay.Sqlite.Model.Query.Eval.SubqueryContext
 import Belay.Sqlite.Model.Query.Finders.NestedFinder
 import Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
 public import Belay.Sqlite.Model.Bags.Exec -- shake: keep
-public import Belay.Sqlite.Model.Certificates.Search
+public import Belay.Sqlite.Model.Certificates.Exec
 public import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
 
 public section

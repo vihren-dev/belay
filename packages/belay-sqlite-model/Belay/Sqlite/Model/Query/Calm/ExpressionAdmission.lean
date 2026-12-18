@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Certificates.Certainty
+import Belay.Sqlite.Model.Certificates.Exec
 import Belay.Sqlite.Model.Query.Calm.ExpressionReadiness
 import Belay.Sqlite.Model.Query.Calm.QueryReadiness
 import Belay.Sqlite.Model.Query.Calm.SingleRanking
