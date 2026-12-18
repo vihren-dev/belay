@@ -160,3 +160,17 @@ Focused checks for this batch include the Model and Codec build,
 Lake shake, the import closure check, the concept DAG, model
 example imports, bag and certificate imports, the conformance
 kernel test, declaration fingerprints and `just dev-build`.
+
+## Preservation against Mutation
+
+The [D6.2 manifest](adr36-phase3a-execution-preservation.json)
+uses Mutation revision `73cebaf1`. Nix preserved all 15,023
+inherited declarations. The 204 additions are 203 theorems and
+the proposition `Resolved.Statement.SchemaLinkFor`.
+
+Nix checked all 7,735 authored public entries and loaded all 1,802
+selected modules for the dependency report. The Execution.Exec
+closure contains 467 model modules. The compiled dependency walk
+from executable definitions reached all 38 source proofs, including
+six private proofs and three proposition-valued instances. No
+separate law module entered the classifier closure.
