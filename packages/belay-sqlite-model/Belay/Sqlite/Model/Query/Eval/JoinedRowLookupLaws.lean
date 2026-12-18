@@ -1,6 +1,14 @@
-import Belay.Sqlite.Model.Bags.FilterMapLaws
-import Belay.Sqlite.Model.Query.Eval.CorrelatedSubquerySourceLaws
-import Belay.Sqlite.Model.Schema.Dispatch.InSubqueryFilterLaw
+module
+
+import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubquerySourceLaws
+import all Belay.Sqlite.Model.Query.Eval.JoinedRowsLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+public import Belay.Sqlite.Model.Query.Eval.JoinedRowsLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+
+public section
 
 set_option doc.verso true
 

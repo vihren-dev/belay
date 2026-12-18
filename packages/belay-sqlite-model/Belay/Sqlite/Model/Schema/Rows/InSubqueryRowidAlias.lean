@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
-import Belay.Sqlite.Model.Schema.Dispatch.InSubqueryColumnLaw
+import Belay.Sqlite.Model.Query.Eval.InColumnLaws
 
 set_option doc.verso true
 

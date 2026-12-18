@@ -1,13 +1,37 @@
-import Belay.Sqlite.Model.Query.Eval.OuterSourceLaws
-import Belay.Sqlite.Model.Query.Eval.ExceptSubqueryRunLaws
-import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
-import Belay.Sqlite.Model.Query.Calm.RowwiseCalmLaws
-import Belay.Sqlite.Model.Expressions.BoundContextLaws
-import Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
-import Belay.Sqlite.Model.Schema.Dispatch.TwoStateQuerySteps
-import Belay.Sqlite.Model.Schema.Dispatch.SelectSubqueryRules
-import Belay.Sqlite.Model.Schema.Dispatch.ExceptSubqueryRun
-import Belay.Sqlite.Model.Query.Eval.TwoStateNotExistsExceptLaws
+module
+
+import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
+import all Belay.Sqlite.Model.Query.Calm.RowwiseCalmLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import all Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
+import all Belay.Sqlite.Model.Query.Eval.ExceptRunLaws
+import all Belay.Sqlite.Model.Query.Eval.ExceptSubqueryRunLaws
+import all Belay.Sqlite.Model.Query.Eval.OuterSourceLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
+import all Belay.Sqlite.Model.Query.Eval.Subqueries
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+import all Belay.Sqlite.Model.Query.Eval.TwoStateNotExistsExceptLaws
+public import Belay.Sqlite.Model.Expressions.BoundContextLaws
+public import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.CompoundRows
+public import Belay.Sqlite.Model.Query.Eval.ExceptSubqueryRunLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+public import Belay.Sqlite.Model.Query.Eval.TwoStateNotExistsExceptLaws
+
+public section
 
 set_option doc.verso true
 
@@ -44,9 +68,9 @@ theorem Resolved.notExistsExcept_context_zero (counters : Counters) (parameters 
     ((Resolved.statementContext 0 counters parameters database
       (Resolved.notExistsExceptSubqueries compound position condition columns names) (some initial)).subqueries 0 []).fault = .none := by
   have rowwise1 := Resolved.Query.simple_expressions_rowwise [{ kind := .inner, source := .initialTable position, condition := none }]
-    (some condition) columns names (by simp [Resolved.QuerySource.expressions]) (by simpa using conditionOk) columnsOk
+    (some condition) columns names (by simp [Resolved.QuerySource.initial_expressions]) (by simpa using conditionOk) columnsOk
   have rowwise2 := Resolved.Query.simple_expressions_rowwise [Resolved.QuerySource.first position]
-    none columns names (by simp [Resolved.QuerySource.first, Resolved.QuerySource.expressions]) (by simp) columnsOk
+    none columns names (by simp [Resolved.QuerySource.first_expressions]) (by simp) columnsOk
   let ctx1 := subqueryContext 0 counters parameters database
     (Resolved.notExistsExceptSubqueries compound position condition columns names) (some initial) 1
   let ctx2 := subqueryContext 0 counters parameters database
@@ -73,12 +97,27 @@ theorem Resolved.notExistsExcept_context_zero (counters : Counters) (parameters 
       (by rw [Resolved.Query.sourceAfter_of_outer_zero _ _ _ outer]; exact found) clean plainQuery faultless noOverflow
       distinct]
     exact ⟨rfl, rfl, rfl⟩
-  have leftFields := fields (query := Resolved.initialTerm position condition columns names) rfl rfl rfl rfl
-    (Resolved.Query.source_initialTable ctx1 _ database initial position initialTable rfl presentInitial) rfl
-    (plain _ rowwise1) (fun row _ e member => (rowwise1 e member).fault_none ctx1 row) rfl rfl
-  have rightFields := fields (query := Resolved.currentTerm position columns names) rfl rfl rfl rfl
-    (Resolved.Query.source_first_from ctx1 _ database (some initial) position currentTable rfl presentCurrent) rfl
-    (plain _ rowwise2) (fun row _ e member => (rowwise2 e member).fault_none ctx1 row) rfl rfl
+  have simpleFields (sources : List Resolved.QuerySource) (filter : Option Resolved.Expr)
+      (outputs : List Resolved.Output) (labels : List String) :
+      let query := Resolved.Query.simple sources filter outputs labels
+      query.compound = none ∧ query.limitParameter = none ∧ query.offsetParameter = none ∧
+        query.outer = 0 ∧ query.sources = sources ∧ ∀ rows, query.fails ctx1 rows = false ∧
+          query.distinctRowsCertain ctx1 rows = true := by
+    simp only [Resolved.Query.simple_eq]
+    exact ⟨trivial, trivial, trivial, trivial, trivial, fun _ => ⟨rfl, rfl⟩⟩
+  obtain ⟨single, limitParam, offsetParam, outer, sources, result⟩ := simpleFields
+    [{ kind := .inner, source := .initialTable position, condition := none }] (some condition)
+    (columns.map Resolved.Output.scalar) names
+  have leftFields := fields (query := Resolved.initialTerm position condition columns names)
+    single limitParam offsetParam outer
+    (Resolved.Query.source_initialTable ctx1 _ database initial position initialTable sources presentInitial) rfl
+    (plain _ rowwise1) (fun row _ e member => (rowwise1 e member).fault_none ctx1 row) (result _).1 (result _).2
+  obtain ⟨single, limitParam, offsetParam, outer, sources, result⟩ := simpleFields
+    [Resolved.QuerySource.first position] none (columns.map Resolved.Output.scalar) names
+  have rightFields := fields (query := Resolved.currentTerm position columns names)
+    single limitParam offsetParam outer
+    (Resolved.Query.source_first_from ctx1 _ database (some initial) position currentTable sources presentCurrent) rfl
+    (plain _ rowwise2) (fun row _ e member => (rowwise2 e member).fault_none ctx1 row) (result _).1 (result _).2
   rw [← leftRun] at leftFields
   rw [← rightRun] at rightFields
   have sameParameters : ctx1.parameters = (Resolved.EvalContext.bound parameters).parameters := rfl

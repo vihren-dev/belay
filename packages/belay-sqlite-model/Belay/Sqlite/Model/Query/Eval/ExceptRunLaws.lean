@@ -1,8 +1,39 @@
-import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Query.Eval.SettledRunLaws
-import Belay.Sqlite.Model.Query.Eval.OuterSourceLaws
-import Belay.Sqlite.Model.Query.Eval.FirstTableSourceLaws
-import Belay.Sqlite.Model.Query.Eval.ExceptSubqueryRunLaws
+module
+
+import Belay.Sqlite.Model.Expressions.ExprFaultLaws
+import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.CompoundRun
+import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import all Belay.Sqlite.Model.Query.Eval.ExceptSubqueryRunLaws
+import all Belay.Sqlite.Model.Query.Eval.FirstTableSourceLaws
+import all Belay.Sqlite.Model.Query.Eval.OuterSourceLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
+import all Belay.Sqlite.Model.Query.Eval.SettledRun
+import all Belay.Sqlite.Model.Query.Eval.SettledRunLaws
+import all Belay.Sqlite.Model.Query.Eval.Subqueries
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.CompoundRows
+public import Belay.Sqlite.Model.Query.Eval.CompoundRun
+public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
+public import Belay.Sqlite.Model.Query.Eval.ExceptSubqueryRunLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+
+public section
 
 set_option doc.verso true
 
@@ -25,7 +56,7 @@ theorem Query.source_first_from (context : EvalContext) (query : Query) (databas
     (present : database.table position = some table) :
     query.source context database initial =
       some { rows := sourceRows table, width := table.shape.columns.length, fault := .none } := by
-  simp [Query.source, sources, List.foldlM, QuerySource.join, QuerySource.first, QuerySource.joinTable, joinRows,
+  simp [Query.source, sources, List.foldlM, QuerySource.join, QuerySource.first_eq, QuerySource.joinTable, joinRows,
     joinRow, joinMatches, QuerySource.matches, bind, Option.bind, pure, present]
 
 /-- For every context, database, initial database, query whose only source is the table at a position of the
@@ -80,6 +111,6 @@ theorem Query.PlainExcept.subqueryRun {query : Query} {first later : Nat} {colla
   refine ⟨?_, ?_⟩
   · simpa using shape.results context
   · simp [Compound.combined, combinedRows, CompoundChoices.foldl,
-      CompoundOperator.keepsCertain, identical, Fault.join, Fault.soften]
+      CompoundOperator.keepsCertain, identical, Fault.none_join, Fault.soften_none]
 
 end Belay.Sqlite.Model.Resolved

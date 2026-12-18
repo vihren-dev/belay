@@ -30,4 +30,9 @@ theorem Resolved.EvalContext.bound_quiet (parameters : List Value) : (Resolved.E
 theorem Resolved.EvalContext.bound_certain (parameters : List Value) :
     (Resolved.EvalContext.bound parameters).Certain := fun _ _ => ⟨rfl, rfl⟩
 
+/-- The context of bound values sets only the parameters of the plain context at
+clock zero. Proof sketch: expand the parameter update. -/
+theorem Resolved.EvalContext.bound_eq (parameters : List Value) :
+    Resolved.EvalContext.bound parameters = { Resolved.EvalContext.plain 0 with parameters } := by rfl
+
 end Belay.Sqlite.Model

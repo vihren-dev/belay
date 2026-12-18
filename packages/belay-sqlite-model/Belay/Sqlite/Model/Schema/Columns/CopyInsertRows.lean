@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
-import Belay.Sqlite.Model.Schema.Dispatch.SelectSubqueryRules
+import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
 
 set_option doc.verso true
 

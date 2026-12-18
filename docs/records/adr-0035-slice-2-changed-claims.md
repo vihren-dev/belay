@@ -150,7 +150,7 @@ Claims about results, outputs, `described`, `Holds`, `Succeeds` and `runStatemen
 | M/Query/Calm/QueryPlainLaws.lean | `Query.run_of_faultless`, `Query.run_quiet` | premise `distinctCertain = true` | premise removed | strengthened |
 | M/Query/Eval/SelectRunRuleLaws.lean | `Query.run_clean_iff`, `Query.run_single` | condition includes `distinctCertain` | condition without it | restated (fault no longer reads DISTINCT) |
 | M/Query/Eval/SelectAggregateRulesLaws.lean | `Query.keepsGroup_of_having` | `keepsGroup context = fun group => …` | stated per `group` and `choice` | generalized |
-| M/Schema/Dispatch/SelectSubqueryRules.lean | `Query.subqueryRun_clean`, `subqueryRun_of_faultless` | `distinctCertain` | `distinctRecordsCertain` | **[WEAKER]** at slice 2 end. On 2026-12-04 issue 524 restored the row premise. The record test enters the flags described in section 3. |
+| M/Query/Eval/StatementSubqueryLaws.lean | `Query.subqueryRun_clean`, `subqueryRun_of_faultless` | `distinctCertain` | `distinctRecordsCertain` | **[WEAKER]** at slice 2 end. On 2026-12-04 issue 524 restored the row premise. The record test enters the flags described in section 3. |
 | M/Programs/StatementRunLaws/CertifiedQueryOutputs.lean | `Resolved.Query.simpleTable_checks` | six checks of the simple query have known results, the last one `query.possibleOn 0 {} parameters db [] = some [canon [Bag.ofList (query.results …)]]` | the same six checks and a seventh: `query.permittedOn 0 {} parameters db [] = none` | strengthened (conjunct added) |
 
 judge/claims.json: only adds `corpus-v59` (15 `mustAgree` cases `permitted-*`, forbidden

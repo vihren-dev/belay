@@ -131,7 +131,7 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [joined-source]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/JoinedSourceLaws.lean
 [join-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryJoinLaws.lean
 [join-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SelectJoinRulesLaws.lean
-[subquery-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/SelectSubqueryRules.lean
+[subquery-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/StatementSubqueryLaws.lean
 [calm-rule]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/SelectCalmRule.lean
 [calm-execution]: ../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/SelectCalmExecution.lean
 [context-execution]: ../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/SelectContextExecution.lean

@@ -295,3 +295,13 @@ Created 2026-12-17. IN PROGRESS.
   into a certain failure. Checks cover compiler imports, Lake shake,
   ownership, finder isolation, examples, declaration fingerprints and
   mutant anchors.
+- 2026-12-18. Query.Eval now relates the statement context to bound
+  parameters and proves how correlated subqueries, IN, EXISTS and
+  EXCEPT read joined rows. The connection run rule stays in Dispatch.
+  Expressions gives the value projection, the effect of replacing
+  subquery runs, the fields of plain and bound contexts, and the
+  negation and fault laws these proofs use. Callers now import the
+  connection, SELECT run rule and write operations they previously
+  reached through the query proofs. Checks cover compiler
+  imports, ownership, finder isolation, examples, Lake shake,
+  declaration fingerprints and mutant anchors.

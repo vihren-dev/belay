@@ -1,9 +1,26 @@
-import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
-import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
-import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
-import Belay.Sqlite.Model.Query.Eval.CorrelatedSubquerySourceLaws
-import Belay.Sqlite.Model.Schema.Dispatch.SelectSubqueryRules
-import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+module
+
+import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubquerySourceLaws
+import all Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
+import all Belay.Sqlite.Model.Query.Eval.Subqueries
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+
+public section
 
 set_option doc.verso true
 
@@ -44,23 +61,22 @@ theorem Query.oneTable_subqueryRun (context : EvalContext) (database : Database)
       ((Query.oneTable position outer condition projections names).subqueryRun context database outerRow
         initial).rowsCertain = true := by
   have found := Query.sourceAfter_first context database initial (Query.oneTable position outer condition projections names)
-    position table outerRow rfl present
-  have run := Query.subqueryRun_of_faultless context database outerRow initial rfl rfl rfl found rfl
+    position table outerRow (by simp only [Query.oneTable, Query.simple_eq] <;> rfl) present
+  rw [Query.subqueryRun_of_faultless context database outerRow initial ?_ ?_ ?_ found rfl
     (List.all_eq_true.mpr fun expression inside => by
       rw [Query.oneTable_expressions] at inside
       simp [plain expression inside])
     (fun row member expression inside => by
       rw [Query.oneTable_expressions] at inside
-      exact faultless row member expression inside) rfl rfl
-  rw [run]
-  refine ⟨?_, rfl, by
-    dsimp only
+      exact faultless row member expression inside) ?_ ?_]
+  all_goals simp only [Query.oneTable, Query.simple_eq]
+  all_goals try rfl
+  refine ⟨?_, trivial, by
     apply Bool.and_eq_true_iff.mpr
-    exact ⟨Query.windowCertain_whole context
-      (query := .oneTable position outer condition projections names) rfl _ _, rfl⟩⟩
+    exact ⟨Query.windowCertain_whole context rfl _ _, rfl⟩⟩
   rw [Query.results_plain_unordered context rfl rfl rfl rfl rfl rfl]
   unfold Query.rowOutput
-  simp [filtered, joinedRows, Query.oneTable, Query.simple, Function.comp_def]
+  simp [filtered, joinedRows, Function.comp_def]
   rfl
 
 end Belay.Sqlite.Model.Resolved
