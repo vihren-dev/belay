@@ -6,30 +6,21 @@ See the [task](20261218-adr36-phase3a-codec.task.md),
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
 D2 through D6 and the [Execution baseline](20261218-adr36-phase3a-execution.status.md).
 
-## Progress
+## Execution baseline
 
-The existing Codec library has five roots under Frontend/Codecs,
-Queries/Preparation and Values/Json. The two ExecutionMessages
-modules live under Schema/Rows and Frontend/Embedding. Model.lean
-currently imports Schema.Rows.ExecutionMessages, which depends on
-Execution.Claims.FailingConstraintLaws. The message API belongs
-in Codec, outside the classifier's executable dependencies.
-Model.Exec needs a public facade over the ten executable concepts.
+Before this PR, the Codec library had five roots under Frontend/Codecs,
+Queries/Preparation and Values/Json. Model.lean imported the execution
+messages through Schema.Rows.ExecutionMessages. That module depended
+on Execution.Claims.FailingConstraintLaws.
 
-VerifierConformance has six pairs of leaf modules with identical
-basenames. Keep the main Classify, Json, Native, Predict, PredictTables
-and RunPass names. The clock, script, column, preparation and foreign
-key helpers need distinct filenames while retaining their declaration
-names. ConformanceRunner, the package facade, generated Lean imports
-in Python tests and the Trace source identity fixture use nested paths.
+Six pairs of conformance modules shared filenames. The flat package
+retains the Classify, Json, Native, Predict, PredictTables and RunPass
+names. Their helper modules have distinct filenames. The declarations
+retain their original names.
 
-The compiled dependency exporter already records kernel kinds,
-instance membership, private names, source selections and type and
-body references. The existing unreached_model_laws.py diagnostic
-uses broader roots than D4.2 allows. A dedicated check can consume
-the cached theoremDependencies graph with fixtures for both kinds
-of instances. The separate model_run_imports_test.py import check
-needs to cover the full model prefix.
+The previous diagnostic used more starting declarations than D4.2
+allows. The classifier check now reads the compiled dependency report
+and starts from source definitions in the Model.Exec import closure.
 
 ## Package boundaries
 
@@ -94,3 +85,17 @@ The Nix documentation inventory checked all 7,762 authored entries.
 The theorem dependency report loaded all 1,807 selected modules.
 All 61 Nix tests in the theorem dependency suite passed, including
 the compiled classifier checks and declaration fingerprint fixtures.
+
+## PR review
+
+The review of all three commits against Execution returned eight
+recommendations. All eight are marked fixed. The format guide and
+package READMEs now use the current paths. This record identifies
+the original layout as the baseline. The executable root describes
+its general use. The counter and JSON function modules explain why
+the instances belong outside the core model.
+
+Classifier errors now identify the input to check or where to move
+a standalone proof. The tests cover missing dependency records,
+an empty executable graph and the proof's display name. The changes
+leave the reachability rules and SQL semantics intact.

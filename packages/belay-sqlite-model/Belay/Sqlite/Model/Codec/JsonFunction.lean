@@ -9,6 +9,9 @@ public section
 
 set_option doc.verso true
 
+/-! The codec builds kernel terms for resolved JSON function names.
+Keeping the encoder here lets the core model avoid the Lean compiler API. -/
+
 namespace Belay.Sqlite.Model
 
 deriving instance Lean.ToExpr for Resolved.JsonFunction
