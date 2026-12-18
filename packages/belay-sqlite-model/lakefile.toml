@@ -210,6 +210,7 @@ globs = [
   "Belay.Sqlite.Model.Programs.Scripts.CatalogChangeRules",
   "Belay.Sqlite.Model.Programs.Scripts.ConditionalCreationSteps",
   "Belay.Sqlite.Model.Programs.Scripts.Connection",
+  "Belay.Sqlite.Model.Programs.Scripts.ConnectionLaws",
   "Belay.Sqlite.Model.Programs.Scripts.ControlRules",
   "Belay.Sqlite.Model.Programs.Scripts.CopyStep",
   "Belay.Sqlite.Model.Programs.Scripts.CreateObjectRules",
