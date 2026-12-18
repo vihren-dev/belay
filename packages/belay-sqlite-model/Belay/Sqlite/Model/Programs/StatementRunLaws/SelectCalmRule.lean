@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Execution.State.StatementCalmLaws
-import Belay.Sqlite.Model.Schema.Dispatch.SelectRunRule
+import Belay.Sqlite.Model.Execution.Dispatch.SelectRunRuleLaws
 import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Expressions.BoundContextLaws
 import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws

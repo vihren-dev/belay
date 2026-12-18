@@ -69,3 +69,29 @@ INSERT from SELECT now consumes the outcome API. The focused Lake
 build and import check passed. The model fingerprint comparison
 preserved every inherited declaration and added only theorems.
 All five stages of `just dev-build` passed.
+
+### Write preservation and output claims
+
+Moved the output and run claims, key uniqueness and row preservation
+proofs, and statement rewrite laws. The foreign-key comparison proof
+for ADD COLUMN lives in Mutation because it uses no execution state.
+Catalog exposes the selected child positions and the parent index
+bounds. The verification of INSERT from SELECT now uses the successful
+upsert summary and the existing constraint proof for inserted rows.
+The derived-column backfill proof uses separate facts for readiness,
+alias preservation, mixed key comparisons and expression faults.
+
+Focused builds passed for these proofs. The first combined build
+found consumers relying on transitive imports for statement execution,
+row references and write readiness. Added the direct imports and
+confirmed the Model and Codec build before adding the backfill proof.
+
+The backfill proof passed the combined build. The next group covers
+write admission, foreign-key counters, transaction outcomes and
+schema changes. Its focused build and import check passed. The
+combined build identified four more indirect dependencies on
+the engine laws and column read conditions. Added direct imports.
+The combined Model and Codec build passed and the model fingerprint
+comparison again preserved every inherited declaration, with only
+new theorems.
+All five stages of `just dev-build` passed, including the model examples.

@@ -22,13 +22,10 @@ import Belay.Sqlite.Model.Programs.StatementRunLaws.ScriptSingleStatements
 import Belay.Sqlite.Model.Programs.Scripts.ScriptRunCounters
 import Belay.Sqlite.Model.Programs.Scripts.ScriptRunFailure
 import Belay.Sqlite.Model.Schema.Rows.ExecutionMessages
-import Belay.Sqlite.Model.Tooling.Counterexamples.OutputTable
-import Belay.Sqlite.Model.Programs.Scripts.PreservationLaws
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ScriptRunValid
 import Belay.Sqlite.Model.Schema.Dispatch.ResolveStatementValid
 import Belay.Sqlite.Model.Tooling.Conformance.Laws
 import Belay.Sqlite.Model.Programs.Claims.CatalogAgreementLaws
-import Belay.Sqlite.Model.Programs.Claims.OutputPermitsLaws
 import Belay.Sqlite.Model.Tooling.Counterexamples.QueryStatementOutput
 import Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnBackfill
 import Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnScript
@@ -51,7 +48,6 @@ import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectTableOutput
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectCompoundReady
 import Belay.Sqlite.Model.Programs.Scripts.ControlRules
 import Belay.Sqlite.Model.Programs.Scripts.CatalogChangeRules
-import Belay.Sqlite.Model.Schema.Writes.InsertSelectSuccess
 import Belay.Sqlite.Model.Programs.Scripts.OrdinaryStepOk
 import Belay.Sqlite.Model.Programs.Scripts.PlainInsertRule
 import Belay.Sqlite.Model.Programs.Scripts.UpsertRule

@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
 import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeyPragmaQuery
-import Belay.Sqlite.Model.Tooling.Counterexamples.OutputResultsLaws
+import Belay.Sqlite.Model.Execution.Claims.CounterexampleOutputResultsLaws
 
 set_option doc.verso true
 

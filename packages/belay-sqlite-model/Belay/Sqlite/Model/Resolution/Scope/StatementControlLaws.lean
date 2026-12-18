@@ -40,4 +40,10 @@ theorem Resolved.Statement.kind_rewrite (catalog : Catalog) :
 theorem Resolved.Statement.kind_dropColumn (table index : Nat) (catalog : Catalog) :
     (Resolved.Statement.dropColumn table index catalog).kind = .rewrite := by rfl
 
+/-- Transaction boundaries are control statements. Proof sketch: each flag reduces to true. -/
+theorem Resolved.Statement.control_flags :
+    Resolved.Statement.begin.isControl = true ∧ Resolved.Statement.commit.isControl = true ∧
+    Resolved.Statement.rollback.isControl = true := by
+  exact ⟨rfl, rfl, rfl⟩
+
 end Belay.Sqlite.Model

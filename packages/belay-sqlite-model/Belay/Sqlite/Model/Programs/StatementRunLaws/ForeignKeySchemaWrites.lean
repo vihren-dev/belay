@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Programs.Scripts.AdmittedRowsOnly
 import Belay.Sqlite.Model.Programs.Scripts.RowLocalWrites
-import Belay.Sqlite.Model.Programs.Scripts.InsertSelectLaws
+import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectLaws
 import Belay.Sqlite.Model.Schema.Columns.ForeignKeySchemaWrites
 
 set_option doc.verso true

@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnForeignLaws
 import Belay.Sqlite.Model.Catalog.ValidSetLaws
 import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
-import Belay.Sqlite.Model.Schema.Columns.RowLocalAddColumn
+import Belay.Sqlite.Model.Execution.Dispatch.RowLocalAddColumnLaws
 
 set_option doc.verso true
 

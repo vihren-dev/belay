@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-import Belay.Sqlite.Model.Schema.Writes.InsertSelectSuccess
+import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectSuccessLaws
 import Belay.Sqlite.Model.Query.Eval.CopyScanOrdersLaws
 import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
 import Belay.Sqlite.Model.Query.Eval.QueryLaws

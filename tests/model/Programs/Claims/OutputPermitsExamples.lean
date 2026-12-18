@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Claims.OutputPermitsLaws
+import Belay.Sqlite.Model.Execution
 import Schema.Dispatch.PossibleResultsExamples
 
 set_option doc.verso true

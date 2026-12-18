@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Execution.State.StatementRunLaws
 import Belay.Sqlite.Model.Execution.State.ScriptRunAllLaws
-import Belay.Sqlite.Model.Programs.Scripts.ScriptConditions
+import Belay.Sqlite.Model.Execution.Claims.ScriptConditionsLaws
 import Belay.Sqlite.Model.Execution.Dispatch.StatementSingletonLaws
 import Belay.Sqlite.Model.Execution.State.StatementExecutionLaws
 

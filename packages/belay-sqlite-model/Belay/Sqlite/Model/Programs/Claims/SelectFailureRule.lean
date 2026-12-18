@@ -3,7 +3,7 @@ import Belay.Sqlite.Model.Query.Eval.SelectRunRuleLaws
 import Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Schema.Dispatch.SelectRunRule
+import Belay.Sqlite.Model.Execution.Dispatch.SelectRunRuleLaws
 import Belay.Sqlite.Model.Programs.Scripts.QueryOutputFacts
 
 set_option doc.verso true

@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Programs.Scripts.CatalogChangeRules
 import Belay.Sqlite.Model.Programs.Scripts.CreateObjectRules
 import Belay.Sqlite.Model.Programs.Scripts.SuccessfulScriptEffects
-import Belay.Sqlite.Model.Programs.Scripts.ScriptLaws
+import Belay.Sqlite.Model.Execution.Dispatch.ScriptLaws
 import Belay.Sqlite.Model.Resolution.Ddl.TriggerStatementLaws
 
 set_option doc.verso true

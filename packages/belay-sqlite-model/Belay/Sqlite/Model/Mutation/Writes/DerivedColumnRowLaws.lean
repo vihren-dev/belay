@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Mutation.Ddl.AppendCellsLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.AppendCellsLaws
 import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
 import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Expressions.ExprAppendLaws
@@ -12,6 +14,13 @@ import all Belay.Sqlite.Model.Mutation.Writes.RowUpdate
 public import Belay.Sqlite.Model.Expressions.EvalContextLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 public import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
+
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumnKeyLaws
+import Belay.Sqlite.Model.Values.Scalar.LiteralDataLaws
+import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+import all Belay.Sqlite.Model.Mutation.Writes.JsonReady
+public import Belay.Sqlite.Model.Mutation.Writes.JsonReady
+import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 
 public section
 
@@ -82,5 +91,90 @@ theorem updated_derived_append (context : EvalContext) (rowFree : context.RowFre
   rw [assign_derived_append context rowFree table.shape.columns column row derived
     (wide row member) below plain newPlain]
   exact LiteralData.movedRowid_append table.shape.rowidAlias row _ (aliased row member)
+
+/-- A single nullable column starts with the stored NULL cell on every row.
+Proof sketch: both table constructors append the same column and map the same cells. -/
+theorem Table.appendColumns_null_cells (table : Table) (column : CatalogColumn) :
+    table.appendColumns [(column, .null)] =
+      table.appendCells column (fun _ => Value.store column.affinity .null) := by rfl
+
+/-- Backfilling the new column gives the table of expression results.
+Proof sketch: the row equation determines the update because the table shape is unchanged. -/
+theorem updated_derived_table (context : EvalContext) (rowFree : context.RowFree) (table : Table)
+    (column : CatalogColumn) (derived : Expr)
+    (wide : table.RowsWide) (aliased : table.RowsAliased)
+    (below : derived.readsBelow table.shape.columns.length = true)
+    (plain : ∀ old ∈ table.shape.columns, old.generated = none) (newPlain : column.generated = none) :
+    LiteralData.updated context (table.appendColumns [(column, .null)])
+      [(table.shape.columns.length, derived)] none = table.appendCells column fun row =>
+        Value.store column.affinity (derived.eval context row.values) := by
+  have rows := updated_derived_append context rowFree table column derived wide aliased below plain newPlain
+  simp only [LiteralData.updated] at rows ⊢
+  rw [rows]
+  rfl
+
+/-- Updating the newly appended column leaves an existing rowid alias untouched.
+Proof sketch: the alias is absent or precedes the new position. -/
+theorem LiteralData.backfill_noMismatch (context : EvalContext) (table : Table) (column : CatalogColumn)
+    (derived : Expr) (aliasBelow : table.shape.rowidAlias.all (· < table.shape.columns.length) = true) :
+    updateMismatch context (table.appendColumns [(column, .null)])
+      [(table.shape.columns.length, derived)] none = false := by
+    unfold LiteralData.updateMismatch
+    cases aliasAt : table.shape.rowidAlias with
+    | none => simp [Table.appendColumns, aliasAt]
+    | some place =>
+      simp only [aliasAt, Option.all_some, decide_eq_true_eq] at aliasBelow
+      simp [Table.appendColumns, aliasAt, Nat.ne_of_gt aliasBelow]
+
+/-- A safe backfill with no filter or RETURNING clause meets the JSON check.
+Proof sketch: only the derived expression can contribute a failure. -/
+theorem backfill_json (context : EvalContext) (table : Table) (position : Nat) (derived : Expr)
+    (safe : ∀ row, derived.mayFailOn context row = false) :
+    updateJsonReady context table [(position, derived)] none [] = true := by
+  have one (rows) := anyMayFail_of_safe context rows [derived] (by simp [safe])
+  have empty (rows) := anyMayFail_of_safe context rows [] (by simp)
+  simp [updateJsonReady, one, empty, returningExpressions_nil]
+
+/-- Appending one cell to each row keeps pairwise uniqueness across old and new rows
+when the keys read only old cells. Proof sketch: compare each mixed pair on its prefix. -/
+theorem LiteralData.backfill_order {keys : List UniqueKey} {table : Table} (column : CatalogColumn)
+    (cell : Row → Value) (wide : table.RowsWide) (unique : table.KeysUnique keys)
+    (keysBelow : ∀ key ∈ keys, key.readsBelow table.shape.columns.length = true) :
+    updateKeysOrderIndependent keys (table.appendColumns [(column, .null)]).rows
+      (table.appendCells column cell).rows = true := by
+    unfold LiteralData.updateKeysOrderIndependent
+    apply List.all_eq_true.mpr
+    intro key member
+    apply decide_eq_true
+    change ((table.rows.map _).zip (table.rows.map _)).Pairwise _
+    rw [List.zip_map', List.pairwise_map]
+    refine (unique key member).imp_of_mem fun {first second} atFirst atSecond distinct => ?_
+    dsimp only
+    have firstWide := Nat.le_of_eq (wide.length_eq atFirst).symm
+    have secondWide := Nat.le_of_eq (wide.length_eq atSecond).symm
+    exact ⟨(LiteralData.keyEqual_append firstWide secondWide _ _ (keysBelow key member)).trans distinct,
+      (LiteralData.keyEqual_append firstWide secondWide _ _ (keysBelow key member)).trans distinct⟩
+
+/-- A ready table stays ready for an assignment to the new column when rowids are in range.
+Proof sketch: the alias precedes the appended column and rowids are unchanged. -/
+theorem LiteralData.backfill_ready {keys : List UniqueKey} {table : Table} (column : CatalogColumn)
+    (cell : Row → Value) (derived : Expr)
+    (ready : constraints keys (table.appendCells column (fun _ => Value.store column.affinity .null)) = true)
+    (alias : aliasReady table.shape = true) (aliasBelow : table.shape.rowidAlias.all (· < table.shape.columns.length) = true)
+    (inRange : table.RowidsInRange) :
+    updateReady keys (table.appendColumns [(column, .null)]) [(table.shape.columns.length, derived)]
+      (table.appendCells column cell) = true := by
+  simp only [updateReady, tableReady, Bool.and_eq_true]
+  refine ⟨⟨⟨by rw [Table.appendColumns_null_cells]; exact ready, ?_⟩, ?_⟩, ?_⟩
+  · unfold LiteralData.aliasReady at alias ⊢
+    cases aliasAt : table.shape.rowidAlias with
+    | none => simp [Table.appendColumns, aliasAt]
+    | some place =>
+      simp only [aliasAt, Option.all_some, decide_eq_true_eq] at aliasBelow alias
+      simpa [Table.appendColumns, aliasAt, List.getElem?_append_left aliasBelow] using alias
+  · simp [Table.appendColumns]
+  · simp only [Table.appendCells, List.all_map, List.all_eq_true, Function.comp_apply, Row.appendValues_eq,
+      LiteralData.boundedInteger_iff]
+    exact fun row member => (validRowid_iff _).mp ((Table.rowidsInRange_iff_forall _).mp inRange row member)
 
 end Belay.Sqlite.Model

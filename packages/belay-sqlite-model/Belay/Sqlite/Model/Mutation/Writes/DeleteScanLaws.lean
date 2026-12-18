@@ -18,6 +18,13 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
+/-- DELETE preserves the order of surviving rows. Proof sketch: the implementation
+filters the original rows, so the result is a sublist. -/
+theorem LiteralData.deleted_rows_sublist (context : Resolved.EvalContext) (table : Table)
+    (filter : Option Resolved.Expr) : (deleted context table filter).rows.Sublist table.rows := by
+  unfold deleted
+  exact List.filter_sublist
+
 
 /-- For every table, evaluation context and optional DELETE predicate, scanning the table
 produced by {name}`LiteralData.deleted` gives a permutation of the original rows for which

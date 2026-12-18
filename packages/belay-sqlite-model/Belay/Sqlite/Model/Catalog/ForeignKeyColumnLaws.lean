@@ -23,6 +23,18 @@ def ParentKey.ReadsBelow (width : Nat) : ParentKey → Prop
   | .rowid => True
   | .columns pairs => ∀ pair ∈ pairs, pair.2 < width
 
+/-- A located parent determines the child projection. Otherwise the declaration supplies it.
+Proof sketch: expand the child projection. -/
+theorem ForeignKeyLink.childReads_eq (link : ForeignKeyLink) :
+    link.childReads = match link.parent with
+      | .located _ key => childPositions link key
+      | .missing | .mismatch _ => link.key.columns := by rfl
+
+/-- A composite key reads only existing parent cells exactly when each parent index is in bounds.
+Proof sketch: reduce the column case of the key predicate. -/
+theorem ParentKey.readsBelow_columns_iff (width : Nat) (pairs : List (Nat × Nat)) :
+    ParentKey.ReadsBelow width (.columns pairs) ↔ ∀ pair ∈ pairs, pair.2 < width := by rfl
+
 /-- For every shape, column and key: the key is a declaration of the shape with the column appended
 exactly when it is a declaration of the shape or of the column. Proof sketch: the declarations are
 those of the columns, then those of the table constraints. -/

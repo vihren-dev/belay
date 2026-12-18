@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ChangeCoverageLaws
 public import Belay.Sqlite.Model.Mutation.Triggers.TriggerRun
 import Belay.Sqlite.Model.Resolution.Write.AssignmentCoverageLaws
@@ -98,5 +98,15 @@ theorem ForeignKeyUpdateConditions.assignFrom {catalog : Catalog} {position : Na
     exact RowChange.Covers.assignFrom context shape assignments cells _
       (fun pair member => shape.assigned_mem_changedColumns _ _ (List.mem_map.mpr ⟨pair, member, rfl⟩)) plain
   scans _ _ _ _ link member := apart link (List.mem_filter.mp member).1
+
+/-- A nested run preserves the foreign-key invariant when the frame uses the stated
+programs and the work is safe. Proof sketch: specialize the preservation hypothesis. -/
+theorem NestedRun.ForeignKeyKeeps.apply {profile : Profile} {catalog : Catalog}
+    {programs : List Resolved.Program} {nested : NestedRun}
+    (keeps : NestedRun.ForeignKeyKeeps profile catalog programs nested) (frame : RowFrame)
+    (work : RowWork) (state : KeyState) (same : frame.programs = programs)
+    (safe : work.ForeignKeySafe catalog) (holds : KeyState.ForeignKeyInvariant profile catalog state) :
+    ResultHolds (KeyState.ForeignKeyInvariant profile catalog) (KeyStop.ForeignKeyInvariant profile catalog)
+      (nested frame work state) := keeps frame work state same safe holds
 
 end Belay.Sqlite.Model

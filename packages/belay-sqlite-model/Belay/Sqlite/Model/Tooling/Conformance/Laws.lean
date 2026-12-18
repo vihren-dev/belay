@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Scripts.Laws
+import Belay.Sqlite.Model.Execution.Claims.SuccessfulBodyLaws
 
 set_option doc.verso true
 

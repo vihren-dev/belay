@@ -88,4 +88,14 @@ theorem Database.EveryTable.dropColumn {database : Database} {fact fact' : Nat �
   · simp only [same, ↓reduceIte] at present
     exact others other table (Ne.symm same) (every other table present)
 
+/-- DROP COLUMN installs the supplied catalog. Proof sketch: project the updated database. -/
+theorem Database.dropColumn_catalog (database : Database) (position index : Nat) (stored : Catalog) :
+    (database.dropColumn position index stored).catalog = stored := by rfl
+
+/-- The catalog supplied to DROP COLUMN does not affect the stored rows.
+Proof sketch: both updates remove the same cell from each row. -/
+theorem Database.dropColumn_with_catalog (database : Database) (position index : Nat) (stored other : Catalog) :
+    database.dropColumn position index stored =
+      { database.dropColumn position index other with catalog := stored } := by rfl
+
 end Belay.Sqlite.Model

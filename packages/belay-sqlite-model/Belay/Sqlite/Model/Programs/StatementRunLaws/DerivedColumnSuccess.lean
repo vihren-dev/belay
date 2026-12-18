@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnScript
 import Belay.Sqlite.Model.Programs.Scripts.OrdinaryStepOk
-import Belay.Sqlite.Model.Schema.Writes.DerivedColumnUpdateRun
+import Belay.Sqlite.Model.Execution.Dispatch.DerivedColumnUpdateRunLaws
 
 set_option doc.verso true
 

@@ -1,4 +1,6 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Mutation.Ddl.ForeignKeyAddColumnDatabaseLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.ForeignKeyAddColumnLinkLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ActionCoverageLaws
 public import Belay.Sqlite.Model.Mutation.Writes.InsertReadyLaws
 public import Belay.Sqlite.Model.Mutation.Writes.WriteReadyLaws
