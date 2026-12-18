@@ -1,12 +1,12 @@
 module
 
-import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
+import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
 import all Belay.Sqlite.Model.Query.Calm.SelectOneSubqueryContextLaws
 import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 import all Belay.Sqlite.Model.Query.Eval.InSubqueryEqualityLinkLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
-public import Belay.Sqlite.Model.Resolution.Select.OneTableLaws
+public import Belay.Sqlite.Model.Resolution.Select.CorrelatedQueryLaws
 
 public section
 

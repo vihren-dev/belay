@@ -1,34 +1,166 @@
 module
 
-public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
-public import Belay.Sqlite.Model.Resolution.Write.WithWrite
-public import Belay.Sqlite.Model.Resolution.Write.QueryInsert
-public import Belay.Sqlite.Model.Resolution.Write.ForeignKeyResolution
-import Belay.Sqlite.Model.Resolution.StatementAttr
+public import Belay.Sqlite.Model.Resolution.Ddl.DefinitionResolution
+public import Belay.Sqlite.Model.Resolution.Ddl.StatementResolve
+public import Belay.Sqlite.Model.Resolution.Write.ForeignKeyPlan
+public import Belay.Sqlite.Model.Resolution.Write.InsertQueries
+public import Belay.Sqlite.Model.Resolution.Write.RowWrites
+public import Belay.Sqlite.Model.Resolution.Write.TriggerClosure
+public import Belay.Sqlite.Model.Resolution.Write.TriggerDefinitions
+import Belay.Sqlite.Model.Resolution.Ddl.DdlOutcomeLaws
+import Belay.Sqlite.Model.Resolution.Ddl.DefinitionStatementLaws
+import Belay.Sqlite.Model.Resolution.Ddl.SchemaObjectLaws
 import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
-import Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
-import Belay.Sqlite.Model.Resolution.Ddl.RenameResolutionLaws
-import Belay.Sqlite.Model.Resolution.Ddl.SingleDdlLaws
-import Belay.Sqlite.Model.Resolution.Write.SingleDmlLaws
-import all Belay.Sqlite.Model.Resolution.Ddl.DropColumnOutcomeLaws
-import all Belay.Sqlite.Model.Resolution.Write.WithWrite
-import all Belay.Sqlite.Model.Resolution.Write.QueryInsert
-import all Belay.Sqlite.Model.Resolution.Write.ForeignKeyResolution
-import all Belay.Sqlite.Model.Resolution.Scope.ResolveState
-import Belay.Sqlite.Model.Resolution.Ddl.ConditionalCreationLaws
-import Belay.Sqlite.Model.Resolution.Ddl.SelectViewLaws
-import Belay.Sqlite.Model.Resolution.Write.SingleWriteLaws
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
+import Belay.Sqlite.Model.Resolution.Select.SourceExpansionLaws
+import Belay.Sqlite.Model.Resolution.StatementAttr
+import Belay.Sqlite.Model.Resolution.TracedAttr
+import Belay.Sqlite.Model.Resolution.Write.ResolutionLaws
+import all Belay.Sqlite.Model.Resolution.Ddl.DdlOutcomeLaws
+import all Belay.Sqlite.Model.Resolution.Ddl.DefinitionResolution
+import all Belay.Sqlite.Model.Resolution.Scope.Context
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Write.Assignments
+import all Belay.Sqlite.Model.Resolution.Write.ForeignKeyPlan
+import all Belay.Sqlite.Model.Resolution.Write.InsertQueries
+import all Belay.Sqlite.Model.Resolution.Write.RowWrites
+import all Belay.Sqlite.Model.Resolution.Write.TriggerClosure
+import all Belay.Sqlite.Model.Resolution.Write.TriggerDefinitions
 
 public section
 
 set_option doc.verso true
 
+namespace Belay.Sqlite.Model
+
+/-- For every successful resolution of CREATE TABLE, the resolved statement is no INSERT from a query without
+rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+or a statement of the form of CREATE TABLE. -/
+theorem resolveCreateTable_single (context : ResolveContext) (catalog after : Catalog)
+    (name : Identifier) (columns : List Syntax.ColumnDefinition) (constraints : List Syntax.TableConstraint)
+    (options : Syntax.TableOptions) (statement : Resolved.Statement)
+    (ok : resolveCreateTable context catalog name columns constraints options = .ok (statement, after)) :
+    statement.fromQuery = false := by
+  unfold resolveCreateTable at ok
+  simp only [issueResolution, prepareError, restrict] at ok
+  repeat' split at ok
+  all_goals first
+    | (cases ok; rfl)
+    | (cases ok)
+
+/-- For every successful resolution of CREATE INDEX, the resolved statement is no INSERT from a query without
+rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+or a statement of the form of CREATE INDEX. -/
+theorem resolveCreateIndex_single (context : ResolveContext) (catalog after : Catalog)
+    (name : Identifier) (unique : Bool) (tableName : Identifier) (terms : List Syntax.OrderTerm)
+    (filter : Option Syntax.Expr) (statement : Resolved.Statement)
+    (ok : resolveCreateIndex context catalog name unique tableName terms filter = .ok (statement, after)) :
+    statement.fromQuery = false := by
+  unfold resolveCreateIndex at ok
+  simp only [issueResolution, prepareError, restrict] at ok
+  repeat' split at ok
+  all_goals first
+    | (cases ok; rfl)
+    | (cases ok)
+
+/-- For every successful resolution of CREATE TRIGGER, the resolved statement is no INSERT from a query without
+rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+or a statement of the form of CREATE TRIGGER. -/
+theorem resolveCreateTrigger_single (catalog after : Catalog) (name : Identifier)
+    (ifNotExists : Bool) (trigger : CatalogTrigger) (statement : Resolved.Statement)
+    (ok : resolveCreateTrigger catalog name ifNotExists trigger = .ok (statement, after)) :
+    statement.fromQuery = false := by
+  unfold resolveCreateTrigger at ok
+  simp only [prepareError] at ok
+  repeat' split at ok
+  all_goals first
+    | (cases ok; rfl)
+    | (cases ok)
+
+/-- For every successful resolution of INSERT, the resolved statement is no INSERT from a query without
+rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+or a statement of the form of INSERT. -/
+theorem resolveInsert_single (context : ResolveContext) (catalog after : Catalog)
+    (tableName : Identifier) (names : Option (List Identifier)) (rows : List (List Syntax.Expr))
+    (conflicts : List Syntax.ConflictClause) (algorithm : Option ConflictAlgorithm)
+    (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query) (shapes : SubqueryShapes)
+    (statement : Resolved.Statement)
+    (ok : resolveInsert context catalog tableName names rows conflicts algorithm returning subqueries shapes =
+      .ok (statement, after)) : statement.fromQuery = false := by
+  unfold resolveInsert resolveInsertTraced at ok
+  simp only [traced_drop, prepareError, restrict, issueResolution] at ok
+  repeat' split at ok
+  all_goals first
+    | (cases ok; rfl)
+    | (cases ok)
+
+/-- For every successful resolution of UPDATE, the resolved statement is no INSERT from a query without
+rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+or a statement of the form of UPDATE. -/
+theorem resolveUpdate_single (context : ResolveContext) (catalog after : Catalog)
+    (tableName : Identifier) (assignments : List (Identifier × Syntax.Expr)) (filter : Option Syntax.Expr)
+    (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query) (shapes : SubqueryShapes)
+    (statement : Resolved.Statement)
+    (ok : resolveUpdate context catalog tableName assignments filter returning subqueries shapes =
+      .ok (statement, after)) : statement.fromQuery = false := by
+  unfold resolveUpdate resolveUpdateTraced at ok
+  simp only [traced_drop, prepareError, restrict, issueResolution] at ok
+  repeat' split at ok
+  all_goals first
+    | (cases ok; rfl)
+    | (cases ok)
+
+/-- For every successful resolution of DELETE, the resolved statement is no INSERT from a query without
+rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
+or a statement of the form of DELETE. -/
+theorem resolveDelete_single (context : ResolveContext) (catalog after : Catalog)
+    (tableName : Identifier) (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn)
+    (subqueries : List Resolved.Query) (shapes : SubqueryShapes) (statement : Resolved.Statement)
+    (ok : resolveDelete context catalog tableName filter returning subqueries shapes = .ok (statement, after)) :
+    statement.fromQuery = false := by
+  unfold resolveDelete resolveDeleteTraced at ok
+  simp only [traced_drop, prepareError, restrict, issueResolution] at ok
+  repeat' split at ok
+  all_goals first
+    | (cases ok; rfl)
+    | (cases ok)
+
+/-! A common table clause preserves the restriction on query inserts. -/
+
+/-- For every write resolution whose statements are no INSERT from a query without rules for every copied query
+mapping, successful WITH expansion and write resolution also give no INSERT from a query without rules. Proof
+sketch: the wrapper's other successful branches are prepare errors; the write branch has the assumed form
+regardless of its copied queries and explicit column names. -/
+theorem resolveCommonTableWrite_single (context : ResolveContext) (catalog after : Catalog)
+    (field : Nat) (tableName : Identifier) (scopeOf : CatalogTable → Scope) (subqueries : List Syntax.Subquery)
+    (resolveWrite : (Nat → Nat) → List Resolved.Query → SubqueryShapes → StatementResolution)
+    (statement : Resolved.Statement)
+    (each : ∀ index resolved shapes after statement, resolveWrite index resolved shapes = .ok (statement, after) →
+      statement.fromQuery = false)
+    (ok : resolveCommonTableWrite context catalog field tableName scopeOf subqueries resolveWrite =
+      .ok (statement, after)) : statement.fromQuery = false := by
+  unfold resolveCommonTableWrite resolveCommonTableWriteTraced resolveViewTargetTraced at ok
+  simp only [resolveWriteSubqueriesTraced, traced_drop, prepareError, restrict, issueResolution, Except.mapError] at ok
+  repeat' split at ok
+  all_goals first
+    | (cases ok; rfl)
+    | (cases ok)
+    | (obtain h | ⟨rfl, error, rfl⟩ := resolveViewTarget_cases ok; exact each _ _ _ _ _ h; rfl)
+    | exact each _ _ _ _ _ ok
+  all_goals
+    rename_i found
+    repeat' split at found
+    all_goals first
+      | (cases found; rfl)
+      | (cases found)
+      | (obtain h | ⟨rfl, error, rfl⟩ := resolveViewTarget_cases found; exact each _ _ _ _ _ h; rfl)
+      | exact each _ _ _ _ _ found
+
 /-! Which statements can have more than one possible execution (ADR 0019, D4, amended 2026-10-25). Only
 the resolver of INSERT from a query gives a statement without rules that is an INSERT from a query
 ({name}`Belay.Sqlite.Model.Resolved.Statement.fromQuery`); every other resolver gives a statement of
 another form. So a script whose statements are no INSERT from a query has one execution for each of them. -/
-
-namespace Belay.Sqlite.Model
 
 /-- For every statement that is no INSERT from a query without rules and every rules: the write with the rules
 ({name}`Resolved.Statement.withRules`) is no INSERT from a query without rules. Proof sketch: the rules

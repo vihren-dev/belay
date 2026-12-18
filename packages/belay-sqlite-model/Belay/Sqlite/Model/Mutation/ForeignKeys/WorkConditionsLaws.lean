@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ChangeCoverageLaws
 public import Belay.Sqlite.Model.Mutation.Triggers.TriggerRun
-import Belay.Sqlite.Model.Resolution.Write.AssignmentCoverageLaws
+import Belay.Sqlite.Model.Resolution.Write.AssignmentLaws
 
 public section
 

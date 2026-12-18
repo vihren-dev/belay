@@ -2,9 +2,9 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
-import Belay.Sqlite.Model.Resolution.Ddl.RenameCatalogLaws
-public import Belay.Sqlite.Model.Resolution.Ddl.RenameCatalog
-import Belay.Sqlite.Model.Resolution.Ddl.TableCheckBoundsLaws
+import Belay.Sqlite.Model.Resolution.Ddl.DdlOutcomeLaws
+public import Belay.Sqlite.Model.Resolution.Exec
+import Belay.Sqlite.Model.Resolution.Ddl.BoundsLaws
 import Belay.Sqlite.Model.Resolution.Select.CallBoundsLaws
 
 public section

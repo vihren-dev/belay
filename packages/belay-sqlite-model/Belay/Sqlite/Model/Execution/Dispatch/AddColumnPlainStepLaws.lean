@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
-import Belay.Sqlite.Model.Resolution.Ddl.AddColumnPlainLaws
+import Belay.Sqlite.Model.Resolution.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AddColumnRuleLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun

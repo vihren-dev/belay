@@ -1,7 +1,7 @@
 module
 
-import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
-import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
+import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
+import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
 import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import all Belay.Sqlite.Model.Query.Eval.CountOfLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws

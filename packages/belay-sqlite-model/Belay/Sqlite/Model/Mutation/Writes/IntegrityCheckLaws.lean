@@ -9,7 +9,7 @@ public import Belay.Sqlite.Model.Query.Calm.PragmaRun
 public import Belay.Sqlite.Model.Query.Calm.IntegrityCheck
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Catalog.KeyReadLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ConstraintKeyLaws
+import Belay.Sqlite.Model.Resolution.Ddl.KeyLaws
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Mutation.Writes.IntegrityCheckCellLaws
 import Belay.Sqlite.Model.Query.Calm.IntegrityCheckIndexLaws

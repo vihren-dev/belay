@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Execution.Dispatch.SqlAdvance
 public import Belay.Sqlite.Model.Execution.Frame.SqlStateLaws
 public import Belay.Sqlite.Model.Execution.State.SqlStateAgreement
-public import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
+public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import all Belay.Sqlite.Model.Execution.Claims.SuccessfulBodyLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun

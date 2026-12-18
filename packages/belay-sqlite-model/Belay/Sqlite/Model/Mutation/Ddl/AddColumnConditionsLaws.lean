@@ -1,7 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Resolution.Ddl.ReadDefaults
-public import Belay.Sqlite.Model.Resolution.Ddl.ResolveAddColumn
+public import Belay.Sqlite.Model.Resolution.Exec
 public import Belay.Sqlite.Model.Query.Calm.RowChecks
 public import Belay.Sqlite.Model.Catalog.Exec
 

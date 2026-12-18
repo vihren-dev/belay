@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Resolution.Write.TriggerProgram
+public import Belay.Sqlite.Model.Resolution.Exec
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyCreateLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDropCatalogLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites

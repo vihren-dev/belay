@@ -9,7 +9,7 @@ from conformance.resolve_mutants import SQLITE
 
 QUERY_EVAL = SQLITE + "Query/Eval/QueryEval.lean"
 """The scan order of a table."""
-TABLE_OPTIONS = SQLITE + "Resolution/Ddl/TableOptions.lean"
+TABLE_OPTIONS = SQLITE + "Resolution/Ddl/TableDefinitions.lean"
 """The catalog rules of the table options, such as `WITHOUT ROWID`."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

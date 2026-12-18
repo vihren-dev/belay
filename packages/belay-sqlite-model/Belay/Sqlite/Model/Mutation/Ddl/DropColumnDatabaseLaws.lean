@@ -2,13 +2,13 @@ module
 
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutlineLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalogLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropShapeLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
 import all Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
 public import Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
 public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
-public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropShapeLaws
 
 public section
 

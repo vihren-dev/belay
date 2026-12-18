@@ -7,8 +7,8 @@ public import Belay.Sqlite.Model.Query.Eval.ExceptSubqueryRunLaws
 public import Belay.Sqlite.Model.Query.Eval.NestedDispatch
 public import Belay.Sqlite.Model.Query.Eval.TwoStateNotExistsExceptLaws
 import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
-import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
-import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
+import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
+import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
 import all Belay.Sqlite.Model.Query.Calm.ExpressionAdmission
 import all Belay.Sqlite.Model.Query.Calm.RowwiseCalmLaws
 import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws

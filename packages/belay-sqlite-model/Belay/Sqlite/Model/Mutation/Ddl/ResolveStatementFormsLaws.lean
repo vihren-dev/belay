@@ -1,16 +1,9 @@
 module
 
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
-public import Belay.Sqlite.Model.Resolution.Ddl.PragmaResolution
-public import Belay.Sqlite.Model.Resolution.Ddl.ResolveDefinitions
+public import Belay.Sqlite.Model.Resolution.Exec
 public import Belay.Sqlite.Model.Resolution.Ddl.SchemaLinkLaws
-public import Belay.Sqlite.Model.Resolution.Select.SelectResolution
-public import Belay.Sqlite.Model.Resolution.Write.CommonTableWrites
-public import Belay.Sqlite.Model.Resolution.Write.Deletes
-public import Belay.Sqlite.Model.Resolution.Write.ResolveWrites
-public import Belay.Sqlite.Model.Resolution.Write.TriggerDefinitions
-public import Belay.Sqlite.Model.Resolution.Write.Updates
-import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatementFormsForLaws
+import Belay.Sqlite.Model.Resolution.Ddl.SchemaLinkLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
 
 public section

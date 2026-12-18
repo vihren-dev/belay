@@ -1,19 +1,18 @@
 module
 
-import Belay.Sqlite.Model.Resolution.Scope.ScopeBindings
-import Belay.Sqlite.Model.Resolution.Scope.SyntaxScope
-import Belay.Sqlite.Model.Resolution.Select.OperandTraced
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
 public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
-public import Belay.Sqlite.Model.Resolution.Scope.NameTraceTypes
-public import Belay.Sqlite.Model.Resolution.Scope.PrepareErrors
+public import Belay.Sqlite.Model.Resolution.Scope.Bindings
+public import Belay.Sqlite.Model.Resolution.Scope.Context
+public import Belay.Sqlite.Model.Resolution.Scope.Errors
+public import Belay.Sqlite.Model.Resolution.Scope.NameTrace
 public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
-public import Belay.Sqlite.Model.Resolution.Scope.Scope
 public import Belay.Sqlite.Model.Resolution.Scope.Traced
-public import Belay.Sqlite.Model.Resolution.Scope.ValueIssue
-public import Belay.Sqlite.Model.Resolution.Select.SubqueryShapes
+public import Belay.Sqlite.Model.Resolution.Select.DerivedColumns
 public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+import Belay.Sqlite.Model.Resolution.Select.Functions
+import Belay.Sqlite.Model.Resolution.Select.Operands
 
 public section
 
@@ -92,5 +91,249 @@ def resolveAssignment (dqs : Bool) (scope : Scope) (shapes : SubqueryShapes) (ke
     (generated : Identifier → ValueIssue) (rowid : Option (Option Nat)) (item : Nat) (around : Scope := []) :
     Identifier × Syntax.Expr → Except ValueIssue (Nat × Resolved.Expr) :=
   fun assignment => (resolveAssignmentTraced dqs scope shapes keyColumns generated rowid item around assignment).drop
+
+/-! Literal defaults can be checked during preparation before any row is written. -/
+
+/-- The value of an admitted literal DEFAULT before column affinity applies.
+NULL, numeric, text and blob literals are admitted, including a single sign on a
+numeric literal. Bare identifiers are text, except unquoted TRUE and FALSE,
+which are integers. An oversized hexadecimal literal gives SQLite's
+{name}`ExprError.hexLiteralTooBig` preparation error, a SQLite rule. Time keywords and compound expressions are model restrictions.
+For example, {assert}`literalDefault (.string [49]) = .ok (.text [49])`. -/
+def literalDefault : Syntax.Expr → Except ValueIssue Value
+  | .null => .ok .null
+  | .numeric text | .positive (.numeric text) => queryNumeric text false
+  | .negate (.numeric text) => queryNumeric text true
+  | .string bytes => .ok (.text bytes)
+  | .blob bytes => .ok (.blob bytes)
+  | .identifier name quote =>
+    if quote == .none && name.isKeyword (bytes! "true") then .ok (.integer 1)
+    else if quote == .none && name.isKeyword (bytes! "false") then .ok (.integer 0)
+    else .ok (.text name.bytes)
+  | .currentTime _ | .parameter _ => .error (.restriction [] .unmodeledDefault)
+  | .negate _ | .positive _ | .compare .. | .and .. | .or .. | .not _
+  | .isNull .. | .callStar _ | .call .. | .arithmetic .. | .cast .. | .qualified .. | .collate .. | .exists _
+  | .inQuery .. | .subquery _ | .inList .. | .between .. | .caseOf .. | .concatenate .. | .raise .. =>
+    .error (.restriction [] .unmodeledDefault)
+
+/-! Write preparation resolves view targets, INSERT column positions and rowid assignments. -/
+
+/-- The name of a view as the catalog spells it, or the name as written when there is none. -/
+def viewCatalogName (catalog : Catalog) (view : Identifier) : Identifier :=
+  (((catalog.findView view).bind fun (position, _) => catalog[position]?.map (·.name))).getD view
+
+/-- The resolution of a write (INSERT, UPDATE or DELETE) whose target is a view: SQLite refuses it
+with {lit}`cannot modify %s because it is a view`, because the model holds no INSTEAD OF trigger.
+The name keeps the catalog's spelling. Before that, SQLite reads the columns of the view
+({lit}`resolveViewTarget`). -/
+def resolveViewModify (catalog : Catalog) (view : Identifier) : StatementResolution :=
+  prepareError catalog (.viewModify (viewCatalogName catalog view))
+
+/-- The table column positions of an INSERT column list from the name at {lit}`index`, or
+{lit}`table %S has no column named %s` for the first unknown name, or
+{lit}`cannot INSERT into generated column "%s"` for a generated column. Each name is recorded at
+{lit}`[index]`, as the column of the table that it names, with the columns of the table as candidates
+when it names none; {lit}`scope` is the scope of the table. -/
+def insertPositionsFrom (tableName : Identifier) (columns : List CatalogColumn) (scope : Scope) :
+    Nat → List Identifier → Traced ExprError (List Nat)
+  | _, [] => pure []
+  | index, name :: rest => do
+    let located := columnPosition columns name
+    Traced.record (columnTargetOccurrence scope [index] name located .error)
+    match located with
+    | some position =>
+      if (columns[position]?.bind (·.generated)).isSome then throw (.insertGenerated name)
+      else do
+        let positions ← insertPositionsFrom tableName columns scope (index + 1) rest
+        pure (position :: positions)
+    | none => throw (.tableHasNoColumn tableName name)
+
+/-- Whether the column list of an INSERT is stopped by a rowid name: the first name that is no
+usable column (an unknown name, or a generated column) is {lit}`rowid`, {lit}`_rowid_` or {lit}`oid`
+and the table has a rowid. SQLite stores the value in the rowid, which the model does not describe for
+a column list ({name}`RestrictionKind.rowidName`); the first name decides, so that an error of an earlier
+name stays an error. -/
+def insertRowidTarget (table : CatalogTable) : Option (List Identifier) → Bool
+  | none => false
+  | some written =>
+    match written.find? fun name => match columnPosition table.columns name with
+      | none => true
+      | some position => (table.columns[position]?.bind (·.generated)).isSome with
+    | some name => !table.withoutRowid && (columnPosition table.columns name).isNone && rowidName name
+    | none => false
+
+/-- The positions that an INSERT without a column list fills: every column that is not
+generated, in table order (ADR 0014, slice 5). -/
+def writablePositions (columns : List CatalogColumn) : List Nat :=
+  (List.range columns.length).filter fun position => (columns[position]?.bind (·.generated)).isNone
+
+/-- The positions of the cells that an INSERT fills: those of its column list, or without a list every
+column that is not generated ({name}`writablePositions`). The column list is at child 1. -/
+def insertPositionsTraced (tableName : Identifier) (columns : List CatalogColumn) (scope : Scope) :
+    Option (List Identifier) → Traced ExprError (List Nat)
+  | some written => insertPositionsFrom tableName columns scope 0 written
+  | none => pure (writablePositions columns)
+
+/-- The resolved {lit}`WHERE` filter of an UPDATE or DELETE, a condition over {lit}`scope`, or none
+when there is no filter. -/
+def resolveWriteFilterTraced (dqs : Bool) (scope : Scope) (shapes : SubqueryShapes) :
+    Option Syntax.Expr → Traced ValueIssue (Option Resolved.Expr)
+  | none => pure none
+  | some term => Traced.map some (Traced.condition [] (resolveOperandTraced dqs scope shapes true term))
+
+/-! The resolution of names over a scope (ADR 0012, amendment 2, "Names"; ADR 0018, D1 and
+D5): unqualified names from the query's own sources outward, qualified names over the sources of
+the qualifier, the rowid names, {lit}`source.*`, and the {lit}`NEW` and {lit}`OLD` rows of a
+trigger, which only a qualified name sees. -/
+
+/-- The {lit}`NEW` and {lit}`OLD` rows of a trigger as the statements of its body see them (ADR
+0018, D5): the columns of the trigger's table, and whether the event has {lit}`NEW` (INSERT and
+UPDATE) and {lit}`OLD` (UPDATE and DELETE). -/
+structure TriggerRow where
+  /-- The columns of the trigger's table. -/
+  columns : List CatalogColumn
+  /-- Whether the event has {lit}`NEW`. -/
+  new : Bool
+  /-- Whether the event has {lit}`OLD`. -/
+  old : Bool
+
+/-- The sources of the rows that the event has, at the offset: {lit}`NEW`'s cells first when
+the event has it, then {lit}`OLD`'s, each with a rowid, so that {lit}`new.rowid` is the
+restriction of a rowid name. -/
+def TriggerRow.scope (row : TriggerRow) (offset : Nat) : Scope :=
+  let new : ScopeSource := { name := name! "new", columns := row.columns, offset, trigger := true, role := .triggerRow }
+  let old : ScopeSource :=
+    { new with name := name! "old", offset := offset + if row.new then row.columns.length else 0 }
+  (if row.new then [new] else []) ++ (if row.old then [old] else [])
+
+/-- The number of cells of the rows: one for each column in each row that the event has. -/
+def TriggerRow.width (row : TriggerRow) : Nat :=
+  ((if row.new then 1 else 0) + (if row.old then 1 else 0)) * row.columns.length
+
+/-! Returning expressions record the names of the columns that a write returns. -/
+
+/-- The field of {lit}`Syntax.Statement.insert` that holds its {lit}`RETURNING` columns, the
+first step of the issue path of a {lit}`RETURNING` column. -/
+def insertReturningField : Nat := 5
+
+/-- The field of {lit}`Syntax.Statement.update` that holds its {lit}`RETURNING` columns. -/
+def updateReturningField : Nat := 3
+
+/-- The defined name of the column that a bare result expression names, as SQLite names
+a result column without an alias: the column's name as declared, for an unqualified name
+that reads one column ({name}`Scope.resolveName`) or a qualified name; none for any other
+expression, such as a merged name of a full join, which SQLite names as written. -/
+def definedName (scope : Scope) : Syntax.Expr → Option String
+  | .identifier name _ => match scope.resolveName name with
+    | .found _ [position] => scope.columns[position]?.map (·.name.text)
+    | .found .. | .missing | .ambiguous => none
+  | .qualified source column schema => match scope.resolveSchemaQualified source column schema with
+    | .found _ [position] => scope.columns[position]?.map (·.name.text)
+    | .found .. | .missing | .ambiguous => none
+  | .null | .numeric _ | .string _ | .blob _ | .parameter _ | .currentTime _ | .negate _ | .positive _
+  | .compare .. | .and .. | .or .. | .not _ | .isNull .. | .callStar _ | .call .. | .arithmetic ..
+  | .cast .. | .collate .. | .exists _ | .inQuery .. | .subquery _ | .inList .. | .between .. | .caseOf .. | .concatenate .. | .raise .. => none
+
+/-- The occurrence of the alias of the {lit}`RETURNING` column at {lit}`item`, at {lit}`[item, 1]`. -/
+def returningAliasOccurrence (item : Nat) (alias : Identifier) : NameOccurrence :=
+  { resultAliasOccurrence 0 alias with path := [item, 1] }
+
+/-- One {lit}`RETURNING` column at position {lit}`item`: the expressions and names it
+gives. The paths of its issues and occurrences start at the column's position: part 0 is the
+expression and part 1 the alias, which is recorded after the expression resolved. {lit}`*` is every
+visible column of the one table of the write; a {lit}`source.*` column is SQLite's
+{name}`ExprError.returningSourceStar`. -/
+def returningColumnTraced (dqs : Bool) (scope : Scope) (item : Nat) :
+    Syntax.ResultColumn → Traced ValueIssue (List (Resolved.Expr × String))
+  | .star => pure (scope.visible.map fun (position, column) => (.column position, column.name.text))
+  | .sourceStar _ => throw (.prepare .returningSourceStar)
+  | .expression value alias text => do
+      let (resolved, _) ← (resolveOperandTraced dqs scope {} true value).under [item, 0]
+      Traced.recordAll (alias.toList.map (returningAliasOccurrence item))
+      pure [(resolved, (alias.map (·.text)).getD ((definedName scope value).getD text.text))]
+
+/-- Whether a result column is {lit}`source.*`. -/
+def Syntax.ResultColumn.isSourceStar : Syntax.ResultColumn → Bool
+  | .sourceStar _ => true
+  | .star | .expression .. => false
+
+/-- The {lit}`RETURNING` columns of a write over the table's scope, in order, or the
+first issue. No {lit}`RETURNING` is the empty list. SQLite expands the wildcards before
+it resolves names, so a {lit}`source.*` column anywhere is
+{name}`ExprError.returningSourceStar` before the issue of any other column. The trace holds the
+names of the columns up to the failing one. -/
+def resolveReturningTraced (dqs : Bool) (scope : Scope) (items : List Syntax.ResultColumn) :
+    Traced ValueIssue (List (Resolved.Expr × String)) :=
+  if items.any Syntax.ResultColumn.isSourceStar then throw (.prepare .returningSourceStar) else
+  (resolveAllTraced (returningColumnTraced dqs scope) items).map List.flatten
+
+/-- The {lit}`RETURNING` columns of a write: {name}`resolveReturningTraced` without its trace. -/
+def resolveReturning (dqs : Bool) (scope : Scope) (items : List Syntax.ResultColumn) :
+    Except ValueIssue (List (Resolved.Expr × String)) :=
+  (resolveReturningTraced dqs scope items).drop
+
+/-! Resolution of the {lit}`RETURNING` columns of an INSERT or UPDATE (ADR 0012,
+slice 3a). SQLite resolves them as the result columns of a {lit}`SELECT` over the
+written table, after the values and the filter: {lit}`*` is every column under its
+defined name, an expression is evaluated over the written row and named by its
+alias, the defined name of a bare column, or its source text. An aggregate is
+SQLite's {lit}`misuse of aggregate function`. -/
+
+/-- The field of {lit}`Syntax.Statement.delete` that holds its {lit}`RETURNING` columns. -/
+def deleteReturningField : Nat := 2
+
+/-! The steps of a write with the name trace. INSERT, UPDATE and DELETE resolve their parts in
+stages: a stage that fails with a value issue ends the resolution with that issue, a stage that
+works gives its value to the next stage. The trace of a stage holds the occurrences of its
+names below the node of the stage, also when the stage fails. -/
+
+/-- The traced resolution of one statement: the resolved statement and the catalog after it, or a
+model restriction inside the statement, with the names that were decided. -/
+abbrev TracedResolution := Traced NodeRestriction (Resolved.Statement × Catalog)
+
+/-- Run a stage of a write at the child {lit}`path` of the statement, then the stage that its value
+selects. A value issue ends the resolution as {name}`issueResolution` gives it: a prepare error or a
+restriction at the path of the stage. The trace holds the occurrences of the stage below its path,
+and, when the stage works, those of the stages after it. -/
+def Traced.stage (catalog : Catalog) (path : List Nat) (step : Traced ValueIssue α)
+    (next : α → TracedResolution) : TracedResolution :=
+  match step.drop with
+  | .error issue => ⟨issueResolution catalog path issue, step.trace.map (NameOccurrence.under path)⟩
+  | .ok value => ⟨(next value).drop, step.trace.map (NameOccurrence.under path) ++ (next value).trace⟩
+
+/-- The occurrence of the table that a write names, at child 0 of the statement. The table is a
+source of kind {name}`SourceKind.baseTable` or {name}`SourceKind.storedView` with its catalog
+position, else missing with the tables and views of the catalog as candidates; a name of one of
+SQLite's own tables is refused when {lit}`refusesSystem` is true. -/
+def writeTargetOccurrence (catalog : Catalog) (table : Identifier) (refusesSystem : Bool) : NameOccurrence :=
+  let declared := fun position => (catalog[position]?.map (·.name)).getD table
+  tableOccurrence [] table
+    (match catalog.findTable table with
+      | some (position, _) => .source { kind := .baseTable, name := declared position, index := 0, depth := 0,
+                                          position := some position }
+      | none => match catalog.findView table with
+        | some (position, _) => .source { kind := .storedView, name := declared position, index := 0, depth := 0,
+                                            position := some position }
+        | none => if refusesSystem && reservedName table then .unreached .refused
+          else .missing .error catalog.referenceCandidates)
+
+/-- Look up the table of a write and record it ({name}`writeTargetOccurrence`). A table of the
+catalog goes on with {lit}`found`, which gets its catalog position and the table; a view is
+{lit}`viewCase`; any other name is {lit}`missingCase`. -/
+def Traced.withTarget (catalog : Catalog) (table : Identifier) (refusesSystem : Bool)
+    (viewCase missingCase : TracedResolution) (found : Nat → CatalogTable → TracedResolution) :
+    TracedResolution :=
+  let rest : TracedResolution := match catalog.findTable table with
+    | some (position, entry) => found position entry
+    | none => if (catalog.findView table).isSome then viewCase else missingCase
+  ⟨rest.drop, writeTargetOccurrence catalog table refusesSystem :: rest.trace⟩
+
+/-! The catalog follows statement resolution while the trace keeps the recorded names. -/
+
+/-- The state after a statement that is not transaction control
+({name}`ResolveState.withCatalog`) with the trace of the resolution. -/
+def ResolveState.withCatalogTraced (state : ResolveState) (result : TracedResolution) :
+    Traced NodeRestriction (Resolved.Statement × ResolveState) :=
+  ⟨state.withCatalog result.drop, result.trace⟩
 
 end Belay.Sqlite.Model
