@@ -12,7 +12,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_
 
 def test_permitted_order(runtime_root: Path, tmp_path: Path) -> None:
     """The bridge `runScriptPermits_query_iff`
-    (`Belay/Sqlite/Model/Execution/Claims/PermittedMeaningLaws.lean`) reads the permitted results of a
+    (`Belay/Sqlite/Model/Execution/Claims/PermittedQueryLaws.lean`) reads the permitted results of a
     `group_concat` query over a tie: the finder of the block gives a certificate for the order that
     is not the sample, the meaning refutes a value that no arrangement gives, and `sql_select`
     proves a claim for each permitted result with the rule `Sql.check_query_meaning`

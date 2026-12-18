@@ -78,7 +78,7 @@ outermost query, and each choice of a window that cuts a group. `Output.ofResult
 | `CompoundOperator.keepsCertain` | `M/Query/Eval/CompoundExecution.lean` | `UNION`, `INTERSECT`, `EXCEPT` |
 
 A false check gives the fault `.may` (`ExprEval.lean`, `QueryOutputs.lean`); the statement is then
-not ready (`M/Schema/Dispatch/StatementStep.lean`) and its output is `Output.unmodeled`. For a
+not ready (`M/Execution/Dispatch/StepSemantics.lean`) and its output is `Output.unmodeled`. For a
 derived source, `QuerySource.join` (`M/Query/Eval/QueryOperations.lean`) gives no source rows
 instead. The query then has no run. The readiness check of the statement does not read a missing
 run (its `ran.all` holds), and when the statement is ready, `Output.ofStep` gives
@@ -107,7 +107,7 @@ value as the certain result:
   terms, for example over `'a'` and `'A'` under `NOCASE`.
 
 **Prediction and judge.** The conformance runner predicts the one list of `Query.run`
-(`statementOutput`, `M/Programs/Scripts/StatementOutput.lean`). The judge (`judge/outputs.py`)
+(`statementOutput`, `M/Execution/Dispatch/OutputSemantics.lean`). The judge (`judge/outputs.py`)
 compares it with the native rows as a bag, or by the recorded tie groups; the possible results
 reach only the Lean runner (`NativeOutput.fits`). For a record whose native version has
 outputs (`WITH_OUTPUTS`), a `null` output gives `MODEL_UNSUPPORTED` when the predicted initial
@@ -502,7 +502,7 @@ certificate fails, and `e` is the error of each. It may refuse a query of the fi
 The check is one definition. It also gets the optional initial database that `runStatement` gives to
 `query.runOn` for the rows of `before.t`; `Resolved.Query.described` uses the default of `runOn`, no
 initial database. It replaces the formula that `runStatement`
-(`M/Schema/Dispatch/StatementStep.lean`) and `Resolved.Query.described`
+(`M/Execution/Dispatch/StepSemantics.lean`) and `Resolved.Query.described`
 (`M/Schema/Dispatch/QueryOutputFacts.lean`) each write today, and `Connection.SelectReady`
 (`M/Schema/Dispatch/SelectExecutionRule.lean`) gets a field for its answer. This ADR fixes no
 algorithm: the slice that integrates a step extends the check and proves the law. The present code
@@ -531,7 +531,7 @@ root with expression subqueries that keeps the answer of the block evaluator (D1
 does not refuse ([issue 534](https://github.com/vihren-dev/belay/issues/534)).
 `Resolved.Query.described` is now in `M/Query/Eval/NestedDispatch.lean`. It has an
 optional initial database with the default of none, and `runStatement`
-(`M/Schema/Dispatch/StatementStep.lean`) gives its initial database to it. So one function
+(`M/Execution/Dispatch/StepSemantics.lean`) gives its initial database to it. So one function
 gives the readiness flag that `runStatement` stores for the query, on both paths. The flag
 is not the output: when dispatch gives no answer, the flag is the value of
 `Query.readyWith`, which can be true for a query that has no run, and the output of such a

@@ -6,12 +6,12 @@ import re
 import sys
 
 SCOPE = {
-    "Execution/Dispatch/Step.lean": {"step"},
+    "Execution/Dispatch/StepSemantics.lean": {"step"},
     "Execution/State/SqlState.lean": {"SqlState.finish"},
-    "Execution/Dispatch/StatementStep.lean": {"literalStep"},
-    "Execution/Dispatch/StatementReady.lean": {"statementReady"},
-    "Execution/Dispatch/SqlAdvance.lean": {"advance", "runSqlFrom"},
-    "Execution/Dispatch/SupportedSql.lean": {"supportedSqlFrom"},
+    "Execution/Dispatch/StepSemantics.lean": {"literalStep"},
+    "Execution/Dispatch/StepSemantics.lean": {"statementReady"},
+    "Execution/Dispatch/ScriptExecution.lean": {"advance", "runSqlFrom"},
+    "Execution/Dispatch/SqlExecution.lean": {"supportedSqlFrom"},
 }
 
 
@@ -24,7 +24,7 @@ def trace_transitions(path: Path) -> None:
   let failure := ((haltError transition).map fun reason => reason.ctorIdx + 1).getD 0
   dbg_trace "TRANSITION|{{statement.ctorIdx}}|{{failure}}"
   transition"""
-    source = source.replace("module\n", "module\nimport Belay.Sqlite.Model.Execution.State.StatementOutput\n", 1)
+    source = source.replace("module\n", "module\nimport Belay.Sqlite.Model.Execution.State.Output\n", 1)
     path.write_text(source.replace(original, observed))
 
 
@@ -48,7 +48,7 @@ def instrument(root: Path) -> None:
         text = text.replace("namespace Belay.Sqlite.Model\n", "namespace Belay.Sqlite.Model\nattribute [simp] dbgTrace\n", 1)
         path.write_text(text)
     (root / "coverage-sites.json").write_text(json.dumps(sites, indent=2) + "\n")
-    trace_transitions(root / "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/AdvanceRun.lean")
+    trace_transitions(root / "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptExecution.lean")
 
 
 if __name__ == "__main__":

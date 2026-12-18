@@ -6,7 +6,7 @@ builds and runs against its target cases of `conformance.authored_add_references
 
 from conformance.resolve_mutants import SQLITE
 
-EXECUTION = SQLITE + "Execution/Dispatch/Step.lean"
+EXECUTION = SQLITE + "Execution/Dispatch/StepSemantics.lean"
 """The step of ADD COLUMN, which refuses a populated table."""
 ADD_COLUMN = SQLITE + "Resolution/Ddl/ColumnChanges.lean"
 """The resolver of ADD COLUMN, which decides when the statement refuses a populated table."""

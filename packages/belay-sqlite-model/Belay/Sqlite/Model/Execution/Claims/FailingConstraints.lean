@@ -1,8 +1,8 @@
 module
 
-import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 public import Belay.Sqlite.Model.Mutation.Exec -- shake: keep (ADR 0036 D4)
 public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep (ADR 0036 D4)
+import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 
 public section
 

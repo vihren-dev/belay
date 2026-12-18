@@ -106,16 +106,15 @@ not an extra deletion inventory.
 
 | File | Exact declarations affected by the new proof boundary |
 | --- | --- |
-| [InitialIrrelevanceLaws.lean][initial-irrelevance] | `runStatement_initial_irrelevant` |
-| [TwoStateStatementLaws.lean][statement-execution] | `SqlState.statementRun_initial_irrelevant`; `possibleOutput_initial_irrelevant`; `Output.ofStep_initial_irrelevant`; `resolvedStepOutput_initial_irrelevant` |
-| [TwoStateQueryLaws.lean][twostate] | `observeTwoState_initial_irrelevant` uses the output independence law. |
+| [TwoStateLaws.lean][statement-execution] | `runStatement_initial_irrelevant`; `SqlState.statementRun_initial_irrelevant`; `possibleOutput_initial_irrelevant`; `Output.ofStep_initial_irrelevant`; `resolvedStepOutput_initial_irrelevant` |
+| [TwoStateLaws.lean][statement-execution] | `observeTwoState_initial_irrelevant` uses the output independence law. |
 | `SelectOneSubqueryOutput.lean` (removed by ADR 0027) | `Connection.queryContext_selectOne` used subquery-context replacement. |
 | `SelectOneRowsOutput.lean` (removed by ADR 0027) | `Connection.queryContext_selectOne_rows` used both strengthened context laws. |
 | [TwoStateLaws.lean][except] | `Resolved.Query.simple_results_congr` uses rowwise congruence. |
 | [AddColumnLaws.lean][keys] | `LiteralData.termValue_append`; `LiteralData.keyEqual_append` use `Resolved.Expr.eval_append`. |
-| [RowLocalAddColumnTheorems.lean][rowlocal] | `Table.ChecksHold.appendColumn` uses `Resolved.Expr.eval_append`. |
+| [RowLocalInvariantLaws.lean][rowlocal] | `Table.ChecksHold.appendColumn` uses `Resolved.Expr.eval_append`. |
 | [SimpleQueryAppendLaws.lean][simpleappend] | `Resolved.Query.filterKeeps_append`, `.simple_results_agree`, `.simple_results_append`; retain the existing common proof and its specialization. |
-| [CertifiedQueryOutputs.lean][certified] | `runScriptStep_simpleTable_output_agree`, `runScriptStep_simpleTable_output_append`; preserve distinct statements/filters and differing table positions where admitted by their formulas. |
+| [CertifiedOutputLaws.lean][certified] | `runScriptStep_simpleTable_output_agree`, `runScriptStep_simpleTable_output_append`; preserve distinct statements/filters and differing table positions where admitted by their formulas. |
 | [ReadCertificatePreservation.lean][readcertificate] | `Belay.Sqlite.ReadCertificate.preservesAt` and `.preservesAt_send`; retain per-branch obligations without requiring all branches to reach one connection. |
 | [DerivedColumnRowLaws.lean][derivedrows] | `assign_derived_append`, `updated_derived_append` use the append congruence for general derived expressions. |
 | [ContextLaws.lean][derivedlookup] | `Resolved.Expr.eval_compare_stored_left`, `.eval_compare_stored_right` use `Expr.eval_append` for probes. |
@@ -172,7 +171,7 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [agreement]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Steps/SourceOccurrenceAgreementLaws.lean
 [reads]: https://github.com/vihren-dev/belay/blob/3e2212ed6983f36144b7fc5bdce9b263f939e50f/packages/belay-sqlite-model/Belay/Sqlite/Model/TwoStateReads.lean
 [current]: https://github.com/vihren-dev/belay/blob/3e2212ed6983f36144b7fc5bdce9b263f939e50f/packages/belay-sqlite-model/Belay/Sqlite/Model/TwoStateCurrentLaws.lean
-[statement-execution]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/TwoStateStatementLaws.lean
+[statement-execution]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/TwoStateLaws.lean
 [statement-resolution]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/SelectStatementLaws.lean
 [append]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
 [context]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
@@ -182,13 +181,11 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [queryform]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/Resolved.lean
 [statement-reads]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/SelectResolution.lean
 [query-results]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/TwoStateResultsLaws.lean
-[initial-irrelevance]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/InitialIrrelevanceLaws.lean
-[twostate]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/TwoStateQueryLaws.lean
 [except]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/TwoStateLaws.lean
 [keys]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/AddColumnLaws.lean
-[rowlocal]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowLocalAddColumnTheoremsLaws.lean
+[rowlocal]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowLocalInvariantLaws.lean
 [simpleappend]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SimpleQueryAppendLaws.lean
-[certified]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/CertifiedQueryOutputsLaws.lean
+[certified]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/CertifiedOutputLaws.lean
 [readcertificate]: ../../packages/belay/Belay/Sqlite/Programs/Reasoning/ReadCertificatePreservation.lean
 [derivedrows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/DerivedColumnRowLaws.lean
 [derivedlookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
