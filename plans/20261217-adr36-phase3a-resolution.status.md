@@ -285,3 +285,8 @@ checked all 7,280 authored public declarations with no gaps.
   choice. The test records the join separately so the frozen corpus
   and the mutation stay intact. Checks cover the named mutant,
   tests/mutant_guards_test.py and tests/mutation_edits_test.py.
+- 2026-12-18. Addressed review 20261218T022908Z-7ba81feb. The mutant
+  table owns the additional join case and refers to its name directly.
+  The source corpus documentation now distinguishes both LIMIT cases
+  from the two cases still outside the model. Checks cover the named
+  mutant, guard and edit tests and tests/test_mutant_suite_inputs.py.

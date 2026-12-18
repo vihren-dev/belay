@@ -2,7 +2,9 @@
 
 The cases exercise all output columns, source scope, joins, metadata and uncertain
 membership. SQLite supplies every outcome through the existing query recorder.
-ADR 0035 models some uncertain memberships tagged as unmodeled in the original corpus.
+ADR 0035 models limit-uncertain and limit-second-column-uncertain despite their
+original unmodeled tags. The cases compound-representative-uncertain and fallible
+remain outside the model.
 """
 
 from conformance.authored_queries import QueryCase, records as query_records
