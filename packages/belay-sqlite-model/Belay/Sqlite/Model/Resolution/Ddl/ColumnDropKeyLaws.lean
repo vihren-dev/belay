@@ -150,4 +150,14 @@ theorem Catalog.uniqueKeys_dropColumn_other (catalog : Catalog) {position other 
     | view _ => simp [CatalogObject.dropColumn]
     | trigger _ => simp [CatalogObject.dropColumn]
 
+/-- For every index and position, positions before the index stay fixed and the rest
+decrease by one with natural number subtraction. Proof sketch: unfold {name}`dropPosition`. -/
+theorem dropPosition_eq (index position : Nat) :
+    dropPosition index position = if position < index then position else position - 1 := by rfl
+
+/-- For every table and index, the new columns are the surviving columns in order
+with references adjusted for the drop. Proof sketch: unfold {name}`CatalogTable.dropColumnAt`. -/
+theorem CatalogTable.columns_dropColumnAt (table : CatalogTable) (index : Nat) :
+    (table.dropColumnAt index).columns = (table.columns.eraseIdx index).map (·.dropColumn index) := by rfl
+
 end Belay.Sqlite.Model

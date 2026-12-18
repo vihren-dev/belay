@@ -1,6 +1,7 @@
 import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
 import Belay.Sqlite.Model.Schema.Rows.RowEngineFacts
-import Belay.Sqlite.Model.Schema.Ddl.DropColumnCellLaws
+import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
+import Belay.Sqlite.Model.Schema.Rows.DatabaseConstraints
 import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
 
 set_option doc.verso true
