@@ -1,7 +1,7 @@
 module
 
-import Belay.Sqlite.Model.Expressions.ExprContextLaws
-import Belay.Sqlite.Model.Expressions.ExprFaultLaws
+import Belay.Sqlite.Model.Expressions.ContextLaws
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import all Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
@@ -16,8 +16,7 @@ import all Belay.Sqlite.Model.Query.Eval.StatementContextLaws
 import all Belay.Sqlite.Model.Query.Eval.Subqueries
 import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
 import all Belay.Sqlite.Model.Query.Steps.ExpressionTotalReadsLaws
-public import Belay.Sqlite.Model.Expressions.BoundContextLaws
-public import Belay.Sqlite.Model.Expressions.EvalContextLaws
+public import Belay.Sqlite.Model.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
 public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
 public import Belay.Sqlite.Model.Query.Eval.QueryResults

@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Expressions.ExprAppendLaws
+import Belay.Sqlite.Model.Expressions.ContextLaws
 import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
@@ -8,7 +8,7 @@ import all Belay.Sqlite.Model.Query.Eval.QueryEval
 import all Belay.Sqlite.Model.Query.Eval.QueryResults
 import all Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
 import all Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
-public import Belay.Sqlite.Model.Expressions.EvalContextLaws
+public import Belay.Sqlite.Model.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
 public import Belay.Sqlite.Model.Query.Eval.QueryResults
 public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep

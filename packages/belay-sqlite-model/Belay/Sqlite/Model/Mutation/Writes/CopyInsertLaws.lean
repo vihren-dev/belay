@@ -5,7 +5,7 @@ import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.PlainInsertLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.IntegrityCheckKeysLaws
+import Belay.Sqlite.Model.Expressions.RowwiseLaws
 import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
 import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 

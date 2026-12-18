@@ -7,7 +7,7 @@ builds and runs against its target case of `conformance.authored_text_functions`
 
 from conformance.resolve_mutants import SQLITE
 
-SCALAR = SQLITE + "Expressions/Scalar.lean"
+SCALAR = SQLITE + "Expressions/Operations.lean"
 """The values of the scalar functions."""
 TEXT = SQLITE + "Values/Scalar/Text.lean"
 """The text functions."""

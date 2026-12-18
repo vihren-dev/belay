@@ -7,7 +7,7 @@ import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueLookupLaws
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
+import Belay.Sqlite.Model.Expressions.InProbeLaws
 
 public section
 

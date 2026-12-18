@@ -1,7 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Expressions.ExprEvalLaws
-import Belay.Sqlite.Model.Expressions.ExprFaultLaws
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 import all Belay.Sqlite.Model.Query.Eval.JoinedRowsLaws
 import all Belay.Sqlite.Model.Query.Eval.SubqueryContext

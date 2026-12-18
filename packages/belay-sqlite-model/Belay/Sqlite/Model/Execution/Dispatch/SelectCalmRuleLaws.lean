@@ -1,15 +1,15 @@
 module
 
-import Belay.Sqlite.Model.Expressions.ExprFaultLaws -- shake: keep (Verso reference to plain_quiet)
+import Belay.Sqlite.Model.Expressions.EvaluationLaws -- shake: keep (Verso reference to plain_quiet)
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
 public import Belay.Sqlite.Model.Execution.Dispatch.SelectExecutionRuleLaws
-public import Belay.Sqlite.Model.Expressions.BoundContextLaws
+public import Belay.Sqlite.Model.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
 public import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
 public import Belay.Sqlite.Model.Query.Steps.PermittedRun
-import Belay.Sqlite.Model.Expressions.PlainExprLaws
+import Belay.Sqlite.Model.Expressions.StructureLaws
 import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Query.Eval.SubqueryContextLaws

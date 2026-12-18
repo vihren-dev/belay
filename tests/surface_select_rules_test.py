@@ -68,7 +68,7 @@ def test_cardinality_cases(runtime_root: Path, tmp_path: Path) -> None:
 
 def test_expression_cases(runtime_root: Path, tmp_path: Path) -> None:
     """Acceptance case A11 through the expression rules (`resolveStatement_select_table`, the value rules of
-    `Model/Expressions/ExprValueRulesLaws.lean`):
+    `Model/Expressions/EvaluationLaws.lean`):
     a projection of a column, a parameter, an arithmetic expression and a CASE expression
     over every database with generic premises, with a witness; an `abs` call that can fail is not calm, has a
     fault, and its query returns neither a result nor an error, although its value rule gives a value.

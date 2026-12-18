@@ -12,7 +12,7 @@ import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Catalog.AddColumnLookupLaws
 import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
-import Belay.Sqlite.Model.Expressions.ExprAppendLaws
+import Belay.Sqlite.Model.Expressions.ContextLaws
 
 public section
 

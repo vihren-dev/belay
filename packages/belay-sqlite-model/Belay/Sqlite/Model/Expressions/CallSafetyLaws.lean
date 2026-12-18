@@ -1,14 +1,32 @@
 module
 
-import all Belay.Sqlite.Model.Expressions.ExprEval
-import all Belay.Sqlite.Model.Expressions.ExprFault
 public import Belay.Sqlite.Model.Expressions.ExprEval
-public import Belay.Sqlite.Model.Expressions.ExprFault
+public import Belay.Sqlite.Model.Expressions.Operations
 public import Belay.Sqlite.Model.Values.Json.FunctionLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
+import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
+import all Belay.Sqlite.Model.Expressions.ExprEval
+import all Belay.Sqlite.Model.Expressions.Operations
 
 public section
 
 set_option doc.verso true
+
+/-! The scalar evaluator succeeds on functions classified as safe. -/
+
+namespace Belay.Sqlite.Model.Resolved
+
+/-- For every scalar function that cannot fail ({name}`ScalarFunction.canFail` is false) and
+all argument values, {name}`ScalarFunction.apply` gives a value. Proof sketch: split on the
+function, which leaves the functions that cannot fail, and on the case of
+{name}`ScalarFunction.apply` for the argument list; each case of these functions is a value. -/
+theorem ScalarFunction.apply_ok (function : ScalarFunction) (values : List Value)
+    (safe : function.canFail = false) : ∃ value, function.apply values = .ok value := by
+  have impossible := mt (ScalarFunction.canFail_iff function).mpr (by simp [safe])
+  cases function <;> simp at impossible <;> unfold ScalarFunction.apply <;> split <;>
+    first | exact ⟨_, rfl⟩ | simp_all
+
+end Belay.Sqlite.Model.Resolved
 
 /-! Laws for proving that a function call can return a value on one row. -/
 
@@ -91,5 +109,90 @@ value returned by {name}`json_returns` as the witness of success. -/
 theorem jsonSucceeds {f : JsonFunction} {args : List (Value × Bool)} (safe : JsonInputs f args) :
     Succeeds (Json.apply f) args := by
   exact json_returns safe
+
+/-! Input conditions for SQLite scalar calls in any expression. -/
+
+/-- Input conditions for calls of {name}`ScalarFunction.apply`:
+* ABS with one argument excludes the integer −9223372036854775808.
+* Zeroblob with one argument converts it to an integer, replaces a negative size with
+  zero, and requires the size to be at most {name}`zeroblobLimit`.
+* LIKE and GLOB with two arguments require the pattern's text bytes to fit
+  {name}`likePatternLimit`. Three-argument LIKE also requires {name}`ValidEscape` on its escape.
+* UNISTR with one argument requires the escape decoder to return a value.
+* For a nonempty printf call, whenever the format has text bytes, the format interpreter
+  must return output bytes for that format and the remaining arguments.
+* All other function and arity combinations require no evidence. This includes total
+  functions and the evaluator's NULL defaults for arities the resolver would reject. -/
+def ScalarInputs : ScalarFunction → List Value → Prop
+  | .abs, [v] => v ≠ .integer (-(2^63))
+  | .zeroblob, [v] => ¬ zeroblobLimit < (if v.toInt64 < 0 then 0 else v.toInt64)
+  | .like, [p, _] | .glob, [p, _] => ¬ likePatternLimit < p.textBytes.length
+  | .like, [p, _, esc] => (¬ likePatternLimit < p.textBytes.length) ∧ ValidEscape esc
+  | .unistr, [v] => ∃ out, unistrValue v = some out
+  | .printf, fmt :: rest =>
+    ∀ bytes, cText? fmt = some bytes → ∃ out, printfFrom bytes.toArray (bytes.length + 1) 0 rest = .ok out
+  | _, _ => True
+
+/-- A pattern within the size limit returns a value when each supplied escape satisfies
+{name}`ValidEscape`. Split on the optional escape and its text, then substitute its length. -/
+private theorem pattern_ok (dialect : PatternDialect) (p s : Value) (escape : Option Value)
+    (size : ¬ likePatternLimit < p.textBytes.length)
+    (valid : ∀ v ∈ escape, ValidEscape v) :
+    ∃ value, likeResult dialect p s escape = .ok value := by
+  exact likeResult_ok dialect p s escape size valid
+
+/-- ABS can return a value when its argument differs from the smallest signed integer.
+Proof sketch: inspect the storage class and exclude the overflowing integer. -/
+theorem absSucceeds (v : Value) (safe : v ≠ .integer (-(2^63))) :
+    Succeeds ScalarFunction.abs.apply [v] := by
+  cases v <;> try exact ⟨_, rfl⟩
+  rename_i n
+  have bound : n ≠ -9223372036854775808 := fun eq => safe (congrArg Value.integer eq)
+  simp [Succeeds, ScalarFunction.apply, bound]
+
+/-- A zeroblob of the requested nonnegative size succeeds within the model limit.
+Rewrite the evaluator's size check with the supplied bound. -/
+theorem zeroblobSucceeds (v : Value)
+    (fits : ¬ zeroblobLimit < (if v.toInt64 < 0 then 0 else v.toInt64)) :
+    Succeeds ScalarFunction.zeroblob.apply [v] := by
+  simp [Succeeds, ScalarFunction.apply, fits]
+
+/-- If decoding the Unicode escapes gives a value, UNISTR returns that value.
+Substitute the decoder's result in the scalar evaluator. -/
+private theorem unistr_ok (v : Value) (h : ∃ out, unistrValue v = some out) :
+    Succeeds ScalarFunction.unistr.apply [v] := by
+  obtain ⟨out, ok⟩ := h
+  exact ⟨out, by simp [ScalarFunction.apply, ok]⟩
+
+/-- If the format interpreter succeeds on the bytes of the format, printf returns a value.
+A NULL format returns NULL directly. Otherwise map the successful bytes to SQL text. -/
+private theorem printf_ok (fmt : Value) (rest : List Value) (h : ScalarInputs .printf (fmt :: rest)) :
+    Succeeds ScalarFunction.printf.apply (fmt :: rest) := by
+  exact printfValue_ok fmt rest h
+
+/-- If the inputs satisfy {name}`ScalarInputs`, the scalar evaluator returns a SQL value.
+Use {name}`ScalarFunction.apply_ok` for total functions. For the six partial functions,
+split on arity and use the input condition at the evaluator's error branch. -/
+theorem scalarSucceeds {f : ScalarFunction} {args : List Value} (safe : ScalarInputs f args) :
+    Succeeds f.apply args := by
+  by_cases total : f.canFail = false
+  · exact f.apply_ok args total
+  have partialCall := (ScalarFunction.canFail_iff f).mp (by simpa using total)
+  rcases partialCall with rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals
+    cases args with
+    | nil => first | exact ⟨_, rfl⟩ | exact ⟨_, printfValue_nil⟩
+    | cons a tail =>
+      first
+      | exact printf_ok a tail safe
+      | cases tail with
+        | nil => first | exact ⟨_, rfl⟩ | exact absSucceeds _ safe | exact zeroblobSucceeds _ safe | exact unistr_ok _ safe
+        | cons b tail =>
+          cases tail with
+          | nil => first | exact ⟨_, rfl⟩ | exact pattern_ok _ a b none safe (by simp)
+          | cons e tail =>
+            cases tail with
+            | nil => first | exact ⟨_, rfl⟩ | exact pattern_ok _ a b (some e) safe.1 (by simpa using safe.2)
+            | cons => exact ⟨_, rfl⟩
 
 end Belay.Sqlite.Model.Resolved.CallSafety

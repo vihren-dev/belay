@@ -12,7 +12,7 @@ public import Belay.Sqlite.Model.Query.Eval.QueryResults
 
 import all Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
 import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
-import Belay.Sqlite.Model.Expressions.ExprEvalLaws
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
 
 public section
 
