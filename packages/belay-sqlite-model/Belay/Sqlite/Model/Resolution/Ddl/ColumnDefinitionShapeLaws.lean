@@ -3,7 +3,7 @@ module
 import Belay.Sqlite.Model.Resolution.Ddl.ColumnConstraintShapeLaws
 import Belay.Sqlite.Model.Catalog.ColumnAppendLaws
 import Belay.Sqlite.Model.Values.Core.IdentifierLaws
-import Belay.Sqlite.Model.Catalog.DeclaredTypeLaws
+import Belay.Sqlite.Model.Catalog.TypeAffinityLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.TableOptions
 
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveDefinitions

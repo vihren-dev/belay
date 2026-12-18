@@ -628,3 +628,11 @@ isolated ownership test now imports the current structural proof owners.
 The documentation names the moved modules and describes their current
 responsibilities. The focused Lake build, isolated ownership test and
 documentation tests passed. No proof or runtime logic changed.
+
+### Verification follow-up
+
+The source suite caught a module name containing a retired ADR 0008
+identifier. Renamed that Catalog module to TypeAffinityLaws and updated
+its imports and Lake entry. Its declarations are unchanged. The focused
+Lake build, resolution cleanup tests and just test-source passed with
+the original cleanup rule intact.
