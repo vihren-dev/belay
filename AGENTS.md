@@ -159,20 +159,62 @@ and changed tests and checks, including checks that tools run during a build.
   an explicit owner decision on the execution policy before adding or scheduling
   the check. See R20 in [the review checklist](docs/development/review-checklist.md).
 
-## The local build loop
+## Delegation
+
+Use fast, low-cost subagents in parallel for independent, easily
+verified tasks. Delegate substantial batches of mechanical changes,
+simple proof repairs, documentation, test updates and investigations.
+Assign disjoint files to editing agents.
+
+Prefer tasks covered by existing automated checks. Verify delegated
+changes together during normal integration. Do not duplicate work
+already covered by those checks.
+
+The lead agent retains responsibility for correctness, architectural
+decisions, complex proofs and shared builds. Escalate after two
+unsuccessful attempts.
+
+## Lean development
 
 direnv loads the development shell of `shell.nix` when a session changes into
 the repository. Run `just`, `lake` and `python3` directly. Do not start a shell
 with `nix develop` or `nix-shell`. If `just dev-build` says that the shell is
 not loaded, ask the owner to run `direnv allow` in the workspace.
 
-- While you edit the Lean packages under `packages/`, check each edit with
-  `just dev-build`. When the edit can change a prediction, also run
-  `just dev-verdict`, for all corpora or for the ones that the edit touches.
-- Before each commit, run the checks that "Checks and their cadence" gives for
-  a commit.
-- A local result is not evidence (ADR 0011, ADR 0020). Commit messages, status
-  files and pull requests cite only results of the Nix checks.
+Use Lean LSP selectively for proof development, goal inspection,
+navigation and debugging. Keep at most four documents open per server.
+
+For mechanical changes and multi-file refactors, batch related edits
+and check them together with a focused Lake build. Do not check every
+edit through LSP or open downstream files individually to validate
+dependencies.
+
+Run `just dev-build` before committing. LSP diagnostics do not replace
+required verification checks.
+
+During development, run only the focused checks relevant to the change.
+Run the tests that touch the change before committing and name them in
+the status file. When an edit can change a prediction, also run
+`just dev-verdict` for the affected corpora.
+
+A local result is not evidence (ADR 0011, ADR 0020). Commit messages,
+status files and pull requests cite only results of the Nix checks.
+
+## Review and verification
+
+Run `just review` once per PR, after all intended implementation,
+tests and documentation are complete, and before the full test run.
+Review the complete PR diff against its base, including all commits.
+Do not review individual commits.
+
+Address review findings before running the full verification suite.
+Repeat the review only if the fixes introduce substantial new logic
+or change correctness guarantees.
+
+Run `just review --base <base-revision> <head-revision>` for a stacked
+PR. Use the preceding PR's tip as the base. The defaults are `trunk()`
+and `@-`. The reviewer sees the changes from the common ancestor to
+the PR head, including changes to specifications (R18 and R19).
 
 ## Checks and their cadence
 
@@ -180,23 +222,28 @@ Run the checks that cover each edit. Keep the report names in the status file.
 
 | When | Checks |
 | --- | --- |
-| Each package edit | Run `just dev-build`. Run `just dev-verdict` if predictions can change. |
+| Before committing | Run `just dev-build`. Run `just dev-verdict` if predictions can change. |
 | Each commit | Run focused tests for the changed behavior, including the affected Nix suites. |
 | Complete PR | Run `just review` once after all planned code, tests and docs. Resolve findings before broad verification. |
 | After review | Run `just test-pr` and `just verdict`. Use the broader [CI scope](docs/development/ci.md) when changing the build, judge, parser or verification infrastructure. |
 | Release candidate | Run `just test-release`. Require both native checks and Verdict on the exact version tag before publication. |
 
 CI runs historical evidence and the complete SELECT suite nightly.
-Mutation audits are optional. Run them only on explicit request.
-Do not restructure production code or proofs to accommodate mutants.
 
 Rules for the time while checks run:
 
 - Do not wait for a check without work. While a check runs, start the next
   step in a second jj workspace. Remove the workspace when its commits are in
   the main line.
-- A question to the owner does not stop the work. Continue with the work that
+- Except for mandatory stops in the workspace rules, a question to the owner
+  does not stop the work. Continue with work that
   does not need the answer. Stop only when no such work remains.
+- Mutation testing is an optional coverage audit. Do not add, run
+  or maintain mutants during routine feature development or
+  refactoring unless explicitly requested or required by an
+  accepted specification. Do not restructure production code
+  or proofs solely to accommodate mutants. Report mutation
+  failures separately from correctness failures.
 - Before `just review`, check the change yourself against R3 (proof sketches)
   and R19 (specifications against current reality). Most "must" findings come
   from these two conditions.
@@ -214,22 +261,18 @@ native SQLite oracle has two pull requests:
 Do not put recorded SQLite results of corpus cases into the subject's code
 (review condition R17).
 
-## Review the complete PR
+## Independent review and findings
 
-An independent reviewer checks each PR against
-[`docs/development/review-checklist.md`](docs/development/review-checklist.md). The reviewer is the other
-agent tool: Codex reviews commits from Claude Code sessions, and Claude Code
-reviews commits from Codex sessions.
+The other agent tool checks the PR against
+[the review checklist](docs/development/review-checklist.md).
+Codex reviews work from Claude Code sessions, and Claude Code reviews
+work from Codex sessions.
 
-- Review the full diff from the common ancestor of `trunk()` and `@-`.
-  For a stacked PR use `just review --base <parent-tip> <head>`.
-  Include specification changes (R18 and R19). Status and review records
-  alone need no review.
-- Exit code 0: no "must" findings. Fix "should" findings, or reject or defer
-  them with a reason.
-- Exit code 1 means fix all "must" findings. Repeat review only if the
-  fixes add substantial new logic or change correctness guarantees.
-  Stop after four successive rounds with new "must" findings.
+- Exit code 0 means no "must" findings. Fix "should" findings or
+  reject or defer them with a reason.
+- Exit code 1 means there are "must" findings. Fix each one before
+  full verification. If four successive reviews produce new "must"
+  findings, stop and report to the owner.
 - Record the outcome of every finding with
   `just review-resolve FINDING-ID fixed`, or `rejected "REASON"`, or
   `deferred "REASON"`. `just review` prints the finding ids. Reject a finding
