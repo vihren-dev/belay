@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3a PR 4. Resolution
 
-Created 2026-12-17. IN PROGRESS.
+Created 2026-12-17. DONE 2026-12-18.
 [Task and tests](20261217-adr36-phase3a-resolution.task.md).
 [ADR](../docs/adr/adr-0036-concept-modules-and-encapsulation.md).
 [Parent work](20261217-adr36-phase3a-forms-catalog-expressions.status.md).
@@ -290,3 +290,21 @@ checked all 7,280 authored public declarations with no gaps.
   The source corpus documentation now distinguishes both LIMIT cases
   from the two cases still outside the model. Checks cover the named
   mutant, guard and edit tests and tests/test_mutant_suite_inputs.py.
+
+## Verification on 2026-12-18
+
+The full Nix test reports contain 1,609 tests across 26 suites, with
+no failures, errors or skips, in
+`/nix/store/4sr71pwnma67kq4zf4284djqilr6x7kv-belay-test-reports`.
+The host Nix suite passed 103 tests. The judge reported 5,824
+agreements, 2,102 unsupported cases and zero disagreements across
+62 frozen corpora in
+`/nix/store/4n7qb16sabb51pjqihycddbs3s5hzfha-belay-verdict`.
+
+The selected mutation tests use the Nix conformance runtime. Of
+77 tests, 76 passed on the first run. The remaining test passed
+with the join witness described above, including the rerun after
+moving the witness to the mutant table.
+
+All 56 scheduled checks passed in
+`/nix/store/nx9svhlkjx1d0hifyjb649fkc4jhgb6h-belay-scheduled-check-reports`.
