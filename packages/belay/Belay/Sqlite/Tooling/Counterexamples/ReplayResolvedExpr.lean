@@ -1,5 +1,5 @@
 import Belay.Sqlite.Tooling.Counterexamples.ReplayFunctionNames
-import Belay.Sqlite.Model.Resolution.Write.SingleWriteLaws
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 
