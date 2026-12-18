@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Programs.Scripts.StatementStep
 import Belay.Sqlite.Model.Schema.Rows.TableAtomFrames
-import Belay.Sqlite.Model.Schema.Ddl.OutlineKeyLaws
+import Belay.Sqlite.Model.Mutation.Ddl.OutlineKeyLaws
 
 set_option doc.verso true
 

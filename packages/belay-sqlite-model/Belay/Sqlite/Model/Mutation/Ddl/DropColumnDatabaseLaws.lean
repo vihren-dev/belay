@@ -1,10 +1,17 @@
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalogLaws
+module
+
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutlineLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
-import Belay.Sqlite.Model.Mutation.Ddl.DropColumnKeyLaws
-import Belay.Sqlite.Model.Mutation.Ddl.DropColumnFactLaws
-import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
-import Belay.Sqlite.Model.Schema.Ddl.OutlineKeyLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalogLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
+import all Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
+public import Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
+public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
+
+public section
 
 set_option doc.verso true
 
@@ -38,8 +45,7 @@ theorem Database.table_dropColumn (database : Database) {position index : Nat} {
     (found : database.catalog.tableAt position = some shape) (other : Nat) :
     (database.dropColumn position index (database.catalog.dropColumn position index)).table other =
       if position = other then (database.table position).map (Table.dropColumn index) else database.table other := by
-  unfold Database.table Database.dropColumn
-  simp only
+  simp only [Database.table_eq, Database.dropColumn]
   rw [rows_modify_getD _ _ _ _ rfl]
   by_cases same : position = other
   · subst same
@@ -71,6 +77,7 @@ theorem Database.EveryTable.dropColumn {database : Database} {fact fact' : Nat �
     (dropped : ∀ table, database.table position = some table → fact position table →
       fact' position (table.dropColumn index)) :
     (database.dropColumn position index (database.catalog.dropColumn position index)).EveryTable fact' := by
+  rw [Database.EveryTable_iff] at every ⊢
   intro other table present
   rw [Database.table_dropColumn database found other] at present
   by_cases same : position = other
