@@ -1,4 +1,12 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.RowEngineKeySteps
+module
+
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.ResultLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.ResultLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.KeyState
+import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
+
+public section
 
 set_option doc.verso true
 
@@ -50,7 +58,7 @@ theorem oldSteps_single_counter (catalog : Catalog) (state : KeyState) (position
       (fun _ => True) (oldSteps catalog state position row [link] [] ignore) := by
   simp only [oldSteps, List.foldlM_cons, List.foldlM_nil, bind_pure]
   repeat' (first | split | dsimp only)
-  all_goals simp_all [ResultHolds, ForeignKeyLink.satisfied, KeyState.database, pure, Except.pure, throw]
+  all_goals simp_all [ResultHolds, ForeignKeyLink.satisfied_eq, KeyState.database, pure, Except.pure, throw]
   all_goals try trivial
   all_goals omega
 

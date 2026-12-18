@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Schema.Rows.DatabaseConstraintChecks
-import Belay.Sqlite.Model.Mutation.Writes.Upsert
-import Belay.Sqlite.Model.Mutation.Writes.LiteralAdmittedRow
+module
+
+public import Belay.Sqlite.Model.Mutation.Writes.Upsert
+public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
+public import Belay.Sqlite.Model.Mutation.Writes.LiteralAdmittedRow
+public import Belay.Sqlite.Model.Catalog.EveryTableLaws
+import all Belay.Sqlite.Model.Mutation.Writes.Upsert
+
+public section
 
 set_option doc.verso true
 
@@ -62,72 +68,14 @@ structure WriteLaws (invariant : Database → Prop) : Prop where
     (∀ row ∈ rows, row ∈ table.rows ∨ LiteralData.rowAdmitted table.shape row = true) →
     invariant (database.setRows position rows)
 
-/-- For the given fact of a table and database: every table of the database has the fact, with
-the catalog of the database. -/
-abbrev Database.Every (fact : Catalog → Nat → Table → Prop) (database : Database) : Prop :=
-  database.EveryTable fun position table => fact database.catalog position table
-
-/-- For every fact, database, position, table and rows: if every table of the database has the
-fact, the database has the table at the position, and the table with the rows has the fact over
-the catalog, then every table of the database after {name}`Database.setRows` with the rows at
-the position has it. Proof sketch: the catalog does not change; at the position the table has the
-new rows ({name}`Database.table_setRows`), or, for a position past the end of the row lists, the
-database does not change; at every other position the table is the same
-({name}`Database.table_setRows_other`). -/
-theorem Database.Every.setRows {fact : Catalog → Nat → Table → Prop} {database : Database}
-    (every : database.Every fact) {target : Nat} {table : Table} (found : database.table target = some table)
-    {rows : List Row} (stored : fact database.catalog target { table with rows }) :
-    (database.setRows target rows).Every fact := by
-  intro position other present
-  by_cases same : position = target
-  · subst same
-    by_cases aligned : position < database.rows.length
-    · rw [Database.table_setRows rows found aligned, Option.some.injEq] at present
-      subst present
-      exact stored
-    · have unchanged : database.setRows position rows = database := by
-        simp only [Database.setRows, List.set_eq_of_length_le (Nat.le_of_not_lt aligned)]
-      rw [unchanged] at present ⊢
-      exact every position other present
-  · rw [Database.table_setRows_other database rows same] at present
-    exact every position other present
-
-/-- For every database and position: if the database has a table at the position, its rows are the
-rows of the database there. Proof sketch: the definition of {name}`Database.table`. -/
-theorem Database.table_rows_eq {database : Database} {position : Nat} {table : Table}
-    (found : database.table position = some table) : table.rows = database.rows.getD position [] := by
-  obtain ⟨_, _, same⟩ := Option.map_eq_some_iff.mp found
-  rw [← same]
-
-/-- For every fact, database, position and change of rows: if every table of the database has the fact,
-and the table at the position (when there is one) with the changed rows has the fact for the position,
-then every table of the database after {name}`Database.setRows` with the changed rows has it. A position
-without a table requires nothing. Proof sketch: {name}`Database.Every.setRows` at the table; without a
-table, every table of the database is the same ({name}`Database.table_setRows_other`). -/
-theorem Database.Every.change {fact : Catalog → Nat → Table → Prop} {database : Database}
-    (every : database.Every fact) {position : Nat} {change : List Row → List Row}
-    (stored : ∀ table, database.table position = some table →
-      fact database.catalog position { table with rows := change (database.rows.getD position []) }) :
-    (database.setRows position (change (database.rows.getD position []))).Every fact := by
-  cases found : database.table position with
-  | some table => exact every.setRows found (stored table found)
-  | none =>
-    intro other table present
-    by_cases same : other = position
-    · subst same
-      simp [Database.table, Database.setRows] at found present
-      simp_all
-    · rw [Database.table_setRows_other _ _ same] at present
-      exact every other table present
-
-/-- A fact of each table that has the facts of {name}`TableFacts` gives the facts of
-{name}`WriteLaws` for "every table has the fact". Proof sketch: {name}`Database.Every.change` with the
-two facts of the fact; the rows of the table at the position are the rows of the database
-({name}`Database.table_rows_eq`). -/
+/-- If a table property survives row deletion and holds after checked writes, the
+corresponding database invariant satisfies {name}`WriteLaws`. Proof sketch: apply
+{name}`Database.Every.change` for deletion and {name}`Database.Every.setRows`
+for a checked write. {name}`Database.table_rows_eq` identifies the original rows. -/
 theorem TableFacts.laws {fact : Catalog → Nat → Table → Prop} (facts : TableFacts fact) :
     WriteLaws (Database.Every fact) where
   sublist database position change every sub :=
-    every.change fun table found => facts.sublist database.catalog position table _ (every position table found) rfl
+    every.change fun table found => facts.sublist database.catalog position table _ ((database.Every_iff fact).mp every position table found) rfl
       (by rw [Database.table_rows_eq found]; exact sub _)
   write database position table rows every found passed _ :=
     every.setRows found (facts.constraints database.catalog position { table with rows } passed)

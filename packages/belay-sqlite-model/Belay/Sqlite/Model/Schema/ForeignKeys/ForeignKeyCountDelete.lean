@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Rows.ForeignKeyCountRemoval
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCounterScans
+import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterScansLaws
 import Belay.Sqlite.Model.Schema.Writes.ForeignKeyCounterRun
 
 set_option doc.verso true

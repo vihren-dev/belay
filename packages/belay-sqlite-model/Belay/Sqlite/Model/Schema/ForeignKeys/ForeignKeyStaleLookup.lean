@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyRowAgreement
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyRowPermutation
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCounterNew
+import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterNewLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeySelfLookup
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyLookupAppend
 
