@@ -33,6 +33,7 @@ public import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 public import Belay.Sqlite.Model.Query.Eval.RunningSumExitLaws
 public import Belay.Sqlite.Model.Query.Eval.RunningSumOrdersLaws
 public import Belay.Sqlite.Model.Query.Eval.RunningSumRangeLaws
+public import Belay.Sqlite.Model.Query.Eval.ScanRowMapLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectAggregateRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectCompoundMembershipLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectCompoundReadyLaws

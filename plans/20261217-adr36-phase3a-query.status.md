@@ -226,3 +226,9 @@ Created 2026-12-17. IN PROGRESS.
   so these proofs use the public laws of the traversal. Checks cover
   compiler imports, Lake shake, ownership, finder isolation, examples,
   declaration fingerprints and mutant anchors.
+- 2026-12-18. The checks include RowFilterCases.
+  Query.Eval proves that mapping a table's rows preserves
+  scan order when rowids and primary-key cells are preserved. Bags owns
+  the stable sort and Boolean filter results shared with write proofs.
+  Checks cover compiler imports, Lake shake, ownership, finder isolation,
+  examples, declaration fingerprints and mutant anchors.

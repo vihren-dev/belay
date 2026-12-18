@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Expressions.IntegerCompareLaws
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Queries.Evaluation.CorrelatedSubqueryRun
-import Belay.Sqlite.Model.Queries.Evaluation.RowFilter
+import Belay.Sqlite.Model.Bags.RowFilterLaws
 import Belay.Sqlite.Model.Schema.Dispatch.TwoStateNotExistsExcept
 import Belay.Sqlite.Model.Schema.Writes.PlainInsertRows
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyLookupRemoval
