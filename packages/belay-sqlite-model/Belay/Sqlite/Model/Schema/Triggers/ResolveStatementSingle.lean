@@ -1,5 +1,7 @@
+import Belay.Sqlite.Model.Resolution.Ddl.ConditionalCreationLaws
+import Belay.Sqlite.Model.Resolution.Ddl.SelectViewLaws
 import Belay.Sqlite.Model.Schema.Ddl.ResolveStatementSingleOthers
-import Belay.Sqlite.Model.Queries.Preparation.ResolveStatementSingle
+import Belay.Sqlite.Model.Resolution.Write.SingleWriteLaws
 
 set_option doc.verso true
 

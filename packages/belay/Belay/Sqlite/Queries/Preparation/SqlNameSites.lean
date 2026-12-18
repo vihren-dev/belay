@@ -1,5 +1,5 @@
 import Belay.Sqlite.Queries.Preparation.SqlDiagnostics
-import Belay.Sqlite.Model.Queries.Preparation.TwoStateQuery
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

@@ -1,7 +1,7 @@
-import Belay.Sqlite.Model.Schema.Ddl.StatementArms
-import Belay.Sqlite.Model.Schema.Dispatch.StatementArms
+import Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
+import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
 import Belay.Sqlite.Model.Schema.Ddl.CatalogAddColumnSearch
-import Belay.Sqlite.Model.Queries.Select.ExprResolutionLaws
+import Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
 
 set_option doc.verso true
 

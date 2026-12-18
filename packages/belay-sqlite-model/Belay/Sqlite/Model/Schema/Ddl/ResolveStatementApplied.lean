@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Ddl.ResolveStatementFacts
-import Belay.Sqlite.Model.Queries.Preparation.ResolveStatementApplied
+import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
 
 set_option doc.verso true
 

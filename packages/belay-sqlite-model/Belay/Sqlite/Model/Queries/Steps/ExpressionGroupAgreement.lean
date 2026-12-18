@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Select.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.TraversalLaws
 import Belay.Sqlite.Model.Queries.Steps.ExpressionMeaning
 import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
 

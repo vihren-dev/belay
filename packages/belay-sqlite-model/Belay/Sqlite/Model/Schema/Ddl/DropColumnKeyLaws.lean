@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
 import Belay.Sqlite.Model.Schema.Ddl.DropColumnFactLaws
 import Belay.Sqlite.Model.Schema.Ddl.ColumnDropKeyLaws
 

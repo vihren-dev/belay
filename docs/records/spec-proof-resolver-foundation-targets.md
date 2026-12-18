@@ -19,9 +19,9 @@ Check branch drift at assignment; this is not a permanent inventory gate.
 
 ## Replace three resolver dispatches
 
-| Fixed declaration to replace | Current file | Guarantee retained by the certificate |
+| Fixed declaration to replace | Current location of related laws | Guarantee retained by the certificate |
 | --- | --- | --- |
-| `resolveStatement_after` | [Queries/Preparation/ResolveStateSpec.lean][state-spec] | Successful resolution determines the entire next state, without validity or mode premises. |
+| `resolveStatement_after` | [Resolution/Scope/ResolveStateLaws.lean][state-spec] | Successful resolution determines the entire next state, without validity or mode premises. |
 | `resolveStatement_schemaLink` | [ResolveStatementFacts.lean][statement-facts] | Input-catalog validity at any supplied limits gives `SchemaLink`; no saved-catalog or execution-mode premise. |
 | `resolveStatement_valid` | [ResolveStatementValid.lean][statement-valid] | Execution mode and validity of the current and saved catalogs at the context profile's limits give full next-state validity. |
 
@@ -35,9 +35,11 @@ Required coverage includes `Syntax.Statement.renameTable`, `renameColumn`, `drop
 and `insertSelect`; retain resolved `rewrite`/`dropColumn`/`insertSelect`, transactions, settings,
 prepare errors and write rules. The old prototype has not validated these additions.
 Reuse the projection `resolveStatementRun` → `resolveStatementTraced` →
-`resolveStatement` in [Schema/Dispatch/ResolveStatement.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/ResolveStatement.lean)
-and `resolveStatementTraced_fst`/`statement_arms` in [Schema/Dispatch/StatementArms.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/StatementArms.lean); preserve name traces and registrations.
-Preserve PR #292: executable [Schema/Dispatch/Resolve.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/Resolve.lean) imports `ResolveStatement`, not `StatementArms`.
+`resolveStatement` in [Resolution/Ddl/ResolveStatement.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/ResolveStatement.lean)
+and `resolveStatementTraced_fst`/`statement_arms` in [Resolution/Ddl/StatementArmsLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/StatementArmsLaws.lean); preserve name traces and registrations.
+To preserve PR #292, the executable [Schema/Dispatch/Resolve.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/Resolve.lean)
+imports [Resolution/Exec.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Exec.lean).
+That module exports the statement resolver and keeps the dispatch equations out of the executable closure.
 Proof clients import equations explicitly; certificate placement must keep them out of executable/mutant dependencies.
 
 ## Separate prerequisites from their consumers
@@ -47,20 +49,20 @@ split its owner to put it below the dispatch; an existing suitable owner can sta
 
 | Declaration | Current owner | Required boundary |
 | --- | --- | --- |
-| `ResolveState.Valid` | [ResolveStatementValid.lean][statement-valid] | Current and optional saved catalog validity must be available without importing the script validity proof. |
-| `ResolveState.after`, `ResolveState.after_of_isControl` | [Queries/Preparation/ResolveStateSpec.lean][state-spec] | Exact transaction/settings/catalog transition and its ordinary-statement reduction sit below certificate consumers. |
+| `ResolveState.Valid` | [Resolution/Scope/ResolveStateLaws.lean][state-spec] | Current and optional saved catalog validity must be available without importing the script validity proof. |
+| `ResolveState.after`, `ResolveState.after_of_isControl` | [Resolution/Scope/ResolveStateLaws.lean][state-spec] | Exact transaction/settings/catalog transition and its ordinary-statement reduction sit below certificate consumers. |
 | `Resolved.Statement.SchemaLink` | [ResolveStatementForms.lean][forms] | ADD COLUMN strict-default fit, DROP closure, and vacuous other cases (including `rewrite`/`dropColumn`/`insertSelect`) stay independently usable. |
 
 `ResolveStatementValid.lean` also owns `resolve_valid`: split that dependency
 without copying `ResolveState.Valid` before its script proof imports the certificate.
-Reuse `ResolveState.withWrite_cases` in [Schema/Triggers/ResolveState.lean][resolve-state],
+Reuse `ResolveState.withWrite_cases` in [Resolution/Write/WithWriteLaws.lean][resolve-state],
 and `Resolved.Statement.schemaLink_withRules`/`ResolveState.withWrite_schemaLink` in [ResolveStatementLink.lean][statement-link].
 
 ## Migrate resolver consumers and preserve downstream claims
 
 | Current file | Exact declaration or source use | Required change or check |
 | --- | --- | --- |
-| ResolveStatementApplied.lean ([Queries/Preparation][applied-queries-preparation], [Schema/Ddl][applied-schema-ddl]) | `resolveStatement_applyCatalog_valid` | Use the certificate; keep the formula for controls too, using `Resolved.Statement.applyCatalog_of_control`. |
+| [Resolution/Scope/StatementControlLaws.lean][control-laws] and [Schema/Ddl/ResolveStatementApplied.lean][applied-schema-ddl] | `resolveStatement_applyCatalog_valid` | Use the certificate; keep the formula for controls too, using `Resolved.Statement.applyCatalog_of_control`. |
 | [ResolveStatementValid.lean][statement-valid] | `resolve_valid` | Use the conditional validity field in the script induction; preserve execution mode, profile limits and saved-state reasoning. |
 | [Schema/Dispatch/ResolveFoldSpec.lean][fold] | `resolveFrom_after` | Use the unconditional state field in the fold proof. Recompile the derived `resolve_after` claim. |
 | [ScriptRunLaws.lean][script-laws] | `Connection.resolveState_after_next` | Replace the state-equation call; retain arbitrary resolution context. Update the old-name references in `runScriptFrom_agrees` documentation and recompile it. |
@@ -90,13 +92,13 @@ These reused families are not all edit targets. Retain their independent premise
 | [Schema/Ddl/RenameSpec.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/RenameSpec.lean) | `RenameOutcome`, `resolveRenameTable_outcome`, `resolveRenameColumn_outcome`, `RenameOutcome.applyCatalog`, `RenameOutcome.valid`; reuse these existing certificates. |
 | [Schema/Ddl/DropColumnOutcome.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/DropColumnOutcome.lean) | `DropOutcome`, `resolveDropColumn_outcome`, `DropOutcome.applyCatalog`, `DropOutcome.valid`; retain the prepare-error branch and successful-drop droppable/output-supported evidence. |
 | [Schema/Ddl/DropSpec.lean][drop-spec] | `resolveDropTable_applyCatalog`, `resolveDropIndex_applyCatalog`, `resolveDropView_applyCatalog` |
-| [Schema/Triggers/TriggerDefinitionSpec.lean][trigger-spec]; [Queries/Preparation/ViewDefinitionSpec.lean][view-spec] | `resolveCreateTrigger_applyCatalog`, `resolveDropTrigger_applyCatalog`; `resolveCreateView_applyCatalog` |
-| [{Queries/Preparation,Schema/Writes}/WriteCatalogSpec.lean][write-spec]; [Queries/Select/SelectResolution.lean][select-resolution] | `resolveInsert_same`, `resolveUpdate_same`, `resolveDelete_same`, `resolveCommonTableWrite_same`; new `resolveInsertQuery_form`/`resolveInsertQuery_same` use success of `resolveInsertQueryTraced(...).drop`; `resolveSelect_same` retains its existing role. |
+| [Schema/Triggers/TriggerDefinitionSpec.lean][trigger-spec]; [Resolution/Ddl/CreateViewLaws.lean][view-spec] | `resolveCreateTrigger_applyCatalog`, `resolveDropTrigger_applyCatalog`; `resolveCreateView_applyCatalog` |
+| [Schema/Writes/WriteCatalogSpec.lean][write-spec] and [Resolution/Write/WriteCatalogLaws.lean][common-table-write]; [Resolution/Select/SelectResolutionLaws.lean][select-resolution] | `resolveInsert_same`, `resolveUpdate_same`, `resolveDelete_same`, `resolveCommonTableWrite_same`; new `resolveInsertQuery_form`/`resolveInsertQuery_same` use success of `resolveInsertQueryTraced(...).drop`; `resolveSelect_same` retains its existing role. |
 | [ResolveStatementForms.lean][forms] | `resolveCreateTable_schemaLink`, `resolveCreateIndex_schemaLink`, `resolveCreateTrigger_schemaLink`, `resolveInsert_schemaLink`, `resolveUpdate_schemaLink`, `resolveDelete_schemaLink`, `resolveSelect_schemaLink`, `resolveCommonTableWrite_schemaLink` |
 | [ResolveStatementLink.lean][statement-link] | `resolveCreateView_schemaLink`, `resolveAddColumn_schemaLink`, `resolveDropTable_schemaLink`, `resolveDropIndex_schemaLink`, `resolveDropTrigger_schemaLink`, `resolveDropView_schemaLink` |
 | [ResolveCreateTableCatalog.lean][create-table]; [ResolveCreateIndexCatalog.lean][create-index]; [ResolveCreateTriggerCatalog.lean][create-trigger]; [ResolveCreateViewCatalog.lean][create-view]; [ResolveAddColumnCatalog.lean][add-column] | Respectively `resolveCreateTable_valid`, `resolveCreateIndex_valid`, `resolveCreateTrigger_valid`, `resolveCreateView_valid`, `resolveAddColumn_valid` |
 | [ResolveDropValid.lean][drop-valid] | `resolveDropTable_valid`, `resolveDropIndex_valid`, `resolveDropTrigger_valid`, `resolveDropView_valid` |
-| [Schema/Dispatch/ViewTableInfo.lean][pragma-cases]; [ResolveStatementPragmaLink.lean][pragma-link] | `resolveStatementPragma_cases`; `resolveStatementPragma_schemaLink` |
+| [Resolution/Ddl/StatementPragmaLaws.lean][pragma-cases]; [ResolveStatementPragmaLink.lean][pragma-link] | `resolveStatementPragma_cases`; `resolveStatementPragma_schemaLink` |
 
 ## Relocate three primitives; reuse the delivered fourth
 
@@ -163,13 +165,13 @@ Use the specification's checks; this inventory creates no checker or CI snapshot
 Keep unique witness coverage until clients/regressions supply it; retire redundant
 witnesses after final Nix acceptance and record retirement in the existing status.
 
-[state-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Preparation/ResolveStateSpec.lean
+[state-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Scope/ResolveStateLaws.lean
 [statement-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/ResolveStatementFacts.lean
 [statement-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/ResolveStatementValid.lean
 [forms]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/ResolveStatementForms.lean
-[resolve-state]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Triggers/ResolveState.lean
+[resolve-state]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Write/WithWriteLaws.lean
 [statement-link]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/ResolveStatementLink.lean
-[applied-queries-preparation]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Preparation/ResolveStatementApplied.lean
+[control-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Scope/StatementControlLaws.lean
 [applied-schema-ddl]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/ResolveStatementApplied.lean
 [fold]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/ResolveFoldSpec.lean
 [script-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/ScriptRunLaws.lean
@@ -181,16 +183,17 @@ witnesses after final Nix acceptance and record retirement in the existing statu
 [script-applied]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/ScriptRunApplied.lean
 [drop-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/DropSpec.lean
 [trigger-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Triggers/TriggerDefinitionSpec.lean
-[view-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Preparation/ViewDefinitionSpec.lean
+[view-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/CreateViewLaws.lean
+[common-table-write]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Write/WriteCatalogLaws.lean
 [write-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/WriteCatalogSpec.lean
-[select-resolution]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Select/SelectResolution.lean
+[select-resolution]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/SelectResolutionLaws.lean
 [create-table]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Columns/ResolveCreateTableCatalog.lean
 [create-index]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/ResolveCreateIndexCatalog.lean
 [create-trigger]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Triggers/ResolveCreateTriggerCatalog.lean
 [create-view]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/ResolveCreateViewCatalog.lean
 [add-column]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Columns/ResolveAddColumnCatalog.lean
 [drop-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/ResolveDropValid.lean
-[pragma-cases]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/ViewTableInfo.lean
+[pragma-cases]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/StatementPragmaLaws.lean
 [pragma-link]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/ResolveStatementPragmaLink.lean
 [self-lookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/ForeignKeys/ForeignKeySelfLookup.lean
 [cell-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/AdmittedCellLaws.lean

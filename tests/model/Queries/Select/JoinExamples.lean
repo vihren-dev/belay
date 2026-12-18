@@ -1,6 +1,6 @@
 import Queries.Fixtures.Examples
 import Belay.Sqlite.Model.Queries.Evaluation.QueryFunctions
-import Belay.Sqlite.Model.Queries.Select.Sources
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

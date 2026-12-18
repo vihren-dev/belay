@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
 import Belay.Sqlite.Model.Schema.Ddl.DropColumnAdmittedLaws
 
 set_option doc.verso true

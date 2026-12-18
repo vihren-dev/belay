@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Queries.Select.FromSubqueryStatementResolution
+import Belay.Sqlite.Model.Resolution.Select.CorrelatedSelectLaws
+import Belay.Sqlite.Model.Resolution.Select.OuterSourceLaws
+import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+import Belay.Sqlite.Model.Resolution.Select.CorrelatedScopeLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SubquerySelectResolution
 
 set_option doc.verso true

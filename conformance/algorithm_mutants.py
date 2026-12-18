@@ -12,7 +12,7 @@ RUN = SQLITE + "Schema/Writes/UpsertRun.lean"
 """The rows of an INSERT with conflict algorithms."""
 STATE = SQLITE + "Shared/Execution/SqlState.lean"
 """The connection state: the failure of a statement and the publication of its effect."""
-POLICY = SQLITE + "Shared/Resolved/ConflictPolicy.lean"
+POLICY = SQLITE + "Resolution/Write/ConflictPolicy.lean"
 """The conflict policy of INSERT, which gives each constraint its algorithm."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Columns.ResolveCreateTableCatalog
-import Belay.Sqlite.Model.Queries.Preparation.ResolveIndexBelow
+import Belay.Sqlite.Model.Resolution.Ddl.IndexBoundsLaws
 import Belay.Sqlite.Model.Schema.Columns.ResolveIndexBelow
 
 set_option doc.verso true

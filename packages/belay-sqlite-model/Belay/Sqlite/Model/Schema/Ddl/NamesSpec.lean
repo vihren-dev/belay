@@ -1,10 +1,14 @@
-import Belay.Sqlite.Model.Schema.Ddl.StatementArms
-import Belay.Sqlite.Model.Schema.Dispatch.StatementArms
+import Belay.Sqlite.Model.Resolution.Ddl.StatementPragmaLaws
+import Belay.Sqlite.Model.Resolution.Write.WithWriteLaws
+import Belay.Sqlite.Model.Resolution.Select.SelectResolutionLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ConditionalCreationLaws
+import Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
+import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
 import Belay.Sqlite.Model.Schema.Ddl.DropColumnOutcome
 import Belay.Sqlite.Model.Schema.Ddl.DropSpec
-import Belay.Sqlite.Model.Queries.Preparation.ViewDefinitionSpec
+import Belay.Sqlite.Model.Resolution.Ddl.CreateViewLaws
 import Belay.Sqlite.Model.Schema.Ddl.ViewDefinitionSpec
-import Belay.Sqlite.Model.Queries.Preparation.WriteCatalogSpec
+import Belay.Sqlite.Model.Resolution.Write.WriteCatalogLaws
 import Belay.Sqlite.Model.Schema.Writes.WriteCatalogSpec
 import Belay.Sqlite.Model.Schema.Triggers.TriggerDefinitionSpec
 

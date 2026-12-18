@@ -1,5 +1,5 @@
 import Queries.Preparation.NameTraceStatementExamples
-import Belay.Sqlite.Model.Shared.Resolved.ResolveState
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

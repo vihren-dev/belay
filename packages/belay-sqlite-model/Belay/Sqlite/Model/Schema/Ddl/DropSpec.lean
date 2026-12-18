@@ -1,6 +1,5 @@
 import Belay.Sqlite.Model.Schema.Ddl.CatalogSpec
-import Belay.Sqlite.Model.Shared.Resolved.StatementCatalog
-import Belay.Sqlite.Model.Schema.Ddl.Drops
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

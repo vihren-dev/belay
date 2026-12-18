@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDdlConditions
-import Belay.Sqlite.Model.Queries.Preparation.ForeignKeyCreateView
+import Belay.Sqlite.Model.Catalog.AppendNonmatchLaws
 
 set_option doc.verso true
 

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Ddl.DatabaseDropColumn
-import Belay.Sqlite.Model.Schema.Columns.ReadDefaults
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Schema.Dispatch.NestedDispatch
 import Belay.Sqlite.Model.Shared.Execution.Execution
 

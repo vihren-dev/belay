@@ -1,0 +1,70 @@
+{
+  "caller": "codex",
+  "commit": "a9634e0834a308b16314c4f65bfc4715241b1f9a",
+  "date": "2026-12-17T22:56:26+00:00",
+  "exit": 0,
+  "files": [
+    "docs/adr/adr-0006-model-boundary-and-execution-levels.md",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/CatalogLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/ColumnReferenceLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ComparisonLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/ColumnReadLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SelectSourceRules.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/TableInfoColumnLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/TableInfoLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/TableInfoSourceLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Write/AssignmentBoundsLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Columns/TableInfoColumnLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/TableInfoResolution.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Triggers/BackfillStatementResolution.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Core/IdentifierLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model.lean",
+    "packages/belay-sqlite-model/lakefile.toml",
+    "plans/20261217-adr36-phase3a-resolution.status.md",
+    "reviews/20261217T225436Z-a68539a9/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261217T225626Z-a9634e08#1",
+      "line": 32,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ComparisonLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The moved docstring of `Collation.binary_compare_text` no longer says \"for every value and bytes\" and no longer explains that NULL and numeric values never compare equal to text, so the plain-words restatement is weaker than the earlier one. Fix: start the docstring with \"For every value and bytes\" and keep the sentence that explains why NULL and numeric values never compare equal to text."
+    },
+    {
+      "id": "20261217T225626Z-a9634e08#2",
+      "line": 331,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R13",
+      "severity": "should",
+      "text": "This commit adds `Resolution/Ddl/TableInfoLaws` and `Resolution/Ddl/TableInfoColumnLaws` as importers of `Lean.Meta.Tactic.Simp.RegisterCommand`, but ADR 0036 (here and at line 161) still names only `OperandArmsMoreLaws` and `QuerySourceCopyLaws` as those importers. Fix: list the same six importers as ADR 0006, or replace the list with a reference to ADR 0006."
+    }
+  ],
+  "id": "20261217T225626Z-a9634e08",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

@@ -150,14 +150,13 @@ definitions (`Shared/Catalog/Checks`) store `Resolved.Expr` (`Shared/Resolved/Re
 `Frontend/Codecs/Codec` imports `Lean`, `Shared/Resolved/Context`, and
 `Shared/Execution/SqlExecution`.
 
-Five files in `packages/belay-sqlite-model` outside the structural closure of
-`tests/test_model_ownership.py` import `Lean` modules: `Frontend/Codecs/Codec.lean`,
-`Frontend/Codecs/StatementAttr.lean` (defining `@[statement_arms]` for `resolveStatement`
-equations in `Schema/Ddl/StatementArms` and `Schema/Dispatch/StatementArms`),
-`Frontend/Codecs/TracedAttr.lean` (defining `@[traced_drop]` and `@[traced_arms]` for
-`Queries/Preparation/Traced`), `Values/Json/Resolution.lean` (for `Belay.Sqlite.Model.Codec`), and
-`Programs/Scripts/StepRuleAttr.lean` (`register_simp_attr step_rule`). Every other file of the
-model package imports only `Belay.Sqlite.Model.*` and `Init`.
+At the Resolution stage of Phase 3a, the model imports Lean outside the structural
+closure of `tests/test_model_ownership.py` for the following purposes.
+
+- `Frontend/Codecs/Codec.lean` and `Values/Json/Resolution.lean` support the codec.
+- [ADR 0006](adr-0006-model-boundary-and-execution-levels.md) lists the attribute
+  registrations and the Resolution proofs that need
+  `Lean.Meta.Tactic.Simp.RegisterCommand` at compile time.
 
 ### 2. Findings from the `E-MOD1` pilot (`uwovltuu` on `d046996a`) and archived review pilots (P2–P4, P7–P8)
 
@@ -326,7 +325,8 @@ non-internal kernel declarations are:
 Listed from base to top; each directory imports only itself, `Init` (plus
 `Lean.Meta.Tactic.Simp.RegisterCommand` in `Resolution/TracedAttr`, `Resolution/StatementAttr`, and
 `Execution/StepRuleAttr` under [ADR 0006](adr-0006-model-boundary-and-execution-levels.md)'s narrow
-attribute-registration exception, and `Lean` in `Codec/`), and directories in its allowed lower
+exception for attribute registration, the same command module for the Resolution
+proofs listed in ADR 0006, and `Lean` in `Codec/`), and directories in its allowed lower
 concepts. Estimated code lines share each file's `scc` code lines proportionally across its
 non-internal kernel declarations (`raw/concept-dag-audit.json`):
 
@@ -632,6 +632,10 @@ helpers), and `ConformanceRunner.lean`.
    - **Owner decision 16 (2026-12-17).** Compare compiler-generated universe parameters by
      binding position and generated macro handlers by stable identity across module moves.
      Keep the parameter uses, parser identity and handler computations in the comparison.
+     For Lean's generated simp and simproc registrations, replace only the owning module
+     in the hygienic names of the extension and its initializer, including the matching
+     extension name argument of the registration call. Keep the attribute, registration
+     kind, namespace, scope numbers, description and all other arguments in the comparison.
      Reject ambiguous identities. Use the same exporter on both revisions when changing
      normalization. Keep historical manifests with their original revisions.
    - **Fixed-size SHA-256 digest in Nix (`declarationFingerprints` + `declarationPreservation`),
@@ -1004,4 +1008,6 @@ whereas namespace consolidation in Run 2 deleted `139` code lines (`−5.5%`, to
     from the post-deletion Nix `declarationFingerprints` digest.
 16. **Generated names (D6.2, 2026-12-17).** Normalize hygienic universe parameters and
     compiler-generated macro handlers across module moves. Keep their uses and computations
-    in the comparison. The first affected move is Certificates and Values.
+    in the comparison. The first affected move is Certificates and Values. Extend this rule
+    to the generated extension and initializer names of simp and simproc registrations in
+    Resolution. The comparison still checks each registration and its computation.

@@ -1,5 +1,7 @@
+import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
+import Belay.Sqlite.Model.Forms.TraversalLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SimpleStatementResolution
-import Belay.Sqlite.Model.Queries.Select.SelectNoFromResolution
+import Belay.Sqlite.Model.Resolution.Select.ScalarColumnLaws
 
 set_option doc.verso true
 

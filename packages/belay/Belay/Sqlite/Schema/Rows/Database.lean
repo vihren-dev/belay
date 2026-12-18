@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Schema.Rows.DatabaseConstraintChecks
 import Belay.Sqlite.Model.Schema.Rows.ForeignKeyFacts
 import Belay.Sqlite.Queries.Evaluation.Values
-import Belay.Sqlite.Model.Queries.Preparation.ErrorNames
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

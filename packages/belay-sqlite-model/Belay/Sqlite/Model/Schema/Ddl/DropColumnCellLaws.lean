@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Schema.Ddl.DatabaseDropColumn
 import Belay.Sqlite.Model.Schema.Rows.DatabaseConstraints
-import Belay.Sqlite.Model.Schema.Ddl.ColumnDropSpec
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

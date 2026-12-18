@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Preparation.ResolveStatementApplied
+import Belay.Sqlite.Model
 import Queries.Preparation.AdmittedAtomsSchemaExamples
 
 set_option doc.verso true

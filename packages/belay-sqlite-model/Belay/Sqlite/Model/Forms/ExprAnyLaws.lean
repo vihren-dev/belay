@@ -3,6 +3,9 @@ module
 public import Belay.Sqlite.Model.Forms.ExprAny
 import all Belay.Sqlite.Model.Forms.ExprAny
 
+public import Belay.Sqlite.Model.Forms.ExpressionTests
+import all Belay.Sqlite.Model.Forms.ExpressionTests
+
 public section
 
 set_option doc.verso true
@@ -36,5 +39,30 @@ theorem Arguments.any_step (test : Expr → Bool) (args : Arguments) :
   | .nil => false
   | .cons head tail => head.any test || tail.any test
     := by cases args <;> rfl
+
+/-- For every width and expression node, a column read returns true exactly when its position
+is at or above the width. Every other node returns false.
+Proof sketch: inspect the expression constructor. Only a column has a position. -/
+theorem Expr.isColumnFrom_step (width : Nat) (node : Expr) :
+    Expr.isColumnFrom width node = match node with
+    | .column read => decide (read ≥ width)
+    | _ => false := by cases node <;> rfl
+
+/-- A nonempty argument list tests its head and then its tail.
+Proof sketch: specialize traversal to the nonempty constructor. -/
+theorem Arguments.any_cons (test : Expr → Bool) (head : Expr) (tail : Arguments) :
+    (Arguments.cons head tail).any test = (head.any test || tail.any test) := by rfl
+
+/-- An empty argument list has no matching expression.
+Proof sketch: specialize traversal to the empty constructor. -/
+theorem Arguments.any_nil (test : Expr → Bool) : Arguments.nil.any test = false := by rfl
+
+/-- A fallible call is a JSON call or a scalar function that can fail.
+Proof sketch: inspect the constructor at the root of the expression. -/
+theorem Expr.isFallibleCall_step (node : Expr) :
+    node.isFallibleCall = match node with
+    | .json .. => true
+    | .scalar function _ => function.canFail
+    | _ => false := by cases node <;> rfl
 
 end Belay.Sqlite.Model.Resolved

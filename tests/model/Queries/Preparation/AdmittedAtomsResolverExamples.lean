@@ -1,6 +1,5 @@
 import Queries.Fixtures.Examples
 import Belay.Sqlite.Model
-import Belay.Sqlite.Model.Shared.Resolved.Context
 
 set_option doc.verso true
 

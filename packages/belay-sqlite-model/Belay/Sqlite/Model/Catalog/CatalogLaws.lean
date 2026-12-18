@@ -4,6 +4,8 @@ public import Belay.Sqlite.Model.Catalog.Catalog
 import all Belay.Sqlite.Model.Catalog.Catalog
 import all Belay.Sqlite.Model.Catalog.CatalogObjects
 
+import all Belay.Sqlite.Model.Catalog.TypeAffinity
+
 public section
 
 set_option doc.verso true
@@ -20,5 +22,15 @@ theorem Catalog.findView_none_of_table {catalog : Catalog} {name : Identifier}
   unfold Catalog.findTable at found
   unfold Catalog.findView
   split at found <;> simp_all
+
+/-- Column checks precede table checks and keep column order.
+Proof sketch: expand the catalog's list of checks. -/
+theorem CatalogTable.allChecks_eq (table : CatalogTable) :
+    table.allChecks = table.columns.flatMap (·.checks) ++ table.checks := by rfl
+
+/-- An undeclared column has BLOB affinity.
+Proof sketch: the default strict type is absent and the declared type is absent. -/
+theorem CatalogColumn.affinity_undeclared (name : Identifier) :
+    ({ name, declaredType := none } : CatalogColumn).affinity = .blob := by rfl
 
 end Belay.Sqlite.Model

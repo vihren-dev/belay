@@ -1,5 +1,6 @@
-import Belay.Sqlite.Model.Schema.Columns.ResolveTermsBelow
-import Belay.Sqlite.Model.Queries.Preparation.IndexTerms
+import Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
+import Belay.Sqlite.Model.Resolution.Ddl.TableCheckBoundsLaws
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

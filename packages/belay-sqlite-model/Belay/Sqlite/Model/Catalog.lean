@@ -1,8 +1,18 @@
 module -- shake: keep-all
 
-public import Belay.Sqlite.Model.Catalog.Exec
+public import Belay.Sqlite.Model.Catalog.AddColumnLookupLaws
+public import Belay.Sqlite.Model.Catalog.AppendMatchLaws
+public import Belay.Sqlite.Model.Catalog.AppendNonmatchLaws
+public import Belay.Sqlite.Model.Catalog.AppendRejectedLaws
+public import Belay.Sqlite.Model.Catalog.CatalogDropLaws
 public import Belay.Sqlite.Model.Catalog.CatalogLaws
+public import Belay.Sqlite.Model.Catalog.ColumnAppendLaws
+public import Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
 public import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
 public import Belay.Sqlite.Model.Catalog.DatabaseLaws
+public import Belay.Sqlite.Model.Catalog.Exec
+public import Belay.Sqlite.Model.Catalog.LookupBoundsLaws
+public import Belay.Sqlite.Model.Catalog.LookupFailureLaws
+public import Belay.Sqlite.Model.Catalog.LookupPositionLaws
 
 /-! Proof clients get the catalog and its lookup and admission laws. Executable clients import Catalog.Exec. -/

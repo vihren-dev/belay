@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-17T22:24:05+00:00",
+  "finding": "20261217T222327Z-67576ee5#1",
+  "kind": "resolution",
+  "outcome": "deferred",
+  "reason": "Refresh the renamed OperandBoundsLaws references together in the final Resolution documentation check before the PR so they match the complete set of moves."
+}

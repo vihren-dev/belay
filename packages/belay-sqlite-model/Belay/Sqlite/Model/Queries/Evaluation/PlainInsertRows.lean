@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Values.Exec
 import Belay.Sqlite.Model.Queries.Evaluation.CountOf
 import Belay.Sqlite.Model.Queries.Evaluation.Subqueries
 import Belay.Sqlite.Model.Expressions.ComparisonLaws
-import Belay.Sqlite.Model.Queries.Preparation.CatalogSpec
+import Belay.Sqlite.Model.Catalog.LookupFailureLaws
 
 set_option doc.verso true
 
