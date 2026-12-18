@@ -237,3 +237,9 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   shake, declaration fingerprints, ownership, finder isolation,
   downstream references, affected mutant anchors and the kernel
   examples in AdmittedAtomsStatementExamples.
+- Mutation.Triggers now states which invariants nested writes keep
+  through trigger programs, including early stops, and through row
+  credit accounting. Mutation.ForeignKeys.RowEngineResultLaws handles
+  result composition and row lookup in a key state. Checks cover
+  Lake shake, compiler imports, ownership, examples, finder isolation,
+  downstream references, fingerprints and affected mutant anchors.

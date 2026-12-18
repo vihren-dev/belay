@@ -1,6 +1,14 @@
-import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
-import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.ResultLaws
+module
+
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.ResultLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.ResultLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.KeyStateLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
+
+public section
 
 set_option doc.verso true
 
@@ -41,12 +49,12 @@ theorem KeyState.table_aligned {catalog : Catalog} {state : KeyState} {position 
     (shaped : (state.database catalog).RowsShaped) (found : (state.database catalog).table position = some table) :
     position < state.rows.length := by
   have atShape := KeyState.table_shape found
-  unfold Catalog.tableAt at atShape
+  rw [Catalog.tableAt_eq] at atShape
   cases atObject : catalog[position]? with
   | none => simp [atObject] at atShape
   | some object =>
     have below := List.getElem?_eq_some_iff.mp atObject |>.1
-    have aligned : state.rows.length = catalog.length := shaped.1
+    have aligned : state.rows.length = catalog.length := ((Database.RowsShaped_iff _).mp shaped).1
     omega
 
 /-- For any row found by rowid in a key state, a table exists at that position, contains
@@ -57,9 +65,9 @@ theorem KeyState.foundRow_table {catalog : Catalog} {state : KeyState} {position
   have member := List.mem_of_find?_eq_some found
   have same : row.rowid = rowid := beq_iff_eq.mp (List.find?_some (p := fun row : Row => row.rowid == rowid) found)
   cases atTable : (state.database catalog).table position with
-  | none => simp [Database.rowsAt, atTable] at member
+  | none => simp [Database.rowsAt_eq, atTable] at member
   | some table =>
     refine ⟨table, rfl, ?_, same⟩
-    simpa [Database.rowsAt, atTable] using member
+    simpa [Database.rowsAt_eq, atTable] using member
 
 end Belay.Sqlite.Model
