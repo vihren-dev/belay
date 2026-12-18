@@ -1,7 +1,14 @@
-import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
-import Belay.Sqlite.Model.Queries.Evaluation.ExprCalmLaws
+module
+
+import all Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
+import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+
+public section
 
 set_option doc.verso true
+
+/-! When arguments and scalar calls are calm. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -17,7 +24,8 @@ fail. Proof sketch: the call is a fallible call exactly when the function can fa
 clock read or counter call. -/
 theorem Expr.calm_scalar (function : ScalarFunction) (arguments : Arguments) :
     (Expr.scalar function arguments).Calm ↔ function.canFail = false ∧ arguments.Calm := by
-  simp only [Expr.Calm, Arguments.Calm, Expr.any, Expr.isFallibleCall, Expr.readsClockHere, Expr.readsCounterHere,
+  have step (test : Expr → Bool) := Expr.any_step test (Expr.scalar function arguments)
+  simp only [Expr.Calm, Arguments.Calm, step, Expr.isFallibleCall_step, Expr.readsClockHere_step, Expr.readsCounterHere_step,
     Bool.false_or, Bool.or_eq_false_iff]
   grind
 
