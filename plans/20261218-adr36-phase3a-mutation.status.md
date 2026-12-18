@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3a PR 6. Mutation status
 
-Created 2026-12-18. IN PROGRESS.
+Created 2026-12-18. DONE.
 
 See the [task](20261218-adr36-phase3a-mutation.task.md) and
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
@@ -658,3 +658,9 @@ Mutation testing is now an optional coverage audit. ADR 0036 D6.1
 still requires synchronizing paths when moving modules. The task
 retains that requirement and drops the separate mutant test run.
 The isolated surface checks passed with the original timeouts.
+
+The full suite and frozen-corpus verdict passed after review fixes.
+The Nix reports are `/nix/store/crsjxwnlh740fgis9951ahmmwgpffgq6-belay-test-reports`
+and `/nix/store/vylg5mm0lvray64wn8b7lnnambaljyqa-belay-verdict`.
+Both end-of-task checks (`just test-nix` and `just test-scheduled-checks`)
+passed. The optional mutation audit was omitted.
