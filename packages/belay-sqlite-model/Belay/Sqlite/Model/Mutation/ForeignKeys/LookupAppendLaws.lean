@@ -9,7 +9,7 @@ import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
-import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
+import Belay.Sqlite.Model.Expressions.InValueLaws
 import Belay.Sqlite.Model.Query.Calm.ParentRemovalLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ComparisonLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.ComparisonLaws

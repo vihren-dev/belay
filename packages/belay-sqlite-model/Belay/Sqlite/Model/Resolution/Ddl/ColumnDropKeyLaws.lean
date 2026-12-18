@@ -2,7 +2,7 @@ module
 
 import Belay.Sqlite.Model.Catalog.KeyReadLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalog
-import Belay.Sqlite.Model.Expressions.ColumnDropExprLaws
+import Belay.Sqlite.Model.Expressions.ContextLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeys
 import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropTable
 public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep

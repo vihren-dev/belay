@@ -5,8 +5,8 @@ public import Belay.Sqlite.Model.Mutation.Writes.CopyCompatibilityLaws
 public import Belay.Sqlite.Model.Mutation.Writes.CopyProductionLaws
 public import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.ExprFaultLaws
-import Belay.Sqlite.Model.Expressions.PlainExprLaws
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
+import Belay.Sqlite.Model.Expressions.StructureLaws
 import Belay.Sqlite.Model.Mutation.Writes.CopyRowLaws
 import Belay.Sqlite.Model.Mutation.Writes.InsertReadyLaws
 import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws

@@ -4,9 +4,8 @@ import Belay.Sqlite.Model.Mutation.Ddl.AddColumnKeyLaws -- shake: keep (Verso re
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 public import Belay.Sqlite.Model.Mutation.Ddl.AppendCellsLaws
-import Belay.Sqlite.Model.Expressions.ExprEvalLaws
-import Belay.Sqlite.Model.Expressions.ExprFaultLaws
-import Belay.Sqlite.Model.Expressions.PlainExprLaws
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
+import Belay.Sqlite.Model.Expressions.StructureLaws
 import Belay.Sqlite.Model.Mutation.Writes.DerivedColumnRowLaws
 import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import Belay.Sqlite.Model.Query.Eval.StatementContextLaws

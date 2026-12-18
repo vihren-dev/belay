@@ -1,8 +1,8 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
-public import Belay.Sqlite.Model.Expressions.DerivedColumnTableLaws
-public import Belay.Sqlite.Model.Expressions.EvalContextLaws
+public import Belay.Sqlite.Model.Expressions.StructureLaws
+public import Belay.Sqlite.Model.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DerivedColumnTableLaws
 public import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
 import Belay.Sqlite.Model.Mutation.Writes.DerivedColumnRowLaws

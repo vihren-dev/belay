@@ -117,7 +117,7 @@ not an extra deletion inventory.
 | [ReadCertificatePreservation.lean][readcertificate] | `Belay.Sqlite.ReadCertificate.preservesAt` and `.preservesAt_send`; retain per-branch obligations without requiring all branches to reach one connection. |
 | [DerivedColumnRowLaws.lean][derivedrows] | `assign_derived_append`, `updated_derived_append` use the append congruence for general derived expressions. |
 | [DerivedLookupRowsLaws.lean][derivedlookup] | `Resolved.Expr.eval_compare_stored_left`, `.eval_compare_stored_right` use `Expr.eval_append` for probes. |
-| [Expressions/ColumnDropExprLaws.lean][drop-expr] | `Resolved.Expr.evaluate_dropColumn`, `.eval_dropColumn` consume `RowFree`; retain their separate expression-reindexing guarantees. |
+| [Expressions/ContextLaws.lean][drop-expr] | `Resolved.Expr.evaluate_dropColumn`, `.eval_dropColumn` consume `RowFree`; retain their separate expression-reindexing guarantees. |
 
 Retain `Resolved.Expr.Rowwise` and `Resolved.Expr.Rowwise.fault_none` in
 [RowwiseExprLaws.lean][rowwise] and `Resolved.Expr.Rowwise.calm` in
@@ -172,11 +172,11 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [current]: https://github.com/vihren-dev/belay/blob/3e2212ed6983f36144b7fc5bdce9b263f939e50f/packages/belay-sqlite-model/Belay/Sqlite/Model/TwoStateCurrentLaws.lean
 [statement-execution]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/TwoStateStatementLaws.lean
 [statement-resolution]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/TwoStateStatementLaws.lean
-[append]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ExprAppendLaws.lean
-[context]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ExprContextLaws.lean
-[evalcontext]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/EvalContextLaws.lean
+[append]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
+[context]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
+[evalcontext]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
 [rowwise-calm]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/RowwiseCalmLaws.lean
-[rowwise]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/RowwiseExprLaws.lean
+[rowwise]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/RowwiseLaws.lean
 [queryform]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/Resolved.lean
 [twostate]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/TwoStateQuery.lean
 [except]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/TwoStateNotExistsExceptLaws.lean
@@ -186,8 +186,8 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [certified]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/CertifiedQueryOutputsLaws.lean
 [readcertificate]: ../../packages/belay/Belay/Sqlite/Programs/Reasoning/ReadCertificatePreservation.lean
 [derivedrows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/DerivedColumnRowLaws.lean
-[derivedlookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/DerivedLookupRowsLaws.lean
-[drop-expr]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ColumnDropExprLaws.lean
+[derivedlookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
+[drop-expr]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
 [twotest]: ../../tests/surface_two_state_test.py
 [claimtest]: ../../tests/surface_claims_test.py
 [asserttest]: ../../tests/surface_assertion_examples_test.py

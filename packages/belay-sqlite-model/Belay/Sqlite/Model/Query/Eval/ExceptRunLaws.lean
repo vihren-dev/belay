@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Expressions.ExprFaultLaws
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import Belay.Sqlite.Model.Forms.FormLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.CompoundChoices

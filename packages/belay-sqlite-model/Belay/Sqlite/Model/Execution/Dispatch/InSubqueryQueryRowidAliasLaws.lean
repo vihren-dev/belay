@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
 public import Belay.Sqlite.Model.Resolution.Select.ComparisonAffinityLaws -- shake: keep (Verso references to comparison affinity)
 public import Belay.Sqlite.Model.Resolution.Select.OneTableLaws
-import Belay.Sqlite.Model.Expressions.InIntegerProbeLaws
+import Belay.Sqlite.Model.Expressions.InProbeLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.InSubqueryQueryInLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.InSubqueryQueryLaws

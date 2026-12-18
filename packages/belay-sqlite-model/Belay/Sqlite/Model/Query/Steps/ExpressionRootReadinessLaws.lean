@@ -1,7 +1,7 @@
 module
 
-import Belay.Sqlite.Model.Expressions.ExprFaultLaws
-import Belay.Sqlite.Model.Expressions.PlainExprLaws
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
+import Belay.Sqlite.Model.Expressions.StructureLaws
 import all Belay.Sqlite.Model.Query.Calm.ExpressionReadiness
 import all Belay.Sqlite.Model.Query.Calm.NestedReadiness
 import all Belay.Sqlite.Model.Query.Calm.QueryReadiness

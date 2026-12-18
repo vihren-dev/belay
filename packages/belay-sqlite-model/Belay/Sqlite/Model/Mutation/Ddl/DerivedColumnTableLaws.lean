@@ -12,8 +12,8 @@ import Belay.Sqlite.Model.Catalog.IndexSupportLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Catalog.AddColumnLookupLaws
-import Belay.Sqlite.Model.Expressions.EvalContextLaws
-import Belay.Sqlite.Model.Expressions.DerivedColumnTableLaws -- shake: keep (Verso reference to Expr.ContextFree)
+import Belay.Sqlite.Model.Expressions.ContextLaws
+import Belay.Sqlite.Model.Expressions.StructureLaws -- shake: keep (Verso reference to Expr.ContextFree)
 
 public section
 

@@ -2,11 +2,11 @@ module
 
 public import Belay.Sqlite.Model.Execution.Claims.QueryOutputsLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
-public import Belay.Sqlite.Model.Expressions.BoundContextLaws
-public import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
+public import Belay.Sqlite.Model.Expressions.ContextLaws
+public import Belay.Sqlite.Model.Expressions.RowwiseLaws
 public import Belay.Sqlite.Model.Query.Eval.ExceptSubqueryRunLaws
 public import Belay.Sqlite.Model.Query.Eval.TwoStateNotExistsExceptLaws
-import Belay.Sqlite.Model.Expressions.ExprEvalLaws
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import Belay.Sqlite.Model.Query.Calm.TwoStateNotExistsExceptOutputLaws
 import Belay.Sqlite.Model.Query.Eval.ExceptRunLaws
 import Belay.Sqlite.Model.Query.Eval.PlainScanLaws

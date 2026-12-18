@@ -1,7 +1,7 @@
 module
 
-import Belay.Sqlite.Model.Expressions.IntegerCompareLaws
-import Belay.Sqlite.Model.Expressions.ExprEvalLaws
+import Belay.Sqlite.Model.Expressions.RowwiseLaws
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import all Belay.Sqlite.Model.Query.Eval.CompoundRows
 public import Belay.Sqlite.Model.Query.Eval.CompoundRows

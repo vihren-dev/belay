@@ -1,7 +1,7 @@
 module
 
-import Belay.Sqlite.Model.Expressions.ExprEvalLaws
-import Belay.Sqlite.Model.Expressions.PlainExprLaws
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
+import Belay.Sqlite.Model.Expressions.StructureLaws
 import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.QueryEval
