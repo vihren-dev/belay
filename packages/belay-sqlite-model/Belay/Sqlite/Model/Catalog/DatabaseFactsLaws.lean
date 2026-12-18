@@ -147,4 +147,14 @@ Proof sketch: unfold {name}`Database.RowsAliased`. -/
 theorem Database.RowsAliased_iff (database : Database) :
     database.RowsAliased ↔ database.EveryTable fun _ table => table.RowsAliased := Iff.rfl
 
+/-- For every database, the NOT NULL constraints hold exactly when they hold in each table.
+Proof sketch: unfold {name}`Database.NotNull`. -/
+theorem Database.NotNull_iff (database : Database) :
+    database.NotNull ↔ database.EveryTable fun _ table => table.NotNull := Iff.rfl
+
+/-- For every database, the strict types fit exactly when they hold in each table.
+Proof sketch: unfold {name}`Database.TypesFit`. -/
+theorem Database.TypesFit_iff (database : Database) :
+    database.TypesFit ↔ database.EveryTable fun _ table => table.TypesFit := Iff.rfl
+
 end Belay.Sqlite.Model

@@ -3,7 +3,7 @@ import Belay.Sqlite.Model.Schema.Writes.KeysUniqueWrites
 import Belay.Sqlite.Model.Schema.Ddl.KeysUniqueCreate
 import Belay.Sqlite.Model.Schema.Rows.KeysUniqueAddColumn
 import Belay.Sqlite.Model.Schema.Ddl.StatementDropColumn
-import Belay.Sqlite.Model.Schema.Ddl.DropColumnValidLaws
+import Belay.Sqlite.Model.Mutation.Ddl.DropColumnValidLaws
 
 set_option doc.verso true
 

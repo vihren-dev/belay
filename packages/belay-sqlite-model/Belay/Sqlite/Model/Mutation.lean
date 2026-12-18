@@ -1,4 +1,6 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnAdmittedLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnValidLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.OutlineKeyLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnDatabaseLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.OutlineTableLaws

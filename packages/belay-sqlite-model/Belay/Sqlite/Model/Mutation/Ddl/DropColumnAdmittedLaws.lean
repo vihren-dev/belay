@@ -1,9 +1,15 @@
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
+module
+
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnDatabaseLaws
-import Belay.Sqlite.Model.Mutation.Ddl.OutlineKeyLaws
-import Belay.Sqlite.Model.Mutation.Ddl.DropColumnKeyLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnFactLaws
-import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
+import Belay.Sqlite.Model.Mutation.Ddl.OutlineDatabaseLaws
+import Belay.Sqlite.Model.Mutation.Ddl.OutlineTableLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
+public import Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
+
+public section
 
 set_option doc.verso true
 
@@ -21,7 +27,7 @@ of the catalog at the position. Proof sketch: the definition of {name}`Database.
 theorem Database.table_shape {database : Database} {position : Nat} {shape : CatalogTable} {table : Table}
     (found : database.catalog.tableAt position = some shape) (present : database.table position = some table) :
     table.shape = shape := by
-  unfold Database.table at present
+  rw [Database.table_eq] at present
   rw [found] at present
   cases present
   rfl
@@ -32,9 +38,10 @@ theorem Database.RowidsDistinct.dropColumn {database : Database} {position index
     (holds : database.RowidsDistinct) (runs : database.runsDropColumn position index stored = true) :
     (database.dropColumn position index stored).RowidsDistinct := by
   obtain ⟨⟨shape, found, _, _⟩, same, _⟩ := Database.runsDropColumn_spec runs
+  rw [Database.RowidsDistinct_iff] at holds
   exact Database.RowidsDistinct.of_outline
-    (Database.EveryTable.dropColumn found holds (fun _ _ _ kept => kept)
-      (fun _ _ distinct => Table.RowidsDistinct.dropColumn distinct index)) same
+    ((Database.RowidsDistinct_iff _).mpr (Database.EveryTable.dropColumn found holds (fun _ _ _ kept => kept)
+      (fun _ _ distinct => Table.RowidsDistinct.dropColumn distinct index))) same
 
 /-- For every database that has {name}`Database.RowidsInRange` and every drop that the model runs: the database
 after the drop has it. Proof sketch: the drop keeps the rowids ({name}`Table.RowidsInRange.dropColumn`). -/
@@ -42,9 +49,10 @@ theorem Database.RowidsInRange.dropColumn {database : Database} {position index 
     (holds : database.RowidsInRange) (runs : database.runsDropColumn position index stored = true) :
     (database.dropColumn position index stored).RowidsInRange := by
   obtain ⟨⟨shape, found, _, _⟩, same, _⟩ := Database.runsDropColumn_spec runs
+  rw [Database.RowidsInRange_iff] at holds
   exact Database.RowidsInRange.of_outline
-    (Database.EveryTable.dropColumn found holds (fun _ _ _ kept => kept)
-      (fun _ _ inRange => Table.RowidsInRange.dropColumn inRange index)) same
+    ((Database.RowidsInRange_iff _).mpr (Database.EveryTable.dropColumn found holds (fun _ _ _ kept => kept)
+      (fun _ _ inRange => Table.RowidsInRange.dropColumn inRange index))) same
 
 /-- For every database that has {name}`Database.RowsWide` and every drop that the model runs: the database after
 the drop has it. Proof sketch: a row and the columns each lose one place ({name}`Table.RowsWide.dropColumn`). -/
@@ -52,10 +60,11 @@ theorem Database.RowsWide.dropColumn {database : Database} {position index : Nat
     (holds : database.RowsWide) (runs : database.runsDropColumn position index stored = true) :
     (database.dropColumn position index stored).RowsWide := by
   obtain ⟨⟨shape, found, clean, _⟩, same, _⟩ := Database.runsDropColumn_spec runs
+  rw [Database.RowsWide_iff] at holds
   exact Database.RowsWide.of_outline
-    (Database.EveryTable.dropColumn found holds (fun _ _ _ kept => kept)
+    ((Database.RowsWide_iff _).mpr (Database.EveryTable.dropColumn found holds (fun _ _ _ kept => kept)
       (fun table present wide => Table.RowsWide.dropColumn wide
-        (by rw [Database.table_shape found present]; exact clean.inside))) same
+        (by rw [Database.table_shape found present]; exact clean.inside)))) same
 
 /-- For every database that has {name}`Database.RowsStored` and every drop that the model runs: the database after
 the drop has it. Proof sketch: {name}`Table.RowsStored.dropColumn`. -/
@@ -63,9 +72,10 @@ theorem Database.RowsStored.dropColumn {database : Database} {position index : N
     (holds : database.RowsStored) (runs : database.runsDropColumn position index stored = true) :
     (database.dropColumn position index stored).RowsStored := by
   obtain ⟨⟨shape, found, _, _⟩, same, _⟩ := Database.runsDropColumn_spec runs
+  rw [Database.RowsStored_iff] at holds
   exact Database.RowsStored.of_outline
-    (Database.EveryTable.dropColumn found holds (fun _ _ _ kept => kept)
-      (fun _ _ stored => Table.RowsStored.dropColumn stored index)) same
+    ((Database.RowsStored_iff _).mpr (Database.EveryTable.dropColumn found holds (fun _ _ _ kept => kept)
+      (fun _ _ stored => Table.RowsStored.dropColumn stored index))) same
 
 /-- For every database that has {name}`Database.RowsAliased` and every drop that the model runs: the database after
 the drop has it. Proof sketch: the column is not the rowid alias ({name}`CatalogTable.DropsCleanly`), so
@@ -74,10 +84,11 @@ theorem Database.RowsAliased.dropColumn {database : Database} {position index : 
     (holds : database.RowsAliased) (runs : database.runsDropColumn position index stored = true) :
     (database.dropColumn position index stored).RowsAliased := by
   obtain ⟨⟨shape, found, clean, _⟩, same, _⟩ := Database.runsDropColumn_spec runs
+  rw [Database.RowsAliased_iff] at holds
   exact Database.RowsAliased.of_outline
-    (Database.EveryTable.dropColumn found holds (fun _ _ _ kept => kept)
+    ((Database.RowsAliased_iff _).mpr (Database.EveryTable.dropColumn found holds (fun _ _ _ kept => kept)
       (fun table present aliased => Table.RowsAliased.dropColumn aliased
-        (by rw [Database.table_shape found present]; exact clean.alias))) same
+        (by rw [Database.table_shape found present]; exact clean.alias)))) same
 
 /-- For every database that has {name}`Database.NotNull` and every drop that the model runs: the database after
 the drop has it. Proof sketch: {name}`Table.NotNull.dropColumn`. -/
@@ -85,6 +96,7 @@ theorem Database.NotNull.dropColumn {database : Database} {position index : Nat}
     (holds : database.NotNull) (runs : database.runsDropColumn position index stored = true) :
     (database.dropColumn position index stored).NotNull := by
   obtain ⟨⟨shape, found, _, _⟩, same, _⟩ := Database.runsDropColumn_spec runs
+  rw [Database.NotNull_iff] at holds ⊢
   exact Database.EveryTable.of_outline (fun _ _ _ rows shapes holds => holds.of_blankNames rows shapes)
     (Database.EveryTable.dropColumn found holds (fun _ _ _ kept => kept)
       (fun _ _ notNull => Table.NotNull.dropColumn notNull index)) same
