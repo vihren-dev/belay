@@ -402,3 +402,7 @@ concept. They cover these proof obligations.
   write definitions that call it. The test still requires every seeded
   fault to produce a disagreement. Checks cover both stateful modes,
   mutation source boundaries and the full suite.
+- Include Query.Calm.RowChecks in the Nix harness inputs as well.
+  The stateful test reads the source to build each isolated model,
+  so having the compiled module in the runtime is insufficient.
+  Checks cover the harness source selection and stateful generation.
