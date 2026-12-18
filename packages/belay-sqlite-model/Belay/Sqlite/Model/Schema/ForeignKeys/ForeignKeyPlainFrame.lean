@@ -1,5 +1,6 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCounter
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCountRows
+import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterBoundLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.LookupRemovalLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.CountRowLaws
 import Belay.Sqlite.Model.Schema.Rows.AdmittedRowsOnly
 
 set_option doc.verso true

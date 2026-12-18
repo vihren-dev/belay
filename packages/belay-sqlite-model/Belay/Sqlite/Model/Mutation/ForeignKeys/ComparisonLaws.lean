@@ -1,4 +1,15 @@
-import Belay.Sqlite.Model.Mutation.ForeignKeys.Match
+module
+
+import Belay.Sqlite.Model.Catalog.ChildPositionLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
+import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
+import Belay.Sqlite.Model.Resolution.Select.ComparisonAffinityLaws
+import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.Match
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.Match -- shake: keep (ADR 0036 D4)
+
+public section
 
 set_option doc.verso true
 
@@ -20,17 +31,6 @@ def ForeignKeyLink.LookupScanConsistent (link : ForeignKeyLink) (child parent : 
     childMatches child parent link key parentRow childRow =
       parentFound parent key link childRow.values [parentRow] none
 
-/-- For a stored row and an existing column, reading the cell with NULL as the fallback
-gives a value unchanged by that column's affinity. A missing cell reads NULL.
-The proof splits on whether the cell exists and applies storedness when it does. -/
-theorem Row.Stored.getD {row : Row} {columns : List CatalogColumn} (stored : row.Stored columns)
-    {position : Nat} {column : CatalogColumn} (found : columns[position]? = some column) :
-    Value.store column.affinity (row.values.getD position .null) = row.values.getD position .null := by
-  rw [List.getD_eq_getElem?_getD]
-  cases cell : row.values[position]? with
-  | none => cases column.affinity <;> rfl
-  | some value => exact stored position column value found cell
-
 /-- For a single selected column pair whose parent has BLOB affinity and whose child has
 nonnumeric affinity, the scan and lookup agree for every stored row pair with no selected
 NULL. The parent column's collation is unrestricted. The proof reduces both operations
@@ -43,11 +43,10 @@ theorem ForeignKeyLink.lookupScanConsistent_blob (link : ForeignKeyLink) (child 
     (childAffinity : numericAffinity childColumn.affinity = false) :
     link.LookupScanConsistent child parent (.columns [(childPosition, parentPosition)]) := by
   intro parentRow childRow _ _ _
-  have comparison : comparisonAffinity (some .blob) (some childColumn.affinity) =
-      some .blob := by simp [comparisonAffinity, childAffinity, show numericAffinity .blob = false from rfl]
+  have comparison := comparisonAffinity_nonnumeric numericAffinity_blob childAffinity
   simp [childMatches, parentCell, childFound, parentFoundColumn, comparison,
-    Resolved.comparisonOperands, parentFound, childValues, childPositions, parentAffinity, numericAffinity,
-    indexHolds, indexAffinity, Value.store]
+    Resolved.comparisonOperands_blob, parentFound_eq, childValues_eq, childPositions_eq, parentAffinity, numericAffinity_blob,
+    indexHolds_eq, indexAffinity_eq, Value.store_blob]
 
 /-- For a single selected column pair whose parent and child both have TEXT affinity,
 the scan and lookup agree for every stored row pair with no selected NULL, under the
@@ -64,7 +63,7 @@ theorem ForeignKeyLink.lookupScanConsistent_text (link : ForeignKeyLink) (child 
   rw [childAffinity] at stored
   simp only [List.getD_eq_getElem?_getD] at stored
   simp [childMatches, parentCell, childFound, parentFoundColumn, parentAffinity, childAffinity,
-    comparisonAffinity, numericAffinity, Resolved.comparisonOperands, parentFound, childValues, childPositions,
-    indexHolds, indexAffinity, stored]
+    comparisonAffinity_nonnumeric numericAffinity_text numericAffinity_text, numericAffinity_text, Resolved.comparisonOperands_blob, parentFound_eq, childValues_eq, childPositions_eq,
+    indexHolds_eq, indexAffinity_eq, stored]
 
 end Belay.Sqlite.Model

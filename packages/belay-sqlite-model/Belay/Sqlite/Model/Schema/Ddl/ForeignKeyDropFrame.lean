@@ -1,4 +1,6 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyRowFrame
+import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
+import Belay.Sqlite.Model.Query.Calm.RowReferenceFrameLaws
 import Belay.Sqlite.Model.Schema.Ddl.KeysUniqueDrop
 import Belay.Sqlite.Model.Schema.Ddl.DatabaseShapedLaws
 

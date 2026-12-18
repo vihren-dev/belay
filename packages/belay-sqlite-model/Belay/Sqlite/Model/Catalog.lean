@@ -1,4 +1,7 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Catalog.ChildMembershipLaws
+public import Belay.Sqlite.Model.Catalog.StoredCellLaws
+public import Belay.Sqlite.Model.Catalog.ParentTransportLaws
 public import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
 public import Belay.Sqlite.Model.Catalog.AddColumnSelectionLaws
 public import Belay.Sqlite.Model.Catalog.ParentPairLaws
