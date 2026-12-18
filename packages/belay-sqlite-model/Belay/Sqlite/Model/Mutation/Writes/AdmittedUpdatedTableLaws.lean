@@ -83,4 +83,11 @@ theorem updated_shape (context : Resolved.EvalContext) (table : Table)
     (updated context table assignments filter).shape = table.shape := by rfl
 
 end LiteralData
+/-- A direct assignment reads the current values of the input row.
+Proof sketch: specialize the assignment evaluator to the stored values. -/
+theorem LiteralData.assign_eq (context : Resolved.EvalContext) (columns : List CatalogColumn)
+    (assignments : List (Nat × Resolved.Expr)) (row : Row) :
+    LiteralData.assign context columns assignments row =
+      LiteralData.assignFrom context columns assignments row.values row := by rfl
+
 end Belay.Sqlite.Model

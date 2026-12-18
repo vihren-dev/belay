@@ -35,4 +35,13 @@ theorem Resolved.Statement.fromQuery_insertSelect (target : Nat) (cells : List R
     (Resolved.Statement.insertSelect target cells source clauses returning algorithm subqueries none).fromQuery =
       true := by rfl
 
+/-- Only INSERT SELECT without write rules uses plain query dispatch.
+Proof sketch: inspect the statement and any supplied rules. -/
+theorem Resolved.Statement.fromQuery_eq (statement : Resolved.Statement) :
+    statement.fromQuery = match statement with
+    | .insertSelect _ _ _ _ _ _ _ none => true
+    | _ => false := by
+  cases statement <;> try rfl
+  case insertSelect rules => cases rules <;> rfl
+
 end Belay.Sqlite.Model

@@ -136,3 +136,27 @@ and conformance laws. The import closure check, all five stages of
 The comparison retained all inherited declarations and added
 theorems plus the parameterized schema-link predicate. The task
 now follows the optional mutation audit policy.
+
+### Execution claims, dispatch and frames
+
+Moved the remaining statement, script and conformance proofs into
+Execution. The model examples and table rebuild proofs now import
+the Execution entry point. The example import check rejects direct
+imports of Mutation and Execution leaves. The kernel test and Nix
+source list point to SuccessfulBodyLaws and ConformanceLaws.
+
+The existing type of `PlainDeleteCoverage.inProjection` names a
+private definition. Two local `backward.privateInPublic` settings
+keep the declaration private and preserve the public statement.
+The declaration comparison checks visibility as well as type and
+value hashes. Lake shake found no unused imports in the final batch.
+It suggested internal Std.Data.DTreeMap imports in UpsertRuleLaws,
+CreateObjectRulesLaws and SchemaSuccessPathLaws. Its explanation
+listed only compile-time dependencies. A trial with explicit proof
+steps moved the suggestions to other files. The model keeps its
+existing prelude boundary and imports no DTreeMap modules.
+
+Focused checks for this batch include the Model and Codec build,
+Lake shake, the import closure check, the concept DAG, model
+example imports, bag and certificate imports, the conformance
+kernel test, declaration fingerprints and `just dev-build`.

@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Query.Steps.NestedCheck
+public import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
 import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
 import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
 import all Belay.Sqlite.Model.Query.Eval.NestedCompound
@@ -94,5 +96,14 @@ def ExpressionRoot.ReadsSucceed {q : Query} (p : ExpressionRoot q) (base : EvalC
     (db : Database) (initial : Option Database) (t : ExpressionTable p) : Prop :=
   ∀ b ∈ p.expansion.bodies, ∀ row,
     (p.read t db initial (p.levels base db initial t b.height) b.index row).fault = .none
+
+/-- Query meaning uses the chosen reader root when available and a linked root otherwise.
+Proof sketch: compute the two branches of the root lookup. -/
+theorem Query.meaning_eq (ctx : EvalContext) (q : Query) (db : Database) (initial : Option Database)
+    (subs : List Query) :
+    q.meaning ctx db initial subs =
+      match q.readerRoot? subs ctx with
+      | some p => p.meaning ctx db initial
+      | none => fun rank => ∃ root : LinkedRoot q, root.subs = subs ∧ root.meaning ctx db initial rank := by rfl
 
 end Belay.Sqlite.Model.Resolved

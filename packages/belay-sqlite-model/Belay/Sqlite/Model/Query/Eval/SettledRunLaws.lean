@@ -79,4 +79,16 @@ theorem Query.settledRun_single (context : EvalContext) (query : Query)
     cases bound.distinctRecordsCertain context rows <;>
     cases bound.distinctRowsCertain context rows <;> simp
 
+/-- Compound queries handle duplicates in the compound operator. Proof sketch: select
+the compound branch of the distinct check. -/
+theorem Query.distinctSettled_compound {q : Query} {compound : Compound}
+    (shape : q.compound = some compound) (context : EvalContext) (rows : List (List Value)) (reads : Bool) :
+    q.distinctSettled context rows reads = true := by simp [Query.distinctSettled, shape]
+
+/-- An invalid window needs no duplicate decision. Proof sketch: select the failed window branch. -/
+theorem Query.distinctSettled_invalid_window {q : Query} {context : EvalContext}
+    (single : q.compound = none) (window : q.bindWindow context.parameters = none)
+    (rows : List (List Value)) (reads : Bool) : q.distinctSettled context rows reads = true := by
+  simp [Query.distinctSettled, single, window]
+
 end Belay.Sqlite.Model.Resolved

@@ -1,26 +1,25 @@
 module
 
+public import Belay.Sqlite.Model.Expressions.EvalContextLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 public import Belay.Sqlite.Model.Mutation.Ddl.AppendCellsLaws
-import all Belay.Sqlite.Model.Mutation.Ddl.AppendCellsLaws
+public import Belay.Sqlite.Model.Mutation.Writes.JsonReady
+public import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
 import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
 import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Expressions.ExprAppendLaws
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumnKeyLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedUpdateRowLaws
+import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
+import Belay.Sqlite.Model.Values.Scalar.LiteralDataLaws
 import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.AddColumn
-import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
-import all Belay.Sqlite.Model.Mutation.Writes.RowUpdate
-public import Belay.Sqlite.Model.Expressions.EvalContextLaws
-public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
-public import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
-
-import Belay.Sqlite.Model.Mutation.Ddl.AddColumnKeyLaws
-import Belay.Sqlite.Model.Values.Scalar.LiteralDataLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.AppendCellsLaws
 import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import all Belay.Sqlite.Model.Mutation.Writes.JsonReady
-public import Belay.Sqlite.Model.Mutation.Writes.JsonReady
-import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
+import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
+import all Belay.Sqlite.Model.Mutation.Writes.RowUpdate
 
 public section
 
@@ -176,5 +175,12 @@ theorem LiteralData.backfill_ready {keys : List UniqueKey} {table : Table} (colu
   · simp only [Table.appendCells, List.all_map, List.all_eq_true, Function.comp_apply, Row.appendValues_eq,
       LiteralData.boundedInteger_iff]
     exact fun row member => (validRowid_iff _).mp ((Table.rowidsInRange_iff_forall _).mp inRange row member)
+
+/-- A safe filter on each input suffices for DELETE without RETURNING.
+Proof sketch: use the row checks and the empty projection. -/
+theorem deleteJsonReady_of_safe {ctx : Resolved.EvalContext} {table : Table} {filter : Option Resolved.Expr}
+    (safe : ∀ row ∈ [] :: table.rows.map Row.values, filter.toList.any (·.mayFailOn ctx row) = false) :
+    deleteJsonReady ctx table filter [] = true := by
+  simp [deleteJsonReady, Resolved.anyMayFail_of_rows safe, Resolved.returningExpressions_nil]
 
 end Belay.Sqlite.Model

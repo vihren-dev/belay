@@ -149,4 +149,10 @@ theorem Database.addColumn_catalog (database : Database) (position : Nat) (colum
     (value : Value) : (database.addColumn position column value).catalog =
       database.catalog.addColumn position column := by rfl
 
+/-- Appending one value extends the stored shape by its column.
+Proof sketch: compute the singleton column list. -/
+theorem Table.appendColumns_shape_single (table : Table) (column : CatalogColumn) (value : Value) :
+    (table.appendColumns [(column, value)]).shape =
+      { table.shape with columns := table.shape.columns ++ [column] } := by rfl
+
 end Belay.Sqlite.Model

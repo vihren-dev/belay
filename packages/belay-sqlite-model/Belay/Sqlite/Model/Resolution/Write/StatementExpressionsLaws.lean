@@ -45,4 +45,70 @@ theorem Statement.counterReads_definition {statement : Statement} (definition : 
   rcases Statement.definition_cases definition with ⟨_, _, _, rfl⟩ | ⟨_, _, _, rfl⟩ <;>
     simp [Statement.clockExpressions]
 
+/-- A preparation failure runs no expressions. Proof sketch: compute this statement arm. -/
+theorem Statement.clockExpressions_prepareError (error : PrepareError) :
+    (Statement.prepareError error).clockExpressions = [] := by rfl
+
+/-- Preparation fails before any counter read. Proof sketch: there are no expressions to inspect. -/
+theorem Statement.counterReads_prepareError (error : PrepareError) :
+    (Statement.prepareError error).counterReads = [] := by
+  apply Statement.counterReads_nil
+  simp [Statement.clockExpressions_prepareError]
+
+/-- CREATE TABLE evaluates no clock expressions. Proof sketch: compute the definition arm. -/
+theorem Statement.clockExpressions_createTable (position : Nat) (name : Identifier) (table : CatalogTable) :
+    (Statement.createTable position name table).clockExpressions = [] := by rfl
+
+/-- CREATE INDEX evaluates no clock expressions. Proof sketch: compute the definition arm. -/
+theorem Statement.clockExpressions_createIndex (position : Nat) (name : Identifier) (index : CatalogIndex) :
+    (Statement.createIndex position name index).clockExpressions = [] := by rfl
+
+/-- CREATE VIEW evaluates no clock expressions. Proof sketch: compute the statement arm. -/
+theorem Statement.clockExpressions_createView :
+    ∀ pos name view , (Statement.createView pos name view).clockExpressions = [] := by intros; rfl
+
+/-- CREATE TRIGGER evaluates no clock expressions. Proof sketch: compute the statement arm. -/
+theorem Statement.clockExpressions_createTrigger :
+    ∀ pos name trigger , (Statement.createTrigger pos name trigger).clockExpressions = [] := by intros; rfl
+
+/-- ADD COLUMN evaluates no clock expressions. Proof sketch: compute the statement arm. -/
+theorem Statement.clockExpressions_addColumn :
+    ∀ target column refuses , (Statement.addColumn target column refuses).clockExpressions = [] := by intros; rfl
+
+/-- DROP without write rules evaluates no clock expressions. Proof sketch: compute the statement arm. -/
+theorem Statement.clockExpressions_drop :
+    ∀ positions , (Statement.drop positions none).clockExpressions = [] := by intros; rfl
+
+/-- A catalog rewrite evaluates no clock expressions. Proof sketch: compute the statement arm. -/
+theorem Statement.clockExpressions_rewrite :
+    ∀ renamed , (Statement.rewrite renamed).clockExpressions = [] := by intros; rfl
+
+/-- DROP COLUMN evaluates no clock expressions. Proof sketch: compute the statement arm. -/
+theorem Statement.clockExpressions_dropColumn :
+    ∀ target col stored , (Statement.dropColumn target col stored).clockExpressions = [] := by intros; rfl
+
+/-- BEGIN evaluates no clock expressions. Proof sketch: compute the statement arm. -/
+theorem Statement.clockExpressions_begin :
+    Statement.begin.clockExpressions = [] := by rfl
+
+/-- COMMIT evaluates no clock expressions. Proof sketch: compute the statement arm. -/
+theorem Statement.clockExpressions_commit :
+    Statement.commit.clockExpressions = [] := by rfl
+
+/-- ROLLBACK evaluates no clock expressions. Proof sketch: compute the statement arm. -/
+theorem Statement.clockExpressions_rollback :
+    Statement.rollback.clockExpressions = [] := by rfl
+
+/-- A settings change evaluates no clock expressions. Proof sketch: compute the statement arm. -/
+theorem Statement.clockExpressions_setting :
+    ∀ setting on , (Statement.setting setting on).clockExpressions = [] := by intros; rfl
+
+/-- Copying source cells without conflicts, RETURNING or triggers reads only query expressions.
+Proof sketch: mapped source cells have no independent expressions. -/
+theorem Statement.clockExpressions_copy (target : Nat) (positions : List Nat) (q : Query) :
+    (Statement.insertSelect target (positions.map SourceCell.source) q [] [] none [] none).clockExpressions =
+      q.expressions := by
+  simp [Statement.clockExpressions, List.filterMap_map, SourceCell.expression?, WriteRules.expressions,
+    Function.comp_def]
+
 end Belay.Sqlite.Model.Resolved

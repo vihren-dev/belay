@@ -1,4 +1,5 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Mutation.Ddl.CreateIndexConditionsLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.ResolvedStepGuardsLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws

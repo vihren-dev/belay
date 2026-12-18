@@ -56,4 +56,12 @@ theorem insertSelectTransferRowids_alias (target : Nat) (cells : List Resolved.S
   unfold insertSelectTransferRowids
   split <;> simp [alias]
 
+/-- A nonempty RETURNING list forces source collection.
+Proof sketch: the nonempty list sets the collection flag regardless of the other tests. -/
+theorem Resolved.Statement.collectsSource_cons (target : Nat) (query : Resolved.Query)
+    (subs : List Resolved.Query) (head : Resolved.Expr × String) (tail : List (Resolved.Expr × String))
+    (rules : Option Resolved.WriteRules) :
+    Resolved.Statement.collectsSource target query subs (head :: tail) rules = true := by
+  simp [Resolved.Statement.collectsSource]
+
 end Belay.Sqlite.Model

@@ -2,6 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+public import Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
 public import Belay.Sqlite.Model.Catalog.AdmissionConditionLaws
 import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
@@ -137,5 +138,26 @@ theorem Resolved.Statement.runCondition_upsert {database : Database} :
       (Resolved.Statement.upsert target rows clauses returning algorithm subqueries rules).RunCondition database := by
   intros
   trivial
+
+/-- The four constraint atoms are independent requirements.
+Proof sketch: unfold the conjunction of database facts. -/
+theorem Database.constraintAtoms_iff (database : Database) :
+    database.ConstraintAtoms ↔
+      database.NotNull ∧ database.TypesFit ∧ database.ChecksHold ∧ database.KeysUnique := Iff.rfl
+
+/-- Each constraint atom has its own statement premise.
+Proof sketch: unfold the conjunction of statement conditions. -/
+theorem Resolved.Statement.atomsCondition_iff (statement : Resolved.Statement) (database : Database) :
+    statement.AtomsCondition database ↔ statement.RunCondition database ∧
+      statement.NotNullCondition database ∧ statement.TypesFitCondition database ∧
+      statement.ChecksHoldCondition database := Iff.rfl
+
+/-- UPSERT needs no extra premise for the four constraint atoms.
+Proof sketch: UPSERT is unconditioned for every database. -/
+theorem Resolved.Statement.atomsCondition_upsert {database : Database} :
+    ∀ {target rows clauses returning algorithm subqueries rules},
+      (Resolved.Statement.upsert target rows clauses returning algorithm subqueries rules).AtomsCondition database := by
+  intros
+  exact Resolved.Statement.atomsCondition_of_unconditioned (by rfl)
 
 end Belay.Sqlite.Model
