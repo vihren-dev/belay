@@ -1,7 +1,24 @@
-import Belay.Sqlite.Model.Query.Steps.ExpressionLinkLaws
-import Belay.Sqlite.Model.Schema.Dispatch.OccurrenceAgreement
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyAddColumnPairs
+module
+
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Steps.ExpressionLinkLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedCheck
+import all Belay.Sqlite.Model.Query.Steps.OccurrenceAgreementLaws
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Steps.NestedCheck
+public import Belay.Sqlite.Model.Query.Steps.OccurrenceAgreementLaws
+
+public section
+
 set_option doc.verso true
+/-! Properties inherited by every linked expression reader. -/
+
 namespace Belay.Sqlite.Model.Resolved
 
 /-- Each pair whose query and children satisfy a property contributes only occurrences

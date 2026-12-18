@@ -1,5 +1,7 @@
+import Belay.Sqlite.Model.Query.Eval.PossibleOn
+import Belay.Sqlite.Model.Query.Steps.SourceAgreementLaws
 import Belay.Sqlite.Model.Resolution.Select.TwoStateStatementLaws
-import Belay.Sqlite.Model.Schema.Dispatch.NestedAgreement
+import Belay.Sqlite.Model.Query.Steps.NestedAgreementLaws
 import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
 

@@ -78,6 +78,7 @@ public import Belay.Sqlite.Model.Query.Steps.CompoundStepAgreementLaws
 public import Belay.Sqlite.Model.Query.Steps.ConcatListingLaws
 public import Belay.Sqlite.Model.Query.Steps.DerivedSourceLaws
 public import Belay.Sqlite.Model.Query.Steps.DirectReadinessLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionAgreementLaws
 public import Belay.Sqlite.Model.Query.Steps.ExpressionBodySoundLaws
 public import Belay.Sqlite.Model.Query.Steps.ExpressionCompletenessLaws
 public import Belay.Sqlite.Model.Query.Steps.ExpressionCutListingLaws
@@ -118,10 +119,12 @@ public import Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
 public import Belay.Sqlite.Model.Query.Steps.GroupReaderLaws
 public import Belay.Sqlite.Model.Query.Steps.JoinBagsLaws
 public import Belay.Sqlite.Model.Query.Steps.KeyedEntriesLaws
+public import Belay.Sqlite.Model.Query.Steps.ListingAgreementLaws
 public import Belay.Sqlite.Model.Query.Steps.MeaningAggregateRulesLaws
 public import Belay.Sqlite.Model.Query.Steps.MeaningOrderLaws
 public import Belay.Sqlite.Model.Query.Steps.MeaningRowRulesLaws
 public import Belay.Sqlite.Model.Query.Steps.MeaningWindowRulesLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedAgreementLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedBlockCompleteLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedBlockReadinessLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedBlockSoundLaws
@@ -141,12 +144,15 @@ public import Belay.Sqlite.Model.Query.Steps.NestedRankLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedReadinessLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedRootLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedValidityLaws
+public import Belay.Sqlite.Model.Query.Steps.OccurrenceAgreementLaws
 public import Belay.Sqlite.Model.Query.Steps.OccurrenceArrangementsLaws
 public import Belay.Sqlite.Model.Query.Steps.OccurrenceMeaningDemandLaws
 public import Belay.Sqlite.Model.Query.Steps.OperandRankingLaws
 public import Belay.Sqlite.Model.Query.Steps.PairEndingLaws
 public import Belay.Sqlite.Model.Query.Steps.ReaderChoicesLaws
+public import Belay.Sqlite.Model.Query.Steps.ReaderOccurrenceLaws
 public import Belay.Sqlite.Model.Query.Steps.RecordChoicesLaws
+public import Belay.Sqlite.Model.Query.Steps.SourceAgreementLaws
 public import Belay.Sqlite.Model.Query.Steps.SourceBagsLaws
 public import Belay.Sqlite.Model.Query.Steps.SourceMeaningDemandLaws
 public import Belay.Sqlite.Model.Query.Steps.WindowZeroLaws

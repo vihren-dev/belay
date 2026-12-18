@@ -1,12 +1,56 @@
-import Belay.Sqlite.Model.Query.Eval.NestedCoverageLaws
-import Belay.Sqlite.Model.Query.Steps.NestedCompoundReadinessLaws
-import Belay.Sqlite.Model.Query.Steps.NestedReadinessLaws
-import Belay.Sqlite.Model.Query.Steps.PairEndingLaws
-import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
-import Belay.Sqlite.Model.Query.Steps.NestedListingLaws
-import Belay.Sqlite.Model.Schema.Dispatch.SourceAgreement
+module
+
+import all Belay.Sqlite.Model.Query.Calm.DirectReadiness
+import all Belay.Sqlite.Model.Query.Calm.ExpressionAdmission
+import all Belay.Sqlite.Model.Query.Calm.NestedReadiness
+import all Belay.Sqlite.Model.Query.Calm.OperandReadiness
+import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
+import all Belay.Sqlite.Model.Query.Calm.SingleRanking
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import all Belay.Sqlite.Model.Query.Eval.FixedOperands
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedCoverageLaws
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+import all Belay.Sqlite.Model.Query.Steps.BlockListable
+import all Belay.Sqlite.Model.Query.Steps.NestedCertificate
+import all Belay.Sqlite.Model.Query.Steps.NestedCheck
+import all Belay.Sqlite.Model.Query.Steps.NestedCompoundReadinessLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedListingLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedReadinessLaws
+import all Belay.Sqlite.Model.Query.Steps.PairEndingLaws
+import all Belay.Sqlite.Model.Query.Steps.SourceAgreementLaws
+import all Belay.Sqlite.Model.Query.Steps.SourceKind
+public import Belay.Sqlite.Model.Query.Calm.ExpressionAdmission
+public import Belay.Sqlite.Model.Query.Calm.NestedReadiness
+public import Belay.Sqlite.Model.Query.Calm.SingleRanking
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Eval.NestedRun
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
+public import Belay.Sqlite.Model.Query.Steps.NestedCheck
+public import Belay.Sqlite.Model.Query.Steps.SourceAgreementLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Preservation of linked query occurrences when the sources agree. -/
 
 namespace Belay.Sqlite.Model.Resolved
 

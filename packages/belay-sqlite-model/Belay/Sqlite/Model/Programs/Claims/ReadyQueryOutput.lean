@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.NestedAgreementLaws
 import Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
 import Belay.Sqlite.Model.Query.Calm.ReadinessLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
@@ -6,7 +7,7 @@ import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Programs.Claims.QueryOutputOn
 import Belay.Sqlite.Model.Programs.Claims.OutputResultsLaws
 import Belay.Sqlite.Model.Schema.Dispatch.PermittedOutput
-import Belay.Sqlite.Model.Schema.Dispatch.PossibleResults
+import Belay.Sqlite.Model.Query.Eval.PossibleOn
 import Belay.Sqlite.Model.Query.Steps.BlockListingDistinctLaws
 
 set_option doc.verso true

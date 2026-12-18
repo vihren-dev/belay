@@ -211,3 +211,12 @@ Created 2026-12-17. IN PROGRESS.
   a subquery result and proves the comparison with one. Checks cover
   compiler imports, Lake shake, ownership, finder isolation, examples,
   declaration fingerprints and mutant anchors.
+- 2026-12-18. The checks include SourceAgreement.
+  Query.Exec lists the possible rankings of a SELECT
+  statement. Query.Steps proves that source, occurrence and expression
+  readers agree when the databases agree on the relevant lookups.
+  Forms explains which joins are excluded when a query reads no
+  initial or no current data. Bags owns the list mapping result shared
+  by readers and foreign key checks. Checks cover compiler imports,
+  Lake shake, ownership, finder isolation, examples, declaration
+  fingerprints and mutant anchors.

@@ -170,7 +170,7 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [output-cases]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Claims/QueryOutputCases.lean
 [row-order]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Core/RowOrder.lean
 [possible-queries-evaluation]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/PossibleResults.lean
-[possible-schema-dispatch]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/PossibleResults.lean
+[possible-schema-dispatch]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/PossibleOn.lean
 [choices]: ../../packages/belay/Belay/Sqlite/Programs/Claims/ExecutionBranches.lean
 [run]: ../../packages/belay/Belay/Sqlite/Programs/Scripts/ProgramRun.lean
 [query-body]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/QueryBodyTraced.lean

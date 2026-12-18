@@ -1,4 +1,25 @@
-import Belay.Sqlite.Model.Schema.Dispatch.PossibleResults
+module
+
+import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import all Belay.Sqlite.Model.Query.Calm.PragmaRun
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import all Belay.Sqlite.Model.Query.Eval.PossibleOn
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.SettledRun
+import all Belay.Sqlite.Model.Query.Eval.Subqueries
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+
+public section
 
 set_option doc.verso true
 
@@ -123,19 +144,17 @@ every source has a false initial-origin test, so only the unchanged current look
 theorem Query.Agrees.of_noInitial (database : Database) (before after : Option Database) (query : Query)
     (plain : query.readsInitial = false) : Query.Agrees database database before after query := by
   intro join member
-  simp only [Query.readsInitial, List.any_eq_false] at plain
-  have unread := plain join member
+  have unread := Query.no_initial_source plain member
   obtain ⟨kind, source, condition⟩ := join
-  cases source <;> simp_all [Source.isInitial, Source.Agrees]
+  cases source <;> simp_all [Source.Agrees]
 
 /-- Unread current sources give agreement for any two current databases. Proof sketch:
 the false test excludes both current tables and pragmas; other lookups are unchanged. -/
 theorem Query.Agrees.of_noCurrent (first second : Database) (initial : Option Database) (query : Query)
     (plain : query.readsCurrent = false) : Query.Agrees first second initial initial query := by
   intro join member
-  simp only [Query.readsCurrent, List.any_eq_false] at plain
-  have unread := plain join member
+  have unread := Query.no_current_source plain member
   obtain ⟨kind, source, condition⟩ := join
-  cases source <;> simp_all [Source.readsCurrent, Source.Agrees]
+  cases source <;> simp_all [Source.Agrees]
 
 end Belay.Sqlite.Model.Resolved
