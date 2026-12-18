@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Catalog.DatabaseFacts
+
 public import Belay.Sqlite.Model.Resolution.Scope.Resolved
 public import Belay.Sqlite.Model.Catalog.Database
 import Belay.Sqlite.Model.Catalog.ValidKeyReadLaws
@@ -38,5 +40,30 @@ def Resolved.Statement.ChecksHoldCondition (database : Database) : Resolved.Stat
   | .addColumn target _ _ => database.RowsWideAt target ∧ database.ChecksReadBelowAt target
   | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit | .rollback | .insert ..
   | .update .. | .upsert .. | .insertSelect .. | .delete .. | .prepareError _ | .query .. | .setting _ _ => True
+
+/-- For every profile, admitted database and statement: the statement meets its condition for "not null"
+({name}`Resolved.Statement.NotNullCondition`) on the database. Proof sketch: the only condition is
+{name}`Database.RowsWideAt` for ADD COLUMN, which {name}`Database.rowsWideAt_of_admitted` gives. -/
+theorem Resolved.Statement.notNullCondition_of_admitted {profile : Profile} {database : Database}
+    (admitted : database.Admitted profile) (statement : Resolved.Statement) :
+    statement.NotNullCondition database := by
+  cases statement with
+  | addColumn target column _ => exact database.rowsWideAt_of_admitted admitted target
+  | createTable | createView | createIndex | createTrigger | rewrite | dropColumn | drop | begin | commit | rollback | insert
+  | update | upsert | insertSelect | delete | prepareError | query | setting => trivial
+
+/-- For every profile, admitted database and statement: the statement meets its condition for "checks hold"
+({name}`Resolved.Statement.ChecksHoldCondition`) on the database. Proof sketch: for ADD COLUMN the rows are
+wide ({name}`Database.rowsWideAt_of_admitted`) and the valid catalog gives the reading of the CHECKs
+({name}`Database.checksReadBelowAt_of_valid`). -/
+theorem Resolved.Statement.checksHoldCondition_of_admitted {profile : Profile} {database : Database}
+    (admitted : database.Admitted profile) (statement : Resolved.Statement) :
+    statement.ChecksHoldCondition database := by
+  cases statement with
+  | addColumn target column _ =>
+    exact ⟨database.rowsWideAt_of_admitted admitted target,
+      Database.checksReadBelowAt_of_valid admitted.catalogSupported target⟩
+  | createTable | createView | createIndex | createTrigger | rewrite | dropColumn | drop | begin | commit | rollback | insert
+  | update | upsert | insertSelect | delete | prepareError | query | setting => trivial
 
 end Belay.Sqlite.Model

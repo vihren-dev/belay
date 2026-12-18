@@ -554,3 +554,9 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   parallel. The lead handles integration, shared builds, architecture
   and complex proof repairs. Unresolved tasks return to the lead
   after two attempts.
+- Catalog now proves index support and foreign key selection across
+  schema edits. Mutation.Ddl handles the row conditions of ADD COLUMN
+  and preservation of NOT NULL, strict typing and CHECK constraints.
+  Verified the owner and client builds, RowLocalExamples, ValidAtomsExamples,
+  AdmittedRunsConditionExamples, Lake shake, ownership, anchors, inherited
+  fingerprints and just dev-build.
