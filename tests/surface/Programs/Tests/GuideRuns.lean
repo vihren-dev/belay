@@ -1,9 +1,8 @@
 import Belay
 
 /-! A fixture of `tests/surface_guide_test.py`: the examples of the user guide's sections
-"A first example", "Scripts" and "Row order" that run a script (`Belay/Sqlite/Run.lean`,
-`Belay/Sqlite/RunLaws.lean`, `Belay/Sqlite/Database.lean`, `Belay/Sqlite/SqlBang.lean`,
-`Belay/Sqlite/DbBang.lean`, and the display of outputs in `Belay/Sqlite/Model/OutputRepr.lean`).
+"A first example", "Scripts" and "Row order" that run a script. The examples use
+`sql!`, `db!` and the output display in `Model/Execution/Claims/OutputModel.lean`.
 The guide writes `decide`; here each proof about a run is `decide +kernel`. The guide's `#sql`
 example of "A first example" is not in this file. The file fails to elaborate when an example
 does not hold. -/

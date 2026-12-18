@@ -1,8 +1,7 @@
 module
 
-import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
-public import Belay.Sqlite.Model.Execution.State.Clock
 public import Belay.Sqlite.Model.Execution.State.Connection
+import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 import Belay.Sqlite.Model.Query.Steps.ExpressionLaws
 
 public section

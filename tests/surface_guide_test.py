@@ -57,7 +57,7 @@ def test_sql_errors_are_at_their_position_in_the_text(runtime_root: Path, tmp_pa
 
 def test_guide_run_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
     """The guide's runs (`Belay/Sqlite/{Schema/Dispatch,Programs/Scripts}/Run.lean`, `Belay/Sqlite/Programs/Scripts/RunLaws.lean`, the model's
-    `Model/Execution/Claims/OutputRepr.lean`): "A first example", "Row order" and the runs of "Scripts", with the
+    `Model/Execution/Claims/OutputModel.lean`): "A first example", "Row order" and the runs of "Scripts", with the
     outputs that `#eval` shows and the facts that the kernel checks; `sql! shop r"..."`
     (`Belay/Sqlite/{Frontend/Embedding,Tooling/SqlCommands}/SqlBang.lean`) gives the script of `sql r"..."`; and `db!`
     (`Belay/Sqlite/{Frontend/Embedding,Schema/Rows,Tooling/SqlCommands}/DbBang.lean`) gives the database that the run of its text gives, with a proof
@@ -69,7 +69,7 @@ def test_guide_run_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
 
 def test_guide_query_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
     """The guide's "Queries as propositions" over one database (`Belay/Sqlite/Programs/Claims/Queries.lean`,
-    `Belay/Sqlite/Programs/Claims/QueryLaws.lean`, the model's `Model/Resolution/Scope/Context.lean` and `Model/Execution/Claims/QueryOutputsLaws.lean`): `Holds`, `Empty` and `Fails` hold or fail by `decide`, a query
+    `Belay/Sqlite/Programs/Claims/QueryLaws.lean`, the model's `Model/Resolution/Scope/Context.lean` and `Model/Execution/Claims/QueryOutputLaws.lean`): `Holds`, `Empty` and `Fails` hold or fail by `decide`, a query
     with `LIMIT 1` and no `ORDER BY` holds for each result, `Empty` of an `EXCEPT` query (ADR 0019,
     D3) holds or fails by `decide`, a query that reads the clock satisfies
     none of the three, and a script that is not one read-only statement is an error at the term."""

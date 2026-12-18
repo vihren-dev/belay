@@ -2,13 +2,12 @@ module
 
 public import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyCreateLaws
-import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyDdlConditions
+import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyCreateLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDdlDropLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDropCatalogLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-import all Belay.Sqlite.Model.Execution.State.StatementRun
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDropLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
+import all Belay.Sqlite.Model.Execution.State.SqlState
 
 public section
 

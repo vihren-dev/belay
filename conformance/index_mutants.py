@@ -9,7 +9,7 @@ from conformance.resolve_mutants import SQLITE
 
 ROW_CHECKS = SQLITE + "Query/Calm/RowChecks.lean"
 """The key equality of the execution semantics."""
-EXECUTION = SQLITE + "Execution/Dispatch/Step.lean"
+EXECUTION = SQLITE + "Execution/Dispatch/StepSemantics.lean"
 """The execution of CREATE INDEX."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

@@ -1,9 +1,8 @@
 import Belay
 
 /-! A fixture of `tests/surface_guide_test.py`. It checks the runs of `db.run`,
-`Database.Raw.run` and `Run.ofValid` (`Belay/Sqlite/Run.lean`, `Belay/Sqlite/ProgramRun.lean`, `Belay/Sqlite/RunLaws.lean`), over
-the model's `runScriptFrom` (`Belay/Sqlite/Model/ScriptRun.lean`). It also checks the facts of
-`Belay/Sqlite/Database.lean` and the display of outputs (`Belay/Sqlite/Model/OutputRepr.lean`).
+`Database.Raw.run` and `Run.ofValid` over the model's `runScriptFrom`. It also checks
+database facts and the display of outputs in `Model/Execution/Claims/OutputModel.lean`.
 The examples show these facts:
 - A run continues after an error, and the failed statement changes no row.
 - Transactions, `OR ROLLBACK` and `PRAGMA foreign_keys` behave as in SQLite.

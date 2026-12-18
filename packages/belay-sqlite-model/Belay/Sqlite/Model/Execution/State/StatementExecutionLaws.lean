@@ -1,24 +1,25 @@
 module
 
-public import Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
 public import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
-public import Belay.Sqlite.Model.Execution.Dispatch.StepOutput
-public import Belay.Sqlite.Model.Execution.Dispatch.StatementExecution
-import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
+public import Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
+public import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
+public import Belay.Sqlite.Model.Execution.State.SqlState
+public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+public import Belay.Sqlite.Model.Resolution.Exec
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
-import all Belay.Sqlite.Model.Execution.Dispatch.StatementExecution
-import all Belay.Sqlite.Model.Execution.Dispatch.StepOutput
+import all Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
+import all Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 import all Belay.Sqlite.Model.Execution.State.Connection
 import all Belay.Sqlite.Model.Execution.State.Output
 import all Belay.Sqlite.Model.Execution.State.SqlState
-import all Belay.Sqlite.Model.Execution.State.StatementRun
 
 public section
 
 set_option doc.verso true
 
 /-! Laws of the executions of a statement (ADR 0019, D4, amended 2026-10-25). They are a module apart
-from {lit}`StatementExecution.lean`, so that the definitions need no proof. -/
+from {lit}`Dispatch.OutputSemantics.lean`, so that the definitions need no proof. -/
 
 namespace Belay.Sqlite.Model
 
@@ -113,5 +114,66 @@ theorem StatementExecution.ofAlternatives_continues {index : Nat} {parameters : 
       injection built with same
       subst same
       rfl
+
+/-! The chosen execution belongs to the collection of possible statement effects. -/
+
+/-- The effect of a run is one of its effects ({name}`StatementRun.effects`). Proof sketch: it is the
+head of the list. -/
+theorem StatementRun.effect_mem_effects (run : StatementRun) : run.effect ∈ run.effects :=
+  List.mem_cons_self
+
+/-! Calm expressions and statements (ADR 0017, S4): an expression that has no fallible call, reads
+no clock and calls no counter function. These syntactic conditions let query-output laws
+discharge the corresponding runtime checks without assumptions about a clock or counter values. -/
+
+namespace Resolved
+
+/-- For every calm statement, the statement reads no clock ({name}`Statement.readsClock`). Proof
+sketch: a clock read is a part of an expression that reads the clock, which the calm expression
+lacks. -/
+theorem Statement.Calm.readsClock {statement : Statement} (calm : statement.Calm) : statement.readsClock = false := by
+  unfold Statement.readsClock
+  simp only [List.any_eq_false]
+  exact fun expression member => by simp [calm.quiet.clockFree expression member]
+
+/-- For every calm statement, the statement reads no counter ({name}`Statement.counterReads` is
+empty). Proof sketch: a counter that the statement reads is a part of one of its expressions that
+calls the counter function, which a calm expression lacks. -/
+theorem Statement.Calm.counterReads {statement : Statement} (calm : statement.Calm) : statement.counterReads = [] := by
+  exact calm.quiet.counterFree
+
+/-- For every calm statement and every counters, no counter that the statement reads is unknown
+({name}`Counters.firstUnknown`), because it reads none. Proof sketch: use the empty list ({name}`Statement.Calm.counterReads`). -/
+theorem Statement.Calm.firstUnknown {statement : Statement} (calm : statement.Calm) (counters : Counters) :
+    counters.firstUnknown statement.counterReads = none := by
+  rw [calm.counterReads, Counters.firstUnknown_nil]
+
+/-! Quiet expressions and statements (ADR 0017, S4): an expression that reads no clock and calls no
+counter function, though it may call a function that can fail. A statement whose expressions are quiet
+passes the first two checks of the run of a statement (no clock read, no unknown counter read), so the
+output of a quiet query statement is the output of its query or {lit}`Output.unmodeled`,
+by the third check, which is about faults. -/
+
+/-- For every quiet statement, the statement reads no clock ({name}`Statement.readsClock`). Proof
+sketch: apply {name}`Statement.Quiet.clockFree` to each expression. -/
+theorem Statement.Quiet.readsClock {statement : Statement} (quiet : statement.Quiet) :
+    statement.readsClock = false := by
+  unfold Statement.readsClock
+  simp only [List.any_eq_false]
+  exact fun expression member => by simp [quiet.clockFree expression member]
+
+/-- For every quiet statement, the statement reads no counter ({name}`Statement.counterReads` is
+empty). Proof sketch: apply {name}`Statement.Quiet.counterFree`. -/
+theorem Statement.Quiet.counterReads {statement : Statement} (quiet : statement.Quiet) :
+    statement.counterReads = [] := by
+  exact quiet.counterFree
+
+/-- For every quiet statement and every counters, no counter that the statement reads is unknown
+({name}`Counters.firstUnknown`), because it reads none. Proof sketch: it has no reads. -/
+theorem Statement.Quiet.firstUnknown {statement : Statement} (quiet : statement.Quiet) (counters : Counters) :
+    counters.firstUnknown statement.counterReads = none := by
+  rw [quiet.counterReads, Counters.firstUnknown_nil]
+
+end Resolved
 
 end Belay.Sqlite.Model
