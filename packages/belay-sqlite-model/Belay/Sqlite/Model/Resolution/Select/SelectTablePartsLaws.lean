@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Schema.Dispatch.SelectColumnResolution
-import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
-import Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
+module
+
+import all Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
+import all Belay.Sqlite.Model.Resolution.Select.SelectColumnResolutionLaws
+import all Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+
+public section
 
 set_option doc.verso true
 
@@ -131,7 +137,9 @@ theorem readParts_resolves {context : ResolveContext} {state : ResolveState} {st
                 refine ⟨_, resolveStatement_select_table context state reference written found_position table
                   resolvedFilter resultColumns resolved noQuery noSchema noArguments found noAggregate
                   (Option.isNone_iff_eq_none.mp noStar) columnsOk (filterCondition_resolves condition) ?_⟩
-                revert fed; unfold noFeed; cases (List.filterMap _ resolved.flatten).any _ <;> simp
+                simp only [noFeed, Bool.not_eq_true'] at fed ⊢
+                refine Eq.trans ?_ fed
+                congr 1
             · cases parts
           · cases parts
         · cases parts

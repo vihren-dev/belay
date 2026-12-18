@@ -1,8 +1,14 @@
-import Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
-import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
-import Belay.Sqlite.Model.Schema.Dispatch.TwoStateStatementLaws
+module
+
+import all Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
+import all Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+
+public section
 
 set_option doc.verso true
+
+/-! Extracting a SELECT and resolving it against a common catalog. -/
 
 namespace Belay.Sqlite.Model
 

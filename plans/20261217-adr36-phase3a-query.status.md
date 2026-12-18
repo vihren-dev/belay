@@ -305,3 +305,89 @@ Created 2026-12-17. IN PROGRESS.
   reached through the query proofs. Checks cover compiler
   imports, ownership, finder isolation, examples, Lake shake,
   declaration fingerprints and mutant anchors.
+- 2026-12-18. The catalog computations for a table read and the
+  single-statement SELECT proofs now live in Resolution.Select.
+  The one-table query constructor is shared by the resolver and
+  the query proofs. Its equation lets the latter reason about
+  the outer row without unfolding resolution internals. The two
+  surface clients of Statement.asQuery? import Resolution. Checks
+  cover imports, Lake shake, ownership, examples, affected mutant
+  anchors and declaration fingerprints, including the axiom set of
+  Syntax.Statement.select_of_asQuery. The SELECT source map separates
+  the links to proofs that moved to different modules. Checks cover
+  link targets and the declarations listed at each location.
+
+## Preservation and executable imports on 2026-12-18
+
+The Nix declaration comparison with Resolution at 16a0073a preserved
+all 14,768 parent rows unchanged. The 76 additions are theorems,
+74 exported and two private. No declaration changed visibility or
+moved to examples. The candidate has 14,844 rows with SHA-256 digest
+`0ff0a54ab135d8fcbcafc94f451580e2d3c00cf6dab9480fa0a89b08e222e9d9`.
+The inventory and verification result are in
+`/nix/store/7rghir0g5jfmxqhd72aymxllp3fqdglv-belay-declaration-fingerprints`
+and `/nix/store/095yjnsp7hfvzsd2gkk1ax5p6zdc3696-belay-declaration-preservation`.
+
+The Nix dependency report in
+`/nix/store/rs7sd9p2w01ckx3gmfilr98m34x8jr1y-belay-theorem-dependencies`
+loaded all 1,744 selected modules. Compiler headers give 402 model
+modules in the import closure of Query.Exec, including 61 in Query.
+No separate law module occurs there. Following type and body references
+from 1,929 source definitions, abbreviations and non-proof instances
+reaches all 37 source proofs. These include six private proofs and
+three proof instances. Another 19 theorem records with source positions
+are compiler projections of structure fields.
+
+## Public documentation
+
+The Nix inventory in
+`/nix/store/fsqdfch5hpfb58fsza6cpphqjqbaq9i7-belay-public-documentation-1`
+checked all 7,354 authored public declarations. Every one of the
+7,280 public names documented in Resolution remains present. The
+74 additions have checked documentation. The two helper theorems
+column_probe and comparison_plain in Query.Eval.InColumnLaws are
+private and enter the declaration comparison only.
+
+## Why the Query proofs need new laws
+
+The [preservation manifest](adr36-phase3a-query-preservation.json)
+names the added declarations. Each is a theorem. The public laws let
+a client use a fact without importing the implementation of a lower
+concept. They cover these proof obligations.
+
+- Bags connects aggregate choices, arrangements, DISTINCT and ranked
+  groups to their list descriptions. The window and slice laws handle
+  unordered results, singletons and an absent or present bound.
+- Values supplies the comparison and rank facts for integer, text and
+  blob operands, the 64-bit bounds, and the behavior of text storage,
+  LIKE, printf and JSON calls used in expression checks.
+- Forms identifies source terms, the absence of a current or initial
+  source and the json_each case. The expression traversal rules locate
+  subqueries and reads of columns, clocks and counters.
+- Catalog supplies the width of a row in a table whose rows have the
+  declared width, and describes the rows left by filtering a table.
+- Expressions gives the result and fault of evaluation, including
+  negation, equality, literal operands, and joins of faults. The
+  context laws relate quiet and certain runs to individual lookups.
+  The congruence laws justify replacing subquery answers when the
+  expression reads the same values.
+- Resolution describes which expressions a query or statement reads.
+  The cases include scalar and aggregate projections, first and initial
+  sources, window bounds, a one-table query and the table_info pragma.
+- The private IN proofs use comparison_plain to rule out a fallible
+  call in a comparison of columns and column_probe to recover a
+  column or NULL without a fault.
+- Count review. The observation record links the subquery result and
+  matching-row count to their separate owners. The Query.Eval module
+  explains its use of scan rows. Checks cover the source links and
+  the model build.
+- Agreement review. The SELECT source map labels PossibleResults
+  and PossibleOn by their current module names. The proof record
+  names SourceAgreementLaws. Checks cover both source links.
+- BlockCertificateLaws imports the Bags executable facade for tie
+  groups and the separate proof module for their laws (D4). Checks
+  cover imports, compilation and Lake shake.
+- The clock and counter laws now list every expression constructor
+  explicitly, following review of the calm expression proofs. The
+  counter documentation states both directions of the test. Checks
+  include the Query build, Lake shake and declaration preservation.

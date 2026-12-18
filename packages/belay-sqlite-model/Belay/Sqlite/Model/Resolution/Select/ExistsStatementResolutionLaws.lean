@@ -1,12 +1,21 @@
-import Belay.Sqlite.Model.Resolution.Select.SubqueryExprResolutionLaws
-import Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
-import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
-import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
-import Belay.Sqlite.Model.Resolution.Select.SubquerySelectLaws
-import Belay.Sqlite.Model.Schema.Dispatch.SubquerySelectResolution
-import Belay.Sqlite.Model.Query.Calm.SelectOneResolutionLaws
-import Belay.Sqlite.Model.Schema.Dispatch.SelectOneResolution
-import Belay.Sqlite.Model.Query.Eval.OuterSourceLaws
+module
+
+import all Belay.Sqlite.Model.Resolution.Scope.SyntaxScope
+import all Belay.Sqlite.Model.Resolution.Select.OperandTraced
+import all Belay.Sqlite.Model.Resolution.Select.QueryExpressions
+import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import all Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
+import all Belay.Sqlite.Model.Resolution.Select.SelectOneResolutionLaws
+import all Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+import all Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+import all Belay.Sqlite.Model.Resolution.Select.SubqueryExprResolutionLaws
+import all Belay.Sqlite.Model.Resolution.Select.SubquerySelectLaws
+import all Belay.Sqlite.Model.Resolution.Select.SubquerySelectResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+
+public section
 
 set_option doc.verso true
 
@@ -49,7 +58,7 @@ theorem resolveStatement_selectOne_subquery (context : ResolveContext) (state : 
       | .scalar expression => some expression
       | .aggregate _ => none).any (fun expression =>
         expression.any fun node => node.isFallibleCall && node.any (· matches .aggregateValue _)) = false := by
-    simp [Resolved.Expr.any, Resolved.Expr.isFallibleCall]
+    simp [Resolved.Expr.any_step _ (.literal _), Resolved.Expr.isFallibleCall_step]
   have subBody := resolveQueryBody_simple context.profile.dqsDml (tableScope state.catalog reference position table)
     (some 0) [] [] _ (Syntax.Subquery.mk [.expression (.numeric "1") none "1"] (some reference) [] subFilter [] [] none none
       none none false none none) (simple _ _) _ subCondition _
@@ -66,7 +75,7 @@ theorem resolveStatement_selectOne_subquery (context : ResolveContext) (state : 
     (resolveSources_table state.catalog reference position table namedSource current arguments found) (by simp [starIssue]) _ _
     (by simpa [resultAliases] using subBody) _ rfl _ _ (by simpa using mainBody _ rfl) ?_
   simp [Resolved.Query.expressions, Resolved.Query.keptExpressions, Resolved.Query.simple, Resolved.Output.scalars,
-    Resolved.Output.operands, plain, Resolved.Expr.any, Resolved.Expr.isFallibleCall]
+    Resolved.Output.operands, plain, Resolved.Expr.any_step _ (.literal _), Resolved.Expr.isFallibleCall_step]
 
 /-- For every statement {lit}`SELECT 1 WHERE EXISTS (SELECT 1 FROM t WHERE p)` of a table that the catalog of the
 state has at a position, without table-function arguments, where {lit}`p` resolves in the scope of the table to a
@@ -88,7 +97,7 @@ theorem resolveStatement_selectOne_exists (context : ResolveContext) (state : Re
         [Resolved.Query.simple [Resolved.QuerySource.first position] subCondition [.scalar (.literal (.integer 1))] ["1"]], state) :=
   resolveStatement_selectOne_subquery context state reference subFilter (.exists 0) position table subCondition (.exists 0)
     namedSource current arguments found subResolves (fun _ parentless => FilterResolves.of_term (by simp [namesAlias])
-      (resolveOperand_exists (SubqueryShapes.find_only parentless)) ) (by simp [Resolved.Expr.any, Resolved.Expr.isFallibleCall])
+      (resolveOperand_exists (SubqueryShapes.find_only parentless)) ) (by simp [Resolved.Expr.any_step _ (.exists _), Resolved.Expr.isFallibleCall_step])
 
 /-- For every statement {lit}`SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM t WHERE p)` as in
 {name}`resolveStatement_selectOne_exists`, resolution gives the simple query without source and with the condition
@@ -110,6 +119,6 @@ theorem resolveStatement_selectOne_notExists (context : ResolveContext) (state :
     (.not (.exists 0)) namedSource current arguments found subResolves (fun _ parentless => FilterResolves.of_term (term := .not (.exists 0))
       (result := (.not (.exists 0), none)) (by simp [namesAlias])
       (by simp [resolveOperand_not, condition, resolveOperand_exists (SubqueryShapes.find_only parentless), Bind.bind,
-        Except.bind])) (by simp [Resolved.Expr.any, Resolved.Expr.isFallibleCall])
+        Except.bind])) (by simp [Resolved.Expr.any_step _ (.not _), Resolved.Expr.any_step _ (.exists _), Resolved.Expr.isFallibleCall_step])
 
 end Belay.Sqlite.Model

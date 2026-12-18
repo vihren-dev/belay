@@ -89,14 +89,19 @@ theorem Expr.readsClockHere_step (node : Expr) :
     node.readsClockHere = match node with
     | .now _ => true
     | .date f args => f.readsNow args
-    | _ => false := by cases node <;> rfl
+    | .column _ | .literal _ | .compare .. | .and .. | .or .. | .not _ | .isNull .. | .arithmetic ..
+    | .cast .. | .coalesce .. | .json .. | .scalar .. | .exists .. | .inQuery .. | .subquery _ | .inList .. | .aggregateValue _
+    | .parameter _ | .counter _ => false := by cases node <;> rfl
 
-/-- For every counter kind and expression node, only a counter node of that kind
-reads the counter directly. Proof sketch: inspect the outer constructor. -/
+/-- For every counter kind and expression node, the direct read test is true exactly
+for a counter node of that kind and false for every other node.
+Proof sketch: inspect the outer constructor. -/
 theorem Expr.readsCounterHere_step (kind : CounterKind) (node : Expr) :
     node.readsCounterHere kind = match node with
     | .counter other => decide (other = kind)
-    | _ => false := by cases node <;> rfl
+    | .column _ | .literal _ | .compare .. | .and .. | .or .. | .not _ | .isNull .. | .arithmetic .. | .cast ..
+    | .coalesce .. | .json .. | .now _ | .date .. | .scalar .. | .exists .. | .inQuery .. | .subquery _ | .inList ..
+    | .aggregateValue _ | .parameter _ => false := by cases node <;> rfl
 
 /-- A direct read of any given counter comes from a counter node.
 Proof sketch: only the counter constructor passes the direct read test. -/

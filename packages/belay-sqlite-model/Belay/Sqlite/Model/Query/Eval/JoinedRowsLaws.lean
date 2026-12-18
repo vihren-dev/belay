@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Select.OneTableLaws
+
 import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
@@ -61,15 +63,16 @@ theorem Query.oneTable_subqueryRun (context : EvalContext) (database : Database)
       ((Query.oneTable position outer condition projections names).subqueryRun context database outerRow
         initial).rowsCertain = true := by
   have found := Query.sourceAfter_first context database initial (Query.oneTable position outer condition projections names)
-    position table outerRow (by simp only [Query.oneTable, Query.simple_eq] <;> rfl) present
+    position table outerRow (by simp only [Query.oneTable_eq, Query.simple_eq] <;> rfl) present
   rw [Query.subqueryRun_of_faultless context database outerRow initial ?_ ?_ ?_ found rfl
     (List.all_eq_true.mpr fun expression inside => by
       rw [Query.oneTable_expressions] at inside
       simp [plain expression inside])
     (fun row member expression inside => by
       rw [Query.oneTable_expressions] at inside
+      rw [Query.oneTable_eq, Query.simple_eq] at member
       exact faultless row member expression inside) ?_ ?_]
-  all_goals simp only [Query.oneTable, Query.simple_eq]
+  all_goals simp only [Query.oneTable_eq, Query.simple_eq]
   all_goals try rfl
   refine ⟨?_, trivial, by
     apply Bool.and_eq_true_iff.mpr

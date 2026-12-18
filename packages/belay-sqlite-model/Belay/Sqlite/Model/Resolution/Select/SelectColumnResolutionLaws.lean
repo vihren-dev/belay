@@ -1,5 +1,15 @@
-import Belay.Sqlite.Model.Schema.Dispatch.SelectOneResolution
-import Belay.Sqlite.Model.Resolution.Select.ColumnOutputLaws
+module
+
+import all Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import all Belay.Sqlite.Model.Resolution.Select.ColumnOutputLaws
+import all Belay.Sqlite.Model.Resolution.Select.SelectOneResolutionLaws
+import all Belay.Sqlite.Model.Resolution.Select.SimpleStatementResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+
+public section
 
 set_option doc.verso true
 
@@ -75,6 +85,6 @@ theorem resolveStatement_select_column (context : ResolveContext) (state : Resol
   refine ⟨[name], ?_⟩
   simpa using resolveStatement_select_table context state reference filter position table condition _ _ namedSource
     current arguments found rfl (by simp [starIssue]) columns (by simpa [resultAliases] using resolves)
-    (by simp [Resolved.Expr.any, Resolved.Expr.isFallibleCall])
+    (by simp [Resolved.Expr.any_step _ (.column _), Resolved.Expr.isFallibleCall_step])
 
 end Belay.Sqlite.Model

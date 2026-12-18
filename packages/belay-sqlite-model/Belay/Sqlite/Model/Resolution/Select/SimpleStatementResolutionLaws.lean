@@ -1,7 +1,59 @@
-import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
-import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+import all Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+import all Belay.Sqlite.Model.Resolution.Select.QueryBodyTraced
+import Belay.Sqlite.Model.Resolution.Scope.TracedListLaws
+import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
+import all Belay.Sqlite.Model.Resolution.Select.Queries
+import all Belay.Sqlite.Model.Resolution.Scope.TracedIssues
+import all Belay.Sqlite.Model.Resolution.Scope.TracedList
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+import all Belay.Sqlite.Model.Resolution.Write.StatementTraced
+import Belay.Sqlite.Model.Resolution.Scope.SourceIssueLaws
+import all Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+import all Belay.Sqlite.Model.Resolution.Scope.Context
+import all Belay.Sqlite.Model.Resolution.Scope.ResolveState
+import all Belay.Sqlite.Model.Resolution.Scope.SourceIssue
+import all Belay.Sqlite.Model.Resolution.Scope.Traced
+import all Belay.Sqlite.Model.Resolution.Select.CommonTableCopies
+import all Belay.Sqlite.Model.Resolution.Select.QuerySourceExpansion
+import all Belay.Sqlite.Model.Resolution.Select.SelectResolution
+import all Belay.Sqlite.Model.Resolution.Select.SourceList
+import all Belay.Sqlite.Model.Resolution.Select.SourceReference
+import all Belay.Sqlite.Model.Resolution.Select.Sources
+import all Belay.Sqlite.Model.Resolution.Select.TableReference
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+public import Belay.Sqlite.Model.Resolution.Scope.CommonTableErrors
+public import Belay.Sqlite.Model.Resolution.Scope.Context
+public import Belay.Sqlite.Model.Resolution.Scope.NameTraceTypes
+public import Belay.Sqlite.Model.Resolution.Scope.PrepareErrors
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveAll
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveState
+public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
+public import Belay.Sqlite.Model.Resolution.Scope.Scope
+public import Belay.Sqlite.Model.Resolution.Scope.SourceIssue
+public import Belay.Sqlite.Model.Resolution.Scope.StatementPrepareError
+public import Belay.Sqlite.Model.Resolution.Scope.Traced
+public import Belay.Sqlite.Model.Resolution.Scope.ValueIssue
+public import Belay.Sqlite.Model.Resolution.Scope.ViewErrors
+public import Belay.Sqlite.Model.Resolution.Select.CompoundTerms
+public import Belay.Sqlite.Model.Resolution.Select.ExprForms
+public import Belay.Sqlite.Model.Resolution.Select.JoinMerge
+public import Belay.Sqlite.Model.Resolution.Select.Queries
+public import Belay.Sqlite.Model.Resolution.Select.QueryAffinity
+public import Belay.Sqlite.Model.Resolution.Select.QueryAggregates
+public import Belay.Sqlite.Model.Resolution.Select.ResultColumnTraced
+public import Belay.Sqlite.Model.Resolution.Select.SelectResolution
+public import Belay.Sqlite.Model.Resolution.Select.SimpleQuery
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.SourceList
+public import Belay.Sqlite.Model.Resolution.Select.SourceReference
+public import Belay.Sqlite.Model.Resolution.Select.SubqueryShapes
+public import Belay.Sqlite.Model.Resolution.SourceKind
+public import Belay.Sqlite.Model.Resolution.Write.TriggerProgram
+
+public section
 
 set_option doc.verso true
 
@@ -63,8 +115,12 @@ theorem resolveStatement_select_missing_table (context : ResolveContext) (state 
       state.withCatalog (resolveSelect context state.catalog { query with parent := none, commonTable := none } []) := rfl
   rw [unfolded]
   unfold resolveSelect resolveSelectTraced
-  simp [resolveSelectDetailsTraced, prepareQuerySourcesTraced, querySourceCopiesNeeded, Syntax.TableReference.namesStoredView, CommonTableCopies.originalIssue, source, noJoins, resolveSourcesTraced_drop, resolveSources_some, resolveReference, resolveReferenceTraced, namedSource, current, arguments, resolveTableReferenceTraced, traced_drop, missing, notView, notReserved,
-    notFunction, Except.mapError, SourceIssue.under, maximumJoinTables, prepareError, ResolveState.withCatalog, Bind.bind, Except.bind, Except.map]
+  simp [resolveSelectDetailsTraced, prepareQuerySourcesTraced, querySourceCopiesNeeded,
+    Syntax.TableReference.namesStoredView, CommonTableCopies.originalIssue, source, noJoins,
+    resolveSourcesTraced_drop, resolveSources_some, resolveReference, resolveReferenceTraced,
+    namedSource, current, arguments, resolveTableReferenceTraced, traced_drop, missing, notView,
+    notReserved, notFunction, Except.mapError, SourceIssue.under, maximumJoinTables, prepareError,
+    ResolveState.withCatalog, Bind.bind, Except.bind, Except.map]
 
 /-- For every SELECT without subqueries, joins, compound or a parent, whose sources resolve,
 whose result columns pass the star check, and whose body reports a prepare error, the statement

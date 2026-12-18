@@ -7,10 +7,9 @@ public section
 
 set_option doc.verso true
 
-/-! The count query {lit}`SELECT count(*) FROM t WHERE p` and the number of rows that it counts. The
-resolution of {lit}`count(*)` gives {lit}`Resolved.Query.countOf`, and claims about a count compare
-{lit}`Resolved.countMatching` with a value. The phase rules give the run of the query
-({lit}`Resolved.records_ungrouped`, ADR 0027). -/
+/-! {lit}`Resolved.countMatching` counts the rows that pass a query's optional
+filter. It belongs to query evaluation because it tests the predicate on the
+same source rows that a table scan supplies (ADR 0027). -/
 
 namespace Belay.Sqlite.Model
 
