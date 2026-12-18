@@ -8,9 +8,9 @@ D4 through D6 and the [Bags baseline](20261218-adr36-phase3b-bags.status.md).
 
 ## Progress
 
-Certainty and Search both use only Init. Their laws cover distinct
-decisions in the same namespace. FinderProposals requires Search
-and Bags.Exec and belongs behind Model.Finders.
+Certificates.Exec uses only Init for certainty decisions and bounded
+search. FinderProposals imports Certificates.Exec and Bags.Exec.
+Model.Finders exposes the candidate generators separately.
 
 ## Consolidation
 
@@ -31,3 +31,9 @@ the Bags tip at `a4fbaecf`. Nix preserved all 15,236 model and example
 declarations without exceptions. The Nix documentation inventory
 checked all 7,762 authored entries. The dependency report loaded all
 1,756 selected modules.
+
+## PR review
+
+The complete review against Bags found a reference to the old search
+module in this record. The progress section now names the two executable
+imports of FinderProposals.
