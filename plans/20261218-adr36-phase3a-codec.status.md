@@ -99,3 +99,7 @@ Classifier errors now identify the input to check or where to move
 a standalone proof. The tests cover missing dependency records,
 an empty executable graph and the proof's display name. The changes
 leave the reachability rules and SQL semantics intact.
+
+The installed-package consumer now imports Model.Codec. This test
+builds its own Lean source outside the example package. It previously
+named the internal resolution codec directly.
