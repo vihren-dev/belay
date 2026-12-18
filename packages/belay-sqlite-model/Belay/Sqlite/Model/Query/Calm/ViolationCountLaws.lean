@@ -68,4 +68,10 @@ theorem Database.foreignKeyViolations_zero (database : Database) :
       simpa only [Database.rowsAt_eq, present, Option.map_some, Option.getD_some] using found
     simpa using selected link childMember row inRows
 
+/-- For every database, the total violation count sums the number of unsatisfied
+child rows for each link. Proof sketch: unfold the count. -/
+theorem Database.foreignKeyViolations_eq (database : Database) :
+    database.foreignKeyViolations = (database.catalog.foreignKeyLinks.map fun link =>
+      (database.rowsAt link.child).countP fun row => !link.satisfied database row).sum := by rfl
+
 end Belay.Sqlite.Model

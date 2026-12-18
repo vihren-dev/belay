@@ -1,6 +1,23 @@
-import Belay.Sqlite.Model.Schema.Rows.ForeignKeyCountRemoval
-import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterScansLaws
-import Belay.Sqlite.Model.Schema.Writes.ForeignKeyCounterRun
+module
+
+import Belay.Sqlite.Model.Catalog.ChildLinkLaws
+import Belay.Sqlite.Model.Catalog.ChildMembershipLaws
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.EveryTableLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.CountRemovalLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.StepRowLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.CounterBoundLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.CounterScansLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.KeyState
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.ResultLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.ComparisonLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterBoundLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterScansLaws
+public import Belay.Sqlite.Model.Query.Calm.ViolationCountLaws
+
+public section
 
 set_option doc.verso true
 
@@ -16,7 +33,8 @@ def parentRemovalMatches (database : Database) (position : Nat) (old : Row) (lin
   | .located parent key => if parent = position then (childRows database link key position old [] true).length else 0
   | .missing | .mismatch _ => 0
 
-/-- Summing per-item bounds adds their predicate counts and nonnegative increments. -/
+/-- Summing per-item bounds adds their predicate counts and nonnegative increments.
+Proof sketch: induct on the list and split on the head predicate to add its contribution. -/
 private theorem sum_delta_le {α : Type} (xs : List α) (left right added : α → Nat) (predicate : α → Bool)
     (each : ∀ x ∈ xs, left x + (if predicate x then 1 else 0) ≤ right x + added x) :
     (xs.map left).sum + xs.countP predicate ≤ (xs.map right).sum + (xs.map added).sum := by
@@ -44,6 +62,7 @@ theorem Database.foreignKeyViolations_remove_parent {database : Database} {posit
       (childLinks database.catalog.foreignKeyLinks position).countP (fun link => !link.satisfied database old) ≤
       database.foreignKeyViolations +
       (database.catalog.foreignKeyLinks.map (parentRemovalMatches database position old)).sum := by
+  have storedAt := (Database.EveryTable_iff _ _).mp ((Database.RowsStored_iff _).mp stored)
   let after := database.setRows position (parent.rows.filter (·.rowid != old.rowid))
   have each : ∀ link ∈ database.catalog.foreignKeyLinks,
       (after.rowsAt link.child).countP (fun row => !link.satisfied after row) +
@@ -54,13 +73,13 @@ theorem Database.foreignKeyViolations_remove_parent {database : Database} {posit
     by_cases located : ∃ key, link.parent = .located position key
     · obtain ⟨key, selected⟩ := located
       have childMember : link ∈ childLinks database.catalog.foreignKeyLinks link.child := by
-        simp only [childLinks, List.mem_reverse, List.mem_filter, beq_self_eq_true, and_true]
+        simp only [childLinks_eq, List.mem_reverse, List.mem_filter, beq_self_eq_true, and_true]
         exact inside
       obtain ⟨_, _, shape, atShape, _⟩ := (database.catalog.mem_childLinks_iff _ _).mp childMember
       let child : Table := {shape, rows := database.rows.getD link.child []}
-      have childAt : database.table link.child = some child := by simp only [Database.table, atShape, Option.map_some, child]
-      have bound := ForeignKeyLink.violationCount_remove_parent present aligned distinct (stored position parent present)
-        old member link key selected childAt (stored link.child child childAt) (consistent link inside key child selected childAt)
+      have childAt : database.table link.child = some child := by simp only [Database.table_eq, atShape, Option.map_some, child]
+      have bound := ForeignKeyLink.violationCount_remove_parent present aligned distinct (storedAt position parent present)
+        old member link key selected childAt (storedAt link.child child childAt) (consistent link inside key child selected childAt)
       simpa only [parentRemovalMatches, selected, ite_true, after] using bound
     · have untouched : ∀ other key, link.parent = .located other key → other ≠ position := by
         intro other key selected equal
@@ -79,8 +98,8 @@ theorem Database.foreignKeyViolations_remove_parent {database : Database} {posit
     (fun link => (database.rowsAt link.child).countP (fun row => !link.satisfied database row))
     (parentRemovalMatches database position old)
     (fun link => !link.satisfied database old && link.child == position) each
-  simpa only [Database.foreignKeyViolations, childLinks, List.countP_reverse,
-    List.countP_filter, after, Database.setRows] using bound
+  simpa only [Database.foreignKeyViolations_eq, childLinks_eq, List.countP_reverse,
+    List.countP_filter, after, Database.setRows_eq] using bound
 
 /-- For every database and link list, the sum of deletion scan contributions equals the
 old-row increment of its selected parent links. Missing links contribute zero; incompatible
@@ -89,7 +108,7 @@ reversing the list preserve the sum of the nonzero located-target contributions.
 theorem parentRemovalMatches_sum (database : Database) (position : Nat) (old : Row) (links : List ForeignKeyLink) :
     (links.map (parentRemovalMatches database position old)).sum =
       parentIncrements database position old (parentLinks links position) := by
-  simp only [parentIncrements, parentLinks, List.map_reverse, List.sum_reverse]
+  simp only [parentIncrements, parentLinks_eq, List.map_reverse, List.sum_reverse]
   induction links with
   | nil => rfl
   | cons link rest induction =>
@@ -124,10 +143,7 @@ theorem oldSteps_remove_parent_counterBound {catalog : Catalog} {state : KeyStat
     (childLinks catalog.foreignKeyLinks position) (parentLinks catalog.foreignKeyLinks position) ignore
   have kept := oldSteps_rows catalog state position old
     (childLinks catalog.foreignKeyLinks position) (parentLinks catalog.foreignKeyLinks position) ignore
-  have tableRows : table.rows = state.rows.getD position [] := by
-    obtain ⟨shape, _, equal⟩ := Option.map_eq_some_iff.mp present
-    subst table
-    rfl
+  have tableRows := KeyState.table_rows present
   cases result : oldSteps catalog state position old
       (childLinks catalog.foreignKeyLinks position) (parentLinks catalog.foreignKeyLinks position) ignore with
   | error stop =>
@@ -141,7 +157,7 @@ theorem oldSteps_remove_parent_counterBound {catalog : Catalog} {state : KeyStat
     change (reached.changeRows position (fun rows => rows.filter (·.rowid != old.rowid))).CounterBound catalog
     have same : (reached.changeRows position (fun rows => rows.filter (·.rowid != old.rowid))).database catalog =
         (state.database catalog).setRows position (table.rows.filter (·.rowid != old.rowid)) := by
-      simp only [KeyState.changeRows, KeyState.database, Database.setRows, kept, tableRows]
+      simp only [KeyState.changeRows, KeyState.database, Database.setRows_eq, kept, tableRows]
     unfold KeyState.CounterBound
     rw [same]
     change ((_ : Nat) : Int) ≤ reached.counter

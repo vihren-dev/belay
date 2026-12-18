@@ -262,3 +262,9 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   equation for appending cells. Checks cover compiler imports, Lake
   shake, declaration fingerprints, ownership, examples, finder
   isolation, downstream references and affected mutant anchors.
+- Mutation.ForeignKeys now bounds violations when a row is deleted,
+  including a self-reference. Catalog gives the child and parent
+  selection equations. Query states how the global violation count
+  sums per-link counts. Checks cover compiler imports, Lake shake,
+  ownership, finder isolation, examples, downstream references,
+  declaration fingerprints and affected mutant anchors.
