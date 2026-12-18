@@ -1,8 +1,24 @@
-import Belay.Sqlite.Model.Query.Eval.SelectCompoundRulesLaws
-import Belay.Sqlite.Model.Expressions.BoundContextLaws
-import Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.SelectCompoundRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.CompoundRows
+public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+
+public section
 
 set_option doc.verso true
+
+/-! Readiness of compound queries after binding parameters. -/
 
 namespace Belay.Sqlite.Model
 

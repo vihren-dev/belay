@@ -199,3 +199,9 @@ Created 2026-12-17. IN PROGRESS.
   Checks include ClaimsExpressionCongruence and RowFilterCases.
   Checks cover compiler imports, Lake shake, ownership, finder
   isolation, examples, declaration fingerprints and mutant anchors.
+- 2026-12-18. Query.Eval now owns the DISTINCT, compound membership,
+  existence, join and bounded SUM rules. Expressions proves how a
+  direct NOT BETWEEN comparison constrains a value. Values supplies
+  the two ordering laws for comparing text and blobs to integers.
+  Checks cover compiler imports, Lake shake, ownership, finder
+  isolation, examples, declaration fingerprints and mutant anchors.

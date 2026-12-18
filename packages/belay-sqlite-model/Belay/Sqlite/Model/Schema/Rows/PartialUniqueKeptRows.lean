@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
-import Belay.Sqlite.Model.Queries.Evaluation.DuplicateKeyQuery
+import Belay.Sqlite.Model.Query.Eval.DuplicateKeyQueryLaws
 import Belay.Sqlite.Model.Schema.Rows.KeysUniqueLookup
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
 

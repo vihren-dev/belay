@@ -130,7 +130,7 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [table-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/TableSourceLaws.lean
 [joined-source]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/QueryJoinLaws.lean
 [join-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryJoinLaws.lean
-[join-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Select/SelectJoinRules.lean
+[join-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SelectJoinRulesLaws.lean
 [subquery-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/SelectSubqueryRules.lean
 [calm-rule]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/SelectCalmRule.lean
 [calm-execution]: ../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/SelectCalmExecution.lean
@@ -139,9 +139,9 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [compound-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SelectCompoundRulesLaws.lean
 [derived-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/SelectDerivedRules.lean
 [source-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/SelectSourceRules.lean
-[compound-ready-queries-evaluation]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SelectCompoundReady.lean
+[compound-ready-queries-evaluation]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SelectCompoundReadyLaws.lean
 [compound-ready-programs-statementrunlaws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/SelectCompoundReady.lean
-[compound-membership]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SelectCompoundMembership.lean
+[compound-membership]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SelectCompoundMembershipLaws.lean
 [overflow-rule]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/SelectOverflowRule.lean
 [overflow-execution]: ../../packages/belay/Belay/Sqlite/Programs/Claims/SelectOverflow.lean
 [expr-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ExprEvalLaws.lean

@@ -1,6 +1,17 @@
-import Belay.Sqlite.Model.Query.Eval.Subqueries
+module
+
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.Subqueries
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.Subqueries
+
+public section
 
 set_option doc.verso true
+
+/-! Certainty of a window that keeps every row. -/
 
 namespace Belay.Sqlite.Model.Resolved
 

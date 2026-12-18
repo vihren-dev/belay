@@ -1,6 +1,14 @@
-import Belay.Sqlite.Model.Query.Eval.QueryJoinLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.QueryJoinLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+public import Belay.Sqlite.Model.Query.Eval.QueryJoins
+
+public section
 
 set_option doc.verso true
+
+/-! Matched and unmatched rows of joins. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
