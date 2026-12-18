@@ -130,3 +130,9 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   compiler imports, Lake shake, declaration fingerprints, downstream
   references, ownership, finder isolation, examples and affected
   mutation anchors.
+- 2026-12-18. Mutation.Ddl.OutlineTableLaws and OutlineDatabaseLaws
+  show which table facts survive a rename that keeps the catalog
+  outline. Catalog characterizes these facts in terms of table lookup
+  and the rows at each position. Checks cover compiler imports, Lake
+  shake, declaration fingerprints, downstream references, ownership,
+  finder isolation, examples and affected mutation anchors.
