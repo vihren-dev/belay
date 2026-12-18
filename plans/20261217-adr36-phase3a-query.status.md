@@ -205,3 +205,9 @@ Created 2026-12-17. IN PROGRESS.
   the two ordering laws for comparing text and blobs to integers.
   Checks cover compiler imports, Lake shake, ownership, finder
   isolation, examples, declaration fingerprints and mutant anchors.
+- 2026-12-18. Query.Eval counts rows that satisfy a condition and
+  relates the count to table storage order. Resolution lists the
+  expressions of a count query. Expressions interprets a count as
+  a subquery result and proves the comparison with one. Checks cover
+  compiler imports, Lake shake, ownership, finder isolation, examples,
+  declaration fingerprints and mutant anchors.

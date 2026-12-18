@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectCalmRule
 import Belay.Sqlite.Model.Schema.Dispatch.TableSourceLaws
 import Belay.Sqlite.Model.Expressions.ExprEvalLaws
 import Belay.Sqlite.Model.Queries.Evaluation.ExprCalmLaws
-import Belay.Sqlite.Model.Queries.Evaluation.CountOf
+import Belay.Sqlite.Model.Query.Eval.CountOfLaws
 
 set_option doc.verso true
 

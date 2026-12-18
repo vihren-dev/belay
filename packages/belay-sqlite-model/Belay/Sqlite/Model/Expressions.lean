@@ -29,5 +29,6 @@ public import Belay.Sqlite.Model.Expressions.ScalarLaws
 public import Belay.Sqlite.Model.Expressions.TruthLaws
 public import Belay.Sqlite.Model.Expressions.UniqueLookupCellsLaws
 public import Belay.Sqlite.Model.Expressions.UniqueLookupCompareLaws
+public import Belay.Sqlite.Model.Expressions.UniqueLookupCountLaws
 
 /-! Proof clients get single-row evaluation, congruence and truth laws. Executable clients import Expressions.Exec. -/

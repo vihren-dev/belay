@@ -1,4 +1,6 @@
 module
+public import Belay.Sqlite.Model.Resolution.Select.AggregateQueries
+import all Belay.Sqlite.Model.Resolution.Select.AggregateQueries
 
 public import Belay.Sqlite.Model.Resolution.Select.QueryExpressions
 import all Belay.Sqlite.Model.Resolution.Select.QueryExpressions
@@ -42,3 +44,17 @@ theorem Query.expressions_window (q : Query) (limit : Option Nat) (offset : Nat)
       q.expressions := by rfl
 
 end Belay.Sqlite.Model.Resolved
+
+namespace Belay.Sqlite.Model
+
+/-- For every sources, condition and result name, the expressions of the count query are the condition, if
+any, then the expressions of the sources ({name}`Resolved.QuerySource.expressions`): {lit}`count(*)` has no
+operand. Proof sketch: the definitions compute. -/
+theorem Resolved.Query.countOf_expressions (sources : List Resolved.QuerySource) (condition : Option Resolved.Expr)
+    (name : String) :
+    (Resolved.Query.countOf sources condition name).expressions =
+      condition.toList ++ sources.flatMap Resolved.QuerySource.expressions := by
+  simp [Resolved.Query.expressions, Resolved.Query.keptExpressions, Resolved.Query.countOf, Resolved.Output.scalars,
+    Resolved.Output.operands]
+
+end Belay.Sqlite.Model

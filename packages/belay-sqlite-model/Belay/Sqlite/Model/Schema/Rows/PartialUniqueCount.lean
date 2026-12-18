@@ -1,4 +1,6 @@
-import Belay.Sqlite.Model.Queries.Evaluation.UniqueLookupCount
+import Belay.Sqlite.Model.Query.Eval.CountMatchingLaws
+import Belay.Sqlite.Model.Query.Eval.CountOfLaws
+import Belay.Sqlite.Model.Expressions.UniqueLookupCountLaws
 import Belay.Sqlite.Model.Schema.Rows.UniqueLookupCount
 
 set_option doc.verso true
