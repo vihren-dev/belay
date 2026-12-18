@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.Step
-public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
+public import Belay.Sqlite.Model.Mutation.Exec
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.StatementReady
 import all Belay.Sqlite.Model.Execution.Dispatch.Step

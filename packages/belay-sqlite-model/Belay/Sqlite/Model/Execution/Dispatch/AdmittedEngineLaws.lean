@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
-public import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
+public import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 import all Belay.Sqlite.Model.Execution.Dispatch.RowEngineWritesLaws

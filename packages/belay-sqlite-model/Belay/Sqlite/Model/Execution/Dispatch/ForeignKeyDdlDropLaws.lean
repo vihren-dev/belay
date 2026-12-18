@@ -7,7 +7,7 @@ public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 import Belay.Sqlite.Model.Catalog.ParentMapLaws
 import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 import Belay.Sqlite.Model.Catalog.DropShapeLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.DropFrameLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.FrameLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import all Belay.Sqlite.Model.Execution.Dispatch.Step

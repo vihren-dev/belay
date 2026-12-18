@@ -2,10 +2,10 @@ module
 
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+public import Belay.Sqlite.Model.Mutation.Exec
 import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
-import Belay.Sqlite.Model.Mutation.Ddl.KeysUniqueCreateLaws
+import Belay.Sqlite.Model.Mutation.Ddl.UniqueKeyLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.StatementReady

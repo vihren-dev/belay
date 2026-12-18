@@ -3,8 +3,8 @@ module
 public import Belay.Sqlite.Model.Catalog.DropKeyLaws
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
-import Belay.Sqlite.Model.Mutation.Ddl.KeysUniqueDropLaws
+public import Belay.Sqlite.Model.Mutation.Exec
+import Belay.Sqlite.Model.Mutation.Ddl.UniqueKeyLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.StatementReady
 import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep

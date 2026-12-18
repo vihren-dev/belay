@@ -13,7 +13,7 @@ SATISFIED = SQLITE + "Query/Calm/RowChecks.lean"
 """Whether a child row has the parent row that its foreign key requires."""
 PRAGMA_ROWS = SQLITE + "Resolution/Ddl/PragmaRows.lean"
 """The rows of `PRAGMA table_info` and `PRAGMA foreign_key_list`."""
-INSERT = SQLITE + "Mutation/Writes/RowInsert.lean"
+INSERT = SQLITE + "Mutation/Writes/RowEngine.lean"
 """The insert of one row, with the rows that REPLACE deletes."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

@@ -4,8 +4,8 @@ public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatementConditions
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-import Belay.Sqlite.Model.Mutation.Ddl.DropColumnForeignLaws
-import Belay.Sqlite.Model.Mutation.Ddl.OutlineSelectedParentLaws
+import Belay.Sqlite.Model.Mutation.Ddl.DropColumnDatabaseLaws
+import Belay.Sqlite.Model.Mutation.Ddl.OutlineForeignKeyLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatementConditions
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDdlSelectedLaws

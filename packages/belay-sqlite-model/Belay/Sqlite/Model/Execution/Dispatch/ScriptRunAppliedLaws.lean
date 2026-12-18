@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Catalog.StoredCellLaws
 public import Belay.Sqlite.Model.Execution.Claims.RunHoldsStepLaws
 public import Belay.Sqlite.Model.Execution.State.Connection
 public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
-import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementAppliedLaws
+import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunHoldsStepLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 import all Belay.Sqlite.Model.Execution.Frame.AdmittedStatementKeepsLaws

@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectRun
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementOutput
 public import Belay.Sqlite.Model.Execution.Dispatch.UpsertRuleLaws
-import Belay.Sqlite.Model.Mutation.Writes.CopyRowLaws
+import Belay.Sqlite.Model.Mutation.Writes.CopyInsertLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectExecutionsLaws

@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Catalog.TableMutationLaws
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 public import Belay.Sqlite.Model.Execution.Dispatch.Step
-public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
+public import Belay.Sqlite.Model.Mutation.Exec
 public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropShapeLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws

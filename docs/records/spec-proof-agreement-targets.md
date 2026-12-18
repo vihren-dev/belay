@@ -112,7 +112,7 @@ not an extra deletion inventory.
 | `SelectOneSubqueryOutput.lean` (removed by ADR 0027) | `Connection.queryContext_selectOne` used subquery-context replacement. |
 | `SelectOneRowsOutput.lean` (removed by ADR 0027) | `Connection.queryContext_selectOne_rows` used both strengthened context laws. |
 | [TwoStateLaws.lean][except] | `Resolved.Query.simple_results_congr` uses rowwise congruence. |
-| [KeysUniqueAddColumn.lean][keys] | `LiteralData.termValue_append`; `LiteralData.keyEqual_append` use `Resolved.Expr.eval_append`. |
+| [AddColumnLaws.lean][keys] | `LiteralData.termValue_append`; `LiteralData.keyEqual_append` use `Resolved.Expr.eval_append`. |
 | [RowLocalAddColumnTheorems.lean][rowlocal] | `Table.ChecksHold.appendColumn` uses `Resolved.Expr.eval_append`. |
 | [SimpleQueryAppendLaws.lean][simpleappend] | `Resolved.Query.filterKeeps_append`, `.simple_results_agree`, `.simple_results_append`; retain the existing common proof and its specialization. |
 | [CertifiedQueryOutputs.lean][certified] | `runScriptStep_simpleTable_output_agree`, `runScriptStep_simpleTable_output_append`; preserve distinct statements/filters and differing table positions where admitted by their formulas. |
@@ -185,7 +185,7 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [initial-irrelevance]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/InitialIrrelevanceLaws.lean
 [twostate]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/TwoStateQueryLaws.lean
 [except]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/TwoStateLaws.lean
-[keys]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/AddColumnKeyLaws.lean
+[keys]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/AddColumnLaws.lean
 [rowlocal]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowLocalAddColumnTheoremsLaws.lean
 [simpleappend]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SimpleQueryAppendLaws.lean
 [certified]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/CertifiedQueryOutputsLaws.lean

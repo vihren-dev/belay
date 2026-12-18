@@ -8,7 +8,7 @@ mutant is one text change in a copy of the model, which
 
 from conformance.resolve_mutants import SQLITE
 
-RUN = SQLITE + "Mutation/Writes/UpsertRun.lean"
+RUN = SQLITE + "Mutation/Writes/UpsertExecution.lean"
 """The rows of an INSERT with conflict algorithms."""
 STATE = SQLITE + "Execution/State/SqlState.lean"
 """The connection state: the failure of a statement and the publication of its effect."""

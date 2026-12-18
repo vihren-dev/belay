@@ -25,7 +25,6 @@ MODEL_ROOTS = (
     "Belay.Sqlite.Model.Catalog.CatalogLookupLaws",
     "Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws",
     "Belay.Sqlite.Model.Mutation.Ddl.TableExtensionLaws",
-    "Belay.Sqlite.Model.Mutation.Ddl.ProjectionLaws",
     "Belay.Sqlite.Model.Execution.Claims.SuccessfulBodyLaws",
     "Belay.Sqlite.Model.Execution.Claims.ConformanceLaws",
 )

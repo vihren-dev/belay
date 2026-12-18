@@ -2,9 +2,9 @@ module
 
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnValidLaws
-import Belay.Sqlite.Model.Mutation.Ddl.OutlineKeyLaws
+import Belay.Sqlite.Model.Mutation.Ddl.OutlineDatabaseLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectLaws

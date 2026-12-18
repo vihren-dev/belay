@@ -1,9 +1,9 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
+public import Belay.Sqlite.Model.Mutation.Exec
 import Belay.Sqlite.Model.Catalog.TableMutationLaws
-import Belay.Sqlite.Model.Mutation.Writes.AdmittedUpdatedTableLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedRowLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueWritesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.PlainCounts

@@ -1,9 +1,15 @@
 module
 
-public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
-public import Belay.Sqlite.Model.Mutation.ForeignKeys.ChangeCoverageLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineResultLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.RowCoverageLaws
 public import Belay.Sqlite.Model.Mutation.Triggers.TriggerRun
+public import Belay.Sqlite.Model.Mutation.Writes.RowEngine
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Mutation.Triggers.TriggerRunLaws
 import Belay.Sqlite.Model.Resolution.Write.AssignmentLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.EngineResultLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
+import all Belay.Sqlite.Model.Mutation.Triggers.TriggerRun
 
 public section
 
@@ -122,5 +128,117 @@ theorem RowWork.foreignKeySafe_iff (work : RowWork) (catalog : Catalog) :
     | .update position change _ changed _ _ => ForeignKeyUpdateConditions catalog position change changed
     | .insert .. | .delete .. => True := by
   cases work <;> rfl
+
+/-- Conditions on row-engine rules for selected row-reference preservation: enforcement
+is on, schema comparisons hold for future stored values, generated programs and actions
+satisfy their effect conditions, and every credited fuel level has the BEFORE target frame.
+These conditions describe inputs and intermediate effects, not the final row atom. -/
+structure Resolved.WriteRules.ForeignKeyConditions (profile : Profile) (catalog : Catalog)
+    (rules : Resolved.WriteRules) : Prop where
+  /-- The actual row engine checks catalog-selected foreign keys. -/
+  enforced : rules.keys = true
+  /-- Every selected comparison is consistent for future stored rows and checked parent keys. -/
+  comparisons : catalog.ForeignKeyComparisons
+  /-- Every generated trigger step satisfies its explicit UPDATE effect conditions. -/
+  programs : ProgramsForeignKeySafe catalog rules.programs
+  /-- Every generated writing FK action satisfies its explicit UPDATE effect conditions. -/
+  actions : ActionsForeignKeySafe catalog
+  /-- At every fuel, a continuing BEFORE UPDATE sequence retains the target rows. -/
+  before : ∀ fuel, (NestedRun.credited (runRows catalog catalog.foreignKeyLinks fuel)).BeforeUpdateFrame profile catalog rules.programs
+
+/-- Structural conditions for ordinary resolved UPDATE assignments: unmarked columns
+are nongenerated, and any processed low-level stale parent scan has another child table.
+The raw row-change contract remains available for changes with other proved coverage facts.
+These conditions quantify catalog definitions rather than input or final row validity. -/
+structure ForeignKeyAssignmentConditions (catalog : Catalog) (position : Nat)
+    (assignments : List (Nat × Resolved.Expr)) : Prop where
+  /-- Every unmarked column of every actual target shape is nongenerated. -/
+  plain : ∀ shape, catalog.tableAt position = some shape → ∀ cell ∉ shape.changedColumns (assignments.map Prod.fst),
+    ∀ column, shape.columns[cell]? = some column → column.generated = none
+  /-- Every processed parent link has a different child when the update retains a stale row. -/
+  scans : ∀ name shape, catalog[position]? = some {name, entry := .table shape} →
+    (updateLevel catalog.foreignKeyLinks position name shape (shape.changedColumns (assignments.map Prod.fst)) ≤ 1 ∧
+      (shape.rowidAlias.any (shape.changedColumns (assignments.map Prod.fst)).contains ||
+        (shape.withoutRowid && shape.primaryKey.any (shape.changedColumns (assignments.map Prod.fst)).contains)) = false) →
+    ∀ link ∈ (parentLinks catalog.foreignKeyLinks position).filter
+      (·.key.parentChanged shape (shape.changedColumns (assignments.map Prod.fst))), link.child ≠ position
+
+/-- For any structural assignment conditions and actual target shape, every evaluation
+context and source-cell function generates raw UPDATE work with complete effects and safe
+stale scans. Proof sketch: assignment targets remain in the changed closure; assignment
+coverage preserves every other cell and unmarked rowid alias, while the scan condition is
+read from the same target definition. -/
+theorem ForeignKeyAssignmentConditions.work {catalog : Catalog} {position : Nat}
+    {assignments : List (Nat × Resolved.Expr)} (conditions : ForeignKeyAssignmentConditions catalog position assignments)
+    (shape : CatalogTable) (found : catalog.tableAt position = some shape)
+    (context : Resolved.EvalContext) (cells : Row → List Value) :
+    ForeignKeyUpdateConditions catalog position
+      (fun row => LiteralData.movedRowid shape.rowidAlias
+        (LiteralData.assignFrom context shape.columns assignments (cells row) row))
+      (shape.changedColumns (assignments.map Prod.fst)) where
+  cells other atOther := by
+    have same : other = shape := Option.some.inj (atOther.symm.trans found)
+    subst other
+    exact RowChange.Covers.assignFrom context shape assignments cells _
+      (fun pair member => shape.assigned_mem_changedColumns _ _ (List.mem_map.mpr ⟨pair, member, rfl⟩))
+      (conditions.plain shape found)
+  scans name other atOther := by
+    have selected : catalog.tableAt position = some other := by simp only [Catalog.tableAt_eq, atOther]
+    have same : other = shape := Option.some.inj (selected.symm.trans found)
+    subst other
+    exact conditions.scans name shape atOther
+
+/-- For any state transformation that keeps rows and the immediate counter, mapping it
+over a result preserves the foreign-key success/stop contract. Proof sketch: combine the
+database-fact and counter mapping laws, including FAIL and rollback carriers. -/
+theorem KeyResult.mapState_foreignKeyInvariant {profile : Profile} {catalog : Catalog} {change : KeyState → KeyState}
+    (rows : ∀ state, (change state).rows = state.rows) (counter : ∀ state, (change state).counter = state.counter)
+    {result : Except KeyStop KeyState} (good : ResultHolds (KeyState.ForeignKeyInvariant profile catalog) (KeyStop.ForeignKeyInvariant profile catalog) result) :
+    ResultHolds (KeyState.ForeignKeyInvariant profile catalog) (KeyStop.ForeignKeyInvariant profile catalog) (KeyResult.mapState change result) :=
+  (KeyResult.mapState_holds rows (good.imp (fun _ pair => pair.1) (fun _ pair => pair.1))).and
+    (KeyResult.mapState_counterBound rows counter (good.imp (fun _ pair => pair.2) (fun _ pair => pair.2)))
+
+/-- If a nested runner preserves the foreign-key invariant for matching safe work, its
+credited wrapper does too. Proof sketch: resetting/restoring statement counts keeps rows
+and the immediate foreign-key counter on both success and stop branches. -/
+theorem NestedRun.credited_foreignKeyKeeps {profile : Profile} {catalog : Catalog}
+    {programs : List Resolved.Program} {nested : NestedRun}
+    (keeps : nested.ForeignKeyKeeps profile catalog programs) :
+    (NestedRun.credited nested).ForeignKeyKeeps profile catalog programs := by
+  intro frame work state same safe good
+  have ran := keeps frame work { state with own := 0 } same safe good
+  unfold NestedRun.credited
+  dsimp only
+  cases result : nested frame work { state with own := 0 } with
+  | error stop =>
+    rw [result] at ran
+    exact KeyResult.mapState_foreignKeyInvariant (change := fun reached : KeyState =>
+      { reached with own := state.own, inserted := state.inserted }) (fun _ => rfl) (fun _ => rfl) ran
+  | ok reached =>
+    rw [result] at ran
+    exact ran
+
+/-- For a selected action on a catalog link, a matching frame, good input, safe generated
+actions and a preserving nested runner, actual action execution has the invariant.
+Proof sketch: inspect the actual action; writes use their generated-work condition and
+nested contract, while skipped or undescribed branches preserve the result contract. -/
+theorem runAction_foreignKeyInvariant {profile : Profile} {catalog : Catalog} {programs : List Resolved.Program} {nested : NestedRun}
+    (keeps : nested.ForeignKeyKeeps profile catalog programs) (frame : RowFrame) (same : frame.programs = programs)
+    (safe : ActionsForeignKeySafe catalog) (link : ForeignKeyLink) (inside : link ∈ catalog.foreignKeyLinks)
+    (action : Syntax.ForeignKeyAction) (selected : action = link.key.onDelete ∨ action = link.key.onUpdate)
+    (position : Nat) (old : Row) (new : Option Row) {state : KeyState} (good : KeyState.ForeignKeyInvariant profile catalog state) :
+    ResultHolds (KeyState.ForeignKeyInvariant profile catalog) (KeyStop.ForeignKeyInvariant profile catalog)
+      (runAction catalog (nested frame.action) link action position old new state) := by
+  unfold runAction
+  repeat' (first | split | dsimp only)
+  all_goals first | exact good | trivial | skip
+  all_goals
+    refine ResultHolds.map (keeps frame.action _ state same ?_ good) ?_
+    · first
+      | trivial
+      | exact safe link inside _ selected (by simp) position _ _ _ _ _ _
+          (by assumption) (by assumption) (by assumption) (by assumption)
+    · intro reached good
+      exact good
 
 end Belay.Sqlite.Model

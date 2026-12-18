@@ -1,10 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Mutation.Writes.InsertCells
-public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
-public import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
-public import Belay.Sqlite.Model.Mutation.Writes.UpsertRun
+public import Belay.Sqlite.Model.Mutation.Exec
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 import all Belay.Sqlite.Model.Execution.Dispatch.PlainCounts
 import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
