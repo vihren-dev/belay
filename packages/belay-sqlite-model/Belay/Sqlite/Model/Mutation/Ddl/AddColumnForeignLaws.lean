@@ -1,26 +1,16 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyAddColumnReads
+module
+
+public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
+public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.AddColumn
+import Belay.Sqlite.Model.Catalog.ForeignKeyColumnLaws
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
+
+public section
 
 set_option doc.verso true
 
 namespace Belay.Sqlite.Model
-
-/-- For every shape, column and key: the key is a declaration of the shape with the column appended
-exactly when it is a declaration of the shape or of the column. Proof sketch: the declarations are
-those of the columns, then those of the table constraints. -/
-theorem CatalogTable.mem_allForeignKeys_appendColumn (shape : CatalogTable) (column : CatalogColumn)
-    (key : ForeignKey) :
-    key ∈ ({shape with columns := shape.columns ++ [column]} : CatalogTable).allForeignKeys ↔
-      key ∈ shape.allForeignKeys ∨ key ∈ column.foreignKeys := by
-  simp only [CatalogTable.allForeignKeys, List.flatMap_append, List.flatMap_singleton, List.mem_append]
-  constructor
-  · rintro ((inColumns | inNew) | inTable)
-    · exact .inl (.inl inColumns)
-    · exact .inr inNew
-    · exact .inl (.inr inTable)
-  · rintro ((inColumns | inTable) | inNew)
-    · exact .inl (.inl inColumns)
-    · exact .inr inTable
-    · exact .inl (.inr inNew)
 
 /-- For every database, supplied mappings and an ADD COLUMN at a target that holds a table: if the
 database has compatible parent schemas under the first mapping, the second mapping agrees with it
@@ -42,6 +32,7 @@ theorem Database.ParentSchemasCompatible.addColumn {database : Database} {mappin
       (nextMapping.parent target key).isLocated = true ∧
         nextMapping.parent target key = (database.catalog.addColumn target column).parentLink key) :
     (database.addColumn target column value).ParentSchemasCompatible nextMapping := by
+  simp only [Database.ParentSchemasCompatible_iff, Table.ParentSchemasCompatible_iff] at holds ⊢
   intro position grown present key declared
   have unchanged : ∀ oldTable, database.table position = some oldTable → key ∈ oldTable.shape.allForeignKeys →
       (nextMapping.parent position key).isLocated = true ∧

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyParentCoverage
 
 set_option doc.verso true
@@ -46,22 +47,6 @@ theorem Catalog.updateChildren_unchanged {catalog : Catalog} {link : ForeignKeyL
   have self := Catalog.parentLink_selfReferences atTarget selected located
   rw [inactiveSelf] at self
   contradiction
-
-/-- For every located catalog-selected parent link, its declared table was found at
-that position and selected that parent key. Proof sketch: unpack the two successful
-lookups in {name}`Catalog.parentLink`. -/
-theorem Catalog.parentLink_located {catalog : Catalog} {foreign : ForeignKey} {position : Nat} {key : ParentKey}
-    (selected : catalog.parentLink foreign = .located position key) :
-    ∃ parent, catalog.findTable foreign.table = some (position, parent) ∧ catalog.parentKey position parent foreign = some key := by
-  unfold Catalog.parentLink at selected
-  split at selected
-  · split at selected <;> cases selected
-  · rename_i target parent found
-    split at selected
-    · rename_i comparison chosen
-      cases selected
-      exact ⟨parent, found, chosen⟩
-    · cases selected
 
 /-- For every catalog link to a present target, a false parent-change check gives key
 agreement when both rows are aliased, aliases belong to the primary key, and unmarked or

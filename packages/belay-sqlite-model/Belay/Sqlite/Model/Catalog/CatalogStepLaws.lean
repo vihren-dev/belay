@@ -1,7 +1,15 @@
-import Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
+module
+
+public import Belay.Sqlite.Model.Catalog.Catalog
+public import Belay.Sqlite.Model.Catalog.CatalogDrop
+import all Belay.Sqlite.Model.Catalog.CatalogObjects
+import all Belay.Sqlite.Model.Catalog.Catalog
+import all Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
 import Belay.Sqlite.Model.Catalog.CatalogDropLaws
-import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Catalog.LookupFailureLaws
+import Belay.Sqlite.Model.Values.Core.IdentifierLaws
+
+public section
 
 set_option doc.verso true
 
@@ -21,12 +29,12 @@ theorem Catalog.find_eq_none_iff (catalog : Catalog) (name : Identifier) :
     obtain ⟨object, kept, same⟩ := List.mem_map.mp named
     obtain ⟨member, live⟩ := List.mem_filter.mp kept
     have := all object member
-    simp_all [Identifier.sameName]
+    simp_all [Identifier.sameName_eq]
   · intro absent object member
     cases trigger : object.isTrigger
     · have different : object.name.folded ≠ name.folded := fun same =>
         absent (List.mem_map.mpr ⟨object, List.mem_filter.mpr ⟨member, by simp [trigger]⟩, same⟩)
-      simp [Identifier.sameName, different]
+      simp [Identifier.sameName_eq, different]
     · simp
 
 /-- For every catalog, name, position and object that {name}`Catalog.find` returns, the object
@@ -53,7 +61,7 @@ theorem Catalog.findTable_some (catalog : Catalog) (name : Identifier) (position
   rename_i object_position object_name hfind
   cases found
   have ⟨atPosition, test, _⟩ := (findPosition_eq_some_iff _ _ _ _).mp hfind
-  simp only [Identifier.sameName, Bool.and_eq_true, beq_iff_eq] at test
+  simp only [Identifier.sameName_eq, Bool.and_eq_true, beq_iff_eq] at test
   exact ⟨_, atPosition, rfl, test.1⟩
 
 /-- For every successful view lookup, its catalog position contains that view

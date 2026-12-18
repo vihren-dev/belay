@@ -180,3 +180,13 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   Checks cover kernel decisions, downstream references, fingerprints,
   Lake shake, compiler imports, package ownership, finder isolation,
   examples and the affected mutant anchors.
+- Catalog now proves which child links belong to a position, when
+  catalog changes keep names unique and which inputs determine
+  parent selection. Query.Calm.SelectedReferenceLaws relates a
+  supplied compatible mapping to the catalog selection. The new
+  ADD COLUMN laws separate parent index and column bounds from
+  Mutation's proof about updating stored tables. Catalog also
+  provides the lookup lemmas for unique keys after a column is
+  added. Checks cover lookup dependencies, module ownership, the
+  directory graph, Lake shake, declaration fingerprints, examples,
+  finder isolation and affected mutant anchors.

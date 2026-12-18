@@ -5,7 +5,7 @@ import Belay.Sqlite.Model.Schema.Writes.AdmittedCellLaws
 import Belay.Sqlite.Model.Expressions.ExprEvalLaws
 import Belay.Sqlite.Model.Query.Eval.CountOfLaws
 import Belay.Sqlite.Model.Expressions.ComparisonLaws
-import Belay.Sqlite.Model.Schema.Ddl.CatalogSpec
+import Belay.Sqlite.Model.Catalog.CatalogStepLaws
 
 set_option doc.verso true
 

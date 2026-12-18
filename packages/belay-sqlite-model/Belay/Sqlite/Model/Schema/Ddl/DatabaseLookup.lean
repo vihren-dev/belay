@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
-import Belay.Sqlite.Model.Schema.Ddl.CatalogSpec
+import Belay.Sqlite.Model.Catalog.CatalogStepLaws
 
 set_option doc.verso true
 

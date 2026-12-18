@@ -1,7 +1,13 @@
-import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
-import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
-import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
-import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
+module
+
+public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+public import Belay.Sqlite.Model.Catalog.Catalog
+import all Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+import all Belay.Sqlite.Model.Catalog.ParentKeyLookup
+import all Belay.Sqlite.Model.Catalog.DatabaseFacts
+import all Belay.Sqlite.Model.Catalog.Database
+
+public section
 
 set_option doc.verso true
 

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
-import Belay.Sqlite.Model.Schema.Ddl.CatalogSpec
+import Belay.Sqlite.Model.Catalog.CatalogStepLaws
 import Belay.Sqlite.Model.Schema.Ddl.SupportedNames
 
 set_option doc.verso true

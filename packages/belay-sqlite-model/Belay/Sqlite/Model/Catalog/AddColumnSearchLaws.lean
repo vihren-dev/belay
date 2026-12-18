@@ -1,9 +1,16 @@
-import Belay.Sqlite.Model.Schema.Ddl.CatalogValidSet
-import Belay.Sqlite.Model.Schema.Rows.KeysUniqueAddColumn
-import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
-import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
-import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
+module
+
+public import Belay.Sqlite.Model.Catalog.Catalog
+public import Belay.Sqlite.Model.Catalog.ParentKeys
+public import Belay.Sqlite.Model.Catalog.ParentKeyLookup
+import all Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
+import all Belay.Sqlite.Model.Catalog.Catalog
+import all Belay.Sqlite.Model.Catalog.CatalogObjects
+import all Belay.Sqlite.Model.Catalog.ParentKeys
+import all Belay.Sqlite.Model.Catalog.ParentKeyLookup
 import Belay.Sqlite.Model.Catalog.AddColumnLookupLaws
+
+public section
 
 set_option doc.verso true
 
@@ -11,6 +18,34 @@ set_option doc.verso true
 search by name finds the same position, and the parent indexes of any position are unchanged. -/
 
 namespace Belay.Sqlite.Model
+
+/-- For every list, position, element and function: if the function gives none for the element,
+and gives none for the element of the list at the position or the list has no element there,
+{lit}`List.filterMap` of the list with the element set at the position is that of the list. A
+position past the end leaves the list as it is. Proof sketch: induction on the list; only the element at the
+position changes, and both give none. -/
+theorem filterMap_set_none {α β} (function : α → Option β) (element : α) (none : function element = .none) :
+    ∀ (list : List α) (position : Nat), (list[position]?).bind function = .none →
+      (list.set position element).filterMap function = list.filterMap function
+  | [], _, _ => rfl
+  | head :: rest, 0, old => by simp_all
+  | head :: rest, position + 1, old => by
+    simp only [List.set_cons_succ, List.filterMap_cons]
+    rw [filterMap_set_none function element none rest position (by simpa using old)]
+
+/-- For every catalog, two positions, column and table entry: the unique keys of a position for
+the entry ({name}`Catalog.uniqueKeys`) are the same after {name}`Catalog.addColumn`. Proof
+sketch: ADD COLUMN replaces a table entry by a table entry ({name}`filterMap_set_none`), and the
+catalog adds to the keys only its unique indexes. -/
+theorem Catalog.uniqueKeys_addColumn (catalog : Catalog) (target position : Nat) (column : CatalogColumn)
+    (shape : CatalogTable) : (catalog.addColumn target column).uniqueKeys position shape = catalog.uniqueKeys position shape := by
+  unfold Catalog.uniqueKeys
+  congr 1
+  unfold Catalog.addColumn
+  split
+  · rename_i name table found
+    exact filterMap_set_none _ _ rfl catalog target (by simp [found])
+  all_goals rfl
 
 /-- For every catalog, target, column and name: the table found by name after
 {name}`Catalog.addColumn` is the table found before, at the same position, with the column
