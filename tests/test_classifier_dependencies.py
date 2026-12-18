@@ -34,6 +34,25 @@ def compiled_report(runtime_root: Path, directory: Path, exec_source: str,
                                manifest=manifest, lean_path=[directory])
 
 
+@pytest.mark.unit
+@pytest.mark.timeout(10)
+def test_incomplete_classifier_report(tmp_path: Path) -> None:
+    """An incomplete compiled graph tells the developer which inputs to check."""
+    source = tmp_path / "Exec.lean"
+    source.write_text("module\n")
+    imports: list[str] = []
+    report: dict[str, object] = {
+        "modules": [{"name": EXEC, "imports": imports, "source": str(source)},
+                    {"name": CLASSIFY, "imports": [EXEC]}],
+        "declarations": [],
+    }
+    with pytest.raises(ValueError, match="Check its imports and the source paths"):
+        check_classifier(report)
+    imports.append(EXEC + ".Missing")
+    with pytest.raises(ValueError, match=r"Exec.Missing.*rebuild the report"):
+        check_classifier(report)
+
+
 @pytest.mark.integration
 @pytest.mark.requires_lean("compiler")
 @pytest.mark.timeout(120)
@@ -103,7 +122,7 @@ def test_unused_private_theorem_is_rejected(runtime_root: Path, tmp_path: Path) 
 private theorem orphanProof : True := True.intro
 def executableRoot : Nat := 0
 """)
-    with pytest.raises(ValueError, match="orphanProof"):
+    with pytest.raises(ValueError, match=r"(?s)Move each proof to a [*]Laws module.*orphanProof"):
         check_classifier(report)
 
 

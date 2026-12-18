@@ -82,7 +82,7 @@ def check_classifier(report: dict[str, object]) -> None:
         if module.endswith("Laws"):
             raise ValueError(f"{CLASSIFY} imports law module {module}")
         if module.startswith((MODEL + ".", "VerifierConformance.")) and module not in imports:
-            raise ValueError(f"Missing compiled module {module}")
+            raise ValueError(f"Missing compiled module {module}. Include it in the dependency report and rebuild the report.")
     sources = {m["name"]: Path(m["source"]).read_text().splitlines() for m in modules
                if m["name"] in classified and m["name"].startswith(MODEL + ".")}
     declarations = cast(list[Declaration], object_list(report["declarations"], "kernel declarations"))
@@ -103,7 +103,8 @@ def check_classifier(report: dict[str, object]) -> None:
         elif module in executable:
             roots.add(name)
     if not roots:
-        raise ValueError(f"No source definitions found in {EXEC}")
+        raise ValueError(f"No source definitions found in {EXEC}. Check its imports and the source paths in the report.")
     missing = proofs.keys() - closure(references, roots)
     if missing:
-        raise ValueError("Unreachable classifier proofs:\n" + "\n".join(sorted(proofs[n] for n in missing)))
+        names = "\n".join(sorted(proofs[n] for n in missing))
+        raise ValueError(f"Unreachable classifier proofs. Move each proof to a *Laws module outside {EXEC}.\n{names}")

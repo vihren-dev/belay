@@ -7,6 +7,9 @@ public section
 
 set_option doc.verso true
 
+/-! The runner sends and receives connection counters as JSON.
+These instances keep the transport format separate from the model. -/
+
 open Belay.Sqlite.Model
 
 namespace Belay.Sqlite.Model

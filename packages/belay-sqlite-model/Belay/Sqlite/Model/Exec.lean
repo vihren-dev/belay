@@ -12,4 +12,4 @@ public import Belay.Sqlite.Model.Query.Exec
 public import Belay.Sqlite.Model.Resolution.Exec
 public import Belay.Sqlite.Model.Values.Exec
 
-/-! Executable SQLite semantics and certificate checks for the conformance classifier. -/
+/-! Import this module to evaluate SQL statements and check certificates without loading standalone proofs. -/
