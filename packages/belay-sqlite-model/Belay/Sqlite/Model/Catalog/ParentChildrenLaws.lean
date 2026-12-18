@@ -1,11 +1,20 @@
+module
+
+public import Belay.Sqlite.Model.Catalog.ParentKeyLookup
+import all Belay.Sqlite.Model.Catalog.ParentKeyLookup
+import all Belay.Sqlite.Model.Catalog.CatalogObjects
+import all Belay.Sqlite.Model.Catalog.Catalog
+import Belay.Sqlite.Model.Catalog.LookupPositionLaws
 import Belay.Sqlite.Model.Values.Core.IdentifierLaws
-import Belay.Sqlite.Model.Schema.ForeignKeys.ColumnDropParentMapLaws
+
+public section
 
 set_option doc.verso true
 
-/-! Where a foreign key finds its parent, for the drop of a column (ADR 0019, D4). The parent table of a key is
-not the table with the dropped column, and the child positions of a parent key are columns of the key. Both facts
-let a proof move the child columns of a key without looking at the parent. -/
+/-! If a foreign key names a different object, its parent lookup cannot return the
+position of this object. Every child position in a located parent key belongs to
+the foreign key. These facts let DROP COLUMN move child positions without
+changing the parent (ADR 0019, D4). -/
 
 namespace Belay.Sqlite.Model
 

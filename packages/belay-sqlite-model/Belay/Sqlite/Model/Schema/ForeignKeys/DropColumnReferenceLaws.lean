@@ -2,7 +2,7 @@ import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalogLaws
 import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.DropColumnLinkLaws
 import Belay.Sqlite.Model.Schema.Ddl.DropColumnDatabaseLaws
-import Belay.Sqlite.Model.Schema.Ddl.ColumnDropForeignLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropForeignLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.OutlineSelectedParentLaws
 
 set_option doc.verso true

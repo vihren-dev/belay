@@ -1,4 +1,10 @@
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropParentLaws
+module
+
+public import Belay.Sqlite.Model.Catalog.ParentKeyLookup
+import all Belay.Sqlite.Model.Catalog.ParentKeyLookup
+import all Belay.Sqlite.Model.Catalog.CatalogObjects
+
+public section
 
 set_option doc.verso true
 
@@ -145,15 +151,14 @@ theorem Catalog.parentLink_mapColumns (catalog : Catalog) (key : ForeignKey) (mo
   | some found =>
     cases hkey : catalog.parentKey found.1 found.2 key <;> simp [ParentLink.mapChildren, hkey]
 
-/-- For every catalog, position of a table, index, key that does not name that table, and function: the parent that
-the key of the moved child columns finds after the drop is the parent that the key finds before it, with the child
-positions moved. Proof sketch: {name}`Catalog.parentLink_dropColumn` for the moved key, which names the same
-table, then {name}`Catalog.parentLink_mapColumns`. -/
-theorem Catalog.parentLink_dropColumn_mapColumns (catalog : Catalog) {position : Nat} (index : Nat)
-    {object : CatalogObject} (at_position : catalog[position]? = some object) (key : ForeignKey)
-    (other : key.table.sameName object.name = false) (move : Nat → Nat) :
-    (catalog.dropColumn position index).parentLink (key.mapColumns move) = (catalog.parentLink key).mapChildren move := by
-  rw [Catalog.parentLink_dropColumn catalog index at_position (key.mapColumns move) other,
-    Catalog.parentLink_mapColumns]
+/-- For every foreign key and function, only the child column list changes.
+Proof sketch: unfold {name}`ForeignKey.mapColumns`. -/
+theorem ForeignKey.mapColumns_eq (move : Nat → Nat) (key : ForeignKey) :
+    key.mapColumns move = { key with columns := key.columns.map move } := by rfl
+
+/-- For every table, the foreign keys on columns in column order precede those on the table.
+Proof sketch: unfold {name}`CatalogTable.allForeignKeys`. -/
+theorem CatalogTable.allForeignKeys_eq (table : CatalogTable) :
+    table.allForeignKeys = table.columns.flatMap (·.foreignKeys) ++ table.foreignKeys := by rfl
 
 end Belay.Sqlite.Model

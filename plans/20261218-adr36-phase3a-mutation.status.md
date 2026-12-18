@@ -82,3 +82,11 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   parentLink_eq. Checks cover compiler and downstream imports, Lake
   shake, declaration fingerprints, package ownership, finder isolation,
   examples and mutation anchors.
+- 2026-12-18. Catalog.ParentMapLaws and ParentChildrenLaws describe
+  how changing child positions affects a foreign key and its parent.
+  Resolution.Ddl.ColumnDropForeignLaws applies these facts to the
+  surviving keys after DROP COLUMN. ForeignKey.mapColumns_eq and
+  CatalogTable.allForeignKeys_eq give the child column update and
+  key ordering across the boundary. Checks cover compiler imports,
+  downstream proofs, Lake shake, declaration fingerprints, package
+  ownership, finder isolation, examples and mutation anchors.

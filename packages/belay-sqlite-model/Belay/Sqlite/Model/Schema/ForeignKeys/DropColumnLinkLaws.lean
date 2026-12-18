@@ -1,5 +1,6 @@
 import Belay.Sqlite.Model.Schema.Rows.ForeignKeyFacts
-import Belay.Sqlite.Model.Schema.ForeignKeys.ColumnDropParentChildren
+import Belay.Sqlite.Model.Catalog.ParentMapLaws
+import Belay.Sqlite.Model.Catalog.ParentChildrenLaws
 
 set_option doc.verso true
 
