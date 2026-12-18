@@ -286,3 +286,12 @@ Created 2026-12-17. IN PROGRESS.
   Checks include FunctionCallSafetyCases and
   cover compiler imports, Lake shake, ownership, finder isolation,
   examples, declaration fingerprints and mutant anchors.
+- 2026-12-18. Query.Eval describes rows from tables, joins, derived
+  queries, pragmas and json_each. It also proves that an unread initial
+  or current database can change without affecting the stated results.
+  Dispatch keeps the connection and statement rules. Catalog gives
+  the width of a row in a table with the width invariant. Expressions
+  explains why adding a possible fault cannot turn a nonfatal input
+  into a certain failure. Checks cover compiler imports, Lake shake,
+  ownership, finder isolation, examples, declaration fingerprints and
+  mutant anchors.

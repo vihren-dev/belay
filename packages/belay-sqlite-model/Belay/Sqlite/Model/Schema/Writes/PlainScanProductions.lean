@@ -5,8 +5,8 @@ import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Query.Eval.SettledRunLaws
 import Belay.Sqlite.Model.Schema.Rows.InsertSelectSource
 import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
-import Belay.Sqlite.Model.Schema.Dispatch.PlainQueryRules
-import Belay.Sqlite.Model.Schema.Dispatch.TableSourceLaws
+import Belay.Sqlite.Model.Query.Eval.OuterSourceLaws
+import Belay.Sqlite.Model.Query.Eval.FirstTableSourceLaws
 
 set_option doc.verso true
 

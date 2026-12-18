@@ -35,4 +35,10 @@ theorem EvalContext.certain_iff (ctx : EvalContext) :
 Proof sketch: the first clause of {name}`Fault.join` returns the second argument. -/
 theorem Fault.none_join (other : Fault) : Fault.none.join other = other := by rfl
 
+/-- Joining a possible fault to any fault other than a certain failure cannot
+produce a certain failure. Proof sketch: inspect the three possible input faults. -/
+theorem Fault.join_may_ne_must {fault : Fault} (clean : fault ≠ .must) :
+    fault.join .may ≠ .must := by
+  cases fault <;> simp_all [Fault.join]
+
 end Belay.Sqlite.Model.Resolved

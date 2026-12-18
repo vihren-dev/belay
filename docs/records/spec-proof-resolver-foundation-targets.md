@@ -109,7 +109,7 @@ The historical [primitive experiment](../../experiments/proof-boundaries/Imports
 | --- | --- | --- |
 | `Collation.compare_eq_of_binary` in [ForeignKeySelfLookup.lean][self-lookup] | `Comparison` laws | BINARY comparison equals `.eq`; every built-in collation then compares equal. Migrate `LiteralData.keyCellsEqual_of_binary` and `equalsParameter_true` in `PlainInsertRows.lean`. |
 | `Database.tableAt_of_table` in [AddColumnFromValid.lean][add-valid] | Database lookup laws alongside `DatabaseFacts` | A successful database table lookup gives the corresponding catalog shape; no catalog-validity premise. Recompile the owner, `AdmittedPlainWrites`, `ForeignKeyAddColumnReads`, `ForeignKeyAddColumn`, `ForeignKeyDdlSelected` and `ForeignKeySelectedStatement`. |
-| `Database.table_of_findTable` in [TableSourceLaws.lean][table-source] | Database/catalog lookup laws with `DatabaseFacts` and `Resolution.CatalogSpec` | Named catalog lookup gives the database table/rows without admission. Recompile `CreateIndexSuccessLaws`, `Database.rows_length_addDerivedColumn` in `DerivedColumnTable`, and `Database.tableNamed_some`/`Database.tableNamed_rewrite` in `TableByName`, plus surface consumers. |
+| `Database.table_of_findTable` originally in `TableSourceLaws.lean`, now in [DatabaseLookup.lean][table-source] | Database/catalog lookup laws with `DatabaseFacts` and `Resolution.CatalogSpec` | Named catalog lookup gives the database table/rows without admission. Recompile `CreateIndexSuccessLaws`, `Database.rows_length_addDerivedColumn` in `DerivedColumnTable`, and `Database.tableNamed_some`/`Database.tableNamed_rewrite` in `TableByName`, plus surface consumers. |
 
 Already delivered: `LiteralData.generatedCells_plain` in [AdmittedCellLaws.lean][cell-laws] retains the no-generated-columns identity.
 Reuse it in `assign_derived_append` (`DerivedColumnRows`), `LiteralData.inserted_copy_rows` (`CopyInsertFits`),
@@ -198,7 +198,7 @@ witnesses after final Nix acceptance and record retirement in the existing statu
 [self-lookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/ForeignKeys/ForeignKeySelfLookup.lean
 [cell-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/AdmittedCellLaws.lean
 [add-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Columns/AddColumnFromValid.lean
-[table-source]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/TableSourceLaws.lean
+[table-source]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/DatabaseLookup.lean
 [values]: ../../packages/belay/Belay/Sqlite/Queries/Evaluation/Values.lean
 [script]: ../../packages/belay/Belay/Sqlite/Shared/Execution/Script.lean
 [display]: ../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/ValueDisplay.lean

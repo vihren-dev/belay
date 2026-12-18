@@ -1,4 +1,18 @@
-import Belay.Sqlite.Model.Schema.Dispatch.QueryJoinLaws
+module
+
+import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import all Belay.Sqlite.Model.Query.Calm.PragmaRun
+import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import all Belay.Sqlite.Model.Query.Eval.JoinedSourceLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryJoins
+
+public section
 
 set_option doc.verso true
 
@@ -24,7 +38,7 @@ theorem Query.source_two_tables (context : EvalContext) (query : Query) (databas
       { rows := joinRows context first.shape.columns.length (sourceRows first) join second.shape.columns.length
           (sourceRows second) [],
         width := first.shape.columns.length + second.shape.columns.length, fault := .none } := by
-  simp [Query.source, sources, List.foldlM, QuerySource.join, QuerySource.first, QuerySource.joinTable, joinRows,
+  simp [Query.source, sources, List.foldlM, QuerySource.join, QuerySource.first_eq, QuerySource.joinTable, joinRows,
     joinRow, joinMatches, QuerySource.matches, bind, Option.bind, pure, firstPresent, secondPresent, isTable]
 
 end Belay.Sqlite.Model.Resolved
