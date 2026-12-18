@@ -71,4 +71,18 @@ theorem Value.compare_integer_text (n : Int) (bytes : List UInt8) :
   simp only [Value.compare, compareLex, compareOn, Value.rank, Ordering.then]
   rfl
 
+/-- Every SQL text value follows every integer in the storage class order.
+Proof sketch: text has rank two and integers have rank one. -/
+theorem Value.compare_text_integer (bytes : List UInt8) (n : Int) :
+    Value.compare (.text bytes) (.integer n) = .gt := by
+  simp only [Value.compare, compareLex, compareOn, Value.rank, Ordering.then]
+  rfl
+
+/-- Every blob follows every integer in the storage class order.
+Proof sketch: blobs have rank three and integers have rank one. -/
+theorem Value.compare_blob_integer (bytes : List UInt8) (n : Int) :
+    Value.compare (.blob bytes) (.integer n) = .gt := by
+  simp only [Value.compare, compareLex, compareOn, Value.rank, Ordering.then]
+  rfl
+
 end Belay.Sqlite.Model

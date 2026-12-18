@@ -1,8 +1,13 @@
 module
 
-public import Belay.Sqlite.Model.Expressions.Comparison
-import all Belay.Sqlite.Model.Expressions.Comparison
+import Belay.Sqlite.Model.Expressions.TruthLaws
 import Belay.Sqlite.Model.Values.Core.ComparisonLaws
+import all Belay.Sqlite.Model.Expressions.Comparison
+import all Belay.Sqlite.Model.Expressions.ExprFault
+import all Belay.Sqlite.Model.Expressions.Truth
+public import Belay.Sqlite.Model.Expressions.Comparison
+public import Belay.Sqlite.Model.Expressions.ExprFault
+public import Belay.Sqlite.Model.Expressions.Truth
 
 public section
 
@@ -39,5 +44,39 @@ theorem Int.ofNat_literal_lt_natCast (literal number : Nat) :
     ((no_index (OfNat.ofNat literal) : Int) < (number : Int)) ↔ literal < number := by
   change ((literal : Int) < number) ↔ literal < number
   omega
+
+open Resolved
+
+/-- For every value, pair of integer bounds and collation, if NOT BETWEEN is not true
+when comparing the value directly with those bounds, the value is NULL, an integer
+between the bounds, or a REAL. This sufficient classification places no bound on the
+REAL case. Proof sketch: TEXT and BLOB rank above integers and fail the upper bound;
+an integer's two comparisons give its lower and upper bounds; NULL and REAL give the
+other two cases. -/
+theorem Value.numeric_of_not_between (cell : Value) (low high : Int) (collation : Collation)
+    (kept : truthy ((Comparison.ge.apply cell (.integer low) collation).and
+      (Comparison.le.apply cell (.integer high) collation)).not = false) :
+    cell = .null ∨ (∃ n, cell = .integer n ∧ low ≤ n ∧ n ≤ high) ∨ ∃ r, cell = .real r := by
+  cases cell with
+  | null => exact .inl rfl
+  | real r => exact .inr (.inr ⟨r, rfl⟩)
+  | integer n =>
+    simp only [Comparison.apply, Value.isNull, Bool.false_or, Bool.false_eq_true, ite_false,
+      Collation.compare_integer, Comparison.holds] at kept
+    have lower : low ≤ n := by
+      apply Classical.byContradiction
+      intro bad
+      have lt : n < low := by omega
+      simp [Int.compare_eq_lt.mpr lt, Value.and, Value.not, falsy] at kept
+    have upper : n ≤ high := by
+      apply Classical.byContradiction
+      intro bad
+      have gt : high < n := by omega
+      simp [Int.compare_eq_gt.mpr gt, Value.and, Value.not, falsy] at kept
+    exact .inr (.inl ⟨n, rfl, lower, upper⟩)
+  | text bytes | blob bytes =>
+    cases collation <;>
+      simp only [Comparison.apply, Collation.compare, Collation.key, Value.compare_text_integer,
+        Value.compare_blob_integer] at kept <;> change true = false at kept <;> contradiction
 
 end Belay.Sqlite.Model

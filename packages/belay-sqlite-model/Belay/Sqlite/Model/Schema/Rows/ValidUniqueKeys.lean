@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.DuplicateKeyQueryLaws
 import Belay.Sqlite.Model.Schema.Rows.PartialUniqueCount
 import Belay.Sqlite.Model.Schema.Rows.PartialUniqueKeptRows
 

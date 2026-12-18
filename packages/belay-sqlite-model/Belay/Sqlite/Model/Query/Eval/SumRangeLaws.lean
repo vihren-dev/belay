@@ -1,10 +1,19 @@
-import Belay.Sqlite.Model.Query.Eval.RunningSumExitLaws
-import Belay.Sqlite.Model.Query.Eval.SumOrderFoldsLaws
-import Belay.Sqlite.Model.Expressions.TruthLaws
-import Belay.Sqlite.Model.Query.Eval.SumBoundLaws
+module
+
 import Belay.Sqlite.Model.Expressions.IntegerCompareLaws
-import Belay.Sqlite.Model.Expressions.ExprEvalLaws
-import Belay.Sqlite.Model.Query.Eval.SumOrderTestLaws
+import Belay.Sqlite.Model.Values.Scalar.ArithmeticLaws
+import all Belay.Sqlite.Model.Query.Calm.SumCertain
+import all Belay.Sqlite.Model.Query.Eval.RunningSumExitLaws
+import all Belay.Sqlite.Model.Query.Eval.SumBoundLaws
+import all Belay.Sqlite.Model.Query.Eval.SumIntegerLaws
+import all Belay.Sqlite.Model.Query.Eval.SumOrderFoldsLaws
+import all Belay.Sqlite.Model.Query.Eval.SumOrderTestLaws
+import all Belay.Sqlite.Model.Query.Eval.Summation
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Calm.SumCertain
+public import Belay.Sqlite.Model.Query.Eval.Summation
+
+public section
 
 set_option doc.verso true
 
@@ -13,36 +22,6 @@ values and in each order ({name}`Belay.Sqlite.Model.sumOrderTest`). -/
 
 namespace Belay.Sqlite.Model
 open Resolved
-
-/-- For every value, pair of integer bounds and collation, if NOT BETWEEN is not true
-when comparing the value directly with those bounds, the value is NULL, an integer
-between the bounds, or a REAL. This sufficient classification places no bound on the
-REAL case. Proof sketch: TEXT and BLOB rank above integers and fail the upper bound;
-an integer's two comparisons give its lower and upper bounds; NULL and REAL give the
-other two cases. -/
-theorem Value.numeric_of_not_between (cell : Value) (low high : Int) (collation : Collation)
-    (kept : truthy ((Comparison.ge.apply cell (.integer low) collation).and
-      (Comparison.le.apply cell (.integer high) collation)).not = false) :
-    cell = .null ∨ (∃ n, cell = .integer n ∧ low ≤ n ∧ n ≤ high) ∨ ∃ r, cell = .real r := by
-  cases cell with
-  | null => exact .inl rfl
-  | real r => exact .inr (.inr ⟨r, rfl⟩)
-  | integer n =>
-    simp only [Comparison.apply, Value.isNull, Bool.false_or, Bool.false_eq_true, ite_false,
-      Collation.compare_integer, Comparison.holds] at kept
-    have lower : low ≤ n := by
-      apply Classical.byContradiction
-      intro bad
-      have lt : n < low := by omega
-      simp [Int.compare_eq_lt.mpr lt, Value.and, Value.not, falsy] at kept
-    have upper : n ≤ high := by
-      apply Classical.byContradiction
-      intro bad
-      have gt : high < n := by omega
-      simp [Int.compare_eq_gt.mpr gt, Value.and, Value.not, falsy] at kept
-    exact .inr (.inl ⟨n, rfl, lower, upper⟩)
-  | text bytes | blob bytes =>
-    cases collation <;> change true = false at kept <;> contradiction
 
 /-- For every list of values, nonnegative integer bound and collation, if no value
 makes NOT BETWEEN the negative and positive bound true when compared directly, and list
@@ -103,11 +82,11 @@ theorem sumOrderTest_never_of_between (values : List Value) (bound : Int) (colla
           omega
         have below : 1 * bound ≤ (values.length : Int) * bound :=
           Int.mul_le_mul_of_nonneg_right one nonnegative
-        rw [fitsInt64Range_iff]
+        apply fitsInt64Range_of_bounds
         rcases Value.numeric_of_not_between value (-bound) bound collation (within value member)
           with rfl | ⟨n, rfl, low, high⟩ | ⟨r, rfl⟩
         · decide
-        · simp only [Value.sumWeight, Value.sumInput?, int64Minimum, int64Maximum]
+        · simp only [Value.sumWeight, Value.sumInput?]
           omega
         · simp only [Value.sumWeight, Value.sumInput?]
           decide

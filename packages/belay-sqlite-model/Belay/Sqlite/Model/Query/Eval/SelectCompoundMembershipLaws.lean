@@ -1,5 +1,13 @@
-import Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
-import Belay.Sqlite.Model.Queries.Evaluation.SelectDistinctRules
+module
+
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectDistinctRulesLaws
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.CompoundRows
+
+public section
 
 set_option doc.verso true
 

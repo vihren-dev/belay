@@ -15,6 +15,7 @@ public import Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
 public import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 public import Belay.Sqlite.Model.Query.Eval.CompoundDefaultLaws
 public import Belay.Sqlite.Model.Query.Eval.CorrelatedSubquerySourceLaws
+public import Belay.Sqlite.Model.Query.Eval.DuplicateKeyQueryLaws
 public import Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
 public import Belay.Sqlite.Model.Query.Eval.GroupPartitionLaws
 public import Belay.Sqlite.Model.Query.Eval.GroupRowLaws
@@ -29,8 +30,14 @@ public import Belay.Sqlite.Model.Query.Eval.RunningSumExitLaws
 public import Belay.Sqlite.Model.Query.Eval.RunningSumOrdersLaws
 public import Belay.Sqlite.Model.Query.Eval.RunningSumRangeLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectAggregateRulesLaws
+public import Belay.Sqlite.Model.Query.Eval.SelectCompoundMembershipLaws
+public import Belay.Sqlite.Model.Query.Eval.SelectCompoundReadyLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectCompoundRulesLaws
+public import Belay.Sqlite.Model.Query.Eval.SelectDerivedRulesLaws
+public import Belay.Sqlite.Model.Query.Eval.SelectDistinctRulesLaws
+public import Belay.Sqlite.Model.Query.Eval.SelectExistenceRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectGroupLaws
+public import Belay.Sqlite.Model.Query.Eval.SelectJoinRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectOrderRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectRunRuleLaws
@@ -44,6 +51,7 @@ public import Belay.Sqlite.Model.Query.Eval.SumIntegerLaws
 public import Belay.Sqlite.Model.Query.Eval.SumOrderFoldsLaws
 public import Belay.Sqlite.Model.Query.Eval.SumOrderTestLaws
 public import Belay.Sqlite.Model.Query.Eval.SumOrderValuesLaws
+public import Belay.Sqlite.Model.Query.Eval.SumRangeLaws
 public import Belay.Sqlite.Model.Query.Eval.SumValueLaws
 public import Belay.Sqlite.Model.Query.Eval.UngroupedQueryRulesLaws
 public import Belay.Sqlite.Model.Query.Exec

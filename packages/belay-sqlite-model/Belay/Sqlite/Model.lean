@@ -58,7 +58,6 @@ import Belay.Sqlite.Model.Schema.Dispatch.DuplicateKeyResolution
 import Belay.Sqlite.Model.Schema.Rows.GroupKeyConflictLaws
 import Belay.Sqlite.Model.Programs.Scripts.ConditionalCreationSteps
 import Belay.Sqlite.Model.Schema.Dispatch.AggregateSelectResolution
-import Belay.Sqlite.Model.Queries.Evaluation.SumRangeLaws
 import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun
 
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ShelterFrame
@@ -77,13 +76,8 @@ import Belay.Sqlite.Model.Tooling.Counterexamples.SelectExecutionRule
 import Belay.Sqlite.Model.Programs.Claims.SelectFailureRule
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectOverflowRule
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectTableOutput
-import Belay.Sqlite.Model.Queries.Evaluation.SelectExistenceRules
-import Belay.Sqlite.Model.Queries.Select.SelectJoinRules
 import Belay.Sqlite.Model.Schema.Dispatch.SelectJoinRules
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectCompoundReady
-import Belay.Sqlite.Model.Queries.Evaluation.SelectCompoundReady
-import Belay.Sqlite.Model.Queries.Evaluation.SelectCompoundMembership
-import Belay.Sqlite.Model.Queries.Evaluation.SelectDerivedRules
 import Belay.Sqlite.Model.Schema.Dispatch.SelectDerivedRules
 import Belay.Sqlite.Model.Queries.Evaluation.SelectSourceRules
 import Belay.Sqlite.Model.Schema.Dispatch.SelectSourceRules
