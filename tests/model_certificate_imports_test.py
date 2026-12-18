@@ -47,7 +47,7 @@ def test_problems_accept_the_bag_and_the_certificate_modules() -> None:
     """`import_problems` with `ALLOWED_MODULES` accepts the prelude, a module of the bag module and
     a module of the certificate module, and names a model module outside both."""
     roots = (Path("/model/lib"), Path("/lean/lib"))
-    printed = ("/lean/lib/Init.olean\n/model/lib/Belay/Sqlite/Model/Bags/ND.olean\n"
+    printed = ("/lean/lib/Init.olean\n/model/lib/Belay/Sqlite/Model/Bags/Bag.olean\n"
                "/model/lib/Belay/Sqlite/Model/Certificates/Search.olean\n"
                "/model/lib/Belay/Sqlite/Model/Execution/State/Output.olean\n"
                "/model/lib/Belay/Sqlite/Model/CertificatesExtra.olean\n")

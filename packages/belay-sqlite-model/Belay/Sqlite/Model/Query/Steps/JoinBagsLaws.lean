@@ -1,7 +1,7 @@
 module
 
 import Belay.Sqlite.Model.Bags.BagLaws
-import Belay.Sqlite.Model.Bags.TraverseLaws
+import Belay.Sqlite.Model.Bags.CollectionLaws
 import all Belay.Sqlite.Model.Query.Eval.QueryJoins
 public import Belay.Sqlite.Model.Query.Eval.QueryJoins
 

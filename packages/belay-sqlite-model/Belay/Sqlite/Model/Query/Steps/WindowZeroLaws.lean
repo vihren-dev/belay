@@ -1,7 +1,7 @@
 module
 
 import Belay.Sqlite.Model.Bags.CanonicalLaws
-import Belay.Sqlite.Model.Bags.WindowZeroLaws
+import Belay.Sqlite.Model.Bags.WindowResultsLaws
 import all Belay.Sqlite.Model.Query.Eval.PossibleResults
 import all Belay.Sqlite.Model.Query.Eval.QueryWindow
 import all Belay.Sqlite.Model.Query.Steps.BlockListable

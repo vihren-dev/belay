@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Bags.SampleLaws
+import Belay.Sqlite.Model.Bags.CollectionLaws
 import all Belay.Sqlite.Model.Query.Eval.QueryEval
 import all Belay.Sqlite.Model.Query.Eval.QueryLaws
 import all Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
