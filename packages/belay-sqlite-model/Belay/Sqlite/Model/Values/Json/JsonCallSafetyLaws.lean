@@ -1,4 +1,33 @@
-import Belay.Sqlite.Model.Queries.Evaluation.JsonPathSafety
+module
+
+import all Belay.Sqlite.Model.Values.Json.Build
+import all Belay.Sqlite.Model.Values.Json.Bytes
+import all Belay.Sqlite.Model.Values.Json.Calls
+import all Belay.Sqlite.Model.Values.Json.Each
+import all Belay.Sqlite.Model.Values.Json.Edit
+import all Belay.Sqlite.Model.Values.Json.Extract
+import all Belay.Sqlite.Model.Values.Json.Functions
+import all Belay.Sqlite.Model.Values.Json.Group
+import all Belay.Sqlite.Model.Values.Json.JsonApply
+import all Belay.Sqlite.Model.Values.Json.JsonFunction
+import all Belay.Sqlite.Model.Values.Json.JsonPathSafetyLaws
+import all Belay.Sqlite.Model.Values.Json.Jsonb
+import all Belay.Sqlite.Model.Values.Json.JsonbOffset
+import all Belay.Sqlite.Model.Values.Json.JsonbOutput
+import all Belay.Sqlite.Model.Values.Json.JsonbValid
+import all Belay.Sqlite.Model.Values.Json.Node
+import all Belay.Sqlite.Model.Values.Json.PatchPretty
+import all Belay.Sqlite.Model.Values.Json.Path
+import all Belay.Sqlite.Model.Values.Json.Read
+import all Belay.Sqlite.Model.Values.Json.ReadScalar
+import all Belay.Sqlite.Model.Values.Json.Render
+import all Belay.Sqlite.Model.Values.Json.SqlValue
+import all Belay.Sqlite.Model.Values.Json.Unescape
+import all Belay.Sqlite.Model.Values.Json.Valid
+public import Belay.Sqlite.Model.Values.Json.JsonApply
+public import Belay.Sqlite.Model.Values.Json.Node
+
+public section
 
 set_option doc.verso true
 
@@ -115,8 +144,8 @@ private theorem arrow_ok (v p) (ok : Returns (arrowSelect v p)) : Returns (arrow
 /-- When the inputs satisfy {name}`JsonInputs`, the JSON function returns an SQL value.
 Split on the function and its arity. Reuse the same parse, construction and edit proofs
 for the corresponding text and binary outputs. -/
-theorem jsonSucceeds {f : JsonFunction} {args : List (Value × Bool)} (safe : JsonInputs f args) :
-    Succeeds (Json.apply f) args := by
+theorem json_returns {f : JsonFunction} {args : List (Value × Bool)} (safe : JsonInputs f args) :
+    ∃ out, Json.apply f args = .ok out := by
   change Returns (Json.apply f args)
   cases f <;> rcases args with _ | ⟨a, _ | ⟨b, _ | ⟨c, tail⟩⟩⟩ <;>
     simp only [Json.apply, JsonInputs, List.map_cons, List.map_nil] at *

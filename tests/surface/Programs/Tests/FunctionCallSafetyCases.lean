@@ -1,5 +1,5 @@
-import Belay.Sqlite.Model.Queries.Evaluation.ScalarCallSafety
-import Belay.Sqlite.Model.Queries.Evaluation.JsonCallSafety
+import Belay.Sqlite.Model.Expressions.ScalarCallSafetyLaws
+import Belay.Sqlite.Model.Expressions.CallSafetyLaws
 
 /-! Client proofs over evaluated arguments. These imports need no DELETE or statement context. -/
 

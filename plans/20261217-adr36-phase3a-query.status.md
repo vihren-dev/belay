@@ -183,3 +183,10 @@ Created 2026-12-17. IN PROGRESS.
   The import tests now exercise Query.Steps. Checks cover the compiler graph,
   finder isolation, Lake shake, ownership, examples, declaration
   fingerprints and mutant anchors.
+- 2026-12-18. Values proves when JSON operations, LIKE, GLOB and
+  printf produce SQL values. Expressions uses these results to prove
+  that calls with valid arguments succeed. The original jsonSucceeds
+  theorem keeps its type. Checks cover FunctionCallSafetyCases,
+  compiler imports, Lake shake,
+  ownership, finder isolation, examples, declaration fingerprints and
+  mutant anchors.

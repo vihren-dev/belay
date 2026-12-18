@@ -1,5 +1,14 @@
-import Belay.Sqlite.Model.Expressions.ScalarLaws
-import Belay.Sqlite.Model.Queries.Evaluation.CallSafety
+module
+
+import Belay.Sqlite.Model.Values.Core.ScalarFunctionLaws
+import Belay.Sqlite.Model.Values.Scalar.CallInputLaws
+import all Belay.Sqlite.Model.Expressions.CallSafetyLaws
+import all Belay.Sqlite.Model.Expressions.Scalar
+import all Belay.Sqlite.Model.Expressions.ScalarLaws
+public import Belay.Sqlite.Model.Expressions.CallSafetyLaws
+public import Belay.Sqlite.Model.Expressions.Scalar
+
+public section
 
 set_option doc.verso true
 
@@ -38,15 +47,7 @@ private theorem pattern_ok (dialect : PatternDialect) (p s : Value) (escape : Op
     (size : ¬ likePatternLimit < p.textBytes.length)
     (valid : ∀ v ∈ escape, ValidEscape v) :
     ∃ value, likeResult dialect p s escape = .ok value := by
-  unfold likeResult
-  simp only [size, ↓reduceIte]
-  cases escape with
-  | none => exact ⟨_, rfl⟩
-  | some v =>
-    cases h : cText? v with
-    | none => simp [h, Except.map]
-    | some bytes =>
-      simp [h, valid v rfl bytes h, Except.map]
+  exact likeResult_ok dialect p s escape size valid
 
 /-- ABS can return a value when its argument differs from the smallest signed integer.
 Proof sketch: inspect the storage class and exclude the overflowing integer. -/
@@ -75,11 +76,7 @@ private theorem unistr_ok (v : Value) (h : ∃ out, unistrValue v = some out) :
 A NULL format returns NULL directly. Otherwise map the successful bytes to SQL text. -/
 private theorem printf_ok (fmt : Value) (rest : List Value) (h : ScalarInputs .printf (fmt :: rest)) :
     Succeeds ScalarFunction.printf.apply (fmt :: rest) := by
-  cases eq : cText? fmt with
-  | none => exact ⟨.null, by simp [ScalarFunction.apply, printfValue, eq]⟩
-  | some bytes =>
-    obtain ⟨out, ok⟩ := h bytes eq
-    exact ⟨.text out, by simp [ScalarFunction.apply, printfValue, eq, ok, Except.map]⟩
+  exact printfValue_ok fmt rest h
 
 /-- If the inputs satisfy {name}`ScalarInputs`, the scalar evaluator returns a SQL value.
 Use {name}`ScalarFunction.apply_ok` for total functions. For the six partial functions,
@@ -88,10 +85,11 @@ theorem scalarSucceeds {f : ScalarFunction} {args : List Value} (safe : ScalarIn
     Succeeds f.apply args := by
   by_cases total : f.canFail = false
   · exact f.apply_ok args total
-  cases f <;> simp [ScalarFunction.canFail] at total
+  have partialCall := (ScalarFunction.canFail_iff f).mp (by simpa using total)
+  rcases partialCall with rfl | rfl | rfl | rfl | rfl | rfl
   all_goals
     cases args with
-    | nil => exact ⟨_, rfl⟩
+    | nil => first | exact ⟨_, rfl⟩ | exact ⟨_, printfValue_nil⟩
     | cons a tail =>
       first
       | exact printf_ok a tail safe
