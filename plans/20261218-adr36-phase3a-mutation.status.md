@@ -4,7 +4,8 @@ Created 2026-12-18. IN PROGRESS.
 
 See the [task](20261218-adr36-phase3a-mutation.task.md) and
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
-D2.1, D3, D4 through D6. The baseline is the completed Query PR.
+D2.1, D3, D4 through D6. The preservation baseline is Query at
+9e9a7474 in [PR #558](https://github.com/vihren-dev/belay/pull/558).
 
 The sources under packages/belay-sqlite-model/Belay/Sqlite/Model
 include Schema/Writes/UpsertRun.lean, Schema/Columns/Database.lean,
@@ -15,3 +16,12 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
 - 2026-12-18. Recorded the write and schema behavior, the boundary
   with Query and Execution, and the verification criteria. The
   initial checks cover the task links and the source paths.
+- 2026-12-18. Mutation.ForeignKeys now supplies the write state and
+  stopping reasons in KeyState, the parent and child comparisons in
+  Match, and the per-row changes to the violation counter in Phases.
+  These operations need the query row checks but no connection or
+  statement runner. ForeignKeyWrites imports Execution directly for Effect.
+  Checks cover the compiler import graph, package
+  and example boundaries, finder isolation, Lake shake, declaration
+  fingerprints and the mutation tables. Clarified when the baseline
+  for the final comparison will be available.

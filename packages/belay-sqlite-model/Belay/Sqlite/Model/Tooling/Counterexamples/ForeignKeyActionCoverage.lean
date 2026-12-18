@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyMatch
+import Belay.Sqlite.Model.Mutation.ForeignKeys.Match
 import Belay.Sqlite.Model.Schema.Writes.ForeignKeyAssignmentCoverage
 
 set_option doc.verso true

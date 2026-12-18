@@ -1,5 +1,8 @@
-import Belay.Sqlite.Model.Schema.Rows.LiteralData
-import Belay.Sqlite.Model.Resolution.Exec
+module
+
+public import Belay.Sqlite.Model.Query.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

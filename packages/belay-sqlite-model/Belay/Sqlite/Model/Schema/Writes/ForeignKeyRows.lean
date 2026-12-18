@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyMatch
+import Belay.Sqlite.Model.Mutation.ForeignKeys.Match
 import Belay.Sqlite.Model.Schema.Triggers.TriggerRun
 import Belay.Sqlite.Model.Schema.Rows.LiteralAdmittedRow
 
