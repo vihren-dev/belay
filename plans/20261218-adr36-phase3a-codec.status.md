@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3a PR 8. Codec and VerifierConformance status
 
-Created 2026-12-18. IN PROGRESS.
+Created 2026-12-18. DONE.
 
 See the [task](20261218-adr36-phase3a-codec.task.md),
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
@@ -83,7 +83,7 @@ or became hidden.
 
 The Nix documentation inventory checked all 7,762 authored entries.
 The theorem dependency report loaded all 1,807 selected modules.
-All 61 Nix tests in the theorem dependency suite passed, including
+All 62 Nix tests in the theorem dependency suite passed, including
 the compiled classifier checks and declaration fingerprint fixtures.
 
 ## PR review
@@ -115,3 +115,11 @@ temporary fixture. The injected change and production code are unchanged.
 
 The Nix model suite passed all 93 tests with the corrected paths,
 including the fixture and the locked-snapshot harness check.
+
+## Completion
+
+The full rerun passed 608 source tests and 55 subtests. The 26 Nix
+suites reported 1,625 tests with no errors, failures or skips.
+The frozen verdict passed across 62 corpora with 5,824 agreements,
+2,102 unsupported cases and no disagreements. The 56 scheduled checks
+and 103 host Nix tests passed. No optional mutation audit ran.
