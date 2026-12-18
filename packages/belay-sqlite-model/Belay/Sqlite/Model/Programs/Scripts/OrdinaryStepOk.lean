@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Programs.Scripts.FailedStepFrame
 import Belay.Sqlite.Model.Programs.Scripts.StepContinues
-import Belay.Sqlite.Model.Programs.Scripts.ResolvedStepGuards
+import Belay.Sqlite.Model.Mutation.Ddl.ResolvedStepGuardsLaws
 
 set_option doc.verso true
 

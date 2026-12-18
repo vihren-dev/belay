@@ -1,6 +1,11 @@
-import Belay.Sqlite.Model.Catalog.IndexSupportLaws
-import Belay.Sqlite.Model.Schema.Ddl.ResolveStatementFacts
-import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
+module
+
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
+
+public section
 
 set_option doc.verso true
 
@@ -28,8 +33,8 @@ theorem resolveStatement_applyCatalog_valid (context : ResolveContext) (state ne
     rw [state.after_of_isControl control] at after
     have valid' := certificate.valid execution valid
     rw [after] at valid'
-    exact valid'.1
+    exact ((ResolveState.valid_iff _ _).mp valid').1
   · rw [Resolved.Statement.applyCatalog_of_control control]
-    exact valid.1
+    exact ((ResolveState.valid_iff _ _).mp valid).1
 
 end Belay.Sqlite.Model

@@ -114,3 +114,25 @@ Model and Codec build passed after those fixes.
 The five stages of `just dev-build` passed. The model fingerprint
 comparison preserved every inherited declaration and found only new
 theorems.
+
+### Resolver certificates and statement preservation
+
+Resolution now states the schema link with a parameter for the
+catalog rewrite relation. Mutation specializes that relation to
+the existing outline check and retains the original certificate
+statements. The transaction cases each have a separate proof for
+the current and saved catalogs. The combined Model and Codec
+build passed for this group.
+
+Moved statement preservation, foreign key DROP, script positions
+and catalog agreement proofs into Execution. The proofs use public
+facts about initial state, table lookup, DROP frames and UPSERT
+instead of unfolding definitions across concept boundaries.
+The focused builds and import checks passed for both groups.
+
+Updated both structural ownership roots for the relocated script
+and conformance laws. The import closure check, all five stages of
+`just dev-build` and the model fingerprint comparison passed.
+The comparison retained all inherited declarations and added
+theorems plus the parameterized schema-link predicate. The task
+now follows the optional mutation audit policy.

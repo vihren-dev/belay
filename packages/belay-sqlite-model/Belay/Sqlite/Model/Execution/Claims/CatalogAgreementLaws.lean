@@ -1,8 +1,26 @@
-import Belay.Sqlite.Model.Execution.Dispatch.SqlExecution
-import Belay.Sqlite.Model.Execution.Dispatch.BindValuesLaws
-import Belay.Sqlite.Model.Execution.State.Resolve
-import Belay.Sqlite.Model.Execution.Dispatch.StepCatalogLaws
-import Belay.Sqlite.Model.Schema.Dispatch.ResolveFoldSpec
+module
+
+public import Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
+public import Belay.Sqlite.Model.Execution.Dispatch.SqlAdvance
+public import Belay.Sqlite.Model.Execution.Dispatch.SqlExecution
+public import Belay.Sqlite.Model.Execution.Frame.SqlStateLaws
+public import Belay.Sqlite.Model.Execution.State.Resolve
+public import Belay.Sqlite.Model.Execution.State.SqlStateAgreement
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
+import all Belay.Sqlite.Model.Execution.Dispatch.BindValuesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ResolveFoldSpecLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.SqlAdvance
+import all Belay.Sqlite.Model.Execution.Dispatch.SqlExecution
+import all Belay.Sqlite.Model.Execution.Dispatch.StepCatalogLaws
+import all Belay.Sqlite.Model.Execution.Frame.SqlStateLaws
+import all Belay.Sqlite.Model.Execution.State.Clock
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.Resolve
+import all Belay.Sqlite.Model.Execution.State.SqlState
+import all Belay.Sqlite.Model.Execution.State.SqlStateAgreement
+
+public section
 
 set_option doc.verso true
 
@@ -53,7 +71,8 @@ theorem runSqlAt_catalog {context : ResolveContext} {catalog next : Catalog} {sc
     (runSqlAt clock (bindValues resolved values) database).database.catalog = next := by
   rw [resolve_after context catalog next script resolved resolution]
   have statements := runSqlFrom_agrees _ 0 { database, clock := scriptClock clock ((bindValues resolved values).map (·.1)) }
-    (ResolveState.initial context.profile catalog) ⟨start, rfl⟩ _ rfl clean
+    (ResolveState.initial context.profile catalog) ⟨start.trans (ResolveState.initial_catalog_saved _ _).1.symm,
+      (ResolveState.initial_catalog_saved _ _).2.symm⟩ _ rfl clean
   simpa only [runSqlAt, map_fst_bindValues] using statements
 
 end Belay.Sqlite.Model

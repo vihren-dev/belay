@@ -1,6 +1,36 @@
-import Belay.Sqlite.Model.Query.Steps.PermittedRun
-import Belay.Sqlite.Model.Execution.Claims.ScriptPermits
-import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunSingletonLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Claims.ScriptPermits
+public import Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
+public import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
+public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
+public import Belay.Sqlite.Model.Execution.Dispatch.StepOutput
+public import Belay.Sqlite.Model.Execution.State.SqlCounted
+public import Belay.Sqlite.Model.Execution.State.StatementOutput
+public import Belay.Sqlite.Model.Query.Steps.PermittedRun
+import all Belay.Sqlite.Model.Execution.Claims.ScriptPermits
+import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
+import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
+import all Belay.Sqlite.Model.Execution.Dispatch.PossibleOutput
+import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
+import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRunSingletonLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementExecution
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementOutput
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.StepOutput
+import all Belay.Sqlite.Model.Execution.Frame.SqlStateLaws
+import all Belay.Sqlite.Model.Execution.State.Clock
+import all Belay.Sqlite.Model.Execution.State.Connection
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.Output
+import all Belay.Sqlite.Model.Execution.State.RunMessages
+import all Belay.Sqlite.Model.Execution.State.SqlCounted
+import all Belay.Sqlite.Model.Execution.State.SqlState
+import all Belay.Sqlite.Model.Execution.State.StatementClock
+import all Belay.Sqlite.Model.Execution.State.StatementOutput
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -46,7 +76,8 @@ outcome; {name}`haltError` reads the reason of a failure, never its position. -/
     | pending _ _ error => cases error <;> rfl
 
 /-- For every position and transition without a halt error ({name}`haltError`), setting the
-failure positions does not change the transition: it has none. -/
+failure positions does not change the transition: it has none. Proof sketch: cases on the
+transition and outcome. -/
 theorem SqlTransition.atPosition_of_haltError (position : Nat) {transition : SqlTransition}
     (none : haltError transition = none) : transition.atPosition position = transition := by
   cases transition with
@@ -70,7 +101,7 @@ the transition has no failure position ({name}`SqlTransition.atPosition_of_haltE
 
 /-- For every connection, resolution state, counts, position and transition, the connection after the step
 ({name}`Connection.afterStep`) is the same with the failure positions set to the position: it
-reads no failure position. -/
+reads no failure position. Proof sketch: both transition constructors use the same connection update. -/
 @[simp] theorem Connection.afterStep_atPosition (connection : Connection) (after : ResolveState) (counts : Counts)
     (position : Nat) (transition : SqlTransition) :
     connection.afterStep after counts (transition.atPosition position) = connection.afterStep after counts transition := by

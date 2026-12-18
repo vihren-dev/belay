@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Scripts.QueryStepOutput
+import Belay.Sqlite.Model.Execution
 import Schema.Dispatch.InitialSourceExamples
 
 set_option doc.verso true

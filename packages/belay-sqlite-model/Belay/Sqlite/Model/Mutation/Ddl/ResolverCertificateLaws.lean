@@ -1,6 +1,15 @@
+module
+
+public import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFormsLaws
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
+public import Belay.Sqlite.Model.Resolution.Write.WithWrite
+import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement -- shake: keep (Verso reference)
+import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
 import Belay.Sqlite.Model.Resolution.Write.WithWriteLaws
-import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
-import Belay.Sqlite.Model.Schema.Ddl.ResolveStatementLink
+import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFormsLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementLinkLaws
+
+public section
 
 set_option doc.verso true
 
@@ -47,13 +56,12 @@ theorem certificate_withCatalog {context : ResolveContext} {state next : Resolve
     (each : ∀ statement after, result = .ok (statement, after) →
       CatalogCertificate context state.catalog statement after) :
     ResolverCertificate context state resolved next := by
-  rcases result with _ | ⟨statement, after⟩
-  · cases ok
-  · simp only [ResolveState.withCatalog, Except.map, Except.ok.injEq, Prod.mk.injEq] at ok
-    obtain ⟨rfl, rfl⟩ := ok
-    have facts := each _ _ rfl
-    refine ⟨?_, facts.link, fun execution valid => ⟨facts.valid execution valid.1, valid.2⟩⟩
-    rw [state.after_of_isControl facts.ordinary, facts.after]
+  obtain ⟨after, found, rfl⟩ := ResolveState.withCatalog_ok ok
+  have facts := each _ _ found
+  refine ⟨?_, facts.link, fun execution valid => ?_⟩
+  · rw [state.after_of_isControl facts.ordinary, facts.after]
+  · rw [ResolveState.valid_iff] at valid ⊢
+    exact ⟨facts.valid execution valid.1, valid.2⟩
 
 /-- For each successful {name}`ResolveState.withWrite` result, certificates for
 its underlying catalog result give a {name}`ResolverCertificate`, including rule wrapping
@@ -71,16 +79,49 @@ theorem certificate_withWrite {context : ResolveContext} {state next : ResolveSt
       (fun statement after found => (each statement after found).link limits valid)
   rcases ResolveState.withWrite_cases ok with
     ⟨error, rfl, rfl⟩ | ⟨statement, after, found, rfl, catalog, kind⟩
-  · exact ⟨rfl, link, fun _ valid => valid⟩
+  · exact ⟨by rw [ResolveState.after_prepareError], link, fun _ valid => valid⟩
   · have facts := each statement after found
     have ordinary : resolved.isControl = false := by
-      simpa only [Resolved.Statement.isControl, kind] using facts.ordinary
-    refine ⟨?_, link, fun execution valid => ⟨facts.valid execution valid.1, valid.2⟩⟩
-    rw [state.after_of_isControl ordinary, catalog, facts.after]
+      exact (Resolved.Statement.isControl_of_kind kind).trans facts.ordinary
+    refine ⟨?_, link, fun execution valid => ?_⟩
+    · rw [state.after_of_isControl ordinary, catalog, facts.after]
+    · rw [ResolveState.valid_iff] at valid ⊢
+      exact ⟨facts.valid execution valid.1, valid.2⟩
 
 /-! {name}`ResolverCertificate` separates the assumptions of state equality,
 schema linkage and validity. {name}`certificate_withCatalog` and
 {name}`certificate_withWrite` transport these facts through the shared resolver
 state attachments, so each syntax arm supplies only its leaf facts. -/
+
+/-- BEGIN saves a valid catalog. Proof sketch: split on the previous snapshot. -/
+theorem ResolverCertificate.begin (context : ResolveContext) (state : ResolveState) :
+    ResolverCertificate context state .begin
+      { state with saved := state.saved.getD state.catalog } := by
+  refine ⟨(state.after_begin).symm, fun _ _ => trivial, fun _ valid => ?_⟩
+  rw [ResolveState.valid_iff] at valid ⊢
+  refine ⟨valid.1, ?_⟩
+  intro copy h
+  cases hsaved : state.saved <;> simp [hsaved] at h <;> subst h
+  · exact valid.1
+  · exact valid.2 _ hsaved
+
+/-- COMMIT keeps the current catalog. Proof sketch: the saved catalog is empty. -/
+theorem ResolverCertificate.commit (context : ResolveContext) (state : ResolveState) :
+    ResolverCertificate context state .commit
+      { state with saved := none } := by
+  exact ⟨(state.after_commit).symm, fun _ _ => trivial, fun _ valid => by
+    rw [ResolveState.valid_iff] at valid ⊢
+    refine ⟨valid.1, by simp⟩⟩
+
+/-- ROLLBACK restores a valid catalog. Proof sketch: split on the saved catalog. -/
+theorem ResolverCertificate.rollback (context : ResolveContext) (state : ResolveState) :
+    ResolverCertificate context state .rollback
+      { state with catalog := state.saved.getD state.catalog, saved := none } := by
+  refine ⟨(state.after_rollback).symm, fun _ _ => trivial, fun _ valid => ?_⟩
+  rw [ResolveState.valid_iff] at valid ⊢
+  refine ⟨?_, by simp⟩
+  cases hsaved : state.saved
+  · simpa [hsaved] using valid.1
+  · simpa [hsaved] using valid.2 _ hsaved
 
 end Belay.Sqlite.Model

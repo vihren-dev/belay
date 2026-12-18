@@ -1,5 +1,10 @@
-import Belay.Sqlite.Model.Execution.State.Resolve
-import Belay.Sqlite.Model.Schema.Ddl.ResolveStatementFacts
+module
+
+public import Belay.Sqlite.Model.Execution.State.Resolve
+import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws
+import all Belay.Sqlite.Model.Execution.State.Resolve
+
+public section
 
 set_option doc.verso true
 
@@ -32,6 +37,6 @@ theorem resolve_valid (context : ResolveContext) (catalog after : Catalog) (scri
   split at ok <;> try contradiction
   rename_i result hresult
   cases ok
-  exact (general _ _ _ _ _ ⟨valid, by simp [ResolveState.initial]⟩ hresult).1
+  exact ((ResolveState.valid_iff _ _).mp (general _ _ _ _ _ (ResolveState.valid_initial _ valid) hresult)).1
 
 end Belay.Sqlite.Model

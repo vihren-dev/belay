@@ -67,4 +67,11 @@ theorem Resolved.Statement.applyCatalog_eq (statement : Resolved.Statement) (cat
   | .dropColumn _ _ stored => stored
   | _ => catalog := by cases statement <;> rfl
 
+/-- The control flag depends only on the statement kind.
+Proof sketch: expand the flag and substitute the equal kind. -/
+theorem Resolved.Statement.isControl_of_kind {first second : Resolved.Statement}
+    (same : first.kind = second.kind) : first.isControl = second.isControl := by
+  unfold Resolved.Statement.isControl
+  rw [same]
+
 end Belay.Sqlite.Model

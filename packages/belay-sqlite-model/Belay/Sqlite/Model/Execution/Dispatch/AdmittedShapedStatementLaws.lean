@@ -1,12 +1,34 @@
-import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
-import Belay.Sqlite.Model.Execution.Dispatch.RowLocalAddColumnLaws
-import Belay.Sqlite.Model.Execution.Dispatch.AdmittedRowsOnlyLaws
-import Belay.Sqlite.Model.Execution.Dispatch.RowLocalWritesLaws
-import Belay.Sqlite.Model.Execution.Dispatch.RowLocalSchemaLaws
-import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectLaws
-import Belay.Sqlite.Model.Execution.Dispatch.StatementDropColumnLaws
-import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementDropColumnLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import Belay.Sqlite.Model.Catalog.TableChangesLaws
+import Belay.Sqlite.Model.Catalog.TriggerSearchLaws
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnValidLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
+import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedEngineLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedRowsOnlyLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
+import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectOutcomeLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueWritesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementDropColumnLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementRewriteLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.RowEngineWritesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.RowLocalAddColumnLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.RowLocalSchemaLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.RowLocalWritesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementDropColumnLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.Step
+import all Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
+import all Belay.Sqlite.Model.Execution.State.KeyRun
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -35,12 +57,12 @@ theorem runStatement_rowsShaped (clock : Int) (counters : Counters) (parameters 
     (runStatement clock counters parameters statement database).effect.Satisfies Database.RowsShaped := by
   cases statement with
   | createTable target name table =>
-    simp only [runStatement, step]
+    simp only [runStatement, step, Catalog.createTable_eq]
     split
     · exact Effect.satisfies_of_effectDatabase (shaped.append _)
     · exact Effect.satisfies_of_database shaped rfl
   | createIndex target name index =>
-    simp only [runStatement, step]
+    simp only [runStatement, step, Catalog.createIndex_eq]
     split
     · split
       · exact Effect.satisfies_of_database shaped rfl
@@ -49,12 +71,12 @@ theorem runStatement_rowsShaped (clock : Int) (counters : Counters) (parameters 
         · exact Effect.satisfies_of_effectDatabase (shaped.append _)
     · exact Effect.satisfies_of_database shaped rfl
   | createView target name view =>
-    simp only [runStatement, step]
+    simp only [runStatement, step, Catalog.createView_eq]
     split
     · exact Effect.satisfies_of_effectDatabase (shaped.append _)
     · exact Effect.satisfies_of_database shaped rfl
   | createTrigger target name trigger =>
-    simp only [runStatement, step]
+    simp only [runStatement, step, Catalog.createTrigger_eq]
     split
     · exact Effect.satisfies_of_effectDatabase (shaped.append _)
     · exact Effect.satisfies_of_database shaped rfl

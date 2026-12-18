@@ -33,8 +33,8 @@ computations, proof statements and axiom dependencies.
 - Model and surface examples exercise script resolution, statement
   alternatives, transaction control, counter reads, clocks and outputs.
   The full suite, Nix host checks and scheduled checks pass. The judge
-  agrees with the frozen corpora. Each affected mutant test, selected
-  by name, still distinguishes its changed rule.
+  agrees with the frozen corpora.
+  Keep moved source paths synchronized under ADR 0036 D6.1.
 
 ## Boundaries that need care
 

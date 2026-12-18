@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Execution.Frame.InsertSelectKeepsLaws
-import Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeySchemaWrites
-import Belay.Sqlite.Model.Programs.Scripts.ScriptRunHolds
+import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeySchemaWritesLaws
+import Belay.Sqlite.Model.Execution.Claims.ScriptRunHoldsLaws
 
 set_option doc.verso true
 

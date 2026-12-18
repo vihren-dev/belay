@@ -3,7 +3,7 @@ import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Query.Steps.SourceAgreementLaws
 import Belay.Sqlite.Model.Resolution.Select.TwoStateStatementLaws
 import Belay.Sqlite.Model.Query.Steps.PermittedOutputLaws
-import Belay.Sqlite.Model.Programs.Scripts.QueryStepOutput
+import Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
 import Belay.Sqlite.Model.Execution.Frame.InitialIrrelevanceLaws
 
 set_option doc.verso true

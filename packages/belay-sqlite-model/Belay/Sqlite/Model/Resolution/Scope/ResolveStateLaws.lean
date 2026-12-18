@@ -72,4 +72,48 @@ theorem ResolveState.after_setting_catalogs (state : ResolveState) (setting : Sy
     (state.after (.setting setting on)).saved = state.saved := by
   cases setting <;> exact ⟨rfl, rfl⟩
 
+/-- Validity covers the current catalog and the saved catalog if present.
+Proof sketch: unfold the two requirements. -/
+theorem ResolveState.valid_iff (limits : Limits) (state : ResolveState) :
+    state.Valid limits ↔ state.catalog.Valid limits ∧ ∀ saved, state.saved = some saved → saved.Valid limits := by rfl
+
+/-- A successful catalog update changes only the catalog field of the resolution state.
+Proof sketch: inspect the underlying resolution result and eliminate the error case. -/
+theorem ResolveState.withCatalog_ok {state next : ResolveState} {resolved : Resolved.Statement}
+    {result : StatementResolution} (ok : state.withCatalog result = .ok (resolved, next)) :
+    ∃ catalog, result = .ok (resolved, catalog) ∧ next = { state with catalog } := by
+  rcases result with _ | ⟨statement, after⟩
+  · cases ok
+  · simp only [ResolveState.withCatalog, Except.map, Except.ok.injEq, Prod.mk.injEq] at ok
+    obtain ⟨rfl, rfl⟩ := ok
+    exact ⟨_, rfl, rfl⟩
+
+/-- A prepare error leaves the resolution state unchanged.
+Proof sketch: compute its catalog transition. -/
+theorem ResolveState.after_prepareError (state : ResolveState) (error : PrepareError) :
+    state.after (.prepareError error) = state := by rfl
+
+/-- The state after a setting uses the corresponding setting update.
+Proof sketch: compute the setting case. -/
+theorem ResolveState.after_setting (state : ResolveState) (setting : Syntax.PragmaSetting) (on : Bool) :
+    state.after (.setting setting on) = state.set on setting := by rfl
+
+/-- Settings leave both catalogs valid. Proof sketch: each update changes only one flag. -/
+theorem ResolveState.Valid.set {state : ResolveState} {limits : Limits} (valid : state.Valid limits)
+    (setting : Syntax.PragmaSetting) (on : Bool) : (state.set on setting).Valid limits := by
+  cases setting <;> exact valid
+
+/-- Starting a script with a valid catalog gives a valid resolution state.
+Proof sketch: the initial state has no saved catalog. -/
+theorem ResolveState.valid_initial (profile : Profile) {catalog : Catalog}
+    (valid : catalog.Valid profile.limits) : (ResolveState.initial profile catalog).Valid profile.limits := by
+  exact ⟨valid, by simp [ResolveState.initial]⟩
+
+/-- Resolution starts with the supplied catalog and no transaction snapshot.
+Proof sketch: compute the two fields of the initial state. -/
+theorem ResolveState.initial_catalog_saved (profile : Profile) (catalog : Catalog) :
+    (ResolveState.initial profile catalog).catalog = catalog ∧
+    (ResolveState.initial profile catalog).saved = none := by
+  exact ⟨rfl, rfl⟩
+
 end Belay.Sqlite.Model

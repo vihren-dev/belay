@@ -130,4 +130,12 @@ theorem Resolved.Statement.KeysCondition.drop {database : Database} {positions :
     (holds : Resolved.Statement.KeysCondition database (.drop positions rules)) :
     database.catalog.DropCondition positions := holds
 
+/-- UPSERT has no extra run condition, including for rows from an INSERT SELECT.
+Proof sketch: reduce the UPSERT arm of the condition. -/
+theorem Resolved.Statement.runCondition_upsert {database : Database} :
+    ∀ {target rows clauses returning algorithm subqueries rules},
+      (Resolved.Statement.upsert target rows clauses returning algorithm subqueries rules).RunCondition database := by
+  intros
+  trivial
+
 end Belay.Sqlite.Model
