@@ -3,9 +3,9 @@ module
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 public import Belay.Sqlite.Model.Execution.Dispatch.Step
-public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+public import Belay.Sqlite.Model.Mutation.Exec
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Mutation.Writes.DeleteScanLaws
+import Belay.Sqlite.Model.Mutation.Writes.RowEngineStepLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.PlainCounts
 import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedKeysUniqueWritesLaws

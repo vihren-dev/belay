@@ -12,13 +12,13 @@ MODEL = "belay-sqlite-model/Belay/Sqlite/Model/"
 """The folder of the model's sources, under `packages/`."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
-    "replace_deletes_are_counted": (MODEL + "Mutation/Writes/RowInsert.lean",
+    "replace_deletes_are_counted": (MODEL + "Mutation/Writes/RowEngine.lean",
         "KeyResult.mapState (fun deleted => { deleted with own := state.own })",
         "KeyResult.mapState (fun deleted => deleted)"),
     "program_rows_count_in_changes": (MODEL + "Execution/Dispatch/ForeignKeyWrites.lean",
         "{ changes := some state.own, total := state.own + state.credited, lastRowid := state.inserted }",
         "{ changes := some (state.own + state.credited), total := state.own + state.credited, lastRowid := state.inserted }"),
-    "program_rows_are_not_in_total_changes": (MODEL + "Mutation/Triggers/RowCredit.lean",
+    "program_rows_are_not_in_total_changes": (MODEL + "Mutation/Triggers/TriggerRun.lean",
         "  | .ok reached => .ok { restore reached with credited := reached.credited + reached.own }",
         "  | .ok reached => .ok { restore reached with credited := reached.credited }"),
     "drop_table_leaves_changes": (MODEL + "Execution/Dispatch/ForeignKeyWrites.lean",

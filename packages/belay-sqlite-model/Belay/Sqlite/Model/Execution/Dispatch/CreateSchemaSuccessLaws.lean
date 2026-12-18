@@ -1,8 +1,8 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
-public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
-import Belay.Sqlite.Model.Mutation.Ddl.ResolvedStepGuardsLaws
+public import Belay.Sqlite.Model.Mutation.Exec
+import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.CreateObjectRulesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.CreateTableRuleLaws

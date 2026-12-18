@@ -4,10 +4,8 @@ public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 public import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectRun
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Mutation.Writes.InsertSelectSource
-public import Belay.Sqlite.Model.Mutation.Writes.UpsertRun
-import Belay.Sqlite.Model.Mutation.Writes.InsertCellsLaws
-import Belay.Sqlite.Model.Mutation.Writes.InsertReadyLaws
+public import Belay.Sqlite.Model.Mutation.Exec
+import Belay.Sqlite.Model.Mutation.Writes.WriteReadinessLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectRun

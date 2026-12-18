@@ -3,8 +3,8 @@ module
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
-import Belay.Sqlite.Model.Mutation.Writes.UpsertOriginLaws
-import Belay.Sqlite.Model.Mutation.Writes.WriteReadyLaws
+import Belay.Sqlite.Model.Mutation.Writes.UpsertRowLaws
+import Belay.Sqlite.Model.Mutation.Writes.WriteReadinessLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedUpsertStatementLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedWriteReadyLaws

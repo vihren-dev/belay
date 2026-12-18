@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 public import Belay.Sqlite.Model.Expressions.StructureLaws
 public import Belay.Sqlite.Model.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DerivedColumnTableLaws
-public import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
+public import Belay.Sqlite.Model.Mutation.Exec
 import Belay.Sqlite.Model.Mutation.Writes.DerivedColumnRowLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.PlainUpdateRuleLaws

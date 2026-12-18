@@ -162,7 +162,7 @@ def test_db_bang_names_the_constraint_of_other_writes(runtime_root: Path, tmp_pa
     """`db! r"..."` names the constraint that an INSERT with ON CONFLICT or an algorithm, or an
     UPDATE, fails with SQLite 3.51's message, and each candidate for an UPDATE of several rows
     (`failingConstraints` of `Model/Execution/Claims/FailingConstraints.lean`, `Catalog.updateReport` of
-    `Model/Mutation/Writes/UpdateFailure.lean`); it gives SQLite's text for a CHECK of ADD COLUMN, and
+    `Model/Mutation/Writes/FailureModel.lean`); it gives SQLite's text for a CHECK of ADD COLUMN, and
     `triggerOrKeyConstraintMessage` for a write that can fire a trigger or that checks foreign keys. The
     fixture checks each message and position with `#guard_msgs (positions := true)`."""
     result = run_command(surface_command(runtime_root, fixture_file("DbBangConstraintWrites.lean"), tmp_path),
@@ -172,8 +172,8 @@ def test_db_bang_names_the_constraint_of_other_writes(runtime_root: Path, tmp_pa
 
 def test_db_bang_names_column_failures_in_sqlite_order(runtime_root: Path, tmp_path: Path) -> None:
     """`db!` names the constraint that an INSERT or an UPDATE fails in SQLite 3.51's order of checks
-    (`Model/Mutation/Writes/RowCheckOrder.lean`, `tableFailures` of `Model/Mutation/Writes/TableFailure.lean`, `changedRowFailures`
-    of `Model/Mutation/Writes/UpdateFailure.lean`): the early types of the ordinary and VIRTUAL columns in a table
+    (`Model/Mutation/Writes/FailureModel.lean`, `tableFailures` of `Model/Mutation/Writes/FailureModel.lean`, `changedRowFailures`
+    of `Model/Mutation/Writes/FailureModel.lean`): the early types of the ordinary and VIRTUAL columns in a table
     with a generated column, NOT NULL, the late types before CHECK or after the rowid, and the
     keys; an UPDATE or a DO UPDATE runs only the CHECK constraints that read a changed column
     (`CatalogTable.updateRunsChecks`); for an UPDATE of several rows, each failure that SQLite's order of the rows can make
@@ -188,7 +188,7 @@ def test_db_bang_messages_and_failing_atoms_are_computed(runtime_root: Path, tmp
     (`Model/Codec/ExecutionMessages.lean`) for each constructor, `LiteralData.tableFailures` and
     `keyCandidates` on hand-built tables and keys, `Resolved.Statement.writeRules` of resolved
     INSERTs with and without a trigger, `Database.failingAtom?`
-    (`Model/Mutation/Writes/ValidityFailureLaws.lean`) on plain databases with a NULL in a NOT NULL column, a duplicate
+    (`Model/Mutation/Writes/ConstraintCheckLaws.lean`) on plain databases with a NULL in a NOT NULL column, a duplicate
     key, a duplicate rowid, a failed CHECK, a value that does not fit a STRICT type, both of these,
     and no rows list; `ValidityAtom.name` for each atom; and the term or the error that names the
     atom (`databaseTerm` and `invalidDatabaseMessage` of `Belay/Sqlite/Schema/Rows/DbBang.lean`)."""

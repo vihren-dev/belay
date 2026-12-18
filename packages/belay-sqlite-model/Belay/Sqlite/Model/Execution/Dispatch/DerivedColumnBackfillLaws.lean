@@ -1,9 +1,8 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
+public import Belay.Sqlite.Model.Mutation.Exec
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
-import Belay.Sqlite.Model.Mutation.Writes.BackfillScanLaws
 import Belay.Sqlite.Model.Mutation.Writes.DerivedColumnRowLaws
 import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.PlainUpdateEffectLaws

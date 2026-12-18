@@ -2,8 +2,8 @@ module
 
 public import Belay.Sqlite.Model.Catalog.DropKeyLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
-import Belay.Sqlite.Model.Mutation.Ddl.KeysUniqueDropLaws
-import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueFactsLaws
+import Belay.Sqlite.Model.Mutation.Ddl.UniqueKeyLaws
+import Belay.Sqlite.Model.Mutation.Writes.UniqueKeyLookupLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueUpsertLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.RowEngineWritesLaws

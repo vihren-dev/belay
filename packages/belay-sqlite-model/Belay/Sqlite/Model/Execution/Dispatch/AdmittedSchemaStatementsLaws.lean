@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Mutation.Ddl.TableAtomLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
 import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws

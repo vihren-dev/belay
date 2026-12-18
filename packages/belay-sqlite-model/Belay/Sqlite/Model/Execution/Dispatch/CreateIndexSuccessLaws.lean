@@ -1,13 +1,12 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
-public import Belay.Sqlite.Model.Mutation.Ddl.CreateIndexConditions
-public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
+public import Belay.Sqlite.Model.Mutation.Exec
 public import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Catalog.IndexSupportLaws
 import Belay.Sqlite.Model.Catalog.KeyReadLaws
-import Belay.Sqlite.Model.Mutation.Ddl.CreateIndexConditionsLaws
+import Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
 import Belay.Sqlite.Model.Resolution.Ddl.SchemaObjectLaws
 import Belay.Sqlite.Model.Resolution.Ddl.CreateIndexLaws
 import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws

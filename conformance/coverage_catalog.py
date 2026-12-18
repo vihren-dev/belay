@@ -2,7 +2,7 @@
 
 CLAIMS: tuple[dict[str, str], ...] = (
     {"reference": "R-42316-09582", "snapshot": "conformance/upstream/e_createtable.test:854",
-     "claim": "Omitted defaults yield NULL", "model": "packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/AddColumn.lean: Table.appendColumns",
+     "claim": "Omitted defaults yield NULL", "model": "packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/CatalogChanges.lean: Table.appendColumns",
      "evidence": "alter3-3.2; derived ADD then CREATE"},
     {"reference": "R-25473-20557", "snapshot": "conformance/upstream/e_createtable.test:1059",
      "claim": "Column count is bounded",
@@ -14,7 +14,7 @@ CLAIMS: tuple[dict[str, str], ...] = (
      "evidence": "native model cases recorded under a column limit lowered to 5; Lean resolution examples under a lowered limit"},
     {"reference": "lang_altertable.html#alter_table_add_column",
      "snapshot": "conformance/upstream/lang_altertable.html",
-     "claim": "ADD appends a column", "model": "packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/AddColumn.lean: Table.appendColumns",
+     "claim": "ADD appends a column", "model": "packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/CatalogChanges.lean: Table.appendColumns",
      "evidence": "derived ADD cases and model preservation; physical no-rewrite claim unmeasured"},
     {"reference": "limits.html#max_column", "snapshot": "conformance/upstream/limits.html",
      "claim": "Default maximum column count is 2000",
