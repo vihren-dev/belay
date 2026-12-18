@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Ddl.OutlineDatabaseLaws
+import Belay.Sqlite.Model.Mutation.Ddl.OutlineDatabaseLaws
 
 set_option doc.verso true
 

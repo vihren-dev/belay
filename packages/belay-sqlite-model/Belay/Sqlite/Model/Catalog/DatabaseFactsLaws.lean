@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Catalog.ParentKeys
 public import Belay.Sqlite.Model.Catalog.Catalog
 public import Belay.Sqlite.Model.Catalog.DatabaseFacts
 import all Belay.Sqlite.Model.Catalog.DatabaseFacts
@@ -107,5 +108,43 @@ theorem Table.TypesFit_iff_forall (table : Table) :
     table.TypesFit ↔ ∀ row ∈ table.rows, ∀ (position : Nat) (column : CatalogColumn) (value : Value),
     table.shape.columns[position]? = some column → row.values[position]? = some value →
     column.strictType.all (·.fits value) = true := Iff.rfl
+
+/-- For every database, a property holds for every table exactly when it holds
+at every successful table lookup.
+Proof sketch: unfold {name}`Database.EveryTable`. -/
+theorem Database.EveryTable_iff (database : Database) (property : Nat → Table → Prop) :
+    database.EveryTable property ↔ ∀ position table, database.table position = some table → property position table := Iff.rfl
+
+/-- For every database, the row lists match the catalog in length and are empty
+at positions without tables.
+Proof sketch: unfold {name}`Database.RowsShaped`. -/
+theorem Database.RowsShaped_iff (database : Database) :
+    database.RowsShaped ↔ database.rows.length = database.catalog.length ∧
+    ∀ position, database.catalog.tableAt position = none → database.rows.getD position [] = [] := Iff.rfl
+
+/-- For every database, the rowids are distinct in each table.
+Proof sketch: unfold {name}`Database.RowidsDistinct`. -/
+theorem Database.RowidsDistinct_iff (database : Database) :
+    database.RowidsDistinct ↔ database.EveryTable fun _ table => table.RowidsDistinct := Iff.rfl
+
+/-- For every database, the rowids are in range in each table.
+Proof sketch: unfold {name}`Database.RowidsInRange`. -/
+theorem Database.RowidsInRange_iff (database : Database) :
+    database.RowidsInRange ↔ database.EveryTable fun _ table => table.RowidsInRange := Iff.rfl
+
+/-- For every database, each row has the width of its table.
+Proof sketch: unfold {name}`Database.RowsWide`. -/
+theorem Database.RowsWide_iff (database : Database) :
+    database.RowsWide ↔ database.EveryTable fun _ table => table.RowsWide := Iff.rfl
+
+/-- For every database, each row has the stored form for its columns.
+Proof sketch: unfold {name}`Database.RowsStored`. -/
+theorem Database.RowsStored_iff (database : Database) :
+    database.RowsStored ↔ database.EveryTable fun _ table => table.RowsStored := Iff.rfl
+
+/-- For every database, each row agrees with the rowid alias of its table.
+Proof sketch: unfold {name}`Database.RowsAliased`. -/
+theorem Database.RowsAliased_iff (database : Database) :
+    database.RowsAliased ↔ database.EveryTable fun _ table => table.RowsAliased := Iff.rfl
 
 end Belay.Sqlite.Model
