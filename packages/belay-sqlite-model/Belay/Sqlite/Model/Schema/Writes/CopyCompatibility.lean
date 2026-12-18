@@ -1,5 +1,4 @@
 import Belay.Sqlite.Model.Schema.Columns.CopyInsertRows
-import Belay.Sqlite.Model.Schema.Rows.DatabaseConstraintChecks
 import Belay.Sqlite.Model.Schema.Writes.CopyInsertFits
 import Belay.Sqlite.Model.Tooling.Counterexamples.CopyInsertRows
 

@@ -4,7 +4,7 @@ defaultTargets = ["Belay.Sqlite.Model", "Belay.Sqlite.Model.Codec"]
 
 [[lean_lib]]
 name = "Belay.Sqlite.Model"
-roots = ["Belay.Sqlite.Model", "Belay.Sqlite.Model.Resolution", "Belay.Sqlite.Model.Resolution.Exec", "Belay.Sqlite.Model.Expressions", "Belay.Sqlite.Model.Expressions.Exec", "Belay.Sqlite.Model.Catalog", "Belay.Sqlite.Model.Catalog.Exec", "Belay.Sqlite.Model.Forms", "Belay.Sqlite.Model.Forms.Exec", "Belay.Sqlite.Model.Programs.Scripts.SqlAdvance", "Belay.Sqlite.Model.Schema.Dispatch.SqlAdvance", "Belay.Sqlite.Model.Shared.Execution.SqlAdvance", "Belay.Sqlite.Model.Programs.Claims.OutputRepr", "Belay.Sqlite.Model.Programs.Scripts.Output", "Belay.Sqlite.Model.Shared.Execution.Output", "Belay.Sqlite.Model.Schema.Rows.DatabaseConstraintChecks", "Belay.Sqlite.Model.Programs.Scripts.ScriptRunAppend", "Belay.Sqlite.Model.Programs.Claims.QueryOutputs", "Belay.Sqlite.Model.Schema.Triggers.ResolveStatementSingle", "Belay.Sqlite.Model.Programs.Scripts.TwoStateQuery", "Belay.Sqlite.Model.Programs.Claims.OutputTable", "Belay.Sqlite.Model.Tooling.Counterexamples.OutputTable", "Belay.Sqlite.Model.Finders", "Belay.Sqlite.Model.Values", "Belay.Sqlite.Model.Values.Exec"]
+roots = ["Belay.Sqlite.Model", "Belay.Sqlite.Model.Resolution", "Belay.Sqlite.Model.Resolution.Exec", "Belay.Sqlite.Model.Expressions", "Belay.Sqlite.Model.Expressions.Exec", "Belay.Sqlite.Model.Catalog", "Belay.Sqlite.Model.Catalog.Exec", "Belay.Sqlite.Model.Forms", "Belay.Sqlite.Model.Forms.Exec", "Belay.Sqlite.Model.Programs.Scripts.SqlAdvance", "Belay.Sqlite.Model.Schema.Dispatch.SqlAdvance", "Belay.Sqlite.Model.Shared.Execution.SqlAdvance", "Belay.Sqlite.Model.Programs.Claims.OutputRepr", "Belay.Sqlite.Model.Programs.Scripts.Output", "Belay.Sqlite.Model.Shared.Execution.Output", "Belay.Sqlite.Model.Programs.Scripts.ScriptRunAppend", "Belay.Sqlite.Model.Programs.Claims.QueryOutputs", "Belay.Sqlite.Model.Schema.Triggers.ResolveStatementSingle", "Belay.Sqlite.Model.Programs.Scripts.TwoStateQuery", "Belay.Sqlite.Model.Programs.Claims.OutputTable", "Belay.Sqlite.Model.Tooling.Counterexamples.OutputTable", "Belay.Sqlite.Model.Finders", "Belay.Sqlite.Model.Values", "Belay.Sqlite.Model.Values.Exec"]
 # Explicit names keep native link traces independent of filesystem enumeration order.
 globs = [
   "Belay.Sqlite.Model",
@@ -247,6 +247,7 @@ globs = [
   "Belay.Sqlite.Model.Mutation.ForeignKeys.StepRowLaws",
   "Belay.Sqlite.Model.Mutation.Triggers.RowCredit",
   "Belay.Sqlite.Model.Mutation.Triggers.TriggerRun",
+  "Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws",
   "Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints",
   "Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraintsLaws",
   "Belay.Sqlite.Model.Mutation.Writes.InsertCells",
@@ -1155,7 +1156,6 @@ globs = [
   "Belay.Sqlite.Model.Schema.Rows.AdmittedWriteLaws",
   "Belay.Sqlite.Model.Schema.Rows.AdmittedWriteReady",
   "Belay.Sqlite.Model.Schema.Rows.ConstraintMessages",
-  "Belay.Sqlite.Model.Schema.Rows.DatabaseConstraintChecks",
   "Belay.Sqlite.Model.Schema.Rows.DatabaseWriteLaws",
   "Belay.Sqlite.Model.Schema.Rows.ExecutionMessages",
   "Belay.Sqlite.Model.Schema.Rows.FailingConstraintLaws",

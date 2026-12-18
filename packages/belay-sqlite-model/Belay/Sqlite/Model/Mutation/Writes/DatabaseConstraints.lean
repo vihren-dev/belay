@@ -31,12 +31,14 @@ def Table.KeysUnique (keys : List UniqueKey) (table : Table) : Prop :=
   ∀ key ∈ keys, table.rows.Pairwise fun first second => LiteralData.keyEqual key first second = false
 
 /-- For the given database: every table satisfies {name}`Table.ChecksHold`. -/
-def Database.ChecksHold (database : Database) : Prop := database.EveryTable fun _ table => table.ChecksHold
+-- The public Decidable instance must reduce this predicate to EveryTable without a proof cast.
+@[expose] def Database.ChecksHold (database : Database) : Prop := database.EveryTable fun _ table => table.ChecksHold
 
 /-- For the given database: every table satisfies {name}`Table.KeysUnique` for its unique keys
 in the catalog ({name}`Catalog.uniqueKeys`): its PRIMARY KEY, its UNIQUE constraints and the
 unique indexes on it, with their filters, terms and collations. -/
-def Database.KeysUnique (database : Database) : Prop :=
+-- The public Decidable instance must reduce this predicate to EveryTable without a proof cast.
+@[expose] def Database.KeysUnique (database : Database) : Prop :=
   database.EveryTable fun position table => table.KeysUnique (database.catalog.uniqueKeys position table.shape)
 
 /-- The facts of a valid database under a profile: the facts of an admitted database, and the

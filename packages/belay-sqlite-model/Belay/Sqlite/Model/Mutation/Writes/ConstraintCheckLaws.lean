@@ -1,7 +1,14 @@
-import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
-import Belay.Sqlite.Model.Catalog.DatabaseFactChecksLaws
-import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
-import Belay.Sqlite.Model.Mutation.Writes.LiteralData
+module
+
+public import Belay.Sqlite.Model.Catalog.DatabaseFactChecksLaws
+public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
+public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
+import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
+
+public section
 
 set_option doc.verso true
 
@@ -37,7 +44,7 @@ theorem uniqueRows_iff (key : UniqueKey) (rows : List Row) :
 satisfies {name}`Table.NotNull`. Proof sketch: rewrite the zip with {name}`zip_forall_iff`,
 then split on whether the column has NOT NULL. -/
 theorem Table.notNullRows_iff (table : Table) : LiteralData.notNullRows table = true ↔ table.NotNull := by
-  simp only [LiteralData.notNullRows, Table.NotNull, List.all_eq_true, zip_forall_iff]
+  simp only [LiteralData.notNullRows, Table.NotNull_iff_forall, List.all_eq_true, zip_forall_iff]
   refine forall_congr' fun row => imp_congr_right fun _ => forall_congr' fun position =>
     forall_congr' fun column => forall_congr' fun value => imp_congr_right fun _ => imp_congr_right fun _ => ?_
   cases column.notNull <;> simp
@@ -46,13 +53,13 @@ theorem Table.notNullRows_iff (table : Table) : LiteralData.notNullRows table = 
 satisfies {name}`Table.TypesFit`. Proof sketch: rewrite the zip with
 {name}`zip_forall_iff`. -/
 theorem Table.typedRows_iff (table : Table) : LiteralData.typedRows table = true ↔ table.TypesFit := by
-  simp only [LiteralData.typedRows, LiteralData.typesFit, Table.TypesFit, List.all_eq_true, zip_forall_iff]
+  simp only [LiteralData.typedRows, LiteralData.typesFit, Table.TypesFit_iff_forall, List.all_eq_true, zip_forall_iff]
 
 /-- For every table, {name}`LiteralData.checkedRows` is {lean}`true` exactly when the table
 satisfies {name}`Table.ChecksHold`. Proof sketch: both sides are the same nested
 {lit}`List.all`, read as membership. -/
 theorem Table.checkedRows_iff (table : Table) : LiteralData.checkedRows table = true ↔ table.ChecksHold := by
-  simp only [LiteralData.checkedRows, LiteralData.checksHold, Table.ChecksHold, List.all_eq_true]
+  simp only [LiteralData.checkedRows, LiteralData.checksHold_eq, Table.ChecksHold, List.all_eq_true]
 
 /-- For every keys and table, {name}`LiteralData.keysUnique` is {lean}`true` exactly when the
 table satisfies {name}`Table.KeysUnique` for the keys. Proof sketch: each key's check is

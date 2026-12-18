@@ -208,3 +208,9 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   cover the compiler graph, Lake shake, declaration fingerprints,
   ownership, finder isolation, examples, downstream references and
   affected mutant anchors.
+- Mutation.Writes.ConstraintCheckLaws supplies decidable constraint
+  checks. Query.Calm.RowCheckLaws relates the Boolean CHECK result to
+  the row predicate. Four database aliases expose their definitions
+  so clients can reduce the public decision procedures. Checks cover
+  kernel decisions on empty and malformed databases, Lake shake,
+  fingerprints, ownership, downstream references and mutant anchors.

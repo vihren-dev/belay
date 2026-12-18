@@ -1,5 +1,6 @@
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
-import Belay.Sqlite.Model.Schema.Rows.DatabaseConstraintChecks
+import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
+import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 
 set_option doc.verso true
 
