@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Mutation.Writes.LiteralAdmittedRowLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyEngineFacts
 import Belay.Sqlite.Model.Schema.Writes.ForeignKeyChangeCoverage
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyUpdateCoverage

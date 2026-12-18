@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Catalog.Catalog
 public import Belay.Sqlite.Model.Catalog.DatabaseFacts
 import all Belay.Sqlite.Model.Catalog.DatabaseFacts
 
@@ -47,5 +48,21 @@ theorem Database.Admitted.ofTables {database : Database} (catalogSupported : dat
     fun position table present => (tables position table present).rowsWide,
     fun position table present => (tables position table present).rowsStored,
     fun position table present => (tables position table present).rowsAliased⟩
+
+/-- For every rowid, validity means that it fits in a signed 64-bit integer. Proof sketch: unfold {name}`validRowid`. -/
+theorem validRowid_iff (rowid : Int) :
+    validRowid rowid ↔ -(2 ^ 63 : Int) ≤ rowid ∧ rowid < 2 ^ 63 := Iff.rfl
+
+/-- For every row and column list, storage requires each corresponding cell to
+be fixed by its column affinity. Proof sketch: unfold {name}`Row.Stored`. -/
+theorem Row.Stored_iff (columns : List CatalogColumn) (row : Row) :
+    row.Stored columns ↔ ∀ (position : Nat) (column : CatalogColumn) (value : Value),
+        columns[position]? = some column → row.values[position]? = some value →
+        Value.store column.affinity value = value := Iff.rfl
+
+/-- For every row and optional alias, the alias cell must contain the rowid
+whenever an alias exists. Proof sketch: unfold {name}`Row.Aliased`. -/
+theorem Row.Aliased_iff (alias : Option Nat) (row : Row) :
+    row.Aliased alias ↔ ∀ position, alias = some position → row.values[position]? = some (.integer row.rowid) := Iff.rfl
 
 end Belay.Sqlite.Model

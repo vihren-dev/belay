@@ -9,7 +9,7 @@ from conformance.resolve_mutants import SQLITE
 
 MATCH = SQLITE + "Query/Calm/ParentLookup.lean"
 """How a child row finds its parent row."""
-ROWS = SQLITE + "Schema/Writes/ForeignKeyRows.lean"
+ROWS = SQLITE + "Mutation/ForeignKeys/ForeignKeyRows.lean"
 """The rows of a write that checks foreign keys, with the actions."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

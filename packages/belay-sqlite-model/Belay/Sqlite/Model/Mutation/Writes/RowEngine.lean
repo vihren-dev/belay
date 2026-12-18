@@ -1,4 +1,13 @@
-import Belay.Sqlite.Model.Schema.Writes.RowInsert
+module
+
+import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
+import Belay.Sqlite.Model.Mutation.Triggers.RowCredit
+import Belay.Sqlite.Model.Mutation.Writes.RowInsert
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.KeyState
+public import Belay.Sqlite.Model.Mutation.Triggers.TriggerRun
+public import Belay.Sqlite.Model.Query.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

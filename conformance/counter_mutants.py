@@ -12,7 +12,7 @@ MODEL = "belay-sqlite-model/Belay/Sqlite/Model/"
 """The folder of the model's sources, under `packages/`."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
-    "replace_deletes_are_counted": (MODEL + "Schema/Writes/RowInsert.lean",
+    "replace_deletes_are_counted": (MODEL + "Mutation/Writes/RowInsert.lean",
         "KeyResult.mapState (fun deleted => { deleted with own := state.own })",
         "KeyResult.mapState (fun deleted => deleted)"),
     "program_rows_count_in_changes": (MODEL + "Schema/Writes/ForeignKeyWrites.lean",
