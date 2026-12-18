@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.RowFilter
+import Belay.Sqlite.Model.Bags.RowFilterLaws
 import Belay.Sqlite.Model.Queries.Evaluation.CorrelatedSubqueryRun
 
 import Belay.Sqlite.Model.Schema.Columns.TwoStateKeptRows

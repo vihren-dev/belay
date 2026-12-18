@@ -1,4 +1,6 @@
-import Init
+module
+
+public section
 
 set_option doc.verso true
 
