@@ -55,7 +55,6 @@ import Belay.Sqlite.Model.Schema.Dispatch.DuplicateKeyResolution
 import Belay.Sqlite.Model.Schema.Rows.GroupKeyConflictLaws
 import Belay.Sqlite.Model.Programs.Scripts.ConditionalCreationSteps
 import Belay.Sqlite.Model.Schema.Dispatch.AggregateSelectResolution
-import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun
 
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ShelterFrame
 import Belay.Sqlite.Model.Programs.Scripts.SelectStepFrame
@@ -67,7 +66,6 @@ import Belay.Sqlite.Model.Programs.Scripts.PermittedCheck
 import Belay.Sqlite.Model.Programs.Scripts.PermittedMeaning
 import Belay.Sqlite.Model.Programs.Claims.ReadyQueryOutput
 import Belay.Sqlite.Model.Programs.Scripts.ReadyQueryStep
-import Belay.Sqlite.Model.Schema.Dispatch.PermittedListable
 import Belay.Sqlite.Model.Schema.Dispatch.SelectOutputShape
 import Belay.Sqlite.Model.Tooling.Counterexamples.SelectExecutionRule
 import Belay.Sqlite.Model.Programs.Claims.SelectFailureRule

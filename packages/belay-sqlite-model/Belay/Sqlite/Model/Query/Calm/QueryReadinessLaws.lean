@@ -20,7 +20,11 @@ public section
 
 set_option doc.verso true
 
-/-! Overflow and fault checks for query blocks. -/
+/-! Readiness proofs use these laws to rule out failure cases. A single query block
+without aggregation cannot have aggregate overflow. When the readiness check does
+not refuse, the source is faultless and the run cannot have a possible fault
+({lit}`Fault.may`). These facts let callers reason about the remaining outcomes
+without repeating the window and fault checks. -/
 
 namespace Belay.Sqlite.Model.Resolved
 

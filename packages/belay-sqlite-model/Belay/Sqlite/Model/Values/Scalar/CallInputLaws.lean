@@ -14,12 +14,18 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model.Resolved.CallSafety
 
-/-- A pattern within the size limit returns a value when each supplied escape satisfies
-the one-character rule. Split on the optional escape and its text, then substitute its length. -/
+/-- An escape passes the LIKE check if it has no text or if its text has exactly one
+byte that is not a UTF-8 continuation byte. -/
+def ValidEscape (v : Value) : Prop :=
+  ∀ bytes, cText? v = some bytes → (bytes.filter fun byte => byte &&& 0xC0 != 0x80).length = 1
+
+/-- For every dialect, pattern, subject and optional escape, {name}`likeResult` returns
+a SQL value if the pattern fits {name}`likePatternLimit` and every supplied escape satisfies
+{name}`ValidEscape`. Proof sketch: split on the optional escape and its text, then use
+the count of bytes that are not UTF-8 continuation bytes. -/
 theorem likeResult_ok (dialect : PatternDialect) (p s : Value) (escape : Option Value)
     (size : ¬ likePatternLimit < p.textBytes.length)
-    (valid : ∀ v ∈ escape, ∀ bytes, cText? v = some bytes →
-      (bytes.filter fun byte => byte &&& 0xC0 != 0x80).length = 1) :
+    (valid : ∀ v ∈ escape, ValidEscape v) :
     ∃ value, likeResult dialect p s escape = .ok value := by
   unfold likeResult
   simp only [size, ↓reduceIte]

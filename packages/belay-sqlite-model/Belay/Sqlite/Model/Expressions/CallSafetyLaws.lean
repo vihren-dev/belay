@@ -85,7 +85,8 @@ theorem iifFault {head tail c r} (a : (Expr.evaluate c r head).2 = .none)
   change Fault.join _ (Fault.soften _) = _
   rw [a, b]; rfl
 
-/-- Every JSON call with valid inputs returns a SQL value. Proof sketch: use the
+/-- For every JSON function and list of arguments that satisfy {name}`JsonInputs`,
+{name}`Json.apply` returns a SQL value. Proof sketch: use the
 value returned by {name}`json_returns` as the witness of success. -/
 theorem jsonSucceeds {f : JsonFunction} {args : List (Value × Bool)} (safe : JsonInputs f args) :
     Succeeds (Json.apply f) args := by

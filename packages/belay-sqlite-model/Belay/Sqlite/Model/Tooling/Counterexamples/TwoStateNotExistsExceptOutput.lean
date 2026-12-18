@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.PermittedOutputLaws
 import Belay.Sqlite.Model.Query.Eval.ExceptSubqueryRunLaws
 import Belay.Sqlite.Model.Query.Eval.TwoStateNotExistsExceptLaws
 import Belay.Sqlite.Model.Expressions.RowwiseExprLaws

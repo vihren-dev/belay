@@ -273,3 +273,16 @@ Created 2026-12-17. IN PROGRESS.
   The Queries guide links to the new module locations, the example
   tree and the two remaining preparation files. The check follows
   each relative link from its containing README.
+- 2026-12-18. Query.Exec supplies the sample ranking for a permitted
+  result. Query.Steps proves that the sample is sound and explains when
+  listing, coverage and readiness rule out a sample. Review
+  20261218T012431Z-181f108f prompted more precise descriptions of the
+  five read agreement assumptions and the readiness checks. Review
+  20261218T032349Z-184beed7 clarified both cases of lookup agreement
+  and both results of the json_each source test. Reviews
+  20261218T033330Z-cb7e33d7, 20261218T033501Z-39926872 and
+  20261218T033618Z-cc5fe1fb led to a shared ValidEscape predicate
+  and more precise statements of the JSON, column and integer rules.
+  Checks include FunctionCallSafetyCases and
+  cover compiler imports, Lake shake, ownership, finder isolation,
+  examples, declaration fingerprints and mutant anchors.

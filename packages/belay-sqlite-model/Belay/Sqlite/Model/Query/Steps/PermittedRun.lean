@@ -1,6 +1,17 @@
+module
+
+import Belay.Sqlite.Model.Query.Calm.QueryReadiness
+import Belay.Sqlite.Model.Query.Eval.DatabaseSources
 import Belay.Sqlite.Model.Query.Eval.NestedDispatch
+import Belay.Sqlite.Model.Query.Eval.SubqueryContext
 import Belay.Sqlite.Model.Query.Steps.BlockListable
 import Belay.Sqlite.Model.Query.Steps.RankedRun
+public import Belay.Sqlite.Model.Bags.Exec -- shake: keep
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

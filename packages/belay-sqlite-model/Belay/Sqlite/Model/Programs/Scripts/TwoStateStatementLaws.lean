@@ -1,6 +1,7 @@
+import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Query.Steps.SourceAgreementLaws
 import Belay.Sqlite.Model.Resolution.Select.TwoStateStatementLaws
-import Belay.Sqlite.Model.Schema.Dispatch.PermittedOutput
+import Belay.Sqlite.Model.Query.Steps.PermittedOutputLaws
 import Belay.Sqlite.Model.Programs.Scripts.QueryStepOutput
 import Belay.Sqlite.Model.Schema.Dispatch.TwoStateStatementLaws
 
