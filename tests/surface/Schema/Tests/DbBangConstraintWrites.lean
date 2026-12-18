@@ -3,9 +3,9 @@ import Belay
 /-! A fixture of `tests/surface_guide_test.py`: `db! r"..."` names the constraint that an INSERT
 with ON CONFLICT or an algorithm, or an UPDATE, fails as SQLite 3.51 does, gives SQLite's text
 for a CHECK of ADD COLUMN, and says that it does not name the constraint of a write that runs a
-trigger or that checks foreign keys (`constraintMessage` of `Model/ExecutionMessages.lean`, from
-`failingConstraints` of `Model/FailingConstraints.lean`, at the statement by
-`Belay/Sqlite/DbDiagnostics.lean`). Each expected message has SQLite's text as the native
+trigger or that checks foreign keys (`constraintMessage` of `Model/Codec/Transport.lean`, from
+`failingConstraints` of `Model/Execution/Claims/FailingConstraints.lean`).
+Each expected message has SQLite's text as the native
 `sqlite3` shell 3.51 gives it for the same SQL; where SQLite's choice may depend on what the model
 does not keep, the message names each candidate, and a comment gives SQLite's text.
 `#guard_msgs (positions := true)` checks each message and its position as `@ +line:start...stop`,

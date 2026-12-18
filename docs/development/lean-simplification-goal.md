@@ -172,6 +172,33 @@ ADR 0036 slice 2 moves 249 files with 8,542 Lean code lines (scc 3.7.0) to
 `packages/verifier-conformance/`. The transfer leaves the maintained total
 across `packages/` and `tests/` unchanged and earns zero line-reduction credit. The new conformance root adds 19 import lines.
 
+### ADR 0036 Phase 3b, 2026-12-19
+
+The comparison starts at the Phase 3a Codec tip `d93adc33` and ends
+with the [Phase 3b Codec change](../../plans/20261218-adr36-phase3b-codec.status.md).
+A standalone Nix build used scc 3.7.0 from the repository pin. Both
+snapshots use the fixed scope above, including the same three historical
+exclusions. The count includes package roots, examples and Lake files.
+
+| Scope | Before | After | Code lines removed |
+| --- | ---: | ---: | ---: |
+| Packages | 104,290 | 90,993 | 13,297 |
+| Tests | 32,767 | 32,767 | 0 |
+| Other maintained Lean | 946 | 946 | 0 |
+| All maintained Lean | 138,003 | 124,706 | 13,297 |
+
+All 13,297 lines count toward the goal. The reduction comes from shared
+module headers, imports, namespace blocks and declaration context. No
+code moved outside the count. The model directory went from 1,408 files
+to 448. The ADR estimated 250–300 files. The split preserves separate
+executable and proof imports and isolates the structural consumer from
+compiler attributes.
+
+This reorganization claims no new capability points. The existing
+assessment of 20 unknown groups and 10 prior losses carries forward.
+The declaration comparisons check preservation across Phase 3b. They
+do not reassess the fixed capability baseline.
+
 ### ADR 0036 before Phase 3a, 2026-12-10
 
 The pruning change starts at `b500e13c`. Both counts use scc 3.7.0 on the
