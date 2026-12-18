@@ -1,6 +1,7 @@
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Query.Calm.TableBlocksLaws
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyMappingLaws
+import Belay.Sqlite.Model.Query.Calm.SelectedReferenceLaws
+import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
 
 set_option doc.verso true
 

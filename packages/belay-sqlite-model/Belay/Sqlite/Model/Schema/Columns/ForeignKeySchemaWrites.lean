@@ -1,4 +1,6 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeySchemaFrame
+import Belay.Sqlite.Model.Catalog.ParentSchemaFrameLaws
+import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
 import Belay.Sqlite.Model.Schema.Rows.AdmittedRowsOnly
 
 set_option doc.verso true

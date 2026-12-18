@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyMappingLaws
+import Belay.Sqlite.Model.Query.Calm.SelectedReferenceLaws
 import Belay.Sqlite.Model.Schema.Writes.RowEngineKeyState
 
 set_option doc.verso true

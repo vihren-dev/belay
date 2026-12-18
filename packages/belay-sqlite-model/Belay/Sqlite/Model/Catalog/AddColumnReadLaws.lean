@@ -1,7 +1,18 @@
+module
+
+public import Belay.Sqlite.Model.Catalog.ForeignKeyColumnLaws
+public import Belay.Sqlite.Model.Catalog.AddColumnSelectionLaws
+public import Belay.Sqlite.Model.Catalog.ForeignKeyMapping
+public import Belay.Sqlite.Model.Catalog.DatabaseFacts
+import all Belay.Sqlite.Model.Catalog.ParentKeyLookup
+import all Belay.Sqlite.Model.Catalog.ParentKeys
+import all Belay.Sqlite.Model.Catalog.ForeignKeyColumnLaws
+import all Belay.Sqlite.Model.Catalog.ForeignKeyMapping
+import Belay.Sqlite.Model.Catalog.CatalogStepLaws
+import Belay.Sqlite.Model.Catalog.ParentPairLaws
 import Belay.Sqlite.Model.Catalog.DatabaseLaws
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyAddColumnLink
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyAddColumnPairs
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyUpdateCoverage
+
+public section
 
 set_option doc.verso true
 
@@ -9,6 +20,22 @@ set_option doc.verso true
 selected mapping that meets them from facts about the declarations and the parent indexes. -/
 
 namespace Belay.Sqlite.Model
+
+/-- For every located catalog-selected parent link, its declared table was found at
+that position and selected that parent key. Proof sketch: unpack the two successful
+lookups in {name}`Catalog.parentLink`. -/
+theorem Catalog.parentLink_located {catalog : Catalog} {foreign : ForeignKey} {position : Nat} {key : ParentKey}
+    (selected : catalog.parentLink foreign = .located position key) :
+    ∃ parent, catalog.findTable foreign.table = some (position, parent) ∧ catalog.parentKey position parent foreign = some key := by
+  unfold Catalog.parentLink at selected
+  split at selected
+  · split at selected <;> cases selected
+  · rename_i target parent found
+    split at selected
+    · rename_i comparison chosen
+      cases selected
+      exact ⟨parent, found, chosen⟩
+    · cases selected
 
 /-- The condition of ADD COLUMN on the declarations: if the target holds a table, every column of a
 declaration of the table is a column of it. Without it a declaration that read a missing cell as

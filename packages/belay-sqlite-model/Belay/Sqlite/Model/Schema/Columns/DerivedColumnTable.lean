@@ -1,5 +1,8 @@
 import Belay.Sqlite.Model.Schema.Dispatch.DerivedColumnBackfill
-import Belay.Sqlite.Model.Schema.Ddl.CatalogAddColumnSearch
+import Belay.Sqlite.Model.Schema.Rows.KeysUniqueAddColumn
+import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
 import Belay.Sqlite.Model.Schema.Triggers.CatalogTriggerSearch
 import Belay.Sqlite.Model.Schema.Ddl.ResolveCreateIndexCatalog
 import Belay.Sqlite.Model.Schema.Ddl.DatabaseLookup

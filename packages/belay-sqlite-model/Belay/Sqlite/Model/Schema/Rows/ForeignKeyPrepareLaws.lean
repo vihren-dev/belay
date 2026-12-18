@@ -1,4 +1,5 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyMappingLaws
+import Belay.Sqlite.Model.Query.Calm.SelectedReferenceLaws
+import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
 import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true

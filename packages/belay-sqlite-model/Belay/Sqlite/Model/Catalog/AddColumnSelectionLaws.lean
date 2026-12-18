@@ -1,4 +1,15 @@
-import Belay.Sqlite.Model.Schema.Ddl.CatalogAddColumnSearch
+module
+
+public import Belay.Sqlite.Model.Catalog.Catalog
+public import Belay.Sqlite.Model.Catalog.ParentKeys
+public import Belay.Sqlite.Model.Catalog.ParentKeyLookup
+import all Belay.Sqlite.Model.Catalog.ParentKeyLookup
+import all Belay.Sqlite.Model.Catalog.ParentKeys
+import Belay.Sqlite.Model.Catalog.CatalogStepLaws
+import Belay.Sqlite.Model.Catalog.AddColumnLookupLaws
+import Belay.Sqlite.Model.Catalog.AddColumnSearchLaws
+
+public section
 
 set_option doc.verso true
 

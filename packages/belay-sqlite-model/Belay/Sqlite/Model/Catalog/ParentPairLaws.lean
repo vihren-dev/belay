@@ -1,5 +1,11 @@
+module
+
+public import Belay.Sqlite.Model.Catalog.AddColumnSelectionLaws
+import all Belay.Sqlite.Model.Catalog.ParentKeyLookup
+import all Belay.Sqlite.Model.Catalog.AddColumnSelectionLaws
 import Belay.Sqlite.Model.Bags.FilterMapLaws
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyAddColumnSelection
+
+public section
 
 set_option doc.verso true
 

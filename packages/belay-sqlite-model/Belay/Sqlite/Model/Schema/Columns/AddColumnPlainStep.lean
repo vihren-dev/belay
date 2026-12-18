@@ -1,6 +1,10 @@
 import Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
 import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
-import Belay.Sqlite.Model.Schema.Ddl.CatalogAddColumnSearch
+import Belay.Sqlite.Model.Schema.Ddl.CatalogValidSet
+import Belay.Sqlite.Model.Schema.Rows.KeysUniqueAddColumn
+import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
 import Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
 
 set_option doc.verso true

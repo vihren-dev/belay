@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyAddColumnReads
+import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyUpdateCoverage
 import Belay.Sqlite.Model.Schema.Columns.AddColumnFromValid
 
 set_option doc.verso true

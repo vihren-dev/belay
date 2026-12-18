@@ -1,12 +1,15 @@
-import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
-import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
-import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
-import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
+module
+
+public import Belay.Sqlite.Model.Catalog.ParentKeyLookup
+public import Belay.Sqlite.Model.Catalog.ParentKeys
+import all Belay.Sqlite.Model.Catalog.ParentKeyLookup
+import all Belay.Sqlite.Model.Catalog.ParentKeys
+
+public section
 
 set_option doc.verso true
 
-/-! Connect supplied foreign-key mappings with the links that catalog resolution selects,
-so pragma and row-engine proofs can use the public row-reference atom. -/
+/-! Which links the catalog selects at a child position. -/
 
 namespace Belay.Sqlite.Model
 
@@ -53,30 +56,5 @@ theorem Catalog.mem_childLinks_iff (catalog : Catalog) (position : Nat) (link : 
         refine ⟨link.key, declared, ?_⟩
         cases link
         simp_all
-
-/-- For every database, position and table present there, the row fact with the selected
-mapping says exactly that each engine child link is satisfied by every stored row. Proof
-sketch: each catalog link corresponds to one declared key, and both use the same parent. -/
-theorem Table.rowReferencesHold_selected_iff (database : Database) (position : Nat) (table : Table)
-    (present : database.table position = some table) :
-    table.RowReferencesHold database.catalog.foreignKeyMapping database position ↔
-      ∀ link ∈ childLinks database.catalog.foreignKeyLinks position, ∀ row ∈ table.rows,
-        link.satisfied database row = true := by
-  have shape : database.catalog.tableAt position = some table.shape := by
-    unfold Database.table at present
-    obtain ⟨shape, atShape, rfl⟩ := Option.map_eq_some_iff.mp present
-    exact atShape
-  constructor
-  · intro holds link member row inRows
-    obtain ⟨child, selected, found, atFound, declared⟩ :=
-      (database.catalog.mem_childLinks_iff position link).mp member
-    have same : found = table.shape := Option.some.inj (atFound.symm.trans shape)
-    subst found
-    rw [← ForeignKeyMapping.selected_satisfied database link row selected, child]
-    exact holds link.key declared row inRows
-  · intro holds key declared row inRows
-    apply holds (database.catalog.foreignKeyMapping.link position key) ?_ row inRows
-    apply (database.catalog.mem_childLinks_iff position _).mpr
-    exact ⟨rfl, rfl, table.shape, shape, declared⟩
 
 end Belay.Sqlite.Model
