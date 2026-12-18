@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Query.Eval.QueryEval
 public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
 public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
 import Belay.Sqlite.Model.Expressions.ExprFaultRulesLaws
-import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
 import all Belay.Sqlite.Model.Query.Eval.QueryEval
 import all Belay.Sqlite.Model.Query.Eval.QueryFunctions

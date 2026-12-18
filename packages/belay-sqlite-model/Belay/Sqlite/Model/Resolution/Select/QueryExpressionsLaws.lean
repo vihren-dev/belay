@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 public import Belay.Sqlite.Model.Resolution.Select.AggregateQueries
 import all Belay.Sqlite.Model.Resolution.Select.AggregateQueries
 

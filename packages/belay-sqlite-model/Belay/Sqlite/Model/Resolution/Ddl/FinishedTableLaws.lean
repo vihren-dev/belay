@@ -3,7 +3,7 @@ module
 import Belay.Sqlite.Model.Catalog.DeferredKeyLaws
 import Belay.Sqlite.Model.Catalog.TableSupportLaws
 import Belay.Sqlite.Model.Catalog.CatalogLaws
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.TableDraftLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveTableChecks
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveGeneratedColumns

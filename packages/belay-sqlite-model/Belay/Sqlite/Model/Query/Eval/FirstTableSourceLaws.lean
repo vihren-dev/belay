@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
 import all Belay.Sqlite.Model.Query.Eval.JoinedSourceLaws
 import all Belay.Sqlite.Model.Query.Eval.QueryEval

@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Forms.PragmaLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.PragmaQueries
 import all Belay.Sqlite.Model.Resolution.Ddl.PragmaResolution
 import all Belay.Sqlite.Model.Resolution.Ddl.StatementPragma

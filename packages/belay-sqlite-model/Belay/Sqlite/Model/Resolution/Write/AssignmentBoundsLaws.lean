@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Forms.ColumnReadLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import all Belay.Sqlite.Model.Resolution.Scope.Scope
 import all Belay.Sqlite.Model.Resolution.Scope.SyntaxScope
 import all Belay.Sqlite.Model.Resolution.Write.Assignments

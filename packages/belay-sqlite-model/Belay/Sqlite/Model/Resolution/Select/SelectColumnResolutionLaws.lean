@@ -1,7 +1,7 @@
 module
 
 import all Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import all Belay.Sqlite.Model.Resolution.Select.ColumnOutputLaws
 import all Belay.Sqlite.Model.Resolution.Select.SelectOneResolutionLaws
 import all Belay.Sqlite.Model.Resolution.Select.SimpleStatementResolutionLaws

@@ -5,7 +5,7 @@ import all Belay.Sqlite.Model.Resolution.Select.ExprForms
 import all Belay.Sqlite.Model.Resolution.Select.QueryAggregates
 import all Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
 import all Belay.Sqlite.Model.Resolution.Select.SimpleStatementResolutionLaws
-public import Belay.Sqlite.Model.Forms.ExprAnyLaws
+public import Belay.Sqlite.Model.Forms.FormLaws
 public import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
 public import Belay.Sqlite.Model.Resolution.Select.SimpleStatementResolutionLaws
 

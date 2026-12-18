@@ -7,9 +7,8 @@ import all Belay.Sqlite.Model.Expressions.ExprFault
 import all Belay.Sqlite.Model.Expressions.Comparison
 import all Belay.Sqlite.Model.Expressions.Truth
 
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 
-import Belay.Sqlite.Model.Forms.TraversalLaws
 
 public section
 

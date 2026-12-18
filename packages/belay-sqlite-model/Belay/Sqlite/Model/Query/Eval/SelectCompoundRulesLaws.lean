@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
 import all Belay.Sqlite.Model.Query.Eval.CompoundDefaultLaws
 import all Belay.Sqlite.Model.Query.Eval.CompoundRows

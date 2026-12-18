@@ -2,7 +2,7 @@ module
 
 import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
 import Belay.Sqlite.Model.Expressions.PlainExprLaws
-import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
 import all Belay.Sqlite.Model.Query.Calm.ExpressionReadiness
 import all Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
