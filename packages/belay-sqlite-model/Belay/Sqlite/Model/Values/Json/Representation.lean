@@ -207,8 +207,6 @@ end
 integer, a REAL by SQLite's own {lit}`sqlite3AtoF`, text with its escapes decoded, or
 the JSON text of an array or an object. -/
 
-open Belay.Sqlite.Model
-
 /-- The digits and the end of a hexadecimal integer after {lit}`0x` and its leading
 zeros: the value modulo {lit}`2^64` and the digit count. -/
 def hexIntegerDigits : List UInt8 → Nat → Nat → Nat × Nat × List UInt8

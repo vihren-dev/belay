@@ -138,8 +138,6 @@ theorem binaryExtract_ok {v paths} (h : ExtractInputs v paths) : Returns (jsonbE
 
 /-! Input conditions for the JSON and JSONB scalar functions, with SQLite subtype flags. -/
 
-open Json
-
 /-- Input conditions for {name}`Json.apply`, on values paired with their JSON subtype flags:
 * JSON and JSONB extraction require {name}`ExtractInputs` on the document and path list.
 * Both arrows require a successful lookup. The SQL-value arrow also requires conversion

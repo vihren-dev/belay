@@ -38,11 +38,10 @@ theorem fitsInt64Range_of_bounds {value : Int}
     fitsInt64Range value = true := by
   exact (fitsInt64Range_iff value).mpr bounds
 
-end Belay.Sqlite.Model
-
 /-! Sufficient conditions for LIKE, GLOB and formatted text to return SQL values. -/
 
-namespace Belay.Sqlite.Model.Resolved.CallSafety
+namespace Resolved
+namespace CallSafety
 
 /-- An escape passes the LIKE check if it has no text or if its text has exactly one
 byte that is not a UTF-8 continuation byte. -/
@@ -83,9 +82,7 @@ theorem printfValue_ok (fmt : Value) (rest : List Value)
 /-- {name}`printfValue` returns NULL with no arguments. Proof sketch: compute the empty case. -/
 theorem printfValue_nil : printfValue [] = .ok .null := by rfl
 
-end Belay.Sqlite.Model.Resolved.CallSafety
-
-namespace Belay.Sqlite.Model.Resolved
+end CallSafety
 
 /-- For all bits, {name}`integerAffinity` gives a number, not NULL. Proof sketch: it gives an integer
 or a REAL. -/
@@ -126,9 +123,9 @@ theorem store_isNull (affinity : Affinity) (value : Value) : (Value.store affini
     | exact numericStore_isNull _
     | (rw [realRead_isNull]; exact numericStore_isNull _)
 
-end Belay.Sqlite.Model.Resolved
+end Resolved
 
-namespace Belay.Sqlite.Model.LiteralData
+namespace LiteralData
 
 /-- For every integer, {name}`boundedInteger` accepts exactly the signed 64-bit range.
 Proof sketch: reduce the Boolean decision to its two bounds. -/
@@ -136,11 +133,9 @@ theorem boundedInteger_iff (value : Int) :
     boundedInteger value = true ↔ -(2 ^ 63 : Int) ≤ value ∧ value < 2 ^ 63 := by
   simp only [boundedInteger, decide_eq_true_eq]
 
-end Belay.Sqlite.Model.LiteralData
+end LiteralData
 
 /-! Literal one is the constant projection in simple SELECT proofs. -/
-
-namespace Belay.Sqlite.Model
 
 /-- The unsigned decimal token for one denotes integer one.
 Proof sketch: decimal parsing consumes one digit within the signed integer range. -/
