@@ -1,6 +1,7 @@
 module -- shake: keep-all
 
 public import Belay.Sqlite.Model.Expressions.BoundContextLaws
+public import Belay.Sqlite.Model.Expressions.CallSafetyLaws
 public import Belay.Sqlite.Model.Expressions.ComparisonLaws
 public import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
 public import Belay.Sqlite.Model.Expressions.EvalContextLaws
@@ -13,6 +14,7 @@ public import Belay.Sqlite.Model.Expressions.InValueLaws
 public import Belay.Sqlite.Model.Expressions.IntegerCompareLaws
 public import Belay.Sqlite.Model.Expressions.PlainExprLaws
 public import Belay.Sqlite.Model.Expressions.QueryFaultLaws
+public import Belay.Sqlite.Model.Expressions.ScalarCallSafetyLaws
 public import Belay.Sqlite.Model.Expressions.ScalarLaws
 public import Belay.Sqlite.Model.Expressions.TruthLaws
 

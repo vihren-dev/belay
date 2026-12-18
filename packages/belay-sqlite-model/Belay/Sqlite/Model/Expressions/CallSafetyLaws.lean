@@ -1,4 +1,12 @@
-import Belay.Sqlite.Model.Expressions.Exec
+module
+
+import all Belay.Sqlite.Model.Expressions.ExprEval
+import all Belay.Sqlite.Model.Expressions.ExprFault
+public import Belay.Sqlite.Model.Expressions.ExprEval
+public import Belay.Sqlite.Model.Expressions.ExprFault
+public import Belay.Sqlite.Model.Values.Json.JsonCallSafetyLaws
+
+public section
 
 set_option doc.verso true
 
@@ -76,5 +84,11 @@ theorem iifFault {head tail c r} (a : (Expr.evaluate c r head).2 = .none)
     ((Expr.scalar .iif (.cons head tail)).evaluate c r).2 = .none := by
   change Fault.join _ (Fault.soften _) = _
   rw [a, b]; rfl
+
+/-- Every JSON call with valid inputs returns a SQL value. Proof sketch: use the
+value returned by {name}`json_returns` as the witness of success. -/
+theorem jsonSucceeds {f : JsonFunction} {args : List (Value × Bool)} (safe : JsonInputs f args) :
+    Succeeds (Json.apply f) args := by
+  exact json_returns safe
 
 end Belay.Sqlite.Model.Resolved.CallSafety
