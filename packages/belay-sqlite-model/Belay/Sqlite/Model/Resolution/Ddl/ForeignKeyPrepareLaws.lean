@@ -70,14 +70,16 @@ theorem Database.ParentSchemasCompatible.noMismatch {database : Database} {mappi
   | missing => rfl
   | mismatch name => exact (ParentLink.ne_mismatch_of_located target name parent).elim
 
-/-- A foreign-key check projects exactly the four pragma columns. -/
+/-- A foreign-key check projects exactly the four pragma columns.
+Proof sketch: Expand the pragma projection and simplify the lists of expressions it reads. -/
 theorem keyCheckQuery_expressions (table : Option Nat) :
     (keyCheckQuery table).clockExpressions = [.column 0, .column 1, .column 2, .column 3] := by
   simp [keyCheckQuery, pragmaQuery, Resolved.Statement.clockExpressions, Resolved.Query.expressions,
     Resolved.Query.keptExpressions, Resolved.QuerySource.expressions, Resolved.Output.scalars,
     Resolved.Output.operands, foreignKeyCheckNames, List.range_succ]
 
-/-- Every pragma query has just the pragma as an unconditional source. -/
+/-- Every pragma query has just the pragma as an unconditional source.
+Proof sketch: Reduce the source list of the generated pragma query. -/
 theorem pragmaQuery_sources (rows : Resolved.PragmaRows) (names : List String) :
     (pragmaQuery rows names).sources = [{ kind := .inner, source := .pragma rows, condition := none }] := by rfl
 

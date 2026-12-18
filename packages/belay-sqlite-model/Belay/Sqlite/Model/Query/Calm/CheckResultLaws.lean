@@ -18,11 +18,13 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
-/-- A table check starts with no earlier rows and checks the full scan. -/
+/-- A table check starts with no earlier rows and checks the full scan.
+Proof sketch: Unfold the table check to expose its initial state. -/
 theorem Table.checkFailures_eq (quick : Bool) (name : Identifier) (indexes : List CheckedIndex) (table : Table) :
     table.checkFailures quick name indexes = table.failuresFrom quick name indexes [] table.scanRows := by rfl
 
-/-- The catalog supplies the table name and the checked indexes at its position. -/
+/-- The catalog supplies the table name and the checked indexes at its position.
+Proof sketch: Expand the database check into the catalog lookup and table check. -/
 theorem Database.tableFailures_eq (database : Database) (quick : Bool) (position : Nat) (table : Table) :
     database.tableFailures quick position table =
       let name := (database.catalog[position]?.map (·.name)).getD default
@@ -53,7 +55,8 @@ theorem Database.checkRows_ok_iff (database : Database) (quick : Bool) (limit : 
     | cons _ _ => simp
 
 /-- The result is ok exactly when there are no failures for tables at the
-requested position or, for a database check, all catalog positions. -/
+requested position or, for a database check, all catalog positions.
+Proof sketch: Use the successful row check criterion and split on the optional table. -/
 theorem Database.checkPragma_ok_iff (database : Database) (quick : Bool) (limit : Nat) (table : Option Nat) :
     (Resolved.PragmaRows.check quick limit table).rowsOn database = some [[.text checkOk]] ↔
       ∀ position ∈ (match table with

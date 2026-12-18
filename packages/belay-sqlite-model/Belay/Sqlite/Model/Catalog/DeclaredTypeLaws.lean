@@ -41,14 +41,16 @@ theorem aliasesRowid_any : aliasesRowid (some "ANY") = false := by
     decide
   simp [aliasesRowid, upper]
 
-/-- The canonical INTEGER spelling qualifies for rowid aliasing. -/
+/-- The canonical INTEGER spelling qualifies for rowid aliasing.
+Proof sketch: Compute the uppercase spelling, then evaluate the alias test. -/
 theorem aliasesRowid_integer : aliasesRowid (some "INTEGER") = true := by
   have upper : "INTEGER".toUpper = "INTEGER" := by
     rw [String.toUpper, String.map_eq_internal]
     decide
   simp [aliasesRowid, upper]
 
-/-- Every strict column type accepts NULL. The NOT NULL constraint is checked separately. -/
+/-- Every strict column type accepts NULL. The NOT NULL constraint is checked separately.
+Proof sketch: Split on the strict type. Every branch accepts NULL. -/
 theorem StrictType.fits_null (kind : StrictType) : kind.fits .null = true := by
   cases kind <;> rfl
 

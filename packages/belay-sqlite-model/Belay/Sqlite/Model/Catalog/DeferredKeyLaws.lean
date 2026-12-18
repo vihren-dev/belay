@@ -30,7 +30,8 @@ theorem map_mapIdx (items : List α) (change : Nat → α → α) (value : α �
   cases items[place]? <;> simp [keeps]
 
 /-- Deferring the last foreign key preserves any projection of a column
-that ignores its foreign keys. It leaves keys, alias and table options alone. -/
+that ignores its foreign keys. It leaves keys, alias and table options alone.
+Proof sketch: Split on where the last key is stored. For a column key, the hypothesis preserves the mapped value at the modified position. -/
 theorem CatalogTable.deferLast_preserves {α : Type} (table : CatalogTable) (deferred : Bool)
     (value : CatalogColumn → α) (keeps : ∀ column keys, value { column with foreignKeys := keys } = value column) :
     (table.deferLast deferred).columns.map value = table.columns.map value ∧

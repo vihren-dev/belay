@@ -53,7 +53,8 @@ theorem addColumn_resolution_cases {context : ResolveContext} {enforced : Bool} 
     | (cases ok; exact .inr ⟨by simp [definedColumn], rfl⟩)
     | cases ok
 
-/-- A successfully read default that passes the strict check fits the declared column type. -/
+/-- A successfully read default that passes the strict check fits the declared column type.
+Proof sketch: Substitute the successful read and split on the column's strict type. -/
 theorem strictDefaultFits_of_read {column : CatalogColumn} {value : Value}
     (read : readDefaultValue column = .ok value) (fits : strictDefaultFits column = true) :
     column.strictType.all (·.fits value) = true := by

@@ -21,7 +21,8 @@ def conditionKeeps (condition : Option Expr) (context : EvalContext) (row : List
   condition.all fun expression => truthy (expression.eval context row)
 
 /-- An absent condition keeps every row. A present one keeps precisely the rows
-where its result is true in SQL. -/
+where its result is true in SQL.
+Proof sketch: Expand the condition test and its default for a missing condition. -/
 theorem conditionKeeps_eq (condition : Option Expr) (context : EvalContext) (row : List Value) :
     conditionKeeps condition context row =
       condition.all fun expression => truthy (expression.eval context row) := by rfl

@@ -122,7 +122,8 @@ theorem CatalogTable.supported_spelling (limits : Limits) (table : CatalogTable)
     (inlineUnique : List Nat) (exactNames : Bool) :
     ({ table with inlineUnique, exactNames } : CatalogTable).supported limits = table.supported limits := by rfl
 
-/-- A fresh, ordinary table name and a supported table satisfy the catalog append rule. -/
+/-- A fresh, ordinary table name and a supported table satisfy the catalog append rule.
+Proof sketch: Use the catalog append rule. The ordinary name leaves only the supplied table support test. -/
 theorem Catalog.Valid.appendTable {limits : Limits} {catalog : Catalog} {name : Identifier} {table : CatalogTable}
     (valid : catalog.Valid limits) (fresh : catalog.find name = none) (ordinary : reservedName name = false)
     (supported : table.supported limits = true) : (catalog.createTable name table).Valid limits := by

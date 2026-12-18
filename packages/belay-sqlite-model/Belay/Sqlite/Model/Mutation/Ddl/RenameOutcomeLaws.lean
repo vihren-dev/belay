@@ -19,7 +19,8 @@ def RenameOutcome (limits : Limits) (catalog after : Catalog) (statement : Resol
   (after = catalog ∧ ∃ error, statement = .prepareError error) ∨
     (statement = .rewrite after ∧ catalog.sameOutline after = true ∧ after.supported limits = true)
 
-/-- Every catalog edit witnessing a resolved rename preserves the original outline. -/
+/-- Every catalog edit witnessing a resolved rename preserves the original outline.
+Proof sketch: Split the resolution witness into a prepare error and a supported catalog edit. In the latter case the edit determines the outcome. -/
 private theorem renameOutcome_of_resolution {context : ResolveContext} {catalog after : Catalog}
     {statement : Resolved.Statement} (result : RenameResolution context catalog after statement) :
     RenameOutcome context.profile.limits catalog after statement := by

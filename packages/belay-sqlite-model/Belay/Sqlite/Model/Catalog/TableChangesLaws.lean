@@ -172,7 +172,8 @@ theorem Catalog.tableAt_addColumn_none {catalog : Catalog} {position : Nat}
     simp [Catalog.tableAt, entry] at absent
   all_goals exact absent
 
-/-- Creating a table appends exactly one empty row list alongside the catalog entry. -/
+/-- Creating a table appends exactly one empty row list alongside the catalog entry.
+Proof sketch: Expand table creation into the catalog and row storage updates. -/
 theorem Database.createTable_eq (database : Database) (name : Identifier) (table : CatalogTable) :
     database.createTable name table =
       { catalog := database.catalog.createTable name table, rows := database.rows ++ [[]] } := by rfl

@@ -30,11 +30,13 @@ def KeyTerm.Below (width : Nat) : KeyTerm → Prop
   | .column position => position < width
   | .expression value => value.any (Expr.isColumnFrom width) = false
 
-/-- A column key is in bounds exactly when its position is below the width. -/
+/-- A column key is in bounds exactly when its position is below the width.
+Proof sketch: Reduce the bounds test to its column case. -/
 theorem KeyTerm.Below.column_iff (width position : Nat) :
     KeyTerm.Below width (.column position) ↔ position < width := by rfl
 
-/-- An expression key is in bounds when it reads no column outside the width. -/
+/-- An expression key is in bounds when it reads no column outside the width.
+Proof sketch: Reduce the bounds test to its expression case. -/
 theorem KeyTerm.Below.expression_iff (width : Nat) (value : Resolved.Expr) :
     KeyTerm.Below width (.expression value) ↔ value.any (Expr.isColumnFrom width) = false := by rfl
 

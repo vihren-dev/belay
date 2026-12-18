@@ -13,7 +13,8 @@ set_option doc.verso true
 namespace Belay.Sqlite.Model
 
 /-- Each of the four schema table names has the reserved prefix.
-Matching a name ignores ASCII case, as does the prefix test. -/
+Matching a name ignores ASCII case, as does the prefix test.
+Proof sketch: Reduce each schema spelling to its folded prefix test. -/
 theorem reservedName_of_schema_name {name : Identifier}
     (same : name.sameName (name! "sqlite_master") = true ∨ name.sameName (name! "sqlite_schema") = true ∨
       name.sameName (name! "sqlite_temp_master") = true ∨ name.sameName (name! "sqlite_temp_schema") = true) :
@@ -25,7 +26,8 @@ theorem reservedName_of_schema_name {name : Identifier}
     simp only [reservedName, same, pre]
   rcases same with h | h | h | h <;> exact prefixed _ h (by decide)
 
-/-- Names with identical folded bytes have the same reserved prefix test. -/
+/-- Names with identical folded bytes have the same reserved prefix test.
+Proof sketch: Rewrite the folded bytes in the prefix test. -/
 theorem reservedName_of_folded {left right : Identifier} (same : left.folded = right.folded) :
     reservedName left = reservedName right := by
   simp only [reservedName, same]

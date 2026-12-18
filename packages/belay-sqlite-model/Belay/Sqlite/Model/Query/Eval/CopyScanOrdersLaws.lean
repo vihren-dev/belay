@@ -22,7 +22,8 @@ partial-index scan, gives exactly the rows of the table in some order. -/
 namespace Belay.Sqlite.Model
 
 /-- For every query without a filter, the filter contains no OR condition.
-Substitution leaves an empty option to search. -/
+Substitution leaves an empty option to search.
+Proof sketch: Substitute the absent filter in the disjunction test. -/
 theorem Resolved.Query.hasOrCondition_of_filter_none (query : Resolved.Query)
     (absent : query.filter = none) : query.hasOrCondition = false := by
   simp [hasOrCondition, absent]

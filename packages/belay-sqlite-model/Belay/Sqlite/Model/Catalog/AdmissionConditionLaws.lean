@@ -35,13 +35,15 @@ abbrev Database.RowsAliasedSupported (limits : Limits) (database : Database) : P
 abbrev Database.AdmittedWith (profile : Profile) (property : Database → Prop) (database : Database) : Prop :=
   database.Admitted profile ∧ property database
 
-/-- A table property holds vacuously on the empty database because lookup always fails. -/
+/-- A table property holds vacuously on the empty database because lookup always fails.
+Proof sketch: An empty catalog has no table lookup that can succeed. -/
 theorem Database.everyTable_empty {property : Nat → Table → Prop} :
     ({} : Database).EveryTable property := by
   intro position table present
   simp [Database.table, Catalog.tableAt] at present
 
-/-- An empty catalog satisfies every profile and has no stored rows to check. -/
+/-- An empty catalog satisfies every profile and has no stored rows to check.
+Proof sketch: Combine empty catalog support and row shape with the vacuous table properties. -/
 theorem Database.admitted_empty (profile : Profile) : ({} : Database).Admitted profile := by
   exact ⟨(rfl : Catalog.supported profile.limits [] = true), ⟨rfl, fun _ _ => rfl⟩,
     everyTable_empty, everyTable_empty, everyTable_empty, everyTable_empty, everyTable_empty⟩

@@ -127,7 +127,8 @@ theorem Catalog.Valid.createView {limits : Limits} {catalog : Catalog} (valid : 
     (by simp [CatalogObject.supported, ordinary])
 
 /-- A trigger with an ordinary name on a known table preserves validity.
-The table remains present when the trigger is appended. -/
+The table remains present when the trigger is appended.
+Proof sketch: Apply the catalog append rule. The existing target lookup still succeeds after the append. -/
 theorem Catalog.Valid.appendTrigger {limits : Limits} {catalog : Catalog} {name : Identifier}
     {trigger : CatalogTrigger} (valid : catalog.Valid limits) (notReserved : reservedName name = false)
     (found : (catalog.findTable trigger.table).isSome = true) :
