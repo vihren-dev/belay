@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 
 public section
 

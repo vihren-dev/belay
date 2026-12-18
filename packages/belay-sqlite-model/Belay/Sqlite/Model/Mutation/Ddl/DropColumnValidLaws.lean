@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutlineLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnAdmittedLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnDatabaseLaws

@@ -7,8 +7,7 @@ public import Belay.Sqlite.Model.Query.Eval.QueryEval
 import all Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 import all Belay.Sqlite.Model.Mutation.Writes.RowUpdate
 import Belay.Sqlite.Model.Mutation.Writes.DerivedColumnRowLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Query.Eval.PlainScanLaws
 import Belay.Sqlite.Model.Query.Eval.ScanRowMapLaws
 

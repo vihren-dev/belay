@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Catalog.IndexSupportLaws
-import Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Resolution.Ddl.TableCheckBoundsLaws
 import Belay.Sqlite.Model.Resolution.Select.CallBoundsLaws
 import Belay.Sqlite.Model.Resolution.Select.OperandBoundsLaws

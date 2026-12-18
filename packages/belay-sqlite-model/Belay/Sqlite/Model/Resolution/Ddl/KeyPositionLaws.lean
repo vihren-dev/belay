@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.Definitions
 public import Belay.Sqlite.Model.Resolution.Ddl.Definitions
 

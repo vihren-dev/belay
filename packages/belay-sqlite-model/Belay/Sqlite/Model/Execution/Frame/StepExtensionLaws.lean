@@ -2,8 +2,8 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.Step
 public import Belay.Sqlite.Model.Mutation.Ddl.TableExtensionLaws
-import Belay.Sqlite.Model.Catalog.TableChangesLaws
-import Belay.Sqlite.Model.Catalog.TriggerSearchLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.Step
 import all Belay.Sqlite.Model.Execution.State.Outcome

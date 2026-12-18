@@ -4,8 +4,8 @@ public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 public import Belay.Sqlite.Model.Resolution.Scope.Resolved
 public import Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
-public import Belay.Sqlite.Model.Catalog.AdmissionConditionLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+public import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 public import Belay.Sqlite.Model.Catalog.KeyReadLaws
 public import Belay.Sqlite.Model.Catalog.DropKeyLaws
 

@@ -1,10 +1,10 @@
 module
 
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
-public import Belay.Sqlite.Model.Catalog.RowsShapedLaws
+public import Belay.Sqlite.Model.Catalog.DropShapeLaws
 public import Belay.Sqlite.Model.Query.Calm.ViolationCountLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
-import Belay.Sqlite.Model.Catalog.TableChangesLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
 
 public section
 

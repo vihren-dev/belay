@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 public import Belay.Sqlite.Model.Execution.Dispatch.Step
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.DeleteScanLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.PlainCounts

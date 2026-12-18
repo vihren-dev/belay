@@ -6,10 +6,8 @@ public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnKeyLaws
-import Belay.Sqlite.Model.Catalog.CatalogLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactChecksLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
 import Belay.Sqlite.Model.Expressions.ExprAppendLaws
 import Belay.Sqlite.Model.Expressions.EvalContextLaws

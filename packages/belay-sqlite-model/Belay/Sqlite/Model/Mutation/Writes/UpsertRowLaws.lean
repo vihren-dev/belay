@@ -9,7 +9,7 @@ import all Belay.Sqlite.Model.Mutation.Writes.UpsertRun
 import Belay.Sqlite.Model.Mutation.Writes.UpsertKeyLaws
 import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedUpdateRowLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 
 public section
 

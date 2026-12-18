@@ -5,7 +5,7 @@ public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropTable
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalog
 import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalog
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 
 public section
 

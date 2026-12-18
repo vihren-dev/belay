@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Resolution.Ddl.KeyMerge
 import all Belay.Sqlite.Model.Resolution.Ddl.KeyMerge
 public import Belay.Sqlite.Model.Resolution.Ddl.TableShapeLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.TableShapeLaws
-import Belay.Sqlite.Model.Catalog.DeferredKeyLaws
+import Belay.Sqlite.Model.Catalog.KeyReadLaws
 import Belay.Sqlite.Model.Resolution.Select.CallBoundsLaws
 
 public section

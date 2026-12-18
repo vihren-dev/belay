@@ -5,13 +5,12 @@ import Belay.Sqlite.Model.Mutation.ForeignKeys.ParentUniqueLaws
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 public import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfied
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.Match
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
-import Belay.Sqlite.Model.Catalog.TableChangesLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
 import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
 import Belay.Sqlite.Model.Query.Calm.ParentRemovalLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ComparisonLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.ComparisonLaws
 

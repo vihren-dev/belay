@@ -1,8 +1,7 @@
 module
 
-import Belay.Sqlite.Model.Catalog.ForeignKeyMappingLaws
-import Belay.Sqlite.Model.Catalog.MoveForeignKeyLaws
-import Belay.Sqlite.Model.Catalog.ParentChildrenLaws
+import Belay.Sqlite.Model.Catalog.ParentMapLaws
+import Belay.Sqlite.Model.Catalog.ParentChildLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnDatabaseLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnReferenceLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineSelectedParentLaws

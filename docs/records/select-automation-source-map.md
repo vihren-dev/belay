@@ -54,7 +54,7 @@ special-case theorem elsewhere can help prove them.
 
 | Phase | Existing reusable declarations | Required extension |
 | --- | --- | --- |
-| Source lookup | `Database.table_of_findTable` in [StoredPositionLaws][database-lookup], `Query.source_first` in [FirstTableSourceLaws][table-laws]; `Query.source_none` in [JoinedSourceLaws][joined-source]; `Query.source_two_tables` in [TwoTableSourceLaws][two-sources]; `Query.source_derived`, `source_derived_uncertain` in [DerivedSourceLaws][derived-rules], `windowCertain_unwindowed` in [SelectDerivedRulesLaws][derived-window]; `Query.source_pragma`, `source_each`, `source_each_fault` in [PragmaAndEachSourceLaws][source-rules] | Collection specifications for every source constructor and the source fold |
+| Source lookup | `Database.table_of_findTable` in [IndexSupportLaws][database-lookup], `Query.source_first` in [FirstTableSourceLaws][table-laws]; `Query.source_none` in [JoinedSourceLaws][joined-source]; `Query.source_two_tables` in [TwoTableSourceLaws][two-sources]; `Query.source_derived`, `source_derived_uncertain` in [DerivedSourceLaws][derived-rules], `windowCertain_unwindowed` in [SelectDerivedRulesLaws][derived-window]; `Query.source_pragma`, `source_each`, `source_each_fault` in [PragmaAndEachSourceLaws][source-rules] | Collection specifications for every source constructor and the source fold |
 | Joins | `sourceRows_width`, `joinRows_width` in [JoinedSourceLaws][joined-source]; `joinMatches_width`, `joinRow_width`, `joinRows_left_keeps`, `joinRows_right_keeps` in [QueryJoinLaws][join-laws]; `joinRows_inner`, `joinRows_left`, `joinRows_right`, `joinRows_full`, `joinRows_inner_length` in [SelectJoinRules][join-rules] | Matched/unmatched collection rules retaining multiplicity and outer cells |
 | Expressions | `Expr.eval_column`, `eval_parameter`, logic and nested-query equations in [ExprEvalLaws][expr-laws]; `Expr.evaluate_withSubqueries` in [ExprContextLaws][context-laws] | Value/fault rules for each constructor with explicit context premises |
 | Subqueries | `EvalContext.statement_subqueries`, `statement_one`, `Query.subqueryRun_clean`, `subqueryRun_of_faultless` in [StatementSubqueryLaws][subquery-rules], `results_eq_nil_iff_plain`, `results_plain_unordered`, `windowCertain_of_short` in [SelectSubqueryRulesLaws][subquery-results] | Run rules for each outer row, with the emptiness, first-column and first-value facts that EXISTS, IN and a scalar subquery read |
@@ -173,7 +173,7 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [query-body]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/QueryBodyTraced.lean
 [query-terms-values-scalar]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Scalar/Values.lean
 [query-terms-resolution-select]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/QueryTerms.lean
-[database-lookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/StoredPositionLaws.lean
+[database-lookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/IndexSupportLaws.lean
 [two-sources]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/TwoTableSourceLaws.lean
 [derived-window]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SelectDerivedRulesLaws.lean
 [subquery-results]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SelectSubqueryRulesLaws.lean

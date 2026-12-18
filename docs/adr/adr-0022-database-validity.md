@@ -32,7 +32,7 @@ order in which the user surface needs them.
 Measured on this tree on 2026-10-22:
 
 - **Invariant at the time of measurement.** The original `Database.Valid` (now
-  `Database.Admitted` in `Model/Catalog/DatabaseFacts.lean`) requires a supported
+  `Database.Admitted` in `Model/Catalog/DatabaseData.lean`) requires a supported
   catalog (`Catalog.Valid`), one row list for each catalog object, no rows at an index's
   position, and for each table: distinct rowids, each in the signed 64-bit range, one cell for
   each column, each cell in its stored form, and the rowid in the cell of a rowid alias. Its

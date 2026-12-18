@@ -7,9 +7,9 @@ builds and runs against its target case of `conformance.authored_strict`.
 
 from conformance.resolve_mutants import SQLITE
 
-STRICT_TYPES = SQLITE + "Catalog/StrictTypeChecks.lean"
+STRICT_TYPES = SQLITE + "Catalog/DatabaseData.lean"
 """Which values each strict type stores."""
-CATALOG = SQLITE + "Catalog/Catalog.lean"
+CATALOG = SQLITE + "Catalog/CatalogData.lean"
 """The affinity of a catalog column."""
 UPSERT_RUN = SQLITE + "Mutation/Writes/UpsertRun.lean"
 """The checks of one row of an INSERT with an `OR` algorithm or clauses."""

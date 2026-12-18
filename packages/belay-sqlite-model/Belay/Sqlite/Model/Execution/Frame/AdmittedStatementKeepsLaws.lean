@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.AdmissionConditionLaws
+public import Belay.Sqlite.Model.Catalog.StoredCellLaws
 public import Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
 public import Belay.Sqlite.Model.Resolution.Scope.AppliedCatalogLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws

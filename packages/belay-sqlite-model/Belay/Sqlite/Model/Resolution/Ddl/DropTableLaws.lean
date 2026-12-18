@@ -2,9 +2,9 @@ module
 
 public import Belay.Sqlite.Model.Resolution.Ddl.CatalogDrop
 import all Belay.Sqlite.Model.Resolution.Ddl.CatalogDrop
-public import Belay.Sqlite.Model.Catalog.ValidDropLaws
-import Belay.Sqlite.Model.Catalog.DropClosedLaws
-import Belay.Sqlite.Model.Catalog.CatalogStepLaws
+public import Belay.Sqlite.Model.Catalog.DropKeyLaws
+import Belay.Sqlite.Model.Catalog.DropShapeLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Values.Core.ValueLaws
 
 public section

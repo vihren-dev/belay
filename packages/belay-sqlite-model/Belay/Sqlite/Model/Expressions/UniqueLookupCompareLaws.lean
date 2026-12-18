@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Expressions.UniqueLookupCellsLaws
 import Belay.Sqlite.Model.Values.Core.ValueLaws
 
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep (ADR 0036 D4)
-import Belay.Sqlite.Model.Catalog.LiteralPreservationLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 
 import all Belay.Sqlite.Model.Expressions.Arithmetic

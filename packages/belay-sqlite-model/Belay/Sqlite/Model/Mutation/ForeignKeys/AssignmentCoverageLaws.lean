@@ -7,7 +7,7 @@ import all Belay.Sqlite.Model.Mutation.Writes.RowUpdate
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
 import Belay.Sqlite.Model.Resolution.Write.AssignmentCoverageLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Expressions.ExprEvalLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedUpdateRowLaws
 

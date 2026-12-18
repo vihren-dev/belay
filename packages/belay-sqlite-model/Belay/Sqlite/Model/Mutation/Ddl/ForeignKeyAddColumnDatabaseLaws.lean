@@ -3,9 +3,8 @@ module
 public import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.ForeignKeyColumnLaws
-import Belay.Sqlite.Model.Catalog.ForeignKeyMappingLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Catalog.ParentMapLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Mutation.Ddl.ForeignKeyAddColumnLinkLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.AddColumn

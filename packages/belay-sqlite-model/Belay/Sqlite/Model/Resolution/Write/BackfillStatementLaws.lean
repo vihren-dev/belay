@@ -17,7 +17,7 @@ import all Belay.Sqlite.Model.Resolution.Write.ForeignKeyResolution
 import all Belay.Sqlite.Model.Resolution.Write.WithWrite
 import all Belay.Sqlite.Model.Resolution.Scope.ResolveState
 import all Belay.Sqlite.Model.Resolution.Select.CommonTableCopies
-import Belay.Sqlite.Model.Catalog.CatalogLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
 import Belay.Sqlite.Model.Resolution.Select.SyntaxReindexLaws
 

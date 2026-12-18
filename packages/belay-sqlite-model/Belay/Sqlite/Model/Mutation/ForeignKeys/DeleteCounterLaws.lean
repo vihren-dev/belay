@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.CountDeleteLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.RowEngineResultLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.StepRowLaws

@@ -9,9 +9,9 @@ import all Belay.Sqlite.Model.Resolution.Ddl.ForeignKeyCheckNames
 public import Belay.Sqlite.Model.Resolution.Write.StatementExpressions
 import all Belay.Sqlite.Model.Resolution.Write.StatementExpressions
 import all Belay.Sqlite.Model.Resolution.Select.QueryExpressions
-import Belay.Sqlite.Model.Catalog.MoveForeignKeyLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
-import Belay.Sqlite.Model.Catalog.ChildLinkLaws
+import Belay.Sqlite.Model.Catalog.ParentMapLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Catalog.ParentChildLaws
 public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 
 public section

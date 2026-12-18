@@ -9,11 +9,9 @@ import all Belay.Sqlite.Model.Mutation.ForeignKeys.CountInsertLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.CountReplaceLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.CountRowLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.RowAgreementLaws
-import Belay.Sqlite.Model.Catalog.TableChangesLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
-import Belay.Sqlite.Model.Catalog.ChildMembershipLaws
-import Belay.Sqlite.Model.Catalog.ChildLinkLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Catalog.ParentChildLaws
 
 public section
 

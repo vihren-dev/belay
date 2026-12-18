@@ -1,10 +1,9 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.Database
-public import Belay.Sqlite.Model.Catalog.DatabaseFacts
+public import Belay.Sqlite.Model.Catalog.Exec
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveAddColumn
 public import Belay.Sqlite.Model.Resolution.Scope.Resolved
-import Belay.Sqlite.Model.Catalog.ValidKeyReadLaws
+import Belay.Sqlite.Model.Catalog.KeyReadLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.AddColumnConditionsLaws
 
 public section

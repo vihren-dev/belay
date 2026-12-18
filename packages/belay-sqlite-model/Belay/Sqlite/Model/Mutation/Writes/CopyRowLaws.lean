@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Writes.InsertSelectRows
 import all Belay.Sqlite.Model.Mutation.Writes.InsertSelectRows
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 
 public section
 

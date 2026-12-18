@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Catalog.CatalogLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Resolution.Ddl.CheckBoundsLaws
 import Belay.Sqlite.Model.Resolution.Select.CallBoundsLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.ResolveTableChecks

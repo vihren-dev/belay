@@ -6,9 +6,9 @@ public import Belay.Sqlite.Model.Resolution.Write.TriggerDefinitions
 import all Belay.Sqlite.Model.Resolution.Write.TriggerDefinitions
 import all Belay.Sqlite.Model.Resolution.Scope.Context
 import Belay.Sqlite.Model.Resolution.Ddl.DropTableLaws
-import Belay.Sqlite.Model.Catalog.DropClosedLaws
-import Belay.Sqlite.Model.Catalog.CatalogStepLaws
-public import Belay.Sqlite.Model.Catalog.ValidDropLaws
+import Belay.Sqlite.Model.Catalog.DropShapeLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+public import Belay.Sqlite.Model.Catalog.DropKeyLaws
 
 public section
 
