@@ -10,7 +10,7 @@ set_option doc.verso true
 /-! The resolved forms of the values of a query (ADR 0012, slice 1): scalar expressions,
 aggregates, result columns and {lit}`ORDER BY` terms. Names are already column positions,
 and each comparison, sort term and aggregate keeps its affinity and collation, so
-evaluation needs no catalog. {lit}`QueryForm.lean` builds the query from them. -/
+evaluation needs no catalog. The resolved query below uses these forms. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -587,41 +587,3 @@ structure ConflictPolicy where
   deriving Repr, DecidableEq
 
 end Belay.Sqlite.Model.Resolved
-
-/-! Integer literal recognition in SQL syntax. -/
-
-namespace Belay.Sqlite.Model
-
-/-- The value of an integer literal, possibly negated; {lean}`(none : Option Int)`
-for any other expression. -/
-def integerLiteral : Syntax.Expr → Option Int
-  | .numeric text => (numericValue text false).integer?
-  | .negate operand => match operand with
-    | .numeric text => (numericValue text true).integer?
-    | .null | .string _ | .blob _ | .parameter _ | .currentTime _ | .identifier .. | .negate _ | .positive _
-    | .compare .. | .and .. | .or .. | .not _ | .isNull .. | .callStar _ | .call .. | .arithmetic .. | .cast ..
-    | .qualified .. | .collate .. | .exists _ | .inQuery .. | .subquery _ | .inList .. | .between .. | .caseOf ..
-    | .concatenate .. | .raise .. => none
-  | .null | .string _ | .blob _ | .parameter _ | .currentTime _ | .identifier .. | .positive _ | .compare ..
-  | .and .. | .or .. | .not _ | .isNull .. | .callStar _ | .call .. | .arithmetic .. | .cast ..
-  | .qualified .. | .collate .. | .exists _ | .inQuery .. | .subquery _ | .inList .. | .between .. | .caseOf ..
-    | .concatenate .. | .raise .. => none
-
-end Belay.Sqlite.Model
-
-/-! Source edits describe the text changes needed when a schema object is renamed. -/
-
-namespace Belay.Sqlite.Model.Syntax
-
-/-- The name as it stands in a text with the quote: the quote characters around it, and a quote
-character in the name doubled. For example, {lean}`Identifier.ofString "a\"b"` in double quotes is
-{lit}`"a""b"`. -/
-def QuoteKind.render (quote : QuoteKind) (name : String) : String :=
-  match quote with
-  | .none => name
-  | .double => "\"" ++ name.replace "\"" "\"\"" ++ "\""
-  | .bracket => "[" ++ name ++ "]"
-  | .backtick => "`" ++ name.replace "`" "``" ++ "`"
-  | .single => "'" ++ name.replace "'" "''" ++ "'"
-
-end Belay.Sqlite.Model.Syntax

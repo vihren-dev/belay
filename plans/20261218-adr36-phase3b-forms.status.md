@@ -27,7 +27,7 @@ Declaration comparisons include the Forms facade on both sides to
 account for exports from the package root. Focused checks cover the
 Lake build, import shake, model examples, package imports, module
 dependencies, documentation links and the classifier boundary.
-The largest file contains 326 code lines measured by scc 3.7.0.
+The largest file is Syntax with 341 code lines measured by scc 3.7.0.
 
 ## Preservation
 
@@ -36,3 +36,11 @@ Values tip at `16991ba2`. Nix preserved all 15,236 model and example
 declarations without exceptions. The Nix documentation inventory
 checked all 7,762 authored entries. The dependency report loaded all
 1,668 selected modules.
+
+## PR review
+
+The review found two references to former modules and two incomplete
+namespace groupings. The module comments now refer to the declarations
+in the same file. Syntax owns integer literal recognition and identifier
+rendering. The two remaining qualified theorems now share the existing
+namespace blocks in FormLaws.

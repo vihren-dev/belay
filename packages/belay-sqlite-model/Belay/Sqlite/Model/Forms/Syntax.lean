@@ -104,6 +104,17 @@ inductive QuoteKind where
   | single
   deriving Repr, DecidableEq
 
+/-- The name as it stands in a text with the quote: the quote characters around it, and a quote
+character in the name doubled. For example, {lean}`Identifier.ofString "a\"b"` in double quotes is
+{lit}`"a""b"`. -/
+def QuoteKind.render (quote : QuoteKind) (name : String) : String :=
+  match quote with
+  | .none => name
+  | .double => "\"" ++ name.replace "\"" "\"\"" ++ "\""
+  | .bracket => "[" ++ name ++ "]"
+  | .backtick => "`" ++ name.replace "`" "``" ++ "`"
+  | .single => "'" ++ name.replace "'" "''" ++ "'"
+
 /-- One name token of a source text. Its {lit}`start` and {lit}`stop` are byte offsets in the
 text, so the text between them is the name as written, with its quotes. Its {lit}`paths` are the
 node paths of the name in the expression of the result column ({lit}`NameOccurrence.path` of the
@@ -527,6 +538,21 @@ inductive TableConstraint where
 
 end Syntax
 
+/-- The value of an integer literal, possibly negated; {lean}`(none : Option Int)`
+for any other expression. -/
+def integerLiteral : Syntax.Expr → Option Int
+  | .numeric text => (numericValue text false).integer?
+  | .negate operand => match operand with
+    | .numeric text => (numericValue text true).integer?
+    | .null | .string _ | .blob _ | .parameter _ | .currentTime _ | .identifier .. | .negate _ | .positive _
+    | .compare .. | .and .. | .or .. | .not _ | .isNull .. | .callStar _ | .call .. | .arithmetic .. | .cast ..
+    | .qualified .. | .collate .. | .exists _ | .inQuery .. | .subquery _ | .inList .. | .between .. | .caseOf ..
+    | .concatenate .. | .raise .. => none
+  | .null | .string _ | .blob _ | .parameter _ | .currentTime _ | .identifier .. | .positive _ | .compare ..
+  | .and .. | .or .. | .not _ | .isNull .. | .callStar _ | .call .. | .arithmetic .. | .cast ..
+  | .qualified .. | .collate .. | .exists _ | .inQuery .. | .subquery _ | .inList .. | .between .. | .caseOf ..
+    | .concatenate .. | .raise .. => none
+
 /-! The decision procedure uses the equality theorem to compare syntax trees during preparation. -/
 
 mutual
@@ -591,8 +617,8 @@ theorem Syntax.Expr.same_iff (a : Syntax.Expr) : ∀ b, a.same b = true ↔ a = 
 reduces in proofs (the type is nested, so no derived instance exists). -/
 instance : DecidableEq Syntax.Expr := fun a b => decidable_of_iff _ (Syntax.Expr.same_iff a b)
 
-/-! Statements as written, before name resolution, over the expressions and clauses of
-{lit}`SyntaxExpr`. Names are the decoded identifier text, with their case kept; omitted
+/-! Statements as written, before name resolution, built from the expressions and clauses
+above. Names are the decoded identifier text, with their case kept; omitted
 parts are {lit}`none`. -/
 
 namespace Syntax

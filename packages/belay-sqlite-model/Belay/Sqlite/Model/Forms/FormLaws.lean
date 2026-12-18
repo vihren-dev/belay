@@ -268,6 +268,11 @@ Proof sketch: Evaluate the width in the foreign key check case, which ignores th
 theorem PragmaRows.width_foreignKeyCheck (table : Option Nat) :
     (PragmaRows.foreignKeyCheck table).width = 4 := by rfl
 
+/-- Literal values never read a column, at any width.
+Proof sketch: traversal tests only the literal itself. -/
+theorem Expr.readsBelow_literal (width : Nat) (value : Value) :
+    (Expr.literal value).readsBelow width = true := by rfl
+
 end Resolved
 
 /-! A pragma that writes a setting cannot belong to a read-only script. -/
@@ -279,18 +284,18 @@ Proof sketch: the optional value is present, so the read-only test fails. -/
 theorem Pragma.readsOnly_setting_some (setting : PragmaSetting) (value : Bool) :
     (Pragma.setting setting (some value)).readsOnly = false := by rfl
 
-end Syntax
-
 /-! The structural comparison of SQL expressions is reflexive. -/
 
 /-- For every expression, it is the same as itself ({name}`Syntax.Expr.same`). Proof sketch:
 induction over the expression and its lists; each constructor compares equal parts. -/
-theorem Syntax.Expr.same_self (a : Syntax.Expr) : a.same a = true := by
+theorem Expr.same_self (a : Syntax.Expr) : a.same a = true := by
   induction a using Syntax.Expr.rec (motive_2 := fun xs => Syntax.Expr.sameList xs xs = true)
     (motive_3 := fun x => x.all (fun e => e.same e) = true)
   all_goals first
     | simp_all [Syntax.Expr.same, Syntax.Expr.sameList]
     | (rename_i message _; cases message <;> simp_all [Syntax.Expr.same])
+
+end Syntax
 
 /-! Increasing the width preserves the bound on column reads. -/
 
@@ -316,10 +321,5 @@ theorem Expr.readsBelow_mono {width other : Nat} (le : width ≤ other) {express
     (below : expression.readsBelow width = true) : expression.readsBelow other = true := by
   simp only [Expr.readsBelow, Bool.not_eq_true'] at below ⊢
   exact Expr.any_isColumnFrom_mono le expression below
-
-/-- Literal values never read a column, at any width.
-Proof sketch: traversal tests only the literal itself. -/
-theorem Resolved.Expr.readsBelow_literal (width : Nat) (value : Value) :
-    (Resolved.Expr.literal value).readsBelow width = true := by rfl
 
 end Belay.Sqlite.Model
