@@ -1,4 +1,6 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Mutation.Writes.InsertReadyLaws
+public import Belay.Sqlite.Model.Mutation.Writes.WriteReadyLaws
 public import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueFactsLaws
 public import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.DeleteCounterLaws

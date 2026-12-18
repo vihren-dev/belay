@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.EveryTableLaws
 import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
 import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
 import Belay.Sqlite.Model.Mutation.Ddl.KeysUniqueDropLaws
@@ -6,15 +7,6 @@ import Belay.Sqlite.Model.Mutation.Writes.RowLocalAtomLaws
 set_option doc.verso true
 
 namespace Belay.Sqlite.Model
-
-/-- For every atom, database and positions: if every table of the database has the atom, every
-table of the database after {name}`Database.drop` has it. Proof sketch: a table after the drop is
-a table of the database ({name}`Database.table_drop_cases`). -/
-theorem Database.EachTable.drop {atom : Table → Prop} {database : Database} (every : database.EachTable atom)
-    (positions : List Nat) : (database.drop positions).EachTable atom := by
-  intro position table present
-  obtain ⟨old, _, _, found⟩ := Database.table_drop_cases present
-  exact every old table found
 
 /-- For every atom, clock value, counters, parameter list, CREATE TABLE and database: if the atom is a
 {name}`RowLocalAtom` and every table of the database has it, the effect of {name}`runStatement`

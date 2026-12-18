@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Mutation.Writes.CopyRowLaws
 import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
 import Belay.Sqlite.Model.Programs.Scripts.InsertSelectResults
 import Belay.Sqlite.Model.Programs.Scripts.WriteRuleProofs
@@ -45,13 +46,5 @@ theorem insertSelectReady_results {index target : Nat} {value : Int} {connection
       rw [SqlState.statementRun_alternatives _ _ _ _ _ (by rfl)] at member
       contradiction
   · rfl
-
-/-- A transfer that copies rowids directly is unavailable when write programs run.
-Proof sketch: the transfer condition requires the absence of write rules. -/
-theorem insertSelectTransferRowids_withRules (target : Nat) (cells : List Resolved.SourceCell) (query : Resolved.Query)
-    (table : Table) (db : Database) (rules : Resolved.WriteRules) :
-    insertSelectTransferRowids target cells query table db (some rules) = none := by
-  unfold insertSelectTransferRowids
-  split <;> simp
 
 end Belay.Sqlite.Model

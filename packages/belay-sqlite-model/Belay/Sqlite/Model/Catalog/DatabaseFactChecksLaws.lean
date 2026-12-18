@@ -147,4 +147,23 @@ instance Database.decidableAdmitted (profile : Profile) (database : Database) : 
       database.RowidsInRange ∧ database.RowsWide ∧ database.RowsStored ∧ database.RowsAliased)
     ⟨fun ⟨a, b, c, d, e, f, g⟩ => ⟨a, b, c, d, e, f, g⟩, fun ⟨a, b, c, d, e, f, g⟩ => ⟨a, b, c, d, e, f, g⟩⟩
 
+/-- For every table whose rows are two lists one after the other, and a row of each list with the same rowid: the
+rowids of the table are not distinct ({name}`LiteralData.rowidsDistinct`). In plain words, a new row whose rowid a
+stored row has makes the table fail the check of distinct rowids. Each pair of rows at two positions is such a split
+of the rows, so the theorem covers every repeated rowid. Proof sketch: the rowids of the two lists are not disjoint,
+so the list of all rowids has a duplicate. -/
+theorem LiteralData.rowidsDistinct_eq_false_of_repeated {table : Table} {before after : List Row} {old new : Row}
+    (split : table.rows = before ++ after) (stored : old ∈ before) (added : new ∈ after)
+    (same : old.rowid = new.rowid) : LiteralData.rowidsDistinct table = false := by
+  unfold LiteralData.rowidsDistinct
+  rw [split, List.map_append, decide_eq_false_iff_not, List.nodup_append]
+  rintro ⟨-, -, disjoint⟩
+  exact disjoint old.rowid (List.mem_map_of_mem stored) new.rowid (List.mem_map_of_mem added) same
+
+/-- If every rowid passes the integer bound check, the table has rowids in range.
+Proof sketch: combine the checks and apply the table characterization. -/
+theorem Table.rowidsInRange_of_bounded (table : Table)
+    (bounded : ∀ row ∈ table.rows, LiteralData.boundedInteger row.rowid = true) : table.RowidsInRange :=
+  (Table.rowidsInRange_iff table).mp (List.all_eq_true.mpr bounded)
+
 end Belay.Sqlite.Model

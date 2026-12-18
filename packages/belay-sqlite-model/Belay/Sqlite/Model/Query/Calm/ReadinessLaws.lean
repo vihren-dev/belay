@@ -187,4 +187,10 @@ theorem Query.sourceRuns_of_fails {context : EvalContext} {query : Query}
     exact ⟨src, rfl, fun _ valid =>
       Query.readinessOn_fails ready (BlockCertificate.arrangesGroups_of_valid valid)⟩
 
+/-- Checking an empty list of expressions for a single row never finds a failure.
+Proof sketch: the inner search is empty. -/
+theorem anyMayFail_nil (context : EvalContext) (row : List Value) :
+    anyMayFail context [row] [] = false := by
+  simp [anyMayFail]
+
 end Belay.Sqlite.Model.Resolved

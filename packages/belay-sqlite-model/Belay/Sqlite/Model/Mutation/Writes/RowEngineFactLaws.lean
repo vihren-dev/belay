@@ -1,5 +1,9 @@
 module
 
+public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+import Belay.Sqlite.Model.Catalog.ParentSchemaFrameLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+
 public import Belay.Sqlite.Model.Mutation.Writes.Upsert
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralAdmittedRow
@@ -108,4 +112,13 @@ theorem checkedRow_passed {keys : List UniqueKey} {next stored : Table} {written
   · simp at ok
 
 end LiteralData
+
+/-- For every supplied mapping, parent-schema compatibility has the row-write laws: removing
+rows or storing an admitted row preserves it. The row-admission premise is unnecessary here.
+Proof sketch: both row operations retain the catalog, which is the atom's only database input. -/
+theorem parentSchemasCompatibleLaws (mapping : ForeignKeyMapping) :
+    WriteLaws (Database.ParentSchemasCompatible mapping) where
+  sublist _ _ _ holds _ := holds.catalog_eq (Database.setRows_catalog _ _ _)
+  write _ _ _ _ holds _ _ _ := holds.catalog_eq (Database.setRows_catalog _ _ _)
+
 end Belay.Sqlite.Model

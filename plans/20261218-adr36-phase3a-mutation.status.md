@@ -5,11 +5,11 @@ Created 2026-12-18. IN PROGRESS.
 See the [task](20261218-adr36-phase3a-mutation.task.md) and
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
 D2.1, D3, D4 through D6. The preservation baseline is Query at
-9e9a7474 in [PR #558](https://github.com/vihren-dev/belay/pull/558).
+f33706c6 in [PR #558](https://github.com/vihren-dev/belay/pull/558).
 
 The sources under packages/belay-sqlite-model/Belay/Sqlite/Model
-include Schema/Writes/UpsertRun.lean, Schema/Columns/Database.lean,
-Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
+include Mutation/Writes/UpsertRun.lean, Mutation/Ddl/AddColumn.lean,
+Mutation/ForeignKeys/Phases.lean and Mutation/Triggers/TriggerRun.lean.
 
 ## Progress
 
@@ -562,6 +562,15 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   fingerprints and just dev-build.
 - Moved foreign key counter bounds for nested inserts, updates and
   deletes into Mutation.ForeignKeys. Mutation.Writes now owns the
-  row engine's admission and unique key facts. The focused builds,
-  Lake shake, ownership and anchor tests, inherited fingerprint
-  comparison and just dev-build passed.
+  row engine's admission and unique key facts. Checks included focused
+  builds, Lake shake, ownership and anchor tests, the inherited
+  fingerprint comparison and just dev-build.
+- Moved row replacement and foreign key frame proofs to Catalog and
+  Query. Mutation owns write readiness, INSERT SELECT transfer under
+  write rules, and the parent schema and constraint candidate laws.
+  Statement transitions and connection counters stay with Execution.
+  Checked the changed modules and callers with Lake, ran Lake shake
+  across the PR, and exercised model ownership, finder isolation,
+  example imports, the concept DAG, edit anchors, mutation edits,
+  guard and obligation tests, model fingerprints and just dev-build.
+  The Query baseline now follows the connection proof fix in PR #558.

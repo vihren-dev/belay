@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyPlainFrame
+import Belay.Sqlite.Model.Query.Calm.ForeignKeyFrameLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDdlSelected
 import Belay.Sqlite.Model.Schema.Ddl.StatementDropColumn
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnForeignLaws

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
 import Belay.Sqlite.Model.Catalog.ParentSchemaFrameLaws
 import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
 import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
@@ -6,14 +7,6 @@ import Belay.Sqlite.Model.Schema.Rows.AdmittedRowsOnly
 set_option doc.verso true
 
 namespace Belay.Sqlite.Model
-
-/-- For every supplied mapping, parent-schema compatibility has the row-write laws: removing
-rows or storing an admitted row preserves it. The row-admission premise is unnecessary here.
-Proof sketch: both row operations retain the catalog, which is the atom's only database input. -/
-theorem parentSchemasCompatibleLaws (mapping : ForeignKeyMapping) :
-    WriteLaws (Database.ParentSchemasCompatible mapping) where
-  sublist _ _ _ holds _ := holds.catalog_eq rfl
-  write _ _ _ _ holds _ _ _ := holds.catalog_eq rfl
 
 /-- For every supplied mapping, row work, rules and input database with compatible parent
 schemas, the row engine retains that schema fact on success and partial FAIL. Other errors

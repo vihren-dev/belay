@@ -113,4 +113,41 @@ catalog by the same drop. Proof sketch: unfold the database operation. -/
 theorem Database.drop_catalog (database : Database) (positions : List Nat) :
     (database.drop positions).catalog = database.catalog.drop positions := by rfl
 
+/-- The database after is the database, or the database with other rows at the target, where the
+target holds a table: for the given database, target and database after, at least one of these holds:
+* the database after is the database;
+* the database has a table at the target, and there is a list of rows such that the database after is
+  {name}`Database.setRows` of the database with these rows at the target. -/
+def Database.RowsOnlyAt (database : Database) (target : Nat) (after : Database) : Prop :=
+  after = database ∨ ∃ table rows, database.table target = some table ∧ after = database.setRows target rows
+
+/-- For every database, target and rows: if the database has a table at the target, the database with
+other rows at the target is {name}`Database.RowsOnlyAt` of the database. Proof sketch: the second
+case of the definition. -/
+theorem Database.RowsOnlyAt.setRows {database : Database} {target : Nat} {table : Table}
+    (found : database.table target = some table) (rows : List Row) :
+    database.RowsOnlyAt target (database.setRows target rows) :=
+  .inr ⟨table, rows, found, rfl⟩
+
+/-- For every database, target and database after with {name}`Database.RowsOnlyAt`: the catalog of
+the database after is the catalog of the database. Proof sketch: {name}`Database.setRows` keeps the
+catalog. -/
+theorem Database.RowsOnlyAt.catalog {database : Database} {target : Nat} {after : Database}
+    (only : database.RowsOnlyAt target after) : after.catalog = database.catalog := by
+  rcases only with rfl | ⟨_, _, _, rfl⟩ <;> rfl
+
+/-- For every shaped database, target and database after with {name}`Database.RowsOnlyAt`: the database
+after is shaped. Proof sketch: {name}`Database.RowsShaped.setRows` for the second case. -/
+theorem Database.RowsOnlyAt.shaped {database : Database} {target : Nat} {after : Database}
+    (only : database.RowsOnlyAt target after) (shaped : database.RowsShaped) : after.RowsShaped := by
+  rcases only with rfl | ⟨_, rows, found, rfl⟩
+  · exact shaped
+  · exact shaped.setRows found rows
+
+/-- A row replacement either leaves the database unchanged or supplies rows for an
+existing table. Proof sketch: expand the frame predicate. -/
+theorem Database.rowsOnlyAt_iff (database : Database) (target : Nat) (after : Database) :
+    database.RowsOnlyAt target after ↔ after = database ∨
+      ∃ table rows, database.table target = some table ∧ after = database.setRows target rows := Iff.rfl
+
 end Belay.Sqlite.Model
