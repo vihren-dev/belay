@@ -406,3 +406,7 @@ concept. They cover these proof obligations.
   The stateful test reads the source to build each isolated model,
   so having the compiled module in the runtime is insufficient.
   Checks cover the harness source selection and stateful generation.
+- Updated the Lean development instructions at the owner's request.
+  Proof work can use the LSP with four documents per server. Related
+  mechanical edits use a focused Lake build. The pre-commit build
+  and PR-level review and verification requirements remain in place.
