@@ -168,3 +168,15 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   kernel decisions, compiler imports, downstream references, Lake shake,
   declaration fingerprints, ownership, finder isolation, examples and
   affected mutation anchors.
+- Catalog.ParentSchemaLaws and Query.Calm.RowReferenceLaws separate
+  parent selection from the check on stored rows. Even an empty child
+  table must have compatible parent schemas. A row check instead uses
+  the supplied mapping and the cells that it selects. Catalog describes
+  how child positions move. Query characterizes parent lookup and
+  proves that moving the same cells preserves its result. Mutation.Ddl
+  uses those laws to preserve both facts through renames and column
+  drops, including the final stored catalog. The surface imports Model
+  and the validity examples require neither of the old fact modules.
+  Checks cover kernel decisions, downstream references, fingerprints,
+  Lake shake, compiler imports, package ownership, finder isolation,
+  examples and the affected mutant anchors.

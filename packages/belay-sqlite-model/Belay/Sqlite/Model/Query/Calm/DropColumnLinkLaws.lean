@@ -1,6 +1,14 @@
-import Belay.Sqlite.Model.Schema.Rows.ForeignKeyFacts
-import Belay.Sqlite.Model.Catalog.ParentMapLaws
-import Belay.Sqlite.Model.Catalog.ParentChildrenLaws
+module
+
+import Belay.Sqlite.Model.Catalog.ChildPositionLaws
+import Belay.Sqlite.Model.Catalog.ParentChildrenLaws -- shake: keep (Verso reference to Catalog.parentLink_children)
+import all Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfied
+import all Belay.Sqlite.Model.Query.Calm.ParentLookup
+public import Belay.Sqlite.Model.Catalog.ParentMapLaws
+public import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfied
+public import Belay.Sqlite.Model.Query.Calm.ParentLookup
+
+public section
 
 set_option doc.verso true
 
@@ -33,17 +41,10 @@ theorem childValues_mapChildren {link moved : ForeignKeyLink} {move : Nat → Na
     (cells : ∀ child ∈ link.key.columns, new.getD (move child) .null = old.getD child .null) :
     childValues moved (found.mapChildren move) new = childValues link found old := by
   unfold childValues
-  cases found with
-  | rowid =>
-    simp only [childPositions, ParentKey.mapChildren, columns, ← List.map_take, List.map_map] at inside ⊢
-    apply List.map_congr_left
-    intro child member
-    exact cells child (inside child member)
-  | columns pairs =>
-    simp only [childPositions, ParentKey.mapChildren, List.map_map] at inside ⊢
-    apply List.map_congr_left
-    intro pair member
-    exact cells pair.1 (inside pair.1 (List.mem_map.mpr ⟨pair, member, rfl⟩))
+  rw [childPositions_mapChildren found columns, List.map_map]
+  apply List.map_congr_left
+  intro child member
+  exact cells child (inside child member)
 
 /-- For every parent table, key, links, values, rows and function: the lookup of a parent row for the moved key and
 the moved values is the lookup for the key and the values, when the values that the keys select are the same.
@@ -56,9 +57,9 @@ theorem parentFound_mapChildren (parent : CatalogTable) (found : ParentKey) (lin
   unfold parentFound
   simp only [same]
   cases found with
-  | rowid => rfl
+  | rowid => rw [ParentKey.mapChildren_eq]
   | columns pairs =>
-    simp only [ParentKey.mapChildren, Option.any_none, Bool.false_or]
+    simp only [ParentKey.mapChildren_eq, Option.any_none, Bool.false_or]
     congr 1
     funext row
     exact indexHolds_mapChildren parent pairs _ row move
@@ -83,7 +84,7 @@ theorem ForeignKeyLink.satisfied_mapChildren {old new : Database} {link moved : 
   cases located : link.parent with
   | located place found =>
     have values := childValues_mapChildren (found := found) columns (inside place found located) cells
-    simp only [ParentLink.mapChildren, values]
+    simp only [ParentLink.mapChildren_eq, values]
     congr 1
     obtain ⟨sameTable, sameRows⟩ := same_parent place found located
     rw [sameTable, sameRows]
@@ -92,7 +93,7 @@ theorem ForeignKeyLink.satisfied_mapChildren {old new : Database} {link moved : 
     | some shape => exact parentFound_mapChildren shape found link moved move _ _ _ values
   | mismatch place | missing =>
     all_goals
-      simp only [ParentLink.mapChildren, columns, List.any_map]
+      simp only [ParentLink.mapChildren_eq, columns, List.any_map]
       congr 1
       apply Bool.eq_iff_iff.mpr
       simp only [List.any_eq_true]

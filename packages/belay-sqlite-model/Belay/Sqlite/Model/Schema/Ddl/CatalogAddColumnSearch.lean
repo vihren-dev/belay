@@ -1,6 +1,8 @@
 import Belay.Sqlite.Model.Schema.Ddl.CatalogValidSet
 import Belay.Sqlite.Model.Schema.Rows.KeysUniqueAddColumn
-import Belay.Sqlite.Model.Schema.Rows.ForeignKeyFacts
+import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
 import Belay.Sqlite.Model.Catalog.AddColumnLookupLaws
 
 set_option doc.verso true

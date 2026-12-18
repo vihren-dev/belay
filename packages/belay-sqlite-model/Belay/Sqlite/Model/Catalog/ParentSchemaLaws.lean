@@ -1,32 +1,17 @@
-import Belay.Sqlite.Model.Query.Exec
-import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
+module
+
 import Belay.Sqlite.Model.Catalog.DatabaseFactChecksLaws
-import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
-import Belay.Sqlite.Model.Mutation.Writes.LiteralData
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+public import Belay.Sqlite.Model.Catalog.Database
+public import Belay.Sqlite.Model.Catalog.ForeignKeyMapping
+
+public section
 
 set_option doc.verso true
 
-/-! Independent foreign-key facts. Row truth uses an explicit parent mapping and does not
-require a supporting index. Parent-schema compatibility checks the current catalog's selection
-even when a child table is empty. Both facts are outside {lit}`Database.Valid`. -/
+/-! Compatibility with the catalog's parent choices, including for empty child tables. -/
 
 namespace Belay.Sqlite.Model
-
-/-- For every declared foreign key and stored child row, the supplied mapping finds a parent
-row or a selected child key cell is NULL. Located comparisons select the NULL-test columns;
-missing or mismatched targets use declaration columns and reject non-NULL keys. No keys or
-no rows makes this true. Parent rows and column definitions come from the database; indexes
-do not. Use {name}`Catalog.foreignKeyMapping` for current parent choices. -/
-def Table.RowReferencesHold (mapping : ForeignKeyMapping) (database : Database) (position : Nat)
-    (table : Table) : Prop :=
-  ∀ key ∈ table.shape.allForeignKeys, ∀ row ∈ table.rows,
-    (mapping.link position key).satisfied database row = true
-
-/-- Every table and each of its declared foreign keys satisfies {name}`Table.RowReferencesHold`
-under the supplied mapping. A database without foreign keys satisfies this fact. The mapping
-cannot remove a declaration from this quantification. -/
-def Database.RowReferencesHold (mapping : ForeignKeyMapping) (database : Database) : Prop :=
-  database.EveryTable fun position table => table.RowReferencesHold mapping database position
 
 /-- For every foreign key declared by the table, the supplied parent is located and equals
 the catalog's selection. Empty tables still require compatible parent schemas. A table without
@@ -74,5 +59,22 @@ theorem Database.parentSchemasCompatible_iff (mapping : ForeignKeyMapping) (data
 instance Database.decidableParentSchemasCompatible (mapping : ForeignKeyMapping) (database : Database) :
     Decidable (database.ParentSchemasCompatible mapping) :=
   decidable_of_iff _ (database.parentSchemasCompatible_iff mapping)
+
+/-- For every table, mapping, position and catalog, the parent schemas are
+compatible exactly when each declared parent is located and matches the catalog selection.
+Proof sketch: unfold the table predicate. -/
+theorem Table.ParentSchemasCompatible_iff (mapping : ForeignKeyMapping) (catalog : Catalog) (position : Nat)
+    (table : Table) :
+    table.ParentSchemasCompatible mapping catalog position ↔
+      ∀ key ∈ table.shape.allForeignKeys,
+        (mapping.parent position key).isLocated = true ∧ mapping.parent position key = catalog.parentLink key := Iff.rfl
+
+/-- For every mapping and database, the database predicate holds exactly when
+each table at its stored position has the corresponding property. Proof sketch:
+unfold the database predicate and apply {name}`Database.EveryTable_iff`. -/
+theorem Database.ParentSchemasCompatible_iff (mapping : ForeignKeyMapping) (database : Database) :
+    database.ParentSchemasCompatible mapping ↔ ∀ position table, database.table position = some table →
+      table.ParentSchemasCompatible mapping database.catalog position :=
+  database.EveryTable_iff _
 
 end Belay.Sqlite.Model

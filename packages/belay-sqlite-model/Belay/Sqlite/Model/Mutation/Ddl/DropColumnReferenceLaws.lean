@@ -1,13 +1,16 @@
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalogLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
-import Belay.Sqlite.Model.Schema.ForeignKeys.DropColumnLinkLaws
+module
+
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.MoveForeignKeyLaws
+import Belay.Sqlite.Model.Catalog.ParentChildrenLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnDatabaseLaws
-import Belay.Sqlite.Model.Mutation.Ddl.OutlineKeyLaws
-import Belay.Sqlite.Model.Mutation.Ddl.DropColumnKeyLaws
-import Belay.Sqlite.Model.Mutation.Ddl.DropColumnFactLaws
-import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalogLaws
 import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropForeignLaws
-import Belay.Sqlite.Model.Schema.ForeignKeys.OutlineSelectedParentLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
+public import Belay.Sqlite.Model.Catalog.ParentMapLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
+
+public section
 
 set_option doc.verso true
 
@@ -16,11 +19,6 @@ the catalog after the drop is a foreign key of the database before it, with the 
 the same parent. A row of the child table, without the cell, has its parent exactly when it had before. -/
 
 namespace Belay.Sqlite.Model
-
-/-- For every key: the key with its child columns mapped by the identity is the key. Proof sketch: unfolding the
-mapping leaves the identity map over the child columns. -/
-@[simp] theorem ForeignKey.mapColumns_id (key : ForeignKey) : key.mapColumns id = key := by
-  simp [ForeignKey.mapColumns]
 
 /-- For every database, position and index that the catalog lets the model drop, and every foreign key of a table
 of the database with the catalog after the drop and the rows without the cell: the table before had a foreign key
@@ -43,7 +41,7 @@ theorem Database.foreignKey_of_drop {database : Database} {position index : Nat}
         row'.values.getD (move child) .null = row.values.getD child .null := by
   obtain ⟨shape, shapeFound, clean, _⟩ := Catalog.droppable_spec ok
   obtain ⟨object, at_position, _⟩ : ∃ object, database.catalog[position]? = some object ∧ object.entry = .table shape := by
-    unfold Catalog.tableAt at shapeFound
+    rw [Catalog.tableAt_eq] at shapeFound
     rcases hold : database.catalog[position]? with _ | ⟨n, e⟩
     · simp [hold] at shapeFound
     · cases e <;> simp_all
@@ -53,7 +51,7 @@ theorem Database.foreignKey_of_drop {database : Database} {position index : Nat}
     simp only [↓reduceIte] at found
     obtain ⟨before, beforeFound, rfl⟩ := Option.map_eq_some_iff.mp found
     have beforeShape : before.shape = shape := by
-      simp only [Database.table, shapeFound, Option.map_some, Option.some.injEq] at beforeFound
+      simp only [Database.table_eq, shapeFound, Option.map_some, Option.some.injEq] at beforeFound
       rw [← beforeFound]
     simp only [Table.dropColumn] at member
     rw [beforeShape] at member
@@ -73,7 +71,7 @@ theorem Database.foreignKey_of_drop {database : Database} {position index : Nat}
     refine ⟨after, found, key', member, id, by simp, ?_, ?_, fun row member => ⟨row, member, fun _ _ => rfl⟩⟩
     · have other := Catalog.droppable_foreign ok at_position (slot := place) ?_ member
       · simpa using Catalog.parentLink_dropColumn_mapColumns database.catalog index at_position key' other id
-      · unfold Database.table at found
+      · rw [Database.table_eq] at found
         cases hold : database.catalog.tableAt place with
         | none => simp [hold] at found
         | some shape' =>
@@ -83,7 +81,7 @@ theorem Database.foreignKey_of_drop {database : Database} {position index : Nat}
     · intro parent chosen located
       have other := Catalog.droppable_foreign ok at_position (slot := place) (table := after.shape) ?_ member
       · exact Catalog.parentLink_position_ne at_position key' other (Or.inl ⟨_, located⟩)
-      · unfold Database.table at found
+      · rw [Database.table_eq] at found
         cases hold : database.catalog.tableAt place with
         | none => simp [hold] at found
         | some shape' =>
