@@ -239,7 +239,7 @@ readsOnly_setting_some and the literal SELECT proof uses numericValue_one.
 
 The Nix [dependency exporter](../tools/theorem_dependency_exporter.lean)
 loaded all 1,720 selected modules. The report is in
-`/nix/store/870by9p5dhr3h55cqkbkc3zzgppsv0bz-belay-theorem-dependencies`.
+`/nix/store/4hg8cp2r67vwgd6df0bw9bn2538j9gf7-belay-theorem-dependencies`.
 Compiler headers give 313 model modules reachable from Resolution.Exec
 through private or public imports. Of these, 190 belong to Resolution.
 None is a separate law module. Following type and body references from
@@ -278,3 +278,10 @@ checked all 7,280 authored public declarations with no gaps.
   The surface layer test found that replay imported SingleWriteLaws
   directly after the split. Checks cover tests/surface_layers_test.py
   and compilation of the counterexample printer and its consumers.
+- 2026-12-18. Updated the witness for source_uncertainty_ignored in
+  tests/conformance_query_source_mutants_test.py. ADR 0035 already
+  models source-limit-second-column-uncertain. Joining on that second
+  column makes the existence of an output row depend on the LIMIT
+  choice. The test records the join separately so the frozen corpus
+  and the mutation stay intact. Checks cover the named mutant,
+  tests/mutant_guards_test.py and tests/mutation_edits_test.py.
