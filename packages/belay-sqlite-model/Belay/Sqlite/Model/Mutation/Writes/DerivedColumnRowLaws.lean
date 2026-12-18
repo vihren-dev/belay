@@ -1,6 +1,19 @@
-import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
-import Belay.Sqlite.Model.Schema.Writes.AdmittedUpdateRows
+module
+
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Expressions.ExprAppendLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedUpdateRowLaws
+import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.AddColumn
+import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
+import all Belay.Sqlite.Model.Mutation.Writes.RowUpdate
+public import Belay.Sqlite.Model.Expressions.EvalContextLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
+public import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
+
+public section
 
 set_option doc.verso true
 
@@ -41,7 +54,7 @@ theorem assign_derived_append (context : EvalContext) (rowFree : context.RowFree
     simp [LiteralData.positionAffinity]
   unfold LiteralData.assign LiteralData.assignFrom
   rw [LiteralData.generatedCells_plain _ _ allPlain]
-  simp only [Row.appendValues, List.foldl_cons, List.foldl_nil, same, affinity]
+  simp only [Row.appendValues_eq, List.foldl_cons, List.foldl_nil, same, affinity]
   simp [← wide, List.set_append_right]
 
 /-- For every context whose subqueries do not depend on the outer row, table with wide aliased rows
@@ -59,6 +72,8 @@ theorem updated_derived_append (context : EvalContext) (rowFree : context.RowFre
       [(table.shape.columns.length, derived)] none).rows =
       table.rows.map (fun row =>
         row.appendValues [Value.store column.affinity (derived.eval context row.values)]) := by
+  rw [Table.rowsWide_iff_forall] at wide
+  rw [Table.RowsAliased_iff_forall] at aliased
   simp only [LiteralData.updated, Table.appendColumns, List.map_cons, List.map_nil,
     Value.store_null, List.map_map]
   apply List.map_congr_left

@@ -214,3 +214,11 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   so clients can reduce the public decision procedures. Checks cover
   kernel decisions on empty and malformed databases, Lake shake,
   fingerprints, ownership, downstream references and mutant anchors.
+- Mutation.Writes now proves the cell, row and table properties of
+  UPDATE and the effect of backfilling an appended column. Values
+  states that INTEGER storage preserves an integer. Catalog gives
+  the equation for appending cells to a row. The proofs use these
+  facts and the existing public characterizations of stored and
+  aliased rows. Checks cover compiler imports, Lake shake, ownership,
+  examples, finder isolation, downstream references, declaration
+  fingerprints and affected mutant anchors.

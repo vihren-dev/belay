@@ -115,7 +115,7 @@ not an extra deletion inventory.
 | [SimpleQueryAppendLaws.lean][simpleappend] | `Resolved.Query.filterKeeps_append`, `.simple_results_agree`, `.simple_results_append`; retain the existing common proof and its specialization. |
 | [CertifiedQueryOutputs.lean][certified] | `runScriptStep_simpleTable_output_agree`, `runScriptStep_simpleTable_output_append`; preserve distinct statements/filters and differing table positions where admitted by their formulas. |
 | [ReadCertificatePreservation.lean][readcertificate] | `Belay.Sqlite.ReadCertificate.preservesAt` and `.preservesAt_send`; retain per-branch obligations without requiring all branches to reach one connection. |
-| [DerivedColumnRows.lean][derivedrows] | `assign_derived_append`, `updated_derived_append` use the append congruence for general derived expressions. |
+| [DerivedColumnRowLaws.lean][derivedrows] | `assign_derived_append`, `updated_derived_append` use the append congruence for general derived expressions. |
 | [DerivedLookupRowsLaws.lean][derivedlookup] | `Resolved.Expr.eval_compare_stored_left`, `.eval_compare_stored_right` use `Expr.eval_append` for probes. |
 | [Expressions/ColumnDropExprLaws.lean][drop-expr] | `Resolved.Expr.evaluate_dropColumn`, `.eval_dropColumn` consume `RowFree`; retain their separate expression-reindexing guarantees. |
 
@@ -184,7 +184,7 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [simpleappend]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SimpleQueryAppendLaws.lean
 [certified]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/CertifiedQueryOutputs.lean
 [readcertificate]: ../../packages/belay/Belay/Sqlite/Programs/Reasoning/ReadCertificatePreservation.lean
-[derivedrows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/DerivedColumnRows.lean
+[derivedrows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/DerivedColumnRowLaws.lean
 [derivedlookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/DerivedLookupRowsLaws.lean
 [drop-expr]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ColumnDropExprLaws.lean
 [twotest]: ../../tests/surface_two_state_test.py
