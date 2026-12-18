@@ -150,7 +150,7 @@ These unchanged contracts stay specialized; unrelated ADR 0025 work can continue
 | [ForeignKeyCounterTriggers.lean][fk-triggers] | `raiseEffect_foreignKeyInvariant`, `runStep_counterBound`, `enterProgram_counterBound`, `runProgram_counterBound`, `runPrograms_counterBound` |
 | [ForeignKeyWorkConditions.lean][work-conditions] | `ForeignKeyUpdateConditions`, `RowWork.ForeignKeySafe`, `Resolved.Step.ForeignKeySafe`, `ProgramsForeignKeySafe`, `ActionsForeignKeySafe`, `NestedRun.ForeignKeyKeeps`, `NestedRun.BeforeUpdateFrame` |
 | [ForeignKeyEngineFacts.lean][engine-facts] | `Database.ForeignKeyReady`, `KeyState.ForeignKeyInvariant`, `KeyStop.ForeignKeyInvariant` retain their separate state/stop contracts. |
-| [RowEngineWrites.lean][row-writes]; [ForeignKeyCounterRows.lean][fk-rows] | `runRows_holds`; `runRows_foreignKeyKeeps` fuel inductions were not generalized by either prototype. |
+| [RowEngineLaws.lean][row-writes]; [ForeignKeyCounterRows.lean][fk-rows] | `runRows_holds`; `runRows_foreignKeyKeeps` fuel inductions were not generalized by either prototype. |
 | [ForeignKeyCounterDelete.lean][fk-delete] | `deleteRow_counterBound` retains its combined check/removal phase; no per-micro-operation invariant is introduced. |
 
 Keep the ten trigger proofs and consumers. FAIL retains the FK bound; rollback
@@ -206,6 +206,6 @@ witnesses after final Nix acceptance and record retirement in the existing statu
 [fk-triggers]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Triggers/ForeignKeyCounterTriggers.lean
 [work-conditions]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/ForeignKeys/ForeignKeyWorkConditions.lean
 [engine-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/ForeignKeys/ForeignKeyEngineFacts.lean
-[row-writes]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/RowEngineWrites.lean
+[row-writes]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/RowEngineLaws.lean
 [fk-rows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/ForeignKeys/ForeignKeyCounterRows.lean
 [fk-delete]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/ForeignKeyCounterDelete.lean
