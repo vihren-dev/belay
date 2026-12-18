@@ -44,4 +44,11 @@ instance Row.decidableStored (columns : List CatalogColumn) (row : Row) : Decida
   decidable_of_iff _ ⟨Row.Stored.of_storedForm, Row.Stored.storedForm⟩
 
 
+/-- A value passes the stored form test for an affinity exactly when applying
+that affinity leaves the value unchanged. Proof sketch: Boolean equality on values
+agrees with equality. -/
+theorem LiteralData.storedForm_iff (affinity : Affinity) (value : Value) :
+    storedForm affinity value = true ↔ Value.store affinity value = value := by
+  simp only [storedForm, beq_iff_eq]
+
 end Belay.Sqlite.Model

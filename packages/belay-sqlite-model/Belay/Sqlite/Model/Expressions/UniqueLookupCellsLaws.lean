@@ -1,5 +1,10 @@
 module
 
+public import Belay.Sqlite.Model.Expressions.ExprFault
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep (ADR 0036 D4)
+import Belay.Sqlite.Model.Catalog.LiteralPreservationLaws
+import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
+
 import all Belay.Sqlite.Model.Expressions.Arithmetic
 import all Belay.Sqlite.Model.Expressions.Comparison
 import all Belay.Sqlite.Model.Expressions.ExprEval
@@ -42,6 +47,17 @@ def comparisonProbe : Option Affinity → Value → Value
   | some .integer, value | some .real, value | some .numeric, value => numericOperand value
   | some .text, value => Value.store .text value
   | some .blob, value | none, value => value
+
+/-- For every cell and affinity of INTEGER, REAL or NUMERIC: if the cell is in the form that a column of the affinity
+stores ({name}`LiteralData.storedForm`), {name}`numericOperand` leaves it as it is. Proof sketch: only TEXT can change;
+the store of a TEXT is its {name}`numericText`, or for REAL the read of that, which leaves a TEXT only when the
+{name}`numericText` is the same TEXT. -/
+theorem numericOperand_of_stored {affinity : Affinity} {cell : Value} (numeric : affinity ≠ .text ∧ affinity ≠ .blob)
+    (stored : LiteralData.storedForm affinity cell = true) : numericOperand cell = cell := by
+  have kept := (LiteralData.storedForm_iff _ _).mp stored
+  cases cell with
+  | text bytes => exact numericText_of_stored_text numeric kept
+  | null | integer _ | real _ | blob _ => rfl
 
 end Resolved
 end Belay.Sqlite.Model

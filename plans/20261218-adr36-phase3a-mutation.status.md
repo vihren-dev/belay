@@ -275,3 +275,9 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   cover compiler imports, Lake shake, declaration fingerprints,
   ownership, examples, finder isolation, downstream references and
   affected mutant anchors.
+- Expressions now proves how a stored cell compares to an equality
+  probe. Values supplies storage and rank facts for numbers, text
+  and blobs. Catalog characterizes the Boolean stored-form test.
+  The proof no longer needs write operations. Checks cover compiler
+  imports, ownership, examples, Lake shake, declaration fingerprints,
+  finder isolation, downstream references and affected mutant anchors.

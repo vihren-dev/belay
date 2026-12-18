@@ -1203,8 +1203,6 @@ globs = [
   "Belay.Sqlite.Model.Schema.Rows.ScriptRunValid",
   "Belay.Sqlite.Model.Schema.Rows.TableAtomWrites",
   "Belay.Sqlite.Model.Schema.Rows.TableFailure",
-  "Belay.Sqlite.Model.Schema.Rows.UniqueLookupCells",
-  "Belay.Sqlite.Model.Schema.Rows.UniqueLookupCompare",
   "Belay.Sqlite.Model.Schema.Rows.UniqueLookupCount",
   "Belay.Sqlite.Model.Schema.Rows.UpdateFailure",
   "Belay.Sqlite.Model.Schema.Rows.ValidAtomsTogether",
