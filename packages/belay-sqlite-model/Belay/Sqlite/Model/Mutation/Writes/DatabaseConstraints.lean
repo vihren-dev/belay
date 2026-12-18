@@ -12,7 +12,7 @@ fact is stated with the functions that the model's writes check ({lit}`LiteralDa
 so a valid database is one that the writes accept. {lit}`Database.Valid` bundles them with the
 facts of an admitted database. SQLite keeps them for the databases that it writes with its
 statements, but not after a pragma or a file that bypasses them, so {lit}`Database.Admitted`,
-not {lit}`Database.Valid`, admits a database. The checks are in {lit}`DatabaseConstraintChecks`. -/
+not {lit}`Database.Valid`, admits a database. The checks are in {lit}`ConstraintCheckLaws`. -/
 
 namespace Belay.Sqlite.Model
 

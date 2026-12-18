@@ -12,6 +12,9 @@ public section
 
 set_option doc.verso true
 
+/-! Trigger programs adjust row credits between nested writes. The foreign key
+proofs use these laws to carry the counter bound across those adjustments. -/
+
 namespace Belay.Sqlite.Model
 
 /-- For every state change that retains rows and FK counter, mapping it over a row-engine

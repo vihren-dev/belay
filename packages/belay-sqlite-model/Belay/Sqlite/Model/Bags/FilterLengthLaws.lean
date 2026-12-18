@@ -6,6 +6,9 @@ public section
 
 set_option doc.verso true
 
+/-! A pairwise exclusion property bounds the number of matches in a list.
+The unique key lookup proof uses this bound to rule out two matching rows. -/
+
 namespace Belay.Sqlite.Model
 
 /-- For every list and property: if no two elements of the list, in list order, both have the

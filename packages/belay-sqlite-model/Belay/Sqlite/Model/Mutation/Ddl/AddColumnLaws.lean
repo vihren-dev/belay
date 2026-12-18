@@ -14,6 +14,9 @@ public section
 
 set_option doc.verso true
 
+/-! The statement preservation proofs use these facts about table lookup,
+row shape and table properties after ADD COLUMN. -/
+
 namespace Belay.Sqlite.Model
 
 /-- For every database, position, column and value: if the view has a table at the
