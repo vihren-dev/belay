@@ -1,6 +1,17 @@
 """Mutants of derived-source scope, column metadata and membership certainty (ADR 0019, D5)."""
 
+from conformance.authored_queries import QueryCase
+from conformance.authored_query_sources import TABLES
+from conformance.authored_subqueries import COLUMN_TYPE, SUBQUERY
 from conformance.resolve_mutants import SQLITE
+
+UNCERTAIN_JOIN = QueryCase(
+    "source-limit-join-uncertain", TABLES,
+    "SELECT x,y FROM (SELECT 1 AS x,b AS y FROM t LIMIT 1) JOIN u ON u.b=y;",
+    (SUBQUERY, COLUMN_TYPE), ("derived-source", "limit", "join"),
+)
+"""A mutant-only witness. ADR 0035 models the frozen corpus's projection alone.
+Joining on the uncertain column makes row survival depend on the LIMIT choice."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
     "cte_outer_scope_ignored": (SQLITE + "Resolution/Select/CommonTableScope.lean",
@@ -30,7 +41,7 @@ TARGETS: dict[str, tuple[str, ...]] = {
     "source_sibling_binding": ("source-sibling-refused",),
     "source_affinity_lost": ("source-all-metadata",),
     "source_collation_lost": ("source-all-metadata",),
-    "source_uncertainty_ignored": ("source-limit-join-uncertain",),
+    "source_uncertainty_ignored": (UNCERTAIN_JOIN.name,),
 }
 """Native source cases that distinguish each changed rule from the original model."""
 
