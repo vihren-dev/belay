@@ -1,8 +1,19 @@
-import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
-import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
-import Belay.Sqlite.Model.Expressions.ExprEvalLaws
-import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
-import Belay.Sqlite.Model.Expressions.IntegerCompareLaws
+module
+
+import all Belay.Sqlite.Model.Expressions.Comparison
+import all Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
+import all Belay.Sqlite.Model.Expressions.ExprEval
+import all Belay.Sqlite.Model.Expressions.ExprEvalLaws
+import all Belay.Sqlite.Model.Expressions.ExprFault
+import all Belay.Sqlite.Model.Expressions.IntegerCompareLaws
+import all Belay.Sqlite.Model.Expressions.Truth
+public import Belay.Sqlite.Model.Expressions.Comparison
+public import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
+public import Belay.Sqlite.Model.Expressions.ExprEval
+public import Belay.Sqlite.Model.Expressions.ExprFault
+public import Belay.Sqlite.Model.Expressions.Truth
+
+public section
 
 set_option doc.verso true
 
@@ -10,7 +21,7 @@ set_option doc.verso true
 {lit}`customer_id = $c AND expires_at < $now` names columns, literals and parameters, and combines
 them with comparisons and logic. Its value does not depend on the subqueries of the context, so a
 subquery that runs in a context other than the statement's context still evaluates it in the same way.
-The module proves this independence, that such an expression is calm and has no fault, and the
+The module proves this independence, that such an expression has no fault, and the
 complement law of the guide's purge claim: a row for which the condition {lit}`IS NOT 1` is true is
 not selected by the condition. -/
 
@@ -43,7 +54,7 @@ inductive Expr.Rowwise : Expr → Prop where
 parameters. Proof sketch: induction on the syntax certificate, without evaluator reasoning. -/
 theorem Expr.Rowwise.localReads {expression : Expr} (rowwise : expression.Rowwise) :
     expression.any Expr.readsBeyondRowAndParameters = false := by
-  induction rowwise <;> simp_all [Expr.any, Expr.readsBeyondRowAndParameters]
+  induction rowwise <;> rw [Expr.any_step] <;> simp_all [Expr.readsBeyondRowAndParameters]
 
 /-- For every row-wise expression, row and two contexts with equal parameter lists, the
 value/fault pair is equal. Proof sketch: {name}`Expr.Rowwise.localReads` supplies the read
@@ -64,17 +75,6 @@ theorem Expr.Rowwise.fault_none {expression : Expr} (rowwise : expression.Rowwis
   | or _ _ left right => simp [Expr.evaluate, left, right, Fault.join, Fault.soften]
   | not _ ih => simp [Expr.evaluate, ih]
   | isNull _ _ ih => simp [Expr.evaluate, ih]
-
-/-- Every row-wise expression is calm ({name}`Expr.Calm`): it has no fallible call, reads no clock and calls
-no counter function. Proof sketch: induction over the expression; the parts of each form are calm. -/
-theorem Expr.Rowwise.calm {expression : Expr} (rowwise : expression.Rowwise) : expression.Calm := by
-  induction rowwise with
-  | column | literal | parameter =>
-    simp [Expr.Calm, Expr.any, Expr.isFallibleCall, Expr.readsClockHere, Expr.readsCounterHere]
-  | compare _ _ _ _ _ left right | and _ _ left right | or _ _ left right =>
-    simp_all [Expr.Calm, Expr.any, Expr.isFallibleCall, Expr.readsClockHere, Expr.readsCounterHere]
-  | not _ ih | isNull _ _ ih =>
-    simp_all [Expr.Calm, Expr.any, Expr.isFallibleCall, Expr.readsClockHere, Expr.readsCounterHere]
 
 /-- For every two values, {lit}`a AND b` is NULL, 0 or 1. Proof sketch: the definition of the value has three
 results. -/

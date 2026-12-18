@@ -243,3 +243,14 @@ Created 2026-12-17. IN PROGRESS.
   insertion itself remains with the write code. Checks cover compiler
   imports, Lake shake, ownership, finder isolation, examples,
   declaration fingerprints and mutant anchors.
+- 2026-12-18. The checks include ClaimsExpressionCongruence.
+  Expressions owns row-wise evaluation and context
+  independence. Query.Calm proves that row-wise expressions are calm
+  and that the Boolean calm check suffices. The agreement record now
+  points to the separate proofs. Checks cover compiler imports, Lake
+  shake, ownership, finder isolation, examples, declaration fingerprints,
+  local links in the agreement record and mutant anchors.
+  The row-wise calm proof uses the basic calm laws for leaves and
+  unfolds one traversal step at compound nodes to preserve its axiom
+  set. The comment on Query.expressions_eq now states the equality
+  and list order explicitly (review 20261218T010708Z-d6bfba91).

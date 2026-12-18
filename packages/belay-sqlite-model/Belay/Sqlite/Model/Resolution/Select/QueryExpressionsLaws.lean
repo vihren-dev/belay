@@ -16,8 +16,9 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model.Resolved
 
-/-- For every query, inspect the filter first, then each source and finally the
-expressions for the retained rows. Proof sketch: unfold {name}`Query.expressions`. -/
+/-- For every query, {name}`Query.expressions` equals its filter as a list, followed by
+the expressions of each source in order, followed by {name}`Query.keptExpressions`.
+Proof sketch: unfold {name}`Query.expressions`. -/
 theorem Query.expressions_eq (query : Query) :
     query.expressions =
       query.filter.toList ++ query.sources.flatMap QuerySource.expressions ++ query.keptExpressions := by

@@ -112,7 +112,6 @@ import Belay.Sqlite.Model.Programs.Scripts.FailedStepFrame
 import Belay.Sqlite.Model.Programs.Scripts.StepContinues
 import Belay.Sqlite.Model.Programs.Scripts.ResolvedStepGuards
 import Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnSuccess
-import Belay.Sqlite.Model.Queries.Evaluation.ExprFormChecks
 import Belay.Sqlite.Model.Schema.Dispatch.SelectTableParts
 import Belay.Sqlite.Model.Schema.Columns.CopyInsertRows
 import Belay.Sqlite.Model.Tooling.Counterexamples.CopyInsertRows

@@ -18,7 +18,7 @@ consumers are retained evidence, not additional replacement targets.
 ## One traversal for both database origins
 
 The fourteen baseline declarations below are in namespace
-`Belay.Sqlite.Model.Resolved`. [SourceAgreement.lean][agreement] replaces their
+`Belay.Sqlite.Model.Resolved`. [SourceAgreementLaws.lean][agreement] replaces their
 duplicated reasoning with one join argument, one fold induction and one
 induction on arbitrary subquery depth. The old-owner links preserve the reviewed
 baseline inventory; the two old production modules have been removed.
@@ -61,7 +61,7 @@ including argument observations used by lazy scalar calls.
 | [ExprAppendLaws.lean][append] | `Expr.evaluate_append` | Recover its value/fault/subtype equality with its row-width, column-bound and `RowFree` assumptions. |
 | [ExprContextLaws.lean][context] | `Expr.evaluate_withSubqueries` | Equal subquery runs at the evaluated row preserve value, fault and subtype; drop the old no-fallible-call premise. |
 | [ExprContextLaws.lean][context] | `Expr.evaluate_certainFirst` | Preserve value, fault and subtype without the old no-fallible-call premise; retain the scalar-subquery exclusion. |
-| [RowwiseExpr.lean][rowwise] | `Expr.Rowwise.evaluate_congr` | Recover equality from the same row and equal parameters through a read-locality adapter. |
+| [RowwiseExprLaws.lean][rowwise] | `Expr.Rowwise.evaluate_congr` | Recover equality from the same row and equal parameters through a read-locality adapter. |
 
 `Expr.eval_append` in [ExprAppendLaws.lean][append] is the value projection and
 an actual consumer, not a fifth expression induction. Migrate its proof and
@@ -116,14 +116,15 @@ not an extra deletion inventory.
 | [CertifiedQueryOutputs.lean][certified] | `runScriptStep_simpleTable_output_agree`, `runScriptStep_simpleTable_output_append`; preserve distinct statements/filters and differing table positions where admitted by their formulas. |
 | [ReadCertificatePreservation.lean][readcertificate] | `Belay.Sqlite.ReadCertificate.preservesAt` and `.preservesAt_send`; retain per-branch obligations without requiring all branches to reach one connection. |
 | [DerivedColumnRows.lean][derivedrows] | `assign_derived_append`, `updated_derived_append` use the append congruence for general derived expressions. |
-| [DerivedLookupRows.lean][derivedlookup] | `Resolved.Expr.eval_compare_stored_left`, `.eval_compare_stored_right` use `Expr.eval_append` for probes. |
+| [DerivedLookupRowsLaws.lean][derivedlookup] | `Resolved.Expr.eval_compare_stored_left`, `.eval_compare_stored_right` use `Expr.eval_append` for probes. |
 | [Schema/Ddl/ColumnDropExprLaws.lean][drop-expr] | `Resolved.Expr.evaluate_dropColumn`, `.eval_dropColumn` consume `RowFree`; retain their separate expression-reindexing guarantees. |
 
-Retain `Resolved.Expr.Rowwise`, `Resolved.Expr.Rowwise.fault_none` and
-`Resolved.Expr.Rowwise.calm` in [RowwiseExpr.lean][rowwise], including their
-distinct hypotheses. The same file's `Resolved.Value.and_cases`,
+Retain `Resolved.Expr.Rowwise` and `Resolved.Expr.Rowwise.fault_none` in
+[RowwiseExprLaws.lean][rowwise] and `Resolved.Expr.Rowwise.calm` in
+[RowwiseCalmLaws.lean][rowwise-calm], including their distinct hypotheses.
+The results `Resolved.Value.and_cases`,
 `Resolved.truthy_isNot_one_of_cases` and `Resolved.Expr.truthy_isNot_one_and`
-are separate truth laws. Expression locality does not replace these facts.
+in [RowwiseExprLaws.lean][rowwise] are separate truth laws. Expression locality does not replace these facts.
 `evaluate_dropColumn` changes the expression and is outside the four required
 replacements; the fixed-expression prototype does not establish that stronger
 abstraction. Moving `RowFree` must still compile this consumer and its CHECK/key
@@ -173,7 +174,8 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [append]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ExprAppendLaws.lean
 [context]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ExprContextLaws.lean
 [evalcontext]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/EvalContextLaws.lean
-[rowwise]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/RowwiseExpr.lean
+[rowwise-calm]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/RowwiseCalmLaws.lean
+[rowwise]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/RowwiseExprLaws.lean
 [queryform]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/QueryTests.lean
 [twostate]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/TwoStateQuery.lean
 [except]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/TwoStateNotExistsExcept.lean

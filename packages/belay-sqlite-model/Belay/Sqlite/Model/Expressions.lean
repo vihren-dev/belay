@@ -15,6 +15,7 @@ public import Belay.Sqlite.Model.Expressions.ExprContextLaws
 public import Belay.Sqlite.Model.Expressions.ExprEvalLaws
 public import Belay.Sqlite.Model.Expressions.ExprFaultLaws
 public import Belay.Sqlite.Model.Expressions.ExprFaultRulesLaws
+public import Belay.Sqlite.Model.Expressions.ExprFormChecksLaws
 public import Belay.Sqlite.Model.Expressions.ExprValueRulesLaws
 public import Belay.Sqlite.Model.Expressions.InIntegerProbeLaws
 public import Belay.Sqlite.Model.Expressions.InValueEqualsAnyLaws
@@ -24,6 +25,7 @@ public import Belay.Sqlite.Model.Expressions.IntegerCompareLaws
 public import Belay.Sqlite.Model.Expressions.IntegrityCheckKeysLaws
 public import Belay.Sqlite.Model.Expressions.PlainExprLaws
 public import Belay.Sqlite.Model.Expressions.QueryFaultLaws
+public import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
 public import Belay.Sqlite.Model.Expressions.ScalarCallSafetyLaws
 public import Belay.Sqlite.Model.Expressions.ScalarLaws
 public import Belay.Sqlite.Model.Expressions.TruthLaws
