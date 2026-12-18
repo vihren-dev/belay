@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Columns.Database
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 
 set_option doc.verso true
 

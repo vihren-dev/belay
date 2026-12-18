@@ -1,14 +1,15 @@
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Catalog.Exec
-import Belay.Sqlite.Model.Values.Exec
+module
+
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 
-/-! The database: a catalog and the stored rows of each catalog object. No coercions,
-SQL expressions or native-engine correctness are assumed here. The catalog is the only
-record of the schema; {lit}`Database.table` pairs a table's catalog entry with its rows.
-The facts of an admitted and of a valid database are in {lit}`DatabaseFacts` and
-{lit}`DatabaseConstraints`. -/
+/-! ADD COLUMN changes the table shape and appends the stored default to each row.
+The caller supplies the value after resolving the column definition. -/
 
 namespace Belay.Sqlite.Model
 

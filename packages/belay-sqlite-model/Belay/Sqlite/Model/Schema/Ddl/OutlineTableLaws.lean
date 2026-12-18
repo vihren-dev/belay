@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Rows.DatabaseConstraints
-import Belay.Sqlite.Model.Schema.Ddl.CatalogOutline
+import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
 
 set_option doc.verso true
 

@@ -4,6 +4,8 @@ public import Belay.Sqlite.Model.Catalog.Database
 public import Belay.Sqlite.Model.Catalog.ParentKeys
 import all Belay.Sqlite.Model.Catalog.Database
 
+import all Belay.Sqlite.Model.Catalog.ParentKeys
+
 public section
 
 set_option doc.verso true
@@ -25,5 +27,15 @@ theorem Database.tableAt_of_table {database : Database} {target : Nat} {table : 
 by the predicate, in their original order. Proof sketch: project the updated rows field. -/
 theorem Table.filterRows_rows (table : Table) (keep : Row → Bool) :
     (table.filterRows keep).rows = table.rows.filter keep := by rfl
+
+/-- At every catalog position, {name}`Catalog.tableAt` returns the shape of the table
+there, or none if the position is absent or holds a different object.
+Proof sketch: unfold the lookup and retain its cases on the catalog entry. -/
+theorem Catalog.tableAt_eq (catalog : Catalog) (position : Nat) :
+    catalog.tableAt position =
+    match catalog[position]? with
+    | some { entry := .table table, .. } => some table
+    | some { entry := .index _, .. } | some { entry := .view _, .. } | some { entry := .trigger _, .. } => none
+    | none => none := by rfl
 
 end Belay.Sqlite.Model

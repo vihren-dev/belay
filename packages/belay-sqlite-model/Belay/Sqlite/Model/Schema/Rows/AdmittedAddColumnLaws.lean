@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Columns.Database
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 import Belay.Sqlite.Model.Catalog.Exec
 import Belay.Sqlite.Model.Values
 
