@@ -73,7 +73,7 @@ Delete the replaced equality inductions and obsolete wrappers after migration.
 Keep useful read adapters and semantic simplification facts with real consumers.
 This is a congruence refactor, not an expression transformation framework or a
 change to accepted SQL syntax. The new `Expr.evaluate_dropColumn` theorem in
-`Resolution/ColumnDropExprLaws` changes the expression as well as the row.
+`Expressions/ColumnDropExprLaws` changes the expression as well as the row.
 Retain that distinct transformation theorem and its `RowFree` dependency;
 the fixed-expression prototype does not subsume it, so it is not a fifth
 required congruence replacement.

@@ -106,3 +106,12 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   record point to the definitions. Checks cover compiler imports, Lake
   shake, downstream references, declaration fingerprints, ownership,
   finder isolation, examples and affected mutation anchors.
+- 2026-12-18. Expressions.ColumnDropExpr now adjusts column positions
+  in an expression. Its laws show that removing an unread column
+  preserves the value, fault and JSON subtype. Keeping this operation
+  with expression evaluation lets the proof use both definitions
+  without exposing either body. Resolution still adjusts catalog
+  entries and keys. Forms supplies the traversal and node tests.
+  Checks cover compiler imports, Lake shake, declaration fingerprints,
+  downstream references, ownership, finder isolation, examples and
+  affected mutation anchors.
