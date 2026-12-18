@@ -127,4 +127,8 @@ Proof sketch: the text case of {name}`Value.store` computes. -/
 theorem Value.store_text_text (bytes : List UInt8) :
     Value.store .text (.text bytes) = .text bytes := by rfl
 
+/-- For every value, BLOB affinity leaves the stored cell unchanged.
+Proof sketch: unfold storage for BLOB affinity. -/
+theorem Value.store_blob (value : Value) : Value.store .blob value = value := by rfl
+
 end Belay.Sqlite.Model

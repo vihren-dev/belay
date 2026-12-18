@@ -1,4 +1,8 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.CountRowLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterBoundLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.LookupRemovalLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.ComparisonLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnForeignLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnReferenceLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnForeignLaws

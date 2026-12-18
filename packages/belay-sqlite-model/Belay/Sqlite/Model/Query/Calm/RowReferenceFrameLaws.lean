@@ -1,7 +1,13 @@
-import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
-import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
-import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
-import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
+module
+
+public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+import all Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfied
+import all Belay.Sqlite.Model.Query.Calm.ParentLookup
+import Belay.Sqlite.Model.Catalog.ChildPositionLaws
+import Belay.Sqlite.Model.Catalog.ParentTransportLaws
+import Belay.Sqlite.Model.Catalog.ForeignKeyMappingLaws
+
+public section
 
 set_option doc.verso true
 
@@ -29,18 +35,18 @@ theorem ForeignKeyLink.satisfied_transport (before after : Database) (move : Nat
       link.satisfied before row := by
   rcases link with ⟨oldChild, declaration, parent⟩
   cases parent with
-  | missing => rfl
-  | mismatch _ => rfl
+  | missing => simp [ParentLink.transport_eq, ForeignKeyLink.satisfied, ForeignKeyLink.hasNull]
+  | mismatch _ => simp [ParentLink.transport_eq, ForeignKeyLink.satisfied, ForeignKeyLink.hasNull]
   | located position key =>
     obtain ⟨columns, rows⟩ := frame
     cases oldShape : before.catalog.tableAt position <;>
       cases newShape : after.catalog.tableAt (move position) <;>
       simp only [oldShape, newShape, Option.map_none, Option.map_some, Option.some.injEq] at columns
     all_goals try contradiction
-    · cases key <;> simp [ForeignKeyLink.satisfied, ParentLink.transport, oldShape, newShape,
-        ForeignKeyLink.hasNull, childValues, childPositions]
-    · simp only [ForeignKeyLink.satisfied, ParentLink.transport, oldShape, newShape, rows]
-      cases key <;> simp only [parentFound, childValues, childPositions, ForeignKeyLink.hasNull]
+    · cases key <;> simp [ForeignKeyLink.satisfied, ParentLink.transport_eq, oldShape, newShape,
+        ForeignKeyLink.hasNull, childValues, childPositions_eq]
+    · simp only [ForeignKeyLink.satisfied, ParentLink.transport_eq, oldShape, newShape, rows]
+      cases key <;> simp only [parentFound, childValues, childPositions_eq, ForeignKeyLink.hasNull]
       congr 3
       funext candidate
       simp only [indexHolds, columns]
@@ -70,13 +76,14 @@ theorem Table.RowReferencesHold.frame {before after : Database} {oldMapping newM
     (holds : oldTable.RowReferencesHold oldMapping before oldPosition)
     (frame : Table.RowReferenceFrame before after oldMapping newMapping move oldPosition position oldTable table) :
     table.RowReferencesHold newMapping after position := by
+  rw [Table.RowReferencesHold_iff] at holds ⊢
   intro key declared row member
   have comparison := ForeignKeyLink.satisfied_transport before after move
-    (oldMapping.link oldPosition key) position row (frame.parents key declared)
+    ⟨oldPosition, key, oldMapping.parent oldPosition key⟩ position row (frame.parents key declared)
   have same : newMapping.link position key =
       { child := position, key, parent := (oldMapping.parent oldPosition key).transport move } := by
-    simp [ForeignKeyMapping.link, frame.mapping key declared]
-  simp only [ForeignKeyMapping.link] at comparison
+    simp [ForeignKeyMapping.link_eq, frame.mapping key declared]
+  simp only [ForeignKeyMapping.link_eq] at holds
   rw [same, comparison]
   exact holds key (frame.declarations key declared) row (frame.rows row member)
 
@@ -89,6 +96,7 @@ theorem Database.RowReferencesHold.frame {before after : Database} {oldMapping n
       ∃ oldPosition oldTable, before.table oldPosition = some oldTable ∧
         Table.RowReferenceFrame before after oldMapping newMapping move oldPosition position oldTable table) :
     after.RowReferencesHold newMapping := by
+  rw [Database.RowReferencesHold_iff] at holds ⊢
   intro position table present
   obtain ⟨oldPosition, oldTable, found, frame⟩ := frames position table present
   exact (holds oldPosition oldTable found).frame frame

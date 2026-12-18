@@ -8,7 +8,8 @@ import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 import Belay.Sqlite.Model.Bags.RowFilterLaws
 import Belay.Sqlite.Model.Query.Eval.TwoStateContextLaws
 import Belay.Sqlite.Model.Schema.Writes.PlainInsertRows
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyLookupRemoval
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.LookupRemovalLaws
 import Belay.Sqlite.Model.Query.Eval.TwoStateKeptRowsLaws
 
 set_option doc.verso true

@@ -1,28 +1,15 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyLookupRemoval
-import Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
+module
+
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.Match
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
+
+public section
 
 set_option doc.verso true
 
-/-! Row-count facts for physical deletion and the existing foreign-key scans. -/
-
 namespace Belay.Sqlite.Model
-
-/-- For every link and child row, replacing rows at a position that is not its located
-parent leaves satisfaction unchanged. Missing and incompatible parents also remain unchanged.
-Proof sketch: satisfaction reads only the selected parent's rows and the unchanged catalog. -/
-theorem ForeignKeyLink.satisfied_setRows_other (link : ForeignKeyLink) (database : Database)
-    (target : Nat) (rows : List Row) (row : Row)
-    (untouched : ∀ parent key, link.parent = .located parent key → parent ≠ target) :
-    link.satisfied (database.setRows target rows) row = link.satisfied database row := by
-  cases selected : link.parent with
-  | missing => simp [ForeignKeyLink.satisfied, selected]
-  | mismatch parent => simp [ForeignKeyLink.satisfied, selected]
-  | located parent key =>
-    have same : (database.setRows target rows).rowsAt parent = database.rowsAt parent := by
-      simp only [Database.rowsAt, database.table_setRows_other rows (untouched parent key selected)]
-    simp only [ForeignKeyLink.satisfied, selected, same]
-    rfl
 
 /-- For every row predicate and member old row, removing all rows with its rowid reduces
 the predicate count by at least one if the old row satisfies it, and by at least zero otherwise.

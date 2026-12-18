@@ -108,4 +108,9 @@ theorem any_congr_of_mem {α : Type} {elements : List α} {first second : α →
     simp only [List.any_cons, agree element (by simp),
       ih (fun other member => agree other (by simp [member]))]
 
+/-- For every pair of values, BLOB comparison affinity keeps both operands.
+Proof sketch: unfold the BLOB case. -/
+theorem comparisonOperands_blob (left right : Value) :
+    comparisonOperands (some .blob) left right = (left, right) := by rfl
+
 end Belay.Sqlite.Model.Resolved

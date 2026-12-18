@@ -190,3 +190,13 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   added. Checks cover lookup dependencies, module ownership, the
   directory graph, Lake shake, declaration fingerprints, examples,
   finder isolation and affected mutant anchors.
+- Query.Calm explains which rows still satisfy foreign keys after
+  moving a parent, replacing unrelated rows or deleting a parent
+  row. It relates zero violations to the selected row-reference
+  fact. Mutation.ForeignKeys relates index lookups to child scans
+  under the explicit BLOB and TEXT premises and bounds violations
+  by the immediate counter. Catalog, Values, Expressions and
+  Resolution supply row identity, storage and affinity laws. Checks
+  cover compiler imports, Lake shake, declaration fingerprints,
+  examples, finder isolation, the concept graph, downstream
+  references and affected mutant anchors.
