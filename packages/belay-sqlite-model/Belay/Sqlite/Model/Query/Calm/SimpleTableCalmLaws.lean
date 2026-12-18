@@ -1,6 +1,14 @@
-import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
-import Belay.Sqlite.Model.Queries.Evaluation.SimpleQueryAppend
-import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
+module
+
+import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
+import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
+import all Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
+import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+import all Belay.Sqlite.Model.Query.Eval.SimpleQueryAppendLaws
+public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+public import Belay.Sqlite.Model.Query.Eval.SimpleQueryAppendLaws
+
+public section
 
 set_option doc.verso true
 
@@ -22,20 +30,16 @@ theorem Statement.simpleTable_calm (position : Nat) (filter : Option Expr) (colu
     (scalar : ∀ column ∈ columns, column.operands = []) :
     (Statement.query (Query.simple [QuerySource.first position] filter columns names) []).Calm := by
   intro expression member
-  simp only [Statement.clockExpressions, Query.expressions, Query.keptExpressions,
-    Query.simple, QuerySource.first, QuerySource.expressions, List.mem_append, List.mem_flatMap,
-    List.flatMap_nil, List.append_nil, List.mem_cons, List.mem_nil_iff, or_false, List.map_nil] at member
+  simp only [Statement.clockExpressions_query, Query.simple_expressions,
+    QuerySource.first_expressions, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+    List.mem_append, List.mem_flatMap] at member
   apply calm
   simp only [List.mem_append, List.mem_flatMap]
-  rcases member with (member | ⟨source, rfl, member⟩) | (member | member) | member
+  rcases member with member | member | ⟨column, columnMember, member⟩
   · exact Or.inl member
-  · simp at member
-  · obtain ⟨column, columnMember, member⟩ := member
-    exact Or.inr ⟨column, columnMember, member⟩
-  · obtain ⟨column, columnMember, member⟩ := member
-    rw [scalar column columnMember] at member
+  · exact Or.inr member
+  · rw [scalar column columnMember] at member
     simp at member
-  · simp at member
 
 /-- For every table position, optional filter, column position and names: if every expression of the
 filter is calm, the statement of the simple query that reads the one column at that position of the table,
@@ -47,14 +51,14 @@ theorem Statement.simpleColumn_calm (position : Nat) (filter : Option Expr) (ind
     (Statement.query (Query.simple [QuerySource.first position] filter [.scalar (.column index)] names) []).Calm := by
   apply Statement.simpleTable_calm
   · intro expression member
-    simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, Output.scalars, List.mem_append,
+    simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, Output.scalar_parts, List.mem_append,
       List.mem_singleton] at member
     rcases member with member | rfl
     · exact calm expression member
     · exact Expr.calm_column index
   · intro column member
     cases List.mem_singleton.mp member
-    rfl
+    exact (Output.scalar_parts _).2
 
 /-- For every aggregate-free result column list whose columns read only columns below a width, no column
 has an operand other than its scalar. Proof sketch: a column that reads below a width is scalar, and a
@@ -62,7 +66,7 @@ scalar has no operands. -/
 theorem Output.operands_of_readsBelow {width : Nat} {column : Output} (below : column.readsBelow width = true) :
     column.operands = [] := by
   cases column with
-  | scalar term => rfl
+  | scalar term => exact (Output.scalar_parts _).2
   | aggregate function => simp [Output.readsBelow] at below
 
 end Belay.Sqlite.Model.Resolved

@@ -3,7 +3,7 @@ import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Queries.Evaluation.CorrelatedSubqueryRun
 import Belay.Sqlite.Model.Queries.Evaluation.TwoStateNotExistsExcept
-import Belay.Sqlite.Model.Queries.Evaluation.PlainInsertRows
+import Belay.Sqlite.Model.Query.Eval.PlainInsertRowsLaws
 
 set_option doc.verso true
 

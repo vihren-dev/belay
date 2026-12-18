@@ -43,7 +43,6 @@ import Belay.Sqlite.Model.Programs.Claims.OutputPermitsLaws
 import Belay.Sqlite.Model.Schema.Rows.IntegrityCheckLaws
 import Belay.Sqlite.Model.Programs.Clock.OperandArmsMore
 import Belay.Sqlite.Model.Tooling.Counterexamples.QueryStatementOutput
-import Belay.Sqlite.Model.Queries.Evaluation.SimpleTableCalm
 import Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnBackfill
 import Belay.Sqlite.Model.Schema.Dispatch.SelectColumnResolution
 import Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnScript
@@ -77,7 +76,6 @@ import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectTableOutput
 import Belay.Sqlite.Model.Schema.Dispatch.SelectJoinRules
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectCompoundReady
 import Belay.Sqlite.Model.Schema.Dispatch.SelectDerivedRules
-import Belay.Sqlite.Model.Queries.Evaluation.SelectSourceRules
 import Belay.Sqlite.Model.Schema.Dispatch.SelectSourceRules
 import Belay.Sqlite.Model.Programs.Clock.ExprValueRules
 import Belay.Sqlite.Model.Programs.Scripts.ControlRules

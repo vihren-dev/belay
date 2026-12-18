@@ -78,7 +78,7 @@ Keep used helpers outside the 45-name list; mixed owners are not wholesale delet
 | `TableInfoOutput` (removed by ADR 0027; current owner: [SelectSourceRules](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/SelectSourceRules.lean), `Resolved.Query.source_pragma`) | `Resolved.Query.source_pragma_fixed` |
 | `SimpleSubqueryRowsOutput` (removed by ADR 0027; current owner: [SelectExecutionRule](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Claims/SelectExecutionRule.lean)) | `resolvedStepOutput_select_unordered`, for any subqueries, with readiness from `Connection.SelectReady.of_faultless`; reuse this current exact-output fact |
 | [CertifiedQueryOutputs](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/CertifiedQueryOutputs.lean) | `runScriptStep_simpleTable_output`, `runScriptStep_simpleTable_output_agree`, `runScriptStep_simpleTable_output_append`; reuse different-filter agreement and named-table append semantics |
-| [SimpleTableCalm](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SimpleTableCalm.lean) | `Resolved.Output.operands_of_readsBelow`, `Resolved.Statement.simpleTable_calm`; reuse the current shared calmness proof |
+| [SimpleTableCalm](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/SimpleTableCalmLaws.lean) | `Resolved.Output.operands_of_readsBelow`, `Resolved.Statement.simpleTable_calm`; reuse the current shared calmness proof |
 
 The existing generic projections `resolvedStepOutput_query_isError` in
 `QueryStatementOutput` and `resolvedStepOutput_not_isError_of_faultless`

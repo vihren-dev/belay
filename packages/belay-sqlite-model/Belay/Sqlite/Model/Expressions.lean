@@ -23,6 +23,7 @@ public import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
 public import Belay.Sqlite.Model.Expressions.InValueLaws
 public import Belay.Sqlite.Model.Expressions.IntegerCompareLaws
 public import Belay.Sqlite.Model.Expressions.IntegrityCheckKeysLaws
+public import Belay.Sqlite.Model.Expressions.ParameterComparisonLaws
 public import Belay.Sqlite.Model.Expressions.PlainExprLaws
 public import Belay.Sqlite.Model.Expressions.QueryFaultLaws
 public import Belay.Sqlite.Model.Expressions.RowwiseExprLaws

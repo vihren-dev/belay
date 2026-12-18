@@ -1,5 +1,6 @@
+import Belay.Sqlite.Model.Resolution.Select.AggregateSelectLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SubquerySelectResolution
-import Belay.Sqlite.Model.Queries.Select.AggregateSelectResolution
+import Belay.Sqlite.Model.Query.Calm.AggregateSelectResolutionLaws
 
 set_option doc.verso true
 

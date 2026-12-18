@@ -1,8 +1,18 @@
-import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
-import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
-import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
+module
+
+import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
+import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
+import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
+import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+import all Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
+public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+public import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Calm and quiet reads of a single table. -/
 
 namespace Belay.Sqlite.Model
 
@@ -15,17 +25,13 @@ theorem Resolved.Statement.Calm.selectOne (position : Nat) (condition : Option R
     (Resolved.Statement.query (Resolved.Query.simple [Resolved.QuerySource.first position] condition
       [.scalar (.literal (.integer 1))] ["1"]) []).Calm := by
   intro expression member
-  simp only [Resolved.Statement.clockExpressions, Resolved.Query.expressions, Resolved.Query.keptExpressions,
-    Resolved.Query.simple, Resolved.QuerySource.first, Resolved.QuerySource.expressions, List.mem_append,
-    List.mem_flatMap, List.flatMap_nil, List.append_nil, List.mem_cons, List.mem_nil_iff, or_false] at member
-  have literal : (Resolved.Expr.literal (.integer 1)).Calm := by
-    simp [Resolved.Expr.Calm, Resolved.Expr.any, Resolved.Expr.isFallibleCall, Resolved.Expr.readsClockHere,
-      Resolved.Expr.readsCounterHere]
-  simp only [Resolved.Output.scalars, Resolved.Output.operands, List.mem_singleton, List.not_mem_nil, exists_eq_left,
-    List.map_nil, or_false, Option.toList_none] at member
+  simp only [Resolved.Statement.clockExpressions_query, Resolved.Query.simple_expressions,
+    Resolved.QuerySource.first_expressions, Resolved.Output.scalar_parts, List.flatMap_cons, List.flatMap_nil,
+    List.append_nil, List.mem_append, List.mem_singleton] at member
   rcases member with member | rfl
   · exact calm expression member
-  · exact literal
+  · exact Resolved.Expr.calm_literal _
+
 
 /-- For every condition whose expressions are quiet ({name}`Resolved.Expr.Quiet`) and every position, the
 statement of the query {lit}`SELECT 1 FROM t WHERE p` that resolution gives is quiet
@@ -37,15 +43,12 @@ theorem Resolved.Statement.Quiet.selectOne (position : Nat) (condition : Option 
     (Resolved.Statement.query (Resolved.Query.simple [Resolved.QuerySource.first position] condition
       [.scalar (.literal (.integer 1))] ["1"]) []).Quiet := by
   intro expression member
-  simp only [Resolved.Statement.clockExpressions, Resolved.Query.expressions, Resolved.Query.keptExpressions,
-    Resolved.Query.simple, Resolved.QuerySource.first, Resolved.QuerySource.expressions, List.mem_append,
-    List.mem_flatMap, List.flatMap_nil, List.append_nil, List.mem_cons, List.mem_nil_iff, or_false] at member
-  have literal : (Resolved.Expr.literal (.integer 1)).Quiet := by
-    simp [Resolved.Expr.Quiet, Resolved.Expr.any, Resolved.Expr.readsClockHere, Resolved.Expr.readsCounterHere]
-  simp only [Resolved.Output.scalars, Resolved.Output.operands, List.mem_singleton, List.not_mem_nil, exists_eq_left,
-    List.map_nil, or_false, Option.toList_none] at member
+  simp only [Resolved.Statement.clockExpressions_query, Resolved.Query.simple_expressions,
+    Resolved.QuerySource.first_expressions, Resolved.Output.scalar_parts, List.flatMap_cons, List.flatMap_nil,
+    List.append_nil, List.mem_append, List.mem_singleton] at member
   rcases member with member | rfl
   · exact quiet expression member
-  · exact literal
+  · exact (Resolved.Expr.calm_literal _).quiet
+
 
 end Belay.Sqlite.Model

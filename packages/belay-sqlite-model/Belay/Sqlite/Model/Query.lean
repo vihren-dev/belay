@@ -1,6 +1,6 @@
 module -- shake: keep-all
 
-public import Belay.Sqlite.Model.Query.Calm.RowwiseCalmLaws
+public import Belay.Sqlite.Model.Query.Calm.AggregateSelectResolutionLaws
 public import Belay.Sqlite.Model.Query.Calm.CheckFailuresLaws
 public import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
 public import Belay.Sqlite.Model.Query.Calm.ExprCalmRulesLaws
@@ -9,6 +9,10 @@ public import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 public import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
 public import Belay.Sqlite.Model.Query.Calm.ReadinessLaws
 public import Belay.Sqlite.Model.Query.Calm.ReadinessPermutationLaws
+public import Belay.Sqlite.Model.Query.Calm.RowwiseCalmLaws
+public import Belay.Sqlite.Model.Query.Calm.SelectOneResolutionLaws
+public import Belay.Sqlite.Model.Query.Calm.SelectSourceRulesLaws
+public import Belay.Sqlite.Model.Query.Calm.SimpleTableCalmLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
 public import Belay.Sqlite.Model.Query.Calm.SumFreeOverflowLaws
@@ -27,6 +31,7 @@ public import Belay.Sqlite.Model.Query.Eval.GroupPartitionLaws
 public import Belay.Sqlite.Model.Query.Eval.GroupRowLaws
 public import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
 public import Belay.Sqlite.Model.Query.Eval.NestedCoverageLaws
+public import Belay.Sqlite.Model.Query.Eval.PlainInsertRowsLaws
 public import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.PlainScanProductionsLaws
 public import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
@@ -53,6 +58,7 @@ public import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectWindowOrderRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.SettledRunLaws
+public import Belay.Sqlite.Model.Query.Eval.SimpleQueryAppendLaws
 public import Belay.Sqlite.Model.Query.Eval.SubqueryContextLaws
 public import Belay.Sqlite.Model.Query.Eval.SumBoundLaws
 public import Belay.Sqlite.Model.Query.Eval.SumIntegerLaws

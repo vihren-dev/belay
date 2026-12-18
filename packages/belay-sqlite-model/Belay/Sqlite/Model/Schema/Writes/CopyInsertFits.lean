@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Expressions.IntegrityCheckKeysLaws
 import Belay.Sqlite.Model.Schema.Writes.InsertSelectSuccess
-import Belay.Sqlite.Model.Queries.Evaluation.PlainInsertRows
+import Belay.Sqlite.Model.Query.Eval.PlainInsertRowsLaws
 import Belay.Sqlite.Model.Schema.Writes.PlainInsertRows
 import Belay.Sqlite.Model.Schema.Rows.IntegrityCheckKeys
 

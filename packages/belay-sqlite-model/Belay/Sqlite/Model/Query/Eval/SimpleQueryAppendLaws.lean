@@ -1,7 +1,19 @@
-import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
+module
+
 import Belay.Sqlite.Model.Expressions.ExprAppendLaws
-import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
-import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
+import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
+public import Belay.Sqlite.Model.Expressions.EvalContextLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 
@@ -60,10 +72,11 @@ theorem Query.simple_results_agree (context : EvalContext) (rowFree : context.Ro
     (Query.simple afterSources afterFilter columns afterNames).results context
         (rows.map fun row => row ++ extra row) =
       (Query.simple beforeSources beforeFilter columns beforeNames).results context rows := by
+  rw [Query.simple_eq, Query.simple_eq]
   rw [Query.results_plain_unordered context rfl rfl rfl rfl rfl rfl,
     Query.results_plain_unordered context rfl rfl rfl rfl rfl rfl]
   unfold Query.rowOutput
-  simp only [filtered, Query.simple]
+  simp only [filtered]
   rw [List.filter_map, List.map_map]
   have kept : rows.filter ((fun row => afterFilter.all fun condition => truthy (condition.eval context row)) ∘
       fun row => row ++ extra row) =
