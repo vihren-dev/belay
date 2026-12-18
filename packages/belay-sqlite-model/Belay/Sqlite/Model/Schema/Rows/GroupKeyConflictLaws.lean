@@ -1,7 +1,6 @@
 import Belay.Sqlite.Model.Query.Eval.ScanRowMapLaws
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws
-import Belay.Sqlite.Model.Schema.Rows.KeysUniqueLookup
+import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueLookupLaws
 import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 

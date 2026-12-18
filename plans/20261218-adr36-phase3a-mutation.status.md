@@ -268,3 +268,10 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   sums per-link counts. Checks cover compiler imports, Lake shake,
   ownership, finder isolation, examples, downstream references,
   declaration fingerprints and affected mutant anchors.
+- Bags.FilterLengthLaws bounds the length of a filtered list using
+  a pairwise exclusion property. Query.Calm.RowCheckLaws supplies
+  symmetry and transitivity of key-cell conflict. Mutation.Writes
+  uses both for the one-row bound on a unique-key lookup. Checks
+  cover compiler imports, Lake shake, declaration fingerprints,
+  ownership, examples, finder isolation, downstream references and
+  affected mutant anchors.
