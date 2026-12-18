@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Catalog.RowsShapedLaws
-import Belay.Sqlite.Model.Schema.Rows.AdmittedEngineLaws
+import Belay.Sqlite.Model.Execution.Dispatch.AdmittedEngineLaws
 import Belay.Sqlite.Model.Mutation.Writes.UpsertSummaryLaws
 
 set_option doc.verso true

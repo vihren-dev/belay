@@ -77,5 +77,10 @@ theorem updated_aliased {context : Resolved.EvalContext} {table : Table} {assign
   · exact aliased row old
   · exact assign_aliased (table := table) oldMember (aliased old oldMember) ungenerated accepted chosen
 
+/-- An update changes only the rows. Proof sketch: project the shape from the update. -/
+theorem updated_shape (context : Resolved.EvalContext) (table : Table)
+    (assignments : List (Nat × Resolved.Expr)) (filter : Option Resolved.Expr) :
+    (updated context table assignments filter).shape = table.shape := by rfl
+
 end LiteralData
 end Belay.Sqlite.Model

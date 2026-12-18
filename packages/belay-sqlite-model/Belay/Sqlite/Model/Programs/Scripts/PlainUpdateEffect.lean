@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Programs.Scripts.SuccessfulScriptEffects
-import Belay.Sqlite.Model.Programs.Scripts.KeysUniqueWrites
-import Belay.Sqlite.Model.Schema.Writes.PlainInsertEffect
+import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueWritesLaws
+import Belay.Sqlite.Model.Execution.Dispatch.PlainInsertEffectLaws
 import Belay.Sqlite.Model.Execution.Dispatch.StepRuleProjectionsLaws
 import Belay.Sqlite.Model.Schema.Writes.PlainWriteFrame
 

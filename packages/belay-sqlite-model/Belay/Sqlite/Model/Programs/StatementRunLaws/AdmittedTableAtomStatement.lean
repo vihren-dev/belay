@@ -1,13 +1,13 @@
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedRowLaws
-import Belay.Sqlite.Model.Schema.Rows.AdmittedEngineLaws
-import Belay.Sqlite.Model.Schema.Rows.AdmittedSchemaStatements
+import Belay.Sqlite.Model.Execution.Dispatch.AdmittedEngineLaws
+import Belay.Sqlite.Model.Execution.Dispatch.AdmittedSchemaStatementsLaws
 import Belay.Sqlite.Model.Schema.Columns.RowLocalAddColumnTheorems
-import Belay.Sqlite.Model.Programs.Scripts.RowLocalSchema
+import Belay.Sqlite.Model.Execution.Dispatch.RowLocalSchemaLaws
 import Belay.Sqlite.Model.Programs.Scripts.RowLocalWrites
-import Belay.Sqlite.Model.Schema.Rows.RowLocalWrites
-import Belay.Sqlite.Model.Programs.Scripts.InsertSelectLaws
-import Belay.Sqlite.Model.Programs.Scripts.StatementDropColumn
-import Belay.Sqlite.Model.Schema.Ddl.StatementDropColumn
+import Belay.Sqlite.Model.Execution.Dispatch.ResolvedRowLocalWritesLaws
+import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectLaws
+import Belay.Sqlite.Model.Execution.Dispatch.StatementDropColumnLaws
+import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementDropColumnLaws
 
 set_option doc.verso true
 

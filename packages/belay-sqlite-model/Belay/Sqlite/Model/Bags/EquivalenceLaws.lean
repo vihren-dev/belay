@@ -23,6 +23,11 @@ set_option doc.verso true
 namespace Belay.Sqlite.Model.Bags
 variable {α : Type}
 
+/-- An observable list arranges one of the permitted rankings.
+Proof sketch: expand nondeterministic bind in the observation. -/
+theorem observe_iff (results : ND (Ranked α)) (rows : List α) :
+    observe results rows ↔ ∃ result, results result ∧ result.arrange rows := by rfl
+
 /-- Each query is equivalent to itself, equivalence is symmetric, and it is transitive. -/
 theorem equivalent_equivalence : Equivalence (@Equivalent α) :=
   ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂⟩

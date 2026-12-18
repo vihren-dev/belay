@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Mutation.Ddl.AppendConstraintLaws
 import Belay.Sqlite.Model.Expressions.ExprAppendLaws
-import Belay.Sqlite.Model.Schema.Columns.RowLocalAddColumn
+import Belay.Sqlite.Model.Execution.Dispatch.RowLocalAddColumnLaws
 
 set_option doc.verso true
 

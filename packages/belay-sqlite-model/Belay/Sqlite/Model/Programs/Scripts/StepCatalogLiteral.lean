@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWritesLaws
-import Belay.Sqlite.Model.Programs.Scripts.Laws
-import Belay.Sqlite.Model.Programs.Scripts.InsertSelectLaws
+import Belay.Sqlite.Model.Execution.Claims.SuccessfulBodyLaws
+import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectLaws
 import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
 
 set_option doc.verso true

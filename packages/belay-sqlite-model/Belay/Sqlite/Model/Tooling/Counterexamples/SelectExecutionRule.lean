@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
 import Belay.Sqlite.Model.Programs.Claims.SelectExecutionRule
-import Belay.Sqlite.Model.Tooling.Counterexamples.OutputResultsLaws
+import Belay.Sqlite.Model.Execution.Claims.CounterexampleOutputResultsLaws
 
 set_option doc.verso true
 

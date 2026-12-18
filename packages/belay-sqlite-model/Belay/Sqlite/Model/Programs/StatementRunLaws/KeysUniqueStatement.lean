@@ -1,7 +1,7 @@
-import Belay.Sqlite.Model.Programs.Scripts.KeysUniqueWrites
+import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueWritesLaws
 import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueCreateLaws
-import Belay.Sqlite.Model.Programs.Scripts.InsertSelectLaws
-import Belay.Sqlite.Model.Programs.Scripts.StatementDropColumn
+import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectLaws
+import Belay.Sqlite.Model.Execution.Dispatch.StatementDropColumnLaws
 import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueDropLaws
 import Belay.Sqlite.Model.Schema.Columns.KeysUniqueStatement
 

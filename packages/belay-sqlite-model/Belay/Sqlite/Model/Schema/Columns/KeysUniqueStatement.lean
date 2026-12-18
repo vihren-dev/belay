@@ -1,9 +1,9 @@
 import Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
-import Belay.Sqlite.Model.Schema.Rows.KeysUniqueRowEngine
-import Belay.Sqlite.Model.Schema.Writes.KeysUniqueWrites
+import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueRowEngineLaws
+import Belay.Sqlite.Model.Execution.Dispatch.ResolvedKeysUniqueWritesLaws
 import Belay.Sqlite.Model.Mutation.Ddl.KeysUniqueCreateLaws
-import Belay.Sqlite.Model.Schema.Rows.KeysUniqueAddColumn
-import Belay.Sqlite.Model.Schema.Ddl.StatementDropColumn
+import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueAddColumnLaws
+import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementDropColumnLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnValidLaws
 
 set_option doc.verso true

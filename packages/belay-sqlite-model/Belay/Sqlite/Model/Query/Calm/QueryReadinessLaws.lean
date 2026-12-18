@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
 public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
 import all Belay.Sqlite.Model.Query.Calm.ExecutionError
 import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
@@ -73,5 +74,18 @@ theorem Query.readiness_of_source {context : EvalContext} {query : Query} {datab
     (found : query.source context database initial = some source) :
     query.readiness context database initial = query.readinessOn context source := by
   simp [Query.readiness, found]
+
+/-- A clean single query with a bound window and no overflow has no failing run.
+Proof sketch: reduce the source check and use the bound query's overflow result. -/
+theorem Query.readiness_clean {context : EvalContext} {query bound : Query} {database : Database}
+    {source : SourceRows} (found : query.source context database = some source)
+    (single : query.compound = none) (window : query.bindWindow context.parameters = some bound)
+    (safe : bound.overflowOutcome context source.rows = some false) (plain : source.fault = .none)
+    (noMismatch : (query.run context source.rows).mismatch = false)
+    (clean : (query.run context source.rows).fault = .none) :
+    query.readiness context database = .noneFails := by
+  rw [Query.readiness_of_source found]
+  simp [Query.readinessOn, Query.readinessWith, plain, noMismatch, clean,
+    Query.overflowOn, single, window, safe]
 
 end Belay.Sqlite.Model.Resolved

@@ -5,6 +5,7 @@ import all Belay.Sqlite.Model.Query.Calm.StatementClock
 public import Belay.Sqlite.Model.Forms.Exec
 public import Belay.Sqlite.Model.Query.Calm.StatementClock
 
+
 public section
 
 set_option doc.verso true
@@ -60,5 +61,9 @@ theorem Statement.Calm.subqueries_plain {query : Query} {subqueries : List Query
   · exact List.all_eq_true.mpr fun inner member => each inner (by
       obtain ⟨⟨_, index⟩, kept, rfl⟩ := List.mem_map.mp member
       exact List.fst_mem_of_mem_zipIdx (List.mem_filter.mp kept).1)
+
+/-- No subquery can introduce a non-plain operation in an empty list.
+Proof sketch: reduce the empty list test. -/
+theorem subqueriesPlain_nil : subqueriesPlain [] = true := by rfl
 
 end Belay.Sqlite.Model.Resolved

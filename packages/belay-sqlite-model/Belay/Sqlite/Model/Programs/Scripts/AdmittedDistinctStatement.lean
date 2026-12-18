@@ -1,6 +1,7 @@
-import Belay.Sqlite.Model.Schema.Rows.AdmittedInsertAtoms
-import Belay.Sqlite.Model.Programs.Scripts.AdmittedUpdateAtoms
-import Belay.Sqlite.Model.Schema.Rows.AdmittedUpdateAtoms
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
+import Belay.Sqlite.Model.Execution.Dispatch.AdmittedInsertAtomsLaws
+import Belay.Sqlite.Model.Execution.Dispatch.AdmittedUpdateAtomsLaws
+import Belay.Sqlite.Model.Execution.Dispatch.ResolvedAdmittedUpdateAtomsLaws
 import Belay.Sqlite.Model.Schema.Writes.AdmittedUpsertAtoms
 import Belay.Sqlite.Model.Mutation.Ddl.AdmittedAddColumnLaws
 import Belay.Sqlite.Model.Programs.StatementRunLaws.AdmittedTableAtomStatement

@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Rows.AdmittedEngineLaws
+import Belay.Sqlite.Model.Execution
 import Schema.Ddl.AdmittedAtomsExamples
 
 set_option doc.verso true

@@ -102,4 +102,25 @@ theorem ResultHolds.holds_of_rows {invariant : Database → Prop} {catalog : Cat
   | error stop => cases kept; trivial
   | ok state => exact KeyState.holds_of_rows kept holds
 
+/-- A successful result carries the value invariant.
+Proof sketch: reduce the successful branch. -/
+theorem ResultHolds.ok_iff {α} (good : α → Prop) (stopGood : KeyStop → Prop) (value : α) :
+    ResultHolds good stopGood (.ok value) ↔ good value := by rfl
+
+/-- A failed result carries the stop invariant.
+Proof sketch: reduce the error branch. -/
+theorem ResultHolds.error_iff {α} (good : α → Prop) (stopGood : KeyStop → Prop) (stop : KeyStop) :
+    ResultHolds good stopGood (.error stop) ↔ stopGood stop := by rfl
+
+/-- A stopped write retains the invariant on the reached database.
+Proof sketch: the stop contains the reached state. -/
+theorem KeyStop.holds_stopped_iff (invariant : Database → Prop) (catalog : Catalog)
+    (algorithm : StopAlgorithm) (state : KeyState) :
+    KeyStop.Holds invariant catalog (.stopped algorithm state) ↔ invariant (state.database catalog) := by rfl
+
+/-- The state invariant is evaluated on the database obtained from its rows.
+Proof sketch: unfold the state predicate. -/
+theorem KeyState.holds_iff (invariant : Database → Prop) (catalog : Catalog) (state : KeyState) :
+    state.Holds invariant catalog ↔ invariant (state.database catalog) := by rfl
+
 end Belay.Sqlite.Model

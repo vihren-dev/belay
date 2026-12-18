@@ -1,6 +1,6 @@
-import Belay.Sqlite.Model.Schema.Rows.TableAtomWrites
+import Belay.Sqlite.Model.Execution.Dispatch.TableAtomWritesLaws
 import Belay.Sqlite.Model.Mutation.Writes.RowLocalAtomLaws
-import Belay.Sqlite.Model.Programs.Scripts.KeysUniqueWrites
+import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueWritesLaws
 
 set_option doc.verso true
 

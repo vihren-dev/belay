@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Catalog.AdmissionConditionLaws
-import Belay.Sqlite.Model.Programs.Scripts.InsertSelectKeeps
+import Belay.Sqlite.Model.Execution.Frame.InsertSelectKeepsLaws
 import Belay.Sqlite.Model.Programs.StatementRunLaws.AdmittedCatalogStatement
 import Belay.Sqlite.Model.Programs.Scripts.AdmittedDistinctStatement
 import Belay.Sqlite.Model.Programs.Scripts.AdmittedRangeWideStatements
