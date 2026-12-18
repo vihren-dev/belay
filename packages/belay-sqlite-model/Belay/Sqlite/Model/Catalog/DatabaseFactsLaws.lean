@@ -65,4 +65,19 @@ whenever an alias exists. Proof sketch: unfold {name}`Row.Aliased`. -/
 theorem Row.Aliased_iff (alias : Option Nat) (row : Row) :
     row.Aliased alias ↔ ∀ position, alias = some position → row.values[position]? = some (.integer row.rowid) := Iff.rfl
 
+/-- Every table has distinct rowids exactly when its rowid list has no duplicate.
+Proof sketch: unfold {name}`Table.RowidsDistinct`. -/
+theorem Table.rowidsDistinct_iff_nodup (table : Table) :
+    table.RowidsDistinct ↔ (table.rows.map Row.rowid).Nodup := Iff.rfl
+
+/-- A table has rowids in range exactly when every stored row has a valid rowid.
+Proof sketch: unfold {name}`Table.RowidsInRange`. -/
+theorem Table.rowidsInRange_iff_forall (table : Table) :
+    table.RowidsInRange ↔ ∀ row ∈ table.rows, validRowid row.rowid := Iff.rfl
+
+/-- A table has the required width exactly when each row has one cell per column.
+Proof sketch: unfold {name}`Table.RowsWide`. -/
+theorem Table.rowsWide_iff_forall (table : Table) :
+    table.RowsWide ↔ ∀ row ∈ table.rows, row.values.length = table.shape.columns.length := Iff.rfl
+
 end Belay.Sqlite.Model

@@ -90,3 +90,12 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   key ordering across the boundary. Checks cover compiler imports,
   downstream proofs, Lake shake, declaration fingerprints, package
   ownership, finder isolation, examples and mutation anchors.
+- 2026-12-18. Mutation.Ddl.DropColumnCellLaws now relates cells after
+  DROP COLUMN to their original positions and proves preservation of
+  rowid distinctness, rowid bounds and row width. Catalog exposes
+  rowidsDistinct_iff_nodup, rowidsInRange_iff_forall and rowsWide_iff_forall for those
+  properties. Resolution exposes dropPosition_eq and columns_dropColumnAt
+  for the position map and the surviving column descriptions. Checks
+  cover compiler imports, downstream references, Lake shake, declaration
+  fingerprints, package ownership, finder isolation, examples and
+  affected mutation anchors.
