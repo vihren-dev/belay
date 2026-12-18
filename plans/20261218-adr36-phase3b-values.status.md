@@ -39,3 +39,7 @@ checked all 7,762 authored entries. The dependency report loaded all
 The first evaluation of the full Nix test target found the old
 Scalar.LiteralData path in the conformance input list. The file set
 now names Scalar.Values, which owns those declarations.
+
+The bundled stateful coverage check copied unrelated scalar functions
+from the merged file. Its source selection now follows the LiteralData
+namespace boundaries and copies only the original range check.
