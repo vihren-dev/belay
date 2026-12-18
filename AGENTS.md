@@ -159,6 +159,16 @@ and changed tests and checks, including checks that tools run during a build.
   an explicit owner decision on the execution policy before adding or scheduling
   the check. See R20 in [the review checklist](docs/development/review-checklist.md).
 
+## Delegation
+
+Use fast, low-cost subagents in parallel for independent routine
+tasks, such as file moves, import updates, documentation and simple
+compilation fixes. Assign disjoint files to each subagent.
+
+Reserve complex proof repairs, architectural decisions, integration
+and shared builds for the lead agent. Escalate tasks that remain
+unresolved after two attempts.
+
 ## Lean development
 
 direnv loads the development shell of `shell.nix` when a session changes into
