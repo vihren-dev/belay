@@ -1,4 +1,27 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyUpdateChecks
+module
+
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.ChangeCoverageLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.EveryTableLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.RowEngineResultLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.StepRowLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.UpdateCheckCounterLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
+import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
+import Belay.Sqlite.Model.Mutation.Writes.RowEngineUpdateLaws
+import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.CounterBoundLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.KeyStateLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.ResultLaws
+import all Belay.Sqlite.Model.Mutation.Writes.KeysUniqueFactsLaws
+import all Belay.Sqlite.Model.Mutation.Writes.Upsert
+
+public section
 
 set_option doc.verso true
 
@@ -37,7 +60,7 @@ theorem updateRow_counterBound {profile : Profile} {catalog : Catalog} {nested :
   · rename_i old name shape foundOld atObject
     have oldRowid : old.rowid = rowid := beq_iff_eq.mp (List.find?_some (p := fun row : Row => row.rowid == rowid) foundOld)
     obtain ⟨table, present, member, _⟩ := KeyState.foundRow_table foundOld
-    have atShape : catalog.tableAt position = some shape := by simp only [Catalog.tableAt, atObject]
+    have atShape : catalog.tableAt position = some shape := by simp only [Catalog.tableAt_eq, atObject]
     extract_lets new event level children parents moved stale afterOldSteps afterChecks afterAlias
     have stored : ∀ reached before checked : KeyState,
         KeyState.ForeignKeyInvariant profile catalog reached → old ∈ (reached.database catalog).rowsAt position →
@@ -49,9 +72,9 @@ theorem updateRow_counterBound {profile : Profile} {catalog : Catalog} {nested :
       intro reached before checked reachedGood stillThere passed same oldResult newResult
       let current : Table := {shape, rows := reached.rows.getD position []}
       have currentFound : (reached.database catalog).table position = some current := by
-        simp only [Database.table, KeyState.database, atShape, Option.map_some, current]
+        simp only [Database.table_eq, KeyState.database, atShape, Option.map_some, current]
       have currentMember : old ∈ current.rows := by
-        simpa only [Database.rowsAt, currentFound, Option.map_some, Option.getD_some] using stillThere
+        simpa only [Database.rowsAt_eq, currentFound, Option.map_some, Option.getD_some] using stillThere
       have ready := updateWrite_holds ((admittedWriteLaws profile).and keysUniqueFacts.laws)
         (other := { checked with rows := before.rows, written := if record then checked.written ++ [new] else checked.written, own := checked.own + 1 }) reachedGood.1 passed same oldRowid rfl
       refine ⟨ready, ?_⟩
@@ -59,7 +82,7 @@ theorem updateRow_counterBound {profile : Profile} {catalog : Catalog} {nested :
         old currentMember passed (noStaleScan name shape atObject) oldResult (by simpa only [oldRowid] using newResult)
       have tableRows := KeyState.table_rows currentFound
       simpa only [KeyState.CounterBound, KeyState.database, KeyState.changeRows, LiteralData.replaceRow,
-        Database.setRows, same, tableRows, oldRowid, new] using bounded
+        Database.setRows_eq, same, tableRows, oldRowid, new] using bounded
     have afterOldStepsOk : ∀ reached before : KeyState,
         KeyState.ForeignKeyInvariant profile catalog reached → old ∈ (reached.database catalog).rowsAt position →
         checkedUpdate catalog reached position old new = .ok () → before.rows = reached.rows →

@@ -560,3 +560,8 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   Verified the owner and client builds, RowLocalExamples, ValidAtomsExamples,
   AdmittedRunsConditionExamples, Lake shake, ownership, anchors, inherited
   fingerprints and just dev-build.
+- Moved foreign key counter bounds for nested inserts, updates and
+  deletes into Mutation.ForeignKeys. Mutation.Writes now owns the
+  row engine's admission and unique key facts. The focused builds,
+  Lake shake, ownership and anchor tests, inherited fingerprint
+  comparison and just dev-build passed.

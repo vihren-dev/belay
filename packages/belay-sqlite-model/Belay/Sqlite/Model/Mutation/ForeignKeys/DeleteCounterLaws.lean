@@ -1,8 +1,21 @@
-import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.RowEngineResultLaws
-import Belay.Sqlite.Model.Schema.Rows.AdmittedWriteLaws
-import Belay.Sqlite.Model.Schema.Rows.KeysUniqueRowEngine
+module
+
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.CountDeleteLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.RowEngineResultLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.StepRowLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
+import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueFactsLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.KeyStateLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.ResultLaws
+import all Belay.Sqlite.Model.Mutation.Writes.KeysUniqueFactsLaws
+
+public section
 
 set_option doc.verso true
 
@@ -42,7 +55,8 @@ theorem deleteRow_counterBound {profile : Profile} {catalog : Catalog} {nested :
         · rename_i old foundOld
           obtain ⟨table, found, member, rowidAt⟩ := KeyState.foundRow_table foundOld
           have bounded := oldSteps_remove_parent_counterBound good.2 found
-            (KeyState.table_aligned good.1.1.rowsShaped found) (good.1.1.rowidsDistinct position table found)
+            (KeyState.table_aligned good.1.1.rowsShaped found) 
+              ((Database.EveryTable_iff _ _).mp ((Database.RowidsDistinct_iff _).mp good.1.1.rowidsDistinct) position table found)
             good.1.1.rowsStored old member
             (fun link inside key child located childAt =>
               consistent link inside key child.shape table.shape located

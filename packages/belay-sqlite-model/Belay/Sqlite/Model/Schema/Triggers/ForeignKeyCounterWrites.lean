@@ -1,24 +1,10 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCounterRows
+import Belay.Sqlite.Model.Mutation.ForeignKeys.RowsCounterLaws
 import Belay.Sqlite.Model.Schema.Writes.ForeignKeyCounterRun
 import Belay.Sqlite.Model.Mutation.Triggers.TriggerRunLaws
 
 set_option doc.verso true
 
 namespace Belay.Sqlite.Model
-
-/-- For any nested runner and program list with no fired BEFORE UPDATE programs at any
-target/assigned list, the BEFORE target frame holds. Proof sketch: the actual empty program
-fold returns the original state. This is a sufficient helper; the general frame permits
-BEFORE programs that affect other tables or otherwise retain the target rows. -/
-theorem NestedRun.beforeUpdateFrame_of_empty {profile : Profile} {catalog : Catalog}
-    (programs : List Resolved.Program) (nested : NestedRun)
-    (empty : ∀ position assigned, ({clock := 0, programs} : RowFrame).fired position .before (.update (some assigned)) = []) :
-    nested.BeforeUpdateFrame profile catalog programs := by
-  intro frame position assigned cells state reached ended same _ ran _
-  have noBefore : frame.fired position .before (.update (some assigned)) = [] := by
-    simpa only [RowFrame.fired, same] using empty position assigned
-  rw [runPrograms_empty noBefore, Except.ok.injEq, Prod.mk.injEq] at ran
-  exact congrArg (fun value : KeyState => (value.database catalog).rowsAt position) ran.1.symm
 
 /-- For an admitted input with unique keys and valid selected row references, enforced
 row execution preserves row references in each success or partial FAIL database retained

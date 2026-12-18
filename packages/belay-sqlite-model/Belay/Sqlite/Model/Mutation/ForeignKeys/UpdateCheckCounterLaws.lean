@@ -1,13 +1,31 @@
-import Belay.Sqlite.Model.Mutation.Writes.LiteralAdmittedRowLaws
-import Belay.Sqlite.Model.Catalog.TableSupportLaws
+module
+
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.ChangeCoverageLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
+public import Belay.Sqlite.Model.Query.Calm.ViolationCountLaws
 import Belay.Sqlite.Model.Catalog.CatalogValidLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
+import Belay.Sqlite.Model.Catalog.ChildMembershipLaws
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.TableSupportLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.ReplaceFrameLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.RowEngineResultLaws
-import Belay.Sqlite.Model.Schema.Rows.AdmittedWriteLaws
-import Belay.Sqlite.Model.Schema.Rows.KeysUniqueRowEngine
-import Belay.Sqlite.Model.Mutation.ForeignKeys.ChangeCoverageLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.UpdateCoverageLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.StaleLookupLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.UpdateBoundLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.UpdateCoverageLaws
+import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
+import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueFactsLaws
+import Belay.Sqlite.Model.Mutation.Writes.LiteralAdmittedRowLaws
+import Belay.Sqlite.Model.Mutation.Writes.RowEngineUpdateLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.KeyStateLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
+import all Belay.Sqlite.Model.Mutation.Writes.KeysUniqueFactsLaws
+import all Belay.Sqlite.Model.Mutation.Writes.Upsert
+
+public section
 
 set_option doc.verso true
 
@@ -43,7 +61,7 @@ theorem updateChecks_covered_bound {profile : Profile} {catalog : Catalog} {stat
         changed else pure (before.changeRows position (fun rows => rows.filter (·.rowid != old.rowid)))) = .ok checked) :
     (((state.database catalog).setRows position (LiteralData.replaceRow table old (change old)).rows).foreignKeyViolations : Int) ≤
       checked.counter := by
-  have atShape : catalog.tableAt position = some shape := by simp only [Catalog.tableAt, object]
+  have atShape : catalog.tableAt position = some shape := by simp only [Catalog.tableAt_eq, object]
   have sameShape : table.shape = shape := by
     have other := KeyState.table_shape present
     rw [atShape, Option.some.injEq] at other
@@ -51,10 +69,12 @@ theorem updateChecks_covered_bound {profile : Profile} {catalog : Catalog} {stat
   obtain ⟨constraints, admitted⟩ := checkedUpdate_ok passed present
   have oldWide : old.values.length = shape.columns.length := by
     rw [← sameShape]
-    exact good.1.1.rowsWide position table present old member
+    have wide := (Database.EveryTable_iff _ _).mp ((Database.RowsWide_iff _).mp good.1.1.rowsWide) position table present
+    exact Table.RowsWide.length_eq wide member
   have oldAliased : old.Aliased shape.rowidAlias := by
     rw [← sameShape]
-    exact good.1.1.rowsAliased position table present old member
+    have aliased := (Database.EveryTable_iff _ _).mp ((Database.RowsAliased_iff _).mp good.1.1.rowsAliased) position table present
+    exact (Table.RowsAliased_iff_forall _).mp aliased old member
   have newFacts := (LiteralData.rowAdmitted_iff _ _).mp admitted
   rw [sameShape] at newFacts
   have aliasPrimary := fun alias (found : shape.rowidAlias = some alias) =>
@@ -66,14 +86,14 @@ theorem updateChecks_covered_bound {profile : Profile} {catalog : Catalog} {stat
     subst checked
     have unchanged := Catalog.updateLevel_zero_agrees atShape zero aliasPrimary oldAliased newFacts.2.2.2 coverage
     have count := Database.foreignKeyViolations_replace_unchanged present
-      (KeyState.table_aligned good.1.1.rowsShaped present) (good.1.1.rowidsDistinct position table present)
+      (KeyState.table_aligned good.1.1.rowsShaped present) ((Database.EveryTable_iff _ _).mp ((Database.RowidsDistinct_iff _).mp good.1.1.rowidsDistinct) position table present)
       old (change old) member unchanged.1 unchanged.2
     rw [count]
     exact good.2
   · simp only [bne_iff_ne] at oldResult newResult
     rw [ite_eq_left zero] at oldResult newResult
     apply updateChecks_replace_bound good.2 present
-      (KeyState.table_aligned good.1.1.rowsShaped present) (good.1.1.rowidsDistinct position table present)
+      (KeyState.table_aligned good.1.1.rowsShaped present) ((Database.EveryTable_iff _ _).mp ((Database.RowidsDistinct_iff _).mp good.1.1.rowidsDistinct) position table present)
       good.1.1.rowsStored old (change old) member (by simpa only [sameShape] using newFacts.2.2.1)
       (keysUniqueFacts.constraints _ _ _ constraints) (passed_rowidsDistinct constraints)
       (fun link inside key child located childAt => facts.scans link inside position key child.shape table.shape
@@ -88,8 +108,7 @@ theorem updateChecks_covered_bound {profile : Profile} {catalog : Catalog} {stat
       changed ?_ ?_ ?_ oldResult newResult
     · intro link inside key located
       have selected := List.mem_filter.mp inside |>.1
-      have childAt : link.child = position := by simpa [childLinks] using (List.mem_filter.mp (List.mem_reverse.mp selected)).2
-      have inLinks := (List.mem_filter.mp (List.mem_reverse.mp selected)).1
+      obtain ⟨inLinks, childAt⟩ := (mem_childLinks_iff _ _ _).mp selected
       simpa only [sameShape] using facts.self link inLinks key shape (by simpa only [childAt] using located) (by simpa only [childAt] using atShape)
     · intro link _ key _ previous member
       split at member
@@ -109,3 +128,5 @@ theorem updateChecks_covered_bound {profile : Profile} {catalog : Catalog} {stat
       · exact .inl rfl
 
 end Belay.Sqlite.Model
+
+end

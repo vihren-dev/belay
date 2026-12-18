@@ -1,8 +1,27 @@
-import Belay.Sqlite.Model.Schema.Writes.ForeignKeyCounterDelete
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyCounterUpdate
-import Belay.Sqlite.Model.Schema.Writes.ForeignKeyCounterInsert
+module
+
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.WorkConditionsLaws
+public import Belay.Sqlite.Model.Mutation.Triggers.RowCredit
+public import Belay.Sqlite.Model.Mutation.Writes.RowEngine
+public import Belay.Sqlite.Model.Mutation.Writes.RowInsert
+import Belay.Sqlite.Model.Catalog.ChildMembershipLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.DeleteCounterLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.InsertCounterLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.NestedCounterLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.UpdateCounterLaws
 import Belay.Sqlite.Model.Mutation.Triggers.ForeignKeyCounterLaws
+import Belay.Sqlite.Model.Mutation.Triggers.TriggerRunLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.KeyStateLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.ResultLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.WorkConditionsLaws
+import all Belay.Sqlite.Model.Mutation.Triggers.TriggerRun
+import all Belay.Sqlite.Model.Mutation.Writes.RowEngine
+import all Belay.Sqlite.Model.Mutation.Writes.RowInsert
+
+public section
 
 set_option doc.verso true
 
@@ -21,7 +40,7 @@ theorem deleteRow_nested_counter {profile : Profile} {catalog : Catalog} {progra
   deleteRow_counterBound frame position record ignore fire
     (fun time cells _ good => runPrograms_counterBound keeps frame same programSafe position time .delete cells good)
     (fun link member old _ good => runAction_foreignKeyInvariant keeps frame same actionSafe link
-      (List.mem_filter.mp (List.mem_reverse.mp member)).1 _ (.inl rfl) position old none good)
+      (by rw [parentLinks_eq] at member; exact (List.mem_filter.mp (List.mem_reverse.mp member)).1) _ (.inl rfl) position old none good)
     (fun link inside key child parent located childAt parentAt =>
       facts.scans link inside position key child parent located childAt parentAt) good rowid
 
@@ -55,7 +74,7 @@ theorem updateRow_nested_counter {profile : Profile} {catalog : Catalog} {progra
   updateRow_counterBound frame position change assigned changed record facts safe.cells safe.scans
     (fun time cells _ good => runPrograms_counterBound keeps frame same programSafe position time _ cells good)
     (fun link member old new _ good => runAction_foreignKeyInvariant keeps frame same actionSafe link
-      (List.mem_filter.mp (List.mem_reverse.mp member)).1 _ (.inr rfl) position old (some new) good)
+      (by rw [parentLinks_eq] at member; exact (List.mem_filter.mp (List.mem_reverse.mp member)).1) _ (.inr rfl) position old (some new) good)
     good rowid (fun old found reached ended ran notEnded => by
       rw [before frame position assigned _ state reached ended same good.1.1 ran notEnded]
       exact List.mem_of_find?_eq_some found)
@@ -103,5 +122,19 @@ theorem runRows_foreignKeyKeeps (profile : Profile) (catalog : Catalog) (program
     | insert position rows policy clauses multiWrite record =>
       exact ResultHolds.foldlM (fun _ values good =>
         insertRow_nested_counter nested frame same facts programSafe actionSafe position policy clauses multiWrite record good values) rows state good
+
+/-- For any nested runner and program list with no fired BEFORE UPDATE programs at any
+target/assigned list, the BEFORE target frame holds. Proof sketch: the actual empty program
+fold returns the original state. This is a sufficient helper; the general frame permits
+BEFORE programs that affect other tables or otherwise retain the target rows. -/
+theorem NestedRun.beforeUpdateFrame_of_empty {profile : Profile} {catalog : Catalog}
+    (programs : List Resolved.Program) (nested : NestedRun)
+    (empty : ∀ position assigned, ({clock := 0, programs} : RowFrame).fired position .before (.update (some assigned)) = []) :
+    nested.BeforeUpdateFrame profile catalog programs := by
+  intro frame position assigned cells state reached ended same _ ran _
+  have noBefore : frame.fired position .before (.update (some assigned)) = [] := by
+    simpa only [RowFrame.fired, same] using empty position assigned
+  rw [runPrograms_empty noBefore, Except.ok.injEq, Prod.mk.injEq] at ran
+  exact congrArg (fun value : KeyState => (value.database catalog).rowsAt position) ran.1.symm
 
 end Belay.Sqlite.Model
