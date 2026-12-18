@@ -6,6 +6,8 @@ import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
 import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
 import Belay.Sqlite.Model.Values.Scalar.LiteralDataLaws
 
+import Belay.Sqlite.Model.Catalog.LiteralPreservationLaws
+
 public section
 
 set_option doc.verso true
@@ -22,13 +24,8 @@ theorem rowAdmitted_iff (shape : CatalogTable) (row : Row) :
     rowAdmitted shape row = true ↔ validRowid row.rowid ∧ row.values.length = shape.columns.length ∧
       row.Stored shape.columns ∧ row.Aliased shape.rowidAlias := by
   have stored : ((shape.columns.zip row.values).all fun (column, value) => storedForm column.affinity value) = true ↔
-      row.Stored shape.columns := by
-    simp only [List.all_eq_true, Row.Stored_iff, storedForm, beq_iff_eq, List.mem_iff_getElem?, List.getElem?_zip_eq_some]
-    constructor
-    · intro all position column value found cell
-      exact all (column, value) ⟨position, found, cell⟩
-    · rintro every ⟨column, value⟩ ⟨position, found, cell⟩
-      exact every position column value found cell
+      row.Stored shape.columns :=
+    ⟨Row.Stored.of_storedForm, Row.Stored.storedForm⟩
   have aliased : (shape.rowidAlias.all fun position => row.values[position]? == some (.integer row.rowid)) = true ↔
       row.Aliased shape.rowidAlias := by
     simp only [Row.Aliased_iff]

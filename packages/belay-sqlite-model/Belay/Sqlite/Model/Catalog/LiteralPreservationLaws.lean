@@ -1,10 +1,16 @@
-import Belay.Sqlite.Model.Mutation.Writes.LiteralData
-import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
+module
+
+import all Belay.Sqlite.Model.Catalog.DatabaseFacts
+import all Belay.Sqlite.Model.Catalog.StoredRows
+public import Belay.Sqlite.Model.Catalog.Catalog
+public import Belay.Sqlite.Model.Catalog.DatabaseFacts
+public import Belay.Sqlite.Model.Catalog.StoredRows
+
+public section
 
 set_option doc.verso true
 
-/-! Row and catalog lemmas for ordinary literal writes. These follow from the
-executable definitions; neither native row allocation nor frame rules are axioms. -/
+/-! The stored form of a row, tested by pairing columns with cells. -/
 namespace Belay.Sqlite.Model
 
 /-- For every column list and row: if {name}`LiteralData.storedForm` holds for every

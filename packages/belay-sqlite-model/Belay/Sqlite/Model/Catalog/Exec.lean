@@ -1,4 +1,5 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Catalog.StoredRows
 public import Belay.Sqlite.Model.Catalog.ForeignKeyMapping
 
 public import Belay.Sqlite.Model.Catalog.Catalog

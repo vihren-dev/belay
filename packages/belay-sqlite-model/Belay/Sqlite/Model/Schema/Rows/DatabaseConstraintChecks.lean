@@ -1,5 +1,7 @@
 import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
-import Belay.Sqlite.Model.Schema.Rows.DatabaseFactChecks
+import Belay.Sqlite.Model.Catalog.DatabaseFactChecksLaws
+import Belay.Sqlite.Model.Schema.Ddl.ModelLaws
+import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 
 set_option doc.verso true
 
