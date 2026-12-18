@@ -636,3 +636,9 @@ identifier. Renamed that Catalog module to TypeAffinityLaws and updated
 its imports and Lake entry. Its declarations are unchanged. The focused
 Lake build, resolution cleanup tests and just test-source passed with
 the original cleanup rule intact.
+
+### Delegation
+
+Updated AGENTS.md to delegate substantial, independently verifiable
+batches on disjoint files. The lead handles shared builds, integration
+checks, complex proofs and architectural decisions.

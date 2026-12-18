@@ -161,13 +161,18 @@ and changed tests and checks, including checks that tools run during a build.
 
 ## Delegation
 
-Use fast, low-cost subagents in parallel for independent routine
-tasks, such as file moves, import updates, documentation and simple
-compilation fixes. Assign disjoint files to each subagent.
+Use fast, low-cost subagents in parallel for independent, easily
+verified tasks. Delegate substantial batches of mechanical changes,
+simple proof repairs, documentation, test updates and investigations.
+Assign disjoint files to editing agents.
 
-Reserve complex proof repairs, architectural decisions, integration
-and shared builds for the lead agent. Escalate tasks that remain
-unresolved after two attempts.
+Prefer tasks covered by existing automated checks. Verify delegated
+changes together during normal integration. Do not duplicate work
+already covered by those checks.
+
+The lead agent retains responsibility for correctness, architectural
+decisions, complex proofs and shared builds. Escalate after two
+unsuccessful attempts.
 
 ## Lean development
 
