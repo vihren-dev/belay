@@ -113,7 +113,9 @@ def test_suite_limit_ends_before_the_limits_that_build_suites() -> None:
 
 
 def test_suite_build_limit_ends_before_the_checks_phase_on_each_system() -> None:
-    """On each native CI system, the justfile's `suite_build_limit` is less than the limit of the
+    """Pin the approved build limits so a change to either budget requires updating this test.
+
+    On each native CI system, the justfile's `suite_build_limit` is less than the limit of the
     phase that runs the recipes (`CHECKS_PHASE_LIMIT_SECONDS` of tools/ci_checks.py). Otherwise the
     phase stops `nix-build` first, and the report does not say that the suites ran out of time."""
     text = (ROOT / "justfile").read_text()
