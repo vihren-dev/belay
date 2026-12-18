@@ -27,7 +27,7 @@ theorem Compound.terms_eq (compound : Compound) :
 theorem Source.isEach_eq (source : Source) :
     source.isEach = match source with
       | .each .. => true
-      | _ => false := by cases source <;> rfl
+      | .table _ | .initialTable _ | .subquery .. | .pragma _ => false := by cases source <;> rfl
 
 /-- If a query reads no initial data, none of its joins uses an initial table.
 Proof sketch: the test on the source list excludes each such table. -/

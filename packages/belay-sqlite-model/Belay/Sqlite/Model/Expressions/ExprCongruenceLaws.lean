@@ -185,7 +185,9 @@ theorem Expr.readsAgree_of_lookup (ctx : EvalContext) (row : List Value)
     (lookup : Nat → List Value → SubqueryRun) (node : Expr)
     (same : match node with
       | .exists i | .subquery i | .inQuery _ i .. => ctx.subqueries i row = lookup i row
-      | _ => True) :
+      | .column _ | .literal _ | .now _ | .compare .. | .and .. | .or .. | .not _
+      | .isNull .. | .arithmetic .. | .cast .. | .coalesce .. | .json .. | .scalar ..
+      | .date .. | .inList .. | .aggregateValue _ | .parameter _ | .counter _ => True) :
     Expr.ReadsAgree ctx { ctx with subqueries := lookup } row row node := by
   cases node <;> simp_all [Expr.ReadsAgree]
 
