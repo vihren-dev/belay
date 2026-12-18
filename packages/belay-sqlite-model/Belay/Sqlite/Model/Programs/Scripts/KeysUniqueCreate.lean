@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Execution.Dispatch.StatementReady
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
-import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
+import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import Belay.Sqlite.Model.Mutation.Ddl.KeysUniqueCreateLaws
 
 set_option doc.verso true

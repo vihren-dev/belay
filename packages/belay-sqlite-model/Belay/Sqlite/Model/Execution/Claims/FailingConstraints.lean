@@ -1,8 +1,10 @@
+module
+
 import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-import Belay.Sqlite.Model.Mutation.Writes.UpdateFailureLaws
-import Belay.Sqlite.Model.Mutation.Writes.WriteFailure
-import Belay.Sqlite.Model.Mutation.Writes.UpdateFailure
-import Belay.Sqlite.Model.Resolution.Exec
+public import Belay.Sqlite.Model.Mutation.Exec -- shake: keep (ADR 0036 D4)
+public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep (ADR 0036 D4)
+
+public section
 
 set_option doc.verso true
 

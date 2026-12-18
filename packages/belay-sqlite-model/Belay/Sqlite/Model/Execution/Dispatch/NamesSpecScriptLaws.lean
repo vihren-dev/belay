@@ -1,5 +1,10 @@
-import Belay.Sqlite.Model.Execution.State.Resolve
+module
+
+public import Belay.Sqlite.Model.Execution.State.Resolve
 import Belay.Sqlite.Model.Resolution.Ddl.StatementNameLaws
+import all Belay.Sqlite.Model.Execution.State.Resolve
+
+public section
 
 set_option doc.verso true
 
@@ -37,6 +42,6 @@ theorem resolve_namesUnique (context : ResolveContext) (catalog after : Catalog)
   split at ok <;> try contradiction
   rename_i result hresult
   cases ok
-  exact (general _ _ _ _ _ ⟨unique, by simp [ResolveState.initial]⟩ hresult).1
+  exact (general _ _ _ _ _ (ResolveState.initial_namesUnique _ unique) hresult).current
 
 end Belay.Sqlite.Model

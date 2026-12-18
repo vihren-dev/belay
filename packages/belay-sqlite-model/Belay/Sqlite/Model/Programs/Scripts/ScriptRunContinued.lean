@@ -1,8 +1,8 @@
 import Belay.Sqlite.Model.Execution.State.StatementRunLaws
-import Belay.Sqlite.Model.Programs.Scripts.ScriptRunAll
+import Belay.Sqlite.Model.Execution.State.ScriptRunAllLaws
 import Belay.Sqlite.Model.Programs.Scripts.ScriptConditions
 import Belay.Sqlite.Model.Programs.Scripts.StatementSingleton
-import Belay.Sqlite.Model.Programs.Scripts.StatementExecutionLaws
+import Belay.Sqlite.Model.Execution.State.StatementExecutionLaws
 
 set_option doc.verso true
 

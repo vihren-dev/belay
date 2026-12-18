@@ -3,7 +3,7 @@ import Belay.Sqlite.Model.Mutation.Ddl.AdmittedAtomLaws
 import Belay.Sqlite.Model.Schema.Columns.PreservationLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
-import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
+import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 
 set_option doc.verso true
 

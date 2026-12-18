@@ -1,7 +1,12 @@
-import Belay.Sqlite.Model.Execution.State.Connection
-import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
+module
+
+public import Belay.Sqlite.Model.Execution.State.Connection
+
+public section
 
 set_option doc.verso true
+
+/-! A query context can observe both the connection’s database and an initial database. -/
 
 namespace Belay.Sqlite.Model
 

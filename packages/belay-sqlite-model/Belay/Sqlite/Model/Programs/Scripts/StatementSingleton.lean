@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Execution.Dispatch.StatementReady
 import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Schema.Writes.StatementSingleton
+import Belay.Sqlite.Model.Execution.Dispatch.KeyRunAlternativesLaws
 
 set_option doc.verso true
 

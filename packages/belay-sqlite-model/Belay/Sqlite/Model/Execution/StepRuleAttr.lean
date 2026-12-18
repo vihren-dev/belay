@@ -1,4 +1,9 @@
+module
+
 import Lean.Meta.Tactic.Simp.RegisterCommand
+public meta import Lean.Meta.Tactic.Simp.RegisterCommand -- shake: keep
+
+public section
 
 set_option doc.verso true
 

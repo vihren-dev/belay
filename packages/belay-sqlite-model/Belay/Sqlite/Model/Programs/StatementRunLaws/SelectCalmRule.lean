@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Execution.State.StatementCalmLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SelectRunRule
 import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Expressions.BoundContextLaws
@@ -8,7 +9,7 @@ import Belay.Sqlite.Model.Query.Eval.SubqueryContextLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Expressions.ExprFaultLaws
 import Belay.Sqlite.Model.Values
-import Belay.Sqlite.Model.Programs.Scripts.StatementQuiet
+import Belay.Sqlite.Model.Execution.State.StatementQuietLaws
 import Belay.Sqlite.Model.Programs.StatementRunLaws.QueryStatementOutput
 import Belay.Sqlite.Model.Programs.Claims.SelectExecutionRule
 import Belay.Sqlite.Model.Query.Eval.StatementContextLaws

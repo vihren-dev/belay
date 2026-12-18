@@ -1,8 +1,8 @@
-import Belay.Sqlite.Model.Programs.Scripts.ConnectionLaws
+import Belay.Sqlite.Model.Execution.Frame.ConnectionLaws
 import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Programs.Scripts.CreateTableRule
 import Belay.Sqlite.Model.Schema.Writes.PlainWriteFrame
-import Belay.Sqlite.Model.Schema.Writes.PlainInsertSuccess
+import Belay.Sqlite.Model.Execution.Dispatch.PlainInsertSuccessLaws
 
 set_option doc.verso true
 

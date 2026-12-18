@@ -1,4 +1,10 @@
-import Belay.Sqlite.Model.Execution.State.SqlState
+module
+
+public import Belay.Sqlite.Model.Execution.State.SqlState
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.SqlState
+
+public section
 
 set_option doc.verso true
 

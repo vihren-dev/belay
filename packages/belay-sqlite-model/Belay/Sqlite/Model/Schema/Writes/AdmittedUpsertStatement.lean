@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
+import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import Belay.Sqlite.Model.Mutation.Writes.UpsertSummaryLaws
 import Belay.Sqlite.Model.Schema.Rows.AdmittedWriteReady
 

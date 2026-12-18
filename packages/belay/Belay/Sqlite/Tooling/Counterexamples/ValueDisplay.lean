@@ -1,5 +1,5 @@
 import Lean.PrettyPrinter.Delaborator.Basic
-import Belay.Sqlite.Model.Programs.Claims.OutputRepr
+import Belay.Sqlite.Model.Execution
 
 set_option doc.verso true
 

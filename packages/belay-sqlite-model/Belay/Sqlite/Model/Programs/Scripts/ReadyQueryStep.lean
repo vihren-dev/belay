@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
 import Belay.Sqlite.Model.Programs.Claims.ReadyQueryOutput
 import Belay.Sqlite.Model.Programs.Scripts.PermittedMeaning
 import Belay.Sqlite.Model.Programs.Scripts.QueryOutputFacts
-import Belay.Sqlite.Model.Schema.Dispatch.QueryOutputFacts
+import Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws
 
 set_option doc.verso true
 

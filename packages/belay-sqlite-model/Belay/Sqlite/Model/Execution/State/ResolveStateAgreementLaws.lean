@@ -1,7 +1,16 @@
-import Belay.Sqlite.Model.Execution.State.Connection
-import Belay.Sqlite.Model.Queries.Preparation.StepCatalogLiteral
+module
+
+public import Belay.Sqlite.Model.Execution.State.Connection
+public import Belay.Sqlite.Model.Execution.State.SqlStateAgreement
+import all Belay.Sqlite.Model.Execution.State.Connection
+import all Belay.Sqlite.Model.Execution.State.SqlState
+import all Belay.Sqlite.Model.Execution.State.SqlStateAgreement
+
+public section
 
 set_option doc.verso true
+
+/-! Agreement of the current and saved catalogs recovers the connection’s resolution state. -/
 
 namespace Belay.Sqlite.Model
 

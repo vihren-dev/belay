@@ -1,4 +1,12 @@
-import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
+module
+
+public import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
+import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
+import all Belay.Sqlite.Model.Execution.State.Connection
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.SqlState
+
+public section
 
 set_option doc.verso true
 

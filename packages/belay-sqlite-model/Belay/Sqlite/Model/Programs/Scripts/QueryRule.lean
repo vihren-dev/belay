@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Programs.Scripts.QueryOutputFacts
 import Belay.Sqlite.Model.Programs.Scripts.ReadOnlyFrame
-import Belay.Sqlite.Model.Programs.Scripts.StepRuleAttr
+import Belay.Sqlite.Model.Execution.StepRuleAttr
 
 set_option doc.verso true
 

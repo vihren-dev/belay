@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Claims.QueryOutputs
+import Belay.Sqlite.Model.Execution.Claims.QueryOutputsLaws
 import Belay.Sqlite.Model.Bags.Exec
 
 set_option doc.verso true

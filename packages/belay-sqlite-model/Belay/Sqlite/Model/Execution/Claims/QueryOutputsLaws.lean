@@ -1,5 +1,10 @@
-import Belay.Sqlite.Model.Execution.Dispatch.StepOutput
-import Belay.Sqlite.Model.Bags.Exec
+module
+
+public import Belay.Sqlite.Model.Bags.Exec
+import all Belay.Sqlite.Model.Execution.State.Output
+public import Belay.Sqlite.Model.Execution.State.Output
+
+public section
 
 set_option doc.verso true
 
@@ -49,7 +54,7 @@ noncomputable instance (permits property : Bags.Ranked (List Value) → Prop)
   | .rows found => inferInstanceAs (Decidable (property found))
   | .oneOf results => inferInstanceAs (Decidable (results ≠ [] ∧ ∀ result ∈ results, property result))
   | .permitted _ => Classical.propDecidable _
-  | .done _ | .error _ | .unmodeled _ => isFalse id
+  | .done _ | .error _ | .unmodeled _ => isFalse (by exact id)
 
 /-- {lit}`output.returnsError E`: the output is an error ({name}`Output.error`) whose result code
 satisfies {lit}`E`. Every other output is false. Use {lit}`fun _ => True` for any error. -/
@@ -63,7 +68,7 @@ instance (property : Nat → Prop) [DecidablePred property] (output : Output) :
     Decidable (output.returnsError property) :=
   match output with
   | .error code => inferInstanceAs (Decidable (property code))
-  | .rows _ | .oneOf _ | .done _ | .unmodeled _ | .permitted _ => isFalse id
+  | .rows _ | .oneOf _ | .done _ | .unmodeled _ | .permitted _ => isFalse (by exact id)
 
 /-- Decide {name}`Output.returnsResult` for the property “has at least one row”.
 
@@ -131,7 +136,7 @@ def Output.returnsBag (permits : Bags.Ranked (List Value) → Prop)
 {name}`Resolved.rowBagDecEq`. A permitted output uses classical decision. -/
 noncomputable instance (permits : Bags.Ranked (List Value) → Prop) (rows : List (List Value))
     (output : Output) : Decidable (output.returnsBag permits rows) :=
-  inferInstanceAs (Decidable (output.returnsResult permits _))
+  by exact inferInstanceAs (Decidable (output.returnsResult permits (fun result => result.toBag = Bags.Bag.ofList rows)))
 
 /-- {lit}`output.returnsLists permits Q` uses {name}`Output.returnsResult` to require that
 each list of rows permitted by each ranked result ({name}`Bags.Ranked.arrange`) satisfies

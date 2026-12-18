@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
-import Belay.Sqlite.Model.Programs.Scripts.ScriptPermits
+import Belay.Sqlite.Model.Execution.Claims.ScriptPermits
 import Belay.Sqlite.Model.Programs.Scripts.ScriptRunSingleton
 import Belay.Sqlite.Model.Programs.Scripts.InsertSelectAlternatives
 

@@ -58,4 +58,11 @@ theorem Query.readinessWith_ne_refused {context : EvalContext} {query : Query}
   · simp only [refused, ↓reduceIte, ne_eq, not_true_eq_false] at ready
   · simpa using refused
 
+/-- A mismatch takes priority over overflow and a required function fault.
+Proof sketch: expand the ordered tests in the error selector. -/
+theorem QueryRun.error_eq (run : QueryRun) :
+    run.error = (if run.mismatch then some .datatypeMismatch
+      else if run.overflow then some .integerOverflow
+      else if run.fault == .must then some .functionError else none) := by rfl
+
 end Belay.Sqlite.Model.Resolved

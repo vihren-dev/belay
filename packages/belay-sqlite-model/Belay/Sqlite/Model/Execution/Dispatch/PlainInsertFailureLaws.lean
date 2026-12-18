@@ -1,5 +1,12 @@
-import Belay.Sqlite.Model.Execution.Dispatch.PlainCounts
-import Belay.Sqlite.Model.Catalog.DatabaseFactChecksLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Dispatch.PlainCounts
+public import Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
+import all Belay.Sqlite.Model.Execution.Dispatch.PlainCounts
+import all Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
+import all Belay.Sqlite.Model.Execution.State.Outcome
+
+public section
 
 set_option doc.verso true
 
@@ -14,16 +21,16 @@ namespace Belay.Sqlite.Model
 
 /-- For every failure, keys, table and rows: the counts of a failed plain INSERT ({name}`LiteralData.insertCounts`)
 report 0 changed rows. In plain words, {lit}`changes()` is 0 after an INSERT that fails, for each reason of the
-failure. Proof: the error case of the definition. -/
+failure. Proof sketch: the error case of the definition. -/
 theorem LiteralData.insertCounts_error_changes {failure : ExecutionError × Database} {keys : List UniqueKey}
     {table : Table} {rows : List (List Value)} :
-    (LiteralData.insertCounts (.error failure) keys table rows).changes = some 0 := rfl
+    (LiteralData.insertCounts (.error failure) keys table rows).changes = some 0 := by rfl
 
 /-- For every failure, keys, table and rows: the counts of a failed plain INSERT add no row to
-{lit}`total_changes()`. Proof: the error case of the definition. -/
+{lit}`total_changes()`. Proof sketch: the error case of the definition. -/
 theorem LiteralData.insertCounts_error_total {failure : ExecutionError × Database} {keys : List UniqueKey}
     {table : Table} {rows : List (List Value)} :
-    (LiteralData.insertCounts (.error failure) keys table rows).total = 0 := rfl
+    (LiteralData.insertCounts (.error failure) keys table rows).total = 0 := by rfl
 
 /-- For every database, target, keys, table, rows and result table: if no row has an alias cell that SQLite refuses
 ({name}`LiteralData.aliasMismatch`), and the result violates a constraint of the keys or has a repeated rowid, the

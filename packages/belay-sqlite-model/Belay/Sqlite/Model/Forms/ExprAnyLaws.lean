@@ -123,4 +123,9 @@ theorem Expr.isColumn_step (position : Nat) (node : Expr) :
     | .column read => read == position
     | _ => false := by cases node <;> rfl
 
+/-- A clock read comes from a node that observes the clock.
+Proof sketch: unfold the expression traversal. -/
+theorem Expr.readsClock_eq (expression : Expr) :
+    expression.readsClock = expression.any Expr.readsClockHere := by rfl
+
 end Belay.Sqlite.Model.Resolved

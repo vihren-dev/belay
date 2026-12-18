@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Scripts.ConnectionLaws
+import Belay.Sqlite.Model.Execution.Frame.ConnectionLaws
 import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Programs.Scripts.WriteRuleProofs
 

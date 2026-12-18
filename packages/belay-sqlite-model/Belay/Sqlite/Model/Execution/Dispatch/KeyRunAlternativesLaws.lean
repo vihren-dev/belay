@@ -1,6 +1,16 @@
-import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+module
+
+public import Belay.Sqlite.Model.Execution.State.StatementRun
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.State.KeyRun
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
+
+/-! A statement run built from a key check has no alternative executions. -/
 
 namespace Belay.Sqlite.Model
 
