@@ -21,8 +21,9 @@ from conformance.sql_text import runtime_translator
 def retained_case(path: Path) -> dict[str, Json]:
     """The version 4 fixtures predate clocks and stop on error, as checked by test_native_model."""
     case = json.loads(path.read_text())
-    if case["version"] != 4:
-        raise ValueError(f"Expected a version 4 retained fixture at {path}")
+    if case.get("version") != 4:
+        raise ValueError(f"Expected version 4 at {path}, found {case.get('version')!r}. "
+                         "Check the retained fixture or update retained_case for its format.")
     return {**case, "version": CASE_VERSION, "clocks": [], "continues": False}
 
 
@@ -100,6 +101,16 @@ def gcov_counts(text: str) -> dict[str, Json]:
         "branchesTaken": sum(counts["taken"] for counts in reached.values()), "functions": reached}
 
 
+def check_transaction_coverage(model: dict[str, Json]) -> None:
+    """The retained COMMIT without BEGIN exercises both trace channels."""
+    for channel, name in (("constructors", "commit"), ("errors", "noActiveTransaction")):
+        counts = model.get(channel)
+        count = counts.get(name) if isinstance(counts, dict) else None
+        if not count:
+            raise ValueError(f"commit_without_transaction requires a hit for {channel}.{name}, "
+                             f"found {count!r}. Check the retained case and transition trace.")
+
+
 def main() -> None:
     """Use fresh counter storage, bounded child processes, and reproducible source/case digests."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -117,11 +128,7 @@ def main() -> None:
     casefile = args.output / "cases.jsonl"
     casefile.write_text(payload)
     model = model_coverage(cases, args.model.resolve(), runtime)
-    # The retained commit_without_transaction case exercises both trace channels.
-    statements, errors = model["constructors"], model["errors"]
-    if not (isinstance(statements, dict) and statements.get("commit")
-            and isinstance(errors, dict) and errors.get("noActiveTransaction")):
-        raise ValueError("Missing transaction coverage from the retained workload")
+    check_transaction_coverage(model)
     counters = args.output / "gcov"
     counters.mkdir(exist_ok=True)
     if list(counters.glob("*.gcda")):

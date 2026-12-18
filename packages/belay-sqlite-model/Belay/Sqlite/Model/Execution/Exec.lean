@@ -32,3 +32,6 @@ public import Belay.Sqlite.Model.Execution.State.SqlState
 public import Belay.Sqlite.Model.Execution.State.StatementClock
 public import Belay.Sqlite.Model.Execution.State.StatementOutput
 public import Belay.Sqlite.Model.Execution.State.StatementRun
+
+/-! Executable statement and script transitions for the conformance classifier. The separate
+proof modules are available through {lit}`Belay.Sqlite.Model.Execution`. -/

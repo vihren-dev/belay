@@ -246,3 +246,6 @@ public import Belay.Sqlite.Model.Execution.State.ResolveStateAgreementLaws
 public import Belay.Sqlite.Model.Execution.State.SchemaOnly
 public import Belay.Sqlite.Model.Execution.State.ScriptRunAllLaws
 public import Belay.Sqlite.Model.Execution.State.StatementExecutionLaws
+
+/-! Statement and script execution together with the laws that relate outcomes to database
+changes, transaction boundaries and query results. -/

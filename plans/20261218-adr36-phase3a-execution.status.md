@@ -174,3 +174,30 @@ closure contains 467 model modules. The compiled dependency walk
 from executable definitions reached all 38 source proofs, including
 six private proofs and three proposition-valued instances. No
 separate law module entered the classifier closure.
+
+## PR review
+
+The first whole-PR review timed out. The retry returned one required
+correction and ten recommendations. The CREATE INDEX description now
+covers both reserved-name checks and the absence of an existing catalog
+entry. The BEGIN and definition descriptions cover both alternatives.
+The control flag and catalog equations enumerate all statement forms,
+so adding a constructor requires checking those equations again.
+Both Execution entry modules explain their roles.
+
+The coverage errors identify the retained fixture version or the
+missing counter for commit_without_transaction. Six focused tests
+passed, including a failure for each trace channel and an incompatible
+fixture version. The model build passed with warnings as errors.
+
+Compared the revised local model against the reviewed snapshot.
+Only the two new equations changed type fingerprints. Neither is
+in the Mutation baseline. The exhaustive isControl_eq proof no
+longer depends on propext. The other 14,131 model entries match.
+
+Updated the moved source references in six records and ADR 0022.
+All six documentation tests passed. All eleven review findings
+are marked fixed. The five dev-build stages, clean Nix documentation
+and dependency reports, declaration preservation and reachability
+checks passed again. The review fixes preserve the SQL semantics
+and the guarantees of the two equations.

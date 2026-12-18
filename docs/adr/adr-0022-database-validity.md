@@ -46,11 +46,11 @@ Measured on this tree on 2026-10-22:
   (`Model/Mutation/Writes/LiteralData.lean:88`) checks NOT NULL, the types of a `STRICT` table, CHECK and the
   unique keys of the catalog (`Catalog.uniqueKeys`). INSERT, UPDATE and upsert store a table only
   after it passes this check. Plain INSERT and UPDATE check their whole result once
-  (`checkedWrite`, `Model/Schema/Writes/StatementRun.lean:13`). Upsert, and the writes that check foreign keys
-  or run triggers, check the table after each row (`checkedRow`, `Model/Mutation/Writes/Upsert.lean:57`), and a
+  (`checkedWrite`, `Model/Execution/Dispatch/WriteOutcome.lean:19`). Upsert, and the writes that check foreign keys
+  or run triggers, check the table after each row (`checkedRow`, `Model/Mutation/Writes/Upsert.lean:61`), and a
   FAIL failure keeps the rows that the write stored before it. The model describes these writes
   only when the table passes the check before (`tableReady`). DELETE uses neither check: it
-  removes the selected rows from any table (`runStatement`, `Model/Schema/Dispatch/StatementStep.lean`), also
+  removes the selected rows from any table (`runStatement`, `Model/Execution/Dispatch/StatementStep.lean`), also
   from a table whose constraints fail.
 - **No statement has a preservation theorem.** The model has lemmas for single operations
   (`Conforms.setRows`, `Conforms.addColumn`, `Conforms.createTable`,

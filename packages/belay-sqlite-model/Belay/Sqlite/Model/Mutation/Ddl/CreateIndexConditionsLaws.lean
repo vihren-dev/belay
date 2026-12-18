@@ -11,7 +11,9 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
-/-- The catalog resolves the target, keys and filter and the stored rows meet any uniqueness check.
+/-- The conditions hold exactly when the table exists, neither the table name nor the index
+name is reserved, the index name is unused in the catalog, the keys and filter resolve in the
+table scope, and the stored rows satisfy the uniqueness check if the index is unique.
 Proof sketch: unfold the success condition for the supplied index. -/
 theorem createIndexConditions_iff (context : ResolveContext) (database : Database)
     (name : Identifier) (unique : Bool) (tableName : Identifier)
