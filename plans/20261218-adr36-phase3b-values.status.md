@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3b. Values status
 
-Created 2026-12-18. IN PROGRESS.
+Created 2026-12-18. DONE.
 
 See the [task](20261218-adr36-phase3b-values.task.md),
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
@@ -43,3 +43,10 @@ now names Scalar.Values, which owns those declarations.
 The bundled stateful coverage check copied unrelated scalar functions
 from the merged file. Its source selection now follows the LiteralData
 namespace boundaries and copies only the original range check.
+
+## Verification
+
+All 1,625 tests in the 26 Nix suites passed, including the stateful
+coverage check. The verdict over 62 frozen corpora recorded 5,824
+agreements, 2,102 unsupported cases and no disagreements. All 56
+scheduled checks and 103 host Nix tests passed.
