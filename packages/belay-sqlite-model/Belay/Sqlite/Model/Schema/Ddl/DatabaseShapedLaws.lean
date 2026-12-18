@@ -1,5 +1,6 @@
 import Belay.Sqlite.Model.Catalog.Exec
-import Belay.Sqlite.Model.Schema.Ddl.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.TableChangesLaws
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Schema.Ddl.DropPositionLaws
 
 set_option doc.verso true
