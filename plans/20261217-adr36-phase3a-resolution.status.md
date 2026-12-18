@@ -274,3 +274,7 @@ checked all 7,280 authored public declarations with no gaps.
   It now uses the public model root. The test compares constantDefault
   and resolveAddColumn with native preparation on SQLite 3.51.0 and
   3.46.0. Its cases and expected outcomes are unchanged.
+- 2026-12-18. ReplayResolvedExpr now imports the public model root.
+  The surface layer test found that replay imported SingleWriteLaws
+  directly after the split. Checks cover tests/surface_layers_test.py
+  and compilation of the counterexample printer and its consumers.
