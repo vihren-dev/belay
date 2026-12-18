@@ -1,20 +1,20 @@
 module
 
+public import Belay.Sqlite.Model.Query.Eval.CompoundExecution
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Eval.PossibleSources
+public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
+public import Belay.Sqlite.Model.Query.Eval.QueryOutputs
+public import Belay.Sqlite.Model.Query.Eval.SelectRulesLaws
 import Belay.Sqlite.Model.Bags.CollectionLaws
-import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
-import all Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
-import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
-import all Belay.Sqlite.Model.Query.Eval.QueryEval
-import all Belay.Sqlite.Model.Query.Eval.QueryResults
-import all Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
-import all Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
-import all Belay.Sqlite.Model.Query.Eval.Subqueries
-public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
-public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
-public import Belay.Sqlite.Model.Query.Eval.QueryEval
-public import Belay.Sqlite.Model.Query.Eval.QueryResults
-public import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
-public import Belay.Sqlite.Model.Query.Eval.Subqueries
+import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
+import all Belay.Sqlite.Model.Query.Eval.CompoundExecution
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.PossibleSources
+import all Belay.Sqlite.Model.Query.Eval.QueryEvaluation
+import all Belay.Sqlite.Model.Query.Eval.QueryOutputs
+import all Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectRulesLaws
 
 public section
 
@@ -96,6 +96,16 @@ theorem Query.windowCertain_of_short (context : EvalContext) {query : Query} {ro
       have past := List.getElem?_eq_none (Nat.le_trans sortedShort (Nat.succ_le_succ (Nat.zero_le count)))
       simp only [noOffset, Option.all_some, Nat.zero_add]
       simp [certainCut, past]
+
+/-! Prove which children query expansion produces and when a covered block passes nested
+coverage. -/
+
+/-- A query without child indices expands to a single leaf for any query list.
+Proof sketch: at either path bound the empty list of edges gives the empty forest. -/
+theorem Query.expand?_leaf (q : Query) (subs : List Query) (leaf : q.childIndices = []) :
+    q.expand? subs = some (.cons q .nil .nil) := by
+  unfold Query.expand?
+  cases subs <;> simp [expandChildren, leaf, Occurrences.ofChildren]
 
 end Resolved
 

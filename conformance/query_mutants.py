@@ -12,7 +12,7 @@ from conformance.resolve_mutants import SQLITE
 
 OPERATORS = SQLITE + "Expressions/Operations.lean"
 """The Expressions level: the comparison operators and the collations."""
-EVALUATION = SQLITE + "Query/Eval/QueryEval.lean"
+EVALUATION = SQLITE + "Query/Eval/QueryEvaluation.lean"
 """The Expressions and Queries levels: evaluation and the query steps."""
 EXPRESSIONS = SQLITE + "Resolution/Select/Operands.lean"
 """The resolution of query expressions."""
@@ -23,7 +23,7 @@ TABLE_REFERENCES = SQLITE + "Resolution/Select/Sources.lean"
 ORDER_TERMS = SQLITE + "Resolution/Select/QueryBody.lean"
 """The resolution of the ORDER BY terms of a query."""
 
-RESULTS = SQLITE + "Query/Eval/QueryResults.lean"
+RESULTS = SQLITE + "Query/Eval/QueryOutputs.lean"
 """The records, the sort and the window of a query."""
 GROUPING = SQLITE + "Resolution/Select/Aggregates.lean"
 """The aggregates and the grouping terms of a query."""

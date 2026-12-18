@@ -1,11 +1,11 @@
 module
 
-public import Belay.Sqlite.Model.Query.Eval.DuplicateKeyQueryLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueLookupLaws
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
-import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
+import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
+import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Expressions.InProbeLaws
 

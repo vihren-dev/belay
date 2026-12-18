@@ -3,13 +3,12 @@ module
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 public import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
 public import Belay.Sqlite.Model.Expressions.ContextLaws
-public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Exec
 import all Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 import all Belay.Sqlite.Model.Mutation.Writes.RowUpdate
 import Belay.Sqlite.Model.Mutation.Writes.DerivedColumnRowLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Query.Eval.PlainScanLaws
-import Belay.Sqlite.Model.Query.Eval.ScanRowMapLaws
+import Belay.Sqlite.Model.Query.Eval.ScanLaws
 
 public section
 

@@ -9,7 +9,6 @@ import Belay.Sqlite.Model.Expressions.StructureLaws
 import Belay.Sqlite.Model.Mutation.Writes.DerivedColumnRowLaws
 import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
-import Belay.Sqlite.Model.Query.Eval.SubqueryContextLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 import all Belay.Sqlite.Model.Execution.Dispatch.PlainCounts
 import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep

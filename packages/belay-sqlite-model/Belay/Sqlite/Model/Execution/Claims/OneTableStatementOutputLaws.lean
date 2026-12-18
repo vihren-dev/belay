@@ -3,13 +3,13 @@ module
 public import Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
-public import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+public import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
 public import Belay.Sqlite.Model.Resolution.Select.CorrelatedQueryLaws
 import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
-import Belay.Sqlite.Model.Query.Calm.OneTableStatementOutputLaws
-import Belay.Sqlite.Model.Query.Eval.FirstTableSourceLaws
-import Belay.Sqlite.Model.Query.Eval.PlainScanLaws
+import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+import Belay.Sqlite.Model.Query.Calm.SelectResolutionLaws
+import Belay.Sqlite.Model.Query.Eval.SourceLaws
+import Belay.Sqlite.Model.Query.Eval.ScanLaws
 import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws

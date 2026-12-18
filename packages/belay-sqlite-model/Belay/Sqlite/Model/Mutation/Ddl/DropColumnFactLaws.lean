@@ -9,7 +9,7 @@ import all Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
 import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import Belay.Sqlite.Model.Expressions.ContextLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
+import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropShapeLaws
 
 public section

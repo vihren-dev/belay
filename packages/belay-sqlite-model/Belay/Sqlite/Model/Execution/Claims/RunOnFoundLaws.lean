@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
+import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
 public import Belay.Sqlite.Model.Execution.State.Connection
 import all Belay.Sqlite.Model.Execution.State.Connection
 import all Belay.Sqlite.Model.Execution.State.SqlState

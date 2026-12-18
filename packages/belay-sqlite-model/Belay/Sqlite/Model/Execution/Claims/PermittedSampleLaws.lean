@@ -1,10 +1,9 @@
 module
 
-import Belay.Sqlite.Model.Query.Steps.PermittedOutputLaws -- shake: keep (Verso reference to permittedOn_of_plain)
+import Belay.Sqlite.Model.Query.Steps.PermittedLaws -- shake: keep (Verso reference to permittedOn_of_plain)
 
 public import Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
-public import Belay.Sqlite.Model.Query.Steps.PermittedRun
-import Belay.Sqlite.Model.Query.Steps.PermittedSoundLaws
+public import Belay.Sqlite.Model.Query.Exec
 import all Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
 import all Belay.Sqlite.Model.Execution.Claims.ScriptPermits
 import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun

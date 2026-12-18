@@ -1,31 +1,202 @@
 module
 
-import Belay.Sqlite.Model.Query.Calm.StatementClock
-import Belay.Sqlite.Model.Query.Eval.BlockCertificate
-import Belay.Sqlite.Model.Query.Eval.DatabaseSources
-import Belay.Sqlite.Model.Query.Eval.QueryEval
-import Belay.Sqlite.Model.Query.Eval.QueryWindow
-import Belay.Sqlite.Model.Query.Eval.SettledRun
-import Belay.Sqlite.Model.Query.Steps.SourceKind
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
 public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
-public import Belay.Sqlite.Model.Query.Calm.ExecutionError
-public import Belay.Sqlite.Model.Query.Calm.SumCertain
-public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
-public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Eval.QueryOperations
+public import Belay.Sqlite.Model.Query.Eval.QueryOutputs
+public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
 public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+import Belay.Sqlite.Model.Query.Eval.NestedQuery
+import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
+import Belay.Sqlite.Model.Query.Steps.NestedCertificate
 
 public section
 
 set_option doc.verso true
+
+/-! Query readiness reports statement errors before the executor constructs an outcome. -/
+
+namespace Belay.Sqlite.Model
+
+/-- A modeled statement error. For example, {lean}`ExecutionError.noActiveTransaction`
+reports COMMIT or ROLLBACK without an open transaction. -/
+inductive ExecutionError where
+  /-- The execution semantics does not model this statement against this database:
+  a definition outside the modeled subset, or a write to a position without a
+  table. {lit}`resolve` gives no such statement for a conforming database. -/
+  | unmodeled
+  /-- SQLite refused to prepare the statement; resolution decided the error. -/
+  | prepare (error : PrepareError)
+  /-- BEGIN encounters an open transaction. -/
+  | transactionAlreadyActive
+  /-- COMMIT or ROLLBACK encounters no open transaction. -/
+  | noActiveTransaction
+  /-- A literal write violates a NOT NULL or unique-key constraint, with ABORT: the
+  statement's changes are undone. -/
+  | constraintViolation
+  /-- A row of INSERT violates a NOT NULL or unique-key constraint with FAIL: the
+  statement stops and keeps the changes of its earlier rows. -/
+  | constraintFail
+  /-- A row of INSERT violates a NOT NULL or unique-key constraint with ROLLBACK: the
+  statement fails and the open transaction is rolled back. -/
+  | constraintRollback
+  /-- A query's {lit}`SUM` overflows the 64-bit integers: SQLite's {lit}`integer overflow`,
+  reported while the statement runs. -/
+  | integerOverflow
+  /-- A value for a rowid alias that is not an integer after INTEGER affinity, a NULL
+  assigned to it by UPDATE, or a value bound to {lit}`LIMIT ?` or {lit}`OFFSET ?` of a query that
+  is not an integer ({lit}`Query.bindWindow`): SQLite's {lit}`datatype mismatch`
+  ({lit}`SQLITE_MISMATCH`), reported while the statement runs. -/
+  | datatypeMismatch
+  /-- A JSON function of a query fails: SQLite's {lit}`malformed JSON` or
+  {lit}`bad JSON path`, reported while the statement runs. -/
+  | functionError
+  /-- ADD COLUMN would give existing rows NULL in a NOT NULL column: primary code 1, while the
+  statement runs; an empty table permits the addition. -/
+  | nullColumnDefault
+  /-- ADD COLUMN with a time default ({lit}`CatalogColumn.clockDefault`) on a table with
+  rows: SQLite's {lit}`Cannot add a column with non-constant default`, reported while the
+  statement runs with primary code 1; an empty table permits the addition. -/
+  | nonConstantColumnDefault
+  /-- ADD COLUMN whose CHECK constraint an existing row with the new column's default fails:
+  SQLite's {lit}`CHECK constraint failed`, with primary code 1 while the statement runs, not as a
+  constraint error; an empty table permits the addition (ADR 0014, slice 4). -/
+  | checkColumnDefault
+  /-- ADD COLUMN of a {lit}`REFERENCES` column with a default other than a literal NULL, foreign
+  keys on, on a table with rows: SQLite's {lit}`Cannot add a REFERENCES column with non-NULL
+  default value`, with primary code 1, even when a parent row matches. An empty table permits it. -/
+  | referenceColumnDefault
+  deriving Repr, DecidableEq
+
+namespace Resolved
+
+/-- Whether no expression of the subqueries of a statement has a fallible call
+({name}`Resolved.Expr.isFallibleCall`): SQLite may evaluate a subquery for rows that the model
+does not reach, so the model does not describe a failure inside one. -/
+def subqueriesPlain (subqueries : List Resolved.Query) : Bool :=
+  subqueries.all (·.expressions.all (!·.any Resolved.Expr.isFallibleCall))
+
+/-- The subqueries of a statement's query without the terms of its compound
+({name}`Resolved.Compound.terms`): SQLite runs each term of the statement's compound once, as a
+query, and the compound describes their failures ({lit}`Compound.ending`). Every subquery for
+a query that is not a compound. -/
+def Query.nestedSubqueries (query : Resolved.Query) (subqueries : List Resolved.Query) : List Resolved.Query :=
+  match query.compound with
+  | none => subqueries
+  | some compound => (subqueries.zipIdx.filter fun (_, index) => !compound.terms.contains index).map (·.1)
+
+end Resolved
+
+/-!
+# The tests of {lit}`SUM` over each order of its inputs
+
+This file gives the decisions that a run reads for {lit}`SUM`, {lit}`AVG` and {lit}`TOTAL` over
+each order of the inputs: {lit}`rangeExit` for a list of weights, {lit}`sumOrderTest` for the
+overflow, and {lit}`sumStateCertain` and {lit}`sumValueCertain` for one result over each order. It
+has no theorems. Their laws are in {lit}`RunningSumLaws.lean` and {lit}`SumOrderLaws.lean`.
+-/
+
+/-- The three cases for the arrangements of a list: in no arrangement, in some arrangements but
+not all, or in each arrangement a running sum leaves the range. -/
+inductive RangeExit where
+  /-- No arrangement leaves the range. -/
+  | never
+  /-- Some arrangement leaves the range, and some arrangement does not. -/
+  | sometimes
+  /-- Each arrangement leaves the range. -/
+  | always
+  deriving DecidableEq, Repr
+
+/-- The sum of the positive integers of a list. For example, it is {lit}`3` for
+{lit}`[2, -5, 1]`. -/
+def positivePart (weights : List Int) : Int := (weights.filter (0 < ·)).sum
+
+/-- The sum of the negative integers of a list. For example, it is {lit}`-5` for
+{lit}`[2, -5, 1]`. -/
+def negativePart (weights : List Int) : Int := (weights.filter (· < 0)).sum
+
+/-- The test. For bounds {lit}`low` and {lit}`high`, a start and a list of weights, it gives:
+- {name}`RangeExit.always` when the start plus the sum of the weights is outside the range;
+- else {name}`RangeExit.never` when the start plus the {name}`negativePart` is at least
+  {lit}`low` and the start plus the {name}`positivePart` is at most {lit}`high`;
+- else {name}`RangeExit.sometimes`.
+
+For example, over the range of 64-bit integers from zero, the weights
+{lit}`[9223372036854775807, 1, -1]` give {name}`RangeExit.sometimes`. -/
+def rangeExit (low high start : Int) (weights : List Int) : RangeExit :=
+  if low ≤ start + weights.sum ∧ start + weights.sum ≤ high then
+    if low ≤ start + negativePart weights ∧ start + positivePart weights ≤ high then .never
+    else .sometimes
+  else .always
+
+/-- The integer that a value adds to the exact sum of {lit}`SUM`: the integer of
+{name}`Value.sumInput?`, or zero for NULL and for a value that converts to a double. A zero weight
+does not change a running sum, so NULL has the effect of an input that {lit}`SUM` skips. -/
+def Value.sumWeight (value : Value) : Int :=
+  match value.sumInput? with
+  | some (.integer number) => number
+  | some (.double _) | none => 0
+
+/-- Whether a value keeps {lit}`SUM` exact: NULL, or a value that {name}`Value.sumInput?` converts
+to an integer. A REAL, a BLOB and TEXT that does not read as an integer convert to a double. -/
+def Value.sumIntegerClass (value : Value) : Bool :=
+  match value.sumInput? with
+  | some (.double _) => false
+  | some (.integer _) | none => true
+
+/-- The exact test for the overflow of {lit}`SUM` over each order of its inputs:
+- {name}`RangeExit.never` when some input converts to a double: {lit}`SUM` is then approximate and
+  never fails;
+- else {lean}`(none : Option RangeExit)` when the {name}`Value.sumWeight` of some input is outside
+  the signed 64-bit range: the test does not decide this case;
+- else {name}`rangeExit` over the 64-bit range from zero, with the {name}`Value.sumWeight` of each
+  input.
+
+For example, the inputs {lit}`9223372036854775807, 1, -1` give {name}`RangeExit.sometimes`, and
+the inputs {lit}`2^64, -(2^64)` give {lean}`(none : Option RangeExit)`. When the test gives a case,
+the case describes the orders of the inputs ({lit}`sumOrderTest_describes`). -/
+def sumOrderTest (values : List Value) : Option RangeExit :=
+  if values.all Value.sumIntegerClass then
+    if values.all fun value => fitsInt64Range value.sumWeight then
+      some (rangeExit int64Minimum int64Maximum 0 (values.map Value.sumWeight))
+    else none
+  else some .never
+
+/-- A sufficient test that {lit}`SUM`, {lit}`AVG` and {lit}`TOTAL` reach one state over each order
+of the values: each value is NULL or converts to an integer, and {name}`sumOrderTest` gives
+{name}`RangeExit.never`. For example, it is true for {lit}`1, 2, 3`, and false for
+{lit}`9223372036854775807, 1, -1` and for a list with a REAL. A false result does not decide: one
+REAL alone has one order, but the test is false. -/
+def sumStateCertain (values : List Value) : Bool :=
+  values.all Value.sumIntegerClass && sumOrderTest values == some .never
+
+/-- A sufficient test that {lit}`SUM` gives one value over each order of the values: the state is
+certain
+({name}`sumStateCertain`), or {name}`sumOrderTest` gives {name}`RangeExit.always`, so that each
+order fails and the value of {lit}`SUM` is NULL. Whether the call fails is not part of the value:
+{lit}`Resolved.Aggregate.fails` reports it. A false result does not decide, as for
+{name}`sumStateCertain`. -/
+def sumValueCertain (values : List Value) : Bool :=
+  sumStateCertain values || sumOrderTest values == some .always
+
+/-- The {lit}`RETURNING` expressions of a write. -/
+def returningExpressions (returning : List (Resolved.Expr × String)) : List Resolved.Expr :=
+  returning.map (·.1)
+
+/-- Whether an INSERT with {lit}`ON CONFLICT` clauses is ready: no clause and no
+{lit}`RETURNING` expression has a fallible call. -/
+def upsertJsonReady (clauses : List Resolved.ConflictClause) (returning : List (Resolved.Expr × String)) :
+    Bool :=
+  !(clauses.flatMap Resolved.ConflictClause.expressions ++ returningExpressions returning).any
+    (·.any Resolved.Expr.isFallibleCall)
 
 /-! The readiness check of a query (ADR 0035, D6): before the model gives an output for a query,
 the check says whether no valid certificate fails, each valid certificate fails with one error,
 or the model does not decide the query. The check reads the faults of the source rows and of the
 default run, the mismatch, and the exact overflow test of each {lit}`SUM` call. -/
 
-namespace Belay.Sqlite.Model.Resolved
+namespace Resolved
 
 /-- The answer of the readiness check of a query ({lit}`Query.readiness`, ADR 0035, D6):
 - {lit}`noneFails`: no valid certificate of the query fails;
@@ -171,4 +342,6 @@ def Query.readyWith (query : Query) (subqueries : List Query) (context : EvalCon
     ran.all fun (source, run) => query.readinessWith context source run != .refused &&
       (query.coveredWith subqueries || !query.refusesDistinct context source.rows run)
 
-end Belay.Sqlite.Model.Resolved
+end Resolved
+
+end Belay.Sqlite.Model

@@ -7,7 +7,7 @@ builds and runs against its target case of `conformance.authored_foreign_keys`.
 
 from conformance.resolve_mutants import SQLITE
 
-MATCH = SQLITE + "Query/Calm/ParentLookup.lean"
+MATCH = SQLITE + "Query/Calm/RowChecks.lean"
 """How a child row finds its parent row."""
 ROWS = SQLITE + "Mutation/ForeignKeys/ForeignKeyRows.lean"
 """The rows of a write that checks foreign keys, with the actions."""

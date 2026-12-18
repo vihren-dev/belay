@@ -1,17 +1,15 @@
 module
 
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
+public import Belay.Sqlite.Model.Query.Calm.QueryReadiness
+public import Belay.Sqlite.Model.Query.Eval.QueryEvaluation
 import Belay.Sqlite.Model.Expressions.RowwiseLaws
 import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
-import all Belay.Sqlite.Model.Query.Calm.SumCertain
-import all Belay.Sqlite.Model.Query.Eval.RunningSumExitLaws
-import all Belay.Sqlite.Model.Query.Eval.SumBoundLaws
-import all Belay.Sqlite.Model.Query.Eval.SumIntegerLaws
-import all Belay.Sqlite.Model.Query.Eval.SumOrderFoldsLaws
-import all Belay.Sqlite.Model.Query.Eval.SumOrderTestLaws
-import all Belay.Sqlite.Model.Query.Eval.Summation
-public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
-public import Belay.Sqlite.Model.Query.Calm.SumCertain
-public import Belay.Sqlite.Model.Query.Eval.Summation
+import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
+import all Belay.Sqlite.Model.Query.Eval.AggregateEvaluationLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryEvaluation
+import all Belay.Sqlite.Model.Query.Eval.RunningSumLaws
+import all Belay.Sqlite.Model.Query.Eval.SumOrderLaws
 
 public section
 

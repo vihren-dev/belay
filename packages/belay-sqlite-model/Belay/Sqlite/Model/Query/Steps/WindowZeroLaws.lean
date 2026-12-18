@@ -1,13 +1,13 @@
 module
 
+public import Belay.Sqlite.Model.Query.Eval.PossibleSources
+public import Belay.Sqlite.Model.Query.Eval.QueryOperations
+public import Belay.Sqlite.Model.Query.Steps.BlockCertainty
 import Belay.Sqlite.Model.Bags.CanonicalLaws
 import Belay.Sqlite.Model.Bags.WindowResultsLaws
-import all Belay.Sqlite.Model.Query.Eval.PossibleResults
-import all Belay.Sqlite.Model.Query.Eval.QueryWindow
-import all Belay.Sqlite.Model.Query.Steps.BlockListable
-public import Belay.Sqlite.Model.Query.Eval.PossibleResults
-public import Belay.Sqlite.Model.Query.Eval.QueryWindow
-public import Belay.Sqlite.Model.Query.Steps.BlockListable
+import all Belay.Sqlite.Model.Query.Eval.PossibleSources
+import all Belay.Sqlite.Model.Query.Eval.QueryOperations
+import all Belay.Sqlite.Model.Query.Steps.BlockCertainty
 
 public section
 

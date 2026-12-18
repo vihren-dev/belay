@@ -5,7 +5,6 @@ import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.LookupAppendLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.RowPermutationLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
-import Belay.Sqlite.Model.Query.Calm.ParentRemovalLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.RowAgreementLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.SelfLookupLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterNewLaws

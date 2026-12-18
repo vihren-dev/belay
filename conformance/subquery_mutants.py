@@ -9,7 +9,7 @@ from conformance.resolve_mutants import SQLITE
 
 EVALUATION = SQLITE + "Expressions/ExprEval.lean"
 """The evaluation of expressions, with `IN` of a subquery and the scalar subquery."""
-SUBQUERIES = SQLITE + "Query/Eval/SubqueryContext.lean"
+SUBQUERIES = SQLITE + "Query/Eval/PossibleSources.lean"
 """The run of a subquery for an outer row."""
 SCOPE = SQLITE + "Resolution/Scope/Bindings.lean"
 """The resolution of names over the scopes of a query and the queries around it."""

@@ -3,8 +3,8 @@ module
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
 public import Belay.Sqlite.Model.Expressions.InValueLaws
 public import Belay.Sqlite.Model.Resolution.Select.CorrelatedQueryLaws
-import Belay.Sqlite.Model.Query.Calm.InSubqueryQueryLaws
-import Belay.Sqlite.Model.Query.Eval.InColumnLaws
+import Belay.Sqlite.Model.Query.Calm.SelectResolutionLaws
+import Belay.Sqlite.Model.Query.Eval.InPredicateLaws
 import all Belay.Sqlite.Model.Execution.Claims.OneTableStatementOutputLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws

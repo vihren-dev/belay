@@ -2,8 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Catalog.ParentMapLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
-public import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfied
-public import Belay.Sqlite.Model.Query.Calm.ParentLookup
+public import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws

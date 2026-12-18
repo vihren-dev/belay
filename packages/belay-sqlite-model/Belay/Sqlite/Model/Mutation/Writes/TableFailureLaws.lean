@@ -8,7 +8,7 @@ import all Belay.Sqlite.Model.Mutation.Writes.UpsertRun
 public import Belay.Sqlite.Model.Mutation.Writes.UpsertRun
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 import Belay.Sqlite.Model.Mutation.Writes.RowCheckOrderLaws
-import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
+import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 
 public section
 

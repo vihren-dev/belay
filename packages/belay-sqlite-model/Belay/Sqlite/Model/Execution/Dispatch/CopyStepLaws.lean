@@ -5,7 +5,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Mutation.Writes.CopyCompatibilityLaws
 public import Belay.Sqlite.Model.Mutation.Writes.CopyProductionLaws
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
-public import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
+public import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Forms.FormLaws
 import all Belay.Sqlite.Model.Execution.Claims.PrepareErrorOutputLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputFactsLaws

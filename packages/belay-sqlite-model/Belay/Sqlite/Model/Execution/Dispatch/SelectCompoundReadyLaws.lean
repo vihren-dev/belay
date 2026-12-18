@@ -2,8 +2,8 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.SelectExecutionRuleLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
-public import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
-import Belay.Sqlite.Model.Query.Eval.SelectCompoundRulesLaws
+public import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
+import Belay.Sqlite.Model.Query.Eval.CompoundRulesLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.SelectCalmRuleLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.SelectExecutionRuleLaws

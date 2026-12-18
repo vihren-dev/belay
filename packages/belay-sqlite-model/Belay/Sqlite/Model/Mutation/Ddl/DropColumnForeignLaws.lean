@@ -5,13 +5,12 @@ import Belay.Sqlite.Model.Catalog.ParentChildLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnDatabaseLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnReferenceLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineSelectedParentLaws
-import Belay.Sqlite.Model.Query.Calm.DropColumnLinkLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropShapeLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
 public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
-public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 
 public section
 

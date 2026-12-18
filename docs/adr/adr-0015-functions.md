@@ -174,7 +174,7 @@ reduces.
 - **Functions.** `group_concat` and `string_agg` with an optional separator, and `total`.
 - **Order.** `group_concat` joins the values in the order in which the group sees its
   rows, the same order in which `MIN` and `MAX` see them today.
-- **`total`** is the REAL sum that never overflows, by SQLite's summation (`Summation.lean`).
+- **`total`** is the REAL sum that never overflows, by SQLite's summation (`QueryEvaluation.lean`).
 
 ### D8. `printf` and `format` (slice 6)
 

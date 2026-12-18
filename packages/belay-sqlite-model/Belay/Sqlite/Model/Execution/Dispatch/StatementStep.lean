@@ -32,7 +32,7 @@ database that the statement reached: the rows before the failing row of an INSER
 clauses or algorithms, and the input database for every other error. The support check:
 a plain UPDATE with a successful final write passes {name}`LiteralData.updateKeysOrderIndependent`,
 INSERT and UPDATE pass the data domain of the table, every write and query the JSON
-checks of {lit}`JsonReady`, a query the readiness check ({name}`Resolved.Query.readyWith`), no
+checks for its expressions, a query the readiness check ({name}`Resolved.Query.readyWith`), no
 expression cell of INSERT may fail ({name}`Resolved.cellsReady`), and a statement's subqueries have
 no fallible call ({name}`Resolved.subqueriesPlain`), because SQLite may evaluate a subquery for rows
 that the model does not reach, except the terms of a compound query

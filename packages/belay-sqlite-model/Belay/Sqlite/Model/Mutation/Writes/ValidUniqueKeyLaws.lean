@@ -4,8 +4,7 @@ import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.PartialUniqueCountLaws
 import Belay.Sqlite.Model.Mutation.Writes.PartialUniqueKeptRowLaws
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
-public import Belay.Sqlite.Model.Query.Eval.CountOfLaws
-public import Belay.Sqlite.Model.Query.Eval.DuplicateKeyQueryLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 
 public section
 
