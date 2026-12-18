@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Query.Calm.ParentLookup
 public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
 import Belay.Sqlite.Model.Query.Calm.RowReferenceFrameLaws
 public import Belay.Sqlite.Model.Catalog.CatalogDrop
@@ -89,5 +90,17 @@ theorem Database.RowReferencesHold.drop_of_null_or_kept {database : Database} {m
     exact (ForeignKeyLink.satisfied_transport database (database.drop positions) (keptBelow positions)
       (mapping.link old key) (keptBelow positions old) row (by simpa only [ForeignKeyMapping.link_eq] using frame)).trans
       (holds old table found key declared row member)
+
+/-- The DROP frame checks each surviving child declaration independently.
+Proof sketch: unfold the frame predicate. -/
+theorem Database.dropForeignKeyFrame_iff (database : Database) (positions : List Nat)
+    (mapping transported : ForeignKeyMapping) :
+    database.DropForeignKeyFrame positions mapping transported ↔
+  ∀ child table, database.table child = some table → !positions.contains child →
+      ∀ key ∈ table.shape.allForeignKeys,
+        (∀ row ∈ table.rows, (transported.link (keptBelow positions child) key).hasNull row.values = true) ∨
+        (transported.parent (keptBelow positions child) key =
+          (mapping.parent child key).transport (keptBelow positions) ∧
+          ∀ parent comparison, mapping.parent child key = .located parent comparison → !positions.contains parent) := Iff.rfl
 
 end Belay.Sqlite.Model

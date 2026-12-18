@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Scripts.ScriptRunHolds
+import Belay.Sqlite.Model.Execution.Claims.ScriptRunHoldsLaws
 
 set_option doc.verso true
 

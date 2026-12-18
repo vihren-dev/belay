@@ -1,10 +1,21 @@
-import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
-import Belay.Sqlite.Model.Execution.Dispatch.AdmittedInsertAtomsLaws
-import Belay.Sqlite.Model.Execution.Dispatch.AdmittedUpdateAtomsLaws
-import Belay.Sqlite.Model.Execution.Dispatch.ResolvedAdmittedUpdateAtomsLaws
-import Belay.Sqlite.Model.Execution.Dispatch.AdmittedUpsertAtomsLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import Belay.Sqlite.Model.Mutation.Ddl.AdmittedAddColumnLaws
-import Belay.Sqlite.Model.Execution.Dispatch.AdmittedTableAtomStatementLaws
+import Belay.Sqlite.Model.Mutation.Ddl.AdmittedAtomLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
+import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedInsertAtomsLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedTableAtomStatementLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedUpdateAtomsLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedUpsertAtomsLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedAdmittedUpdateAtomsLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -28,7 +39,7 @@ theorem runStatement_rowidsDistinct (clock : Int) (counters : Counters) (paramet
   apply runStatement_tableAtom Table.rowidsDistinctAtom rowidsDistinctFacts.laws
     clock counters parameters statement distinct
   · intro target column refuses table value _ found _
-    exact Table.RowidsDistinct.appendColumns (distinct target table found) [(column, value)]
+    exact Table.RowidsDistinct.appendColumns ((database.EveryTable_iff _).mp distinct target table found) [(column, value)]
   · rintro ⟨target, cells, query, clauses, returning, algorithm, subqueries, rfl⟩
     exact runStatement_insertSelect_none_satisfies clock counters parameters target cells query clauses
       returning algorithm subqueries distinct fun literals =>

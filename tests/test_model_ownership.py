@@ -26,8 +26,8 @@ MODEL_ROOTS = (
     "Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws",
     "Belay.Sqlite.Model.Mutation.Ddl.TableExtensionLaws",
     "Belay.Sqlite.Model.Mutation.Ddl.ProjectionLaws",
-    "Belay.Sqlite.Model.Programs.Scripts.Laws",
-    "Belay.Sqlite.Model.Tooling.Conformance.Laws",
+    "Belay.Sqlite.Model.Execution.Claims.SuccessfulBodyLaws",
+    "Belay.Sqlite.Model.Execution.Claims.ConformanceLaws",
 )
 """Mixed-file facts and conformance laws must have a structural import closure."""
 ALLOWED_EXTERNAL_IMPORT_ROOTS = {"Init"}

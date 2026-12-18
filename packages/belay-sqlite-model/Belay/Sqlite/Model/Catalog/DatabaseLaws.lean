@@ -63,4 +63,9 @@ theorem Table.project_eq (table : Table) (names : List Identifier) :
       let index ← columnPosition table.shape.columns name
       row.values[index]?) := by rfl
 
+/-- A catalog is valid precisely when its support check succeeds.
+Proof sketch: unfold validity. -/
+theorem Catalog.valid_iff_supported (limits : Limits) (catalog : Catalog) :
+    catalog.Valid limits ↔ catalog.supported limits = true := by rfl
+
 end Belay.Sqlite.Model

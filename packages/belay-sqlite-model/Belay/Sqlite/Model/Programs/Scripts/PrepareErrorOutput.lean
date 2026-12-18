@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Values.Core.CountersLaws
-import Belay.Sqlite.Model.Programs.Scripts.QueryStepOutput
+import Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
 
 set_option doc.verso true
 

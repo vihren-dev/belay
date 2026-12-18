@@ -1,5 +1,22 @@
 module -- shake: keep-all
 
+public import Belay.Sqlite.Model.Execution.Frame.ScriptRunPositionsLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ScriptSingleStatementsLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunFailureLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.RowLocalStatementLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueRunsLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeySchemaWritesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDropCatalogLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.AdmittedStoredAliasedStatementsLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.AdmittedShapedStatementLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.AdmittedRangeWideStatementsLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.AdmittedDistinctStatementLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.AdmittedCatalogStatementLaws
+public import Belay.Sqlite.Model.Execution.Claims.ScriptRunHoldsLaws
+public import Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
+public import Belay.Sqlite.Model.Execution.Claims.CatalogAgreementLaws
+public import Belay.Sqlite.Model.Execution.State.ResolveStatementValidLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ResolveFoldSpecLaws
 public import Belay.Sqlite.Model.Execution.Frame.ConnectionShelterLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StepCatalogLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunSingletonLaws

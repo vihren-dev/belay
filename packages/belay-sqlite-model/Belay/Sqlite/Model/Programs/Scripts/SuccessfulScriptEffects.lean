@@ -1,8 +1,8 @@
 import Belay.Sqlite.Model.Query.Steps.PermittedRun
-import Belay.Sqlite.Model.Programs.Scripts.QueryStepOutput
+import Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
 import Belay.Sqlite.Model.Programs.Scripts.ScriptRunIndex
 import Belay.Sqlite.Model.Execution.Frame.SqlStateLaws
-import Belay.Sqlite.Model.Schema.Ddl.ResolveStatementFacts
+import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws
 
 set_option doc.verso true
 

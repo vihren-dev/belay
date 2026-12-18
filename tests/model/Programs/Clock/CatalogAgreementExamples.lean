@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Claims.CatalogAgreementLaws
+import Belay.Sqlite.Model.Execution
 import Schema.Dispatch.CatalogAgreementExamples
 
 set_option doc.verso true

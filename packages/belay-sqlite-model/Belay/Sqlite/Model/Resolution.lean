@@ -1,4 +1,8 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatementFormsForLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatementLinkForLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatementPragmaLinkForLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.SchemaLinkLaws
 public import Belay.Sqlite.Model.Resolution.Scope.AppliedCatalogLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.AddColumnPlainLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.StatementNameLaws

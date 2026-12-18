@@ -1,9 +1,18 @@
-import Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
-import Belay.Sqlite.Model.Mutation.Ddl.AddColumnConditionsLaws
-import Belay.Sqlite.Model.Catalog.ValidKeyReadLaws
-import Belay.Sqlite.Model.Resolution.Scope.AppliedCatalogLaws
-import Belay.Sqlite.Model.Schema.Ddl.ResolveStatementApplied
-import Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
+module
+
+public import Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFormsLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
+public import Belay.Sqlite.Model.Resolution.Scope.AppliedCatalogLaws
+import Belay.Sqlite.Model.Catalog.IndexSupportLaws
+import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.AddColumnConditionsLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementAppliedLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFormsLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
+
+public section
 
 set_option doc.verso true
 
@@ -26,7 +35,10 @@ theorem Resolved.Statement.runCondition_of_link {profile : Profile} {database : 
     (applied : statement.AppliedValid profile.limits database)
     (link : statement.SchemaLink database.catalog) : statement.RunCondition database := by
   cases statement with
-  | createIndex target name index => exact Catalog.createIndex_supported applied
+  | createIndex target name index =>
+    unfold AppliedValid at applied
+    rw [Resolved.Statement.applyCatalog_eq] at applied
+    exact Catalog.createIndex_supported (name := name) (limits := profile.limits) applied
   | addColumn target column _ => exact database.addColumnCondition_of_admitted admitted target
   | drop positions rules => exact Catalog.DropClosed.dropCondition link
   | createTable | createView | createTrigger | rewrite | dropColumn | begin | commit | rollback | insert | update | upsert | insertSelect

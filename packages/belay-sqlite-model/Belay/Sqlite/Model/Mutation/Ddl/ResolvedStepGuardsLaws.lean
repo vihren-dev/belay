@@ -1,6 +1,17 @@
-import Belay.Sqlite.Model.Schema.Ddl.ResolveStatementFacts
-import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
-import Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
+module
+
+public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
+import all Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
+import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFormsLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
+import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+
+public section
 
 set_option doc.verso true
 
@@ -35,11 +46,11 @@ theorem step_guards_hold {context : ResolveContext} {state after : ResolveState}
     resolved.StepGuards database := by
   have link := (resolveStatement_certificate _ _ _ _ _ found).link _ (same ▸ valid.admitted.catalogSupported)
   rw [same] at link
-  have aligned := valid.admitted.rowsShaped.1
+  have aligned := ((Database.RowsShaped_iff _).mp valid.admitted.rowsShaped).1
   cases resolved <;> try trivial
   all_goals try exact ⟨link, aligned⟩
-  case createIndex => exact ⟨link.1, aligned, by simpa [Database.table] using link.2⟩
-  case addColumn => simpa [Resolved.Statement.StepGuards, Database.table] using link.1
+  case createIndex => exact ⟨link.1, aligned, by simpa [Database.table_eq] using link.2⟩
+  case addColumn => simpa [Resolved.Statement.StepGuards, Database.table_eq] using link.1
   case dropColumn =>
     obtain ⟨droppable, rfl⟩ := link
     simp [Resolved.Statement.StepGuards, Database.runsDropColumn, droppable, Catalog.keepsOutline]

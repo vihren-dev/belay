@@ -1,11 +1,32 @@
+module
+
+public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
-import Belay.Sqlite.Model.Execution.Dispatch.RowLocalAddColumnLaws
-import Belay.Sqlite.Model.Execution.Dispatch.AdmittedRowsOnlyLaws
-import Belay.Sqlite.Model.Execution.Dispatch.RowLocalWritesLaws
-import Belay.Sqlite.Model.Execution.Dispatch.RowLocalSchemaLaws
-import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectLaws
-import Belay.Sqlite.Model.Execution.Dispatch.StatementDropColumnLaws
-import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementDropColumnLaws
+import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
+import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedEngineLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedRowsOnlyLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
+import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectOutcomeLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueWritesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementDropColumnLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementRewriteLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.RowEngineWritesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.RowLocalAddColumnLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.RowLocalSchemaLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.RowLocalWritesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementDropColumnLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.Step
+import all Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
+import all Belay.Sqlite.Model.Execution.State.KeyRun
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -33,6 +54,7 @@ theorem runStatement_catalogSupported (limits : Limits) (clock : Int) (counters 
     (valid : database.catalog.Valid limits) (next : (statement.applyCatalog database.catalog).Valid limits) :
     (runStatement clock counters parameters statement database).effect.Satisfies
       fun after => after.catalog.Valid limits := by
+  rw [Resolved.Statement.applyCatalog_eq] at next
   cases statement with
   | createTable target name table =>
     simp only [runStatement, step]
@@ -64,21 +86,24 @@ theorem runStatement_catalogSupported (limits : Limits) (clock : Int) (counters 
     · exact Effect.satisfies_of_database valid kept
     · refine Effect.satisfies_of_effectDatabase ?_
       show (effectDatabase _).catalog.Valid limits
-      rw [eq]
+      rw [eq, Database.addColumn_catalog]
       exact next
   | dropColumn position index stored =>
-    exact runStatement_dropColumn_satisfies clock counters parameters position index stored valid fun _ => next
+    exact runStatement_dropColumn_satisfies clock counters parameters position index stored valid fun _ => by rwa [Database.dropColumn_catalog]
   | rewrite renamed => exact runStatement_rewrite_satisfies clock counters parameters renamed valid fun _ => next
   | drop positions rules =>
     cases rules with
     | none =>
       simp only [runStatement, Option.map_none, StatementRun.withKeys, step]
-      exact Effect.satisfies_of_effectDatabase next
+      apply Effect.satisfies_of_effectDatabase
+      change (database.drop positions).catalog.Valid limits
+      rw [Database.drop_catalog]
+      exact next
     | some rules =>
       simp only [runStatement, Option.map_some, StatementRun.withKeys]
       refine Effect.satisfies_of_effectDatabase
         (dropKeys_holds (catalogSupportedLaws limits) rules clock positions valid fun other same _ => ?_)
-      show (other.catalog.drop positions).Valid limits
+      rw [Database.drop_catalog]
       rw [same]
       exact next
   | begin => exact Effect.satisfies_of_database valid (runStatement_keeps_database clock counters parameters database _ (by simp))

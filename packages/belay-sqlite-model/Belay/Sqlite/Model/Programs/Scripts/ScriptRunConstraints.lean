@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Columns.AtomsConditionsOfLink
+import Belay.Sqlite.Model.Mutation.Ddl.AtomsConditionsOfLinkLaws
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ScriptRunApplied
 import Belay.Sqlite.Model.Programs.Scripts.ScriptRunDerived
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ValidAtomsRuns

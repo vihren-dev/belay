@@ -1,6 +1,14 @@
-import Belay.Sqlite.Model.Execution.Frame.InsertSelectKeepsLaws
-import Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
-import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueStatementLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
+import all Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueStatementLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Frame.InsertSelectKeepsLaws
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -23,6 +31,6 @@ theorem keysUnique_statementKeeps :
   StatementKeeps.ofOwnRun (fun clock counters parameters statement _ unique condition =>
     runStatement_keysUnique clock counters parameters statement unique
       (Resolved.Statement.keysCondition_of_runCondition condition))
-    (fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => h)
+    (fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => Resolved.Statement.runCondition_upsert)
 
 end Belay.Sqlite.Model

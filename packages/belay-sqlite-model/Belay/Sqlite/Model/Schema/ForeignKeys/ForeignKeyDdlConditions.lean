@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Execution.Dispatch.RowLocalAddColumnLaws
 import Belay.Sqlite.Model.Catalog.ValidSelectionLaws
 import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyCreateLaws
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDropCatalog
+import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDropCatalogLaws
 import Belay.Sqlite.Model.Catalog.SchemaSelectionLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnSelectionLaws
 

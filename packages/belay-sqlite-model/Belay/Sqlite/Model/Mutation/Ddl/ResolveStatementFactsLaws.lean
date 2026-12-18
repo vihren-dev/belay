@@ -1,15 +1,35 @@
-import Belay.Sqlite.Model.Mutation.Ddl.RenameOutcomeLaws
-import Belay.Sqlite.Model.Resolution.Ddl.DropValidLaws
-import Belay.Sqlite.Model.Resolution.Ddl.CreateTriggerValidLaws
+module
+
+public import Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Resolution.Ddl.AddColumnValidLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ConditionalCreationLaws
 import Belay.Sqlite.Model.Resolution.Ddl.CreateIndexValidLaws
 import Belay.Sqlite.Model.Resolution.Ddl.CreateTableValidLaws
-import Belay.Sqlite.Model.Resolution.Ddl.StatementPragmaLaws
-import Belay.Sqlite.Model.Resolution.Select.SelectResolutionLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ConditionalCreationLaws
-import Belay.Sqlite.Model.Schema.Dispatch.ResolverCertificate
-import Belay.Sqlite.Model.Resolution.Ddl.DefinitionStatementLaws
-import Belay.Sqlite.Model.Schema.Dispatch.ResolveStatementPragmaLink
+import Belay.Sqlite.Model.Resolution.Ddl.CreateTriggerValidLaws
 import Belay.Sqlite.Model.Resolution.Ddl.CreateViewLaws
+import Belay.Sqlite.Model.Resolution.Ddl.DefinitionStatementLaws
+import Belay.Sqlite.Model.Resolution.Ddl.DropColumnOutcomeLaws
+import Belay.Sqlite.Model.Resolution.Ddl.DropStatementLaws
+import Belay.Sqlite.Model.Resolution.Ddl.DropValidLaws
+import Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
+import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
+import Belay.Sqlite.Model.Resolution.Ddl.StatementPragmaLaws
+import Belay.Sqlite.Model.Resolution.Ddl.TriggerStatementLaws
+import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
+import Belay.Sqlite.Model.Resolution.Select.SelectResolutionLaws
+import Belay.Sqlite.Model.Resolution.StatementAttr
+import Belay.Sqlite.Model.Resolution.Write.WriteCatalogLaws
+import Belay.Sqlite.Model.Resolution.Write.WriteResolutionCatalogLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
+import all Belay.Sqlite.Model.Mutation.Ddl.RenameOutcomeLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFormsLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementLinkLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementPragmaLinkLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
+
+public section
 
 set_option doc.verso true
 
@@ -29,25 +49,15 @@ theorem resolveStatement_certificate (context : ResolveContext) (state next : Re
     ResolverCertificate context state resolved next := by
   cases statement
   all_goals simp only [statement_arms] at ok
-  case begin =>
-    cases ok
-    refine ⟨rfl, fun _ _ => trivial, fun _ valid => ⟨valid.1, ?_⟩⟩
-    intro copy h
-    cases hsaved : state.saved <;> simp [hsaved] at h <;> subst h
-    · exact valid.1
-    · exact valid.2 _ hsaved
-  case commit => cases ok; exact ⟨rfl, fun _ _ => trivial, fun _ valid => ⟨valid.1, by simp⟩⟩
-  case rollback =>
-    cases ok
-    refine ⟨rfl, fun _ _ => trivial, fun _ valid => ⟨?_, by simp⟩⟩
-    cases hsaved : state.saved
-    · simpa [hsaved] using valid.1
-    · simpa [hsaved] using valid.2 _ hsaved
+  case begin => cases ok; exact ResolverCertificate.begin context state
+  case commit => cases ok; exact ResolverCertificate.commit context state
+  case rollback => cases ok; exact ResolverCertificate.rollback context state
   case createTable name columns constraints options ifNotExists =>
     apply certificate_withCatalog ok
     intro statement after found
     rcases resolveCreateTableIf_cases found with ⟨rfl, rfl⟩ | found
-    · exact ⟨rfl, rfl, fun _ _ => Catalog.DropClosed.nil _, fun _ valid => valid.drop (Catalog.DropClosed.nil _)⟩
+    · exact ⟨by rw [Resolved.Statement.applyCatalog_eq], by rw [Resolved.Statement.isControl_eq],
+        fun _ _ => Catalog.DropClosed.nil _, fun _ valid => valid.drop (Catalog.DropClosed.nil _)⟩
     obtain ⟨equal, control⟩ := resolveCreateTable_applyCatalog _ _ _ _ _ _ _ _ found
     exact ⟨equal, control, fun _ _ => resolveCreateTable_schemaLink _ _ _ _ _ _ _ _ found,
       fun execution valid => resolveCreateTable_valid _ _ _ _ _ _ _ _ valid execution found⟩
@@ -61,7 +71,8 @@ theorem resolveStatement_certificate (context : ResolveContext) (state next : Re
     apply certificate_withCatalog ok
     intro statement after found
     rcases resolveCreateIndexIf_cases found with ⟨rfl, rfl⟩ | found
-    · exact ⟨rfl, rfl, fun _ _ => Catalog.DropClosed.nil _, fun _ valid => valid.drop (Catalog.DropClosed.nil _)⟩
+    · exact ⟨by rw [Resolved.Statement.applyCatalog_eq], by rw [Resolved.Statement.isControl_eq],
+        fun _ _ => Catalog.DropClosed.nil _, fun _ valid => valid.drop (Catalog.DropClosed.nil _)⟩
     obtain ⟨equal, control⟩ := resolveCreateIndex_applyCatalog _ _ _ _ _ _ _ _ _ found
     exact ⟨equal, control, fun _ _ => resolveCreateIndex_schemaLink _ _ _ _ _ _ _ _ _ found,
       fun _ valid => resolveCreateIndex_valid _ _ _ _ _ _ _ _ _ valid found⟩
@@ -75,7 +86,8 @@ theorem resolveStatement_certificate (context : ResolveContext) (state next : Re
     apply certificate_withCatalog ok
     intro statement after found
     have outcome := resolveRenameTable_outcome _ _ _ _ _ _ found
-    refine ⟨outcome.applyCatalog.1, outcome.applyCatalog.2, ?_, fun _ valid => outcome.valid valid⟩
+    refine ⟨outcome.applyCatalog.1, outcome.applyCatalog.2, ?_, fun _ valid =>
+      (Catalog.valid_iff_supported _ _).mpr (outcome.valid ((Catalog.valid_iff_supported _ _).mp valid))⟩
     intro limits valid
     rcases outcome with ⟨_, _, rfl⟩ | ⟨rfl, outline, _⟩
     · trivial
@@ -84,7 +96,8 @@ theorem resolveStatement_certificate (context : ResolveContext) (state next : Re
     apply certificate_withCatalog ok
     intro statement after found
     have outcome := resolveRenameColumn_outcome _ _ _ _ _ _ _ _ _ found
-    refine ⟨outcome.applyCatalog.1, outcome.applyCatalog.2, ?_, fun _ valid => outcome.valid valid⟩
+    refine ⟨outcome.applyCatalog.1, outcome.applyCatalog.2, ?_, fun _ valid =>
+      (Catalog.valid_iff_supported _ _).mpr (outcome.valid ((Catalog.valid_iff_supported _ _).mp valid))⟩
     intro limits valid
     rcases outcome with ⟨_, _, rfl⟩ | ⟨rfl, outline, _⟩
     · trivial
@@ -93,9 +106,10 @@ theorem resolveStatement_certificate (context : ResolveContext) (state next : Re
     apply certificate_withCatalog ok
     intro statement after found
     have outcome := resolveDropColumn_outcome _ _ _ _ _ _ _ found
-    refine ⟨outcome.applyCatalog.1, outcome.applyCatalog.2, ?_, fun _ valid => outcome.valid valid⟩
+    refine ⟨outcome.applyCatalog.1, outcome.applyCatalog.2, ?_, fun _ valid =>
+      (Catalog.valid_iff_supported _ _).mpr (outcome.valid ((Catalog.valid_iff_supported _ _).mp valid))⟩
     intro limits valid
-    rcases outcome with ⟨_, _, rfl⟩ | ⟨_, _, rfl, stored, droppable, _⟩
+    rcases outcome.cases with ⟨_, rfl⟩ | ⟨_, _, rfl, stored, droppable⟩
     · trivial
     · exact ⟨droppable, stored⟩
   case dropTable name ifExists =>
@@ -166,7 +180,7 @@ theorem resolveStatement_certificate (context : ResolveContext) (state next : Re
   case pragma pragma =>
     have link := resolveStatementPragma_schemaLink ok
     rcases resolveStatementPragma_cases ok with ⟨setting, on, rfl, rfl⟩ | ⟨rfl, unchanged, control⟩
-    · exact ⟨rfl, fun _ _ => link, fun _ valid => by cases setting <;> exact valid⟩
+    · exact ⟨(state.after_setting setting on).symm, fun _ _ => link, fun _ valid => valid.set setting on⟩
     · refine ⟨?_, fun _ _ => link, fun _ valid => valid⟩
       rw [ResolveState.after_of_isControl _ control, unchanged]
   case select results source joins filter groupBy orderBy limit offset subqueries having distinct =>

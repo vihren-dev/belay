@@ -1,11 +1,21 @@
+module
+
+public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import Belay.Sqlite.Model.Mutation.Ddl.AdmittedAddColumnLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AdmittedAtomLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedRowLaws
-import Belay.Sqlite.Model.Mutation.Ddl.AdmittedAddColumnLaws
-import Belay.Sqlite.Model.Execution.Dispatch.AdmittedInsertAtomsLaws
-import Belay.Sqlite.Model.Execution.Dispatch.AdmittedTableAtomStatementLaws
-import Belay.Sqlite.Model.Execution.Dispatch.AdmittedUpdateAtomsLaws
-import Belay.Sqlite.Model.Execution.Dispatch.ResolvedAdmittedUpdateAtomsLaws
-import Belay.Sqlite.Model.Execution.Dispatch.AdmittedUpsertAtomsLaws
+import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedInsertAtomsLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedTableAtomStatementLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedUpdateAtomsLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedUpsertAtomsLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedAdmittedUpdateAtomsLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -30,8 +40,8 @@ theorem runStatement_rowsStored (clock : Int) (counters : Counters) (parameters 
     (ready : (runStatement clock counters parameters statement database).ready = true) :
     (runStatement clock counters parameters statement database).effect.Satisfies Database.RowsStored :=
   runStatement_tableAtom Table.rowsStoredAtom rowsStoredLaws clock counters parameters statement stored
-    (fun target _ _ table _ _ found _ => Table.RowsStored.appendColumns (wide target table found)
-      (stored target table found) _) (fun selects => by
+    (fun target _ _ table _ _ found _ => Table.RowsStored.appendColumns ((database.EveryTable_iff _).mp wide target table found)
+      ((database.EveryTable_iff _).mp stored target table found) _) (fun selects => by
       rcases selects with ⟨target, cells, query, clauses, returning, algorithm, subqueries, rfl⟩
       exact runStatement_insertSelect_none_satisfies_ready clock counters parameters target cells query clauses returning algorithm subqueries stored ready fun literals readyUpsert =>
         runStatement_upsert_rowsStored clock counters parameters target literals clauses returning algorithm subqueries stored readyUpsert)
@@ -57,7 +67,7 @@ theorem runStatement_rowsAliased (limits : Limits) (clock : Int) (counters : Cou
     (ready : (runStatement clock counters parameters statement database).ready = true) :
     (runStatement clock counters parameters statement database).effect.Satisfies Database.RowsAliased :=
   runStatement_tableAtom Table.rowsAliasedAtom rowsAliasedLaws clock counters parameters statement aliased
-    (fun target _ _ table _ _ found _ => Table.RowsAliased.appendColumns (aliased target table found) _) (fun selects => by
+    (fun target _ _ table _ _ found _ => Table.RowsAliased.appendColumns ((database.EveryTable_iff _).mp aliased target table found) _) (fun selects => by
       rcases selects with ⟨target, cells, query, clauses, returning, algorithm, subqueries, rfl⟩
       exact runStatement_insertSelect_none_satisfies_ready clock counters parameters target cells query clauses returning algorithm subqueries aliased ready fun literals readyUpsert =>
         runStatement_upsert_rowsAliased limits clock counters parameters target literals clauses returning algorithm subqueries aliased valid readyUpsert)

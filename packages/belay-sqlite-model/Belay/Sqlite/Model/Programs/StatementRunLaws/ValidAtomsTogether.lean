@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ValidAtomsStatement
-import Belay.Sqlite.Model.Programs.StatementRunLaws.KeysUniqueRuns
+import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueRunsLaws
 import Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
 
 set_option doc.verso true

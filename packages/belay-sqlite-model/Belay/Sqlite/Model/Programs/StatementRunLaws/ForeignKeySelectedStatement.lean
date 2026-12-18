@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeyDdlSelected
-import Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeySchemaWrites
+import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeySchemaWritesLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeySelectedStatement
 
 set_option doc.verso true

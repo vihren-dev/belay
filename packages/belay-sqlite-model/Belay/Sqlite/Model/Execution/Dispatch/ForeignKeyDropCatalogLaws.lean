@@ -1,6 +1,24 @@
-import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWritesLaws
-import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDropEngineLaws
-import Belay.Sqlite.Model.Execution.Dispatch.ResolvedForeignKeySchemaWritesLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.WriteConditionsLaws
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.ParentSchemaFrameLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDropEngineLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWritesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedForeignKeySchemaWritesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.RowEngineWritesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.State.KeyRun
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -9,8 +27,12 @@ namespace Belay.Sqlite.Model
 /-- A catalog-dependent schema fact has row-write laws because those operations keep the catalog. -/
 private theorem catalogSchemaWriteLaws (mapping : Catalog → ForeignKeyMapping) :
     WriteLaws (fun database => database.ParentSchemasCompatible (mapping database.catalog)) where
-  sublist _ _ _ holds _ := holds.catalog_eq rfl
-  write _ _ _ _ holds _ _ _ := holds.catalog_eq rfl
+  sublist _ _ _ holds _ := by
+    rw [Database.setRows_catalog]
+    exact holds.catalog_eq (Database.setRows_catalog _ _ _)
+  write _ _ _ _ holds _ _ _ := by
+    rw [Database.setRows_catalog]
+    exact holds.catalog_eq (Database.setRows_catalog _ _ _)
 
 /-- For any mapping family and enforced DROP, compatible parent schemas survive success and
 partial FAIL if each surviving declaration's mapping and selected parent transport through
@@ -36,11 +58,11 @@ theorem dropKeys_parentSchemasCompatible (mapping : Catalog → ForeignKeyMappin
   intro other same compatible
   apply compatible.drop positions _
   · intro child table present kept key declared
-    have found := KeyState.table_shape (state := {rows := other.rows}) present
+    have found := Database.tableAt_of_table present
     rw [same] at found
-    simpa only [Database.drop, same] using moved child table.shape found kept key declared
+    simpa only [Database.drop_catalog, same] using moved child table.shape found kept key declared
   · intro child table present kept key declared
-    have found := KeyState.table_shape (state := {rows := other.rows}) present
+    have found := Database.tableAt_of_table present
     rw [same] at found
     simpa only [same] using selection child table.shape found kept key declared
 
@@ -89,15 +111,16 @@ theorem runStatement_drop_enforced_foreignKeyAtoms {profile : Profile} (rules : 
   have frame (after : Database) (same : after.catalog = database.catalog) :
       after.DropForeignKeyFrame positions after.catalog.foreignKeyMapping
         (after.catalog.drop positions).foreignKeyMapping := by
+    rw [Database.dropForeignKeyFrame_iff]
     intro child table present kept key declared
-    have found := KeyState.table_shape (state := {rows := after.rows}) present
+    have found := Database.tableAt_of_table present
     rw [same] at found
     right
-    simpa only [Catalog.foreignKeyMapping, ForeignKeyMapping.parent, same] using
+    simpa only [Catalog.foreignKeyMapping_parent, same] using
       And.intro (selection child table.shape found kept key declared) (parents child table.shape found kept key declared)
   intro after carried
   refine ⟨runStatement_drop_enforced_parentSchemasCompatible Catalog.foreignKeyMapping rules clock counters
-    parameters positions holds.1 selection selection after carried, ?_⟩
+    parameters positions holds.1 (by simpa only [Catalog.foreignKeyMapping_parent] using selection) selection after carried, ?_⟩
   apply runStatement_drop_enforced_rowReferences rules clock counters parameters positions ready holds.2 conditions
     ?_ (fun _ => frame database rfl) after carried
   intro target table _ _ deleted ran
