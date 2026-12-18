@@ -96,7 +96,7 @@ and `Query.simple_results_congr`. `SimpleQueryAppend` now shares its argument
 through `Query.simple_results_agree` and `Query.filterKeeps_append`, with
 `simple_results_append` as a specialization. Preserve that completed work,
 the `_agree`/`_append` output laws in `CertifiedQueryOutputs`, and the
-surface read-certificate proofs. `DerivedColumnRows` and `DerivedLookupRows`
+surface read-certificate proofs. `DerivedColumnRowLaws` and `DerivedLookupRows`
 also consume `Expr.eval_append`; preserve their general derived-expression
 contracts. Preserve all these guarantees while migrating
 their use of congruence. Source consumers in `TwoStateStatementLaws` feed later

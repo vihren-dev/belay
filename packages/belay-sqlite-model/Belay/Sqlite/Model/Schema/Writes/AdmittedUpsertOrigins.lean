@@ -5,7 +5,7 @@ set_option doc.verso true
 /-! The cells of an upsert row and the atoms "rows wide", "rows stored" and "rows aliased" (ADR 0022,
 D3, slice 4). A row of the table after an upsert row has one of three origins
 ({lit}`LiteralData.UpsertOrigin`): a row of the table, the proposed row, or the changed row of a
-{lit}`DO UPDATE`. The laws of {lit}`AdmittedCellLaws` and {lit}`AdmittedUpdateRows` give each atom for
+{lit}`DO UPDATE`. The laws of {lit}`AdmittedCellLaws` and {lit}`AdmittedUpdateRowLaws` give each atom for
 each origin. -/
 
 namespace Belay.Sqlite.Model

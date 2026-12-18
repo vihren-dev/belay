@@ -1,5 +1,10 @@
-import Belay.Sqlite.Model.Mutation.Writes.LiteralData
-import Belay.Sqlite.Model.Values
+module
+
+public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
+import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
+import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
+
+public section
 
 set_option doc.verso true
 
@@ -134,7 +139,7 @@ theorem newCells_stored {table : Table} {values : List Value} {rowid : Int}
       · rw [List.getElem?_set_self below, Option.some.injEq] at atCell
         subst atCell
         rw [ready]
-        rfl
+        exact Value.store_integer_integer _
       · rw [List.getElem?_eq_none (by simp; omega)] at atCell
         cases atCell
     · rw [List.getElem?_set_ne same] at atCell

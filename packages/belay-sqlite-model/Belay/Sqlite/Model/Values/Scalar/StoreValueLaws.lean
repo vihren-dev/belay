@@ -131,4 +131,9 @@ theorem Value.store_text_text (bytes : List UInt8) :
 Proof sketch: unfold storage for BLOB affinity. -/
 theorem Value.store_blob (value : Value) : Value.store .blob value = value := by rfl
 
+/-- For every integer, storing it in a column with INTEGER affinity keeps it unchanged.
+Proof sketch: the integer branch of numeric storage returns its input. -/
+theorem Value.store_integer_integer (value : Int) :
+    Value.store .integer (.integer value) = .integer value := by rfl
+
 end Belay.Sqlite.Model

@@ -45,4 +45,9 @@ theorem Database.table_eq (database : Database) (position : Nat) :
     database.table position = (database.catalog.tableAt position).map fun shape =>
       { shape, rows := database.rows.getD position [] } := by rfl
 
+/-- For every row and list of extra cells, appending cells keeps the rowid
+and extends the values in order. Proof sketch: unfold the row update. -/
+theorem Row.appendValues_eq (row : Row) (extra : List Value) :
+    row.appendValues extra = { row with values := row.values ++ extra } := by rfl
+
 end Belay.Sqlite.Model

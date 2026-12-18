@@ -1,5 +1,14 @@
-import Belay.Sqlite.Model.Schema.Writes.AdmittedCellLaws
-import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
+module
+
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
+import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
+import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
+import all Belay.Sqlite.Model.Mutation.Writes.RowUpdate
+public import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
+
+public section
 
 set_option doc.verso true
 
@@ -50,6 +59,7 @@ column imposes nothing; {name}`generatedCells_stored` covers the generated colum
 theorem assignFrom_stored (context : Resolved.EvalContext) (columns : List CatalogColumn)
     (assignments : List (Nat × Resolved.Expr)) (cells : List Value) {row : Row} (stored : row.Stored columns) :
     (assignFrom context columns assignments cells row).Stored columns := by
+  rw [Row.Stored_iff] at stored ⊢
   unfold assignFrom
   refine generatedCells_stored ?_
   refine assignments_invariant (fun values => ∀ (position : Nat) (column : CatalogColumn) (value : Value),
@@ -106,6 +116,7 @@ theorem movedRowid_aliased {alias : Option Nat} {row : Row} {rowid : Int} {posit
     (movedRowid alias row).Aliased alias := by
   subst found
   rw [movedRowid_integer (by simpa using cell)]
+  rw [Row.Aliased_iff]
   intro other same
   cases same
   simpa using cell
@@ -120,9 +131,10 @@ theorem movedRowid_append (alias : Option Nat) (row : Row) (extra : List Value)
   cases alias with
   | none => rfl
   | some position =>
-    have cell := aliased position rfl
+    have cell := (Row.Aliased_iff _ _).mp aliased position rfl
     have below := (List.getElem?_eq_some_iff.mp cell).1
-    simp [movedRowid, Row.appendValues, List.getElem?_append_left below, cell]
+    rw [Row.appendValues_eq]
+    simp [movedRowid, List.getElem?_append_left below, cell]
 
 /-- For every context, table, assignments, filter and row {lit}`old` of the table that the filter selects:
 if {lit}`old` is aliased, the column of the rowid alias is not generated, and
@@ -139,7 +151,7 @@ theorem assign_aliased {context : Resolved.EvalContext} {table : Table} {assignm
     (movedRowid table.shape.rowidAlias (assign context table.shape.columns assignments old)).Aliased
       table.shape.rowidAlias := by
   cases hAlias : table.shape.rowidAlias with
-  | none => intro position same; cases same
+  | none => rw [Row.Aliased_iff]; intro position same; cases same
   | some position =>
     obtain ⟨column, atColumn, none⟩ := ungenerated position hAlias
     have cell : ∃ rowid, (assign context table.shape.columns assignments old).values[position]? =
@@ -161,6 +173,7 @@ theorem assign_aliased {context : Resolved.EvalContext} {table : Table} {assignm
           assigned (List.any_eq_true.mpr ⟨pair, member, by simp [same]⟩)
         simp only [assign]
         rw [assignFrom_unassigned context table.shape.columns assignments old.values old atColumn none unassigned]
+        rw [Row.Aliased_iff] at aliased
         exact ⟨old.rowid, aliased position hAlias⟩
     obtain ⟨rowid, cell⟩ := cell
     exact movedRowid_aliased rfl cell

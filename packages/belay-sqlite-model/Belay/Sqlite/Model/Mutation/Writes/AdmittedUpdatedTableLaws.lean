@@ -1,4 +1,12 @@
-import Belay.Sqlite.Model.Schema.Writes.AdmittedUpdateRows
+module
+
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedUpdateRowLaws
+import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
+import all Belay.Sqlite.Model.Mutation.Writes.RowUpdate
+public import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
+
+public section
 
 set_option doc.verso true
 
@@ -31,6 +39,7 @@ theorem updated_rows_cases (context : Resolved.EvalContext) (table : Table) (ass
 ({name}`assignFrom_length`, {name}`movedRowid_values`). -/
 theorem updated_wide {context : Resolved.EvalContext} {table : Table} {assignments : List (Nat × Resolved.Expr)}
     {filter : Option Resolved.Expr} (wide : table.RowsWide) : (updated context table assignments filter).RowsWide := by
+  rw [Table.rowsWide_iff_forall] at wide ⊢
   intro row member
   rcases updated_rows_cases context table assignments filter row member with old | ⟨old, oldMember, _, rfl⟩
   · exact wide row old
@@ -42,12 +51,14 @@ theorem updated_wide {context : Resolved.EvalContext} {table : Table} {assignmen
 {name}`movedRowid` keeps its cells. -/
 theorem updated_stored {context : Resolved.EvalContext} {table : Table} {assignments : List (Nat × Resolved.Expr)}
     {filter : Option Resolved.Expr} (stored : table.RowsStored) : (updated context table assignments filter).RowsStored := by
+  rw [Table.RowsStored_iff_forall] at stored ⊢
   intro row member
   rcases updated_rows_cases context table assignments filter row member with old | ⟨old, oldMember, _, rfl⟩
   · exact stored row old
-  · intro position column value atColumn atCell
+  · rw [Row.Stored_iff]
+    intro position column value atColumn atCell
     rw [movedRowid_values] at atCell
-    exact assignFrom_stored context table.shape.columns assignments old.values (stored old oldMember) position column
+    exact (Row.Stored_iff _ _).mp (assignFrom_stored context table.shape.columns assignments old.values (stored old oldMember)) position column
       value atColumn atCell
 
 /-- For every context, table, assignments and filter: if the rows of the table are aliased, the column of
@@ -60,6 +71,7 @@ theorem updated_aliased {context : Resolved.EvalContext} {table : Table} {assign
       ∃ column, table.shape.columns[position]? = some column ∧ column.generated = none)
     (accepted : updateMismatch context table assignments filter = false) :
     (updated context table assignments filter).RowsAliased := by
+  rw [Table.RowsAliased_iff_forall] at aliased ⊢
   intro row member
   rcases updated_rows_cases context table assignments filter row member with old | ⟨old, oldMember, chosen, rfl⟩
   · exact aliased row old

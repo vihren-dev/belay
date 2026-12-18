@@ -112,7 +112,7 @@ The historical [primitive experiment](../../experiments/proof-boundaries/Imports
 | `Database.table_of_findTable` originally in `TableSourceLaws.lean`, now in [DatabaseLookup.lean][table-source] | Database/catalog lookup laws with `DatabaseFacts` and `Resolution.CatalogSpec` | Named catalog lookup gives the database table/rows without admission. Recompile `CreateIndexSuccessLaws`, `Database.rows_length_addDerivedColumn` in `DerivedColumnTable`, and `Database.tableNamed_some`/`Database.tableNamed_rewrite` in `TableByName`, plus surface consumers. |
 
 Already delivered: `LiteralData.generatedCells_plain` in [AdmittedCellLaws.lean][cell-laws] retains the no-generated-columns identity.
-Reuse it in `assign_derived_append` (`DerivedColumnRows`), `LiteralData.inserted_copy_rows` (`CopyInsertFits`),
+Reuse it in `assign_derived_append` (`DerivedColumnRowLaws`), `LiteralData.inserted_copy_rows` (`CopyInsertFits`),
 and `PlainInsertRows`'s `LiteralData.inserted_plain`/`LiteralData.newCells_getElem?_of_plain`; the `NormalizedField` owners were deleted.
 
 Surface consumers under [Belay/Sqlite](../../packages/belay/Belay/Sqlite): none. ADR 0027 removed `AggregateQuery`,
@@ -196,7 +196,7 @@ witnesses after final Nix acceptance and record retirement in the existing statu
 [pragma-cases]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/StatementPragmaLaws.lean
 [pragma-link]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/ResolveStatementPragmaLink.lean
 [self-lookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/ForeignKeys/ForeignKeySelfLookup.lean
-[cell-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/AdmittedCellLaws.lean
+[cell-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/AdmittedCellLaws.lean
 [add-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Columns/AddColumnFromValid.lean
 [table-source]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/DatabaseLookup.lean
 [values]: ../../packages/belay/Belay/Sqlite/Queries/Evaluation/Values.lean

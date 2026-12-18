@@ -1,7 +1,9 @@
 import Belay.Sqlite.Model.Mutation.Writes.InsertCells
 import Belay.Sqlite.Model.Query.Steps.ExpressionTotalReadsLaws
 import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
-import Belay.Sqlite.Model.Schema.Writes.AdmittedCellLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
+import Belay.Sqlite.Model.Mutation.Writes.LiteralData
+import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
 import Belay.Sqlite.Model.Expressions.ExprEvalLaws
 import Belay.Sqlite.Model.Query.Eval.CountOfLaws
 import Belay.Sqlite.Model.Expressions.ComparisonLaws
