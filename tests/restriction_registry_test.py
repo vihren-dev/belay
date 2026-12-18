@@ -1,7 +1,7 @@
 """The registry of model restrictions and its documentation table.
 
 `Resolution/Scope/Restrictions.lean` lists every model restriction of name resolution as a
-constructor of `RestrictionKind`, and `Resolution/Scope/RestrictionIds.lean` gives each one
+constructor of `RestrictionKind` and gives each one
 its stable id. `docs/semantic-subset.md` must list every id in its restriction table,
 so that the documentation cannot drift from the registry, and
 `conformance/restriction_examples.py` must have an example script for every id, so that
@@ -19,18 +19,21 @@ from conformance.restriction_examples import EXAMPLES
 pytestmark = [pytest.mark.unit]
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = ROOT / "packages/belay-sqlite-model/Belay/Sqlite/Model"
+RESTRICTIONS = MODEL / "Resolution/Scope/Restrictions.lean"
+"""The owner of the restriction kinds, their ids and their registry categories."""
 
 
 def registry_ids() -> dict[str, str]:
     """The id of each constructor, read from `RestrictionKind.id`."""
-    text = (MODEL / "Resolution/Scope/RestrictionIds.lean").read_text()
+    text = RESTRICTIONS.read_text()
     section = text.split("def RestrictionKind.id", 1)[1].split("def RestrictionKind.all", 1)[0]
     return dict(re.findall(r'\| \.(\w+) => "([^"]*)"', section))
 
 
 def constructors() -> list[str]:
     """The constructors of `RestrictionKind`, in order."""
-    return re.findall(r"^  \| (\w+)$", (MODEL / "Resolution/Scope/Restrictions.lean").read_text(), re.MULTILINE)
+    body = RESTRICTIONS.read_text().split("inductive RestrictionKind where", 1)[1].split("  deriving", 1)[0]
+    return re.findall(r"^  \| (\w+)$", body, re.MULTILINE)
 
 
 def documented_ids() -> list[str]:
@@ -56,7 +59,7 @@ def test_documentation_lists_every_id_once() -> None:
 
 def registries() -> dict[str, str]:
     """The registry of each constructor, read from `RestrictionKind.registry`."""
-    text = (MODEL / "Resolution/Scope/RestrictionRegistry.lean").read_text().split("def RestrictionKind.registry", 1)[1]
+    text = RESTRICTIONS.read_text().split("def RestrictionKind.registry", 1)[1].split("\n\n", 1)[0]
     return {name: registry for names, registry in re.findall(r"((?:\s*\|\s*\.\w+)+)\s*=>\s*\.(\w+)", text)
             for name in re.findall(r"\.(\w+)", names)}
 

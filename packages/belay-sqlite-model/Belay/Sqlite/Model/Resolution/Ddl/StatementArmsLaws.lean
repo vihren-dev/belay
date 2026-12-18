@@ -1,43 +1,92 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnChanges
+public import Belay.Sqlite.Model.Resolution.Ddl.DefinitionResolution
+public import Belay.Sqlite.Model.Resolution.Ddl.Drops
+public import Belay.Sqlite.Model.Resolution.Ddl.Pragma
+public import Belay.Sqlite.Model.Resolution.Ddl.RenameDispatch
+public import Belay.Sqlite.Model.Resolution.Ddl.StatementResolve
+public import Belay.Sqlite.Model.Resolution.Select.SelectResolution
+public import Belay.Sqlite.Model.Resolution.Select.SyntaxExpressions
+public import Belay.Sqlite.Model.Resolution.Write.InsertQueries
+public import Belay.Sqlite.Model.Resolution.Write.RowWrites
+public import Belay.Sqlite.Model.Resolution.Write.TriggerClosure
+public import Belay.Sqlite.Model.Resolution.Write.TriggerDefinitions
 import Belay.Sqlite.Model.Resolution.StatementAttr
 import Belay.Sqlite.Model.Resolution.TracedAttr
-import Belay.Sqlite.Model.Resolution.Write.WriteTracedLaws
-import all Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
-import all Belay.Sqlite.Model.Resolution.Scope.ResolveState
+import Belay.Sqlite.Model.Resolution.Write.ResolutionLaws
+import all Belay.Sqlite.Model.Resolution.Ddl.StatementResolve
+import all Belay.Sqlite.Model.Resolution.Scope.Context
 import all Belay.Sqlite.Model.Resolution.Scope.Traced
 import all Belay.Sqlite.Model.Resolution.Select.SelectResolution
-import all Belay.Sqlite.Model.Resolution.Write.Deletes
-import all Belay.Sqlite.Model.Resolution.Write.ResolveWriteTraced
-import all Belay.Sqlite.Model.Resolution.Write.ResolveWrites
-import all Belay.Sqlite.Model.Resolution.Write.StatementTraced
-import all Belay.Sqlite.Model.Resolution.Write.Updates
-import all Belay.Sqlite.Model.Resolution.Write.WithWrite
-public import Belay.Sqlite.Model.Resolution.Ddl.ResolveAddColumn
-public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
-public import Belay.Sqlite.Model.Resolution.Ddl.StatementPragma
-public import Belay.Sqlite.Model.Resolution.Ddl.ViewDefinitions
-public import Belay.Sqlite.Model.Resolution.Select.SelectResolution
-public import Belay.Sqlite.Model.Resolution.Select.SyntaxReindex
-public import Belay.Sqlite.Model.Resolution.Write.CommonTableWrites
-public import Belay.Sqlite.Model.Resolution.Write.Deletes
-public import Belay.Sqlite.Model.Resolution.Write.InsertQueries
-public import Belay.Sqlite.Model.Resolution.Write.ResolveWrites
-public import Belay.Sqlite.Model.Resolution.Write.TriggerDefinitions
-public import Belay.Sqlite.Model.Resolution.Write.Updates
-public import Belay.Sqlite.Model.Resolution.Write.WithWrite
-public import Belay.Sqlite.Model.Resolution.Write.WriteResolution
+import all Belay.Sqlite.Model.Resolution.Write.Assignments
+import all Belay.Sqlite.Model.Resolution.Write.RowWrites
+import all Belay.Sqlite.Model.Resolution.Write.TriggerClosure
 
 public section
 
 set_option doc.verso true
 
+/-! Resolution equations for changes to tables, indexes, views and triggers. -/
+
+namespace Belay.Sqlite.Model
+
+/-- CREATE TABLE resolves against the catalog of the state, with {name}`resolveCreateTableIf` for the
+clause {lit}`IF NOT EXISTS`. Proof sketch: both sides are equal by definition. -/
+@[statement_arms] theorem resolveStatement_createTable (context : ResolveContext) (state : ResolveState)
+    (name : Identifier) (columns : List Syntax.ColumnDefinition) (constraints : List Syntax.TableConstraint)
+    (options : Syntax.TableOptions) (ifNotExists : Bool) :
+    resolveStatement context state (.createTable name columns constraints options ifNotExists) =
+      state.withCatalog (resolveCreateTableIf context state.catalog name columns constraints options ifNotExists) := by rfl
+
+/-- CREATE INDEX resolves against the catalog of the state, with {name}`resolveCreateIndexIf` for the
+clause {lit}`IF NOT EXISTS`. Proof sketch: both sides are equal by definition. -/
+@[statement_arms] theorem resolveStatement_createIndex (context : ResolveContext) (state : ResolveState)
+    (name : Identifier) (unique : Bool) (table : Identifier) (terms : List Syntax.OrderTerm)
+    (filter : Option Syntax.Expr) (ifNotExists : Bool) :
+    resolveStatement context state (.createIndex name unique table terms filter ifNotExists) =
+      state.withCatalog (resolveCreateIndexIf context state.catalog name unique table terms filter ifNotExists) := by rfl
+
+/-- ALTER TABLE RENAME TO resolves against the catalog of the state. Proof sketch: both sides are equal by definition. -/
+@[statement_arms] theorem resolveStatement_renameTable (context : ResolveContext) (state : ResolveState)
+    (table newName : Identifier) :
+    resolveStatement context state (.renameTable table newName) =
+      state.withCatalog (resolveRenameTable context state.catalog table newName) := by rfl
+
+/-- ALTER TABLE RENAME COLUMN resolves against the catalog of the state. Proof sketch: both sides are equal by definition. -/
+@[statement_arms] theorem resolveStatement_renameColumn (context : ResolveContext) (state : ResolveState)
+    (table column newName : Identifier) (columnToken : String) (quoted : Bool) :
+    resolveStatement context state (.renameColumn table column newName columnToken quoted) =
+      state.withCatalog (resolveRenameColumn context state.catalog table column newName columnToken quoted) := by rfl
+
+/-- ALTER TABLE DROP COLUMN resolves against the catalog of the state. Proof sketch: both sides are equal by definition. -/
+@[statement_arms] theorem resolveStatement_dropColumn (context : ResolveContext) (state : ResolveState)
+    (table column : Identifier) (columnToken : String) :
+    resolveStatement context state (.dropColumn table column columnToken) =
+      state.withCatalog (resolveDropColumn context state.catalog table column columnToken) := by rfl
+
+/-- DROP TABLE is a write: it checks the foreign keys of the state. Proof sketch: both sides are equal by definition. -/
+@[statement_arms] theorem resolveStatement_dropTable (context : ResolveContext) (state : ResolveState)
+    (name : Identifier) (ifExists : Bool) :
+    resolveStatement context state (.dropTable name ifExists) =
+      state.withWrite context (resolveDropTable state.catalog name ifExists) := by rfl
+
+/-- DROP VIEW resolves against the catalog of the state. Proof sketch: both sides are equal by definition. -/
+@[statement_arms] theorem resolveStatement_dropView (context : ResolveContext) (state : ResolveState)
+    (name : Identifier) (ifExists : Bool) :
+    resolveStatement context state (.dropView name ifExists) =
+      state.withCatalog (resolveDropView state.catalog name ifExists) := by rfl
+
+/-- DROP INDEX resolves against the catalog of the state. Proof sketch: both sides are equal by definition. -/
+@[statement_arms] theorem resolveStatement_dropIndex (context : ResolveContext) (state : ResolveState)
+    (name : Identifier) (ifExists : Bool) :
+    resolveStatement context state (.dropIndex name ifExists) =
+      state.withCatalog (resolveDropIndex state.catalog name ifExists) := by rfl
+
 /-! The equations of {lit}`resolveStatement` for each form of a statement, in the shape that the
 function had before the name trace. The function is the projection of
 {lit}`resolveStatementTraced`; these equations restate its old body, so that proofs about
 the resolution of a statement find the steps that they use. -/
-
-namespace Belay.Sqlite.Model
 
 /-- For every context, state and statement: the first component of {name}`resolveStatementTraced` is
 {name}`resolveStatement`. Plain words: the trace entry point decides the statement as the untraced

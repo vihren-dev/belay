@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 public import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
-public import Belay.Sqlite.Model.Resolution.Select.OneTableLaws
+public import Belay.Sqlite.Model.Resolution.Select.CorrelatedQueryLaws
 import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
 import Belay.Sqlite.Model.Query.Calm.OneTableStatementOutputLaws

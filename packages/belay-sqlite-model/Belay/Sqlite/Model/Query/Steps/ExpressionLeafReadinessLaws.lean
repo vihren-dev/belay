@@ -2,7 +2,7 @@ module
 
 import Belay.Sqlite.Model.Expressions.StructureLaws
 import Belay.Sqlite.Model.Forms.FormLaws
-import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
+import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
 import all Belay.Sqlite.Model.Query.Calm.ExpressionReadiness
 import all Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
 import all Belay.Sqlite.Model.Query.Calm.PragmaRun

@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Resolution.Write.AssignmentCoverageLaws
+import Belay.Sqlite.Model.Resolution.Write.AssignmentLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
 import Belay.Sqlite.Model.Mutation.ForeignKeys.AssignmentCoverageLaws

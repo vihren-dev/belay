@@ -6,7 +6,7 @@ import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineDatabaseLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnFactLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropShapeLaws
 
 public section
 

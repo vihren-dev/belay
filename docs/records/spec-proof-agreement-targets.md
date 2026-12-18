@@ -39,7 +39,7 @@ outside this work. Fixed pragmas can agree even when `readsCurrent = false`
 does not hold.
 
 The two statement-context formulas in the table remain derivable. The three
-downstream query formulas in [TwoStateStatementLaws.lean][statement-resolution] also remain
+downstream query formulas in [TwoStateResultsLaws.lean][query-results] also remain
 derivable under their original assumptions, through the common argument:
 
 - `Belay.Sqlite.Model.Resolved.Query.runOn_initial_irrelevant`.
@@ -91,8 +91,9 @@ Names below have the prefix `Belay.Sqlite.Model.Resolved`.
 
 `Source.isInitial` and `Source.readsCurrent` already live in
 [Forms/Resolved.lean][queryform]. Retain them there unless another concrete
-ownership requirement arises. `Resolved.Statement.readsInitial` and
-`Resolved.Statement.readsInitial_query` in [TwoStateStatementLaws.lean][statement-resolution]
+ownership requirement arises. `Resolved.Statement.readsInitial` in
+[SelectResolution.lean][statement-reads] and `Resolved.Statement.readsInitial_query`
+in [SelectStatementLaws.lean][statement-resolution]
 remain useful statement-level classification facts; they are not duplicated
 source traversals. Choose existing domain owners for moves, not a new global
 utility layer. Do not copy definitions to break an import cycle.
@@ -105,8 +106,9 @@ not an extra deletion inventory.
 
 | File | Exact declarations affected by the new proof boundary |
 | --- | --- |
-| [TwoStateStatementLaws.lean][statement-execution] | `runStatement_initial_irrelevant`; `SqlState.statementRun_initial_irrelevant`; `possibleOutput_initial_irrelevant`; `Output.ofStep_initial_irrelevant`; `resolvedStepOutput_initial_irrelevant` |
-| [TwoStateQuery.lean][twostate] | `observeTwoState_initial_irrelevant` uses the output independence law. |
+| [InitialIrrelevanceLaws.lean][initial-irrelevance] | `runStatement_initial_irrelevant` |
+| [TwoStateStatementLaws.lean][statement-execution] | `SqlState.statementRun_initial_irrelevant`; `possibleOutput_initial_irrelevant`; `Output.ofStep_initial_irrelevant`; `resolvedStepOutput_initial_irrelevant` |
+| [TwoStateQueryLaws.lean][twostate] | `observeTwoState_initial_irrelevant` uses the output independence law. |
 | `SelectOneSubqueryOutput.lean` (removed by ADR 0027) | `Connection.queryContext_selectOne` used subquery-context replacement. |
 | `SelectOneRowsOutput.lean` (removed by ADR 0027) | `Connection.queryContext_selectOne_rows` used both strengthened context laws. |
 | [TwoStateNotExistsExceptLaws.lean][except] | `Resolved.Query.simple_results_congr` uses rowwise congruence. |
@@ -171,14 +173,17 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [reads]: https://github.com/vihren-dev/belay/blob/3e2212ed6983f36144b7fc5bdce9b263f939e50f/packages/belay-sqlite-model/Belay/Sqlite/Model/TwoStateReads.lean
 [current]: https://github.com/vihren-dev/belay/blob/3e2212ed6983f36144b7fc5bdce9b263f939e50f/packages/belay-sqlite-model/Belay/Sqlite/Model/TwoStateCurrentLaws.lean
 [statement-execution]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/TwoStateStatementLaws.lean
-[statement-resolution]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/TwoStateStatementLaws.lean
+[statement-resolution]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/SelectStatementLaws.lean
 [append]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
 [context]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
 [evalcontext]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
 [rowwise-calm]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/RowwiseCalmLaws.lean
 [rowwise]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/RowwiseLaws.lean
 [queryform]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/Resolved.lean
-[twostate]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/TwoStateQuery.lean
+[statement-reads]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/SelectResolution.lean
+[query-results]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/TwoStateResultsLaws.lean
+[initial-irrelevance]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/InitialIrrelevanceLaws.lean
+[twostate]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/TwoStateQueryLaws.lean
 [except]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/TwoStateNotExistsExceptLaws.lean
 [keys]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/AddColumnKeyLaws.lean
 [rowlocal]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowLocalAddColumnTheoremsLaws.lean

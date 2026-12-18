@@ -233,7 +233,7 @@ integer `sum` is the subset-sum row of this table.
    term, a constant or an aggregate. ADR 0035 D2 describes picks for bare columns that the subset
    does not have. The group-row choice exists only for grouping columns with equal-but-different
    values. Checked against the code: `resolveQueryBodyTraced` in
-   `Resolution/Select/QueryBodyTraced.lean` refuses such a column with `.bareColumn`.
+   `Resolution/Select/QueryBody.lean` refuses such a column with `.bareColumn`.
 2. **"REAL sum" is too narrow.** A `sum` can read the order whenever one input is double-class.
    By `Value.sumInput?` in `Query/Eval/Summation.lean`, an input is double-class when it is
    a REAL, a BLOB, or a TEXT that does not convert to an integer, for example `'0.5'` or `'abc'`.

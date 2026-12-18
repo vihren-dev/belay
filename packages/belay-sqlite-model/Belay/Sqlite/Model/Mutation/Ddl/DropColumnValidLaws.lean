@@ -9,7 +9,7 @@ import Belay.Sqlite.Model.Mutation.Ddl.DropColumnKeyLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineDatabaseLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineKeyLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineTableLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalogLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropShapeLaws
 import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeyLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
 import all Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws

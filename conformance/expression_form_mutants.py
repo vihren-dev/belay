@@ -7,7 +7,7 @@ builds and runs against its target case of `conformance.authored_expression_form
 
 from conformance.resolve_mutants import SQLITE
 
-EXPRESSIONS = SQLITE + "Resolution/Select/OperandForms.lean"
+EXPRESSIONS = SQLITE + "Resolution/Select/Operands.lean"
 """The resolution of query expressions, with the forms of slice 2."""
 SCALAR = SQLITE + "Expressions/Operations.lean"
 """The scalar functions, with the operator ||."""

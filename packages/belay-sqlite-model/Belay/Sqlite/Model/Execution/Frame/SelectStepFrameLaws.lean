@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
-import Belay.Sqlite.Model.Resolution.Select.SelectStepKeepsLaws
+import Belay.Sqlite.Model.Resolution.Select.SelectStatementLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueWritesLaws

@@ -3,9 +3,8 @@ module
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
 public import Belay.Sqlite.Model.Execution.State.StatementOutput
 public import Belay.Sqlite.Model.Query.Steps.PermittedRun
-public import Belay.Sqlite.Model.Resolution.Write.StatementCounterReads
-public import Belay.Sqlite.Model.Resolution.Write.StatementExpressions
-import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
+public import Belay.Sqlite.Model.Resolution.Exec
+import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
 import Belay.Sqlite.Model.Values.Core.ValueLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun

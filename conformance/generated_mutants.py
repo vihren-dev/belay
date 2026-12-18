@@ -11,7 +11,7 @@ ROW_UPDATE = SQLITE + "Mutation/Writes/RowUpdate.lean"
 """The new row of an UPDATE."""
 NATIVE = "verifier-conformance/VerifierConformance/ColumnNative.lean"
 """The `hidden` value that the harness compares with `PRAGMA table_xinfo`."""
-WRITES = SQLITE + "Resolution/Write/Writes.lean"
+WRITES = SQLITE + "Resolution/Write/Assignments.lean"
 """The column list of an INSERT."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

@@ -4,14 +4,14 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.State.DerivedColumnScript
 public import Belay.Sqlite.Model.Expressions.StructureLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DerivedColumnTableLaws
-public import Belay.Sqlite.Model.Resolution.Write.BackfillUpdateLaws
+public import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
 import Belay.Sqlite.Model.Catalog.AddColumnLookupLaws
 import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Catalog.IndexSupportLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
-import Belay.Sqlite.Model.Resolution.Write.AssignmentBoundsLaws
-import Belay.Sqlite.Model.Resolution.Write.BackfillStatementLaws
+import Belay.Sqlite.Model.Resolution.Write.AssignmentLaws
+import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
 import Belay.Sqlite.Model.Values.Core.ValueLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AddColumnPlainStepLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun

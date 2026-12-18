@@ -14,13 +14,13 @@ UNCERTAIN_JOIN = QueryCase(
 Joining on the uncertain column makes row survival depend on the LIMIT choice."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
-    "cte_outer_scope_ignored": (SQLITE + "Resolution/Select/CommonTableScope.lean",
+    "cte_outer_scope_ignored": (SQLITE + "Resolution/Select/SourceExpansion.lean",
         "        | some query => findCommonTable queries name fuel query.parent\n",
         "        | some query => none\n"),
-    "cte_recursion_not_registered": (SQLITE + "Resolution/Select/CommonTableExpansion.lean",
+    "cte_recursion_not_registered": (SQLITE + "Resolution/Select/CommonTables.lean",
         "            recursive := state.recursive ++ [(index, copiedTerms.map Prod.snd)] }\n",
         "            recursive := state.recursive }\n"),
-    "source_sibling_binding": (SQLITE + "Resolution/Select/SubqueryScopes.lean",
+    "source_sibling_binding": (SQLITE + "Resolution/Select/Subqueries.lean",
         "  let derived := around.sourceIndexes.contains index\n",
         "  let derived := false\n"),
     "source_affinity_lost": (SQLITE + "Resolution/Select/DerivedColumns.lean",

@@ -8,7 +8,7 @@ from conformance.resolve_mutants import SQLITE
 
 EXECUTION = SQLITE + "Execution/Dispatch/Step.lean"
 """The step of ADD COLUMN, which refuses a populated table."""
-ADD_COLUMN = SQLITE + "Resolution/Ddl/ResolveAddColumn.lean"
+ADD_COLUMN = SQLITE + "Resolution/Ddl/ColumnChanges.lean"
 """The resolver of ADD COLUMN, which decides when the statement refuses a populated table."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

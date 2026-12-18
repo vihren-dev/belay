@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.SqlAdvance
 public import Belay.Sqlite.Model.Execution.Dispatch.Step
 public import Belay.Sqlite.Model.Execution.State.SchemaOnly
 import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
-import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
+import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
 import all Belay.Sqlite.Model.Execution.Dispatch.SqlAdvance
 import all Belay.Sqlite.Model.Execution.Dispatch.SqlExecution

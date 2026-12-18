@@ -12,7 +12,7 @@ EACH = SQLITE + "Values/Json/Functions.lean"
 """The rows of `json_each`."""
 FUNCTIONS = SQLITE + "Query/Eval/DatabaseSources.lean"
 """The `json_each` sources of a query."""
-SCOPE = SQLITE + "Resolution/Scope/Scope.lean"
+SCOPE = SQLITE + "Resolution/Scope/Bindings.lean"
 """The names in scope."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
