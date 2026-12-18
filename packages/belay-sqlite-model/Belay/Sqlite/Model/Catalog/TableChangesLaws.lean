@@ -134,4 +134,31 @@ unchanged and {lit}`List.set` keeps every other position. -/
 theorem Database.table_setRows_other (database : Database) {position other : Nat} (rows : List Row)
     (distinct : other ≠ position) : (database.setRows position rows).table other = database.table other := by
   simp [Database.table, Database.setRows, List.getD_eq_getElem?_getD, List.getElem?_set_ne (Ne.symm distinct)]
+/-- For every database whose row lists match its catalog, object and position: the table at the
+position after the object and an empty row list are appended is the table at the position
+before, or a table without rows. Proof sketch: a position below the old catalog length sees the
+old catalog entry and row list; every other position reads the appended empty row list or the
+default. -/
+theorem Database.table_append_cases {database : Database} (aligned : database.rows.length = database.catalog.length)
+    (object : CatalogObject) {position : Nat} {table : Table}
+    (present : ({ catalog := database.catalog ++ [object], rows := database.rows ++ [[]] } : Database).table position =
+      some table) :
+    database.table position = some table ∨ table.rows = [] := by
+  by_cases below : position < database.catalog.length
+  · refine .inl ?_
+    unfold Database.table Catalog.tableAt at present ⊢
+    rw [List.getElem?_append_left below, rows_getD_append_nil] at present
+    exact present
+  · refine .inr ?_
+    unfold Database.table at present
+    obtain ⟨_, _, same⟩ := Option.map_eq_some_iff.mp present
+    rw [← same]
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_append]
+    split
+    · omega
+    · rename_i _ beyond
+      cases rest : position - database.rows.length with
+      | zero => simp
+      | succ _ => simp
+
 end Belay.Sqlite.Model
