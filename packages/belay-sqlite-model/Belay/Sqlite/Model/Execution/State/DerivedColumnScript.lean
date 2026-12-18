@@ -1,8 +1,12 @@
-import Belay.Sqlite.Model.Resolution.Ddl.AddColumnPlainLaws
-import Belay.Sqlite.Model.Resolution.Ddl.TriggerStatementLaws
-import Belay.Sqlite.Model.Catalog.ColumnAppendLaws
+module
+
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep (ADR 0036 D4)
+
+public section
 
 set_option doc.verso true
+
+/-! A derived column migration adds a column, backfills it and registers its triggers. -/
 
 namespace Belay.Sqlite.Model
 

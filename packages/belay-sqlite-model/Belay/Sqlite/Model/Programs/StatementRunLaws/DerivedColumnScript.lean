@@ -5,7 +5,7 @@ import Belay.Sqlite.Model.Programs.StatementRunLaws.AddColumnPlainStep
 import Belay.Sqlite.Model.Programs.StatementRunLaws.CreateTriggerStep
 import Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnBackfillStep
 import Belay.Sqlite.Model.Resolution.Write.BackfillStatementLaws
-import Belay.Sqlite.Model.Schema.Columns.DerivedColumnScript
+import Belay.Sqlite.Model.Execution.State.DerivedColumnScript
 
 set_option doc.verso true
 

@@ -2,7 +2,7 @@ import Belay.Sqlite.Model.Query.Eval.SourceFaultLaws
 import Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Query.Eval.PossibleResults
-import Belay.Sqlite.Model.Schema.Dispatch.QueryOutputFacts
+import Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws
 import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
 import Belay.Sqlite.Model.Query.Eval.OuterSourceLaws
 import Belay.Sqlite.Model.Query.Calm.ReadinessLaws

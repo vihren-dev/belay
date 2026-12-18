@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Programs.Scripts.InsertSelectKeeps
-import Belay.Sqlite.Model.Programs.Scripts.StatementExecutionLaws
+import Belay.Sqlite.Model.Execution.State.StatementExecutionLaws
 
 set_option doc.verso true
 

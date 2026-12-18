@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Execution.Dispatch.StatementReady
-import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
+import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import Belay.Sqlite.Model.Mutation.Ddl.KeysUniqueDropLaws
 
 set_option doc.verso true

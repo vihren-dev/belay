@@ -2,7 +2,7 @@ import Belay.Sqlite.Model.Execution.State.Resolve
 import Belay.Sqlite.Model.Execution.Dispatch.BindValuesLaws
 import Belay.Sqlite.Model.Schema.Ddl.ResolveStatementFacts
 import Belay.Sqlite.Model.Programs.Scripts.ScriptRunResolved
-import Belay.Sqlite.Model.Schema.Dispatch.ScriptRunResolved
+import Belay.Sqlite.Model.Execution.State.ResolveStateAgreementLaws
 
 set_option doc.verso true
 

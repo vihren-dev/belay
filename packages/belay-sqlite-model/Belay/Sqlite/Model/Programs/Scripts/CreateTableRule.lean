@@ -2,7 +2,7 @@ import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Values
 import Belay.Sqlite.Model.Programs.Scripts.InsertSelectAlternatives
 import Belay.Sqlite.Model.Programs.Scripts.SuccessfulScriptEffects
-import Belay.Sqlite.Model.Programs.Scripts.StepRuleAttr
+import Belay.Sqlite.Model.Execution.StepRuleAttr
 
 set_option doc.verso true
 

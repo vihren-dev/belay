@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import Belay.Sqlite.Model.Mutation.ForeignKeys.DropFrameLaws
-import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
+import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import Belay.Sqlite.Model.Catalog.ParentSchemaDropLaws
 
 set_option doc.verso true

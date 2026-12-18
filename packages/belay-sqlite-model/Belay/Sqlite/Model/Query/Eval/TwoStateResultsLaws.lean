@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Query.Eval.NestedDispatch
+import all Belay.Sqlite.Model.Query.Eval.NestedDispatch
 import all Belay.Sqlite.Model.Query.Eval.PossibleOn
 import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
 import all Belay.Sqlite.Model.Query.Eval.QueryRun
@@ -58,5 +60,20 @@ theorem Resolved.Query.possibleOn_current_irrelevant (query : Resolved.Query) (c
   Resolved.Query.possibleOn_agrees query clock counters parameters first second subqueries initial initial
     (Resolved.Query.Agrees.of_noCurrent first second initial query own)
     (fun other member => Resolved.Query.Agrees.of_noCurrent first second initial other (nested other member))
+
+/-- Query support is independent of an initial database that no source reads.
+Proof sketch: the execution, context and answer of every nested query agree. -/
+theorem Resolved.Query.described_initial_irrelevant (query : Resolved.Query) (clock : Int) (counters : Counters)
+    (parameters : List Value) (database : Database) (subqueries : List Resolved.Query) (first second : Option Database)
+    (own : query.readsInitial = false) (nested : ∀ other ∈ subqueries, other.readsInitial = false) :
+    query.described clock counters parameters database subqueries first =
+      query.described clock counters parameters database subqueries second := by
+  simp only [Resolved.Query.described, query.runOn_initial_irrelevant clock counters parameters database
+    subqueries first second own nested, Resolved.statementContext_agrees clock counters parameters
+      database database subqueries first second fun other member =>
+        Resolved.Query.Agrees.of_noInitial database first second other (nested other member),
+    query.nestedAnswer_agrees subqueries _
+      (Resolved.Query.Agrees.of_noInitial database first second query own)
+      (fun other h => Resolved.Query.Agrees.of_noInitial database first second other (nested other h))]
 
 end Belay.Sqlite.Model

@@ -1,5 +1,12 @@
-import Belay.Sqlite.Model.Execution.Dispatch.Step
-import Belay.Sqlite.Model.Query.Exec
+module
+
+import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.Step
+public import Belay.Sqlite.Model.Query.Exec
+import all Belay.Sqlite.Model.Execution.Dispatch.Step
+import all Belay.Sqlite.Model.Execution.State.Outcome
+
+public section
 
 set_option doc.verso true
 
@@ -16,7 +23,8 @@ theorem queryEffect_eq_error (database : Database) (source : SourceRows) (run : 
       match run.error with
       | some error => .error (error, database)
       | none => .ok database := by
-  unfold queryEffect QueryRun.error
+  unfold queryEffect
+  rw [QueryRun.error_eq]
   cases m : run.mismatch <;> cases o : run.overflow <;> cases f : run.fault <;> simp [m, o, f]
 
 end Belay.Sqlite.Model.Resolved

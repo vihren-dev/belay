@@ -1,6 +1,15 @@
-import Belay.Sqlite.Model.Execution.State.Connection
+module
+
+import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
+public import Belay.Sqlite.Model.Execution.State.Connection
+import all Belay.Sqlite.Model.Execution.State.Connection
+import all Belay.Sqlite.Model.Execution.State.SqlState
+
+public section
 
 set_option doc.verso true
+
+/-! Query evaluation on a connection when the source rows are known. -/
 
 namespace Belay.Sqlite.Model
 
@@ -20,7 +29,7 @@ abbrev Connection.queryContext (connection : Connection) (parameters : List Valu
   connection.queryContextAt 0 parameters query subqueries
 
 /-- For every query statement whose query has source rows {lit}`source`, the run of the query on the
-connection is the run over these rows. Proof sketch: unfold {name}`Resolved.Query.runOn` and rewrite
+connection is the run over these rows. Proof sketch: specialize {name}`Resolved.Query.runOn_of_source`
 with the hypothesis {lit}`found`. -/
 theorem Connection.runOn_of_found (connection : Connection) (parameters : List Value) (query : Resolved.Query)
     (subqueries : List Resolved.Query) (source : Resolved.SourceRows)
@@ -28,6 +37,6 @@ theorem Connection.runOn_of_found (connection : Connection) (parameters : List V
     query.runOn 0 (connection.state.counters.view (Resolved.Statement.query query subqueries).counterReads)
       parameters connection.state.database subqueries =
       some (source, query.run (connection.queryContext parameters query subqueries) source.rows) := by
-  simp [Resolved.Query.runOn, found]
+  exact query.runOn_of_source _ _ _ _ _ _ _ found
 
 end Belay.Sqlite.Model

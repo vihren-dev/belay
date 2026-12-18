@@ -1,13 +1,21 @@
-import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+module
+
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+public import Belay.Sqlite.Model.Query.Eval.PossibleOn
+public import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Query.Eval.TwoStateResultsLaws
-import Belay.Sqlite.Model.Query.Eval.TwoStateResultsLaws
-import Belay.Sqlite.Model.Query.Eval.PossibleOn
-import Belay.Sqlite.Model.Query.Steps.SourceAgreementLaws
-import Belay.Sqlite.Model.Resolution.Select.TwoStateStatementLaws
 import Belay.Sqlite.Model.Query.Steps.NestedAgreementLaws
-import Belay.Sqlite.Model.Resolution.Exec
+import Belay.Sqlite.Model.Resolution.Select.TwoStateStatementLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.Step
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
+
+/-! Proves that unused initial database state does not affect statement results. -/
 
 namespace Belay.Sqlite.Model
 
@@ -23,7 +31,8 @@ theorem runStatement_initial_irrelevant (clock : Int) (counters : Counters) (par
   cases statement
   case query query subqueries =>
     obtain ⟨own, nested⟩ := Resolved.Statement.readsInitial_query plain
-    simp only [runStatement, Resolved.Query.described, Resolved.Query.runOn_initial_irrelevant query
+    simp only [runStatement, query.described_initial_irrelevant clock counters parameters database
+      subqueries first second own nested, Resolved.Query.runOn_initial_irrelevant query
       clock counters parameters database
       subqueries first second own nested, Resolved.statementContext_agrees clock counters parameters
         database

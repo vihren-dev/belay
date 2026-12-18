@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Mutation.Writes.WriteFailureLaws
 import Belay.Sqlite.Model.Mutation.Writes.UpdateFailureLaws
-import Belay.Sqlite.Model.Schema.Rows.FailingConstraints
+import Belay.Sqlite.Model.Execution.Claims.FailingConstraints
 
 set_option doc.verso true
 

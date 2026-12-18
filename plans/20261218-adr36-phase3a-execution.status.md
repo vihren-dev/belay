@@ -39,3 +39,24 @@ modules, the import and documentation tests and just dev-build passed.
 The local model fingerprint comparison retained every inherited record
 and found only the KeyState projection theorem. The final Nix check
 will include the examples and the remaining law moves.
+
+### Script and statement laws
+
+Moved the step rule registration, statement and connection laws,
+output claims, INSERT outcomes and initial database frame proof to
+Execution. The two remaining expression clock rules and the time
+keyword resolution rule now share their existing owners with the
+sibling cases. The mapped foreign key coverage proof lives with the
+Mutation action rules.
+
+Characterizing lemmas now cover the resolution invariant, query
+source lookup, query errors, fitting inserts, and clock and counter
+reads. The focused builds and import checks passed. The first
+downstream build exposed a misplaced import in the Mutation facade.
+Moving the import above the module documentation restored the Model
+and Codec build. The final quiet statement laws and frame proof also
+passed their focused Lake build.
+
+The downstream checks also caught missing imports in SelectCalmRule
+and ValueDisplay. Both now use the moved owners. All stages of
+just dev-build passed after the fixes and the Mutation rebase.

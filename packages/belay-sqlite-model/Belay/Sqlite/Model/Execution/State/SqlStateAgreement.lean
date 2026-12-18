@@ -1,7 +1,12 @@
-import Belay.Sqlite.Model.Execution.State.SqlState
-import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
+module
+
+public import Belay.Sqlite.Model.Execution.State.SqlState
+
+public section
 
 set_option doc.verso true
+
+/-! Agreement relates the current and saved catalogs of execution and resolution. -/
 
 namespace Belay.Sqlite.Model
 

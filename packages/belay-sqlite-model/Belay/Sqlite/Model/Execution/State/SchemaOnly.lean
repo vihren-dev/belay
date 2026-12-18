@@ -1,9 +1,13 @@
-import Belay.Sqlite.Model.Execution.State.Clock
-import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
-import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Query.Calm.SumFreeOverflowLaws
+module
+
+public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep (ADR 0036 D4)
+import Belay.Sqlite.Model.Query.Exec -- shake: keep (ADR 0036 D4)
+
+public section
 
 set_option doc.verso true
+
+/-! Script predicates distinguish schema changes, writes and modeled definitions. -/
 
 namespace Belay.Sqlite.Model
 

@@ -1,8 +1,15 @@
-import Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
-import Belay.Sqlite.Model.Mutation.Writes.InsertReadyLaws
-import Belay.Sqlite.Model.Mutation.Writes.LiteralInsertFitsLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
+public import Belay.Sqlite.Model.Mutation.Writes.InsertFitsLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
+import all Belay.Sqlite.Model.Execution.State.Outcome
+
+public section
 
 set_option doc.verso true
+
+/-! Connects successful INSERT readiness checks to their statement outcomes. -/
 
 namespace Belay.Sqlite.Model
 
@@ -17,8 +24,7 @@ theorem insertOutcome_of_fits {database : Database} {target : Nat} {keys : List 
     {values : List (List Value)} (fits : InsertFits keys table values) :
     insertOutcome database target keys table values (LiteralData.inserted table values) =
       .ok (database.setRows target (LiteralData.inserted table values).rows) := by
-  have passes : LiteralData.constraints keys (LiteralData.inserted table values) = true := by
-    simp [LiteralData.constraints, fits.notNull, fits.typed, fits.checked, fits.keysDistinct]
+  have passes := fits.constraints
   have aliases : values.findIdx? (LiteralData.aliasMismatch table.shape) = none := by
     simpa [List.findIdx?_eq_none_iff] using fits.aliasFree
   simp [insertOutcome, aliases, checkedWrite, passes, fits.rowidsDistinct]

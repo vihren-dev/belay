@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import Belay.Sqlite.Model.Mutation.Writes.InsertReadyLaws
 import Belay.Sqlite.Model.Mutation.Writes.InsertCellsLaws
-import Belay.Sqlite.Model.Shared.Execution.EffectSatisfies
+import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 
 set_option doc.verso true
 

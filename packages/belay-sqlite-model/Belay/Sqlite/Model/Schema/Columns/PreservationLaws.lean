@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Execution.Dispatch.Step
 import Belay.Sqlite.Model.Mutation.Ddl.TableExtensionLaws
-import Belay.Sqlite.Model.Schema.Columns.SqlLaws
+import Belay.Sqlite.Model.Execution.State.SchemaOnly
 import Belay.Sqlite.Model.Catalog.DatabaseWriteLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 

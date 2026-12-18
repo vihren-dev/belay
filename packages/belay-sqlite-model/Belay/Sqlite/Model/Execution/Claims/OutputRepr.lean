@@ -1,4 +1,10 @@
-import Belay.Sqlite.Model.Execution.Dispatch.StepOutput
+module
+
+import all Init.Data.Repr -- shake: keep (Verso computes the hexadecimal digits)
+import all Init.Data.String.Defs -- shake: keep (Verso checks the assembled string)
+public import Belay.Sqlite.Model.Execution.State.Output
+
+public section
 
 set_option doc.verso true
 

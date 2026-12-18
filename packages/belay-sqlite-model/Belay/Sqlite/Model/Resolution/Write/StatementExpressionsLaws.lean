@@ -1,4 +1,7 @@
 module
+
+public import Belay.Sqlite.Model.Resolution.Write.StatementCounterReads
+import all Belay.Sqlite.Model.Resolution.Write.StatementCounterReads
 public import Belay.Sqlite.Model.Resolution.Select.QueryExpressions
 
 public import Belay.Sqlite.Model.Resolution.Write.StatementExpressions
@@ -22,5 +25,15 @@ theorem Statement.clockExpressions_query (query : Query) (subqueries : List Quer
 
 /-- A stored value has no expression to evaluate. Proof sketch: use the value case. -/
 theorem Cell.expression?_value (value : Value) : (Cell.value value).expression? = none := by rfl
+
+/-- A statement reads no counters if no expression observes any counter.
+Proof sketch: the filter rejects every candidate kind. -/
+theorem Statement.counterReads_nil {statement : Statement}
+    (free : ∀ expression ∈ statement.clockExpressions, ∀ kind,
+      expression.any (Expr.readsCounterHere kind) = false) : statement.counterReads = [] := by
+  unfold Statement.counterReads
+  simp only [List.filter_eq_nil_iff, List.any_eq_true, not_exists, not_and, Bool.not_eq_true]
+  intro kind _ expression member
+  simp [free expression member kind]
 
 end Belay.Sqlite.Model.Resolved

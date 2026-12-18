@@ -1,5 +1,11 @@
+module
+
 import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
+public import Belay.Sqlite.Model.Execution.State.Clock
+public import Belay.Sqlite.Model.Execution.State.Connection
 import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+
+public section
 
 set_option doc.verso true
 

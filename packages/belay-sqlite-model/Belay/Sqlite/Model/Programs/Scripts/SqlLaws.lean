@@ -2,8 +2,8 @@ import Belay.Sqlite.Model.Execution.State.SqlCountedLaws
 import Belay.Sqlite.Model.Execution.Dispatch.SqlExecution
 import Belay.Sqlite.Model.Values.Core.CountersLaws
 import Belay.Sqlite.Model.Query.Steps.NestedAgreementLaws
-import Belay.Sqlite.Model.Programs.Scripts.SqlStateLaws
-import Belay.Sqlite.Model.Schema.Columns.SqlLaws
+import Belay.Sqlite.Model.Execution.Frame.SqlStateLaws
+import Belay.Sqlite.Model.Execution.State.SchemaOnly
 
 set_option doc.verso true
 

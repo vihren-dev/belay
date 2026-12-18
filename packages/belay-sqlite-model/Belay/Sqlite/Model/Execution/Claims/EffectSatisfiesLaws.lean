@@ -1,4 +1,9 @@
-import Belay.Sqlite.Model.Execution.State.Outcome
+module
+
+public import Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.Outcome
+
+public section
 
 set_option doc.verso true
 

@@ -1,5 +1,12 @@
-import Belay.Sqlite.Model.Programs.Scripts.StatementCalm
-import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
+module
+
+public import Belay.Sqlite.Model.Execution.State.StatementClock
+public import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
+import all Belay.Sqlite.Model.Execution.State.StatementClock
+
+import Belay.Sqlite.Model.Values.Core.CountersLaws
+
+public section
 
 set_option doc.verso true
 
@@ -12,27 +19,23 @@ by the third check, which is about faults. -/
 namespace Belay.Sqlite.Model.Resolved
 
 /-- For every quiet statement, the statement reads no clock ({name}`Statement.readsClock`). Proof
-sketch: as for {name}`Statement.Calm.readsClock`. -/
+sketch: apply {name}`Statement.Quiet.clockFree` to each expression. -/
 theorem Statement.Quiet.readsClock {statement : Statement} (quiet : statement.Quiet) :
     statement.readsClock = false := by
-  unfold Statement.readsClock Expr.readsClock
+  unfold Statement.readsClock
   simp only [List.any_eq_false]
-  exact fun expression member => by simp [(quiet expression member).1]
+  exact fun expression member => by simp [quiet.clockFree expression member]
 
 /-- For every quiet statement, the statement reads no counter ({name}`Statement.counterReads` is
-empty). Proof sketch: as for {name}`Statement.Calm.counterReads`. -/
+empty). Proof sketch: apply {name}`Statement.Quiet.counterFree`. -/
 theorem Statement.Quiet.counterReads {statement : Statement} (quiet : statement.Quiet) :
     statement.counterReads = [] := by
-  unfold Statement.counterReads
-  simp only [List.filter_eq_nil_iff, List.any_eq_true, not_exists, not_and, Bool.not_eq_true]
-  intro kind _ expression member
-  simp [(quiet expression member).2 kind]
+  exact quiet.counterFree
 
 /-- For every quiet statement and every counters, no counter that the statement reads is unknown
-({name}`Counters.firstUnknown`), because it reads none. -/
+({name}`Counters.firstUnknown`), because it reads none. Proof sketch: it has no reads. -/
 theorem Statement.Quiet.firstUnknown {statement : Statement} (quiet : statement.Quiet) (counters : Counters) :
     counters.firstUnknown statement.counterReads = none := by
-  rw [quiet.counterReads]
-  rfl
+  rw [quiet.counterReads, Counters.firstUnknown_nil]
 
 end Belay.Sqlite.Model.Resolved
