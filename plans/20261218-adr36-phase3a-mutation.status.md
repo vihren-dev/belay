@@ -584,3 +584,38 @@ Mutation/ForeignKeys/Phases.lean and Mutation/Triggers/TriggerRun.lean.
   Resolved.Cell.valueAt to Mutation/Writes/InsertCells. The target
   edit and its authored case are unchanged. Checked the clock guard,
   all source edit anchors, named test selection and just dev-build.
+
+## Preservation and ownership
+
+The [manifest](adr36-phase3a-mutation-preservation.json) records the
+Query baseline at f33706c6. The Nix fingerprint inventory contains
+15,023 declarations. All 14,844 inherited rows match exactly, including
+visibility, normalized types, proof-erased values, constructor signatures
+and axiom sets. No declaration was hidden, removed or transferred to
+examples. The inventory digest is
+`e2938f52b11a7c3baba914e7e026d26639bf54c6cd7c1c4c2bb6614abe9b9c05`.
+The Nix outputs are
+`/nix/store/4wqf8zr0l2i3vp9r5sk7ymqkbml4c1ix-belay-declaration-fingerprints`
+and `/nix/store/gl1cakpjn64nsbmmgwsf4n97m9r48b36-belay-declaration-preservation`.
+
+The additions are 176 exported theorems, two private theorems and
+one proposition, RenameResolution. The proposition carries either a
+prepare error or the original rename request and catalog edit.
+This lets Mutation prove the resulting table outline without exposing
+resolution internals. The new theorems supply facts about lookup,
+row storage and uniqueness, foreign key selection, expression values,
+integrity checks and the effects of individual catalog edits. Their
+clients include DDL validity, row invariants and trigger counter proofs.
+The Nix public documentation check covered all 7,531 authored entries.
+
+The Nix dependency report loaded all 1,791 selected modules.
+Mutation.Exec reaches 434 model modules, 29 under Mutation and none
+ending in Laws. The compiled type and body references from 2,099
+source definitions and computational instances reach every one of
+the 37 source proofs, including six private proofs and three proof
+instances. The audit excludes 24 generated projections.
+The report and public documentation inventory are in
+`/nix/store/8cncm7pgwr07n3zvznyx4hdfnjvxi9x4-belay-theorem-dependencies`
+and `/nix/store/gzbmg35hzw3id87n556kb9sff3ij8ibn-belay-public-documentation-1`.
+Checks also included just dev-build and comparison against the committed
+manifest generated from the Query and Mutation inventories.
