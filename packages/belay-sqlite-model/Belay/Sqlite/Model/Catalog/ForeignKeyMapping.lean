@@ -1,4 +1,9 @@
-import Belay.Sqlite.Model.Query.Exec
+module
+
+public import Belay.Sqlite.Model.Catalog.ParentKeyLookup
+import Belay.Sqlite.Model.Catalog.CatalogDrop -- shake: keep (Verso reference to keptBelow)
+
+public section
 
 set_option doc.verso true
 
@@ -41,16 +46,5 @@ def ParentLink.transport (move : Nat → Nat) : ParentLink → ParentLink
   | .located position key => .located (move position) key
   | .mismatch position => .mismatch (move position)
   | .missing => .missing
-
-/-- For every database, link and row, if the link uses that catalog's selection, substituting
-its selected mapping leaves satisfaction unchanged. Proof sketch: identify the replaced field. -/
-theorem ForeignKeyMapping.selected_satisfied (database : Database) (link : ForeignKeyLink) (row : Row)
-    (selected : link.parent = database.catalog.parentLink link.key) :
-    (database.catalog.foreignKeyMapping.link link.child link.key).satisfied database row =
-      link.satisfied database row := by
-  cases link
-  simp only [ForeignKeyMapping.link, Catalog.foreignKeyMapping] at *
-  subst selected
-  rfl
 
 end Belay.Sqlite.Model
