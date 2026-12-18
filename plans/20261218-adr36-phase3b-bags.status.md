@@ -51,3 +51,10 @@ example declarations with no exceptions. The Nix documentation
 inventory checked all 7,762 authored entries. The dependency report
 loaded all 1,758 selected modules. The largest Bags module has 276
 code lines under scc.
+
+## PR review
+
+The complete review against Codec found two issues. The coverage
+path for window results now points to Bags/Window.lean. The coverage
+case and production logic are unchanged. Bag.sample_ofList now shares
+the Bag block with the other collection laws.

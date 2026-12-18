@@ -10,8 +10,8 @@ from conformance.resolve_mutants import SQLITE
 RESULTS = SQLITE + "Query/Eval/PossibleResults.lean"
 """The results that SQLite may give for a query, and the order of its tie groups."""
 
-WINDOW = SQLITE + "Bags/WindowResults.lean"
-"""The results of `OFFSET` and `LIMIT` over the tie groups of a query."""
+WINDOW = SQLITE + "Bags/Window.lean"
+"""Bags.Window computes the results of `OFFSET` and `LIMIT` over tie groups."""
 
 CUT = "        (Bag.subBagsOf (min (n + 1) (g.length - skip)) g).flatMap fun kept =>"
 """The choices of the rows that a `LIMIT` keeps from a group that it cuts."""
