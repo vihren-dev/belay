@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3b. Certificates status
 
-Created 2026-12-18. IN PROGRESS.
+Created 2026-12-18. DONE.
 
 See the [task](20261218-adr36-phase3b-certificates.task.md),
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
@@ -37,3 +37,10 @@ checked all 7,762 authored entries. The dependency report loaded all
 The complete review against Bags found a reference to the old search
 module in this record. The progress section now names the two executable
 imports of FinderProposals.
+
+## Verification
+
+All 58 focused checks passed. The full run passed 608 source tests,
+55 subtests and 1,625 tests in 26 Nix suites. The 62 frozen corpora
+returned 5,824 agreements and 2,102 unsupported cases without any
+disagreements. All 56 scheduled checks and 103 host Nix tests passed.
