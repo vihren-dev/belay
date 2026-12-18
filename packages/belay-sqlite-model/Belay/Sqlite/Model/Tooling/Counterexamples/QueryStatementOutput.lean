@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
 import Belay.Sqlite.Model.Programs.Scripts.QueryOutputFacts
 import Belay.Sqlite.Model.Expressions.QueryFaultLaws

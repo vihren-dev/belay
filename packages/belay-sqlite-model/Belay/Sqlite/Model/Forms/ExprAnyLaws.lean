@@ -77,8 +77,8 @@ theorem Expr.isFallibleCall_step (node : Expr) :
     | .scalar function _ => function.canFail
     | _ => false := by cases node <;> rfl
 
-/-- For every width and expression, {name}`Expr.readsBelow` excludes every
-column at or above the width. Proof sketch: unfold the test. -/
+/-- For every width and expression, {name}`Expr.readsBelow` equals the negation of the
+search for a column at or above the width. Proof sketch: unfold the test. -/
 theorem Expr.readsBelow_eq (width : Nat) (e : Expr) :
     e.readsBelow width = !e.any (Expr.isColumnFrom width) := by rfl
 

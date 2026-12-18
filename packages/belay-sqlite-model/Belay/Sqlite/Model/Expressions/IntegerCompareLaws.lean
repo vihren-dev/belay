@@ -14,7 +14,8 @@ public section
 set_option doc.verso true
 
 /-! The comparison of two integers (ADR 0017, S4): under every collation it is the order of the integers, so
-a comparison of two integers is the comparison of Lean's integers. -/
+a comparison of two integers is the comparison of Lean's integers. The module also classifies values
+for which a direct NOT BETWEEN test with integer bounds does not return true. -/
 
 namespace Belay.Sqlite.Model
 

@@ -1,3 +1,5 @@
+import Belay.Sqlite.Model.Query.Steps.PermittedOutputLaws
+import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Query.Eval.PossibleOn
 import Belay.Sqlite.Model.Query.Steps.NestedAgreementLaws
 import Belay.Sqlite.Model.Expressions.BoundContextLaws

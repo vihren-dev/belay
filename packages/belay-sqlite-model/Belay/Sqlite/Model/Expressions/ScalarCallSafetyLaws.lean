@@ -16,10 +16,6 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model.Resolved.CallSafety
 
-/-- An escape passes the LIKE check if its text, when present, has one UTF-8 leading byte. -/
-def ValidEscape (v : Value) : Prop :=
-  ∀ bytes, cText? v = some bytes → (bytes.filter fun byte => byte &&& 0xC0 != 0x80).length = 1
-
 /-- Input conditions for calls of {name}`ScalarFunction.apply`:
 * ABS with one argument excludes the integer −9223372036854775808.
 * Zeroblob with one argument converts it to an integer, replaces a negative size with

@@ -171,6 +171,9 @@ public import Belay.Sqlite.Model.Query.Steps.OccurrenceArrangementsLaws
 public import Belay.Sqlite.Model.Query.Steps.OccurrenceMeaningDemandLaws
 public import Belay.Sqlite.Model.Query.Steps.OperandRankingLaws
 public import Belay.Sqlite.Model.Query.Steps.PairEndingLaws
+public import Belay.Sqlite.Model.Query.Steps.PermittedListableLaws
+public import Belay.Sqlite.Model.Query.Steps.PermittedOutputLaws
+public import Belay.Sqlite.Model.Query.Steps.PermittedSoundLaws
 public import Belay.Sqlite.Model.Query.Steps.ReaderChoicesLaws
 public import Belay.Sqlite.Model.Query.Steps.ReaderOccurrenceLaws
 public import Belay.Sqlite.Model.Query.Steps.RecordChoicesLaws

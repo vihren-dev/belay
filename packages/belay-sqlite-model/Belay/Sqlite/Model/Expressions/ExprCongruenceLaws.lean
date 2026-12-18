@@ -161,8 +161,10 @@ theorem Expr.evaluate_rowAndParameters (expression : Expr)
   intro node allowed
   cases node <;> simp_all [Expr.readsBeyondRowAndParameters, Expr.ReadsAgree]
 
-/-- Every expression gives the same value and JSON tag on a row on which its contexts
-agree. The primitive reads required by {name}`Expr.evaluate_congr` all agree there. -/
+/-- For every expression and row, two contexts give the same value and JSON tag if they
+have equal clocks, parameters, counters and aggregates, and return the same subquery result
+at every index on that row. Proof sketch: each primitive read agrees, so
+{name}`Expr.evaluate_congr` gives both conclusions after projection. -/
 theorem Expr.eval_of_same_reads {a b : EvalContext} {row : List Value}
     (h :
       a.clock = b.clock ∧ a.parameters = b.parameters ∧ a.counters = b.counters ∧
@@ -174,9 +176,11 @@ theorem Expr.eval_of_same_reads {a b : EvalContext} {row : List Value}
     cases node <;> simp [Expr.ReadsAgree, clock, params, counts, slots, reads]) e (Expr.any_false e)
   exact ⟨congrArg Prod.fst eq.1, eq.2⟩
 
-/-- Changing only the subquery lookup preserves agreement at every node whose
-lookup stays the same on the given row. Proof sketch: split on the node and
-rewrite the three subquery readers with the supplied equality. -/
+/-- For every context, row, replacement lookup and expression node, the original and
+updated contexts agree on the node's reads if the node reads no subquery or if the
+two lookups give the same result for its subquery index on that row.
+Proof sketch: split on the node and rewrite the three subquery readers with the
+supplied equality. -/
 theorem Expr.readsAgree_of_lookup (ctx : EvalContext) (row : List Value)
     (lookup : Nat → List Value → SubqueryRun) (node : Expr)
     (same : match node with

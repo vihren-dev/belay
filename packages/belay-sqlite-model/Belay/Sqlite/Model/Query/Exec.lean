@@ -57,6 +57,7 @@ public import Belay.Sqlite.Model.Query.Steps.ExpressionTableCheck
 public import Belay.Sqlite.Model.Query.Steps.GroupCertain
 public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
 public import Belay.Sqlite.Model.Query.Steps.NestedCheck
+public import Belay.Sqlite.Model.Query.Steps.PermittedRun
 public import Belay.Sqlite.Model.Query.Steps.RankedRun
 public import Belay.Sqlite.Model.Query.Steps.SourceKind
 

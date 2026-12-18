@@ -1,20 +1,67 @@
-import Belay.Sqlite.Model.Query.Steps.ExpressionTotalReadsLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
-import Belay.Sqlite.Model.Query.Steps.NestedRootLaws
-import Belay.Sqlite.Model.Query.Steps.NestedValidityLaws
-import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionRootSoundLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionRootReadinessLaws
-import Belay.Sqlite.Model.Query.Steps.NestedLeafLaws
-import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun
-import Belay.Sqlite.Model.Query.Calm.ReadinessLaws
-import Belay.Sqlite.Model.Query.Steps.NestedReadinessLaws
-import Belay.Sqlite.Model.Query.Steps.BlockListingLaws
-import Belay.Sqlite.Model.Query.Steps.NestedAgreementLaws
+module
+
+import Belay.Sqlite.Model.Query.Steps.ExpressionTableDepthLaws
+import all Belay.Sqlite.Model.Query.Calm.ExpressionAdmission
+import all Belay.Sqlite.Model.Query.Calm.ExpressionReadiness
+import all Belay.Sqlite.Model.Query.Calm.NestedReadiness
+import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
+import all Belay.Sqlite.Model.Query.Calm.ReadinessLaws
+import all Belay.Sqlite.Model.Query.Calm.SingleRanking
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
+import all Belay.Sqlite.Model.Query.Eval.NestedCompound
+import all Belay.Sqlite.Model.Query.Eval.NestedDispatch
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.NestedRun
+import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
+import all Belay.Sqlite.Model.Query.Steps.BlockListable
+import all Belay.Sqlite.Model.Query.Steps.BlockListingLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionListings
+import all Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionRootReadinessLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionRootSoundLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTableValidityLaws
+import all Belay.Sqlite.Model.Query.Steps.ExpressionTotalReadsLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedAgreementLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedCertificate
+import all Belay.Sqlite.Model.Query.Steps.NestedCheck
+import all Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedLeafLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedReadinessLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedRootLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedValidityLaws
+import all Belay.Sqlite.Model.Query.Steps.PermittedRun
+import all Belay.Sqlite.Model.Query.Steps.RankedRun
+import all Belay.Sqlite.Model.Query.Steps.SourceKind
+public import Belay.Sqlite.Model.Query.Calm.QueryReadiness
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.NestedCompound
+public import Belay.Sqlite.Model.Query.Eval.NestedDispatch
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Eval.NestedRun
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
+public import Belay.Sqlite.Model.Query.Steps.NestedCheck
+public import Belay.Sqlite.Model.Query.Steps.NestedJoinLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.PermittedRun
+public import Belay.Sqlite.Model.Query.Steps.RankedRun
+public import Belay.Sqlite.Model.Query.Steps.SourceKind
+
+public section
+
 set_option doc.verso true
 /-! Soundness and absence of permitted samples for SELECT statements. -/
 namespace Belay.Sqlite.Model
@@ -96,6 +143,7 @@ theorem Resolved.Query.permittedOn_sound {query : Resolved.Query} {clock : Int}
       obtain ⟨⟨⟨⟨rfl, simple⟩, base⟩, ready⟩, _⟩ := chosen
       obtain ⟨src, h, permits⟩ := Resolved.Query.meaning_of_noneFails (subs := []) simple base
         (by simp [linked rfl]) ready
+        (by simp [Resolved.Query.readerRoot?, Resolved.statementContext_aggregates, guard])
       obtain ⟨other, ho, same⟩ := Option.map_eq_some_iff.mp found
       have eqSrc : src = other := Option.some.inj (h.symm.trans ho)
       exact ⟨_, permits, eqSrc ▸ same⟩
@@ -133,7 +181,7 @@ theorem Resolved.Query.permittedOn_sound {query : Resolved.Query} {clock : Int}
       have valid := (Resolved.Occurrences.valid_iff ..).mp (root.tree.valid_sample
         (Resolved.statementContext clock counters parameters database subqueries initial)
         database initial none)
-      obtain ⟨other, hr, _, inputs⟩ := root.readiness_run _ _ _ ready (by decide) _ valid
+      obtain ⟨other, hr, _, inputs⟩ := root.readiness_run _ _ _ ready (by intro eq; cases eq) _ valid
       rw [ran] at hr
       cases hr
       rw [Resolved.Query.meaning, reader]
