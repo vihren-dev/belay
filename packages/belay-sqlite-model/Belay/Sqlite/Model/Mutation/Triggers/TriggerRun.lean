@@ -1,6 +1,12 @@
+module
+
+import Belay.Sqlite.Model.Mutation.Writes.InsertCells -- shake: keep (Verso reference to Resolved.Cell.valueAt)
 import Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
-import Belay.Sqlite.Model.Mutation.Writes.Upsert
-import Belay.Sqlite.Model.Schema.Writes.StatementClock
+import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.KeyState
+public import Belay.Sqlite.Model.Query.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

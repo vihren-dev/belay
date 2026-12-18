@@ -1,5 +1,6 @@
+import Belay.Sqlite.Model.Mutation.Writes.InsertCells
 import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
-import Belay.Sqlite.Model.Schema.Rows.InsertSelectSource
+import Belay.Sqlite.Model.Mutation.Writes.InsertSelectSource
 import Belay.Sqlite.Model.Schema.Writes.PlainCounts
 
 set_option doc.verso true

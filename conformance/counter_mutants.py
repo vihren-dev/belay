@@ -18,7 +18,7 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
     "program_rows_count_in_changes": (MODEL + "Schema/Writes/ForeignKeyWrites.lean",
         "{ changes := some state.own, total := state.own + state.credited, lastRowid := state.inserted }",
         "{ changes := some (state.own + state.credited), total := state.own + state.credited, lastRowid := state.inserted }"),
-    "program_rows_are_not_in_total_changes": (MODEL + "Schema/Writes/RowCredit.lean",
+    "program_rows_are_not_in_total_changes": (MODEL + "Mutation/Triggers/RowCredit.lean",
         "  | .ok reached => .ok { restore reached with credited := reached.credited + reached.own }",
         "  | .ok reached => .ok { restore reached with credited := reached.credited }"),
     "drop_table_leaves_changes": (MODEL + "Schema/Writes/ForeignKeyWrites.lean",
