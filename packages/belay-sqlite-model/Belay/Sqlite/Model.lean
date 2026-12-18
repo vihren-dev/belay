@@ -12,7 +12,6 @@ import Belay.Sqlite.Model.Forms
 import Belay.Sqlite.Model.Values
 import Belay.Sqlite.Model.Queries.Evaluation.PlainScanProductions
 import Belay.Sqlite.Model.Schema.Dispatch.ListingAgreement
-import Belay.Sqlite.Model.Queries.Evaluation.NestedCoverage
 import Belay.Sqlite.Model.Programs.Scripts.QueryRule
 import Belay.Sqlite.Model.Programs.Scripts.CreateObjectRules
 import Belay.Sqlite.Model.Programs.Scripts.AddColumnRule
@@ -83,7 +82,6 @@ import Belay.Sqlite.Model.Tooling.Counterexamples.SelectExecutionRule
 import Belay.Sqlite.Model.Programs.Claims.SelectFailureRule
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectOverflowRule
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectTableOutput
-import Belay.Sqlite.Model.Queries.Evaluation.SelectWindowOrderRules
 import Belay.Sqlite.Model.Queries.Evaluation.SelectExistenceRules
 import Belay.Sqlite.Model.Queries.Select.SelectJoinRules
 import Belay.Sqlite.Model.Schema.Dispatch.SelectJoinRules

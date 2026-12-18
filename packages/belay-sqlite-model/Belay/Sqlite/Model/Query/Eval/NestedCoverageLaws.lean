@@ -1,5 +1,10 @@
-import Belay.Sqlite.Model.Query.Eval.NestedQuery
-import Belay.Sqlite.Model.Query.Calm.QueryReadiness
+module
+
+import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+
+public section
 
 set_option doc.verso true
 

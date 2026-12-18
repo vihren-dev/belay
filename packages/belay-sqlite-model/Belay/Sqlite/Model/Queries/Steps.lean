@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Query.Steps.AggregateChoiceLaws
 import Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
-import Belay.Sqlite.Model.Queries.Steps.BlockCertainty
+import Belay.Sqlite.Model.Query.Steps.BlockCertaintyLaws
 import Belay.Sqlite.Model.Query.Steps.BlockCertificateLaws
 import Belay.Sqlite.Model.Query.Steps.ExtremumMembershipLaws
 import Belay.Sqlite.Model.Query.Steps.GroupCertaintyLaws

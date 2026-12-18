@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Query.Steps.BlockCertainty
+import all Belay.Sqlite.Model.Query.Steps.BlockCertainty
 import Belay.Sqlite.Model.Bags.BagLaws
 import Belay.Sqlite.Model.Bags.RankedLaws
 import Belay.Sqlite.Model.Bags.WindowMap
@@ -72,15 +74,6 @@ theorem Query.blockMeaning_of_limit_zero (context : EvalContext) {query : Query}
       rfl
     · change [] = Ranked.map Prod.fst ([] : Ranked Record)
       rw [Ranked.map_groups, List.map_nil]
-
-/-- The records that a block ranks with default group choices and DISTINCT representatives.
-Use the block's own records here, including when a compound query contains this block. -/
-def Query.defaultBlockRecords (context : EvalContext) (query : Query) (rows : GroupRows) :
-    List Record :=
-  let found := records context query (filtered context query rows)
-  match query.distinct with
-  | some cols => distinctRecords cols found
-  | none => found
 
 /-- If the record and DISTINCT checks both pass, the block permits exactly the visible
 projection of the window over its default record groups. Proof sketch: each check fixes

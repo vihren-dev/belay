@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.NestedCoverageLaws
 import Belay.Sqlite.Model.Query.Steps.NestedCompoundReadinessLaws
 import Belay.Sqlite.Model.Query.Steps.NestedReadinessLaws
 import Belay.Sqlite.Model.Query.Steps.PairEndingLaws

@@ -5,7 +5,7 @@ import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
-import Belay.Sqlite.Model.Queries.Steps.MeaningWindowRules
+import Belay.Sqlite.Model.Query.Steps.MeaningWindowRulesLaws
 import Belay.Sqlite.Model.Queries.Evaluation.UngroupedQueryRules
 import Belay.Sqlite.Model.Queries.Evaluation.SelectProjectionRules
 

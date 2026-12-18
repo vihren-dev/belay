@@ -44,6 +44,7 @@ public import Belay.Sqlite.Model.Query.Eval.Subqueries
 public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
 public import Belay.Sqlite.Model.Query.Eval.Summation
 public import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+public import Belay.Sqlite.Model.Query.Steps.BlockCertainty
 public import Belay.Sqlite.Model.Query.Steps.BlockCheck
 public import Belay.Sqlite.Model.Query.Steps.BlockListable
 public import Belay.Sqlite.Model.Query.Steps.CallCertain
