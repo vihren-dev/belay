@@ -207,8 +207,6 @@ def lookupPath (path : List UInt8) (position : Nat) (root : JsonNode) : LookupRe
 in 3.51.0) on TEXT, INTEGER, REAL and NULL arguments. The JSON argument is parsed first;
 then each path is looked up in order, and the first error or NULL path ends the call. -/
 
-open Belay.Sqlite.Model
-
 /-- The text of an SQL value as {lit}`sqlite3_value_text` gives it: the decimal digits of
 an INTEGER, {name}`realText` of a REAL, the bytes of TEXT and BLOB, and {lit}`none` for
 NULL. -/
