@@ -51,7 +51,8 @@ def ResolveState.Valid (limits : Limits) (state : ResolveState) : Prop :=
 {name}`Belay.Sqlite.Model.ResolveState.after` describes transaction and setting changes;
 {name}`Belay.Sqlite.Model.ResolveState.Valid` requires both catalogs to be valid. -/
 
-/-- BEGIN saves the current catalog outside a transaction.
+/-- BEGIN keeps the saved catalog if a transaction is active.
+Otherwise it saves the current catalog. All other fields stay the same.
 Proof sketch: reduce the BEGIN case of the transition. -/
 theorem ResolveState.after_begin (state : ResolveState) :
     state.after .begin = { state with saved := state.saved.getD state.catalog } := by rfl

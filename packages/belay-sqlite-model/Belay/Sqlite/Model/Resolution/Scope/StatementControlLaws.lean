@@ -18,7 +18,8 @@ theorem Resolved.Statement.applyCatalog_of_control {statement : Resolved.Stateme
     (control : statement.isControl = true) (catalog : Catalog) : statement.applyCatalog catalog = catalog := by
   cases statement <;> first | rfl | cases control
 
-/-- The two forms of a definition. Proof sketch: inspect the statement kind. -/
+/-- If a statement has kind definition, it is CREATE TABLE or ADD COLUMN.
+Proof sketch: inspect the statement kind. -/
 theorem Resolved.Statement.definition_cases {statement : Resolved.Statement}
     (definition : statement.kind = .definition) :
     (∃ position name table, statement = .createTable position name table) ∨
@@ -51,7 +52,10 @@ each resolved statement constructor. -/
 theorem Resolved.Statement.isControl_eq (statement : Resolved.Statement) :
     statement.isControl = match statement with
       | .begin | .commit | .rollback | .setting .. => true
-      | _ => false := by cases statement <;> rfl
+      | .createView .. | .createTable .. | .createIndex .. | .createTrigger ..
+      | .addColumn .. | .drop .. | .rewrite .. | .dropColumn ..
+      | .insert .. | .update .. | .upsert .. | .insertSelect .. | .delete ..
+      | .prepareError .. | .query .. => false := by cases statement <;> rfl
 
 /-- The catalog transition for each resolved statement. Only schema statements
 change the catalog. Proof sketch: compute the transition in each constructor. -/
@@ -65,7 +69,9 @@ theorem Resolved.Statement.applyCatalog_eq (statement : Resolved.Statement) (cat
   | .drop positions _ => catalog.drop positions
   | .rewrite renamed => renamed
   | .dropColumn _ _ stored => stored
-  | _ => catalog := by cases statement <;> rfl
+  | .begin | .commit | .rollback | .setting ..
+  | .insert .. | .update .. | .upsert .. | .insertSelect .. | .delete ..
+  | .prepareError .. | .query .. => catalog := by cases statement <;> rfl
 
 /-- The control flag depends only on the statement kind.
 Proof sketch: expand the flag and substitute the equal kind. -/
