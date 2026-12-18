@@ -1,5 +1,9 @@
-import Belay.Sqlite.Model.Schema.Rows.LiteralData
-import Belay.Sqlite.Model.Query.Exec
+module
+
+import Belay.Sqlite.Model.Mutation.Writes.LiteralData
+public import Belay.Sqlite.Model.Query.Exec -- shake: keep
+
+public section
 
 set_option doc.verso true
 

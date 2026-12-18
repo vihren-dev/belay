@@ -469,7 +469,7 @@ ORDER BY step (D4, Records). Slice 2 replaces `Query.distinctCertain` by this te
 **Writes keep their refusals.** These write paths read the flags today: `INSERT … SELECT`
 (`Resolved.Query.productions`, `Query.productionOver` in `M/Schema/Rows/InsertSelectSource.lean`,
 over `Query.source` and `Query.run`), and `cellsReady` (`M/Schema/Writes/StatementClock.lean`),
-`updateJsonReady` and `deleteJsonReady` (`M/Schema/Writes/JsonReady.lean`), which call
+`updateJsonReady` and `deleteJsonReady` (`M/Mutation/Writes/JsonReady.lean`), which call
 `anyMayFail` over the fault of `Expr.evaluate`: `.may` for a scalar subquery when `firstCertain`
 is false, and for `IN` when `rowsCertain` is false. Each slice that stops a flag from refusing
 on the query path keeps it as a check on these paths, so a write is accepted only where it

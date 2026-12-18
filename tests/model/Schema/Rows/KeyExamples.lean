@@ -10,6 +10,11 @@ composite keys, and the uniqueness check of a table. -/
 namespace Belay.Sqlite.Model.KeyExamples
 open Belay.Sqlite.Model LiteralData
 
+/-! An integer already has its stored form under INTEGER affinity.
+{assert}`storedForm .integer (.integer 5) = true`.
+An empty key has no term on which the rows could differ.
+{assert}`keyEqual { terms := [] } { rowid := 0, values := [] } { rowid := 1, values := [] } = true`. -/
+
 /-! The default collation compares identical text as equal.
 {assert}`keyCellsEqual (.text [97]) (.text [97]) = true`. -/
 

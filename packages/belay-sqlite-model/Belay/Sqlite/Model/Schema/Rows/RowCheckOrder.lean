@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Writes.UpsertRun
+import Belay.Sqlite.Model.Mutation.Writes.UpsertRun
 import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true

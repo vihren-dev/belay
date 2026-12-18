@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
 import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
 import Belay.Sqlite.Model.Schema.Ddl.DatabaseLookup
-import Belay.Sqlite.Model.Schema.Rows.LiteralData
+import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 
 set_option doc.verso true
 

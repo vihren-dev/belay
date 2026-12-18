@@ -22,7 +22,7 @@ let
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/Execution.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Scalar/LiteralData.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/RowChecks.lean)
-    (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/LiteralData.lean)
+    (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/LiteralData.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/StatementRun.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/StatementRun.lean)
     (root + /packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/InsertSelectRun.lean)

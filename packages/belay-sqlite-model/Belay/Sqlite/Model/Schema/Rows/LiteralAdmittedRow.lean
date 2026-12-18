@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Rows.LiteralData
+import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 
 set_option doc.verso true
 
