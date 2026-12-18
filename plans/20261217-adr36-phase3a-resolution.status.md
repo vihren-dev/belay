@@ -269,3 +269,8 @@ checked all 7,280 authored public declarations with no gaps.
   duplicate-key query documentation describes the grouping and the
   supplied result expression. Its module check covers the examples
   of projecting a constant or the group key in the comment.
+- 2026-12-18. The integration test for column default preparation
+  compiled a Lean snippet that still imported Schema.Columns.AddColumn.
+  It now uses the public model root. The test compares constantDefault
+  and resolveAddColumn with native preparation on SQLite 3.51.0 and
+  3.46.0. Its cases and expected outcomes are unchanged.
