@@ -1,6 +1,16 @@
+module
+
+import Belay.Sqlite.Model.Catalog.CatalogLaws
+import Belay.Sqlite.Model.Catalog.ChildPositionLaws
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutlineLaws
-import Belay.Sqlite.Model.Schema.Rows.ForeignKeyFacts
-import Belay.Sqlite.Model.Mutation.Ddl.OutlineKeyLaws
+import Belay.Sqlite.Model.Mutation.Ddl.OutlineTableLaws
+import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
+public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
+public import Belay.Sqlite.Model.Query.Exec -- shake: keep (ADR 0036 D4)
+
+public section
 
 set_option doc.verso true
 
@@ -16,7 +26,7 @@ namespace Belay.Sqlite.Model
 order. Proof sketch: the lists of the columns map and flatten. -/
 theorem CatalogTable.allForeignKeys_blankNames (table : CatalogTable) :
     table.blankNames.allForeignKeys = table.allForeignKeys.map ForeignKey.blankNames := by
-  simp [CatalogTable.allForeignKeys, CatalogTable.blankNames, List.flatMap_map, List.map_flatMap, CatalogColumn.blankNames]
+  simp [CatalogTable.allForeignKeys_eq, CatalogTable.blankNames, List.flatMap_map, List.map_flatMap, CatalogColumn.blankNames]
 
 /-- For every foreign keys that have one form after {name}`ForeignKey.blankNames`: the same child
 columns. Proof sketch: blanking keeps the columns. -/
@@ -57,7 +67,7 @@ form of the column ({name}`CatalogTable.column_of_blankNames`). -/
 theorem indexHolds_of_blankNames {first second : CatalogTable} (same : first.blankNames = second.blankNames) :
     indexHolds second = indexHolds first := by
   funext pairs values row
-  unfold indexHolds
+  rw [indexHolds_eq, indexHolds_eq]
   congr 1
   funext entry
   obtain ⟨⟨_, position⟩, value⟩ := entry
@@ -75,7 +85,7 @@ theorem indexHolds_of_blankNames {first second : CatalogTable} (same : first.bla
     have strict := congrArg CatalogColumn.strictType blanked
     have collation := congrArg CatalogColumn.collation blanked
     simp only [CatalogColumn.blankNames] at declared strict collation
-    simp [otherFound, indexAffinity, CatalogColumn.affinity, declared, strict, collation]
+    simp [otherFound, indexAffinity_eq, CatalogColumn.affinity_eq, declared, strict, collation]
 
 /-- For every tables with one shape after {name}`CatalogTable.blankNames`, links with the same
 child columns and every key: the lookup of a parent row {name}`parentFound` gives the same
@@ -86,8 +96,8 @@ theorem parentFound_of_blankNames {first second : CatalogTable} (same : first.bl
     (key : ParentKey) (values : List Value) (rows : List Row) (itself : Option Row) :
     parentFound second key secondLink values rows itself = parentFound first key firstLink values rows itself := by
   have keyed : childValues secondLink key values = childValues firstLink key values := by
-    cases key <;> simp [childValues, childPositions, columns]
-  unfold parentFound
+    cases key <;> simp [childValues_eq, childPositions_eq, columns]
+  rw [parentFound_eq, parentFound_eq]
   rw [keyed, indexHolds_of_blankNames same]
 
 /-- For every database and catalog with its outline, and position: the rows at the position in the
@@ -98,7 +108,7 @@ theorem Database.rowsAt_of_outline {database : Database} {renamed : Catalog}
     (same : renamed.outline = database.catalog.outline) (position : Nat) :
     ({ database with catalog := renamed } : Database).rowsAt position = database.rowsAt position := by
   have shapes := Catalog.tableAt_of_outline same position
-  unfold Database.rowsAt Database.table
+  simp only [Database.rowsAt_eq, Database.table_eq]
   cases renamedShape : renamed.tableAt position with
   | none =>
     cases oldShape : database.catalog.tableAt position with
@@ -122,8 +132,8 @@ theorem ForeignKeyLink.satisfied_of_outline {database : Database} {renamed : Cat
     secondLink.satisfied { database with catalog := renamed } row = firstLink.satisfied database row := by
   have keyed : ∀ key, childValues secondLink key row.values = childValues firstLink key row.values := by
     intro key
-    cases key <;> simp [childValues, childPositions, columns]
-  unfold ForeignKeyLink.satisfied ForeignKeyLink.hasNull
+    cases key <;> simp [childValues_eq, childPositions_eq, columns]
+  simp only [ForeignKeyLink.satisfied_eq, ForeignKeyLink.hasNull_eq]
   rw [parent]
   cases firstLink.parent with
   | missing => simp [columns]

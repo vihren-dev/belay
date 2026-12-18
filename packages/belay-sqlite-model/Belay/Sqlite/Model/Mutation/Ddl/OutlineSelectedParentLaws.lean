@@ -1,4 +1,15 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.OutlineForeignKeyLaws
+module
+
+public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
+public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.ForeignKeyMappingLaws
+import Belay.Sqlite.Model.Mutation.Ddl.OutlineDatabaseLaws
+import Belay.Sqlite.Model.Mutation.Ddl.OutlineForeignKeyLaws
+
+public section
 
 set_option doc.verso true
 
@@ -16,7 +27,7 @@ catalog at the position. -/
 theorem Catalog.selectedParents_tableAt {catalog : Catalog} {position : Nat} {shape : CatalogTable}
     (found : catalog.tableAt position = some shape) :
     catalog.selectedParents[position]? = some (shape.allForeignKeys.map catalog.parentLink) := by
-  unfold Catalog.tableAt at found
+  rw [Catalog.tableAt_eq] at found
   unfold Catalog.selectedParents
   rw [List.getElem?_map]
   cases object : catalog[position]? with
@@ -42,7 +53,7 @@ theorem Database.foreignKey_of_outline {database : Database} {renamed : Catalog}
   obtain ⟨first, present, rows, shapes⟩ := Database.table_of_outline same found
   refine ⟨first, present, rows, ?_⟩
   have newShape : renamed.tableAt position = some second.shape := by
-    unfold Database.table at found
+    rw [Database.table_eq] at found
     cases shape : renamed.tableAt position with
     | none => simp [shape] at found
     | some other =>
@@ -50,7 +61,7 @@ theorem Database.foreignKey_of_outline {database : Database} {renamed : Catalog}
       subst found
       rfl
   have oldShape : database.catalog.tableAt position = some first.shape := by
-    unfold Database.table at present
+    rw [Database.table_eq] at present
     cases shape : database.catalog.tableAt position with
     | none => simp [shape] at present
     | some other =>
@@ -73,6 +84,7 @@ theorem Database.RowReferencesHold.of_outline {database : Database}
     (holds : database.RowReferencesHold database.catalog.foreignKeyMapping) {renamed : Catalog}
     (same : renamed.outline = database.catalog.outline) (parents : renamed.selectedParents = database.catalog.selectedParents) :
     ({ database with catalog := renamed } : Database).RowReferencesHold renamed.foreignKeyMapping := by
+  simp only [Database.RowReferencesHold_iff, Table.RowReferencesHold_iff] at holds ⊢
   intro position second found key member row rowMember
   obtain ⟨first, present, rows, other, otherMember, columns, linked⟩ :=
     Database.foreignKey_of_outline same parents found member
@@ -80,7 +92,8 @@ theorem Database.RowReferencesHold.of_outline {database : Database}
   have kept := holds position first present other otherMember row rowMember
   rw [← kept]
   exact ForeignKeyLink.satisfied_of_outline same (firstLink := database.catalog.foreignKeyMapping.link position other)
-    columns.symm (by simp [ForeignKeyMapping.link, Catalog.foreignKeyMapping, linked]) row
+    (by simpa only [ForeignKeyMapping.link_eq] using columns.symm)
+    (by simp [ForeignKeyMapping.link_eq, Catalog.foreignKeyMapping_parent, linked]) row
 
 /-- For every database with compatible parent schemas under its selected mapping, and every
 catalog with its outline and selected parents: the database with that catalog has compatible parent
@@ -91,11 +104,12 @@ theorem Database.ParentSchemasCompatible.of_outline {database : Database}
     (compatible : database.ParentSchemasCompatible database.catalog.foreignKeyMapping) {renamed : Catalog}
     (same : renamed.outline = database.catalog.outline) (parents : renamed.selectedParents = database.catalog.selectedParents) :
     ({ database with catalog := renamed } : Database).ParentSchemasCompatible renamed.foreignKeyMapping := by
+  simp only [Database.ParentSchemasCompatible_iff, Table.ParentSchemasCompatible_iff] at compatible ⊢
   intro position second found key member
   obtain ⟨first, present, _, other, otherMember, _, linked⟩ :=
     Database.foreignKey_of_outline same parents found member
   have kept := (compatible position first present other otherMember).1
-  simp only [Catalog.foreignKeyMapping] at kept ⊢
+  simp only [Catalog.foreignKeyMapping_parent] at kept ⊢
   exact ⟨by rw [← linked]; exact kept, trivial⟩
 
 end Belay.Sqlite.Model
