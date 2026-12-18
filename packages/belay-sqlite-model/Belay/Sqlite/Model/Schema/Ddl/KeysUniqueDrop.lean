@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Ddl.DropPositionLaws
+import Belay.Sqlite.Model.Catalog.DropPositionLaws
 import Belay.Sqlite.Model.Schema.Rows.KeysUniqueFrame
 import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
 

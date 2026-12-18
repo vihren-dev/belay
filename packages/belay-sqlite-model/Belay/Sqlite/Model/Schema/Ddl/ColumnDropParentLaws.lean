@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Ddl.ColumnDropKeyLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeyLaws
 import Belay.Sqlite.Model.Catalog.LookupPositionLaws
 
 set_option doc.verso true
