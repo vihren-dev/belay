@@ -1,10 +1,9 @@
 module
 
-public import Belay.Sqlite.Model.Bags.Window
-public import Belay.Sqlite.Model.Bags.WindowLists
+public import Belay.Sqlite.Model.Bags.Exec -- shake: keep (ADR 0036 D4)
 public import Belay.Sqlite.Model.Certificates.Certainty
 import Belay.Sqlite.Model.Bags.BagLaws
-import Belay.Sqlite.Model.Bags.WindowListsLaws
+import Belay.Sqlite.Model.Bags.WindowResultsLaws
 import all Belay.Sqlite.Model.Certificates.Certainty
 
 public section

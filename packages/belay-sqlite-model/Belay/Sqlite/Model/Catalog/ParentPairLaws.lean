@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Catalog.AddColumnSelectionLaws
 import all Belay.Sqlite.Model.Catalog.ParentKeyLookup
 import all Belay.Sqlite.Model.Catalog.AddColumnSelectionLaws
-import Belay.Sqlite.Model.Bags.FilterMapLaws
+import Belay.Sqlite.Model.Bags.BagLaws
 
 public section
 

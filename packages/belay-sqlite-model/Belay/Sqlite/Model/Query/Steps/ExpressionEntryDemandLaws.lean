@@ -1,6 +1,5 @@
 module
 
-import Belay.Sqlite.Model.Bags.CanonicalGroupLaws
 import Belay.Sqlite.Model.Bags.CanonicalLaws
 import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubquerySourceLaws
 import all Belay.Sqlite.Model.Query.Eval.ExpressionLink

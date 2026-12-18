@@ -1,13 +1,11 @@
 module
 
 import Belay.Sqlite.Model.Bags.BagLaws
-import Belay.Sqlite.Model.Bags.CanonicalGroupLaws
 import Belay.Sqlite.Model.Bags.CanonicalLaws
-import Belay.Sqlite.Model.Bags.RankListsLaws
-import Belay.Sqlite.Model.Bags.RankedLaws
-import Belay.Sqlite.Model.Bags.SliceLaws
-import Belay.Sqlite.Model.Bags.SqliteWindowLaws
-import Belay.Sqlite.Model.Bags.WindowLaws
+import Belay.Sqlite.Model.Bags.RankLaws
+import Belay.Sqlite.Model.Bags.ArrangeLaws
+import Belay.Sqlite.Model.Bags.ChoiceLaws
+import Belay.Sqlite.Model.Bags.WindowMappingLaws
 import Belay.Sqlite.Model.Bags.WindowResultsLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.PossibleResults

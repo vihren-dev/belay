@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Bags.GroupByLaws
+import Belay.Sqlite.Model.Bags.ChoiceLaws
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
 import all Belay.Sqlite.Model.Query.Eval.GroupPartitionLaws
 import all Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws

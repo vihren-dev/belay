@@ -2,8 +2,7 @@ module
 
 import Belay.Sqlite.Model.Bags.ArrangeLaws
 import Belay.Sqlite.Model.Bags.BagLaws
-import Belay.Sqlite.Model.Bags.CanonicalGroupLaws
-import Belay.Sqlite.Model.Bags.RankedLaws
+import Belay.Sqlite.Model.Bags.CanonicalLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
 import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
