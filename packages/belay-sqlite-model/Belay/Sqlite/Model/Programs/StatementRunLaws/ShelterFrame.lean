@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Programs.Scripts.ReadOnlyFrame
-import Belay.Sqlite.Model.Schema.Dispatch.ShelterFrame
+import Belay.Sqlite.Model.Execution.Frame.ConnectionShelterLaws
 
 set_option doc.verso true
 

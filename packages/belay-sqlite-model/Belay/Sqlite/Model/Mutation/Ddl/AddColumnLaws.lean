@@ -143,4 +143,10 @@ theorem Table.appendColumn_rows (table : Table) (column : CatalogColumn) (value 
     (table.appendColumns [(column, value)]).rows =
       table.rows.map (·.appendValues [Value.store column.affinity value]) := by rfl
 
+/-- The catalog after ADD COLUMN does not depend on the stored value.
+Proof sketch: project the catalog field of the updated database. -/
+theorem Database.addColumn_catalog (database : Database) (position : Nat) (column : CatalogColumn)
+    (value : Value) : (database.addColumn position column value).catalog =
+      database.catalog.addColumn position column := by rfl
+
 end Belay.Sqlite.Model

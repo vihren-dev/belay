@@ -1,7 +1,24 @@
-import Belay.Sqlite.Model.Catalog.ValidKeyReadLaws
+module
+
+public import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
+public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+public import Belay.Sqlite.Model.Catalog.ValidKeyReadLaws
+public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
+public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnConditionsLaws
+public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
 import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.ForeignKeyMappingLaws
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Mutation.Ddl.ForeignKeyAddColumnDatabaseLaws
-import Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeyAddColumn
+import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyAddColumnLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -38,7 +55,8 @@ theorem runStatement_addColumn_rowReferences (mapping : Catalog → ForeignKeyMa
   rcases runStatement_addColumn_cases clock counters parameters target column refuses database after kept with
     rfl | ⟨table, value, found, added, flagged, rfl⟩
   · exact holds
-  · exact Database.RowReferencesHold.addColumn holds found (reads table found) column value same
+  · rw [Database.addColumn_catalog]
+    exact Database.RowReferencesHold.addColumn holds found (reads table found) column value same
       (newKeys table value found added flagged)
 
 /-- For any ADD COLUMN statement, both FK atoms under the catalog-selected mapping survive when
@@ -68,17 +86,22 @@ theorem runStatement_addColumn_foreignKeyAtoms (clock : Int) (counters : Counter
     (runStatement clock counters parameters (.addColumn target column refuses) database).effect.Satisfies
       (fun after => after.ParentSchemasCompatible after.catalog.foreignKeyMapping ∧
         after.RowReferencesHold after.catalog.foreignKeyMapping) := by
+  rw [Database.RowsWideAt_iff] at wide
+  rw [Database.DeclarationsBelowAt_iff] at declared
+  rw [Database.SelectionBelowAt_iff] at below
   have selection : ∀ position table, database.table position = some table →
       ∀ key ∈ table.shape.allForeignKeys,
         (database.catalog.addColumn target column).parentLink key = database.catalog.parentLink key :=
     fun _ _ _ key _ => Catalog.parentLink_addColumn database.catalog target column key below
   intro after kept
   exact ⟨runStatement_addColumn_parentSchemasCompatible Catalog.foreignKeyMapping clock counters parameters target
-      column refuses holds.1 (fun position table found key declared => selection position table found key declared)
-      selection (fun _ _ key declared => ⟨locatedKeys key declared, rfl⟩) after kept,
+      column refuses holds.1 (fun position table found key declared => by
+        simpa only [Catalog.foreignKeyMapping_parent] using selection position table found key declared)
+      selection (fun _ _ key declared => by simp only [Catalog.foreignKeyMapping_parent, locatedKeys key declared, and_self]) after kept,
     runStatement_addColumn_rowReferences Catalog.foreignKeyMapping clock counters parameters target column refuses
       holds.2 (fun table found => Database.AddColumnReads.of_selected database found (wide table found)
         (declared table found) (below table.shape (Database.tableAt_of_table found)))
-      (fun position table found key declared => selection position table found key declared) newKeys after kept⟩
+      (fun position table found key declared => by
+        simpa only [Catalog.foreignKeyMapping_parent] using selection position table found key declared) newKeys after kept⟩
 
 end Belay.Sqlite.Model

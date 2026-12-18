@@ -2,7 +2,7 @@ import Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeyDdlSelected
 import Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyDdlSelected
 import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectLaws
 import Belay.Sqlite.Model.Execution.Dispatch.StatementDropColumnLaws
-import Belay.Sqlite.Model.Programs.Scripts.AdmittedRowsOnly
+import Belay.Sqlite.Model.Execution.Dispatch.AdmittedRowsOnlyLaws
 import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueWritesLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyStatement
 

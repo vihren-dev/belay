@@ -47,4 +47,13 @@ theorem insertSelectTransferRowids_withRules (target : Nat) (cells : List Resolv
   unfold insertSelectTransferRowids
   split <;> simp
 
+/-- A target with a rowid alias never needs an implicit transfer of rowids.
+Proof sketch: a table source fails the alias test and all other sources return no transfer. -/
+theorem insertSelectTransferRowids_alias (target : Nat) (cells : List Resolved.SourceCell)
+    (query : Resolved.Query) (table : Table) (database : Database) (rules : Option Resolved.WriteRules)
+    {position : Nat} (alias : table.shape.rowidAlias = some position) :
+    insertSelectTransferRowids target cells query table database rules = none := by
+  unfold insertSelectTransferRowids
+  split <;> simp [alias]
+
 end Belay.Sqlite.Model

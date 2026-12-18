@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.StatementRunLaws.AdmittedTableAtomStatement
+import Belay.Sqlite.Model.Execution.Dispatch.AdmittedTableAtomStatementLaws
 import Belay.Sqlite.Model.Execution.Dispatch.RowLocalUpsertLaws
 
 set_option doc.verso true

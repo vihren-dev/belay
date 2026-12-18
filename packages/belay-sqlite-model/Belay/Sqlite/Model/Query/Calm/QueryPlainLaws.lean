@@ -123,4 +123,8 @@ theorem anyMayFail_of_safe (context : EvalContext) (rows : List (List Value)) (e
 /-- An empty RETURNING clause has no expressions. Proof sketch: map over the empty list. -/
 theorem returningExpressions_nil : returningExpressions [] = [] := by rfl
 
+/-- No expression can fail in absent conflict and RETURNING clauses.
+Proof sketch: reduce the empty checks. -/
+theorem upsertJsonReady_empty : upsertJsonReady [] [] = true := by rfl
+
 end Belay.Sqlite.Model.Resolved

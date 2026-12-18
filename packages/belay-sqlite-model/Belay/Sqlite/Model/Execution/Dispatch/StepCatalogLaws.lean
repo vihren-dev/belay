@@ -1,7 +1,24 @@
-import Belay.Sqlite.Model.Execution.Dispatch.AdvanceLaws
-import Belay.Sqlite.Model.Execution.State.SqlCountedLaws
-import Belay.Sqlite.Model.Programs.Scripts.StepCatalogLiteral
-import Belay.Sqlite.Model.Execution.State.SqlStateAgreement
+module
+
+public import Belay.Sqlite.Model.Execution.Dispatch.SqlAdvance
+public import Belay.Sqlite.Model.Execution.Frame.SqlStateLaws
+public import Belay.Sqlite.Model.Execution.State.SqlStateAgreement
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
+import all Belay.Sqlite.Model.Execution.Claims.SuccessfulBodyLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
+import all Belay.Sqlite.Model.Execution.Dispatch.SqlAdvance
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.StepCatalogLiteralLaws
+import all Belay.Sqlite.Model.Execution.Frame.SqlStateLaws
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.SqlCounted
+import all Belay.Sqlite.Model.Execution.State.SqlCountedLaws
+import all Belay.Sqlite.Model.Execution.State.SqlState
+import all Belay.Sqlite.Model.Execution.State.SqlStateAgreement
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -34,12 +51,13 @@ theorem advance_agrees {position : Nat} {statement : Resolved.Statement} {parame
       cases reached
       rw [none_] at saved
       simp only [Option.map_none] at saved
-      simp [SqlState.Agrees, ResolveState.after, ← saved, catalog]
+      simp [SqlState.Agrees, ResolveState.after_begin, ← saved, catalog]
   | commit =>
     simp only [advanceWith] at reached
     split at reached
     · cases reached
     · cases reached
+      rw [ResolveState.after_commit]
       exact ⟨catalog, rfl⟩
   | rollback =>
     simp only [advanceWith] at reached
@@ -49,13 +67,15 @@ theorem advance_agrees {position : Nat} {statement : Resolved.Statement} {parame
       cases reached
       rw [some_] at saved
       simp only [Option.map_some] at saved
-      simp [SqlState.Agrees, ResolveState.after, ← saved]
+      simp [SqlState.Agrees, ResolveState.after_rollback, ← saved]
   | setting setting on =>
     simp only [advanceWith] at reached
     obtain ⟨result, stepped, rfl⟩ := Conformance.SqlState.publish_next reached
     simp only [SqlState.statementRun, runStatement, step] at stepped
     cases stepped
-    cases setting <;> exact ⟨catalog, saved⟩
+    simp only [SqlState.Agrees, (ResolveState.after_setting_catalogs _ setting on).1,
+      (ResolveState.after_setting_catalogs _ setting on).2]
+    exact ⟨catalog, saved⟩
   | createTable | createView | createIndex | createTrigger | addColumn | rewrite | dropColumn | drop | insert | update | upsert | insertSelect | delete | prepareError
   | query =>
     simp only [advanceWith] at reached

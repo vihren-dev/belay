@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Execution.Frame.InsertSelectKeepsLaws
 import Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
-import Belay.Sqlite.Model.Programs.StatementRunLaws.KeysUniqueStatement
+import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueStatementLaws
 
 set_option doc.verso true
 

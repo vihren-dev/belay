@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
 import Belay.Sqlite.Model.Execution.Dispatch.RowLocalAddColumnLaws
-import Belay.Sqlite.Model.Programs.Scripts.AdmittedRowsOnly
-import Belay.Sqlite.Model.Programs.Scripts.RowLocalWrites
+import Belay.Sqlite.Model.Execution.Dispatch.AdmittedRowsOnlyLaws
+import Belay.Sqlite.Model.Execution.Dispatch.RowLocalWritesLaws
 import Belay.Sqlite.Model.Execution.Dispatch.RowLocalSchemaLaws
 import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectLaws
 import Belay.Sqlite.Model.Execution.Dispatch.StatementDropColumnLaws

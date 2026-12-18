@@ -1,8 +1,15 @@
-import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
-import Belay.Sqlite.Model.Catalog.ParentSchemaFrameLaws
-import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
-import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
-import Belay.Sqlite.Model.Schema.Rows.AdmittedRowsOnly
+module
+
+public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
+import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedEngineLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
+import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedAdmittedRowsOnlyLaws
+import all Belay.Sqlite.Model.Execution.State.KeyRun
+
+public section
 
 set_option doc.verso true
 
@@ -24,7 +31,8 @@ theorem rowsKeys_parentSchemasCompatible (mapping : ForeignKeyMapping) (rules : 
 or transaction control. These forms retain the catalog, including while their triggers and
 actions write rows. CREATE, ADD COLUMN, RENAME and DROP require their own schema conditions and do
 not meet this sufficient condition. -/
-def Resolved.Statement.KeepsParentSchema : Resolved.Statement → Prop
+-- The exported decision procedure reduces this predicate by statement constructor.
+@[expose] def Resolved.Statement.KeepsParentSchema : Resolved.Statement → Prop
   | .begin | .commit | .rollback | .insert .. | .update .. | .upsert .. | .insertSelect .. | .delete ..
   | .prepareError _ | .query .. | .setting _ _ => True
   | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .drop .. => False

@@ -117,4 +117,11 @@ theorem LiteralData.inserted_copy_implicit (target : Table) (values : List (List
     (inserted target values).rows = (values.zipIdx 1).map (fun (cells, id) => ⟨id, cells⟩) := by
   simpa [empty] using inserted_implicit_from target values 1 alias plain (by rw [empty]; rfl)
 
+/-- A compatible target has the source rowid alias.
+Proof sketch: project the alias test from the compatibility check. -/
+theorem CatalogTable.copyCompatible_alias {source target : CatalogTable} {keys : List UniqueKey}
+    (compatible : source.copyCompatible target keys = true) : target.rowidAlias = source.rowidAlias := by
+  simp only [CatalogTable.copyCompatible, Bool.and_eq_true, beq_iff_eq] at compatible
+  exact compatible.1.1.1.1.2.symm
+
 end Belay.Sqlite.Model

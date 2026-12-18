@@ -1,7 +1,17 @@
-import Belay.Sqlite.Model.Mutation.Writes.WriteReadyLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import Belay.Sqlite.Model.Catalog.TableSupportLaws
 import Belay.Sqlite.Model.Mutation.Writes.UpsertOriginLaws
-import Belay.Sqlite.Model.Execution.Dispatch.AdmittedUpsertStatementLaws
+import Belay.Sqlite.Model.Mutation.Writes.WriteReadyLaws
+import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedUpsertStatementLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedWriteReadyLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -75,7 +85,8 @@ theorem runStatement_upsert_rowsWide (clock : Int) (counters : Counters) (parame
     (fun table queue _ => ∀ values ∈ queue, values.length = table.shape.columns.length)
     (fun _ found => (upsertReady_parts (runStatement_upsert_ready ready found)).2.1)
     fun _ _ _ _ values _ _ same good ahead run =>
-      ⟨(LiteralData.upsertRow_rowsOk (fun shape row => row.values.length = shape.columns.length) good
+      ⟨(Table.rowsWide_iff_forall _).mpr (LiteralData.upsertRow_rowsOk (fun shape row => row.values.length = shape.columns.length)
+        ((Table.rowsWide_iff_forall _).mp good)
         (fun _ origin => LiteralData.upsertOrigin_wide good (same ▸ ahead values (List.mem_cons_self ..)) origin)
         run).2, fun other member => ahead other (List.mem_cons_of_mem _ member)⟩
 
@@ -101,7 +112,8 @@ theorem runStatement_upsert_rowsStored (clock : Int) (counters : Counters) (para
         Value.store column.affinity value = value)
     (fun _ found => (upsertReady_parts (runStatement_upsert_ready ready found)).2.2.1)
     fun _ found _ _ values _ _ same good ahead run =>
-      ⟨(LiteralData.upsertRow_rowsOk (fun shape row => row.Stored shape.columns) good
+      ⟨(Table.RowsStored_iff_forall _).mpr (LiteralData.upsertRow_rowsOk (fun shape row => row.Stored shape.columns)
+        ((Table.RowsStored_iff_forall _).mp good)
         (fun _ origin => LiteralData.upsertOrigin_stored good
           (same ▸ (upsertReady_parts (runStatement_upsert_ready ready found)).1)
           (same ▸ ahead values (List.mem_cons_self ..)) origin) run).2,
@@ -129,7 +141,8 @@ theorem runStatement_upsert_rowsAliased (limits : Limits) (clock : Int) (counter
     (fun table queue _ => ∀ values ∈ queue, values.length = table.shape.columns.length)
     (fun _ found => (upsertReady_parts (runStatement_upsert_ready ready found)).2.1)
     fun _ found _ _ values _ _ same good ahead run =>
-      ⟨(LiteralData.upsertRow_rowsOk (fun shape row => row.Aliased shape.rowidAlias) good
+      ⟨(Table.RowsAliased_iff_forall _).mpr (LiteralData.upsertRow_rowsOk (fun shape row => row.Aliased shape.rowidAlias)
+        ((Table.RowsAliased_iff_forall _).mp good)
         (fun _ origin => LiteralData.upsertOrigin_aliased good (same ▸ Database.aliasUngenerated valid found)
           (same ▸ ahead values (List.mem_cons_self ..)) origin) run).2,
         fun other member => ahead other (List.mem_cons_of_mem _ member)⟩

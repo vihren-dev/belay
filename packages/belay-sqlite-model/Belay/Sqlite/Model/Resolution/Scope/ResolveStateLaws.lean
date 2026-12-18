@@ -1,5 +1,7 @@
 module
 
+import all Belay.Sqlite.Model.Resolution.Scope.ResolveState
+
 import all Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Scope.ResolveState
@@ -48,5 +50,26 @@ def ResolveState.Valid (limits : Limits) (state : ResolveState) : Prop :=
 /-! The current and saved catalog properties used by resolver proofs.
 {name}`Belay.Sqlite.Model.ResolveState.after` describes transaction and setting changes;
 {name}`Belay.Sqlite.Model.ResolveState.Valid` requires both catalogs to be valid. -/
+
+/-- BEGIN saves the current catalog outside a transaction.
+Proof sketch: reduce the BEGIN case of the transition. -/
+theorem ResolveState.after_begin (state : ResolveState) :
+    state.after .begin = { state with saved := state.saved.getD state.catalog } := by rfl
+
+/-- COMMIT clears the saved catalog. Proof sketch: compute the transition. -/
+theorem ResolveState.after_commit (state : ResolveState) :
+    state.after .commit = { state with saved := none } := by rfl
+
+/-- ROLLBACK restores the saved catalog if present and clears the snapshot.
+Proof sketch: compute the transition. -/
+theorem ResolveState.after_rollback (state : ResolveState) :
+    state.after .rollback = { state with catalog := state.saved.getD state.catalog, saved := none } := by rfl
+
+/-- A setting changes neither the current nor saved catalog.
+Proof sketch: inspect each supported setting. -/
+theorem ResolveState.after_setting_catalogs (state : ResolveState) (setting : Syntax.PragmaSetting) (on : Bool) :
+    (state.after (.setting setting on)).catalog = state.catalog ∧
+    (state.after (.setting setting on)).saved = state.saved := by
+  cases setting <;> exact ⟨rfl, rfl⟩
 
 end Belay.Sqlite.Model

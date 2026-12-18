@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Scripts.ScriptRunSingleton
+import Belay.Sqlite.Model.Execution
 import Programs.Clock.ScriptRunExamples
 import Schema.Writes.InsertSelectExamples
 

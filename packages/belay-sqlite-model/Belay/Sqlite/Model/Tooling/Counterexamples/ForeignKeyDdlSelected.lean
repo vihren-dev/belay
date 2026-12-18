@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDdlConditions
-import Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyAddColumn
+import Belay.Sqlite.Model.Execution.Claims.ForeignKeyAddColumnLaws
 
 set_option doc.verso true
 

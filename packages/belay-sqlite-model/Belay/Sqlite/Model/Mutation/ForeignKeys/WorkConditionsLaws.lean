@@ -109,4 +109,10 @@ theorem NestedRun.ForeignKeyKeeps.apply {profile : Profile} {catalog : Catalog}
     ResultHolds (KeyState.ForeignKeyInvariant profile catalog) (KeyStop.ForeignKeyInvariant profile catalog)
       (nested frame work state) := keeps frame work state same safe holds
 
+/-- A deletion supplies no column assignments to check.
+Proof sketch: reduce the DELETE branch of work safety. -/
+theorem RowWork.foreignKeySafe_delete (catalog : Catalog) (target : Nat) (ids : List Int)
+    (record ignore fire : Bool) : RowWork.ForeignKeySafe catalog (.delete target ids record ignore fire) := by
+  trivial
+
 end Belay.Sqlite.Model

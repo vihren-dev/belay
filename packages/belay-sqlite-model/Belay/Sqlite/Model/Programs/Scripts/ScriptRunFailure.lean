@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Query.Steps.PermittedRun
-import Belay.Sqlite.Model.Programs.Scripts.ScriptRunSingleton
-import Belay.Sqlite.Model.Programs.Scripts.InsertSelectAlternatives
+import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunSingletonLaws
+import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectAlternativesLaws
 
 set_option doc.verso true
 

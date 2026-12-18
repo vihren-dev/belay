@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Mutation.Ddl.AppendConstraintLaws
 import Belay.Sqlite.Model.Programs.StatementRunLaws.RowLocalStatement
 import Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
 

@@ -1,4 +1,15 @@
-import Belay.Sqlite.Model.Schema.Rows.AdmittedRowsOnly
+module
+
+public import Belay.Sqlite.Model.Catalog.RowsShapedLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.PlainCounts
+import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedAdmittedRowsOnlyLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -28,24 +39,24 @@ theorem runStatement_plain_rowsOnly (clock : Int) (counters : Counters) (paramet
     ⟨rows, clauses, returning, algorithm, subqueries, rfl⟩ | ⟨filter, returning, subqueries, rfl⟩
   · simp only [runStatement, Option.map_none, StatementRun.withKeys]
     split
-    · exact .inl rfl
+    · exact Database.RowsOnlyAt.refl _ _
     · exact insertOutcome_rowsOnly ‹_› _ _ _
   · simp only [runStatement, updateOutcome, Option.map_none, StatementRun.withKeys]
     split
-    · exact .inl rfl
+    · exact Database.RowsOnlyAt.refl _ _
     · rename_i found
       split
-      · exact .inl rfl
+      · exact Database.RowsOnlyAt.refl _ _
       · exact checkedWrite_rowsOnly found _ _
   · simp only [runStatement, Option.map_none, StatementRun.withKeys]
     split
-    · exact .inl rfl
+    · exact Database.RowsOnlyAt.refl _ _
     · rename_i found
       dsimp only
       split <;> exact .setRows found _
   · simp only [runStatement, Option.map_none, StatementRun.withKeys]
     split
-    · exact .inl rfl
+    · exact Database.RowsOnlyAt.refl _ _
     · exact .setRows ‹_› _
 
 end Belay.Sqlite.Model

@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWritesLaws
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDropEngine
-import Belay.Sqlite.Model.Schema.Columns.ForeignKeySchemaWrites
+import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDropEngineLaws
+import Belay.Sqlite.Model.Execution.Dispatch.ResolvedForeignKeySchemaWritesLaws
 
 set_option doc.verso true
 

@@ -5,8 +5,8 @@ public import Belay.Sqlite.Model.Resolution.Scope.Resolved
 import all Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
 public import Belay.Sqlite.Model.Catalog.AdmissionConditionLaws
 import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.KeyReadLaws
-import Belay.Sqlite.Model.Catalog.DropKeyLaws
+public import Belay.Sqlite.Model.Catalog.KeyReadLaws
+public import Belay.Sqlite.Model.Catalog.DropKeyLaws
 
 public section
 
@@ -115,5 +115,19 @@ theorem Database.valid_empty (profile : Profile) : (({} : Database)).Valid profi
   exact ⟨Database.admitted_empty profile, (Database.NotNull_iff _).mpr Database.everyTable_empty,
     Database.everyTable_empty, (Database.TypesFit_iff _).mpr Database.everyTable_empty,
     Database.everyTable_empty⟩
+
+/-- Key uniqueness for ADD COLUMN requires the condition at the target.
+Proof sketch: reduce the ADD COLUMN case. -/
+theorem Resolved.Statement.KeysCondition.addColumn {database : Database} {target : Nat}
+    {column : CatalogColumn} {refuses : Bool}
+    (holds : Resolved.Statement.KeysCondition database (.addColumn target column refuses)) :
+    database.AddColumnCondition target := holds
+
+/-- DROP must keep the keys valid at the surviving positions.
+Proof sketch: reduce the DROP case. -/
+theorem Resolved.Statement.KeysCondition.drop {database : Database} {positions : List Nat}
+    {rules : Option Resolved.WriteRules}
+    (holds : Resolved.Statement.KeysCondition database (.drop positions rules)) :
+    database.catalog.DropCondition positions := holds
 
 end Belay.Sqlite.Model

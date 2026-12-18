@@ -1,34 +1,33 @@
-import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectSuccessLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+public import Belay.Sqlite.Model.Mutation.Writes.CopyCompatibilityLaws
+public import Belay.Sqlite.Model.Mutation.Writes.CopyProductionLaws
+public import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Expressions.ExprFaultLaws
+import Belay.Sqlite.Model.Expressions.PlainExprLaws
+import Belay.Sqlite.Model.Mutation.Writes.CopyRowLaws
+import Belay.Sqlite.Model.Mutation.Writes.InsertReadyLaws
+import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
+import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import Belay.Sqlite.Model.Query.Eval.CopyScanOrdersLaws
-import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
-import Belay.Sqlite.Model.Mutation.Writes.CopyCompatibilityLaws
-import Belay.Sqlite.Model.Mutation.Writes.CopyProductionLaws
+import Belay.Sqlite.Model.Query.Eval.SubqueryContextLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectRun
+import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectSuccessLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
+
 set_option doc.verso true
 
 /-! The result of a full-column INSERT from SELECT into an empty compatible table
 with a shared rowid alias and no resolved write rules. -/
 
 namespace Belay.Sqlite.Model
-
-/-- The model's own row order is the first access order. The fold can only append
-further index orders, which preserves the head. -/
-private theorem scanFirst (catalog : Catalog) (pos : Nat) (table : Table) :
-    ∃ rest, Table.accessOrders catalog pos table = table.scanRows :: rest := by
-  let add := fun (found : List (List Row)) (order : List Row) =>
-    if found.any (fun other => other.map (·.rowid) == order.map (·.rowid)) then found else found ++ [order]
-  have keep (orders : List (List Row)) (tail : List (List Row)) :
-      ∃ rest, orders.foldl add (table.scanRows :: tail) = table.scanRows :: rest := by
-    induction orders generalizing tail with
-    | nil => exact ⟨tail, rfl⟩
-    | cons head rest ih =>
-      unfold List.foldl
-      dsimp only [add]
-      split
-      · exact ih tail
-      · exact ih (tail ++ [head])
-  exact keep _ []
 
 /-- For any clock, counters, parameters, names, database and two tables at the given positions,
 copy every column with {name}`Resolved.Query.copyOf` and an INSERT without write rules,
@@ -68,17 +67,21 @@ theorem runStatement_copyOf (clock : Int) (counters : Counters) (parameters : Li
     obtain ⟨fits, copied⟩ := InsertFits.copy_compatible ctx compatible alias empty admitted notNull perm typed
     obtain ⟨eff, ready, _⟩ := insertSelectOutcome_fits clock ctx database t target cells [] none true _ fits rfl
     exact ⟨eff.trans (congrArg (fun rs => (Except.ok (database.setRows t rs) : Effect)) copied), ready⟩
-  obtain ⟨tail, orders⟩ := scanFirst database.catalog s source
+  obtain ⟨tail, orders⟩ := List.head?_eq_some_iff.mp (Table.accessOrders_head database.catalog s source)
   let others := ((tail.map prod).filter (fun p => !(p == prod source.scanRows))).eraseDups
   have prods : query.productions ctx database (!Resolved.Statement.collectsSource t query [] [] none) =
       some (prod source.scanRows :: others) := by
-    rw [Resolved.Query.productions_copyOf _ _ _ _ _ _ (fun _ _ => rfl) (fun _ _ => ⟨rfl, rfl⟩) src admitted, orders]
+    have quiet : ctx.Quiet := by
+      simp [Resolved.EvalContext.quiet_iff, ctx, Resolved.statementContext_nil, Resolved.EvalContext.plain_subqueries]
+    have certain : ctx.Certain := by
+      simp [Resolved.EvalContext.certain_iff, ctx, Resolved.statementContext_nil, Resolved.EvalContext.plain_subqueries]
+    rw [Resolved.Query.productions_copyOf _ _ _ _ _ _ quiet certain src admitted, orders]
     change some ((prod source.scanRows :: tail.map prod).eraseDups) = _
     rw [List.eraseDups_cons]
   have other (p : SourceProduction) (m : p ∈ others) :
       ∃ rows, rows.Perm source.rows ∧ (outcome p).effect = .ok (database.setRows t rows) ∧ (outcome p).ready = true := by
     obtain ⟨rows, member, rfl⟩ := List.mem_map.mp (List.mem_filter.mp (List.mem_eraseDups.mp m)).1
-    have perm := Table.accessOrders_perm database.catalog s source admitted.rowidsDistinct rows
+    have perm := Table.accessOrders_perm database.catalog s source ((Table.rowidsDistinct_iff_nodup _).mp admitted.rowidsDistinct) rows
       (orders ▸ List.mem_cons_of_mem _ member)
     exact ⟨rows, perm, effect rows perm⟩
   have main := effect source.scanRows source.scanRows_perm
@@ -89,11 +92,8 @@ theorem runStatement_copyOf (clock : Int) (counters : Counters) (parameters : Li
     obtain ⟨_, _, eff, ok⟩ := other p m
     simp [eff, ok, Effect.isModeled]
   have targetAlias : target.shape.rowidAlias = some aliasPos := by
-    simp only [CatalogTable.copyCompatible, Bool.and_eq_true, beq_iff_eq] at compatible
-    exact compatible.1.1.1.1.2.symm.trans alias
-  have transfer : insertSelectTransferRowids t cells query target database none = none := by
-    simp [insertSelectTransferRowids, query, Resolved.Query.copyOf, Resolved.Query.simple,
-      Resolved.QuerySource.first, targetAlias]
+    exact (CatalogTable.copyCompatible_alias compatible).trans alias
+  have transfer := insertSelectTransferRowids_alias t cells query target database none targetAlias
   change (insertSelectRun clock counters parameters t cells query [] [] none [] none database).ready = true ∧ _
   change _ ∧ (insertSelectRun clock counters parameters t cells query [] [] none [] none database).effect = _ ∧
     (_ → (insertSelectRun clock counters parameters t cells query [] [] none [] none database).alternatives = []) ∧
@@ -103,14 +103,13 @@ theorem runStatement_copyOf (clock : Int) (counters : Counters) (parameters : Li
   simp only [dst, prods]
   refine ⟨?_, main.1, ?_, ?_⟩
   · change (((outcome (prod source.scanRows)).ready && (others.map outcome).all _ && _) && _ && _ && _ && _) = true
-    rw [main.2, ready, transfer]
+    rw [main.2, ready, transfer, Resolved.subqueriesPlain_nil]
     have projected : (cells.filterMap fun | .cell fixed => some fixed | .source _ => none) = [] := by
       simp [cells, List.filterMap_map, Function.comp_def]
     have fixed : Resolved.cellsReady ctx [cells.filterMap fun | .cell f => some f | .source _ => none] = true := by
-      rw [projected]
-      rfl
+      rw [projected, Resolved.cellsReady_empty]
     rw [Bool.and_eq_true, Bool.and_eq_true]
-    exact ⟨⟨rfl, fixed⟩, rfl⟩
+    exact ⟨⟨rfl, fixed⟩, Resolved.upsertJsonReady_empty⟩
   · intro one
     rw [orders] at one
     obtain rfl := (List.cons.inj one).2

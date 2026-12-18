@@ -1,6 +1,12 @@
-import Belay.Sqlite.Model.Catalog.RowsShapedLaws
-import Belay.Sqlite.Model.Execution.Dispatch.AdmittedEngineLaws
-import Belay.Sqlite.Model.Mutation.Writes.UpsertSummaryLaws
+module
+
+public import Belay.Sqlite.Model.Catalog.RowsShapedLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedEngineLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
+import all Belay.Sqlite.Model.Execution.State.Outcome
+
+public section
 
 set_option doc.verso true
 
@@ -15,7 +21,7 @@ theorem checkedWrite_rowsOnly {database : Database} {target : Nat} {table : Tabl
   unfold checkedWrite
   split
   · exact .setRows found _
-  · exact .inl rfl
+  · exact Database.RowsOnlyAt.refl _ _
 
 /-- For every database, target, keys, table, supplied rows and result table, {name}`insertOutcome`
 gives a database that is {name}`Database.RowsOnlyAt` the database, when the database has a table at the
@@ -28,7 +34,7 @@ theorem insertOutcome_rowsOnly {database : Database} {target : Nat} {table : Tab
   unfold insertOutcome
   split
   · dsimp only
-    split <;> exact .inl rfl
+    split <;> exact Database.RowsOnlyAt.refl _ _
   · exact checkedWrite_rowsOnly found keys result
 
 end Belay.Sqlite.Model
