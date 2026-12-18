@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Ddl.ResolveStatementFacts
-import Belay.Sqlite.Model.Schema.Rows.DatabaseConstraints
+import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
 
 set_option doc.verso true

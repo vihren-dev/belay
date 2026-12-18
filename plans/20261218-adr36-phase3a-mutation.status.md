@@ -99,3 +99,10 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   cover compiler imports, downstream references, Lake shake, declaration
   fingerprints, package ownership, finder isolation, examples and
   affected mutation anchors.
+- 2026-12-18. Mutation.Writes.DatabaseConstraints states the CHECK
+  and key constraints that Database.Valid adds to admission and the
+  other table facts. DatabaseConstraintsLaws proves that valid databases
+  have distinct rowids within each table. ADR 0022 and the preservation
+  record point to the definitions. Checks cover compiler imports, Lake
+  shake, downstream references, declaration fingerprints, ownership,
+  finder isolation, examples and affected mutation anchors.

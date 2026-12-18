@@ -9,6 +9,7 @@ public import Belay.Sqlite.Model.Mutation.ForeignKeys.Match
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
 public import Belay.Sqlite.Model.Mutation.Triggers.RowCredit
 public import Belay.Sqlite.Model.Mutation.Triggers.TriggerRun
+public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 public import Belay.Sqlite.Model.Mutation.Writes.InsertCells
 public import Belay.Sqlite.Model.Mutation.Writes.InsertSelectSource
 public import Belay.Sqlite.Model.Mutation.Writes.JsonReady

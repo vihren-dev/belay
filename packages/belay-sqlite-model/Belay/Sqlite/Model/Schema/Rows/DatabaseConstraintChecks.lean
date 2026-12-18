@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Rows.DatabaseConstraints
+import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import Belay.Sqlite.Model.Schema.Rows.DatabaseFactChecks
 
 set_option doc.verso true
