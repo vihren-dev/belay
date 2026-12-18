@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.ExprAppendLaws
-import Belay.Sqlite.Model.Queries.Evaluation.ExprContextLaws
+import Belay.Sqlite.Model.Expressions.ExprContextLaws
 import Belay.Sqlite.Model.Queries.Evaluation.RowwiseExpr
 
 set_option doc.verso true
