@@ -1,5 +1,7 @@
 module
 
+import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
+
 import all Belay.Sqlite.Model.Catalog.DatabaseFacts
 import all Belay.Sqlite.Model.Catalog.StoredRows
 public import Belay.Sqlite.Model.Catalog.Catalog
@@ -50,5 +52,23 @@ agrees with equality. -/
 theorem LiteralData.storedForm_iff (affinity : Affinity) (value : Value) :
     storedForm affinity value = true ↔ Value.store affinity value = value := by
   simp only [storedForm, beq_iff_eq]
+
+/-- For every storage affinity, the NULL cell is in the stored form of the affinity
+({name}`LiteralData.storedForm`). Proof sketch: use the storage equation for NULL. -/
+theorem storedForm_null (affinity : Affinity) : LiteralData.storedForm affinity .null = true := by
+  exact (LiteralData.storedForm_iff _ _).mpr (Value.store_null _)
+
+/-- For every row that is stored for the columns ({name}`Row.Stored`), column position and column at it: the cell of the
+row at the position, or NULL when the row has no cell there, is in the stored form of the column's affinity
+({name}`LiteralData.storedForm`). Proof sketch: a present cell is stored by the hypothesis; a missing cell is NULL
+({name}`storedForm_null`). -/
+theorem Row.Stored.storedForm_getD {columns : List CatalogColumn} {row : Row} (stored : row.Stored columns)
+    {index : Nat} {column : CatalogColumn} (columnAt : columns[index]? = some column) :
+    LiteralData.storedForm column.affinity (row.values.getD index .null) = true := by
+  cases cellAt : row.values[index]? with
+  | none => simp [List.getD_eq_getElem?_getD, cellAt, storedForm_null]
+  | some cell =>
+    simp only [List.getD_eq_getElem?_getD, cellAt, Option.getD_some, LiteralData.storedForm, beq_iff_eq]
+    exact stored index column cell columnAt cellAt
 
 end Belay.Sqlite.Model

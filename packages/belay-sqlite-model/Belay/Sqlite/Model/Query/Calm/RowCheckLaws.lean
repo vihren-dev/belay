@@ -1,9 +1,9 @@
 module
 
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
-
-public import Belay.Sqlite.Model.Query.Calm.RowChecks
+import Belay.Sqlite.Model.Expressions.UniqueLookupCompareLaws
 import all Belay.Sqlite.Model.Query.Calm.RowChecks
+public import Belay.Sqlite.Model.Query.Calm.RowChecks
 
 public section
 
@@ -54,4 +54,38 @@ theorem keyCellsEqual_trans {first second third : Value} {collation : Collation}
   simp only [keyCellsEqual, Bool.and_eq_true, beq_iff_eq] at left right ⊢
   exact ⟨⟨left.1.1, right.1.2⟩, Std.TransCmp.eq_trans left.2 right.2⟩
 
+/-- Two cells conflict under a collation exactly when both are non-NULL and
+compare as equal. Proof sketch: split the Boolean conjunction and translate
+Boolean equality to equality. -/
+theorem keyCellsEqual_iff (first second : Value) (collation : Collation) :
+    keyCellsEqual first second collation = true ↔
+      (first ≠ .null ∧ second ≠ .null) ∧ collation.compare first second = .eq := by
+  simp only [keyCellsEqual, Bool.and_eq_true, bne_iff_ne, beq_iff_eq]
+
 end Belay.Sqlite.Model.LiteralData
+
+namespace Belay.Sqlite.Model
+namespace Resolved
+
+/-- For every affinity of the comparison, collation, two cells and a value: if, when the comparison
+has an affinity, each cell is in the stored form of that affinity ({name}`LiteralData.storedForm`; with no
+affinity nothing is required of the cells), and the comparison {lit}`cell = value` is true for both cells
+({name}`comparisonOperands`, {name}`truthy`), then the two cells conflict as key cells
+({name}`LiteralData.keyCellsEqual`) under the collation. Proof sketch: each cell is not NULL and equal to the probe of
+the value ({name}`cell_eq_probe`); equality under a collation is symmetric and transitive. -/
+theorem keyCellsEqual_of_accepted {affinity : Option Affinity} {collation : Collation} {first second value : Value}
+    (firstStored : ∀ column, affinity = some column → LiteralData.storedForm column first = true)
+    (secondStored : ∀ column, affinity = some column → LiteralData.storedForm column second = true)
+    (firstAccepted : truthy (Comparison.eq.apply (comparisonOperands affinity first value).1
+      (comparisonOperands affinity first value).2 collation) = true)
+    (secondAccepted : truthy (Comparison.eq.apply (comparisonOperands affinity second value).1
+      (comparisonOperands affinity second value).2 collation) = true) :
+    LiteralData.keyCellsEqual first second collation = true := by
+  obtain ⟨firstPresent, firstEqual⟩ := cell_eq_probe firstStored firstAccepted
+  obtain ⟨secondPresent, secondEqual⟩ := cell_eq_probe secondStored secondAccepted
+  rw [LiteralData.keyCellsEqual_iff]
+  exact ⟨⟨firstPresent, secondPresent⟩, Std.TransCmp.eq_trans firstEqual (Std.OrientedCmp.eq_symm secondEqual)⟩
+
+end Resolved
+
+end Belay.Sqlite.Model
