@@ -12,7 +12,7 @@ set_option doc.verso true
 about one table, or about the whole database. {lit}`Database.Admitted` bundles them. It describes
 every database that SQLite can reach, also through a pragma or a file that bypasses the declared
 constraints, so it says nothing about NOT NULL, CHECK or the keys; {lit}`Database.Valid` adds them.
-The checks that decide each atom are in {lit}`DatabaseFactChecks`. -/
+The checks that decide each atom are in {lit}`DatabaseFactChecksLaws`. -/
 
 namespace Belay.Sqlite.Model
 

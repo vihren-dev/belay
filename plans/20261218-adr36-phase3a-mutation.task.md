@@ -37,10 +37,10 @@ guarantees, including column backfills and rewrites.
 
 ## Boundaries that need care
 
-Schema/Triggers/TriggerRun.lean uses a nested run for writes inside
-a trigger. Schema/ForeignKeys/ForeignKeyPhases.lean and
-Schema/Writes/UpsertRun.lean share row and constraint operations.
-Schema/Columns/Database.lean connects catalog changes to stored rows.
+Mutation/Triggers/TriggerRun.lean uses a nested run for writes inside
+a trigger. Mutation/ForeignKeys/Phases.lean and
+Mutation/Writes/UpsertRun.lean share row and constraint operations.
+Mutation/Ddl/AddColumn.lean connects catalog changes to stored rows.
 Query already supplies the read-only integrity checks. Proofs about
 connection transitions and scripts belong to Execution even where
 they currently share a file with write operations. The declaration

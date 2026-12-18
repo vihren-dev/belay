@@ -13,6 +13,9 @@ public section
 
 set_option doc.verso true
 
+/-! The row invariant proofs need the width, storage and rowid facts supplied
+by the readiness checks for INSERT, UPDATE and UPSERT. -/
+
 namespace Belay.Sqlite.Model
 
 /-- For every supplied row of cells and table columns: if each cell in {lit}`columns.zip values` passes

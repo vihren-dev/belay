@@ -9,6 +9,9 @@ public section
 
 set_option doc.verso true
 
+/-! The INSERT, UPDATE and DELETE proofs track a bound on foreign key violations.
+These laws establish the initial bound and recover valid references at zero. -/
+
 namespace Belay.Sqlite.Model
 
 /-- For the fixed catalog and row-engine state, the number of unsatisfied row/declaration

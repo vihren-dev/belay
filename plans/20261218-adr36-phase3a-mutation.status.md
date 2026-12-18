@@ -619,3 +619,12 @@ The report and public documentation inventory are in
 and `/nix/store/gzbmg35hzw3id87n556kb9sff3ij8ibn-belay-public-documentation-1`.
 Checks also included just dev-build and comparison against the committed
 manifest generated from the Query and Mutation inventories.
+
+### Review follow-up
+
+Claude reviewed the complete change against the Query branch in
+`20261218T112443Z-620a8748`. All nine findings are resolved. The
+isolated ownership test now imports the current structural proof owners.
+The documentation names the moved modules and describes their current
+responsibilities. The focused Lake build, isolated ownership test and
+documentation tests passed. No proof or runtime logic changed.
