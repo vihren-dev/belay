@@ -243,3 +243,10 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   result composition and row lookup in a key state. Checks cover
   Lake shake, compiler imports, ownership, examples, finder isolation,
   downstream references, fingerprints and affected mutant anchors.
+- Mutation.Writes proves that DELETE, UPDATE and INSERT keep the
+  row engine invariant. RowEngineLaws combines the three results
+  by induction on the recursion bound for nested writes. Proofs
+  about statement effects stay with the execution code. Checks
+  cover compiler imports, Lake shake, declaration fingerprints,
+  examples, finder isolation, ownership, downstream references
+  and affected mutant anchors.
