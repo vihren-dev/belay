@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Ddl.ColumnDropParentLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropParentLaws
 
 set_option doc.verso true
 

@@ -41,4 +41,13 @@ theorem Identifier.sameName_ofString (text : String) (name : Identifier) :
       (let fold := fun byte : UInt8 => if 65 ≤ byte && byte ≤ 90 then byte + 32 else byte
        text.toUTF8.toList.map fold == name.bytes.map fold) := by rfl
 
+/-- For every two names: the names are the same in one order exactly when they are the same in the other. Proof
+sketch: the comparison is equality of the folded names, which is symmetric. -/
+theorem Identifier.sameName_comm (left right : Identifier) : left.sameName right = right.sameName left := by
+  unfold Identifier.sameName
+  by_cases same : left.folded = right.folded
+  · simp [same]
+  · have different : ¬ right.folded = left.folded := fun h => same h.symm
+    rw [beq_eq_false_iff_ne.mpr same, beq_eq_false_iff_ne.mpr different]
+
 end Belay.Sqlite.Model

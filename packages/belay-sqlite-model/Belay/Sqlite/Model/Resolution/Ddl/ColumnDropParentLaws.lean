@@ -1,5 +1,12 @@
+module
+
+import Belay.Sqlite.Model.Catalog.ParentLookupLaws
 import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeyLaws
-import Belay.Sqlite.Model.Catalog.LookupPositionLaws
+import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalog
+import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeys
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalog
+
+public section
 
 set_option doc.verso true
 
@@ -9,15 +16,6 @@ changes only the table at the position and the indexes of that table, and the lo
 of another table reads neither. -/
 
 namespace Belay.Sqlite.Model
-
-/-- For every two names: the names are the same in one order exactly when they are the same in the other. Proof
-sketch: the comparison is equality of the folded names, which is symmetric. -/
-theorem Identifier.sameName_comm (left right : Identifier) : left.sameName right = right.sameName left := by
-  unfold Identifier.sameName
-  by_cases same : left.folded = right.folded
-  · simp [same]
-  · have different : ¬ right.folded = left.folded := fun h => same h.symm
-    rw [beq_eq_false_iff_ne.mpr same, beq_eq_false_iff_ne.mpr different]
 
 /-- For every position, index, slot and object: the drop keeps the name of the object. Proof sketch: the drop
 changes only the entry of a table at the dropped position and the entry of an index, and it leaves the name field
@@ -38,20 +36,8 @@ of a table or an index, and neither is a trigger. -/
   cases entry with
   | table _ =>
     by_cases at_position : slot = position <;>
-      simp [CatalogObject.dropColumn, CatalogObject.isTrigger, CatalogEntry.isTrigger, at_position]
-  | index _ | view _ | trigger _ => simp [CatalogObject.dropColumn, CatalogObject.isTrigger, CatalogEntry.isTrigger]
-
-/-- For every catalog, indexed change of objects that keeps the name and whether each object is a trigger, and name: the
-first table, view or index with the name in the changed catalog is the first one in the catalog, at the same
-place, with the change applied. The lookup skips triggers, so a rewrite that keeps names and the trigger test keeps
-every lookup by name; the formula does not distinguish tables, views and indexes. Proof sketch: {name}`findPosition_mapIdx`. -/
-theorem Catalog.find_mapIdx (catalog : Catalog) (move : Nat → CatalogObject → CatalogObject)
-    (name : ∀ slot object, (move slot object).name = object.name)
-    (trigger : ∀ slot object, (move slot object).isTrigger = object.isTrigger) (lookup : Identifier) :
-    Catalog.find (catalog.mapIdx move) lookup =
-      (catalog.find lookup).map fun (slot, object) => (slot, move slot object) := by
-  unfold Catalog.find
-  exact findPosition_mapIdx _ _ (fun slot object => by simp [name, trigger]) catalog
+      simp [CatalogObject.dropColumn, CatalogObject.isTrigger_eq, at_position]
+  | index _ | view _ | trigger _ => simp [CatalogObject.dropColumn, CatalogObject.isTrigger_eq]
 
 /-- For every catalog, position, index and name: the first table, view or index with the name in the catalog
 after the drop is the one that is first before it, at the same place, with the drop applied. Proof sketch: the
@@ -83,7 +69,8 @@ theorem Catalog.parentIndexes_dropColumn_other (catalog : Catalog) {position oth
           | .expression _ => none).map (false, ·)
       | .table _ | .view _ | .trigger _ => none) id ?_
   · rw [List.map_id] at key
-    unfold Catalog.parentIndexes Catalog.dropColumn
+    rw [Catalog.parentIndexes_eq, Catalog.parentIndexes_eq]
+    unfold Catalog.dropColumn
     dsimp only
     congr 1
   · intro slot object
@@ -115,21 +102,18 @@ theorem Catalog.parentLink_dropColumn (catalog : Catalog) {position : Nat} (inde
     · exact Or.inr same
     · refine Or.inl ?_
       funext parent key
-      unfold Catalog.parentKey
-      rw [Catalog.parentIndexes_dropColumn_other catalog index parent same]
-  unfold Catalog.parentLink Catalog.findTable Catalog.findView
+      exact Catalog.parentKey_of_indexes (Catalog.parentIndexes_dropColumn_other catalog index parent same) key
+  rw [Catalog.parentLink_eq, Catalog.parentLink_eq]
   rcases hold : catalog.find key.table with _ | ⟨slot, found_object⟩
   · simp [found, hold]
-  · have spec := findPosition_spec _ catalog (show findPosition _ catalog = some (slot, found_object) from hold)
+  · have spec := Catalog.find_named hold
     have different : slot ≠ position := by
       intro same
       subst same
       rw [at_position] at spec
       obtain ⟨same_object, named⟩ := spec
       cases Option.some.inj same_object
-      simp only [Bool.and_eq_true] at named
-      rw [Identifier.sameName_comm] at other
-      simp [named.1] at other
+      simp [named] at other
     rcases found_object with ⟨name, entry⟩
     cases entry with
     | table parent =>
