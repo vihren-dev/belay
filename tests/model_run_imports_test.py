@@ -25,7 +25,7 @@ CLASSIFY = "VerifierConformance.Tooling.Conformance.Classify"
 """The module of the conformance run whose import closure the rule restricts."""
 MODEL = "Belay.Sqlite.Model."
 """The module prefix of the model package."""
-LAW_FREE_PREFIXES = ("Resolution.", "Query.", "Queries.Steps.", "Queries.Evaluation.", "Schema.Dispatch.")
+LAW_FREE_PREFIXES = ("Resolution.", "Query.", "Queries.Evaluation.", "Schema.Dispatch.")
 """The module prefixes, below `MODEL`, that exclude theorem declarations from the run."""
 EARLIER_LAW_MODULES: frozenset[str] = frozenset()
 """Modules allowed to contain preexisting laws in the classifier closure. None remain."""
@@ -125,17 +125,17 @@ def test_problems_name_a_new_law_module_and_a_stale_entry() -> None:
     """`run_law_problems` reports the creation and resolution laws that `CLASSIFY` imports directly,
     the query step and grouping laws it reaches through a definition, and a stale exemption. It accepts
     the current exemption, laws outside the closure and laws outside the guarded prefixes."""
-    steps, laws = MODEL + "Queries.Steps.Block", MODEL + "Queries.Steps.BlockLaws"
+    steps, laws = MODEL + "Query.Steps.Block", MODEL + "Query.Steps.BlockLaws"
     kept, stale = MODEL + "Queries.Evaluation.Kept", MODEL + "Schema.Dispatch.Stale"
     creation = MODEL + "Resolution.Ddl.ConditionalCreationLaws"
     trace = MODEL + "Resolution.Scope.TracedLaws"
     grouping = MODEL + "Query.Eval.GroupRowLaws"
     imports = {CLASSIFY: [steps, MODEL + "Bags.BagLaws", kept, creation, trace], steps: [laws, grouping],
-               MODEL + "Queries.Steps.Other": [MODEL + "Queries.Steps.OtherLaws"]}
-    law_modules = {laws, grouping, creation, trace, MODEL + "Bags.BagLaws", MODEL + "Queries.Steps.OtherLaws", kept, stale}
+               MODEL + "Query.Steps.Other": [MODEL + "Query.Steps.OtherLaws"]}
+    law_modules = {laws, grouping, creation, trace, MODEL + "Bags.BagLaws", MODEL + "Query.Steps.OtherLaws", kept, stale}
     assert run_law_problems(imports, law_modules, {kept, stale}) == [
-        f"{laws} declares a theorem and {steps} imports it",
         f"{grouping} declares a theorem and {steps} imports it",
+        f"{laws} declares a theorem and {steps} imports it",
         f"{creation} declares a theorem and {CLASSIFY} imports it",
         f"{trace} declares a theorem and {CLASSIFY} imports it",
         f"{stale} is not a law module of the closure; remove it from EARLIER_LAW_MODULES"]

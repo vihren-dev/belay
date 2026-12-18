@@ -109,20 +109,20 @@ def test_problems_name_a_finder_import_of_a_file_of_laws() -> None:
     step_finder = STEP_FINDERS + ".BlockFinder"
     certificate_finder = CERTIFICATES + ".Sub.FinderParts"
     imports = {
-        "Belay.Sqlite.Model.Queries.Steps.BlockLaws": [step_finder, "Belay.Sqlite.Model.Bags.Bag"],
+        "Belay.Sqlite.Model.Query.Steps.BlockLaws": [step_finder, "Belay.Sqlite.Model.Bags.Bag"],
         CERTIFICATES + ".Check": [certificate_finder, CERTIFICATES + ".Step"],
         "Belay.Sqlite.Model": [FINDER_ROOT],
         CERTIFICATES + ".FinderCombinators": [CERTIFICATES + ".Finder"],
         STEP_FINDERS + ".Other": [step_finder],
         FINDER_ROOT: [step_finder, certificate_finder],
-        "Belay.Sqlite.Model.Queries.Steps.BlockCheckExamples": [step_finder],
-        "Belay.Sqlite.Model.Queries.Steps.BlockMeaning": ["Belay.Sqlite.Model.Queries.Steps.BlockCheckExamples"],
+        "Belay.Sqlite.Model.Query.Steps.BlockCheckExamples": [step_finder],
+        "Belay.Sqlite.Model.Query.Steps.BlockMeaning": ["Belay.Sqlite.Model.Query.Steps.BlockCheckExamples"],
     }
     assert finder_import_problems(imports) == [
         f"Belay.Sqlite.Model imports {FINDER_ROOT}",
         f"{CERTIFICATES}.Check imports {certificate_finder}",
-        f"Belay.Sqlite.Model.Queries.Steps.BlockLaws imports {step_finder}",
-        "Belay.Sqlite.Model.Queries.Steps.BlockMeaning imports Belay.Sqlite.Model.Queries.Steps.BlockCheckExamples"]
+        f"Belay.Sqlite.Model.Query.Steps.BlockLaws imports {step_finder}",
+        "Belay.Sqlite.Model.Query.Steps.BlockMeaning imports Belay.Sqlite.Model.Query.Steps.BlockCheckExamples"]
 
 
 @pytest.mark.integration

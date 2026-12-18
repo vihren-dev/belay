@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.SelectRunRuleLaws
 import Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
 import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import Belay.Sqlite.Model.Query.Eval.SettledRunLaws

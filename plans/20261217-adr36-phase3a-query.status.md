@@ -171,3 +171,12 @@ Created 2026-12-17. IN PROGRESS.
   after applying the offset and limit. Checks cover compiler imports,
   Lake shake, ownership, finder isolation, examples, declaration
   fingerprints and mutant anchors.
+- 2026-12-18. Query.Eval and Query.Steps supply the projection,
+  aggregate and DISTINCT rules. Query.Calm describes calm and quiet
+  statements. Expressions owns parameter binding and query faults.
+  Resolution states which expressions a query statement reads. Bags
+  owns the membership law for first occurrences and the law for a
+  single arranged row. The Queries.Steps facade is gone. The import
+  tests now exercise Query.Steps. Checks cover the compiler graph,
+  finder isolation, Lake shake, ownership, examples, declaration
+  fingerprints and mutant anchors.

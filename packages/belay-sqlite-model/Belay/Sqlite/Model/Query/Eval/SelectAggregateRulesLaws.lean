@@ -1,6 +1,17 @@
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
-import Belay.Sqlite.Model.Query.Eval.SelectGroupLaws
-import Belay.Sqlite.Model.Query.Eval.QueryResults
+module
+
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
+import all Belay.Sqlite.Model.Query.Eval.GroupRow
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.SelectGroupLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.GroupRow
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+
+public section
 
 set_option doc.verso true
 

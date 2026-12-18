@@ -18,8 +18,8 @@ set_option doc.verso true
 
 A query block is listable on its source rows ({lit}`Query.listableOn`, ADR 0035, D9) when its
 window keeps no row ({lit}`Query.windowEmpty`), or when the records and DISTINCT give
-one result for each valid choice. The listing laws are in {lit}`BlockListing.lean` and
-{lit}`BlockListingDistinct.lean`.
+one result for each valid choice. The listing laws are in {lit}`BlockListingLaws.lean` and
+{lit}`BlockListingDistinctLaws.lean`.
 -/
 
 namespace Belay.Sqlite.Model.Resolved

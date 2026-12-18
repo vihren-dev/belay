@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
 import Belay.Sqlite.Model.Programs.Scripts.QueryOutputFacts
-import Belay.Sqlite.Model.Queries.Evaluation.QueryStatementOutput
+import Belay.Sqlite.Model.Expressions.QueryFaultLaws
 import Belay.Sqlite.Model.Tooling.Counterexamples.QueryOutputRows
 
 set_option doc.verso true

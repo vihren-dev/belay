@@ -101,6 +101,27 @@ theorem distinct_beq_deterministic [BEq α] [LawfulBEq α] (b : Bag α) :
     ∃ c, b.distinct (· == ·) = pure c :=
   distinct_deterministic _ b fun _ _ _ _ => beq_iff_eq
 
+/-- For each comparison {lit}`same`, list {lit}`l` and row {lit}`x`: if {name}`firstOfEach`
+keeps {lit}`x`, then {lit}`x` is a row of {lit}`l`. Proof sketch: induction on {lit}`l`; a step of
+the fold keeps the kept rows and adds at most the next row. -/
+theorem mem_of_mem_firstOfEach {α : Type} (same : α → α → Bool) {l : List α} {x : α}
+    (kept : x ∈ firstOfEach same l) : x ∈ l := by
+  have step : ∀ (l start : List α), x ∈ l.foldl (keepFirst same) start → x ∈ start ∨ x ∈ l := by
+    intro l
+    induction l with
+    | nil => exact fun _ inStart => .inl inStart
+    | cons head tail ih =>
+      intro start member
+      rcases ih _ member with inStart | inTail
+      · unfold keepFirst at inStart
+        split at inStart
+        · exact .inl inStart
+        · rcases List.mem_append.mp inStart with old | new
+          · exact .inl old
+          · exact .inr (List.mem_singleton.mp new ▸ List.mem_cons_self)
+      · exact .inr (List.mem_cons_of_mem _ inTail)
+  exact (step l [] kept).resolve_left List.not_mem_nil
+
 end Bag
 
 end Belay.Sqlite.Model.Bags

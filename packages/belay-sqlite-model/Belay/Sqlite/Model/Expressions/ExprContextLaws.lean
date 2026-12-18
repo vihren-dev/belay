@@ -1,6 +1,11 @@
-import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
-import Belay.Sqlite.Model.Forms.TraversalLaws
-import Belay.Sqlite.Model.Expressions.EvalContextLaws
+module
+
+import all Belay.Sqlite.Model.Expressions.EvalContextLaws
+import all Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
+public import Belay.Sqlite.Model.Expressions.EvalContextLaws
+public import Belay.Sqlite.Model.Expressions.ExprEval
+
+public section
 
 set_option doc.verso true
 

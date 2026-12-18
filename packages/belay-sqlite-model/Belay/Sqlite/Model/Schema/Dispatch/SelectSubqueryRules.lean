@@ -1,10 +1,11 @@
+import Belay.Sqlite.Model.Expressions.BoundContextLaws
 import Belay.Sqlite.Model.Query.Steps.ExpressionTotalReadsLaws
 import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Query.Eval.SettledRunLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SelectCalmRule
-import Belay.Sqlite.Model.Queries.Evaluation.SelectProjectionRules
-import Belay.Sqlite.Model.Queries.Evaluation.ExprContextLaws
+import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
+import Belay.Sqlite.Model.Expressions.ExprContextLaws
 
 set_option doc.verso true
 

@@ -1,6 +1,13 @@
-import Belay.Sqlite.Model.Query.Eval.PossibleResults
+module
+
+import all Belay.Sqlite.Model.Expressions.ExprFault
+public import Belay.Sqlite.Model.Expressions.ExprFault
+
+public section
 
 set_option doc.verso true
+
+/-! Classify faults of a query whose outcome is definite. -/
 
 namespace Belay.Sqlite.Model
 

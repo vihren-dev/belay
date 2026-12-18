@@ -1,9 +1,34 @@
-import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.RecordChoicesLaws
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
-import Belay.Sqlite.Model.Query.Eval.SelectGroupLaws
-import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
-import Belay.Sqlite.Model.Queries.Steps.MeaningRowRules
+module
+
+import Belay.Sqlite.Model.Bags.ArrangeGroupsLaws
+import Belay.Sqlite.Model.Bags.RankListsLaws
+import Belay.Sqlite.Model.Bags.WindowListsLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.GroupRow
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectGroupLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+import all Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.MeaningRowRulesLaws
+import all Belay.Sqlite.Model.Query.Steps.RankedRun
+import all Belay.Sqlite.Model.Query.Steps.RecordChoicesLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+public import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.RankedRun
+
+public section
 
 set_option doc.verso true
 
@@ -18,20 +43,6 @@ each arrangement of the group, and the meaning permits each of them. Unlike the 
 list ({lit}`Query.mem_possibleResults_ungrouped`), the rules also hold with {lit}`ORDER BY` and
 {lit}`DISTINCT`, which do not change one record.
 -/
-
-namespace Belay.Sqlite.Model.Bags.Ranked
-
-/-- For each Boolean equality that agrees with equality, list of arrangements and row {lit}`x`:
-the one group of the one row {lit}`x` stays as it is. Proof sketch: an arranged group is a
-permutation of its group ({name}`arrangeGroups_ofList`), and the only permutation of one row is
-the row. -/
-theorem arrangeGroups_single {α : Type} [BEq α] [LawfulBEq α] (arrangements : List (List α))
-    (x : α) : arrangeGroups arrangements [[x]] = [[x]] := by
-  have bags := arrangeGroups_ofList arrangements [[x]]
-  simp only [arrangeGroups, List.map_cons, List.map_nil, List.cons.injEq, and_true] at bags ⊢
-  exact List.perm_singleton.mp (Bag.ofList_eq_iff.mp bags)
-
-end Belay.Sqlite.Model.Bags.Ranked
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -100,7 +111,8 @@ theorem Query.mem_meaningOn_ungrouped {context : EvalContext} {query bound : Que
   simp only at offset limit
   simp only [Query.rankedResults, offset, limit]
   rw [Query.uniqueRecords_ungrouped (query := _) ?simple ?aggregate ?ungrouped ?noHaving ?valid]
-  · rw [show Ranked.rankLists _ [_] = [[_]] from rfl, Ranked.arrangeGroups_single]
+  · rw [Ranked.rankLists_singleton, Ranked.arrangeGroups_single,
+      Ranked.Equations.windowLists_cons]
     rfl
   all_goals assumption
 

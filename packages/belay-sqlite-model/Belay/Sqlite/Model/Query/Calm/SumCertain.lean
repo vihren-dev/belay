@@ -13,8 +13,8 @@ set_option doc.verso true
 This file gives the decisions that a run reads for {lit}`SUM`, {lit}`AVG` and {lit}`TOTAL` over
 each order of the inputs: {lit}`rangeExit` for a list of weights, {lit}`sumOrderTest` for the
 overflow, and {lit}`sumStateCertain` and {lit}`sumValueCertain` for one result over each order. It
-has no theorems. Their laws are in {lit}`RunningSumExit.lean`, {lit}`SumOrderTest.lean` and
-{lit}`SumOrderValues.lean`.
+has no theorems. Their laws are in {lit}`RunningSumExitLaws.lean`, {lit}`SumOrderTestLaws.lean` and
+{lit}`SumOrderValuesLaws.lean`.
 -/
 
 namespace Belay.Sqlite.Model

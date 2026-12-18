@@ -1,6 +1,7 @@
+import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import Belay.Sqlite.Model.Schema.Rows.ForeignKeyCheckLaws
 import Belay.Sqlite.Model.Schema.Rows.ForeignKeyPrepareLaws
-import Belay.Sqlite.Model.Queries.Evaluation.SelectSubqueryRules
+import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SelectSubqueryRules
 
 set_option doc.verso true

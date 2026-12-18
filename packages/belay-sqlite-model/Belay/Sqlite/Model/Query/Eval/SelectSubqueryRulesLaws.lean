@@ -1,12 +1,26 @@
+module
+
 import Belay.Sqlite.Model.Bags.SampleLaws
-import Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
-import Belay.Sqlite.Model.Queries.Evaluation.SelectCalmRule
-import Belay.Sqlite.Model.Queries.Evaluation.SelectProjectionRules
-import Belay.Sqlite.Model.Queries.Evaluation.ExprContextLaws
-import Belay.Sqlite.Model.Query.Eval.Subqueries
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.Subqueries
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
+public import Belay.Sqlite.Model.Query.Eval.Subqueries
+
+public section
 
 set_option doc.verso true
+
+/-! Unordered query results and certainty of short windows. -/
 
 namespace Belay.Sqlite.Model
 

@@ -78,6 +78,7 @@ public import Belay.Sqlite.Model.Resolution.TracedAttr
 public import Belay.Sqlite.Model.Resolution.Write.AssignmentBoundsLaws
 public import Belay.Sqlite.Model.Resolution.Write.QueryInsertLaws
 public import Belay.Sqlite.Model.Resolution.Write.SingleWriteLaws
+public import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
 public import Belay.Sqlite.Model.Resolution.Write.WithWriteLaws
 public import Belay.Sqlite.Model.Resolution.Write.WriteCatalogLaws
 public import Belay.Sqlite.Model.Resolution.Write.WriteStagesLaws
