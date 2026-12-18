@@ -146,7 +146,7 @@ These unchanged contracts stay specialized; unrelated ADR 0025 work can continue
 
 | Current owner | Deferred shared-interface replacement targets |
 | --- | --- |
-| [RowEngineTriggers.lean][row-triggers] | `NestedRun.Keeps`, `ProgramResult.Holds`; `raiseEffect_holds`, `runStep_holds`, `enterProgram_holds`, `runProgram_holds`, `runPrograms_holds` |
+| [TriggerRunLaws.lean][row-triggers] | `NestedRun.Keeps`, `ProgramResult.Holds`; `raiseEffect_holds`, `runStep_holds`, `enterProgram_holds`, `runProgram_holds`, `runPrograms_holds` |
 | [ForeignKeyCounterTriggers.lean][fk-triggers] | `raiseEffect_foreignKeyInvariant`, `runStep_counterBound`, `enterProgram_counterBound`, `runProgram_counterBound`, `runPrograms_counterBound` |
 | [ForeignKeyWorkConditions.lean][work-conditions] | `ForeignKeyUpdateConditions`, `RowWork.ForeignKeySafe`, `Resolved.Step.ForeignKeySafe`, `ProgramsForeignKeySafe`, `ActionsForeignKeySafe`, `NestedRun.ForeignKeyKeeps`, `NestedRun.BeforeUpdateFrame` |
 | [ForeignKeyEngineFacts.lean][engine-facts] | `Database.ForeignKeyReady`, `KeyState.ForeignKeyInvariant`, `KeyStop.ForeignKeyInvariant` retain their separate state/stop contracts. |
@@ -202,7 +202,7 @@ witnesses after final Nix acceptance and record retirement in the existing statu
 [values]: ../../packages/belay/Belay/Sqlite/Queries/Evaluation/Values.lean
 [script]: ../../packages/belay/Belay/Sqlite/Shared/Execution/Script.lean
 [display]: ../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/ValueDisplay.lean
-[row-triggers]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/RowEngineTriggers.lean
+[row-triggers]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Triggers/TriggerRunLaws.lean
 [fk-triggers]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Triggers/ForeignKeyCounterTriggers.lean
 [work-conditions]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/ForeignKeys/ForeignKeyWorkConditions.lean
 [engine-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/ForeignKeys/ForeignKeyEngineFacts.lean

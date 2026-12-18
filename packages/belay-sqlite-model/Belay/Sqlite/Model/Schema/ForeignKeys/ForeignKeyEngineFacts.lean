@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Rows.AdmittedWriteLaws
-import Belay.Sqlite.Model.Schema.Writes.RowEngineResultLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.RowEngineResultLaws
 import Belay.Sqlite.Model.Schema.Rows.KeysUniqueRowEngine
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeySelfLookup
 
