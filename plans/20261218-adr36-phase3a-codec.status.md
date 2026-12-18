@@ -81,3 +81,16 @@ Lake target remain Belay.Sqlite.Model.Codec.
 The local belay-sql-check build and surface sampling test passed.
 The sampling test loads the shared libraries with the fixture setup
 and replays the generated SQL in SQLite.
+
+## Preservation against Execution
+
+The [manifest](adr36-phase3a-codec-preservation.json) uses the tip
+of Execution at `1b70bf15`. The Nix declaration comparison preserved
+all 15,227 inherited declarations. Nine new equations and execution
+laws bring the total to 15,236. No declarations moved to examples
+or became hidden.
+
+The Nix documentation inventory checked all 7,762 authored entries.
+The theorem dependency report loaded all 1,807 selected modules.
+All 61 Nix tests in the theorem dependency suite passed, including
+the compiled classifier checks and declaration fingerprint fixtures.
