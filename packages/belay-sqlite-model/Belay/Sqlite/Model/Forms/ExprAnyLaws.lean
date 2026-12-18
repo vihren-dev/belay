@@ -24,7 +24,9 @@ another query. Proof sketch: inspect the outer constructor. -/
 theorem Expr.namesSubquery_step (node : Expr) :
     node.namesSubquery = match node with
     | .exists _ | .inQuery .. | .subquery _ => true
-    | _ => false := by cases node <;> rfl
+    | .column _ | .literal _ | .now _ | .compare .. | .and .. | .or .. | .not _
+    | .isNull .. | .arithmetic .. | .cast .. | .coalesce .. | .json .. | .scalar ..
+    | .date .. | .inList .. | .aggregateValue _ | .parameter _ | .counter _ => false := by cases node <;> rfl
 
 /-- For every test and expression, traversal checks the root and its immediate subtrees.
 Proof sketch: each constructor gives the corresponding traversal equation. -/

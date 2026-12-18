@@ -391,3 +391,8 @@ concept. They cover these proof obligations.
   explicitly, following review of the calm expression proofs. The
   counter documentation states both directions of the test. Checks
   include the Query build, Lake shake and declaration preservation.
+- PR review against Resolution. The new subquery and source laws list
+  every constructor. Removed three empty directories' redirect files
+  and the obsolete Queries.Evaluation import guard. Updated the source
+  map, ExecutionError location and review errors. Checks cover the
+  model build, model run imports, review ranges and source map links.

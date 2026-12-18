@@ -48,4 +48,5 @@ def test_no_review_without_diff(tmp_path: Path, status: int) -> None:
     (stubs / "jj").write_text(f'#!/bin/sh\ncase "$1" in diff) exit {status} ;; *) echo {COMMIT} ;; esac\n')
     result = run_review(stubs, {"CODEX_THREAD_ID": "t"})
     assert result.returncode == 2 and not (stubs / "call.json").exists()
+    assert f"jj diff --from {COMMIT} --to {COMMIT}" in result.stderr
     assert not (stubs / "reviews").exists()

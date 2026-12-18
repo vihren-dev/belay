@@ -37,8 +37,8 @@ of query definitions and proofs.
 
 Query.results, Query.blockMeaning and ExpressionRoot.answer live in
 different directories. Recursive subquery evaluation and readiness share
-code with Schema/Dispatch. QueryRun.error uses ExecutionError, which shares
-a file with Outcome. Database.checkRows and Database.foreignKeyCheckRows
+code with Schema/Dispatch. QueryRun.error uses ExecutionError, now in
+Query/Calm/ExecutionError.lean. Database.checkRows and Database.foreignKeyCheckRows
 use row and constraint checks also needed for writes. The declaration
 dependencies determine which parts belong below Mutation and Execution.
 The finder tests identify searchers by path. Existing coverage and mutant

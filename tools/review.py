@@ -65,11 +65,12 @@ def resolve_commit(revision: str) -> str:
 def changed_files(base: str, head: str) -> list[str]:
     """Collect all PR paths for the statistics and refuse an empty or unreadable diff."""
     result = jj("diff", "--from", base, "--to", head, "--name-only")
+    hint = f"Check --base and the head revision with jj diff --from {base} --to {head}."
     if result.returncode:
-        raise UsageError(f"cannot read PR diff: {result.stderr.strip()}")
+        raise UsageError(f"cannot read PR diff: {result.stderr.strip()} {hint}")
     files = [line for line in result.stdout.splitlines() if line.strip()]
     if not files:
-        raise UsageError("no changes between the PR base and head")
+        raise UsageError(f"no changes between the PR base and head. {hint}")
     return files
 
 
