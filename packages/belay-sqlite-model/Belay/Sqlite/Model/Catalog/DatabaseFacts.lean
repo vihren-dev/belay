@@ -89,19 +89,24 @@ def Database.RowsShaped (database : Database) : Prop :=
     ∀ position, database.catalog.tableAt position = none → database.rows.getD position [] = []
 
 /-- For the given database: every table satisfies {name}`Table.RowidsDistinct`. -/
-def Database.RowidsDistinct (database : Database) : Prop := database.EveryTable fun _ table => table.RowidsDistinct
+-- The Decidable instance must reduce this predicate to EveryTable without a proof cast.
+@[expose] def Database.RowidsDistinct (database : Database) : Prop := database.EveryTable fun _ table => table.RowidsDistinct
 
 /-- For the given database: every table satisfies {name}`Table.RowidsInRange`. -/
-def Database.RowidsInRange (database : Database) : Prop := database.EveryTable fun _ table => table.RowidsInRange
+-- The Decidable instance must reduce this predicate to EveryTable without a proof cast.
+@[expose] def Database.RowidsInRange (database : Database) : Prop := database.EveryTable fun _ table => table.RowidsInRange
 
 /-- For the given database: every table satisfies {name}`Table.RowsWide`. -/
-def Database.RowsWide (database : Database) : Prop := database.EveryTable fun _ table => table.RowsWide
+-- The Decidable instance must reduce this predicate to EveryTable without a proof cast.
+@[expose] def Database.RowsWide (database : Database) : Prop := database.EveryTable fun _ table => table.RowsWide
 
 /-- For the given database: every table satisfies {name}`Table.RowsStored`. -/
-def Database.RowsStored (database : Database) : Prop := database.EveryTable fun _ table => table.RowsStored
+-- The Decidable instance must reduce this predicate to EveryTable without a proof cast.
+@[expose] def Database.RowsStored (database : Database) : Prop := database.EveryTable fun _ table => table.RowsStored
 
 /-- For the given database: every table satisfies {name}`Table.RowsAliased`. -/
-def Database.RowsAliased (database : Database) : Prop := database.EveryTable fun _ table => table.RowsAliased
+-- The Decidable instance must reduce this predicate to EveryTable without a proof cast.
+@[expose] def Database.RowsAliased (database : Database) : Prop := database.EveryTable fun _ table => table.RowsAliased
 
 /-- The facts of an admitted database under a profile, one field for each atom. It holds for
 every database that SQLite can reach, also one whose declared constraints fail, and it is the

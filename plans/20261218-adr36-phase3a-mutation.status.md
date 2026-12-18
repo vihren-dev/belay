@@ -156,3 +156,15 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   cover compiler imports, Lake shake, declaration fingerprints,
   downstream references, ownership, finder isolation, examples and
   affected mutation anchors.
+- 2026-12-18. Catalog.StoredRows supplies the storage and rowid tests
+  shared by writes and admission. Catalog.LiteralPreservationLaws and
+  Catalog.DatabaseFactChecksLaws decide the row and database facts.
+  Mutation reuses the two directions of the stored row proof.
+  The Decidable instances for Database.RowidsDistinct, RowidsInRange,
+  RowsWide, RowsStored and RowsAliased return decideEveryTable directly.
+  These five predicates expose their EveryTable applications. An iff
+  theorem would require a cast in each instance and change the
+  computation compared by the preservation check. Checks cover
+  kernel decisions, compiler imports, downstream references, Lake shake,
+  declaration fingerprints, ownership, finder isolation, examples and
+  affected mutation anchors.

@@ -1,5 +1,15 @@
-import Belay.Sqlite.Model.Mutation.Writes.LiteralData
-import Belay.Sqlite.Model.Schema.Rows.LiteralPreservationLaws
+module
+
+import Belay.Sqlite.Model.Catalog.LiteralPreservationLaws
+import Belay.Sqlite.Model.Values.Scalar.LiteralDataLaws
+import all Belay.Sqlite.Model.Catalog.Database
+import all Belay.Sqlite.Model.Catalog.DatabaseFacts
+import all Belay.Sqlite.Model.Catalog.ParentKeys
+import all Belay.Sqlite.Model.Catalog.StoredRows
+public import Belay.Sqlite.Model.Catalog.DatabaseFacts
+public import Belay.Sqlite.Model.Catalog.StoredRows
+
+public section
 
 set_option doc.verso true
 
@@ -71,7 +81,7 @@ theorem Table.rowidsDistinct_iff (table : Table) : LiteralData.rowidsDistinct ta
 /-- For every table, {name}`Table.rowidsInRange` is {lean}`true` exactly when the table
 satisfies {name}`Table.RowidsInRange`. -/
 theorem Table.rowidsInRange_iff (table : Table) : table.rowidsInRange = true ↔ table.RowidsInRange := by
-  simp [Table.rowidsInRange, Table.RowidsInRange, LiteralData.boundedInteger, validRowid]
+  simp [Table.rowidsInRange, Table.RowidsInRange, LiteralData.boundedInteger_iff, validRowid]
 
 /-- For every table, {name}`Table.rowsWide` is {lean}`true` exactly when the table satisfies
 {name}`Table.RowsWide`. -/

@@ -13,11 +13,6 @@ comparisons are never SQL errors. Writes carry the unique keys of their table
 namespace Belay.Sqlite.Model
 namespace LiteralData
 
-/-- Whether a value is in the stored form of an affinity: {name}`Value.store` keeps it.
-This is the form of every cell that SQLite stores ({name}`Row.Stored`).
-For example, the integer 5 already has the stored form for INTEGER affinity. -/
-def storedForm (affinity : Affinity) (value : Value) : Bool := Value.store affinity value == value
-
 /-- Whether two rows conflict on a key: the key applies to both ({name}`keyApplies`), and
 for each term both values are key cells that conflict under its collation
 ({name}`keyCellsEqual`). A missing
@@ -123,11 +118,6 @@ def insertRow (table : Table) (values : List Value) : Table :=
 /-- Append the rows in order with {name}`insertRow`, as one INSERT with several
 VALUES rows does. No rows leave the table unchanged. -/
 def inserted (table : Table) (rows : List (List Value)) : Table := rows.foldl insertRow table
-
-/-- Whether the rows of the table have distinct rowids. A write whose result has two rows
-with one rowid fails, as SQLite's unique constraint of a rowid alias fails: only an
-explicit alias value can repeat a rowid. -/
-def rowidsDistinct (table : Table) : Bool := decide (table.rows.map Row.rowid).Nodup
 
 /-- Whether the rowid alias of a table, if it has one, is a column with INTEGER affinity:
 {name}`newCells` then writes an integer in stored form. SQLite declares every alias
