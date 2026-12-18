@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Programs.Scripts.RowLocalSchema
 import Belay.Sqlite.Model.Programs.Scripts.InsertSelectLaws
 import Belay.Sqlite.Model.Programs.Scripts.StatementDropColumn
 import Belay.Sqlite.Model.Schema.Ddl.StatementDropColumn
-import Belay.Sqlite.Model.Schema.Ddl.DropColumnValidLaws
+import Belay.Sqlite.Model.Mutation.Ddl.DropColumnValidLaws
 
 set_option doc.verso true
 

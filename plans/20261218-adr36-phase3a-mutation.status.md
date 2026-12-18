@@ -143,3 +143,9 @@ Schema/ForeignKeys/ForeignKeyPhases.lean and Schema/Triggers/TriggerRun.lean.
   Checks cover compiler imports, Lake shake, declaration fingerprints,
   downstream references, ownership, finder isolation, examples and
   affected mutation anchors.
+- 2026-12-18. Mutation.Ddl.DropColumnAdmittedLaws and
+  DropColumnValidLaws extend the table facts to every database on
+  which the model runs DROP COLUMN. Catalog describes the NOT NULL
+  and strict type requirements for all tables. Checks cover compiler
+  imports, Lake shake, declaration fingerprints, downstream references,
+  ownership, finder isolation, examples and affected mutation anchors.

@@ -1,7 +1,23 @@
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalogLaws
+module
+
+import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
 import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutlineLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
-import Belay.Sqlite.Model.Schema.Ddl.DropColumnAdmittedLaws
+import Belay.Sqlite.Model.Mutation.Ddl.DropColumnAdmittedLaws
+import Belay.Sqlite.Model.Mutation.Ddl.DropColumnDatabaseLaws
+import Belay.Sqlite.Model.Mutation.Ddl.DropColumnFactLaws
+import Belay.Sqlite.Model.Mutation.Ddl.DropColumnKeyLaws
+import Belay.Sqlite.Model.Mutation.Ddl.OutlineDatabaseLaws
+import Belay.Sqlite.Model.Mutation.Ddl.OutlineKeyLaws
+import Belay.Sqlite.Model.Mutation.Ddl.OutlineTableLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalogLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeyLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
+import all Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
+import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+public import Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
+public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+
+public section
 
 set_option doc.verso true
 
@@ -19,6 +35,7 @@ theorem Database.RowsShaped.dropColumn {database : Database} {position index : N
     (shaped : database.RowsShaped) (runs : database.runsDropColumn position index stored = true) :
     (database.dropColumn position index stored).RowsShaped := by
   obtain ⟨⟨shape, found, _, _⟩, same, _⟩ := Database.runsDropColumn_spec runs
+  rw [Database.RowsShaped_iff] at shaped ⊢
   refine ⟨?_, fun other absent => ?_⟩
   · simp only [Database.dropColumn, List.length_modify]
     rw [Catalog.length_of_outline same, Catalog.length_dropColumn]
@@ -46,6 +63,7 @@ theorem Database.TypesFit.dropColumn {database : Database} {position index : Nat
     (holds : database.TypesFit) (runs : database.runsDropColumn position index stored = true) :
     (database.dropColumn position index stored).TypesFit := by
   obtain ⟨⟨shape, found, _, _⟩, same, _⟩ := Database.runsDropColumn_spec runs
+  rw [Database.TypesFit_iff] at holds ⊢
   exact Database.EveryTable.of_outline (fun _ _ _ rows shapes holds => holds.of_blankNames rows shapes)
     (Database.EveryTable.dropColumn found holds (fun _ _ _ kept => kept)
       (fun _ _ fits => Table.TypesFit.dropColumn fits index)) same
@@ -73,7 +91,8 @@ theorem Database.KeysUnique.dropColumn {database : Database} {position index : N
     (database.dropColumn position index stored).KeysUnique := by
   obtain ⟨⟨shape, found, clean, indexes⟩, same, _⟩ := Database.runsDropColumn_spec runs
   exact Database.KeysUnique.of_outline
-    (Database.EveryTable.dropColumn (fact' := fun other table =>
+    (database := database.dropColumn position index (database.catalog.dropColumn position index))
+    (Database.EveryTable.dropColumn (index := index) (fact' := fun other table =>
         table.KeysUnique ((database.catalog.dropColumn position index).uniqueKeys other table.shape)) found holds
       (fun other table different kept => by
         rw [Catalog.uniqueKeys_dropColumn_other database.catalog index table.shape different]
