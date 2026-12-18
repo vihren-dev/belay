@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Resolution.Write.SingleStatementLaws
-import Belay.Sqlite.Model.Programs.Scripts.ScriptRunSingleton
+import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunSingletonLaws
 
 set_option doc.verso true
 

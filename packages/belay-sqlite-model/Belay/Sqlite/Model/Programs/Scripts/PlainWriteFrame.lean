@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Programs.Scripts.PlainUpdateEffect
-import Belay.Sqlite.Model.Schema.Writes.PlainWriteFrame
+import Belay.Sqlite.Model.Execution.Frame.ResolvedPlainWriteFrameLaws
 
 set_option doc.verso true
 

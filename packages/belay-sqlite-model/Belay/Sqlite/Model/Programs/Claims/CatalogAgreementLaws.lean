@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Execution.Dispatch.SqlExecution
 import Belay.Sqlite.Model.Execution.Dispatch.BindValuesLaws
 import Belay.Sqlite.Model.Execution.State.Resolve
-import Belay.Sqlite.Model.Programs.StatementRunLaws.StepCatalogLaws
+import Belay.Sqlite.Model.Execution.Dispatch.StepCatalogLaws
 import Belay.Sqlite.Model.Schema.Dispatch.ResolveFoldSpec
 
 set_option doc.verso true

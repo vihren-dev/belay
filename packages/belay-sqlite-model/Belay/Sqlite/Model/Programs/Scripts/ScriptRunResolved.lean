@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Programs.Clock.ScriptRunClock
-import Belay.Sqlite.Model.Programs.StatementRunLaws.StepCatalogLaws
+import Belay.Sqlite.Model.Execution.Dispatch.StepCatalogLaws
 
 set_option doc.verso true
 

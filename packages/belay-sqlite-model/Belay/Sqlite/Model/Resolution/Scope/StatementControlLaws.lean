@@ -46,4 +46,25 @@ theorem Resolved.Statement.control_flags :
     Resolved.Statement.rollback.isControl = true := by
   exact ⟨rfl, rfl, rfl⟩
 
+/-- Control covers transactions and settings. Proof sketch: compute the flag for
+each resolved statement constructor. -/
+theorem Resolved.Statement.isControl_eq (statement : Resolved.Statement) :
+    statement.isControl = match statement with
+      | .begin | .commit | .rollback | .setting .. => true
+      | _ => false := by cases statement <;> rfl
+
+/-- The catalog transition for each resolved statement. Only schema statements
+change the catalog. Proof sketch: compute the transition in each constructor. -/
+theorem Resolved.Statement.applyCatalog_eq (statement : Resolved.Statement) (catalog : Catalog) :
+    statement.applyCatalog catalog = match statement with
+  | .createView _ name view => catalog.createView name view
+  | .createTable _ name table => catalog.createTable name table
+  | .createIndex _ name index => catalog.createIndex name index
+  | .createTrigger _ name trigger => catalog.createTrigger name trigger
+  | .addColumn position column _ => catalog.addColumn position column
+  | .drop positions _ => catalog.drop positions
+  | .rewrite renamed => renamed
+  | .dropColumn _ _ stored => stored
+  | _ => catalog := by cases statement <;> rfl
+
 end Belay.Sqlite.Model

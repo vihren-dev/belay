@@ -1,4 +1,11 @@
-import Belay.Sqlite.Model.Execution.Dispatch.PlainInsertEffectLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
+import all Belay.Sqlite.Model.Execution.Dispatch.PlainInsertEffectLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
+import all Belay.Sqlite.Model.Execution.State.Outcome
+
+public section
 
 set_option doc.verso true
 

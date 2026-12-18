@@ -2,7 +2,7 @@ import Belay.Sqlite.Model.Programs.Scripts.SuccessfulScriptEffects
 import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueWritesLaws
 import Belay.Sqlite.Model.Execution.Dispatch.PlainInsertEffectLaws
 import Belay.Sqlite.Model.Execution.Dispatch.StepRuleProjectionsLaws
-import Belay.Sqlite.Model.Schema.Writes.PlainWriteFrame
+import Belay.Sqlite.Model.Execution.Frame.ResolvedPlainWriteFrameLaws
 
 set_option doc.verso true
 

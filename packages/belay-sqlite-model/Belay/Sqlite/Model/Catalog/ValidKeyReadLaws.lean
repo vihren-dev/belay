@@ -113,4 +113,9 @@ theorem Database.rowsWideAt_of_admitted {profile : Profile} {database : Database
     (admitted : database.Admitted profile) (target : Nat) : database.RowsWideAt target :=
   fun table present => admitted.rowsWide target table present
 
+/-- The target condition applies to every matching table. Proof sketch: unfold the predicate. -/
+theorem Database.RowsWideAt_iff (database : Database) (target : Nat) :
+    database.RowsWideAt target ↔
+    ∀ table, database.table target = some table → table.RowsWide := by rfl
+
 end Belay.Sqlite.Model

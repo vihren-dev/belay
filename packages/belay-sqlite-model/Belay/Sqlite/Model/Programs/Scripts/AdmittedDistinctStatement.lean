@@ -2,9 +2,9 @@ import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
 import Belay.Sqlite.Model.Execution.Dispatch.AdmittedInsertAtomsLaws
 import Belay.Sqlite.Model.Execution.Dispatch.AdmittedUpdateAtomsLaws
 import Belay.Sqlite.Model.Execution.Dispatch.ResolvedAdmittedUpdateAtomsLaws
-import Belay.Sqlite.Model.Schema.Writes.AdmittedUpsertAtoms
+import Belay.Sqlite.Model.Execution.Dispatch.AdmittedUpsertAtomsLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AdmittedAddColumnLaws
-import Belay.Sqlite.Model.Programs.StatementRunLaws.AdmittedTableAtomStatement
+import Belay.Sqlite.Model.Execution.Dispatch.AdmittedTableAtomStatementLaws
 
 set_option doc.verso true
 

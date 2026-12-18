@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
 import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Schema.Writes.CopyRun
+import Belay.Sqlite.Model.Execution.Dispatch.CopyRunLaws
 import Belay.Sqlite.Model.Programs.Scripts.PlainInsertSelectRule
 
 set_option doc.verso true

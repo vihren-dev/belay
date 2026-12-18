@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Execution.Claims.SuccessfulBodyLaws
+module
+
+import all Belay.Sqlite.Model.Execution.Claims.SuccessfulBodyLaws
+
+public section
 
 set_option doc.verso true
 

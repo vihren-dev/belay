@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Programs.Scripts.ExecutionEffects
-import Belay.Sqlite.Model.Programs.Scripts.StepCatalogLiteral
+import Belay.Sqlite.Model.Execution.Dispatch.StepCatalogLiteralLaws
 import Belay.Sqlite.Model.Programs.Scripts.FailedStepFrame
 
 set_option doc.verso true

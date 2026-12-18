@@ -1,7 +1,21 @@
+module
+
+public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+public import Belay.Sqlite.Model.Execution.Dispatch.Step
+public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
+public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnConditionsLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnForeignLaws
-import Belay.Sqlite.Model.Catalog.ValidSetLaws
-import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
-import Belay.Sqlite.Model.Execution.Dispatch.RowLocalAddColumnLaws
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
+import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.RowLocalAddColumnLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.Step
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -65,6 +79,7 @@ theorem runStatement_addColumn_parentSchemasCompatible (mapping : Catalog → Fo
   rcases runStatement_addColumn_cases clock counters parameters target column refuses database after kept with
     rfl | ⟨table, value, found, _, _, rfl⟩
   · exact holds
-  · exact Database.ParentSchemasCompatible.addColumn holds found column value same selection (newKeys table found)
+  · rw [Database.addColumn_catalog]
+    exact Database.ParentSchemasCompatible.addColumn holds found column value same selection (newKeys table found)
 
 end Belay.Sqlite.Model

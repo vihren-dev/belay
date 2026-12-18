@@ -95,3 +95,22 @@ The combined Model and Codec build passed and the model fingerprint
 comparison again preserved every inherited declaration, with only
 new theorems.
 All five stages of `just dev-build` passed, including the model examples.
+
+### Copy, control and catalog agreement
+
+Moved the copy and row-preservation theorems, transaction and
+statement catalog proofs, script continuation and foreign-key
+conditions. The private scan-order argument now lives beside
+access-order enumeration in Query. Its public head theorem lets
+Execution use the initial scan without unfolding enumeration.
+Resolution describes the effect of control statements on the current
+and saved catalogs.
+
+Both groups passed their focused builds and import checks. Three
+consumers needed direct imports for row atoms, write preservation
+and the effect of appending a column on constraints. The combined
+Model and Codec build passed after those fixes.
+
+The five stages of `just dev-build` passed. The model fingerprint
+comparison preserved every inherited declaration and found only new
+theorems.

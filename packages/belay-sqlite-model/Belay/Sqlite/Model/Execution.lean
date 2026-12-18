@@ -1,5 +1,26 @@
 module -- shake: keep-all
 
+public import Belay.Sqlite.Model.Execution.Frame.ConnectionShelterLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StepCatalogLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunSingletonLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedForeignKeySchemaWritesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueStatementLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.AdmittedTableAtomStatementLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.AdmittedRowsOnlyLaws
+public import Belay.Sqlite.Model.Execution.Claims.ForeignKeyAddColumnLaws
+public import Belay.Sqlite.Model.Execution.Frame.ResolvedPlainWriteFrameLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StepCatalogLiteralLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunContinuedLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.RowLocalWritesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.RowLocalAddColumnTheoremsLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedKeysUniqueStatementLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedAdmittedRowsOnlyLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectAlternativesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDropEngineLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyAddColumnLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.CopyRunLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.AdmittedUpsertAtomsLaws
+public import Belay.Sqlite.Model.Execution.Claims.ConformanceLaws
 public import Belay.Sqlite.Model.Execution.Frame.InsertSelectKeepsLaws
 public import Belay.Sqlite.Model.Execution.Frame.ForeignKeyCounterWritesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementDropColumnLaws

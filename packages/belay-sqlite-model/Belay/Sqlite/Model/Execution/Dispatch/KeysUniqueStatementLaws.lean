@@ -1,9 +1,31 @@
-import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueWritesLaws
-import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueCreateLaws
-import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectLaws
-import Belay.Sqlite.Model.Execution.Dispatch.StatementDropColumnLaws
-import Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueDropLaws
-import Belay.Sqlite.Model.Schema.Columns.KeysUniqueStatement
+module
+
+public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+public import Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
+import Belay.Sqlite.Model.Mutation.Ddl.DropColumnValidLaws
+import Belay.Sqlite.Model.Mutation.Ddl.OutlineKeyLaws
+import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
+import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectOutcomeLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueAddColumnLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueCreateLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueDropLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueRowEngineLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueUpsertLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueWritesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedKeysUniqueStatementLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementDropColumnLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementRewriteLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementDropColumnLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
+import all Belay.Sqlite.Model.Execution.State.KeyRun
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -34,18 +56,18 @@ theorem runStatement_keysUnique (clock : Int) (counters : Counters) (parameters 
     exact runStatement_createView_keysUnique clock counters parameters target name view unique
   | createTrigger target name trigger =>
     exact runStatement_createTrigger_keysUnique clock counters parameters target name trigger unique
-  | addColumn target column refuses => exact runStatement_addColumn_keysUnique clock counters parameters target column refuses unique condition
+  | addColumn target column refuses => exact runStatement_addColumn_keysUnique clock counters parameters target column refuses unique condition.addColumn
   | dropColumn position index stored =>
     exact runStatement_dropColumn_satisfies clock counters parameters position index stored unique fun runs =>
-      unique.dropColumn runs
+      Database.KeysUnique.dropColumn unique runs
   | rewrite renamed =>
-    exact runStatement_rewrite_satisfies clock counters parameters renamed unique fun same => unique.of_outline same
+    exact runStatement_rewrite_satisfies clock counters parameters renamed unique fun same => Database.KeysUnique.of_outline unique same
   | drop positions rules =>
     cases rules with
-    | none => exact runStatement_drop_keysUnique clock counters parameters positions unique condition
+    | none => exact runStatement_drop_keysUnique clock counters parameters positions unique condition.drop
     | some rules =>
       simp only [runStatement, Option.map_some, StatementRun.withKeys]
-      exact Effect.satisfies_of_effectDatabase (dropKeys_keysUnique rules clock positions unique condition)
+      exact Effect.satisfies_of_effectDatabase (dropKeys_keysUnique rules clock positions unique condition.drop)
   | begin => exact runStatement_writesNone_keysUnique clock counters parameters unique _ (by simp)
   | commit => exact runStatement_writesNone_keysUnique clock counters parameters unique _ (by simp)
   | rollback => exact runStatement_writesNone_keysUnique clock counters parameters unique _ (by simp)

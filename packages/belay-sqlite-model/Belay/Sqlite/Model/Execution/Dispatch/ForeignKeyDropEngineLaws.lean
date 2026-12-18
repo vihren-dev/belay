@@ -1,8 +1,22 @@
-import Belay.Sqlite.Model.Execution.Frame.ForeignKeyCounterWritesLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.WriteConditionsLaws
-import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDdlDropLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.DropFrameLaws
-import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
+module
+
+public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
+public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.DropFrameLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.WriteConditionsLaws
+import Belay.Sqlite.Model.Catalog.RowsShapedLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.WorkConditionsLaws
+import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDdlDropLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
+import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+import all Belay.Sqlite.Model.Execution.Frame.ForeignKeyCounterWritesLaws
+import all Belay.Sqlite.Model.Execution.State.KeyRun
+import all Belay.Sqlite.Model.Execution.State.Outcome
+import all Belay.Sqlite.Model.Execution.State.StatementRun
+
+public section
 
 set_option doc.verso true
 
@@ -30,7 +44,7 @@ theorem dropKeys_rowReferences {profile : Profile} (rules : Resolved.WriteRules)
     rowsKeys_rowReferences rules clock target
       (.delete target (table.scanRows.map (·.rowid)) false true false) ready holds
       conditions.enforced conditions.comparisons conditions.programs conditions.actions conditions.before
-      (by trivial) true none
+      (RowWork.foreignKeySafe_delete _ _ _ _ _ _) true none
   unfold dropKeys
   split
   · rename_i _ _ target rest table found
@@ -38,13 +52,17 @@ theorem dropKeys_rowReferences {profile : Profile} (rules : Resolved.WriteRules)
     split
     · rename_i after ran
       apply Effect.satisfies_of_effectDatabase
+      change (after.drop (target :: rest)).RowReferencesHold (after.drop (target :: rest)).catalog.foreignKeyMapping
+      rw [Database.drop_catalog]
       exact (deleted target table (by simpa using found) after (.inl ran)).drop_of_null_or_kept _ _
         (afterDelete target table rfl (by simpa using found) after ran)
     · exact deleted target table (by simpa using found)
   · apply Effect.satisfies_of_effectDatabase
+    rename_i source ignored option noMatch
+    change (database.drop source).RowReferencesHold (database.drop source).catalog.foreignKeyMapping
+    rw [Database.drop_catalog]
     apply holds.drop_of_null_or_kept _ _
     apply noDelete
-    rename_i source ignored option noMatch
     cases source with
     | nil => rfl
     | cons target rest =>
