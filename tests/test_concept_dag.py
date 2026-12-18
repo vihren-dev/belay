@@ -3,7 +3,6 @@
 from collections import defaultdict
 from collections.abc import Iterator
 from pathlib import Path
-import json
 import re
 
 import pytest
@@ -17,15 +16,11 @@ PACKAGE_ROOTS: dict[str, str] = {
     "verifier-conformance": "VerifierConformance",
     "belay": "Belay.Sqlite",
 }
-"""The module trees whose directory edges the ratchet checks."""
+"""The module trees whose directory edges the test checks."""
 MODEL = PACKAGE_ROOTS["belay-sqlite-model"]
 """The only package allowed to depend on internal model modules."""
 PUBLIC_MODEL = frozenset({MODEL, MODEL + ".Exec", MODEL + ".Finders", MODEL + ".Codec"})
 """Stable model entrypoints used by external clients."""
-TEAM_DIVISIONS: frozenset[str] = frozenset({"Frontend", "Programs", "Queries", "Schema", "Shared", "Tooling", "Values"})
-"""In the original layout, the directory below each of these divisions identifies the team."""
-BASELINE: Path = Path(__file__).with_name("concept_dag_ratchet.json")
-"""Only the application package still has a directory-cycle baseline."""
 CONSUMER_TREES: tuple[str, ...] = ("packages", "examples", "tests", "conformance", "skills", "tools")
 """Top-level repository trees scanned for maintained Lean consumer files."""
 SKIPPED_DIRECTORIES: frozenset[str] = frozenset({"build"})
@@ -33,7 +28,7 @@ SKIPPED_DIRECTORIES: frozenset[str] = frozenset({"build"})
 TOKEN: re.Pattern[str] = re.compile(r"(?:«[^»]+»|[\w'!?]+)(?:\.(?:«[^»]+»|[\w'!?]+))*|\S")
 """One module name, header keyword, or punctuation token."""
 pytestmark: list[pytest.MarkDecorator] = [pytest.mark.unit, pytest.mark.timeout(10)]
-"""All checks use only sources and a fixed directory baseline."""
+"""All checks use only repository sources."""
 
 
 def tokens(source: str) -> Iterator[str]:
@@ -86,11 +81,10 @@ def internal_problem(module: str, dependency: str, public: bool) -> str | None:
 
 
 def directory(path: Path, root: Path, prefix: str) -> str:
-    """Group files by team in the old divisions and by concept elsewhere, including its facade."""
+    """Group each concept with its facade and any navigation subdirectories."""
     relative = path.with_suffix("").relative_to(root)
     parts = relative.parts if path.with_suffix("").is_dir() else relative.parts[:-1]
-    depth = 2 if prefix == "Belay.Sqlite" and parts and parts[0] in TEAM_DIVISIONS else 1
-    return ".".join((prefix, *parts[:depth]))
+    return ".".join((prefix, *parts[:1]))
 
 
 def cyclic_edges(edges: dict[tuple[str, str], str]) -> set[tuple[str, str]]:
@@ -102,10 +96,10 @@ def cyclic_edges(edges: dict[tuple[str, str], str]) -> set[tuple[str, str]]:
     return {(src, dst) for src, dst in edges if src in reached.get(dst, {})}
 
 
-def cycle_problems(edges: dict[tuple[str, str], str], allowed: set[tuple[str, str]]) -> list[str]:
+def cycle_problems(edges: dict[tuple[str, str], str]) -> list[str]:
     """Report one source import for each unexpected cyclic directory edge."""
     return [f"{src} -> {dst}: break the directory cycle at {edges[src, dst]}"
-            for src, dst in sorted(cyclic_edges(edges) - allowed)]
+            for src, dst in sorted(cyclic_edges(edges))]
 
 
 def consumer_sources() -> Iterator[Path]:
@@ -152,22 +146,21 @@ def repository_imports() -> tuple[dict[tuple[str, str], str], list[str]]:
 def test_directory_imports() -> None:
     """Current package sources respect concept privacy and introduce no cyclic directory edge."""
     edges, problems = repository_imports()
-    baseline: list[list[str]] = json.loads(BASELINE.read_text())
-    for pair in baseline:
-        assert all(name.startswith("Belay.Sqlite.") and not name.startswith("Belay.Sqlite.Model")
-                   for name in pair), f"Only application cycles may have exemptions: {pair}"
-    problems.extend(cycle_problems(edges, {(src, dst) for src, dst in baseline}))
+    problems.extend(cycle_problems(edges))
     assert not problems, "\n".join(problems)
 
 
-def test_new_cyclic_edge() -> None:
-    """The ratchet allows removal and acyclic additions and identifies a new edge that closes a cycle."""
-    edges = {("A", "B"): "A.One imports B.Two", ("B", "C"): "B.Two imports C.Three"}
-    allowed = {("A", "B"), ("B", "C"), ("C", "B")}
-    edges["D", "A"] = "D.One imports A.Two"
-    assert cycle_problems(edges, allowed) == []
+def test_all_cyclic_edges_are_reported() -> None:
+    """Every edge on a cycle is an error, even when other edges are acyclic."""
+    edges = {("A", "B"): "A.One imports B.Two", ("B", "C"): "B.Two imports C.Three",
+             ("D", "A"): "D.One imports A.Two"}
+    assert cycle_problems(edges) == []
     edges["C", "A"] = "C.One imports A.Two"
-    assert cycle_problems(edges, allowed) == ["C -> A: break the directory cycle at C.One imports A.Two"]
+    assert cycle_problems(edges) == [
+        "A -> B: break the directory cycle at A.One imports B.Two",
+        "B -> C: break the directory cycle at B.Two imports C.Three",
+        "C -> A: break the directory cycle at C.One imports A.Two",
+    ]
 
 
 @pytest.mark.parametrize(("module", "modifier", "expected"), [

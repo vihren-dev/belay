@@ -1,9 +1,10 @@
-import Belay.Sqlite.Frontend.Embedding.SqlCheckReport
+import Belay.Sqlite.Check.Diagnostics
 
 open Belay.Sqlite Lean
 
 /-! A fixture of `tests/surface_sql_records_test.py`: the pure parts of the compiled SQL-source
-record (`Belay/Sqlite/SqlSourceRecord.lean`) and of the checker's report (`Belay/Sqlite/SqlCheckReport.lean`). A failing `#guard` fails the file. -/
+record (`Belay/Sqlite/Syntax/SourceRecord.lean`) and of the checker's report
+(`Belay/Sqlite/Check/Diagnostics.lean`). A failing `#guard` fails the file. -/
 
 -- Line endings do not change the hash, as in Lake's text inputs; other edits do.
 #guard sqlTextHash "SELECT 1;\r\nSELECT 2;\r\n" == sqlTextHash "SELECT 1;\nSELECT 2;\n"

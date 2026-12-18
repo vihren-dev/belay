@@ -1,5 +1,5 @@
 import RebuildGuide
-import Belay.Sqlite.Programs.Claims.SchemaSuccess
+import Belay.Sqlite.Claims.Catalog
 
 open Belay.Sqlite RebuildGuide
 set_option maxRecDepth 8192

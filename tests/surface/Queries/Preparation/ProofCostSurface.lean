@@ -1,5 +1,5 @@
 import Belay
-import Belay.Sqlite.Tooling.ProofCost.ProofCost
+import Belay.Sqlite.ProofCost
 import ProofCostReader
 
 /-! Three existing surface proof patterns provide the fixed overhead sample. The control compile

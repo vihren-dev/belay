@@ -1,6 +1,6 @@
 import ExecutionBranches
-import Belay.Sqlite.Programs.Reasoning.ExecutionSpecifications
-import Belay.Sqlite.Tooling.Conformance.ProgramQueries
+import Belay.Sqlite.Claims.Specifications
+import Belay.Sqlite.Program.Monad
 import Std.Tactic.Do
 
 set_option doc.verso true

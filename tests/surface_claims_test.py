@@ -1,5 +1,5 @@
-"""Claims over every database (ADR 0017, S4; `Belay/Sqlite/{Programs/Scripts,Tooling/Counterexamples}/QueryBridge.lean`,
-`Belay/Sqlite/Queries/Evaluation/SqlSimpLaws.lean` and the model's laws of the expressions of a condition). Each fixture proves its claims for an arbitrary database and checks
+"""Claims over every database (ADR 0017, S4; `Belay/Sqlite/{Claims/QueryLaws.lean,Claims/SelectExecution.lean}`,
+`Belay/Sqlite/Tactics/Simplification.lean` and the model's laws of the expressions of a condition). Each fixture proves its claims for an arbitrary database and checks
 each claim on a concrete database, so that no lemma is vacuous. The fixture fails to elaborate
 when a proof or an instance does not hold.
 """

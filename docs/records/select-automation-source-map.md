@@ -130,13 +130,13 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [join-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SelectJoinRulesLaws.lean
 [subquery-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/StatementSubqueryLaws.lean
 [calm-rule]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SelectReadinessLaws.lean
-[calm-execution]: ../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/SelectCalmExecution.lean
-[context-execution]: ../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/SelectContextExecution.lean
+[calm-execution]: ../../packages/belay/Belay/Sqlite/Tactics/SelectExecution.lean
+[context-execution]: ../../packages/belay/Belay/Sqlite/Tactics/SelectCatalog.lean
 [model-connection]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ConnectionStep.lean
 [compound-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/CompoundRulesLaws.lean
 [compound-ready-programs-statementrunlaws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SelectOverflowLaws.lean
 [overflow-rule]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SelectOverflowLaws.lean
-[overflow-execution]: ../../packages/belay/Belay/Sqlite/Programs/Claims/SelectOverflow.lean
+[overflow-execution]: ../../packages/belay/Belay/Sqlite/Claims/SelectResults.lean
 [expr-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/EvaluationLaws.lean
 [context-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
 [group-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/GroupPartitionLaws.lean
@@ -148,7 +148,7 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [output-laws-programs-claims]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/QueryOutputLaws.lean
 [output-laws-tooling-counterexamples]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/CounterexampleRowsLaws.lean
 [output-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/QueryOutputFactsLaws.lean
-[read-rule]: ../../packages/belay/Belay/Sqlite/Programs/Claims/ReadStepRule.lean
+[read-rule]: ../../packages/belay/Belay/Sqlite/Claims/Reads.lean
 [bag-sample]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Bag.lean
 [query-eval]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryEvaluation.lean
 [query-results]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryOutputs.lean
@@ -157,8 +157,8 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [output-cases]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/QueryOutputCasesLaws.lean
 [row-order]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Core/Comparison.lean
 [possible-on]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/NestedDispatch.lean
-[choices]: ../../packages/belay/Belay/Sqlite/Programs/Claims/ExecutionBranches.lean
-[run]: ../../packages/belay/Belay/Sqlite/Programs/Scripts/ProgramRun.lean
+[choices]: ../../packages/belay/Belay/Sqlite/Claims/ExecutionBranches.lean
+[run]: ../../packages/belay/Belay/Sqlite/Program/Monad.lean
 [query-body]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/QueryBody.lean
 [query-terms-values-scalar]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Scalar/Values.lean
 [query-terms-resolution-select]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/Aggregates.lean

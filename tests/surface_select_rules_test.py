@@ -110,20 +110,20 @@ def test_distinct_order_and_window_cases(runtime_root: Path, tmp_path: Path) -> 
 
 
 def test_procedure_core_set(runtime_root: Path, tmp_path: Path) -> None:
-    """The procedure `sql_select` (`Belay/Sqlite/{Queries/Automation,Schema/Dispatch,Programs/Automation}/SqlSelect.lean`) with its built-in rules and evaluation laws
+    """The procedure `sql_select` (`Belay/Sqlite/{Tactics/SelectSteps.lean,Tactics/Select.lean}`) with its built-in rules and evaluation laws
     (`SqlSelectRules.lean`) proves the core set A01, A02, A03, A04, A08, A10, A13 and A14 over every database
     with the catalog of the case, with the catalog fact as its only hint, at the default heartbeat limit,
     and a phase claim that has no run and no membership hypothesis; A10 has the meaning rule of its
     groups (`keptCounts_of_meaning`) as a second hint. `sql_auto`
-    (`Belay/Sqlite/{Programs/Automation,Tooling/Tests}/AutoSearch.lean`) proves the same claims and
+    (`Belay/Sqlite/Tactics/Auto.lean`) proves the same claims and
     offers `sql_select [schema]` as the replacement, except for A10, for which it offers `sql_run` with
     both hints; an example proves A10 with that call. Every proof has only logical axioms."""
     check_module_chain(runtime_root, tmp_path, CORE_CHAIN + (("SelectAutoCases", 8),), timeout=90)
 
 
 def test_run_delegation(runtime_root: Path, tmp_path: Path) -> None:
-    """`sql_run` (`Belay/Sqlite/Programs/Automation/SqlRun.lean`) gives the check of one query to `sql_select`, whose
-    execution rule `Sql.check_query_catalog_rows` (`Belay/Sqlite/Tooling/Counterexamples/SelectCatalogCheck.lean`) proves the check at
+    """`sql_run` (`Belay/Sqlite/Tactics/Run.lean`) gives the check of one query to `sql_select`, whose
+    execution rule `Sql.check_query_catalog_rows` (`Belay/Sqlite/Tactics/SelectCatalog.lean`) proves the check at
     a context with the connection of the database. Both tactics prove A04 and A08 as a check at the initial
     context, and `sql_run` also as a Hoare triple, over every database with the catalog of the case. Every
     proof has only logical axioms."""
@@ -131,7 +131,7 @@ def test_run_delegation(runtime_root: Path, tmp_path: Path) -> None:
 
 
 def test_rule_registry(runtime_root: Path, tmp_path: Path) -> None:
-    """The registry of the attribute `sql_select_rule` (`Belay/Sqlite/Queries/Automation/SqlSelectRule.lean`) refuses a
+    """The registry of the attribute `sql_select_rule` (`Belay/Sqlite/Tactics/SelectRules.lean`) refuses a
     declaration that is no theorem, an unknown phase and a scoped registration, each with its message. A
     local registration of a user rule closes a goal that the built-in rules do not close, and ends with
     its section; the same claim then needs the rule applied by hand. The procedure tries the rules of a
@@ -148,7 +148,7 @@ def test_query_checks_cover_scan_outputs_and_choices(runtime_root: Path, tmp_pat
 
 def test_meaning_rules(runtime_root: Path, tmp_path: Path) -> None:
     """`sql_select` without hints applies the rules over the meaning of a query block
-    (`Query.meaningOn`, routed by `phasesOfFact` in `Belay/Sqlite/Schema/Dispatch/SqlSelect.lean`):
+    (`Query.meaningOn`, routed by `phasesOfFact` in `Belay/Sqlite/Tactics/SelectSteps.lean`):
     one goal for each of the aggregate, project, order and window phases, over every source rows,
     with an aggregate block that is not listable, and two goals that need the rules for two
     permitted results of one block, once with shadowed names. A goal about the result with no list

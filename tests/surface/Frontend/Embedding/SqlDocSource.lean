@@ -1,5 +1,5 @@
 import Lean.Elab.Command
-import Belay.Sqlite.Frontend.Embedding.SqlDocSource
+import Belay.Sqlite.Syntax.DocHeader
 
 set_option doc.verso true
 

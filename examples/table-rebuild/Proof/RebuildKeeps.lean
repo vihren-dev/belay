@@ -1,5 +1,5 @@
 import RebuildGuide
-import Belay.Sqlite.Programs.Claims.KeptReadCheck
+import Belay.Sqlite.Check.Sufficient
 
 set_option doc.verso true
 set_option maxRecDepth 8192

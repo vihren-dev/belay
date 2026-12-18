@@ -14,8 +14,8 @@ pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_
 
 
 def test_guide_parameters_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
-    """The section "Parameters" (`Belay/Sqlite/Frontend/Embedding/SqlParameters.lean`, `Belay/Sqlite/Frontend/Embedding/SqlTerm.lean`,
-    the coercions of `Belay/Sqlite/Queries/Evaluation/Values.lean`, `check_query` of `Belay/Sqlite/Programs/Claims/Queries.lean`):
+    """The section "Parameters" (`Belay/Sqlite/Syntax/Literals.lean`, `Belay/Sqlite/Program/ScriptTerms.lean`,
+    the coercions of `Belay/Sqlite/Program/Script.lean`, `check_query` of `Belay/Sqlite/Claims/Queries.lean`):
     the guide's `nameOf` and `setAmount` with its `#check` and named call; `$x` of `Value`,
     `String` and `Int64`; the numbers and the order of the arguments; one argument for a name in
     two statements; `Script.withValues` over the term; and `Holds` and `Empty` of a query with
@@ -26,9 +26,9 @@ def test_guide_parameters_examples_hold(runtime_root: Path, tmp_path: Path) -> N
 
 
 def test_parameter_errors_are_at_the_parameter(runtime_root: Path, tmp_path: Path) -> None:
-    """A wrong parameter of `sql r"..."` (`planParameters` of `Belay/Sqlite/Frontend/Embedding/SqlParameters.lean`,
-    `variableValue` of `Belay/Sqlite/Frontend/Embedding/SqlTerm.lean`) and each parameter of `db!`
-    (`Belay/Sqlite/{Frontend/Embedding,Schema/Rows,Tooling/SqlCommands}/DbBang.lean`) is an error at the parameter in the SQL text, with a message
+    """A wrong parameter of `sql r"..."` (`planParameters` of `Belay/Sqlite/Syntax/Literals.lean`,
+    `variableValue` of `Belay/Sqlite/Program/ScriptTerms.lean`) and each parameter of `db!`
+    (`Belay/Sqlite/Program/Database.lean`) is an error at the parameter in the SQL text, with a message
     that says what to do: `$x` without a variable, `$x` of a type without a coercion to `Value`,
     a `$` name that is not a Lean identifier, two parameters that give one Lean name, and two
     parameters of one statement with one number and two Lean names."""

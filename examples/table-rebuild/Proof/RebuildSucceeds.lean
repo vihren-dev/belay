@@ -1,6 +1,6 @@
 import RebuildSucceedsCopy
-import Belay.Sqlite.Programs.Claims.KeptRead
-import Belay.Sqlite.Programs.Claims.SchemaSuccess
+import Belay.Sqlite.Claims.Reads
+import Belay.Sqlite.Claims.Catalog
 
 set_option doc.verso true
 set_option maxRecDepth 8192

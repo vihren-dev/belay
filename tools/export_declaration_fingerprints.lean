@@ -37,11 +37,12 @@ partial def eraseProofs (e : Expr) : MetaM Expr := do
   | .mdata _ b => eraseProofs b
   | _ => return e
 
-/-- Recognize Lean's aux_def spelling only for registered macro handlers. Keep the
+/-- Recognize Lean's aux_def spelling only for registered handlers. Keep the
 namespace, exact parser key and ordinal. Reject identities shared by two modules. -/
-def macroNames (env : Environment) (owns : Name → Bool) : MetaM (NameMap Name) := do
-  let table := (Elab.macroAttribute.ext.getState env).table
-  let mut names : NameMap Name := {}
+private def handlerNames (env : Environment) (owns : Name → Bool) (attr : KeyedDeclsAttribute α)
+    (rule tag : Name) (kind : String) (initial : NameMap Name := {}) : MetaM (NameMap Name) := do
+  let table := (attr.ext.getState env).table
+  let mut names := initial
   let mut seen : NameMap Name := {}
   for (key, entries) in table.fold (fun acc k es => (k, es) :: acc) [] do
     for entry in entries do
@@ -50,15 +51,15 @@ def macroNames (env : Environment) (owns : Name → Bool) : MetaM (NameMap Name)
       let owner := env.header.modules[idx.toNat]!.module
       unless owns owner do continue
       let .str ns last := stableName n | continue
-      let base := `_aux ++ owner ++ `_ ++ `macroRules ++ key
+      let base := `_aux ++ owner ++ `_ ++ rule ++ key
       let stem := String.intercalate "_" (base.components.map (·.toString (escape := false))) ++ "_"
       unless last.startsWith stem do continue
       let some ordinal := (last.drop stem.length).toString.toNat? | continue
-      let id := Name.num (ns ++ `_macroRules ++ key) ordinal
+      let id := Name.num (ns ++ tag ++ key) ordinal
       if let some previous := seen.find? id then
-        throwError "Ambiguous macro handler {id} in {previous} and {owner}. Put the macro rules for {key} in one module."
+        throwError "Ambiguous {kind} handler {id} in {previous} and {owner}. Put the {kind} rules for {key} in one module."
       if env.contains id then
-        throwError "Macro handler {n} in {owner} conflicts with {id}. Move the macro rules to a different namespace."
+        throwError "Registered {kind} handler {n} in {owner} conflicts with {id}. Move the {kind} rules to a different namespace."
       seen := seen.insert id owner
       names := names.insert n id
   return names
@@ -78,40 +79,74 @@ private def registrationId? (owner n : Name) (stem : String) : Option Name := do
   guard (p == base ++ owner)
   return .num (.str (.str (.num base scope) "_hygCtx") "_hyg") index
 
-/-- Stable names and the registered initializer bodies with only their extension argument renamed. -/
+/-- The generated identities, registration bodies and private targets of syntax quotations. -/
 structure FingerprintNames where
   ids : NameMap Name
   initializers : NameMap Expr := {}
+  privateRefs : ExprStructMap Expr := {}
 
-/-- Use Lean's initializer table to pair a generated extension with its registration.
-An unrelated name literal, even in the same module, remains part of the computation. -/
-private def fingerprintNames (env : Environment) (owns : Name → Bool) : MetaM FingerprintNames := do
-  let mut result : FingerprintNames := { ids := ← macroNames env owns }
+/-- Normalize the compiler-supplied self reference only in the registration's reference slot. -/
+private def registrationBody (name id : Name) (body : Expr) : Expr := Id.run do
+  let original := registrationLiteral name
+  let stable := registrationLiteral (mkPrivateNameCore .anonymous id)
+  if body.isAppOfArity ``registerTraceClass 3 && body.appArg! == original then
+    return mkApp body.appFn! stable
+  if body.isAppOfArity ``registerBuiltinAttribute 1 then
+    let attr := body.appArg!
+    if attr.isAppOf ``AttributeImpl.mk then
+      let core := attr.getAppArgs[0]!
+      if core.isAppOf ``AttributeImplCore.mk && core.getAppArgs[0]! == original then
+        let core' := mkAppN core.getAppFn (core.getAppArgs.set! 0 stable)
+        return mkApp body.appFn! (mkAppN attr.getAppFn (attr.getAppArgs.set! 0 core'))
+  return body
+
+/-- Derive the initializer from Lean's table, including standalone IO Unit commands. -/
+private def initializer? (env : Environment) (n : Name) : Option Name :=
+  if isIOUnitInitFn env n then some n else getInitFnNameFor? env n
+
+/-- Identify only package-owned registrations and authored private quotation targets.
+Reject ambiguous generated identities before comparing the two inventories. -/
+private unsafe def fingerprintNames (env : Environment) (owns : Name → Bool) : MetaM FingerprintNames := do
+  let macros ← handlerNames env owns Elab.macroAttribute `macroRules `_macroRules "macro"
+  let ids ← handlerNames env owns Elab.Tactic.tacticElabAttribute `elabRules `_elabRules "tactic" macros
+  let mut result : FingerprintNames := { ids }
   let mut seen : NameMap Name := {}
-  for (n, ci) in env.constants.toList do
-    let .opaqueInfo _ := ci | continue
-    unless n.hasMacroScopes do continue
+  for (n, _) in env.constants.toList do
     let some idx := env.getModuleIdxFor? n | continue
     let owner := env.header.modules[idx.toNat]!.module
     unless owns owner do continue
-    let some init := getInitFnNameFor? env n | continue
+    if isPrivateName n && authored env n && !isHelper env n then
+      let target := registrationLiteral (mkPrivateNameCore .anonymous (stableName n))
+      result := { result with privateRefs := result.privateRefs.insert (registrationLiteral n) target }
+    let some init := initializer? env n | continue
     unless env.getModuleIdxFor? init == some idx && isPrivateName init do continue
-    let some body := (env.find? init).bind (·.value?) | continue
-    let proc := body.isAppOfArity ``Meta.Simp.registerSimprocAttr 4
-    unless proc || body.isAppOfArity ``Meta.registerSimpAttr 3 do continue
-    let some extId := registrationId? owner n (if proc then "extProc" else "ext") | continue
     let some initId := registrationId? owner (stableName init) "initFn" | continue
-    unless body.appArg! == registrationLiteral n do continue
-    for (original, id) in [(n, extId), (init, initId)] do
+    let some body := (env.find? init).bind (·.value?) | continue
+    let mut pairs := [(init, initId)]
+    let mut normalized := registrationBody init initId body
+    let proc := body.isAppOfArity ``Meta.Simp.registerSimprocAttr 4
+    if proc || body.isAppOfArity ``Meta.registerSimpAttr 3 || body.isAppOfArity ``registerLabelAttr 3 then
+      if let some extId := registrationId? owner n (if proc then "extProc" else "ext") then
+        pairs := (n, extId) :: pairs
+        if !body.isAppOf ``registerLabelAttr && body.appArg! == registrationLiteral n then
+          normalized := mkApp body.appFn! (registrationLiteral extId)
+    for (original, id) in pairs do
       if let some previous := seen.find? id then
         throwError "Ambiguous registration {id} in {previous} and {owner}. Declare the extensions in different namespaces."
       if env.contains id then
         throwError "Registration {original} in {owner} conflicts with {id}. Rename {id} or move the attribute to another namespace."
       seen := seen.insert id owner
       result := { result with ids := result.ids.insert original id }
-    let normalized := mkApp body.appFn! (registrationLiteral extId)
     result := { result with initializers := result.initializers.insert init normalized }
   return result
+
+/-- Only the resolved declaration slot of a quotation may refer to a relocated private name.
+Keep any projection suffix, other candidates and arbitrary name literals unchanged. -/
+private def normalizeQuotedRefs (refs : ExprStructMap Expr) (e : Expr) : Expr :=
+  e.replace fun sub => do
+    guard (sub.isAppOfArity ``Syntax.Preresolved.decl 2)
+    let target ← refs[(sub.appFn!.appArg! : ExprStructEq)]?
+    return mkApp2 sub.getAppFn target sub.appArg!
 
 /-- Module moves change the scopes in hygienic universe names. Replace each such
 name with its binding position, counting ordinary parameters too. -/
@@ -194,6 +229,7 @@ partial def exprHash (info : ConstantInfo) (e : Expr) : FingerprintM UInt64 := d
     else if isHelper (← getEnv) n then names := names.insert n (.num `helper (← helperHash n).toNat)
     else if isPrivateName n then names := names.insert n (stableName n)
   let e := normalizeLevels info e
+  let e := normalizeQuotedRefs (← read).privateRefs e
   return (hashExpr64 (if names.isEmpty then e else normalizeNames names e)).run' {}
 
 /-- Fold the type and proof-erased value of each referenced helper into its caller. -/

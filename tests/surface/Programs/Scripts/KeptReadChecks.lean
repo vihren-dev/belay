@@ -1,5 +1,5 @@
 import RebuildGuide
-import Belay.Sqlite.Programs.Claims.KeptReadCheck
+import Belay.Sqlite.Check.Sufficient
 
 /-! The public check refuses a cascade into the protected table and a final read of a replacement table. -/
 

@@ -2,8 +2,8 @@ import Belay
 
 /-! A fixture of `tests/surface_parameters_test.py`: the examples of the user guide's section
 "Parameters" that need no program, and the parameters of `sql r"..."`
-(`Belay/Sqlite/SqlParameters.lean`, `Belay/Sqlite/SqlTerm.lean`, the coercions of
-`Belay/Sqlite/Values.lean`): `$x` is the Lean variable `x` coerced to `Value`, every other
+(`Belay/Sqlite/Syntax/Literals.lean`, `Belay/Sqlite/Program/ScriptTerms.lean`, the coercions of
+`Belay/Sqlite/Program/Script.lean`): `$x` is the Lean variable `x` coerced to `Value`, every other
 parameter is an argument of type `Value`, each statement binds the arguments at the numbers that
 SQLite gives the parameters, and the term is `Script.withValues` of the script without values.
 The file fails to elaborate when an example does not hold. -/

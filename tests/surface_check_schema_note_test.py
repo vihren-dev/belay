@@ -1,7 +1,7 @@
 """The note of `#sql_check` for a search schema that only directs the search (issue #375).
 
 The test checks `schemaOnlyDirectsNote` and its use in `elabSqlCheckCommand`
-(`Belay/Sqlite/Tooling/Counterexamples/SqlCheckCommand.lean`). An unknown answer to a claim about every
+(`Belay/Sqlite/Check/Command.lean`). An unknown answer to a claim about every
 database can hide that the claim is false as written; the note tells the user how to state the claim for
 the databases of the schema.
 """

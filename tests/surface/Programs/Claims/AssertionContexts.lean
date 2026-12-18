@@ -1,5 +1,5 @@
-import Belay.Sqlite.Programs.Scripts.ContextObservationBridge
-import Belay.Sqlite.Tooling.SqlCommands.DbBang
+import Belay.Sqlite.Claims.Observations
+import Belay.Sqlite.Program.Database
 
 set_option doc.verso true
 

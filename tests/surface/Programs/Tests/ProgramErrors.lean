@@ -1,7 +1,7 @@
 import Belay
 
 /-! A fixture of `tests/surface_programs_test.py`: the errors of programs and of the clock
-(`Belay/Sqlite/ProgramQueries.lean`, `Belay/Sqlite/Env.lean`), each at its position. `query` and
+(`Belay/Sqlite/Claims/Queries.lean`, `Belay/Sqlite/Program/Script.lean`), each at its position. `query` and
 `single` of a script that is not one statement are an error at the function, also for a script
 with a `$x` value; Lean adds the first message for an argument whose tactic fails. `clockAt` of a
 text that SQLite's date functions do not read as a time is an error at the text: a date that does

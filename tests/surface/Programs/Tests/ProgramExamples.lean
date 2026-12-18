@@ -1,8 +1,8 @@
 import Belay
 
-/-! A fixture of `tests/surface_programs_test.py`: the runs of programs (`Belay/Sqlite/Program.lean`,
-`Belay/Sqlite/ProgramQueries.lean`, `Belay/Sqlite/ProgramRun.lean`, `Belay/Sqlite/ProgramLaws.lean`)
-and of a clock (`Belay/Sqlite/Env.lean`). The kernel checks each example:
+/-! A fixture of `tests/surface_programs_test.py`: the runs of programs (`Belay/Sqlite/Program/Monad.lean`,
+`Belay/Sqlite/Claims/Queries.lean`, `Belay/Sqlite/Program/RunLaws.lean`) and of a clock
+(`Belay/Sqlite/Program/Script.lean`). The kernel checks each example:
 - `query` and `single` on each output kind: rows, one row of one column, several rows, no row,
   `done`, `error` and `oneOf`.
 - A statement that reads the clock ends a program without a clock: the rest does not run, and
