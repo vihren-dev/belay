@@ -642,3 +642,12 @@ the original cleanup rule intact.
 Updated AGENTS.md to delegate substantial, independently verifiable
 batches on disjoint files. The lead handles shared builds, integration
 checks, complex proofs and architectural decisions.
+
+### Generated mutation cases
+
+The full suite exposed a missing name in the generated Lean module
+for stateful cases. Its private LiteralData namespace now opens
+the production Catalog storage predicate explicitly. The focused
+error-seeking case passed with the original mutation assertions.
+The Nix packages suite also passed when run separately after a
+timeout during concurrent compilation.
