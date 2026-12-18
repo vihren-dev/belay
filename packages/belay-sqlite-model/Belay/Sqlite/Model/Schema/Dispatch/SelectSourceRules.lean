@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.StatementQuiet
+import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
 import Belay.Sqlite.Model.Schema.Dispatch.PlainQueryRules
 import Belay.Sqlite.Model.Schema.Dispatch.TableInfoResolution
 

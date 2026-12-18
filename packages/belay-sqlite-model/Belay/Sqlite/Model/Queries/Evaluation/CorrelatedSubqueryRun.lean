@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.CorrelatedSubquerySource
-import Belay.Sqlite.Model.Queries.Evaluation.SelectSubqueryRules
+import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 
 set_option doc.verso true
 

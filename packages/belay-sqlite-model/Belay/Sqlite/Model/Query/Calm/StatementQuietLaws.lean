@@ -1,6 +1,13 @@
-import Belay.Sqlite.Model.Queries.Evaluation.StatementCalm
+module
+
+import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+
+public section
 
 set_option doc.verso true
+
+/-! Statements whose expressions never observe counters or the clock. -/
 
 namespace Belay.Sqlite.Model.Resolved
 

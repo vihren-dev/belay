@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SimpleStatementResolution
-import Belay.Sqlite.Model.Queries.Evaluation.StatementQuiet
+import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
 
 set_option doc.verso true
 

@@ -1116,8 +1116,8 @@ the table has no case.
   show Level 1 and the bounded search on a step of the examples. The predictions and the
   verdicts do not change. The examples of the combinators and of Level 1 on an example step are
   the evidence of slice 1 at its time: the amendment of D8 for issue 524 removed the combinators.
-  The finder examples in `M/Queries/Steps/Finders/` show the bounded search, and the block
-  examples of slice 2 (`M/Queries/Steps/BlockCheckExamples.lean`) show the present Level 1
+  The finder examples in `tests/model/Queries/Steps/Finders/` show the bounded search, and the block
+  examples of slice 2 (`tests/model/Queries/Steps/BlockCheckExamples.lean`) show the present Level 1
   check.
 - **Slice 2.** The theorems of D1 and the listing law hold for each block of the slice (D11: no
   source and no expression of it is a subquery), and Level 1 has its law. Kernel examples show

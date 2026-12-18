@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import Belay.Sqlite.Model.Queries.Evaluation.OneTableStatementOutput
 
 set_option doc.verso true

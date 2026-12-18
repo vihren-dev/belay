@@ -1,3 +1,7 @@
+import Belay.Sqlite.Model.Expressions.BoundContextLaws
+import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
+import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeyPragmaQuery
 import Belay.Sqlite.Model.Tooling.Counterexamples.OutputResultsLaws
 

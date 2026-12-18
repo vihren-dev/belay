@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Query.Steps.BlockListingLaws
 import Belay.Sqlite.Model.Schema.Dispatch.PermittedOutput
-import Belay.Sqlite.Model.Queries.Steps.BlockListingDistinct
+import Belay.Sqlite.Model.Query.Steps.BlockListingDistinctLaws
 
 set_option doc.verso true
 

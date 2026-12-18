@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import Belay.Sqlite.Model.Query.Eval.SelectCompoundRulesLaws
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectCalmRule
 

@@ -14,7 +14,7 @@ A running sum adds integers one by one to a start value. This file has no SQL ty
 when each running sum of a list stays in a closed range {lit}`[low, high]`, and that two sums
 decide whether each arrangement of the list stays in the range: the sum of the positive integers
 and the sum of the negative integers. {lit}`SUM` of SQLite is such a running sum over the range of
-64-bit integers ({lit}`SumOrderTest.lean`).
+64-bit integers ({lit}`SumOrderTestLaws.lean`).
 -/
 
 namespace Belay.Sqlite.Model

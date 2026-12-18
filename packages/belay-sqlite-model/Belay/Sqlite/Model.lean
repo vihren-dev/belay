@@ -63,9 +63,7 @@ import Belay.Sqlite.Model.Programs.Scripts.ConditionalCreationSteps
 import Belay.Sqlite.Model.Schema.Dispatch.AggregateSelectResolution
 import Belay.Sqlite.Model.Queries.Evaluation.SumRangeLaws
 import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun
-import Belay.Sqlite.Model.Queries.Steps
 
-import Belay.Sqlite.Model.Queries.Evaluation.UngroupedQueryRules
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ShelterFrame
 import Belay.Sqlite.Model.Programs.Scripts.SelectStepFrame
 import Belay.Sqlite.Model.Schema.Rows.ValidUniqueKeys
@@ -148,5 +146,5 @@ with its specification and laws, the success of the derived-column migration, th
 expressions and one-table reads, query results as bags and ranked bags with the enumerations of
 their choices ({lit}`Belay.Sqlite.Model.Bags`), steps that choose, with their combinators and the
 check with a certificate ({lit}`Belay.Sqlite.Model.Certificates`), and the steps of a query
-({lit}`Belay.Sqlite.Model.Queries.Steps`). The finders, which have no law, are not imported here;
+({lit}`Belay.Sqlite.Model.Query`). The finders, which have no law, are not imported here;
 a search for a certificate imports {lit}`Belay.Sqlite.Model.Finders`. -/

@@ -1,5 +1,19 @@
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
-import Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
+module
+
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+
+public section
 
 set_option doc.verso true
 
@@ -27,7 +41,7 @@ definition of {name}`Query.rowOutput`. -/
 theorem Query.rowOutput_eq (context : EvalContext) (query : Query) :
     query.rowOutput context = fun row => query.columns.map fun
       | .scalar expression => expression.eval context row
-      | .aggregate aggregate => aggregate.eval context [row] := rfl
+      | .aggregate aggregate => aggregate.eval context [row] := by rfl
 
 /-- Filter rule: for every context, query and rows, the rows that {lit}`WHERE` keeps
 ({name}`filtered`) are a sublist of the rows. -/

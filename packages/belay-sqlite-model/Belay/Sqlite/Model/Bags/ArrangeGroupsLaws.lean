@@ -1,9 +1,9 @@
 module
 
-public import Belay.Sqlite.Model.Bags.ArrangeGroups
-public import Belay.Sqlite.Model.Bags.Bag
 import all Belay.Sqlite.Model.Bags.ArrangeGroups
 import all Belay.Sqlite.Model.Bags.Bag
+public import Belay.Sqlite.Model.Bags.ArrangeGroups
+public import Belay.Sqlite.Model.Bags.Bag
 
 public section
 
@@ -105,3 +105,14 @@ theorem arrangeGroups_filter (keep : List α → Bool) (arrangements groups : Li
     by_cases hp : a.isPerm group = true
     · simp [keeps a (List.mem_cons_self ..) group hg hp, hp]
     · cases hk : keep a <;> simp [hk, hp, ih]
+
+/-- For each Boolean equality that agrees with equality, list of arrangements and row {lit}`x`:
+the one group of the one row {lit}`x` stays as it is. Proof sketch: an arranged group is a
+permutation of its group ({name}`arrangeGroups_ofList`), and the only permutation of one row is
+the row. -/
+theorem arrangeGroups_single {α : Type} [BEq α] [LawfulBEq α] (arrangements : List (List α))
+    (x : α) : arrangeGroups arrangements [[x]] = [[x]] := by
+  have bags := arrangeGroups_ofList arrangements [[x]]
+  simp only [arrangeGroups, List.map_cons, List.map_nil, List.cons.injEq, and_true] at bags ⊢
+  exact List.perm_singleton.mp (Bag.ofList_eq_iff.mp bags)
+

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Expressions.BoundContextLaws
 import Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws
 import Belay.Sqlite.Model.Schema.Dispatch.TwoStateQuerySteps
 import Belay.Sqlite.Model.Schema.Dispatch.SelectSubqueryRules

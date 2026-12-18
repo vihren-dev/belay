@@ -1,13 +1,34 @@
-import Belay.Sqlite.Model.Query.Steps.MeaningOrderLaws
-import Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
-import Belay.Sqlite.Model.Query.Steps.BlockCertificateLaws
-import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
-import Belay.Sqlite.Model.Query.Steps.MeaningWindowRulesLaws
-import Belay.Sqlite.Model.Queries.Evaluation.UngroupedQueryRules
-import Belay.Sqlite.Model.Queries.Evaluation.SelectProjectionRules
+module
+
+import Belay.Sqlite.Model.Bags.DistinctLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
+import all Belay.Sqlite.Model.Query.Eval.CompoundRows
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.UngroupedQueryRulesLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.BlockRelationLaws
+import all Belay.Sqlite.Model.Query.Steps.MeaningOrderLaws
+import all Belay.Sqlite.Model.Query.Steps.MeaningWindowRulesLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
+public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
+public import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+
+public section
 
 set_option doc.verso true
 
@@ -24,31 +45,6 @@ some valid choice of the group ({lit}`GroupCertificate.Valid`), because an aggre
 {lit}`group_concat` can give a value for each arrangement of the group. They also hold with
 {lit}`ORDER BY` and {lit}`DISTINCT`, which do not change one record.
 -/
-
-namespace Belay.Sqlite.Model.Bags.Bag
-
-/-- For each comparison {lit}`same`, list {lit}`l` and row {lit}`x`: if {name}`firstOfEach`
-keeps {lit}`x`, then {lit}`x` is a row of {lit}`l`. Proof sketch: induction on {lit}`l`; a step of
-the fold keeps the kept rows and adds at most the next row. -/
-theorem mem_of_mem_firstOfEach {α : Type} (same : α → α → Bool) {l : List α} {x : α}
-    (kept : x ∈ firstOfEach same l) : x ∈ l := by
-  have step : ∀ (l start : List α), x ∈ l.foldl (keepFirst same) start → x ∈ start ∨ x ∈ l := by
-    intro l
-    induction l with
-    | nil => exact fun _ inStart => .inl inStart
-    | cons head tail ih =>
-      intro start member
-      rcases ih _ member with inStart | inTail
-      · unfold keepFirst at inStart
-        split at inStart
-        · exact .inl inStart
-        · rcases List.mem_append.mp inStart with old | new
-          · exact .inl old
-          · exact .inr (List.mem_singleton.mp new ▸ List.mem_cons_self)
-      · exact .inr (List.mem_cons_of_mem _ inTail)
-  exact (step l [] kept).resolve_left List.not_mem_nil
-
-end Belay.Sqlite.Model.Bags.Bag
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -70,6 +66,12 @@ theorem Query.mem_records_of_mem_uniqueRecords {context : EvalContext} {query : 
   | none => simpa [distinctEq] using member
   | some collations =>
     simp only [distinctEq] at member
+    have first : distinctRecords collations = Bag.firstOfEach
+        (fun a b : Record => sameOutput collations a.1 b.1) := by
+      funext rows
+      rw [Bag.firstOfEach_eq]
+      rfl
+    rw [first] at member
     have inArranged := Bag.mem_of_mem_firstOfEach _ member
     cases arrangedEq : certificate.distinct with
     | none => simpa [arrangedEq] using inArranged

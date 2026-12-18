@@ -1,6 +1,19 @@
-import Belay.Sqlite.Model.Query.Eval.QueryRun
+module
+
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Eval.QueryWindow
+
+public section
 
 set_option doc.verso true
+
+/-! Running a single query block after binding its window. -/
 
 namespace Belay.Sqlite.Model
 

@@ -1,8 +1,24 @@
-import Belay.Sqlite.Model.Query.Eval.SelectGroupLaws
-import Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
-import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
-import Belay.Sqlite.Model.Queries.Evaluation.SelectSubqueryRules
-import Belay.Sqlite.Model.Queries.Evaluation.SelectAggregateRules
+module
+
+import Belay.Sqlite.Model.Bags.CanonicalGroupLaws
+import Belay.Sqlite.Model.Bags.CanonicalLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
+import all Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.PossibleResults
+import all Belay.Sqlite.Model.Query.Eval.QueryEval
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.SelectAggregateRulesLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectGroupLaws
+import all Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryResults
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+
+public section
 
 set_option doc.verso true
 
@@ -50,7 +66,7 @@ theorem Query.possibleResults_ungrouped (context : EvalContext) {query : Query} 
   rw [Query.possibleResults_unordered context unordered noOffset noLimit,
     Query.results_unordered context single noDistinct unordered noOffset noLimit,
     records_ungrouped context aggregate ungrouped noHaving]
-  simp [Bags.Ranked.canon, Bags.Ranked.canonGroup_ofList, Bags.Ranked.canonGroupOfList]
+  simp [Bags.Ranked.canon_cons_ofList, Bags.Ranked.canon_nil, Bags.Ranked.allEqual_iff]
 
 /-- Ungrouped membership rule: for every context, query with the premises of
 {name}`Query.possibleResults_ungrouped`, rows and result that the model permits for the query over the

@@ -21,7 +21,7 @@ namespace Belay.Sqlite.Model
 {lit}`SUM` reads each input through {name}`Value.sumInput?`. This file proves, for one order of the
 inputs: when each input is NULL or converts to an integer, {lit}`SUM` fails exactly when a running
 sum of the integers leaves the 64-bit range ({name}`StaysWithin`). TEXT that reads as an integer
-counts as that integer. {lit}`SumOrderTest.lean` proves that an input that converts to a double
+counts as that integer. {lit}`SumOrderTestLaws.lean` proves that an input that converts to a double
 prevents the failure.
 -/
 

@@ -1,7 +1,15 @@
-import Belay.Sqlite.Model.Forms.Exec
-import Belay.Sqlite.Model.Query.Calm.StatementClock
+module
+import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
+
+import all Belay.Sqlite.Model.Query.Calm.StatementClock
+public import Belay.Sqlite.Model.Forms.Exec
+public import Belay.Sqlite.Model.Query.Calm.StatementClock
+
+public section
 
 set_option doc.verso true
+
+/-! Statements whose expressions cannot fail or observe counters or the clock. -/
 
 namespace Belay.Sqlite.Model.Resolved
 
@@ -23,7 +31,7 @@ fallible call. Proof sketch: the expressions of the query are among those of the
 theorem Statement.Calm.query_plain {query : Query} {subqueries : List Query} (calm : (Statement.query query subqueries).Calm) :
     query.expressions.all (!·.any Expr.isFallibleCall) = true := by
   simp only [List.all_eq_true, Bool.not_eq_true']
-  exact fun expression member => (calm expression (by simp [Statement.clockExpressions, member])).1
+  exact fun expression member => (calm expression (by simp [Statement.clockExpressions_query, member])).1
 
 /-- For every calm statement of a query with subqueries, the expressions of each subquery have no
 fallible call. Proof sketch: the expressions of a subquery are among those of the statement
@@ -34,7 +42,7 @@ theorem Statement.Calm.subquery_plain {query : Query} {subqueries : List Query}
   simp only [List.all_eq_true, Bool.not_eq_true']
   intro expression inside
   have present : expression ∈ (Statement.query query subqueries).clockExpressions := by
-    simp only [Statement.clockExpressions, List.mem_append, List.mem_flatMap]
+    simp only [Statement.clockExpressions_query, List.mem_append, List.mem_flatMap]
     exact .inr ⟨inner, member, inside⟩
   exact (calm expression present).1
 

@@ -6,6 +6,8 @@ public import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 public import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
 public import Belay.Sqlite.Model.Query.Calm.ReadinessLaws
 public import Belay.Sqlite.Model.Query.Calm.ReadinessPermutationLaws
+public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+public import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
 public import Belay.Sqlite.Model.Query.Calm.SumFreeOverflowLaws
 public import Belay.Sqlite.Model.Query.Calm.TableBlocksLaws
 public import Belay.Sqlite.Model.Query.Eval.AggregateValueLaws
@@ -26,9 +28,13 @@ public import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 public import Belay.Sqlite.Model.Query.Eval.RunningSumExitLaws
 public import Belay.Sqlite.Model.Query.Eval.RunningSumOrdersLaws
 public import Belay.Sqlite.Model.Query.Eval.RunningSumRangeLaws
+public import Belay.Sqlite.Model.Query.Eval.SelectAggregateRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectCompoundRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectGroupLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectOrderRulesLaws
+public import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
+public import Belay.Sqlite.Model.Query.Eval.SelectRunRuleLaws
+public import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectWindowOrderRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.SelectWindowRulesLaws
 public import Belay.Sqlite.Model.Query.Eval.SettledRunLaws
@@ -39,12 +45,14 @@ public import Belay.Sqlite.Model.Query.Eval.SumOrderFoldsLaws
 public import Belay.Sqlite.Model.Query.Eval.SumOrderTestLaws
 public import Belay.Sqlite.Model.Query.Eval.SumOrderValuesLaws
 public import Belay.Sqlite.Model.Query.Eval.SumValueLaws
+public import Belay.Sqlite.Model.Query.Eval.UngroupedQueryRulesLaws
 public import Belay.Sqlite.Model.Query.Exec
 public import Belay.Sqlite.Model.Query.Steps.AggregateChoiceLaws
 public import Belay.Sqlite.Model.Query.Steps.AggregateChoicesLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockCertaintyLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockCertificateLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockCheckLaws
+public import Belay.Sqlite.Model.Query.Steps.BlockListingDistinctLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockListingLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockMeaningDemandLaws
 public import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
@@ -100,7 +108,9 @@ public import Belay.Sqlite.Model.Query.Steps.GroupPartitionLaws
 public import Belay.Sqlite.Model.Query.Steps.GroupReaderLaws
 public import Belay.Sqlite.Model.Query.Steps.JoinBagsLaws
 public import Belay.Sqlite.Model.Query.Steps.KeyedEntriesLaws
+public import Belay.Sqlite.Model.Query.Steps.MeaningAggregateRulesLaws
 public import Belay.Sqlite.Model.Query.Steps.MeaningOrderLaws
+public import Belay.Sqlite.Model.Query.Steps.MeaningRowRulesLaws
 public import Belay.Sqlite.Model.Query.Steps.MeaningWindowRulesLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedBlockCompleteLaws
 public import Belay.Sqlite.Model.Query.Steps.NestedBlockReadinessLaws
