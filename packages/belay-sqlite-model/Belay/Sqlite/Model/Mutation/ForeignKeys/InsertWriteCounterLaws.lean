@@ -1,9 +1,22 @@
-import Belay.Sqlite.Model.Mutation.Writes.LiteralAdmittedRowLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.RowEngineResultLaws
-import Belay.Sqlite.Model.Schema.Rows.AdmittedWriteLaws
-import Belay.Sqlite.Model.Schema.Rows.KeysUniqueRowEngine
+module
+
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
+import Belay.Sqlite.Model.Catalog.ChildMembershipLaws
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.InsertBoundLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.RowEngineResultLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
+import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
+import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueFactsLaws
+import Belay.Sqlite.Model.Mutation.Writes.LiteralAdmittedRowLaws
+import Belay.Sqlite.Model.Mutation.Writes.RowEngineInsertLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.KeyStateLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.ResultLaws
+import all Belay.Sqlite.Model.Mutation.Writes.KeysUniqueFactsLaws
+import all Belay.Sqlite.Model.Mutation.Writes.RowInsert
+
+public section
 
 set_option doc.verso true
 
@@ -43,12 +56,13 @@ theorem insertWrite_counterBound {profile : Profile} {catalog : Catalog} {state 
       (KeyState.table_shape childAt) (KeyState.table_shape atState))
     (fun link inside pairs located => facts.unique link inside target pairs current.shape located (KeyState.table_shape atState))
     (fun link inside key located => by
-      have childAt : link.child = target := by
-        simpa only [beq_iff_eq] using (List.mem_filter.mp (List.mem_reverse.mp inside)).2
-      exact facts.self link (List.mem_filter.mp (List.mem_reverse.mp inside)).1 key current.shape
+      obtain ⟨inLinks, childAt⟩ := (mem_childLinks_iff _ _ _).mp inside
+      exact facts.self link inLinks key current.shape
         (by simpa only [childAt] using located) (by simpa only [childAt] using KeyState.table_shape atState)) scan
   rw [newResult] at bound
   change (checked.changeRows target (· ++ [proposed])).CounterBound catalog at bound
   simpa only [KeyState.CounterBound, KeyState.database, KeyState.changeRows, KeyState.table_rows found] using bound
 
 end Belay.Sqlite.Model
+
+end

@@ -60,4 +60,17 @@ theorem Database.setRows_comm (database : Database) (first second : Nat)
   simp only [Database.setRows, Database.mk.injEq, true_and]
   exact List.set_comm _ _ different
 
+/-- For every database and position: if the row list at the position is empty, storing an empty row list
+there gives the database. Proof sketch: a position past the row lists is unchanged
+({name}`List.set_eq_of_length_le`); otherwise the list at the position is already empty. -/
+theorem Database.setRows_nil_of_getD {database : Database} {position : Nat}
+    (empty : database.rows.getD position [] = []) : database.setRows position [] = database := by
+  unfold Database.setRows
+  congr 1
+  rcases Nat.lt_or_ge position database.rows.length with below | above
+  · have atPosition : database.rows[position] = [] := by simpa [List.getD_eq_getElem?_getD, below] using empty
+    rw [← atPosition]
+    exact List.set_getElem_self below
+  · exact List.set_eq_of_length_le above
+
 end Belay.Sqlite.Model
