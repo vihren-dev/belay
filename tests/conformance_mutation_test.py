@@ -44,7 +44,7 @@ def test_model_mutation(runtime_root: Path, tmp_path: Path) -> None:
             source = source.replace(MUTATED, "table")
         sources.append(source)
     proof = tmp_path / "Mutant.lean"
-    proof.write_text("import VerifierConformance.Tooling.Conformance.Case\n" + "\n".join(sources) +
+    proof.write_text("import VerifierConformance.Case\n" + "\n".join(sources) +
         "\nopen Belay.Sqlite.Model Belay.Sqlite.Model.Mutant.Conformance\n"
         "def mutantCase : Case :=\n" + indent(result["caseLean"], "  ") + "\n"
         "theorem detected : classifyHaltingCase mutantCase = .disagree (some 1) := by decide +kernel\n"

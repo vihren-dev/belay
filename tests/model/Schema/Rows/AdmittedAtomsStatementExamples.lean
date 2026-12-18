@@ -1,5 +1,4 @@
-import Belay.Sqlite.Model.Catalog
-import Belay.Sqlite.Model.Mutation
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

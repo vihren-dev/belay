@@ -7,7 +7,7 @@ notation (`catalog.find`), so a copy of single definitions in a private namespac
 would still call the originals. Each mutant is therefore a real copy of the
 `belay-sqlite-model` and `verifier-conformance` packages with one logical fault, which Lake
 rebuilds from one shared base build. A test process builds that base once, for all of its tests. The build covers only the import closure of
-`VerifierConformance.Tooling.Conformance.Classify`, which does not import the law modules, so a mutant that
+`VerifierConformance.Classify`, which does not import the law modules, so a mutant that
 breaks a law still builds. The Lean interpreter then classifies the cases, given as the
 Lean terms that the conformance runner emits, with the mutant's `classifyCase`.
 
@@ -110,7 +110,7 @@ def classifier(terms: list[str]) -> str:
     definitions = "".join(f"def case{index} : Case :=\n  " + term.replace("\n", "\n  ") + "\n"
                           for index, term in enumerate(terms))
     names = ", ".join(f"case{index}" for index in range(len(terms)))
-    return ("import VerifierConformance.Tooling.Conformance.Classify\nopen Belay.Sqlite.Model Belay.Sqlite.Model.Conformance\n"
+    return ("import VerifierConformance.Classify\nopen Belay.Sqlite.Model Belay.Sqlite.Model.Conformance\n"
             f"set_option maxRecDepth {MAX_REC_DEPTH}\n"
             f"{definitions}def cases : List Case := [{names}]\n"
             "def main : IO Unit := for c in cases do IO.println (reprStr (classifyCase c))\n")

@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Mutation
+import Belay.Sqlite.Model.Exec
 import Schema.Writes.UpsertExamples
 
 set_option doc.verso true

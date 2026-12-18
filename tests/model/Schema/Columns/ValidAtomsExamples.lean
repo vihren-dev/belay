@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Mutation
+import Belay.Sqlite.Model.Exec
 import Queries.Preparation.ForeignKeyExamples
 import Schema.ForeignKeys.ForeignKeyExamples
 

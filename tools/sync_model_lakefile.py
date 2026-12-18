@@ -30,8 +30,9 @@ def package_modules(package: Path) -> set[str]:
 
 
 def model_globs(package: Path, codec_roots: set[str]) -> list[str]:
-    """Return all model sources in lexical order except the codec library roots."""
-    return sorted(package_modules(package) - codec_roots)
+    """Return all model sources in lexical order outside the codec library."""
+    return sorted(name for name in package_modules(package) - codec_roots
+                  if not name.startswith(CODEC_LIBRARY + "."))
 
 
 def library_field(source: str, library: str, field: str) -> list[str]:

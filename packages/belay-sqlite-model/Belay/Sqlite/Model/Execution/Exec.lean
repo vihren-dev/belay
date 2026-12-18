@@ -1,5 +1,6 @@
 module -- shake: keep-all
 
+public import Belay.Sqlite.Model.Execution.Claims.FailingConstraints
 public import Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
 public import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites

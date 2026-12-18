@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Execution
+import Belay.Sqlite.Model
 
 /-! Audit generic run lifting, independent foreign-key evidence and outside-footprint facts. -/
 

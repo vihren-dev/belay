@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Execution
+import Belay.Sqlite.Model
 import Belay.Sqlite.Programs.Scripts.Run
 
 set_option doc.verso true

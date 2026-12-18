@@ -93,10 +93,8 @@ def test_imported_public_module_is_discovered_from_compiler_closure(tmp_path: Pa
     assert "importedItem" in {row["name"] for row in rows(report, "authored")}
 
 
-def test_default_entries_cover_the_finder_root(monkeypatch: pytest.MonkeyPatch) -> None:
-    """`main` of `tools/public_doc_inventory.py` without `--entry` reads the model root and the finder
-    root `Belay.Sqlite.Model.Finders`: the finders are public API, and the model root does not
-    import them."""
+def test_default_entries_cover_public_model_roots(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The default inventory includes every public root, even those outside the core."""
     seen: list[list[str]] = []
 
     def record(root: Path, entries: list[str], lean: Path, output: Path, tools: Path) -> dict[str, object]:
@@ -107,7 +105,8 @@ def test_default_entries_cover_the_finder_root(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(public_doc_inventory, "inventory", record)
     monkeypatch.setattr("sys.argv", ["inventory", "--lean", "l", "--tools", "t", "--output", "c.json"])
     assert public_doc_inventory.main() == 0
-    assert seen == [["Belay.Sqlite.Model", "Belay.Sqlite.Model.Finders"]]
+    assert seen == [["Belay.Sqlite.Model", "Belay.Sqlite.Model.Exec",
+                     "Belay.Sqlite.Model.Finders", "Belay.Sqlite.Model.Codec"]]
 
 
 def test_several_entries_report_each_module_once(tmp_path: Path, runtime_root: Path) -> None:

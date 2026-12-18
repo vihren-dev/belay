@@ -1,3 +1,4 @@
+import Lean.Elab.Command
 import Belay.Sqlite.Tooling.SqlCommands.SqlFileSyntax
 import Belay.Sqlite.Programs.Scripts.SqlModule
 

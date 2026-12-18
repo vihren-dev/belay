@@ -58,7 +58,7 @@ in rec {
     inherit pkgs; inherit (conformanceNative) fixture upstream;
   };
   allTests = import ./tests.nix {
-    inherit pkgs leanToolchain native conformance modelPackage modelExamplesPackage root;
+    inherit pkgs leanToolchain native conformance modelPackage modelExamplesPackage root theoremDependencies;
     parserLibrary = parserLibrary.testRoot;
     inherit leanPackages surfacePackage textPackage;
   };

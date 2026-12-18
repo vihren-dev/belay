@@ -1,5 +1,5 @@
 import RebuildKeepsInvariant
-import Belay.Sqlite.Model.Mutation
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 set_option maxRecDepth 8192
