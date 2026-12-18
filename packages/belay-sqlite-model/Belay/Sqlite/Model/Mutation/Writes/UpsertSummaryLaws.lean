@@ -104,4 +104,12 @@ theorem upsertBounded_step {context : Resolved.EvalContext} {keys : List UniqueK
   simpa only [Table.rowidsInRange_iff_forall, validRowid_iff, List.all_eq_true, boundedInteger_iff] using bounded.1.2
 
 end LiteralData
+/-- UPSERT summarizes exactly the steps produced for its input rows.
+Proof sketch: unfold the top-level run. -/
+theorem LiteralData.upsertRun_eq (context : Resolved.EvalContext) (keys : List UniqueKey)
+    (policy : Resolved.ConflictPolicy) (clauses : List Resolved.ConflictClause)
+    (table : Table) (rows : List (List Value)) :
+    LiteralData.upsertRun context keys policy clauses table rows =
+      LiteralData.upsertSummary table (LiteralData.upsertSteps context keys policy clauses table rows) := by rfl
+
 end Belay.Sqlite.Model

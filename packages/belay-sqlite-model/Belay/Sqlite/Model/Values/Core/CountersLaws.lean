@@ -101,4 +101,9 @@ theorem Counters.LessKnown.apply {first second : Counters} (less : first.LessKno
     · simpa [Counters.apply, h] using last
     · simp [Counters.apply, h]
 
+/-- A known change count is sufficient for a singleton changes read.
+Proof sketch: compute the one lookup and substitute its result. -/
+theorem Counters.firstUnknown_changes {c : Counters} {n : Nat} (known : c.changes = some n) :
+    c.firstUnknown [.changes] = none := by simp [Counters.firstUnknown, Counters.read, known]
+
 end Belay.Sqlite.Model

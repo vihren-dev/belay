@@ -115,4 +115,12 @@ theorem RowWork.foreignKeySafe_delete (catalog : Catalog) (target : Nat) (ids : 
     (record ignore fire : Bool) : RowWork.ForeignKeySafe catalog (.delete target ids record ignore fire) := by
   trivial
 
+/-- The extra foreign-key work conditions concern only UPDATE.
+Proof sketch: split on the work constructor. -/
+theorem RowWork.foreignKeySafe_iff (work : RowWork) (catalog : Catalog) :
+    work.ForeignKeySafe catalog ↔ match work with
+    | .update position change _ changed _ _ => ForeignKeyUpdateConditions catalog position change changed
+    | .insert .. | .delete .. => True := by
+  cases work <;> rfl
+
 end Belay.Sqlite.Model

@@ -1,13 +1,13 @@
 module
 
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
-import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
+public import Belay.Sqlite.Model.Mutation.Writes.InsertSelectSource
 import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import Belay.Sqlite.Model.Mutation.Writes.PlainScanProductionLaws
+import Belay.Sqlite.Model.Query.Eval.CopyScanOrdersLaws
 import Belay.Sqlite.Model.Query.Eval.InsertSelectSource
 import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
-import Belay.Sqlite.Model.Query.Eval.CopyScanOrdersLaws
-import Belay.Sqlite.Model.Mutation.Writes.PlainScanProductionLaws
-public import Belay.Sqlite.Model.Mutation.Writes.InsertSelectSource
+import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
 
 public section
 
@@ -66,5 +66,13 @@ theorem Resolved.Query.productions_copyOf (context : Resolved.EvalContext) (data
   have wide : ∀ cells ∈ order.map Row.values, cells.length = table.shape.columns.length := by
     simpa using fun row m => admitted.rowsWide.length_eq (perm.mem_iff.mp m)
   rw [Resolved.Query.results_copy rfl rfl rfl rfl rfl rfl context _ rfl rfl _ wide]
+
+/-- Copying a table reads each source column in order. Proof sketch: specialize
+the scalar projection formula to the column positions of the copy. -/
+theorem Resolved.Query.copyOf_expressions (position width : Nat) (names : List String) :
+    (Resolved.Query.copyOf position width names).expressions = (List.range width).map Resolved.Expr.column := by
+  have h := Resolved.Query.simple_scalar_expressions [.first position] none
+    ((List.range width).map Resolved.Expr.column) names
+  simpa [Resolved.Query.copyOf, List.map_map, Function.comp_def, Resolved.QuerySource.first_expressions] using h
 
 end Belay.Sqlite.Model

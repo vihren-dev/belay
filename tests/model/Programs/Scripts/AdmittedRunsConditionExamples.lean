@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.StatementRunLaws.ScriptRunValid
+import Belay.Sqlite.Model.Execution
 import Programs.StatementRunLaws.AdmittedAtomsCounterExamples
 import Schema.Ddl.AdmittedRunsConditionExamples
 

@@ -116,4 +116,18 @@ theorem ResolveState.initial_catalog_saved (profile : Profile) (catalog : Catalo
     (ResolveState.initial profile catalog).saved = none := by
   exact ⟨rfl, rfl⟩
 
+/-- A catalog resolver changes only the catalog field on success.
+Proof sketch: unfold the result map and its state update. -/
+theorem ResolveState.withCatalog_eq (state : ResolveState) (result : StatementResolution) :
+    state.withCatalog result = result.map fun (statement, catalog) =>
+      (statement, { state with catalog := catalog }) := by rfl
+
+/-- A setting changes only the corresponding connection flag.
+Proof sketch: split on the supported flags. -/
+theorem ResolveState.set_eq (state : ResolveState) (on : Bool) (setting : Syntax.PragmaSetting) :
+    state.set on setting = match setting with
+    | .foreignKeys => { state with foreignKeys := on }
+    | .recursiveTriggers => { state with recursiveTriggers := on } := by
+  cases setting <;> rfl
+
 end Belay.Sqlite.Model

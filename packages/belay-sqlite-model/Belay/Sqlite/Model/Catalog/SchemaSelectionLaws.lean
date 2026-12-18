@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Catalog.CatalogDrop
 import all Belay.Sqlite.Model.Catalog.AddColumnReadLaws
 import all Belay.Sqlite.Model.Catalog.DatabaseFacts
 public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
@@ -131,5 +132,48 @@ theorem Catalog.createKeepsSelection_view (catalog : Catalog) (name : Identifier
       name.sameName key.table = false) :
     catalog.CreateKeepsSelection {name, entry := .view view} := fun position shape found key declared =>
   Catalog.parentLink_createView_of_other_name catalog name view key (unnamed position shape found key declared)
+
+/-- CREATE preserves the selected parent of each existing declaration.
+Proof sketch: unfold the selection condition. -/
+theorem Catalog.CreateKeepsSelection_iff (catalog : Catalog) (object : CatalogObject) :
+    catalog.CreateKeepsSelection object ↔
+  ∀ position shape, catalog.tableAt position = some shape → ∀ key ∈ shape.allForeignKeys,
+    (catalog ++ [object]).parentLink key = catalog.parentLink key := Iff.rfl
+
+/-- CREATE locates every parent declared by the new table.
+Proof sketch: unfold the selection condition. -/
+theorem Catalog.CreateLocatesNewKeys_iff (catalog : Catalog) (object : CatalogObject) :
+    catalog.CreateLocatesNewKeys object ↔
+  ∀ shape, object.entry = .table shape → ∀ key ∈ shape.allForeignKeys,
+    ((catalog ++ [object]).parentLink key).isLocated = true := Iff.rfl
+
+/-- DROP transports the selected parent of each surviving declaration.
+Proof sketch: unfold the selection condition. -/
+theorem Catalog.DropKeepsSelection_iff (catalog : Catalog) (positions : List Nat) :
+    catalog.DropKeepsSelection positions ↔
+  ∀ child shape, catalog.tableAt child = some shape → !positions.contains child →
+    ∀ key ∈ shape.allForeignKeys,
+      (catalog.drop positions).parentLink key = (catalog.parentLink key).transport (keptBelow positions) := Iff.rfl
+
+/-- DROP retains each located parent of a surviving declaration.
+Proof sketch: unfold the selection condition. -/
+theorem Catalog.DropKeepsParents_iff (catalog : Catalog) (positions : List Nat) :
+    catalog.DropKeepsParents positions ↔
+  ∀ child shape, catalog.tableAt child = some shape → !positions.contains child →
+    ∀ key ∈ shape.allForeignKeys, ∀ parent comparison,
+      catalog.parentLink key = .located parent comparison → !positions.contains parent := Iff.rfl
+
+/-- Adding a column preserves each existing parent selection.
+Proof sketch: unfold the selection condition. -/
+theorem Catalog.AddColumnKeepsSelection_iff (catalog : Catalog) (target : Nat) (column : CatalogColumn) :
+    catalog.AddColumnKeepsSelection target column ↔
+  ∀ position shape, catalog.tableAt position = some shape → ∀ key ∈ shape.allForeignKeys,
+    (catalog.addColumn target column).parentLink key = catalog.parentLink key := Iff.rfl
+
+/-- Adding a column locates the parent of each new declaration.
+Proof sketch: unfold the selection condition. -/
+theorem Catalog.AddColumnLocatesNewKeys_iff (catalog : Catalog) (target : Nat) (column : CatalogColumn) :
+    catalog.AddColumnLocatesNewKeys target column ↔
+  ∀ key ∈ column.foreignKeys, ((catalog.addColumn target column).parentLink key).isLocated = true := Iff.rfl
 
 end Belay.Sqlite.Model

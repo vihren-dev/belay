@@ -143,4 +143,10 @@ theorem Query.card_toBag_of_mem_possibleResults_plain {context : EvalContext} {q
     (Query.perm_of_mem_possibleResults_plain single noDistinct plain offset limit member arranged).length_eq,
     List.length_map]
 
+/-- Filtering tests the optional predicate against each row.
+Proof sketch: expand the filter operation. -/
+theorem filtered_eq (context : EvalContext) (query : Query) (rows : List (List Value)) :
+    filtered context query rows =
+      rows.filter fun row => query.filter.all fun condition => truthy (condition.eval context row) := by rfl
+
 end Belay.Sqlite.Model.Resolved

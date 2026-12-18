@@ -15,7 +15,9 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
-/-- A successful optional value map retains the original list of target positions. -/
+/-- A successful optional value map retains the original list of target positions.
+Proof sketch: induct on the positions. A successful map pairs the first position with its
+value and leaves a successful map of the remaining positions. -/
 private theorem mapM_pairs (source : List Nat) (get : Nat → Option Value)
     {cells : List (Nat × Value)} (found : source.mapM (fun position => (get position).map (position, ·)) = some cells) :
     cells.map Prod.fst = source := by

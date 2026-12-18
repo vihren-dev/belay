@@ -127,4 +127,12 @@ theorem returningExpressions_nil : returningExpressions [] = [] := by rfl
 Proof sketch: reduce the empty checks. -/
 theorem upsertJsonReady_empty : upsertJsonReady [] [] = true := by rfl
 
+/-- A row-wise safety check suffices for the supplied set of input rows.
+Proof sketch: reduce the outer search to the supplied checks. -/
+theorem anyMayFail_of_rows {context : EvalContext} {rows : List (List Value)} {expressions : List Expr}
+    (safe : ∀ row ∈ rows, expressions.any (·.mayFailOn context row) = false) :
+    anyMayFail context rows expressions = false := by
+  unfold anyMayFail
+  exact List.any_eq_false.mpr fun row mem => by rw [safe row mem]; decide
+
 end Belay.Sqlite.Model.Resolved

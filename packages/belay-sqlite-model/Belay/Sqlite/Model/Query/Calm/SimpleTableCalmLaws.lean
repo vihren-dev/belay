@@ -69,4 +69,12 @@ theorem Output.operands_of_readsBelow {width : Nat} {column : Output} (below : c
   | scalar term => exact (Output.scalar_parts _).2
   | aggregate function => simp [Output.readsBelow] at below
 
+/-- Renaming projected columns preserves calmness.
+Proof sketch: both queries have exactly the same clock expressions. -/
+theorem Statement.Calm.simple_names {sources : List QuerySource} {filter : Option Expr}
+    {columns : List Output} {names : List String}
+    (calm : (Statement.query (Query.simple sources filter columns names) []).Calm) (other : List String) :
+    (Statement.query (Query.simple sources filter columns other) []).Calm := by
+  simpa only [Statement.Calm, Statement.clockExpressions_query, Query.simple_expressions] using calm
+
 end Belay.Sqlite.Model.Resolved

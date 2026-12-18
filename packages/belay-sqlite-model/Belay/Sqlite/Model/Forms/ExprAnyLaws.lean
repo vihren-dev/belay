@@ -128,4 +128,8 @@ Proof sketch: unfold the expression traversal. -/
 theorem Expr.readsClock_eq (expression : Expr) :
     expression.readsClock = expression.any Expr.readsClockHere := by rfl
 
+/-- A column reference has no fallible call. Proof sketch: compute the leaf check. -/
+theorem Expr.column_not_fallible (column : Nat) :
+    (Expr.column column).any Expr.isFallibleCall = false := by rfl
+
 end Belay.Sqlite.Model.Resolved

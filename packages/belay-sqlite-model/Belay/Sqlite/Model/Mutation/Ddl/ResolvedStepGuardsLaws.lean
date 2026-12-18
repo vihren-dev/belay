@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
+public import Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
 import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
@@ -54,5 +56,20 @@ theorem step_guards_hold {context : ResolveContext} {state after : ResolveState}
   case dropColumn =>
     obtain ⟨droppable, rfl⟩ := link
     simp [Resolved.Statement.StepGuards, Database.runsDropColumn, droppable, Catalog.keepsOutline]
+
+/-- The execution guards check table presence, catalog shape and row alignment by statement.
+Proof sketch: inspect each statement constructor. -/
+theorem Resolved.Statement.stepGuards_iff (statement : Resolved.Statement) (db : Database) :
+    statement.StepGuards db ↔ match statement with
+  | .createTable pos .. | .createView pos .. | .createTrigger pos .. =>
+    pos = db.catalog.length ∧ db.rows.length = db.catalog.length
+  | .createIndex pos _ index =>
+    pos = db.catalog.length ∧ db.rows.length = db.catalog.length ∧ (db.table index.table).isSome = true
+  | .addColumn pos .. => (db.table pos).isSome = true
+  | .rewrite renamed => db.catalog.sameOutline renamed = true
+  | .dropColumn pos index stored => db.runsDropColumn pos index stored = true
+  | .drop .. | .begin | .commit | .rollback | .insert .. | .update .. | .upsert ..
+  | .insertSelect .. | .delete .. | .prepareError _ | .query .. | .setting _ _ => True := by
+  cases statement <;> rfl
 
 end Belay.Sqlite.Model

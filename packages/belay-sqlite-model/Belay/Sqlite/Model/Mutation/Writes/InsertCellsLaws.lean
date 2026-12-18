@@ -26,4 +26,9 @@ theorem rowsAt_values (context : EvalContext) (columns : List CatalogColumn) (ro
   conv => rhs; rw [← List.map_id rows]
   exact List.map_congr_left fun row _ => cells row
 
+/-- Cell evaluation preserves the number of inserted rows.
+Proof sketch: the evaluator maps each row once. -/
+theorem rowsAt_length (context : EvalContext) (columns : List CatalogColumn) (rows : List (List Cell)) :
+    (rowsAt context columns rows).length = rows.length := by simp [rowsAt]
+
 end Belay.Sqlite.Model.Resolved

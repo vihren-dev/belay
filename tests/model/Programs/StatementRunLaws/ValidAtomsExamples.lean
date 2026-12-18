@@ -1,5 +1,4 @@
-import Belay.Sqlite.Model.Programs.StatementRunLaws.ValidAtomsTogether
-import Belay.Sqlite.Model.Programs.StatementRunLaws.ValidAtomsRuns
+import Belay.Sqlite.Model.Execution
 import Schema.Columns.ValidAtomsExamples
 
 set_option doc.verso true

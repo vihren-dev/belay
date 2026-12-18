@@ -53,4 +53,12 @@ condition is false by definition. -/
     resolveCreateIndexIf context catalog name unique tableName terms filter false =
       resolveCreateIndex context catalog name unique tableName terms filter := by rfl
 
+/-- IF NOT EXISTS skips creation exactly when the catalog keeps the named index.
+Proof sketch: compute the conditional resolver. -/
+theorem resolveCreateIndexIf_eq (context : ResolveContext) (catalog : Catalog) (name : Identifier) (unique : Bool)
+    (tableName : Identifier) (terms : List Syntax.OrderTerm) (filter : Option Syntax.Expr) (flag : Bool) :
+    resolveCreateIndexIf context catalog name unique tableName terms filter flag =
+      if flag && createIndexKept catalog name tableName then .ok (.drop [], catalog.drop [])
+      else resolveCreateIndex context catalog name unique tableName terms filter := by rfl
+
 end Belay.Sqlite.Model

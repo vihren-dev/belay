@@ -118,4 +118,10 @@ theorem Database.RowsWideAt_iff (database : Database) (target : Nat) :
     database.RowsWideAt target ↔
     ∀ table, database.table target = some table → table.RowsWide := by rfl
 
+/-- Each check on the selected table reads within its declared width.
+Proof sketch: unfold the read bound at the given table. -/
+theorem Database.ChecksReadBelowAt_iff (database : Database) (target : Nat) :
+    database.ChecksReadBelowAt target ↔ ∀ table, database.table target = some table →
+      ∀ check ∈ table.shape.allChecks, check.condition.readsBelow table.shape.columns.length = true := by rfl
+
 end Belay.Sqlite.Model

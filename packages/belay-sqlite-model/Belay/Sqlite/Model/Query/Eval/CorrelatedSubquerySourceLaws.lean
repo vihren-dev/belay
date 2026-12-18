@@ -1,14 +1,23 @@
 module
 
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
+public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+import Belay.Sqlite.Model.Expressions.ExprFaultRulesLaws
 import Belay.Sqlite.Model.Forms.QuerySourceLaws
 import all Belay.Sqlite.Model.Query.Eval.DatabaseSources
 import all Belay.Sqlite.Model.Query.Eval.QueryEval
 import all Belay.Sqlite.Model.Query.Eval.QueryFunctions
 import all Belay.Sqlite.Model.Query.Eval.QueryJoins
+import all Belay.Sqlite.Model.Query.Eval.QueryLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryResults
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Eval.QueryWindow
+import all Belay.Sqlite.Model.Query.Eval.SettledRun
+import all Belay.Sqlite.Model.Query.Eval.StatementContextLaws
+import all Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
+import all Belay.Sqlite.Model.Query.Eval.Subqueries
 import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
-public import Belay.Sqlite.Model.Query.Eval.QueryEval
-public import Belay.Sqlite.Model.Query.Eval.QueryFunctions
-public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
 
 public section
 
@@ -58,3 +67,53 @@ theorem Query.sourceAfter_first (context : EvalContext) (database : Database) (i
     QuerySource.joinTable, joinRows, joinRow, joinMatches, QuerySource.matches, bind, Option.bind, pure, present]
 
 end Belay.Sqlite.Model.Resolved
+
+namespace Belay.Sqlite.Model.PlainDeleteCoverage
+
+-- The private name occurs in the inherited type of inProjection.
+set_option backward.privateInPublic true in
+/-- The inner SELECT of an IN test reads one column from one table. -/
+private def projection (source column outer : Nat) (name : String) : Resolved.Query :=
+  { Resolved.Query.simple [.first source] none [.scalar (.column column)] [name] with outer }
+
+-- The inherited public statement names the private projection. Keep both its
+-- type and the helper's private visibility during the module conversion.
+set_option backward.privateInPublic true in
+set_option backward.privateInPublic.warn false in
+/-- An IN or NOT IN filter over a column and a single-column table scan has no fault on any
+outer row when the source table exists. Proof sketch: the inner scan has no fault and its
+unlimited window fixes the multiset of values. -/
+theorem inProjection (db : Model.Database) (table : Table)
+    (clock : Int) (counters : Counters) (parameters : List Value)
+    (source column outer lhs : Nat) (name : String) (affinity : Option Affinity) (collation : Collation)
+    (negated : Bool) (present : db.table source = some table) (row : List Value) :
+    (some (Resolved.Expr.inQuery (.column lhs) 0 affinity collation negated)).toList.any
+      (·.mayFailOn (Resolved.statementContext clock counters parameters db [projection source column outer name]) row) = false := by
+  let q := projection source column outer name
+  let ctx : Resolved.EvalContext := { Resolved.EvalContext.plain clock with parameters, counters }
+  have expressions : q.expressions = [.column column] := by
+    simp [q, projection, Resolved.Query.expressions_outer, Resolved.Query.simple_expressions,
+      Resolved.QuerySource.first_expressions, Resolved.Output.scalar_parts]
+  have run := Resolved.Query.subqueryRun_of_faultless ctx db row none (query := q)
+    (by simp [q, projection, Resolved.Query.simple_eq])
+    (by simp [q, projection, Resolved.Query.simple_eq])
+    (by simp [q, projection, Resolved.Query.simple_eq])
+    (Resolved.Query.sourceAfter_first ctx db none q source _ row
+      (by simp [q, projection, Resolved.Query.simple_eq]) present) rfl
+    (by simp [expressions, Resolved.Expr.column_not_fallible])
+    (fun r _ e member => by
+      rw [expressions] at member
+      simp only [List.mem_singleton] at member
+      subst e
+      exact Resolved.Expr.fault_column _ _ _)
+    (by simp [Resolved.Query.fails, q, projection, Resolved.Query.simple_eq])
+    (by simp [Resolved.Query.distinctRowsCertain, q, projection, Resolved.Query.simple_eq])
+  simp only [Option.toList_some, List.any_cons, List.any_nil, Resolved.Expr.mayFailOn_eq,
+    Resolved.Expr.fault_inQuery, Resolved.Expr.fault_column, Resolved.Fault.none_join]
+  change ((if (q.subqueryRun ctx db row).rowsCertain then
+    (q.subqueryRun ctx db row).fault else .may) != .none || false) = false
+  rw [run]
+  simp [q, projection, Resolved.Query.simple_eq]
+  rfl
+
+end Belay.Sqlite.Model.PlainDeleteCoverage

@@ -85,11 +85,11 @@ def test_problems_name_each_other_module_and_each_unknown_file() -> None:
     part only begins like the prelude, and a file outside the search roots. The compiled file of
     `import Belay.Sqlite.Model.«Bags.Other»` is `Belay/Sqlite/Model/Bags.Other.olean`."""
     roots = (Path("/model/lib"), Path("/lean/lib"))
-    printed = ("/lean/lib/Std.olean\n/model/lib/Belay/Sqlite/Model/Shared/Execution/Output.olean\n"
+    printed = ("/lean/lib/Std.olean\n/model/lib/Belay/Sqlite/Model/Execution/State/Output.olean\n"
                "/model/lib/Belay/Sqlite/Model/BagsExtra.olean\n/model/lib/Belay/Sqlite/Model/Bags.Other.olean\n"
                "/lean/lib/Init.Extra.olean\n/other/Init.olean\n")
     assert import_problems(printed, roots, (BAG_PARTS,)) == [
-        "Std", "Belay/Sqlite/Model/Shared/Execution/Output", "Belay/Sqlite/Model/BagsExtra",
+        "Std", "Belay/Sqlite/Model/Execution/State/Output", "Belay/Sqlite/Model/BagsExtra",
         "Belay/Sqlite/Model/Bags.Other", "Init.Extra", "/other/Init.olean: outside the search path"]
 
 

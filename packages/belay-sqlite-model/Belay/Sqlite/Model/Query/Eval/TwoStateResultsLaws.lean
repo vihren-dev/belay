@@ -1,5 +1,15 @@
 module
 
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.SettledRun
+import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
+public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
+public import Belay.Sqlite.Model.Query.Eval.SettledRun
+public import Belay.Sqlite.Model.Query.Calm.StatementClock
+import all Belay.Sqlite.Model.Query.Calm.StatementClock
+public import Belay.Sqlite.Model.Query.Calm.QueryReadiness
+import all Belay.Sqlite.Model.Query.Calm.QueryReadiness
 public import Belay.Sqlite.Model.Query.Eval.NestedDispatch
 import all Belay.Sqlite.Model.Query.Eval.NestedDispatch
 import all Belay.Sqlite.Model.Query.Eval.PossibleOn
@@ -75,5 +85,75 @@ theorem Resolved.Query.described_initial_irrelevant (query : Resolved.Query) (cl
     query.nestedAnswer_agrees subqueries _
       (Resolved.Query.Agrees.of_noInitial database first second query own)
       (fun other h => Resolved.Query.Agrees.of_noInitial database first second other (nested other h))]
+
+namespace Resolved
+
+/-- Without a compound, every supplied subquery is nested.
+Proof sketch: select the noncompound arm. -/
+theorem Query.nestedSubqueries_simple (query : Query) (subs : List Query) (simple : query.compound = none) :
+    query.nestedSubqueries subs = subs := by simp [Query.nestedSubqueries, simple]
+
+/-- Source lookup determines whether the block readiness check can run.
+Proof sketch: compute the source dispatch. -/
+theorem Query.readiness_eq (context : EvalContext) (query : Query) (database : Database)
+    (initial : Option Database) :
+    query.readiness context database initial = match query.source context database initial with
+    | none => .refused
+    | some source => query.readinessOn context source := by rfl
+
+/-- Readiness on a source checks the actual run. Proof sketch: compute the run argument. -/
+theorem Query.readinessOn_eq (context : EvalContext) (query : Query) (source : SourceRows) :
+    query.readinessOn context source = query.readinessWith context source (query.run context source.rows) := by rfl
+
+/-- A ready run has plain nested queries and passes the block checks.
+Proof sketch: compute the conjunction over the optional run. -/
+theorem Query.readyWith_eq (query : Query) (subs : List Query) (context : EvalContext)
+    (ran : Option (SourceRows × QueryRun)) :
+    query.readyWith subs context ran = (subqueriesPlain (query.nestedSubqueries subs) &&
+      ran.all fun (source, run) => query.readinessWith context source run != .refused &&
+        (query.coveredWith subs || !query.refusesDistinct context source.rows run)) := by rfl
+
+/-- Nested dispatch decides support first and delegates to block readiness otherwise.
+Proof sketch: compute the nested dispatch on the statement run. -/
+theorem Query.described_eq (q : Query) (clock : Int) (counts : Counters) (params : List Value)
+    (db : Database) (subs : List Query) (initial : Option Database) :
+    q.described clock counts params db subs initial =
+      let ctx := statementContext clock counts params db subs initial
+      let ran := q.runOn clock counts params db subs initial
+      match q.nestedAnswer subs ctx db initial ran with
+      | some .refused => false
+      | some .overflow | some .mismatch | some .function | some (.rows ..) => true
+      | none => q.readyWith subs ctx ran := by rfl
+
+/-- A simple source-free block with plain subqueries falls back to the block evaluator
+when no reader returns an answer. Proof sketch: split on reader lookup and reduce
+the structural dispatch using the empty source list. -/
+theorem Query.nestedAnswer_sourceFree {q : Query} {subs : List Query} {ctx : EvalContext}
+    {db : Database} {initial : Option Database} {ran : Option (SourceRows × QueryRun)}
+    (empty : q.sources = []) (single : q.compound = none)
+    (plain : subqueriesPlain (q.nestedSubqueries subs) = true)
+    (reader : ∀ p, q.readerRoot? subs ctx = some p → p.answer ctx db initial ran = none) :
+    q.nestedAnswer subs ctx db initial ran = none := by
+  unfold Query.nestedAnswer
+  split
+  · exact reader _ ‹_›
+  · simp [Query.structuralAnswer, Query.linkedAnswer, Query.usesBlock, Query.childIndices,
+      empty, single, plain, guard, bind, Option.bind]
+    rfl
+
+end Resolved
+
+/-- With no subqueries or aggregate cells there is no expression reader root.
+Proof sketch: the first guard rejects an empty reading context. -/
+theorem Resolved.Query.readerRoot_nil (query : Resolved.Query) (ctx : Resolved.EvalContext)
+    (empty : ctx.aggregates = []) : query.readerRoot? [] ctx = none := by
+  simp [Resolved.Query.readerRoot?, empty, guard]
+
+/-- A DISTINCT refusal requires a fault-free run and unsettled output.
+Proof sketch: compute the two checks. -/
+theorem Resolved.Query.refusesDistinct_eq (context : Resolved.EvalContext) (query : Resolved.Query)
+    (rows : List (List Value)) (run : Resolved.QueryRun) (readsOrder : Bool) :
+    query.refusesDistinct context rows run readsOrder =
+      (run.fault == .none && !query.distinctSettled context rows readsOrder) := by rfl
 
 end Belay.Sqlite.Model
