@@ -30,7 +30,7 @@ TARGETS: dict[str, tuple[str, ...]] = {
     "source_sibling_binding": ("source-sibling-refused",),
     "source_affinity_lost": ("source-all-metadata",),
     "source_collation_lost": ("source-all-metadata",),
-    "source_uncertainty_ignored": ("source-limit-second-column-uncertain",),
+    "source_uncertainty_ignored": ("source-limit-join-uncertain",),
 }
 """Native source cases that distinguish each changed rule from the original model."""
 
