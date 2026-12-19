@@ -53,3 +53,10 @@ The review against Query found six issues. Two proof records and
 two surface fixtures now name the current files. UpdateMutationLaws
 has a module guide. LiteralDomain defines the failure and production
 types before a single Resolved block for the INSERT source operations.
+
+## Source checks
+
+The INSERT query guard now locates Statement.collectsSource within
+the Resolved namespace. The fully qualified Lean declaration and
+the transformation are unchanged. The focused guard check covers
+the source spelling required by the conformance registry.
