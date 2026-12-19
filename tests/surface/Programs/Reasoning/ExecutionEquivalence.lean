@@ -107,9 +107,9 @@ def foreignOff : Sql Unit :=
 
 /-- The named observation comparison discards the differing settings on every branch. -/
 theorem same_observations : foreignOn.ObservationEquivAt foreignOff initial := by
-  have on (result) : foreignOn.Branch daily.clock 0 initial.connection result ↔
+  have enabledBranch (result) : foreignOn.Branch daily.clock 0 initial.connection result ↔
       result = foreignOn.runFrom daily.clock 0 initial.connection := unit_step_branch (by rfl) result
-  have off (result) : foreignOff.Branch daily.clock 0 initial.connection result ↔
+  have disabledBranch (result) : foreignOff.Branch daily.clock 0 initial.connection result ↔
       result = foreignOff.runFrom daily.clock 0 initial.connection := unit_step_branch (by rfl) result
   apply observationProfile_eq_iff.mpr
   constructor
@@ -117,7 +117,7 @@ theorem same_observations : foreignOn.ObservationEquivAt foreignOff initial := b
   · intro observation
     change (∃ result, foreignOn.Branch daily.clock 0 initial.connection result ∧ _) ↔
       (∃ result, foreignOff.Branch daily.clock 0 initial.connection result ∧ _)
-    simp only [on, off, exists_eq_left]
+    simp only [enabledBranch, disabledBranch, exists_eq_left]
     rfl
 
 /-- Full equivalence retains the pragma setting even though all weaker observations agree. -/
