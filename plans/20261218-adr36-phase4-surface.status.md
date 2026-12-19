@@ -132,3 +132,13 @@ The [Phase 4 measurement](../docs/development/lean-simplification-goal.md)
 includes the exporter and fixtures. The 129 nested modules have at
 most 277 code lines. Across the maintained scope the net reduction
 is 1,060 Lean code lines.
+
+## Review
+
+Claude reviewed the full change against Phase 3b Codec. The review
+reported eight documentation issues. Seven modules now explain their
+purpose. The SELECT automation record points to the current search
+implementation in Tactics/Auto. The focused documentation check is
+tests/docs_test.py. The reviewer could not inspect the parent files
+or run scc directly. The Nix comparisons above cover the two source
+trees and the pinned line count. The post-review count is unchanged.

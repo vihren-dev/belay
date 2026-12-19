@@ -3,6 +3,9 @@ import Belay.Sqlite.Syntax.SourceRecord
 
 set_option doc.verso true
 
+/-! Resolve SQL files within the owning package and retain their text and relative
+path so diagnostics can point to the source of each statement. -/
+
 namespace Belay.Sqlite
 open Lean System
 

@@ -31,7 +31,7 @@ both the actual output and each concrete alternative of an `oneOf` output.
 The raw wrapper remains observable to continuations and in the output trace.
 
 The proposed conveniences and automation must refine these definitions.
-`AutoSearch.lean` ([Programs/Automation](../../packages/belay/Belay/Sqlite/Tactics/Auto.lean), [Tooling/Tests](../../packages/belay/Belay/Sqlite/Tactics/Auto.lean)) currently
+The search in [Tactics/Auto.lean](../../packages/belay/Belay/Sqlite/Tactics/Auto.lean)
 checks proof completion, bounds search and restores failed routes. The
 experiments below passed their Nix Lean checks and establish the stated properties
 and current limitations. They do not prove that the proposed tactic exists

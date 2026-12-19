@@ -3,6 +3,9 @@ import Belay.Sqlite.Claims.FreshExecution
 
 set_option doc.verso true
 
+/-! Execution equivalence compares a program's actual run and every complete branch outcome.
+It provides unrestricted and precondition-scoped relations with composition rules. -/
+
 namespace Belay.Sqlite
 
 /-- Two programs have the same actual run and exactly the same complete branch outcomes
