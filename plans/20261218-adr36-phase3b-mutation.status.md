@@ -46,3 +46,10 @@ the Query tip at `b1006877`. Nix preserved all 15,236 model and
 example declarations without exceptions. The Nix documentation
 inventory checked all 7,762 authored entries. The dependency
 report loaded all 1,020 selected modules.
+
+## Review
+
+The review against Query found six issues. Two proof records and
+two surface fixtures now name the current files. UpdateMutationLaws
+has a module guide. LiteralDomain defines the failure and production
+types before a single Resolved block for the INSERT source operations.
