@@ -2,6 +2,9 @@ import Belay.Sqlite.Tactics.SearchBudget
 
 set_option doc.verso true
 
+/-! The checker limits the size of candidate data and replay scripts.
+It reserves part of the search budget for shrinking and explaining counterexamples. -/
+
 namespace Belay.Sqlite.Check
 
 open Lean Elab Term

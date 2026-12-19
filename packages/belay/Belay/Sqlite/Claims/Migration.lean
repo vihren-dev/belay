@@ -2,6 +2,9 @@ import Belay.Sqlite.Claims.ViewMonad
 
 set_option doc.verso true
 
+/-! Migration claims describe when schema changes translate or preserve application behavior.
+They compare queries and the effects of running an application before or after a migration. -/
+
 namespace Belay.Sqlite.Migration
 
 /-- The supplied predicate holds and the migration succeeds at this original context

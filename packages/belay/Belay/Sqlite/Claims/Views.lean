@@ -2,6 +2,9 @@ import Belay.Sqlite.Program.RunLaws
 
 set_option doc.verso true
 
+/-! Execution views describe how to project a program's output trace.
+They can hide successful outputs while retaining errors, stops, and connection state. -/
+
 namespace Belay.Sqlite
 
 /-- An observation annotation for one exact program. Each step specifies whether to hide

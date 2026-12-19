@@ -4,6 +4,9 @@ import Belay.Sqlite.Claims.ProgramSuccess
 
 set_option doc.verso true
 
+/-! SQL specifications define predicate transformers and triples over complete execution contexts.
+The laws connect these claims to modeled runs and trace success. -/
+
 namespace Belay.Sqlite
 open Std.Do
 

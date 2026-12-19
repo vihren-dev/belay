@@ -2,6 +2,9 @@ import Lean.Elab.Term
 
 set_option doc.verso true
 
+/-! SQL literals and file commands share these syntax forms and option checks.
+Programs and checked commands supply their own elaborators. -/
+
 namespace Belay.Sqlite
 
 open Lean Elab Term
