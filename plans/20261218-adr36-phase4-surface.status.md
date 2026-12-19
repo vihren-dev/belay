@@ -142,3 +142,13 @@ implementation in Tactics/Auto. The focused documentation check is
 tests/docs_test.py. The reviewer could not inspect the parent files
 or run scc directly. The Nix comparisons above cover the two source
 trees and the pinned line count. The post-review count is unchanged.
+
+## Fixture keyword collisions
+
+The first Nix surfaceClaims run found two local proof names that
+the merged imports parse as syntax keywords. ExecutionEquivalence
+now names the two branches enabledBranch and disabledBranch.
+MigrationPatterns calls the hypothesis commutation. The statements
+and proof steps are unchanged. The focused checks are
+test_execution_branches_and_wp and
+test_migration_patterns_keep_original_domains_and_full_effects.
