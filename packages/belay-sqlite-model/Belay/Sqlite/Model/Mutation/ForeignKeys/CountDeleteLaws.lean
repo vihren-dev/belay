@@ -13,7 +13,7 @@ import all Belay.Sqlite.Model.Mutation.ForeignKeys.ResultLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ComparisonLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterBoundLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterScansLaws
-public import Belay.Sqlite.Model.Query.Calm.ViolationCountLaws
+public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 
 public section
 

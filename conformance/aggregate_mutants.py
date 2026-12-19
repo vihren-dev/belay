@@ -7,9 +7,9 @@ builds and runs against its target case of `conformance.authored_aggregates`.
 
 from conformance.resolve_mutants import SQLITE
 
-EVAL = SQLITE + "Query/Eval/QueryEval.lean"
+EVAL = SQLITE + "Query/Eval/QueryEvaluation.lean"
 """The values of the aggregates."""
-SUMMATION = SQLITE + "Query/Eval/Summation.lean"
+SUMMATION = SQLITE + "Query/Eval/QueryEvaluation.lean"
 """The summation of SUM, AVG and TOTAL."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

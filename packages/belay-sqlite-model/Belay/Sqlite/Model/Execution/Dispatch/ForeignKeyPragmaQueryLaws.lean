@@ -3,12 +3,11 @@ module
 public import Belay.Sqlite.Model.Execution.Claims.QueryOutputsLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
 public import Belay.Sqlite.Model.Expressions.ContextLaws
-public import Belay.Sqlite.Model.Query.Eval.PossibleOn
-public import Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
-public import Belay.Sqlite.Model.Query.Steps.PermittedRun
-import Belay.Sqlite.Model.Query.Calm.ForeignKeyPragmaQueryLaws
-import Belay.Sqlite.Model.Query.Eval.PlainScanLaws
-import Belay.Sqlite.Model.Query.Eval.PragmaAndEachSourceLaws
+public import Belay.Sqlite.Model.Query.Exec
+public import Belay.Sqlite.Model.Query.Eval.SelectRulesLaws
+import Belay.Sqlite.Model.Query.Calm.StatementOutputLaws
+import Belay.Sqlite.Model.Query.Eval.ScanLaws
+import Belay.Sqlite.Model.Query.Eval.SourceLaws
 import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
 import Belay.Sqlite.Model.Resolution.Ddl.PragmaLaws
 import all Belay.Sqlite.Model.Execution.Claims.OutputResultsLaws

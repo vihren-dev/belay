@@ -1,8 +1,8 @@
 module
 
-public import Belay.Sqlite.Model.Query.Calm.ParentLookup
-public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
-import Belay.Sqlite.Model.Query.Calm.RowReferenceFrameLaws
+public import Belay.Sqlite.Model.Query.Exec
+public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
+import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 public import Belay.Sqlite.Model.Catalog.Exec
 import Belay.Sqlite.Model.Catalog.DropKeyLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws

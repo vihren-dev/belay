@@ -1,9 +1,9 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
-public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
-public import Belay.Sqlite.Model.Query.Steps.NestedMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.ExpressionRootSoundLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionLaws
+public import Belay.Sqlite.Model.Query.Steps.NestedLaws
+import Belay.Sqlite.Model.Query.Steps.ExpressionEntryDemandLaws
 import Belay.Sqlite.Model.Query.Steps.NestedCheckLaws
 import all Belay.Sqlite.Model.Execution.Claims.PermittedMeaningLaws
 import all Belay.Sqlite.Model.Execution.Claims.PermittedSampleLaws

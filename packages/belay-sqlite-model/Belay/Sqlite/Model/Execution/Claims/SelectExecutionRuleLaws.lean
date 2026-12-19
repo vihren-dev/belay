@@ -3,8 +3,8 @@ module
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.Dispatch.SelectExecutionRuleLaws
-public import Belay.Sqlite.Model.Query.Steps.PermittedRun
-import Belay.Sqlite.Model.Query.Eval.PlainQueryRulesLaws
+public import Belay.Sqlite.Model.Query.Exec
+import Belay.Sqlite.Model.Query.Eval.ScanLaws
 import all Belay.Sqlite.Model.Execution.Claims.OutputResultsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputCasesLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputFactsLaws

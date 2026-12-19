@@ -6,7 +6,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 public import Belay.Sqlite.Model.Execution.Dispatch.StepOutput
 public import Belay.Sqlite.Model.Execution.State.SqlCounted
-public import Belay.Sqlite.Model.Query.Steps.PermittedRun
+public import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws
 import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws

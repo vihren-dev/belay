@@ -3,7 +3,6 @@ module
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
-import Belay.Sqlite.Model.Query.Calm.ParentRemovalLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.ComparisonLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ComparisonLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.Match

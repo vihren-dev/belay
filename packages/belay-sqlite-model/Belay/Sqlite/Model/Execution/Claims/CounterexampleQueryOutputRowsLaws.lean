@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Claims.QueryOutputOnLaws
 public import Belay.Sqlite.Model.Execution.Claims.QueryOutputsLaws
-public import Belay.Sqlite.Model.Query.Steps.PermittedRun
+public import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
 import all Belay.Sqlite.Model.Execution.Claims.CounterexampleOutputResultsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputCasesLaws

@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
-public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Catalog.ParentMapLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws

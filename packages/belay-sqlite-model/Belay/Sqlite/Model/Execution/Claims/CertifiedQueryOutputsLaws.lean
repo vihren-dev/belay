@@ -3,12 +3,11 @@ module
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
 public import Belay.Sqlite.Model.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
-public import Belay.Sqlite.Model.Query.Eval.PossibleOn
+public import Belay.Sqlite.Model.Query.Exec
 public import Belay.Sqlite.Model.Query.Eval.SimpleQueryAppendLaws
-public import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import Belay.Sqlite.Model.Forms.FormLaws
-import Belay.Sqlite.Model.Query.Eval.FirstTableSourceLaws
+import Belay.Sqlite.Model.Query.Eval.SourceLaws
 import all Belay.Sqlite.Model.Execution.Claims.OutputResultsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputFactsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputOnLaws

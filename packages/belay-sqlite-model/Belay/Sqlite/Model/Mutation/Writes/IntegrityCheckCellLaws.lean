@@ -1,10 +1,10 @@
 module
 
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
-import Belay.Sqlite.Model.Query.Calm.IntegrityCheckRowLaws
+import Belay.Sqlite.Model.Query.Calm.IntegrityCheckLaws
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
+import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 
 public section

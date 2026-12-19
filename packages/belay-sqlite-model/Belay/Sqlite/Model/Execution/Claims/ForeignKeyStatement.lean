@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnSelectionLaws
-import Belay.Sqlite.Model.Query.Calm.ForeignKeyFrameLaws
+import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyDdlConditions
 import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedForeignKeyDdlSelectedLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementDropColumnLaws

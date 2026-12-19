@@ -4,16 +4,14 @@ public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import Belay.Sqlite.Model.Mutation.Writes.IntegrityCheckKeyLaws
 import Belay.Sqlite.Model.Mutation.Writes.IntegrityCheckTableLaws
-import Belay.Sqlite.Model.Query.Calm.CheckResultLaws
-public import Belay.Sqlite.Model.Query.Calm.PragmaRun
-public import Belay.Sqlite.Model.Query.Calm.IntegrityCheck
+import Belay.Sqlite.Model.Query.Calm.PragmaRunLaws
+public import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Catalog.KeyReadLaws
 import Belay.Sqlite.Model.Resolution.Ddl.KeyLaws
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
+import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 import Belay.Sqlite.Model.Mutation.Writes.IntegrityCheckCellLaws
-import Belay.Sqlite.Model.Query.Calm.IntegrityCheckIndexLaws
-import Belay.Sqlite.Model.Query.Calm.IntegrityCheckRowLaws
+import Belay.Sqlite.Model.Query.Calm.IntegrityCheckLaws
 
 public section
 

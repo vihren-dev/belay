@@ -7,7 +7,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
 public import Belay.Sqlite.Model.Execution.State.RunMessages
 public import Belay.Sqlite.Model.Execution.State.StatementOutput
 public import Belay.Sqlite.Model.Mutation.Writes.InsertCells
-public import Belay.Sqlite.Model.Query.Steps.PermittedRun
+public import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Mutation.Writes.InsertCellsLaws
 import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun

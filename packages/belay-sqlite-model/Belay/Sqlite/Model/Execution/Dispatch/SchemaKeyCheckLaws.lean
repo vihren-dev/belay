@@ -1,8 +1,8 @@
 module
 
-public import Belay.Sqlite.Model.Query.Calm.PragmaRun
-public import Belay.Sqlite.Model.Query.Calm.TableBlocksLaws
-import Belay.Sqlite.Model.Query.Calm.ForeignKeyCheckLaws
+public import Belay.Sqlite.Model.Query.Exec
+public import Belay.Sqlite.Model.Query.Calm.PragmaRunLaws
+import Belay.Sqlite.Model.Query.Calm.PragmaRunLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyCheckContinuesLaws
 
 public section

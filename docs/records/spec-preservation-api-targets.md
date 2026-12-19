@@ -138,7 +138,7 @@ a permanent test or CI inventory that freezes this table.
 [key-runs]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/KeysUniqueRunsLaws.lean
 [admissionconditionlaws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/StoredCellLaws.lean
 [script-constraints-programs-scripts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptRunConstraintsLaws.lean
-[selectedreferencelaws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/SelectedReferenceLaws.lean
+[selectedreferencelaws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/ReferenceLaws.lean
 [fk-runs-tooling-counterexamples]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/ForeignKeyRunsLaws.lean
 [fk-schema]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ForeignKeySchemaRunsLaws.lean
 [fk-selected-programs-statementrunlaws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ForeignKeySelectedRunsLaws.lean

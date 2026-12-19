@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 public import Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatementConditions
 public import Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
-public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 import all Belay.Sqlite.Model.Execution.Claims.ForeignKeySelectedStatementLaws
 import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatementConditions
 import all Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws

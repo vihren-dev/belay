@@ -1,13 +1,13 @@
 module
 
 public import Belay.Sqlite.Model.Mutation.Writes.RowDelete
-public import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+public import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
 public import Belay.Sqlite.Model.Bags.BagLaws
 import all Belay.Sqlite.Model.Mutation.Writes.RowDelete
 import all Belay.Sqlite.Model.Mutation.Writes.RowUpdate
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Query.Eval.PlainScanLaws
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
+import Belay.Sqlite.Model.Query.Eval.ScanLaws
+import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 
 public section
 

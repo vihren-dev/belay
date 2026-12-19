@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 import Belay.Sqlite.Model.Catalog.ParentMapLaws
 import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 import Belay.Sqlite.Model.Catalog.DropShapeLaws

@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatement
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnForeignLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineSelectedParentLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
