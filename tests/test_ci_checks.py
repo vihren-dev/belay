@@ -1,4 +1,4 @@
-"""CI reuses only declared artifacts and always invokes the full fresh host recipe."""
+"""CI reuses only declared artifacts and selects the host recipes for each scope."""
 
 import json
 from pathlib import Path
@@ -88,8 +88,10 @@ def test_ci_modes_retain_fresh_checks(tmp_path: Path, mode: str, system: str) ->
         assert commands[-1] == ["just", "test-full", "test-nix", "test-scheduled-checks"]
         run_checks("infrastructure", mode, system, tmp_path)
         assert commands[-1] == ["just", "test-full", "test-nix"]
+        run_checks("nightly", mode, system, tmp_path)
+        assert commands[-1] == ["just", "test-nightly", "test-scheduled-checks"]
         run_checks("test", mode, system, tmp_path)
-    assert commands[-1] == ["just", "test-full"]
+    assert commands[-1] == ["just", "test-pr"]
     assert set(echoes) == {True}, "Every phase streams its output to the CI log"
     if mode == "build":
         assert commands[0][3] == "conformance"
