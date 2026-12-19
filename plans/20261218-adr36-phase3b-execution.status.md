@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3b. Execution status
 
-Created 2026-12-18. IN PROGRESS.
+Created 2026-12-18. DONE.
 
 See the [task](20261218-adr36-phase3b-execution.task.md),
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
@@ -52,3 +52,9 @@ by declaration boundaries. Both checks reuse the model's Output and
 SqlState types. The source-boundary tests check missing anchors and
 changes to declaration comments. The model and the injected changes
 are unchanged.
+
+## Verification
+
+All 1,625 tests in the 26 Nix suites passed. The verdict over 62
+frozen corpora recorded 5,824 agreements, 2,102 unsupported cases and
+no disagreements. All 56 scheduled checks and 103 host Nix tests passed.
