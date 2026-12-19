@@ -102,7 +102,7 @@ value as the certain result:
   SQLite 3.51.0 gave another tied member of `max(x)` than without one (local probe `p3.sql`).
 - The row of a group (`Query.groupRow`, `Aggregate.decidingRow`, `Query.firstRowColumns`) is the
   first row in source order, or the row of the deciding `min` or `max` (ADR 0030, D5), the
-  interim rule of #309. `resolveQueryBodyTraced` (`M/Resolution/Select/QueryBodyTraced.lean`)
+  interim rule of #309. `resolveQueryBodyTraced` (`M/Resolution/Select/QueryBody.lean`)
   refuses bare columns (`.bareColumn`), so the row changes a result only through the grouping
   terms, for example over `'a'` and `'A'` under `NOCASE`.
 
@@ -445,7 +445,7 @@ and D7 uses them in the membership check.
   reads finitely many.
 - **Known limit.** Two calls of a correlated subquery with the same outer values read the same
   rows. Two uses of one CTE are different subqueries, because resolution copies a CTE for each
-  use (`M/Resolution/Select/CommonTableCopies.lean`), so they choose independently: more than ADR
+  use (`M/Resolution/Select/SourceExpansion.lean`), so they choose independently: more than ADR
   0034 probe P9 shows, where SQLite materializes the CTE once.
 
 The flags `firstCertain`, `rowsCertain`, `Query.windowCertain`, `certainCut`,
