@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
-import Belay.Sqlite.Model.Catalog.RowsShapedLaws
+import Belay.Sqlite.Model.Catalog.DropShapeLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.KeyStateLaws
 
 public section

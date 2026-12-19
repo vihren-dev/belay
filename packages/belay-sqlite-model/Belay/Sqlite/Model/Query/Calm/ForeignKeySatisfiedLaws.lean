@@ -1,12 +1,11 @@
 module
 
 public import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfied
-import Belay.Sqlite.Model.Catalog.ForeignKeyMappingLaws
+import Belay.Sqlite.Model.Catalog.ParentMapLaws
 
 import all Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfied
 import all Belay.Sqlite.Model.Query.Calm.ParentLookup
 public import Belay.Sqlite.Model.Query.Calm.ParentLookup
-import Belay.Sqlite.Model.Catalog.MappingCoverageLaws
 
 public section
 

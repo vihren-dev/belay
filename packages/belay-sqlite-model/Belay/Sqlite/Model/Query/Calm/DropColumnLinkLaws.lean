@@ -1,7 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Catalog.ChildPositionLaws
-import Belay.Sqlite.Model.Catalog.ParentChildrenLaws -- shake: keep (Verso reference to Catalog.parentLink_children)
+import Belay.Sqlite.Model.Catalog.ParentChildLaws -- shake: keep (Verso reference to Catalog.parentLink_children)
 import all Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfied
 import all Belay.Sqlite.Model.Query.Calm.ParentLookup
 public import Belay.Sqlite.Model.Catalog.ParentMapLaws

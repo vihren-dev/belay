@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropParentLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalog
 import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropTable

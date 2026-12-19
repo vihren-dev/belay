@@ -11,7 +11,7 @@ public import Belay.Sqlite.Model.Resolution.Write.Deletes
 public import Belay.Sqlite.Model.Resolution.Write.ResolveWrites
 public import Belay.Sqlite.Model.Resolution.Write.TriggerDefinitions
 public import Belay.Sqlite.Model.Resolution.Write.Updates
-import Belay.Sqlite.Model.Catalog.StoredPositionLaws
+import Belay.Sqlite.Model.Catalog.IndexSupportLaws
 import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedListLaws

@@ -1,13 +1,13 @@
 module
 
 public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
-import Belay.Sqlite.Model.Catalog.ParentSchemaFrameLaws
+import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 
 public import Belay.Sqlite.Model.Mutation.Writes.Upsert
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralAdmittedRow
-public import Belay.Sqlite.Model.Catalog.EveryTableLaws
+public import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import all Belay.Sqlite.Model.Mutation.Writes.Upsert
 
 public section

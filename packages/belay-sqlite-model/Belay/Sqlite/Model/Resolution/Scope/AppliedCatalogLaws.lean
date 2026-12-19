@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.Database
+public import Belay.Sqlite.Model.Catalog.Exec
 public import Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
 
 public section

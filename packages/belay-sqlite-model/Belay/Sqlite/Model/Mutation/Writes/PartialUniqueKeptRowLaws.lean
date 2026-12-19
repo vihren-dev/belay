@@ -6,7 +6,7 @@ import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueLookupLaws
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
 
 public section

@@ -6,9 +6,8 @@ public import Belay.Sqlite.Model.Mutation.Writes.Upsert
 import all Belay.Sqlite.Model.Mutation.Writes.Upsert
 import Belay.Sqlite.Model.Mutation.ForeignKeys.RowPermutationLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedRowLaws
-import Belay.Sqlite.Model.Catalog.TableChangesLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.EveryTableLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 
 public section
 

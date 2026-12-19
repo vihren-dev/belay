@@ -5,8 +5,8 @@ public import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralAdmittedRow
-import Belay.Sqlite.Model.Catalog.ConstraintFrameLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineTableLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnFactLaws

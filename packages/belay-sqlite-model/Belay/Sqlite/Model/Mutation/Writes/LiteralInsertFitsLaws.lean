@@ -5,17 +5,13 @@ public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 public import Belay.Sqlite.Model.Mutation.Writes.InsertFitsLaws
 import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactChecksLaws
-import Belay.Sqlite.Model.Catalog.LiteralPreservationLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 import Belay.Sqlite.Model.Mutation.Writes.UpsertInsertedLaws
 import Belay.Sqlite.Model.Expressions.IntegrityCheckKeysLaws
-import Belay.Sqlite.Model.Catalog.CatalogValidLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
 import Belay.Sqlite.Model.Mutation.Writes.CopyInsertLaws
-import Belay.Sqlite.Model.Catalog.TableSupportLaws
 import Belay.Sqlite.Model.Mutation.Writes.GroupKeyConflictLaws
 
 public section

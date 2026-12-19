@@ -7,11 +7,11 @@ import all Belay.Sqlite.Model.Mutation.Writes.RowUpdate
 import Belay.Sqlite.Model.Mutation.Writes.DerivedColumnRowLaws
 import Belay.Sqlite.Model.Mutation.Writes.BackfillScanLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
-import Belay.Sqlite.Model.Catalog.TriggerSearchLaws
-import Belay.Sqlite.Model.Catalog.StoredPositionLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+import Belay.Sqlite.Model.Catalog.IndexSupportLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Catalog.TableChangesLaws
-import Belay.Sqlite.Model.Catalog.AddColumnSearchLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import Belay.Sqlite.Model.Catalog.AddColumnLookupLaws
 import Belay.Sqlite.Model.Expressions.EvalContextLaws
 import Belay.Sqlite.Model.Expressions.DerivedColumnTableLaws -- shake: keep (Verso reference to Expr.ContextFree)
 

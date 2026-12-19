@@ -19,10 +19,10 @@ from tests.runtime_support import run_command
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "packages/belay-sqlite-model"
 MODEL_ROOTS = (
-    "Belay.Sqlite.Model.Catalog.CreateTableLaws",
-    "Belay.Sqlite.Model.Catalog.DatabaseWriteLaws",
-    "Belay.Sqlite.Model.Catalog.LiteralPreservationLaws",
-    "Belay.Sqlite.Model.Catalog.AppendMatchLaws",
+    "Belay.Sqlite.Model.Catalog.DropShapeLaws",
+    "Belay.Sqlite.Model.Catalog.TableMutationLaws",
+    "Belay.Sqlite.Model.Catalog.StoredCellLaws",
+    "Belay.Sqlite.Model.Catalog.CatalogLookupLaws",
     "Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws",
     "Belay.Sqlite.Model.Mutation.Ddl.TableExtensionLaws",
     "Belay.Sqlite.Model.Mutation.Ddl.ProjectionLaws",

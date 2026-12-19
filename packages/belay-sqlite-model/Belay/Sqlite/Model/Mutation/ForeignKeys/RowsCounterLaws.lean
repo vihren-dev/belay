@@ -5,7 +5,7 @@ public import Belay.Sqlite.Model.Mutation.ForeignKeys.WorkConditionsLaws
 public import Belay.Sqlite.Model.Mutation.Triggers.RowCredit
 public import Belay.Sqlite.Model.Mutation.Writes.RowEngine
 public import Belay.Sqlite.Model.Mutation.Writes.RowInsert
-import Belay.Sqlite.Model.Catalog.ChildMembershipLaws
+import Belay.Sqlite.Model.Catalog.ParentChildLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.DeleteCounterLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.InsertCounterLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.NestedCounterLaws

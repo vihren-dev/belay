@@ -2,8 +2,8 @@ module
 
 public import Belay.Sqlite.Model.Resolution.Ddl.TableShapeLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.TableShapeLaws
-import Belay.Sqlite.Model.Catalog.TypeAffinityLaws
-import Belay.Sqlite.Model.Catalog.CatalogLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 
 public section
 

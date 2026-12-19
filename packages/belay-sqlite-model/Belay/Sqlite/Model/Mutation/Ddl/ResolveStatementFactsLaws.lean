@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Resolution.Ddl.AddColumnValidLaws
 import Belay.Sqlite.Model.Resolution.Ddl.ConditionalCreationLaws
 import Belay.Sqlite.Model.Resolution.Ddl.CreateIndexValidLaws

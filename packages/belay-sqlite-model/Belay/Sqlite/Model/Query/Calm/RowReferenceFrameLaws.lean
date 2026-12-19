@@ -3,9 +3,8 @@ module
 public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
 import all Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfied
 import all Belay.Sqlite.Model.Query.Calm.ParentLookup
-import Belay.Sqlite.Model.Catalog.ChildPositionLaws
-import Belay.Sqlite.Model.Catalog.ParentTransportLaws
-import Belay.Sqlite.Model.Catalog.ForeignKeyMappingLaws
+import Belay.Sqlite.Model.Catalog.ParentChildLaws
+import Belay.Sqlite.Model.Catalog.ParentMapLaws
 
 public section
 

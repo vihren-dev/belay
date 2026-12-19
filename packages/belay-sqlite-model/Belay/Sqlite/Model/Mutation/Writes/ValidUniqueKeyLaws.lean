@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.PartialUniqueCountLaws
 import Belay.Sqlite.Model.Mutation.Writes.PartialUniqueKeptRowLaws
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints

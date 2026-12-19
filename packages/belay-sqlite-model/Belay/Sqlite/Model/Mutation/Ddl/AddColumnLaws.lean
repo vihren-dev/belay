@@ -2,13 +2,12 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 import all Belay.Sqlite.Model.Mutation.Ddl.AddColumn
-import Belay.Sqlite.Model.Catalog.TableChangesLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 
-public import Belay.Sqlite.Model.Catalog.EveryTableLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+public import Belay.Sqlite.Model.Catalog.TableMutationLaws
 
-import Belay.Sqlite.Model.Catalog.RowsShapedLaws
+import Belay.Sqlite.Model.Catalog.DropShapeLaws
 
 public section
 

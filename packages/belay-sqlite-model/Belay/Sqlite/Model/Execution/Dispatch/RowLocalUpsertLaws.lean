@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 public import Belay.Sqlite.Model.Mutation.Writes.RowLocalAtomLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.UpsertConstraintLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueUpsertLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.PlainCounts

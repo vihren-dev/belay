@@ -1,8 +1,7 @@
 module
 
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
-import Belay.Sqlite.Model.Catalog.TableChangesLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.CountRowLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.LookupRemovalLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws

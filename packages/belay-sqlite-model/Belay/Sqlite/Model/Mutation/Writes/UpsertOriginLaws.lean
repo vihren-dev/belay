@@ -5,7 +5,7 @@ import all Belay.Sqlite.Model.Mutation.Writes.Upsert
 import all Belay.Sqlite.Model.Mutation.Writes.UpsertRowLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedUpdateRowLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 
 public section
 

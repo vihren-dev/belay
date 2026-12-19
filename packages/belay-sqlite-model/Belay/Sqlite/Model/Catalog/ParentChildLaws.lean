@@ -1,22 +1,124 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.ParentKeyLookup
-import all Belay.Sqlite.Model.Catalog.ParentKeyLookup
-import all Belay.Sqlite.Model.Catalog.CatalogObjects
-import all Belay.Sqlite.Model.Catalog.Catalog
-import Belay.Sqlite.Model.Catalog.LookupPositionLaws
+public import Belay.Sqlite.Model.Catalog.DatabaseData
+public import Belay.Sqlite.Model.Catalog.ParentMapLaws
+import Belay.Sqlite.Model.Catalog.ParentCoverageLaws
 import Belay.Sqlite.Model.Values.Core.ValueLaws
+import all Belay.Sqlite.Model.Catalog.CatalogData
+import all Belay.Sqlite.Model.Catalog.DatabaseData
+import all Belay.Sqlite.Model.Catalog.ParentMapLaws
 
 public section
 
 set_option doc.verso true
+
+/-! Which links the catalog selects at a child position. -/
+
+namespace Belay.Sqlite.Model
+
+/-- A link belongs to the catalog's child links at a position exactly when its child is that
+position, its key is declared by that table, and its parent is the catalog's selection.
+No link belongs at a position without a table. Proof sketch: unpack the catalog traversal,
+then identify the position from its indexed entry. -/
+theorem Catalog.mem_childLinks_iff (catalog : Catalog) (position : Nat) (link : ForeignKeyLink) :
+    link ∈ childLinks catalog.foreignKeyLinks position ↔
+      link.child = position ∧ link.parent = catalog.parentLink link.key ∧
+        ∃ shape, catalog.tableAt position = some shape ∧ link.key ∈ shape.allForeignKeys := by
+  simp only [childLinks, List.mem_reverse, List.mem_filter, beq_iff_eq]
+  constructor
+  · rintro ⟨member, child⟩
+    obtain ⟨⟨object, place⟩, atPlace, member⟩ := List.mem_flatMap.mp member
+    have entry := List.mem_zipIdx_iff_getElem?.mp atPlace
+    rcases object with ⟨name, objectEntry⟩
+    cases kind : objectEntry with
+    | index _ | view _ => simp [kind] at member
+    | trigger _ => simp [kind] at member
+    | table shape =>
+      simp only [kind, List.mem_map] at member
+      obtain ⟨key, declared, same⟩ := member
+      subst link
+      simp only at child
+      subst place
+      exact ⟨rfl, rfl, shape, by simp [Catalog.tableAt, entry, kind], declared⟩
+  · rintro ⟨child, parent, shape, atShape, declared⟩
+    refine ⟨?_, child⟩
+    unfold Catalog.tableAt at atShape
+    cases entry : catalog[position]? with
+    | none => simp [entry] at atShape
+    | some object =>
+      rcases object with ⟨name, objectEntry⟩
+      cases kind : objectEntry with
+      | index _ | view _ => simp [entry, kind] at atShape
+      | trigger _ => simp [entry, kind] at atShape
+      | table found =>
+        have same : found = shape := by simpa [entry, kind] using atShape
+        subst found
+        apply List.mem_flatMap.mpr
+        refine ⟨({ name, entry := .table shape }, position), List.mem_zipIdx_iff_getElem?.mpr (by simpa [kind] using entry), ?_⟩
+        simp only [List.mem_map]
+        refine ⟨link.key, declared, ?_⟩
+        cases link
+        simp_all
+
+/-- For every list of links and child position, a link is selected exactly when
+it belongs to the list and names that child. Proof sketch: reversal preserves
+membership and the filter tests the child's position. -/
+theorem mem_childLinks_iff (links : List ForeignKeyLink) (position : Nat) (link : ForeignKeyLink) :
+    link ∈ childLinks links position ↔ link ∈ links ∧ link.child = position := by
+  simp [childLinks]
+
+/-- For every list and position, child links are the matching links in reverse order.
+Proof sketch: unfold the catalog selection. -/
+theorem childLinks_eq (links : List ForeignKeyLink) (position : Nat) :
+    childLinks links position = (links.filter (·.child == position)).reverse := by rfl
+
+/-- For every list and position, parent selection reverses the links whose located or
+mismatched parent has this position. Missing parents are skipped. Proof sketch: unfold the selection. -/
+theorem parentLinks_eq (links : List ForeignKeyLink) (position : Nat) :
+    parentLinks links position = (links.filter fun link => match link.parent with
+      | .located parent _ | .mismatch parent => parent == position
+      | .missing => false).reverse := by rfl
+
+/-! Child positions in stored parent choices after a column move. -/
+
+
+/-- For every move and parent key, moving the child positions preserves the rowid
+choice or moves the first member of each column pair. Proof sketch: split on the key. -/
+theorem ParentKey.mapChildren_eq (move : Nat → Nat) (key : ParentKey) :
+    key.mapChildren move = match key with
+    | .rowid => .rowid
+    | .columns pairs => .columns (pairs.map fun pair => (move pair.1, pair.2)) := by
+  cases key <;> rfl
+
+/-- For every move and link, only a located parent has a key to move. The table
+position stays the same. Proof sketch: split on the link. -/
+theorem ParentLink.mapChildren_eq (move : Nat → Nat) (link : ParentLink) :
+    link.mapChildren move = match link with
+    | .located position key => .located position (key.mapChildren move)
+    | .mismatch position => .mismatch position
+    | .missing => .missing := by
+  cases link <;> rfl
+
+/-- For any two links, parent key and move, moving the declared columns and the
+parent key moves the selected positions in order. Proof sketch: taking the first
+column and projecting the first members of pairs both commute with the move. -/
+theorem childPositions_mapChildren {link moved : ForeignKeyLink} {move : Nat → Nat}
+    (found : ParentKey) (columns : moved.key.columns = link.key.columns.map move) :
+    childPositions moved (found.mapChildren move) = (childPositions link found).map move := by
+  cases found <;> simp [childPositions, ParentKey.mapChildren, columns, List.map_take, Function.comp_def]
+
+/-- For every link and parent key, a rowid selects the first declared column
+and an index selects the child positions in pair order. Proof sketch: unfold the selection. -/
+theorem childPositions_eq (link : ForeignKeyLink) (key : ParentKey) :
+    childPositions link key = match key with
+    | .rowid => link.key.columns.take 1
+    | .columns pairs => pairs.map (·.1) := by rfl
 
 /-! If a foreign key names a different object, its parent lookup cannot return the
 position of this object. Every child position in a located parent key belongs to
 the foreign key. These facts let DROP COLUMN move child positions without
 changing the parent (ADR 0019, D4). -/
 
-namespace Belay.Sqlite.Model
 
 /-- For every function, predicate, list and result: if each result of the function has the property, each item of
 a collected result has it. Proof sketch: induction over the list. -/

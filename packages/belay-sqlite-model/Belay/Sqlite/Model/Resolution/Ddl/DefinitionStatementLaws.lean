@@ -1,7 +1,7 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.CatalogStepLaws
-import Belay.Sqlite.Model.Catalog.ParentLookupLaws
+public import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+import Belay.Sqlite.Model.Catalog.ParentCoverageLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveDefinitions
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveAddColumn
 public import Belay.Sqlite.Model.Resolution.Scope.StatementCatalog

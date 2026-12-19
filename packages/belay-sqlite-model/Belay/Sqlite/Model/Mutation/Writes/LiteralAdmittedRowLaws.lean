@@ -3,10 +3,9 @@ module
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralAdmittedRow
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralAdmittedRow
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 
-import Belay.Sqlite.Model.Catalog.LiteralPreservationLaws
 
 public section
 

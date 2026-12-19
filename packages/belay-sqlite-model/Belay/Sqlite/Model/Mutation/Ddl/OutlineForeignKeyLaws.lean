@@ -1,8 +1,8 @@
 module
 
-import Belay.Sqlite.Model.Catalog.CatalogLaws
-import Belay.Sqlite.Model.Catalog.ChildPositionLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+import Belay.Sqlite.Model.Catalog.ParentChildLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutlineLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineTableLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws

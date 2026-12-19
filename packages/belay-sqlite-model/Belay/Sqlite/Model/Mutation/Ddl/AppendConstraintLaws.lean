@@ -9,9 +9,8 @@ import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Resolution.Ddl.AddColumnPlainLaws
 import Belay.Sqlite.Model.Resolution.Ddl.ReadDefaultLaws
-import Belay.Sqlite.Model.Catalog.CatalogLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Expressions.ExprAppendLaws
 import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
 

@@ -4,11 +4,9 @@ public import Belay.Sqlite.Model.Mutation.ForeignKeys.ChangeCoverageLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
 public import Belay.Sqlite.Model.Query.Calm.ViolationCountLaws
-import Belay.Sqlite.Model.Catalog.CatalogValidLaws
-import Belay.Sqlite.Model.Catalog.ChildMembershipLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
-import Belay.Sqlite.Model.Catalog.TableSupportLaws
+import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
+import Belay.Sqlite.Model.Catalog.ParentChildLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.ReplaceFrameLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.RowEngineResultLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.StaleLookupLaws

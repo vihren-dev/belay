@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedForeignKeySchemaWritesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-import Belay.Sqlite.Model.Catalog.ParentSchemaFrameLaws
+import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedRowsOnlyLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites

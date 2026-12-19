@@ -1,8 +1,8 @@
 module
 
 public import Belay.Sqlite.Model.Mutation.Ddl.TableAtomLaws
-import Belay.Sqlite.Model.Catalog.RowFrameLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineDatabaseLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnFactLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws

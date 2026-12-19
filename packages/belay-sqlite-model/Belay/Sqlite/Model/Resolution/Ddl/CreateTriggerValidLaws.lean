@@ -6,8 +6,8 @@ public import Belay.Sqlite.Model.Resolution.Ddl.Drops
 import all Belay.Sqlite.Model.Resolution.Ddl.Drops
 import all Belay.Sqlite.Model.Resolution.Scope.Context
 import Belay.Sqlite.Model.Values.Core.ValueLaws
-import Belay.Sqlite.Model.Catalog.CatalogValidLaws
-import Belay.Sqlite.Model.Catalog.ValidDropLaws
+import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
+import Belay.Sqlite.Model.Catalog.DropKeyLaws
 
 public section
 

@@ -3,12 +3,12 @@ module
 public import Belay.Sqlite.Model.Query.Calm.ParentLookup
 public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
 import Belay.Sqlite.Model.Query.Calm.RowReferenceFrameLaws
-public import Belay.Sqlite.Model.Catalog.CatalogDrop
+public import Belay.Sqlite.Model.Catalog.Exec
 import Belay.Sqlite.Model.Catalog.DropKeyLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
-import Belay.Sqlite.Model.Catalog.RowsShapedLaws
+import Belay.Sqlite.Model.Catalog.DropShapeLaws
 
-import Belay.Sqlite.Model.Catalog.ForeignKeyMappingLaws
+import Belay.Sqlite.Model.Catalog.ParentMapLaws
 
 public section
 
