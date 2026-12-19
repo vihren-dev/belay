@@ -28,6 +28,26 @@ decide them. So a change to a check cannot change the requirements without a fai
 
 namespace Belay.Sqlite.Model
 
+namespace Table
+
+/-- For every table, the rows of a full scan ({name}`scanRows`) are a
+permutation of its rows, in rowid or in key order. Proof sketch: both branches of the scan
+are a {name}`Bags.stableSort` of the rows, which {name}`Bags.stableSort_perm` permutes. -/
+theorem scanRows_perm (table : Table) : table.scanRows.Perm table.rows := by
+  unfold Table.scanRows
+  split <;> exact Bags.stableSort_perm _ _
+
+open scoped _root_.List in
+/-- For every table and row predicate, scanning the filtered table returns a permutation of
+the rows kept by filtering the scan. Proof sketch: apply {name}`Table.scanRows_perm` to both tables. -/
+theorem scan_filterRows (table : Table) (keep : Row → Bool) :
+    (table.filterRows keep).scanRows ~ table.scanRows.filter keep := by
+  apply (table.filterRows keep).scanRows_perm.trans
+  rw [Table.filterRows_rows]
+  exact (table.scanRows_perm.filter keep).symm
+
+end Table
+
 namespace Resolved
 
 /-- {lit}`value` is a member of the extremum class of {lit}`call` over the rows of a group: the call
@@ -311,31 +331,7 @@ in the group. -/
 theorem countRows_eval (context : EvalContext) (group : List (List Value)) :
     Aggregate.countRows.eval context group = .integer group.length := by rfl
 
-end Resolved
-
-namespace Table
-
-/-- For every table, the rows of a full scan ({name}`scanRows`) are a
-permutation of its rows, in rowid or in key order. Proof sketch: both branches of the scan
-are a {name}`Bags.stableSort` of the rows, which {name}`Bags.stableSort_perm` permutes. -/
-theorem scanRows_perm (table : Table) : table.scanRows.Perm table.rows := by
-  unfold Table.scanRows
-  split <;> exact Bags.stableSort_perm _ _
-
-open scoped _root_.List in
-/-- For every table and row predicate, scanning the filtered table returns a permutation of
-the rows kept by filtering the scan. Proof sketch: apply {name}`Table.scanRows_perm` to both tables. -/
-theorem scan_filterRows (table : Table) (keep : Row → Bool) :
-    (table.filterRows keep).scanRows ~ table.scanRows.filter keep := by
-  apply (table.filterRows keep).scanRows_perm.trans
-  rw [Table.filterRows_rows]
-  exact (table.scanRows_perm.filter keep).symm
-
-end Table
-
 /-! Binding LIMIT and OFFSET preserves all other fields of the query. -/
-
-namespace Resolved
 
 /-- For every list of values and every query whose {name}`Query.limitParameter` and
 {name}`Query.offsetParameter` are none, {name}`Query.bindWindow` gives the same query.
@@ -359,49 +355,45 @@ theorem Query.bindWindow_some (parameters : List Value) (query bound : Query)
   obtain ⟨limit, -, offset, -, rfl⟩ := found
   exact ⟨limit, offset, rfl⟩
 
-end Resolved
-
-/-! {lit}`Resolved.countMatching` counts the rows that pass a query's optional
+/-! {lit}`countMatching` counts the rows that pass a query's optional
 filter. It belongs to query evaluation because it tests the predicate on the
 same source rows that a table scan supplies (ADR 0027). -/
 
 /-- The number of rows of a table for which a condition is true in a context, in scan order: all the rows when
 there is no condition. For example, with the condition {lit}`x > 1` it counts the rows whose {lit}`x` is greater
 than one; a row for which the condition is NULL is not counted. -/
-def Resolved.countMatching (context : Resolved.EvalContext) (condition : Option Resolved.Expr) (table : Table) : Nat :=
-  ((Resolved.sourceRows table).filter fun row => condition.all fun expression =>
-    Resolved.truthy (expression.eval context row)).length
+def countMatching (context : EvalContext) (condition : Option Expr) (table : Table) : Nat :=
+  ((sourceRows table).filter fun row => condition.all fun expression =>
+    truthy (expression.eval context row)).length
 
 /-! The number of rows of a table for which a condition is true (ADR 0017, S4): it does not depend on the
 scan order, so it is the number of stored rows that satisfy the condition, and with no condition it is the
 number of stored rows. -/
 
 /-- For every context, condition and table, the number of rows for which the condition is true
-({name}`Resolved.countMatching`) is the number of stored rows for which it is true, in the order of the
+({name}`countMatching`) is the number of stored rows for which it is true, in the order of the
 table's storage. Proof sketch: the scan order is a permutation of the stored rows
 ({name}`Table.scanRows_perm`), and a filter keeps the number of items of a permutation. -/
-theorem Resolved.countMatching_eq (context : Resolved.EvalContext) (condition : Option Resolved.Expr) (table : Table) :
-    Resolved.countMatching context condition table =
+theorem countMatching_eq (context : EvalContext) (condition : Option Expr) (table : Table) :
+    countMatching context condition table =
       (table.rows.filter fun row => condition.all fun expression =>
-        Resolved.truthy (expression.eval context row.values)).length := by
-  unfold Resolved.countMatching Resolved.sourceRows
+        truthy (expression.eval context row.values)).length := by
+  unfold countMatching sourceRows
   rw [List.filter_map, List.length_map]
   exact (table.scanRows_perm.filter _).length_eq
 
 /-- For every context and table, the number of rows for which no condition is given is the number of stored rows.
-It is zero for a table without rows. Proof sketch: {name}`Resolved.countMatching_eq`; a filter that keeps every row
+It is zero for a table without rows. Proof sketch: {name}`countMatching_eq`; a filter that keeps every row
 keeps the list. -/
-theorem Resolved.countMatching_none (context : Resolved.EvalContext) (table : Table) :
-    Resolved.countMatching context none table = table.rows.length := by
-  simp [Resolved.countMatching_eq]
+theorem countMatching_none (context : EvalContext) (table : Table) :
+    countMatching context none table = table.rows.length := by
+  simp [countMatching_eq]
 
 /-! The duplicate-key query of ADR 0017, S4 and S6: {lit}`SELECT c FROM t [WHERE w] GROUP BY k HAVING count(*) > 1`. It
 keeps the rows of the table for which {lit}`w` is true, groups them by the key {lit}`k` under a collation and keeps
 the groups of more than one row, so it has a row exactly when two such rows have a key that is equal under the
 collation. NULL keys are equal here, unlike in a {lit}`UNIQUE` index. The phase rules of ADR 0027 give its results;
 the fixture {lit}`tests/surface/SelectDuplicateKeySupport.lean` applies them. -/
-
-namespace Resolved
 
 /-- The rows that a {lit}`WHERE` condition keeps: those for which it is true, or all rows when there is no condition. -/
 def keptRows (context : EvalContext) (filter : Option Expr) (rows : List (List Value)) : List (List Value) :=

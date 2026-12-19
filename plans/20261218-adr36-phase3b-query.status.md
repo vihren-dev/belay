@@ -34,10 +34,10 @@ correlated subquery laws. The structural consumer needs the former
 without importing the latter's dependencies on compiler attributes.
 This brings the grouping to 101 files plus Exec.
 
-## Focused checks
+## Local development notes
 
-The largest group, SourceOccurrenceAgreementLaws, has 296 code
-lines under scc 3.7.0. The checks cover Query and Finders, Lake
+The local size check used scc 3.7.0. SourceOccurrenceAgreementLaws
+was the largest at 296 code lines. Local checks cover Query and Finders, Lake
 shake, the concept graph, package imports, Lake configuration,
 model examples, documentation and the neutral structural consumer.
 
@@ -52,3 +52,11 @@ Resolution tip at `b8ea695b`. Nix preserved all 15,236 model and
 example declarations without exceptions. The Nix documentation
 inventory checked all 7,762 authored entries. The dependency
 report loaded all 1,136 selected modules.
+
+## Review
+
+The review against Resolution found seven issues. QueryRulesLaws,
+SourceLaws and PossibleSources now each have one Resolved block.
+The running sum and nested certificate comments describe their
+sections. ADR 0035 names the QueryRun type in QueryOutputs. The
+local development notes are separate from the Nix results.

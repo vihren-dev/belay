@@ -71,64 +71,10 @@ theorem Query.sourceAfter_first (context : EvalContext) (database : Database) (i
   simp [Query.sourceAfter, outerCells, sources, List.foldlM, QuerySource.join, QuerySource.first_eq,
     QuerySource.joinTable, joinRows, joinRow, joinMatches, QuerySource.matches, bind, Option.bind, pure, present]
 
-end Resolved
-
-namespace PlainDeleteCoverage
-
--- The private name occurs in the inherited type of inProjection.
-set_option backward.privateInPublic true in
-/-- The inner SELECT of an IN test reads one column from one table. -/
-private def projection (source column outer : Nat) (name : String) : Resolved.Query :=
-  { Resolved.Query.simple [.first source] none [.scalar (.column column)] [name] with outer }
-
--- The inherited public statement names the private projection. Keep both its
--- type and the helper's private visibility during the module conversion.
-set_option backward.privateInPublic true in
-set_option backward.privateInPublic.warn false in
-/-- An IN or NOT IN filter over a column and a single-column table scan has no fault on any
-outer row when the source table exists. Proof sketch: the inner scan has no fault and its
-unlimited window fixes the multiset of values. -/
-theorem inProjection (db : Model.Database) (table : Table)
-    (clock : Int) (counters : Counters) (parameters : List Value)
-    (source column outer lhs : Nat) (name : String) (affinity : Option Affinity) (collation : Collation)
-    (negated : Bool) (present : db.table source = some table) (row : List Value) :
-    (some (Resolved.Expr.inQuery (.column lhs) 0 affinity collation negated)).toList.any
-      (·.mayFailOn (Resolved.statementContext clock counters parameters db [projection source column outer name]) row) = false := by
-  let q := projection source column outer name
-  let ctx : Resolved.EvalContext := { Resolved.EvalContext.plain clock with parameters, counters }
-  have expressions : q.expressions = [.column column] := by
-    simp [q, projection, Resolved.Query.expressions_outer, Resolved.Query.simple_expressions,
-      Resolved.QuerySource.first_expressions, Resolved.Output.scalar_parts]
-  have run := Resolved.Query.subqueryRun_of_faultless ctx db row none (query := q)
-    (by simp [q, projection, Resolved.Query.simple_eq])
-    (by simp [q, projection, Resolved.Query.simple_eq])
-    (by simp [q, projection, Resolved.Query.simple_eq])
-    (Resolved.Query.sourceAfter_first ctx db none q source _ row
-      (by simp [q, projection, Resolved.Query.simple_eq]) present) rfl
-    (by simp [expressions, Resolved.Expr.column_not_fallible])
-    (fun r _ e member => by
-      rw [expressions] at member
-      simp only [List.mem_singleton] at member
-      subst e
-      exact Resolved.Expr.fault_column _ _ _)
-    (by simp [Resolved.Query.fails, q, projection, Resolved.Query.simple_eq])
-    (by simp [Resolved.Query.distinctRowsCertain, q, projection, Resolved.Query.simple_eq])
-  simp only [Option.toList_some, List.any_cons, List.any_nil, Resolved.Expr.mayFailOn_eq,
-    Resolved.Expr.fault_inQuery, Resolved.Expr.fault_column, Resolved.Fault.none_join]
-  change ((if (q.subqueryRun ctx db row).rowsCertain then
-    (q.subqueryRun ctx db row).fault else .may) != .none || false) = false
-  rw [run]
-  simp [q, projection, Resolved.Query.simple_eq]
-  rfl
-
-end PlainDeleteCoverage
-
 /-! Laws of joined sources (ADR 0012, amendments 2 and 3, "Proofs"; ADR 0013, D5): a query
 of one table reads the rows of its table and a query without sources one row with no
 cells, every joined row has the width of its sources together, a left or full join keeps
 every left row, and a right or full join keeps every row of its source. -/
-
-namespace Resolved
 
 /-- For every evaluation context, query whose only source is a table, as an inner join without a
 condition, and every database, the source rows of the query in the context are the rows of its table in rowid order
@@ -178,26 +124,24 @@ theorem joinRows_width (context : EvalContext) {width : Nat} {left : List (List 
       obtain ⟨cells, unmatched, rfl⟩ := List.mem_map.mp added
       simp [valid cells (List.mem_filter.mp unmatched).1]
 
-end Resolved
-
 /-! The source rows of a query over one table (ADR 0017, S4): a query whose only source
 is that table reads its rows in scan order (rowid order, or primary-key order for a
 {lit}`WITHOUT ROWID` table), with no fault. -/
 
 /-- For every evaluation context, query whose only source is the table at a position as an inner
-join without a condition ({name}`Resolved.QuerySource.first`), and database that has the table at
+join without a condition ({name}`QuerySource.first`), and database that has the table at
 that position, the source rows are the rows of the table in scan order (rowid order, or primary-key order
 for a {lit}`WITHOUT ROWID` table), the width field of the result is the number of columns of the table, and
 the fault is none. The lemma does not say that each row has that many cells. Proof sketch:
-{name}`Resolved.Query.source_single` gives the rows; the width and the fault come from the definition of the join. -/
-theorem Resolved.Query.source_first (context : Resolved.EvalContext) (query : Resolved.Query) (database : Database)
-    (position : Nat) (table : Table) (sources : query.sources = [Resolved.QuerySource.first position])
+{name}`Query.source_single` gives the rows; the width and the fault come from the definition of the join. -/
+theorem Query.source_first (context : EvalContext) (query : Query) (database : Database)
+    (position : Nat) (table : Table) (sources : query.sources = [QuerySource.first position])
     (present : database.table position = some table) :
     query.source context database =
       some { rows := sourceRows table, width := table.shape.columns.length, fault := .none } := by
-  rw [Resolved.QuerySource.first_eq] at sources
-  have rows := Resolved.Query.source_single context query database position sources
-  simp only [Resolved.Query.source, sources, List.foldlM, Resolved.QuerySource.join, Resolved.QuerySource.joinTable, present,
+  rw [QuerySource.first_eq] at sources
+  have rows := Query.source_single context query database position sources
+  simp only [Query.source, sources, List.foldlM, QuerySource.join, QuerySource.joinTable, present,
     Option.map_some, bind, Option.bind, pure, Option.some.injEq] at rows ⊢
   rw [rows, Nat.zero_add]
 
@@ -207,8 +151,6 @@ order, the left row followed by each matching candidate in candidate order; a le
 row with NULL cells in place of a left row without a match; a right join adds each candidate that
 no left row matches after NULL cells, which keep the enclosing query's cells; a full join does both.
 The cardinality rule counts the matches of each left row. -/
-
-namespace Resolved
 
 /-- Two-table source rule: for every context, query whose sources are the table at one position
 as the first source and then a join of the table at another position, and database with both
@@ -344,20 +286,18 @@ theorem Query.source_derived_uncertain (context : EvalContext) (database : Datab
     query.source context database initial = none := by
   simp [Query.source, sources, QuerySource.join, uncertain, bind, Option.bind]
 
-end Resolved
-
 /-! Faults of a query source and its joins. -/
 
 /-- For each context, database, initial database, source and source rows {lit}`state` whose fault
-is not {lean}`Resolved.Fault.must`: the source rows after the join of the source
-({name}`Resolved.QuerySource.join`), if any, have a fault that is not {lean}`Resolved.Fault.must`.
+is not {lean}`Fault.must`: the source rows after the join of the source
+({name}`QuerySource.join`), if any, have a fault that is not {lean}`Fault.must`.
 Proof sketch: only a {lit}`json_each` source changes the fault, to the join with
-{lean}`Resolved.Fault.may`. -/
-theorem Resolved.QuerySource.join_fault_ne_must {context : Resolved.EvalContext}
-    {database : Database} {initial : Option Database} {state result : Resolved.SourceRows}
-    {join : Resolved.QuerySource} (clean : state.fault ≠ .must)
+{lean}`Fault.may`. -/
+theorem QuerySource.join_fault_ne_must {context : EvalContext}
+    {database : Database} {initial : Option Database} {state result : SourceRows}
+    {join : QuerySource} (clean : state.fault ≠ .must)
     (joined : join.join context database initial state = some result) : result.fault ≠ .must := by
-  unfold Resolved.QuerySource.join at joined
+  unfold QuerySource.join at joined
   split at joined
   · obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp joined
     exact clean
@@ -366,7 +306,7 @@ theorem Resolved.QuerySource.join_fault_ne_must {context : Resolved.EvalContext}
   · cases joined
     dsimp only
     split
-    · exact Resolved.Fault.join_may_ne_must clean
+    · exact Fault.join_may_ne_must clean
     · exact clean
   · dsimp only at joined
     split at joined
@@ -377,17 +317,17 @@ theorem Resolved.QuerySource.join_fault_ne_must {context : Resolved.EvalContext}
     exact clean
 
 /-- For each context, query, database and initial database: the source rows that
-{name}`Resolved.Query.source` gives have a fault that is not {lean}`Resolved.Fault.must`.
+{name}`Query.source` gives have a fault that is not {lean}`Fault.must`.
 Proof sketch: induction on the sources from the start, whose fault is
-{lean}`Resolved.Fault.none`, with {name}`Resolved.QuerySource.join_fault_ne_must`. -/
-theorem Resolved.Query.source_fault_ne_must {context : Resolved.EvalContext} {query :
-  Resolved.Query}
-    {database : Database} {initial : Option Database} {source : Resolved.SourceRows}
+{lean}`Fault.none`, with {name}`QuerySource.join_fault_ne_must`. -/
+theorem Query.source_fault_ne_must {context : EvalContext} {query :
+  Query}
+    {database : Database} {initial : Option Database} {source : SourceRows}
     (found : query.source context database initial = some source) : source.fault ≠ .must := by
-  unfold Resolved.Query.source at found
-  suffices folds : ∀ (sources : List Resolved.QuerySource) (state : Resolved.SourceRows),
+  unfold Query.source at found
+  suffices folds : ∀ (sources : List QuerySource) (state : SourceRows),
       state.fault ≠ .must →
-      sources.foldlM (Resolved.QuerySource.join context database initial) state = some source →
+      sources.foldlM (QuerySource.join context database initial) state = some source →
       source.fault ≠ .must from folds _ _ (by decide) found
   intro sources
   induction sources with
@@ -402,6 +342,58 @@ theorem Resolved.Query.source_fault_ne_must {context : Resolved.EvalContext} {qu
     | none => rw [joined] at done; cases done
     | some next =>
       rw [joined] at done
-      exact ih next (Resolved.QuerySource.join_fault_ne_must clean joined) done
+      exact ih next (QuerySource.join_fault_ne_must clean joined) done
+
+end Resolved
+
+namespace PlainDeleteCoverage
+
+-- The private name occurs in the inherited type of inProjection.
+set_option backward.privateInPublic true in
+/-- The inner SELECT of an IN test reads one column from one table. -/
+private def projection (source column outer : Nat) (name : String) : Resolved.Query :=
+  { Resolved.Query.simple [.first source] none [.scalar (.column column)] [name] with outer }
+
+-- The inherited public statement names the private projection. Keep both its
+-- type and the helper's private visibility during the module conversion.
+set_option backward.privateInPublic true in
+set_option backward.privateInPublic.warn false in
+/-- An IN or NOT IN filter over a column and a single-column table scan has no fault on any
+outer row when the source table exists. Proof sketch: the inner scan has no fault and its
+unlimited window fixes the multiset of values. -/
+theorem inProjection (db : Model.Database) (table : Table)
+    (clock : Int) (counters : Counters) (parameters : List Value)
+    (source column outer lhs : Nat) (name : String) (affinity : Option Affinity) (collation : Collation)
+    (negated : Bool) (present : db.table source = some table) (row : List Value) :
+    (some (Resolved.Expr.inQuery (.column lhs) 0 affinity collation negated)).toList.any
+      (·.mayFailOn (Resolved.statementContext clock counters parameters db [projection source column outer name]) row) = false := by
+  let q := projection source column outer name
+  let ctx : Resolved.EvalContext := { Resolved.EvalContext.plain clock with parameters, counters }
+  have expressions : q.expressions = [.column column] := by
+    simp [q, projection, Resolved.Query.expressions_outer, Resolved.Query.simple_expressions,
+      Resolved.QuerySource.first_expressions, Resolved.Output.scalar_parts]
+  have run := Resolved.Query.subqueryRun_of_faultless ctx db row none (query := q)
+    (by simp [q, projection, Resolved.Query.simple_eq])
+    (by simp [q, projection, Resolved.Query.simple_eq])
+    (by simp [q, projection, Resolved.Query.simple_eq])
+    (Resolved.Query.sourceAfter_first ctx db none q source _ row
+      (by simp [q, projection, Resolved.Query.simple_eq]) present) rfl
+    (by simp [expressions, Resolved.Expr.column_not_fallible])
+    (fun r _ e member => by
+      rw [expressions] at member
+      simp only [List.mem_singleton] at member
+      subst e
+      exact Resolved.Expr.fault_column _ _ _)
+    (by simp [Resolved.Query.fails, q, projection, Resolved.Query.simple_eq])
+    (by simp [Resolved.Query.distinctRowsCertain, q, projection, Resolved.Query.simple_eq])
+  simp only [Option.toList_some, List.any_cons, List.any_nil, Resolved.Expr.mayFailOn_eq,
+    Resolved.Expr.fault_inQuery, Resolved.Expr.fault_column, Resolved.Fault.none_join]
+  change ((if (q.subqueryRun ctx db row).rowsCertain then
+    (q.subqueryRun ctx db row).fault else .may) != .none || false) = false
+  rw [run]
+  simp [q, projection, Resolved.Query.simple_eq]
+  rfl
+
+end PlainDeleteCoverage
 
 end Belay.Sqlite.Model
