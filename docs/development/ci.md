@@ -4,20 +4,37 @@ CI uses Nix to cache builds and expensive hermetic pytest suites. The earlier
 [ADR 0001](../adr/adr-0001-pytest-and-nix-ci.md) unit-result receipts and coverage
 aggregation have been superseded by [Nix test targets](../../build-support/README.md).
 
-`.github/workflows/ci.yml` runs the checks on Linux for pull requests.
-Pushes to `main`, manual requests and the nightly schedule run
-those checks on both native platforms. On pull requests, macOS skips both the
-checks and the API reference build.
+## Verification tiers
 
-`tests/ci_scope.py` selects the checks from the files that differ from the pull
-request base:
+Linux checks pull requests and pushes to main. The required macOS job
+reports the platform skip on these runs. The independent Verdict workflow
+checks the locked claims on PRs, main pushes and version tags.
 
-| Scope | Selected when | Recipes |
+| Scope | Trigger | Commands |
 | --- | --- | --- |
-| `docs` | only Markdown documentation and review records changed, including on a `main` push | link checks, no build |
-| `test` | any other change | `just test-full` |
-| `infrastructure` | build definitions or shared test infrastructure changed | `just test-full test-nix` |
-| `full` | the pinned environment, the parser, the workflows or the build entry points changed; other `main` pushes, manual and nightly runs | `just test-full test-nix test-scheduled-checks`, and the `mutants` job |
+| `docs` | Only documentation or review records | Link and routing checks |
+| `test` | Ordinary PRs and main pushes | `just test-pr` |
+| `infrastructure` | Build definitions and shared test helpers | `just test-full test-nix` |
+| `nightly` | Linux schedule | `just test-nightly test-scheduled-checks` |
+| `full` | Version tags, manual CI, judge, environment, parser, workflow and build entry point changes, or an empty diff | `just test-full test-nix test-scheduled-checks` |
+
+`tests/ci_scope.py` compares the base and head without rename detection.
+The PR baseline builds the runtime and documentation inventory and runs
+source tests, package checks, documentation tests, sampled conformance,
+parser tests, harness checks and surface assertions. CI adds regular
+suites that own changed tests. Changes to proof cost, observability or
+theorem dependency tools select their suites. Writer tests and Lake
+configuration changes request full verification.
+Run the affected cases locally as well. A change to a Lean definition
+alone does not select all suites that import it.
+
+The nightly run adds the other regular suites except `surfaceProofCost`.
+It includes SELECT and frozen evidence. Run `just test-release` to reproduce
+the full recipes and verdict locally. Push a version tag matching `v*`
+for the release candidate. Before publishing, require successful Linux
+and macOS checks and Verdict on that exact tagged commit. A manual CI run
+also exercises both platforms. It does not publish a release or replace
+the tag verdict.
 
 Every scope checks the review log with `tools/review_log_check.py`. Each review
 and each resolution is one file, `reviews/ID/review.json` or
@@ -27,9 +44,8 @@ determines, and each record file of the base commit must be present with the
 same bytes. Other files under `reviews/` fail the check. The review statistics
 use the date of a resolution to find its latest outcome.
 
-Linux builds the [checked API reference](api-reference.md) for pull requests.
-Main, manual and nightly runs build it on both native platforms for
-non-documentation scopes. They use the
+Infrastructure, nightly and full runs build the
+[checked API reference](api-reference.md). They use the
 pinned Nix environment with the checkout's full commit hash for source links.
 Only the last, cheap step uses that hash. The expensive base build does not, and
 `tools/ci_store_gc.py` keeps it in the saved cache, so a run whose Lean sources
@@ -82,36 +98,26 @@ derivations as `checks.<system>`:
   harness or documentation change reuses the result.
 `just test-scheduled` builds the scheduled suites of `tests/nix_scheduled_suites.json`
 with `nix-build -A scheduledTestReports` (outputs in `build/nix-tests-scheduled/SUITE`).
-The `full` scope builds them through `just test-scheduled-checks`, except the mutant suites of
-`tests/nix_mutant_suites.json`: the CI job `mutants` runs each of those on its own runner with
-`just test-mutants SUITE`, in parallel with the check job, for the `full` scope only, because
-together they need more time than the check job has left. A mutant suite's limit is 2700
-seconds, since it runs alone on its runner; each test keeps its limit of 300 seconds. The mutant owners in
-`tests/nix_mutant_suites.json` cover resolution/rebuild rules, query evaluation/key/conflict rules,
-numeric/FROMless values, JSON, date/clock, query features,
-query sources, INSERT queries, rename, column drop, tables and functions. Each builds
-changed copies of the Lean packages, and every mutant must change an authored case verdict.
-The other scheduled owner, `scheduledTests.writers`, checks corpus-writer round trips.
-Each mutant copy rebuilds the model modules that depend on its change, so the suite grows
-with each slice of the model and does not fit the time of a pull request. The `full` scope and the
-`mutants` job run these suites, so main pushes,
-manual and nightly runs check these suites, and so does a pull request with the
-`full` scope. Pull requests with a smaller scope do not, so that their CI time
-does not grow. The flake checks exclude them.
+The nightly and full scopes run the writer checks with
+`just test-scheduled-checks`. For an optional mutation audit select
+`mutants` when dispatching CI manually. Only that choice starts the
+Linux matrix, with one `just test-mutants SUITE` job per suite from
+`tests/nix_mutant_suites.json`. Mutation reports are separate from
+the release checks.
 
 The `mutants` job reuses accepted results. It evaluates the Nix derivation of its suite
 with `nix-instantiate` (about one second) and restores the report of an accepted run of
 that derivation on the same platform from the GitHub Actions cache, under the key
 `mutant-report-v1-SYSTEM-DERIVATION`. With a report, the job skips the store restore and
 the run, and retains the restored JUnit report. Without one, it runs the suite, and a
-passed `main` push or nightly run saves the report (a few kilobytes) under that key. The
+passed manual audit on `main` saves the report (a few kilobytes) under that key. The
 derivation covers every declared input of the suite, so a change of any input runs the
-suite again. Pull requests and manual runs reuse reports but never save them.
+suite again. Other refs may read reports but cannot save them.
 
 - `scheduledTests.writers`: round trips of the corpus writers of the authored cases
   (`conformance/*_evidence.py`): each writes a new corpus, reads it back unchanged
   and replays it natively. The corpora they wrote are frozen, and `tests.frozen` and
-  the verdict check them on every pull request.
+  the verdict cover them at different cadences.
 
 Each target runs ordinary pytest on a cache miss. Its explicit source files,
 Python/pytest, native tools, Lean artifacts and command determine its Nix identity.
@@ -126,8 +132,8 @@ code, for example under `tools/`, keeps their results.
 Each mutant suite receives only the Python modules that its tests import, which
 `tests/nix_mutant_inputs.json` lists for each suite, and the two Lean packages; it reads no
 judge data or corpus. `tests/test_mutant_suite_inputs.py` checks the lists against the
-imports and the Nix source tree of each suite. A change to the model's Lean files still runs
-every mutant suite, because the translation program of the `conformance` runtime is built
+imports and the Nix source tree of each suite. During a manual audit, a model edit invalidates
+every mutant suite because the translation program of the `conformance` runtime is built
 from the whole model package.
 Only `tests.frozen` (and the `corpora`, `sample` and `upstream` targets that read them) depend on
 the large frozen corpora and retained reports.
@@ -153,9 +159,14 @@ Each test has a 300-second limit (`pytest-timeout`), so a hung test fails with i
 own name. The S6 tests that compile a chain of fixture modules have a 600-second limit, and so does the progress test on
 corpus 5, which processes each case of the corpus (#546). Nix runs several targets at the same time, so a target's total time
 depends on the other targets; its 1200-second limit (2400 seconds on macOS, where
-the suites run about twice as slowly) only guards against a hang outside a test. The recipes that build test suites stop `nix-build` after 2700
-seconds (4500 seconds on macOS, where a run of all suites takes about 57 minutes), so the suite
-limit ends first and names the suite.
+the suites run about twice as slowly) only guards against a hang outside a test.
+
+On Linux, the recipes that build test suites stop `nix-build` after 3300 seconds.
+Runs [50129814614](https://github.com/vihren-dev/belay/actions/runs/50129814614)
+and [50355258360](https://github.com/vihren-dev/belay/actions/runs/50355258360)
+hit the previous 2700-second limit with SELECT at 89%. On macOS, a run of all
+suites takes about 57 minutes and the build limit is 4500 seconds. On both
+systems a single suite times out first, so the report names the suite.
 `tests/test_recipe_limits.py` checks this order. They run
 `timeout --foreground`, which keeps `nix-build` in the caller's process group, so
 the deadline of a CI phase also stops `nix-build`.
@@ -172,19 +183,19 @@ Development `just test` selects `developmentTests`, the same targets except
 `tests.schemaChanges`, `tests.queries` and the two coverage suites), `tests.frozen` and
 `tests.corpora`. `tests/nix_suites.json` assigns test files to Nix and supplies the
 host `--source-checks` exclusion list. Source-owned conformance checks remain
-fresh. Every scope from `test` up runs all Nix targets of `tests`.
+fresh. The infrastructure and full scopes run all regular Nix targets.
 
 The pinned cache-nix-action restores the Nix store on every applicable run.
-Only main pushes and nightly runs save caches after their checks. The cache key is the platform, the Nix pins and a hash of
+Only main pushes and nightly runs save caches after their checks. The cache key is the platform, the Nix pins, the run class and a hash of
 the tracked files (`git ls-files --stage`) except `plans/` and `reviews/`. Each job calculates
 this hash directly after the checkout, so files that later steps write into the checkout, such
 as Python caches, cannot change the key, and the check, mutants and publishing jobs of a commit
-use the same key. A push that changes only task records
-therefore restores the exact store of the earlier push, finds every Nix target
-cached and saves nothing. Other runs restore the newest visible matching store for their platform and pins.
+use the same key within one run. A separate `nightly` key lets a scheduled
+run save additional suites even when a `change` cache exists for the same
+tree. Both classes use the same fallback prefix. A cache hit can still require builds for suites that the earlier run omitted. Other runs restore the newest visible matching store for their platform and pins.
 Pull requests and manual runs do not save caches. When the check of a main push
 or nightly run fails or is cancelled, the job saves its store with the key
-`nix-tests-v2-SYSTEM-PINS-unchecked-TREE`, so that the next run does not build the
+`nix-tests-v2-SYSTEM-PINS-CLASS-unchecked-TREE`, so that the next run does not build the
 same outputs again. The restore prefix of later runs finds this store too. Nix, not the GitHub cache
 key, determines which outputs can be reused; changing a declared input creates a
 different test derivation.
@@ -198,12 +209,11 @@ download fall back to a local build; substitution fallback is unrelated to
 `sandbox-fallback`, which stays disabled.
 
 After the checks of a `main` push or nightly run, the `publish-nix-store` job
-restores, per platform, exactly the store that the check job saved and uploads its
+restores the Linux store that the check job saved and uploads its
 paths with the pinned Attic client. The cache action saves a store with the check
 job's key only after a passed check job, and the job never restores an "unchecked"
 store, so a platform publishes only a store that a passed check saved,
-in this run or in an earlier run of the same tree. A failed check of the other
-platform does not stop the publication, and a cancelled run publishes nothing; Attic skips paths
+in this run or in an earlier run of the same tree. A cancelled run publishes nothing. Attic skips paths
 that cache.nixos.org already provides. Only that job uses the `attic-publish`
 environment, which deploys only from `main` and holds `ATTIC_WRITE_TOKEN`; pull
 request and manual jobs never receive the token. The job may fail or reach
@@ -257,9 +267,8 @@ and requires a branch to be up to date before it merges.
 ## Verdict of the development claims
 
 The `Verdict` workflow (`.github/workflows/verdict.yml`) runs on every pull
-request, including documentation-only ones (ADR 0011). It becomes a required
-check of ruleset 23934665 when the owner adds it there after this workflow is
-on `main`. It runs
+request, including documentation-only ones (ADR 0011), main pushes, manual
+runs and version tags. Ruleset 23934665 requires Verdict. It runs
 `nix-build integrity/judge.nix -A verdict` and nothing else on its host, and it
 restores no GitHub Actions cache.
 
