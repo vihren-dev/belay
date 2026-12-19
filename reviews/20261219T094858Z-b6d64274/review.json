@@ -1,0 +1,142 @@
+{
+  "caller": "codex",
+  "commit": "b6d6427412484ce59c6c5c81be961e4f9ebf4633",
+  "date": "2026-12-19T09:48:58+00:00",
+  "exit": 1,
+  "files": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/verdict.yml",
+    "AGENTS.md",
+    "CONTRIBUTING.md",
+    "build-support/README.md",
+    "docs/adr/adr-0001-pytest-and-nix-ci.md",
+    "docs/adr/adr-0020-local-build-loop.md",
+    "docs/development/ci.md",
+    "docs/development/review-checklist.md",
+    "justfile",
+    "plans/20261219-verification.status.md",
+    "plans/20261219-verification.task.md",
+    "tests/ci_scope.py",
+    "tests/nix_pr_suites.json",
+    "tests/test_ci_checks.py",
+    "tests/test_ci_mutants_workflow.py",
+    "tests/test_ci_scope.py",
+    "tests/test_ci_workflow.py",
+    "tests/test_recipe_limits.py",
+    "tests/test_review.py",
+    "tests/test_review_range.py",
+    "tests/test_test_ownership.py",
+    "tests/test_test_reports.py",
+    "tests/verification.nix",
+    "tools/ci_checks.py",
+    "tools/review.py",
+    "tools/review_select.py"
+  ],
+  "findings": [
+    {
+      "id": "20261219T094858Z-b6d64274#1",
+      "line": 20,
+      "path": "plans/20261219-verification.status.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The status file says the review command uses \"the same range handling as ADR 0036\", but `docs/adr/` has no ADR 0036 (the last one is ADR 0035). Fix: name the document that really describes the range handling, or remove the reference."
+    },
+    {
+      "id": "20261219T094858Z-b6d64274#2",
+      "line": 5,
+      "path": "plans/20261219-verification.task.md",
+      "rule": "R18",
+      "severity": "should",
+      "text": "The task file describes supporting work (CI tiers, review cadence, mutation scheduling) but does not name the present problem it solves or its evidence, such as the measured suite times or the 55-minute Linux budget of #564. Fix: add the present problem and its evidence (a measured cost or an owner request) to the task file."
+    },
+    {
+      "id": "20261219T094858Z-b6d64274#3",
+      "line": 92,
+      "path": "tests/ci_scope.py",
+      "rule": "R1",
+      "severity": "should",
+      "text": "The rules that map changed paths to suites (\"ProofCost\" to `surfaceProofCost`, `tools/theorem_dependenc*` to `theoremDependencies`, `tools/observability*` to `observability`) are literals inside `changed_suites`. Fix: move the mapping into a named definition with a docstring and use it in `changed_suites`."
+    },
+    {
+      "id": "20261219T094858Z-b6d64274#4",
+      "line": 69,
+      "path": "tests/ci_scope.py",
+      "rule": "R1",
+      "severity": "should",
+      "text": "The set of Lake configuration file names that makes the scope `full` is a literal inside `scope`. Fix: define a named constant with a docstring, next to `FULL_FILES`."
+    },
+    {
+      "id": "20261219T094858Z-b6d64274#5",
+      "line": 11,
+      "path": "tests/verification.nix",
+      "rule": "R1",
+      "severity": "should",
+      "text": "The nightly tier leaves out `surfaceProofCost` with a literal inside the mechanism. The same literal also appears in `tests/test_recipe_limits.py` and `tests/test_test_reports.py`. Fix: put the exclusion in one named place, for example a JSON manifest like `tests/nix_pr_suites.json`, and read it from Nix and from the tests."
+    },
+    {
+      "id": "20261219T094858Z-b6d64274#6",
+      "line": 59,
+      "path": "tests/ci_scope.py",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The `scope` docstring says \"the module docstring describes each scope\", but the new module docstring no longer describes the scopes (`docs`, `test`, `infrastructure`, `nightly`, `full`). Fix: list each scope and when it is chosen in the module docstring, or point `scope` to `docs/development/ci.md`."
+    },
+    {
+      "id": "20261219T094858Z-b6d64274#7",
+      "line": 33,
+      "path": "tests/ci_scope.py",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The `FULL_FILES`/`FULL_PREFIXES` docstring still names only the pinned environment, the parser, the workflows and the build entry points. These sets now also hold `judge/`, `integrity/`, `packages/public-doc-tools/`, `tests/verification.nix` and the Lake files. Fix: say that these sets also hold the judge, integrity and documentation-tool inputs and the Lake files, and why each needs the full scope."
+    },
+    {
+      "id": "20261219T094858Z-b6d64274#8",
+      "line": 112,
+      "path": "CONTRIBUTING.md",
+      "rule": "R13",
+      "severity": "should",
+      "text": "The document still describes \"the review after each commit\", but this PR changes the rule to one review of the complete PR. Fix: change the text to \"the review of the complete PR\"."
+    },
+    {
+      "id": "20261219T094858Z-b6d64274#9",
+      "line": 109,
+      "path": ".github/workflows/ci.yml",
+      "rule": "R20",
+      "severity": "should",
+      "text": "A main push now builds only the PR suites, then saves the store under the tree key. A nightly run on the same tree then gets an exact cache hit, so it probably cannot save the nightly suites it builds, and it rebuilds them each night. I did not run CI to confirm this. Fix: give nightly runs their own cache key or a separate save, so the nightly suite outputs are reused while the tree stays the same."
+    },
+    {
+      "id": "20261219T094858Z-b6d64274#10",
+      "line": 77,
+      "path": "tests/test_test_ownership.py",
+      "rule": "R11",
+      "severity": "should",
+      "text": "`test_release_combines_every_non_mutant_gate` runs `just --dry-run`, but it does not have the `@pytest.mark.requires_native(\"just\")` marker that the other `just` test in this file has. It fails where `just` is not installed. Fix: add `@pytest.mark.requires_native(\"just\")` to the test."
+    }
+  ],
+  "id": "20261219T094858Z-b6d64274",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "29d57a1f44c4603f5cb9699a39bf205156ddf59f..b6d6427412484ce59c6c5c81be961e4f9ebf4633",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
