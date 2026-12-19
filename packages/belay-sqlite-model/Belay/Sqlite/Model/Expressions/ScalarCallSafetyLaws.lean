@@ -1,7 +1,7 @@
 module
 
-import Belay.Sqlite.Model.Values.Core.ScalarFunctionLaws
-import Belay.Sqlite.Model.Values.Scalar.CallInputLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
+import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Expressions.CallSafetyLaws
 import all Belay.Sqlite.Model.Expressions.Scalar
 import all Belay.Sqlite.Model.Expressions.ScalarLaws

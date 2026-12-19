@@ -1,8 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Values.Json.Bytes
-public import Belay.Sqlite.Model.Values.Json.Path
-public import Belay.Sqlite.Model.Values.Json.Unescape
+public import Belay.Sqlite.Model.Values.Json.Paths
 
 public section
 

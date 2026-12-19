@@ -16,7 +16,7 @@ constructs data; the kernel still checks every proposition about those values.
 statements.
 
 This module uses {module}`Lean.ToExpr` and {module}`Lean.Data.Json.FromToJson.Basic`
-to encode the data defined in {module}`Belay.Sqlite.Model.Values.Core.Declarations`.
+to encode the data defined in {module}`Belay.Sqlite.Model.Values.Core.Names`.
 Programs that use the codec can import the executable definitions without the law modules. -/
 
 namespace Belay.Sqlite.Model

@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Execution.State.StatementClock
 public import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
 import all Belay.Sqlite.Model.Execution.State.StatementClock
 
-import Belay.Sqlite.Model.Values.Core.CountersLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 
 public section
 

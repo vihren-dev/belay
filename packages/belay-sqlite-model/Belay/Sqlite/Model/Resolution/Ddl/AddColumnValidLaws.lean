@@ -10,7 +10,7 @@ import Belay.Sqlite.Model.Catalog.ValidSetLaws
 import Belay.Sqlite.Model.Catalog.CatalogStepLaws
 import Belay.Sqlite.Model.Catalog.AddColumnSupportLaws
 import Belay.Sqlite.Model.Catalog.CatalogValidLaws
-import Belay.Sqlite.Model.Values.Core.ReservedNameLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 import Belay.Sqlite.Model.Forms.ExprAnyLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveAddColumn
 import all Belay.Sqlite.Model.Resolution.Ddl.ResolveAddColumn

@@ -11,7 +11,7 @@ SCALAR = SQLITE + "Expressions/Scalar.lean"
 """The values of the scalar functions."""
 TEXT = SQLITE + "Values/Scalar/Text.lean"
 """The text functions."""
-PATTERN = SQLITE + "Values/Scalar/Pattern.lean"
+PATTERN = SQLITE + "Values/Scalar/Text.lean"
 """The pattern dialects of LIKE and GLOB."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

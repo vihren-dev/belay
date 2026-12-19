@@ -11,7 +11,7 @@ EDIT = SQLITE + "Values/Json/Edit.lean"
 """The edits at a path."""
 BUILD = SQLITE + "Values/Json/Build.lean"
 """The functions that build or edit JSON text."""
-PATCH = SQLITE + "Values/Json/PatchPretty.lean"
+PATCH = SQLITE + "Values/Json/Patch.lean"
 """The merge patch, the pretty text and the error position."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

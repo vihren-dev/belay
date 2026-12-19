@@ -7,7 +7,7 @@ import all Belay.Sqlite.Model.Catalog.Catalog
 import all Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
 import Belay.Sqlite.Model.Catalog.CatalogDropLaws
 import Belay.Sqlite.Model.Catalog.LookupFailureLaws
-import Belay.Sqlite.Model.Values.Core.IdentifierLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 
 public section
 

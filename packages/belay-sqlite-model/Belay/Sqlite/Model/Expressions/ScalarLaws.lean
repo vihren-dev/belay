@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Expressions.Scalar
 import all Belay.Sqlite.Model.Expressions.Scalar
 
-import Belay.Sqlite.Model.Values.Core.ScalarFunctionLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 
 public section
 
