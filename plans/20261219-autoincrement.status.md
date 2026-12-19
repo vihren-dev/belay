@@ -1,8 +1,8 @@
 # Automatic keys status
 
-Created 2026-12-19. DONE. See [task](20261219-autoincrement.task.md),
+Created 2026-12-19. In progress. Native import checks pending. See [task](20261219-autoincrement.task.md),
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md),
-SQLite 3.51.0 insert.c and test/autoinc.test. Base #576.
+SQLite 3.51.0 insert.c and test/autoinc.test. Base sqlite-native-import, stacked on #576.
 Relevant modules include Resolution/Select/Sources, Catalog/DatabaseData,
 Mutation/Writes/RowEngine, Execution/Dispatch/WriteExecution and Check/ReplaySchema.
 
@@ -21,7 +21,7 @@ and preservation of the sequence entry across owner-row replacement.
 The focused fixtures are AutomaticKeyRuns, CheckRunSchemas, SchemaCreateExamples,
 SchemaSendClaims, S6AutoKindRuleCases and ClaimsConditionalCreation. The
 verification includes concept boundaries and the Nix suites listed below.
-The Nix scc 3.7.0 comparison with d9ed9e42 adds 712 package lines and
+Before the rebase, the Nix scc 3.7.0 comparison with d9ed9e42 added 712 package lines and
 201 test lines. All maintained Lean files fit within 350 code lines.
 
 Public review 20261219T160418Z-b56cbd65 prompted a regression with a
@@ -57,3 +57,20 @@ concurrent build the generated state-machine test timed out compiling
 mutations. Its original Nix derivation passed all 93 tests in isolation
 without any change to the timeout.
 The full Nix test-full target passed, including all 47 SELECT checks.
+
+Rebased on the optional native importer. The reader now matches the
+implicit system table, including an orphan after DROP, and preserves
+stored positive or zero marks with their physical rowids. The standalone
+Nix consumer recovered 44, allocated 45 and rejected a negative mark.
+Nix scc 3.7.0 counted 124,565 lines, 963 more than the native reader base.
+
+Review 20261219T222734Z-bdeabb46 clarified the work status and size
+comparison. Sequence errors now identify the failing rowid, distinguish
+owner and mark problems and explain the expected catalog change. The
+locked verdict across 62 corpora has 5,853 agreements, 2,073 unsupported
+cases and zero disagreements.
+
+The Nix external consumer also checked physical sequence rowid 2 after
+dropping the original owner. The new owner retains mark 44. In particular
+this checks the system table before any surviving owner in catalog order.
+The Nix source checks (614 tests) and test-pr passed.

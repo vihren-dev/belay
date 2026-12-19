@@ -1,6 +1,6 @@
 # SQLite 3.51.0 automatic keys
 
-Created 2026-12-19. DONE.
+Created 2026-12-19. In progress. Native import checks pending.
 
 The first 35 SQL calls of autoinc.test through autoinc-2.14 must remain
 checkable across reopen, including the table-name read from sqlite_master
@@ -24,3 +24,8 @@ Keep the running mark in the row engine until outer success. FAIL can keep
 rows without publishing the mark. Preserve native declaration order and
 avoid replaying forbidden system DDL. Test through Lean examples, native
 conformance and the private consumer's unchanged recorded streams.
+
+Native import must preserve the sequence table in catalog order, including
+an empty table whose owner was dropped. Require valid distinct owners
+and nonnegative marks. Check the deleted key 44, next key 45 and refusal
+of a negative mark through the public external consumer.

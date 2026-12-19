@@ -18,6 +18,19 @@ def generate(directory: Path) -> None:
             CREATE INDEX other_key ON other(b);
             CREATE VIEW labels AS SELECT label FROM t;
         """)
+    with closing(sqlite3.connect(directory / "sequence.sqlite")) as db:
+        db.executescript("""
+            CREATE TABLE original(id INTEGER PRIMARY KEY AUTOINCREMENT);
+            INSERT INTO original VALUES(1);
+            CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT, x UNIQUE);
+            INSERT INTO t VALUES(44,NULL);
+            DROP TABLE original;
+            DELETE FROM t;
+        """)
+        with closing(sqlite3.connect(directory / "negative.sqlite")) as broken:
+            db.backup(broken)
+            broken.execute("UPDATE sqlite_sequence SET seq=-1")
+            broken.commit()
     with closing(sqlite3.connect(directory / "utf16.sqlite")) as db:
         db.executescript("PRAGMA encoding='UTF-16le'; CREATE TABLE t(x);")
     with closing(sqlite3.connect(directory / "unsupported.sqlite")) as db:

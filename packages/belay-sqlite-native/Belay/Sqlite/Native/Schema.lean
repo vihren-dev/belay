@@ -67,6 +67,7 @@ def catalog (db : SQLite) : ImportM Catalog := do
   let schema ← db.prepare "SELECT type, name, tbl_name, sql FROM main.sqlite_schema ORDER BY rowid"
   let mut conn := Database.empty.raw.connection Counters.newConnection
   let mut implicit := []
+  let mut pendingSequence := false
   while ← schema.step do
     let kind ← schemaText schema 0
     let name ← schemaText schema 1
@@ -75,6 +76,20 @@ def catalog (db : SQLite) : ImportM Catalog := do
       implicit := (Model.Identifier.ofString owner, Model.Identifier.ofString name) :: implicit
       continue
     let ddl ← schemaText schema 3
+    let before := conn.state.database
+    if name == Catalog.sequenceName.text then
+      unless kind == "table" && owner == name && ddl == "CREATE TABLE sqlite_sequence(name,seq)" do
+        throw (.invalid "Check the internal sqlite_sequence definition.")
+      if pendingSequence then
+        pendingSequence := false
+      else
+        -- The original owner can be gone. A later owner can still use this table.
+        unless (before.catalog.find Catalog.sequenceName).isNone do
+          throw (.invalid "Check for duplicate sqlite_sequence entries.")
+        let next := before.createTable Catalog.sequenceName Catalog.sequenceTable
+        conn := { conn with state := { conn.state with database := next } }
+      continue
+    if pendingSequence then throw (.invalid "Expected sqlite_sequence after its first owner.")
     let parsed ← Translation.translate grammar ddl.toUTF8
     let .ok items := parsed
       | throw (.unsupported s!"Check the definition of {name} against the supported SQL syntax.")
@@ -84,9 +99,16 @@ def catalog (db : SQLite) : ImportM Catalog := do
     let step := runScriptStep runContext none 0 conn item.statement.value []
     let .continued (.done _) next [] := step
       | throw (.unsupported s!"Cannot reconstruct {name}. Check its definition and dependencies.")
-    unless next.state.database.catalog.length == conn.state.database.catalog.length + 1 do
-      throw (.invalid s!"Expected one new schema object for {name}. Check for duplicate names.")
+    match List.drop before.catalog.length next.state.database.catalog with
+    | [_] => pure ()
+    | [⟨id, .table shape⟩, extra] =>
+      unless id == Model.Identifier.ofString name && before.catalog.needsSequence shape &&
+          extra == ⟨Catalog.sequenceName, .table Catalog.sequenceTable⟩ do
+        throw (.invalid s!"Unexpected second object for {name}. Only the first automatic table may add sqlite_sequence.")
+      pendingSequence := true
+    | _ => throw (.invalid s!"Expected one declaration for {name} and at most one implicit table. Check for duplicate names.")
     conn := next
+  if pendingSequence then throw (.invalid "Missing sqlite_sequence. Check the schema.")
   let result := conn.state.database.catalog
   for obj in result do
     if let .table shape := obj.entry then

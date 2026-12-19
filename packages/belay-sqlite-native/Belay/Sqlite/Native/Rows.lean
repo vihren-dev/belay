@@ -68,6 +68,25 @@ private def rows (db : SQLite) (name : String) (shape : CatalogTable) : ImportM 
   if ← ids.step then throw (.invalid s!"Unexpected rowid. Check {name}.")
   return result.toList
 
+/-- Each surviving automatic table can have one nonnegative high-water mark.
+Deletion can leave the mark above every live key. An UPDATE can move a key above the mark. -/
+private def checkSequence (objects : Catalog) (data : List Model.Row) : ImportM Unit := do
+  let owners := objects.filterMap fun obj => match obj.entry with
+    | .table shape => if shape.autoIncrement then some obj.name.bytes else none
+    | _ => none
+  let mut remaining := owners
+  for row in data do
+    let [.text name, .integer mark] := row.values
+      | throw (.unsupported s!"Expected a text name and an integer mark at sqlite_sequence rowid {row.rowid}.")
+    unless owners.contains name do
+      throw (.unsupported s!"Unknown owner at sqlite_sequence rowid {row.rowid}. Check the table name.")
+    let owner := Model.Identifier.text ⟨name⟩
+    if mark < 0 then
+      throw (.unsupported s!"Negative mark for {owner} at sqlite_sequence rowid {row.rowid}. Use a nonnegative integer.")
+    unless remaining.contains name do
+      throw (.unsupported s!"Duplicate {owner} at sqlite_sequence rowid {row.rowid}. Use one mark per table.")
+    remaining := remaining.erase name
+
 /-- Construct the ordinary public database with its proof of validity under the pinned profile.
 No assumption about the statements that produced the file is needed. -/
 def database (db : SQLite) : ImportM Database := do
@@ -75,7 +94,9 @@ def database (db : SQLite) : ImportM Database := do
   let mut stored := #[]
   for obj in objects do
     if let .table shape := obj.entry then
-      stored := stored.push (← rows db obj.name.text shape)
+      let data ← rows db obj.name.text shape
+      if obj.name == Catalog.sequenceName then checkSequence objects data
+      stored := stored.push data
     else
       stored := stored.push []
   let raw : Database.Raw := ⟨objects, stored.toList⟩
