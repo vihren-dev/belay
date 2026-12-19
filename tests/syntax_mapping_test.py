@@ -27,6 +27,20 @@ def column(name: str, declared: str | None, constraints: list[object] | None = N
     return {"name": name, "declaredType": declared, "constraints": constraints or []}
 
 
+def test_automatic_key_flags(parse_sql: Callable[..., Translation]) -> None:
+    """The translator retains explicit AUTOINCREMENT on both primary-key forms."""
+    sql = ("CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT);"
+           "CREATE TABLE u(id INTEGER, PRIMARY KEY(id AUTOINCREMENT));")
+    inline = {"primaryKey": {"descending": False, "algorithm": None, "autoIncrement": True}}
+    separate = {"primaryKey": {"columns": ["id"], "algorithm": None, "autoIncrement": True}}
+    assert mapped(parse_sql, sql) == [
+        {"createTable": {"name": "t", "columns": [column("id", "INTEGER", [inline])], "constraints": [],
+                         "options": {"withoutRowid": False}, "ifNotExists": False}},
+        {"createTable": {"name": "u", "columns": [column("id", "INTEGER")], "constraints": [separate],
+                         "options": {"withoutRowid": False}, "ifNotExists": False}},
+    ]
+
+
 def test_definitions_keep_names_types_and_constraints_as_written(parse_sql: Callable[..., Translation]) -> None:
     """Names keep their case, types keep SQLite's dequoted span, and every constraint maps."""
     sql = ('CREATE TABLE [Big T](a VARCHAR ( 10 ) NOT NULL PRIMARY KEY DESC, "B" "Some" Type UNIQUE, '
@@ -35,14 +49,14 @@ def test_definitions_keep_names_types_and_constraints_as_written(parse_sql: Call
     assert mapped(parse_sql, sql) == [
         {"createTable": {"name": "Big T", "columns": [
             column("a", "VARCHAR ( 10 )", [{"notNull": {"algorithm": None}},
-                                           {"primaryKey": {"descending": True, "algorithm": None, "autoIncrement": False}}]),
+                                           {"primaryKey": {"descending": True, "algorithm": None}}]),
             column("B", "Some", [{"unique": {"algorithm": None}}]),
             column("c", None, [{"default": {"sourceText": "-1", "value": {"negate": {"operand": {"numeric": {"text": "1"}}}}}}]),
             column("d", None, [{"default": {"sourceText": "CURRENT_TIMESTAMP",
                                             "value": {"currentTime": {"keyword": "CURRENT_TIMESTAMP"}}}}]),
             column("e", None, [{"default": {"sourceText": "'x''y'", "value": {"string": {"bytes": list(b"x'y")}}}}]),
             column("f", None)],
-            "constraints": [{"primaryKey": {"columns": ["a"], "algorithm": None, "autoIncrement": False}},
+            "constraints": [{"primaryKey": {"columns": ["a"], "algorithm": None}},
                             {"unique": {"columns": ["c", "d"], "algorithm": None}}],
             "options": {"withoutRowid": False}, "ifNotExists": False}},
         {"createIndex": {"name": "i", "unique": True, "table": "Big T", "terms": [

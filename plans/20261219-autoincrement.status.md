@@ -22,7 +22,7 @@ The focused fixtures are AutomaticKeyRuns, CheckRunSchemas, SchemaCreateExamples
 SchemaSendClaims, S6AutoKindRuleCases and ClaimsConditionalCreation. The
 planned verification covers dev-build, dev-verdict, the concept and layer
 checks, Nix test-full, verdict, test-nix and test-scheduled-checks.
-The Nix scc 3.7.0 comparison with d9ed9e42 adds 698 package lines and
+The Nix scc 3.7.0 comparison with d9ed9e42 adds 712 package lines and
 188 test lines. All maintained Lean files fit within 350 code lines.
 
 Public review 20261219T160418Z-b56cbd65 prompted a regression with a
@@ -40,3 +40,9 @@ The locked Nix verdict checks 62 corpora with 5,853 agreements and
 2,073 unsupported cases. The separate authored sequence case now
 agrees with native SQLite under both profiles. Updated its assertions
 to require agreement rather than classifying it as unsupported.
+
+The frozen integer_key_desc case caught an extra false boolean in
+ordinary syntax. Both kinds of primary key now omit the default field
+and read absent flags as false. The historical records are unchanged.
+The syntax mapping fixtures check the explicit true flag on both forms.
+The size count includes the shared codec helpers.
