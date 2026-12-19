@@ -33,12 +33,32 @@ SHADOWED = (*(f"packages/belay-sqlite-model/Belay/Sqlite/Model/{name}.lean" for 
 statement transition and its dependencies. StepSemantics now owns both step and runStatement."""
 
 
-def schema_step_source(module: str) -> str:
-    """Copy step and its consumers in StepSemantics, reusing the production query helpers."""
-    start = module.index("\ndef step ") + 1
-    end = module.rindex("\nend Belay.Sqlite.Model")
-    body = re.sub(r"/--.*?-/", "", module[start:end], flags=re.DOTALL)
-    return "namespace Belay.Sqlite.Model\n" + body + "\nend Belay.Sqlite.Model\n"
+# Retain the original declaration groups. Copying neighboring types would
+# give the isolated run a different Output or SqlState from its callers.
+MODEL_END = "end Belay.Sqlite.Model"
+EXECUTION_RANGES = {
+    "SqlState": (("structure StatementRun.Alternative ", "def clockUnmodeled "),),
+    "WriteExecution": (("def checkedWrite ", "namespace LiteralData"),
+                       ("def insertSelectOutcome ", MODEL_END)),
+    "StepSemantics": (("def step ", MODEL_END),),
+    "Connection": (("abbrev Clock ", "def triggerStatement "),),
+    "Output": (("abbrev ResultRow ", "inductive Output "),
+               ("def addColumnOutputNames ", MODEL_END)),
+    "OutputSemantics": (("def possibleOutput ", "def Output.ofStep "),),
+}
+
+
+def execution_source(stem: str, module: str) -> str:
+    """Select the execution declarations by code boundaries, independent of documentation."""
+    if stem not in EXECUTION_RANGES:
+        return module
+    code = re.sub(r"/-[-!].*?-/", "", module, flags=re.DOTALL)
+    parts: list[str] = []
+    for first, following in EXECUTION_RANGES[stem]:
+        start = code.index("\n" + first) + 1
+        end = code.index("\n" + following, start)
+        parts.append(code[start:end].rstrip())
+    return "namespace Belay.Sqlite.Model\n" + "\n".join(parts) + "\n" + MODEL_END + "\n"
 
 
 def measure(cases: list[dict[str, Json]], runtime: Path) -> dict[str, Json]:
@@ -61,9 +81,7 @@ def measure(cases: list[dict[str, Json]], runtime: Path) -> dict[str, Json]:
             hashes[filename] = hashlib.sha256(text.encode()).hexdigest()
             if Path(filename).stem == target:
                 text = text.replace(before, after)
-            if Path(filename).stem == "StepSemantics":
-                # The transition and its consumers share a single source file.
-                text = schema_step_source(text)
+            text = execution_source(Path(filename).stem, text)
             if filename.endswith(("/Values/Scalar/Values.lean", "/Query/Calm/RowChecks.lean",
                                   "/Mutation/Writes/LiteralDomain.lean")):
                 # Copy only the LiteralData namespace from each grouped module.

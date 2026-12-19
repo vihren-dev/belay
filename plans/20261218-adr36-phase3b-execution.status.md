@@ -43,3 +43,12 @@ separates the check scope from Nix results.
 
 The Nix conformanceCoverage build compiled the instrumented runner.
 Its coverage-sites.json contains 30 match arms, including 18 in step.
+
+## Conformance source boundaries
+
+Two bundled conformance checks copied unrelated declarations from
+the merged files. The source selector now takes the original groups
+by declaration boundaries. Both checks reuse the model's Output and
+SqlState types. The source-boundary tests check missing anchors and
+changes to declaration comments. The model and the injected changes
+are unchanged.

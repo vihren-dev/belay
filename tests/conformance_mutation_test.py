@@ -10,7 +10,7 @@ import pytest
 from conformance.native_connection import Connection
 from conformance.native_trace import Fixture, initialize, record
 from conformance.model_check import compiled, evaluate
-from conformance.mutation_check import SHADOWED
+from conformance.mutation_check import SHADOWED, execution_source
 from conformance.record_parser import default_parser
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,7 +35,8 @@ def test_model_mutation(runtime_root: Path, tmp_path: Path) -> None:
     assert sum((ROOT / filename).read_text().count(MUTATED) for filename in copied
                if Path(filename).stem == "StepSemantics") == 1
     for filename in copied:
-        source = (ROOT / filename).read_text().split("\npublic section\n", 1)[-1]
+        source = execution_source(Path(filename).stem, (ROOT / filename).read_text())
+        source = source.split("\npublic section\n", 1)[-1]
         source = "\n".join(line for line in source.splitlines() if not line.startswith("import "))
         source = source.replace("namespace Belay.Sqlite.Model", "namespace Belay.Sqlite.Model.Mutant")
         source = source.replace("end Belay.Sqlite.Model", "end Belay.Sqlite.Model.Mutant")
