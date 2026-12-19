@@ -134,24 +134,20 @@ def statementContext (clock : Int) (counters : Counters) (parameters : List Valu
     (initial : Option Database := none) : EvalContext :=
   subqueryContext clock counters parameters database subqueries initial subqueries.length
 
-end Resolved
-
 /-- A query over a database at a clock value, with the connection counters that it reads and the
 values bound to the parameters and the
-subqueries of its statement: its source rows ({name}`Resolved.Query.source`) and its run over them
-({name}`Resolved.Query.run`),
-both in the statement's context ({name}`Resolved.statementContext`); none when a table is
+subqueries of its statement: its source rows ({name}`Query.source`) and its run over them
+({name}`Query.run`),
+both in the statement's context ({name}`statementContext`); none when a table is
 missing. The optional {lit}`initial` database is the one that the sources of the initial origin read
 in a
 two-state observation; use none otherwise. -/
-def Resolved.Query.runOn (query : Resolved.Query) (clock : Int) (counters : Counters) (parameters :
+def Query.runOn (query : Query) (clock : Int) (counters : Counters) (parameters :
     List Value) (database : Database)
-    (subqueries : List Resolved.Query) (initial : Option Database := none) : Option
-      (Resolved.SourceRows × Resolved.QueryRun) :=
-  let context := Resolved.statementContext clock counters parameters database subqueries initial
+    (subqueries : List Query) (initial : Option Database := none) : Option
+      (SourceRows × QueryRun) :=
+  let context := statementContext clock counters parameters database subqueries initial
   (query.source context database initial).map fun source => (source, query.run context source.rows)
-
-namespace Resolved
 
 /-- The order of a query's records by its {lit}`ORDER BY` terms: {lit}`query.recordOrder a b` is
 true when the sort values of {lit}`a` come before those of {lit}`b`, or tie with them, by the

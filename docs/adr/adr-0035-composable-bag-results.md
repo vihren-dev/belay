@@ -183,7 +183,7 @@ proves. Its decoders and formulas are input for finders, which have no law (D7).
   certificate `c` that gives the choice of each step that chooses (the record's table "Tool 1").
   A certificate is finite data. For one query, database and context, the evaluator is a
   deterministic function from certificates to a run: a ranked result, a fault, an overflow and a
-  mismatch, as `QueryOutputs` has them today (`M/Query/Eval/QueryOutputs.lean`). A decidable
+  mismatch, as `QueryRun` has them today (`M/Query/Eval/QueryOutputs.lean`). A decidable
   predicate `Valid c` says that each choice in `c` is one that its step permits. Whether a choice
   is valid depends on the input that its step gets in that run, for example that an arrangement
   is a permutation of the group that the earlier steps gave. So `Valid` is a predicate of the

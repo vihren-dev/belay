@@ -30,7 +30,7 @@ def Occurrences.sample : (tree : Occurrences) → tree.Cert
 /-!
 # The kind of a source of a query block
 
-The meaning of one query block covers a query whose sources are no derived source. This file gives
+The meaning of one query block covers a query whose sources are no derived source. This section gives
 the test of that kind ({lit}`Source.isSubquery`). It has no theorems, so the readiness check can
 read it without the laws of the bag of the source rows.
 -/
