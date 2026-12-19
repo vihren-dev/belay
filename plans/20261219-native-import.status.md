@@ -13,3 +13,9 @@ The pinned resolver rejects declared rowid aliases, so no scratch table
 rename is needed. The reader uses one read transaction and a private
 SQLite-owned buffer for bytes. The pointer bridge uses the pinned
 binding's statement handle for length-aware UTF-8 extraction.
+
+Review identified a risk in TEXT to BLOB conversions for UTF-16 databases.
+Limit import to UTF-8. Match every statement constructor, improve diagnostics
+and document CI selection. The Nix external consumer passed with additional
+empty, WAL, UTF-16 and WITHOUT ROWID cases. Nix scc now measures 248 extra
+lines, 214 in packages and 34 in tests.

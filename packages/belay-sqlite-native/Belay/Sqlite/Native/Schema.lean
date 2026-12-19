@@ -49,11 +49,18 @@ private def matchesObject (kind name owner : String) (statement : Model.Syntax.S
   | .createView n .. => kind == "view" && id == n && name == owner
   | .createIndex n _ table .. => kind == "index" && id == n && target.sameName table
   | .createTrigger n _ _ _ table .. => kind == "trigger" && id == n && target.sameName table
-  | _ => false
+  | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn ..
+  | .dropTable .. | .dropView .. | .dropIndex .. | .dropTrigger ..
+  | .begin | .commit | .rollback | .insert .. | .insertSelect .. | .update ..
+  | .delete .. | .select .. | .pragma .. => false
 
 /-- Rebuild the catalog of the pinned profile. Constraint indexes come from their tables.
 Check their names and owners separately because SQLite stores no SQL for them. -/
 def catalog (db : SQLite) : ImportM Catalog := do
+  -- The model interprets conversions between TEXT and BLOB in UTF-8.
+  let encoding ← db.prepare "PRAGMA main.encoding"
+  unless (← encoding.step) && (← schemaText encoding 0) == "UTF-8" do
+    throw (.unsupported "Use a UTF-8 database to preserve TEXT and BLOB conversions.")
   let .ok grammar := selectGrammar (← loadedMetadata) {
     version := Profile.pinned.release, sourceId := Profile.pinned.sourceId }
     | throw (.native "Load the parser for the model's SQLite release.")
@@ -88,7 +95,8 @@ def catalog (db : SQLite) : ImportM Catalog := do
         unless implicit.contains key do
           throw (.invalid s!"Missing implicit index. Check the constraints of {obj.name.text}.")
         implicit := implicit.erase key
-  unless implicit.isEmpty do throw (.invalid "Unexpected implicit index. Check the native schema.")
+  if let (owner, idx) :: _ := implicit then
+    throw (.invalid s!"Unexpected implicit index {idx.text}. Check the constraints of {owner.text}.")
   return result
 
 end Native

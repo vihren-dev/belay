@@ -34,3 +34,11 @@ def main (args : List String) : IO Unit := do
   let [good, bad] := args | throw (IO.userError "Supply the sample and invalid file paths.")
   sample good
   malformed bad
+  unless decide ((← Database.fromBytes ByteArray.empty) = Database.empty) do
+    throw (IO.userError "Expected an empty database.")
+  let image ← IO.FS.readBinFile good
+  let .error (.unsupported _) ← Database.tryFromBytes (image.set! 18 2)
+    | throw (IO.userError "Expected refusal of a standalone WAL image.")
+  for file in ["utf16.sqlite", "unsupported.sqlite"] do
+    let .error (.unsupported _) ← Database.tryFromFile file
+      | throw (IO.userError s!"Expected refusal of {file}.")

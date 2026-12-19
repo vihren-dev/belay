@@ -57,7 +57,7 @@ private def rows (db : SQLite) (name : String) (shape : CatalogTable) : ImportM 
       throw (.invalid s!"Missing integer rowid. Check {name}.")
     let id := (← ids.columnInt64 0).toInt
     if let some prev := result.back? then
-      unless prev.rowid < id do throw (.invalid s!"Check physical rowids in {name}.")
+      unless prev.rowid < id do throw (.invalid s!"Rowid {id} does not follow {prev.rowid} in {name}. Check the table.")
     let mut values := #[]
     for i in [:data.columnCount.toNat] do
       values := values.push (← cell data (Int32.ofInt i))

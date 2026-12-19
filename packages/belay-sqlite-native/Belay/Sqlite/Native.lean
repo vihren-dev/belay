@@ -18,7 +18,7 @@ private def report (err : IO.Error) : ImportError :=
     | 11 | 26 => .invalid s!"{reason}. Check that the image contains a complete SQLite database."
     | 1 => .unsupported s!"{reason}. Check the schema, collations and required extensions."
     | _ => .native s!"{err}. Check access to the database and available resources."
-  | _ => .native err.toString
+  | _ => .native s!"{err}. Check access to the database and available resources."
 
 /-- Hold one read transaction through catalog inspection and all table scans.
 The connection belongs to this import. Closing it releases the read lock on every exit. -/

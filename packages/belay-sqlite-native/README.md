@@ -49,7 +49,7 @@ and `native` for operational errors such as a missing file.
 
 The reader uses one transaction and reads only stored data. It preserves
 rowids and reads TEXT as UTF-8 bytes with an explicit length. It does
-not replay inserts or fire application triggers. Use ordinary rowid
+not replay inserts or fire application triggers. Use a UTF-8 database with ordinary rowid
 tables without generated columns or columns that hide a rowid alias.
 Schema definitions must be supported by the model. The importer does
 not load extensions or restore connection settings.

@@ -18,6 +18,10 @@ def generate(directory: Path) -> None:
             CREATE INDEX other_key ON other(b);
             CREATE VIEW labels AS SELECT label FROM t;
         """)
+    with closing(sqlite3.connect(directory / "utf16.sqlite")) as db:
+        db.executescript("PRAGMA encoding='UTF-16le'; CREATE TABLE t(x);")
+    with closing(sqlite3.connect(directory / "unsupported.sqlite")) as db:
+        db.execute("CREATE TABLE t(x PRIMARY KEY) WITHOUT ROWID")
     (directory / "invalid.sqlite").write_bytes(b"SQLite format 3\x00" + bytes(496))
 
 
