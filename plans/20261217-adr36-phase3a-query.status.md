@@ -350,7 +350,7 @@ private and enter the declaration comparison only.
 
 ## Why the Query proofs need new laws
 
-The [preservation manifest](adr36-phase3a-query-preservation.json)
+The [preservation manifest](https://github.com/vihren-dev/belay/blob/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf/plans/adr36-phase3a-query-preservation.json)
 names the added declarations. Each is a theorem. The public laws let
 a client use a fact without importing the implementation of a lower
 concept. They cover these proof obligations.

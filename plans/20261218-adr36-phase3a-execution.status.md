@@ -163,7 +163,7 @@ kernel test, declaration fingerprints and `just dev-build`.
 
 ## Preservation against Mutation
 
-The [D6.2 manifest](adr36-phase3a-execution-preservation.json)
+The [D6.2 manifest](https://github.com/vihren-dev/belay/blob/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf/plans/adr36-phase3a-execution-preservation.json)
 uses Mutation revision `73cebaf1`. Nix preserved all 15,023
 inherited declarations. The 204 additions are 203 theorems and
 the proposition `Resolved.Statement.SchemaLinkFor`.

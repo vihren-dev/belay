@@ -587,7 +587,7 @@ Mutation/ForeignKeys/Phases.lean and Mutation/Triggers/TriggerRun.lean.
 
 ## Preservation and ownership
 
-The [manifest](adr36-phase3a-mutation-preservation.json) records the
+The [manifest](https://github.com/vihren-dev/belay/blob/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf/plans/adr36-phase3a-mutation-preservation.json) records the
 Query baseline at f33706c6. The Nix fingerprint inventory contains
 15,023 declarations. All 14,844 inherited rows match exactly, including
 visibility, normalized types, proof-erased values, constructor signatures

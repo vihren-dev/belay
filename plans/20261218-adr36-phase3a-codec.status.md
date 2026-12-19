@@ -75,7 +75,7 @@ and replays the generated SQL in SQLite.
 
 ## Preservation against Execution
 
-The [manifest](adr36-phase3a-codec-preservation.json) uses the tip
+The [manifest](https://github.com/vihren-dev/belay/blob/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf/plans/adr36-phase3a-codec-preservation.json) uses the tip
 of Execution at `1b70bf15`. The Nix declaration comparison preserved
 all 15,227 inherited declarations. Nine new equations and execution
 laws bring the total to 15,236. No declarations moved to examples

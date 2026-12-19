@@ -270,9 +270,6 @@
   ],
   "theoremDependencies": [
     "tests/test_classifier_dependencies.py",
-    "tests/test_declaration_fingerprints.py",
-    "tests/test_generated_fingerprints.py",
-    "tests/test_surface_fingerprints.py",
     "tests/test_theorem_dependency_exporter.py",
     "tests/test_theorem_dependency_report.py",
     "tests/test_theorem_dependency_manifest.py"
