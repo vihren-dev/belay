@@ -107,7 +107,7 @@ The historical [primitive experiment](../../experiments/proof-boundaries/Imports
 
 | Existing declaration and owner | Proposed lower domain/root | Retained condition and consumer scope |
 | --- | --- | --- |
-| `Collation.compare_eq_of_binary` in [Mutation/ForeignKeys/LookupLaws.lean][self-lookup] | `Comparison` laws | BINARY comparison equals `.eq`; every built-in collation then compares equal. Migrate `LiteralData.keyCellsEqual_of_binary` and `equalsParameter_true` in `PlainInsertRows.lean`. |
+| `Collation.compare_eq_of_binary` in [Expressions/InProbeLaws.lean][self-lookup] | `Comparison` laws | BINARY comparison equals `.eq`; every built-in collation then compares equal. Migrate `LiteralData.keyCellsEqual_of_binary` and `equalsParameter_true` in `PlainInsertRows.lean`. |
 | `Database.tableAt_of_table` in [Catalog/StoredCellLaws.lean][add-valid] | Database lookup laws alongside `DatabaseFacts` | A successful database table lookup gives the corresponding catalog shape; no catalog-validity premise. Recompile the owner, `AdmittedPlainWrites`, `ForeignKeyAddColumnReads`, `ForeignKeyAddColumn`, `ForeignKeyDdlSelected` and `ForeignKeySelectedStatement`. |
 | `Database.table_of_findTable` originally in `TableSourceLaws.lean`, now in [Catalog/IndexSupportLaws.lean][table-source] | Database/catalog lookup laws with `DatabaseFacts` and `Resolution.CatalogSpec` | Named catalog lookup gives the database table/rows without admission. Recompile `CreateIndexSuccessLaws`, `Database.rows_length_addDerivedColumn` in `DerivedColumnTable`, and `Database.tableNamed_some`/`Database.tableNamed_rewrite` in `TableByName`, plus surface consumers. |
 
@@ -195,7 +195,7 @@ witnesses after final Nix acceptance and record retirement in the existing statu
 [drop-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/DropLaws.lean
 [pragma-cases]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/PragmaLaws.lean
 [pragma-link]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolverCertificateLaws.lean
-[self-lookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/ForeignKeys/LookupLaws.lean
+[self-lookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/InProbeLaws.lean
 [cell-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/AdmittedCellLaws.lean
 [add-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/StoredCellLaws.lean
 [table-source]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/IndexSupportLaws.lean

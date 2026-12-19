@@ -1,13 +1,13 @@
 import Belay
 
 /-! A fixture of `tests/surface_guide_test.py`: checks of the model functions that `db!` uses for
-its errors. They cover `ExecutionError.message` (`Model/ExecutionMessages.lean`) for each
-constructor, `LiteralData.tableFailures` (`Model/TableFailure.lean`) and `keyCandidates`
-(`Model/KeyCandidates.lean`), from which `failingConstraints` names a constraint,
-`Resolved.Statement.writeRules` (`Model/FailingConstraints.lean`) of resolved INSERTs,
-`Database.failingAtom?` (`Model/Mutation/Writes/ValidityFailureLaws.lean`) on plain databases that are
-not valid, `ValidityAtom.name` for each atom, and the term or error that `db!` gives for a
-database (`databaseTerm` and `invalidDatabaseMessage` of `Belay/Sqlite/DbBang.lean`). The file fails to elaborate when a check fails. -/
+its errors. They cover `ExecutionError.message` for each constructor, `LiteralData.tableFailures`
+(`Model/Mutation/Writes/FailureModel.lean`) and `keyCandidates`
+(`Model/Mutation/Writes/LiteralDomain.lean`), from which `failingConstraints` names a constraint,
+`Resolved.Statement.writeRules` of resolved INSERTs, `Database.failingAtom?`
+(`Model/Mutation/Writes/ConstraintCheckLaws.lean`) on plain databases that are not valid,
+`ValidityAtom.name` for each atom, and the `databaseTerm` and `invalidDatabaseMessage` helpers that
+`db!` uses for a database. The file fails to elaborate when a check fails. -/
 
 open Belay.Sqlite
 open Belay.Sqlite.Model (ExecutionError ValidityAtom LiteralData.tableFailures keyCandidates noCandidateMessage
@@ -38,8 +38,8 @@ open Belay.Sqlite.Model (ExecutionError ValidityAtom LiteralData.tableFailures k
 #guard ExecutionError.unmodeled.message 0 {} [] .commit {} == unmodeledHere
 
 /-- Whether the last statement of the script, resolved after the run of the statements before it
-on the empty database (`resolveStatement`), has rules (`Resolved.Statement.writeRules` of
-`Model/FailingConstraints.lean`); none when it does not resolve. The theorems of
+on the empty database (`resolveStatement`), has rules (`Resolved.Statement.writeRules`); none when
+it does not resolve. The theorems of
 `failingConstraints` hold for a statement without rules, so these checks tie that condition to
 resolution. -/
 def lastHasRules (script : Script) : Option Bool :=

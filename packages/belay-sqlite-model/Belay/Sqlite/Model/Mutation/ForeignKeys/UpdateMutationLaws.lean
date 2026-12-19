@@ -31,6 +31,10 @@ public section
 
 set_option doc.verso true
 
+/-! The UPDATE row operation and the row engine preserve foreign-key invariants.
+The nested counter laws connect the result of each row operation to the next
+step of the engine, including deletes during replacement. -/
+
 namespace Belay.Sqlite.Model
 
 /-- For a good input, the actual row UPDATE preserves the foreign-key invariant on
