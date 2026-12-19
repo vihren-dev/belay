@@ -1,6 +1,6 @@
 # Verification by change and event
 
-Created 2026-12-19. In progress.
+Created 2026-12-19. DONE 2026-12-19.
 
 Ordinary code changes currently request every regular Nix suite.
 The Linux SELECT suite was still at 89% when the 45-minute build
