@@ -6,10 +6,8 @@ import re
 import sys
 
 SCOPE = {
-    "Execution/Dispatch/StepSemantics.lean": {"step"},
+    "Execution/Dispatch/StepSemantics.lean": {"step", "literalStep", "statementReady"},
     "Execution/State/SqlState.lean": {"SqlState.finish"},
-    "Execution/Dispatch/StepSemantics.lean": {"literalStep"},
-    "Execution/Dispatch/StepSemantics.lean": {"statementReady"},
     "Execution/Dispatch/ScriptExecution.lean": {"advance", "runSqlFrom"},
     "Execution/Dispatch/SqlExecution.lean": {"supportedSqlFrom"},
 }

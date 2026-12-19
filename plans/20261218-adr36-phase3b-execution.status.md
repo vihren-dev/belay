@@ -18,13 +18,11 @@ axiom reports, so the kernel test compiles that file once. The
 structural consumer imports this same module. The grouping keeps
 compiler attribute imports out of the consumer's dependencies.
 
-## Local development notes
+## Checks
 
-ExecutionCountersLaws is the largest group at 289 code lines under
-scc 3.7.0. Local checks cover the Execution build, Lake shake,
-the concept graph, package imports, model examples and source links.
-The module guide names scriptClock as a literal because its
-declaration comes after the guide.
+The verification scope includes the Execution build, Lake shake,
+the concept graph, package imports, model examples, source links
+and the coverage site test in tests/test_execution_instrumentation.py.
 
 ## Preservation
 
@@ -33,3 +31,15 @@ the Mutation tip at `b8a4b4d2`. Nix preserved all 15,236 model and
 example declarations without exceptions. The Nix documentation
 inventory checked all 7,762 authored entries. The dependency
 report loaded all 853 selected modules.
+
+## Review
+
+The review against Mutation found a duplicate key in the coverage
+instrumentation. One entry now lists all three functions that
+moved to StepSemantics. The regression test checks all seven selected
+functions and the 30 match arms in the instrumented copy. The guide
+identifies the single module with all four axiom reports. This record
+separates the check scope from Nix results.
+
+The Nix conformanceCoverage build compiled the instrumented runner.
+Its coverage-sites.json contains 30 match arms, including 18 in step.
