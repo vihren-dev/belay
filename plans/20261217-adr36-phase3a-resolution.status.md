@@ -216,7 +216,7 @@ Created 2026-12-17. DONE 2026-12-18.
 
 ## Preservation against PR 556
 
-The [manifest](adr36-phase3a-resolution-preservation.json) records the
+The [manifest](https://github.com/vihren-dev/belay/blob/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf/plans/adr36-phase3a-resolution-preservation.json) records the
 14,753 declarations of 2747304a under the revised exporter described in
 the [registration record](20261217-adr36-registration-names.status.md).
 Nix produced 14,768 rows in

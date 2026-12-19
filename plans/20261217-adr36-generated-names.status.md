@@ -2,7 +2,7 @@
 
 Created 2026-12-17. DONE. [Task](20261217-adr36-generated-names.task.md).
 [ADR D6.2](../docs/adr/adr-0036-concept-modules-and-encapsulation.md).
-[Exporter](../tools/export_declaration_fingerprints.lean).
+[Exporter](https://github.com/vihren-dev/belay/blob/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf/tools/export_declaration_fingerprints.lean).
 [Relocation](20261211-adr36-phase3a-certificates-values.status.md).
 
 - 2026-12-17. Isolated the pending relocation in change vtmpoups.

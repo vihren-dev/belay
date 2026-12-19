@@ -18,8 +18,6 @@ let
       (pkgs.lib.fileset.fileFilter (file: pkgs.lib.hasPrefix "theorem_dependenc" file.name
         && builtins.any file.hasExt [ "py" "html" "css" "js" "lean" ]) (root + /tools)) ];
   };
-  # Must match `EXAMPLES_PACKAGE` in `tools/declaration_fingerprints.py`.
-  modelExamplesLabel = "belay-sqlite-model-examples";
   # One Nix derivation for each Lean package under packages/ (ADR 0010 section 7).
   leanPackage = arguments: import ./lean-package.nix ({ inherit pkgs leanToolchain; } // arguments);
 in rec {
@@ -43,23 +41,12 @@ in rec {
   apiReferenceBase = import ./api-reference.nix { inherit pkgs leanToolchain docGen4 modelPackage; core = apiReferenceCore; };
   apiReference = import ./api-reference-links.nix { inherit pkgs; base = apiReferenceBase; revision = referenceRevision; };
   publicDocumentation = import ./public-documentation.nix { inherit pkgs leanToolchain inventoryTools docTools modelPackage; };
-  inherit (import ./declaration-fingerprints.nix { inherit pkgs root leanToolchain modelPackage;
-    extraPackages = [ { package = modelExamplesLabel; prefix = "*"; derivation = modelExamplesPackage; } ];
-    extraLeanPaths = [ verifierConformance ];
-  }) declarationFingerprints declarationPreservation;
-  # Surface reorganizations compare the same inventory plus the DSL and its executable.
-  surfaceDeclarationFingerprints = (import ./declaration-fingerprints.nix {
-    inherit pkgs root leanToolchain modelPackage;
-    extraPackages = [ { package = modelExamplesLabel; prefix = "*"; derivation = modelExamplesPackage; }
-      { package = "belay"; prefix = "*"; derivation = surfacePackage; } ];
-    extraLeanPaths = [ verifierConformance textPackage plausiblePackage ];
-  }).declarationFingerprints;
   theoremDependencies = import ./theorem-dependencies.nix {
     inherit pkgs leanToolchain dependencyTools modelPackage textPackage
       surfacePackage verifierConformance plausiblePackage;
   };
   unreachedModelLaws = import ./unreached-model-laws.nix { inherit pkgs root theoremDependencies
-    leanToolchain dependencyTools modelExamplesPackage modelPackage verifierConformance modelExamplesLabel; };
+    leanToolchain dependencyTools modelExamplesPackage modelPackage verifierConformance; };
   conformanceNative = import ./conformance-native.nix { inherit pkgs; };
   conformanceDocs = import ./conformance-docs.nix {
     inherit pkgs; inherit (conformanceNative) fixture upstream;

@@ -24,7 +24,7 @@ scc 3.7.0.
 
 ## Preservation
 
-The [manifest](adr36-phase3b-catalog-preservation.json) records the
+The [manifest](https://github.com/vihren-dev/belay/blob/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf/plans/adr36-phase3b-catalog-preservation.json) records the
 Forms tip at `f063f9b5`. Nix preserved all 15,236 model and example
 declarations without exceptions. The Nix documentation inventory
 checked all 7,762 authored entries. The dependency report loaded all

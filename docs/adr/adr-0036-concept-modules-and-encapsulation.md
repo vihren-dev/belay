@@ -2,6 +2,12 @@
 
 Date: 2026-12-07; amended 2026-12-08, 2026-12-09 after three external reviews, 2026-12-10 (owner decision 15), 2026-12-17 (owner decision 16), and 2026-12-19 (Phase 4 import checks and decision 16).
 Status: ACCEPTED by the owner on 2026-12-07 (amendments accepted on 2026-12-08, 2026-12-09, 2026-12-10, 2026-12-17, and 2026-12-19).
+Owner update, 2026-12-19. The declaration comparisons in D6.2 applied to the
+reorganization through Phase 4. The owner retired those checks after the last move.
+The [Phase 4 revision](https://github.com/vihren-dev/belay/tree/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf)
+retains the exporter, manifests and Nix targets described below. The concept
+graph, executable boundaries and D6.3 unreached-law audit remain in force.
+
 Audience: designers and reviewers.
 Evidence (local analysis, not evidence in the sense of ADR 0011):
 - The reproducible structural and compiled-declaration audit on single immutable revision

@@ -115,7 +115,7 @@ of the revision being measured. The parent inventory includes the
 surface, so the model-only target cannot reproduce this comparison.
 Use `surfaceDeclarationFingerprints` for the working tree and pass
 that output as `fingerprints` to `declarationPreservation` with
-[the Phase 4 manifest](adr36-phase4-surface-preservation.json).
+[the Phase 4 manifest](https://github.com/vihren-dev/belay/blob/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf/plans/adr36-phase4-surface-preservation.json).
 
 The two Nix inventories are byte-identical across 19,166 declarations,
 including 3,930 in the surface and CLI. The preservation check required

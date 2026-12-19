@@ -29,7 +29,7 @@ counter output is `/nix/store/pcm2wwwh6qs3h9ga0lql2rqdwm0f0y69-belay-phase3b-cou
 
 ## Preservation
 
-The [manifest](adr36-phase3b-codec-preservation.json) records
+The [manifest](https://github.com/vihren-dev/belay/blob/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf/plans/adr36-phase3b-codec-preservation.json) records
 the Execution tip at `ef4f53bd`. Nix preserved all 15,236 model and
 example declarations without exceptions. The Nix documentation
 inventory checked all 7,762 authored entries. The dependency
