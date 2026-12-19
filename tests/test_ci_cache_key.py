@@ -25,6 +25,7 @@ def test_every_job_keys_the_store_by_the_tracked_files_before_writing_into_the_c
     assert len({tree_hash_command(job) for job in jobs.values()}) == 1
     for name, job in jobs.items():
         assert "${{ steps.tree.outputs.hash }}" in re.search(r"primary-key: (.+)", job).group(1), name
+        assert "github.event_name == 'schedule' && 'nightly' || 'change'" in job
         steps = job_steps(job)
         tree = next(index for index, step in enumerate(steps) if "id: tree" in step)
         assert steps[tree - 1].startswith("uses: actions/checkout@"), name
