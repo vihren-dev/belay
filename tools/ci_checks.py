@@ -17,7 +17,8 @@ from tests.runtime_support import CommandTimeout, run_command
 from tools.test_reports import write_summary
 
 SCOPE_RECIPES = {
-    "test": ["test-full"],
+    "test": ["test-pr"],
+    "nightly": ["test-nightly", "test-scheduled-checks"],
     "infrastructure": ["test-full", "test-nix"],
     "full": ["test-full", "test-nix", "test-scheduled-checks"],
 }

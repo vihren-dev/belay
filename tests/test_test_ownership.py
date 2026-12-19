@@ -44,8 +44,8 @@ def test_each_delegated_file_belongs_to_one_suite() -> None:
 
 
 @pytest.mark.requires_native("just")
-def test_recipe_expansion_retains_full_model_in_ci_checks() -> None:
-    """Actual just dependencies select the sample for development and the full set for CI."""
+def test_recipe_expansion_separates_development_and_full_checks() -> None:
+    """Actual just dependencies select the sample for development and the full set for release."""
     for recipe, target in (("test", "developmentTestReports"), ("test-full", "testReports")):
         result = subprocess.run(["just", "--dry-run", recipe], cwd=ROOT,
                                 capture_output=True, text=True, timeout=5)
@@ -56,12 +56,9 @@ def test_recipe_expansion_retains_full_model_in_ci_checks() -> None:
             assert "-A developmentTestReports" not in commands
 
 
-def test_scheduled_suites_run_only_in_the_full_scope() -> None:
-    """A scheduled suite (`tests/nix_scheduled_suites.json`) is an owned Nix suite, the pull
-    request recipes build only `tests`, which excludes it, and the CI scope `full`
-    (`tools/ci_checks.py`), which main pushes and scheduled runs use, builds it through
-    `test-scheduled-checks`, except the mutant suites (`tests/nix_mutant_suites.json`), which the
-    CI job `mutants` builds one at a time through `test-mutants`."""
+def test_scheduled_writers_and_manual_mutants_keep_separate_targets() -> None:
+    """The full and nightly scopes run the writers without starting the mutant suites."""
+    assert "test-scheduled-checks" in SCOPE_RECIPES["nightly"]
     suites = json.loads((ROOT / "tests/nix_suites.json").read_text())
     scheduled = json.loads((ROOT / "tests/nix_scheduled_suites.json").read_text())
     assert scheduled and set(scheduled) <= set(suites)
@@ -75,3 +72,14 @@ def test_scheduled_suites_run_only_in_the_full_scope() -> None:
     assert "(pkgs.lib.removeAttrs scheduledTests mutantSuites);" in (ROOT / "build-support/default.nix").read_text()
     default = (ROOT / "build-support/default.nix").read_text()
     assert "tests = pkgs.lib.removeAttrs allTests scheduledSuites;" in default
+
+
+@pytest.mark.requires_native("just")
+def test_release_combines_every_non_mutant_gate() -> None:
+    """The local release recipe includes host checks, writers and the locked verdict."""
+    result = subprocess.run(["just", "--dry-run", "test-release"], cwd=ROOT,
+                            capture_output=True, text=True, timeout=5, check=True)
+    commands = result.stdout + result.stderr
+    for target in ["-A testReports ", "-m requires_nix", "-A scheduledCheckReports ", "-A verdict "]:
+        assert target in commands
+    assert "-A scheduledTestReports " not in commands
