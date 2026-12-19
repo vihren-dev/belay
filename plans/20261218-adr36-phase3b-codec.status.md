@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3b. Codec status
 
-Created 2026-12-18. IN PROGRESS.
+Created 2026-12-18. DONE.
 
 See the [task](20261218-adr36-phase3b-codec.task.md),
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
@@ -40,3 +40,9 @@ report loaded all 847 selected modules.
 The review against Execution found one stale section description.
 The guide now describes the JSON encoders for preparation errors,
 restrictions and script issues and the term encoders that follow.
+
+## Verification
+
+All 1,625 tests in the 26 Nix suites passed. The verdict over 62
+frozen corpora recorded 5,824 agreements, 2,102 unsupported cases and
+no disagreements. All 56 scheduled checks and 103 host Nix tests passed.
