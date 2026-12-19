@@ -119,7 +119,8 @@ New characterization lemmas can expose fused phases without replacing evaluators
 Resolver restrictions remain separate from proof-search limits. Examples are
 bare aggregate columns, fallible calls consuming aggregate values, a subquery or an
 alias inside a grouping term, and grouped SUM with a window. See
-[QueryBodyTraced][query-body], QueryTerms ([Values/Scalar][query-terms-values-scalar], [Resolution/Select][query-terms-resolution-select]) and the
+[QueryBody][query-body], [Values][query-terms-values-scalar],
+[Aggregates][query-terms-resolution-select] and the
 [supported subset](../semantic-subset.md). Rule coverage must retain those branches;
 it does not add SQL syntax or turn an unsupported observation into successful rows.
 

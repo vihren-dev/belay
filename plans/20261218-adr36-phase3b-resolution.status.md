@@ -37,3 +37,10 @@ the Expressions tip at `85d52894`. Nix preserved all 15,236 model
 and example declarations without exceptions. The Nix documentation
 inventory checked all 7,762 authored entries. The dependency
 report loaded all 1,315 selected modules.
+
+## Review
+
+The review against Expressions found three stale references. The
+import list in ADR 0006 now names all seven proof modules and the
+three registration modules. ADR 0035 and the SELECT automation
+source map now identify the modules that own the declarations.
