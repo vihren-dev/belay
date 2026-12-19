@@ -1,0 +1,23 @@
+# ADR 0036 integration
+
+Created 2026-12-19. IN PROGRESS.
+
+See the [integration task](20261219-adr36-integration.task.md),
+[CI tiers](../docs/development/ci.md) and [Phase 4 evidence](20261218-adr36-phase4-surface.status.md).
+
+Resolved the four conflicts with `71b1e18e` on #558. CONTRIBUTING and
+ADR 0020 use main's verification tiers. The only change to main's
+justfile is the ModelExamples build. AGENTS retains the Lean, delegation
+and review rules and makes the workspace exceptions explicit.
+
+Focused checks cover recipe limits, review and review ranges, test
+ownership, CI scope, CI checks, CI workflow and docs. Each carry-forward
+merge checks the changed paths against the original PR tip, including
+the complete Lean tree, and retains both parents.
+
+| PR | Original tip |
+| --- | --- |
+| #558 | `f33706c6` |
+| #559 | `73cebaf1` |
+| #560 | `1b70bf15` |
+| #561 | `d93adc33` |
