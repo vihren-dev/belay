@@ -159,6 +159,21 @@ and changed tests and checks, including checks that tools run during a build.
   an explicit owner decision on the execution policy before adding or scheduling
   the check. See R20 in [the review checklist](docs/development/review-checklist.md).
 
+## Delegation
+
+Use fast, low-cost subagents in parallel for independent, easily
+verified tasks. Delegate substantial batches of mechanical changes,
+simple proof repairs, documentation, test updates and investigations.
+Assign disjoint files to editing agents.
+
+Prefer tasks covered by existing automated checks. Verify delegated
+changes together during normal integration. Do not duplicate work
+already covered by those checks.
+
+The lead agent retains responsibility for correctness, architectural
+decisions, complex proofs and shared builds. Escalate after two
+unsuccessful attempts.
+
 ## Lean development
 
 direnv loads the development shell of `shell.nix` when a session changes into
@@ -201,21 +216,34 @@ PR. Use the preceding PR's tip as the base. The defaults are `trunk()`
 and `@-`. The reviewer sees the changes from the common ancestor to
 the PR head, including changes to specifications (R18 and R19).
 
-After addressing findings, run `just test-full`, `just verdict` and the
-affected mutant tests by name. Run `just test-nix` and
-`just test-scheduled-checks` once at the end of the task.
+## Checks and their cadence
+
+Run the checks that cover each edit. Keep the report names in the status file.
+
+| When | Checks |
+| --- | --- |
+| Before committing | Run `just dev-build`. Run `just dev-verdict` if predictions can change. |
+| Each commit | Run focused tests for the changed behavior, including the affected Nix suites. |
+| Complete PR | Run `just review` once after all planned code, tests and docs. Resolve findings before broad verification. |
+| After review | Run `just test-pr` and `just verdict`. Use the broader [CI scope](docs/development/ci.md) when changing the build, judge, parser or verification infrastructure. |
+| Release candidate | Run `just test-release`. Require both native checks and Verdict on the exact version tag before publication. |
+
+CI runs historical evidence and the complete SELECT suite nightly.
 
 Rules for the time while checks run:
 
 - Do not wait for a check without work. While a check runs, start the next
   step in a second jj workspace. Remove the workspace when its commits are in
   the main line.
-- A question to the owner does not stop the work. Continue with the work that
+- Except for mandatory stops in the workspace rules, a question to the owner
+  does not stop the work. Continue with work that
   does not need the answer. Stop only when no such work remains.
-- Run only the mutant tests that a change touches, by name, for example
-  `python3 -m pytest tests/conformance_query_mutants_test.py -k parameter`. Do not run
-  the mutant suites locally (`just test-scheduled` or `just test-mutants`): they overload
-  the machine, and CI runs all of them every day.
+- Mutation testing is an optional coverage audit. Do not add, run
+  or maintain mutants during routine feature development or
+  refactoring unless explicitly requested or required by an
+  accepted specification. Do not restructure production code
+  or proofs solely to accommodate mutants. Report mutation
+  failures separately from correctness failures.
 - Before `just review`, check the change yourself against R3 (proof sketches)
   and R19 (specifications against current reality). Most "must" findings come
   from these two conditions.
