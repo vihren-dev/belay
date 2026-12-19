@@ -30,3 +30,8 @@ foreign key to sqlite_sequence(name). That table has no unique parent
 key. The mismatch leaves rename and drop free to edit the sequence.
 Updated the proof sketches and the scope of the model restrictions.
 Full Nix verification is pending.
+
+The source suite found stale mutation targets for rollback, rename and
+drop, plus a syntax fixture that omitted the new flag. Updated the
+target strings without changing the properties under test. The size
+record now points to the implementation commit for the measurement.

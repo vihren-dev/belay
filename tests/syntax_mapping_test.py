@@ -35,14 +35,14 @@ def test_definitions_keep_names_types_and_constraints_as_written(parse_sql: Call
     assert mapped(parse_sql, sql) == [
         {"createTable": {"name": "Big T", "columns": [
             column("a", "VARCHAR ( 10 )", [{"notNull": {"algorithm": None}},
-                                           {"primaryKey": {"descending": True, "algorithm": None}}]),
+                                           {"primaryKey": {"descending": True, "algorithm": None, "autoIncrement": False}}]),
             column("B", "Some", [{"unique": {"algorithm": None}}]),
             column("c", None, [{"default": {"sourceText": "-1", "value": {"negate": {"operand": {"numeric": {"text": "1"}}}}}}]),
             column("d", None, [{"default": {"sourceText": "CURRENT_TIMESTAMP",
                                             "value": {"currentTime": {"keyword": "CURRENT_TIMESTAMP"}}}}]),
             column("e", None, [{"default": {"sourceText": "'x''y'", "value": {"string": {"bytes": list(b"x'y")}}}}]),
             column("f", None)],
-            "constraints": [{"primaryKey": {"columns": ["a"], "algorithm": None}},
+            "constraints": [{"primaryKey": {"columns": ["a"], "algorithm": None, "autoIncrement": False}},
                             {"unique": {"columns": ["c", "d"], "algorithm": None}}],
             "options": {"withoutRowid": False}, "ifNotExists": False}},
         {"createIndex": {"name": "i", "unique": True, "table": "Big T", "terms": [
