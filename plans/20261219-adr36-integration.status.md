@@ -18,3 +18,4 @@ the complete Lean tree, and retains both parents.
 | PR | Original tip |
 | --- | --- |
 | #558 | `f33706c6` |
+| #559 | `73cebaf1` |
