@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3b. Resolution status
 
-Created 2026-12-18. IN PROGRESS.
+Created 2026-12-18. DONE.
 
 See the [task](20261218-adr36-phase3b-resolution.task.md),
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
@@ -44,3 +44,9 @@ The review against Expressions found three stale references. The
 import list in ADR 0006 now names all seven proof modules and the
 three registration modules. ADR 0035 and the SELECT automation
 source map now identify the modules that own the declarations.
+
+## Verification
+
+All 1,625 tests in the 26 Nix suites passed. The verdict over 62
+frozen corpora recorded 5,824 agreements, 2,102 unsupported cases and
+no disagreements. All 56 scheduled checks and 103 host Nix tests passed.
