@@ -1,4 +1,16 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Mutation.Ddl.CreateIndexConditionsLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.ResolvedStepGuardsLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementAppliedLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.AtomsConditionsOfLinkLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementPragmaLinkLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementLinkLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFormsLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.ForeignKeyAddColumnDatabaseLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.ForeignKeyAddColumnLinkLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.ActionCoverageLaws
 public import Belay.Sqlite.Model.Mutation.Writes.InsertReadyLaws
 public import Belay.Sqlite.Model.Mutation.Writes.WriteReadyLaws
 public import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueFactsLaws

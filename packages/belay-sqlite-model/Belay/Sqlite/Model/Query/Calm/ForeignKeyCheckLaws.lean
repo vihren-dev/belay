@@ -112,4 +112,27 @@ theorem Database.keyCheck_nil_iff (database : Database) :
   exact ⟨fun all position found present => all position (Database.table_lt present) found present,
     fun all position _ found present => all position found present⟩
 
+/-- A table with no child links contributes no foreign-key check rows.
+Proof sketch: the scan has no links to report. -/
+theorem Database.keyCheckRows_nil_of_noChildLinks (database : Database) (position : Nat) (table : Table)
+    (noLinks : childLinks database.catalog.foreignKeyLinks position = []) :
+    database.keyCheckRows position table = [] := by
+  simp [Database.keyCheckRows, noLinks]
+
+/-- A foreign-key check is modeled when its block list has at most one block.
+Proof sketch: reduce the three cases of {name}`Database.foreignKeyCheckRows`. -/
+theorem Database.foreignKeyCheckRows_some_of_blocks_bound (database : Database) (table : Option Nat)
+    (bound : (database.blocks (database.checkPositions table) database.keyCheckRows).length ≤ 1) :
+    ∃ rows, (Resolved.PragmaRows.foreignKeyCheck table).rowsOn database = some rows := by
+  cases blocks : database.blocks (database.checkPositions table) database.keyCheckRows with
+  | nil => exact ⟨[], by simp [Resolved.PragmaRows.rowsOn, Database.foreignKeyCheckRows, blocks]⟩
+  | cons rows rest =>
+    cases rest with
+    | nil => exact ⟨rows, by simp [Resolved.PragmaRows.rowsOn, Database.foreignKeyCheckRows, blocks]⟩
+    | cons next tail =>
+      have contradiction : False := by
+        rw [blocks] at bound
+        simp at bound
+      exact contradiction.elim
+
 end Belay.Sqlite.Model

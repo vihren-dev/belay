@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
+
 public import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueFrameLaws
@@ -28,5 +30,10 @@ theorem keysUniqueFacts : TableFacts Table.keysUniqueFact where
     exact unique.sublist sub
   constraints catalog position table passed :=
     ((Table.constraints_iff _ table).mp (Bool.and_eq_true_iff.mp passed).1).2.2.2
+
+/-- Key uniqueness is the row engine's per-table fact at every position.
+Proof sketch: expand the fact and the quantified predicate. -/
+theorem Database.keysUnique_iff_every (database : Database) :
+    database.KeysUnique ↔ database.Every Table.keysUniqueFact := by rfl
 
 end Belay.Sqlite.Model

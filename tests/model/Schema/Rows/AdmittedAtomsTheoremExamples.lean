@@ -1,5 +1,5 @@
 import Schema.Rows.AdmittedAtomsEngineExamples
-import Belay.Sqlite.Model.Schema.Rows.AdmittedRowsOnly
+import Belay.Sqlite.Model.Execution
 
 set_option doc.verso true
 

@@ -51,4 +51,11 @@ theorem Query.run_clean_iff (context : EvalContext) (query : Query) (rows : List
 
 end Resolved
 
+/-- An invalid window gives a mismatch before any rows are produced.
+Proof sketch: the single-query branch returns the mismatch record. -/
+theorem Resolved.Query.run_invalid_window (context : Resolved.EvalContext) (query : Resolved.Query)
+    (rows : List (List Value)) (single : query.compound = none) (window : query.bindWindow context.parameters = none) :
+    query.run context rows = { rows := [], fault := .none, overflow := false, mismatch := true } := by
+  simp [Resolved.Query.run, single, window]
+
 end Belay.Sqlite.Model

@@ -1,7 +1,4 @@
-import Belay.Sqlite.Model.Programs.StatementRunLaws.AdmittedCatalogStatement
-import Belay.Sqlite.Model.Programs.Scripts.AdmittedRangeWideStatements
-import Belay.Sqlite.Model.Programs.Scripts.AdmittedShapedStatement
-import Belay.Sqlite.Model.Programs.StatementRunLaws.AdmittedStoredAliasedStatements
+import Belay.Sqlite.Model.Execution
 import Schema.Rows.AdmittedAtomsTheoremExamples
 
 set_option doc.verso true

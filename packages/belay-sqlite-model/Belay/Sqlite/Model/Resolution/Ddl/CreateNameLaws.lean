@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Ddl.IndexTerms
+public import Belay.Sqlite.Model.Resolution.Ddl.SpelledNames
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveDefinitions
 import all Belay.Sqlite.Model.Resolution.Ddl.ResolveDefinitions
 import all Belay.Sqlite.Model.Resolution.Scope.Context
@@ -111,5 +113,45 @@ theorem resolveCreateIndex_used (context : ResolveContext) (catalog : Catalog)
     have live := Catalog.find_not_trigger _ _ _ _ hfind
     cases object with
     | mk objectName entry => cases entry <;> simp_all [CatalogObject.isTrigger_eq]
+
+/-- CREATE INDEX checks the table, reserved names and existing objects before resolving the
+keys and filter. Proof sketch: compute the resolver with the supplied catalog. -/
+theorem resolveCreateIndex_eq (context : ResolveContext) (catalog : Catalog)
+    (name : Identifier) (unique : Bool) (tableName : Identifier) (terms : List Syntax.OrderTerm)
+    (filter : Option Syntax.Expr) :
+    resolveCreateIndex context catalog name unique tableName terms filter =
+  match catalog.findTable tableName with
+  | none => if (catalog.findView tableName).isSome then prepareError catalog .viewNotIndexed
+      else prepareError catalog (.noSuchTable tableName)
+  | some (position, table) =>
+    if reservedName tableName then prepareError catalog (.expression (.tableMayNotBeIndexed tableName))
+    else if reservedName name then prepareError catalog (.expression (.reservedName name))
+    else match catalog.find name with
+    | some (_, { entry := .table _, .. }) | some (_, { entry := .view _, .. }) =>
+      prepareError catalog (.tableNameUsed name)
+    | some (_, { entry := .index _, .. }) => prepareError catalog (.indexExists name)
+    | some (_, { entry := .trigger _, .. }) | none =>
+      let scope := Scope.single tableName table.columns !table.withoutRowid
+      let dqs := context.profile.dqsDdl
+      match indexKeys dqs scope table.columns terms with
+      | .error issue => issueResolution catalog [3] issue
+      | .ok keys => match indexFilter dqs scope filter with
+        | .error issue => issueResolution catalog [4] issue
+        | .ok resolvedFilter =>
+          let created := { table := position, keys, unique, filter := resolvedFilter,
+                              exactNames := indexSpelledAsDeclared table.columns terms filter }
+          .ok (.createIndex catalog.length name created, catalog.createIndex name created) := by rfl
+
+/-- A prepare error retains the input catalog. Proof sketch: compute its result. -/
+theorem prepareError_eq (catalog : Catalog) (error : PrepareError) :
+    prepareError catalog error = .ok (.prepareError error, catalog) := by rfl
+
+/-- A resolution issue either yields a prepare error or reports the path of a restriction.
+Proof sketch: inspect the issue constructor. -/
+theorem issueResolution_eq (catalog : Catalog) (path : List Nat) (issue : ValueIssue) :
+    issueResolution catalog path issue = match issue with
+    | .prepare error => prepareError catalog (.expression error)
+    | .restriction inner reason => .error { path := path ++ inner, kind := reason } := by
+  cases issue <;> rfl
 
 end Belay.Sqlite.Model

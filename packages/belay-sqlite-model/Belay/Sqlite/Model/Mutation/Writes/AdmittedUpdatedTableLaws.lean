@@ -77,5 +77,17 @@ theorem updated_aliased {context : Resolved.EvalContext} {table : Table} {assign
   · exact aliased row old
   · exact assign_aliased (table := table) oldMember (aliased old oldMember) ungenerated accepted chosen
 
+/-- An update changes only the rows. Proof sketch: project the shape from the update. -/
+theorem updated_shape (context : Resolved.EvalContext) (table : Table)
+    (assignments : List (Nat × Resolved.Expr)) (filter : Option Resolved.Expr) :
+    (updated context table assignments filter).shape = table.shape := by rfl
+
 end LiteralData
+/-- A direct assignment reads the current values of the input row.
+Proof sketch: specialize the assignment evaluator to the stored values. -/
+theorem LiteralData.assign_eq (context : Resolved.EvalContext) (columns : List CatalogColumn)
+    (assignments : List (Nat × Resolved.Expr)) (row : Row) :
+    LiteralData.assign context columns assignments row =
+      LiteralData.assignFrom context columns assignments row.values row := by rfl
+
 end Belay.Sqlite.Model

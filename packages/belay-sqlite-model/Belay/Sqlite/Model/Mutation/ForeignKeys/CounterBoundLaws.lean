@@ -54,4 +54,9 @@ def KeyStop.CounterBound (catalog : Catalog) : KeyStop → Prop
   | .stopped .fail state => state.CounterBound catalog
   | .stopped .rollback _ | .error _ _ | .undescribed => True
 
+/-- FAIL retains the counter bound on its reached state.
+Proof sketch: reduce the FAIL case of the stop bound. -/
+theorem KeyStop.counterBound_fail_iff (catalog : Catalog) (state : KeyState) :
+    KeyStop.CounterBound catalog (.stopped .fail state) ↔ state.CounterBound catalog := by rfl
+
 end Belay.Sqlite.Model

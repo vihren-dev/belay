@@ -2,11 +2,12 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+public import Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
 public import Belay.Sqlite.Model.Catalog.AdmissionConditionLaws
 import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.KeyReadLaws
-import Belay.Sqlite.Model.Catalog.DropKeyLaws
+public import Belay.Sqlite.Model.Catalog.KeyReadLaws
+public import Belay.Sqlite.Model.Catalog.DropKeyLaws
 
 public section
 
@@ -115,5 +116,48 @@ theorem Database.valid_empty (profile : Profile) : (({} : Database)).Valid profi
   exact ⟨Database.admitted_empty profile, (Database.NotNull_iff _).mpr Database.everyTable_empty,
     Database.everyTable_empty, (Database.TypesFit_iff _).mpr Database.everyTable_empty,
     Database.everyTable_empty⟩
+
+/-- Key uniqueness for ADD COLUMN requires the condition at the target.
+Proof sketch: reduce the ADD COLUMN case. -/
+theorem Resolved.Statement.KeysCondition.addColumn {database : Database} {target : Nat}
+    {column : CatalogColumn} {refuses : Bool}
+    (holds : Resolved.Statement.KeysCondition database (.addColumn target column refuses)) :
+    database.AddColumnCondition target := holds
+
+/-- DROP must keep the keys valid at the surviving positions.
+Proof sketch: reduce the DROP case. -/
+theorem Resolved.Statement.KeysCondition.drop {database : Database} {positions : List Nat}
+    {rules : Option Resolved.WriteRules}
+    (holds : Resolved.Statement.KeysCondition database (.drop positions rules)) :
+    database.catalog.DropCondition positions := holds
+
+/-- UPSERT has no extra run condition, including for rows from an INSERT SELECT.
+Proof sketch: reduce the UPSERT arm of the condition. -/
+theorem Resolved.Statement.runCondition_upsert {database : Database} :
+    ∀ {target rows clauses returning algorithm subqueries rules},
+      (Resolved.Statement.upsert target rows clauses returning algorithm subqueries rules).RunCondition database := by
+  intros
+  trivial
+
+/-- The four constraint atoms are independent requirements.
+Proof sketch: unfold the conjunction of database facts. -/
+theorem Database.constraintAtoms_iff (database : Database) :
+    database.ConstraintAtoms ↔
+      database.NotNull ∧ database.TypesFit ∧ database.ChecksHold ∧ database.KeysUnique := Iff.rfl
+
+/-- Each constraint atom has its own statement premise.
+Proof sketch: unfold the conjunction of statement conditions. -/
+theorem Resolved.Statement.atomsCondition_iff (statement : Resolved.Statement) (database : Database) :
+    statement.AtomsCondition database ↔ statement.RunCondition database ∧
+      statement.NotNullCondition database ∧ statement.TypesFitCondition database ∧
+      statement.ChecksHoldCondition database := Iff.rfl
+
+/-- UPSERT needs no extra premise for the four constraint atoms.
+Proof sketch: UPSERT is unconditioned for every database. -/
+theorem Resolved.Statement.atomsCondition_upsert {database : Database} :
+    ∀ {target rows clauses returning algorithm subqueries rules},
+      (Resolved.Statement.upsert target rows clauses returning algorithm subqueries rules).AtomsCondition database := by
+  intros
+  exact Resolved.Statement.atomsCondition_of_unconditioned (by rfl)
 
 end Belay.Sqlite.Model

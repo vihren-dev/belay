@@ -125,4 +125,12 @@ theorem runPrograms_empty {catalog : Catalog} {nested : NestedRun} {frame : RowF
   simp only [runPrograms, empty, List.foldlM_nil]
   rfl
 
+/-- A nested run preserves the invariant at any frame and work item.
+Proof sketch: specialize the preservation hypothesis to the given input state. -/
+theorem NestedRun.Keeps.apply {invariant : Database → Prop} {catalog : Catalog} {nested : NestedRun}
+    (keeps : NestedRun.Keeps invariant catalog nested) (frame : RowFrame) (work : RowWork)
+    (state : KeyState) (holds : state.Holds invariant catalog) :
+    ResultHolds (KeyState.Holds invariant catalog) (KeyStop.Holds invariant catalog) (nested frame work state) :=
+  keeps frame work state holds
+
 end Belay.Sqlite.Model

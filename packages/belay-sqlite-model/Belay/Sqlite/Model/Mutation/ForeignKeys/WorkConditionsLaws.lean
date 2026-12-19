@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ChangeCoverageLaws
 public import Belay.Sqlite.Model.Mutation.Triggers.TriggerRun
 import Belay.Sqlite.Model.Resolution.Write.AssignmentCoverageLaws
@@ -98,5 +98,29 @@ theorem ForeignKeyUpdateConditions.assignFrom {catalog : Catalog} {position : Na
     exact RowChange.Covers.assignFrom context shape assignments cells _
       (fun pair member => shape.assigned_mem_changedColumns _ _ (List.mem_map.mpr ⟨pair, member, rfl⟩)) plain
   scans _ _ _ _ link member := apart link (List.mem_filter.mp member).1
+
+/-- A nested run preserves the foreign-key invariant when the frame uses the stated
+programs and the work is safe. Proof sketch: specialize the preservation hypothesis. -/
+theorem NestedRun.ForeignKeyKeeps.apply {profile : Profile} {catalog : Catalog}
+    {programs : List Resolved.Program} {nested : NestedRun}
+    (keeps : NestedRun.ForeignKeyKeeps profile catalog programs nested) (frame : RowFrame)
+    (work : RowWork) (state : KeyState) (same : frame.programs = programs)
+    (safe : work.ForeignKeySafe catalog) (holds : KeyState.ForeignKeyInvariant profile catalog state) :
+    ResultHolds (KeyState.ForeignKeyInvariant profile catalog) (KeyStop.ForeignKeyInvariant profile catalog)
+      (nested frame work state) := keeps frame work state same safe holds
+
+/-- A deletion supplies no column assignments to check.
+Proof sketch: reduce the DELETE branch of work safety. -/
+theorem RowWork.foreignKeySafe_delete (catalog : Catalog) (target : Nat) (ids : List Int)
+    (record ignore fire : Bool) : RowWork.ForeignKeySafe catalog (.delete target ids record ignore fire) := by
+  trivial
+
+/-- The extra foreign-key work conditions concern only UPDATE.
+Proof sketch: split on the work constructor. -/
+theorem RowWork.foreignKeySafe_iff (work : RowWork) (catalog : Catalog) :
+    work.ForeignKeySafe catalog ↔ match work with
+    | .update position change _ changed _ _ => ForeignKeyUpdateConditions catalog position change changed
+    | .insert .. | .delete .. => True := by
+  cases work <;> rfl
 
 end Belay.Sqlite.Model

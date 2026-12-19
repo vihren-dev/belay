@@ -105,4 +105,14 @@ theorem truthy_isNull (context : EvalContext) (row : List Value) (operand : Expr
     truthy ((Expr.isNull operand negated).eval context row) = ((operand.eval context row).isNull != negated) := by
   rw [Expr.eval_isNull, truthy_truth]
 
+/-- The value of a time keyword is its text at the context's clock ({name}`TimeKeyword.value`).
+Proof sketch: the definition computes. -/
+theorem Expr.eval_now (context : EvalContext) (row : List Value) (keyword : TimeKeyword) :
+    (Expr.now keyword).eval context row = keyword.value context.clock := by rfl
+
+/-- The value of a counter call is the context's counter of the kind as an integer, or NULL when
+the counter is unknown. Proof sketch: the definition computes. -/
+theorem Expr.eval_counter (context : EvalContext) (row : List Value) (kind : CounterKind) :
+    (Expr.counter kind).eval context row = ((context.counters.read kind).map Value.integer).getD .null := by rfl
+
 end Belay.Sqlite.Model.Resolved

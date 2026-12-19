@@ -61,4 +61,23 @@ theorem strictDefaultFits_of_read {column : CatalogColumn} {value : Value}
   simp only [strictDefaultFits, read] at fits
   cases kind : column.strictType <;> simp_all
 
+/-- A newly defined column starts without a clock default and reads back as NULL.
+Proof sketch: compute the two default checks before adding column constraints. -/
+theorem definedColumn_defaults (strict : Bool) (definition : Syntax.ColumnDefinition) :
+    (definedColumn strict definition).clockDefault = false ∧
+    readDefaultValue (definedColumn strict definition) = .ok .null := by
+  exact ⟨rfl, rfl⟩
+
+/-- A defined column keeps the requested name and has no generated expression.
+Proof sketch: read both fields from the new column. -/
+theorem definedColumn_fields (strict : Bool) (definition : Syntax.ColumnDefinition) :
+    (definedColumn strict definition).name = definition.name ∧
+    (definedColumn strict definition).generated = none := ⟨rfl, rfl⟩
+
+/-- A defined column starts without NOT NULL or CHECK constraints.
+Proof sketch: both fields take their default values. -/
+theorem definedColumn_constraints (strict : Bool) (definition : Syntax.ColumnDefinition) :
+    (definedColumn strict definition).notNull = false ∧ (definedColumn strict definition).checks = [] :=
+  ⟨rfl, rfl⟩
+
 end Belay.Sqlite.Model

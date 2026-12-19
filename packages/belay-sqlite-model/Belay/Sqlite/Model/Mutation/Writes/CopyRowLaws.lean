@@ -47,4 +47,21 @@ theorem insertSelectTransferRowids_withRules (target : Nat) (cells : List Resolv
   unfold insertSelectTransferRowids
   split <;> simp
 
+/-- A target with a rowid alias never needs an implicit transfer of rowids.
+Proof sketch: a table source fails the alias test and all other sources return no transfer. -/
+theorem insertSelectTransferRowids_alias (target : Nat) (cells : List Resolved.SourceCell)
+    (query : Resolved.Query) (table : Table) (database : Database) (rules : Option Resolved.WriteRules)
+    {position : Nat} (alias : table.shape.rowidAlias = some position) :
+    insertSelectTransferRowids target cells query table database rules = none := by
+  unfold insertSelectTransferRowids
+  split <;> simp [alias]
+
+/-- A nonempty RETURNING list forces source collection.
+Proof sketch: the nonempty list sets the collection flag regardless of the other tests. -/
+theorem Resolved.Statement.collectsSource_cons (target : Nat) (query : Resolved.Query)
+    (subs : List Resolved.Query) (head : Resolved.Expr × String) (tail : List (Resolved.Expr × String))
+    (rules : Option Resolved.WriteRules) :
+    Resolved.Statement.collectsSource target query subs (head :: tail) rules = true := by
+  simp [Resolved.Statement.collectsSource]
+
 end Belay.Sqlite.Model

@@ -178,4 +178,16 @@ theorem Database.createTable_eq (database : Database) (name : Identifier) (table
     database.createTable name table =
       { catalog := database.catalog.createTable name table, rows := database.rows ++ [[]] } := by rfl
 
+/-- Creating a table appends its named entry. Proof sketch: unfold the catalog operation. -/
+theorem Catalog.createTable_eq (catalog : Catalog) (name : Identifier) (table : CatalogTable) :
+    catalog.createTable name table = catalog ++ [{ name, entry := .table table }] := by rfl
+
+/-- Creating a view appends its named entry. Proof sketch: unfold the catalog operation. -/
+theorem Catalog.createView_eq (catalog : Catalog) (name : Identifier) (view : CatalogView) :
+    catalog.createView name view = catalog ++ [{ name, entry := .view view }] := by rfl
+
+/-- Creating a new index appends its named entry. Proof sketch: unfold the catalog operation. -/
+theorem Catalog.createIndex_eq (catalog : Catalog) (name : Identifier) (index : CatalogIndex) :
+    catalog.createIndex name index = catalog ++ [{ name, entry := .index index }] := by rfl
+
 end Belay.Sqlite.Model

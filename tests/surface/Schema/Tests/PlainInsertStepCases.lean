@@ -1,5 +1,5 @@
 import InsertSelectExamples
-import Belay.Sqlite.Model.Programs.Scripts.PlainInsertRule
+import Belay.Sqlite.Model.Execution
 
 set_option doc.verso true
 set_option maxRecDepth 8192

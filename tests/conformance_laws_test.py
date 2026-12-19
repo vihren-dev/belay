@@ -20,7 +20,7 @@ def test_laws_kernel(runtime_root: Path) -> None:
     The proofs are in the two parts of the laws module; each part prints the axioms of its own theorems."""
     model = Path(__file__).resolve().parents[1] / "packages/belay-sqlite-model/Belay/Sqlite/Model"
     printed = ""
-    for part in ("Programs/Scripts/Laws.lean", "Tooling/Conformance/Laws.lean"):
+    for part in ("Execution/Claims/SuccessfulBodyLaws.lean", "Execution/Claims/ConformanceLaws.lean"):
         checked = subprocess.run([str(runtime_root / "lean/bin/lean"), str(model / part)],
             env={**os.environ, "LEAN_PATH": os.pathsep.join(str(runtime_root / path) for path in (".lake/build/lib/lean", "packages/belay-sqlite-model/.lake/build/lib/lean"))},
             capture_output=True, text=True, timeout=30)

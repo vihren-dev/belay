@@ -1,5 +1,5 @@
 import Programs.Scripts.ScriptRunExamples
-import Belay.Sqlite.Model.Programs.Scripts.PermittedCheck
+import Belay.Sqlite.Model.Execution
 
 set_option doc.verso true
 

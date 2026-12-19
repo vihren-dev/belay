@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Ddl.ForeignKeyCheckNames
 public import Belay.Sqlite.Model.Resolution.Ddl.PragmaResolution
 import all Belay.Sqlite.Model.Resolution.Ddl.PragmaResolution
 public import Belay.Sqlite.Model.Resolution.Ddl.PragmaQueries
@@ -82,5 +83,17 @@ theorem keyCheckQuery_expressions (table : Option Nat) :
 Proof sketch: Reduce the source list of the generated pragma query. -/
 theorem pragmaQuery_sources (rows : Resolved.PragmaRows) (names : List String) :
     (pragmaQuery rows names).sources = [{ kind := .inner, source := .pragma rows, condition := none }] := by rfl
+
+/-- A foreign-key check resolves to the corresponding pragma scan.
+Proof sketch: expand the resolved statement. -/
+theorem keyCheckQuery_eq (table : Option Nat) :
+    keyCheckQuery table = .query (pragmaQuery (.foreignKeyCheck table) foreignKeyCheckNames) [] := by rfl
+
+/-- A pragma scan projects each named column in order. Proof sketch: expand the scan. -/
+theorem pragmaQuery_eq (rows : Resolved.PragmaRows) (names : List String) :
+    pragmaQuery rows names =
+      { sources := [{ kind := .inner, source := .pragma rows, condition := none }], filter := none,
+        aggregate := false, groupBy := [], columns := (List.range names.length).map fun position => .scalar (.column position),
+        names, orderBy := [], offset := 0, limit := none } := by rfl
 
 end Belay.Sqlite.Model

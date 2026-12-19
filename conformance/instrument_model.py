@@ -5,9 +5,27 @@ from pathlib import Path
 import re
 import sys
 
-SCOPE = {"Schema/Dispatch/Execution.lean": {"step"}, "Schema/Dispatch/StatementStep.lean": {"SqlState.finish", "literalStep"},
-         "Programs/Scripts/StatementStep.lean": {"statementReady"}, "Schema/Dispatch/SqlAdvance.lean": {"advance", "runSqlFrom"},
-         "Programs/Scripts/SqlAdvance.lean": {"supportedSqlFrom"}}
+SCOPE = {
+    "Execution/Dispatch/Step.lean": {"step"},
+    "Execution/State/SqlState.lean": {"SqlState.finish"},
+    "Execution/Dispatch/StatementStep.lean": {"literalStep"},
+    "Execution/Dispatch/StatementReady.lean": {"statementReady"},
+    "Execution/Dispatch/SqlAdvance.lean": {"advance", "runSqlFrom"},
+    "Execution/Dispatch/SupportedSql.lean": {"supportedSqlFrom"},
+}
+
+
+def trace_transitions(path: Path) -> None:
+    """Observe resolved statements and errors on both halting and continuing classifier paths."""
+    source = path.read_text()
+    original = "  (advanceWith position statement state run.effect).counted run.counts"
+    assert source.count(original) == 1
+    observed = f"""  let transition := {original.strip()}
+  let failure := ((haltError transition).map fun reason => reason.ctorIdx + 1).getD 0
+  dbg_trace "TRANSITION|{{statement.ctorIdx}}|{{failure}}"
+  transition"""
+    source = source.replace("module\n", "module\nimport Belay.Sqlite.Model.Execution.State.StatementOutput\n", 1)
+    path.write_text(source.replace(original, observed))
 
 
 def instrument(root: Path) -> None:
@@ -30,15 +48,7 @@ def instrument(root: Path) -> None:
         text = text.replace("namespace Belay.Sqlite.Model\n", "namespace Belay.Sqlite.Model\nattribute [simp] dbgTrace\n", 1)
         path.write_text(text)
     (root / "coverage-sites.json").write_text(json.dumps(sites, indent=2) + "\n")
-    runner = root / "packages/verifier-conformance/ConformanceRunner.lean"
-    source = runner.read_text()
-    original = '[("verdict", toJson name), ("position", toJson position)]'
-    observed = '''[("verdict", toJson name), ("position", toJson position),
-      ("executed", toJson (c.script.take ((trace c.names c.script (databaseOf c.initial)).length - 1))),
-      ("modelError", toJson (reprStr (observeOutcome c.names
-        (Belay.Sqlite.Model.runSql c.script (databaseOf c.initial))).error))]'''
-    assert source.count(original) == 1
-    runner.write_text(source.replace(original, observed))
+    trace_transitions(root / "packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/AdvanceRun.lean")
 
 
 if __name__ == "__main__":

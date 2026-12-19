@@ -49,10 +49,10 @@ def test_problems_accept_the_bag_and_the_certificate_modules() -> None:
     roots = (Path("/model/lib"), Path("/lean/lib"))
     printed = ("/lean/lib/Init.olean\n/model/lib/Belay/Sqlite/Model/Bags/ND.olean\n"
                "/model/lib/Belay/Sqlite/Model/Certificates/Search.olean\n"
-               "/model/lib/Belay/Sqlite/Model/Shared/Execution/Output.olean\n"
+               "/model/lib/Belay/Sqlite/Model/Execution/State/Output.olean\n"
                "/model/lib/Belay/Sqlite/Model/CertificatesExtra.olean\n")
     assert import_problems(printed, roots, ALLOWED_MODULES) == [
-        "Belay/Sqlite/Model/Shared/Execution/Output", "Belay/Sqlite/Model/CertificatesExtra"]
+        "Belay/Sqlite/Model/Execution/State/Output", "Belay/Sqlite/Model/CertificatesExtra"]
 
 
 @pytest.mark.unit

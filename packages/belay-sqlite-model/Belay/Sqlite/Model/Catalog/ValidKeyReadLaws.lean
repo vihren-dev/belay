@@ -113,4 +113,15 @@ theorem Database.rowsWideAt_of_admitted {profile : Profile} {database : Database
     (admitted : database.Admitted profile) (target : Nat) : database.RowsWideAt target :=
   fun table present => admitted.rowsWide target table present
 
+/-- The target condition applies to every matching table. Proof sketch: unfold the predicate. -/
+theorem Database.RowsWideAt_iff (database : Database) (target : Nat) :
+    database.RowsWideAt target ↔
+    ∀ table, database.table target = some table → table.RowsWide := by rfl
+
+/-- Each check on the selected table reads within its declared width.
+Proof sketch: unfold the read bound at the given table. -/
+theorem Database.ChecksReadBelowAt_iff (database : Database) (target : Nat) :
+    database.ChecksReadBelowAt target ↔ ∀ table, database.table target = some table →
+      ∀ check ∈ table.shape.allChecks, check.condition.readsBelow table.shape.columns.length = true := by rfl
+
 end Belay.Sqlite.Model

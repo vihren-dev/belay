@@ -1,6 +1,6 @@
+import Belay.Sqlite.Model.Execution.Exec
 import VerifierConformance.Tooling.Conformance.Native
 import VerifierConformance.Tooling.Conformance.Pass
-import Belay.Sqlite.Model.Schema.Dispatch.SchemaScript
 
 /-! ADR 0004's finite comparison authority. Native observations remain empirical
 inputs; proving checkCase certifies only the model's agreement with those inputs.
