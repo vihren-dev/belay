@@ -216,16 +216,27 @@ PR. Use the preceding PR's tip as the base. The defaults are `trunk()`
 and `@-`. The reviewer sees the changes from the common ancestor to
 the PR head, including changes to specifications (R18 and R19).
 
-After addressing findings, run `just test-full` and `just verdict`.
-Run `just test-nix` and `just test-scheduled-checks` once at the
-end of the task.
+## Checks and their cadence
+
+Run the checks that cover each edit. Keep the report names in the status file.
+
+| When | Checks |
+| --- | --- |
+| Before committing | Run `just dev-build`. Run `just dev-verdict` if predictions can change. |
+| Each commit | Run focused tests for the changed behavior, including the affected Nix suites. |
+| Complete PR | Run `just review` once after all planned code, tests and docs. Resolve findings before broad verification. |
+| After review | Run `just test-pr` and `just verdict`. Use the broader [CI scope](docs/development/ci.md) when changing the build, judge, parser or verification infrastructure. |
+| Release candidate | Run `just test-release`. Require both native checks and Verdict on the exact version tag before publication. |
+
+CI runs historical evidence and the complete SELECT suite nightly.
 
 Rules for the time while checks run:
 
 - Do not wait for a check without work. While a check runs, start the next
   step in a second jj workspace. Remove the workspace when its commits are in
   the main line.
-- A question to the owner does not stop the work. Continue with the work that
+- Except for mandatory stops in the workspace rules, a question to the owner
+  does not stop the work. Continue with work that
   does not need the answer. Stop only when no such work remains.
 - Mutation testing is an optional coverage audit. Do not add, run
   or maintain mutants during routine feature development or
