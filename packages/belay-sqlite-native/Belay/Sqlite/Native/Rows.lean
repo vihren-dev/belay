@@ -50,7 +50,7 @@ private def rows (db : SQLite) (name : String) (shape : CatalogTable) : ImportM 
   let ids ← db.prepare s!"SELECT rowid {fromTable}"
   let data ← db.prepare s!"SELECT * {fromTable}"
   unless data.columnCount.toNat == shape.columns.length do
-    throw (.invalid s!"Check the number of columns in {name}.")
+    throw (.invalid s!"SQLite returns {data.columnCount} columns for {name}, the model expects {shape.columns.length}. Check the schema.")
   let mut result : Array Row := #[]
   while ← data.step do
     unless (← ids.step) && (← ids.columnType 0) == .integer do
@@ -63,7 +63,7 @@ private def rows (db : SQLite) (name : String) (shape : CatalogTable) : ImportM 
       values := values.push (← cell data (Int32.ofInt i))
     if let some alias := shape.rowidAlias then
       unless values[alias]? == some (.integer id) do
-        throw (.invalid s!"Check the INTEGER PRIMARY KEY of {name}.")
+        throw (.invalid s!"The INTEGER PRIMARY KEY in {name} differs from rowid {id}. Check the stored key.")
     result := result.push ⟨id, values.toList⟩
   if ← ids.step then throw (.invalid s!"Unexpected rowid. Check {name}.")
   return result.toList
@@ -80,6 +80,6 @@ def database (db : SQLite) : ImportM Database := do
       stored := stored.push []
   let raw : Database.Raw := ⟨objects, stored.toList⟩
   if valid : raw.Valid Profile.pinned then return ⟨raw, valid⟩
-  throw (.unsupported "Check stored values and constraints against the model's database validity requirements.")
+  throw (.unsupported "The imported database fails model validity. Check stored rows with PRAGMA integrity_check and PRAGMA foreign_key_check.")
 
 end Belay.Sqlite.Native

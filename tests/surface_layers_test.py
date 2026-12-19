@@ -32,6 +32,8 @@ PACKAGES = ROOT / "packages"
 SURFACE = PACKAGES / "belay"
 NATIVE = PACKAGES / "belay-sqlite-native"
 TEXT = PACKAGES / "belay-sqlite-text"
+ALLOWED_DEPENDENTS = {NATIVE: {NATIVE}, SURFACE: {SURFACE, NATIVE}, TEXT: {TEXT, SURFACE}}
+"""A package can import itself. Only the next layer up can depend on it directly."""
 MODEL_ROOTS = {root for library in tomllib.loads((PACKAGES / "belay-sqlite-model/lakefile.toml").read_text())["lean_lib"]
                for root in library["roots"] or [library["name"]]}
 """The model's root modules, the only model modules that the surface and the text package may
@@ -109,7 +111,7 @@ def test_the_surface_and_the_text_package_have_modules() -> None:
 def test_no_lower_package_imports_or_requires_an_upper_one(upper: Path) -> None:
     """The native reader sits above the surface. Only the surface may require the text package."""
     names = modules(upper)
-    allowed = {NATIVE: {NATIVE}, SURFACE: {SURFACE, NATIVE}, TEXT: {TEXT, SURFACE}}[upper]
+    allowed = ALLOWED_DEPENDENTS[upper]
     pattern = re.compile(r"\.\./" + re.escape(upper.name) + r"(?![-\w])")
     found = []
     for package in sorted(path for path in PACKAGES.iterdir() if path.is_dir() and path not in allowed):

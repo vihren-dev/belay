@@ -19,3 +19,8 @@ Limit import to UTF-8. Match every statement constructor, improve diagnostics
 and document CI selection. The Nix external consumer passed with additional
 empty, WAL, UTF-16 and WITHOUT ROWID cases. Nix scc now measures 248 extra
 lines, 214 in packages and 34 in tests.
+
+The follow-up review led to clearer diagnostics, explicit layering rules
+and checks for inaccessible paths and missing headers. The Nix native
+import consumer and locked verdict passed. The final Nix scc delta is
+253 lines, including 39 test lines.

@@ -34,6 +34,11 @@ def main (args : List String) : IO Unit := do
   let [good, bad] := args | throw (IO.userError "Supply the sample and invalid file paths.")
   sample good
   malformed bad
+  for path in ["missing.sqlite", "", ":memory:"] do
+    let .error (.native _) ← Database.tryFromFile path
+      | throw (IO.userError s!"Expected a file access failure for {path}.")
+  let .error (.invalid _) ← Database.tryFromBytes "bad".toUTF8
+    | throw (IO.userError "Expected an invalid file header.")
   unless decide ((← Database.fromBytes ByteArray.empty) = Database.empty) do
     throw (IO.userError "Expected an empty database.")
   let image ← IO.FS.readBinFile good
