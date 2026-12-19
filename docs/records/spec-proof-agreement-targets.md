@@ -58,12 +58,12 @@ including argument observations used by lazy scalar calls.
 
 | File | Exact target | Required contract |
 | --- | --- | --- |
-| [ExprAppendLaws.lean][append] | `Expr.evaluate_append` | Recover its value/fault/subtype equality with its row-width, column-bound and `RowFree` assumptions. |
-| [ExprContextLaws.lean][context] | `Expr.evaluate_withSubqueries` | Equal subquery runs at the evaluated row preserve value, fault and subtype; drop the old no-fallible-call premise. |
-| [ExprContextLaws.lean][context] | `Expr.evaluate_certainFirst` | Preserve value, fault and subtype without the old no-fallible-call premise; retain the scalar-subquery exclusion. |
-| [RowwiseExprLaws.lean][rowwise] | `Expr.Rowwise.evaluate_congr` | Recover equality from the same row and equal parameters through a read-locality adapter. |
+| [ContextLaws.lean][append] | `Expr.evaluate_append` | Recover its value/fault/subtype equality with its row-width, column-bound and `RowFree` assumptions. |
+| [ContextLaws.lean][context] | `Expr.evaluate_withSubqueries` | Equal subquery runs at the evaluated row preserve value, fault and subtype; drop the old no-fallible-call premise. |
+| [ContextLaws.lean][context] | `Expr.evaluate_certainFirst` | Preserve value, fault and subtype without the old no-fallible-call premise; retain the scalar-subquery exclusion. |
+| [RowwiseLaws.lean][rowwise] | `Expr.Rowwise.evaluate_congr` | Recover equality from the same row and equal parameters through a read-locality adapter. |
 
-`Expr.eval_append` in [ExprAppendLaws.lean][append] is the value projection and
+`Expr.eval_append` in [ContextLaws.lean][append] is the value projection and
 an actual consumer, not a fifth expression induction. Migrate its proof and
 callers with the same assumptions; keep a useful projection if consumers need it.
 
@@ -85,9 +85,9 @@ Names below have the prefix `Belay.Sqlite.Model.Resolved`.
 | Current owner | Exact declarations | Disposition |
 | --- | --- | --- |
 | [Forms/Resolved.lean][queryform] | `Query.readsInitial`; `Query.readsCurrent` | Moved below the source agreement/origin adapters; meanings unchanged. |
-| [EvalContextLaws.lean][evalcontext] | `EvalContext.RowFree` | Moved below its congruence adapter; meaning unchanged. |
-| [EvalContextLaws.lean][evalcontext] | `EvalContext.plain_rowFree` | Plain-context evidence remains with the predicate. |
-| [EvalContextLaws.lean][evalcontext] | `SubqueryRun.certainFirst` | Moved below the certainty adapter; record update unchanged. |
+| [ContextLaws.lean][evalcontext] | `EvalContext.RowFree` | Moved below its congruence adapter; meaning unchanged. |
+| [ContextLaws.lean][evalcontext] | `EvalContext.plain_rowFree` | Plain-context evidence remains with the predicate. |
+| [ContextLaws.lean][evalcontext] | `SubqueryRun.certainFirst` | Moved below the certainty adapter; record update unchanged. |
 
 `Source.isInitial` and `Source.readsCurrent` already live in
 [Forms/Resolved.lean][queryform]. Retain them there unless another concrete
@@ -116,22 +116,22 @@ not an extra deletion inventory.
 | [CertifiedQueryOutputs.lean][certified] | `runScriptStep_simpleTable_output_agree`, `runScriptStep_simpleTable_output_append`; preserve distinct statements/filters and differing table positions where admitted by their formulas. |
 | [ReadCertificatePreservation.lean][readcertificate] | `Belay.Sqlite.ReadCertificate.preservesAt` and `.preservesAt_send`; retain per-branch obligations without requiring all branches to reach one connection. |
 | [DerivedColumnRowLaws.lean][derivedrows] | `assign_derived_append`, `updated_derived_append` use the append congruence for general derived expressions. |
-| [DerivedLookupRowsLaws.lean][derivedlookup] | `Resolved.Expr.eval_compare_stored_left`, `.eval_compare_stored_right` use `Expr.eval_append` for probes. |
+| [ContextLaws.lean][derivedlookup] | `Resolved.Expr.eval_compare_stored_left`, `.eval_compare_stored_right` use `Expr.eval_append` for probes. |
 | [Expressions/ContextLaws.lean][drop-expr] | `Resolved.Expr.evaluate_dropColumn`, `.eval_dropColumn` consume `RowFree`; retain their separate expression-reindexing guarantees. |
 
 Retain `Resolved.Expr.Rowwise` and `Resolved.Expr.Rowwise.fault_none` in
-[RowwiseExprLaws.lean][rowwise] and `Resolved.Expr.Rowwise.calm` in
+[RowwiseLaws.lean][rowwise] and `Resolved.Expr.Rowwise.calm` in
 [RowwiseCalmLaws.lean][rowwise-calm], including their distinct hypotheses.
 The results `Resolved.Value.and_cases`,
 `Resolved.truthy_isNot_one_of_cases` and `Resolved.Expr.truthy_isNot_one_and`
-in [RowwiseExprLaws.lean][rowwise] are separate truth laws. Expression locality does not replace these facts.
+in [RowwiseLaws.lean][rowwise] are separate truth laws. Expression locality does not replace these facts.
 `evaluate_dropColumn` changes the expression and is outside the four required
 replacements; the fixed-expression prototype does not establish that stronger
 abstraction. Moving `RowFree` must still compile this consumer and its CHECK/key
 proof clients. Derived-column clients replace the removed `NormalizedField`
 family; there is no old migration family to preserve as a compatibility API.
 
-In [EvalContextLaws.lean][evalcontext], keep the useful `Resolved.EvalContext.withRuns`,
+In [ContextLaws.lean][evalcontext], keep the useful `Resolved.EvalContext.withRuns`,
 `Resolved.EvalContext.withRuns_subqueries`, `Resolved.EvalContext.withRuns_parameters`,
 and the `Resolved.SubqueryRun.certainFirst_rows`, `Resolved.SubqueryRun.certainFirst_fault`,
 `Resolved.SubqueryRun.certainFirst_rowsCertain`, `Resolved.SubqueryRun.certainFirst_firstCertain` projection laws with

@@ -8,7 +8,7 @@ and [Catalog](20261218-adr36-phase3b-catalog.status.md).
 
 ## Progress
 
-The 41 modules behind Expressions.Exec now form two executable
+The 41 modules in Expressions apart from Exec now form two executable
 modules and seven law modules. Operations owns nonrecursive SQL
 operations and the evaluation context. ExprEval traverses expressions
 and arguments. A callback supplies subquery results, keeping Query
@@ -29,3 +29,10 @@ the Catalog tip at `0cb65a3e`. Nix preserved all 15,236 model and
 example declarations without exceptions. The Nix documentation
 inventory checked all 7,762 authored entries. The dependency
 report loaded all 1,567 selected modules.
+
+## PR review
+
+The review identified stale link labels and comments in the proof
+target record, the simplification laws and their fixture. They now
+name the merged files. The module count above covers both executable
+and proof modules in the directory.

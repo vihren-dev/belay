@@ -3,10 +3,9 @@ import Belay.Sqlite.Model
 
 set_option doc.verso true
 
-/-! The laws of the simp set {lit}`sql_simp` (ADR 0017, S4): the evaluation of the resolved
-expressions of a condition ({lit}`Model/ExprEvalLaws.lean`), their resolution from the written
-condition ({lit}`Model/ExprResolutionLaws.lean`) and their calm ({lit}`Model/ExprCalmLaws.lean`); the subquery expressions are in the set with the shapes of a
-statement with one subquery ({lit}`Model/SubqueryExprResolutionLaws.lean`).
+/-! The simp set {lit}`sql_simp` (ADR 0017, S4) combines expression evaluation laws from
+{lit}`Model/Expressions/EvaluationLaws.lean` with laws for resolving a written condition
+and proving its calmness. It also covers expressions in statements with one subquery.
 A proof of a claim over every database writes {lit}`simp [sql_simp]` with the facts about the
 catalog, and gets the claim in terms of the rows of the table. The unfolding of the monad of the
 resolver and of the value of a written number are in the set too. -/
