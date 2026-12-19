@@ -20,10 +20,10 @@ and preservation of the sequence entry across owner-row replacement.
 
 The focused fixtures are AutomaticKeyRuns, CheckRunSchemas, SchemaCreateExamples,
 SchemaSendClaims, S6AutoKindRuleCases and ClaimsConditionalCreation. The
-planned verification covers dev-build, dev-verdict, the concept and layer
+verification covers the concept and layer
 checks, Nix test-full, verdict, test-nix and test-scheduled-checks.
 The Nix scc 3.7.0 comparison with d9ed9e42 adds 712 package lines and
-188 test lines. All maintained Lean files fit within 350 code lines.
+201 test lines. All maintained Lean files fit within 350 code lines.
 
 Public review 20261219T160418Z-b56cbd65 prompted a regression with a
 foreign key to sqlite_sequence(name). That table has no unique parent
@@ -46,3 +46,9 @@ ordinary syntax. Both kinds of primary key now omit the default field
 and read absent flags as false. The historical records are unchanged.
 The syntax mapping fixtures check the explicit true flag on both forms.
 The size count includes the shared codec helpers.
+
+Three foreign-key examples now discharge the sequence obligations
+of CREATE and DROP. The appended index and view add no implicit entry.
+Dropping the index leaves the ordinary result intact. The original
+theorem statements and axiom checks are unchanged.
+The Nix surface suite passed all 241 tests, including those three proofs.

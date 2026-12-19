@@ -98,6 +98,9 @@ theorem indexDropRows : (runStatement 0 {} [] (.drop [1] none) indexed.raw).effe
   · intro child table present kept candidate declared parent comparison selected
     cases selected
     decide
+  · have ordinary : indexed.raw.dropWithSequence [1] = indexed.raw.drop [1] := by decide +kernel
+    rw [ordinary]
+    exact id
 
 /-- Index loss is successful and preserves supplied row truth, but breaks schema compatibility. -/
 theorem indexDropNeedsSelection : (runStatement 0 {} [] (.drop [1] none) indexed.raw).effect.isOk = true ∧

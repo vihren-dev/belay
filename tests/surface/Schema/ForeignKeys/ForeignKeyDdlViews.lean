@@ -48,8 +48,13 @@ theorem namedViewNotKept (object : CatalogObject) (appended : namedCatalog = han
     ¬ hanging.raw.catalog.CreateKeepsSelection object := by
   intro keeps
   have child : hanging.raw.catalog.tableAt 0 = some childShape := by decide +kernel
+  have extra : namedCatalog.getLast?.map hanging.raw.catalog.createExtra = some [] := by decide +kernel
+  have last : namedCatalog.getLast? = some object := by rw [appended]; simp
+  rw [last, Option.map_some, Option.some.injEq] at extra
   have all : ∀ key ∈ childShape.allForeignKeys, namedCatalog.parentLink key = hanging.raw.catalog.parentLink key :=
-    fun key member => by rw [appended]; exact keeps 0 childShape child key member
+    fun key member => by
+      rw [appended]
+      simpa only [extra, List.append_nil] using keeps 0 childShape child key member
   revert all
   decide +kernel
 
