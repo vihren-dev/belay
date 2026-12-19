@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3b. Catalog
 
-Created 2026-12-18. IN PROGRESS.
+Created 2026-12-18. DONE.
 
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
 D2, D4 through D6 and Phase 3b apply.
