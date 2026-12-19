@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
 
 import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws

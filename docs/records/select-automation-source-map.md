@@ -10,9 +10,8 @@ It makes no new claim about agreement with native SQLite.
 
 ## Resolved constructor inventory
 
-[QueryForm][query-form-shared-resolved] defines the query, sources and joins.
-[QueryTests][query-form-queries-evaluation] checks which sources a query reads.
-[ResolvedExprForm][expr-form] defines expressions, aggregates and output columns.
+[Forms/Resolved.lean][resolved-forms] defines queries, sources, expressions,
+aggregates, output columns, and query-read predicates.
 Surface CASE, aliases, USING, NATURAL, views and CTEs are resolved into these
 forms; they are not additional constructors of `Resolved.Expr` or `Source`.
 
@@ -124,9 +123,7 @@ alias inside a grouping term, and grouped SUM with a window. See
 [supported subset](../semantic-subset.md). Rule coverage must retain those branches;
 it does not add SQL syntax or turn an unsupported observation into successful rows.
 
-[query-form-shared-resolved]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/QueryForm.lean
-[query-form-queries-evaluation]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/QueryTests.lean
-[expr-form]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/ResolvedExprForm.lean
+[resolved-forms]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/Resolved.lean
 [table-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/FirstTableSourceLaws.lean
 [joined-source]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/JoinedSourceLaws.lean
 [join-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryJoinLaws.lean

@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Forms.TraversalLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import all Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
 import all Belay.Sqlite.Model.Resolution.Select.ScalarColumnLaws
 import all Belay.Sqlite.Model.Resolution.Select.SelectOneResolutionLaws

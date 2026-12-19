@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.TableInfoSourceLaws
 import all Belay.Sqlite.Model.Resolution.Select.SelectOneResolutionLaws
 import all Belay.Sqlite.Model.Resolution.Select.SimpleStatementResolutionLaws

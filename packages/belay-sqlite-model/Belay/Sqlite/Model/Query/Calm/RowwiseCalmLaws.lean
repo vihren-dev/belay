@@ -1,7 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
-import Belay.Sqlite.Model.Forms.TraversalLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws
 import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 public import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
