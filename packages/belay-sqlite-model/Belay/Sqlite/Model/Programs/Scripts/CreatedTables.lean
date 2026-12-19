@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Programs.Scripts.TablePath
 import Belay.Sqlite.Model.Programs.Scripts.CreateTableRule
-import Belay.Sqlite.Model.Schema.Ddl.SchemaExtensionLaws
+import Belay.Sqlite.Model.Catalog.CreateTableLaws
 
 set_option doc.verso true
 

@@ -1,5 +1,22 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Query.Calm.ForeignKeyFrameLaws
+public import Belay.Sqlite.Model.Query.Calm.ForeignKeyPragmaQueryLaws
+public import Belay.Sqlite.Model.Query.Calm.CheckResultLaws
+public import Belay.Sqlite.Model.Query.Calm.EntryConflictLaws
+public import Belay.Sqlite.Model.Query.Calm.ForeignKeyCheckLaws
+public import Belay.Sqlite.Model.Query.Calm.IntegrityCheckRowLaws
+public import Belay.Sqlite.Model.Query.Calm.IntegrityCheckIndexLaws
+public import Belay.Sqlite.Model.Query.Eval.PlainScanLaws
+public import Belay.Sqlite.Model.Query.Calm.ViolationCountLaws
+public import Belay.Sqlite.Model.Query.Calm.ParentRemovalLaws
+public import Belay.Sqlite.Model.Query.Calm.RowReferenceFrameLaws
+public import Belay.Sqlite.Model.Query.Calm.SelectedReferenceLaws
+public import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
+public import Belay.Sqlite.Model.Query.Calm.DropColumnLinkLaws
+public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+public import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
 
+public import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
 public import Belay.Sqlite.Model.Query.Calm.AggregateSelectResolutionLaws
 public import Belay.Sqlite.Model.Query.Calm.CheckFailuresLaws
 public import Belay.Sqlite.Model.Query.Calm.ExprCalmLaws

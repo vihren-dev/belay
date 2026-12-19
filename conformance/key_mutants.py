@@ -10,7 +10,7 @@ from conformance.resolve_mutants import SQLITE
 
 ROW_CHECKS = SQLITE + "Query/Calm/RowChecks.lean"
 """The cell comparisons and CHECK predicates shared with integrity checks."""
-LITERAL_DATA = SQLITE + "Schema/Rows/LiteralData.lean"
+LITERAL_DATA = SQLITE + "Mutation/Writes/LiteralData.lean"
 """The key equality of the execution semantics."""
 
 BODY = "  first != .null && second != .null && collation.compare first second == .eq"

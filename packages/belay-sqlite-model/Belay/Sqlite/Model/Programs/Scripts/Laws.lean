@@ -1,6 +1,7 @@
 import Belay.Sqlite.Model.Programs.Scripts.ScriptLaws
 import Belay.Sqlite.Model.Schema.Ddl.ScriptLaws
-import Belay.Sqlite.Model.Schema.Ddl.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.TableChangesLaws
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 
 set_option doc.verso true
 

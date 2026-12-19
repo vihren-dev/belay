@@ -1,30 +1,11 @@
+import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueFactsLaws
 import Belay.Sqlite.Model.Schema.Writes.RowEngineWrites
 import Belay.Sqlite.Model.Schema.Writes.KeysUniqueUpsert
-import Belay.Sqlite.Model.Schema.Ddl.KeysUniqueDrop
+import Belay.Sqlite.Model.Mutation.Ddl.KeysUniqueDropLaws
 
 set_option doc.verso true
 
-/-! The row engine keeps the atom "keys unique" (ADR 0022, D3, slice 2, part 2): the atom has the
-facts of {lit}`TableFacts`, so {lit}`runRows` and the writes through it keep it
-({lit}`RowEngineWrites`). -/
-
 namespace Belay.Sqlite.Model
-
-/-- The fact of a table that {name}`Database.KeysUnique` says of each table: it satisfies
-{name}`Table.KeysUnique` for the unique keys of its position ({name}`Catalog.uniqueKeys`). -/
-def Table.keysUniqueFact (catalog : Catalog) (position : Nat) (table : Table) : Prop :=
-  table.KeysUnique (catalog.uniqueKeys position table.shape)
-
-/-- "Keys unique" has the facts of {name}`TableFacts`. Proof sketch: a sublist with the same entry
-keeps the keys unique ({name}`Table.KeysUnique.sublist`); a table that passes
-{name}`LiteralData.constraints` has them by {name}`Table.constraints_iff`. -/
-theorem keysUniqueFacts : TableFacts Table.keysUniqueFact where
-  sublist catalog position table other unique same sub := by
-    unfold Table.keysUniqueFact at *
-    rw [same]
-    exact unique.sublist sub
-  constraints catalog position table passed :=
-    ((Table.constraints_iff _ table).mp (Bool.and_eq_true_iff.mp passed).1).2.2.2
 
 /-- For every rules, clock value, target, work, database, flag and algorithm: if the database
 satisfies {name}`Database.KeysUnique`, the database of the effect of {name}`rowsKeys` satisfies

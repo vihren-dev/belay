@@ -8,9 +8,9 @@ mutant is one text change in a copy of the model, which
 
 from conformance.resolve_mutants import SQLITE
 
-UPSERT = SQLITE + "Schema/Writes/Upsert.lean"
+UPSERT = SQLITE + "Mutation/Writes/Upsert.lean"
 """The ON CONFLICT clauses of INSERT."""
-RUN = SQLITE + "Schema/Writes/UpsertRun.lean"
+RUN = SQLITE + "Mutation/Writes/UpsertRun.lean"
 """The rows of an INSERT with ON CONFLICT clauses."""
 COUNTS = SQLITE + "Schema/Writes/PlainCounts.lean"
 """The counts of the changes of a write."""

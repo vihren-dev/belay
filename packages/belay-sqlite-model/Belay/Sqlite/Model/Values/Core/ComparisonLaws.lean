@@ -85,4 +85,15 @@ theorem Value.compare_blob_integer (bytes : List UInt8) (n : Int) :
   simp only [Value.compare, compareLex, compareOn, Value.rank, Ordering.then]
   rfl
 
+/-- Blobs and integers have distinct ranks. Proof sketch: compare three with one. -/
+theorem Value.rank_blob_ne_integer (bytes : List UInt8) (number : Int) :
+    (Value.blob bytes).rank ≠ (Value.integer number).rank := by simp [Value.rank]
+
+/-- Blobs and REALs have distinct ranks. Proof sketch: a REAL has rank zero or one,
+and a blob has rank three. -/
+theorem Value.rank_blob_ne_real (bytes : List UInt8) (bits : UInt64) :
+    (Value.blob bytes).rank ≠ (Value.real bits).rank := by
+  simp only [Value.rank]
+  split <;> omega
+
 end Belay.Sqlite.Model

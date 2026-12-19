@@ -93,7 +93,7 @@ domain owners rather than a miscellaneous utility collection.
 
 The fourth historical target is already delivered: `LiteralData.generatedCells_plain`
 now belongs to `AdmittedCellLaws`, with the same no-generated-columns identity.
-Reuse it in `DerivedColumnRows`, `PlainInsertRows` and `CopyInsertFits`; do not
+Reuse it in `DerivedColumnRowLaws`, `PlainInsertRows` and `CopyInsertFits`; do not
 recreate the deleted `NormalizedFieldRows` owner or its specialized lower-case law.
 
 The bodies of surface `Values`, `Script` and `ValueDisplay` are unchanged from

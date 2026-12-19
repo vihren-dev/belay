@@ -1,5 +1,8 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyWriteConditions
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDropRows
+import Belay.Sqlite.Model.Schema.Triggers.ForeignKeyCounterWrites
+import Belay.Sqlite.Model.Mutation.ForeignKeys.WriteConditionsLaws
+import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDdlDrop
+import Belay.Sqlite.Model.Mutation.ForeignKeys.DropFrameLaws
+import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
 
 set_option doc.verso true
 

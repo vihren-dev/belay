@@ -20,6 +20,14 @@ true for the row. It is the test of {name}`filtered`. -/
 def conditionKeeps (condition : Option Expr) (context : EvalContext) (row : List Value) : Bool :=
   condition.all fun expression => truthy (expression.eval context row)
 
+/-- An absent condition keeps every row. A present one keeps precisely the rows
+where its result is true in SQL.
+Proof sketch: Expand the condition test and its default for a missing condition. -/
+theorem conditionKeeps_eq (condition : Option Expr) (context : EvalContext) (row : List Value) :
+    conditionKeeps condition context row =
+      condition.all fun expression => truthy (expression.eval context row) := by rfl
+
+
 /-- The expressions of the query {name}`Query.oneTable` are its condition and its result expressions. Proof sketch:
 unfold the expressions of the query; the one source has no condition and no argument. -/
 theorem Query.oneTable_expressions (table outer : Nat) (condition : Option Expr) (projections : List Expr)

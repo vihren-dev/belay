@@ -1,4 +1,5 @@
-import Belay.Sqlite.Model.Schema.Writes.AdmittedUpsertOrigins
+import Belay.Sqlite.Model.Catalog.TableSupportLaws
+import Belay.Sqlite.Model.Mutation.Writes.UpsertOriginLaws
 import Belay.Sqlite.Model.Schema.Writes.AdmittedUpsertStatement
 
 set_option doc.verso true

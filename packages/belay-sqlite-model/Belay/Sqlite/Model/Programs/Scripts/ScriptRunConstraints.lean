@@ -1,8 +1,9 @@
+import Belay.Sqlite.Model.Schema.Columns.AtomsConditionsOfLink
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ScriptRunApplied
 import Belay.Sqlite.Model.Programs.Scripts.ScriptRunDerived
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ValidAtomsRuns
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ValidAtomsTogether
-import Belay.Sqlite.Model.Schema.Rows.ScriptRunConstraints
+import Belay.Sqlite.Model.Catalog.AdmissionConditionLaws
 
 set_option doc.verso true
 

@@ -14,6 +14,11 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
+/-- For any two values, BINARY collation uses the comparison of the values themselves.
+Proof sketch: unfold the two BINARY keys, which preserve the values. -/
+theorem Collation.binary_compare_eq (first second : Value) :
+    Collation.binary.compare first second = Value.compare first second := by rfl
+
 /-- For every pair of values equal under BINARY comparison, every built-in collation
 also compares them as equal. Proof sketch: equal ranks and byte strings settle text;
 the other storage classes retain the BINARY comparison. -/

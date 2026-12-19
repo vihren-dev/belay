@@ -1,4 +1,5 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Bags.FilterLengthLaws
 
 public import Belay.Sqlite.Model.Bags.Algebra
 public import Belay.Sqlite.Model.Bags.ArrangeGroupsLaws

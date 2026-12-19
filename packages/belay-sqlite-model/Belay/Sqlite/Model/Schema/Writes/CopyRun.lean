@@ -1,8 +1,10 @@
+import Belay.Sqlite.Model.Schema.Writes.InsertSelectSuccess
+import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
 import Belay.Sqlite.Model.Query.Eval.CopyScanOrdersLaws
 import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
 import Belay.Sqlite.Model.Query.Eval.QueryLaws
-import Belay.Sqlite.Model.Schema.Writes.CopyCompatibility
-import Belay.Sqlite.Model.Schema.Writes.CopyProductions
+import Belay.Sqlite.Model.Mutation.Writes.CopyCompatibilityLaws
+import Belay.Sqlite.Model.Mutation.Writes.CopyProductionLaws
 set_option doc.verso true
 
 /-! The result of a full-column INSERT from SELECT into an empty compatible table

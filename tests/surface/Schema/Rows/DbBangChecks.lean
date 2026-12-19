@@ -5,7 +5,7 @@ its errors. They cover `ExecutionError.message` (`Model/ExecutionMessages.lean`)
 constructor, `LiteralData.tableFailures` (`Model/TableFailure.lean`) and `keyCandidates`
 (`Model/KeyCandidates.lean`), from which `failingConstraints` names a constraint,
 `Resolved.Statement.writeRules` (`Model/FailingConstraints.lean`) of resolved INSERTs,
-`Database.failingAtom?` (`Model/ValidityFailure.lean`) on plain databases that are
+`Database.failingAtom?` (`Model/Mutation/Writes/ValidityFailureLaws.lean`) on plain databases that are
 not valid, `ValidityAtom.name` for each atom, and the term or error that `db!` gives for a
 database (`databaseTerm` and `invalidDatabaseMessage` of `Belay/Sqlite/DbBang.lean`). The file fails to elaborate when a check fails. -/
 

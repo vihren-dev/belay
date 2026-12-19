@@ -1,4 +1,47 @@
 module -- shake: keep-all
+public import Belay.Sqlite.Model.Resolution.Scope.AppliedCatalogLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.AddColumnPlainLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.StatementNameLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.DefinitionStatementLaws
+public import Belay.Sqlite.Model.Resolution.Write.SingleStatementLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.SingleDdlLaws
+public import Belay.Sqlite.Model.Resolution.Write.SingleDmlLaws
+public import Belay.Sqlite.Model.Resolution.Write.BackfillStatementLaws
+public import Belay.Sqlite.Model.Resolution.Write.BackfillUpdateLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.DropColumnOutcomeLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.RenameResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.RenameCatalogLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.CreateNameLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.DropStatementLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.TriggerStatementLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.TableShapeLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.TableDraftLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.KeyMergeLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnConstraintShapeLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDefinitionShapeLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.TableConstraintShapeLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.TableLayoutLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.FinishedTableLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.CreateTableValidLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.AddColumnValidLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.DropValidLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.DropTableLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.CreateTriggerValidLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.CreateIndexValidLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ForeignKeyPrepareLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ConstraintKeyLaws
+public import Belay.Sqlite.Model.Resolution.Write.RowWidthLaws
+public import Belay.Sqlite.Model.Resolution.Write.WriteResolutionCatalogLaws
+public import Belay.Sqlite.Model.Resolution.Write.AssignmentCoverageLaws
+public import Belay.Sqlite.Model.Resolution.Write.UpdateCoverageLaws
+public import Belay.Sqlite.Model.Resolution.Write.ParentCoverageLaws
+public import Belay.Sqlite.Model.Resolution.Write.ForeignKeyPlanLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCheckLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropForeignLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropParentLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeyLaws
+
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalogLaws
 
 public import Belay.Sqlite.Model.Resolution.Select.CorrelatedExistsResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.InSubqueryStatementResolutionLaws

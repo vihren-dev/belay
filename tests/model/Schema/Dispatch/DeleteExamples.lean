@@ -1,5 +1,5 @@
 import Schema.Dispatch.QueryResolutionExamples
-import Belay.Sqlite.Model.Schema.Columns.RowDelete
+import Belay.Sqlite.Model
 import Queries.Select.DeleteExamples
 
 set_option doc.verso true

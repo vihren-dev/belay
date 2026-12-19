@@ -127,4 +127,42 @@ Proof sketch: the text case of {name}`Value.store` computes. -/
 theorem Value.store_text_text (bytes : List UInt8) :
     Value.store .text (.text bytes) = .text bytes := by rfl
 
+/-- For every value, BLOB affinity leaves the stored cell unchanged.
+Proof sketch: unfold storage for BLOB affinity. -/
+theorem Value.store_blob (value : Value) : Value.store .blob value = value := by rfl
+
+/-- For every integer, storing it in a column with INTEGER affinity keeps it unchanged.
+Proof sketch: the integer branch of numeric storage returns its input. -/
+theorem Value.store_integer_integer (value : Int) :
+    Value.store .integer (.integer value) = .integer value := by rfl
+
+/-- For every numeric affinity and TEXT that storage leaves unchanged, numeric
+conversion returns the original TEXT. Proof sketch: INTEGER and NUMERIC apply
+the conversion directly. REAL also calls {name}`realRead`, which returns TEXT
+only when the input is that TEXT. -/
+theorem numericText_of_stored_text {affinity : Affinity} {bytes : List UInt8}
+    (numeric : affinity ≠ .text ∧ affinity ≠ .blob)
+    (stored : Value.store affinity (.text bytes) = .text bytes) :
+    numericText bytes = .text bytes := by
+  cases affinity with
+  | text => exact absurd rfl numeric.1
+  | blob => exact absurd rfl numeric.2
+  | integer | numeric => exact stored
+  | real =>
+    simp only [Value.store, numericStore] at stored
+    generalize numericText bytes = number at stored ⊢
+    cases number <;> simp_all [realRead]
+
+/-- Every integer changes under TEXT storage. Proof sketch: storage returns TEXT. -/
+theorem Value.store_text_integer_ne (n : Int) :
+    Value.store .text (.integer n) ≠ .integer n := by simp [Value.store]
+
+/-- Every REAL changes under TEXT storage. Proof sketch: storage returns TEXT. -/
+theorem Value.store_text_real_ne (bits : UInt64) :
+    Value.store .text (.real bits) ≠ .real bits := by simp [Value.store]
+
+/-- TEXT storage leaves every blob unchanged. Proof sketch: unfold storage. -/
+theorem Value.store_text_blob (bytes : List UInt8) :
+    Value.store .text (.blob bytes) = .blob bytes := by rfl
+
 end Belay.Sqlite.Model

@@ -1,6 +1,5 @@
 import Belay.Sqlite.Schema.Dispatch.Run
 import Belay.Sqlite.Model.Queries.Preparation.Resolution
-import Belay.Sqlite.Model.Schema.Triggers.ResolveStatementSingle
 import Belay.Sqlite.Model.Resolution
 import Belay.Sqlite.Queries.Preparation.SqlDiagnostics
 

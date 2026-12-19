@@ -1,6 +1,7 @@
+import Belay.Sqlite.Model.Mutation.Writes.UpdateFailureLaws
 import Belay.Sqlite.Model.Schema.Dispatch.StatementStep
-import Belay.Sqlite.Model.Schema.Rows.WriteFailure
-import Belay.Sqlite.Model.Schema.Rows.UpdateFailure
+import Belay.Sqlite.Model.Mutation.Writes.WriteFailure
+import Belay.Sqlite.Model.Mutation.Writes.UpdateFailure
 import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
@@ -99,14 +100,5 @@ def failingConstraints (clock : Int) (counters : Counters) (parameters : List Va
   | .insert _ _ _ _ (some _) | .upsert _ _ _ _ _ _ (some _) | .insertSelect _ _ _ _ _ _ _ (some _) | .update _ _ _ _ _ (some _) | .delete .. | .drop ..
   | .createTable .. | .createView .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .begin | .commit | .rollback | .prepareError _
   | .query .. | .setting .. => { candidates := [] }
-
-/-- For every table position and optional failure that is some: the candidates of the failure
-({name}`Catalog.candidates`), or none for no failure, are not empty. Proof sketch: the failure is
-some, so the candidates are those of {name}`Catalog.candidates_ne_nil`. -/
-theorem candidates_getD_ne_nil {catalog : Catalog} {target : Nat} {failure : Option TableFailure}
-    (found : failure.isSome) : (failure.map (catalog.candidates target)).getD [] ≠ [] := by
-  cases failure with
-  | none => simp at found
-  | some failure => simpa using Catalog.candidates_ne_nil catalog target failure
 
 end Belay.Sqlite.Model

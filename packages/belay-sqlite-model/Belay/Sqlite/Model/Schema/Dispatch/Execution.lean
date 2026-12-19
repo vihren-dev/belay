@@ -1,5 +1,6 @@
-import Belay.Sqlite.Model.Schema.Rows.LiteralData
-import Belay.Sqlite.Model.Schema.Ddl.DatabaseDropColumn
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
+import Belay.Sqlite.Model.Mutation.Writes.LiteralData
+import Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
 import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Query.Eval.NestedDispatch
 import Belay.Sqlite.Model.Shared.Execution.Execution
