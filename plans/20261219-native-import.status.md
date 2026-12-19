@@ -24,3 +24,6 @@ The follow-up review led to clearer diagnostics, explicit layering rules
 and checks for inaccessible paths and missing headers. The Nix native
 import consumer and locked verdict passed. The final Nix scc delta is
 253 lines, including 39 test lines.
+
+The source inventory caught an unclassified external consumer. It now
+belongs to the Nix package category. All 613 source tests passed.

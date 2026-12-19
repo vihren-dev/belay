@@ -34,7 +34,7 @@ class Rules:
 
 
 REPOSITORY_RULES = Rules(
-    package=("packages/", "tests/model/"),
+    package=("packages/", "tests/model/", "tests/native-import/"),
     # The dependency suite invokes the standalone exporter and its fixtures directly with Lean.
     # The surface tests elaborate the example project's files and build the project with Lake.
     # The tests of the top-level package build its one module with Lake.
