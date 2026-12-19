@@ -3,7 +3,7 @@ module
 import Belay.Sqlite.Model.Bags.ArrangeLaws
 import Belay.Sqlite.Model.Bags.BagLaws
 import Belay.Sqlite.Model.Bags.ChoiceLaws
-import Belay.Sqlite.Model.Expressions.ExprCongruenceLaws
+import Belay.Sqlite.Model.Expressions.StructureLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.QueryEval
 import all Belay.Sqlite.Model.Query.Eval.Summation

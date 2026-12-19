@@ -1,8 +1,8 @@
 import Belay
 
-/-! A fixture of `tests/surface_claims_test.py`: the expression laws of the simp set `sql_simp`
-(ADR 0017, S4; `Belay/Sqlite/SqlSimpLaws.lean`, the model's `ExprResolutionLaws.lean`,
-`ExprEvalLaws.lean` and `ExprCalmLaws.lean`). The file fails to elaborate when the set does not turn
+/-! This fixture for `tests/surface_claims_test.py` checks the `sql_simp` expression laws
+(ADR 0017, S4). The set combines evaluation laws from `Expressions/EvaluationLaws.lean`
+with resolution and calmness laws. The file fails to elaborate when the set does not turn
 a written condition into the resolved expression, its calm or its truth. -/
 
 open Belay.Sqlite

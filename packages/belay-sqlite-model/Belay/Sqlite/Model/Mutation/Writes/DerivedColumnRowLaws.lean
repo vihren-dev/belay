@@ -1,12 +1,12 @@
 module
 
-public import Belay.Sqlite.Model.Expressions.EvalContextLaws
+public import Belay.Sqlite.Model.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 public import Belay.Sqlite.Model.Mutation.Ddl.AppendCellsLaws
 public import Belay.Sqlite.Model.Mutation.Writes.JsonReady
 public import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.ExprAppendLaws
+import Belay.Sqlite.Model.Expressions.ContextLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnKeyLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedUpdateRowLaws

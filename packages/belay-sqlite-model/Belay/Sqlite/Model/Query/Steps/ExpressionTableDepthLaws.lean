@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Expressions.ExprFaultLaws
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
 import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
 import all Belay.Sqlite.Model.Query.Eval.NestedCompound

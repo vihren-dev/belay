@@ -11,7 +11,7 @@ import Belay.Sqlite.Model.Resolution.Ddl.AddColumnPlainLaws
 import Belay.Sqlite.Model.Resolution.Ddl.ReadDefaultLaws
 import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.ExprAppendLaws
+import Belay.Sqlite.Model.Expressions.ContextLaws
 import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
 
 public section

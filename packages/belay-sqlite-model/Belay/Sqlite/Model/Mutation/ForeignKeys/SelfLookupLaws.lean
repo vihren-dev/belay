@@ -2,7 +2,7 @@ module
 
 import Belay.Sqlite.Model.Catalog.ParentChildLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.ComparisonLaws
+import Belay.Sqlite.Model.Expressions.InProbeLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.ParentUniqueLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
