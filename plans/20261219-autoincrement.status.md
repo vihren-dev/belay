@@ -1,6 +1,6 @@
 # Automatic keys status
 
-Created 2026-12-19. In progress. See [task](20261219-autoincrement.task.md),
+Created 2026-12-19. DONE. See [task](20261219-autoincrement.task.md),
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md),
 SQLite 3.51.0 insert.c and test/autoinc.test. Base #576.
 Relevant modules include Resolution/Select/Sources, Catalog/DatabaseData,
@@ -20,8 +20,7 @@ and preservation of the sequence entry across owner-row replacement.
 
 The focused fixtures are AutomaticKeyRuns, CheckRunSchemas, SchemaCreateExamples,
 SchemaSendClaims, S6AutoKindRuleCases and ClaimsConditionalCreation. The
-verification covers the concept and layer
-checks, Nix test-full, verdict, test-nix and test-scheduled-checks.
+verification includes concept boundaries and the Nix suites listed below.
 The Nix scc 3.7.0 comparison with d9ed9e42 adds 712 package lines and
 201 test lines. All maintained Lean files fit within 350 code lines.
 
@@ -29,7 +28,6 @@ Public review 20261219T160418Z-b56cbd65 prompted a regression with a
 foreign key to sqlite_sequence(name). That table has no unique parent
 key. The mismatch leaves rename and drop free to edit the sequence.
 Updated the proof sketches and the scope of the model restrictions.
-Full Nix verification is pending.
 
 The source suite found stale mutation targets for rollback, rename and
 drop, plus a syntax fixture that omitted the new flag. Updated the
@@ -52,3 +50,10 @@ of CREATE and DROP. The appended index and view add no implicit entry.
 Dropping the index leaves the ordinary result intact. The original
 theorem statements and axiom checks are unchanged.
 The Nix surface suite passed all 241 tests, including those three proofs.
+
+The Nix test-pr, verdict, test-nix (103 tests) and test-scheduled-checks
+(56 tests) targets passed. The source suite passed 614 tests. During a
+concurrent build the generated state-machine test timed out compiling
+mutations. Its original Nix derivation passed all 93 tests in isolation
+without any change to the timeout.
+The full Nix test-full target passed, including all 47 SELECT checks.

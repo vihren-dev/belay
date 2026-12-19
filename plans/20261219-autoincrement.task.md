@@ -1,6 +1,6 @@
 # SQLite 3.51.0 automatic keys
 
-Created 2026-12-19. Approved scope, in progress.
+Created 2026-12-19. DONE.
 
 The first 35 SQL calls of autoinc.test through autoinc-2.14 must remain
 checkable across reopen, including the table-name read from sqlite_master
