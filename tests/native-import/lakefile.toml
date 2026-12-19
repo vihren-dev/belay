@@ -1,0 +1,9 @@
+name = "nativeImportTests"
+
+[[require]]
+name = "belaySqliteNative"
+path = "../../packages/belay-sqlite-native"
+
+[[lean_exe]]
+name = "import-test"
+root = "Main"

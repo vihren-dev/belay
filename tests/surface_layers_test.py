@@ -1,8 +1,8 @@
 """The layer rules of the surface and the text package below it (ADR 0016, D2, amended), read
 from the import lines of every Lean package and from the Nix build.
 
-1. Nothing below the surface imports it: no Lean file of another package under `packages/`
-   imports a module of `packages/belay`, and no other lakefile requires it.
+1. Only the optional native reader depends on the surface. Other packages
+   do not require or import the reader.
 2. Nothing below the text package imports it: no Lean file of a package other than the surface
    and the text package imports a module of `packages/belay-sqlite-text`, and no lakefile other
    than the surface's requires it.
@@ -11,7 +11,7 @@ from the import lines of every Lean package and from the Nix build.
    checker also Lake; the text package
    imports only its own modules, the model's roots and Lean's libraries.
 4. The conformance runtime contains the text package's program but not the surface.
-   Surface build references belong to its derivation, test suites, or standalone dependency
+   Surface build references belong to its derivation, reader, tests or standalone dependency
    report; the runtime's derivation names the text package.
 5. The translation program does not import the model's umbrella root, even indirectly,
    so its syntax translation does not depend on that root's proof and example imports.
@@ -30,6 +30,7 @@ pytestmark = pytest.mark.unit
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = ROOT / "packages"
 SURFACE = PACKAGES / "belay"
+NATIVE = PACKAGES / "belay-sqlite-native"
 TEXT = PACKAGES / "belay-sqlite-text"
 MODEL_ROOTS = {root for library in tomllib.loads((PACKAGES / "belay-sqlite-model/lakefile.toml").read_text())["lean_lib"]
                for root in library["roots"] or [library["name"]]}
@@ -56,7 +57,7 @@ def module_name(package: Path, path: Path) -> str:
 
 def imports(path: Path) -> list[str]:
     """The modules that a Lean file imports, from its `import` lines."""
-    return [name for line in re.findall(r"(?m)^import (.+)$", path.read_text()) for name in line.split()]
+    return [name for line in re.findall(r"(?m)^(?:public )?import (?:all )?([^\n]+)", path.read_text()) for name in line.split()]
 
 
 def modules(package: Path) -> set[str]:
@@ -104,12 +105,11 @@ def test_the_surface_and_the_text_package_have_modules() -> None:
             "Belay.Sqlite.Model.Codec"} <= MODEL_ROOTS
 
 
-@pytest.mark.parametrize("upper", [SURFACE, TEXT], ids=["surface", "text"])
+@pytest.mark.parametrize("upper", [NATIVE, SURFACE, TEXT], ids=["native", "surface", "text"])
 def test_no_lower_package_imports_or_requires_an_upper_one(upper: Path) -> None:
-    """Rules 1 and 2: no Lean file or lakefile of a package below `upper` names it; the packages
-    below the text package are all but the surface and the text package."""
+    """The native reader sits above the surface. Only the surface may require the text package."""
     names = modules(upper)
-    allowed = {SURFACE, upper}
+    allowed = {NATIVE: {NATIVE}, SURFACE: {SURFACE, NATIVE}, TEXT: {TEXT, SURFACE}}[upper]
     pattern = re.compile(r"\.\./" + re.escape(upper.name) + r"(?![-\w])")
     found = []
     for package in sorted(path for path in PACKAGES.iterdir() if path.is_dir() and path not in allowed):
@@ -139,6 +139,9 @@ surface package; any line of it may name the surface."""
 SURFACE_BUILD_LINES = frozenset({
     "sources.nix: surface = let folder = root + /packages/belay; in fs.toSource {",
     "default.nix: surfacePackage = let",
+    "default.nix: inherit pkgs root leanPackage sources modelPackage textPackage surfacePackage plausiblePackage;",
+    "native-import.nix: { pkgs, root, leanPackage, sources, modelPackage, textPackage, surfacePackage, plausiblePackage }:",
+    'native-import.nix: "packages/belay" = surfacePackage;',
     'default.nix: manifest = builtins.fromJSON (builtins.readFile (root + /packages/belay/lake-manifest.json));',
     'default.nix: directory = "packages/belay";',
     "default.nix: source = sources.surface;",
@@ -149,8 +152,7 @@ SURFACE_BUILD_LINES = frozenset({
     "theorem-dependencies.nix: surfacePackage, verifierConformance, plausiblePackage }:",
     "theorem-dependencies.nix: belay = surfacePackage;",
 })
-"""The other lines of `build-support/` that may name the surface: its sources, its derivation,
-and the arguments that pass it to the test suites and standalone dependency report."""
+"""The surface can also supply the native reader, tests and standalone dependency report."""
 
 
 def test_surface_build_references_stay_out_of_conformance_runtime() -> None:

@@ -76,6 +76,9 @@ class CiScopeTest(unittest.TestCase):
         self.assertEqual(changed_suites(["packages/belay/Belay/Sqlite/Tooling/ProofCost/Report.lean",
                                          "tools/observability_logs.py", "tools/theorem_dependencies.py"]),
                          ["observability", "surfaceProofCost", "theoremDependencies"])
+        for path in ["packages/belay-sqlite-native/image.c", "tests/native-import/Main.lean",
+                     "tests/native-import/fixtures.py", "build-support/native-import.nix"]:
+            self.assertEqual(changed_suites([path]), ["nativeImport"])
         self.assertEqual(scope(["packages/belay/lakefile.lean"], "pull_request"), "full")
         self.assertEqual(scope(["tests/conformance_corpus_writers_test.py"], "pull_request"), "full")
         for path in ["judge/claims.json", "integrity/judge.nix", "packages/public-doc-tools/Main.lean"]:

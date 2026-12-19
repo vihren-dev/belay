@@ -1,0 +1,36 @@
+import Belay
+import Belay.Sqlite.Native
+
+set_option doc.verso true
+
+/-! Use only a downstream Lean executable to check the optional public import API. -/
+
+open Belay.Sqlite
+
+/-- Both APIs must preserve the same rows, including bytes after a zero and hidden rowids. -/
+private def sample (path : System.FilePath) : IO Unit := do
+  let image ← IO.FS.readBinFile path
+  let db ← Database.fromFile path
+  let copy ← Database.fromBytes image
+  unless decide (db = copy) && (← IO.FS.readBinFile path) == image do
+    throw (IO.userError "File and memory imports differ or the source changed.")
+  unless db.rows "t" == some [
+      [.integer (-5), .text [97, 0, 98], .blob [0, 255], .real (1.25 : Float).toBits, .null],
+      [.integer 41, .text [128, 255], .blob [], .real (-2.5 : Float).toBits, .integer 7]] &&
+      db.rows "other" == some [[.integer 1, .integer 2, .integer 3]] &&
+      (db.raw.rowsAt 1).map (·.rowid) == [73] &&
+      db.catalog.map (·.name.text) == ["t", "other", "other_key", "labels"] do
+    throw (IO.userError "Check physical keys, storage classes and catalog order.")
+
+/-- Check rejection after a plausible SQLite header. A reader must not silently return an empty database. -/
+private def malformed (path : System.FilePath) : IO Unit := do
+  let .error (.invalid _) ← Database.tryFromFile path
+    | throw (IO.userError "Expected an invalid file.")
+  let .error (.invalid _) ← Database.tryFromBytes (← IO.FS.readBinFile path)
+    | throw (IO.userError "Expected an invalid image.")
+
+/-- The native fixture generator supplies independent SQLite input files. -/
+def main (args : List String) : IO Unit := do
+  let [good, bad] := args | throw (IO.userError "Supply the sample and invalid file paths.")
+  sample good
+  malformed bad

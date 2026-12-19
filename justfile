@@ -65,6 +65,11 @@ smoke:
 test: build documentation-inventory test-source
     python3 -m tools.observability_nix --timeout {{suite_build_limit}} nix-build build-support/default.nix -A developmentTestReports --out-link build/nix-tests --option sandbox true --option sandbox-fallback false --extra-experimental-features 'nix-command flakes'
 
+# Test the optional SQLite importer as a standalone Lake dependency.
+test-native-import: resources
+    mkdir -p build
+    python3 -m tools.observability_nix --timeout {{suite_build_limit}} nix-build build-support/default.nix -A tests.nativeImport --out-link build/native-import-report --option sandbox true --option sandbox-fallback false --extra-experimental-features 'nix-command flakes'
+
 # Run the PR baseline plus any directly changed suites selected by CI.
 test-pr: build documentation-inventory test-source
     python3 -m tools.observability_nix --timeout {{suite_build_limit}} nix-build tests/verification.nix -A prTestReports --argstr prExtra "${BELAY_PR_EXTRA:-[]}" --out-link build/nix-tests-pr --option sandbox true --option sandbox-fallback false --extra-experimental-features 'nix-command flakes'

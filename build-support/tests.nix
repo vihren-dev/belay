@@ -3,7 +3,7 @@
 # Lean package outputs by their folder in the repository layout (default.nix); the `packages` suite replays them.
 , leanPackages
 # The surface package and the text package below it; the `surface` suite checks them.
-, surfacePackage, textPackage
+, surfacePackage, textPackage, nativeImportConsumer
 , native ? import ../nix/sqlite.nix { inherit pkgs; }
 , conformanceNative ? import ./conformance-native.nix { inherit pkgs; }
 }:
@@ -127,6 +127,10 @@ let
     tools = [ native.sqlite ] ++ (if pkgs.stdenv.hostPlatform.isLinux then [ pkgs.glibc.bin pkgs.binutils ] else [ pkgs.cctools ]);
   };
 in {
+  nativeImport = suite "nativeImport" {
+    inputs = [ (root + /tests/native-import/fixtures.py) ];
+    runtime = nativeImportConsumer;
+  };
   # Owner-approved provisional deployment pin; devops#47 will supply the matching deployment revision.
   observability = assert pkgs.clickhouse.version == "26.8.7.19-lts"; suite "observability" {
     inputs = [ (root + /build-support/observability-schema.sql) (root + /tests/observability_support.py) ];

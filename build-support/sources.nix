@@ -55,6 +55,12 @@ in {
     inherit root;
     fileset = fs.unions (map (name: root + "/${name}") [ "lakefile.toml" "lake-manifest.json" "lean-toolchain" "BelayRoot.lean" ]);
   };
+  nativeLibrary = let folder = root + /packages/belay-sqlite-native; in fs.toSource {
+    root = folder;
+    fileset = fs.unions [ (extensions [ "lean" ] folder) (folder + "/lake-manifest.json")
+      (folder + "/lean-toolchain") (folder + "/image.c") ];
+  };
+  nativeConsumer = package (root + /tests/native-import);
   verifierConformance = package (root + /packages/verifier-conformance);
   modelExamples = package (root + /tests/model);
   docTools = package (root + /packages/public-doc-tools);
