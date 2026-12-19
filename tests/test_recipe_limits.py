@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OTHER_HOST_TESTS_SECONDS = 600
 """Time reserved for Nix identity, target and environment tests after the local dev loop."""
 
-SUITE_TARGETS = {"developmentTestReports", "testReports", "scheduledTestReports", "scheduledCheckReports",
+SUITE_TARGETS = {"prTestReports", "nightlyTestReports", "developmentTestReports", "testReports", "scheduledTestReports", "scheduledCheckReports",
                  "scheduledTests.{{suite}}"}
 """The `nix-build -A` targets of build-support/default.nix that build test suites."""
 
@@ -41,6 +41,11 @@ def built_suites(target: str, suites: set[str], scheduled: set[str], mutants: se
     skips (`development_exclusions`), `scheduledTestReports` every scheduled suite,
     `scheduledCheckReports` the scheduled suites but the mutant suites, and `scheduledTests.{{suite}}`
     one mutant suite."""
+    if target == "prTestReports":
+        # Edited test owners can extend the baseline to any regular suite.
+        return suites - scheduled
+    if target == "nightlyTestReports":
+        return suites - scheduled - set(json.loads((ROOT / "tests/nix_release_suites.json").read_text()))
     if target == "testReports":
         return suites - scheduled
     if target == "developmentTestReports":
@@ -113,13 +118,16 @@ def test_suite_limit_ends_before_the_limits_that_build_suites() -> None:
 
 
 def test_suite_build_limit_ends_before_the_checks_phase_on_each_system() -> None:
-    """On each native CI system, the justfile's `suite_build_limit` is less than the limit of the
+    """Pin the approved build limits so a change to either budget requires updating this test.
+
+    On each native CI system, the justfile's `suite_build_limit` is less than the limit of the
     phase that runs the recipes (`CHECKS_PHASE_LIMIT_SECONDS` of tools/ci_checks.py). Otherwise the
     phase stops `nix-build` first, and the report does not say that the suites ran out of time."""
     text = (ROOT / "justfile").read_text()
     match = re.search(r'(?m)^suite_build_limit := if os\(\) == "macos" \{ "([0-9]+)" \} else \{ "([0-9]+)" \}$', text)
     assert match is not None, "the justfile has no suite_build_limit for macOS and other systems"
     limits = {"aarch64-darwin": int(match.group(1)), "x86_64-linux": int(match.group(2))}
+    assert limits == {"x86_64-linux": 3300, "aarch64-darwin": 4500}
     assert set(limits) == set(CHECKS_PHASE_LIMIT_SECONDS)
     for system, limit in limits.items():
         assert limit < CHECKS_PHASE_LIMIT_SECONDS[system], (system, limit, CHECKS_PHASE_LIMIT_SECONDS[system])

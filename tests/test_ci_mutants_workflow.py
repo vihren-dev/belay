@@ -6,11 +6,11 @@ import re
 
 import pytest
 
-from tests.ci_workflow_text import GUARD, ROOT, job_steps, workflow_jobs
+from tests.ci_workflow_text import ROOT, job_steps, workflow_jobs
 
 pytestmark = [pytest.mark.unit]
 
-ELIGIBLE = "(github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))"
+ELIGIBLE = "github.ref == 'refs/heads/main'"
 """The events whose passed runs may save a result for later runs."""
 REUSED = "steps.accepted.outputs.cache-hit != 'true'"
 """The condition of the steps that a reused report replaces."""
@@ -21,20 +21,15 @@ def named_step(job: str, name: str) -> str:
     return next(step for step in job_steps(job) if step.startswith(f"name: {name}\n"))
 
 
-def test_mutant_job_runs_each_mutant_suite_for_the_full_scope() -> None:
-    """The mutants job runs each suite of tests/nix_mutant_suites.json on its own runner, only
-    for the full scope and with the platform guard of the check job, and never saves a Nix store."""
+def test_only_explicit_manual_audits_allocate_mutant_runners() -> None:
+    """CI never starts the mutation matrix for a PR, a schedule or a release tag."""
     job = workflow_jobs()["mutants"]
     suites = json.loads((ROOT / "tests/nix_mutant_suites.json").read_text())
+    assert "    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mutants }}" in job
+    assert "        system: [x86_64-linux]" in job
     assert f"suite: [{', '.join(suites)}]" in job
     assert "save: false" in job and "save: ${{" not in job
     assert "timeout-minutes: 75" in job
-    steps = job_steps(job)
-    working = [step for step in steps if "Skip macOS checks" not in step]
-    assert all(GUARD in step for step in working)
-    full = "steps.scope.outputs.scope == 'full'"
-    assert all(full in step for step in working
-               if "checkout" not in step and "id: scope" not in step and "id: tree" not in step)
     assert 'just test-mutants "$MUTANT_SUITE"' in job
 
 
@@ -57,7 +52,7 @@ def test_a_report_is_reused_only_for_the_same_derivation_and_platform() -> None:
 
 def test_a_reused_report_replaces_the_run_and_only_a_passed_eligible_run_saves() -> None:
     """A restored report skips the store restore and the run; the job retains the reused report.
-    Only a passed main push or nightly run saves a report, and only one that it ran itself."""
+    Only a passed manual audit of main saves a report, and only one that it ran itself."""
     job = workflow_jobs()["mutants"]
     assert REUSED in named_step(job, "Restore Nix builds")
     run = named_step(job, "Run the mutant suite")

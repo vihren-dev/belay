@@ -8,11 +8,10 @@
 
 # Seconds for a nix-build of test suites: more than the per-suite limit in
 # build-support/tests.nix, so a suite that hangs fails with its own name. Nix runs the suites in
-# parallel, and on the 4-vCPU CI runner all suites of `test-full` took more than 1500 s
-# (owner decision of 2026-10-28). On hosted macOS the suites run about twice as slowly, and a run
-# of all suites needs about 57 minutes (run 43689805510; owner decision of 2026-11-15). The phase
-# limit of tools/ci_checks.py and the job limits still hold.
-suite_build_limit := if os() == "macos" { "4500" } else { "2700" }
+# parallel. Linux runs 50129814614 and 50355258360 hit the 45-minute build limit
+# with SELECT at 89%. Allow 55 minutes, leaving 20 minutes in the checks phase
+# for other recipes. Hosted macOS needs about 57 minutes (run 43689805510).
+suite_build_limit := if os() == "macos" { "4500" } else { "3300" }
 # Seconds for a nix-build of one mutant suite: more than its limit in build-support/tests.nix.
 mutant_build_limit := "3000"
 # Seconds for the host Nix tests, including the cold local build.
@@ -66,7 +65,18 @@ smoke:
 test: build documentation-inventory test-source
     python3 -m tools.observability_nix --timeout {{suite_build_limit}} nix-build build-support/default.nix -A developmentTestReports --out-link build/nix-tests --option sandbox true --option sandbox-fallback false --extra-experimental-features 'nix-command flakes'
 
-# CI runs all full model and historical evidence checks.
+# Run the PR baseline plus any directly changed suites selected by CI.
+test-pr: build documentation-inventory test-source
+    python3 -m tools.observability_nix --timeout {{suite_build_limit}} nix-build tests/verification.nix -A prTestReports --argstr prExtra "${BELAY_PR_EXTRA:-[]}" --out-link build/nix-tests-pr --option sandbox true --option sandbox-fallback false --extra-experimental-features 'nix-command flakes'
+
+# Run historical and surface checks, reserving exhaustive proof costs for release.
+test-nightly: build documentation-inventory test-source
+    python3 -m tools.observability_nix --timeout {{suite_build_limit}} nix-build tests/verification.nix -A nightlyTestReports --out-link build/nix-tests-nightly --option sandbox true --option sandbox-fallback false --extra-experimental-features 'nix-command flakes'
+
+# Verify a release locally. CI runs the locked verdict in a separate trusted job.
+test-release: test-full test-nix test-scheduled-checks verdict
+
+# Run all regular model and historical evidence checks.
 test-full: build documentation-inventory test-source
     python3 -m tools.observability_nix --timeout {{suite_build_limit}} nix-build build-support/default.nix -A testReports --out-link build/nix-tests-full --option sandbox true --option sandbox-fallback false --extra-experimental-features 'nix-command flakes'
 
@@ -84,7 +94,7 @@ theorem-dependencies: resources
 test-source:
     timeout --foreground 600 python3 -u -m pytest -v tests -m "not requires_nix" --source-checks --runtime-root "${SQLITE_VERIFIER_RUNTIME_ROOT:-$PWD/build/conformance}" --junitxml build/test-results/source.xml
 
-# Review the full PR with the other agent tool. Use --base BASE [HEAD] for a stacked PR.
+# Review the full PR (default: trunk() to @-) with the other agent tool against docs/development/review-checklist.md (REVIEWER= overrides).
 [positional-arguments]
 review *args:
     python3 -m tools.review "$@"

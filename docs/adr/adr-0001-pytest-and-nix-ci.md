@@ -1,5 +1,10 @@
 # ADR 0001: Discoverable pytest cases and Nix build caching
 
+Update (2026-12-19). The [verification tiers](../development/ci.md)
+supersede earlier CI schedules. Reuse the same Nix suites across tiers.
+Run mutation audits only on explicit request. This changes their cadence
+without removing the test cases or the locked verdict.
+
 Update (2026-09-28): the owner superseded the unit-receipt cache, source-suite
 orchestrator and aggregate coverage gate with independently cached expensive
 pytest derivations. See [current build/test behavior](../../build-support/README.md)
