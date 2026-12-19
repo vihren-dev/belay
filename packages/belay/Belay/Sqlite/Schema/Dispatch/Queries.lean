@@ -1,5 +1,4 @@
 import Belay.Sqlite.Model
-import Belay.Sqlite.Model.Resolution
 import Lean.Elab.Tactic.Basic
 import Belay.Sqlite.Schema.Dispatch.Run
 

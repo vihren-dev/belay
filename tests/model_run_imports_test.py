@@ -1,15 +1,10 @@
-"""Keep proof-only modules out of the conformance run.
+"""Check the classifier's source imports independently of compiled proof reachability.
 
-The conformance run classifies each case with `CLASSIFY`, and each mutant of the mutant suites
-builds only its import closure. A law file there makes each mutant build longer and lets an edit
-of a law break the run. ADR 0035 and ADR 0036 D4.2 restrict theorems in the query steps,
-evaluation, dispatch, resolution and conditional creation modules that the classifier imports.
-No exemptions remain. The kernel test reads the imports of the
-built model package and of the conformance package in one `lean --deps-json` call; the unit
-tests check the rule on a map of imports and the theorem match on text.
+ADR 0036 D4.2 excludes every law module from Classify. The compiled dependency
+audit checks individual proofs in the remaining model modules.
 """
 
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 import json
 import re
@@ -21,16 +16,10 @@ from tests.runtime_fixtures import require_file
 from tests.runtime_support import run_command
 
 ROOT = Path(__file__).resolve().parents[1]
-CLASSIFY = "VerifierConformance.Tooling.Conformance.Classify"
+CLASSIFY = "VerifierConformance.Classify"
 """The module of the conformance run whose import closure the rule restricts."""
 MODEL = "Belay.Sqlite.Model."
 """The module prefix of the model package."""
-LAW_FREE_PREFIXES = ("Resolution.", "Query.", "Schema.Dispatch.")
-"""The module prefixes, below `MODEL`, that exclude theorem declarations from the run."""
-EARLIER_LAW_MODULES: frozenset[str] = frozenset()
-"""Modules allowed to contain preexisting laws in the classifier closure. None remain."""
-THEOREM = re.compile(r"(?<![\w.'])theorem(?![\w'!?])")
-"""The keyword `theorem`, which no identifier can be; `lean_code` removes quoted names `«…»`."""
 CHARACTER = re.compile(r"'(?:\\.|[^\\'\n])'")
 """A character literal, which can hold a quotation mark."""
 RAW_STRING = re.compile(r'r(#*)"')
@@ -70,25 +59,6 @@ def skipped_token_end(text: str, index: int) -> int | None:
     return literal.end() if literal else None
 
 
-def lean_code(text: str) -> str:
-    """The Lean source `text` with a space for each comment, docstring, string, character literal
-    and quoted name (`skipped_token_end`), which can hold the word `theorem`; the space keeps the
-    tokens on its two sides apart."""
-    kept: list[str] = []
-    index = 0
-    while index < len(text):
-        end = skipped_token_end(text, index)
-        kept.append(text[index] if end is None else " ")
-        index = index + 1 if end is None else end
-    return "".join(kept)
-
-
-def declares_theorem(text: str) -> bool:
-    """Whether the Lean source `text` declares a theorem: the keyword `theorem` (`THEOREM`) is in
-    its code (`lean_code`), at any indentation and after any attributes and modifiers."""
-    return THEOREM.search(lean_code(text)) is not None
-
-
 def import_closure(imports: Mapping[str, Sequence[str]], start: str) -> dict[str, str]:
     """Each module that `start` reaches through `imports`, with the module that imports it first
     in a search from `start` (`start` maps to itself)."""
@@ -103,62 +73,28 @@ def import_closure(imports: Mapping[str, Sequence[str]], start: str) -> dict[str
     return parents
 
 
-def run_law_problems(imports: Mapping[str, Sequence[str]], law_modules: Collection[str],
-                     exempt: Collection[str] = EARLIER_LAW_MODULES) -> list[str]:
-    """Each module in the closure of `CLASSIFY` below a prefix of `LAW_FREE_PREFIXES` that is in
-    `law_modules`, the modules that declare a theorem, and not in `exempt`, with the module that
-    imports it; and each module of `exempt` that is no longer in the closure or declares no
-    theorem. `imports` maps each module to the modules of its header."""
+def run_law_problems(imports: Mapping[str, Sequence[str]]) -> list[str]:
+    """Report each forbidden module and the import that brought it into the classifier."""
     parents = import_closure(imports, CLASSIFY)
-    restricted = {module for module in parents if module.startswith(MODEL)
-                  and module[len(MODEL):].startswith(LAW_FREE_PREFIXES)}
-    problems = [f"{module} declares a theorem and {parents[module]} imports it"
-                for module in sorted(restricted & set(law_modules) - set(exempt))]
-    problems += [f"{module} is not a law module of the closure; remove it from EARLIER_LAW_MODULES"
-                 for module in sorted(set(exempt) - (restricted & set(law_modules)))]
+    problems = [f"{module} imported by {parents[module]}" for module in sorted(parents)
+                if module.endswith("Laws")]
+    if MODEL + "Exec" not in imports.get(CLASSIFY, ()):
+        problems.append(f"{CLASSIFY} must import {MODEL}Exec directly")
     return problems
 
 
 @pytest.mark.unit
 @pytest.mark.timeout(10)
-def test_problems_name_a_new_law_module_and_a_stale_entry() -> None:
-    """`run_law_problems` reports the creation and resolution laws that `CLASSIFY` imports directly,
-    the query step and grouping laws it reaches through a definition, and a stale exemption. It accepts
-    the current exemption, laws outside the closure and laws outside the guarded prefixes."""
-    steps, laws = MODEL + "Query.Steps.Block", MODEL + "Query.Steps.BlockLaws"
-    kept, stale = MODEL + "Query.Eval.Kept", MODEL + "Schema.Dispatch.Stale"
-    creation = MODEL + "Resolution.Ddl.ConditionalCreationLaws"
-    trace = MODEL + "Resolution.Scope.TracedLaws"
-    grouping = MODEL + "Query.Eval.GroupRowLaws"
-    imports = {CLASSIFY: [steps, MODEL + "Bags.BagLaws", kept, creation, trace], steps: [laws, grouping],
-               MODEL + "Query.Steps.Other": [MODEL + "Query.Steps.OtherLaws"]}
-    law_modules = {laws, grouping, creation, trace, MODEL + "Bags.BagLaws", MODEL + "Query.Steps.OtherLaws", kept, stale}
-    assert run_law_problems(imports, law_modules, {kept, stale}) == [
-        f"{grouping} declares a theorem and {steps} imports it",
-        f"{laws} declares a theorem and {steps} imports it",
-        f"{creation} declares a theorem and {CLASSIFY} imports it",
-        f"{trace} declares a theorem and {CLASSIFY} imports it",
-        f"{stale} is not a law module of the closure; remove it from EARLIER_LAW_MODULES"]
-
-
-@pytest.mark.unit
-@pytest.mark.timeout(10)
-def test_theorem_match_sees_attributes_and_modifiers() -> None:
-    """`declares_theorem` matches theorems with modifiers and attributes at any indentation.
-    It ignores docstrings, comments, string literals and identifiers."""
-    assert declares_theorem("@[simp] theorem a : True := trivial")
-    assert declares_theorem("def b := 1\nprivate theorem c : True := trivial")
-    assert declares_theorem("section\n  @[simp]\n  protected theorem d : True := trivial")
-    assert declares_theorem("def e := '\"'\ntheorem f : True := trivial")
-    assert not declares_theorem("/-- A doc.\ntheorem says. -/\ndef g := 1")
-    assert not declares_theorem("/- /- nested -/\ntheorem h : True := trivial -/\ndef i := 1")
-    assert not declares_theorem("def j := \"theorem\" -- theorem\ndef theorem_k := j.theorems")
-    assert declares_theorem("private/- note -/theorem l : True := trivial")
-    assert declares_theorem('def m := r#"""#\ntheorem n : True := trivial')
-    assert declares_theorem('def o := !r#"""#.isEmpty\ntheorem p : True := trivial')
-    assert declares_theorem('def q := (id\nr#"""#)\ntheorem s : True := trivial')
-    assert skipped_token_end("q!'x'", 2) is None
-    assert not declares_theorem("def «a theorem name» := 1")
+def test_classifier_excludes_laws_in_all_concepts() -> None:
+    """Reject transitive model laws and direct harness laws, ignoring unrelated imports."""
+    entry = MODEL + "Exec"
+    bags = MODEL + "Bags.BagLaws"
+    harness = "VerifierConformance.RunPassLaws"
+    imports = {CLASSIFY: [entry, harness], entry: [bags], "Other": [MODEL + "Query.OtherLaws"]}
+    assert run_law_problems(imports) == [f"{bags} imported by {entry}", f"{harness} imported by {CLASSIFY}"]
+    assert run_law_problems({CLASSIFY: [entry]}) == []
+    assert run_law_problems({CLASSIFY: ["Other"], "Other": [entry]}) == [
+        f"{CLASSIFY} must import {entry} directly"]
 
 
 def package_modules(package: Path) -> dict[str, Path]:
@@ -173,15 +109,12 @@ def package_modules(package: Path) -> dict[str, Path]:
 @pytest.mark.requires_lean("compiler")
 @pytest.mark.timeout(120)
 def test_conformance_run_imports_no_new_law_module(runtime_root: Path, lean_sysroot: Path) -> None:
-    """No module under `LAW_FREE_PREFIXES` in the closure of `CLASSIFY`
-    declares a theorem. The imports come from
-    `lean --deps-json` over the built model package of the runtime root and the conformance
-    package of the repository, which has no copy in the runtime root."""
+    """Check all direct and transitive imports using the Lean compiler's module headers."""
     model = runtime_root / "packages/belay-sqlite-model"
     require_file(model / ".lake/build/lib/lean/Belay/Sqlite/Model.olean")
     conformance = ROOT / "packages/verifier-conformance"
     files = {**package_modules(model), **package_modules(conformance)}
-    assert CLASSIFY in files and MODEL + "Query.Steps.BlockListable" in files, (
+    assert CLASSIFY in files and MODEL + "Exec" in files, (
         f"the sources are missing in {model} or {conformance}; check `--runtime-root`")
     result = run_command([str(lean_sysroot / "bin/lean"), "--deps-json", *map(str, files.values())],
                          cwd=ROOT, timeout=DEPS_DEADLINE_SECONDS)
@@ -190,6 +123,5 @@ def test_conformance_run_imports_no_new_law_module(runtime_root: Path, lean_sysr
     assert isinstance(headers, list) and len(headers) == len(files), result.stdout[:200]
     imports = {module: header_imports(path, header)
                for (module, path), header in zip(files.items(), headers, strict=True)}
-    law_modules = {module for module, path in files.items() if declares_theorem(path.read_text())}
-    problems = run_law_problems(imports, law_modules)
-    assert problems == [], f"the conformance run imports law modules: {problems}"
+    problems = run_law_problems(imports)
+    assert problems == [], f"invalid classifier imports: {problems}"

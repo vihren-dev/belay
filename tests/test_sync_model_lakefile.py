@@ -13,24 +13,29 @@ SCRIPT: Path = Path(__file__).resolve().parents[1] / "tools/sync_model_lakefile.
 @pytest.mark.unit
 @pytest.mark.timeout(10)
 @pytest.mark.parametrize(("entries", "diagnostic"), [
-    (["Belay.B"], "missing: Belay.A"),
-    (["Belay.A", "Belay.B", "Belay.Codec"], "extra: Belay.Codec"),
-    (["Belay.B", "Belay.A"], "out of order: Belay.B precedes Belay.A"),
-    (["Belay.A", "Belay.A", "Belay.B"], "extra: Belay.A"),
+    (["Belay.Sqlite.Model.B"], "missing: Belay.Sqlite.Model.A"),
+    (["Belay.Sqlite.Model.A", "Belay.Sqlite.Model.B", "Belay.Sqlite.Model.Codec.Values"],
+     "extra: Belay.Sqlite.Model.Codec.Values"),
+    (["Belay.Sqlite.Model.B", "Belay.Sqlite.Model.A"],
+     "out of order: Belay.Sqlite.Model.B precedes Belay.Sqlite.Model.A"),
+    (["Belay.Sqlite.Model.A", "Belay.Sqlite.Model.A", "Belay.Sqlite.Model.B"], "extra: Belay.Sqlite.Model.A"),
 ])
 def test_check_and_repair(tmp_path: Path, entries: list[str], diagnostic: str) -> None:
     """Check that sync reports drift, then restores exactly the sorted globs on repeated runs."""
-    directory = tmp_path / "Belay"
-    directory.mkdir()
+    directory = tmp_path / "Belay/Sqlite/Model"
+    directory.mkdir(parents=True)
     for module in ["A", "B", "Codec"]:
         (directory / f"{module}.lean").touch()
+    (directory / "Codec").mkdir()
+    (directory / "Codec/Values.lean").touch()
     prefix = (
         '# Keep the order of the libraries.\n[[lean_lib]]\nname = "Belay.Sqlite.Model.Codec"\n'
-        'roots = ["Belay.Codec"]\nglobs = []\n\n[[lean_lib]]\nname = "Belay.Sqlite.Model"\n'
-        'roots = ["Belay.B"]\nglobs = [\n  # The model sources.\n'
+        'roots = ["Belay.Sqlite.Model.Codec"]\nglobs = []\n\n[[lean_lib]]\nname = "Belay.Sqlite.Model"\n'
+        'roots = ["Belay.Sqlite.Model", "Belay.Sqlite.Model.Exec", "Belay.Sqlite.Model.Finders"]\nglobs = [\n'
+        '  # The model sources.\n'
     )
     suffix = '] # End of model globs.\nmoreLeanArgs = []\n'
-    synced = prefix + '  "Belay.A",\n  "Belay.B",\n' + suffix
+    synced = prefix + '  "Belay.Sqlite.Model.A",\n  "Belay.Sqlite.Model.B",\n' + suffix
     stale = prefix + "".join(f'  "{module}",\n' for module in entries) + suffix
     lakefile = tmp_path / "lakefile.toml"
     command = [sys.executable, str(SCRIPT), "--lakefile", str(lakefile)]

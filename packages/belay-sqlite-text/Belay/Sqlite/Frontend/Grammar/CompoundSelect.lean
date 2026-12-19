@@ -1,6 +1,6 @@
 import Belay.Sqlite.Frontend.Grammar.Select
 import Belay.Sqlite.Frontend.Grammar.CommonTables
-import Belay.Sqlite.Model.Values.Exec
+import Belay.Sqlite.Model.Exec
 
 set_option doc.verso true
 

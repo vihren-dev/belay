@@ -1,5 +1,5 @@
 import Belay.Sqlite.Translation
-import Belay.Sqlite.Model.Frontend.Codecs.SyntaxJson
+import Belay.Sqlite.Model.Codec
 
 set_option doc.verso true
 

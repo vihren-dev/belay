@@ -1,4 +1,4 @@
-import VerifierConformance.Programs.Clock.Classify
+import VerifierConformance
 import Programs.Scripts.CounterReadExamples
 import Schema.Triggers.CounterReadExamples
 

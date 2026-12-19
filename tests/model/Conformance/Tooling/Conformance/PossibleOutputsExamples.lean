@@ -1,4 +1,4 @@
-import VerifierConformance.Tooling.Conformance.PossibleOutputs
+import VerifierConformance
 
 set_option doc.verso true
 

@@ -1,5 +1,5 @@
 # Independent pytest targets: Nix owns isolation, dependency identity and reuse.
-{ pkgs, leanToolchain, modelPackage, modelExamplesPackage, parserLibrary, conformance, root ? ../.
+{ pkgs, leanToolchain, theoremDependencies, modelPackage, modelExamplesPackage, parserLibrary, conformance, root ? ../.
 # Lean package outputs by their folder in the repository layout (default.nix); the `packages` suite replays them.
 , leanPackages
 # The surface package and the text package below it; the `surface` suite checks them.
@@ -174,7 +174,10 @@ in {
         && builtins.any file.hasExt [ "py" "html" "css" "js" "lean" ]) (root + /tools))
       (fs.fileFilter (file: file.hasExt "lean" || file.hasExt "py") (root + /tests/theorem_dependencies))
       (root + /tests/theorem_dependency_graph_test.js) ];
-    runtime = pkgs.linkFarm "belay-test-lean" [ { name = "lean"; path = leanToolchain; } ];
+    runtime = pkgs.linkFarm "belay-test-theorem-dependencies" [
+      { name = "lean"; path = leanToolchain; }
+      { name = "theorem-dependencies"; path = theoremDependencies; }
+    ];
     tools = [ pkgs.nodejs ];
   };
   modelExamples = suite "modelExamples" {

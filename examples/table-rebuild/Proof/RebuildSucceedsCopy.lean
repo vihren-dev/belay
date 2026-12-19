@@ -1,5 +1,5 @@
 import RebuildCopyFacts
-import Belay.Sqlite.Model.Execution
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 set_option maxRecDepth 8192

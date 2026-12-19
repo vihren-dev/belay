@@ -1,21 +1,20 @@
 # Conformance case format
 
-Status: this page describes case version 4. The current case version is 5 (`caseVersion` in
-`packages/verifier-conformance/VerifierConformance/Tooling/Conformance/Json.lean`), which this page
-does not describe.
+This page documents the historical version 4 case format. The current
+runner accepts version 5. See `caseVersion` in
+`packages/verifier-conformance/VerifierConformance/Json.lean`.
 
-ADR 0004's test-only `conformance-runner` accepts one JSON object per line and
-returns one result per line. The current case format is version 4. Versions 1
-and 2 carried statements and schemas that Python resolved; ADR 0008 replaced
-them. Version 3 had only the release and the build instead of the measured
-profile, and no error phase. The runner refuses all older versions. Frozen
-corpus records are not cases: they keep SQL text and native observations, and
-replay builds a version 4 case from them each time.
+In version 4, ADR 0004's test-only `conformance-runner` accepted one
+JSON object per line and returned one result per line. Versions 1 and
+2 carried statements and schemas that Python resolved. ADR 0008
+replaced them. Version 3 had only the release and the build instead
+of the measured profile, and no error phase. Frozen corpus records
+keep SQL text and native observations. Replay built a version 4 case
+from them each time.
 
-`packages/belay-sqlite-model/Belay/Sqlite/Model/Frontend/Codecs/Codec.lean` and
-`packages/belay-sqlite-model/Belay/Sqlite/Model/{Values/Json,Frontend/Codecs,Queries/Preparation}/Resolution.lean` own the codecs for
-values, statement syntax and catalogs.
-`packages/verifier-conformance/VerifierConformance/Tooling/Conformance/Json.lean` adds the case
+`packages/belay-sqlite-model/Belay/Sqlite/Model/Codec/{Values,SyntaxJson,Resolution,Preparation}.lean`
+own the codecs for values, statement syntax, catalogs and preparation errors.
+`packages/verifier-conformance/VerifierConformance/Json.lean` adds the case
 and observation records. Statement syntax comes from the text package's translation program
 (`packages/belay-sqlite-text`, called by `conformance/sql_text.py`); the Python side is
 `conformance/native_metadata.py` for native tables and `conformance/case_format.py` for values
@@ -94,7 +93,8 @@ visible and the committed catalog:
 
 - each catalog table with the native table of the same folded name: its name as
   written, its columns, primary key, UNIQUE constraint keys and explicit indexes
-  (`VerifierConformance.Tooling.Conformance.Native.tablesMatch`);
+  (`Belay.Sqlite.Model.Conformance.tablesMatch` in
+  `packages/verifier-conformance/VerifierConformance/Native.lean`);
 - the rows of the model table at that catalog position with the native rows, in
   rowid order;
 - that no native table is outside the catalog.

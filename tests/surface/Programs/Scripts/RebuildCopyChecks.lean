@@ -1,6 +1,5 @@
 import RebuildCopyFacts
-import Belay.Sqlite.Model.Mutation
-import Belay.Sqlite.Model.Execution
+import Belay.Sqlite.Model
 
 /-! Exercise CatalogTable.copyCompatible on the README shapes and on changes to one
 column obligation. A target may drop a NOT NULL constraint. Adding a requirement,

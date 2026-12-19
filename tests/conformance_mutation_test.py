@@ -18,7 +18,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.conformance, pytest.mark.kern
               pytest.mark.requires_lean, pytest.mark.requires_native("translation-program", "sqlite3")]
 COPIED_STEMS = {"StatementStep", "StatementReady", "AdvanceRun", "SqlAdvance", "SupportedSql",
                 "Clock", "SqlExecution", "StatementOutput", "ColumnOutput", "PossibleOutput",
-                "Trace", "Outputs", "PossibleOutputs", "Pass", "Native", "Case"}
+                "Trace", "Outputs", "PossibleOutputs", "Pass", "ColumnNative", "Native", "Case"}
 """The execution modules that the INSERT mutant copies into its own namespace, in the order of `SHADOWED`."""
 MUTATED = "LiteralData.inserted table values"
 """The text of `StatementStep` that the mutant replaces, so that INSERT keeps the table unchanged."""
@@ -44,7 +44,7 @@ def test_model_mutation(runtime_root: Path, tmp_path: Path) -> None:
             source = source.replace(MUTATED, "table")
         sources.append(source)
     proof = tmp_path / "Mutant.lean"
-    proof.write_text("import VerifierConformance.Tooling.Conformance.Case\n" + "\n".join(sources) +
+    proof.write_text("import VerifierConformance.Case\n" + "\n".join(sources) +
         "\nopen Belay.Sqlite.Model Belay.Sqlite.Model.Mutant.Conformance\n"
         "def mutantCase : Case :=\n" + indent(result["caseLean"], "  ") + "\n"
         "theorem detected : classifyHaltingCase mutantCase = .disagree (some 1) := by decide +kernel\n"

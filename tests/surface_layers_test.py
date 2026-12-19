@@ -100,7 +100,8 @@ def test_the_surface_and_the_text_package_have_modules() -> None:
     them pass vacuously."""
     assert {"Belay", "Belay.Sqlite"} <= modules(SURFACE)
     assert {"Belay.Sqlite.Frontend.Grammar.Parse", "Belay.Sqlite.Translation"} <= modules(TEXT)
-    assert {"Belay.Sqlite.Model", "Belay.Sqlite.Model.Frontend.Codecs.Codec", "Belay.Sqlite.Model.Frontend.Codecs.SyntaxJson"} <= MODEL_ROOTS
+    assert {"Belay.Sqlite.Model", "Belay.Sqlite.Model.Exec", "Belay.Sqlite.Model.Finders",
+            "Belay.Sqlite.Model.Codec"} <= MODEL_ROOTS
 
 
 @pytest.mark.parametrize("upper", [SURFACE, TEXT], ids=["surface", "text"])

@@ -31,9 +31,7 @@ SHADOWED = (*(f"packages/belay-sqlite-model/Belay/Sqlite/Model/{name}.lean" for 
     "Execution/State/StatementOutput", "Execution/State/ColumnOutput", "Execution/Dispatch/StatementOutput",
     "Execution/Dispatch/PossibleOutput")),
             *(f"packages/verifier-conformance/VerifierConformance/{name}.lean" for name in (
-                "Programs/Scripts/Trace", "Tooling/Conformance/Outputs", "Tooling/Conformance/PossibleOutputs",
-                "Tooling/Conformance/Pass", "Schema/Columns/Native", "Tooling/Conformance/Native",
-                "Tooling/Conformance/Case")))
+                "Trace", "Outputs", "PossibleOutputs", "Pass", "ColumnNative", "Native", "Case")))
 """The files that each mutant copies into its own namespace, in an order that compiles: the files of one
 statement transition and its dependencies. The mutants copy only `step` from `Execution/Dispatch/Step.lean` and
 use the production types of `Execution/State/Outcome.lean`."""
@@ -55,7 +53,7 @@ def measure(cases: list[dict[str, Json]], runtime: Path) -> dict[str, Json]:
     answers = compiled_many(cases, runtime, emit_lean=True)
     admitted = [(case, answer) for case, answer in zip(cases, answers, strict=True) if answer["verdict"] == "AGREE"]
     terms = ",\n".join(answer["caseLean"] for _, answer in admitted)
-    source = ("import VerifierConformance.Tooling.Conformance.Case\nset_option maxRecDepth 100000\n"
+    source = ("import VerifierConformance.Case\nset_option maxRecDepth 100000\n"
               # The shadow LiteralData namespace reuses the catalog's storage predicate.
               "open Belay.Sqlite.Model.LiteralData (storedForm)\n"
               "set_option maxHeartbeats 100000000\n"

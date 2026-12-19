@@ -1,3 +1,5 @@
+import Lean.Meta.Tactic.Apply
+import Lean.Meta.Tactic.Split
 import Belay.Sqlite.Programs.Automation.SqlRunModeled
 
 set_option doc.verso true

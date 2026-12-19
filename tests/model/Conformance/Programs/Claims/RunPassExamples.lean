@@ -1,4 +1,4 @@
-import VerifierConformance.Programs.Clock.Classify
+import VerifierConformance
 import Programs.Clock.ScriptRunExamples
 
 set_option doc.verso true

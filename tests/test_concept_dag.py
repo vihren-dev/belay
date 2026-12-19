@@ -18,10 +18,14 @@ PACKAGE_ROOTS: dict[str, str] = {
     "belay": "Belay.Sqlite",
 }
 """The module trees whose directory edges the ratchet checks."""
+MODEL = PACKAGE_ROOTS["belay-sqlite-model"]
+"""The only package allowed to depend on internal model modules."""
+PUBLIC_MODEL = frozenset({MODEL, MODEL + ".Exec", MODEL + ".Finders", MODEL + ".Codec"})
+"""Stable model entrypoints used by external clients."""
 TEAM_DIVISIONS: frozenset[str] = frozenset({"Frontend", "Programs", "Queries", "Schema", "Shared", "Tooling", "Values"})
 """In the original layout, the directory below each of these divisions identifies the team."""
 BASELINE: Path = Path(__file__).with_name("concept_dag_ratchet.json")
-"""The directed edges that already belonged to directory cycles before the refactor."""
+"""Only the application package still has a directory-cycle baseline."""
 CONSUMER_TREES: tuple[str, ...] = ("packages", "examples", "tests", "conformance", "skills", "tools")
 """Top-level repository trees scanned for maintained Lean consumer files."""
 SKIPPED_DIRECTORIES: frozenset[str] = frozenset({"build"})
@@ -85,7 +89,7 @@ def directory(path: Path, root: Path, prefix: str) -> str:
     """Group files by team in the old divisions and by concept elsewhere, including its facade."""
     relative = path.with_suffix("").relative_to(root)
     parts = relative.parts if path.with_suffix("").is_dir() else relative.parts[:-1]
-    depth = 2 if parts and parts[0] in TEAM_DIVISIONS else 1
+    depth = 2 if prefix == "Belay.Sqlite" and parts and parts[0] in TEAM_DIVISIONS else 1
     return ".".join((prefix, *parts[:depth]))
 
 
@@ -121,6 +125,9 @@ def repository_imports() -> tuple[dict[tuple[str, str], str], list[str]]:
         root = ROOT / "packages" / package / Path(*prefix.split("."))
         sources = sorted(root.rglob("*.lean"))
         assert sources, f"No Lean sources in {root}. Check the package path."
+        if root.with_suffix(".lean").is_file():
+            directories[prefix] = prefix
+            files.add(root.with_suffix(".lean"))
         for path in sources:
             name = prefix + "." + ".".join(path.relative_to(root).with_suffix("").parts)
             directories[name] = directory(path, root, prefix)
@@ -131,6 +138,9 @@ def repository_imports() -> tuple[dict[tuple[str, str], str], list[str]]:
         relative = path.relative_to(ROOT)
         module = ".".join(relative.with_suffix("").parts[2:]) if relative.parts[0] == "packages" else str(relative)
         for dep, public in imports(path.read_text()):
+            if (relative.parts[:2] != ("packages", "belay-sqlite-model")
+                    and dep.startswith(MODEL + ".") and dep not in PUBLIC_MODEL):
+                problems.append(f"{relative} imports {dep} instead of a public model root")
             problem = internal_problem(module, dep, public)
             if problem:
                 problems.append(problem)
@@ -143,6 +153,9 @@ def test_directory_imports() -> None:
     """Current package sources respect concept privacy and introduce no cyclic directory edge."""
     edges, problems = repository_imports()
     baseline: list[list[str]] = json.loads(BASELINE.read_text())
+    for pair in baseline:
+        assert all(name.startswith("Belay.Sqlite.") and not name.startswith("Belay.Sqlite.Model")
+                   for name in pair), f"Only application cycles may have exemptions: {pair}"
     problems.extend(cycle_problems(edges, {(src, dst) for src, dst in baseline}))
     assert not problems, "\n".join(problems)
 

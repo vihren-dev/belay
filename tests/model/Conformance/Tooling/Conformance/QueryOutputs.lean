@@ -1,4 +1,4 @@
-import VerifierConformance.Tooling.Conformance.Pass
+import VerifierConformance
 import Conformance.Queries.Preparation.QueryOutputs
 
 set_option doc.verso true
