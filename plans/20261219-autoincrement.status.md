@@ -35,3 +35,8 @@ The source suite found stale mutation targets for rollback, rename and
 drop, plus a syntax fixture that omitted the new flag. Updated the
 target strings without changing the properties under test. The size
 record now points to the implementation commit for the measurement.
+
+The locked Nix verdict checks 62 corpora with 5,853 agreements and
+2,073 unsupported cases. The separate authored sequence case now
+agrees with native SQLite under both profiles. Updated its assertions
+to require agreement rather than classifying it as unsupported.

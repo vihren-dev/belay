@@ -35,7 +35,7 @@ def test_explicit_catalog_native_replay_and_classification(boundaries: dict[str,
     cases whose SQL it models agree, including NOT NULL additions on empty and
     populated tables and, since a CREATE TABLE with constraints runs (ADR 0014, slice 4),
     tables with keys created in the migration and the cases that bind values to parameters
-    (ADR 0019). It also agrees with SQLite on the rejected REFERENCES and CURRENT_TIMESTAMP
+    (ADR 0019). It checks the automatic id and its sqlite_sequence row, as well as the rejected REFERENCES and CURRENT_TIMESTAMP
     additions recorded under IMMEDIATE profiles."""
     catalog = list(boundaries.values())
     inventory = json.loads((Path(__file__).resolve().parents[1] /
@@ -48,18 +48,19 @@ def test_explicit_catalog_native_replay_and_classification(boundaries: dict[str,
         assert record["profile"]["engineVersion"] == "3.51.0"
     native_replay(catalog)
     report = replay(catalog, runtime_root)
-    assert report["counts"] == {"MODEL_UNSUPPORTED": 6, "AGREE": 17}
-    additions = {"add-not-null-empty", "add-not-null-populated",
-                 "add-not-null-null-empty", "add-not-null-null-populated",
-                 "add-rejected-references", "add-rejected-current-timestamp"}
+    assert report["counts"] == {"MODEL_UNSUPPORTED": 5, "AGREE": 18}
+    expected = {"validity-integer-primary-key-sequence", "add-not-null-empty", "add-not-null-populated",
+                "add-not-null-null-empty", "add-not-null-null-populated",
+                "add-rejected-references", "add-rejected-current-timestamp"}
     assert {case["name"] for case in report["cases"]
-            if case["name"] in additions and case["verdict"] == "AGREE"} == additions
+            if case["name"] in expected and case["verdict"] == "AGREE"} == expected
 
 
 def test_validity_boundaries_without_profile_gate(runtime_root: Path) -> None:
     """Fresh implicit-profile records: model boundaries stay unsupported, and SQLite's prepare errors agree.
 
-    The other native-valid cases use schemas outside the model, which the statement
+    The automatic key and its stored sequence agree with SQLite. The remaining
+    native-valid cases outside the model use schemas that the statement
     mapping or resolution refuses; a query on a table whose names differ only in case
     agrees (ADR 0012), and so does a table with an empty column name, whose INSERT
     binds a value to a parameter (ADR 0019). A duplicate column, a missing key column and a
@@ -70,7 +71,8 @@ def test_validity_boundaries_without_profile_gate(runtime_root: Path) -> None:
     """
     agreeing = {"validity-duplicate-column", "validity-missing-key-column", "validity-reserved-name",
                 "validity-identifier-case", "validity-repeated-index-column", "validity-repeated-primary-key",
-                "validity-repeated-unique-key", "validity-empty-column-name"}
+                "validity-repeated-unique-key", "validity-empty-column-name",
+                "validity-integer-primary-key-sequence"}
     for case in validity_definitions():
         record = record_sql(case.setup, case.sql, name=case.name, outputs=True,
             parameters=list(case.parameters) if case.parameters is not None else None)
