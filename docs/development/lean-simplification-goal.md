@@ -165,60 +165,24 @@ allowed; measure its completed result. Source reduction implies no speedup.
 | End of ADR 0035 slice 4 without completeness, 2026-12-07 (commit `af1c9137`, which a later change of the commit order replaced; its model change is now `plzsylskxxuq`) | 94,383 | 23,967 | 572 | 118,922 | From the row above (92,227 / 23,003 / 825 / 116,055), a local count with scc 3.7.0 gives a net increase of 2,867 lines: packages increase by 2,156, tests by 964, and other code decreases by 253 (the Lean files of the realizability experiment are deleted). By D13 the slice records the count and the work continues. The main costs are the meaning of a root with expression readers with its soundness, the total-read test with its law, and the laws of the dispatcher. Expression subqueries get shared reads through the certificate table, and the dispatcher first keeps the answer of the raw run for a root with plain scans and no inherited aggregates, and for an exact result or error whose records and reads are fixed. For the other roots, it gives a permitted sample where the reads are total, the readiness check gives a successful end, the sample run has a ranking and the admission test passes. Six records became modeled: two of corpora 59 and 60, and the four of corpus 61; no modeled prediction of a frozen corpus changed (verdict: no DISAGREE). Corrected exact claims: scalar aggregates that read their input in scan order, for example `SELECT (SELECT group_concat(x) FROM t)`, give a permitted output or no output. Right outputs lost, pending an owner decision: `SELECT (SELECT sum(x) FROM t) LIMIT 0` with a sum that overflows in one input order, and a compound whose skipped term has a subquery with an unbound LIMIT (issue 530). Outputs weaker than necessary: issue 531. Completeness and the exact listing for these roots are not proved. |
 | End of ADR 0035 slice 4, with completeness and the bounded listing, 2026-12-07 (change `onvrwmvm`) | 96,547 | 24,203 | 572 | 121,322 | From the row above (94,383 / 23,967 / 572 / 118,922), a local count with scc 3.7.0 gives a net increase of 2,400 lines: packages increase by 2,164 and tests by 236. By D13 the slice records the count and the work continues. The main costs are the proof that one derivation reads finitely many enclosing rows, the realization of each permitted ranking by a certificate table, and the membership law of the lister. `ExpressionRoot.complete` and `ExpressionRoot.check_complete` give the completeness half of Level 1 for each root with a permitted output of the row above. `ExpressionRoot.listings` returns a list of results or declines. It can return a list, within a work budget of 4,096 units, for a root that projects or filters the seed or one unconditional table scan and has one expression subquery of these forms: an independent ungrouped `group_concat` without HAVING on the seed, or a scalar read, or a membership read that depends on the enclosing row, whose body gives a fixed ranking or a listable window that can cut a tie. `ExpressionRoot.mem_listings_iff` proves that a returned list has exactly the permitted results. Where the lister declines, the output of the row above stays. For example, `SELECT (SELECT group_concat(x) FROM t)` on the rows 1 and 2 changes from a permitted sample to one of `1,2` and `2,1`. The verdict check on the tree with the judge commits passes with `integrity/judge.lock.json` unchanged and gives the counts of the row above: 5,822 AGREE, 2,104 MODEL_UNSUPPORTED, no DISAGREE. The equality of each prediction with the row above is not verified by a Nix check. No capability is lost. Outputs that stay a permitted sample or stay unmodeled: issue 531. The amendment of D11, which has the bound of the listing, awaits the owner's acceptance. The scores of the groups are not measured again. [Changed claims](../records/adr-0035-slice-4-changed-claims.md). [Status](../../plans/20261130-composable-bag-results.status.md). |
 | ADR 0035 slices 3 and 4 after the external review, 2026-12-07 (the model commits up to change `lulouznq`) | 96,551 | 24,203 | 572 | 121,326 | From the row above (96,547 / 24,203 / 572 / 121,322), a local count with scc 3.7.0 gives a net increase of 4 lines in the packages from the corrections of the external review: the structural refusal rule for order-sensitive reads that the block evaluator answered exactly (issue 494) and the refactor commits after its reviews. Capability: the rule removes wrong exact results and also right exact results; `docs/records/adr-0035-slice-3-changed-claims.md` lists them, and the owner has not decided on these losses. |
+| Start of the ADR 0036 stack, 2026-12-09 (`6cc78de7`) | 96,768 | 24,257 | 572 | 121,597 | After changes to finders, readiness and row order, the stack starts 271 lines above the last recorded milestone. |
+| ADR 0036 through slice 2, 2026-12-10 (`b500e13c`) | 88,264 | 32,813 | 864 | 121,941 | Up 344 lines including tooling. The example transfer earns no reduction credit. |
+| ADR 0036 Stage 2b, 2026-12-10 (`90041f96`) | 86,659 | 32,813 | 864 | 120,336 | Pruning removed 1,605 lines. The assessment below carries forward 20 unknown groups and 10 prior losses through Phase 4. |
+| ADR 0036 Phase 3a, 2026-12-18 (`d93adc33`) | 104,290 | 32,767 | 946 | 138,003 | Encapsulation added 17,667 lines before consolidation. |
+| ADR 0036 Phase 3b, 2026-12-19 (`0a26bb0b`) | 90,993 | 32,767 | 946 | 124,706 | Model consolidation removed 13,297 lines. |
+| ADR 0036 Phase 4, 2026-12-19 (`3291cbce`) | 89,906 | 32,765 | 975 | 123,646 | Surface consolidation removed 1,060 lines. Net growth was **2,049 lines** from the stack base and **2,320 lines** from the last recorded ADR 0035 milestone. |
+
+### ADR 0036 through slice 2
+
+The counts use scc 3.7.0 on tracked Lean files in the fixed scope.
+The 121,326 lines recorded for ADR 0035 match the audited snapshot
+`c26a6d55`. The stack starts later, at `6cc78de7`.
 
 ADR 0036 slice 2 moves 249 files with 8,542 Lean code lines (scc 3.7.0) to
 `tests/model/`. Of these, 239 files with 8,376 lines came from
 `packages/belay-sqlite-model/` and 10 files with 166 lines came from
 `packages/verifier-conformance/`. The transfer leaves the maintained total
 across `packages/` and `tests/` unchanged and earns zero line-reduction credit. The new conformance root adds 19 import lines.
-
-### ADR 0036 Phase 4, 2026-12-19
-
-A standalone Nix comparison with the pinned scc 3.7.0 measured
-[Phase 4](../../plans/20261218-adr36-phase4-surface.status.md)
-against Phase 3b Codec using the same fixed scope and exclusions.
-
-| Scope | Before | After | Code lines removed |
-| --- | ---: | ---: | ---: |
-| Packages | 90,993 | 89,906 | 1,087 |
-| Tests | 32,767 | 32,765 | 2 |
-| Other maintained Lean | 946 | 975 | −29 |
-| All maintained Lean | 124,706 | 123,646 | 1,060 |
-
-The six concepts replace 344 nested surface files with 129. The largest
-has 277 code lines. Shared module context and fewer imports save 1,132
-lines there and 31 in the SQLite entry point. Listing one module per
-line in the Lake file adds 76. Two fixtures each import a consolidated
-module once in place of its two predecessors. The extended declaration
-exporter adds 29 lines. The net saving is 1,060 lines. The capability assessment carries forward 20 unknown
-groups and 10 prior losses, with no new points claimed.
-
-### ADR 0036 Phase 3b, 2026-12-19
-
-The comparison starts at the Phase 3a Codec tip `d93adc33` and ends
-with the [Phase 3b Codec change](../../plans/20261218-adr36-phase3b-codec.status.md).
-A standalone Nix build used scc 3.7.0 from the repository pin. Both
-snapshots use the fixed scope above, including the same three historical
-exclusions. The count includes package roots, examples and Lake files.
-
-| Scope | Before | After | Code lines removed |
-| --- | ---: | ---: | ---: |
-| Packages | 104,290 | 90,993 | 13,297 |
-| Tests | 32,767 | 32,767 | 0 |
-| Other maintained Lean | 946 | 946 | 0 |
-| All maintained Lean | 138,003 | 124,706 | 13,297 |
-
-All 13,297 lines count toward the goal. The reduction comes from shared
-module headers, imports, namespace blocks and declaration context. No
-code moved outside the count. The model directory went from 1,408 files
-to 448. The ADR estimated 250–300 files. The split preserves separate
-executable and proof imports and isolates the structural consumer from
-compiler attributes.
-
-This reorganization claims no new capability points. The existing
-assessment of 20 unknown groups and 10 prior losses carries forward.
-The declaration comparisons check preservation across Phase 3b. They
-do not reassess the fixed capability baseline.
 
 ### ADR 0036 before Phase 3a, 2026-12-10
 
@@ -261,6 +225,77 @@ This gives 0 verified points, 20 unknown groups and 10 previously scored
 as lost. Essential S01 and S02 remain unknown. Essential S03, S04 and S06
 carry their prior losses. The owner decision on S02 and a full reassessment
 after the restored claims in S04, S07, M07 and M08 remain open.
+
+### ADR 0036 Phase 3a, 2026-12-18
+
+Phase 3a introduced module boundaries across the model. Separate proof
+modules import the definitions whose bodies they need with `import all`.
+Other consumers use public equations and laws. The declaration inventory
+grew from 14,747 after pruning to 15,236 at the
+[Phase 3a Codec tip](../../plans/20261218-adr36-phase3a-codec.status.md),
+an increase of 489 declarations. The line totals include the imports
+and repeated module context that Phase 3b consolidated.
+
+At Phase 4, 139 of those additions appeared among the 1,279 theorems
+in the Nix `unreachedModelLaws` report. Their reported bodies and
+statements account for 724 code lines. To reproduce the count, match
+the eight Phase 3a manifests' `newlyAdded` names against the report's
+`unreached` names at `3291cbce` and sum `codeLines`. The report measures
+reachability from fixed roots. A separate usage and capability audit
+must precede any deletion.
+
+Packages grew by 17,631 lines and other maintained Lean by 82. Tests
+shrank by 46. The net increase was 17,667 lines. Phases 3b and 4 together
+removed 14,357 lines, leaving 3,310 more than after Stage 2b. The
+capability assessment above carries forward without a new score.
+
+### ADR 0036 Phase 3b, 2026-12-19
+
+The comparison starts at the Phase 3a Codec tip `d93adc33` and ends
+with the [Phase 3b Codec change](../../plans/20261218-adr36-phase3b-codec.status.md).
+A standalone Nix build used scc 3.7.0 from the repository pin. Both
+snapshots use the fixed scope above, including the same three historical
+exclusions. The count includes package roots, examples and Lake files.
+
+| Scope | Before | After | Code lines removed |
+| --- | ---: | ---: | ---: |
+| Packages | 104,290 | 90,993 | 13,297 |
+| Tests | 32,767 | 32,767 | 0 |
+| Other maintained Lean | 946 | 946 | 0 |
+| All maintained Lean | 138,003 | 124,706 | 13,297 |
+
+All 13,297 lines count toward the goal. The reduction comes from shared
+module headers, imports, namespace blocks and declaration context. No
+code moved outside the count. The model directory went from 1,408 files
+to 448. The ADR estimated 250–300 files. The split preserves separate
+executable and proof imports and isolates the structural consumer from
+compiler attributes.
+
+This reorganization claims no new capability points. The existing
+assessment of 20 unknown groups and 10 prior losses carries forward.
+The declaration comparisons check preservation across Phase 3b. They
+do not reassess the fixed capability baseline.
+
+### ADR 0036 Phase 4, 2026-12-19
+
+A standalone Nix comparison with the pinned scc 3.7.0 measured
+[Phase 4](../../plans/20261218-adr36-phase4-surface.status.md)
+against Phase 3b Codec using the same fixed scope and exclusions.
+
+| Scope | Before | After | Code lines removed |
+| --- | ---: | ---: | ---: |
+| Packages | 90,993 | 89,906 | 1,087 |
+| Tests | 32,767 | 32,765 | 2 |
+| Other maintained Lean | 946 | 975 | −29 |
+| All maintained Lean | 124,706 | 123,646 | 1,060 |
+
+The six concepts replace 344 nested surface files with 129. The largest
+has 277 code lines. Shared module context and fewer imports save 1,132
+lines there and 31 in the SQLite entry point. Listing one module per
+line in the Lake file adds 76. Two fixtures each import a consolidated
+module once in place of its two predecessors. The extended declaration
+exporter adds 29 lines. The net saving is 1,060 lines. The capability assessment carries forward 20 unknown
+groups and 10 prior losses, with no new points claimed.
 
 ### ADR 0025 and ADR 0026 acceptance evidence
 

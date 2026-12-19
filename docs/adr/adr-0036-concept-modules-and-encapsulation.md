@@ -89,10 +89,10 @@ lines divide into **`14,048` theorem-statement lines (`20.6%`)**, **`28,892` pro
 (`42.3%`)**, and **`25,396` other code lines (`37.2%`)** (`312` longest proofs = `12,299` proof
 lines, `42.6%` of all proof lines; median proof `5` lines; `1,238` proofs `≤ 3` lines).
 
-This restructure's expected line reduction is **`~3,900` code lines in `belay-sqlite-model`**
-(`~5,100` to `5,500` across all `packages/`, `5.3%–5.7%`, out of `121,326` maintained lines against
-the `45,000`-line goal), and this ADR makes no claim of progress toward `45,000` beyond that
-structural boilerplate savings. Its primary goals are **structural comprehension, acyclicity,
+The pilot projected a net reduction of about 3,900 code lines in the model and
+5,100–5,500 across packages. Through Phase 4, maintained Lean instead grew by
+2,049 lines from the start of the stack at `6cc78de7` (see [Consequences](#consequences)).
+The primary goals are **structural comprehension, acyclicity,
 incremental build isolation, and machine-verified module boundaries**.
 
 This ADR replaces the division-and-team directories with domain-concept directories (with
@@ -203,16 +203,15 @@ Six technical rules emerged from `E-MOD1` and the archived review pilots (P2–P
    (`−5.5%`, or `5.7%` of `2,441`; `162` lines total across all files), projecting **`~3,900` lines
    in `belay-sqlite-model`** and **`~5,100` to `5,500` genuinely deleted code lines** (`5.3%–5.7%`)
    across all `packages/`.
-3. **Plain importers defeat `module` boundaries; hidden bodies + `import all` extend replay to
-   definition bodies.** A plain (non-`module`) Lean file can reference `public` declarations of a
+3. **Plain importers defeat `module` boundaries.** A plain (non-`module`) Lean file can reference `public` declarations of a
    privately imported internal module, can unfold non-exposed `public def` bodies, and is rebuilt by
    Lake after every proof edit below it. Between `module` files inside `Bags`, editing a theorem
-   *proof body* rebuilt `1` module and replayed `13`. Moreover, archived review pilot P4 demonstrated
-   on a 5-file Lean `v4.34.1` `module` probe (`experiments/adr36-review-pilots/probe-import-all/`)
-   that editing the body of a **non-exposed** `public def` rebuilds only its defining module and the
-   same-concept law file using `import all`, while **replaying downstream `module` importers**; by
-   contrast, blanket `@[expose]` rebuilds every importer on any body edit. Because a `module` file
-   cannot import a plain file, `module` adoption in a package must proceed bottom-up.
+   *proof body* rebuilt `1` module and replayed `13`. In archived pilot P4's five-file Lean `v4.34.1` probe
+   (`experiments/adr36-review-pilots/probe-import-all/`), editing a hidden `public def` rebuilt
+   its defining module and the law file using `import all`. Lake reused downstream modules
+   in that probe. With blanket `@[expose]`, the edit rebuilt every importer in the probe.
+   The full Phase 3a graph did not reproduce the hidden-body isolation.
+   Since a `module` file cannot import a plain file, adoption must proceed bottom-up.
 4. **Type definitions in `Defs` need `@[expose]`; `Choices`/`Eval` can hide bodies via `import
    all`.** Without `@[expose]`, `Bags/Defs.lean` fails compilation on the `Monad` instance of `ND`
    and `Quotient` operations whose types are unfolded in downstream signatures. However, archived
@@ -559,11 +558,10 @@ helpers), and `ConformanceRunner.lean`.
    `@[expose]` (owner decision 8, 2026-12-08; refined 2026-12-09):**
    - **Hidden bodies by default with `import all` in same-concept `*Laws.lean` files.** Executable
      evaluator files (`Choices`, `Eval`, and `Codec` helpers) use plain `public section` (without
-     `@[expose]`), keeping definition bodies out of exported `.olean` data so editing an evaluator
-     body rebuilds only its defining file and its same-concept `import all` law files while
-     replaying downstream `module`s (validated by archived pilots P4 and P7: `Bags/Choices`,
-     `Bags/Eval`, and `module`-converted `Certificates` build across all 4 packages / `4,083` Lake
-     jobs).
+     `@[expose]`). Ordinary `module` importers must reason through the public API.
+     Same-concept law files can use `import all` to prove that API from the definitions.
+     Pilots P4 and P7 validated this arrangement for `Bags` and `Certificates`. The rule
+     governs visibility. It gives no bound on which modules Lake rebuilds after a body edit.
    - **Strict order of preference — characterizing API lemmas first, `@[expose]` last.** Following
      Lean core and Mathlib practice, unfolding a lower-concept definition from a higher concept via
      `simp [f]` or equation lemmas (at least `37` lower-concept definitions at baseline per archived
@@ -663,8 +661,9 @@ helpers), and `ConformanceRunner.lean`.
      restructure PR commits `plans/<pr>-preservation.json` (derived from its parent revision
      `baseRevision`, recorded in the manifest and never overwritten at PR completion) containing a
      **fixed-size SHA-256 digest** plus the exception list (`newlyHidden`, `movedToExamples`,
-     `newlyAdded` — tiny in Phase 3–4 PRs, and proportional only to the transferred example
-     declarations in Slice 2). The manifest records the raw digest of all parent rows. The checker requires
+     `newlyAdded`). Only the digest has fixed size. Slice 2 listed the example transfers.
+     The eight Phase 3a manifests recorded 489 additions in total, up to 204 in one PR.
+     The manifest records the raw digest of all parent rows. The checker requires
      each listed addition to exist and removes its rows. It restores the parent visibility for
      each listed private declaration and the parent package for each listed example transfer.
      Each listed change must match a post-PR row. The digest of the restored rows must equal
@@ -784,8 +783,7 @@ Stage 2b deletion PR) D6.2's fingerprint digest check:
    higher-concept `*Laws.lean` direct imports of removed `<Concept>/*Laws` module names per D4.1
    together with `lakefile.toml` `globs`, `conformance/*_mutants.py`,
    `conformance/coverage_catalog.py`, and affected documentation paths per D6.1), merge micro-files
-   and duplicate `namespace`/`variable` wrappers (`~1,244` non-example model files on `main` →
-   `~250–300` cohesive files, realizing the `~3,900`-line model boilerplate reduction), re-run
+   and duplicate `namespace`/`variable` wrappers, re-run
    `lake shake`, and pass D6.2's digest check (`0` law deletions; unreached non-capability laws are
    pruned in separate D6.3 follow-up PRs after ADR 0036 completes).
 5. **Phase 4 — Reorganize `packages/belay` into its 6 user-DSL concepts (D2.2).**
@@ -803,24 +801,23 @@ across `belay-sqlite-model` and `verifier-conformance`.
 
 ## Consequences
 
-- **Comprehension and navigation.** `packages/` drops from `1,896` micro-files across mirrored
-  org-chart trees to roughly `350`–`400` cohesive files (once Phase 3b and Phase 4 complete) across
-  10 core SQLite model concepts (with stratum #4 named `Forms/`, navigation subdirectories inside the
-  four large concepts, and `Codec/`) and 6 surface DSL concepts, with 0 duplicate split-clone
-  filenames, unchanged declaration names, and auto-generated `lakefile.toml` `globs` starting in
-  Slice 1.
-- **Expected line effect (no progress claimed beyond it).** At `E-MOD1`'s measured `5.5%–5.7%`
-  boilerplate reduction (`46.8%` of structural lines), Phase 3b and Phase 4 namespace/file merging is
-  expected to delete approximately **`~3,900` code lines in `belay-sqlite-model`** and **`~5,100` to
-  `5,500` `scc` code lines across all `packages/`** (`~6.7%` to `7.2%` of the `76,326`-line gap
-  between `121,326` maintained Lean lines on `c26a6d55` and `45,000`), recorded separately from the
-  `8,542` lines transferred with zero credit to `tests/model/`. Because `68,336` model lines comprise
-  `14,048` statement lines (`20.6%`), `28,892` proof lines (`42.3%`), and `25,396` other code lines
-  (`37.2%`), this ADR makes no claim of progress toward `45,000` beyond its `~5,100`–`5,500`-line
-  structural boilerplate deletion; further reductions require separate unreached-law pruning (D6.3
-  follow-up PRs; archived pilot P5 identified `7,186` historical candidate lines, with the actual
-  removable total left open until D6.3's compiled-root audit and capability-retention review) and
-  semantic/law simplification ("Not decided here").
+- **Comprehension and navigation.** Phase 4 ended with 639 tracked Lean files in
+  `packages/` at `3291cbce`, above the 350–400 projected. The model directory went
+  from 1,408 files to 448 during Phase 3b, above the 250–300 projected. The model
+  keeps executable and proof imports separate across ten core concepts and `Codec`.
+  Phase 4 replaced 344 nested surface files with 129 across six concepts.
+- **Measured line effect through Phase 4.** The
+  [simplification record](../development/lean-simplification-goal.md) counts all maintained
+  Lean with `scc` 3.7.0. The pilot projection of 3,900 fewer model lines and 5,100–5,500
+  fewer package lines missed the cost of the new module boundaries. Moving 8,542 lines
+  to tests earned zero credit. From the post-pruning baseline at `90041f96` to Phase 3b,
+  package code grew by 4,334 lines. Phase 4 then removed 1,087 package lines.
+  Across all scopes Phase 3a added 17,667 lines, Phase 3b removed 13,297 and Phase 4
+  removed 1,060. The Phase 4 total of **123,646** includes the comparison tools.
+  That is **3,310 more** than the post-pruning 120,336, **2,049 more** than the
+  121,597 at the start of the stack (`6cc78de7`) and **2,320 more** than the
+  earlier ADR 0035 milestone of 121,326. The reorganization earned no net
+  progress toward 45,000.
 - **Capability effects.** This ADR plans no capability losses relative to its pre-PR baseline
   (`S01–S17`, `M01–M13`). D6.2's proof-erased value-hash digest check catches silent evaluator-body
   changes mechanically in addition to type and axiom preservation; each milestone recorded in
@@ -832,9 +829,10 @@ across `belay-sqlite-model` and `verifier-conformance`.
   projected that a theorem proof edit or a hidden definition edit would rebuild only the
   defining module and, for hidden definitions, same-concept law files with `import all`.
   The [full Phase 3a measurement](../../plans/20261218-adr36-phase4-surface.status.md#phase-3a-rebuild-measurement)
-  at `d93adc33` confirmed this for the sampled proof. The sampled hidden definition
-  edit rebuilt 624 model modules and all 22 conformance modules. Encapsulation therefore
-  provides no general bound on rebuilds. Three limits apply to these observations.
+  at `d93adc33` found that changing the proof of `Ranked.canon_nil` rebuilt one
+  model module and no conformance modules. Editing the hidden body of `Ranked.canon`
+  rebuilt 624 model modules and all 22 conformance modules (646 of 1,431).
+  Encapsulation therefore provides no general bound on rebuilds. Three limits apply to these observations.
   1. **Model and conformance builds only:** `packages/belay` (`347` files at Phase 3a) and `tests/` remain plain
      files, so `just dev-build` (which builds the model, text, conformance, and surface packages)
      still rebuilds plain `packages/belay` importers after a model edit, and test or
@@ -871,10 +869,10 @@ lines and showed that 7 of 12 files hit `216`–`220` lines across 7 separate la
 cohesion set file boundaries while keeping files under ~500 physical lines.
 
 **Use blanket `@[expose] public section` on all executable `Choices`/`Eval` files.** Rejected after
-the second external review (owner decision 8, 2026-12-08): archived review pilot P4 proved that blanket
-`@[expose]` rebuilds every importer on any body edit, whereas hiding bodies by default with
-`import all` in same-concept `*Laws.lean` files builds `Bags` across all 4 packages (`4,083` jobs)
-and replays downstream `module`s on body edits.
+the second external review (owner decision 8, 2026-12-08). Blanket exposure lets
+ordinary importers depend on implementation details. Pilot P4 built `Bags` across all
+four packages using hidden bodies and `import all` in same-concept law files. Its
+rebuild results were specific to the probe (see [Consequences](#consequences)).
 
 **Delete unreached laws inline during concept restructure PRs.** Rejected after the second external
 review (owner decision 9, 2026-12-08): mixing law deletion into file-consolidation PRs weakens
@@ -922,7 +920,8 @@ type.
 **Adopt `module` only in selected leaf concepts.** Rejected by `E-MOD1` evidence: plain importers
 see through `module` boundaries and force Lake to rebuild across facades (`329 → 356` modules). Full
 bottom-up `module` adoption across `belay-sqlite-model` and `verifier-conformance` is required for
-model-internal encapsulation and proof-body / hidden-body replay.
+model-internal encapsulation. The sampled proof edit benefited from this layout.
+The sampled hidden-body edit still reached other concepts.
 
 **Convert `packages/belay` and `packages/belay-sqlite-text` to `module` in this ADR.** Deferred
 (owner decision 6, 2026-12-08): `Belay.Sqlite.ProofCost` and the surface command/tactic elaborators
@@ -957,8 +956,8 @@ whereas namespace consolidation in Run 2 deleted `139` code lines (`−5.5%`, to
      comparisons with prior mechanized and engine-tested SQL semantics (Guagliardo & Libkin 2017;
      Benzaken & Contejean 2019; Ricciotti & Cheney 2022; HoTTSQL).
 - Converting `packages/belay` (using `meta` sections/imports for `ProofCost` and surface
-  elaborators) and `packages/belay-sqlite-text` to Lean's `module` system so `just dev-build` avoids
-  surface rebuilds on model proof-body or hidden-body edits.
+  elaborators) and `packages/belay-sqlite-text` to Lean's `module` system to study whether
+  `just dev-build` can reuse surface modules after model edits.
 - Fixes to the pre-existing `ParserLibrary.lean` `sql` token failure when running
   `PublicDocInventory` over the full `Belay` surface root (`E-MOD1` `REPORT.md` §2).
 - A multi-engine `Belay` surface interface (remains governed by ADR 0016's second-engine trigger).

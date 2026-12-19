@@ -9,7 +9,7 @@ import sys
 import unittest
 
 from tests.git_commands import git
-from tests.ci_scope import scope
+from tests.ci_scope import changed_suites, scope
 
 
 class CiScopeTest(unittest.TestCase):
@@ -54,11 +54,35 @@ class CiScopeTest(unittest.TestCase):
                 self.assertEqual(scope(paths, "pull_request"), expected)
 
     def test_full_runs(self) -> None:
-        """Manual, scheduled and main runs check everything; main skips only docs."""
+        """Release and manual runs check everything. Main follows the path selector."""
         self.assertEqual(scope(["README.md"], "workflow_dispatch"), "full")
-        self.assertEqual(scope([], "schedule"), "full")
-        self.assertEqual(scope(["tests/test_translation.py"], "push"), "full")
+        self.assertEqual(scope([], "schedule"), "nightly")
+        self.assertEqual(scope(["tests/test_translation.py"], "push"), "test")
         self.assertEqual(scope(["docs/ci.md"], "push"), "docs")
+
+    def test_changed_owners(self) -> None:
+        """CI adds regular edited test suites, promotes writers and leaves audits optional."""
+        paths = ["tests/surface_select_sources_test.py", "tests/surface_select_rules_test.py",
+                 "tests/conformance_query_mutants_test.py", "tests/surface_proof_cost_report_test.py"]
+        self.assertEqual(changed_suites(paths), ["surfaceProofCost", "surfaceSelect"])
+        self.assertEqual(changed_suites(["packages/belay/Belay/Sqlite/Tooling/ProofCost/Report.lean",
+                                         "tools/observability_logs.py", "tools/theorem_dependencies.py"]),
+                         ["observability", "surfaceProofCost", "theoremDependencies"])
+        self.assertEqual(scope(["packages/belay/lakefile.lean"], "pull_request"), "full")
+        self.assertEqual(scope(["tests/conformance_corpus_writers_test.py"], "pull_request"), "full")
+        for path in ["judge/claims.json", "integrity/judge.nix", "packages/public-doc-tools/Main.lean"]:
+            self.assertEqual(scope([path], "pull_request"), "full")
+
+    def test_tag_does_not_depend_on_a_base_or_a_file_diff(self) -> None:
+        """A release tag on a docs-only revision must still run full native checks."""
+        with TemporaryDirectory() as directory:
+            event, output = Path(directory) / "event", Path(directory) / "output"
+            event.write_text("{}")
+            env = {**os.environ, "GITHUB_EVENT_NAME": "push", "GITHUB_REF_TYPE": "tag",
+                   "GITHUB_EVENT_PATH": str(event), "GITHUB_OUTPUT": str(output)}
+            subprocess.run([sys.executable, "-m", "tests.ci_scope"], env=env, check=True,
+                           cwd=Path(__file__).resolve().parents[1], capture_output=True, timeout=10)
+            self.assertEqual(output.read_text(), "scope=full\n")
 
     def test_real_diff_preserves_removed_runtime_paths(self) -> None:
         """Renaming parser source to Markdown still runs every check, using the actual CI entrypoint."""
@@ -88,6 +112,16 @@ class CiScopeTest(unittest.TestCase):
             subprocess.run([sys.executable, "-m", "tests.ci_scope"], cwd=root,
                            env=environment, check=True, capture_output=True, timeout=10)
             self.assertEqual(output.read_text(), "scope=full\n")
+
+            # A change in one SELECT test must exercise that owner, even on a routine PR.
+            event.write_text(json.dumps({"pull_request": {"base": {"sha": git(root, "rev-parse", "HEAD").decode().strip()}}}))
+            (root / "tests").mkdir()
+            (root / "tests/surface_select_rules_test.py").write_text("fixture")
+            commit()
+            output.unlink()
+            subprocess.run([sys.executable, "-m", "tests.ci_scope"], cwd=root,
+                           env=environment, check=True, capture_output=True, timeout=10)
+            self.assertEqual(output.read_text(), 'scope=test\nextra=["surfaceSelect"]\n')
 
 
 if __name__ == "__main__":
