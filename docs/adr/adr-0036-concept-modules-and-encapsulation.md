@@ -822,13 +822,14 @@ across `belay-sqlite-model` and `verifier-conformance`.
   goal's full retention rules (native conformance, kernel proofs, checked documentation, and client
   applications), **marking any group whose full retention audit is not re-run at that milestone as
   `unknown`** per the goal's scoring rules.
-- **Scoped incremental proof-body and hidden-body replay.** Once Phase 3a completes `module`
-  conversion across `belay-sqlite-model` and `verifier-conformance`, editing a theorem *proof body*
-  or a **hidden (non-`@[expose]`) definition body** inside the model is projected (from `E-MOD1`'s
-  14 `Bags` `module`s and archived pilots P4 and P7) to rebuild only its defining module (plus
-  same-concept `import all` law files for hidden-body edits) and replay downstream model and
-  conformance `.olean`s, subject to three explicit bounds:
-  1. **Model and conformance builds only:** `packages/belay` (`347` files) and `tests/` remain plain
+- **Incremental proof-body and hidden-body replay (measured 2026-12-19).** The pilots
+  projected that a theorem proof edit or a hidden definition edit would rebuild only the
+  defining module and, for hidden definitions, same-concept law files with `import all`.
+  The [full Phase 3a measurement](../../plans/20261218-adr36-phase4-surface.status.md#phase-3a-rebuild-measurement)
+  at `d93adc33` confirmed this for the sampled proof. The sampled hidden definition
+  edit rebuilt 624 model modules and all 22 conformance modules. Encapsulation therefore
+  provides no general bound on rebuilds. Three limits apply to these observations.
+  1. **Model and conformance builds only:** `packages/belay` (`347` files at Phase 3a) and `tests/` remain plain
      files, so `just dev-build` (which builds the model, text, conformance, and surface packages)
      still rebuilds plain `packages/belay` importers after a model edit, and test or
      `modelExamplesPackage` checks still rebuild plain `tests/` importers until surface `module`
@@ -837,9 +838,9 @@ across `belay-sqlite-model` and `verifier-conformance`.
      signature, or editing an explicitly `@[expose]` definition updates exported `.olean` data and
      recompiles importers of that module (narrowed across concepts by D4.1's direct `*Laws` imports
      and D5.2's preference for characterizing lemmas over `@[expose]`).
-  3. **Projected, not yet measured full-model:** replay counts extrapolate from `Bags` (`14`
-     `module`s), `Certificates` (`5` `module`s in P7), and the 5-file P4 probe and will be measured
-     end-to-end once Phase 3a completes.
+  3. **Scope of the sample.** The two edits were in `Bags` on the Phase 3a layout.
+     Phase 3b changes module boundaries. These counts describe the sampled modules
+     and edits only. They do not predict clean-build times.
 - **Decoupled classifier and mutant builds (no clean-build speedup).** Clean `Classify` build CPU
   time did not materially change in `E-MOD1` (`312.1 s → 307.1 s`), `.olean.private` loading in a
   `module`-converted conformance package was not measured, and `Bags`'s `88%` public `.olean` byte

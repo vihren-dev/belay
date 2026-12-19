@@ -1,6 +1,6 @@
 # ADR 0036 Phase 4. Belay surface
 
-Created 2026-12-18. IN PROGRESS.
+Created 2026-12-18. DONE.
 
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
 D2.2, D5, D6 and Phase 4 govern this change.
