@@ -1,6 +1,6 @@
 # ADR 0036 Phase 4. Belay surface
 
-Created 2026-12-18. IN PROGRESS.
+Created 2026-12-18. DONE.
 
 See the [task](20261218-adr36-phase4-surface.task.md) and
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md).
@@ -152,3 +152,40 @@ MigrationPatterns calls the hypothesis commutation. The statements
 and proof steps are unchanged. The focused checks are
 test_execution_branches_and_wp and
 test_migration_patterns_keep_original_domains_and_full_effects.
+
+## Phase 3a rebuild measurement
+
+ADR 0036 requested a full-model check of the pilot's incremental
+rebuild projection. On 2026-12-19 an isolated Nix build used writable
+copies of modelPackage and verifierConformance at Phase 3a Codec
+`d93adc33646bc1ab76a7d636882810d20bdd238a`, with Lean 4.34.1.
+It warmed the two packages, then repeated the following targets after
+each edit, retaining the artifacts from the preceding run.
+
+- In belay-sqlite-model run `lake build Belay.Sqlite.Model Belay.Sqlite.Model.Codec`.
+- In verifier-conformance run `lake build VerifierConformance +ConformanceRunner:olean`.
+
+Lake's list of built modules matched the changed modification times
+of the 1,431 compiled .olean files in both trees.
+
+| Successive run | Model rebuilt (1,409) | Conformance rebuilt (22) | Reused |
+| --- | ---: | ---: | ---: |
+| No change after warm-up | 0 | 0 | 1,431 |
+| Proof of Ranked.canon_nil in Bags/CanonicalLaws | 1 | 0 | 1,430 |
+| Hidden body of Ranked.canon in Bags/Canonical | 624 | 22 | 785 |
+
+The proof changed `by rfl` to `by exact rfl`. The hidden definition
+replaced `List.flatMap canonGroup r` with
+`List.flatMap (fun group => canonGroup group) r`. The second edit
+reached Query, Mutation and Execution as well as consumers in Bags.
+The proof observation supports the pilot projection for that edit.
+The hidden-body observation rules out assuming that every such change
+stays within its concept. Neither edit is part of the production tree.
+
+## Completion
+
+The Nix rerun passed all 1,629 tests in 26 suites, including the
+two corrected surfaceClaims fixtures and the four new boundary
+and fingerprint tests. The frozen verdict across 62 corpora recorded
+5,824 agreements, 2,102 unsupported cases and no disagreements.
+All 56 scheduled checks and 103 host Nix tests passed.
