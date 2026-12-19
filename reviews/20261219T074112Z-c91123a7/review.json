@@ -1,0 +1,62 @@
+{
+  "caller": "codex",
+  "commit": "c91123a7fe0d7fc2472d81db8a16aef5d24862a4",
+  "date": "2026-12-19T07:41:12+00:00",
+  "exit": 0,
+  "files": [
+    "docs/development/conformance-format-v1.md",
+    "docs/development/lean-simplification-goal.md",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Codec/ExecutionMessages.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Codec/FunctionMessage.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Codec/JsonFunction.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Codec/Preparation.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Codec/README.md",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Codec/Resolution.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Codec/SyntaxJson.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Codec/Transport.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Codec/Values.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Codec.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Preparation/README.md",
+    "plans/20261218-adr36-phase3b-codec.status.md",
+    "plans/20261218-adr36-phase3b-codec.task.md",
+    "plans/adr36-phase3b-codec-preservation.json",
+    "tests/surface/Schema/Tests/DbBangConstraintMessages.lean",
+    "tests/surface/Schema/Tests/DbBangConstraintWrites.lean",
+    "tests/surface_guide_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261219T074112Z-c91123a7#1",
+      "line": 239,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Codec/Transport.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The section docstring copied from the deleted `Preparation.lean` says the next section covers statement syntax, catalogs and resolved statements, but in the merged file those encoders are above it; this section covers preparation errors, restrictions, script issues, profiles and `Resolved.Statement`. Fix: reword the section docstring to describe the preparation-error, restriction and script-issue transport that follows it."
+    }
+  ],
+  "id": "20261219T074112Z-c91123a7",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "ef4f53bd5407836e5631130599114b9fbb684746..c91123a7fe0d7fc2472d81db8a16aef5d24862a4",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
