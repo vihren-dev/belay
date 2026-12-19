@@ -236,10 +236,9 @@ deriving instance Lean.ToExpr for Resolved.Step
 deriving instance Lean.ToExpr for Resolved.Program
 deriving instance Lean.ToExpr for Resolved.WriteRules
 
-/-! JSON transport and closed kernel terms for statement syntax, catalogs and
-resolved statements, and the structural record of a schema and a script. A
-program that maps SQL text to statements writes the record, and a program that
-resolves the statements reads it. -/
+/-! Encode preparation errors, model restrictions and script issues as JSON.
+The term encoders below let the kernel check limits, profiles, preparation
+errors and resolved statements. -/
 
 deriving instance Lean.ToJson for ViewError
 
