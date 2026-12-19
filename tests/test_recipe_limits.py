@@ -45,7 +45,7 @@ def built_suites(target: str, suites: set[str], scheduled: set[str], mutants: se
         # Edited test owners can extend the baseline to any regular suite.
         return suites - scheduled
     if target == "nightlyTestReports":
-        return suites - scheduled - {"surfaceProofCost"}
+        return suites - scheduled - set(json.loads((ROOT / "tests/nix_release_suites.json").read_text()))
     if target == "testReports":
         return suites - scheduled
     if target == "developmentTestReports":

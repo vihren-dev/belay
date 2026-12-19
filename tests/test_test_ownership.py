@@ -74,6 +74,7 @@ def test_scheduled_writers_and_manual_mutants_keep_separate_targets() -> None:
     assert "tests = pkgs.lib.removeAttrs allTests scheduledSuites;" in default
 
 
+@pytest.mark.requires_native("just")
 def test_release_combines_every_non_mutant_gate() -> None:
     """The local release recipe includes host checks, writers and the locked verdict."""
     result = subprocess.run(["just", "--dry-run", "test-release"], cwd=ROOT,

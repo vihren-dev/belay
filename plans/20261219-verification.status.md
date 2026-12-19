@@ -17,5 +17,6 @@ out of 5,444.055 seconds. Nightly selects 24 and adds the scheduled
 writers separately. The release tag runs both native checks and the
 independent Verdict workflow. Mutation jobs require manual opt-in.
 
-The PR review command uses the same range handling as ADR 0036 and
-retains the current main branch's coding rules.
+Review now pins the common ancestor and head of a PR. The review
+identified stale documentation and a potential collision between the
+main and nightly Nix cache keys. The two events now use distinct keys.

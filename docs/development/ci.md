@@ -186,14 +186,16 @@ host `--source-checks` exclusion list. Source-owned conformance checks remain
 fresh. The infrastructure and full scopes run all regular Nix targets.
 
 The pinned cache-nix-action restores the Nix store on every applicable run.
-Only main pushes and nightly runs save caches after their checks. The cache key is the platform, the Nix pins and a hash of
+Only main pushes and nightly runs save caches after their checks. The cache key is the platform, the Nix pins, the run class and a hash of
 the tracked files (`git ls-files --stage`) except `plans/` and `reviews/`. Each job calculates
 this hash directly after the checkout, so files that later steps write into the checkout, such
 as Python caches, cannot change the key, and the check, mutants and publishing jobs of a commit
-use the same key. A cache hit can still require builds for suites that the earlier run omitted. Other runs restore the newest visible matching store for their platform and pins.
+use the same key within one run. A separate `nightly` key lets a scheduled
+run save additional suites even when a `change` cache exists for the same
+tree. Both classes use the same fallback prefix. A cache hit can still require builds for suites that the earlier run omitted. Other runs restore the newest visible matching store for their platform and pins.
 Pull requests and manual runs do not save caches. When the check of a main push
 or nightly run fails or is cancelled, the job saves its store with the key
-`nix-tests-v2-SYSTEM-PINS-unchecked-TREE`, so that the next run does not build the
+`nix-tests-v2-SYSTEM-PINS-CLASS-unchecked-TREE`, so that the next run does not build the
 same outputs again. The restore prefix of later runs finds this store too. Nix, not the GitHub cache
 key, determines which outputs can be reused; changing a declared input creates a
 different test derivation.

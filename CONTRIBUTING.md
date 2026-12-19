@@ -109,4 +109,4 @@ retained reports and CI setup.
 - **Tasks** are the task and status files under `plans/`, one pair for each piece of
   work that needs several commits.
 - **Agent instructions** are in [`CLAUDE.md`](CLAUDE.md) and the workspace's `AGENTS.md`:
-  the writing style, the checks and their cadence, and the review after each commit.
+  the writing style, the checks and their cadence, and the review of the complete PR.

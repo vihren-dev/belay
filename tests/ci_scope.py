@@ -21,7 +21,7 @@ INFRASTRUCTURE_FILES = {"tools/docgen_dependencies.py", "tools/public_doc_invent
                         "justfile", ".envrc", "flake.nix", "flake.lock", "lean-toolchain",
                         "pytest.ini", "conftest.py",
                         "tools/ci_checks.py", "tools/check_resources.py", "tools/ci_store_gc.py",
-                        "tests/nix_pr_suites.json", "tests/nix_suites.json", "tests/nix_scheduled_suites.json", "tests/nix_mutant_suites.json",
+                        "tests/nix_release_suites.json", "tests/nix_pr_suites.json", "tests/nix_suites.json", "tests/nix_scheduled_suites.json", "tests/nix_mutant_suites.json",
                         "tests/conformance_frontend.json",
                         "tests/test_source_identity.py", "tests/test_source_identity_derivations.py", "tests/test_nix_test_targets.py",
                         "tests/environment_snapshot_test.py", "tests/test_test_ownership.py"}
@@ -30,8 +30,18 @@ INFRASTRUCTURE_FILES = {"tools/docgen_dependencies.py", "tools/public_doc_invent
 FULL_PREFIXES = ("packages/public-doc-tools/", "integrity/", "judge/", "parser/", "nix/", ".github/")
 FULL_FILES = {"tests/verification.nix", "build-support/default.nix", "build-support/sources.nix", "build-support/lean-toolchain.nix",
               "lean-toolchain", "justfile", "lakefile.toml", "lake-manifest.json"}
-"""The pinned environment, the parser, the workflows and the build entry points, which every suite
-depends on; a change to one runs every check."""
+"""The judge and integrity files govern all verdicts. The parser, toolchain,
+documentation tools, workflows and build entry points affect shared outputs."""
+
+LAKE_FILES = {"lakefile.lean", "lakefile.toml", "lake-manifest.json", "lean-toolchain"}
+"""Package configuration can change the import graph or how consumers load libraries."""
+
+TOOL_SUITES = {
+    r"packages/.*ProofCost": "surfaceProofCost",
+    r"tools/theorem_dependenc": "theoremDependencies",
+    r"tools/observability": "observability",
+}
+"""Select these tools' own checks when their implementation changes."""
 
 
 def is_shared_test_helper(path: str) -> bool:
@@ -45,8 +55,6 @@ def is_shared_test_helper(path: str) -> bool:
             and not name.startswith("test_") and not name.endswith("_test.py"))
 
 
-
-
 def is_documentation(path: str) -> bool:
     """Markdown at the top level or under docs/ or plans/.
 
@@ -56,7 +64,7 @@ def is_documentation(path: str) -> bool:
 
 
 def scope(paths: Sequence[str], event: str) -> str:
-    """Select the scope for the changed paths; the module docstring describes each scope."""
+    """Select the scope for the changed paths; see docs/development/ci.md for the tiers."""
     if event == "schedule":
         return "nightly"
     if event not in {"pull_request", "push"} or not paths:
@@ -65,8 +73,7 @@ def scope(paths: Sequence[str], event: str) -> str:
         return "docs"
     if any(path in FULL_FILES or path.startswith(FULL_PREFIXES) for path in paths):
         return "full"
-    if any(path.startswith("packages/") and Path(path).name in {
-            "lakefile.lean", "lakefile.toml", "lake-manifest.json", "lean-toolchain"} for path in paths):
+    if any(path.startswith("packages/") and Path(path).name in LAKE_FILES for path in paths):
         return "full"
     if set(changed_suites(paths)).intersection(manifest("nix_scheduled_suites.json")):
         return "full"
@@ -89,12 +96,8 @@ def changed_suites(paths: Sequence[str]) -> list[str]:
     changed = set(paths)
     selected = {name for name, files in owners.items()
                 if name not in mutants and not changed.isdisjoint(files)}
-    if any(path.startswith("packages/") and "ProofCost" in path for path in paths):
-        selected.add("surfaceProofCost")
-    if any(path.startswith("tools/theorem_dependenc") for path in paths):
-        selected.add("theoremDependencies")
-    if any(path.startswith("tools/observability") for path in paths):
-        selected.add("observability")
+    selected.update(name for pattern, name in TOOL_SUITES.items()
+                    if any(re.match(pattern, path) for path in changed))
     return sorted(selected)
 
 

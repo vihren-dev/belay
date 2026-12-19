@@ -27,6 +27,7 @@ def test_report_targets_link_each_suite_under_its_name() -> None:
     expression = f'''let
       builds = import {ROOT / "build-support/default.nix"} {{}};
       tiers = import {ROOT / "tests/verification.nix"} {{}};
+      releaseOnly = builtins.fromJSON (builtins.readFile {ROOT / "tests/nix_release_suites.json"});
       check = reports: suites: let links = reports.passthru.entries; in {{
         names = builtins.attrNames links;
         same = map (name: links.${{name}} == suites.${{name}}) (builtins.attrNames links);
@@ -36,7 +37,7 @@ def test_report_targets_link_each_suite_under_its_name() -> None:
       full = check builds.testReports builds.tests;
       pr = check tiers.prTestReports (builtins.intersectAttrs
         tiers.prTestReports.passthru.entries builds.tests);
-      nightly = check tiers.nightlyTestReports (builtins.removeAttrs builds.tests [ "surfaceProofCost" ]);
+      nightly = check tiers.nightlyTestReports (builtins.removeAttrs builds.tests releaseOnly);
       development = check builds.developmentTestReports builds.developmentTests;
       scheduled = check builds.scheduledTestReports builds.scheduledTests;
     }}'''
@@ -48,6 +49,8 @@ def test_report_targets_link_each_suite_under_its_name() -> None:
     for name, layout in layouts.items():
         assert layout["names"] == layout["expected"], name
         assert layout["expected"] and all(layout["same"]), name
+    assert set(layouts["nightly"]["names"]) < set(layouts["full"]["names"])
+    assert {"surfaceSelect", "frozen", "upstream"} <= set(layouts["nightly"]["names"])
     assert set(layouts["pr"]["names"]) == {
         "packages", "documentation", "sample", "parserLibrary", "harness", "surfaceAssertions"}
     assert "frozen" in layouts["full"]["names"] and "frozen" not in layouts["development"]["names"]

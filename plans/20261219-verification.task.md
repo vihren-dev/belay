@@ -2,6 +2,11 @@
 
 Created 2026-12-19. In progress.
 
+Ordinary code changes currently request every regular Nix suite.
+The Linux SELECT suite was still at 89% when the 45-minute build
+limit expired in runs 50129814614 and 50355258360. The owner wants
+to shorten routine verification without losing release coverage.
+
 Routine PRs must compile Belay, exercise package and architecture checks,
 run fresh source tests and sampled conformance, and keep the independent
 locked verdict. Changed test files must retain their suite coverage.
