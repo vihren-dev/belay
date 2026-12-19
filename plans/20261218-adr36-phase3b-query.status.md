@@ -1,6 +1,6 @@
 # ADR 0036 Phase 3b. Query status
 
-Created 2026-12-18. IN PROGRESS.
+Created 2026-12-18. DONE.
 
 See the [task](20261218-adr36-phase3b-query.task.md),
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md)
@@ -60,3 +60,9 @@ SourceLaws and PossibleSources now each have one Resolved block.
 The running sum and nested certificate comments describe their
 sections. ADR 0035 names the QueryRun type in QueryOutputs. The
 local development notes are separate from the Nix results.
+
+## Verification
+
+All 1,625 tests in the 26 Nix suites passed. The verdict over 62
+frozen corpora recorded 5,824 agreements, 2,102 unsupported cases and
+no disagreements. All 56 scheduled checks and 103 host Nix tests passed.
