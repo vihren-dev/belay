@@ -1,6 +1,6 @@
 # Automatic keys status
 
-Created 2026-12-19. In progress. Native import checks pending. See [task](20261219-autoincrement.task.md),
+Created 2026-12-19. DONE. See [task](20261219-autoincrement.task.md),
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md),
 SQLite 3.51.0 insert.c and test/autoinc.test. Base sqlite-native-import, stacked on #576.
 Relevant modules include Resolution/Select/Sources, Catalog/DatabaseData,
@@ -74,3 +74,7 @@ The Nix external consumer also checked physical sequence rowid 2 after
 dropping the original owner. The new owner retains mark 44. In particular
 this checks the system table before any surviving owner in catalog order.
 The Nix source checks (614 tests) and test-pr passed.
+
+Final Nix verification on the rebased stack passed test-full including
+all 47 SELECT tests, test-scheduled-checks and all 114 test-nix checks.
+The final rebase of the reader base changed only its two plan files.
