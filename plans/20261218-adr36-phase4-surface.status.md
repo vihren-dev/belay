@@ -113,9 +113,10 @@ The parent is `0a26bb0bbdb3cd892e136818eb605023b3020803`.
 Both Nix builds use the Phase 4 exporter and the package derivations
 of the revision being measured. The parent inventory includes the
 surface, so the model-only target cannot reproduce this comparison.
-Use `surfaceDeclarationFingerprints` for the working tree and pass
+To replay the comparison, check out Phase 4 at `3291cbcee0e9`.
+At that revision, build `surfaceDeclarationFingerprints` and pass
 that output as `fingerprints` to `declarationPreservation` with
-[the Phase 4 manifest](adr36-phase4-surface-preservation.json).
+[the Phase 4 manifest](https://github.com/vihren-dev/belay/blob/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf/plans/adr36-phase4-surface-preservation.json).
 
 The two Nix inventories are byte-identical across 19,166 declarations,
 including 3,930 in the surface and CLI. The preservation check required

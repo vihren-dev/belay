@@ -31,7 +31,7 @@ The largest file is Syntax with 341 code lines measured by scc 3.7.0.
 
 ## Preservation
 
-The [manifest](adr36-phase3b-forms-preservation.json) records the
+The [manifest](https://github.com/vihren-dev/belay/blob/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf/plans/adr36-phase3b-forms-preservation.json) records the
 Values tip at `16991ba2`. Nix preserved all 15,236 model and example
 declarations without exceptions. The Nix documentation inventory
 checked all 7,762 authored entries. The dependency report loaded all

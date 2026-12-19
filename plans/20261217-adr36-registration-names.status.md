@@ -45,7 +45,7 @@ rows also change their computation hashes. The revised parent digest is
   is byte-identical to the previous revised parent. The full Nix
   comparison of the moved declarations remains part of PR 4.
 - 2026-12-17. DONE. The Nix preservation check passed for the Resolution
-  move of TracedAttr and StatementAttr. The [manifest](adr36-phase3a-resolution-preservation.json)
+  move of TracedAttr and StatementAttr. The [manifest](https://github.com/vihren-dev/belay/blob/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf/plans/adr36-phase3a-resolution-preservation.json)
   has no exceptions for registrations or their initializers. The complete
   model and example inventory accounts for every parent row. The
   [Resolution status](20261217-adr36-phase3a-resolution.status.md)

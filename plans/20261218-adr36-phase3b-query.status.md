@@ -47,7 +47,7 @@ integrity checks and foreign-key lookups.
 
 ## Preservation
 
-The [manifest](adr36-phase3b-query-preservation.json) records the
+The [manifest](https://github.com/vihren-dev/belay/blob/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf/plans/adr36-phase3b-query-preservation.json) records the
 Resolution tip at `b8ea695b`. Nix preserved all 15,236 model and
 example declarations without exceptions. The Nix documentation
 inventory checked all 7,762 authored entries. The dependency
