@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OTHER_HOST_TESTS_SECONDS = 600
 """Time reserved for Nix identity, target and environment tests after the local dev loop."""
 
-SUITE_TARGETS = {"developmentTestReports", "testReports", "scheduledTestReports", "scheduledCheckReports",
+SUITE_TARGETS = {"prTestReports", "nightlyTestReports", "developmentTestReports", "testReports", "scheduledTestReports", "scheduledCheckReports",
                  "scheduledTests.{{suite}}"}
 """The `nix-build -A` targets of build-support/default.nix that build test suites."""
 
@@ -41,6 +41,11 @@ def built_suites(target: str, suites: set[str], scheduled: set[str], mutants: se
     skips (`development_exclusions`), `scheduledTestReports` every scheduled suite,
     `scheduledCheckReports` the scheduled suites but the mutant suites, and `scheduledTests.{{suite}}`
     one mutant suite."""
+    if target == "prTestReports":
+        # Edited test owners can extend the baseline to any regular suite.
+        return suites - scheduled
+    if target == "nightlyTestReports":
+        return suites - scheduled - set(json.loads((ROOT / "tests/nix_release_suites.json").read_text()))
     if target == "testReports":
         return suites - scheduled
     if target == "developmentTestReports":

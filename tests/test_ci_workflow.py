@@ -1,4 +1,4 @@
-"""Checks and reference builds share the Linux-only pull-request schedule."""
+"""The CI and Verdict workflows agree on release tags and keep the required checks."""
 
 import re
 
@@ -6,7 +6,7 @@ import pytest
 
 from tests.ci_workflow_text import GUARD, ROOT, job_steps, workflow_jobs
 
-EXPLANATION_STEP = "Skip macOS checks on pull requests"
+EXPLANATION_STEP = "Skip macOS checks outside release and manual runs"
 """The explanatory step reports the skipped native platform without running it."""
 pytestmark = [pytest.mark.unit]
 
@@ -25,11 +25,11 @@ def check_job_steps() -> list[tuple[str, str]]:
     return steps
 
 
-def test_platform_runs_skips_macos_only_on_pull_requests() -> None:
-    """Linux runs checks and references; macOS runs them outside pull requests."""
+def test_platform_runs_macos_for_release_and_manual_builds() -> None:
+    """CI keeps both required names and runs native macOS on tags and manual builds."""
     text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     assert ("PLATFORM_RUNS: ${{ matrix.system == 'x86_64-linux' || "
-            "github.event_name != 'pull_request' }}") in text
+            "github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' }}") in text
 
 
 def test_every_working_step_is_guarded() -> None:
@@ -42,7 +42,7 @@ def test_every_working_step_is_guarded() -> None:
     conditions = dict(steps)
     assert conditions[EXPLANATION_STEP] == "env.PLATFORM_RUNS != 'true'"
     reference = "Build checked API reference"
-    assert conditions[reference] == GUARD + " && steps.scope.outputs.scope != 'docs'"
+    assert conditions[reference] == GUARD + " && steps.scope.outputs.scope != 'docs' && steps.scope.outputs.scope != 'test'"
     assert conditions["Retain checked API reference"] == "always() && " + conditions[reference]
 
 
@@ -70,7 +70,7 @@ def test_check_job_substitutes_from_the_public_cache_with_fallback() -> None:
 
 
 def test_only_the_publishing_job_receives_the_write_token() -> None:
-    """The check and mutants jobs, which pull requests run, never see the upload token."""
+    """The check and optional audit jobs never see the upload token."""
     jobs = workflow_jobs()
     assert set(jobs) == {"check", "mutants", "publish-nix-store"}
     assert "ATTIC_WRITE_TOKEN" not in jobs["check"]
@@ -144,3 +144,14 @@ def test_a_failed_check_saves_its_store_with_an_unchecked_key() -> None:
     prefix = re.search(r"restore-prefixes-first-match: \|\n\s+(.+)", restore).group(1)
     assert unchecked.startswith(prefix)
     assert not unchecked.startswith(key.search(jobs["publish-nix-store"]).group(1))
+
+def test_version_tags_run_both_required_workflows() -> None:
+    """A tag must trigger both native checks and the independent locked verdict."""
+    workflows = ROOT / ".github/workflows"
+    for name in ("ci.yml", "verdict.yml"):
+        text = (workflows / name).read_text()
+        assert "  push:\n    branches: [main]\n    tags: ['v*']" in text
+    assert "name: Verdict" in (workflows / "verdict.yml").read_text()
+    check = workflow_jobs()["check"]
+    assert "name: Check (${{ matrix.system }})" in check
+    assert "BELAY_PR_EXTRA: ${{ steps.scope.outputs.extra }}" in check
