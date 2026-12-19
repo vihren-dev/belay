@@ -15,7 +15,7 @@ from tests.surface_support import fixture_file, surface_command
 pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_lean("compiler")]
 
 def test_accepted_sql_shows_its_command_count(runtime_root: Path, tmp_path: Path) -> None:
-    """`#sql_parse` (`Belay/Sqlite/Frontend/Grammar/ParseCommand.lean`) parses valid SQL in the Lean process and
+    """`#sql_parse` (`Belay/Sqlite/Syntax/Literals.lean`) parses valid SQL in the Lean process and
     shows the number of commands that SQLite's grammar accepts, also under `EXPLAIN`."""
     result = run_command(surface_command(runtime_root, fixture_file("Accepted.lean"), tmp_path), cwd=tmp_path,
                          timeout=60)

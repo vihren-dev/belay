@@ -186,7 +186,7 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [rowlocal]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowLocalInvariantLaws.lean
 [simpleappend]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SimpleQueryAppendLaws.lean
 [certified]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/CertifiedOutputLaws.lean
-[readcertificate]: ../../packages/belay/Belay/Sqlite/Programs/Reasoning/ReadCertificatePreservation.lean
+[readcertificate]: ../../packages/belay/Belay/Sqlite/Claims/Frames.lean
 [derivedrows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/DerivedColumnRowLaws.lean
 [derivedlookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
 [drop-expr]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean

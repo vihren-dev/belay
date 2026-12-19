@@ -1,5 +1,5 @@
 import ExecutionProofs
-import Belay.Sqlite.Programs.Reasoning.ExecutionFresh
+import Belay.Sqlite.Claims.FreshExecution
 
 set_option doc.verso true
 set_option maxRecDepth 4096

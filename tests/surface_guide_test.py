@@ -14,7 +14,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_
 
 
 def test_guide_values_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
-    """The section "Values" (`Belay/Sqlite/Queries/Evaluation/Values.lean`): the literal coercions, the order of
+    """The section "Values" (`Belay/Sqlite/Program/Script.lean`): the literal coercions, the order of
     `Value.compare`, three-valued truth, `Value.store` and the named lemmas."""
     result = run_command(surface_command(runtime_root, fixture_file("GuideValues.lean"), tmp_path), cwd=tmp_path,
                          timeout=60)
@@ -22,7 +22,7 @@ def test_guide_values_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
 
 
 def test_guide_databases_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
-    """The section "Databases" (`Belay/Sqlite/Schema/Rows/Database.lean`, `Belay/Sqlite/{Frontend/Embedding,Schema/Rows,Tooling/SqlCommands}/DbBang.lean`):
+    """The section "Databases" (`Belay/Sqlite/Program/Script.lean`, `Belay/Sqlite/Program/Database.lean`):
     `Database.empty`, a database of `db!`, `db.rows`, and the facts of a valid database, which
     need no hypothesis."""
     result = run_command(surface_command(runtime_root, fixture_file("GuideDatabases.lean"), tmp_path), cwd=tmp_path,
@@ -31,7 +31,7 @@ def test_guide_databases_examples_hold(runtime_root: Path, tmp_path: Path) -> No
 
 
 def test_guide_scripts_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
-    """The section "Scripts" (`Belay/Sqlite/Shared/Execution/Script.lean`, `Belay/Sqlite/Frontend/Embedding/SqlTerm.lean`): `sql r"..."`
+    """The section "Scripts" (`Belay/Sqlite/Program/Script.lean`, `Belay/Sqlite/Program/ScriptTerms.lean`): `sql r"..."`
     gives the statements of the text in order, in plain and `#` raw strings, with no values for
     a text without parameters; `sql r"SELECT ?1"` is a function of `p1`; `Script.withValues`
     binds values, `++` with `Script.empty` is a monoid that keeps each statement's values, and a
@@ -42,7 +42,7 @@ def test_guide_scripts_examples_hold(runtime_root: Path, tmp_path: Path) -> None
 
 
 def test_sql_errors_are_at_their_position_in_the_text(runtime_root: Path, tmp_path: Path) -> None:
-    """`sql r"..."` (`Belay/Sqlite/Frontend/Embedding/SqlTerm.lean`, `textRange` of `Belay/Sqlite/Frontend/Embedding/SqlLiteral.lean`) is an
+    """`sql r"..."` (`Belay/Sqlite/Program/ScriptTerms.lean`, `textRange` of `Belay/Sqlite/Syntax/Literals.lean`) is an
     elaboration error at the byte of the SQL text where SQLite's grammar rejects it, in a plain raw
     string and in raw strings with one and three `#`, and at the statement that the translation
     refuses, with its message."""
@@ -56,11 +56,11 @@ def test_sql_errors_are_at_their_position_in_the_text(runtime_root: Path, tmp_pa
 
 
 def test_guide_run_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
-    """The guide's runs (`Belay/Sqlite/{Schema/Dispatch,Programs/Scripts}/Run.lean`, `Belay/Sqlite/Programs/Scripts/RunLaws.lean`, the model's
+    """The guide's runs (`Belay/Sqlite/Program/Script.lean`, `Belay/Sqlite/Program/RunLaws.lean`, the model's
     `Model/Execution/Claims/OutputModel.lean`): "A first example", "Row order" and the runs of "Scripts", with the
     outputs that `#eval` shows and the facts that the kernel checks; `sql! shop r"..."`
-    (`Belay/Sqlite/{Frontend/Embedding,Tooling/SqlCommands}/SqlBang.lean`) gives the script of `sql r"..."`; and `db!`
-    (`Belay/Sqlite/{Frontend/Embedding,Schema/Rows,Tooling/SqlCommands}/DbBang.lean`) gives the database that the run of its text gives, with a proof
+    (`Belay/Sqlite/{Syntax/LiteralForms.lean,Check/CheckedLiteral.lean}`) gives the script of `sql r"..."`; and `db!`
+    (`Belay/Sqlite/Program/Database.lean`) gives the database that the run of its text gives, with a proof
     that uses only Lean's standard axioms."""
     result = run_command(surface_command(runtime_root, fixture_file("GuideRuns.lean"), tmp_path), cwd=tmp_path,
                          timeout=120)
@@ -68,8 +68,8 @@ def test_guide_run_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
 
 
 def test_guide_query_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
-    """The guide's "Queries as propositions" over one database (`Belay/Sqlite/Programs/Claims/Queries.lean`,
-    `Belay/Sqlite/Programs/Claims/QueryLaws.lean`, the model's `Model/Resolution/Scope/Context.lean` and `Model/Execution/Claims/QueryOutputLaws.lean`): `Holds`, `Empty` and `Fails` hold or fail by `decide`, a query
+    """The guide's "Queries as propositions" over one database (`Belay/Sqlite/Claims/Queries.lean`,
+    `Belay/Sqlite/Claims/QueryLaws.lean`, the model's `Model/Resolution/Scope/Context.lean` and `Model/Execution/Claims/QueryOutputLaws.lean`): `Holds`, `Empty` and `Fails` hold or fail by `decide`, a query
     with `LIMIT 1` and no `ORDER BY` holds for each result, `Empty` of an `EXCEPT` query (ADR 0019,
     D3) holds or fails by `decide`, a query that reads the clock satisfies
     none of the three, and a script that is not one read-only statement is an error at the term."""
@@ -79,7 +79,7 @@ def test_guide_query_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
 
 
 def test_sql_command_shows_tables(runtime_root: Path, tmp_path: Path) -> None:
-    """`#sql db r"..."` (`Belay/Sqlite/Tooling/Counterexamples/SqlCommand.lean`, the model's `Model/Resolution/Scope/Context.lean` and `Model/{Programs/Claims,Tooling/Counterexamples}/OutputTable.lean`):
+    """`#sql db r"..."` (`Belay/Sqlite/Program/Display.lean`, the model's `Model/Resolution/Scope/Context.lean` and `Model/{Programs/Claims,Tooling/Counterexamples}/OutputTable.lean`):
     the guide's table of "A first example", and for each other output its text: the count of
     changed rows, the names of RETURNING columns, an error, a query without rows, NULL, REAL and
     BLOB cells, each result of a query that depends on the row order, the end of a run, and a
@@ -90,8 +90,8 @@ def test_sql_command_shows_tables(runtime_root: Path, tmp_path: Path) -> None:
 
 
 def test_run_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
-    """The run of `db.run` (`Belay/Sqlite/Programs/Scripts/Run.lean`, `Belay/Sqlite/Programs/Scripts/ProgramRun.lean`, over the model's
-    `runScriptFrom`), the facts of `Belay/Sqlite/Schema/Rows/Database.lean` and the display of outputs: errors
+    """The run of `db.run` (`Belay/Sqlite/Program/Script.lean`, `Belay/Sqlite/Program/Monad.lean`, over the model's
+    `runScriptFrom`), the facts of `Belay/Sqlite/Program/Script.lean` and the display of outputs: errors
     that do not stop the run,
     transactions, `PRAGMA foreign_keys`, a table that an earlier statement drops, statements that
     the model does not describe, row order, the facts of a valid database without a hypothesis,
@@ -102,7 +102,7 @@ def test_run_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
 
 
 def test_sql_bang_errors_are_at_the_name_or_node(runtime_root: Path, tmp_path: Path) -> None:
-    """`sql! db r"..."` (`Belay/Sqlite/{Frontend/Embedding,Tooling/SqlCommands}/SqlBang.lean`, `Belay/Sqlite/{Frontend/Embedding,Queries/Preparation,Schema/Dispatch}/SqlDiagnostics.lean`) shows
+    """`sql! db r"..."` (`Belay/Sqlite/{Syntax/LiteralForms.lean,Check/CheckedLiteral.lean}`, `Belay/Sqlite/{Syntax/Literals.lean,Program/StatementDiagnostics.lean}`) shows
     SQLite's prepare errors at the name, or at the statement when the text writes the name more
     than once, the first model restriction at its node, and a grammar error at its offset. The
     fixture checks each message and position with `#guard_msgs (positions := true)`."""
@@ -112,7 +112,7 @@ def test_sql_bang_errors_are_at_the_name_or_node(runtime_root: Path, tmp_path: P
 
 
 def test_sql_bang_database_errors_are_at_the_term(runtime_root: Path, tmp_path: Path) -> None:
-    """The database term of `sql! db r"..."` (`Belay/Sqlite/{Schema/Dispatch,Tooling/Counterexamples}/EvalDatabase.lean`): an error at the
+    """The database term of `sql! db r"..."` (`Belay/Sqlite/Program/Database.lean`): an error at the
     term when it depends on a variable, is not fully known or is noncomputable, a value for a
     local definition, and no second error when the term uses a definition with an error, also
     through another definition. The fixture checks each message and position with
@@ -124,7 +124,7 @@ def test_sql_bang_database_errors_are_at_the_term(runtime_root: Path, tmp_path: 
 
 def test_sql_diagnostics_are_byte_ranges_of_the_text(runtime_root: Path, tmp_path: Path) -> None:
     """The pure part of `sql!`: `Span.select` and `Span.leaves` (`Frontend/Grammar/Located.lean`), the name
-    search `nameRange?` and `scriptDiagnostics` (`Belay/Sqlite/{Frontend/Embedding,Schema/Dispatch}/SqlDiagnostics.lean`), and
+    search `nameRange?` and `scriptDiagnostics` (`Belay/Sqlite/{Syntax/Literals.lean,Program/StatementDiagnostics.lean}`), and
     `PrepareError.name?` of the model, over hand-built spans and translated texts, where a leaf
     can cover a whole expression."""
     result = run_command(surface_command(runtime_root, fixture_file("SqlDiagnosticsChecks.lean"), tmp_path),
@@ -133,7 +133,7 @@ def test_sql_diagnostics_are_byte_ranges_of_the_text(runtime_root: Path, tmp_pat
 
 
 def test_db_bang_errors_are_at_the_statement_or_name(runtime_root: Path, tmp_path: Path) -> None:
-    """`db! r"..."` (`Belay/Sqlite/{Frontend/Embedding,Schema/Rows,Tooling/SqlCommands}/DbBang.lean`, `Belay/Sqlite/{Frontend/Embedding,Schema/Rows,Programs/Scripts}/DbDiagnostics.lean`) shows a statement
+    """`db! r"..."` (`Belay/Sqlite/Program/Database.lean`, `Belay/Sqlite/Program/DatabaseDiagnostics.lean`) shows a statement
     that fails at the statement, each one when several fail, a prepare error at the name, a model
     restriction at its node and a clock read at the statement with no error after them, a
     grammar error at its offset, a refused form at the statement, and an open transaction at the
@@ -149,7 +149,7 @@ def test_db_bang_names_the_constraint_of_an_insert(runtime_root: Path, tmp_path:
     """`db! r"..."` names the constraint that a plain INSERT or CREATE UNIQUE INDEX fails with
     SQLite 3.51's message (`constraintMessage` of `Model/Codec/Transport.lean`, from
     `failingConstraints` of `Model/Execution/Claims/FailingConstraints.lean`, through
-    `Belay/Sqlite/{Frontend/Embedding,Schema/Rows,Programs/Scripts}/DbDiagnostics.lean`): NOT NULL in table order, the order of the unique keys, the
+    `Belay/Sqlite/Program/DatabaseDiagnostics.lean`): NOT NULL in table order, the order of the unique keys, the
     columns or the index of a key, CHECK labels, STRICT types and NOT NULL before CHECK, and both
     candidates when a PRIMARY KEY and a UNIQUE constraint fail. The fixture has the native texts
     and checks each message and position with `#guard_msgs (positions := true)`."""
@@ -191,7 +191,7 @@ def test_db_bang_messages_and_failing_atoms_are_computed(runtime_root: Path, tmp
     (`Model/Mutation/Writes/ConstraintCheckLaws.lean`) on plain databases with a NULL in a NOT NULL column, a duplicate
     key, a duplicate rowid, a failed CHECK, a value that does not fit a STRICT type, both of these,
     and no rows list; `ValidityAtom.name` for each atom; and the term or the error that names the
-    atom (`databaseTerm` and `invalidDatabaseMessage` of `Belay/Sqlite/Schema/Rows/DbBang.lean`)."""
+    atom (`databaseTerm` and `invalidDatabaseMessage` of `Belay/Sqlite/Program/Database.lean`)."""
     result = run_command(surface_command(runtime_root, fixture_file("DbBangChecks.lean"), tmp_path), cwd=tmp_path,
                          timeout=60)
     assert result.returncode == 0, result.diagnostic()

@@ -23,8 +23,8 @@ sql_module Named from "sql/named.sql"
 
 PROBE = '''import Lean
 import SqlRecords.Queries
-import Belay.Sqlite.Frontend.Embedding.SqlSourceRecord
-import Belay.Sqlite.Frontend.Embedding.SqlCheckReport
+import Belay.Sqlite.Syntax.SourceRecord
+import Belay.Sqlite.Check.Diagnostics
 open Belay.Sqlite Lean Elab Command
 
 /-- The text of each file with `\n` line ends, as Lake would hash it. -/

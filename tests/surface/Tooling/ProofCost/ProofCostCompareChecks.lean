@@ -1,5 +1,5 @@
-import Belay.Sqlite.Tooling.ProofCost.ProofCostCompare
-import Belay.Sqlite.Tooling.Conformance.ProofCostArguments
+import Belay.Sqlite.ProofCost.Report
+import Belay.Sqlite.ProofCost.Reader
 
 /-! Checks of the pure parts of the proof-cost report: the comparison rule at its boundary, the
 classification of baseline entries, the order of the report, and the command line. -/

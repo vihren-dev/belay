@@ -1,5 +1,5 @@
 import ExecutionProofs
-import Belay.Sqlite.Programs.Reasoning.ExecutionEquivalenceBind
+import Belay.Sqlite.Claims.Equivalence
 
 set_option doc.verso true
 

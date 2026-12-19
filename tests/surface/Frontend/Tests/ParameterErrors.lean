@@ -1,8 +1,8 @@
 import Belay
 
 /-! A fixture of `tests/surface_parameters_test.py`: each wrong parameter of `sql r"..."`
-(`Belay/Sqlite/SqlParameters.lean`, `Belay/Sqlite/SqlTerm.lean`) and each parameter of `db!`
-(`Belay/Sqlite/DbBang.lean`) is an error at the parameter in the SQL text. The test reads the
+(`Belay/Sqlite/Syntax/Literals.lean`, `Belay/Sqlite/Program/ScriptTerms.lean`) and each parameter of `db!`
+(`Belay/Sqlite/Program/Database.lean`) is an error at the parameter in the SQL text. The test reads the
 line and column (from 0) of each error. -/
 
 open Belay.Sqlite

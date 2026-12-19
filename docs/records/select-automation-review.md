@@ -13,7 +13,7 @@ No Isabelle or PDF build is required for this revised artifact choice.
 
 ## Formal contract and evidence boundary
 
-[`Sql.check`](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionWP.lean) quantifies over
+[`Sql.check`](../../packages/belay/Belay/Sqlite/Claims/WeakestPrecondition.lean) quantifies over
 every permitted branch. A stopped branch makes it false. A returning branch
 must satisfy the supplied postcondition at its full reached context. SQL errors
 can return values, so a postcondition of `True` does not establish SQL success.
@@ -24,14 +24,14 @@ has an actual returned value satisfying the postcondition.
 consequence and conjunction. Their predicates are arbitrary Lean propositions.
 A postcondition on a `query` result can constrain an entire collection, its
 cardinality or relations between rows. It need not be a per-row predicate.
-[`ReadStepRule.lean`](../../packages/belay/Belay/Sqlite/Programs/Claims/ReadStepRule.lean) retains
+[`ReadStepRule.lean`](../../packages/belay/Belay/Sqlite/Claims/Reads.lean) retains
 modeled execution and universal selected-output obligations for SELECT.
-[`OutputChoice`](../../packages/belay/Belay/Sqlite/Programs/Claims/ExecutionBranches.lean) includes
+[`OutputChoice`](../../packages/belay/Belay/Sqlite/Claims/ExecutionBranches.lean) includes
 both the actual output and each concrete alternative of an `oneOf` output.
 The raw wrapper remains observable to continuations and in the output trace.
 
 The proposed conveniences and automation must refine these definitions.
-`AutoSearch.lean` ([Programs/Automation](../../packages/belay/Belay/Sqlite/Programs/Automation/AutoSearch.lean), [Tooling/Tests](../../packages/belay/Belay/Sqlite/Tooling/Tests/AutoSearch.lean)) currently
+The search in [Tactics/Auto.lean](../../packages/belay/Belay/Sqlite/Tactics/Auto.lean)
 checks proof completion, bounds search and restores failed routes. The
 experiments below passed their Nix Lean checks and establish the stated properties
 and current limitations. They do not prove that the proposed tactic exists

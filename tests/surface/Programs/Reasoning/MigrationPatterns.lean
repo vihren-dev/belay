@@ -1,5 +1,5 @@
 import ExecutionViewComparisons
-import Belay.Sqlite.Programs.Reasoning.MigrationPatternLaws
+import Belay.Sqlite.Claims.Migration
 
 set_option doc.verso true
 set_option maxRecDepth 8192
@@ -35,8 +35,8 @@ theorem returned_application :
 the claimed full commutation is false. Proof sketch: instantiate the original domain
 and contradict the computed unequal projected actual observations. -/
 theorem moved_failure_not_hidden : ¬ Migration.CommutesAt migration (fun _ => True) application initial := by
-  intro commutes
-  have same := commutes original_domain
+  intro commutation
+  have same := commutation original_domain
   have unequal :
       (Migration.beforeView application migration).fullObservation initial
         ((Migration.before application migration).runFrom initial.clock initial.index initial.connection) ≠

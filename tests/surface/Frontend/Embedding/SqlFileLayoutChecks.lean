@@ -3,8 +3,8 @@ import Belay
 open Belay.Sqlite
 
 /-! A fixture of `tests/surface_sql_file_forms_test.py`: the pure parts of the SQL-file forms
-(`Belay/Sqlite/SqlFileLexer.lean`, `SqlFileMarkers.lean`, `SqlFileLayout.lean` and
-`SqlFileDiagnostics.lean`), over small texts. A failing `#guard` fails the file. -/
+(`Belay/Sqlite/Syntax/FileLayout.lean` and `Belay/Sqlite/Syntax/FileSource.lean`), over small texts.
+A failing `#guard` fails the file. -/
 
 /-- The comments of a text as `(start, stop, isLine)`. -/
 def commentRanges (text : String) : List (Nat × Nat × Bool) :=

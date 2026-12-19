@@ -98,17 +98,17 @@ predicate of possible observations. Preserve each `actual`/`branches` meaning.
 
 | Owning source | Exact relation targets | Observer retained |
 | --- | --- | --- |
-| [ExecutionEquivalence](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionEquivalence.lean) | `Sql.EquivAt` | Complete `SqlRun`, including connection and trace |
-| [ExecutionObservations](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionObservations.lean) | `Sql.ObservationEquivAt` | `SqlRun.observation` |
-| [ExecutionViewEquivalence](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionViewEquivalence.lean) | `Sql.View.EquivAt`, `Sql.View.ObservationEquivAt` | `Sql.View.fullObservation`, `Sql.View.observation`, respectively |
+| [ExecutionEquivalence](../../packages/belay/Belay/Sqlite/Claims/Equivalence.lean) | `Sql.EquivAt` | Complete `SqlRun`, including connection and trace |
+| [ExecutionObservations](../../packages/belay/Belay/Sqlite/Claims/ExecutionObservations.lean) | `Sql.ObservationEquivAt` | `SqlRun.observation` |
+| [ExecutionViewEquivalence](../../packages/belay/Belay/Sqlite/Claims/ViewEquivalence.lean) | `Sql.View.EquivAt`, `Sql.View.ObservationEquivAt` | `Sql.View.fullObservation`, `Sql.View.observation`, respectively |
 
 Remove these nine fixed-context wrappers; ordinary equality supplies their laws:
 
 | Owning source | Exact prefix | Exact suffixes |
 | --- | --- | --- |
-| [ExecutionEquivalenceLaws](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionEquivalenceLaws.lean) | `Sql.EquivAt.` | `refl`, `symm`, `trans` |
-| [ExecutionViewEquivalenceLaws](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionViewEquivalenceLaws.lean) | `Sql.View.EquivAt.` | `refl`, `symm`, `trans` |
-| [ExecutionViewEquivalenceLaws](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionViewEquivalenceLaws.lean) | `Sql.View.ObservationEquivAt.` | `refl`, `symm`, `trans` |
+| [ExecutionEquivalenceLaws](../../packages/belay/Belay/Sqlite/Claims/Equivalence.lean) | `Sql.EquivAt.` | `refl`, `symm`, `trans` |
+| [ExecutionViewEquivalenceLaws](../../packages/belay/Belay/Sqlite/Claims/ViewEquivalence.lean) | `Sql.View.EquivAt.` | `refl`, `symm`, `trans` |
+| [ExecutionViewEquivalenceLaws](../../packages/belay/Belay/Sqlite/Claims/ViewEquivalence.lean) | `Sql.View.ObservationEquivAt.` | `refl`, `symm`, `trans` |
 
 `Sql.EquivOn`, `Sql.Equiv`, `Sql.ReturnsIn` in `ExecutionEquivalence` and
 `Sql.View.ObservationEquivOn`, `Sql.View.EquivOn`, `Sql.View.ObservationEquiv`,
@@ -116,11 +116,11 @@ Remove these nine fixed-context wrappers; ordinary equality supplies their laws:
 Migrate `Sql.Equiv.refl`, `Sql.Equiv.symm`, `Sql.Equiv.trans` and `sqlSetoid` in
 `ExecutionEquivalenceLaws` to the new representation; they are not part of the
 nine fixed-context removals. Preserve the existing `≈` notation and its meaning.
-Current [ExecutionBranches](../../packages/belay/Belay/Sqlite/Programs/Claims/ExecutionBranches.lean)
+Current [ExecutionBranches](../../packages/belay/Belay/Sqlite/Claims/ExecutionBranches.lean)
 selects a `RunStep.executions` member before `OutputChoice`: preserve each
 member's next connection. `Sql.hasOneBranch` also requires `others.isEmpty`;
 absence of `.oneOf` alone no longer establishes a singleton execution.
-In [MigrationPatternAfter](../../packages/belay/Belay/Sqlite/Programs/Reasoning/MigrationPatternAfter.lean),
+In [MigrationPatternAfter](../../packages/belay/Belay/Sqlite/Claims/MigrationSuccess.lean),
 `Migration.afterView_observation_actual`, `Migration.afterView_observation_branches`
 and `Migration.translatesAt_of_observations` preserve the actual result separately
 from the union over all migration end states and their shifted raw indexes.
@@ -129,10 +129,10 @@ from the union over all migration end states and their shifted raw indexes.
 
 | Owning source | Exact claims whose proof reasoning is consolidated |
 | --- | --- |
-| [ExecutionObservations](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionObservations.lean) | `Sql.EquivAt.observation` |
-| [ExecutionViewEquivalenceLaws](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionViewEquivalenceLaws.lean) | `Sql.View.EquivAt.observation` |
-| [ExecutionViewFrames](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionViewFrames.lean) | `Sql.View.EquivAt.with_outputs`, `Sql.View.ObservationEquivAt.full_of_frames` |
-| [ExecutionDeterministic](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionDeterministic.lean) | `Sql.EquivAt.of_one_branch`, `Sql.View.EquivAt.of_one_branch`, `Sql.View.ObservationEquivAt.of_one_branch` |
+| [ExecutionObservations](../../packages/belay/Belay/Sqlite/Claims/ExecutionObservations.lean) | `Sql.EquivAt.observation` |
+| [ExecutionViewEquivalenceLaws](../../packages/belay/Belay/Sqlite/Claims/ViewEquivalence.lean) | `Sql.View.EquivAt.observation` |
+| [ExecutionViewFrames](../../packages/belay/Belay/Sqlite/Claims/ViewBind.lean) | `Sql.View.EquivAt.with_outputs`, `Sql.View.ObservationEquivAt.full_of_frames` |
+| [ExecutionDeterministic](../../packages/belay/Belay/Sqlite/Claims/Determinism.lean) | `Sql.EquivAt.of_one_branch`, `Sql.View.EquivAt.of_one_branch`, `Sql.View.ObservationEquivAt.of_one_branch` |
 
 Derive these claims through common branch transport or singleton reasoning;
 delete duplicate implementations after caller migration. Keep `Sql.branch_iff_actual` and `Sql.hasOneBranch` as the facts
@@ -141,17 +141,17 @@ that supply singleton premises. Keep the full-to-weak projection fact
 `Sql.View.fullObservation_eq_iff` in their listed owners, or suitable lower owners.
 Migrate `Sql.View.identity_observation_iff`, `Sql.View.identity_full_eq_iff` and
 `Sql.View.identity_equiv_iff` in
-[ExecutionViewIdentity](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionViewIdentity.lean).
+[ExecutionViewIdentity](../../packages/belay/Belay/Sqlite/Claims/ViewMonad.lean).
 
-Observers in [ExecutionViewProjection](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionViewProjection.lean)
+Observers in [ExecutionViewProjection](../../packages/belay/Belay/Sqlite/Claims/Views.lean)
 keep full connection/raw index distinct from weak observations and actual runs
-distinct from possible images. [ScopedAgreement](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ScopedAgreement.lean)
+distinct from possible images. [ScopedAgreement](../../packages/belay/Belay/Sqlite/Claims/ScopedAgreement.lean)
 owns `RunsAgree` and `Sql.ScopedAt`; retain their relation-based meaning and
 `Sql.ScopedAt.of_one_branch` independently of profile equality.
 
 ## Retain NOT IN and correlated EXISTS equivalences
 
-NotInQuery ([Queries/Evaluation](../../packages/belay/Belay/Sqlite/Queries/Evaluation/NotInQuery.lean), [Programs/StatementRunLaws](../../packages/belay/Belay/Sqlite/Programs/StatementRunLaws/NotInQuery.lean)) adds meaningful consumers:
+NotInQuery ([Queries/Evaluation](../../packages/belay/Belay/Sqlite/Claims/Exclusion.lean), [Programs/StatementRunLaws](../../packages/belay/Belay/Sqlite/Claims/Exclusion.lean)) adds meaningful consumers:
 `Sql.EquivAt.notIn_notExists_of_rowidAlias`, `Sql.EquivAt.in_exists_of_rowidAlias`
 and the singleton bridge `Sql.EquivAt.of_select_steps`. Retain `IsSelectStatement`
 and `IsSelectStatement.step_of_rows`: SELECT rows imply no further execution.
@@ -166,15 +166,15 @@ collations are independent. Only NOT IN requires non-NULL inner cells. Reuse
 
 | Source | Required migration or retained coverage |
 | --- | --- |
-| [ExecutionEquivalenceLaws](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionEquivalenceLaws.lean) | `Sql.EquivAt.check_iff`, `Sql.EquivAt.andOk_iff`, `Sql.EquivAt.ifOk_iff`, `Sql.Equiv.transformer`, `Sql.Equiv.fresh_iff`, `Sql.Equiv.succeeds_iff` retain their guarantees |
-| [ExecutionEquivalenceBind](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionEquivalenceBind.lean) | `Sql.EquivOn.bind`, `Sql.Equiv.bind`, `Sql.Equiv.bind_right`, `Sql.Equiv.bind_left`, `Sql.Equiv.map`, `send_append_equiv` |
-| [ExecutionViewBindFrames](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionViewBindFrames.lean), [ExecutionViewEquivalenceBind](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionViewEquivalenceBind.lean) | `Sql.View.EquivAt.bind_branch`, `Sql.View.EquivOn.bind`, `Sql.View.Equiv.bind` |
-| [ExecutionViewObservationBind](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ExecutionViewObservationBind.lean) | `Sql.View.observation_bind_return_eq`, `Sql.View.observation_bind_branch`, `Sql.View.ObservationEquivOn.bind_same` |
-| [CounterexampleActual](../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/CounterexampleActual.lean), [CheckProof](../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/CheckProof.lean) | Migrate `refuteByActualRun?` from relation-field projection to profile equality; remove the quoted `Sql.EquivAt.refl` tactic alternative and retain ordinary reflexivity and proof certification. |
-| [MigrationPatternFrames](../../packages/belay/Belay/Sqlite/Programs/Reasoning/MigrationPatternFrames.lean) | `TranslatesAt.commutes_of_frames`, `TranslatesOn.commutes_of_frames`; retain connection/step frames |
-| ReadCertificate ([Queries/Evaluation](../../packages/belay/Belay/Sqlite/Queries/Evaluation/ReadCertificate.lean), [Schema/Dispatch](../../packages/belay/Belay/Sqlite/Schema/Dispatch/ReadCertificate.lean), [Programs/StatementRunLaws](../../packages/belay/Belay/Sqlite/Programs/StatementRunLaws/ReadCertificate.lean)), [ReadCertificatePreservation](../../packages/belay/Belay/Sqlite/Programs/Reasoning/ReadCertificatePreservation.lean) | Retain `ReadCertificate.moved`, `ReadCertificate.Valid.moved`, `ReadCertificate.Obligations`, `ReadCertificate.output_eq`, `ReadCertificate.preservesAt`, `ReadCertificate.preservesAt_send`: named tables can move, and general preservation requires obligations at every branch without a uniform-end-state premise |
-| [CertifiedQueryCommutation](../../packages/belay/Belay/Sqlite/Programs/Reasoning/CertifiedQueryCommutation.lean) | Retain `ReadCertificate.step_keeps`, `sendStatements_single_keeps`, `ReadCertificate.commutesOn`, `ReadCertificate.commutesOn_send`: full commutation keeps uniform connection/count, constant-clock and admitted-context premises; sent shortcuts exclude INSERT from a query |
-| DerivedColumnReads ([Schema/Columns](../../packages/belay/Belay/Sqlite/Schema/Columns/DerivedColumnReads.lean), [Programs/StatementRunLaws](../../packages/belay/Belay/Sqlite/Programs/StatementRunLaws/DerivedColumnReads.lean)), [DerivedColumnQueries](../../packages/belay/Belay/Sqlite/Programs/StatementRunLaws/DerivedColumnQueries.lean) | Under `DerivedColumnMigration`, retain `Site.LookupMove`, `Site.ReadPreserved`, `Site.LookupMove.outputs`, `Site.LookupMove.rows`, `Site.ReadPreserved.outputs`, `translatesAt_of_outputs`, `queryTranslates`, `queryPreserves`: general expressions, stored affinity and filter agreement |
+| [ExecutionEquivalenceLaws](../../packages/belay/Belay/Sqlite/Claims/Equivalence.lean) | `Sql.EquivAt.check_iff`, `Sql.EquivAt.andOk_iff`, `Sql.EquivAt.ifOk_iff`, `Sql.Equiv.transformer`, `Sql.Equiv.fresh_iff`, `Sql.Equiv.succeeds_iff` retain their guarantees |
+| [ExecutionEquivalenceBind](../../packages/belay/Belay/Sqlite/Claims/Equivalence.lean) | `Sql.EquivOn.bind`, `Sql.Equiv.bind`, `Sql.Equiv.bind_right`, `Sql.Equiv.bind_left`, `Sql.Equiv.map`, `send_append_equiv` |
+| [ExecutionViewBindFrames](../../packages/belay/Belay/Sqlite/Claims/ViewBind.lean), [ExecutionViewEquivalenceBind](../../packages/belay/Belay/Sqlite/Claims/ViewEquivalenceBind.lean) | `Sql.View.EquivAt.bind_branch`, `Sql.View.EquivOn.bind`, `Sql.View.Equiv.bind` |
+| [ExecutionViewObservationBind](../../packages/belay/Belay/Sqlite/Claims/ViewBind.lean) | `Sql.View.observation_bind_return_eq`, `Sql.View.observation_bind_branch`, `Sql.View.ObservationEquivOn.bind_same` |
+| [CounterexampleActual](../../packages/belay/Belay/Sqlite/Check/Certificates.lean), [CheckProof](../../packages/belay/Belay/Sqlite/Check/Proof.lean) | Migrate `refuteByActualRun?` from relation-field projection to profile equality; remove the quoted `Sql.EquivAt.refl` tactic alternative and retain ordinary reflexivity and proof certification. |
+| [MigrationPatternFrames](../../packages/belay/Belay/Sqlite/Claims/MigrationFrames.lean) | `TranslatesAt.commutes_of_frames`, `TranslatesOn.commutes_of_frames`; retain connection/step frames |
+| ReadCertificate ([Queries/Evaluation](../../packages/belay/Belay/Sqlite/Claims/ReadCertificate.lean), [Schema/Dispatch](../../packages/belay/Belay/Sqlite/Claims/ReadCertificate.lean), [Programs/StatementRunLaws](../../packages/belay/Belay/Sqlite/Claims/ReadCertificate.lean)), [ReadCertificatePreservation](../../packages/belay/Belay/Sqlite/Claims/Frames.lean) | Retain `ReadCertificate.moved`, `ReadCertificate.Valid.moved`, `ReadCertificate.Obligations`, `ReadCertificate.output_eq`, `ReadCertificate.preservesAt`, `ReadCertificate.preservesAt_send`: named tables can move, and general preservation requires obligations at every branch without a uniform-end-state premise |
+| [CertifiedQueryCommutation](../../packages/belay/Belay/Sqlite/Claims/Commutation.lean) | Retain `ReadCertificate.step_keeps`, `sendStatements_single_keeps`, `ReadCertificate.commutesOn`, `ReadCertificate.commutesOn_send`: full commutation keeps uniform connection/count, constant-clock and admitted-context premises; sent shortcuts exclude INSERT from a query |
+| DerivedColumnReads ([Schema/Columns](../../packages/belay/Belay/Sqlite/Claims/DerivedColumnQueries.lean), [Programs/StatementRunLaws](../../packages/belay/Belay/Sqlite/Claims/DerivedColumnQueries.lean)), [DerivedColumnQueries](../../packages/belay/Belay/Sqlite/Claims/DerivedColumnQueries.lean) | Under `DerivedColumnMigration`, retain `Site.LookupMove`, `Site.ReadPreserved`, `Site.LookupMove.outputs`, `Site.LookupMove.rows`, `Site.ReadPreserved.outputs`, `translatesAt_of_outputs`, `queryTranslates`, `queryPreserves`: general expressions, stored affinity and filter agreement |
 | [SchemaStepRules](https://github.com/vihren-dev/belay/blob/fdcec52f/packages/belay/Belay/Sqlite/Programs/Scripts/SchemaStepRules.lean), [ControlStepRules](https://github.com/vihren-dev/belay/blob/fdcec52f/packages/belay/Belay/Sqlite/Programs/Scripts/ControlStepRules.lean) | Retain `Sql.check_send_createTable`, `Sql.check_send_dropPlain`, `Sql.check_send_rewrite`, `Sql.check_send_setting`, `Sql.check_send_begin`, `Sql.check_send_commit` with their connection/error premises; not query endpoint deletions. 2026-11-23: the statement rule pilot replaced `Sql.check_send_createTable` by `Sql.check_send_of_rule` with the kind rule of CREATE TABLE 2026-11-24: ADR 0033 slice 3 also derives the setting, BEGIN and COMMIT sends through the common rule. |
 | [surface_claims_test.py](../../tests/surface_claims_test.py) | Existing `ClaimsCount`, `ClaimsExists`, `ClaimsIn`, `ClaimsDuplicateKeys`, `ClaimsTableInfo`, `ClaimsSum`, `ClaimsUniqueLookup` fixtures use the new query facts |
 | [surface_execution_test.py](../../tests/surface_execution_test.py), [surface_migration_patterns_test.py](../../tests/surface_migration_patterns_test.py) | Existing `ExecutionEquivalence`, `ExecutionComposition`, `ExecutionViewComparisons`, `ExecutionViewChoices` protect branches, state, raw steps and actual choices |

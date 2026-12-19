@@ -1,7 +1,7 @@
 import Belay
 
-/-! A fixture of `tests/surface_guide_test.py`: `sql! db r"..."` (`Belay/Sqlite/SqlBang.lean`,
-`Belay/Sqlite/EvalDatabase.lean`) shows an error at the database term when the term has no value
+/-! A fixture of `tests/surface_guide_test.py`: `sql! db r"..."` (`Belay/Sqlite/Syntax/LiteralForms.lean`,
+`Belay/Sqlite/Program/Database.lean`) shows an error at the database term when the term has no value
 while the file elaborates, and no second error when the term uses a definition with an error.
 `#guard_msgs (positions := true)` checks each message and its position as
 `@ +line:start...stop`, with the line from the command and columns from 0. The file fails to

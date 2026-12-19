@@ -1,5 +1,5 @@
 import Lean.Elab.Command
-import Belay.Sqlite.Frontend.Embedding.SqlDocComments
+import Belay.Sqlite.Check.DocFailure
 
 set_option doc.verso true
 

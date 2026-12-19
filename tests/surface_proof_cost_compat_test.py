@@ -1,4 +1,4 @@
-"""S7 proof-cost collector (`Belay.Sqlite.Tooling.ProofCost.ProofCost`): the option, other handlers, failures and overhead."""
+"""S7 proof-cost collector (`Belay.Sqlite.ProofCost`): the option, other handlers, failures and overhead."""
 
 from collections.abc import Callable
 from typing import cast
@@ -21,7 +21,7 @@ def test_option_off_and_missing_collector_change_nothing(compiler: Compiler, asy
     source = fixture_file("ProofCostCases.lean").read_text()
     variants = {"on": source,
                 "off": source.replace("belay.proofCosts true", "belay.proofCosts false", 1),
-                "absent": source.replace(COLLECTOR_IMPORT, "import Belay.Sqlite.Tooling.ProofCost.ProofCostPending\n", 1)}
+                "absent": source.replace(COLLECTOR_IMPORT, "import Belay.Sqlite.ProofCost.Tracking\n", 1)}
     results = {name: compiler.compile("ProofCostCases", text, asynchronous=asynchronous)
                for name, text in variants.items()}
     for result in results.values():
