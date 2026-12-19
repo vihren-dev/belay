@@ -158,7 +158,7 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [output-laws-tooling-counterexamples]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/CounterexampleOutputResultsLaws.lean
 [output-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/QueryOutputFactsLaws.lean
 [read-rule]: ../../packages/belay/Belay/Sqlite/Programs/Claims/ReadStepRule.lean
-[bag-sample]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Sample.lean
+[bag-sample]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Bag.lean
 [query-eval]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryEval.lean
 [query-results]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryResults.lean
 [query-run]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryRun.lean

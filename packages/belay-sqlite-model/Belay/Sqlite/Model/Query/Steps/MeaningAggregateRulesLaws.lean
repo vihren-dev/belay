@@ -1,8 +1,8 @@
 module
 
-import Belay.Sqlite.Model.Bags.ArrangeGroupsLaws
-import Belay.Sqlite.Model.Bags.RankListsLaws
-import Belay.Sqlite.Model.Bags.WindowListsLaws
+import Belay.Sqlite.Model.Bags.ArrangeLaws
+import Belay.Sqlite.Model.Bags.RankLaws
+import Belay.Sqlite.Model.Bags.WindowResultsLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
 import all Belay.Sqlite.Model.Query.Eval.CompoundChoices

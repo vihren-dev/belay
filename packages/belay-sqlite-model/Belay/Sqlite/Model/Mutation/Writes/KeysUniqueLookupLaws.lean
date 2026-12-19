@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
 import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
-import Belay.Sqlite.Model.Bags.FilterLengthLaws
+import Belay.Sqlite.Model.Bags.BagLaws
 import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
 import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
 

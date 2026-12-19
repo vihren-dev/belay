@@ -1,7 +1,7 @@
 module
 
 import Belay.Sqlite.Model.Bags.BagLaws
-import Belay.Sqlite.Model.Bags.RankedLaws
+import Belay.Sqlite.Model.Bags.ArrangeLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.NestedCompound
 import all Belay.Sqlite.Model.Query.Eval.PossibleResults

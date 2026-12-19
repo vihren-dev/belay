@@ -1,8 +1,8 @@
 module
 
-import Belay.Sqlite.Model.Bags.ArrangeGroupsLaws
-import Belay.Sqlite.Model.Bags.SliceLaws
-import Belay.Sqlite.Model.Bags.TieGroupsApart
+import Belay.Sqlite.Model.Bags.ArrangeLaws
+import Belay.Sqlite.Model.Bags.ChoiceLaws
+import Belay.Sqlite.Model.Bags.CollectionLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws

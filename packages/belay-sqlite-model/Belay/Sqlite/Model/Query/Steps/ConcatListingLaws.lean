@@ -2,7 +2,7 @@ module
 
 import Belay.Sqlite.Model.Bags.BagLaws
 import Belay.Sqlite.Model.Bags.ChoiceLaws
-import Belay.Sqlite.Model.Bags.WindowLaws
+import Belay.Sqlite.Model.Bags.WindowResultsLaws
 import all Belay.Sqlite.Model.Query.Calm.SingleRanking
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.GroupsPairwiseLaws

@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Bags.FilterMapLaws
+import Belay.Sqlite.Model.Bags.BagLaws
 public import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
 public import Belay.Sqlite.Model.Catalog.AddColumnSelectionLaws
 public import Belay.Sqlite.Model.Catalog.DatabaseFacts

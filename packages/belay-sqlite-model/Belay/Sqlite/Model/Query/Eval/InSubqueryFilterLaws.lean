@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Bags.FilterMapLaws
+import Belay.Sqlite.Model.Bags.BagLaws
 import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 public import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
 public import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
