@@ -19,6 +19,8 @@ import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import all Belay.Sqlite.Model.Execution.Frame.StatementKeepsLaws
 import all Belay.Sqlite.Model.Execution.State.SqlState
 
+import Belay.Sqlite.Model.Mutation.Ddl.SequenceChangeLaws
+
 public section
 
 set_option doc.verso true
@@ -64,8 +66,13 @@ theorem runStatement_parentSchemasCompatibleSelected (clock : Int) (counters : C
     exact runStatement_dropColumn_satisfies clock counters parameters position index stored holds fun runs =>
       by rw [Database.dropColumn_catalog]; exact holds.dropColumn runs
   | rewrite renamed =>
-    exact runStatement_rewrite_satisfies clock counters parameters renamed holds fun same =>
-      holds.of_outline same condition
+    exact runStatement_rewrite_satisfies clock counters parameters renamed holds fun same => by
+      rw [Database.renameWithSequence_eq]
+      generalize h : ({database with catalog := renamed} : Database) = next
+      rw [Database.editSequence_catalog]
+      apply Database.ParentSchemasCompatible.catalog_eq _ (Database.editSequence_catalog _ _)
+      subst next
+      exact holds.of_outline same condition
   | begin | commit | rollback | insert | update | upsert | insertSelect | delete | prepareError | query | setting => exact retained trivial
 
 /-- For every database, parent-schema compatibility under the mapping that its catalog selects

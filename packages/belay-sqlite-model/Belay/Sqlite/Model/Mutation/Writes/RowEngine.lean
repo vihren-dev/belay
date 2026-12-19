@@ -2,6 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyState
 public import Belay.Sqlite.Model.Mutation.Triggers.TriggerRun
+public import Belay.Sqlite.Model.Mutation.Writes.AutomaticKeys
 public import Belay.Sqlite.Model.Query.Exec -- shake: keep
 import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
 import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
@@ -72,8 +73,10 @@ def insertRow (catalog : Catalog) (links : List ForeignKeyLink) (nested : Nested
   if ended then return state
   let some table := (state.database catalog).table target | throw .undescribed
   let keys := catalog.uniqueKeys target table.shape
-  let proposed := LiteralData.proposedRow table values
-  if !LiteralData.boundedInteger proposed.rowid then throw .undescribed
+  let proposed := LiteralData.proposal table values state.mark
+  let state := { state with mark := state.mark.map (max proposed.rowid) }
+  if !LiteralData.boundedInteger proposed.rowid then
+    if state.mark.isSome then throw (.error .databaseFull state) else throw .undescribed
   if let some column := LiteralData.nullColumn table.shape.columns proposed.values then
     return ← failedRow state (LiteralData.algorithmAt policy.notNull column)
   if !LiteralData.typesFit table.shape proposed then throw (.error .constraintViolation state)

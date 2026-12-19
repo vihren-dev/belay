@@ -74,7 +74,7 @@ theorem kept_table {context : ResolveContext} {clock : Option Clock} {index : Na
     runScriptStep context clock index connection (.createTable name columns constraints options true) parameters =
       .continued (.done 0) connection [] := by
   apply Eq.trans (runScriptStep_dropPlain_eq (after := { connection.resolveState with catalog := connection.state.database.catalog.drop [] }) (positions := []) ?_)
-  · simp [Connection.withDatabase, Database.drop_nil]
+  · simp [Connection.withDatabase, Database.dropWithSequence_nil]
   · simp [statement_arms, resolveCreateTableIf, Connection.resolveState, kept, ResolveState.withCatalog, Except.map]
 
 /-- For every connection where an index has the name, one step of CREATE INDEX with the clause
@@ -87,7 +87,7 @@ theorem kept_index {context : ResolveContext} {clock : Option Clock} {index : Na
     runScriptStep context clock index connection (.createIndex name unique tableName terms filter true) parameters =
       .continued (.done 0) connection [] := by
   apply Eq.trans (runScriptStep_dropPlain_eq (after := { connection.resolveState with catalog := connection.state.database.catalog.drop [] }) (positions := []) ?_)
-  · simp [Connection.withDatabase, Database.drop_nil]
+  · simp [Connection.withDatabase, Database.dropWithSequence_nil]
   · simp [statement_arms, resolveCreateIndexIf, Connection.resolveState, kept, ResolveState.withCatalog, Except.map]
 
 /-- For every connection where no table or view has the name, one step of CREATE TABLE with

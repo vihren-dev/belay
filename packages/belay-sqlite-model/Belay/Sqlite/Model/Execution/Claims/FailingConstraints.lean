@@ -23,13 +23,13 @@ namespace Belay.Sqlite.Model
 COLUMN is {name}`ExecutionError.checkColumnDefault`, which has the code {lit}`SQLITE_ERROR`. -/
 def ExecutionError.isConstraint : ExecutionError → Bool
   | .constraintViolation | .constraintFail | .constraintRollback => true
-  | .unmodeled | .prepare _ | .transactionAlreadyActive | .noActiveTransaction | .integerOverflow
+  | .unmodeled | .prepare _ | .transactionAlreadyActive | .noActiveTransaction | .databaseFull | .integerOverflow
   | .datatypeMismatch | .functionError | .nullColumnDefault | .nonConstantColumnDefault | .checkColumnDefault
   | .referenceColumnDefault => false
 
 /-- The rules that a write runs row by row ({name}`Resolved.WriteRules`), as the statement
 keeps them; none for a statement that is not an INSERT, UPDATE, DELETE or DROP. Resolution
-({name}`ResolveState.withWrite`) sets them exactly when the write has a foreign key to check
+({name}`ResolveState.withWrite`) sets them when the write allocates automatic keys or has a foreign key to check
 (foreign keys are on and the table has a key that the write must check) or a trigger that it can
 fire, also one whose WHEN is always false. So for a resolved statement, none means that the write
 can fire no trigger and checks no foreign key. A statement built by hand with none counts as

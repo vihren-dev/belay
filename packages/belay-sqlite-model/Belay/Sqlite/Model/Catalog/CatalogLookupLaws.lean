@@ -324,8 +324,25 @@ theorem Catalog.findView_some {catalog : Catalog} {name : Identifier} {position 
   obtain ⟨atPosition, _, _⟩ := (findPosition_eq_some_iff _ _ _ _).mp hfind
   exact ⟨_, atPosition, rfl⟩
 
+/-- For every catalog with unique names, appending an object with an unused name keeps them
+unique. Proof sketch: the failed lookup excludes the new folded name from all old names. -/
+theorem Catalog.NamesUnique.appendFresh {catalog : Catalog} (unique : catalog.NamesUnique)
+    (object : CatalogObject) (unused : catalog.find object.name = none) :
+    Catalog.NamesUnique (catalog ++ [object]) := by
+    have absent := (Catalog.find_eq_none_iff _ _).mp unused
+    unfold Catalog.NamesUnique Catalog.foldedNames at *
+    rw [List.filter_append, List.map_append]
+    refine List.nodup_append.mpr ⟨unique, ?_, ?_⟩
+    · cases kind : object.isTrigger <;> simp [List.filter, kind]
+    · intro a inner b appended
+      cases kind : object.isTrigger <;> simp [List.filter, kind] at appended
+      subst appended
+      obtain ⟨x, kept, named⟩ := List.mem_map.mp inner
+      intro same
+      exact absent (List.mem_map.mpr ⟨x, kept, named.trans same⟩)
+
 /-- How one statement may change the catalog. The catalog is the same; or one object
-is appended whose name {name}`Catalog.find` does not find; or a trigger is appended, whose
+is appended whose name {name}`Catalog.find` does not find, optionally followed by the new sequence table; or a trigger is appended, whose
 name is in a namespace of its own; or the object at a position is replaced by one with the
 same name and kind; or the objects at some positions are removed ({name}`Catalog.drop`); or a rename
 replaces the catalog by one whose names are unique. -/
@@ -335,6 +352,10 @@ inductive CatalogStep (catalog : Catalog) : Catalog → Prop where
   /-- One object with an unused name is appended. -/
   | append (object : CatalogObject) (unused : catalog.find object.name = none) :
       CatalogStep catalog (catalog ++ [object])
+  /-- The first AUTOINCREMENT table and its sequence table each have a fresh name. -/
+  | sequence (name : Identifier) (table : CatalogTable) (fresh : catalog.find name = none)
+      (unused : (catalog.createTable name table).find Catalog.sequenceName = none) :
+      CatalogStep catalog ((catalog.createTable name table).createTable Catalog.sequenceName Catalog.sequenceTable)
   /-- One trigger is appended (ADR 0018, D5). -/
   | appendTrigger (object : CatalogObject) (trigger : object.isTrigger = true) :
       CatalogStep catalog (catalog ++ [object])
@@ -359,18 +380,10 @@ theorem CatalogStep.namesUnique (step : CatalogStep catalog after) (unique : cat
   | same => exact unique
   | rewrite _ renamed => exact renamed
   | remove positions => exact unique.drop positions
-  | append object unused =>
-    have absent := (Catalog.find_eq_none_iff _ _).mp unused
-    unfold Catalog.NamesUnique Catalog.foldedNames at *
-    rw [List.filter_append, List.map_append]
-    refine List.nodup_append.mpr ⟨unique, ?_, ?_⟩
-    · cases kind : object.isTrigger <;> simp [List.filter, kind]
-    · intro a inner b appended
-      cases kind : object.isTrigger <;> simp [List.filter, kind] at appended
-      subst appended
-      obtain ⟨x, kept, named⟩ := List.mem_map.mp inner
-      intro same
-      exact absent (List.mem_map.mpr ⟨x, kept, named.trans same⟩)
+  | append object unused => exact unique.appendFresh object unused
+  | sequence name table fresh unused =>
+    exact (unique.appendFresh { name, entry := .table table } fresh).appendFresh
+      { name := Catalog.sequenceName, entry := .table Catalog.sequenceTable } unused
   | appendTrigger object trigger =>
     unfold Catalog.NamesUnique Catalog.foldedNames at *
     simpa [List.filter, trigger] using unique
@@ -472,5 +485,15 @@ theorem Catalog.findTable_createTrigger (catalog : Catalog) (name triggerName : 
   | some pair => rw [findPosition_append _ located]
   | none =>
     rw [findPosition_append_rejected located (by simp [CatalogObject.isTrigger, CatalogEntry.isTrigger])]
+
+/-- A new table with a fresh name, and its sequence table if absent and needed, form one
+catalog step. Proof sketch: the absence test supplies the second fresh name. -/
+theorem CatalogStep.createTableWithSequence {catalog : Catalog} {name : Identifier} (table : CatalogTable)
+    (fresh : catalog.find name = none) : CatalogStep catalog (catalog.createTableWithSequence name table) := by
+  simp only [Catalog.createTableWithSequence]
+  split
+  · rename_i needs
+    exact .sequence name table fresh (Option.isNone_iff_eq_none.mp (Bool.and_eq_true_iff.mp needs).2)
+  · exact .createTable table fresh
 
 end Belay.Sqlite.Model

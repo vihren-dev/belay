@@ -25,6 +25,8 @@ import all Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
 import all Belay.Sqlite.Model.Execution.Frame.CounterExtensionLaws
 import all Belay.Sqlite.Model.Execution.State.SqlState
 
+import Belay.Sqlite.Model.Mutation.Ddl.SequenceChangeLaws
+
 public section
 
 set_option doc.verso true
@@ -65,8 +67,9 @@ theorem runStatement_rowReferences {profile : Profile} (clock : Int) (counters :
     exact runStatement_dropColumn_satisfies clock counters parameters position index stored holds fun runs =>
       by rw [Database.dropColumn_catalog]; exact holds.dropColumn runs
   | rewrite renamed =>
-    exact runStatement_rewrite_satisfies clock counters parameters renamed holds fun same =>
-      holds.of_outline same condition
+    exact runStatement_rewrite_satisfies clock counters parameters renamed holds fun same => by
+      rw [Database.renameWithSequence_eq]
+      exact Database.editSequence_references _ _ (holds.of_outline same condition)
   | begin | commit | rollback | prepareError | query | setting =>
     apply Effect.satisfies_of_database (property := fun result => result.RowReferencesHold result.catalog.foreignKeyMapping) holds
     apply runStatement_keeps_database
@@ -202,8 +205,11 @@ theorem runStatement_foreignKeyAtomsSelected (profile : Profile) (clock : Int) (
     exact runStatement_dropColumn_satisfies clock counters parameters position index stored holds fun runs =>
       by rw [Database.dropColumn_catalog]; exact ⟨holds.1.dropColumn runs, holds.2.dropColumn runs⟩
   | rewrite renamed =>
-    exact runStatement_rewrite_satisfies clock counters parameters renamed holds fun same =>
-      ⟨holds.1.of_outline same condition, holds.2.of_outline same condition⟩
+    exact runStatement_rewrite_satisfies clock counters parameters renamed holds fun same => by
+      rw [Database.renameWithSequence_eq]
+      refine ⟨?_, Database.editSequence_references _ _ (holds.2.of_outline same condition)⟩
+      rw [Database.editSequence_catalog]
+      exact (holds.1.of_outline same condition).catalog_eq (Database.editSequence_catalog _ _)
   | begin | commit | rollback | insert | update | upsert | insertSelect | delete | prepareError | query | setting =>
     exact written condition trivial
 

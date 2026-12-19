@@ -62,7 +62,7 @@ def Query.checkedBlockEnding (ctx : EvalContext) (q : Query) (src : SourceRows) 
   | .fails .functionError => .function
   | .fails .unmodeled | .fails (.prepare _) | .fails .transactionAlreadyActive
   | .fails .noActiveTransaction | .fails .constraintViolation | .fails .constraintFail
-  | .fails .constraintRollback | .fails .nullColumnDefault
+  | .fails .databaseFull | .fails .constraintRollback | .fails .nullColumnDefault
   | .fails .nonConstantColumnDefault | .fails .checkColumnDefault
   | .fails .referenceColumnDefault | .refused => .may
 

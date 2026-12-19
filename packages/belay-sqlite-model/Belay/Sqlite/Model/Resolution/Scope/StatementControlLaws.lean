@@ -62,7 +62,7 @@ change the catalog. Proof sketch: compute the transition in each constructor. -/
 theorem Resolved.Statement.applyCatalog_eq (statement : Resolved.Statement) (catalog : Catalog) :
     statement.applyCatalog catalog = match statement with
   | .createView _ name view => catalog.createView name view
-  | .createTable _ name table => catalog.createTable name table
+  | .createTable _ name table => catalog.createTableWithSequence name table
   | .createIndex _ name index => catalog.createIndex name index
   | .createTrigger _ name trigger => catalog.createTrigger name trigger
   | .addColumn position column _ => catalog.addColumn position column

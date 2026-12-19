@@ -21,6 +21,10 @@ import all Belay.Sqlite.Model.Execution.Frame.ConnectionStateLaws
 import all Belay.Sqlite.Model.Execution.State.ScriptRunAllLaws
 import all Belay.Sqlite.Model.Execution.State.SqlState
 
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
+
+import Belay.Sqlite.Model.Mutation.Ddl.SequenceChangeLaws
+
 public section
 
 set_option doc.verso true
@@ -48,7 +52,7 @@ theorem literalStep_success_catalog {clock : Int} {counters : Counters} {paramet
   | createTable target name table =>
     simp only [literalStep, runStatement, step] at success
     split at success
-    · cases success; exact ⟨rfl, rfl⟩
+    · cases success; exact ⟨Database.catalog_createTableWithSequence _ _ _, rfl⟩
     · cases success
   | addColumn target column _ =>
     simp only [literalStep, runStatement, step] at success
@@ -138,7 +142,7 @@ theorem literalStep_success_catalog {clock : Int} {counters : Counters} {paramet
   | rewrite renamed =>
     simp only [literalStep, runStatement, step] at success
     split at success
-    · cases success; exact ⟨rfl, rfl⟩
+    · cases success; exact ⟨by rw [Database.renameWithSequence_eq, Database.editSequence_catalog], rfl⟩
     · cases success
   | createIndex target name index | createView target name index | createTrigger target name index =>
     simp only [literalStep, runStatement, step] at success
@@ -148,7 +152,7 @@ theorem literalStep_success_catalog {clock : Int} {counters : Counters} {paramet
     cases foreignKeys with
     | none =>
       simp only [literalStep, runStatement, step, StatementRun.withKeys, Option.map] at success
-      cases success; exact ⟨by first | rfl | apply Database.drop_catalog, rfl⟩
+      cases success; exact ⟨by rw [Database.dropWithSequence_eq, Database.editSequence_catalog, Database.drop_catalog], rfl⟩
     | some depth =>
       simp only [literalStep, runStatement, StatementRun.withKeys, Option.map] at success
       exact ⟨dropKeys_ok_catalog success, rfl⟩

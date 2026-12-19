@@ -47,7 +47,7 @@ resolution state equals the prefix state there, and its database satisfies {name
 for that prefix. If the step continues, the next database of every error-free execution satisfies
 {name}`ResolveState.CreatedTablesAt` at {lit}`n + 1`. Proof sketch: for a fresh creation, the kind rule
 {name}`runScriptStep_createTable_eq` gives the next database and {name}`Database.table_createTable_end` the empty
-table at the end. For a previous creation,
+user table at the old end. Appending a sequence table preserves that lookup. For a previous creation,
 {name}`runScriptStep_keepsTable` supplies the new lookup whenever the frame check succeeds. -/
 theorem runScriptStep_createdTables {context : ResolveContext} {clock : Option Clock} {index n : Nat}
     {initial : ResolveState} {path : List Resolved.Statement} {resolved : Resolved.Statement} {after : ResolveState}
@@ -71,7 +71,10 @@ theorem runScriptStep_createdTables {context : ResolveContext} {clock : Option C
       simp only [RunStep.executions, List.mem_singleton] at member
       subst ex
       obtain ⟨rfl, aligned⟩ := guard
-      exact Database.table_createTable_end _ _ aligned
+      simp only [Database.createTableWithSequence_eq]
+      split
+      · exact Database.table_createTable _ _ (Database.table_createTable_end _ _ aligned)
+      · exact Database.table_createTable_end _ _ aligned
     · cases step
   · simp only [Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq, Prod.mk.injEq] at found
     obtain ⟨⟨old, priorShape⟩, previous, moved, kept, rfl, rfl⟩ := found

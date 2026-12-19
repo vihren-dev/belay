@@ -227,10 +227,19 @@ def Resolved.Statement.readsCounterInWrite (statement : Resolved.Statement) (run
   (reads.contains .lastInsertRowid && statement matches .insert .. | .insertSelect .. | .upsert ..) ||
     (reads.contains .totalChanges && runsOtherRows)
 
+/-- An INSERT with automatic keys must visit each proposed row, even when
+it has no triggers or foreign keys. A skipped row can advance the sequence. -/
+def Resolved.Statement.allocates (catalog : Catalog) : Resolved.Statement → Bool
+  | .insert target .. | .upsert target .. | .insertSelect target .. =>
+    (catalog.tableAt target).any (·.autoIncrement)
+  | .update .. | .delete .. | .drop .. | .createTable .. | .createView .. | .createIndex ..
+  | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .begin | .commit
+  | .rollback | .prepareError _ | .query .. | .setting .. => false
+
 /-- The state after a write ({name}`ResolveState.withCatalog`): with
 foreign keys on, the write checks its keys ({name}`foreignKeyCheck`); it gets the programs of the
 triggers that it may fire ({name}`triggerPrograms`) with the settings, whose writes check their
-keys with foreign keys on; and with a key to check or a program, the rules that it runs row by
+keys with foreign keys on; and with a key to check, a program or an automatic allocation, the rules that it runs row by
 row ({name}`Resolved.Statement.withRules`), with the profile's trigger depth limit and the
 settings. A prepare error of its keys or of a program leaves the state as it was. A counter read that
 the model does not describe in the write is a restriction ({name}`Resolved.Statement.readsCounterInWrite`). -/
@@ -249,7 +258,7 @@ def ResolveState.withWrite (context : ResolveContext) (state : ResolveState)
         else []
       if statement.readsCounterInWrite (!programs.isEmpty || !actions.isEmpty) then
         throw { path := [], kind := .connectionCounterRead }
-      else if keys || !programs.isEmpty then
+      else if keys || !programs.isEmpty || statement.allocates state.catalog then
         let rules : Resolved.WriteRules :=
           { depth := context.profile.limits.triggerDepth, keys := state.foreignKeys,
             recursive := state.recursiveTriggers, programs }

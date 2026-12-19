@@ -11,7 +11,7 @@ The frontend maps these statements, and refuses every other statement as
 `UNSUPPORTED` at its byte range:
 
 - `CREATE TABLE` with column definitions (name, declared type text, `NOT NULL`,
-  `PRIMARY KEY` with its sort order, `UNIQUE`, `COLLATE` (ADR 0014, slice 3), `CHECK`
+  `PRIMARY KEY` with its sort order and optional `AUTOINCREMENT`, `UNIQUE`, `COLLATE` (ADR 0014, slice 3), `CHECK`
   and `REFERENCES` (slice 4), `[GENERATED ALWAYS] AS (expr) [VIRTUAL | STORED]` (slice 5),
   and `DEFAULT` with a literal, a signed number, a time keyword or a name), table `PRIMARY KEY` and `UNIQUE` constraints over plain column
   names, `CHECK` and `FOREIGN KEY` (slice 4), `CONSTRAINT name` before any constraint,
@@ -30,7 +30,8 @@ The frontend maps these statements, and refuses every other statement as
 - `DROP TABLE [IF EXISTS] name` and `DROP INDEX [IF EXISTS] name` (ADR 0014, slice 7);
 - `BEGIN` (optionally `DEFERRED`, `IMMEDIATE` or `EXCLUSIVE`), `COMMIT`/`END` and `ROLLBACK`, optionally with
   `TRANSACTION`;
-- `INSERT INTO table [(columns)] VALUES` with one or more rows;
+- `INSERT INTO table [(columns)] VALUES` with one or more rows, or
+  `INSERT INTO table DEFAULT VALUES` for one row of defaults;
 - `INSERT INTO table [(columns)] SELECT …` and `REPLACE INTO table … SELECT …`, with the
   clauses and `RETURNING` of `INSERT … VALUES` (ADR 0019, D4). The rows come from the query of
   the form that the model describes. SQLite may read a table by its scan or by one of its indexes,
@@ -41,7 +42,7 @@ The frontend maps these statements, and refuses every other statement as
 - `UPDATE table SET column = value, … [WHERE expression]`;
 - `DELETE FROM table [WHERE expression]`, which removes each row for which the
   expression is true (slice 3c);
-- `RETURNING columns` after `INSERT … VALUES`, `UPDATE` and `DELETE`, with result
+- `RETURNING columns` after `INSERT … VALUES`, `INSERT … DEFAULT VALUES`, `UPDATE` and `DELETE`, with result
   columns as in `SELECT`, over each written or deleted row (slices 3a and 3c); an
   aggregate and `source.*` are SQLite's prepare errors, and a rowid name in
   `RETURNING` is a model restriction;
@@ -303,6 +304,23 @@ reserved names are model restrictions.
 Omitted INSERT columns use their literal defaults and column affinities. A column
 with `DEFAULT CURRENT_TIMESTAMP`, `CURRENT_DATE` or `CURRENT_TIME` gives an omitted
 value the text of the INSERT's clock value, stored with the column affinity (slice 6e2).
+
+With `INTEGER PRIMARY KEY AUTOINCREMENT`, the main database records the
+highest allocated key in `sqlite_sequence(name,seq)`. For example, after
+you insert 44 and delete it, `INSERT INTO t DEFAULT VALUES RETURNING id`
+returns 45. A larger live key also raises the next candidate. Exhaustion
+gives `SQLITE_FULL` and rolls back an open transaction. An explicit free
+key can still be inserted.
+
+A successful statement publishes its mark even if `OR IGNORE` skipped a
+candidate. A failed statement leaves the stored mark alone, including
+when `OR FAIL` keeps earlier rows. Transaction rollback restores both
+the rows and the mark. Renaming or dropping a table updates its entry.
+The sequence table survives the last drop. You can read its columns and
+list tables with `SELECT name FROM sqlite_master WHERE type='table'` or
+the equivalent query on `sqlite_schema`. Other schema metadata, direct
+sequence writes, and automatic inserts with triggers or `DO UPDATE`
+remain outside this subset.
 
 `IF NOT EXISTS` (ADR 0030) makes `CREATE TABLE` a statement that does nothing when a
 table or a view has the name, and `CREATE INDEX` one that does nothing when an index has the

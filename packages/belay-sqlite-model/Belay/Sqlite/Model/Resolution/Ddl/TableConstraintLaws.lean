@@ -85,11 +85,11 @@ theorem CatalogTable.BuildStep.of_keys {definition : Syntax.ColumnDefinition} {o
   ⟨⟨building.1.of_keys columns ordinary primaryKey uniqueKeys alias, by rw [columns]; exact building.2⟩,
     by rw [columns], strict⟩
 
-/-- For every table that is building a column, direction and algorithm: if {name}`applyConstraint` of the PRIMARY KEY constraint of the column gives a table, the table is a step of the building ({name}`CatalogTable.BuildStep`). Proof sketch: the checks of the constraint leave a table without a primary key and a last column that is not generated; {name}`setPrimaryKey_cases` shows that the key is the last position, and that the alias, if any, is on a column that is not generated and whose declared type aliases the rowid ({name}`AliasColumn.of_aliasesRowid`).  -/
+/-- For every table that is building a column, direction, algorithm and allocation flag: if {name}`applyConstraint` of the PRIMARY KEY constraint of the column gives a table, the table is a step of the building ({name}`CatalogTable.BuildStep`). Proof sketch: the checks of the constraint leave a table without a primary key and a last column that is not generated; {name}`setPrimaryKey_cases` shows that the key is the last position, and that the alias, if any, is on a column that is not generated and whose declared type aliases the rowid ({name}`AliasColumn.of_aliasesRowid`).  -/
 theorem applyConstraint_primaryKey {tableName : Identifier} {definition : Syntax.ColumnDefinition}
     {table result : CatalogTable} (building : table.Building definition) (descending : Bool)
-    (algorithm : Option ConflictAlgorithm)
-    (ok : applyConstraint tableName definition table (.primaryKey descending algorithm) = .ok result) :
+    (algorithm : Option ConflictAlgorithm) (autoIncrement : Bool)
+    (ok : applyConstraint tableName definition table (.primaryKey descending algorithm autoIncrement) = .ok result) :
     CatalogTable.BuildStep definition table result := by
   obtain ⟨column, getLast, indexed, declared, positive⟩ := building.last
   simp only [applyConstraint, getLast, Option.bind_some] at ok
@@ -128,7 +128,7 @@ theorem applyConstraint_step {tableName : Identifier} {definition : Syntax.Colum
     CatalogTable.BuildStep definition table result := by
   obtain ⟨column, getLast, indexed, declared, positive⟩ := building.last
   cases constraint with
-  | primaryKey descending algorithm => exact applyConstraint_primaryKey building descending algorithm ok
+  | primaryKey descending algorithm auto => exact applyConstraint_primaryKey building descending algorithm auto ok
   | check condition label text => cases ok; exact ⟨building, rfl, rfl⟩
   | unique algorithm =>
     obtain ⟨columns, strict, ordinary, primaryKey, alias, uniqueKeys⟩ := addUniqueKey_cases ok
@@ -218,9 +218,9 @@ theorem addTableConstraints_draft {tableName : Identifier} :
       result.Draft ∧ result.columns.map (·.name) = table.columns.map (·.name)
   | [], table, result, draft, ok => by cases ok; exact ⟨draft, rfl⟩
   | .check .. :: rest, table, result, draft, ok => addTableConstraints_draft draft (by simpa [addTableConstraints] using ok)
-  | .primaryKey [] _ :: rest, table, result, draft, ok => by cases ok
+  | .primaryKey [] _ _ :: rest, table, result, draft, ok => by cases ok
   | .unique [] _ :: rest, table, result, draft, ok => by cases ok
-  | .primaryKey (name :: names) algorithm :: rest, table, result, draft, ok => by
+  | .primaryKey (name :: names) algorithm _ :: rest, table, result, draft, ok => by
     rw [addTableConstraints] at ok
     rotate_left
     · simp

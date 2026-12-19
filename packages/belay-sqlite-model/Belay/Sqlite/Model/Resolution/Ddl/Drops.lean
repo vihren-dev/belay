@@ -54,7 +54,7 @@ which the catalog does not name. -/
 def constraintIndexName (name : Identifier) : Bool := (bytes! "sqlite_autoindex_").isPrefixOf name.folded
 
 /-- Resolve DROP TABLE: a schema table is {name}`PrepareError.tableMayNotBeDropped`; a
-table drops with its indexes ({name}`Catalog.tableObjects`); a name that is no table, also
+sequence table also gives that error when present. An ordinary table drops with its indexes ({name}`Catalog.tableObjects`); a name that is no table, also
 the name of an index, is {name}`PrepareError.noSuchTable`, and with {lit}`IF EXISTS` a DROP
 of nothing. A view reports {name}`PrepareError.useDropView`, also with IF EXISTS,
 without resolving its definition. For example, {lit}`DROP TABLE IF EXISTS x` of a catalog without {lit}`x` is
@@ -64,6 +64,7 @@ def resolveDropTable (catalog : Catalog) (name : Identifier) (ifExists : Bool) :
   | some reported => prepareError catalog (.tableMayNotBeDropped reported)
   | none => match catalog.findTable name with
     | some (position, _) =>
+      if name.sameName Catalog.sequenceName then prepareError catalog (.tableMayNotBeDropped Catalog.sequenceName) else
       let positions := catalog.tableObjects position
       .ok (.drop positions, catalog.drop positions)
     | none => match catalog.findView name with

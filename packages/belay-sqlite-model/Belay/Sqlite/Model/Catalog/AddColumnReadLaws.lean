@@ -273,14 +273,43 @@ theorem Database.selectionBelowAt_of_admitted {profile : Profile} {database : Da
 /-! Selection of foreign key parents after CREATE, DROP and ADD COLUMN. -/
 
 
+/-- The extra catalog entries of CREATE. Only the first AUTOINCREMENT table adds
+an object after the one requested by the user. -/
+def Catalog.createExtra (catalog : Catalog) (object : CatalogObject) : Catalog :=
+  match object.entry with
+  | .table shape => if (catalog ++ [object]).needsSequence shape then
+      [{ name := Catalog.sequenceName, entry := .table Catalog.sequenceTable }] else []
+  | .index _ | .view _ | .trigger _ => []
+
+/-- CREATE adds the sequence table exactly when its user table needs it.
+All other objects add nothing extra. Proof sketch: unfold the extra entries. -/
+theorem Catalog.createExtra_eq (catalog : Catalog) (object : CatalogObject) :
+    catalog.createExtra object = match object.entry with
+      | .table shape => if (catalog ++ [object]).needsSequence shape then
+          [{ name := Catalog.sequenceName, entry := .table Catalog.sequenceTable }] else []
+      | .index _ | .view _ | .trigger _ => [] := by rfl
+
+/-- The sequence table has no foreign keys. Proof sketch: inspect its two columns. -/
+theorem Catalog.sequenceTable_noKeys : Catalog.sequenceTable.allForeignKeys = [] := by rfl
+
+/-- For every catalog, key and extension, if the key already has a located parent,
+it keeps that parent after the append. Proof sketch: apply the lookup law in the
+located case. The other cases contradict the assumption. -/
+theorem Catalog.parentLink_append_of_isLocated {catalog : Catalog} (extension : Catalog)
+    {key : ForeignKey} (found : (catalog.parentLink key).isLocated = true) :
+    (catalog ++ extension).parentLink key = catalog.parentLink key := by
+  cases choice : catalog.parentLink key with
+  | missing | mismatch => simp [choice, ParentLink.isLocated] at found
+  | located parent comparison => exact Catalog.parentLink_append_of_located extension choice
+
 /-- For every catalog and object: every declaration of every table of the catalog selects the same
-parent link in the catalog with the object appended. The statement CREATE appends the object. An
+parent link in the catalog with the object and any implicit sequence table appended. An
 index or a table can change the selected parent of an old declaration. A view can too: it takes the
 name of a parent that did not exist, and the link changes from missing to mismatch
 ({name}`Catalog.parentLink`). A trigger cannot. -/
 def Catalog.CreateKeepsSelection (catalog : Catalog) (object : CatalogObject) : Prop :=
   ∀ position shape, catalog.tableAt position = some shape → ∀ key ∈ shape.allForeignKeys,
-    (catalog ++ [object]).parentLink key = catalog.parentLink key
+    (catalog ++ [object] ++ catalog.createExtra object).parentLink key = catalog.parentLink key
 
 /-- For every catalog and object: if the object is a table, every declaration of the table has
 a located parent in the catalog with the object appended. Another object requires nothing. A
@@ -337,8 +366,10 @@ theorem Database.ParentSchemasCompatible.createKeepsSelection {database : Databa
     (holds : database.ParentSchemasCompatible mapping) (object : CatalogObject) :
     database.catalog.CreateKeepsSelection object :=
   fun position shape found key declared =>
-    holds.selection_append [object] position { shape, rows := database.rows.getD position [] }
-      (by simp only [Database.table, found, Option.map_some]) key declared
+    by
+      rw [List.append_assoc]
+      exact holds.selection_append _ position { shape, rows := database.rows.getD position [] }
+        (by simp only [Database.table, found, Option.map_some]) key declared
 
 /-- Old foreign keys keep their parents when the lookup reads only the original columns.
 Proof sketch: Apply the parent lookup law for adding a column to each selected key. -/
@@ -379,14 +410,15 @@ theorem Catalog.createKeepsSelection_view (catalog : Catalog) (name : Identifier
     (unnamed : ∀ position shape, catalog.tableAt position = some shape → ∀ key ∈ shape.allForeignKeys,
       name.sameName key.table = false) :
     catalog.CreateKeepsSelection {name, entry := .view view} := fun position shape found key declared =>
-  Catalog.parentLink_createView_of_other_name catalog name view key (unnamed position shape found key declared)
+  by simpa only [Catalog.createExtra, Catalog.createView, List.append_nil] using
+    Catalog.parentLink_createView_of_other_name catalog name view key (unnamed position shape found key declared)
 
 /-- CREATE preserves the selected parent of each existing declaration.
 Proof sketch: unfold the selection condition. -/
 theorem Catalog.CreateKeepsSelection_iff (catalog : Catalog) (object : CatalogObject) :
     catalog.CreateKeepsSelection object ↔
   ∀ position shape, catalog.tableAt position = some shape → ∀ key ∈ shape.allForeignKeys,
-    (catalog ++ [object]).parentLink key = catalog.parentLink key := Iff.rfl
+    (catalog ++ [object] ++ catalog.createExtra object).parentLink key = catalog.parentLink key := Iff.rfl
 
 /-- CREATE locates every parent declared by the new table.
 Proof sketch: unfold the selection condition. -/

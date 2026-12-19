@@ -164,7 +164,7 @@ inductive Statement where
   deriving Repr, DecidableEq
 
 /-! The catalog that a resolved statement leaves when it succeeds. Resolution and
-execution change the catalog with the same functions ({lit}`Catalog.createTable`,
+execution change the catalog with the same functions ({lit}`Catalog.createTableWithSequence`,
 {lit}`Catalog.createIndex`, {lit}`Catalog.addColumn`, {lit}`Catalog.drop`), and this function names that
 change once, so the theorems that relate them can state it. -/
 
@@ -174,7 +174,7 @@ catalog change here; {lit}`ResolveState.after` handles it. For example,
 {lean}`(Statement.begin.applyCatalog [] : Catalog)` is the empty catalog. -/
 def Statement.applyCatalog : Statement → Catalog → Catalog
   | .createView _ name view, catalog => catalog.createView name view
-  | .createTable _ name table, catalog => catalog.createTable name table
+  | .createTable _ name table, catalog => catalog.createTableWithSequence name table
   | .createIndex _ name index, catalog => catalog.createIndex name index
   | .createTrigger _ name trigger, catalog => catalog.createTrigger name trigger
   | .addColumn position column _, catalog => catalog.addColumn position column

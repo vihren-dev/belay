@@ -86,7 +86,7 @@ def errorPhase : Option (Nat × ExecutionError) → Option ErrorPhase
   | some (_, .prepare error) => some (if error.reportedWhileRunning then .step else .prepare)
   | some (_, .unmodeled) | some (_, .transactionAlreadyActive) | some (_, .noActiveTransaction)
   | some (_, .constraintViolation) | some (_, .constraintFail) | some (_, .constraintRollback)
-  | some (_, .integerOverflow) | some (_, .datatypeMismatch) | some (_, .functionError)
+  | some (_, .databaseFull) | some (_, .integerOverflow) | some (_, .datatypeMismatch) | some (_, .functionError)
   | some (_, .nullColumnDefault) | some (_, .nonConstantColumnDefault) | some (_, .checkColumnDefault)
   | some (_, .referenceColumnDefault) =>
     some .step

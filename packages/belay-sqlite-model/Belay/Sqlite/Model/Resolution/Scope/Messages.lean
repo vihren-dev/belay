@@ -68,7 +68,7 @@ def ExprError.name? : ExprError → Option Identifier
   | .ambiguousUsingReference name => some name
   | .hexLiteralTooBig text | .misuseOfAggregate text | .wrongArgumentCount text
   | .noSuchFunction text => some (Identifier.ofString text)
-  | .valuesForColumns _ _ | .valuesDiffer | .cannotAddPrimaryKey | .cannotAddUnique
+  | .valuesForColumns _ _ | .valuesDiffer | .cannotAddPrimaryKey | .autoIncrementKey | .autoIncrementWithoutRowid | .cannotAddUnique
   | .conflictingAlgorithms | .foreignKeyColumnCount | .generatedInPrimaryKey | .defaultOnGenerated
   | .nondeterministicGenerated | .emptyKeyList | .onlyGeneratedColumns | .qualifiedGenerated | .qualifiedIndexTerm
   | .nondeterministicIndex _ | .aggregateInGroupBy | .orderByOutOfRange _ _ | .groupByOutOfRange _ _
@@ -121,6 +121,8 @@ def ExprError.message : ExprError → String
   | .valuesDiffer => "all VALUES must have the same number of terms"
   | .tableMayNotBeAltered name => s!"table {name} may not be altered"
   | .tableMayNotBeIndexed name => s!"table {name} may not be indexed"
+  | .autoIncrementKey => "AUTOINCREMENT is only allowed on an INTEGER PRIMARY KEY"
+  | .autoIncrementWithoutRowid => "AUTOINCREMENT not allowed on WITHOUT ROWID tables"
   | .cannotAddPrimaryKey => "Cannot add a PRIMARY KEY column"
   | .primaryKeyMissing table => s!"PRIMARY KEY missing on table {table}"
   | .cannotAddUnique => "Cannot add a UNIQUE column"

@@ -33,7 +33,8 @@ namespace Belay.Sqlite.Model
 
 /-- For every resolution context, clock, index, connection and parameter list, if the statement resolves
 to the specified dropPlain operation, the following equation gives its step.
-DROP without write rules removes the listed positions and their rows. It reports zero changes
+DROP without write rules removes the listed positions, their rows and the matching sequence
+entries for automatic keys. It reports zero changes
 and keeps the snapshot, settings and counters.
 There are no further executions. Proof sketch: specialize the step to the resolution and reduce
 the table, transition and output checks for each branch. -/
@@ -43,7 +44,7 @@ the table, transition and output checks for each branch. -/
       .ok (.drop positions none, after)) :
     runScriptStep context clock index connection statement parameters =
       let db := connection.state.database
-      .continued (.done 0) (connection.withDatabase (db.drop positions)) [] := by
+      .continued (.done 0) (connection.withDatabase (db.dropWithSequence positions)) [] := by
   have ordinary : (Resolved.Statement.drop positions none).isControl = false := by simp [Resolved.Statement.isControl_eq]
   have same := (resolveStatement_certificate context connection.resolveState after statement _ found).after
   rw [ResolveState.after_of_isControl connection.resolveState ordinary] at same
@@ -63,7 +64,7 @@ the table, transition and output checks for each branch. -/
 /-- For every resolution context, clock, index, connection and parameter list, if the statement resolves
 to the specified rewrite operation, the following equation gives its step.
 When the stored and renamed catalogs have the same outline, the step installs the renamed catalog,
-keeps the rows and reports zero changes. Otherwise the step ends as unmodeled.
+updates the affected sequence names and reports zero changes. Otherwise the step ends as unmodeled.
 There are no further executions. Proof sketch: specialize the step to the resolution and reduce
 the table, transition and output checks for each branch. -/
 @[step_rule] theorem runScriptStep_rewrite_eq {context : ResolveContext} {clock : Option Clock} {index : Nat}
@@ -73,7 +74,7 @@ the table, transition and output checks for each branch. -/
     runScriptStep context clock index connection statement parameters =
       let db := connection.state.database
       if db.catalog.sameOutline renamed then
-        .continued (.done 0) (connection.withDatabase { db with catalog := renamed }) []
+        .continued (.done 0) (connection.withDatabase (db.renameWithSequence renamed)) []
       else .ended unmodeledHere := by
   have ordinary : (Resolved.Statement.rewrite renamed).isControl = false := by simp [Resolved.Statement.isControl_eq]
   have same := (resolveStatement_certificate context connection.resolveState after statement _ found).after

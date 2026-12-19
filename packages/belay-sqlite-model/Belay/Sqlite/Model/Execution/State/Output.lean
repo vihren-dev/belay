@@ -30,10 +30,11 @@ structure StatementOutput where
   deriving Repr, DecidableEq
 
 /-- SQLite's primary result code of a statement error ({lit}`SQLITE_CONSTRAINT` 19,
-{lit}`SQLITE_MISMATCH` 20, and {lit}`SQLITE_ERROR` 1 for every other modeled error). For
+{lit}`SQLITE_FULL` 13, {lit}`SQLITE_MISMATCH` 20, and {lit}`SQLITE_ERROR` 1 for every other modeled error). For
 example, {lean}`ExecutionError.constraintViolation.primaryCode` is 19. -/
 def ExecutionError.primaryCode : ExecutionError → Nat
   | .constraintViolation | .constraintFail | .constraintRollback => 19
+  | .databaseFull => 13
   | .datatypeMismatch => 20
   | .unmodeled | .prepare _ | .transactionAlreadyActive | .noActiveTransaction | .integerOverflow | .functionError
   | .nullColumnDefault | .nonConstantColumnDefault | .checkColumnDefault | .referenceColumnDefault => 1
@@ -49,7 +50,7 @@ def haltError : SqlTransition → Option ExecutionError
 names, no rows and no change: a constraint failure or a datatype mismatch, which for a write is
 a rowid alias mismatch. -/
 def ExecutionError.failsWrite : ExecutionError → Bool
-  | .constraintViolation | .constraintFail | .constraintRollback | .datatypeMismatch => true
+  | .constraintViolation | .constraintFail | .constraintRollback | .databaseFull | .datatypeMismatch => true
   | .unmodeled | .prepare _ | .transactionAlreadyActive | .noActiveTransaction | .integerOverflow
   | .functionError | .nullColumnDefault | .nonConstantColumnDefault | .checkColumnDefault
   | .referenceColumnDefault => false

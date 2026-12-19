@@ -372,6 +372,7 @@ def ExecutionError.message (clock : Int) (counters : Counters) (parameters : Lis
     | .insert .. | .upsert .. | .insertSelect .. | .update .. | .delete .. | .prepareError _ | .query .. | .setting .. =>
       "cannot commit - no transaction is active"
   | .constraintViolation | .constraintFail | .constraintRollback => constraintMessage clock counters parameters statement database
+  | .databaseFull => "database or disk is full"
   | .integerOverflow => "integer overflow"
   | .datatypeMismatch => "datatype mismatch"
   | .functionError => functionFailedMessage

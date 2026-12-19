@@ -76,18 +76,19 @@ stage; both sides are equal by definition. -/
   unfold Traced.stage
   cases step.drop <;> rfl
 
-/-- For every lookup: the projection of a lookup is the choice on the catalog, as the write
-resolvers had it before the trace. Proof sketch: split on the lookup; both sides are equal by definition. -/
+/-- For every lookup the projection rejects a write to an existing sequence table,
+uses the continuation for another table, and otherwise picks the view or missing case. Proof sketch: split on the lookup; both sides are equal by definition. -/
 @[traced_drop] theorem Traced.drop_withTarget (catalog : Catalog) (table : Identifier) (refusesSystem : Bool)
     (viewCase missingCase : TracedResolution) (found : Nat → CatalogTable → TracedResolution) :
     (Traced.withTarget catalog table refusesSystem viewCase missingCase found).drop =
       match catalog.findTable table with
-      | some (position, entry) => (found position entry).drop
+      | some (position, entry) =>
+        if table.sameName Catalog.sequenceName then restrict [0] .systemTable else (found position entry).drop
       | none => if (catalog.findView table).isSome then viewCase.drop else missingCase.drop := by
   unfold Traced.withTarget
   dsimp only
   cases catalog.findTable table with
-  | some pair => cases pair <;> rfl
+  | some pair => cases pair; by_cases internal : table.sameName Catalog.sequenceName <;> simp [internal, Traced.lift]
   | none => cases (catalog.findView table).isSome <;> rfl
 
 /-! Writes leave the catalog unchanged: a successful resolution of INSERT, UPDATE or

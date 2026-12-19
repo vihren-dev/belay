@@ -209,6 +209,11 @@ database the new table is at position 0 with no rows. -/
 def Database.createTable (database : Database) (name : Identifier) (table : CatalogTable) : Database :=
   { catalog := database.catalog.createTable name table, rows := database.rows ++ [[]] }
 
+/-- Run CREATE TABLE. Add a second empty row store when SQLite creates its sequence table. -/
+def Database.createTableWithSequence (database : Database) (name : Identifier) (table : CatalogTable) : Database :=
+  let created := database.createTable name table
+  if created.catalog.needsSequence table then created.createTable Catalog.sequenceName Catalog.sequenceTable else created
+
 /-- A database with the named tables at positions 0, 1, … in order, each with its
 entry and rows: {lean}`Database.ofTables [(name! "t", { shape := { columns := [] }, rows := [] })]`
 has one empty table without columns. Use {lit}`Catalog.emptyDatabase` for a catalog with
@@ -267,17 +272,30 @@ def CatalogTable.supported (limits : Limits) (table : CatalogTable) : Bool :=
     table.uniqueKeys.all (supportedKey table.columns.length) &&
     table.aliasSupported && table.checksReadBelow
 
-/-- Admit one catalog object. A table satisfies {lit}`CatalogTable.supported`, and
-a reserved name is allowed only for a statistics table with exactly its typeless
-columns and no keys. An index names a table position of the catalog, a supported
+/-- Whether a declared type makes a single-column primary key an alias for the
+rowid: the text equals {lit}`INTEGER` with ASCII case ignored ({lit}`lang_createtable.html`,
+R-56094-57830). {lit}`INT` and {lit}`BIGINT` do not. -/
+def aliasesRowid (declaredType : Option String) : Bool :=
+  declaredType.map String.toUpper == some "INTEGER"
+
+/-- SQLite allows AUTOINCREMENT only on an INTEGER PRIMARY KEY rowid alias. The ordinary
+{name}`CatalogTable.aliasSupported` test also checks the key and rowid kind. -/
+def CatalogTable.autoKeySupported (table : CatalogTable) : Bool :=
+  !table.autoIncrement || table.rowidAlias.any fun index =>
+    table.columns[index]?.any fun column => aliasesRowid column.declaredType
+
+/-- Admit one catalog object. A table satisfies {lit}`CatalogTable.supported` and
+{lit}`CatalogTable.autoKeySupported`. A reserved name requires the canonical shape
+of the sequence table or a statistics table. An index names a table position of the catalog, a supported
 key of that table and a name that is not reserved. A trigger has a name that is not reserved
 and names a table of the catalog. A view has a name that is not reserved. Its body
 may refer to missing objects or other views; validity imposes no resolved-body condition. -/
 def CatalogObject.supported (limits : Limits) (catalog : Catalog) (object : CatalogObject) : Bool :=
   match object.entry with
-  | .table table => table.supported limits && (!reservedName object.name ||
+  | .table table => table.supported limits && (table.autoKeySupported &&
+      (!reservedName object.name || (object.name == Catalog.sequenceName && table == Catalog.sequenceTable) ||
       (statisticsColumns object.name.folded).any fun names =>
-        table == { columns := names.map fun name => { name, declaredType := none } })
+        table == { columns := names.map fun name => { name, declaredType := none } }))
   | .index index => !reservedName object.name &&
       (catalog.tableAt index.table).any fun table => index.supported table.columns.length
   | .trigger trigger => !reservedName object.name && (catalog.findTable trigger.table).isSome
@@ -479,12 +497,6 @@ def reportedType : Option String → Option String
   | none => none
   | some text => some ((standardTypeNames.find? fun standard =>
       normalizeIdentifier standard == normalizeIdentifier text).getD text)
-
-/-- Whether a declared type makes a single-column primary key an alias for the
-rowid: the text equals {lit}`INTEGER` with ASCII case ignored ({lit}`lang_createtable.html`,
-R-56094-57830). {lit}`INT` and {lit}`BIGINT` do not. -/
-def aliasesRowid (declaredType : Option String) : Bool :=
-  declaredType.map String.toUpper == some "INTEGER"
 
 /-! The column types of a {lit}`STRICT` table (ADR 0014, D6): the six types that SQLite
 admits, and which storage classes each stores. -/

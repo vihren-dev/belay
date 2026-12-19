@@ -318,13 +318,16 @@ def writeTargetOccurrence (catalog : Catalog) (table : Identifier) (refusesSyste
           else .missing .error catalog.referenceCandidates)
 
 /-- Look up the table of a write and record it ({name}`writeTargetOccurrence`). A table of the
-catalog goes on with {lit}`found`, which gets its catalog position and the table; a view is
+catalog goes on with {lit}`found`, which gets its catalog position and the table. Direct
+writes to {lit}`sqlite_sequence` are outside the model. A view is
 {lit}`viewCase`; any other name is {lit}`missingCase`. -/
 def Traced.withTarget (catalog : Catalog) (table : Identifier) (refusesSystem : Bool)
     (viewCase missingCase : TracedResolution) (found : Nat → CatalogTable → TracedResolution) :
     TracedResolution :=
   let rest : TracedResolution := match catalog.findTable table with
-    | some (position, entry) => found position entry
+    | some (position, entry) =>
+      if table.sameName Catalog.sequenceName then Traced.lift (restrict [0] .systemTable)
+      else found position entry
     | none => if (catalog.findView table).isSome then viewCase else missingCase
   ⟨rest.drop, writeTargetOccurrence catalog table refusesSystem :: rest.trace⟩
 

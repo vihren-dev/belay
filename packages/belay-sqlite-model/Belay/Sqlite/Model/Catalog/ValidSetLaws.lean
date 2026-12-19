@@ -113,7 +113,15 @@ theorem Catalog.Valid.addColumn {limits : Limits} {catalog : Catalog} (valid : c
       rw [List.getElem?_set_self bound] at atIndex
       cases atIndex
       have plain := ordinary _ atPosition
-      simp [CatalogObject.supported, supported, plain]
+      have old := valid.object (List.mem_of_getElem? atPosition)
+      simp only [CatalogObject.supported, Bool.and_eq_true] at old
+      have auto := old.2.1
+      simp only [CatalogTable.autoKeySupported, Bool.or_eq_true, Option.any_eq_true] at auto
+      simp only [CatalogObject.supported, supported, plain, Bool.not_false, Bool.true_or, Bool.true_and,
+        Bool.and_true, CatalogTable.autoKeySupported, Bool.or_eq_true, Option.any_eq_true]
+      rcases auto with ordinary | ⟨index, alias, col, found, declared⟩
+      · exact .inl ordinary
+      · exact .inr ⟨index, alias, col, by rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp found).1]; exact found, declared⟩
     · rw [List.getElem?_set_ne (Ne.symm here)] at atIndex
       have old := valid.object (List.mem_of_getElem? atIndex)
       unfold CatalogObject.supported at old ⊢

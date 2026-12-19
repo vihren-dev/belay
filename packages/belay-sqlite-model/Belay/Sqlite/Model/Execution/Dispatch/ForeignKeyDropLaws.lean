@@ -28,7 +28,8 @@ admission, unique keys, initial row references and the rule conditions for inter
 row/action/trigger execution. For the actual first target, each successful implicit DELETE
 must meet the separate NULL-or-retained-parent catalog frame. With no first table, the
 input must meet that frame. Other error carriers require nothing. Proof sketch: apply the
-actual row-engine invariant, then the independent catalog-removal frame only on success. -/
+actual row-engine invariant, then the catalog-removal frame and the sequence edit law
+only on success. -/
 theorem dropKeys_rowReferences {profile : Profile} (rules : Resolved.WriteRules) (clock : Int)
     (positions : List Nat) {database : Database} (ready : database.ForeignKeyReady profile)
     (holds : database.RowReferencesHold database.catalog.foreignKeyMapping)
@@ -53,14 +54,14 @@ theorem dropKeys_rowReferences {profile : Profile} (rules : Resolved.WriteRules)
     split
     · rename_i after ran
       apply Effect.satisfies_of_effectDatabase
-      change (after.drop (target :: rest)).RowReferencesHold (after.drop (target :: rest)).catalog.foreignKeyMapping
+      apply after.dropWithSequence_references (target :: rest)
       rw [Database.drop_catalog]
       exact (deleted target table (by simpa using found) after (.inl ran)).drop_of_null_or_kept _ _
         (afterDelete target table rfl (by simpa using found) after ran)
     · exact deleted target table (by simpa using found)
   · apply Effect.satisfies_of_effectDatabase
     rename_i source ignored option noMatch
-    change (database.drop source).RowReferencesHold (database.drop source).catalog.foreignKeyMapping
+    apply database.dropWithSequence_references source
     rw [Database.drop_catalog]
     apply holds.drop_of_null_or_kept _ _
     apply noDelete

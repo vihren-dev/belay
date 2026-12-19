@@ -193,8 +193,9 @@ the query of an INSERT from a query does: when the rows all succeed, the stateme
 error, keeps no row, and counts only the rows that it wrote before the error. -/
 def rowsKeys (rules : Resolved.WriteRules) (clock : Int) (target : Nat) (work : RowWork) (database : Database)
     (plain : Bool) (algorithm : Option ConflictAlgorithm := none) (failure : Option ExecutionError := none) : KeyRun :=
-  let outcome := runRows database.catalog (rules.links database.catalog) (rules.depth + 1) (rules.frame clock algorithm) work
-    { rows := database.rows }
+  let frame := rules.frame clock algorithm
+  let outcome := automaticWork database frame work
+    (runRows database.catalog (rules.links database.catalog) (rules.depth + 1) frame work)
   match failure, outcome with
   | some reason, .ok state =>
     { keyRun database target plain (.error (.error reason state)) with ready := keyReady database target plain state }
@@ -241,9 +242,9 @@ def dropKeys (rules : Resolved.WriteRules) (clock : Int) (positions : List Nat) 
   | target :: _, some table =>
     let run := rowsKeys rules clock target (.delete target (table.scanRows.map (·.rowid)) false true false) database true
     match run.effect with
-    | .ok after => { run with effect := .ok (after.drop positions) }
+    | .ok after => { run with effect := .ok (after.dropWithSequence positions) }
     | .error _ => run
-  | _, _ => { effect := .ok (database.drop positions), written := [], ready := true }
+  | _, _ => { effect := .ok (database.dropWithSequence positions), written := [], ready := true }
 
 /-! The run of INSERT from a query (ADR 0019, D4, amended 2026-10-25). The query gives a production
 ({lit}`SourceProduction`): the rows that it hands to the INSERT and the failure that

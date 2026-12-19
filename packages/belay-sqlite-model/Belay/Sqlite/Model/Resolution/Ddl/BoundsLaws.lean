@@ -104,7 +104,7 @@ theorem columnChecks_below {width : Nat} {scope : Scope} (bounded : scope.Bounde
     simp only [exceptFmap_eq_ok, exceptMapError_eq_ok, Option.some.injEq] at hf
     obtain ⟨found, hc, rfl⟩ := hf
     exact resolveCheck_below bounded hc
-  | notNull _ | primaryKey _ _ | unique _ | default _ _ | collate _ | references _ _ _ _ | generated _ _
+  | notNull _ | primaryKey _ _ _ | unique _ | default _ _ | collate _ | references _ _ _ _ | generated _ _
   | deferral _ => cases hf
 
 /-- For every scope that ends below a width, table, definitions and constraints: if every column of
@@ -137,7 +137,7 @@ theorem resolveTableChecks_below {width : Nat} {scope : Scope} (bounded : scope.
       simp only [exceptFmap_eq_ok, exceptMapError_eq_ok, Option.some.injEq] at hf
       obtain ⟨found, hk, rfl⟩ := hf
       exact resolveCheck_below bounded hk
-    | primaryKey _ _ | unique _ _ | foreignKey _ _ _ _ _ | deferral _ => cases hf
+    | primaryKey _ _ _ | unique _ _ | foreignKey _ _ _ _ _ | deferral _ => cases hf
 
 /-- For every function that can fail, two functions on the results and the elements, and list: if
 the function keeps the value of the first function in the value of the second, and mapping it over the

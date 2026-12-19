@@ -50,7 +50,8 @@ theorem drop_off_keeps_the_child : ∀ output next others, stepOf start dropPare
   rw [present] at rows
   have moved : keptBelow [0] 1 = 0 := by decide +kernel
   simp only [Connection.withDatabase] at *
-  rw [kept, moved]
+  have ordinary : start.state.database.dropWithSequence [0] = start.state.database.drop [0] := by decide +kernel
+  rw [ordinary, kept, moved]
   simpa using rows
 
 /-- Success law of DROP TABLE with foreign keys off: the database after is the database without the dropped

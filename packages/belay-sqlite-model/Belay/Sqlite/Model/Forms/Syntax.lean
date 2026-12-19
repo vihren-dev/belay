@@ -477,9 +477,9 @@ inductive ColumnConstraint where
   /-- {lit}`NOT NULL [ON CONFLICT algorithm]`; {lean}`(none : Option ConflictAlgorithm)`
   without the clause. -/
   | notNull (algorithm : Option ConflictAlgorithm := none)
-  /-- {lit}`PRIMARY KEY [ASC | DESC] [ON CONFLICT algorithm]`; the flag is true for
-  {lit}`DESC`. -/
-  | primaryKey (descending : Bool) (algorithm : Option ConflictAlgorithm := none)
+  /-- {lit}`PRIMARY KEY [ASC | DESC] [ON CONFLICT algorithm] [AUTOINCREMENT]`. The flags
+  default to ordinary allocation when {lit}`AUTOINCREMENT` is absent. The first flag records {lit}`DESC`. -/
+  | primaryKey (descending : Bool) (algorithm : Option ConflictAlgorithm := none) (autoIncrement : Bool := false)
   /-- {lit}`UNIQUE [ON CONFLICT algorithm]`. -/
   | unique (algorithm : Option ConflictAlgorithm := none)
   /-- {lit}`DEFAULT` with its expression and its source text, excluding DEFAULT
@@ -520,8 +520,9 @@ structure ColumnDefinition where
 
 /-- A table constraint of CREATE TABLE, with column names as written. -/
 inductive TableConstraint where
-  /-- {lit}`PRIMARY KEY (columns) [ON CONFLICT algorithm]`. -/
-  | primaryKey (columns : List Identifier) (algorithm : Option ConflictAlgorithm := none)
+  /-- {lit}`PRIMARY KEY (columns [AUTOINCREMENT]) [ON CONFLICT algorithm]`. Use the default
+  {lean}`false` for ordinary allocation. -/
+  | primaryKey (columns : List Identifier) (algorithm : Option ConflictAlgorithm := none) (autoIncrement : Bool := false)
   /-- {lit}`UNIQUE (columns) [ON CONFLICT algorithm]`. -/
   | unique (columns : List Identifier) (algorithm : Option ConflictAlgorithm := none)
   /-- {lit}`CHECK (condition)` with its label, as for {name}`ColumnConstraint.check`. SQLite

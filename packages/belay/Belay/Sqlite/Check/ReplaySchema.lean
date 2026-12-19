@@ -164,11 +164,14 @@ private def conflictClause (algorithm : Option ConflictAlgorithm) : String :=
 
 /-- The local column names for a table-level constraint. Their spelling matters to later DROP COLUMN.
 Use an alternative ASCII spelling when the original table recorded a non-exact name. -/
-private def positionsSql (table : CatalogTable) (positions : List Nat) : Option String := do
+private def positionsSql (table : CatalogTable) (positions : List Nat) (autoIncrement := false) : Option String := do
   let names ← positions.mapM fun index => do
     let name := (← table.columns[index]?).name
     if table.exactNames then pure name else
       pure (Identifier.ofString (if name.text.toUpper != name.text then name.text.toUpper else name.text.toLower))
+  if autoIncrement then
+    let [name] := names | none
+    return "(" ++ (← identifier name) ++ " AUTOINCREMENT)"
   columnListSql names
 
 /-- The REFERENCES part shared by column and table foreign keys. -/
@@ -210,11 +213,11 @@ private def columnSql (table : CatalogTable) (column : CatalogColumn) (index : N
   return String.intercalate " " parts
 
 /-- Propose a CREATE TABLE statement with the catalog's column constraints, key order,
-foreign keys, STRICT and WITHOUT ROWID options. -/
+foreign keys, AUTOINCREMENT, STRICT and WITHOUT ROWID options. -/
 def tableSql (name : Identifier) (table : CatalogTable) : Option String := do
   let mut definitions ← table.columns.zipIdx.mapM fun (column, index) => columnSql table column index
   let primary ← if table.primaryKey.isEmpty || table.primaryKeyDescending then pure [] else
-    pure ["PRIMARY KEY " ++ (← positionsSql table table.primaryKey) ++ conflictClause table.primaryKeyAlgorithm]
+    pure ["PRIMARY KEY " ++ (← positionsSql table table.primaryKey table.autoIncrement) ++ conflictClause table.primaryKeyAlgorithm]
   let mut before := []
   let mut afterKeys := []
   for (key, index) in table.uniqueKeys.zipIdx do
@@ -265,14 +268,85 @@ def rowSql (name : Identifier) (table : CatalogTable) (row : Row) : Option Strin
   return "INSERT INTO " ++ quoted ++ " (" ++ String.intercalate ", " columns ++ ") VALUES (" ++
     String.intercalate ", " values ++ ");\n"
 
+/-- Use a short-lived table when the original creator of {lit}`sqlite_sequence` was dropped.
+The helper name is longer than every catalog name, so it cannot hide another object. -/
+private def createSequenceSql (catalog : Catalog) : String :=
+  let width := catalog.foldl (fun n obj => max n obj.name.bytes.length) 0
+  let name := String.ofList (List.replicate (width + 1) 'z')
+  "CREATE TABLE " ++ name ++ " (id INTEGER PRIMARY KEY AUTOINCREMENT);\nDROP TABLE " ++ name ++ ";\n"
+
+/-- Reconstruct marks with ordinary inserts where possible. Loading the live rows makes
+one sequence entry per populated automatic table, in catalog order. A deleted high id
+can be replayed by inserting and deleting it again before the witness starts. -/
+private def sequenceHistory (database : Database) (rows : List Row) : Option (List String) := do
+  let catalog := database.raw.catalog
+  let mut pending := catalog.zipIdx.filterMap fun (obj, i) => do
+    let .table t := obj.entry | none
+    guard (t.autoIncrement && !(database.raw.rows.getD i []).isEmpty)
+    return obj.name.bytes
+  let mut seen := []
+  let mut fragments := []
+  for (row, i) in rows.zipIdx do
+    let [.text bytes, .integer mark] := row.values | none
+    guard (row.rowid == Int.ofNat (i + 1) && mark >= 0 && !seen.contains bytes)
+    seen := bytes :: seen
+    let name := Identifier.ofBytes bytes
+    let (position, table) ← catalog.findTable name
+    guard (table.autoIncrement && (← catalog[position]?).name == name)
+    let live := database.raw.rows.getD position []
+    if live.isEmpty then guard pending.isEmpty
+    else
+      guard (pending.head? == some bytes)
+      pending := pending.tail
+      let highest := live.foldl (fun n r => max n r.rowid) (0 : Int)
+      guard (mark >= highest)
+      if mark == highest then continue
+    guard (!catalog.any (·.isTrigger) && table.allForeignKeys.isEmpty)
+    let key ← identifier (← table.columns[← table.rowidAlias]?).name
+    let target ← identifier name
+    let id ← valueLiteral (.integer mark)
+    fragments := ("INSERT OR IGNORE INTO " ++ target ++ " (" ++ key ++ ") VALUES (" ++ id ++ ");\n") :: fragments
+    fragments := ("DELETE FROM " ++ target ++ " WHERE " ++ key ++ " = " ++ id ++ ";\n") :: fragments
+  guard pending.isEmpty
+  return fragments.reverse
+
+/-- After loading the user data, reproduce the sequence entries. When ordinary inserts
+cannot recover the history, emit native SQL with the original rowids and cells. The
+model checker declines a construction if it cannot validate these writes. -/
+def sequenceSqlWith [Monad m] (check : String → m Unit) (database : Database) : m (Option String) := do
+  let some (position, _) := database.raw.catalog.findTable Catalog.sequenceName | return some ""
+  let rows := database.raw.rows.getD position []
+  if let some fragments := sequenceHistory database rows then
+    for sql in fragments do
+      check sql
+    return some (String.join fragments)
+  let clear := "DELETE FROM sqlite_sequence;\n"
+  check clear
+  let mut fragments := [clear]
+  for row in rows do
+    check ""
+    let some values := (.integer row.rowid :: row.values).mapM valueLiteral | return none
+    let sql := "INSERT INTO sqlite_sequence(rowid,name,seq) VALUES (" ++ String.intercalate ", " values ++ ");\n"
+    check sql
+    fragments := sql :: fragments
+  return some (String.join fragments.reverse)
+
 /-- Propose a SQL construction from the catalog. Visit catalog entries in order and insert
-each table's rows immediately after its creation. Generated columns are computed by INSERT.
-Call the resource check before and after each statement. Exact reconstruction is checked
-by the replay consumer before the SQL is used. -/
+each user table's rows after creation. SQLite creates the sequence table implicitly. Restore
+its contents last. The replay consumer checks the construction before it uses the SQL. -/
 def databaseSqlWith [Monad m] (check : String → m Unit) (database : Database) : m (Option String) := do
   let mut fragments := []
+  let mut sequenceCreated := false
   for (object, position) in database.raw.catalog.zipIdx do
     check ""
+    if let .table table := object.entry then
+      if object.name == Catalog.sequenceName then
+        unless sequenceCreated do
+          let sql := createSequenceSql database.raw.catalog
+          check sql
+          fragments := sql :: fragments
+        continue
+      sequenceCreated := sequenceCreated || table.autoIncrement
     let create := match object.entry with
       | .table table => tableSql object.name table
       | .index idx => indexSql database.raw.catalog object.name idx
@@ -287,7 +361,8 @@ def databaseSqlWith [Monad m] (check : String → m Unit) (database : Database) 
         let some insert := rowSql object.name table row | return none
         check insert
         fragments := insert :: fragments
-  return some (String.join fragments.reverse)
+  let some sequence ← sequenceSqlWith check database | return none
+  return some (String.join (sequence :: fragments).reverse)
 
 /-- Propose SQL for a computed database. The empty database gives empty text. A stored value
 that has no SQL spelling gives none. Exact replay checks the proposed construction. -/

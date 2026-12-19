@@ -20,6 +20,8 @@ import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import all Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
 import all Belay.Sqlite.Model.Execution.State.SqlState
 
+import Belay.Sqlite.Model.Mutation.Ddl.SequenceChangeLaws
+
 public section
 
 set_option doc.verso true
@@ -118,9 +120,13 @@ theorem runStatement_rowsShaped (clock : Int) (counters : Counters) (parameters 
     (runStatement clock counters parameters statement database).effect.Satisfies Database.RowsShaped := by
   cases statement with
   | createTable target name table =>
-    simp only [runStatement, step, Catalog.createTable_eq]
+    simp only [runStatement, step]
     split
-    · exact Effect.satisfies_of_effectDatabase (shaped.append _)
+    · simp only [Database.createTableWithSequence_eq, Database.createTable_eq, Catalog.createTable_eq]
+      have first := shaped.append ⟨name, .table table⟩
+      split
+      · exact Effect.satisfies_of_effectDatabase (first.append ⟨Catalog.sequenceName, .table Catalog.sequenceTable⟩)
+      · exact Effect.satisfies_of_effectDatabase first
     · exact Effect.satisfies_of_database shaped rfl
   | createIndex target name index =>
     simp only [runStatement, step, Catalog.createIndex_eq]
@@ -153,12 +159,15 @@ theorem runStatement_rowsShaped (clock : Int) (counters : Counters) (parameters 
     exact runStatement_dropColumn_satisfies clock counters parameters position index stored shaped fun runs =>
       shaped.dropColumn runs
   | rewrite renamed =>
-    exact runStatement_rewrite_satisfies clock counters parameters renamed shaped fun same => shaped.of_outline same
+    exact runStatement_rewrite_satisfies clock counters parameters renamed shaped fun same => by
+      rw [Database.renameWithSequence_eq]
+      exact Database.editSequence_keeps rowsShapedLaws _ (shaped.of_outline same)
   | drop positions rules =>
     cases rules with
     | none =>
       simp only [runStatement, Option.map_none, StatementRun.withKeys, step]
-      exact Effect.satisfies_of_effectDatabase (shaped.drop positions)
+      rw [Database.dropWithSequence_eq]
+      exact Effect.satisfies_of_effectDatabase (Database.editSequence_keeps rowsShapedLaws _ (shaped.drop positions))
     | some rules =>
       simp only [runStatement, Option.map_some, StatementRun.withKeys]
       exact Effect.satisfies_of_effectDatabase

@@ -67,10 +67,10 @@ comparison but continuations distinguish them:
 The same full-context requirement applies to recursive-trigger settings.
 `Connection.resolveState` uses both settings and the snapshot catalog. Ordinary
 rowids are in stored rows; they are already part of raw-database equality.
-`last_insert_rowid` is separate connection state. AUTOINCREMENT is rejected by
-`Frontend/Grammar/Tables.lean`; a checked negative fixture records that scope limit.
-There is no current high-water-mark semantics to certify. A future implementation
-must include its sequence state in observations or in the continuation relation.
+`last_insert_rowid` is separate connection state. AUTOINCREMENT keeps its mark
+in the stored rows of `sqlite_sequence`, so raw-database equality includes it.
+The fixture deletes the last user row and opens a fresh connection. The next
+insert still uses the stored mark.
 
 The clock index also matters: the fixture distinguishes the same time query at
 indices 0 and 1. Equal output traces from the same initial index already imply

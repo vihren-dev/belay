@@ -63,7 +63,7 @@ theorem createTable_rule_renamed {context : ResolveContext} {clock : Option Cloc
     runScriptStep context clock index connection statement parameters =
       if target = connection.state.database.catalog.length ∧
           connection.state.database.rows.length = connection.state.database.catalog.length then
-        .continued (.done 0) (connection.withDatabase (connection.state.database.createTable name table)) []
+        .continued (.done 0) (connection.withDatabase (connection.state.database.createTableWithSequence name table)) []
       else .ended unmodeledHere :=
   runScriptStep_createTable_eq resolved
 

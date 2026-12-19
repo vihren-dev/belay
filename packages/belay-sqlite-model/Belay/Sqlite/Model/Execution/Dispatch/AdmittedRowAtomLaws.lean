@@ -89,10 +89,10 @@ theorem runStatement_tableAtom {atom : Table → Prop} (tableAtom : TableAtom at
       fun table value found added => addColumn target column refuses table value rfl found added
   | dropColumn position index stored =>
     exact runStatement_dropColumn_eachTable tableAtom.dropped tableAtom.renamed clock counters parameters position index stored every
-  | rewrite renamed => exact runStatement_rewrite_tableAtom tableAtom clock counters parameters renamed every
+  | rewrite renamed => exact runStatement_rewrite_tableAtom tableAtom laws clock counters parameters renamed every
   | drop positions rules =>
     cases rules with
-    | none => exact runStatement_drop_rowLocal clock counters parameters positions every
+    | none => exact runStatement_drop_rowLocal laws clock counters parameters positions every
     | some rules =>
       simp only [runStatement, Option.map_some, StatementRun.withKeys]
       exact Effect.satisfies_of_effectDatabase

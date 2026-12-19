@@ -16,7 +16,7 @@ the model does not describe and which decision introduced the restriction. -/
 inductive RestrictionKind where
   /-- A schema contains only CREATE TABLE, CREATE VIEW, CREATE INDEX and CREATE TRIGGER statements (ADR 0008; ADR 0018, D5). -/
   | schemaStatement
-  /-- Engine-managed tables other than sqlite_stat1 and sqlite_stat4 are not modeled (ADR 0008). -/
+  /-- The requested internal table definition is outside the model. SQLite creates the sequence table implicitly. -/
   | engineTable
   /-- Column names {lit}`rowid`, {lit}`_rowid_` and {lit}`oid` are not modeled (ADR 0008). -/
   | rowidColumnName
@@ -89,7 +89,7 @@ inductive RestrictionKind where
   {lit}`FROM` without outer joins and refuses it otherwise, with a prepare error that the model does not have (ADR
   0012, amendment 2; ADR 0013, amendment 2). -/
   | laterTableInOn
-  /-- Queries of SQLite's own tables, such as {lit}`sqlite_schema`, are not modeled (ADR 0012 slice 1). -/
+  /-- An unsupported access to an internal SQLite table, such as a write to {lit}`sqlite_sequence`. -/
   | systemTable
   /-- A function of the pinned library that the model does not describe, or a form of it that it does not describe,
   such as a window function (ADR 0012 slices 1, 2, 6b and 6c; ADR 0015). -/
@@ -323,7 +323,7 @@ def RestrictionKind.all : List RestrictionKind :=
 and what to write instead. -/
 def RestrictionKind.message : RestrictionKind → String
   | .schemaStatement => "a schema contains only CREATE TABLE, CREATE VIEW, CREATE INDEX and CREATE TRIGGER statements; move the other statement to the script"
-  | .engineTable => "engine-managed tables other than sqlite_stat1 and sqlite_stat4 are not modeled; remove the table from the schema"
+  | .engineTable => "this internal table definition is not modeled; omit explicit sqlite_sequence declarations and allow at least two columns for AUTOINCREMENT"
   | .rowidColumnName => "column names rowid, _rowid_ and oid are not modeled; rename the column"
   | .unmodeledDefault => "default expression is not modeled; use a literal default"
   | .indexStringTerm => "a string literal as an index key is not modeled; name the column without quotes"
@@ -350,7 +350,7 @@ def RestrictionKind.message : RestrictionKind → String
   | .rowidName => "the rowid names rowid, _rowid_ and oid are not modeled in expressions over a table, as the SET column of a table without an INTEGER PRIMARY KEY, or in an INSERT column list; name the table's columns"
   | .joinOperator => "this join operator is refused by SQLite and not modeled; write JOIN, LEFT JOIN or a comma"
   | .laterTableInOn => "an ON condition that names a table joined after it is not modeled; move the condition to WHERE or to the later join"
-  | .systemTable => "queries of SQLite's own tables, such as sqlite_schema, are not modeled; query an application table"
+  | .systemTable => "this operation on an internal SQLite table is not modeled; use an application table"
   | .unmodeledFunction => "this function, or this form of it, is not modeled; rewrite the expression without it"
   | .aggregateInExpression => "an aggregate here is not modeled, such as the argument of a function that can fail; use the aggregate as a whole result column"
   | .aliasInExpression => "a result column alias inside WHERE, ON, GROUP BY, HAVING or an ORDER BY expression is not modeled; write the column expression"

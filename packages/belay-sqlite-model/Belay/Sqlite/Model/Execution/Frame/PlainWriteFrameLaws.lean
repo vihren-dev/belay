@@ -36,7 +36,8 @@ namespace Belay.Sqlite.Model
 
 /-- For every plain write at a target, clock value, counters, parameters and database: the effect of its run
 is either a database that holds the same tables except for the rows at the target, or an error whose reason
-is neither {name}`ExecutionError.constraintFail` nor {name}`ExecutionError.constraintRollback`. The
+excludes {name}`ExecutionError.constraintFail`, {name}`ExecutionError.constraintRollback` and
+{name}`ExecutionError.databaseFull`. The
 error reasons are the three that a plain write gives: an unmodeled table position, a constraint violation
 and a datatype mismatch. Proof sketch: case analysis on the three statement forms and on the table at the
 target; {name}`insertOutcome_ok`, {name}`insertOutcome_error` and the corresponding facts for UPDATE read the
@@ -47,7 +48,7 @@ theorem runStatement_plainWrite_effect {statement : Resolved.Statement} {target 
     (∀ after, (runStatement clock counters parameters statement database).effect = .ok after →
       ∃ rows, after = database.setRows target rows) ∧
     (∀ reason reached, (runStatement clock counters parameters statement database).effect = .error (reason, reached) →
-      reason ≠ .constraintFail ∧ reason ≠ .constraintRollback) := by
+      reason ≠ .constraintFail ∧ reason ≠ .constraintRollback ∧ reason ≠ .databaseFull) := by
   cases statement <;> simp only [Resolved.Statement.plainWriteTarget, reduceCtorEq] at plain
   case insert targetAt cells returning subqueries rules =>
     cases rules <;> simp only [Option.some.injEq, reduceCtorEq] at plain
@@ -80,8 +81,8 @@ theorem runStatement_plainWrite_effect {statement : Resolved.Statement} {target 
 
 /-- For every connection, resolution state that keeps the settings, index, run and a set of permitted
 databases that contains the database of the connection: if the effect of the run either gives a permitted
-database or fails with a reason other than {name}`ExecutionError.constraintFail` and
-{name}`ExecutionError.constraintRollback`, then the connection after the transition of the run is the
+database or fails with a reason other than {name}`ExecutionError.constraintFail`,
+{name}`ExecutionError.constraintRollback` and {name}`ExecutionError.databaseFull`, then the connection after the transition of the run is the
 connection with a permitted database and with the counters changed by the counts of the run. In plain words,
 the snapshot, the clock and the settings stay. Proof sketch: a success publishes the database of the
 effect. A failure with an ordinary reason is {name}`SqlState.finish` of a failure that holds the database
@@ -92,7 +93,7 @@ theorem afterStep_frame (connection : Connection) (after : ResolveState) (index 
     (recursiveTriggers : after.recursiveTriggers = connection.recursiveTriggers)
     (okFrame : ∀ database, run.effect = .ok database → permitted database)
     (errorFrame : ∀ reason reached, run.effect = .error (reason, reached) →
-      reason ≠ .constraintFail ∧ reason ≠ .constraintRollback) :
+      reason ≠ .constraintFail ∧ reason ≠ .constraintRollback ∧ reason ≠ .databaseFull) :
     ∃ database, permitted database ∧
       connection.afterStep after run.counts ((connection.state.publish index run.effect).counted run.counts) =
         { connection with state := { connection.state with
@@ -103,11 +104,11 @@ theorem afterStep_frame (connection : Connection) (after : ResolveState) (index 
     simp [SqlState.publish, SqlTransition.counted, Connection.afterStep, foreignKeys, recursiveTriggers]
   | error failure =>
     obtain ⟨reason, reached⟩ := failure
-    obtain ⟨notFail, notRollback⟩ := errorFrame reason reached effect
+    obtain ⟨notFail, notRollback, notFull⟩ := errorFrame reason reached effect
     refine ⟨connection.state.database, start, ?_⟩
     rcases snapshot : connection.state.snapshot with _ | original <;>
       simp [SqlState.publish, SqlTransition.counted, Connection.afterStep, Connection.afterError,
-        SqlState.failed, SqlState.finish, notFail, notRollback, snapshot, foreignKeys, recursiveTriggers]
+        SqlState.failed, SqlState.finish, notFail, notRollback, notFull, snapshot, foreignKeys, recursiveTriggers]
 
 /-- For every connection, statement that resolves to a plain write at a target, and step that continues: the
 step has no other execution than the model's own (a plain write is no INSERT from a query); the next connection keeps the snapshot and the settings of

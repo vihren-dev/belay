@@ -314,6 +314,9 @@ structure CatalogTable where
   primaryKey : List Nat := []
   /-- The position of the column that is an alias for the rowid, if any. -/
   rowidAlias : Option Nat := none
+  /-- Whether the rowid alias uses {lit}`AUTOINCREMENT`. Leave this false for an ordinary
+  {lit}`INTEGER PRIMARY KEY`, which can reuse the largest deleted rowid. -/
+  autoIncrement : Bool := false
   /-- Whether SQLite's implicit key index of the primary key is descending: the key is
   declared {lit}`PRIMARY KEY DESC` on its column and has no earlier UNIQUE constraint of
   the same column, whose ascending index SQLite keeps. Use {lean}`false` for any other key. -/
@@ -528,6 +531,25 @@ def Catalog.uniqueKeys (catalog : Catalog) (position : Nat) (table : CatalogTabl
 CREATE TABLE does. The resolver and the execution of CREATE TABLE both use it, so they agree. -/
 def Catalog.createTable (catalog : Catalog) (name : Identifier) (table : CatalogTable) : Catalog :=
   catalog ++ [{ name, entry := .table table }]
+
+/-- SQLite reserves this table name for the largest keys of AUTOINCREMENT tables. -/
+def Catalog.sequenceName : Identifier := name! "sqlite_sequence"
+
+/-- SQLite creates {lit}`sqlite_sequence(name,seq)` with two typeless columns and no keys.
+Use this shape to restore an internal table even if its last owner was dropped. -/
+def Catalog.sequenceTable : CatalogTable :=
+  { columns := [{ name := name! "name", declaredType := none }, { name := name! "seq", declaredType := none }] }
+
+/-- Whether to add a sequence table. SQLite creates it on the first
+AUTOINCREMENT declaration and shares it across subsequent declarations. -/
+def Catalog.needsSequence (catalog : Catalog) (table : CatalogTable) : Bool :=
+  table.autoIncrement && (catalog.find sequenceName).isNone
+
+/-- Append the user table, then the empty sequence table on the first AUTOINCREMENT.
+Further automatic keys share that table. -/
+def Catalog.createTableWithSequence (catalog : Catalog) (name : Identifier) (table : CatalogTable) : Catalog :=
+  let created := catalog.createTable name table
+  if created.needsSequence table then created.createTable sequenceName sequenceTable else created
 
 /-- Append an unresolved view. This primitive stores names, so dropping an earlier
 catalog object cannot leave stale positions in the view's definition. -/

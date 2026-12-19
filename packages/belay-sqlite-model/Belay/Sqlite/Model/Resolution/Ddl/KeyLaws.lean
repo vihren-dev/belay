@@ -32,13 +32,13 @@ theorem foldlM_except_invariant {ε α β : Type} (step : β → α → Except �
     obtain ⟨next, hnext, hrest⟩ := ok
     exact foldlM_except_invariant step property keeps rest next final (keeps _ _ _ h hnext) hrest
 
-/-- For every table, positions, alias, direction and algorithm: if {name}`setPrimaryKey` gives a
+/-- For every table, positions, alias, direction, algorithm and allocation flag: if {name}`setPrimaryKey` gives a
 table, the table has the columns, the strictness and the rowid kind of the old table, the positions
 as primary key, the alias, and no UNIQUE key that the old table did not have. Proof sketch: both
 cases of {name}`setPrimaryKey` update only keys. -/
 theorem setPrimaryKey_cases {table result : CatalogTable} {positions : List Nat} {alias : Option Nat}
-    {descending : Bool} {algorithm : Option ConflictAlgorithm}
-    (ok : setPrimaryKey table positions alias descending algorithm = .ok result) :
+    {descending autoIncrement : Bool} {algorithm : Option ConflictAlgorithm}
+    (ok : setPrimaryKey table positions alias descending algorithm autoIncrement = .ok result) :
     result.columns = table.columns ∧ result.strict = table.strict ∧ result.withoutRowid = table.withoutRowid ∧
       result.primaryKey = positions ∧ result.rowidAlias = alias ∧ ∀ key ∈ result.uniqueKeys, key ∈ table.uniqueKeys := by
   unfold setPrimaryKey at ok

@@ -10,3 +10,23 @@ The catalog projection resolves the two table-name reads as ordinary
 unordered queries. S6RulesNegativeCertificates covers the boundary
 between a table-only query and an unfiltered schema read.
 
+The grammar carries automatic-key declarations and expands DEFAULT
+VALUES to a single row of omitted cells. The catalog creates the internal
+table once. The row engine publishes its mark on statement success.
+Execution retains that table across the last drop. Replay reconstructs
+deleted keys and checks its construction before using a witness.
+AutomaticKeyLaws covers the two allocation bounds, the ordinary path
+and preservation of the sequence entry across owner-row replacement.
+
+The focused fixtures are AutomaticKeyRuns, CheckRunSchemas, SchemaCreateExamples,
+SchemaSendClaims, S6AutoKindRuleCases and ClaimsConditionalCreation. The
+planned verification covers dev-build, dev-verdict, the concept and layer
+checks, Nix test-full, verdict, test-nix and test-scheduled-checks.
+The Nix scc 3.7.0 comparison with d9ed9e42 adds 698 package lines and
+188 test lines. All maintained Lean files fit within 350 code lines.
+
+Public review 20261219T160418Z-b56cbd65 prompted a regression with a
+foreign key to sqlite_sequence(name). That table has no unique parent
+key. The mismatch leaves rename and drop free to edit the sequence.
+Updated the proof sketches and the scope of the model restrictions.
+Full Nix verification is pending.

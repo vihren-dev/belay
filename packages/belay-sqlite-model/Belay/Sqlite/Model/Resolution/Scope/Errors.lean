@@ -80,6 +80,10 @@ inductive ExprError where
   | tableMayNotBeIndexed (name : Identifier)
   /-- {lit}`Cannot add a PRIMARY KEY column` ({lit}`sqlite3AlterFinishAddColumn`). -/
   | cannotAddPrimaryKey
+  /-- AUTOINCREMENT requires an INTEGER PRIMARY KEY that aliases the rowid. -/
+  | autoIncrementKey
+  /-- A WITHOUT ROWID table cannot allocate rowids. -/
+  | autoIncrementWithoutRowid
   /-- {lit}`PRIMARY KEY missing on table %s`: a {lit}`WITHOUT ROWID` table without a primary
   key ({lit}`sqlite3EndTable`). -/
   | primaryKeyMissing (table : Identifier)
@@ -414,7 +418,7 @@ def ExprError.viewReadClass : ExprError → ViewReadClass
   | .subqueryColumns _ | .ambiguousUsingReference _ | .raiseOutsideTrigger => .later
   | .reservedName _ | .tooManyColumns _ | .duplicateColumn _ | .multiplePrimaryKeys _
   | .defaultNotConstant _ | .tableHasNoColumn .. | .valueCount .. | .valuesForColumns ..
-  | .valuesDiffer | .tableMayNotBeAltered _ | .tableMayNotBeIndexed _ | .cannotAddPrimaryKey
+  | .valuesDiffer | .tableMayNotBeAltered _ | .tableMayNotBeIndexed _ | .cannotAddPrimaryKey | .autoIncrementKey | .autoIncrementWithoutRowid
   | .primaryKeyMissing _ | .cannotAddUnique | .conflictingAlgorithms | .noSuchCollation _
   | .foreignKeyOneColumn .. | .foreignKeyColumnCount | .unknownForeignKeyColumn _
   | .insertGenerated _ | .updateGenerated _ | .generatedInPrimaryKey | .defaultOnGenerated

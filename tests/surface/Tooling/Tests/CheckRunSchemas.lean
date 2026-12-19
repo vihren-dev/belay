@@ -112,3 +112,48 @@ run_meta do
   let .ok statements ← Replay.translated text | throwError "could not translate the sparse-row candidate"
   if Check.constructionMatches (statements.toList.map (·.statement.value)) sparseRows.raw then
     throwError "the construction lost a hidden rowid"
+
+/-- The catalog printer must retain the deleted key for the next automatic insert.
+The schema printer must retain it even when a rename puts the rows after the schema. -/
+def deletedKey : Database := db! r"
+CREATE TABLE original(id INTEGER PRIMARY KEY ON CONFLICT IGNORE AUTOINCREMENT);
+ALTER TABLE original RENAME TO kept;
+INSERT INTO kept VALUES(44); DELETE FROM kept;"
+
+/-- A dropped last owner leaves an empty sequence table at the same catalog position. -/
+def droppedOwner : Database := db! r"
+CREATE TABLE gone(id INTEGER PRIMARY KEY AUTOINCREMENT); DROP TABLE gone;
+CREATE TABLE ordinary(x);"
+
+/- Both public reconstruction paths must match all catalog and row slots in the model. -/
+run_meta do
+  for database in [deletedKey, droppedOwner] do
+    let some text := Replay.databaseSql database | throwError "missing automatic key construction"
+    let .ok statements ← Replay.translated text | throwError "invalid automatic key construction: {text}"
+    unless Check.constructionMatches (statements.toList.map (·.statement.value)) database.raw do
+      throwError "lost the automatic key history: {text}"
+    if database.raw == deletedKey.raw then logInfo m!"DELETED-SQL {Json.compress (toJson text)}"
+  let schema := "CREATE TABLE original(id INTEGER PRIMARY KEY ON CONFLICT IGNORE AUTOINCREMENT); " ++
+    "ALTER TABLE original RENAME TO kept;"
+  let some (.triggersOff ddl rows) ← Replay.schemaRowsSql schema deletedKey
+    | throwError "missing two-part automatic key construction"
+  let .ok first ← Replay.translated ddl | throwError "invalid schema: {ddl}"
+  let .ok second ← Replay.translated rows | throwError "invalid history: {rows}"
+  unless Check.constructionWithoutTriggersMatches (first.toList.map (·.statement.value))
+      (second.toList.map (·.statement.value)) deletedKey.raw do
+    throwError "the schema path lost the deleted key: {rows}"
+
+/-- Dropping the first owner leaves a gap in the sequence rowids. Native replay can
+reproduce it. The model must decline a witness with unsupported direct sequence writes. -/
+def sparseSequence : Database := db! r"
+CREATE TABLE first_owner(id INTEGER PRIMARY KEY AUTOINCREMENT);
+CREATE TABLE survivor(id INTEGER PRIMARY KEY AUTOINCREMENT);
+INSERT INTO first_owner VALUES (1); INSERT INTO survivor VALUES (7);
+DROP TABLE first_owner;"
+
+run_meta do
+  let some text := Replay.databaseSql sparseSequence | throwError "no native SQL for sparse sequences"
+  logInfo m!"SPARSE-SQL {Json.compress (toJson text)}"
+  let .ok statements ← Replay.translated text | throwError "invalid sparse sequence SQL: {text}"
+  if Check.constructionMatches (statements.toList.map (·.statement.value)) sparseSequence.raw then
+    throwError "the checker accepted direct sequence writes"
