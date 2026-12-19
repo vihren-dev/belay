@@ -70,9 +70,12 @@ theorem change_counts_differ :
     (runScriptStep runContext initial.clock 0 initial.connection zeroQuantity []).output = .done 1 ∧
     (runScriptStep runContext initial.clock 1 rowAdded zeroQuantity []).output = .done 2 := by decide +kernel
 
--- Unmodeled syntax
+-- A table-only projection is supported. Removing the predicate asks for
+-- other objects too and must still end the run.
+#guard ((sql r"SELECT name FROM sqlite_schema WHERE type='table'").runOn initial.connection).outputs =
+  [Belay.Sqlite.Output.bag [["items"]]]
 
-/-- A read of SQLite's own table, which the model refuses to resolve. -/
+/-- An unfiltered schema read, which the model refuses to resolve. -/
 def schemaRead : Syntax.Statement := firstStatement (sql r"SELECT name FROM sqlite_schema")
 
 /-- The model ends the run at the schema read; it is not an empty effect. Proof sketch: kernel

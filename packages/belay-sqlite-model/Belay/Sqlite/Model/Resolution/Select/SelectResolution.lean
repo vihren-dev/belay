@@ -92,6 +92,27 @@ def resolveSelectDetails (context : ResolveContext) (catalog : Catalog) (query :
     Except SourceIssue (Resolved.Query × List Resolved.Query × Scope) :=
   (resolveSelectDetailsTraced context catalog query subqueries initial).drop
 
+/-- The table-name projection of the main schema. Its source is fixed while the
+statement runs. Use ordinary query semantics for the unordered output. The
+catalog does not have root page numbers or the original definition text. -/
+def catalogNames? (catalog : Catalog) (query : Syntax.Subquery)
+    (subqueries : List Syntax.Subquery) : Option Resolved.Query := do
+  let some source := query.source | none
+  guard (source.table.sameName (name! "sqlite_master") || source.table.sameName (name! "sqlite_schema"))
+  guard (source.schema.isNone && source.query.isNone && source.arguments.isNone &&
+    query.joins.isEmpty && query.groupBy.isEmpty && query.orderBy.isEmpty && query.limit.isNone &&
+    query.offset.isNone && subqueries.isEmpty && query.having.isNone && !query.distinct &&
+    query.compound.isNone && query.commonTable.isNone)
+  let [.expression (.identifier field _) alias _] := query.columns | none
+  let some (.compare .eq (.identifier kind _) (.string value)) := query.filter | none
+  guard (field.sameName (name! "name") && kind.sameName (name! "type") && value == bytes! "table")
+  let rows := catalog.filterMap fun object => match object.entry with
+    | .table _ => some [Value.text object.name.bytes]
+    | .view _ | .index _ | .trigger _ => none
+  return { sources := [{ kind := .inner, source := .pragma (.fixed 1 rows), condition := none }],
+           filter := none, aggregate := false, groupBy := [], columns := [.scalar (.column 0)],
+           names := [alias.map (·.text) |>.getD "name"], orderBy := [], offset := 0, limit := none }
+
 /-- Resolve a SELECT to its query statement or prepare error, with the input catalog unchanged.
 Model restrictions retain their original syntax paths. This uses the same query and source
 metadata resolution as {name}`resolveSelectDetailsTraced`; the statement needs only its executable
@@ -103,6 +124,10 @@ def resolveSelectTraced (context : ResolveContext) (catalog : Catalog) (query : 
   ⟨match details.drop with
     | .ok (resolvedQuery, resolvedSubqueries, _) => .ok (.query resolvedQuery resolvedSubqueries, catalog)
     | .error (.noSuchTable name) => prepareError catalog (.noSuchTable name)
+    | .error (.value (.restriction path .systemTable)) =>
+      match catalogNames? catalog query subqueries with
+      | some resolved => .ok (.query resolved [], catalog)
+      | none => restrict path .systemTable
     | .error (.value issue) => issueResolution catalog [] issue, details.trace⟩
 
 /-- The statement of a SELECT: {name}`resolveSelectTraced` without its trace. -/
