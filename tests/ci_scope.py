@@ -1,14 +1,7 @@
-"""Choose the smallest complete CI check set; unknown changes still run the Nix test targets.
+"""Select CI recipes and add directly edited Nix suites to the PR baseline.
 
-Scopes, from smallest to largest:
-
-- `docs`: Markdown documentation and review records only; link checks without a build.
-- `test`: every Nix test target and the host source tests.
-- `infrastructure`: `test`, plus the host Nix tests (`just test-nix`), for changes to
-  build definitions or shared test infrastructure.
-- `full`: `infrastructure`, plus the scheduled suites of the check job and the mutant suites
-  (the CI job `mutants`). Pushes to `main`, manual runs and scheduled runs use it, and
-  so do changes to the pinned environment, the parser, the workflows and the build entry points.
+The full scope covers release candidates and sensitive build inputs.
+An unknown event or an empty comparison must never skip verification.
 """
 
 import json
@@ -20,24 +13,35 @@ from collections.abc import Sequence
 
 from tools.review_records import is_record_path
 
-FULL_EVENTS = {"workflow_dispatch", "schedule"}
-"""Events that always run every check on both platforms."""
+NO_DIFF_EVENTS = {"workflow_dispatch", "schedule", "tag"}
+"""Select by event even if the tag or scheduled run has no base commit."""
 
 INFRASTRUCTURE_PREFIXES = ("build-support/", "nix/", "parser/", ".github/")
-INFRASTRUCTURE_FILES = {"justfile", ".envrc", "flake.nix", "flake.lock", "lean-toolchain",
+INFRASTRUCTURE_FILES = {"tools/docgen_dependencies.py", "tools/public_doc_inventory.py", "tools/public_doc_coverage.py",
+                        "justfile", ".envrc", "flake.nix", "flake.lock", "lean-toolchain",
                         "pytest.ini", "conftest.py",
-                        "tools/ci_checks.py", "tools/check_resources.py",
-                        "tests/nix_suites.json", "tests/nix_scheduled_suites.json", "tests/nix_mutant_suites.json",
+                        "tools/ci_checks.py", "tools/check_resources.py", "tools/ci_store_gc.py",
+                        "tests/nix_release_suites.json", "tests/nix_pr_suites.json", "tests/nix_suites.json", "tests/nix_scheduled_suites.json", "tests/nix_mutant_suites.json",
                         "tests/conformance_frontend.json",
                         "tests/test_source_identity.py", "tests/test_source_identity_derivations.py", "tests/test_nix_test_targets.py",
                         "tests/environment_snapshot_test.py", "tests/test_test_ownership.py"}
 """Build definitions and shared test infrastructure, which `just test-nix` checks."""
 
-FULL_PREFIXES = ("parser/", "nix/", ".github/")
-FULL_FILES = {"build-support/default.nix", "build-support/sources.nix", "build-support/lean-toolchain.nix",
-              "lean-toolchain", "justfile"}
-"""The pinned environment, the parser, the workflows and the build entry points, which every suite
-depends on; a change to one runs every check."""
+FULL_PREFIXES = ("packages/public-doc-tools/", "integrity/", "judge/", "parser/", "nix/", ".github/")
+FULL_FILES = {"tests/verification.nix", "build-support/default.nix", "build-support/sources.nix", "build-support/lean-toolchain.nix",
+              "lean-toolchain", "justfile", "lakefile.toml", "lake-manifest.json"}
+"""The judge and integrity files govern all verdicts. The parser, toolchain,
+documentation tools, workflows and build entry points affect shared outputs."""
+
+LAKE_FILES = {"lakefile.lean", "lakefile.toml", "lake-manifest.json", "lean-toolchain"}
+"""Package configuration can change the import graph or how consumers load libraries."""
+
+TOOL_SUITES = {
+    r"packages/.*ProofCost": "surfaceProofCost",
+    r"tools/theorem_dependenc": "theoremDependencies",
+    r"tools/observability": "observability",
+}
+"""Select these tools' own checks when their implementation changes."""
 
 
 def is_shared_test_helper(path: str) -> bool:
@@ -51,8 +55,6 @@ def is_shared_test_helper(path: str) -> bool:
             and not name.startswith("test_") and not name.endswith("_test.py"))
 
 
-
-
 def is_documentation(path: str) -> bool:
     """Markdown at the top level or under docs/ or plans/.
 
@@ -62,12 +64,18 @@ def is_documentation(path: str) -> bool:
 
 
 def scope(paths: Sequence[str], event: str) -> str:
-    """Select the scope for the changed paths; the module docstring describes each scope."""
-    if event in FULL_EVENTS or not paths:
+    """Select the scope for the changed paths; see docs/development/ci.md for the tiers."""
+    if event == "schedule":
+        return "nightly"
+    if event not in {"pull_request", "push"} or not paths:
         return "full"
     if all(is_documentation(path) or is_record_path(path) for path in paths):
         return "docs"
-    if event == "push" or any(path in FULL_FILES or path.startswith(FULL_PREFIXES) for path in paths):
+    if any(path in FULL_FILES or path.startswith(FULL_PREFIXES) for path in paths):
+        return "full"
+    if any(path.startswith("packages/") and Path(path).name in LAKE_FILES for path in paths):
+        return "full"
+    if set(changed_suites(paths)).intersection(manifest("nix_scheduled_suites.json")):
         return "full"
     if any(path in INFRASTRUCTURE_FILES or path.startswith(INFRASTRUCTURE_PREFIXES)
            or is_shared_test_helper(path) for path in paths):
@@ -75,13 +83,33 @@ def scope(paths: Sequence[str], event: str) -> str:
     return "test"
 
 
+def manifest(name: str) -> list[str]:
+    """Read the same suite lists that the Nix report targets consume."""
+    return json.loads(Path(__file__).with_name(name).read_text())
+
+
+def changed_suites(paths: Sequence[str]) -> list[str]:
+    """Run edited test owners even when their usual cadence is nightly or release."""
+    root = Path(__file__).parent
+    owners: dict[str, list[str]] = json.loads((root / "nix_suites.json").read_text())
+    mutants = set(manifest("nix_mutant_suites.json"))
+    changed = set(paths)
+    selected = {name for name, files in owners.items()
+                if name not in mutants and not changed.isdisjoint(files)}
+    selected.update(name for pattern, name in TOOL_SUITES.items()
+                    if any(re.match(pattern, path) for path in changed))
+    return sorted(selected)
+
+
 def main() -> None:
     """Read a bounded Git diff without interpolating event data into shell commands."""
     event = os.environ["GITHUB_EVENT_NAME"]
+    if event == "push" and os.environ.get("GITHUB_REF_TYPE") == "tag":
+        event = "tag"
     payload = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
     base = payload.get("pull_request", {}).get("base", {}).get("sha") if event == "pull_request" else payload.get("before")
     paths: list[str] = []
-    if event not in FULL_EVENTS:
+    if event not in NO_DIFF_EVENTS:
         if not isinstance(base, str) or re.fullmatch(r"[0-9a-f]{40}", base) is None:
             raise ValueError("CI change selection requires a complete base commit hash")
         if base != "0" * 40:
@@ -89,8 +117,11 @@ def main() -> None:
                                     check=True, capture_output=True, timeout=30)
             paths = [path.decode("utf-8", "surrogateescape") for path in result.stdout.split(b"\0") if path]
     selected = scope(paths, event)
+    extra = changed_suites(paths) if selected == "test" else []
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
         output.write(f"scope={selected}\n")
+        if extra:
+            output.write(f"extra={json.dumps(extra)}\n")
     print(f"CI scope: {selected}; changed paths: {len(paths)}")
 
 
