@@ -23,7 +23,7 @@ Check branch drift at assignment; this is not a permanent inventory gate.
 | --- | --- | --- |
 | `resolveStatement_after` | [Resolution/Scope/TracedLaws.lean][state-spec] | Successful resolution determines the entire next state, without validity or mode premises. |
 | `resolveStatement_schemaLink` | [ResolveStatementFactsLaws.lean][statement-facts] | Input-catalog validity at any supplied limits gives `SchemaLink`; no saved-catalog or execution-mode premise. |
-| `resolveStatement_valid` | [ResolveStatementValid.lean][statement-valid] | Execution mode and validity of the current and saved catalogs at the context profile's limits give full next-state validity. |
+| `resolveStatement_valid` | [ResolveStatementValidLaws.lean][statement-valid] | Execution mode and validity of the current and saved catalogs at the context profile's limits give full next-state validity. |
 
 One syntax dispatch replaces these proofs; delete their names after caller
 migration. The exact old formulas remain temporary acceptance obligations.
@@ -37,7 +37,7 @@ prepare errors and write rules. The old prototype has not validated these additi
 Reuse the projection `resolveStatementRun` → `resolveStatementTraced` →
 `resolveStatement` in [Resolution/Ddl/StatementResolve.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/StatementResolve.lean)
 and `resolveStatementTraced_fst`/`statement_arms` in [Resolution/Ddl/StatementArmsLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/StatementArmsLaws.lean); preserve name traces and registrations.
-To preserve PR #292, the executable [Execution/State/Resolve.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/State/Resolve.lean)
+To preserve PR #292, the executable [Execution/State/Connection.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/State/Connection.lean)
 imports [Resolution/Exec.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Exec.lean).
 That module exports the statement resolver and keeps the dispatch equations out of the executable closure.
 Proof clients import equations explicitly; certificate placement must keep them out of executable/mutant dependencies.
@@ -64,16 +64,16 @@ and `Resolved.Statement.schemaLink_withRules`/`ResolveState.withWrite_schemaLink
 | --- | --- | --- |
 | [Resolution/Scope/StatementControlLaws.lean][control-laws] and [Mutation/Ddl/ResolveStatementFactsLaws.lean][applied-schema-ddl] | `resolveStatement_applyCatalog_valid` | Use the certificate; keep the formula for controls too, using `Resolved.Statement.applyCatalog_of_control`. |
 | [Execution/State/ResolveStatementValidLaws.lean][statement-valid] | `resolve_valid` | Use the conditional validity field in the script induction; preserve execution mode, profile limits and saved-state reasoning. |
-| [Execution/Dispatch/ResolveFoldSpecLaws.lean][fold] | `resolveFrom_after` | Use the unconditional state field in the fold proof. Recompile the derived `resolve_after` claim. |
-| [ScriptRunLaws.lean][script-laws] | `Connection.resolveState_after_next` | Replace the state-equation call; retain arbitrary resolution context. Update the old-name references in `runScriptFrom_agrees` documentation and recompile it. |
-| [ScriptRunConstraints.lean][script-constraints] | `runScriptAllFrom_admittedWith` | Replace the schema-link call; retain the guarantee for every complete execution, not just `runScriptFrom`. Coordinate with ADR 0025. |
-| [SuccessfulScriptEffects.lean][effects] | `runScriptStep_effect` | Keep non-control/success premises and `.continued output next others`, with separate actual result and `others : List StatementExecution`. |
+| [Execution/Dispatch/ScriptRunAppendLaws.lean][fold] | `resolveFrom_after` | Use the unconditional state field in the fold proof. Recompile the derived `resolve_after` claim. |
+| [ScriptTraceLaws.lean][script-laws] | `Connection.resolveState_after_next` | Replace the state-equation call; retain arbitrary resolution context. Update the old-name references in `runScriptFrom_agrees` documentation and recompile it. |
+| [ScriptRunPredicateLaws.lean][script-constraints] | `runScriptAllFrom_admittedWith` | Replace the schema-link call; retain the guarantee for every complete execution, not just `runScriptFrom`. Coordinate with ADR 0025. |
+| [SuccessfulScriptEffectsLaws.lean][effects] | `runScriptStep_effect` | Keep non-control/success premises and `.continued output next others`, with separate actual result and `others : List StatementExecution`. |
 | [FailedStepFrame.lean](https://github.com/vihren-dev/belay/blob/fdcec52f/packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/FailedStepFrame.lean) | `runScriptStep_failed_frame` | Replace its state-equation call; retain the explicit failed-effect/frame premises. |
-| [PlainWriteFrameLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/PlainWriteFrameLaws.lean); [ReadOnlyFrameLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/ReadOnlyFrameLaws.lean) | `runScriptStep_plainWrite_frame`; `runScriptStep_readOnly_keeps` | Replace state-equation calls; retain each form premise that establishes `others = []` and its connection frame. |
+| [PlainWriteFrameLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/PlainWriteFrameLaws.lean); [ReadOnlyShelterLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Frame/ReadOnlyShelterLaws.lean) | `runScriptStep_plainWrite_frame`; `runScriptStep_readOnly_keeps` | Replace state-equation calls; retain each form premise that establishes `others = []` and its connection frame. |
 | [ControlStepLaws.lean](https://github.com/vihren-dev/belay/blob/fdcec52f/packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/ControlStepLaws.lean) | `runScriptStep_begin_idle`, `runScriptStep_begin_active`, `runScriptStep_commit_active`, `runScriptStep_commit_idle` | Replace state-equation calls; preserve distinct snapshot and transaction cases. 2026-11-24: ADR 0033 slice 3 derives all four from the exact BEGIN and COMMIT rules. |
 | [PragmaStepLaws.lean](https://github.com/vihren-dev/belay/blob/fdcec52f/packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/PragmaStepLaws.lean); [ExecutionEffectsLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ExecutionEffectsLaws.lean) | `runScriptStep_setting`; `runScriptStep_execution_effects` | Replace state-equation calls. The latter covers every successful execution with a listed effect, not a unique corresponding run. |
 | AdmittedRunsConditionExamples.lean ([Queries/Preparation][condition-examples-queries-preparation], [Schema/Ddl][condition-examples-schema-ddl], [Programs/Scripts][condition-examples-programs-scripts]) | Anonymous DROP TABLE schema-link example | Migrate the direct `resolveStatement_schemaLink` use; retain its focused catalog-link coverage. |
-| [Execution/Dispatch/ScriptRunAppliedLaws.lean][script-applied] | `Connection.resolveState_valid`, `resolveStatement_appliedValid` | Recompile/migrate imports after prerequisite moves; preserve the database/snapshot bridge and equality of profile limits. These are not nominated deletions. |
+| [Execution/Dispatch/ScriptRunPredicateLaws.lean][script-applied] | `Connection.resolveState_valid`, `resolveStatement_appliedValid` | Recompile/migrate imports after prerequisite moves; preserve the database/snapshot bridge and equality of profile limits. These are not nominated deletions. |
 
 Compile downstream `SchemaStepRules`, `ControlStepRules`, `SendStatementsInvariant`
 and `SendStatementsSuccess`; their existing frame/success conditions remain.
@@ -173,14 +173,14 @@ witnesses after final Nix acceptance and record retirement in the existing statu
 [statement-link]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolverCertificateLaws.lean
 [control-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Scope/StatementControlLaws.lean
 [applied-schema-ddl]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolveStatementFactsLaws.lean
-[fold]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ResolveFoldSpecLaws.lean
-[script-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptRunLaws.lean
-[script-constraints]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptRunConstraintsLaws.lean
+[fold]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptRunAppendLaws.lean
+[script-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptTraceLaws.lean
+[script-constraints]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptRunPredicateLaws.lean
 [effects]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SuccessfulScriptEffectsLaws.lean
 [condition-examples-queries-preparation]: ../../tests/model/Queries/Preparation/AdmittedRunsConditionExamples.lean
 [condition-examples-schema-ddl]: ../../tests/model/Schema/Ddl/AdmittedRunsConditionExamples.lean
 [condition-examples-programs-scripts]: ../../tests/model/Programs/Scripts/AdmittedRunsConditionExamples.lean
-[script-applied]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptRunAppliedLaws.lean
+[script-applied]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptRunPredicateLaws.lean
 [drop-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/DropLaws.lean
 [trigger-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/SchemaObjectLaws.lean
 [view-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/SchemaObjectLaws.lean

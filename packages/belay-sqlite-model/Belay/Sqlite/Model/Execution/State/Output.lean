@@ -1,17 +1,60 @@
 module
 
-import Belay.Sqlite.Model.Execution.State.StatementOutput -- shake: keep (Verso reference to ExecutionError.primaryCode)
-public import Belay.Sqlite.Model.Values.Exec
-public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep (ADR 0036 D4)
 public import Belay.Sqlite.Model.Bags.Exec -- shake: keep (ADR 0036 D4)
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep (ADR 0036 D4)
+public import Belay.Sqlite.Model.Execution.State.SqlState
+public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep (ADR 0036 D4)
+public import Belay.Sqlite.Model.Values.Exec
 
 public section
 
 set_option doc.verso true
 
-/-! Observable statement outputs include result rows, change counts and error codes. -/
+/-! Statement results include rows and the primary result codes for modeled errors. -/
 
 namespace Belay.Sqlite.Model
+
+/-- A row that a statement returns: its cells, with their storage classes and exact payloads. -/
+abbrev ResultRow := List Value
+
+/-- What a statement that runs returns. For example, a successful
+{lit}`UPDATE t SET a = 1` that changes two rows gives {lean}`({ columns := [], rows := [], changes := some 2 } : StatementOutput)`. -/
+structure StatementOutput where
+  /-- The names of the result columns, also when no row comes back. -/
+  columns : List String
+  /-- The rows, in the order that {lit}`statementOutput` describes. -/
+  rows : List ResultRow
+  /-- The number of rows that a write changed: present for INSERT, UPDATE and DELETE, and
+  absent for every other statement. -/
+  changes : Option Nat
+  deriving Repr, DecidableEq
+
+/-- SQLite's primary result code of a statement error ({lit}`SQLITE_CONSTRAINT` 19,
+{lit}`SQLITE_MISMATCH` 20, and {lit}`SQLITE_ERROR` 1 for every other modeled error). For
+example, {lean}`ExecutionError.constraintViolation.primaryCode` is 19. -/
+def ExecutionError.primaryCode : ExecutionError → Nat
+  | .constraintViolation | .constraintFail | .constraintRollback => 19
+  | .datatypeMismatch => 20
+  | .unmodeled | .prepare _ | .transactionAlreadyActive | .noActiveTransaction | .integerOverflow | .functionError
+  | .nullColumnDefault | .nonConstantColumnDefault | .checkColumnDefault | .referenceColumnDefault => 1
+
+/-- The error with which a transition stops: the reason of a failure, or the error of a
+pending transaction; none for a transition that continues or succeeds. -/
+def haltError : SqlTransition → Option ExecutionError
+  | .next _ | .halt (.success _) => none
+  | .halt (.failure _ reason _) => some reason
+  | .halt (.pending _ _ error) => error.map (·.2)
+
+/-- Whether an execution error is a failed write, whose outputs are the {lit}`RETURNING`
+names, no rows and no change: a constraint failure or a datatype mismatch, which for a write is
+a rowid alias mismatch. -/
+def ExecutionError.failsWrite : ExecutionError → Bool
+  | .constraintViolation | .constraintFail | .constraintRollback | .datatypeMismatch => true
+  | .unmodeled | .prepare _ | .transactionAlreadyActive | .noActiveTransaction | .integerOverflow
+  | .functionError | .nullColumnDefault | .nonConstantColumnDefault | .checkColumnDefault
+  | .referenceColumnDefault => false
+
+/-! Observable statement outputs include result rows, change counts and error codes. -/
 
 /-- The output of one statement. For example, an UPDATE that changes one row gives
 {lean}`Output.done 1`, and a query with one row of one integer gives
@@ -170,5 +213,29 @@ def Resolved.Statement.returnsRows : Resolved.Statement → Bool
     !returning.isEmpty
   | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .addColumn .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit
   | .rollback | .prepareError _ | .query .. | .setting .. => false
+
+/-! This module describes the output names used by ADD COLUMN's empty-table check. -/
+
+/-- Output names of ADD COLUMN's empty-table check. SQLite's
+{lit}`sqlite3AlterFinishAddColumn` calls {lit}`sqlite3ErrorIfNotEmpty` first for a statement that
+resolution marked {lit}`refusesPopulated` (checked natively: its name is the one reported, also
+for an empty table, before any later check's name), then for a column with a
+time default ({name}`CatalogColumn.clockDefault`), and for a NOT NULL column without a
+non-NULL default. That helper compiles a SELECT of a RAISE expression (pinned SQLite
+{lit}`alter.c`), whose name is exposed even when the table is empty. Otherwise a column with
+a CHECK constraint, and a column of a {lit}`STRICT` table ({name}`CatalogColumn.strictType`),
+has the column of SQLite's SELECT over {lit}`pragma_quick_check`, which checks the existing
+rows (ADR 0014, slices 4 and 6; checked natively). Other modeled additions
+have no output columns. -/
+def addColumnOutputNames (column : CatalogColumn) (refusesPopulated : Bool) : List String :=
+  if refusesPopulated then ["raise(ABORT,'Cannot add a REFERENCES column with non-NULL default value')"]
+  else if column.clockDefault then ["raise(ABORT,'Cannot add a column with non-constant default')"]
+  else if column.notNull && (readDefaultValue column).toOption == some .null then
+    ["raise(ABORT,'Cannot add a NOT NULL column with default value NULL')"]
+  else if !column.checks.isEmpty || column.strictType.isSome then
+    ["CASE WHEN quick_check GLOB 'CHECK*' THEN raise(ABORT,'CHECK constraint failed') " ++
+      "WHEN quick_check GLOB 'non-* value in*' THEN raise(ABORT,'type mismatch on DEFAULT') " ++
+      "ELSE raise(ABORT,'NOT NULL constraint failed') END"]
+  else []
 
 end Belay.Sqlite.Model

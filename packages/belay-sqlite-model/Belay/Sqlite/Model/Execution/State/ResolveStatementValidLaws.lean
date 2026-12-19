@@ -1,8 +1,8 @@
 module
 
-public import Belay.Sqlite.Model.Execution.State.Resolve
+public import Belay.Sqlite.Model.Execution.State.Connection
 import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws
-import all Belay.Sqlite.Model.Execution.State.Resolve
+import all Belay.Sqlite.Model.Execution.State.Connection
 
 public section
 

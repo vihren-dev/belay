@@ -1,14 +1,35 @@
 module
 
-public import Belay.Sqlite.Model.Execution.State.Clock
-public import Belay.Sqlite.Model.Execution.State.Outcome
-import Belay.Sqlite.Model.Execution.Dispatch.SqlAdvance
-import Belay.Sqlite.Model.Execution.Dispatch.SupportedSql
-import Belay.Sqlite.Model.Execution.State.StatementClock
+public import Belay.Sqlite.Model.Execution.State.Connection
+public import Belay.Sqlite.Model.Execution.State.SqlState
+import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
+import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics -- shake: keep (Verso reference to statementReady)
 
 public section
 
 set_option doc.verso true
+
+/-! The steps of script-directed SQL execution of resolved statements. Each statement runs
+at the clock value that the state's clock assignment gives for its position;
+{lit}`scriptClock` chooses the assignment. BEGIN records the
+committed snapshot; an explicit COMMIT/ROLLBACK, or an INSERT that fails with the
+ROLLBACK algorithm, changes transaction state. Other statement errors stop execution
+without inferring connection closure, framework cleanup, or transaction rollback. A statement
+that continues also gives the counters of the connection their new values (ADR 0024). -/
+namespace Belay.Sqlite.Model
+
+/-- Check {name}`statementReady` at every reached statement and follow the actual
+transition, both from one run of the statement ({name}`runStatement`). After a halt,
+unreachable statements impose no obligation. An empty script passes. -/
+def supportedSqlFrom (position : Nat) (script : List (Resolved.Statement × List Value)) (state : SqlState) : Bool :=
+  match script with
+  | [] => true
+  | (statement, parameters) :: rest =>
+    let run := SqlState.statementRun state (state.clock position) parameters statement
+    run.ready &&
+    match advanceRun position statement state run with
+    | .halt _ => true
+    | .next next => supportedSqlFrom (position + 1) rest next
 
 /-! Script-directed SQL execution of resolved statements with the clock (ADR 0012, amendment
 5, slice 6e2; ADR 0013, D6). Each statement sees one clock value, which a clock assignment
@@ -18,8 +39,6 @@ verification target quantifies over every clock value of every statement (ADR 00
 decision 8). A statement that reads no clock ({lit}`Resolved.Statement.readsClock`) runs at
 the clock value 0, which it does not read, so a script that reads no clock has the outcome
 of {lit}`runSql` at every clock assignment. -/
-
-namespace Belay.Sqlite.Model
 
 /-- The clock assignment with which a script runs: the clock value of the assignment for a
 statement that reads the clock ({name}`Resolved.Statement.readsClock`), and 0 for every

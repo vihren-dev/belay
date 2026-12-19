@@ -1,17 +1,15 @@
 module
 
+public import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
 public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
-public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
-public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Execution.Dispatch.Step
-public import Belay.Sqlite.Model.Mutation.Exec
+public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
-import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.RowLocalAddColumnLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-import all Belay.Sqlite.Model.Execution.Dispatch.Step
-import all Belay.Sqlite.Model.Execution.State.Outcome
-import all Belay.Sqlite.Model.Execution.State.StatementRun
+import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyDdlConditions
+import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.RowLocalInvariantLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
+import all Belay.Sqlite.Model.Execution.State.SqlState
 
 public section
 
@@ -79,5 +77,25 @@ theorem runStatement_addColumn_parentSchemasCompatible (mapping : Catalog → Fo
   · exact holds
   · rw [Database.addColumn_catalog]
     exact Database.ParentSchemasCompatible.addColumn holds found column value same selection (newKeys table found)
+
+/-- For every ADD COLUMN statement and database with compatible parent schemas under the selected
+mapping: if every old declaration keeps its selected parent ({name}`Catalog.AddColumnKeepsSelection`)
+and every declaration of the column has a located parent ({name}`Catalog.AddColumnLocatesNewKeys`),
+the database after the statement has compatible parent schemas under its selected mapping. Other
+error carriers require nothing. Proof sketch: the law for an arbitrary mapping function, where the
+new mapping is the new selection by definition. -/
+theorem runStatement_addColumn_parentSchemasCompatibleSelected (clock : Int) (counters : Counters)
+    (parameters : List Value) (target : Nat) (column : CatalogColumn) (refuses : Bool) {database : Database}
+    (holds : database.ParentSchemasCompatible database.catalog.foreignKeyMapping)
+    (kept : database.catalog.AddColumnKeepsSelection target column)
+    (locates : database.catalog.AddColumnLocatesNewKeys target column) :
+    (runStatement clock counters parameters (.addColumn target column refuses) database).effect.Satisfies
+      (fun after => after.ParentSchemasCompatible after.catalog.foreignKeyMapping) :=
+  let selection := fun position table found key declared =>
+    (Catalog.AddColumnKeepsSelection_iff _ _ _).mp kept position table.shape (Database.tableAt_of_table found) key declared
+  runStatement_addColumn_parentSchemasCompatible Catalog.foreignKeyMapping clock counters parameters target column
+    refuses holds (by simpa only [Catalog.foreignKeyMapping_parent] using selection) selection fun _ _ key declared => by
+      simp only [Catalog.foreignKeyMapping_parent]
+      exact ⟨(Catalog.AddColumnLocatesNewKeys_iff _ _ _).mp locates key declared, trivial⟩
 
 end Belay.Sqlite.Model

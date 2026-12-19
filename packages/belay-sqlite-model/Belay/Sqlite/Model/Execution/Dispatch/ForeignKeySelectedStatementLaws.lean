@@ -1,22 +1,23 @@
 module
 
 public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
-public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
-public import Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatementConditions
-public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+public import Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatements
+public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
+public import Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnDatabaseLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineForeignKeyLaws
-import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
-import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatementConditions
-import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyDdlSelectedLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeySchemaWritesLaws
+import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyRunLaws
+import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatements
+import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
+import all Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyAddColumnLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeySchemaLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedForeignKeyDdlSelectedLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedForeignKeySchemaWritesLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementDropColumnLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementRewriteLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-import all Belay.Sqlite.Model.Execution.State.Outcome
-import all Belay.Sqlite.Model.Execution.State.StatementRun
+import all Belay.Sqlite.Model.Execution.Dispatch.SchemaStatementLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
+import all Belay.Sqlite.Model.Execution.Frame.StatementKeepsLaws
+import all Belay.Sqlite.Model.Execution.State.SqlState
 
 public section
 
@@ -66,5 +67,15 @@ theorem runStatement_parentSchemasCompatibleSelected (clock : Int) (counters : C
     exact runStatement_rewrite_satisfies clock counters parameters renamed holds fun same =>
       holds.of_outline same condition
   | begin | commit | rollback | insert | update | upsert | insertSelect | delete | prepareError | query | setting => exact retained trivial
+
+/-- For every database, parent-schema compatibility under the mapping that its catalog selects
+is kept by every statement that meets {name}`Resolved.Statement.ForeignKeySchemaCondition`.
+Proof sketch: specialize the statement theorem. -/
+theorem parentSchemasCompatibleSelectedKeeps :
+    StatementKeeps (fun database => database.ParentSchemasCompatible database.catalog.foreignKeyMapping)
+      (fun _ _ _ statement database => statement.ForeignKeySchemaCondition database) :=
+  StatementKeeps.ofOwnRun (fun clock counters parameters statement _ holds met =>
+    runStatement_parentSchemasCompatibleSelected clock counters parameters statement holds met)
+    (fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => h)
 
 end Belay.Sqlite.Model
