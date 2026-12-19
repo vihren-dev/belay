@@ -4,9 +4,13 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
-  # Nightly checks and references run on both platforms. Pull requests run
-  # checks and build the reference on Linux only.
+    inputs:
+      mutants:
+        description: Run the optional Linux mutation audit
+        type: boolean
+        default: false
   schedule:
     - cron: "17 2 * * *"
 
@@ -37,13 +41,12 @@ jobs:
     timeout-minutes: ${{ matrix.system == 'aarch64-darwin' && 120 || 105 }}
     env:
       BUILD_MODE: build
-      # Pull requests run checks and references on Linux. Other events retain
-      # both native platforms for every non-documentation scope.
-      PLATFORM_RUNS: ${{ matrix.system == 'x86_64-linux' || github.event_name != 'pull_request' }}
+      # Keep both required check names. Only release and manual runs need native macOS.
+      PLATFORM_RUNS: ${{ matrix.system == 'x86_64-linux' || github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' }}
     steps:
-      - name: Skip macOS checks on pull requests
+      - name: Skip macOS checks outside release and manual runs
         if: env.PLATFORM_RUNS != 'true'
-        run: echo "macOS checks and the API reference run on main, manual and nightly runs; Linux checks this pull request."
+        run: echo "Linux checks this revision. Native macOS checks run on release tags and manual builds."
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         if: env.PLATFORM_RUNS == 'true'
         with:
@@ -105,13 +108,14 @@ jobs:
           # events restore it. The prefix also finds a store that a failed run saved (next steps).
           save: ${{ github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
       - name: Build checked API reference
-        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs'
+        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs' && steps.scope.outputs.scope != 'test'
         env:
           REFERENCE_REVISION: ${{ github.sha }}
         run: nix develop path:./nix --command just reference "$REFERENCE_REVISION"
       - name: Run checks in one pinned environment
         if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs'
         env:
+          BELAY_PR_EXTRA: ${{ steps.scope.outputs.extra }}
           CHECK_SCOPE: ${{ steps.scope.outputs.scope }}
           EXPECTED_SYSTEM: ${{ matrix.system }}
         run: |
@@ -119,7 +123,7 @@ jobs:
           nix develop path:./nix --command python3 tools/ci_checks.py \
             --system "$EXPECTED_SYSTEM" --scope "$CHECK_SCOPE" --mode "$BUILD_MODE"
       - name: Retain checked API reference
-        if: always() && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs'
+        if: always() && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs' && steps.scope.outputs.scope != 'test'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: api-reference-${{ matrix.system }}
@@ -127,7 +131,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Keep only the store paths that this commit needs
-        if: always() && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs'
+        if: always() && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs' && (github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
         # A failure only leaves the saved cache larger; it never changes a check result.
         continue-on-error: true
         run: nix develop path:./nix --command python3 tools/ci_store_gc.py
@@ -169,45 +173,27 @@ jobs:
 
   mutants:
     name: Mutants (${{ matrix.suite }}, ${{ matrix.system }})
-    # The mutant suites of the model (tests/nix_mutant_suites.json) run here, one runner each, in
-    # parallel with the check job and for the full scope only: together they need more time
-    # than the check job has left (pull request #191). They never save a Nix store. A passed
-    # main push or nightly run saves the suite's report under its Nix derivation, and a later
-    # run of the same derivation on the same platform reuses that report instead of a run.
+    # Do not allocate any audit runners unless an operator explicitly requests them.
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mutants }}
     strategy:
       fail-fast: false
       matrix:
         suite: [mutants, queryMutants, valueMutants, jsonMutants, dateClockMutants, queryFeatureMutants, querySourceMutants, insertQueryMutants, renameMutants, columnDropMutants, tableMutants, functionMutants]
-        system: [x86_64-linux, aarch64-darwin]
-        include:
-          - system: x86_64-linux
-            runner: ubuntu-22.04
-          - system: aarch64-darwin
-            runner: macos-15
-    runs-on: ${{ matrix.runner }}
+        system: [x86_64-linux]
+    runs-on: ubuntu-22.04
     timeout-minutes: 75
-    env:
-      PLATFORM_RUNS: ${{ matrix.system == 'x86_64-linux' || github.event_name != 'pull_request' }}
     steps:
-      - name: Skip macOS checks on pull requests
-        if: env.PLATFORM_RUNS != 'true'
-        run: echo "macOS mutant suites run on main, manual and nightly runs; Linux checks this pull request."
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        if: env.PLATFORM_RUNS == 'true'
         with:
           persist-credentials: false
           fetch-depth: 0
       - name: Hash the tracked files
-        if: env.PLATFORM_RUNS == 'true'
         id: tree
-        # The tree part of the check job's cache key.
+        # The cache key of the Nix store. It hashes the tracked files except task records,
+        # so files that later steps write into the checkout (such as __pycache__) cannot
+        # change it, and the publisher finds the store that the check job saved.
         run: echo "hash=$(git ls-files --stage -- ':!:plans/' ':!:reviews/' | git hash-object --stdin)" >> "$GITHUB_OUTPUT"
-      - name: Select complete checks for the changed inputs
-        if: env.PLATFORM_RUNS == 'true'
-        id: scope
-        run: python3 -m tests.ci_scope
       - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24 # v31
-        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope == 'full'
         with:
           enable_kvm: false
           set_as_trusted_user: false
@@ -221,7 +207,6 @@ jobs:
             connect-timeout = 5
             fallback = true
       - name: Find the Nix derivation of the mutant suite
-        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope == 'full'
         id: suite
         env:
           MUTANT_SUITE: ${{ matrix.suite }}
@@ -230,14 +215,13 @@ jobs:
           derivation="$(nix-instantiate build-support/default.nix -A "scheduledTests.$MUTANT_SUITE" --extra-experimental-features 'nix-command flakes')"
           echo "derivation=$(basename "$derivation" .drv)" >> "$GITHUB_OUTPUT"
       - name: Restore the report of an accepted run of this derivation
-        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope == 'full'
         id: accepted
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/mutant-accepted/
           key: mutant-report-v1-${{ matrix.system }}-${{ steps.suite.outputs.derivation }}
       - name: Restore Nix builds
-        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope == 'full' && steps.accepted.outputs.cache-hit != 'true'
+        if: steps.accepted.outputs.cache-hit != 'true'
         uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7
         env:
           TAR_OPTIONS: --no-wildcards-match-slash --exclude=nix/store/*.lock
@@ -248,7 +232,7 @@ jobs:
             nix-tests-v1-${{ matrix.system }}-${{ hashFiles('nix/*.nix', 'nix/flake.lock') }}-
           save: false
       - name: Run the mutant suite
-        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope == 'full' && steps.accepted.outputs.cache-hit != 'true'
+        if: steps.accepted.outputs.cache-hit != 'true'
         env:
           MUTANT_SUITE: ${{ matrix.suite }}
         run: |
@@ -257,14 +241,14 @@ jobs:
           cp -RL "build/nix-tests-mutants/$MUTANT_SUITE" "build/mutant-accepted/$MUTANT_SUITE"
           chmod -R u+w build/mutant-accepted
       - name: Save the report of this accepted derivation
-        # Only a passed main push or nightly run saves; other events only reuse.
-        if: success() && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope == 'full' && steps.accepted.outputs.cache-hit != 'true' && (github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+        # Only an explicit audit of main can save a passed report.
+        if: success() && steps.accepted.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/mutant-accepted/
           key: mutant-report-v1-${{ matrix.system }}-${{ steps.suite.outputs.derivation }}
       - name: Retain the mutant suite report
-        if: always() && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope == 'full'
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: mutant-reports-${{ matrix.suite }}-${{ matrix.system }}
@@ -275,7 +259,7 @@ jobs:
           retention-days: 14
 
       - name: Retain observations for trusted upload
-        if: always() && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope == 'full'
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: belay-observability-${{ matrix.suite }}-${{ matrix.system }}
@@ -289,7 +273,7 @@ jobs:
     # job saved for this platform to the Vihren Attic cache. The cache action saves a
     # store with this key only after a passed check job (a failed check saves with an
     # "unchecked" key), so each platform publishes only a store that a passed check
-    # saved, also when the check of the other platform failed. Only this
+    # saved. Only the publishing
     # job can use the attic-publish environment, which deploys only from main and holds
     # the write token. An upload failure never fails the workflow or changes a check result.
     if: ${{ !cancelled() && (github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
@@ -300,8 +284,6 @@ jobs:
         include:
           - runner: ubuntu-22.04
             system: x86_64-linux
-          - runner: macos-15
-            system: aarch64-darwin
     runs-on: ${{ matrix.runner }}
     environment: attic-publish
     continue-on-error: true

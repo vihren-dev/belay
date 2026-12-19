@@ -123,14 +123,14 @@ def stub_tools(directory: Path, review_output: str, exit_status: int = 0) -> Pat
     return directory
 
 
-def run_review(stubs: Path, extra: dict[str, str]) -> subprocess.CompletedProcess[str]:
+def run_review(stubs: Path, extra: dict[str, str], *arguments: str) -> subprocess.CompletedProcess[str]:
     """Run the real command with the stubs first on PATH, only the given session markers,
     and a reviews directory next to the stubs."""
     environment = {name: value for name, value in os.environ.items()
                    if not name.startswith(("CLAUDE", "CODEX_", "AI_AGENT", "REVIEWER", "SQLITE_VERIFIER_REVIEW"))}
     environment.update(extra, PATH=f"{stubs}{os.pathsep}{os.environ['PATH']}",
                        SQLITE_VERIFIER_REVIEW_LOG=str(stubs / "reviews"))
-    return subprocess.run([sys.executable, "-m", "tools.review"], cwd=ROOT, env=environment, capture_output=True,
+    return subprocess.run([sys.executable, "-m", "tools.review", *arguments], cwd=ROOT, env=environment, capture_output=True,
                           text=True, timeout=15, check=False)
 
 

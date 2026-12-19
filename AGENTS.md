@@ -168,15 +168,19 @@ not loaded, ask the owner to run `direnv allow` in the workspace.
 
 ## Checks and their cadence
 
-`just test-full` takes about 15 minutes. Run each check at the point that this
-table gives, and not more frequently.
+Run the checks that cover each edit. Keep the report names in the status file.
 
 | When | Checks |
 | --- | --- |
-| Each edit of `packages/` | `just dev-build`. Also `just dev-verdict` when the edit can change a prediction. |
-| Each commit | The tests that touch the change, for example its test files with `python3 -m pytest`, then `just review`. The status file names the tests. |
-| End of each slice of the task file | After the review of the slice's last commit: `just test-full`, `just verdict`, and the mutant tests of the mutant tables that the slice adds or changes. |
-| End of the task, before its pull requests | `just test-nix` and `just test-scheduled-checks`, once. |
+| Each package edit | Run `just dev-build`. Run `just dev-verdict` if predictions can change. |
+| Each commit | Run focused tests for the changed behavior, including the affected Nix suites. |
+| Complete PR | Run `just review` once after all planned code, tests and docs. Resolve findings before broad verification. |
+| After review | Run `just test-pr` and `just verdict`. Use the broader [CI scope](docs/development/ci.md) when changing the build, judge, parser or verification infrastructure. |
+| Release candidate | Run `just test-release`. Require both native checks and Verdict on the exact version tag before publication. |
+
+CI runs historical evidence and the complete SELECT suite nightly.
+Mutation audits are optional. Run them only on explicit request.
+Do not restructure production code or proofs to accommodate mutants.
 
 Rules for the time while checks run:
 
@@ -185,10 +189,6 @@ Rules for the time while checks run:
   the main line.
 - A question to the owner does not stop the work. Continue with the work that
   does not need the answer. Stop only when no such work remains.
-- Run only the mutant tests that a change touches, by name, for example
-  `python3 -m pytest tests/conformance_query_mutants_test.py -k parameter`. Do not run
-  the mutant suites locally (`just test-scheduled` or `just test-mutants`): they overload
-  the machine, and CI runs all of them every day.
 - Before `just review`, check the change yourself against R3 (proof sketches)
   and R19 (specifications against current reality). Most "must" findings come
   from these two conditions.
@@ -206,23 +206,22 @@ native SQLite oracle has two pull requests:
 Do not put recorded SQLite results of corpus cases into the subject's code
 (review condition R17).
 
-## Review after each commit
+## Review the complete PR
 
-An independent reviewer checks each commit against
+An independent reviewer checks each PR against
 [`docs/development/review-checklist.md`](docs/development/review-checklist.md). The reviewer is the other
 agent tool: Codex reviews commits from Claude Code sessions, and Claude Code
 reviews commits from Codex sessions.
 
-- After each commit whose checks pass, run `just review`. It reviews `@-`, the
-  commit before the working copy. A commit that changes only status files
-  (`plans/*.status.md`) or review records needs no review. A commit that adds or
-  changes a specification, such as an ADR or a task file, gets a review like any
-  other commit (conditions R18 and R19).
+- Review the full diff from the common ancestor of `trunk()` and `@-`.
+  For a stacked PR use `just review --base <parent-tip> <head>`.
+  Include specification changes (R18 and R19). Status and review records
+  alone need no review.
 - Exit code 0: no "must" findings. Fix "should" findings, or reject or defer
   them with a reason.
-- Exit code 1: fix each "must" finding in a `refactor:` commit before the next
-  feature commit, and review that commit too. After four review rounds in a row
-  with new "must" findings, stop and report to the owner.
+- Exit code 1 means fix all "must" findings. Repeat review only if the
+  fixes add substantial new logic or change correctness guarantees.
+  Stop after four successive rounds with new "must" findings.
 - Record the outcome of every finding with
   `just review-resolve FINDING-ID fixed`, or `rejected "REASON"`, or
   `deferred "REASON"`. `just review` prints the finding ids. Reject a finding

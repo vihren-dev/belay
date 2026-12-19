@@ -1,13 +1,12 @@
 # Review checklist
 
-`just review` gives this checklist to an independent reviewer for one commit
-(see `tools/review.py`). The reviewer is the other agent tool: Codex reviews
-commits from Claude Code sessions, and Claude Code reviews commits from Codex
-sessions.
+`just review` gives this checklist to an independent reviewer for one pull request
+(see `tools/review.py`). Codex reviews PRs from Claude Code sessions,
+and Claude Code reviews PRs from Codex sessions.
 
 ## How to review
 
-- Review only the changes of the given commit, and the definitions that these
+- Review only the complete diff of the given PR, and the definitions that these
   changes touch. Do not review unchanged code elsewhere. For a specification
   (R18 and R19), also read the documents that govern it and the code, data and
   measurements that it cites, so that you can judge it against them; report
@@ -93,7 +92,7 @@ complete type hints and no `Any`.
 *Applies to:* `*.py`, `*.lean`.
 
 **R13. Documentation follows the code.** Documentation that describes changed
-behavior (README, `docs/`, CLI help) changes in the same commit.
+behavior (README, `docs/`, CLI help) changes in the same PR.
 *Applies to:* all files.
 
 **R15. Tests target our code.** A new or changed test or build check says in

@@ -142,6 +142,13 @@ flake to access project sources above it. `path:./nix` copies only that director
 and is suitable for the standalone development shell, not project checks.
 `--no-build --all-systems` evaluates both platforms without running their tests.
 
+`just test-pr` links the suites of `tests/nix_pr_suites.json` in
+`build/nix-tests-pr`. CI supplies additional directly edited owners
+through `BELAY_PR_EXTRA`, a JSON array of suite names.
+`just test-nightly` links all regular suites except `surfaceProofCost`
+in `build/nix-tests-nightly`. See [CI](../docs/development/ci.md)
+for release and audit commands.
+
 The installed Nix 2.18 cannot create result links from `flake check`, so `just test`
 builds `developmentTestReports`, which links each suite of `developmentTests` under its
 name in `build/nix-tests` (for example `build/nix-tests/harness/junit.xml`).
