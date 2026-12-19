@@ -56,7 +56,7 @@ GUARDS: dict[str, str] = {
     "alternatives_dropped": "rule:insertSelectRun",
     "source_always_streams": "rule:insertSelectRun",
     "source_always_collects": "rule:insertSelectRun",
-    "returning_does_not_collect": "rule:Resolved.Statement.collectsSource",
+    "returning_does_not_collect": "rule:Statement.collectsSource",
     "transfer_rowids_ignored": "rule:insertSelectTransferReady",
     "transfer_takes_any_projection": "rule:insertSelectTransferRowids",
     "rules_with_two_orders": "rule:insertSelectRun",
