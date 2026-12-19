@@ -48,7 +48,7 @@ keeps the original execution ID and timestamp, and the command that built it
 imported it. Calling `nix-build`
 directly retains successful reports in its output but does not run host delivery,
 and a later runner command does not import them from the cache; use the recipes or
-`python3 -m tools.observability_nix --timeout 2700 nix-build ...`.
+`python3 -m tools.observability_nix --timeout 3300 nix-build ...`.
 Builders have no upload credentials or database access. If a builder dies before
 its export runs, its last observations can be lost.
 

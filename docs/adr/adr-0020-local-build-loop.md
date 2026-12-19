@@ -223,20 +223,12 @@ result is not evidence: commit messages, status files and pull requests cite Nix
 results only. This follows ADR 0011: a result on a developer machine decides nothing.
 (Owner decision 2.)
 
-Amended 2026-10-23 by the owner: the Nix checks do not run before each commit. A commit
-gets the tests that touch it and `just review`; `just test-full` and `just verdict` run
-at the end of each slice of a task; `just test-nix` and `just test-scheduled` run once
-before the pull requests. The former section "Checks and their cadence" of `AGENTS.md` gave
-this cadence. The rule "before each commit" made agents run `just test-full`, about 15
-minutes, after each commit, and wait for it.
-
-Amended 2026-12-18 by the owner. The sections "Lean development" and
-"Review and verification" of `AGENTS.md` now govern the timing of checks.
-Use a persistent Lean language server for each edit and run `just dev-build`
-before committing and when dependencies require it. Keep development checks
-focused. Review the complete PR against its base once the implementation,
-tests and documentation are ready. Resolve findings before full verification.
-Repeat review only for substantial new logic or changes to correctness guarantees.
+Amendment of 2026-12-19. Focused checks cover each commit. Review the
+whole PR once before running the [checks for its scope](../development/ci.md).
+This replaces the per-commit review and per-slice full run of 2026-10-23.
+The nightly run covers historical evidence and SELECT. Host Nix and proof
+cost checks run for releases and relevant changes. The independent
+verdict remains a merge requirement.
 
 The rule also says that direnv loads the shell (fact 8): agents run `just` and `lake`
 directly and do not enter a shell. When a tool of the shell is missing, the agent asks
