@@ -22,7 +22,7 @@ Check branch drift at assignment; this is not a permanent inventory gate.
 | Fixed declaration to replace | Current location of related laws | Guarantee retained by the certificate |
 | --- | --- | --- |
 | `resolveStatement_after` | [Resolution/Scope/TracedLaws.lean][state-spec] | Successful resolution determines the entire next state, without validity or mode premises. |
-| `resolveStatement_schemaLink` | [ResolveStatementFacts.lean][statement-facts] | Input-catalog validity at any supplied limits gives `SchemaLink`; no saved-catalog or execution-mode premise. |
+| `resolveStatement_schemaLink` | [ResolveStatementFactsLaws.lean][statement-facts] | Input-catalog validity at any supplied limits gives `SchemaLink`; no saved-catalog or execution-mode premise. |
 | `resolveStatement_valid` | [ResolveStatementValid.lean][statement-valid] | Execution mode and validity of the current and saved catalogs at the context profile's limits give full next-state validity. |
 
 One syntax dispatch replaces these proofs; delete their names after caller
@@ -51,18 +51,18 @@ split its owner to put it below the dispatch; an existing suitable owner can sta
 | --- | --- | --- |
 | `ResolveState.Valid` | [Resolution/Scope/TracedLaws.lean][state-spec] | Current and optional saved catalog validity must be available without importing the script validity proof. |
 | `ResolveState.after`, `ResolveState.after_of_isControl` | [Resolution/Scope/TracedLaws.lean][state-spec] | Exact transaction/settings/catalog transition and its ordinary-statement reduction sit below certificate consumers. |
-| `Resolved.Statement.SchemaLink` | [ResolveStatementForms.lean][forms] | ADD COLUMN strict-default fit, DROP closure, and vacuous other cases (including `rewrite`/`dropColumn`/`insertSelect`) stay independently usable. |
+| `Resolved.Statement.SchemaLink` | [ResolverCertificateLaws.lean][forms] | ADD COLUMN strict-default fit, DROP closure, and vacuous other cases (including `rewrite`/`dropColumn`/`insertSelect`) stay independently usable. |
 
 `ResolveStatementValid.lean` also owns `resolve_valid`: split that dependency
 without copying `ResolveState.Valid` before its script proof imports the certificate.
 Reuse `ResolveState.withWrite_cases` in [Resolution/Write/ResolutionLaws.lean][resolve-state],
-and `Resolved.Statement.schemaLink_withRules`/`ResolveState.withWrite_schemaLink` in [ResolveStatementLink.lean][statement-link].
+and `Resolved.Statement.schemaLink_withRules`/`ResolveState.withWrite_schemaLink` in [ResolverCertificateLaws.lean][statement-link].
 
 ## Migrate resolver consumers and preserve downstream claims
 
 | Current file | Exact declaration or source use | Required change or check |
 | --- | --- | --- |
-| [Resolution/Scope/StatementControlLaws.lean][control-laws] and [Mutation/Ddl/ResolveStatementAppliedLaws.lean][applied-schema-ddl] | `resolveStatement_applyCatalog_valid` | Use the certificate; keep the formula for controls too, using `Resolved.Statement.applyCatalog_of_control`. |
+| [Resolution/Scope/StatementControlLaws.lean][control-laws] and [Mutation/Ddl/ResolveStatementFactsLaws.lean][applied-schema-ddl] | `resolveStatement_applyCatalog_valid` | Use the certificate; keep the formula for controls too, using `Resolved.Statement.applyCatalog_of_control`. |
 | [Execution/State/ResolveStatementValidLaws.lean][statement-valid] | `resolve_valid` | Use the conditional validity field in the script induction; preserve execution mode, profile limits and saved-state reasoning. |
 | [Execution/Dispatch/ResolveFoldSpecLaws.lean][fold] | `resolveFrom_after` | Use the unconditional state field in the fold proof. Recompile the derived `resolve_after` claim. |
 | [ScriptRunLaws.lean][script-laws] | `Connection.resolveState_after_next` | Replace the state-equation call; retain arbitrary resolution context. Update the old-name references in `runScriptFrom_agrees` documentation and recompile it. |
@@ -89,16 +89,16 @@ These reused families are not all edit targets. Retain their independent premise
 | Existing owner | Reused declarations |
 | --- | --- |
 | [Resolution/Ddl/DefinitionStatementLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/DefinitionStatementLaws.lean) | `resolveCreateTable_applyCatalog`, `resolveCreateIndex_applyCatalog`, `resolveAddColumn_applyCatalog` (moved from `ResolveStateSpec`) |
-| [Mutation/Ddl/RenameOutcomeLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/RenameOutcomeLaws.lean) | `RenameOutcome`, `resolveRenameTable_outcome`, `resolveRenameColumn_outcome`, `RenameOutcome.applyCatalog`, `RenameOutcome.valid`; reuse these existing certificates. |
+| [Mutation/Ddl/RenameLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/RenameLaws.lean) | `RenameOutcome`, `resolveRenameTable_outcome`, `resolveRenameColumn_outcome`, `RenameOutcome.applyCatalog`, `RenameOutcome.valid`; reuse these existing certificates. |
 | [Resolution/Ddl/DdlOutcomeLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/DdlOutcomeLaws.lean) | `DropOutcome`, `resolveDropColumn_outcome`, `DropOutcome.applyCatalog`, `DropOutcome.valid`; retain the prepare-error branch and successful-drop droppable/output-supported evidence. |
 | [Resolution/Ddl/DropLaws.lean][drop-spec] | `resolveDropTable_applyCatalog`, `resolveDropIndex_applyCatalog`, `resolveDropView_applyCatalog` |
 | [Resolution/Ddl/SchemaObjectLaws.lean][trigger-spec]; [Resolution/Ddl/SchemaObjectLaws.lean][view-spec] | `resolveCreateTrigger_applyCatalog`, `resolveDropTrigger_applyCatalog`; `resolveCreateView_applyCatalog` |
 | [Resolution/Write/ResolutionLaws.lean][write-spec] and [Resolution/Write/ResolutionLaws.lean][common-table-write]; [Resolution/Select/SelectStatementLaws.lean][select-resolution] | `resolveInsert_same`, `resolveUpdate_same`, `resolveDelete_same`, `resolveCommonTableWrite_same`; new `resolveInsertQuery_form`/`resolveInsertQuery_same` use success of `resolveInsertQueryTraced(...).drop`; `resolveSelect_same` retains its existing role. |
-| [ResolveStatementForms.lean][forms] | `resolveCreateTable_schemaLink`, `resolveCreateIndex_schemaLink`, `resolveCreateTrigger_schemaLink`, `resolveInsert_schemaLink`, `resolveUpdate_schemaLink`, `resolveDelete_schemaLink`, `resolveSelect_schemaLink`, `resolveCommonTableWrite_schemaLink` |
-| [ResolveStatementLink.lean][statement-link] | `resolveCreateView_schemaLink`, `resolveAddColumn_schemaLink`, `resolveDropTable_schemaLink`, `resolveDropIndex_schemaLink`, `resolveDropTrigger_schemaLink`, `resolveDropView_schemaLink` |
+| [ResolverCertificateLaws.lean][forms] | `resolveCreateTable_schemaLink`, `resolveCreateIndex_schemaLink`, `resolveCreateTrigger_schemaLink`, `resolveInsert_schemaLink`, `resolveUpdate_schemaLink`, `resolveDelete_schemaLink`, `resolveSelect_schemaLink`, `resolveCommonTableWrite_schemaLink` |
+| [ResolverCertificateLaws.lean][statement-link] | `resolveCreateView_schemaLink`, `resolveAddColumn_schemaLink`, `resolveDropTable_schemaLink`, `resolveDropIndex_schemaLink`, `resolveDropTrigger_schemaLink`, `resolveDropView_schemaLink` |
 | [Resolution/Ddl/CreateTableLaws.lean][create-table]; [Resolution/Ddl/CreateIndexLaws.lean][create-index]; [Resolution/Ddl/SchemaObjectLaws.lean][create-trigger]; [Resolution/Ddl/SchemaObjectLaws.lean][create-view]; [Resolution/Ddl/AddColumnLaws.lean][add-column] | Respectively `resolveCreateTable_valid`, `resolveCreateIndex_valid`, `resolveCreateTrigger_valid`, `resolveCreateView_valid`, `resolveAddColumn_valid` |
 | [Resolution/Ddl/DropLaws.lean][drop-valid] | `resolveDropTable_valid`, `resolveDropIndex_valid`, `resolveDropTrigger_valid`, `resolveDropView_valid` |
-| [Resolution/Ddl/PragmaLaws.lean][pragma-cases]; [ResolveStatementPragmaLink.lean][pragma-link] | `resolveStatementPragma_cases`; `resolveStatementPragma_schemaLink` |
+| [Resolution/Ddl/PragmaLaws.lean][pragma-cases]; [ResolverCertificateLaws.lean][pragma-link] | `resolveStatementPragma_cases`; `resolveStatementPragma_schemaLink` |
 
 ## Relocate three primitives; reuse the delivered fourth
 
@@ -107,7 +107,7 @@ The historical [primitive experiment](../../experiments/proof-boundaries/Imports
 
 | Existing declaration and owner | Proposed lower domain/root | Retained condition and consumer scope |
 | --- | --- | --- |
-| `Collation.compare_eq_of_binary` in [Mutation/ForeignKeys/SelfLookupLaws.lean][self-lookup] | `Comparison` laws | BINARY comparison equals `.eq`; every built-in collation then compares equal. Migrate `LiteralData.keyCellsEqual_of_binary` and `equalsParameter_true` in `PlainInsertRows.lean`. |
+| `Collation.compare_eq_of_binary` in [Expressions/InProbeLaws.lean][self-lookup] | `Comparison` laws | BINARY comparison equals `.eq`; every built-in collation then compares equal. Migrate `LiteralData.keyCellsEqual_of_binary` and `equalsParameter_true` in `PlainInsertRows.lean`. |
 | `Database.tableAt_of_table` in [Catalog/StoredCellLaws.lean][add-valid] | Database lookup laws alongside `DatabaseFacts` | A successful database table lookup gives the corresponding catalog shape; no catalog-validity premise. Recompile the owner, `AdmittedPlainWrites`, `ForeignKeyAddColumnReads`, `ForeignKeyAddColumn`, `ForeignKeyDdlSelected` and `ForeignKeySelectedStatement`. |
 | `Database.table_of_findTable` originally in `TableSourceLaws.lean`, now in [Catalog/IndexSupportLaws.lean][table-source] | Database/catalog lookup laws with `DatabaseFacts` and `Resolution.CatalogSpec` | Named catalog lookup gives the database table/rows without admission. Recompile `CreateIndexSuccessLaws`, `Database.rows_length_addDerivedColumn` in `DerivedColumnTable`, and `Database.tableNamed_some`/`Database.tableNamed_rewrite` in `TableByName`, plus surface consumers. |
 
@@ -149,8 +149,8 @@ These unchanged contracts stay specialized; unrelated ADR 0025 work can continue
 | [TriggerRunLaws.lean][row-triggers] | `NestedRun.Keeps`, `ProgramResult.Holds`; `raiseEffect_holds`, `runStep_holds`, `enterProgram_holds`, `runProgram_holds`, `runPrograms_holds` |
 | [Mutation/Triggers/ForeignKeyCounterLaws.lean][fk-triggers] | `raiseEffect_foreignKeyInvariant`, `runStep_counterBound`, `enterProgram_counterBound`, `runProgram_counterBound`, `runPrograms_counterBound` |
 | [Mutation/ForeignKeys/WorkConditionsLaws.lean][work-conditions] | `ForeignKeyUpdateConditions`, `RowWork.ForeignKeySafe`, `Resolved.Step.ForeignKeySafe`, `ProgramsForeignKeySafe`, `ActionsForeignKeySafe`, `NestedRun.ForeignKeyKeeps`, `NestedRun.BeforeUpdateFrame` |
-| [Mutation/ForeignKeys/EngineFactsLaws.lean][engine-facts] | `Database.ForeignKeyReady`, `KeyState.ForeignKeyInvariant`, `KeyStop.ForeignKeyInvariant` retain their separate state/stop contracts. |
-| [RowEngineLaws.lean][row-writes]; [Mutation/ForeignKeys/RowsCounterLaws.lean][fk-rows] | `runRows_holds`; `runRows_foreignKeyKeeps` fuel inductions were not generalized by either prototype. |
+| [Mutation/ForeignKeys/EngineResultLaws.lean][engine-facts] | `Database.ForeignKeyReady`, `KeyState.ForeignKeyInvariant`, `KeyStop.ForeignKeyInvariant` retain their separate state/stop contracts. |
+| [RowEngineInvariantLaws.lean][row-writes]; [Mutation/ForeignKeys/UpdateMutationLaws.lean][fk-rows] | `runRows_holds`; `runRows_foreignKeyKeeps` fuel inductions were not generalized by either prototype. |
 | [Mutation/ForeignKeys/DeleteCounterLaws.lean][fk-delete] | `deleteRow_counterBound` retains its combined check/removal phase; no per-micro-operation invariant is introduced. |
 
 Keep the ten trigger proofs and consumers. FAIL retains the FK bound; rollback
@@ -168,11 +168,11 @@ witnesses after final Nix acceptance and record retirement in the existing statu
 [state-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Scope/TracedLaws.lean
 [statement-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolveStatementFactsLaws.lean
 [statement-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/State/ResolveStatementValidLaws.lean
-[forms]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolveStatementFormsLaws.lean
+[forms]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolverCertificateLaws.lean
 [resolve-state]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Write/ResolutionLaws.lean
-[statement-link]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolveStatementLinkLaws.lean
+[statement-link]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolverCertificateLaws.lean
 [control-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Scope/StatementControlLaws.lean
-[applied-schema-ddl]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolveStatementAppliedLaws.lean
+[applied-schema-ddl]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolveStatementFactsLaws.lean
 [fold]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ResolveFoldSpecLaws.lean
 [script-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptRunLaws.lean
 [script-constraints]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptRunConstraintsLaws.lean
@@ -194,8 +194,8 @@ witnesses after final Nix acceptance and record retirement in the existing statu
 [add-column]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/AddColumnLaws.lean
 [drop-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/DropLaws.lean
 [pragma-cases]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/PragmaLaws.lean
-[pragma-link]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolveStatementPragmaLinkLaws.lean
-[self-lookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/ForeignKeys/SelfLookupLaws.lean
+[pragma-link]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ResolverCertificateLaws.lean
+[self-lookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/InProbeLaws.lean
 [cell-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/AdmittedCellLaws.lean
 [add-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/StoredCellLaws.lean
 [table-source]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/IndexSupportLaws.lean
@@ -205,7 +205,7 @@ witnesses after final Nix acceptance and record retirement in the existing statu
 [row-triggers]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Triggers/TriggerRunLaws.lean
 [fk-triggers]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Triggers/ForeignKeyCounterLaws.lean
 [work-conditions]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/ForeignKeys/WorkConditionsLaws.lean
-[engine-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/ForeignKeys/EngineFactsLaws.lean
-[row-writes]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/RowEngineLaws.lean
-[fk-rows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/ForeignKeys/RowsCounterLaws.lean
+[engine-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/ForeignKeys/EngineResultLaws.lean
+[row-writes]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/RowEngineInvariantLaws.lean
+[fk-rows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/ForeignKeys/UpdateMutationLaws.lean
 [fk-delete]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/ForeignKeys/DeleteCounterLaws.lean

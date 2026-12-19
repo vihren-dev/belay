@@ -1,14 +1,12 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Mutation.Writes.CopyCompatibilityLaws
-public import Belay.Sqlite.Model.Mutation.Writes.CopyProductionLaws
+public import Belay.Sqlite.Model.Mutation.Writes.CopyInsertLaws
 public import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import Belay.Sqlite.Model.Expressions.StructureLaws
-import Belay.Sqlite.Model.Mutation.Writes.CopyRowLaws
-import Belay.Sqlite.Model.Mutation.Writes.InsertReadyLaws
+import Belay.Sqlite.Model.Mutation.Writes.WriteReadinessLaws
 import Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import Belay.Sqlite.Model.Query.Eval.ScanLaws

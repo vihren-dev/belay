@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
-public import Belay.Sqlite.Model.Mutation.Writes.InsertFitsLaws
+public import Belay.Sqlite.Model.Mutation.Writes.WriteReadinessLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
 import all Belay.Sqlite.Model.Execution.State.Outcome
 

@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Mutation.ForeignKeys.WriteConditionsLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.WorkConditionsLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws

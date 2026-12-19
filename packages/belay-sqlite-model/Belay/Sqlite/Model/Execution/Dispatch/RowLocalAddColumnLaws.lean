@@ -1,8 +1,8 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.Step
-public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
-public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnConditionsLaws
+public import Belay.Sqlite.Model.Mutation.Exec
+public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueAddColumnLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.Step
 import all Belay.Sqlite.Model.Execution.State.Outcome

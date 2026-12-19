@@ -4,9 +4,7 @@ public import Belay.Sqlite.Model.Catalog.KeyReadLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.State.DerivedColumnScript
 public import Belay.Sqlite.Model.Execution.State.StatementClock
-public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
-public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
-public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
+public import Belay.Sqlite.Model.Mutation.Exec
 public import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.DerivedColumnScriptLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.DerivedColumnUpdateRunLaws

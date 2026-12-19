@@ -1,13 +1,18 @@
 module
 
-public import Belay.Sqlite.Model.Mutation.Writes.InsertFitsLaws
-import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
-import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
-import Belay.Sqlite.Model.Mutation.Writes.PlainInsertLaws
+public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
+public import Belay.Sqlite.Model.Mutation.Writes.WriteReadinessLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Expressions.RowwiseLaws
+import Belay.Sqlite.Model.Forms.FormLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
+import Belay.Sqlite.Model.Mutation.Writes.InsertProductionLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
+import Belay.Sqlite.Model.Query.Eval.ScanLaws
+import Belay.Sqlite.Model.Query.Exec
+import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
 import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
+import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 
 public section
 
@@ -162,5 +167,228 @@ theorem InsertFits.copy (keys : List UniqueKey) (target : Table) (position : Nat
   · rw [copied]
     simp only [List.all_eq_true, LiteralData.boundedInteger_iff]
     simpa only [validRowid_iff] using inRange
+
+/-- For every rows that have as many cells as the target columns and that are stored in the form of the
+columns ({name}`Row.Stored`): the full rows of an INSERT from a query whose cells are the result columns in
+order ({name}`insertSelectRows`) are the rows. In plain words, an INSERT that selects every column in order
+changes no cell when the cells are already in the stored form of the target. Proof sketch: each cell is
+{name}`Value.store` of the result cell with the affinity of its column, which is the cell. -/
+theorem insertSelectRows_copy (context : Resolved.EvalContext) (columns : List CatalogColumn) (rows : List (List Value))
+    (wide : ∀ row ∈ rows, row.length = columns.length)
+    (stored : ∀ row ∈ rows, (⟨0, row⟩ : Row).Stored columns) :
+    insertSelectRows context columns ((List.range columns.length).map Resolved.SourceCell.source) rows = rows := by
+  unfold insertSelectRows
+  conv => rhs; rw [← List.map_id rows]
+  apply List.map_congr_left
+  intro row member
+  apply List.ext_getElem?
+  intro position
+  have length := wide row member
+  by_cases inside : position < columns.length
+  · have atRow : row[position]? = some (row.getD position .null) := by
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega : position < row.length)]
+      rfl
+    have atColumn : columns[position]? = some columns[position] := List.getElem?_eq_getElem inside
+    have fixed := (Row.Stored_iff _ _).mp (stored row member) position columns[position] _ atColumn atRow
+    simp only [List.getElem?_map, List.getElem?_zipIdx, List.getElem?_range inside, Option.map_some,
+      Nat.zero_add, atColumn, Resolved.SourceCell.valueOver]
+    simp only [Option.getD_some, id_eq, fixed]
+    exact atRow.symm
+  · have outside : row.length ≤ position := by omega
+    simp [inside, List.getElem?_eq_none outside]
+
+/-- A transfer that copies rowids directly is unavailable when write programs run.
+Proof sketch: the transfer condition requires the absence of write rules. -/
+theorem insertSelectTransferRowids_withRules (target : Nat) (cells : List Resolved.SourceCell) (query : Resolved.Query)
+    (table : Table) (db : Database) (rules : Resolved.WriteRules) :
+    insertSelectTransferRowids target cells query table db (some rules) = none := by
+  unfold insertSelectTransferRowids
+  split <;> simp
+
+/-- A target with a rowid alias never needs an implicit transfer of rowids.
+Proof sketch: a table source fails the alias test and all other sources return no transfer. -/
+theorem insertSelectTransferRowids_alias (target : Nat) (cells : List Resolved.SourceCell)
+    (query : Resolved.Query) (table : Table) (database : Database) (rules : Option Resolved.WriteRules)
+    {position : Nat} (alias : table.shape.rowidAlias = some position) :
+    insertSelectTransferRowids target cells query table database rules = none := by
+  unfold insertSelectTransferRowids
+  split <;> simp [alias]
+
+/-- A nonempty RETURNING list forces source collection.
+Proof sketch: the nonempty list sets the collection flag regardless of the other tests. -/
+theorem Resolved.Statement.collectsSource_cons (target : Nat) (query : Resolved.Query)
+    (subs : List Resolved.Query) (head : Resolved.Expr × String) (tail : List (Resolved.Expr × String))
+    (rules : Option Resolved.WriteRules) :
+    Resolved.Statement.collectsSource target query subs (head :: tail) rules = true := by
+  simp [Resolved.Statement.collectsSource]
+
+/-! The catalog conditions under which the rows of a source table fit an empty target
+when the copy carries an integer primary key. The conditions apply before the INSERT
+executes, so the row theorem is independent of statement triggers and scan order. -/
+
+/-- For two definitions and the target's unique keys, check width, storage affinities,
+rowid alias and the constraints that copying can discharge from the schema. Every
+target NOT NULL must already be required in the source. The caller supplies the
+remaining STRICT typing premise for the actual rows. -/
+def CatalogTable.copyCompatible (source target : CatalogTable) (keys : List UniqueKey) : Bool :=
+  target.columns.map CatalogColumn.affinity == source.columns.map CatalogColumn.affinity &&
+  (source.columns.zip target.columns).all (fun (old, new) => !new.notNull || old.notNull) &&
+  source.rowidAlias == target.rowidAlias && LiteralData.aliasReady target &&
+  target.columns.all (·.generated.isNone) && target.allChecks.isEmpty &&
+  keys.all (fun key => target.rowidAlias.any (fun pos => key.terms == [{ term := .column pos }] && key.filter.isNone))
+
+/-- For compatible definitions and a shared rowid alias, every permutation of the
+admitted source rows fits an empty target if its cells meet the STRICT types. The
+inserted rows, including their rowids, equal that permutation. The source must
+satisfy its NOT NULL constraints. Proof sketch: equal affinities give equal widths
+and stored cells. At a required target column, the zipped comparison supplies
+the source's NOT NULL guarantee. The alias supplies rowid validity and uniqueness
+in every scan order. Apply the row insertion and constraint laws for a copy. -/
+theorem InsertFits.copy_compatible (ctx : Resolved.EvalContext) {source target : Table} {keys : List UniqueKey}
+    {position : Nat} {rows : List Row} (compatible : source.shape.copyCompatible target.shape keys = true)
+    (alias : source.shape.rowidAlias = some position) (empty : target.rows = [])
+    (admitted : source.Admitted) (sourceNotNull : source.NotNull) (order : rows.Perm source.rows)
+    (typed : ∀ row ∈ source.rows, LiteralData.typesFit target.shape row = true) :
+    let values := insertSelectRows ctx target.shape.columns ((List.range target.shape.columns.length).map .source)
+      (rows.map Row.values)
+    InsertFits keys target values ∧ (LiteralData.inserted target values).rows = rows := by
+  dsimp only
+  simp only [CatalogTable.copyCompatible, Bool.and_eq_true, beq_iff_eq, List.all_eq_true,
+    Option.isNone_iff_eq_none, List.isEmpty_iff] at compatible
+  obtain ⟨⟨⟨⟨⟨⟨affinities, required⟩, sameAlias⟩, ready⟩, plain⟩, noChecks⟩, onlyKey⟩ := compatible
+  have targetAlias := sameAlias.symm.trans alias
+  have width : target.shape.columns.length = source.shape.columns.length := by
+    simpa using congrArg List.length affinities
+  have aliased : ∀ row ∈ rows, row.values[position]? = some (.integer row.rowid) :=
+    fun row member => (Row.Aliased_iff _ _).mp
+      ((Table.RowsAliased_iff_forall _).mp admitted.rowsAliased row (order.mem_iff.mp member)) position alias
+  have wide : ∀ row ∈ rows, row.values.length = target.shape.columns.length :=
+    fun row m => (admitted.rowsWide.length_eq (order.mem_iff.mp m)).trans width.symm
+  have stored : ∀ row ∈ rows, row.Stored target.shape.columns :=
+    fun row m => Row.Stored.of_affinities affinities ((Table.RowsStored_iff_forall _).mp admitted.rowsStored row (order.mem_iff.mp m))
+  rw [insertSelectRows_copy ctx _ _ (by simpa using wide) (by simpa [Row.Stored_iff] using stored)]
+  refine ⟨InsertFits.copy keys target position rows empty targetAlias ready plain
+    (fun row m => typed row (order.mem_iff.mp m)) noChecks ?_ aliased wide stored ?_
+    ((order.map Row.rowid).nodup_iff.mpr ((Table.rowidsDistinct_iff_nodup _).mp admitted.rowidsDistinct))
+    (fun row m => (Table.rowidsInRange_iff_forall _).mp admitted.rowidsInRange row (order.mem_iff.mp m)),
+    congrArg Table.rows (LiteralData.inserted_copy target position rows empty targetAlias plain aliased)⟩
+  · intro key m
+    simpa [targetAlias] using onlyKey key m
+  · intro row m i new value atNew atValue needed
+    have inside := (List.getElem?_eq_some_iff.mp atNew).1
+    have oldInside : i < source.shape.columns.length := width ▸ inside
+    have atOld := List.getElem?_eq_getElem oldInside
+    have pair : (source.shape.columns.zip target.shape.columns)[i]? = some (source.shape.columns[i], new) :=
+      List.getElem?_zip_eq_some.mpr ⟨atOld, atNew⟩
+    have prior := required _ (List.mem_iff_getElem?.mpr ⟨i, pair⟩)
+    exact (Table.NotNull_iff_forall _).mp sourceNotNull row (order.mem_iff.mp m) i _ value atOld atValue (by simpa [needed] using prior)
+
+/-- Appending the next rowid increases the next allocation by one. -/
+private theorem nextRowid_append_next (rows : List Row) (values : List Value) :
+    LiteralData.nextRowid (rows ++ [⟨LiteralData.nextRowid rows, values⟩]) = LiteralData.nextRowid rows + 1 := by
+  cases rows with
+  | nil => rfl
+  | cons head tail =>
+    simp [LiteralData.nextRowid, List.foldl_append]
+    apply Int.max_eq_right
+    omega
+
+/-- Without an alias or generated columns, insertion appends each input row with consecutive rowids
+starting at the specified natural number when it is the next rowid of the table.
+Proof sketch: each insertion leaves the cells intact and increases the next rowid by one. -/
+private theorem LiteralData.inserted_implicit_from (table : Table) (values : List (List Value)) (first : Nat)
+    (alias : table.shape.rowidAlias = none) (plain : ∀ column ∈ table.shape.columns, column.generated = none)
+    (start : nextRowid table.rows = first) :
+    (inserted table values).rows = table.rows ++ (values.zipIdx first).map (fun (cells, id) => ⟨id, cells⟩) := by
+  induction values generalizing table first with
+  | nil => simp [inserted]
+  | cons cells rest ih =>
+    have add : insertRow table cells = { table with rows := table.rows ++ [⟨first, cells⟩] } := by
+      simp [insertRow, newRowid, newCells, alias, generatedCells_plain _ _ plain, start]
+    change (inserted (insertRow table cells) rest).rows = _
+    rw [add]
+    have next : nextRowid (table.rows ++ [⟨first, cells⟩]) = ((first + 1 : Nat) : Int) := by
+      rw [← start, nextRowid_append_next, start]
+      simp
+    rw [ih { table with rows := table.rows ++ [⟨first, cells⟩] } (first + 1) alias plain next]
+    simp [List.zipIdx_cons, List.append_assoc]
+
+/-- For every empty table without a rowid alias or generated columns and every list of cell
+lists, {name}`LiteralData.inserted` gives exactly those cells in input order, with rowids
+1, 2, and so on. This describes the row operation even when a statement constraint would
+reject the input. Proof sketch: the next rowid of an empty table is 1, and each insertion
+advances it by one. -/
+theorem LiteralData.inserted_copy_implicit (target : Table) (values : List (List Value))
+    (empty : target.rows = []) (alias : target.shape.rowidAlias = none)
+    (plain : ∀ column ∈ target.shape.columns, column.generated = none) :
+    (inserted target values).rows = (values.zipIdx 1).map (fun (cells, id) => ⟨id, cells⟩) := by
+  simpa [empty] using inserted_implicit_from target values 1 alias plain (by rw [empty]; rfl)
+
+/-- A compatible target has the source rowid alias.
+Proof sketch: project the alias test from the compatibility check. -/
+theorem CatalogTable.copyCompatible_alias {source target : CatalogTable} {keys : List UniqueKey}
+    (compatible : source.copyCompatible target keys = true) : target.rowidAlias = source.rowidAlias := by
+  simp only [CatalogTable.copyCompatible, Bool.and_eq_true, beq_iff_eq] at compatible
+  exact compatible.1.1.1.1.2.symm
+
+/-! A query that copies every source column yields the source cells, in each
+order in which the database can scan the source table. -/
+
+/-- A plain resolved SELECT of all columns of one table in their original order.
+The caller supplies SQLite's result column names. -/
+def Resolved.Query.copyOf (position width : Nat) (names : List String) : Resolved.Query :=
+  .simple [.first position] none ((List.range width).map fun i => .scalar (.column i)) names
+
+/-- For every source table satisfying {name}`Table.Admitted` at the given position in the
+database, every list of result names, context with faultless and certain subquery runs and
+either value of the streaming flag, take the query {name}`Resolved.Query.copyOf` at that
+position with width equal to the number of columns of the source table. It selects every
+source column in order. Each order in {name}`Table.accessOrders` gives one production
+whose rows are that scan’s cell values and whose failure field is {lean}`(none : Option SourceFailure)`.
+The result is exactly this list in scan order with only the first occurrence of each production. Proof sketch:
+a simple projection contains no fallible calls. Each scan permutes the rows,
+so its cells have the source width and projecting all its columns is identity. -/
+theorem Resolved.Query.productions_copyOf (context : Resolved.EvalContext) (database : Database) (position : Nat)
+    (table : Table) (names : List String) (streaming : Bool) (quiet : context.Quiet)
+    (certain : context.Certain)
+    (present : database.table position = some table) (admitted : table.Admitted) :
+    (copyOf position table.shape.columns.length names).productions context database streaming =
+      some (((Table.accessOrders database.catalog position table).map fun order =>
+        ({ rows := order.map Row.values, failure := none } : SourceProduction)).eraseDups) := by
+  let query := copyOf position table.shape.columns.length names
+  have plain : query.expressions.all (!·.any Resolved.Expr.isFallibleCall) = true := by
+    have mapped := List.map_map (l := List.range table.shape.columns.length)
+      (f := Resolved.Expr.column) (g := Resolved.Output.scalar)
+    unfold query copyOf
+    simp only [Function.comp_def] at mapped
+    rw [← mapped]
+    rw [Resolved.Query.simple_scalar_expressions]
+    simp [Resolved.QuerySource.first_expressions, List.all_eq_true]
+    intro i _
+    rw [Resolved.Expr.any_step]
+    simp [Resolved.Expr.isFallibleCall_step]
+  have shape := Resolved.Query.simple_eq [.first position] none
+    ((List.range table.shape.columns.length).map fun i => .scalar (.column i)) names
+  unfold query at plain
+  unfold copyOf at plain ⊢
+  rw [shape] at plain ⊢
+  rw [Resolved.Query.productions_scan context _ database position table streaming rfl rfl rfl rfl rfl rfl rfl rfl
+    plain quiet certain present (by rw [Resolved.Query.hasOrCondition_of_filter_none _ rfl]; rfl)]
+  congr 2
+  apply List.map_congr_left
+  intro order member
+  have perm := Table.accessOrders_perm database.catalog position table
+    ((Table.rowidsDistinct_iff_nodup table).mp admitted.rowidsDistinct) order member
+  have wide : ∀ cells ∈ order.map Row.values, cells.length = table.shape.columns.length := by
+    simpa using fun row m => admitted.rowsWide.length_eq (perm.mem_iff.mp m)
+  rw [Resolved.Query.results_copy rfl rfl rfl rfl rfl rfl context _ rfl rfl _ wide]
+
+/-- Copying a table reads each source column in order. Proof sketch: specialize
+the scalar projection formula to the column positions of the copy. -/
+theorem Resolved.Query.copyOf_expressions (position width : Nat) (names : List String) :
+    (Resolved.Query.copyOf position width names).expressions = (List.range width).map Resolved.Expr.column := by
+  have h := Resolved.Query.simple_scalar_expressions [.first position] none
+    ((List.range width).map Resolved.Expr.column) names
+  simpa [Resolved.Query.copyOf, List.map_map, Function.comp_def, Resolved.QuerySource.first_expressions] using h
 
 end Belay.Sqlite.Model

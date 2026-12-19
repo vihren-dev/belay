@@ -1,12 +1,12 @@
 module
 
-public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
-import all Belay.Sqlite.Model.Mutation.Ddl.AddColumn
-import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
-import Belay.Sqlite.Model.Catalog.TableMutationLaws
-import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 public import Belay.Sqlite.Model.Catalog.ParentCoverageLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 
 public section
 

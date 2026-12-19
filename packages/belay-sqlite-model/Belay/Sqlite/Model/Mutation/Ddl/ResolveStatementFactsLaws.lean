@@ -1,27 +1,28 @@
 module
 
+public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 public import Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
+public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 public import Belay.Sqlite.Model.Resolution.Exec
+public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Resolution.Ddl.AddColumnLaws
-import Belay.Sqlite.Model.Resolution.Ddl.SchemaObjectLaws
 import Belay.Sqlite.Model.Resolution.Ddl.CreateIndexLaws
 import Belay.Sqlite.Model.Resolution.Ddl.CreateTableLaws
-import Belay.Sqlite.Model.Resolution.Ddl.DefinitionStatementLaws
 import Belay.Sqlite.Model.Resolution.Ddl.DdlOutcomeLaws
+import Belay.Sqlite.Model.Resolution.Ddl.DefinitionStatementLaws
 import Belay.Sqlite.Model.Resolution.Ddl.DropLaws
-import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
 import Belay.Sqlite.Model.Resolution.Ddl.PragmaLaws
+import Belay.Sqlite.Model.Resolution.Ddl.SchemaObjectLaws
+import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
 import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
 import Belay.Sqlite.Model.Resolution.Select.SelectStatementLaws
 import Belay.Sqlite.Model.Resolution.StatementAttr
 import Belay.Sqlite.Model.Resolution.Write.ResolutionLaws
-import all Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
-import all Belay.Sqlite.Model.Mutation.Ddl.RenameOutcomeLaws
-import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFormsLaws
-import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementLinkLaws
-import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementPragmaLinkLaws
+import all Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
+import all Belay.Sqlite.Model.Mutation.Ddl.RenameLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
+import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 
 public section
 
@@ -188,5 +189,84 @@ theorem resolveStatement_certificate (context : ResolveContext) (state next : Re
 execution-mode validity in one syntax dispatch. Script, frame and admission
 proofs use its fields with their separate premises; catalog and write attachments
 share the transports of {name}`ResolverCertificate`. -/
+
+/-! The catalog that a resolved statement leaves (ADR 0022, D3, slice 4): for a valid resolution state in
+execution mode, the catalog that {lit}`Resolved.Statement.applyCatalog` gives for a resolved statement is
+valid, and the index of a resolved CREATE INDEX is supported for the width of its table. These are the
+facts that the statement theorems of "catalog supported" and of "keys unique" ask for CREATE INDEX. -/
+
+/-- For every context in execution mode, state, statement and resolution: if the state is valid under the
+limits of the profile of the context ({name}`ResolveState.Valid`), the catalog that
+{name}`Resolved.Statement.applyCatalog` gives for the resolved statement on the catalog of the state is
+valid under the limits. Proof sketch: for transaction control and a setting the catalog does not change;
+for every other statement the next state has this catalog ({name}`resolveStatement_certificate`,
+{name}`ResolveState.after_of_isControl`) and is valid ({name}`resolveStatement_certificate`). -/
+theorem resolveStatement_applyCatalog_valid (context : ResolveContext) (state next : ResolveState)
+    (statement : Syntax.Statement) (resolved : Resolved.Statement) (execution : context.mode = .execution)
+    (valid : state.Valid context.profile.limits)
+    (ok : resolveStatement context state statement = .ok (resolved, next)) :
+    (resolved.applyCatalog state.catalog).Valid context.profile.limits := by
+  cases control : resolved.isControl
+  · have certificate := resolveStatement_certificate context state next statement resolved ok
+    have after := certificate.after
+    rw [state.after_of_isControl control] at after
+    have valid' := certificate.valid execution valid
+    rw [after] at valid'
+    exact ((ResolveState.valid_iff _ _).mp valid').1
+  · rw [Resolved.Statement.applyCatalog_of_control control]
+    exact ((ResolveState.valid_iff _ _).mp valid).1
+
+/-- The catalog and row-store guards used by execution for a resolved statement.
+* CREATE TABLE, VIEW and TRIGGER append at the end of aligned catalog and row lists.
+* CREATE INDEX also reads an existing table. ADD COLUMN reads an existing table.
+* A rewrite keeps the outline. DROP COLUMN passes {name}`Database.runsDropColumn`.
+* Other statement kinds impose no guard here.
+
+A separate data constraint can still fail, for example on duplicate keys of a UNIQUE index. -/
+def Resolved.Statement.StepGuards (db : Database) : Resolved.Statement → Prop
+  | .createTable pos .. | .createView pos .. | .createTrigger pos .. =>
+    pos = db.catalog.length ∧ db.rows.length = db.catalog.length
+  | .createIndex pos _ index =>
+    pos = db.catalog.length ∧ db.rows.length = db.catalog.length ∧ (db.table index.table).isSome = true
+  | .addColumn pos .. => (db.table pos).isSome = true
+  | .rewrite renamed => db.catalog.sameOutline renamed = true
+  | .dropColumn pos index stored => db.runsDropColumn pos index stored = true
+  | .drop .. | .begin | .commit | .rollback | .insert .. | .update .. | .upsert ..
+  | .insertSelect .. | .delete .. | .prepareError _ | .query .. | .setting _ _ => True
+
+/-- For each statement resolved on the catalog of a valid database, its {name}`Resolved.Statement.StepGuards`
+hold. Proof sketch: {name}`ResolverCertificate.link` supplies the catalog facts. Validity aligns the row
+stores. A table lookup maps the catalog table to its stored rows. DROP COLUMN stores exactly the catalog
+after dropping the column, so both outline checks compare it to itself. -/
+theorem step_guards_hold {context : ResolveContext} {state after : ResolveState} {statement : Syntax.Statement}
+    {resolved : Resolved.Statement} {database : Database} {profile : Profile}
+    (found : resolveStatement context state statement = .ok (resolved, after))
+    (same : state.catalog = database.catalog) (valid : database.Valid profile) :
+    resolved.StepGuards database := by
+  have link := (resolveStatement_certificate _ _ _ _ _ found).link _ (same ▸ valid.admitted.catalogSupported)
+  rw [same] at link
+  have aligned := ((Database.RowsShaped_iff _).mp valid.admitted.rowsShaped).1
+  cases resolved <;> try trivial
+  all_goals try exact ⟨link, aligned⟩
+  case createIndex => exact ⟨link.1, aligned, by simpa [Database.table_eq] using link.2⟩
+  case addColumn => simpa [Resolved.Statement.StepGuards, Database.table_eq] using link.1
+  case dropColumn =>
+    obtain ⟨droppable, rfl⟩ := link
+    simp [Resolved.Statement.StepGuards, Database.runsDropColumn, droppable, Catalog.keepsOutline]
+
+/-- The execution guards check table presence, catalog shape and row alignment by statement.
+Proof sketch: inspect each statement constructor. -/
+theorem Resolved.Statement.stepGuards_iff (statement : Resolved.Statement) (db : Database) :
+    statement.StepGuards db ↔ match statement with
+  | .createTable pos .. | .createView pos .. | .createTrigger pos .. =>
+    pos = db.catalog.length ∧ db.rows.length = db.catalog.length
+  | .createIndex pos _ index =>
+    pos = db.catalog.length ∧ db.rows.length = db.catalog.length ∧ (db.table index.table).isSome = true
+  | .addColumn pos .. => (db.table pos).isSome = true
+  | .rewrite renamed => db.catalog.sameOutline renamed = true
+  | .dropColumn pos index stored => db.runsDropColumn pos index stored = true
+  | .drop .. | .begin | .commit | .rollback | .insert .. | .update .. | .upsert ..
+  | .insertSelect .. | .delete .. | .prepareError _ | .query .. | .setting _ _ => True := by
+  cases statement <;> rfl
 
 end Belay.Sqlite.Model

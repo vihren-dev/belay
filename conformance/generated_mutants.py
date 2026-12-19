@@ -7,7 +7,7 @@ builds and runs against its target case of `conformance.authored_generated`.
 
 from conformance.resolve_mutants import SQLITE
 
-ROW_UPDATE = SQLITE + "Mutation/Writes/RowUpdate.lean"
+ROW_UPDATE = SQLITE + "Mutation/Writes/RowMutation.lean"
 """The new row of an UPDATE."""
 NATIVE = "verifier-conformance/VerifierConformance/ColumnNative.lean"
 """The `hidden` value that the harness compares with `PRAGMA table_xinfo`."""

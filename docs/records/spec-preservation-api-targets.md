@@ -64,7 +64,7 @@ and [Lake roots](../../packages/belay-sqlite-model/lakefile.toml), plus direct i
 at callers. Other listed files contain retained declarations. Their replacements are
 [generic raw run laws and readiness conditions](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/RunHoldsLaws.lean),
 [derived surface laws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptRunDerivedLaws.lean),
-row-local atom facts ([RowLocalAtomLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/RowLocalAtomLaws.lean), [resolved writes](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ResolvedRowLocalWritesLaws.lean)) and
+row-local atom facts ([UpsertConstraintLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/UpsertConstraintLaws.lean), [resolved writes](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ResolvedRowLocalWritesLaws.lean)) and
 row-local schema facts ([row-local DROP](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowLocalSchemaLaws.lean), [resolved schema writes](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ResolvedRowLocalSchemaLaws.lean)).
 
 ## Remove duplicated predicates and condition aliases
@@ -74,7 +74,7 @@ generic expression shown. This removes naming layers, not invariant premises.
 
 | Baseline owner | Remove or replace | Generic expression or law |
 | --- | --- | --- |
-| [KeysUniqueFrameLaws][key-frame] | `Effect.KeysUnique`; `Effect.keysUnique_of_effectDatabase`; `Effect.keysUnique_of_database` | `Effect.Satisfies Database.KeysUnique`; `Effect.satisfies_of_effectDatabase`; `Effect.satisfies_of_database` |
+| [UniqueKeyLookupLaws][key-frame] | `Effect.KeysUnique`; `Effect.keysUnique_of_effectDatabase`; `Effect.keysUnique_of_database` | `Effect.Satisfies Database.KeysUnique`; `Effect.satisfies_of_effectDatabase`; `Effect.satisfies_of_database` |
 | [KeysUniqueRuns][key-step] | `SqlState.KeysUnique`; `Outcome.KeysUnique` | `SqlState.Holds Database.KeysUnique`; `Outcome.Holds Database.KeysUnique` |
 | [KeysUniqueRuns][key-runs] | `RunConditions`; `RunConditions.of_unconditioned` | `RunConditionsWith` with `Resolved.Statement.RunCondition`; its generic `of_unconditioned` law |
 | [ValidAtomsRuns][valid-runs] | `NotNullRunConditions`; `TypesFitRunConditions`; `ChecksHoldRunConditions` | `RunConditionsWith` with the corresponding statement condition |
@@ -90,17 +90,17 @@ The following are retained boundaries, even where their file also loses wrappers
 | Current owner | Declarations and intended treatment |
 | --- | --- |
 | [DatabaseData](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/DatabaseData.lean) | Preserve `Database.NotNull`, `Database.TypesFit` and their table-level definitions. |
-| [DatabaseConstraints](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/DatabaseConstraints.lean) | Preserve `Database.ChecksHold`, `Database.KeysUnique` and their table-level definitions. |
+| [LiteralDomain](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/LiteralDomain.lean) | Preserve `Database.ChecksHold`, `Database.KeysUnique` and their table-level definitions. |
 | [StatementConditionLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/StatementConditionLaws.lean), [ValidAtomsStatement](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ValidAtomsStatementLaws.lean) | Preserve `Resolved.Statement.NotNullCondition`, `.TypesFitCondition`, `.ChecksHoldCondition`; preserve `runStatement_notNull`, `runStatement_typesFit`, `runStatement_checksHold` as independent evidence. |
-| [ConstraintConditionLaws][constraint-conditions], [KeysUniqueStatementLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/KeysUniqueStatementLaws.lean) | Preserve the meanings of `Resolved.Statement.RunCondition`, `.KeysCondition`, `.unconditioned`, `.keysCondition_of_runCondition`, `.runCondition_of_unconditioned` and `runStatement_keysUnique`. |
-| [ConstraintConditionLaws][constraint-conditions] | Preserve `Database.ConstraintAtoms`, `Database.Valid.constraintAtoms`, `Resolved.Statement.AtomsCondition`, `.atomsCondition_of_unconditioned`; move/generalize conjunction evidence where needed. |
+| [StatementConditionLaws][constraint-conditions], [KeysUniqueStatementLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/KeysUniqueStatementLaws.lean) | Preserve the meanings of `Resolved.Statement.RunCondition`, `.KeysCondition`, `.unconditioned`, `.keysCondition_of_runCondition`, `.runCondition_of_unconditioned` and `runStatement_keysUnique`. |
+| [StatementConditionLaws][constraint-conditions] | Preserve `Database.ConstraintAtoms`, `Database.Valid.constraintAtoms`, `Resolved.Statement.AtomsCondition`, `.atomsCondition_of_unconditioned`; move/generalize conjunction evidence where needed. |
 | [RowLocalAddColumnTheorems][add-column] | Preserve `Table.NotNull.appendColumn`, `Table.TypesFit.appendColumn`, `Table.ChecksHold.appendColumn`, `Table.allChecks_appendColumn` and `runStatement_addColumn_rowLocal`. |
-| [KeyReadLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/KeyReadLaws.lean), [AddColumnConditionsLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/AddColumnConditionsLaws.lean) | Preserve `Database.RowsWideAt` and `Database.ChecksReadBelowAt` in the catalog read laws, and `Database.StrictDefaultFitsAt` in the ADD COLUMN condition laws; these encode distinct necessary premises. |
+| [KeyReadLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/KeyReadLaws.lean), [AddColumnLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/AddColumnLaws.lean) | Preserve `Database.RowsWideAt` and `Database.ChecksReadBelowAt` in the catalog read laws, and `Database.StrictDefaultFitsAt` in the ADD COLUMN condition laws; these encode distinct necessary premises. |
 | [StoredCellLaws][admissionconditionlaws], [ScriptRunConstraints][script-constraints-programs-scripts] | Retain `Database.AdmittedWith` and generic `runScriptAllFrom_admittedWith`; migrate their proof interface. |
-| [ConstraintConditionLaws][constraint-conditions], [ScriptRunValid][valid-programs-statementrunlaws] | Retain `Database.valid_iff`, `Database.valid_empty`, `runScriptAllFrom_valid`, `runScriptStep_valid`; preserve the latter's guarantee for every `RunStep.executions` member. |
+| [StatementConditionLaws][constraint-conditions], [ScriptRunValid][valid-programs-statementrunlaws] | Retain `Database.valid_iff`, `Database.valid_empty`, `runScriptAllFrom_valid`, `runScriptStep_valid`; preserve the latter's guarantee for every `RunStep.executions` member. |
 | [SelectedReferenceLaws][selectedreferencelaws], [ForeignKeyRuns][fk-runs-tooling-counterexamples] | Retain `Database.ParentSchemasCompatible.rowReferences_iff_selected` and `runStatement_foreignKeyAtoms`; migrate the preservation certificates listed in the companion. |
 | [ForeignKeyStatement](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/ForeignKeyStatement.lean), [ForeignKeySelectedStatement](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/ForeignKeyStatementConditions.lean) | Preserve `Resolved.Statement.ForeignKeyRowsCondition`, `.ForeignKeySchemaCondition`, `.ForeignKeyAtomsCondition`: rename requires equal `selectedParents`; DROP COLUMN requires no additional condition. |
-| [KeysUniqueLookupLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/KeysUniqueLookupLaws.lean) | Retain `Table.KeysUnique.lookup` and `Database.KeysUnique.lookup`; uniqueness lookup is not a run wrapper. |
+| [UniqueKeyLookupLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/UniqueKeyLookupLaws.lean) | Retain `Table.KeysUnique.lookup` and `Database.KeysUnique.lookup`; uniqueness lookup is not a run wrapper. |
 
 ## Migrate clients and retire duplicate formula checks
 
@@ -144,7 +144,7 @@ a permanent test or CI inventory that freezes this table.
 [fk-selected-programs-statementrunlaws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ForeignKeySelectedRunsLaws.lean
 [fk-selected-tooling-counterexamples]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/ForeignKeySelectedRunsLaws.lean
 [add-column]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/RowLocalAddColumnTheoremsLaws.lean
-[key-frame]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/KeysUniqueFrameLaws.lean
+[key-frame]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/UniqueKeyLookupLaws.lean
 [key-step]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/KeysUniqueRunsLaws.lean
-[constraint-conditions]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/ConstraintConditionLaws.lean
+[constraint-conditions]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/StatementConditionLaws.lean
 [valid-programs-statementrunlaws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ScriptRunValidLaws.lean

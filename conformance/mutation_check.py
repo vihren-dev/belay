@@ -18,13 +18,13 @@ MUTANTS = {
                      "{ database with catalog := database.catalog.addColumn target column }"),
     "rollback_ignored": ("AdvanceRun", ".next { state with database := original, snapshot := none }",
                          ".next { state with snapshot := none }"),
-    "unique_disabled": ("LiteralData", "keys.all fun key => uniqueRows key table.rows", "true"),
+    "unique_disabled": ("LiteralDomain", "keys.all fun key => uniqueRows key table.rows", "true"),
 }
 
 
 SHADOWED = (*(f"packages/belay-sqlite-model/Belay/Sqlite/Model/{name}.lean" for name in (
     "Execution/Dispatch/Step", "Values/Scalar/Values", "Query/Calm/RowChecks",
-    "Mutation/Writes/LiteralData", "Execution/State/StatementRun",
+    "Mutation/Writes/LiteralDomain", "Execution/State/StatementRun",
     "Execution/Dispatch/WriteOutcome", "Execution/Dispatch/InsertSelectRun", "Execution/Dispatch/StatementStep",
     "Execution/Dispatch/StatementReady", "Execution/Dispatch/AdvanceRun", "Execution/Dispatch/SqlAdvance",
     "Execution/Dispatch/SupportedSql", "Execution/State/Clock", "Execution/Dispatch/SqlExecution",
@@ -70,8 +70,9 @@ def measure(cases: list[dict[str, Json]], runtime: Path) -> dict[str, Json]:
             if Path(filename).stem == "Step":
                 # Reuse production statement/outcome types; only the step definition is shadowed.
                 text = schema_step_source(text)
-            if filename.endswith(("/Values/Scalar/Values.lean", "/Query/Calm/RowChecks.lean")):
-                # Copy only the original scalar and row checks from the grouped modules.
+            if filename.endswith(("/Values/Scalar/Values.lean", "/Query/Calm/RowChecks.lean",
+                                  "/Mutation/Writes/LiteralDomain.lean")):
+                # Copy only the LiteralData namespace from each grouped module.
                 start = text.index("\nnamespace LiteralData\n")
                 end = text.index("\nend LiteralData\n", start) + len("\nend LiteralData")
                 text = ("\nset_option doc.verso true\n\nnamespace Belay.Sqlite.Model"

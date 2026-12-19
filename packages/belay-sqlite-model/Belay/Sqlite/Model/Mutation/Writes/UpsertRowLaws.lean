@@ -1,15 +1,16 @@
 module
 
-public import Belay.Sqlite.Model.Mutation.Writes.Upsert
-public import Belay.Sqlite.Model.Mutation.Writes.UpsertRun
-public import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
-public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
-import all Belay.Sqlite.Model.Mutation.Writes.Upsert
-import all Belay.Sqlite.Model.Mutation.Writes.UpsertRun
-import Belay.Sqlite.Model.Mutation.Writes.UpsertKeyLaws
-import Belay.Sqlite.Model.Mutation.Writes.RowEngineFactLaws
-import Belay.Sqlite.Model.Mutation.Writes.AdmittedUpdateRowLaws
+public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
+public import Belay.Sqlite.Model.Mutation.Writes.RowMutation
+public import Belay.Sqlite.Model.Mutation.Writes.UpsertExecution
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedRowLaws
+import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
+import Belay.Sqlite.Model.Mutation.Writes.UpsertConstraintLaws
+import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
+import all Belay.Sqlite.Model.Mutation.Writes.UpsertExecution
 
 public section
 
@@ -167,5 +168,175 @@ theorem movedRowid_aliased_of_accepted (alias : Option Nat) (base : Row)
       | text _ => simp [aliasCellMismatch, values, h] at accepted
       | blob _ => simp [aliasCellMismatch, values, h] at accepted
 
+
+/-! The cells of an upsert row and the atoms "rows wide", "rows stored" and "rows aliased" (ADR 0022,
+D3, slice 4). A row of the table after an upsert row has one of three origins
+({lit}`LiteralData.UpsertOrigin`): a row of the table, the proposed row, or the changed row of a
+{lit}`DO UPDATE`. The laws of {lit}`AdmittedCellLaws` and {lit}`AdmittedUpdateRowLaws` give each atom for
+each origin. -/
+
+
+/-- For every context, clauses, table, supplied cells and row: if the rows of the table are wide, the
+supplied cells have one cell for each column, and the row comes from the table, the proposed row or a
+{lit}`DO UPDATE` ({name}`UpsertOrigin`), the row is wide. Proof sketch: the proposed row has the
+cells of {name}`newCells` ({name}`newCells_length`); a changed row keeps the width of the row that it
+changes ({name}`assignFrom_length`, {name}`movedRowid_values`). -/
+theorem upsertOrigin_wide {context : Resolved.EvalContext} {clauses : List Resolved.ConflictClause} {table : Table}
+    {values : List Value} {row : Row} (wide : table.RowsWide) (supplied : values.length = table.shape.columns.length)
+    (origin : UpsertOrigin context clauses table (proposedRow table values) row) :
+    row.values.length = table.shape.columns.length := by
+  rw [Table.rowsWide_iff_forall] at wide
+  rcases origin with old | rfl | ⟨existing, member, assignments, _, rfl, _⟩
+  · exact wide row old
+  · rw [proposedRow, newCells_length]
+    exact supplied
+  · rw [movedRowid_values, assignFrom_length]
+    exact wide existing member
+
+/-- For every context, clauses, table, supplied cells and row: if the rows of the table are stored, the
+table passes {name}`aliasReady`, the supplied cells are stored for the columns, and the row comes from the
+table, the proposed row or a {lit}`DO UPDATE` ({name}`UpsertOrigin`), the row is stored. Proof sketch: the
+proposed row has the cells of {name}`newCells` ({name}`newCells_stored`); a changed row is stored
+({name}`assignFrom_stored`), and {name}`movedRowid` keeps its cells. -/
+theorem upsertOrigin_stored {context : Resolved.EvalContext} {clauses : List Resolved.ConflictClause} {table : Table}
+    {values : List Value} {row : Row} (stored : table.RowsStored) (ready : aliasReady table.shape = true)
+    (supplied : ∀ (position : Nat) (column : CatalogColumn) (value : Value),
+      table.shape.columns[position]? = some column → values[position]? = some value →
+        Value.store column.affinity value = value)
+    (origin : UpsertOrigin context clauses table (proposedRow table values) row) :
+    row.Stored table.shape.columns := by
+  rw [Table.RowsStored_iff_forall] at stored
+  rw [Row.Stored_iff]
+  rcases origin with old | rfl | ⟨existing, member, assignments, _, rfl, _⟩
+  · exact (Row.Stored_iff _ _).mp (stored row old)
+  · intro position column value atColumn atCell
+    rw [proposedRow] at atCell
+    exact newCells_stored ready supplied position column value atColumn atCell
+  · intro position column value atColumn atCell
+    rw [movedRowid_values] at atCell
+    have assigned := assignFrom_stored context table.shape.columns assignments
+      (existing.values ++ (proposedRow table values).values) (stored existing member)
+    exact (Row.Stored_iff _ _).mp assigned position column value atColumn atCell
+
+/-- For every context, clauses, table, supplied cells and row: if the rows of the table are aliased, the
+column of the rowid alias is not generated, the supplied cells have one cell for each column, and the row
+comes from the table, the proposed row or a {lit}`DO UPDATE` ({name}`UpsertOrigin`), the row is aliased.
+Proof sketch: the proposed row has the rowid of its alias cell ({name}`newCells_aliased`); a changed row
+has no refused alias cell, so {name}`movedRowid_aliased_of_accepted` applies. -/
+theorem upsertOrigin_aliased {context : Resolved.EvalContext} {clauses : List Resolved.ConflictClause} {table : Table}
+    {values : List Value} {row : Row} (aliased : table.RowsAliased)
+    (ungenerated : ∀ position, table.shape.rowidAlias = some position →
+      ∃ column, table.shape.columns[position]? = some column ∧ column.generated = none)
+    (supplied : values.length = table.shape.columns.length)
+    (origin : UpsertOrigin context clauses table (proposedRow table values) row) :
+    row.Aliased table.shape.rowidAlias := by
+  rw [Table.RowsAliased_iff_forall] at aliased
+  rcases origin with old | rfl | ⟨existing, member, assignments, _, rfl, accepted⟩
+  · exact aliased row old
+  · rw [Row.Aliased_iff]
+    intro position alias
+    rw [proposedRow]
+    exact newCells_aliased ungenerated supplied position alias
+  · exact movedRowid_aliased_of_accepted _ _ accepted
+
+
+/-! The rows of an upsert and the table atoms of {lit}`Database.Admitted` (ADR 0022, D3, slice 4). An
+INSERT with {lit}`ON CONFLICT` clauses or conflict algorithms stores the table that the last reached
+row left, or the table before the failed row ({lit}`LiteralData.upsertSummary`). So an atom holds for
+that table when each row keeps it. {lit}`upsertSummary_atom` is the induction over the rows, and the
+laws for one row read the atom from {lit}`LiteralData.UpsertOrigin`. -/
+
+
+/-- For every atom of tables, context, keys, policy and clauses, and every test of the queue of rows
+still to run ({lit}`queued`): if each row that runs from a table with the atom and the test, and
+succeeds, leaves a table with the same entry, the atom, and the test for the rest of the queue (the
+step), then the {name}`upsertSummary` of the {name}`upsertSteps` of a queue with the test over a table with
+the atom has the atom, with the same entry. The table is the final table when the rows succeed, and the
+table before the failed row when a row fails. Proof sketch: induction on the queue; a row that fails
+leaves the table, and a row that succeeds leaves a table to which the step and the induction apply. -/
+theorem upsertSummary_atom {atom : Table → Prop} (context : Resolved.EvalContext) (keys : List UniqueKey)
+    (policy : Resolved.ConflictPolicy) (clauses : List Resolved.ConflictClause)
+    (queued : List (List Value) → Table → Prop)
+    (step : ∀ (table next : Table) (values : List Value) (rest : List (List Value)) (written : Option Row),
+      atom table → queued (values :: rest) table →
+      upsertRow context keys policy clauses table values = .ok (next, written) →
+      next.shape = table.shape ∧ atom next ∧ queued rest next) :
+    ∀ (queue : List (List Value)) (table : Table), atom table → queued queue table →
+      match upsertSummary table (upsertSteps context keys policy clauses table queue) with
+      | .ok (final, _) => final.shape = table.shape ∧ atom final
+      | .error (_, reached, _) => reached.shape = table.shape ∧ atom reached
+  | [], _, holds, _ => ⟨rfl, holds⟩
+  | values :: rest, table, holds, ahead => by
+    simp only [upsertSteps, upsertSummary]
+    cases result : upsertRow context keys policy clauses table values with
+    | error reason => exact ⟨rfl, holds⟩
+    | ok pair =>
+      obtain ⟨next, written⟩ := pair
+      have kept := step table next values rest written holds ahead result
+      have later := upsertSummary_atom context keys policy clauses queued step rest next kept.2.1 kept.2.2
+      dsimp only
+      rcases summary : upsertSummary next (upsertSteps context keys policy clauses next rest) with
+        ⟨_, _, _⟩ | ⟨_, _⟩ <;> simp only [summary] at later ⊢ <;> exact ⟨later.1.trans kept.1, later.2⟩
+
+/-- For every context, keys, policy, clauses, tables, values and written row: a successful
+{name}`upsertRow` gives a table with the same entry. Proof sketch: the table is kept, or it has the entry
+({name}`upsertRow_cases`). -/
+theorem upsertRow_shape {context : Resolved.EvalContext} {keys : List UniqueKey} {policy : Resolved.ConflictPolicy}
+    {clauses : List Resolved.ConflictClause} {table next : Table} {values : List Value} {written : Option Row}
+    (run : upsertRow context keys policy clauses table values = .ok (next, written)) : next.shape = table.shape := by
+  rcases upsertRow_cases run with same | ⟨shape, _, _⟩
+  · subst same; rfl
+  · exact shape
+
+/-- For every row test, table, supplied cells and result: if each row of the table passes the test for the
+entry of the table, and each origin of a row ({name}`UpsertOrigin`) passes it, a successful
+{name}`upsertRow` gives a table with the same entry whose rows pass the test. Proof sketch: the table is
+kept, or each of its rows has an origin ({name}`upsertRow_cases`). -/
+theorem upsertRow_rowsOk (ok : CatalogTable → Row → Prop) {context : Resolved.EvalContext} {keys : List UniqueKey}
+    {policy : Resolved.ConflictPolicy} {clauses : List Resolved.ConflictClause} {table next : Table}
+    {values : List Value} {written : Option Row} (good : ∀ row ∈ table.rows, ok table.shape row)
+    (origin : ∀ row, UpsertOrigin context clauses table (proposedRow table values) row → ok table.shape row)
+    (run : upsertRow context keys policy clauses table values = .ok (next, written)) :
+    next.shape = table.shape ∧ ∀ row ∈ next.rows, ok next.shape row := by
+  rcases upsertRow_cases run with same | ⟨shape, _, rows⟩
+  · subst same
+    exact ⟨rfl, good⟩
+  · exact ⟨shape, fun row member => by rw [shape]; exact origin row (rows row member)⟩
+
+/-- For every table with distinct rowids and a successful {name}`upsertRow`: the table has the same entry and
+distinct rowids. Proof sketch: the table is kept, or it passed {name}`rowidsDistinct`
+({name}`upsertRow_cases`). -/
+theorem upsertRow_distinct {context : Resolved.EvalContext} {keys : List UniqueKey} {policy : Resolved.ConflictPolicy}
+    {clauses : List Resolved.ConflictClause} {table next : Table} {values : List Value} {written : Option Row}
+    (distinct : table.RowidsDistinct) (run : upsertRow context keys policy clauses table values = .ok (next, written)) :
+    next.shape = table.shape ∧ next.RowidsDistinct := by
+  rcases upsertRow_cases run with same | ⟨shape, passed, _⟩
+  · subst same
+    exact ⟨rfl, distinct⟩
+  · exact ⟨shape, passed_rowidsDistinct passed⟩
+
+/-- For every context, keys, policy, clauses, tables, values, rest of the queue and written row: if the
+reached rows ({name}`upsertSteps`) of the queue are bounded ({name}`upsertBounded`), and the first row runs
+to a next table, then the next table has rowids in range, and the reached rows of the rest of the queue
+over it are bounded. Proof sketch: unfold {name}`upsertBounded` for the first step and for the rest; the
+first step contributes the test of its next table. -/
+theorem upsertBounded_step {context : Resolved.EvalContext} {keys : List UniqueKey} {policy : Resolved.ConflictPolicy}
+    {clauses : List Resolved.ConflictClause} {current next : Table} {values : List Value}
+    {rest : List (List Value)} {written : Option Row}
+    (run : upsertRow context keys policy clauses current values = .ok (next, written))
+    (bounded : upsertBounded (upsertSteps context keys policy clauses current (values :: rest)) = true) :
+    next.RowidsInRange ∧ upsertBounded (upsertSteps context keys policy clauses next rest) = true := by
+  simp only [upsertSteps, run, upsertBounded, List.all_cons, Bool.and_eq_true] at bounded ⊢
+  refine ⟨?_, bounded.2⟩
+  simpa only [Table.rowidsInRange_iff_forall, validRowid_iff, List.all_eq_true, boundedInteger_iff] using bounded.1.2
+
 end LiteralData
+/-- UPSERT summarizes exactly the steps produced for its input rows.
+Proof sketch: unfold the top-level run. -/
+theorem LiteralData.upsertRun_eq (context : Resolved.EvalContext) (keys : List UniqueKey)
+    (policy : Resolved.ConflictPolicy) (clauses : List Resolved.ConflictClause)
+    (table : Table) (rows : List (List Value)) :
+    LiteralData.upsertRun context keys policy clauses table rows =
+      LiteralData.upsertSummary table (LiteralData.upsertSteps context keys policy clauses table rows) := by rfl
+
 end Belay.Sqlite.Model

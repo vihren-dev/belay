@@ -9,9 +9,9 @@ from conformance.resolve_mutants import SQLITE
 
 ROW_CHECKS = SQLITE + "Query/Calm/RowChecks.lean"
 """The cell comparisons and CHECK predicates shared with integrity checks."""
-LITERAL_DATA = SQLITE + "Mutation/Writes/LiteralData.lean"
+LITERAL_DATA = SQLITE + "Mutation/Writes/LiteralDomain.lean"
 """The constraints of a stored table."""
-UPSERT_RUN = SQLITE + "Mutation/Writes/UpsertRun.lean"
+UPSERT_RUN = SQLITE + "Mutation/Writes/UpsertExecution.lean"
 """The rows of an INSERT with clauses or conflict algorithms."""
 
 CHECK_STEP = ("    if !checksHold table.shape proposed then failedConstraint table policy.check else\n"
