@@ -1,6 +1,6 @@
 # Native import status
 
-Created 2026-12-19. In progress. See [task](20261219-native-import.task.md)
+Created 2026-12-19. DONE. See [task](20261219-native-import.task.md)
 and [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md).
 Base #576. Related code includes Program/Script, the grammar translator,
 Catalog/DatabaseData and the optional packages/belay-sqlite-native.
@@ -27,3 +27,9 @@ import consumer and locked verdict passed. The final Nix scc delta is
 
 The source inventory caught an unclassified external consumer. It now
 belongs to the Nix package category. All 613 source tests passed.
+
+Final Nix verification passed test-native-import, test-pr, test-full,
+test-scheduled-checks and all 114 test-nix checks. The locked verdict
+across 62 corpora has 5,824 agreements, 2,102 unsupported cases and
+zero disagreements. The optional package leaves the ordinary model
+predictions unchanged.

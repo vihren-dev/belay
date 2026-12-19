@@ -1,6 +1,6 @@
 # Import SQLite databases
 
-Created 2026-12-19. In progress.
+Created 2026-12-19. DONE.
 
 An optional Lake package must expose Database.fromFile and fromBytes
 and structured try variants. Both yield the existing validated Database.
