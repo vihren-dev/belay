@@ -2,10 +2,10 @@ module
 
 public import Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
 public import Belay.Sqlite.Model.Resolution.Exec
-public import Belay.Sqlite.Model.Resolution.Select.StatementCatalogLaws
+public import Belay.Sqlite.Model.Resolution.Select.SelectStatementLaws
 import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
-import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
-import Belay.Sqlite.Model.Resolution.Select.TwoStateQueryLaws
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+import Belay.Sqlite.Model.Resolution.Select.SelectStatementLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 import all Belay.Sqlite.Model.Execution.Frame.TwoStateStatementLaws

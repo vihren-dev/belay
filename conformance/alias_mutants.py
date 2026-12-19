@@ -13,7 +13,7 @@ LITERAL_DATA = SQLITE + "Mutation/Writes/LiteralData.lean"
 """The rows that INSERT writes."""
 ROW_UPDATE = SQLITE + "Mutation/Writes/RowUpdate.lean"
 """The rows that UPDATE writes."""
-DEFINITIONS = SQLITE + "Resolution/Ddl/ResolveDefinitions.lean"
+DEFINITIONS = SQLITE + "Resolution/Ddl/DefinitionResolution.lean"
 """The resolution of table definitions, which finds the alias."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

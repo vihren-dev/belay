@@ -1,14 +1,14 @@
 module
 
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.RowAgreementLaws
-public import Belay.Sqlite.Model.Resolution.Write.ForeignKeyPlan
+public import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
 import Belay.Sqlite.Model.Catalog.ParentChildLaws
 import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.MappingCoverageLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.ParentCoverageLaws
-import Belay.Sqlite.Model.Resolution.Write.UpdateCoverageLaws
+import Belay.Sqlite.Model.Resolution.Write.AssignmentLaws
 
 public section
 

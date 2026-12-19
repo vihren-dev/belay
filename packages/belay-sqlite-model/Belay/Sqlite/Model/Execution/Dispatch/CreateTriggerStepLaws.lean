@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
-import Belay.Sqlite.Model.Resolution.Ddl.TriggerStatementLaws
+import Belay.Sqlite.Model.Resolution.Ddl.SchemaObjectLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
 import all Belay.Sqlite.Model.Execution.Dispatch.CatalogChangeRulesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep

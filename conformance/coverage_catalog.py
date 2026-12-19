@@ -6,7 +6,7 @@ CLAIMS: tuple[dict[str, str], ...] = (
      "evidence": "alter3-3.2; derived ADD then CREATE"},
     {"reference": "R-25473-20557", "snapshot": "conformance/upstream/e_createtable.test:1059",
      "claim": "Column count is bounded",
-     "model": "packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/ResolveAddColumn.lean: resolveAddColumn",
+     "model": "packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/ColumnChanges.lean: resolveAddColumn",
      "evidence": "derived column-limit cases at 2,000 columns and under a limit lowered to 5; native MAX_COLUMN pin"},
     {"reference": "R-27775-64721", "snapshot": "conformance/upstream/e_createtable.test:1074",
      "claim": "Runtime limits can be lowered",

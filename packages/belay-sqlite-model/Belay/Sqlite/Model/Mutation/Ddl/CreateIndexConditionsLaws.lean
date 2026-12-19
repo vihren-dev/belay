@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Ddl.CreateIndexConditions
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
-public import Belay.Sqlite.Model.Resolution.Ddl.IndexTerms
+public import Belay.Sqlite.Model.Resolution.Exec
 import all Belay.Sqlite.Model.Mutation.Ddl.CreateIndexConditions
 
 public section

@@ -4,8 +4,8 @@ import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Catalog.ParentMapLaws
 import Belay.Sqlite.Model.Catalog.ParentChildLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnDatabaseLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalogLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropForeignLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropShapeLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeyLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
 public import Belay.Sqlite.Model.Catalog.ParentMapLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn

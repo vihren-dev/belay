@@ -8,11 +8,11 @@ mutant is one text change in a copy of the model, which
 
 from conformance.resolve_mutants import SQLITE
 
-SCOPE = SQLITE + "Resolution/Scope/ScopeNames.lean"
+SCOPE = SQLITE + "Resolution/Scope/Bindings.lean"
 """The resolution of unqualified names over the sources."""
-MERGED_NAMES = SQLITE + "Resolution/Select/MergedNames.lean"
+MERGED_NAMES = SQLITE + "Resolution/Select/JoinUsing.lean"
 """The operands of merged names and the expansion of `*`."""
-MERGED_LEFT = SQLITE + "Resolution/Select/MergedLeft.lean"
+MERGED_LEFT = SQLITE + "Resolution/Select/JoinUsing.lean"
 """The left side of a generated condition."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

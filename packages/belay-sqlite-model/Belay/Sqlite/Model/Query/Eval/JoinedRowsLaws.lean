@@ -1,8 +1,8 @@
 module
 
-public import Belay.Sqlite.Model.Resolution.Select.OneTableLaws
+public import Belay.Sqlite.Model.Resolution.Select.CorrelatedQueryLaws
 
-import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
+import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubquerySourceLaws

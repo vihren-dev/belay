@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+public import Belay.Sqlite.Model.Resolution.Exec
 import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatement
 
 public section

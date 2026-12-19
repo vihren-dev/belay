@@ -14,7 +14,7 @@ import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
 public import Belay.Sqlite.Model.Expressions.InValueLaws
 public import Belay.Sqlite.Model.Query.Eval.QueryEval
 public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
-public import Belay.Sqlite.Model.Resolution.Select.OneTableLaws
+public import Belay.Sqlite.Model.Resolution.Select.CorrelatedQueryLaws
 
 public section
 

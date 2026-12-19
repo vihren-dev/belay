@@ -6,7 +6,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.SqlExecution
 public import Belay.Sqlite.Model.Execution.Frame.SqlStateLaws
 public import Belay.Sqlite.Model.Execution.State.Resolve
 public import Belay.Sqlite.Model.Execution.State.SqlStateAgreement
-public import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
+public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
 import all Belay.Sqlite.Model.Execution.Dispatch.BindValuesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ResolveFoldSpecLaws

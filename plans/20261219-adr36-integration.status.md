@@ -27,3 +27,4 @@ the complete Lean tree, and retains both parents.
 | #566 | `f063f9b5` |
 | #567 | `0cb65a3e` |
 | #568 | `85d52894` |
+| #569 | `b8ea695b` |

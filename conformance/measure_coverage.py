@@ -47,7 +47,7 @@ def workload(runtime: Path, generated: Path) -> tuple[list[dict[str, Json]], dic
 
 def constructors(declaration: str) -> list[str]:
     """Derive constructor denominators from the measured source, including future model additions."""
-    owners = {"Statement": "Resolution/Scope/Resolved.lean", "ExecutionError": "Query/Calm/ExecutionError.lean"}
+    owners = {"Statement": "Resolution/Scope/Context.lean", "ExecutionError": "Query/Calm/ExecutionError.lean"}
     source = (Path("packages/belay-sqlite-model/Belay/Sqlite/Model") / owners[declaration]).read_text()
     body = source.split(f"inductive {declaration} where\n", 1)[1].split("  deriving", 1)[0]
     names = re.findall(r"^  \| (\w+)", body, re.MULTILINE)

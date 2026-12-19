@@ -9,11 +9,11 @@ from conformance.resolve_mutants import SQLITE
 
 QUERY_JOINS = SQLITE + "Query/Eval/QueryJoins.lean"
 """The rows of joins."""
-SCOPE = SQLITE + "Resolution/Scope/ScopeNames.lean"
+SCOPE = SQLITE + "Resolution/Scope/Bindings.lean"
 """The resolution of unqualified names over the sources."""
-SOURCES = SQLITE + "Resolution/Select/TableReference.lean"
+SOURCES = SQLITE + "Resolution/Select/Sources.lean"
 """The resolution of the tables of FROM and their names."""
-QUERIES = SQLITE + "Resolution/Select/ResultColumnTraced.lean"
+QUERIES = SQLITE + "Resolution/Select/ResultColumns.lean"
 """The resolution of SELECT and its result columns."""
 
 PADDED = "    if (joinMatches context row join candidates).isEmpty then [row ++ List.replicate width .null]"

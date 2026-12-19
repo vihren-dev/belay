@@ -8,10 +8,10 @@ import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Catalog.IndexSupportLaws
 import Belay.Sqlite.Model.Catalog.KeyReadLaws
 import Belay.Sqlite.Model.Mutation.Ddl.CreateIndexConditionsLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ConditionalCreationLaws
-import Belay.Sqlite.Model.Resolution.Ddl.CreateNameLaws
-import Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
-import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
+import Belay.Sqlite.Model.Resolution.Ddl.SchemaObjectLaws
+import Belay.Sqlite.Model.Resolution.Ddl.CreateIndexLaws
+import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import all Belay.Sqlite.Model.Execution.Claims.PrepareErrorOutputLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputOnLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws

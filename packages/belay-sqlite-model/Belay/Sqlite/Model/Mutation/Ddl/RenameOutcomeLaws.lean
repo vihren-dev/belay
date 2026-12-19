@@ -1,8 +1,7 @@
 module
 
-import Belay.Sqlite.Model.Resolution.Ddl.RenameResolutionLaws
-public import Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
-public import Belay.Sqlite.Model.Resolution.Ddl.Renames
+import Belay.Sqlite.Model.Resolution.Ddl.DdlOutcomeLaws
+public import Belay.Sqlite.Model.Resolution.Exec
 public import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
 import Belay.Sqlite.Model.Mutation.Ddl.RenameOutlineLaws

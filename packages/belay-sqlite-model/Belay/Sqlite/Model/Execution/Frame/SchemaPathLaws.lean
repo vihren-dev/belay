@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Execution.State.Resolve
-public import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
+public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import all Belay.Sqlite.Model.Execution.Frame.SchemaPathStepLaws
 import all Belay.Sqlite.Model.Execution.State.Resolve
 

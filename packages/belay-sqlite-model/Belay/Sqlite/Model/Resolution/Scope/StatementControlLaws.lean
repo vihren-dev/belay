@@ -1,7 +1,7 @@
 module
 
-import all Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
-public import Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
+import all Belay.Sqlite.Model.Resolution.Scope.Context
+public import Belay.Sqlite.Model.Resolution.Scope.Context
 
 public section
 

@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 public import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Resolution.Write.QueryInsertLaws
+import Belay.Sqlite.Model.Resolution.Write.ParentLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectRun
 import all Belay.Sqlite.Model.Execution.Dispatch.KeyRunAlternativesLaws

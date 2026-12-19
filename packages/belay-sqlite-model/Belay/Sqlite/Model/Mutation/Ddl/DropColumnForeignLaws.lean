@@ -7,7 +7,7 @@ import Belay.Sqlite.Model.Mutation.Ddl.DropColumnReferenceLaws
 import Belay.Sqlite.Model.Mutation.Ddl.OutlineSelectedParentLaws
 import Belay.Sqlite.Model.Query.Calm.DropColumnLinkLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalogLaws
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropShapeLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
 public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn

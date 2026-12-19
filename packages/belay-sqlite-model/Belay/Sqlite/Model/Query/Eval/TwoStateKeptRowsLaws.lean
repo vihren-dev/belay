@@ -6,7 +6,7 @@ import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import all Belay.Sqlite.Model.Query.Eval.CompoundRows
 public import Belay.Sqlite.Model.Query.Eval.CompoundRows
 
-import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
+import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 import all Belay.Sqlite.Model.Query.Eval.PlainInsertRowsLaws

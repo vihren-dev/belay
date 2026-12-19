@@ -39,18 +39,18 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
     "affinity_order": (SQLITE + "Catalog/CatalogData.lean",
         'if containsText upper "INT" then .integer\n    else if ["CHAR", "CLOB", "TEXT"].any (containsText upper) then .text',
         'if ["CHAR", "CLOB", "TEXT"].any (containsText upper) then .text\n    else if containsText upper "INT" then .integer'),
-    "desc_rowid_alias": (SQLITE + "Resolution/Ddl/ResolveDefinitions.lean",
+    "desc_rowid_alias": (SQLITE + "Resolution/Ddl/DefinitionResolution.lean",
         "aliasesRowid (reportedType definition.declaredType) && !descending", "aliasesRowid (reportedType definition.declaredType)"),
-    "rollback_keeps_catalog": (SQLITE + "Resolution/Ddl/ResolveStatement.lean",
+    "rollback_keeps_catalog": (SQLITE + "Resolution/Ddl/StatementResolve.lean",
         "| .rollback => pure (.rollback, { state with catalog := state.saved.getD state.catalog, saved := none })",
         "| .rollback => pure (.rollback, { state with catalog := state.catalog, saved := none })"),
-    "table_index_same_name": (SQLITE + "Resolution/Ddl/ResolveDefinitions.lean",
+    "table_index_same_name": (SQLITE + "Resolution/Ddl/DefinitionResolution.lean",
         "  | some (_, { entry := .index _, .. }) => prepareError catalog (.indexNameUsed name)\n"
         "  | some (_, { entry := .trigger _, .. }) | none =>",
         "  | some (_, { entry := .index _, .. }) | some (_, { entry := .trigger _, .. }) | none =>"),
-    "constant_column_limit": (SQLITE + "Resolution/Ddl/ResolveAddColumn.lean",
+    "constant_column_limit": (SQLITE + "Resolution/Ddl/ColumnChanges.lean",
         "table.columns.length + 1 > context.profile.limits.columns", "table.columns.length + 1 > 2000"),
-    "no_table_exists": (SQLITE + "Resolution/Ddl/ResolveDefinitions.lean",
+    "no_table_exists": (SQLITE + "Resolution/Ddl/DefinitionResolution.lean",
         "  | some (_, { entry := .table _, .. }) => prepareError catalog (.tableExists name)\n"
         "  | some (_, { entry := .view _, .. }) => prepareError catalog (.viewExists name)\n"
         "  | some (_, { entry := .index _, .. }) => prepareError catalog (.indexNameUsed name)\n"
@@ -58,13 +58,13 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
         "  | some (_, { entry := .view _, .. }) => prepareError catalog (.viewExists name)\n"
         "  | some (_, { entry := .index _, .. }) => prepareError catalog (.indexNameUsed name)\n"
         "  | some (_, { entry := .table _, .. }) | some (_, { entry := .trigger _, .. }) | none =>"),
-    "no_too_many_columns": (SQLITE + "Resolution/Ddl/ResolveAddColumn.lean",
+    "no_too_many_columns": (SQLITE + "Resolution/Ddl/ColumnChanges.lean",
         "    else if table.columns.length + 1 > context.profile.limits.columns then\n"
         "      prepareError catalog (.expression (.tooManyColumns tableName))\n", ""),
-    "no_duplicate_column": (SQLITE + "Resolution/Ddl/ResolveAddColumn.lean",
+    "no_duplicate_column": (SQLITE + "Resolution/Ddl/ColumnChanges.lean",
         "    else if (columnPosition table.columns definition.name).isSome then\n"
         "      prepareError catalog (.expression (.duplicateColumn definition.name))\n", ""),
-    "no_such_table": (SQLITE + "Resolution/Ddl/ResolveAddColumn.lean",
+    "no_such_table": (SQLITE + "Resolution/Ddl/ColumnChanges.lean",
         "    else prepareError catalog (.noSuchTable tableName)\n  | some (position, table) =>\n"
         "    if reservedName tableName then prepareError catalog (.expression (.tableMayNotBeAltered tableName))",
         "    else restrict [] .engineTable\n  | some (position, table) =>\n"

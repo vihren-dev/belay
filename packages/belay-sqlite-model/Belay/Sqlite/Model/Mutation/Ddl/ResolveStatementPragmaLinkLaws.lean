@@ -1,8 +1,8 @@
 module
 
 public import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFormsLaws
-public import Belay.Sqlite.Model.Resolution.Ddl.StatementPragma
-import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatementPragmaLinkForLaws
+public import Belay.Sqlite.Model.Resolution.Exec
+import Belay.Sqlite.Model.Resolution.Ddl.SchemaLinkLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFormsLaws
 
 public section

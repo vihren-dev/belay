@@ -1,7 +1,7 @@
 module
 
-public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
-public import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
+public import Belay.Sqlite.Model.Resolution.Exec
+public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.ResolverCertificateLaws
 
