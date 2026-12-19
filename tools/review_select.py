@@ -85,11 +85,13 @@ def missing_options(command: Sequence[str], help_text: str) -> list[str]:
     return [part for part in command if part.startswith("-") and part != "-" and part not in listed]
 
 
-def instructions(checklist: str, revision: str, commit: str) -> str:
-    """The reviewer's instructions: which commit to review, then the checklist."""
-    return (f"Review the changes introduced by commit {commit} (jj revision {revision}; "
-            f"`git show {commit}` shows it). Follow the checklist below exactly, "
-            f"including its output format. Do not change any file.\n\n{checklist}")
+def instructions(checklist: str, base: str, head: str) -> str:
+    """Give the reviewer the same immutable PR diff as the review log."""
+    return (f"Review the complete pull request, including all commits. "
+            f"Use `jj diff --from {base} --to {head}` to read the full diff. "
+            "For a large diff, list files with --name-only and inspect the diff in batches by path. "
+            "Follow the checklist below exactly, including its output format. "
+            f"Do not change any file.\n\n{checklist}")
 
 
 def caller_tool(environment: Mapping[str, str]) -> str:

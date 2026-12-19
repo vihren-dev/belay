@@ -21,4 +21,9 @@ theorem Database.tableAt_of_table {database : Database} {target : Nat} {table : 
   | none => simp [found] at present
   | some shape => simp [found] at present; rw [← present]
 
+/-- For every table and predicate, filtering the table keeps precisely the rows selected
+by the predicate, in their original order. Proof sketch: project the updated rows field. -/
+theorem Table.filterRows_rows (table : Table) (keep : Row → Bool) :
+    (table.filterRows keep).rows = table.rows.filter keep := by rfl
+
 end Belay.Sqlite.Model

@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Bags.Bag
-import Belay.Sqlite.Model.Bags.Distinct
+import Belay.Sqlite.Model.Bags.Distinct -- shake: keep (Verso reference to Bag.distinct)
 
 public section
 

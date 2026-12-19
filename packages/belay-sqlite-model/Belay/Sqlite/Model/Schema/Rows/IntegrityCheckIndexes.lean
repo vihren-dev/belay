@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Rows.CheckFailures
+import Belay.Sqlite.Model.Query.Calm.CheckFailures
 
 set_option doc.verso true
 

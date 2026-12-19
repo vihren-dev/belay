@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Programs.Scripts.PossibleOutput
-import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun
+import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Shared.Execution.Output
 
 set_option doc.verso true

@@ -21,6 +21,7 @@ public import Belay.Sqlite.Model.Bags.RankLaws
 public import Belay.Sqlite.Model.Bags.RankListsLaws
 public import Belay.Sqlite.Model.Bags.RankedLaws
 public import Belay.Sqlite.Model.Bags.RankedSample
+public import Belay.Sqlite.Model.Bags.RowFilterLaws
 public import Belay.Sqlite.Model.Bags.SampleLaws
 public import Belay.Sqlite.Model.Bags.SliceLaws
 public import Belay.Sqlite.Model.Bags.SqliteWindowLaws
@@ -28,10 +29,12 @@ public import Belay.Sqlite.Model.Bags.SubBagsLaws
 public import Belay.Sqlite.Model.Bags.TieGroupsApart
 public import Belay.Sqlite.Model.Bags.TieGroupsLaws
 public import Belay.Sqlite.Model.Bags.TraverseLaws
+public import Belay.Sqlite.Model.Bags.UnorderedLaws
 public import Belay.Sqlite.Model.Bags.WindowLaws
 public import Belay.Sqlite.Model.Bags.WindowListsLaws
 public import Belay.Sqlite.Model.Bags.WindowMap
 public import Belay.Sqlite.Model.Bags.WindowResultsLaws
+public import Belay.Sqlite.Model.Bags.WindowZeroLaws
 
 /-! The bag module of the model: query results as bags and ranked bags, their algebra, the
 choices of an arrangement and of a window, and the enumerations of these choices. It has no SQLite

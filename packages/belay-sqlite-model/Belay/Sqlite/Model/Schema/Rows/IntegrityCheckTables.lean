@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Schema.Rows.IntegrityCheckRows
 import Belay.Sqlite.Model.Schema.Rows.IntegrityCheckIndexes
 import Belay.Sqlite.Model.Schema.Rows.IntegrityCheckKeys

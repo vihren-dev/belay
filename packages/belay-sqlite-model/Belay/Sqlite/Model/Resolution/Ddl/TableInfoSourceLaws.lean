@@ -1,5 +1,6 @@
 module
 
+import all Belay.Sqlite.Model.Resolution.Select.QueryExpressions
 import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.Select.SourceListArmsLaws
 import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
@@ -16,6 +17,8 @@ import all Belay.Sqlite.Model.Resolution.Select.TableReference
 public import Belay.Sqlite.Model.Resolution.Ddl.PragmaRows
 public import Belay.Sqlite.Model.Resolution.Select.FunctionSources
 public import Belay.Sqlite.Model.Resolution.Select.SourceList
+
+public import Belay.Sqlite.Model.Resolution.Select.QueryExpressions
 
 public section
 
@@ -58,6 +61,11 @@ theorem resolveSources_tableInfo (catalog : Catalog) (reference : Syntax.TableRe
 /-- The first source of a query that is a pragma with the rows of the pragma, as an inner join without a condition. -/
 def Resolved.QuerySource.pragma (rows : Resolved.PragmaRows) : Resolved.QuerySource :=
   { kind := .inner, source := .pragma rows, condition := none }
+
+/-- For every pragma result, the plain pragma source has no expressions.
+Proof sketch: neither the source nor the join supplies an expression. -/
+theorem Resolved.QuerySource.pragma_expressions (rows : Resolved.PragmaRows) :
+    (Resolved.QuerySource.pragma rows).expressions = [] := by rfl
 
 /-- The one inner pragma source without a condition, which {name}`resolveSources_tableInfo` gives, resolves to the
 source {name}`Resolved.QuerySource.pragma`, for any scope and quote setting. Proof sketch: unfold the resolver and the

@@ -61,7 +61,7 @@ aggregates over the list of each group (`Aggregate.eval`), reads the group's row
 operators (`CompoundOperator.combine`), sorts with a stable sort, and cuts the window
 (`Query.results`). Each stage gives one list.
 
-**Bags at the end.** `Query.possibleResults` (`M/Queries/Evaluation/PossibleResults.lean`) is
+**Bags at the end.** `Query.possibleResults` (`M/Query/Eval/PossibleResults.lean`) is
 `(windowResults offset limit (tieGroupRows …)).map canon`: the tie groups of the records of the
 outermost query, and each choice of a window that cuts a group. `Output.ofResults` makes
 `Output.rows` of one result and `Output.oneOf` of two or more.
@@ -70,16 +70,16 @@ outermost query, and each choice of a window that cuts a group. `Output.ofResult
 
 | Check | Where | Consumer |
 | --- | --- | --- |
-| `certainCut`, `Query.windowCertain` | `M/Queries/Evaluation/Subqueries.lean` | the window of a subquery |
+| `certainCut`, `Query.windowCertain` | `M/Query/Eval/Subqueries.lean` | the window of a subquery |
 | `SubqueryRun.firstCertain` | `M/Expressions/ExprFault.lean` | a scalar subquery |
 | `SubqueryRun.rowsCertain` | same | `IN` with a subquery |
 | `SubqueryRun.sourceCertain` | same | a derived source (`QuerySource.join`) |
-| `Query.distinctCertain` | `M/Queries/Evaluation/QueryResults.lean` | `SELECT DISTINCT` |
-| `CompoundOperator.keepsCertain` | `M/Queries/Evaluation/CompoundRows.lean` | `UNION`, `INTERSECT`, `EXCEPT` |
+| `Query.distinctCertain` | `M/Query/Eval/QueryResults.lean` | `SELECT DISTINCT` |
+| `CompoundOperator.keepsCertain` | `M/Query/Eval/CompoundRows.lean` | `UNION`, `INTERSECT`, `EXCEPT` |
 
 A false check gives the fault `.may` (`ExprEval.lean`, `QueryRun.lean`); the statement is then
 not ready (`M/Schema/Dispatch/StatementStep.lean`) and its output is `Output.unmodeled`. For a
-derived source, `QuerySource.join` (`M/Schema/Dispatch/QueryFunctions.lean`) gives no source rows
+derived source, `QuerySource.join` (`M/Query/Eval/DatabaseSources.lean`) gives no source rows
 instead. The query then has no run. The readiness check of the statement does not read a missing
 run (its `ran.all` holds), and when the statement is ready, `Output.ofStep` gives
 `Output.unmodeled` because the query has no result. Examples: the
@@ -95,14 +95,14 @@ value as the certain result:
   group's rows. Issue 494: over `(SELECT * FROM t ORDER BY x)` with a tie on `x` and an index on
   `(x, id DESC)`, SQLite 3.51.0 gives `4,2,3,1`, and the model gives `2,4,3,1` as certain.
 - `sum`, `total` and `avg` can read the order when an input is *double-class*: `Value.sumInput?`
-  (`M/Queries/Evaluation/Summation.lean`) makes it a double (a REAL, a BLOB, or a TEXT that does
+  (`M/Query/Eval/Summation.lean`) makes it a double (a REAL, a BLOB, or a TEXT that does
   not convert to an integer). Whether `sum` fails can depend on the order (D6). The record
   (correction 2) shows cases.
 - `min` and `max` over values that compare equal but differ give one of them; with an index,
   SQLite 3.51.0 gave another tied member of `max(x)` than without one (local probe `p3.sql`).
 - The row of a group (`Query.groupRow`, `Aggregate.decidingRow`, `Query.firstRowColumns`) is the
   first row in source order, or the row of the deciding `min` or `max` (ADR 0030, D5), the
-  interim rule of #309. `resolveQueryBodyTraced` (`M/Queries/Select/QueryBodyTraced.lean`)
+  interim rule of #309. `resolveQueryBodyTraced` (`M/Resolution/Select/QueryBodyTraced.lean`)
   refuses bare columns (`.bareColumn`), so the row changes a result only through the grouping
   terms, for example over `'a'` and `'A'` under `NOCASE`.
 
@@ -183,7 +183,7 @@ proves. Its decoders and formulas are input for finders, which have no law (D7).
   certificate `c` that gives the choice of each step that chooses (the record's table "Tool 1").
   A certificate is finite data. For one query, database and context, the evaluator is a
   deterministic function from certificates to a run: a ranked result, a fault, an overflow and a
-  mismatch, as `QueryRun` has them today (`M/Queries/Evaluation/QueryRun.lean`). A decidable
+  mismatch, as `QueryRun` has them today (`M/Query/Eval/QueryRun.lean`). A decidable
   predicate `Valid c` says that each choice in `c` is one that its step permits. Whether a choice
   is valid depends on the input that its step gets in that run, for example that an arrangement
   is a permutation of the group that the earlier steps gave. So `Valid` is a predicate of the
@@ -220,7 +220,7 @@ The theorems:
 **How the theorems are proved.** Amended on 2026-12-04 for issue 524; the owner accepted
 the amendment on 2026-12-05. The meaning and the evaluator are two definitions, and the theorems are
 not proved for each shape of a query. The meaning of a block is one relation over the bag of its
-source rows, `Query.blockMeaning` (`M/Queries/Steps/BlockRelation.lean`): WHERE, the records of
+source rows, `Query.blockMeaning` (`M/Query/Steps/BlockRelationLaws.lean`): WHERE, the records of
 the rows or of the groups, DISTINCT, the rank and the window, in this sequence. The evaluator
 reads a `BlockCertificate`, which holds the choice of each reader of a block. One pair of laws
 for each level relates the two definitions directly: an aggregate call (`callMeaning_iff`), a group
@@ -296,7 +296,7 @@ The module stays pure: its files import only the Lean core library and other fil
     example a pick for each group.
   - `Bag.groupBy`, of a relation `same : α → α → Bool` and a proof that `same` is an
     equivalence, from `Bag α` to `Bag (Bag α)`: the non-empty groups of a bag, the bag form of
-    `groups` (`M/Queries/Evaluation/QueryEval.lean`). The definition needs the proof (corrected
+    `groups` (`M/Query/Eval/QueryEval.lean`). The definition needs the proof (corrected
     in slice 1): a function on bags gives one value for each arrangement of the rows, and without
     the proof the groups can depend on the arrangement. A group has no key: a reader of the grouping
     values reads them on a row of the group (P6). The comparison of the grouping terms under their
@@ -344,7 +344,7 @@ that the step adds.
 | Result columns | inside `records` | `Ranked.map` | none |
 
 **Records.** The steps from the result columns to ORDER BY work on records, as the evaluator
-does (`records`, `M/Queries/Evaluation/QueryResults.lean`): an output row with its sort values.
+does (`records`, `M/Query/Eval/QueryResults.lean`): an output row with its sort values.
 The class of DISTINCT compares the output rows only (`sameOutput`), and the kept member
 brings its sort values. So for a block, `Bag.distinct` and `Ranked.rank` of the table are over
 records, and `Ranked.map` to the output rows is the last step. A compound operator combines the
@@ -429,7 +429,7 @@ and D7 uses them in the membership check.
   for each uncorrelated subquery, and for each correlated subquery and value of `outer` that it
   gives a choice for. The key of an entry of an uncorrelated subquery is its index only, so each
   outer row reads the one entry. The key of an entry of a correlated subquery is its index and
-  the outer cells as `Query.sourceAfter` (`M/Schema/Dispatch/Subqueries.lean`) makes them: the
+  the outer cells as `Query.sourceAfter` (`M/Query/Eval/SubqueryContext.lean`) makes them: the
   first `Query.outer` cells of the outer row, filled with NULL. So two outer rows that give the
   same cells read one entry. An entry holds a certificate of the inner query and, only for a
   scalar subquery, an optional chosen row. `Valid` holds when the certificate of each entry is
@@ -445,7 +445,7 @@ and D7 uses them in the membership check.
   reads finitely many.
 - **Known limit.** Two calls of a correlated subquery with the same outer values read the same
   rows. Two uses of one CTE are different subqueries, because resolution copies a CTE for each
-  use (`M/Queries/Select/CommonTableCopies.lean`), so they choose independently: more than ADR
+  use (`M/Resolution/Select/CommonTableCopies.lean`), so they choose independently: more than ADR
   0034 probe P9 shows, where SQLite materializes the CTE once.
 
 The flags `firstCertain`, `rowsCertain`, `Query.windowCertain`, `certainCut`,
@@ -463,7 +463,7 @@ their output rows: the step works on records, and the kept member brings its sor
 ORDER BY step (D4, Records). Slice 2 replaces `Query.distinctCertain` by this test,
 `Query.distinctRecordsCertain`, in the evaluator and in each law that names it.
 `EvalContext.Quiet` (`M/Expressions/ExprFault.lean`) and `EvalContext.QuietAt`
-(`M/Queries/Evaluation/QueryPlainLaws.lean`) lose their two certainty conjuncts together.
+(`M/Expressions/PlainExprLaws.lean`) lose their two certainty conjuncts together.
 "Certain" in a proof is the proposition `ND.Certain`.
 
 **Writes keep their refusals.** These write paths read the flags today: `INSERT … SELECT`
@@ -514,11 +514,11 @@ The check is three definitions, one for each kind of root, and not one:
 
 | Root | Check | Law |
 | --- | --- | --- |
-| One block (slice 2) | `Resolved.Query.readiness` (`M/Schema/Dispatch/QueryReadiness.lean`) | `Query.readinessOn_noneFails`, `Query.readinessOn_fails` |
-| A root with a derived source, CTE, view or compound term (slice 3) | `LinkedRoot.readiness` (`M/Schema/Dispatch/NestedReadiness.lean`) | `LinkedRoot.readiness_run`, over the certificates of the linked tree |
-| A root with an expression subquery (slice 4) | `ExpressionRoot.readiness` (`M/Schema/Dispatch/ExpressionReadiness.lean`) | `ExpressionRoot.readiness_run`, over the certificate tables of P7 |
+| One block (slice 2) | `Resolved.Query.readiness` (`M/Query/Calm/QueryReadiness.lean`) | `Query.readinessOn_noneFails`, `Query.readinessOn_fails` |
+| A root with a derived source, CTE, view or compound term (slice 3) | `LinkedRoot.readiness` (`M/Query/Calm/NestedReadiness.lean`) | `LinkedRoot.readiness_run`, over the certificates of the linked tree |
+| A root with an expression subquery (slice 4) | `ExpressionRoot.readiness` (`M/Query/Calm/ExpressionReadiness.lean`) | `ExpressionRoot.readiness_run`, over the certificate tables of P7 |
 
-`Query.nestedAnswer` (`M/Schema/Dispatch/NestedDispatch.lean`) selects the check in two
+`Query.nestedAnswer` (`M/Query/Eval/NestedDispatch.lean`) selects the check in two
 steps. First, `Query.readerRoot?` gives an expression root when the expression link with its
 checks succeeds (`Query.linkReaders?`) and the link has a subquery body or the context has
 an aggregate of an enclosing query; a statement without subqueries in a context without
@@ -529,7 +529,7 @@ and the block check give the output. This is the case for a statement of one blo
 root with expression subqueries that keeps the answer of the block evaluator (D11, stage
 1), and for a statement that the linked answer declines and the structural refusal rule
 does not refuse ([issue 534](https://github.com/vihren-dev/belay/issues/534)).
-`Resolved.Query.described` is now in `M/Schema/Dispatch/NestedDispatch.lean`. It has an
+`Resolved.Query.described` is now in `M/Query/Eval/NestedDispatch.lean`. It has an
 optional initial database with the default of none, and `runStatement`
 (`M/Schema/Dispatch/StatementStep.lean`) gives its initial database to it. So one function
 gives the readiness flag that `runStatement` stores for the query, on both paths. The flag
@@ -550,7 +550,7 @@ that depend on a choice follows:
   aggregate query also over one empty row; the answer of a subquery can change the rows that
   pass. `Query.mustFail` also reads one context.
 - **Terms that run only for some choices.** For a compound without `ORDER BY`, `Compound.ending`
-  (`M/Queries/Evaluation/CompoundRun.lean`) does not run a term of a `UNION ALL` chain when the
+  (`M/Query/Eval/CompoundRun.lean`) does not run a term of a `UNION ALL` chain when the
   `LIMIT` is full, and does not run the right term of `EXCEPT` and `INTERSECT` when the left rows
   are empty. With `ORDER BY`, it gives a mismatch for a window value that is not an integer, no
   failure for `LIMIT 0` or when no term fails, and `.may` in each other case. Reasoned from that
@@ -637,7 +637,7 @@ A ranked result `r` is *permitted* when `∃ r', meaning r' ∧ r'.canon = r.can
   When a finder gives no certificate, nothing follows about `r`.
   - A step can give a *decoder*, which reads its choice from the result (the record, 2a), in a
     file next to the step (D8).
-  - The finder of a block (`M/Queries/Steps/Finders/BlockFinder.lean`) proposes block
+  - The finder of a block (`M/Query/Finders/BlockFinder.lean`) proposes block
     certificates lazily. `Query.proposalsOn` gives the proposals on source rows; it can
     use the decoders on the target result. This decision gives no contract for the set of the
     proposals, for their sequence or for repeated proposals: the docstrings of the module
@@ -698,20 +698,22 @@ database with this schema, the result is permitted") needs a proof with the laws
   - the lazy list of proposals of a finder (`Proposals`), with its search;
   - the decisions that the certainty tests of D4 share: equal members of a list, single classes
     of an equivalence, and a window that cuts no tie group, each with its law.
-- **One relation and one certificate for a block.** `M/Queries/Evaluation/` has the certificate
+- **One relation and one certificate for a block.** `M/Query/Eval/` has the certificate
   of a block (`BlockCertificate`, with a `GroupCertificate` for each group) and its validity as
-  a decidable predicate, next to the evaluator that reads them. `M/Queries/Steps/` has the
-  relation of a block (`Query.blockMeaning` in `BlockRelation.lean`), the pairs of laws of D1
-  and the Level 1 check (`Query.checkOn`, `Query.check`) with its laws. A group certificate
+  a decidable predicate, next to the evaluator that reads them. `M/Query/Steps/` has the
+  relation of a block (`Query.blockMeaning` in `BlockRelationLaws.lean`), the pairs of laws of D1
+  and the check of a block over source rows (`Query.checkOn` in `BlockCheck.lean`).
+  Its laws are in `BlockCheckLaws.lean`. The Level 1 check over a database is
+  `LinkedRoot.check` in `NestedCheck.lean`. A group certificate
   holds the choices of the shared aggregate calls, of the result columns, of HAVING and of the
   sort terms, so two readers of one group can read different rows. The finders are in
-  `M/Queries/Steps/Finders/` and in the file of `M/Certificates/` whose name begins with
+  `M/Query/Finders/` and in the file of `M/Certificates/` whose name begins with
   `Finder`, with the root `M/Finders.lean`, so no file of laws imports a finder.
-- **Dispatch.** `Aggregate.eval` and `Aggregate.fails` (`M/Queries/Evaluation/QueryEval.lean`)
+- **Dispatch.** `Aggregate.eval` and `Aggregate.fails` (`M/Query/Eval/QueryEval.lean`)
   and `Aggregate.decidingRow` (`GroupRow.lean`) are each one `match` over all aggregates. The end
   property: one definition gives the value of each arm. The evaluator keeps the definition, and
   the law of a call reads the evaluator with a choice (`call.eval context rows choice` in
-  `callMeaning_iff`, `Queries/Steps/AggregateChoiceLaws.lean`), so the files of the laws add no
+  `callMeaning_iff`, `Query/Steps/AggregateChoiceLaws.lean`), so the files of the laws add no
   second logic of the choice.
   The arrangement of each call (D2) is an argument of `Aggregate.eval`, because one list feeds
   all calls of a group today. The review of slice 2 checks it; no permanent reviewer rule is
@@ -1000,7 +1002,7 @@ D13 says more. Each example is checked with SQLite 3.51.0, and "unmodeled" is
 
 - *Set operators (slice 3).* A compound gets its meaning and a sample only when each set
   operator keeps certain representatives on the sample (`certainCompoundRows` in
-  `Compound.admits`, `M/Schema/Dispatch/ExpressionAdmission.lean`). On `t(x TEXT COLLATE
+  `Compound.admits`, `M/Query/Calm/ExpressionAdmission.lean`). On `t(x TEXT COLLATE
   NOCASE)`, `SELECT x FROM t UNION SELECT 'a'` is modeled for the rows `'a'`, `'a'` and stays
   unmodeled for the rows `'a'`, `'A'`, where SQLite gives `a`. So `keepsCertain` does not
   stop refusing: the gain "compounds over equal rows that differ" of D13 is not reached.
@@ -1114,8 +1116,8 @@ the table has no case.
   show Level 1 and the bounded search on a step of the examples. The predictions and the
   verdicts do not change. The examples of the combinators and of Level 1 on an example step are
   the evidence of slice 1 at its time: the amendment of D8 for issue 524 removed the combinators.
-  The finder examples in `M/Queries/Steps/Finders/` show the bounded search, and the block
-  examples of slice 2 (`M/Queries/Steps/BlockCheckExamples.lean`) show the present Level 1
+  The finder examples in `tests/model/Queries/Steps/Finders/` show the bounded search, and the block
+  examples of slice 2 (`tests/model/Queries/Steps/BlockCheckExamples.lean`) show the present Level 1
   check.
 - **Slice 2.** The theorems of D1 and the listing law hold for each block of the slice (D11: no
   source and no expression of it is a subquery), and Level 1 has its law. Kernel examples show

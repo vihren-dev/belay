@@ -9,6 +9,8 @@ import all Belay.Sqlite.Model.Expressions.Truth
 
 import Belay.Sqlite.Model.Forms.ExprAnyLaws
 
+import Belay.Sqlite.Model.Forms.TraversalLaws
+
 public section
 
 set_option doc.verso true
@@ -158,5 +160,35 @@ theorem Expr.evaluate_rowAndParameters (expression : Expr)
   apply Expr.evaluate_congr first second row row Expr.readsBeyondRowAndParameters _ expression localReads
   intro node allowed
   cases node <;> simp_all [Expr.readsBeyondRowAndParameters, Expr.ReadsAgree]
+
+/-- For every expression and row, two contexts give the same value and JSON tag if they
+have equal clocks, parameters, counters and aggregates, and return the same subquery result
+at every index on that row. Proof sketch: each primitive read agrees, so
+{name}`Expr.evaluate_congr` gives both conclusions after projection. -/
+theorem Expr.eval_of_same_reads {a b : EvalContext} {row : List Value}
+    (h :
+      a.clock = b.clock ∧ a.parameters = b.parameters ∧ a.counters = b.counters ∧
+      a.aggregates = b.aggregates ∧ ∀ i, a.subqueries i row = b.subqueries i row) (e : Expr) :
+    e.eval a row = e.eval b row ∧ e.givesJson a row = e.givesJson b row := by
+  obtain ⟨clock, params, counts, slots, reads⟩ := h
+  have eq := Expr.evaluate_congr a b row row (fun _ => false) (by
+    intro node _
+    cases node <;> simp [Expr.ReadsAgree, clock, params, counts, slots, reads]) e (Expr.any_false e)
+  exact ⟨congrArg Prod.fst eq.1, eq.2⟩
+
+/-- For every context, row, replacement lookup and expression node, the original and
+updated contexts agree on the node's reads if the node reads no subquery or if the
+two lookups give the same result for its subquery index on that row.
+Proof sketch: split on the node and rewrite the three subquery readers with the
+supplied equality. -/
+theorem Expr.readsAgree_of_lookup (ctx : EvalContext) (row : List Value)
+    (lookup : Nat → List Value → SubqueryRun) (node : Expr)
+    (same : match node with
+      | .exists i | .subquery i | .inQuery _ i .. => ctx.subqueries i row = lookup i row
+      | .column _ | .literal _ | .now _ | .compare .. | .and .. | .or .. | .not _
+      | .isNull .. | .arithmetic .. | .cast .. | .coalesce .. | .json .. | .scalar ..
+      | .date .. | .inList .. | .aggregateValue _ | .parameter _ | .counter _ => True) :
+    Expr.ReadsAgree ctx { ctx with subqueries := lookup } row row node := by
+  cases node <;> simp_all [Expr.ReadsAgree]
 
 end Belay.Sqlite.Model.Resolved

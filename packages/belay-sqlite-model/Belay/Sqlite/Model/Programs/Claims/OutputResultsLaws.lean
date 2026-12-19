@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Programs.Claims.QueryOutputs
 import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Queries.Evaluation.QueryLaws
+import Belay.Sqlite.Model.Query.Eval.QueryLaws
 import Belay.Sqlite.Model.Bags.CanonicalLaws
 import Belay.Sqlite.Model.Bags.RankedSample
 

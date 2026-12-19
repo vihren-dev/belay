@@ -1,5 +1,5 @@
+import Belay.Sqlite.Model
 import Queries.Select.JoinExamples
-import Belay.Sqlite.Model.Queries.Evaluation.QueryRun
 
 set_option doc.verso true
 

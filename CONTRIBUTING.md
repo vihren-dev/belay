@@ -76,7 +76,9 @@ These native checks are evidence, not a proof of correspondence with SQLite C.
 library. `just test` builds prerequisites, reuses independently cached Nix test targets,
 and runs the remaining source tests through pytest. Its conformance tier replays
 all authored and synthetic cases plus a stable upstream sample.
-`just test-full` also runs the complete model suite; CI uses it. `just test-nix` checks
+Use `just test-pr` for the PR baseline and run affected tests by name.
+`just test-nightly test-scheduled-checks` adds historical and SELECT checks.
+`just test-release` includes the full regular suite and the verdict. `just test-nix` checks
 the Nix build infrastructure. `just verdict` grades the development claims as the
 verdict job does. Commands run under explicit timeouts and are also the entry points
 for CI; see [CI](docs/development/ci.md) and [conformance coverage](docs/records/coverage.md).
@@ -107,4 +109,4 @@ retained reports and CI setup.
 - **Tasks** are the task and status files under `plans/`, one pair for each piece of
   work that needs several commits.
 - **Agent instructions** are in [`CLAUDE.md`](CLAUDE.md) and the workspace's `AGENTS.md`:
-  the writing style, the checks and their cadence, and the review after each commit.
+  the writing style, the checks and their cadence, and the review of the complete PR.

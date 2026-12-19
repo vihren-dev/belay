@@ -122,4 +122,9 @@ definition. -/
 theorem Value.store_integer_text (bytes : List UInt8) : Value.store .integer (.text bytes) = numericText bytes := by
   simp [Value.store, numericStore]
 
+/-- For every byte sequence, TEXT affinity keeps the text with those bytes unchanged.
+Proof sketch: the text case of {name}`Value.store` computes. -/
+theorem Value.store_text_text (bytes : List UInt8) :
+    Value.store .text (.text bytes) = .text bytes := by rfl
+
 end Belay.Sqlite.Model

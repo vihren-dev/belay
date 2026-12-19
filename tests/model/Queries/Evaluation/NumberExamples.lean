@@ -1,4 +1,3 @@
-import Belay.Sqlite.Model.Queries.Evaluation.Summation
 import Belay.Sqlite.Model
 
 set_option doc.verso true

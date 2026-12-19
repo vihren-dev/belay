@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Rows.LiteralData
-import Belay.Sqlite.Model.Queries.Evaluation.QueryEval
+import Belay.Sqlite.Model.Query.Exec
 
 set_option doc.verso true
 

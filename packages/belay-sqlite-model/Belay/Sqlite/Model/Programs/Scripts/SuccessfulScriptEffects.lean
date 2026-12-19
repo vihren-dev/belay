@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Programs.Scripts.QueryStepOutput
 import Belay.Sqlite.Model.Programs.Scripts.ScriptRunIndex
 import Belay.Sqlite.Model.Programs.Scripts.SqlStateLaws

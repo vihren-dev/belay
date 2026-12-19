@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Steps.Finders.BlockFinder
+import Belay.Sqlite.Model.Finders
 import Queries.Steps.OrderStepExamples
 
 set_option doc.verso true

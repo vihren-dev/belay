@@ -25,6 +25,15 @@ Proof sketch: by definition. -/
 @[simp] theorem canonGroup_ofList (l : List α) :
     canonGroup (Bag.ofList l) = canonGroupOfList l := by rfl
 
+/-- For every first group given by a list and every remaining ranking,
+{name}`canon` replaces that group by singleton bags if all rows agree and
+otherwise keeps it. Proof sketch: unfold the first step of canonicalization. -/
+theorem canon_cons_ofList (rows : List α) (rest : Ranked α) :
+    canon (Bag.ofList rows :: rest) =
+      (if allEqual rows then rows.map fun x => Bag.ofList [x] else [Bag.ofList rows]) ++
+        canon rest := by
+  simp only [canon, List.flatMap_cons, canonGroup_ofList, canonGroupOfList]
+
 omit [DecidableEq α] in
 /-- For each list {lit}`l`: the groups of one row for each row of {lit}`l` permit only {lit}`l`.
 Proof sketch: induction on {lit}`l`: a group of one row permits only that row. -/

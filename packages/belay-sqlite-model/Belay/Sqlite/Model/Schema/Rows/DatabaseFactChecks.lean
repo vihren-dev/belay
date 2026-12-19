@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Schema.Rows.LiteralData
 import Belay.Sqlite.Model.Schema.Rows.LiteralPreservationLaws
 
 set_option doc.verso true

@@ -25,4 +25,10 @@ theorem groupMembers_filter : ∀ rows : List (Value × Value × Bool),
     cases text : valueText label <;>
       simp [groupMembers, text, groupMembers_filter rest]
 
+/-- For every list of JSON object entries, omitting rows with NULL labels gives the
+same object. Proof sketch: {name}`groupMembers_filter` preserves both members and errors. -/
+theorem groupObject_filter (rows : List (Value × Value × Bool)) :
+    groupObject (rows.filter fun row => (valueText row.1).isSome) = groupObject rows := by
+  rw [groupObject, groupObject, groupMembers_filter]
+
 end Belay.Sqlite.Model.Json

@@ -1,6 +1,12 @@
+import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
+import Belay.Sqlite.Model.Query.Steps.PermittedRun
+import Belay.Sqlite.Model.Expressions.BoundContextLaws
+import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
+import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
+import Belay.Sqlite.Model.Query.Eval.QueryWindowLaws
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectCalmRule
 import Belay.Sqlite.Model.Tooling.Counterexamples.SelectExecutionRule
-import Belay.Sqlite.Model.Schema.Dispatch.TableSourceLaws
+import Belay.Sqlite.Model.Query.Eval.FirstTableSourceLaws
 
 set_option doc.verso true
 

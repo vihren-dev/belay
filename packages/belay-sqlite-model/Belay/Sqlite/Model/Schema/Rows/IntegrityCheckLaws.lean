@@ -1,3 +1,6 @@
+import Belay.Sqlite.Model.Query.Eval.QueryLaws
+import Belay.Sqlite.Model.Query.Calm.CheckFailuresLaws
+import Belay.Sqlite.Model.Query.Calm.TableBlocksLaws
 import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
 import Belay.Sqlite.Model.Schema.Rows.IntegrityCheckTables
 

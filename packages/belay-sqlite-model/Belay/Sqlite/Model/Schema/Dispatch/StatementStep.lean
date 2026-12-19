@@ -2,7 +2,7 @@ import Belay.Sqlite.Model.Shared.Execution.SqlState
 import Belay.Sqlite.Model.Schema.Columns.RowDelete
 import Belay.Sqlite.Model.Schema.Writes.InsertSelectRun
 import Belay.Sqlite.Model.Resolution.Exec
-import Belay.Sqlite.Model.Schema.Dispatch.QueryReadiness
+import Belay.Sqlite.Model.Query.Calm.QueryReadiness
 
 set_option doc.verso true
 

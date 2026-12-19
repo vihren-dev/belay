@@ -26,6 +26,10 @@ namespace Belay.Sqlite.Model.Bags
 namespace Ranked
 variable {α : Type} (le : α → α → Bool)
 
+/-- For every ordering and row, ranking the singleton list gives one singleton group.
+Proof sketch: sorting and grouping leave the only row in place. -/
+theorem rankLists_singleton (row : α) : rankLists le [row] = [[row]] := by rfl
+
 /-- For each total and transitive {lit}`le` and list {lit}`l`: ORDER BY with {lit}`le` on the bag of
 {lit}`l` permits exactly one ranking, the groups of {name}`rankLists`, each as a bag.
 Proof sketch: each arrangement of the bag is a permutation of {lit}`l`. Its merge sort and the

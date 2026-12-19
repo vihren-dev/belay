@@ -1,6 +1,7 @@
+import Belay.Sqlite.Model.Schema.Rows.LiteralData
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
-import Belay.Sqlite.Model.Schema.Rows.IntegrityCheck
-import Belay.Sqlite.Model.Queries.Evaluation.IntegrityCheckKeys
+import Belay.Sqlite.Model.Query.Calm.IntegrityCheck
+import Belay.Sqlite.Model.Expressions.IntegrityCheckKeysLaws
 
 set_option doc.verso true
 

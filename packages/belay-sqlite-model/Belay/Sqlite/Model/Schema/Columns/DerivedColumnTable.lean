@@ -3,7 +3,7 @@ import Belay.Sqlite.Model.Schema.Ddl.CatalogAddColumnSearch
 import Belay.Sqlite.Model.Schema.Triggers.CatalogTriggerSearch
 import Belay.Sqlite.Model.Schema.Ddl.ResolveCreateIndexCatalog
 import Belay.Sqlite.Model.Schema.Ddl.DatabaseLookup
-import Belay.Sqlite.Model.Queries.Evaluation.DerivedColumnTable
+import Belay.Sqlite.Model.Expressions.DerivedColumnTableLaws
 
 set_option doc.verso true
 

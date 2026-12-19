@@ -11,6 +11,12 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
+/-- Each row of a table satisfying {name}`Table.RowsWide` has as many values as the
+table has columns. Proof sketch: specialize the width condition to the given member. -/
+theorem Table.RowsWide.length_eq {table : Table} (wide : table.RowsWide)
+    {row : Row} (member : row ∈ table.rows) :
+    row.values.length = table.shape.columns.length := wide row member
+
 /-- For every table without rows, the table satisfies {name}`Table.Admitted`: each of its facts
 is about rows. Proof sketch: each field quantifies over the rows, and with no rows
 {lit}`simp` closes it. -/

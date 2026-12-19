@@ -15,7 +15,7 @@ ALLOWED_EXTERNAL_PREFIXES: tuple[str, ...] = ("Init.",)
 ALLOWED_PRODUCTION_PREFIXES: tuple[str, ...] = (MODEL, CONFORMANCE)
 """First-party production package prefixes allowed for example module imports (ADR 0036 D3.3)."""
 CONCEPT_LEAVES: tuple[str, ...] = tuple(
-    MODEL + name + "." for name in ("Bags", "Certificates", "Forms", "Catalog", "Expressions", "Resolution")
+    MODEL + name + "." for name in ("Bags", "Certificates", "Forms", "Catalog", "Expressions", "Resolution", "Query")
 )
 """Examples use the public model entry point for concepts with separate executable and proof imports."""
 PUBLIC_ROOTS: frozenset[str] = frozenset({"Belay.Sqlite.Model", MODEL + "Finders", MODEL + "Codec", "VerifierConformance"})
@@ -89,6 +89,7 @@ def test_unlisted_example(tmp_path: Path) -> None:
 @pytest.mark.parametrize("dependency", [
     MODEL + "Bags.Exec", MODEL + "Bags.WindowListsLaws", "Belay.Sqlite", "BelaySqliteText.Parser", "Unknown.Sibling",
     MODEL + "Expressions.Truth", MODEL + "Catalog.Database", MODEL + "Forms.Syntax", MODEL + "Resolution.Scope.Scope",
+    MODEL + "Query.Eval.QueryRun", MODEL + "Query.Finders.TieFinder",
     MODEL + "Certificates.Certainty", MODEL + "Values.Core.Identifier",
     MODEL + "OldExamples", MODEL + "Values.Json.ExampleSupport", MODEL + "Queries.Fixtures.Helper",
     CONFORMANCE + "Schema.Dispatch.QueryOutputs",

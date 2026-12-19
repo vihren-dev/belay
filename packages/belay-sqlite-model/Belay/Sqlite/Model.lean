@@ -1,4 +1,6 @@
+import Belay.Sqlite.Model.Query
 import Belay.Sqlite.Model.Resolution
+import Belay.Sqlite.Model.Schema.Dispatch.QueryEffectLaws
 import Belay.Sqlite.Model.Schema.Dispatch.NamesSpecScript
 import Belay.Sqlite.Model.Schema.Writes.RowSpec
 import Belay.Sqlite.Model.Schema.Ddl.PrepareSpec
@@ -8,49 +10,10 @@ import Belay.Sqlite.Model.Expressions
 import Belay.Sqlite.Model.Catalog
 import Belay.Sqlite.Model.Forms
 import Belay.Sqlite.Model.Values
-import Belay.Sqlite.Model.Queries.Evaluation.PlainScanProductions
-import Belay.Sqlite.Model.Queries.Steps.ExpressionGuardLaws
-import Belay.Sqlite.Model.Queries.Steps.ExpressionTableValidity
-import Belay.Sqlite.Model.Queries.Steps.ExpressionBodySound
-import Belay.Sqlite.Model.Queries.Steps.ExpressionMeaning
-import Belay.Sqlite.Model.Queries.Steps.ExpressionReadSound
-import Belay.Sqlite.Model.Queries.Steps.ExpressionTableHeight
-import Belay.Sqlite.Model.Queries.Steps.ExpressionRootComplete
-import Belay.Sqlite.Model.Queries.Steps.ExpressionStackDemand
-import Belay.Sqlite.Model.Queries.Steps.ExpressionTableLayer
-import Belay.Sqlite.Model.Queries.Steps.ExpressionLevelRealization
-import Belay.Sqlite.Model.Schema.Dispatch.ExpressionBodyListings
-import Belay.Sqlite.Model.Schema.Dispatch.ExpressionListings
-import Belay.Sqlite.Model.Schema.Dispatch.ListingAgreement
-import Belay.Sqlite.Model.Queries.Steps.ExpressionSeedMeaning
-import Belay.Sqlite.Model.Queries.Steps.ExpressionSingleLevel
-import Belay.Sqlite.Model.Queries.Steps.ExpressionScalarListing
-import Belay.Sqlite.Model.Queries.Steps.ExpressionKeyProduct
-import Belay.Sqlite.Model.Queries.Steps.ExpressionKeyReads
-import Belay.Sqlite.Model.Queries.Steps.ExpressionCutListing
-import Belay.Sqlite.Model.Queries.Steps.ExpressionListingLaws
-import Belay.Sqlite.Model.Queries.Steps.ConcatListing
-import Belay.Sqlite.Model.Queries.Steps.ExpressionCompleteness
-import Belay.Sqlite.Model.Queries.Steps.ExpressionRootSound
-import Belay.Sqlite.Model.Schema.Dispatch.ExpressionReadiness
-import Belay.Sqlite.Model.Queries.Steps.ExpressionLeafReadiness
-import Belay.Sqlite.Model.Queries.Steps.ExpressionStructureTotal
-import Belay.Sqlite.Model.Queries.Steps.ExpressionRootReadiness
-import Belay.Sqlite.Model.Queries.Steps.ExpressionLinkLaws
-import Belay.Sqlite.Model.Queries.Steps.NestedReadinessLaws
-import Belay.Sqlite.Model.Queries.Steps.NestedDemand
-import Belay.Sqlite.Model.Queries.Steps.NestedCheckLaws
-import Belay.Sqlite.Model.Queries.Steps.NestedValidity
-import Belay.Sqlite.Model.Queries.Steps.DerivedSourceLaws
-import Belay.Sqlite.Model.Queries.Steps.CompoundFoldLaws
-import Belay.Sqlite.Model.Queries.Evaluation.NestedCoverage
-import Belay.Sqlite.Model.Queries.Evaluation.NestedCertificate
 import Belay.Sqlite.Model.Programs.Scripts.QueryRule
 import Belay.Sqlite.Model.Programs.Scripts.CreateObjectRules
 import Belay.Sqlite.Model.Programs.Scripts.AddColumnRule
 import Belay.Sqlite.Model.Programs.Scripts.PlainDeleteCoverage
-import Belay.Sqlite.Model.Queries.Evaluation.JsonCallSafety
-import Belay.Sqlite.Model.Queries.Evaluation.ScalarCallSafety
 import Belay.Sqlite.Model.Programs.Scripts.CreatedTables
 import Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyActionCoverage
 import Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyRuns
@@ -80,36 +43,14 @@ import Belay.Sqlite.Model.Programs.Claims.OutputPermitsLaws
 import Belay.Sqlite.Model.Schema.Rows.IntegrityCheckLaws
 import Belay.Sqlite.Model.Programs.Clock.OperandArmsMore
 import Belay.Sqlite.Model.Tooling.Counterexamples.QueryStatementOutput
-import Belay.Sqlite.Model.Queries.Evaluation.SimpleTableCalm
-import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateValidity
 import Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnBackfill
-import Belay.Sqlite.Model.Schema.Dispatch.SelectColumnResolution
-import Belay.Sqlite.Model.Queries.Evaluation.DerivedLookupRows
 import Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnScript
 import Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnOutputs
 import Belay.Sqlite.Model.Programs.StatementRunLaws.InSubqueryQueryRowidAlias
-import Belay.Sqlite.Model.Schema.Dispatch.InSubqueryStatementResolution
-import Belay.Sqlite.Model.Schema.Dispatch.CorrelatedExistsResolution
 import Belay.Sqlite.Model.Schema.Columns.TableInfoColumnLaws
-import Belay.Sqlite.Model.Schema.Dispatch.DuplicateKeyResolution
 import Belay.Sqlite.Model.Schema.Rows.GroupKeyConflictLaws
 import Belay.Sqlite.Model.Programs.Scripts.ConditionalCreationSteps
-import Belay.Sqlite.Model.Schema.Dispatch.AggregateSelectResolution
-import Belay.Sqlite.Model.Queries.Evaluation.SumRangeLaws
-import Belay.Sqlite.Model.Queries.Evaluation.RunningSumRange
-import Belay.Sqlite.Model.Queries.Evaluation.RunningSumOrders
-import Belay.Sqlite.Model.Queries.Evaluation.RunningSumExit
-import Belay.Sqlite.Model.Queries.Evaluation.SumOrderFolds
-import Belay.Sqlite.Model.Queries.Evaluation.SumOrderTest
-import Belay.Sqlite.Model.Queries.Evaluation.SumOrderValues
-import Belay.Sqlite.Model.Queries.Evaluation.SumCertain
-import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateLaws
-import Belay.Sqlite.Model.Queries.Evaluation.SettledRunLaws
-import Belay.Sqlite.Model.Schema.Dispatch.QueryReadinessLaws
-import Belay.Sqlite.Model.Schema.Dispatch.PermittedRun
-import Belay.Sqlite.Model.Queries.Steps
 
-import Belay.Sqlite.Model.Queries.Evaluation.UngroupedQueryRules
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ShelterFrame
 import Belay.Sqlite.Model.Programs.Scripts.SelectStepFrame
 import Belay.Sqlite.Model.Schema.Rows.ValidUniqueKeys
@@ -120,28 +61,12 @@ import Belay.Sqlite.Model.Programs.Scripts.PermittedCheck
 import Belay.Sqlite.Model.Programs.Scripts.PermittedMeaning
 import Belay.Sqlite.Model.Programs.Claims.ReadyQueryOutput
 import Belay.Sqlite.Model.Programs.Scripts.ReadyQueryStep
-import Belay.Sqlite.Model.Schema.Dispatch.PermittedListable
-import Belay.Sqlite.Model.Schema.Dispatch.SelectOutputShape
 import Belay.Sqlite.Model.Tooling.Counterexamples.SelectExecutionRule
 import Belay.Sqlite.Model.Programs.Claims.SelectFailureRule
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectOverflowRule
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectTableOutput
-import Belay.Sqlite.Model.Queries.Evaluation.AggregateValueRules
-import Belay.Sqlite.Model.Queries.Evaluation.SelectWindowOrderRules
-import Belay.Sqlite.Model.Queries.Evaluation.SelectExistenceRules
-import Belay.Sqlite.Model.Queries.Select.SelectJoinRules
-import Belay.Sqlite.Model.Schema.Dispatch.SelectJoinRules
 import Belay.Sqlite.Model.Programs.StatementRunLaws.SelectCompoundReady
-import Belay.Sqlite.Model.Queries.Evaluation.SelectCompoundReady
-import Belay.Sqlite.Model.Queries.Evaluation.SelectCompoundMembership
-import Belay.Sqlite.Model.Queries.Evaluation.SelectDerivedRules
-import Belay.Sqlite.Model.Schema.Dispatch.SelectDerivedRules
-import Belay.Sqlite.Model.Queries.Evaluation.SelectSourceRules
-import Belay.Sqlite.Model.Schema.Dispatch.SelectSourceRules
 import Belay.Sqlite.Model.Programs.Clock.ExprValueRules
-import Belay.Sqlite.Model.Queries.Evaluation.ExprFaultRules
-import Belay.Sqlite.Model.Queries.Evaluation.ExprCalmRules
-import Belay.Sqlite.Model.Queries.Evaluation.ComparisonTruthRules
 import Belay.Sqlite.Model.Programs.Scripts.ControlRules
 import Belay.Sqlite.Model.Programs.Scripts.CatalogChangeRules
 import Belay.Sqlite.Model.Schema.Writes.PlainScanProductions
@@ -174,8 +99,6 @@ import Belay.Sqlite.Model.Programs.Scripts.FailedStepFrame
 import Belay.Sqlite.Model.Programs.Scripts.StepContinues
 import Belay.Sqlite.Model.Programs.Scripts.ResolvedStepGuards
 import Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnSuccess
-import Belay.Sqlite.Model.Queries.Evaluation.ExprFormChecks
-import Belay.Sqlite.Model.Schema.Dispatch.SelectTableParts
 import Belay.Sqlite.Model.Schema.Columns.CopyInsertRows
 import Belay.Sqlite.Model.Tooling.Counterexamples.CopyInsertRows
 
@@ -194,5 +117,5 @@ with its specification and laws, the success of the derived-column migration, th
 expressions and one-table reads, query results as bags and ranked bags with the enumerations of
 their choices ({lit}`Belay.Sqlite.Model.Bags`), steps that choose, with their combinators and the
 check with a certificate ({lit}`Belay.Sqlite.Model.Certificates`), and the steps of a query
-({lit}`Belay.Sqlite.Model.Queries.Steps`). The finders, which have no law, are not imported here;
+({lit}`Belay.Sqlite.Model.Query`). The finders, which have no law, are not imported here;
 a search for a certificate imports {lit}`Belay.Sqlite.Model.Finders`. -/

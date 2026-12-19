@@ -1,5 +1,9 @@
 module -- shake: keep-all
 
+public import Belay.Sqlite.Model.Resolution.Select.CorrelatedExistsResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Select.InSubqueryStatementResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Select.OneTableLaws
+
 public import Belay.Sqlite.Model.Resolution.Ddl.CheckBoundsLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ConditionalCreationLaws
@@ -33,15 +37,21 @@ public import Belay.Sqlite.Model.Resolution.Scope.TracedIssuesLaws
 public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 public import Belay.Sqlite.Model.Resolution.Scope.TracedListLaws
 public import Belay.Sqlite.Model.Resolution.Select.AggregateSelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.AggregateSelectResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.CallBoundsLaws
 public import Belay.Sqlite.Model.Resolution.Select.ColumnOutputLaws
 public import Belay.Sqlite.Model.Resolution.Select.ColumnTypeNamesLaws
+public import Belay.Sqlite.Model.Resolution.Select.ComparisonAffinityLaws
 public import Belay.Sqlite.Model.Resolution.Select.CorrelatedScopeLaws
 public import Belay.Sqlite.Model.Resolution.Select.CorrelatedSelectLaws
 public import Belay.Sqlite.Model.Resolution.Select.CountSelectLaws
 public import Belay.Sqlite.Model.Resolution.Select.CountShapeLaws
+public import Belay.Sqlite.Model.Resolution.Select.CountStatementResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.DuplicateKeyLaws
+public import Belay.Sqlite.Model.Resolution.Select.DuplicateKeyResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Select.ExistsStatementResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Select.FromSubqueryStatementResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.GroupTermLaws
 public import Belay.Sqlite.Model.Resolution.Select.JoinUsingLaws
 public import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
@@ -53,21 +63,33 @@ public import Belay.Sqlite.Model.Resolution.Select.OuterSourceLaws
 public import Belay.Sqlite.Model.Resolution.Select.QueriesLaws
 public import Belay.Sqlite.Model.Resolution.Select.QueryAggregatesArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.QueryBodyArmsLaws
+public import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
 public import Belay.Sqlite.Model.Resolution.Select.QuerySourceCopyLaws
 public import Belay.Sqlite.Model.Resolution.Select.ResultColumnArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.ScalarColumnLaws
 public import Belay.Sqlite.Model.Resolution.Select.ScalarShapeLaws
+public import Belay.Sqlite.Model.Resolution.Select.ScalarSubqueryResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Select.SelectColumnResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Select.SelectNoFromResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Select.SelectOneResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Select.SelectOutputShapeLaws
 public import Belay.Sqlite.Model.Resolution.Select.SelectResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.SelectShapeLaws
+public import Belay.Sqlite.Model.Resolution.Select.SelectStepKeepsLaws
+public import Belay.Sqlite.Model.Resolution.Select.SelectTablePartsLaws
 public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
 public import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleStatementResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.SourceListArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
 public import Belay.Sqlite.Model.Resolution.Select.SourceReferenceLaws
 public import Belay.Sqlite.Model.Resolution.Select.SourceStageLaws
+public import Belay.Sqlite.Model.Resolution.Select.StatementCatalogLaws
 public import Belay.Sqlite.Model.Resolution.Select.SubqueryExprResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.SubquerySelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.SubquerySelectResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.SyntaxReindexLaws
+public import Belay.Sqlite.Model.Resolution.Select.TableInfoResolutionLaws
 public import Belay.Sqlite.Model.Resolution.Select.TableReferenceLaws
 public import Belay.Sqlite.Model.Resolution.Select.TwoStateQueryLaws
 public import Belay.Sqlite.Model.Resolution.Select.TwoStateStatementLaws
@@ -77,6 +99,7 @@ public import Belay.Sqlite.Model.Resolution.TracedAttr
 public import Belay.Sqlite.Model.Resolution.Write.AssignmentBoundsLaws
 public import Belay.Sqlite.Model.Resolution.Write.QueryInsertLaws
 public import Belay.Sqlite.Model.Resolution.Write.SingleWriteLaws
+public import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
 public import Belay.Sqlite.Model.Resolution.Write.WithWriteLaws
 public import Belay.Sqlite.Model.Resolution.Write.WriteCatalogLaws
 public import Belay.Sqlite.Model.Resolution.Write.WriteStagesLaws

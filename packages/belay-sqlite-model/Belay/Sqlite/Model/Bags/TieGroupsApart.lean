@@ -2,6 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Bags.Bag
 public import Belay.Sqlite.Model.Bags.RankLists
+public import Belay.Sqlite.Model.Bags.Sample
 public import Belay.Sqlite.Model.Bags.TieGroups
 import Belay.Sqlite.Model.Bags.BagLaws
 import Belay.Sqlite.Model.Bags.RankListsLaws
@@ -68,6 +69,11 @@ theorem mem_of_mem_tieGroups (tie : α → α → Bool) {l : List α} {g : List 
   exact List.mem_flatten.mpr ⟨g, hg, ha⟩
 
 variable (le : α → α → Bool)
+
+/-- For every comparison and input list, the ranked groups are the tie groups of
+the sorted rows. Proof sketch: reduce the definition of {name}`rankLists`. -/
+theorem rankLists_eq (rows : List α) : rankLists le rows = tieGroups (ties le) (stableSort le rows) := by
+  rfl
 
 /-- For each total and transitive {lit}`le`, bound {lit}`n` and list {lit}`s` with at most
 {lit}`n` rows that is sorted by {lit}`le`: no row is in two different positions of the tie groups
