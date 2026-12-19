@@ -34,3 +34,9 @@ the Execution tip at `ef4f53bd`. Nix preserved all 15,236 model and
 example declarations without exceptions. The Nix documentation
 inventory checked all 7,762 authored entries. The dependency
 report loaded all 847 selected modules.
+
+## Review
+
+The review against Execution found one stale section description.
+The guide now describes the JSON encoders for preparation errors,
+restrictions and script issues and the term encoders that follow.
