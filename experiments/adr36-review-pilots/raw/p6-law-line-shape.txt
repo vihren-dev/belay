@@ -1,0 +1,29 @@
+theorems: 3111; proofs that start with `by`: 2413, term proofs: 698
+code lines (nonblank, no comments): 68336
+  theorem statements 14048 (20.6%)
+  theorem proofs     28892 (42.3%)
+  everything else    25396 (37.2%)  (definitions, headers, instances)
+statement lines per theorem: median 3, mean 4.5, max 66
+proof lines per theorem: median 5, mean 9.3, max 155
+  proofs of at most 1 lines: 640 theorems, 440 proof lines
+  proofs of at most 3 lines: 1238 theorems, 1909 proof lines
+  proofs of at most 10 lines: 2267 theorems, 8478 proof lines
+  proofs of at most 30 lines: 2935 theorems, 20086 proof lines
+  longest 10% of proofs: 312 theorems, 12299 proof lines (42.6% of proof lines)
+
+folder       statements  proofs   other
+Schema             6035   12138    7677
+Queries            4502    8926    9337
+Programs           2733    5354    1630
+Bags                399    1555     451
+Tooling             279     650     142
+Shared               40      98    2143
+Certificates         30      94      90
+Values               30      77    3492
+Bags.lean             0       0      36
+Certificates.lean          0       0       2
+Finders.lean          0       0       7
+Frontend              0       0     197
+Resolution            0       0       2
+Resolution.lean          0       0       9
+(root)                0       0     181

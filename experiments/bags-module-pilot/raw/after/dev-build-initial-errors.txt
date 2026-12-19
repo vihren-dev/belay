@@ -1,0 +1,10 @@
+error: Belay.Sqlite.Model: some modules have bad imports or could not be read
+error: no such file or directory (error code: 2)
+error: Belay/Sqlite/Model/Queries/Steps/OrderStepExamples.lean: bad import 'Belay.Sqlite.Model.Bags.NDOrder'
+error: Belay/Sqlite/Model/Queries/Steps/Finders/TieFinderExamples.lean: bad import 'Belay.Sqlite.Model.Queries.Steps.OrderStepExamples'
+error: Belay/Sqlite/Model/Queries/Evaluation/BlockCertificateLaws.lean:73:30: Unknown constant `Belay.Sqlite.Model.Bags.Ranked.flatten_tieGroups`
+error: Belay/Sqlite/Model/Queries/Evaluation/BlockCertificateLaws.lean:73:8: unsolved goals
+error: Belay/Sqlite/Model/Queries/Evaluation/BlockCertificateLaws.lean:67:8: Unknown constant `Bags.Ranked.flatten_tieGroups`
+error: Belay/Sqlite/Model/Queries/Evaluation/SettledRunLaws.lean:46:8: Unknown identifier `Certificates.classesSingle_iff`
+error: build failed
+error: recipe `dev-build` failed on line 116 with exit code 1

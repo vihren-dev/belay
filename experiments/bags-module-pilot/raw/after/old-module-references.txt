@@ -1,0 +1,3 @@
+Obsolete modules scanned (including run 1): 39
+Lean package and test files scanned 2237
+Obsolete names in source imports and model library configuration 0

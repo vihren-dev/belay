@@ -1,0 +1,141 @@
+--- a/packages/public-doc-tools/PublicDocInventory.lean
++++ b/packages/public-doc-tools/PublicDocInventory.lean
+@@ -44,11 +44,26 @@
+     ("range", ranges.map (sourceSelection ·.range) |>.getD Json.null),
+     ("compiler_recursion_helper", toJson (isAuxRecursor env name || isNoConfusion env name))]
+ 
++/-- Follow public imports from the entry. The compiler stores each dependency before its importers. -/
++def exportedModules (env : Environment) (entry : Name) : NameSet := Id.run do
++  let mut exported := ({} : NameSet).insert entry
++  for index in (List.range env.header.modules.size).reverse do
++    if exported.contains env.header.modules[index]!.module then
++      for dep in env.header.moduleData[index]!.imports do
++        if dep.isExported then
++          exported := exported.insert dep.module
++  return exported
++
+ /-- Obtain module sources from the compiled import closure, rather than a fixed module-name list. -/
+ unsafe def readModules (root : System.FilePath) (entry : Name) : IO (Array Json) := do
+   initSearchPath (← findSysroot)
+   enableInitializersExecution
+   let env ← importModules #[{ module := entry }] {} (loadExts := true)
++  let exported := exportedModules env entry
++  let mut constantsByModule : Array (Array ConstantInfo) := Array.replicate env.header.moduleNames.size #[]
++  for (name, info) in env.constants.toList do
++    if let some index := env.getModuleIdxFor? name then
++      constantsByModule := constantsByModule.modify index.toNat (·.push info)
+   let mut modules := #[]
+   for index in [:env.header.moduleNames.size] do
+     let name := env.header.moduleNames[index]!
+@@ -58,13 +73,12 @@
+       let ilean ← (← searchPathRef.get).findModuleWithExt "ilean" name
+       let some ilean := ilean
+         | throw <| IO.userError s!"Compiler references are missing for {name}; build the public library first"
+-      let constants := env.constants.toList.filterMap fun (constantName, info) => do
+-        let moduleIndex ← env.getModuleIdxFor? constantName
+-        if moduleIndex.toNat == index then some (constantMetadata env info) else none
++      let constants := constantsByModule[index]!.map (constantMetadata env)
+       let checkedDocs := (getVersoModuleDoc? env name).getD #[] |>.map
+         (sourceSelection ·.declarationRange)
+       modules := modules.push <| Json.mkObj [
+-        ("module", toJson name.toString), ("source", toJson path.toString),
++        ("module", toJson name.toString), ("exported", toJson (exported.contains name)),
++        ("source", toJson path.toString),
+         ("references", toJson ilean.toString), ("declarators", toJson declarations),
+         ("checked_module_documentation_ranges", toJson checkedDocs),
+         ("constants", toJson constants)]
+--- a/tools/public_doc_coverage.py
++++ b/tools/public_doc_coverage.py
+@@ -62,8 +62,10 @@
+     return result
+ 
+ 
+-def constant_exclusion_reason(constant: dict[str, object], selection: Position | None) -> str | None:
+-    """Only compiler-private constants and constants without authored binder evidence escape public coverage."""
++def constant_exclusion_reason(constant: dict[str, object], selection: Position | None, exported: bool) -> str | None:
++    """Give the reason to exclude a constant from the entry's authored public API."""
++    if not exported:
++        return "module is private to the entry point"
+     if constant.get("private") is True:
+         return "compiler-private declaration"
+     if selection is None:
+@@ -86,6 +88,9 @@
+     """Require compiler binder names and source grammar roles to agree at exact positions."""
+     module = mapping(raw, "module")
+     name = text(module.get("module"), "module name")
++    exported = module.get("exported")
++    if not isinstance(exported, bool):
++        raise ValueError(f"Missing export status for {name}; rebuild the documentation inventory")
+     source = Path(text(module.get("source"), "module source"))
+     reference_path = Path(text(module.get("references"), "compiler references"))
+     references = mapping(json.loads(reference_path.read_text()), "compiler references")
+@@ -118,7 +123,7 @@
+         if base["verso"] is True and slot is not None:
+             checked_ranges.extend(position(value, f"{name}: {constant_name} documentation")
+                                   for value in sequence(slot.get("documentation"), f"{name}: {constant_name} documentation"))
+-        exclusion = constant_exclusion_reason(constant, selection)
++        exclusion = constant_exclusion_reason(constant, selection, exported)
+         if exclusion is not None:
+             excluded.append({**base, "reason": exclusion})
+             if selection is not None and slot is not None:
+--- a/tools/public_doc_inventory.py
++++ b/tools/public_doc_inventory.py
+@@ -51,7 +51,10 @@
+         found = mapping(json.loads(metadata.read_text()), "inventory input")
+         merged = {**found, "entry": ", ".join(entries)}
+         for raw in sequence(found["modules"], "module inventory"):
+-            modules.setdefault(text(mapping(raw, "module")["module"], "module name"), raw)
++            module = mapping(raw, "module")
++            name = text(module["module"], "module name")
++            if name not in modules or module["exported"] is True:
++                modules[name] = module
+     report = coverage_report({**merged, "modules": list(modules.values())})
+     output.write_text(json.dumps(report, indent=2) + "\n")
+     return report
+--- a/tests/test_public_doc_inventory.py
++++ b/tests/test_public_doc_inventory.py
+@@ -72,7 +72,7 @@
+     references.write_text(json.dumps({"module": "InventoryFixture", "references": {
+         identity: {"definition": [0, 4, 0, 8]}}}))
+     slot: dict[str, object] = {"selection": [0, 4, 0, 8], "documentation": "broken"}
+-    raw: dict[str, object] = {"module": "InventoryFixture", "source": str(source),
++    raw: dict[str, object] = {"module": "InventoryFixture", "exported": True, "source": str(source),
+         "references": str(references), "declarators": [slot],
+         "constants": [{"name": "item", "verso": True}], "checked_module_documentation_ranges": []}
+     if damage == "module":
+@@ -197,3 +197,35 @@
+     gaps = {text(row["name"], "authored name") for row in rows(report, "authored") if not row["verso"]}
+     assert expected <= gaps
+     assert not require_complete(report, tmp_path / "coverage.json")
++
++@pytest.mark.timeout(60)
++@pytest.mark.parametrize("export_internal", [False, True])
++def test_module_sections_and_private_import(tmp_path: Path, runtime_root: Path, export_internal: bool) -> None:
++    """The inventory checks public sections and checks an internal API when another entry exports it."""
++    source = """module
++import InternalFixture
++set_option doc.verso true
++def hidden := 9
++@[expose] public section
++/-- The sample value. -/
++def sample := 2
++end
++public section
++/-- The sample has value two. -/
++theorem sample_eq : sample = 2 := rfl
++end
++"""
++    entries = ("InventoryFixture", "InternalFixture") if export_internal else ("InventoryFixture",)
++    report = fixture_report(tmp_path, runtime_root, source,
++                            {"InternalFixture": "module\npublic def internalApi := 1\ndef internalHelper := 0\n"},
++                            entries)
++    assert report["complete"] is (not export_internal)
++    authored = {row["name"]: row for row in rows(report, "authored")}
++    assert {name for name, row in authored.items() if row["verso"]} == {"sample", "sample_eq"}
++    assert {name for name, row in authored.items() if not row["verso"]} == (
++        {"internalApi"} if export_internal else set())
++    excluded = {str(row.get("name")): row["reason"] for row in rows(report, "excluded")}
++    assert any(name.endswith(".hidden") for name in excluded)
++    assert any(name.endswith(".internalHelper") for name in excluded)
++    if not export_internal:
++        assert excluded["internalApi"] == "module is private to the entry point"

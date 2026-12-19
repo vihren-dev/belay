@@ -1,0 +1,11 @@
+Original passing Nix report /nix/store/012lrdzqlsfvqd3ra2z651jgm24xvxq4-belay-public-documentation-1/public-doc-inventory.json
+Final Nix report /nix/store/lgfr7va1d9d78pz679dxxiqdlkyi8hxw-belay-public-documentation-1/public-doc-inventory.json
+Same complete JSON True
+Same coverage counts True
+Modules 1217
+Modules with different coverage []
+
+Run 2 Nix report /nix/store/bjm2jp342z4f8axzsl9xawdvwn52xxir-belay-public-documentation-1/public-doc-inventory.json
+Checked public names identical to run 1: True
+Modules 1216
+Counts {'authored': 7360, 'checked': 7360, 'ordinary': 0, 'missing': 0, 'unclassified': 0, 'excluded': 28252}

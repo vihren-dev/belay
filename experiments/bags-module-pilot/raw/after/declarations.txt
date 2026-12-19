@@ -1,0 +1,20 @@
+file | scc Code | public in defining module | private in defining module | public through facade
+Bags.lean | 9 | 0 | 0 | 0
+Bags/ArrangementLaws.lean | 219 | 22 | 0 | 22
+Bags/BagLaws.lean | 218 | 49 | 1 | 49
+   private binders: _private.Belay.Sqlite.Model.Bags.BagLaws.0.Belay.Sqlite.Model.Bags.Bag.filter_pairs
+Bags/CanonicalFormLaws.lean | 219 | 17 | 0 | 17
+Bags/Choices.lean | 189 | 22 | 0 | 22
+Bags/Defs.lean | 119 | 44 | 0 | 44
+Bags/Eval.lean | 174 | 39 | 0 | 39
+Bags/Exec.lean | 3 | 0 | 0 | 0
+Bags/Internal/Arrangements.lean | 144 | 11 | 1 | 0
+   private binders: _private.Belay.Sqlite.Model.Bags.Internal.Arrangements.0.Belay.Sqlite.Model.Bags.Ranked.arrangeGroups_nil
+Bags/Internal/Picks.lean | 211 | 9 | 0 | 0
+Bags/OrderingLaws.lean | 218 | 14 | 1 | 14
+   private binders: _private.Belay.Sqlite.Model.Bags.OrderingLaws.0.Belay.Sqlite.Model.Bags.Ranked.toBag_ofLists
+Bags/SelectionLaws.lean | 220 | 24 | 0 | 24
+Bags/WindowLaws.lean | 219 | 10 | 0 | 10
+Bags/WindowListLaws.lean | 216 | 12 | 0 | 12
+total | 2378 | 273 | 3 | 253
+files 14

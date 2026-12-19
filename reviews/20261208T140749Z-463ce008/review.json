@@ -1,0 +1,64 @@
+{
+  "caller": "person",
+  "commit": "463ce008176fa755346bcb51b5e0e923a64f8a0e",
+  "date": "2026-12-08T14:07:49+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+    "reviews/20261208T140537Z-d5f3f7b9/resolution-1-20261208T140637Z.json",
+    "reviews/20261208T140537Z-d5f3f7b9/resolution-2-20261208T140637Z.json",
+    "reviews/20261208T140537Z-d5f3f7b9/resolution-3-20261208T140638Z.json",
+    "reviews/20261208T140537Z-d5f3f7b9/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261208T140749Z-463ce008#1",
+      "line": 572,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The snapshot can omit `Bag.foldl_keepFirst`, which the Bags pilot shows is public in its defining module but outside the facade’s export closure, so invariant (1) can report a deletion when the theorem survives. Fix: Include source-written declarations from privately imported modules and classify their visibility from the package entry roots."
+    },
+    {
+      "id": "20261208T140749Z-463ce008#2",
+      "line": 583,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Redirecting a caller to a different private helper with the same qualified user name and identical proof-erased content leaves both parts of the specified pair unchanged, contrary to the promised hash change. Fix: Limit the redirect guarantee to cases where the resolved helpers have different fingerprints."
+    },
+    {
+      "id": "20261208T140749Z-463ce008#3",
+      "line": 601,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Invariant (2) lets two private helpers from different modules with the same qualified user name and fingerprint match one surviving declaration, so the check can accept a deletion during a pure move. Fix: Require a distinct post-PR match for each pre-PR helper, including when a previously exported helper becomes private."
+    }
+  ],
+  "id": "20261208T140749Z-463ce008",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
