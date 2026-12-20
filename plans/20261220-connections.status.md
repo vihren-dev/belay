@@ -1,6 +1,6 @@
 # Sequential connections status
 
-Created 2026-12-20. In progress. See 20261220-connections.task.md and
+Created 2026-12-20. DONE. See 20261220-connections.task.md and
 ADR 0036. Base sqlite-autoincrement. Relevant modules are Execution/State,
 Execution/Dispatch, Program/Monad and Frontend/Grammar/Writes.
 During development we ran two and three Tcl handles on one file in the
@@ -41,3 +41,11 @@ INSERT INTO t VALUES(2), then INSERT OR FAIL INTO t VALUES(3),(1).
 Check sqlite3_errcode after each statement. All three return SQLITE_BUSY,
 including the zero-row update. The second handle sees last_insert_rowid()
 equal to 3 and both change counters equal to 0.
+
+DONE. Nix verification on e1419e48 passed. Reports are build/nix-tests-pr,
+build/nix-tests-full (including surfaceAutomation and nativeImport),
+build/test-results/nix.xml (114 host tests), build/nix-tests-scheduled
+and build/verdict/counts.json. The locked judge counted 5,853 agreements
+and 2,073 unsupported cases across 62 corpora. The initial parallel run
+failed in model and frozen. Both suites passed unchanged under lower
+load and the subsequent full run passed.

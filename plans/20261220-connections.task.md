@@ -1,6 +1,6 @@
 # Sequential database connections
 
-Created 2026-12-20. In progress.
+Created 2026-12-20. DONE.
 
 A Lean program can open, use and close multiple SQLite connections in
 sequence. A private memory database belongs to its handle. Files retain
