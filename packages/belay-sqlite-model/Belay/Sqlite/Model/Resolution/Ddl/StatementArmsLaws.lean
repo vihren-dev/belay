@@ -98,8 +98,9 @@ theorem resolveStatementTraced_fst (context : ResolveContext) (state : ResolveSt
 
 /-- BEGIN always succeeds. It keeps the saved catalog when there is one, else it saves the current
 catalog. Proof sketch: both sides are equal by definition. -/
-@[statement_arms] theorem resolveStatement_begin (context : ResolveContext) (state : ResolveState) :
-    resolveStatement context state .begin = .ok (.begin, { state with saved := state.saved.getD state.catalog }) := by rfl
+@[statement_arms] theorem resolveStatement_begin (context : ResolveContext) (state : ResolveState)
+    (mode : Syntax.BeginMode := .plain) :
+    resolveStatement context state (.begin mode) = .ok (.begin, { state with saved := state.saved.getD state.catalog }) := by rfl
 
 /-- COMMIT always succeeds and drops the saved catalog, whether there is one or not. Proof sketch: both
 sides are equal by definition. -/

@@ -98,7 +98,7 @@ def Syntax.Statement.asQuery? : Syntax.Statement → Option (Syntax.Subquery × 
     some ({ columns, source, joins, filter, groupBy, orderBy, limit, offset, parent := none, having, distinct, compound },
       subqueries)
   | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
-  | .dropIndex .. | .begin | .commit | .rollback | .insert .. | .insertSelect .. | .update .. | .delete .. | .pragma ..
+  | .dropIndex .. | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .update .. | .delete .. | .pragma ..
   | .createTrigger .. | .dropTrigger .. => none
 
 /-- For any SELECT, two states with the same catalog resolve it to the same statement or the
@@ -121,7 +121,7 @@ theorem Syntax.Statement.asQuery_eq (statement : Syntax.Statement) :
     some ({ columns, source, joins, filter, groupBy, orderBy, limit, offset, parent := none, having, distinct, compound },
       subqueries)
   | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
-  | .dropIndex .. | .begin | .commit | .rollback | .insert .. | .insertSelect .. | .update .. | .delete .. | .pragma ..
+  | .dropIndex .. | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .update .. | .delete .. | .pragma ..
   | .createTrigger .. | .dropTrigger .. => none := by
   cases statement <;> rfl
 
@@ -218,7 +218,7 @@ def readParts (context : ResolveContext) (catalog : Catalog) :
       tableReadParts context catalog columns reference filter
     | _, _, _, _, _, _, _, _, _, _ => none
   | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn ..
-  | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .begin | .commit | .rollback | .insert ..
+  | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .begin _ | .commit | .rollback | .insert ..
   | .insertSelect .. | .update .. | .delete .. | .pragma .. | .createTrigger .. | .dropTrigger .. => none
 
 /-- For every resolution state and statement for which {name}`readParts` gives a query on the catalog of

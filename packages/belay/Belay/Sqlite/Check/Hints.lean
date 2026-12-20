@@ -172,7 +172,7 @@ def statementHints : Syntax.Statement → SchemaHints
   | .delete table filter returning subqueries => writeHints table [] filter.toList returning subqueries
   | .createIndex _ _ table terms filter _ =>
     writeHints table [] (terms.map (·.expression) ++ filter.toList) [] []
-  | .createTable .. | .createView .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .begin | .commit | .rollback
+  | .createTable .. | .createView .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .begin _ | .commit | .rollback
   | .pragma _ | .createTrigger .. | .dropTrigger .. => {}
 
 /-- Infer names and literal/bound values from each script statement in order. Bindings are
@@ -205,7 +205,7 @@ def statementTables (statement : Syntax.Statement) : Option (List Identifier) :=
   match statement with
   | .select .. | .insert .. | .insertSelect .. | .update .. | .delete .. | .createIndex .. =>
     some ((statementHints statement).sources.map (·.table))
-  | .begin | .commit | .rollback => some []
+  | .begin _ | .commit | .rollback => some []
   | .createTable .. | .createView .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn ..
   | .dropTable .. | .dropView .. | .dropIndex .. | .pragma _ | .createTrigger .. | .dropTrigger .. => none
 

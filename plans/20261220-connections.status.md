@@ -11,3 +11,15 @@ lifts every execution. SystemLaws proves projection, pending privacy and
 independence. SqliteProgram runs ordinary Sql programs on selected handles.
 Checks for this change include dev-build, dev-verdict, and the external
 consumer SqliteProgramRuns in the Nix surfaceAutomation suite.
+
+B. FileAccess records rollback-journal access separately from the saved
+database. SystemStep uses resolved queries and writes to request access.
+An unlocked deferred handle follows intervening commits. A busy explicit
+commit holds pending access until a retry or rollback. The text frontend
+preserves the BEGIN mode. The syntax codec still accepts ordinary BEGIN.
+SqliteProgramRuns exercises contention, visibility, close and retry.
+
+The focused checks include syntax_mapping_test and SqliteProgramRuns.
+The Nix shell's scc 3.7.0 count is 124,952 maintained Lean lines against
+124,565 at sqlite-autoincrement. Packages account for 91,180 (+309),
+tests 33,094 (+78). No maintained file exceeds 350 code lines.

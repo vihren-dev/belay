@@ -11,6 +11,14 @@ make, and the binding refuses a parse document for another grammar than the one 
 
 open Belay.Sqlite Belay.Sqlite.Model Belay.Sqlite.Translation
 
+-- Check the typed syntax and read the syntax records that the translation program emits.
+example : (sql r"BEGIN; BEGIN DEFERRED; BEGIN IMMEDIATE; BEGIN EXCLUSIVE TRANSACTION").statements =
+    [(.begin, []), (.begin .deferred, []), (.begin .immediate, []), (.begin .exclusive, [])] := rfl
+#guard (Lean.fromJson? (α := Syntax.Statement) (.str "begin")).toOption == some (.begin .plain)
+#guard [Syntax.BeginMode.deferred, .immediate, .exclusive].all fun mode =>
+  let statement := Syntax.Statement.begin mode
+  (Lean.fromJson? (α := Syntax.Statement) (Lean.toJson statement)).toOption == some statement
+
 /-- The text of the range that the path selects in the statement. -/
 def textAt (text : String) (item : Located Syntax.Statement) (path : List Nat) : String :=
   let (start, stop) := item.span.select path

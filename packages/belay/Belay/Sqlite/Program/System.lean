@@ -50,7 +50,10 @@ instance : Monad SqliteProgram where
   bind := SqliteProgram.bind
 
 /-- Open a private memory database by default. Give the same file key again to reopen
-its committed contents, for example {lit}`openConnection 2 (some "orders")`. -/
+its committed contents, for example {lit}`openConnection 2 (some "orders")`.
+Two live handles can use the same file. Calls finish in sequence, but transactions
+may overlap. The model assumes a rollback journal and private caches. It excludes
+WAL, shared cache, concurrent statements, cache spills and external writers. -/
 def openConnection (handle : Int) (file : Option String := none) : SqliteProgram Unit :=
   .openHandle handle file (.pure ())
 

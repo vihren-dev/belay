@@ -139,6 +139,7 @@ instance : Lean.FromJson Syntax.TableOptions where
   fromJson? json := do
     let strict : Bool := (json.getObjValAs? Bool "strict").toOption.getD false
     return { withoutRowid := ← json.getObjValAs? Bool "withoutRowid", strict }
+deriving instance Lean.FromJson, Lean.ToJson, Lean.ToExpr for Syntax.BeginMode
 deriving instance Lean.FromJson, Lean.ToJson for Syntax.Statement
 
 /-- The derived reader of a statement, which needs every field. -/
@@ -168,14 +169,20 @@ def Syntax.Statement.withoutDefaultFields (json : Lean.Json) : Lean.Json :=
   Syntax.withoutDefaultFieldsJson Syntax.Statement.defaultFields json
 
 /-- Write a statement ({name}`Syntax.Statement.derivedToJson`) without its default fields
-({name}`Syntax.Statement.withoutDefaultFields`). -/
+({name}`Syntax.Statement.withoutDefaultFields`). Keep the original string for plain
+{lit}`BEGIN`, which had no fields. -/
 instance (priority := high) : Lean.ToJson Syntax.Statement where
-  toJson statement := Syntax.Statement.withoutDefaultFields (Syntax.Statement.derivedToJson.toJson statement)
+  toJson
+    | .begin .plain => .str "begin"
+    | statement => Syntax.Statement.withoutDefaultFields (Syntax.Statement.derivedToJson.toJson statement)
 
 /-- Read a statement ({name}`Syntax.Statement.derivedFromJson`), with each missing default field
-read as its default ({name}`Syntax.Statement.withDefaultFields`). -/
+read as its default ({name}`Syntax.Statement.withDefaultFields`). The original
+{lit}`"begin"` string has no explicit access mode. -/
 instance (priority := high) : Lean.FromJson Syntax.Statement where
-  fromJson? json := Syntax.Statement.derivedFromJson.fromJson? (Syntax.Statement.withDefaultFields json)
+  fromJson?
+    | .str "begin" => .ok (.begin .plain)
+    | json => Syntax.Statement.derivedFromJson.fromJson? (Syntax.Statement.withDefaultFields json)
 
 deriving instance Lean.ToJson for DependentKind
 deriving instance Lean.ToJson for DependentPhase

@@ -60,4 +60,42 @@ private def copy : SqliteProgram (List Output) := do
 #guard (copy.runAll.map (·.value.toOption)) ==
   [some [.bag [[.integer 20]]], some [.bag [[.integer 10]]]]
 
+/-- A deferred reader sees the last commit before its first table read. The writer
+must wait for that reader to finish. A third handle cannot start a new read during
+the wait. Closing the reader allows a retry without repeating the insert. -/
+private def retry : SqliteProgram (List Output) := do
+  openConnection 1 (some "orders")
+  openConnection 2 (some "orders")
+  openConnection 3 (some "orders")
+  discard <| onConnection 1 (sql r"BEGIN DEFERRED; SELECT 1")
+  discard <| onConnection 2 (sql r"CREATE TABLE t(x); INSERT INTO t VALUES(2)")
+  discard <| onConnection 1 (sql r"SELECT x FROM t")
+  discard <| onConnection 2 (sql r"BEGIN IMMEDIATE; INSERT INTO t VALUES(3); COMMIT")
+  discard <| onConnection 3 (sql r"SELECT x FROM t")
+  discard <| onConnection 1 (sql r"SELECT x FROM t")
+  close 1
+  discard <| onConnection 2 (sql r"COMMIT")
+  onConnection 3 (sql r"SELECT x FROM t")
+
+#guard retry.run.outputs == [(1, .done 0), (1, .bag [[.integer 1]]), (2, .done 0),
+  (2, .done 1), (1, .bag [[.integer 2]]), (2, .done 0), (2, .done 1),
+  (2, .error 5), (3, .error 5), (1, .bag [[.integer 2]]), (2, .done 0),
+  (3, .bag [[.integer 2], [.integer 3]])]
+
+/-- A zero-row update reserves the file. Exclusive access subsequently blocks
+table reads until the writer rolls back. -/
+private def contend : SqliteProgram (List Output) := do
+  openConnection 1 (some "orders")
+  openConnection 2 (some "orders")
+  discard <| onConnection 1 (sql r"CREATE TABLE t(x); BEGIN; UPDATE t SET x=0 WHERE 0")
+  discard <| onConnection 2 (sql r"BEGIN IMMEDIATE; SELECT x FROM t")
+  discard <| onConnection 1 (sql r"ROLLBACK; BEGIN EXCLUSIVE; INSERT INTO t VALUES(3)")
+  discard <| onConnection 2 (sql r"SELECT x FROM t")
+  discard <| onConnection 1 (sql r"ROLLBACK")
+  onConnection 2 (sql r"SELECT x FROM t")
+
+#guard contend.run.outputs == [(1, .done 0), (1, .done 0), (1, .done 0),
+  (2, .error 5), (2, .bag []), (1, .done 0), (1, .done 0), (1, .done 1),
+  (2, .error 5), (1, .done 0), (2, .bag [])]
+
 end SqliteProgramRuns

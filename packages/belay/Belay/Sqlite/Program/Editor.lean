@@ -71,7 +71,7 @@ open Lean Elab Term Belay.Sqlite.Model Translation
 def isRollback : Syntax.Statement → Bool
   | .rollback => true
   | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
-  | .dropIndex .. | .begin | .commit | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma _
+  | .dropIndex .. | .begin _ | .commit | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma _
   | .createTrigger .. | .dropTrigger .. => false
 
 /-- The places after one more statement of a script: a {lit}`CREATE TABLE` replaces the place of
@@ -90,7 +90,7 @@ def stepCreatedSlots (bytes : ByteArray) (slots : List TableSlot) (item : Locate
   | .renameTable name newName =>
     slots.filter (fun slot => slot.name.folded != name.folded && slot.name.folded != newName.folded) ++
       (slots.filter (·.name.folded == name.folded)).map fun slot => { slot with name := newName }
-  | .createView .. | .createIndex .. | .addColumn .. | .renameColumn .. | .dropColumn .. | .dropView .. | .dropIndex .. | .begin | .commit
+  | .createView .. | .createIndex .. | .addColumn .. | .renameColumn .. | .dropColumn .. | .dropView .. | .dropIndex .. | .begin _ | .commit
   | .rollback | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma _ | .createTrigger ..
   | .dropTrigger .. => slots
 
@@ -118,7 +118,7 @@ def stepOriginSources (sources : OriginSources) : Syntax.Statement → OriginSou
   | .createTable name .. | .dropTable name _ => (name.folded, none) :: sources
   | .renameTable name newName => (newName.folded, originSource sources name) :: (name.folded, none) :: sources
   | .rollback => sources.map fun (name, _) => (name, none)
-  | .createView .. | .createIndex .. | .addColumn .. | .renameColumn .. | .dropColumn .. | .dropView .. | .dropIndex .. | .begin | .commit
+  | .createView .. | .createIndex .. | .addColumn .. | .renameColumn .. | .dropColumn .. | .dropView .. | .dropIndex .. | .begin _ | .commit
   | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma _ | .createTrigger ..
   | .dropTrigger .. => sources
 
