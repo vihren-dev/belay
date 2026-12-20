@@ -20,6 +20,11 @@ preserves the BEGIN mode. The syntax codec still accepts ordinary BEGIN.
 SqliteProgramRuns exercises contention, visibility, close and retry.
 
 The focused checks include syntax_mapping_test and SqliteProgramRuns.
-The Nix shell's scc 3.7.0 count is 124,952 maintained Lean lines against
-124,565 at sqlite-autoincrement. Packages account for 91,180 (+309),
+The Nix shell's scc 3.7.0 count is 124,957 maintained Lean lines against
+124,565 at sqlite-autoincrement. Packages account for 91,185 (+314),
 tests 33,094 (+78). No maintained file exceeds 350 code lines.
+
+Refinement. SystemStep lists each resolved statement class explicitly,
+so new statement forms need an access decision. The execution profile
+now separates the existing script proof assumptions from programs that
+use multiple handles. The focused check is SqliteProgramRuns.

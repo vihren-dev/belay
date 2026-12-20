@@ -43,24 +43,29 @@ namespace SqliteSystem
 write access. Preparation errors never execute the write. -/
 def request (sql : Syntax.Statement) (resolved : Resolved.Statement) : FileAccess :=
   match resolved with
-  | .begin => match sql with
-    | .begin .immediate => .reserved
-    | .begin .exclusive => .exclusive
-    | _ => .unlocked
+  | .begin =>
+    if let .begin mode := sql then
+      match mode with
+      | .plain | .deferred => .unlocked
+      | .immediate => .reserved
+      | .exclusive => .exclusive
+    else .unlocked
   | .commit | .rollback | .setting .. | .prepareError _ => .unlocked
   | .drop [] _ => .reader
-  | .query q nested => match sql with
-    | .pragma (.setting ..) => .unlocked
-    | .pragma .. => .reader
-    | _ => if q.readsCurrent || nested.any Resolved.Query.readsCurrent then .reader else .unlocked
-  | _ => .reserved
+  | .query q nested =>
+    if sql matches .pragma (.setting ..) then .unlocked
+    else if (sql matches .pragma ..) || q.readsCurrent || nested.any Resolved.Query.readsCurrent then .reader
+    else .unlocked
+  | .createTable .. | .createView .. | .createTrigger .. | .createIndex .. | .addColumn ..
+  | .drop (_ :: _) _ | .rewrite .. | .dropColumn .. | .insert .. | .upsert .. | .insertSelect ..
+  | .update .. | .delete .. => .reserved
 
 /-- Keep the strongest access already acquired by the transaction. -/
 def acquire (held wanted : FileAccess) : FileAccess :=
   match held with
   | .unlocked => wanted
   | .reader => if wanted == .unlocked then held else wanted
-  | _ => held
+  | .reserved | .pending | .exclusive => held
 
 /-- A busy write resets the change count. If the insert ran before the commit failed,
 its last rowid remains visible even though the transaction was rolled back. -/
