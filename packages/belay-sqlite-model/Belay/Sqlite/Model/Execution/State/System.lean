@@ -60,7 +60,7 @@ def store (s : SqliteSystem) (file : String) (db : Database) : SqliteSystem :=
 /-- Install a file before opening it, or reset it after the last handle closes. -/
 def seed (s : SqliteSystem) (file : String) (db : Database) : Except String SqliteSystem := do
   if s.handles.any (·.2.file == some file) then
-    throw "File in use. Close its connections before replacing it."
+    throw s!"File {file} is in use. Close its connections before replacing it."
   return s.store file db
 
 /-- Read the state visible to a handle. A closed handle gives no view. -/
@@ -70,13 +70,13 @@ def connection (s : SqliteSystem) (id : Int) : Option Connection :=
 /-- Insert an idle connection with a known initial image. Duplicate IDs are invalid. -/
 def restore (s : SqliteSystem) (id : Int) (file : Option String) (conn : Connection) :
     Except String SqliteSystem := do
-  if (s.handles.lookup id).isSome then throw "Handle in use. Supply a distinct connection ID."
-  if conn.state.snapshot.isSome then throw "Transaction in progress. Supply an idle connection."
+  if (s.handles.lookup id).isSome then throw s!"Handle {id} is in use. Supply a distinct connection ID."
+  if conn.state.snapshot.isSome then throw s!"Handle {id} has a transaction in progress. Supply an idle connection."
   let base ← match file with
     | none => pure s
     | some key => do
       if (s.committed key).any (· != conn.state.database) then
-        throw "Conflicting file images. Supply the same committed database for all handles."
+        throw s!"Conflicting images for file {key}. Supply the same committed database for all handles."
       pure (s.store key conn.state.database)
   return { base with handles := (id, ⟨file, conn, .unlocked⟩) :: base.handles }
 
@@ -89,7 +89,7 @@ def openConnection (s : SqliteSystem) (id : Int) (file : Option String) : Except
 /-- Close a handle. The last committed file image survives. Private data and pending writes
 are discarded. -/
 def close (s : SqliteSystem) (id : Int) : Except String SqliteSystem := do
-  unless (s.handles.lookup id).isSome do throw "Unknown connection. Close a live handle."
+  unless (s.handles.lookup id).isSome do throw s!"Unknown connection {id}. Close a live handle."
   return { s with handles := s.handles.filter (·.1 != id) }
 
 /-- Advance an idle or deferred connection to a newly committed image. Its local

@@ -16,7 +16,8 @@ data. Busy responses keep the correct transaction and permit retry.
 A rollback or close discards private writes. Keep WAL, shared cache,
 parallel calls, and external processes outside the supported fragment.
 
-Use the executable model and public program interface from ADR 0036.
+This task specifies the new system and program interface. Use the module
+boundaries of ADR 0036 for the model, text frontend and public API.
 The old BEGIN translation erases access mode. SqlState.snapshot alone
 cannot distinguish deferred and reading transactions. Reuse the statement
 evaluator and its alternate successors. Preserve existing single-connection

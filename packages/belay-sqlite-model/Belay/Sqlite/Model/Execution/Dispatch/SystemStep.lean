@@ -133,7 +133,7 @@ the first constant query. -/
 def run (s : SqliteSystem) (id : Int) (context : ResolveContext) (clock : Option Clock)
     (index : Nat) (statement : Syntax.Statement) (parameters : List Value) : SystemStep :=
   match s.handles.lookup id with
-  | none => .ended "Unknown connection. Execute on a live handle."
+  | none => .ended s!"Unknown connection {id}. Execute on a live handle."
   | some h =>
     runScriptStepWith .ended (s.dispatch id h statement index parameters)
       context clock index h.current statement parameters

@@ -3,8 +3,10 @@
 Created 2026-12-20. In progress. See 20261220-connections.task.md and
 ADR 0036. Base sqlite-autoincrement. Relevant modules are Execution/State,
 Execution/Dispatch, Program/Monad and Frontend/Grammar/Writes.
-The pinned SQLite fixture distinguishes deferred from reading, acquires
-write access on an empty update and blocks new readers after a busy commit.
+During development we ran two and three Tcl handles on one file in the
+SQLite 3.51.0 testfixture. These were manual probes. SqliteProgramRuns
+checks the corresponding expected values in Lean. The native comparison
+is external to this repository.
 
 A. SqliteSystem stores file images and private handle state. SystemStep
 lifts every execution. SystemLaws proves projection, pending privacy and
@@ -20,11 +22,22 @@ preserves the BEGIN mode. The syntax codec still accepts ordinary BEGIN.
 SqliteProgramRuns exercises contention, visibility, close and retry.
 
 The focused checks include syntax_mapping_test and SqliteProgramRuns.
-The Nix shell's scc 3.7.0 count is 124,957 maintained Lean lines against
+The Nix shell's scc 3.7.0 count is 124,969 maintained Lean lines against
 124,565 at sqlite-autoincrement. Packages account for 91,185 (+314),
-tests 33,094 (+78). No maintained file exceeds 350 code lines.
+tests 33,106 (+90). No maintained file exceeds 350 code lines.
 
 Refinement. SystemStep lists each resolved statement class explicitly,
 so new statement forms need an access decision. The execution profile
 now separates the existing script proof assumptions from programs that
 use multiple handles. The focused check is SqliteProgramRuns.
+
+Review. Clarified the task's relationship to ADR 0036 and the origin of
+the native observations. Diagnostics identify the file or handle.
+SqliteProgramRuns now includes blocked implicit commits. To repeat the
+probe, use two connections to the same file with default settings.
+Create t(x INTEGER PRIMARY KEY) and insert 1. On the first handle run
+BEGIN and SELECT * FROM t. On the other run UPDATE t SET x=0 WHERE 0,
+INSERT INTO t VALUES(2), then INSERT OR FAIL INTO t VALUES(3),(1).
+Check sqlite3_errcode after each statement. All three return SQLITE_BUSY,
+including the zero-row update. The second handle sees last_insert_rowid()
+equal to 3 and both change counters equal to 0.

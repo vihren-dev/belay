@@ -98,4 +98,20 @@ private def contend : SqliteProgram (List Output) := do
   (2, .error 5), (2, .bag []), (1, .done 0), (1, .done 0), (1, .done 1),
   (2, .error 5), (1, .done 0), (2, .bag [])]
 
+/-- A reader blocks implicit commits even on an empty update. A failed implicit
+commit keeps the last rowid but discards the rows, including a partial FAIL insert. -/
+private def blocked : SqliteProgram (List Output) := do
+  openConnection 1 (some "orders")
+  openConnection 2 (some "orders")
+  discard <| onConnection 1 (sql r"CREATE TABLE t(x INTEGER PRIMARY KEY);
+    INSERT INTO t VALUES(1); BEGIN; SELECT * FROM t")
+  discard <| onConnection 2 (sql r"UPDATE t SET x=0 WHERE 0; INSERT INTO t VALUES(2);
+    INSERT OR FAIL INTO t VALUES(3),(1); SELECT last_insert_rowid(), changes(), total_changes()")
+  discard <| onConnection 1 (sql r"ROLLBACK")
+  onConnection 2 (sql r"SELECT * FROM t")
+
+#guard blocked.run.outputs == [(1, .done 0), (1, .done 1), (1, .done 0),
+  (1, .bag [[.integer 1]]), (2, .error 5), (2, .error 5), (2, .error 5),
+  (2, .bag [[.integer 3, .integer 0, .integer 0]]), (1, .done 0), (2, .bag [[.integer 1]])]
+
 end SqliteProgramRuns
