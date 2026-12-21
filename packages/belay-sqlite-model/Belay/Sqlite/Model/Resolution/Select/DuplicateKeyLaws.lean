@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Forms.AggregateOutputLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import all Belay.Sqlite.Model.Resolution.Scope.ResolveAll
 import all Belay.Sqlite.Model.Resolution.Scope.SyntaxScope
 import all Belay.Sqlite.Model.Resolution.Select.Collations
@@ -13,7 +13,7 @@ import all Belay.Sqlite.Model.Resolution.Select.QueryBodyTraced
 import all Belay.Sqlite.Model.Resolution.Select.QueryTerms
 import all Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
 import all Belay.Sqlite.Model.Resolution.Select.SyntaxEquality
-public import Belay.Sqlite.Model.Forms.ExprAnyLaws
+public import Belay.Sqlite.Model.Forms.FormLaws
 public import Belay.Sqlite.Model.Resolution.Scope.ScopeOwn
 public import Belay.Sqlite.Model.Resolution.Select.DuplicateKeys
 public import Belay.Sqlite.Model.Resolution.Select.GroupAssociation

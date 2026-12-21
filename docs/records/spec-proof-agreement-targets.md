@@ -84,13 +84,13 @@ Names below have the prefix `Belay.Sqlite.Model.Resolved`.
 
 | Current owner | Exact declarations | Disposition |
 | --- | --- | --- |
-| [Forms/QueryTests.lean][queryform] | `Query.readsInitial`; `Query.readsCurrent` | Moved below the source agreement/origin adapters; meanings unchanged. |
+| [Forms/Resolved.lean][queryform] | `Query.readsInitial`; `Query.readsCurrent` | Moved below the source agreement/origin adapters; meanings unchanged. |
 | [EvalContextLaws.lean][evalcontext] | `EvalContext.RowFree` | Moved below its congruence adapter; meaning unchanged. |
 | [EvalContextLaws.lean][evalcontext] | `EvalContext.plain_rowFree` | Plain-context evidence remains with the predicate. |
 | [EvalContextLaws.lean][evalcontext] | `SubqueryRun.certainFirst` | Moved below the certainty adapter; record update unchanged. |
 
 `Source.isInitial` and `Source.readsCurrent` already live in
-[Forms/QueryTests.lean][queryform]. Retain them there unless another concrete
+[Forms/Resolved.lean][queryform]. Retain them there unless another concrete
 ownership requirement arises. `Resolved.Statement.readsInitial` and
 `Resolved.Statement.readsInitial_query` in [TwoStateStatementLaws.lean][statement-resolution]
 remain useful statement-level classification facts; they are not duplicated
@@ -177,7 +177,7 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 [evalcontext]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/EvalContextLaws.lean
 [rowwise-calm]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/RowwiseCalmLaws.lean
 [rowwise]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/RowwiseExprLaws.lean
-[queryform]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/QueryTests.lean
+[queryform]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/Resolved.lean
 [twostate]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/TwoStateQuery.lean
 [except]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/TwoStateNotExistsExceptLaws.lean
 [keys]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/AddColumnKeyLaws.lean

@@ -4,10 +4,9 @@ public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
 public import Belay.Sqlite.Model.Query.Calm.PragmaRun
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import Belay.Sqlite.Model.Resolution.Ddl.ForeignKeyPrepareLaws
 import Belay.Sqlite.Model.Query.Eval.PragmaAndEachSourceLaws
-import Belay.Sqlite.Model.Forms.PragmaWidthLaws
 
 public section
 

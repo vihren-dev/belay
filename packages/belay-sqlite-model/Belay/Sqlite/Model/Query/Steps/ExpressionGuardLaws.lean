@@ -1,7 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
-import Belay.Sqlite.Model.Forms.TraversalLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.CompoundChoices

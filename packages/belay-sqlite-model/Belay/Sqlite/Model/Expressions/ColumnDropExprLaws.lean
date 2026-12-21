@@ -7,7 +7,7 @@ public import Belay.Sqlite.Model.Expressions.ExprEval
 public import Belay.Sqlite.Model.Expressions.EvalContextLaws
 import all Belay.Sqlite.Model.Expressions.ExprEval
 import all Belay.Sqlite.Model.Expressions.EvalContextLaws
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 
 public section
 

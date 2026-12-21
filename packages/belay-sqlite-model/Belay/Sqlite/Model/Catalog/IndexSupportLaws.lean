@@ -11,7 +11,7 @@ import all Belay.Sqlite.Model.Catalog.Catalog
 import all Belay.Sqlite.Model.Catalog.Database
 import Belay.Sqlite.Model.Catalog.StoredPositionLaws
 import Belay.Sqlite.Model.Catalog.CatalogValidLaws
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 
 public section
 

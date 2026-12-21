@@ -1,7 +1,7 @@
 module
 
 import all Belay.Sqlite.Model.Resolution.Select.QueryExpressions
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import all Belay.Sqlite.Model.Resolution.Select.CountSelectLaws
 import all Belay.Sqlite.Model.Resolution.Select.CountShapeLaws
 import all Belay.Sqlite.Model.Resolution.Select.SelectOneResolutionLaws

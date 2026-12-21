@@ -7,7 +7,7 @@ public import Belay.Sqlite.Model.Query.Eval.PossibleOn
 public import Belay.Sqlite.Model.Query.Eval.SimpleQueryAppendLaws
 public import Belay.Sqlite.Model.Query.Steps.PermittedRun
 import Belay.Sqlite.Model.Expressions.ExprFaultLaws
-import Belay.Sqlite.Model.Forms.QuerySourceLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import Belay.Sqlite.Model.Query.Eval.FirstTableSourceLaws
 import all Belay.Sqlite.Model.Execution.Claims.OutputResultsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputFactsLaws

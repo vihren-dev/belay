@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Forms.SyntaxEqualityLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import Belay.Sqlite.Model.Resolution.Scope.SingleSourceNameLaws
 import Belay.Sqlite.Model.Resolution.Scope.SyntaxScopeLaws
 import Belay.Sqlite.Model.Resolution.Select.OperandArmsMoreLaws

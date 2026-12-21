@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Writes.InsertSelectSource
 import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import Belay.Sqlite.Model.Mutation.Writes.PlainScanProductionLaws
 import Belay.Sqlite.Model.Query.Eval.CopyScanOrdersLaws
 import Belay.Sqlite.Model.Query.Eval.InsertSelectSource

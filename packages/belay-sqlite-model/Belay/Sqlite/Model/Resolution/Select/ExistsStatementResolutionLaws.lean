@@ -3,7 +3,7 @@ module
 import all Belay.Sqlite.Model.Resolution.Scope.SyntaxScope
 import all Belay.Sqlite.Model.Resolution.Select.OperandTraced
 import all Belay.Sqlite.Model.Resolution.Select.QueryExpressions
-import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import Belay.Sqlite.Model.Forms.FormLaws
 import all Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
 import all Belay.Sqlite.Model.Resolution.Select.SelectOneResolutionLaws
 import all Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
