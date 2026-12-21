@@ -23,7 +23,7 @@ def compile_module(runtime: Path, directory: Path, name: str, source: str) -> No
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def export(runtime: Path, directory: Path, *roots: str) -> subprocess.CompletedProcess[str]:
+def export(runtime: Path, directory: Path, *roots: str, prefix: str = "Fixture") -> subprocess.CompletedProcess[str]:
     """Invoke the exporter on selected roots and preserve its collision diagnostic."""
     return lean(runtime, directory, "--run", str(ROOT / "tools/export_declaration_fingerprints.lean"),
-                "--package", "fixture", "--prefix", "Fixture", "--output", "rows", *roots)
+                "--package", "fixture", "--prefix", prefix, "--output", "rows", *roots)
