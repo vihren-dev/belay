@@ -25,10 +25,10 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
     "table_keeps_old_name": (SQLITE + "Resolution/Ddl/RenameCatalog.lean",
         "      | some renamed => pure { name := match request.target with\n          | .table _ => request.new",
         "      | some renamed => pure { name := match request.target with\n          | .table _ => object.name"),
-    "rewrite_always_rejected": (SQLITE + "Schema/Dispatch/Execution.lean",
+    "rewrite_always_rejected": (SQLITE + "Execution/Dispatch/Step.lean",
         "    if database.catalog.sameOutline renamed then .ok { database with catalog := renamed }",
         "    if false then .ok { database with catalog := renamed }"),
-    "rewrite_loses_rows": (SQLITE + "Schema/Dispatch/Execution.lean",
+    "rewrite_loses_rows": (SQLITE + "Execution/Dispatch/Step.lean",
         "    if database.catalog.sameOutline renamed then .ok { database with catalog := renamed }",
         "    if database.catalog.sameOutline renamed then .ok { catalog := renamed, rows := database.rows.map fun _ => [] }"),
 }

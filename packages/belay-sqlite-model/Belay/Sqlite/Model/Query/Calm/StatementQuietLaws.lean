@@ -1,5 +1,8 @@
 module
 
+import Belay.Sqlite.Model.Forms.ExprAnyLaws
+import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
+
 import all Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 
@@ -28,5 +31,19 @@ theorem Expr.Calm.quiet {expression : Expr} (calm : expression.Calm) : expressio
 /-- Every calm statement is quiet. Proof sketch: {name}`Expr.Calm.quiet` for each expression. -/
 theorem Statement.Calm.quiet {statement : Statement} (calm : statement.Calm) : statement.Quiet :=
   fun expression member => (calm expression member).quiet
+
+/-- No expression of a quiet statement observes the clock.
+Proof sketch: use the first component of expression quietness. -/
+theorem Statement.Quiet.clockFree {statement : Statement} (quiet : statement.Quiet) :
+    ∀ expression ∈ statement.clockExpressions, expression.readsClock = false := by
+  intro expression member
+  rw [Expr.readsClock_eq]
+  exact (quiet expression member).1
+
+/-- No expression of a quiet statement observes any counter.
+Proof sketch: use the second component for each kind in the statement filter. -/
+theorem Statement.Quiet.counterFree {statement : Statement} (quiet : statement.Quiet) :
+    statement.counterReads = [] :=
+  Statement.counterReads_nil fun expression member => (quiet expression member).2
 
 end Belay.Sqlite.Model.Resolved

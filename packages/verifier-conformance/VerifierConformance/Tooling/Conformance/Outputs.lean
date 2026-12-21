@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.Scripts.StatementOutput
+import Belay.Sqlite.Model.Execution.Exec
 
 /-! ADR 0005 output comparison uses native tie groups, without evaluating SQL. -/
 

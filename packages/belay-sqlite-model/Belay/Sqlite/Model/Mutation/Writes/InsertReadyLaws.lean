@@ -41,4 +41,9 @@ theorem cellsReady_values (context : Resolved.EvalContext) (rows : List (List Va
     exact Resolved.Cell.expression?_value value
   simp [Resolved.cellsReady, none, Resolved.anyMayFail_nil]
 
+/-- An empty row of fixed cells passes readiness. Proof sketch: reduce the empty test. -/
+theorem Resolved.cellsReady_empty (context : Resolved.EvalContext) :
+    Resolved.cellsReady context [[]] = true := by
+  simp [Resolved.cellsReady, Resolved.anyMayFail_nil]
+
 end Belay.Sqlite.Model

@@ -1,5 +1,7 @@
 module
 
+import all Belay.Sqlite.Model.Resolution.Scope.ResolveState
+
 import all Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Scope.ResolveState
@@ -48,5 +50,85 @@ def ResolveState.Valid (limits : Limits) (state : ResolveState) : Prop :=
 /-! The current and saved catalog properties used by resolver proofs.
 {name}`Belay.Sqlite.Model.ResolveState.after` describes transaction and setting changes;
 {name}`Belay.Sqlite.Model.ResolveState.Valid` requires both catalogs to be valid. -/
+
+/-- BEGIN keeps the saved catalog if a transaction is active.
+Otherwise it saves the current catalog. All other fields stay the same.
+Proof sketch: reduce the BEGIN case of the transition. -/
+theorem ResolveState.after_begin (state : ResolveState) :
+    state.after .begin = { state with saved := state.saved.getD state.catalog } := by rfl
+
+/-- COMMIT clears the saved catalog. Proof sketch: compute the transition. -/
+theorem ResolveState.after_commit (state : ResolveState) :
+    state.after .commit = { state with saved := none } := by rfl
+
+/-- ROLLBACK restores the saved catalog if present and clears the snapshot.
+Proof sketch: compute the transition. -/
+theorem ResolveState.after_rollback (state : ResolveState) :
+    state.after .rollback = { state with catalog := state.saved.getD state.catalog, saved := none } := by rfl
+
+/-- A setting changes neither the current nor saved catalog.
+Proof sketch: inspect each supported setting. -/
+theorem ResolveState.after_setting_catalogs (state : ResolveState) (setting : Syntax.PragmaSetting) (on : Bool) :
+    (state.after (.setting setting on)).catalog = state.catalog ∧
+    (state.after (.setting setting on)).saved = state.saved := by
+  cases setting <;> exact ⟨rfl, rfl⟩
+
+/-- Validity covers the current catalog and the saved catalog if present.
+Proof sketch: unfold the two requirements. -/
+theorem ResolveState.valid_iff (limits : Limits) (state : ResolveState) :
+    state.Valid limits ↔ state.catalog.Valid limits ∧ ∀ saved, state.saved = some saved → saved.Valid limits := by rfl
+
+/-- A successful catalog update changes only the catalog field of the resolution state.
+Proof sketch: inspect the underlying resolution result and eliminate the error case. -/
+theorem ResolveState.withCatalog_ok {state next : ResolveState} {resolved : Resolved.Statement}
+    {result : StatementResolution} (ok : state.withCatalog result = .ok (resolved, next)) :
+    ∃ catalog, result = .ok (resolved, catalog) ∧ next = { state with catalog } := by
+  rcases result with _ | ⟨statement, after⟩
+  · cases ok
+  · simp only [ResolveState.withCatalog, Except.map, Except.ok.injEq, Prod.mk.injEq] at ok
+    obtain ⟨rfl, rfl⟩ := ok
+    exact ⟨_, rfl, rfl⟩
+
+/-- A prepare error leaves the resolution state unchanged.
+Proof sketch: compute its catalog transition. -/
+theorem ResolveState.after_prepareError (state : ResolveState) (error : PrepareError) :
+    state.after (.prepareError error) = state := by rfl
+
+/-- The state after a setting uses the corresponding setting update.
+Proof sketch: compute the setting case. -/
+theorem ResolveState.after_setting (state : ResolveState) (setting : Syntax.PragmaSetting) (on : Bool) :
+    state.after (.setting setting on) = state.set on setting := by rfl
+
+/-- Settings leave both catalogs valid. Proof sketch: each update changes only one flag. -/
+theorem ResolveState.Valid.set {state : ResolveState} {limits : Limits} (valid : state.Valid limits)
+    (setting : Syntax.PragmaSetting) (on : Bool) : (state.set on setting).Valid limits := by
+  cases setting <;> exact valid
+
+/-- Starting a script with a valid catalog gives a valid resolution state.
+Proof sketch: the initial state has no saved catalog. -/
+theorem ResolveState.valid_initial (profile : Profile) {catalog : Catalog}
+    (valid : catalog.Valid profile.limits) : (ResolveState.initial profile catalog).Valid profile.limits := by
+  exact ⟨valid, by simp [ResolveState.initial]⟩
+
+/-- Resolution starts with the supplied catalog and no transaction snapshot.
+Proof sketch: compute the two fields of the initial state. -/
+theorem ResolveState.initial_catalog_saved (profile : Profile) (catalog : Catalog) :
+    (ResolveState.initial profile catalog).catalog = catalog ∧
+    (ResolveState.initial profile catalog).saved = none := by
+  exact ⟨rfl, rfl⟩
+
+/-- A catalog resolver changes only the catalog field on success.
+Proof sketch: unfold the result map and its state update. -/
+theorem ResolveState.withCatalog_eq (state : ResolveState) (result : StatementResolution) :
+    state.withCatalog result = result.map fun (statement, catalog) =>
+      (statement, { state with catalog := catalog }) := by rfl
+
+/-- A setting changes only the corresponding connection flag.
+Proof sketch: split on the supported flags. -/
+theorem ResolveState.set_eq (state : ResolveState) (on : Bool) (setting : Syntax.PragmaSetting) :
+    state.set on setting = match setting with
+    | .foreignKeys => { state with foreignKeys := on }
+    | .recursiveTriggers => { state with recursiveTriggers := on } := by
+  cases setting <;> rfl
 
 end Belay.Sqlite.Model

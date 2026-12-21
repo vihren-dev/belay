@@ -43,6 +43,19 @@ names, and so does the catalog that an open transaction saved, if there is one. 
 def ResolveState.NamesUnique (state : ResolveState) : Prop :=
   state.catalog.NamesUnique ∧ ∀ saved, state.saved = some saved → saved.NamesUnique
 
+/-- The initial resolution state has exactly the catalog's unique names.
+Proof sketch: the current catalog is unchanged and there is no saved catalog. -/
+theorem ResolveState.initial_namesUnique (profile : Profile) {catalog : Catalog}
+    (unique : catalog.NamesUnique) : (ResolveState.initial profile catalog).NamesUnique :=
+  ⟨unique, by simp [ResolveState.initial]⟩
+
+/-- Name uniqueness in a resolution state includes its current catalog.
+Proof sketch: project the current catalog from the invariant. -/
+theorem ResolveState.NamesUnique.current {state : ResolveState} (unique : state.NamesUnique) :
+    state.catalog.NamesUnique :=
+  unique.1
+
+
 /-- Suppose the folded names of tables, views and indexes are jointly unique in the
 current catalog and separately in any saved catalog. Trigger names are excluded.
 If a statement resolves successfully in any context, the same uniqueness holds

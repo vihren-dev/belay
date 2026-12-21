@@ -28,7 +28,7 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
     "drop_keeps_cell": (SQLITE + "Mutation/Ddl/DatabaseDropColumn.lean",
         "rows := database.rows.modify position (·.map (Row.dropValue index)) }",
         "rows := database.rows }"),
-    "drop_always_rejected": (SQLITE + "Schema/Dispatch/Execution.lean",
+    "drop_always_rejected": (SQLITE + "Execution/Dispatch/Step.lean",
         "    if database.runsDropColumn target index stored then .ok (database.dropColumn target index stored)",
         "    if false then .ok (database.dropColumn target index stored)"),
 }

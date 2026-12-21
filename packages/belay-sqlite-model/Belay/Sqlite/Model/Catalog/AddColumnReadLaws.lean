@@ -114,4 +114,15 @@ theorem Database.AddColumnReads.of_selected (database : Database) {target : Nat}
       subst present
       exact (Catalog.parentKey_pairs _ _ _ key pairs chosen pair inPairs).2 below
 
+/-- The target condition applies to every matching table. Proof sketch: unfold the predicate. -/
+theorem Database.SelectionBelowAt_iff (database : Database) (target : Nat) :
+    database.SelectionBelowAt target ↔
+    ∀ shape, database.catalog.tableAt target = some shape → shape.SelectionBelow database.catalog target := by rfl
+
+/-- The target condition applies to every matching table. Proof sketch: unfold the predicate. -/
+theorem Database.DeclarationsBelowAt_iff (database : Database) (target : Nat) :
+    database.DeclarationsBelowAt target ↔
+    ∀ table, database.table target = some table → ∀ key ∈ table.shape.allForeignKeys,
+    ∀ place ∈ key.columns, place < table.shape.columns.length := by rfl
+
 end Belay.Sqlite.Model

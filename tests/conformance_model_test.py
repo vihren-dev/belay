@@ -7,6 +7,7 @@ import json
 import pytest
 
 from conformance.case_format import Json, literal_cell, row_wire
+from conformance.measure_coverage import check_transaction_coverage, constructors, retained_case
 from conformance.model_cases import ExpectedTable, cases
 from conformance.native_trace import record
 from conformance.model_check import compiled, prove
@@ -120,3 +121,29 @@ def test_lowered_limit_is_read_from_the_case(runtime_root: Path) -> None:
     assert compiled(case, runtime_root)["verdict"] == "AGREE"
     case["profile"]["limits"]["columns"] = 2000
     assert compiled(case, runtime_root)["verdict"] == "DISAGREE"
+
+
+def test_retained_commit_coverage(runtime_root: Path) -> None:
+    """The coverage workload admits the frozen transaction failure and names its trace indices."""
+    case = retained_case(Path("conformance/cases/commit_without_transaction.json"))
+    assert compiled(case, runtime_root)["verdict"] == "AGREE"
+    assert constructors("Statement")[9] == "commit"
+    assert constructors("ExecutionError")[3] == "noActiveTransaction"
+
+
+def test_retained_fixture_version_diagnostic(tmp_path: Path) -> None:
+    """Identify the incompatible fixture and its actual version."""
+    path = tmp_path / "retained.json"
+    path.write_text('{"version": 3}')
+    with pytest.raises(ValueError, match=r"retained.json, found 3.*retained_case"):
+        retained_case(path)
+
+
+@pytest.mark.parametrize("channel,name", [("constructors", "commit"), ("errors", "noActiveTransaction")])
+def test_transaction_coverage_diagnostic(channel: str, name: str) -> None:
+    """Identify which trace counter failed to observe the retained case."""
+    model: dict[str, Json] = {"constructors": {"commit": 1}, "errors": {"noActiveTransaction": 1}}
+    check_transaction_coverage(model)
+    model[channel] = {name: 0}
+    with pytest.raises(ValueError, match=rf"commit_without_transaction.*{channel}[.]{name}.*found 0"):
+        check_transaction_coverage(model)

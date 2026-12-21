@@ -1,7 +1,10 @@
 # General conformance laws
 
-ADR 0004 W5 is implemented in `packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/Laws.lean`, outside the
-production library. `rollback` proves that BEGIN, a transaction-free successful
+The model proves the ADR 0004 W5 laws in
+`packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/SuccessfulBodyLaws.lean`.
+The kernel check reads the axiom reports in this module and in
+`Execution/Claims/ConformanceLaws.lean`.
+`rollback` proves that BEGIN, a transaction-free successful
 body, and ROLLBACK restore the initial database. `SuccessfulBody` records success
 of each production literal/DDL transition and excludes transaction controls.
 

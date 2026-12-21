@@ -57,7 +57,7 @@ def test_sql_errors_are_at_their_position_in_the_text(runtime_root: Path, tmp_pa
 
 def test_guide_run_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
     """The guide's runs (`Belay/Sqlite/{Schema/Dispatch,Programs/Scripts}/Run.lean`, `Belay/Sqlite/Programs/Scripts/RunLaws.lean`, the model's
-    `Model/Programs/Claims/OutputRepr.lean`): "A first example", "Row order" and the runs of "Scripts", with the
+    `Model/Execution/Claims/OutputRepr.lean`): "A first example", "Row order" and the runs of "Scripts", with the
     outputs that `#eval` shows and the facts that the kernel checks; `sql! shop r"..."`
     (`Belay/Sqlite/{Frontend/Embedding,Tooling/SqlCommands}/SqlBang.lean`) gives the script of `sql r"..."`; and `db!`
     (`Belay/Sqlite/{Frontend/Embedding,Schema/Rows,Tooling/SqlCommands}/DbBang.lean`) gives the database that the run of its text gives, with a proof
@@ -69,7 +69,7 @@ def test_guide_run_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
 
 def test_guide_query_examples_hold(runtime_root: Path, tmp_path: Path) -> None:
     """The guide's "Queries as propositions" over one database (`Belay/Sqlite/Programs/Claims/Queries.lean`,
-    `Belay/Sqlite/Programs/Claims/QueryLaws.lean`, the model's `Model/Resolution/Scope/ReadOnly.lean` and `Model/Programs/Claims/QueryOutputs.lean`): `Holds`, `Empty` and `Fails` hold or fail by `decide`, a query
+    `Belay/Sqlite/Programs/Claims/QueryLaws.lean`, the model's `Model/Resolution/Scope/ReadOnly.lean` and `Model/Execution/Claims/QueryOutputsLaws.lean`): `Holds`, `Empty` and `Fails` hold or fail by `decide`, a query
     with `LIMIT 1` and no `ORDER BY` holds for each result, `Empty` of an `EXCEPT` query (ADR 0019,
     D3) holds or fails by `decide`, a query that reads the clock satisfies
     none of the three, and a script that is not one read-only statement is an error at the term."""
@@ -148,7 +148,7 @@ def test_db_bang_errors_are_at_the_statement_or_name(runtime_root: Path, tmp_pat
 def test_db_bang_names_the_constraint_of_an_insert(runtime_root: Path, tmp_path: Path) -> None:
     """`db! r"..."` names the constraint that a plain INSERT or CREATE UNIQUE INDEX fails with
     SQLite 3.51's message (`constraintMessage` of `Model/Schema/Rows/ExecutionMessages.lean`, from
-    `failingConstraints` of `Model/Schema/Rows/FailingConstraints.lean`, through
+    `failingConstraints` of `Model/Execution/Claims/FailingConstraints.lean`, through
     `Belay/Sqlite/{Frontend/Embedding,Schema/Rows,Programs/Scripts}/DbDiagnostics.lean`): NOT NULL in table order, the order of the unique keys, the
     columns or the index of a key, CHECK labels, STRICT types and NOT NULL before CHECK, and both
     candidates when a PRIMARY KEY and a UNIQUE constraint fail. The fixture has the native texts
@@ -161,7 +161,7 @@ def test_db_bang_names_the_constraint_of_an_insert(runtime_root: Path, tmp_path:
 def test_db_bang_names_the_constraint_of_other_writes(runtime_root: Path, tmp_path: Path) -> None:
     """`db! r"..."` names the constraint that an INSERT with ON CONFLICT or an algorithm, or an
     UPDATE, fails with SQLite 3.51's message, and each candidate for an UPDATE of several rows
-    (`failingConstraints` of `Model/Schema/Rows/FailingConstraints.lean`, `Catalog.updateReport` of
+    (`failingConstraints` of `Model/Execution/Claims/FailingConstraints.lean`, `Catalog.updateReport` of
     `Model/Mutation/Writes/UpdateFailure.lean`); it gives SQLite's text for a CHECK of ADD COLUMN, and
     `triggerOrKeyConstraintMessage` for a write that can fire a trigger or that checks foreign keys. The
     fixture checks each message and position with `#guard_msgs (positions := true)`."""

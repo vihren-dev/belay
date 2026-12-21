@@ -14,6 +14,9 @@ public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
 public import Belay.Sqlite.Model.Query.Eval.QueryResults
 public import Belay.Sqlite.Model.Query.Eval.QueryRun
 
+public import Belay.Sqlite.Model.Query.Calm.JsonReady
+import all Belay.Sqlite.Model.Query.Calm.JsonReady
+
 public section
 
 set_option doc.verso true
@@ -105,5 +108,31 @@ theorem Query.run_quiet (context : EvalContext) (quiet : context.Quiet)
     (fun row _ expression member => ?_) noOverflow
   simp only [List.all_eq_true, Bool.not_eq_true'] at plain
   exact Expr.fault_of_plain context quiet certain row expression (plain expression member)
+
+/-- A test of expressions that never fail is false for every row list.
+Proof sketch: reduce both existential list tests. -/
+theorem anyMayFail_of_safe (context : EvalContext) (rows : List (List Value)) (expressions : List Expr)
+    (safe : ∀ row expression, expression ∈ expressions → expression.mayFailOn context row = false) :
+    anyMayFail context rows expressions = false := by
+  unfold anyMayFail
+  apply List.any_eq_false.mpr
+  intro row _ failed
+  obtain ⟨expression, member, fails⟩ := List.any_eq_true.mp failed
+  simp [safe row expression member] at fails
+
+/-- An empty RETURNING clause has no expressions. Proof sketch: map over the empty list. -/
+theorem returningExpressions_nil : returningExpressions [] = [] := by rfl
+
+/-- No expression can fail in absent conflict and RETURNING clauses.
+Proof sketch: reduce the empty checks. -/
+theorem upsertJsonReady_empty : upsertJsonReady [] [] = true := by rfl
+
+/-- A row-wise safety check suffices for the supplied set of input rows.
+Proof sketch: reduce the outer search to the supplied checks. -/
+theorem anyMayFail_of_rows {context : EvalContext} {rows : List (List Value)} {expressions : List Expr}
+    (safe : ∀ row ∈ rows, expressions.any (·.mayFailOn context row) = false) :
+    anyMayFail context rows expressions = false := by
+  unfold anyMayFail
+  exact List.any_eq_false.mpr fun row mem => by rw [safe row mem]; decide
 
 end Belay.Sqlite.Model.Resolved

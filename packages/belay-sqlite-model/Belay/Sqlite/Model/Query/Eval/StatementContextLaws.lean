@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
 import Belay.Sqlite.Model.Expressions.BoundContextLaws -- shake: keep (Verso reference to EvalContext.bound)
 import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
 public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
@@ -42,5 +43,17 @@ theorem statementContext_nil_rowFree (clock : Int) (counters : Counters) (parame
     (database : Database) : (statementContext clock counters parameters database []).RowFree := by
   rw [statementContext_nil]
   exact (EvalContext.plain_rowFree clock).withBindings _ _
+
+/-- Once a statement has found its source rows, evaluation runs on exactly those rows.
+Proof sketch: replace the source lookup in the optional result by its successful value. -/
+theorem Resolved.Query.runOn_of_source (query : Resolved.Query) (clock : Int) (counters : Counters)
+    (parameters : List Value) (database : Database) (subqueries : List Resolved.Query)
+    (initial : Option Database) (source : Resolved.SourceRows)
+    (found : query.source (Resolved.statementContext clock counters parameters database subqueries initial)
+      database initial = some source) :
+    query.runOn clock counters parameters database subqueries initial =
+      some (source, query.run (Resolved.statementContext clock counters parameters database subqueries initial)
+        source.rows) := by
+  simp [Resolved.Query.runOn, found]
 
 end Belay.Sqlite.Model

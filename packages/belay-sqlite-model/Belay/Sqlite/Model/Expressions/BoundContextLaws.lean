@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Expressions.EvalContextLaws
 import all Belay.Sqlite.Model.Expressions.ExprFault
 public import Belay.Sqlite.Model.Expressions.ExprFault
 
@@ -34,5 +35,17 @@ theorem Resolved.EvalContext.bound_certain (parameters : List Value) :
 clock zero. Proof sketch: expand the parameter update. -/
 theorem Resolved.EvalContext.bound_eq (parameters : List Value) :
     Resolved.EvalContext.bound parameters = { Resolved.EvalContext.plain 0 with parameters } := by rfl
+
+/-- A zero-clock context with no counter observations and the supplied bindings is the bound context.
+Proof sketch: both records have the default counter view. -/
+theorem Resolved.EvalContext.plain_bound (parameters : List Value) :
+    { Resolved.EvalContext.plain 0 with parameters, counters := {} } =
+      Resolved.EvalContext.bound parameters := by rfl
+
+/-- Bound values do not change subquery lookup. Proof sketch: each row gives the empty run. -/
+theorem Resolved.EvalContext.bound_rowFree (parameters : List Value) :
+    (Resolved.EvalContext.bound parameters).RowFree := by
+  rw [← Resolved.EvalContext.plain_bound]
+  exact (Resolved.EvalContext.plain_rowFree 0).withBindings _ _
 
 end Belay.Sqlite.Model

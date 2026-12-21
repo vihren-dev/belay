@@ -1,6 +1,8 @@
 module
 
+public import Belay.Sqlite.Model.Expressions.ExprEval
 public import Belay.Sqlite.Model.Expressions.ExprFault
+import all Belay.Sqlite.Model.Expressions.ExprEvalLaws
 import all Belay.Sqlite.Model.Expressions.ExprFault
 
 public section
@@ -24,6 +26,17 @@ theorem EvalContext.plain_aggregates (clock : Int) :
 Proof sketch: apply its constant callback. -/
 theorem EvalContext.plain_subqueries (clock : Int) (index : Nat) (row : List Value) :
     (EvalContext.plain clock).subqueries index row = { rows := [], fault := .none } := by rfl
+
+/-- A NOT EXISTS expression evaluates to 1 without a fault when its subquery has no rows and no
+fault. Proof sketch: evaluate EXISTS from the empty rows, then negate its value. -/
+theorem Expr.evaluate_not_exists_empty (context : EvalContext) (row : List Value) (index : Nat)
+    (rows : (context.subqueries index row).rows = [])
+    (fault : (context.subqueries index row).fault = .none) :
+    (Expr.not (.exists index)).evaluate context row = (.integer 1, .none) := by
+  apply Prod.ext
+  · rw [Expr.evaluate_fst, Expr.eval_not, Expr.eval_exists, rows]
+    rw [not_truth]; rfl
+  · rw [Expr.fault_not, Expr.fault_exists, fault]
 
 /-- A context is certain exactly when every index and outer row give both a certain first
 result and certain rows. Proof sketch: unfold the two requirements. -/
@@ -49,5 +62,8 @@ theorem EvalContext.plain_eq (clock : Int) :
 /-- Softening a faultless result leaves it faultless. Proof sketch: use the
 faultless case of {name}`Fault.soften`. -/
 theorem Fault.soften_none : Fault.none.soften = .none := by rfl
+
+/-- The integer one passes a WHERE filter. Proof sketch: compute its truth value. -/
+theorem truthy_one : truthy (.integer 1) = true := by rfl
 
 end Belay.Sqlite.Model.Resolved

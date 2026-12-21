@@ -1,5 +1,5 @@
 import Schema.Triggers.TriggerRunExamples
-import Belay.Sqlite.Model.Shared.Execution.ScriptRun
+import Belay.Sqlite.Model.Execution
 
 set_option doc.verso true
 

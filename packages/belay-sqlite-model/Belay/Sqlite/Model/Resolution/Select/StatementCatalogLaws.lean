@@ -34,4 +34,16 @@ theorem select_resolution_of_same_catalog
   simp only [resolveStatement_select, ResolveState.withCatalog, same]
   cases resolveSelect ctx b.catalog _ _ <;> rfl
 
+/-- The SELECT arm extracts the query and its subqueries. Other arms yield none.
+Proof sketch: split on the syntax and compute each arm. -/
+theorem Syntax.Statement.asQuery_eq (statement : Syntax.Statement) :
+    statement.asQuery? = match statement with
+  | .select columns source joins filter groupBy orderBy limit offset subqueries having distinct compound =>
+    some ({ columns, source, joins, filter, groupBy, orderBy, limit, offset, parent := none, having, distinct, compound },
+      subqueries)
+  | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
+  | .dropIndex .. | .begin | .commit | .rollback | .insert .. | .insertSelect .. | .update .. | .delete .. | .pragma ..
+  | .createTrigger .. | .dropTrigger .. => none := by
+  cases statement <;> rfl
+
 end Belay.Sqlite.Model

@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.SqlAdvance
+import Belay.Sqlite.Model.Execution
 import Conformance.Queries.Preparation.QueryOutputs
 
 set_option doc.verso true

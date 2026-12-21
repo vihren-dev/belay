@@ -137,4 +137,22 @@ theorem Database.RowsShaped.addColumn {database : Database} (shaped : database.R
     simpa [Database.addColumn, List.getD_eq_getElem?_getD, List.getElem?_modify, Ne.symm equal] using
       shaped.2 other absent
 
+/-- Appending a column adds one stored value to each row in its original order.
+Proof sketch: reduce the singleton list in the row update. -/
+theorem Table.appendColumn_rows (table : Table) (column : CatalogColumn) (value : Value) :
+    (table.appendColumns [(column, value)]).rows =
+      table.rows.map (·.appendValues [Value.store column.affinity value]) := by rfl
+
+/-- The catalog after ADD COLUMN does not depend on the stored value.
+Proof sketch: project the catalog field of the updated database. -/
+theorem Database.addColumn_catalog (database : Database) (position : Nat) (column : CatalogColumn)
+    (value : Value) : (database.addColumn position column value).catalog =
+      database.catalog.addColumn position column := by rfl
+
+/-- Appending one value extends the stored shape by its column.
+Proof sketch: compute the singleton column list. -/
+theorem Table.appendColumns_shape_single (table : Table) (column : CatalogColumn) (value : Value) :
+    (table.appendColumns [(column, value)]).shape =
+      { table.shape with columns := table.shape.columns ++ [column] } := by rfl
+
 end Belay.Sqlite.Model

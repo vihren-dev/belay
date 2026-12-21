@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.SchemaScript
+import Belay.Sqlite.Model.Execution
 import Queries.Fixtures.Examples
 
 set_option doc.verso true

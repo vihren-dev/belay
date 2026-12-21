@@ -150,4 +150,9 @@ theorem Database.rowsOnlyAt_iff (database : Database) (target : Nat) (after : Da
     database.RowsOnlyAt target after ↔ after = database ∨
       ∃ table rows, database.table target = some table ∧ after = database.setRows target rows := Iff.rfl
 
+/-- Keeping the entire database leaves all positions unchanged.
+Proof sketch: select the unchanged case. -/
+theorem Database.RowsOnlyAt.refl (database : Database) (target : Nat) :
+    database.RowsOnlyAt target database := .inl rfl
+
 end Belay.Sqlite.Model

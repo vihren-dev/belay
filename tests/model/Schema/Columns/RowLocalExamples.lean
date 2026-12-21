@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Mutation
-import Belay.Sqlite.Model.Schema.Columns.RowLocalAddColumnTheorems
+import Belay.Sqlite.Model.Execution
 import Schema.Rows.ValidityExamples
 
 set_option doc.verso true

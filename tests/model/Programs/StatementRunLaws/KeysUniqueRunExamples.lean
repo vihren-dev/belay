@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Programs.StatementRunLaws.KeysUniqueRuns
+import Belay.Sqlite.Model.Execution
 import Schema.Columns.KeysUniqueRunExamples
 
 set_option doc.verso true

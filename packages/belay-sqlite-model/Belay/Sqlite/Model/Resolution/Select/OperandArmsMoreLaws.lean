@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Select.ClockText
+import all Belay.Sqlite.Model.Resolution.Select.ClockText
 import Belay.Sqlite.Model.Resolution.Scope.TracedIssuesLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Resolution.TracedAttr
@@ -183,5 +185,9 @@ kept as it is. Proof sketch: unfold the definitions, push the projection through
   cases (resolveOperandTraced dqs scope shapes misuse operand).drop <;> simp [traced_drop]
   all_goals repeat' split
   all_goals simp_all [traced_drop, caseWhenTraced]
+
+/-- For every time keyword: the clock value of the statement. Proof sketch: both sides are equal by definition. -/
+@[traced_arms] theorem resolveOperand_arm_currentTime (keyword : String) :
+    resolveOperand dqs scope shapes misuse (.currentTime keyword) = .ok (.now (timeKeywordNamed keyword), none) := by rfl
 
 end Belay.Sqlite.Model

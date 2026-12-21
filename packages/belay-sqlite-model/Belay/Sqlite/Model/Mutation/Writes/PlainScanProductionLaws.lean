@@ -98,4 +98,13 @@ theorem Resolved.Query.productions_scan_single (context : Resolved.EvalContext) 
     (by rw [oneOrder]; simp), oneOrder, Resolved.sourceRows_eq]
   rfl
 
+/-- A source failure retains its error category during insertion.
+Proof sketch: inspect each of the three query failure constructors. -/
+theorem SourceFailure.toError_eq (failure : SourceFailure) :
+    failure.toError = match failure with
+      | .datatypeMismatch => .datatypeMismatch
+      | .integerOverflow => .integerOverflow
+      | .functionError => .functionError := by
+  cases failure <;> rfl
+
 end Belay.Sqlite.Model

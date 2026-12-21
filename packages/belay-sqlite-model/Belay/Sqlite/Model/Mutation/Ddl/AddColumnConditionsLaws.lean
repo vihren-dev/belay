@@ -1,8 +1,8 @@
 module
 
-import Belay.Sqlite.Model.Resolution.Ddl.ReadDefaults
+public import Belay.Sqlite.Model.Resolution.Ddl.ReadDefaults
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveAddColumn
-import Belay.Sqlite.Model.Query.Calm.RowChecks
+public import Belay.Sqlite.Model.Query.Calm.RowChecks
 public import Belay.Sqlite.Model.Catalog.Database
 
 public section
@@ -35,5 +35,13 @@ conclusion of the condition is the assumption, whatever the table and its rows a
 theorem Database.strictDefaultFitsAt_of_fits {database : Database} {target : Nat} {column : CatalogColumn}
     (fits : strictDefaultFits column = true) : database.StrictDefaultFitsAt target column :=
   fun _ _ _ => fits
+
+/-- The added cell is admissible on an empty table or when the default meets the
+column constraints. Proof sketch: unfold the two alternatives. -/
+theorem addedCell_iff (table : Table) (column : CatalogColumn) (value : Value) :
+    AddedCell table column value ↔
+  table.rows = [] ∨ (readDefaultValue column = .ok value ∧ (column.notNull = true → value ≠ .null) ∧
+    ∀ row ∈ table.rows, ∀ check ∈ column.checks,
+      LiteralData.checkHolds { row with values := row.values ++ [value] } check = true) := by rfl
 
 end Belay.Sqlite.Model

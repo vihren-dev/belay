@@ -2,6 +2,8 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 
+import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
+
 public section
 
 set_option doc.verso true
@@ -41,5 +43,12 @@ structure InsertFits (keys : List UniqueKey) (table : Table) (values : List (Lis
   rowidsDistinct : LiteralData.rowidsDistinct (LiteralData.inserted table values) = true
   /-- The rowids of the table with the rows are signed 64-bit integers. -/
   rowidsBounded : (LiteralData.inserted table values).rows.all (fun row => LiteralData.boundedInteger row.rowid) = true
+
+/-- The table after a fitting insert passes all four constraint checks.
+Proof sketch: combine the four checks recorded by the insert condition. -/
+theorem InsertFits.constraints {keys : List UniqueKey} {table : Table} {values : List (List Value)}
+    (fits : InsertFits keys table values) :
+    LiteralData.constraints keys (LiteralData.inserted table values) = true := by
+  simp [LiteralData.constraints, fits.notNull, fits.typed, fits.checked, fits.keysDistinct]
 
 end Belay.Sqlite.Model

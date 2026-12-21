@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalog
 public import Belay.Sqlite.Model.Resolution.Ddl.DropColumnResolve
 public import Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
 public import Belay.Sqlite.Model.Catalog.CatalogStepLaws
@@ -88,5 +89,16 @@ theorem DropOutcome.valid {limits : Limits} {catalog after : Catalog} {statement
   rcases outcome with ⟨rfl, _⟩ | ⟨_, _, _, _, _, supported⟩
   · exact current
   · exact supported
+
+/-- A successful DROP COLUMN resolution is a prepare error or an accepted drop
+whose stored catalog is the calculated result. Proof sketch: project the two outcome cases. -/
+theorem DropOutcome.cases {limits : Limits} {catalog after : Catalog} {statement : Resolved.Statement}
+    (outcome : DropOutcome limits catalog after statement) :
+    (∃ error, statement = .prepareError error) ∨
+    (∃ position index, statement = .dropColumn position index after ∧
+      after = catalog.dropColumn position index ∧ catalog.droppable position index = true) := by
+  rcases outcome with ⟨_, error⟩ | ⟨position, index, same, stored, droppable, _⟩
+  · exact .inl error
+  · exact .inr ⟨position, index, same, stored, droppable⟩
 
 end Belay.Sqlite.Model

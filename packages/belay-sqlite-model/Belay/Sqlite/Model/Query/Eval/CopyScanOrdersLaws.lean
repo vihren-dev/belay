@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Query.Eval.QueryEval
+
 public import Belay.Sqlite.Model.Query.Eval.InsertSelectSource
 import all Belay.Sqlite.Model.Query.Eval.InsertSelectSource
 import all Belay.Sqlite.Model.Query.Eval.QueryEval
@@ -120,5 +122,32 @@ theorem Resolved.Query.results_copy {query : Resolved.Query} (single : query.com
     · have outside : row.length ≤ position := by omega
       simp [inside, List.getElem?_eq_none outside]
   exact same
+
+/-- The model's own row order is the first access order. Proof sketch: the fold can only append
+further index orders, which preserves the head. -/
+private theorem scanFirst (catalog : Catalog) (pos : Nat) (table : Table) :
+    ∃ rest, Table.accessOrders catalog pos table = table.scanRows :: rest := by
+  let add := fun (found : List (List Row)) (order : List Row) =>
+    if found.any (fun other => other.map (·.rowid) == order.map (·.rowid)) then found else found ++ [order]
+  have keep (orders : List (List Row)) (tail : List (List Row)) :
+      ∃ rest, orders.foldl add (table.scanRows :: tail) = table.scanRows :: rest := by
+    induction orders generalizing tail with
+    | nil => exact ⟨tail, rfl⟩
+    | cons head rest ih =>
+      unfold List.foldl
+      dsimp only [add]
+      split
+      · exact ih tail
+      · exact ih (tail ++ [head])
+  exact keep _ []
+
+
+/-- Scans enumerate the table order first. Proof sketch: project the head
+of the list supplied by the access-order fold. -/
+theorem Table.accessOrders_head (catalog : Catalog) (pos : Nat) (table : Table) :
+    (Table.accessOrders catalog pos table).head? = some table.scanRows := by
+  obtain ⟨_, orders⟩ := scanFirst catalog pos table
+  rw [orders]
+  rfl
 
 end Belay.Sqlite.Model

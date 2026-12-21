@@ -11,6 +11,11 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
+/-- The positions that a check pragma scans. Proof sketch: split on the optional table. -/
+theorem Database.checkPositions_eq (database : Database) (table : Option Nat) :
+    database.checkPositions table = table.elim (List.range database.catalog.length) ([·]) := by
+  cases table <;> rfl
+
 /-- For every database, positions and items: no table at the positions gives items
 ({name}`Database.blocks` is empty) exactly when every table at the positions gives no items.
 Proof sketch: a {lit}`filterMap` is empty when each position gives none, and a table gives none
@@ -44,5 +49,15 @@ theorem Database.blocks_ne_nil {α : Type} {database : Database} {positions : Li
       intro made
       cases made
       simp
+
+/-- Each position contributes one block exactly when its table gives a nonempty list.
+Proof sketch: expand the scan over positions. -/
+theorem Database.blocks_eq {α : Type} (database : Database) (positions : List Nat)
+    (items : Nat → Table → List α) :
+    database.blocks positions items =
+      positions.filterMap fun position => (database.table position).bind fun table =>
+        match items position table with
+        | [] => none
+        | found => some found := by rfl
 
 end Belay.Sqlite.Model

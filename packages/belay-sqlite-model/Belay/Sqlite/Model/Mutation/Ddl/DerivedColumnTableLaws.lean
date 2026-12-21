@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 public import Belay.Sqlite.Model.Query.Eval.QueryEval
 import all Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 import all Belay.Sqlite.Model.Mutation.Writes.RowUpdate
@@ -152,5 +153,26 @@ theorem sourceRows_addDerivedColumn (table : Table) (column : CatalogColumn) (de
   rw [← equal]
   exact sourceRows_updated_derived (EvalContext.plain 0) (EvalContext.plain_rowFree 0) table column derived wide
     aliased below keysInside plain newPlain
+
+/-- Appending a trigger adds one catalog object and an empty row list.
+Proof sketch: compute the database update. -/
+theorem Database.appendTrigger_eq (database : Database) (name : Identifier) (trigger : CatalogTrigger) :
+    database.appendTrigger name trigger =
+      { catalog := database.catalog.createTrigger name trigger, rows := database.rows ++ [[]] } := by rfl
+
+/-- A derived column stores the expression value for each input row.
+Proof sketch: compute the row field of the extended table. -/
+theorem Table.addDerivedColumn_rows (table : Table) (column : CatalogColumn) (derived : Resolved.Expr) :
+    (table.addDerivedColumn column derived).rows = table.rows.map fun row =>
+      row.appendValues [Value.store column.affinity (derived.eval (Resolved.EvalContext.plain 0) row.values)] := by rfl
+
+/-- A derived-column update backfills the new cells before installing triggers.
+Proof sketch: expand the database operation. -/
+theorem Database.addDerivedColumn_eq (database : Database) (position : Nat) (table : Table)
+    (column : CatalogColumn) (derived : Resolved.Expr) (triggers : List (Identifier × CatalogTrigger)) :
+    database.addDerivedColumn position table column derived triggers =
+      triggers.foldl (fun db trigger => db.appendTrigger trigger.1 trigger.2)
+        ((database.addColumn position column .null).setRows position (table.addDerivedColumn column derived).rows) :=
+  by rfl
 
 end Belay.Sqlite.Model

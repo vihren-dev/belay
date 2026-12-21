@@ -80,4 +80,9 @@ from this state. Proof sketch: the database of the state is the database. -/
 theorem KeyState.holds_start {invariant : Database → Prop} {database : Database}
     (holds : invariant database) : ({ rows := database.rows } : KeyState).Holds invariant database.catalog := holds
 
+/-- Reconstructing the database of a key state uses the supplied catalog unchanged.
+Proof sketch: the reconstruction takes only the rows from the state. -/
+theorem KeyState.database_catalog (state : KeyState) (catalog : Catalog) :
+    (state.database catalog).catalog = catalog := by rfl
+
 end Belay.Sqlite.Model

@@ -71,4 +71,11 @@ theorem Query.source_each_fault (context : EvalContext) (database : Database) (i
     QuerySource.matches, bind, Option.bind, pure, Except.toOption]
   exact Fault.none_join _
 
+/-- An unavailable pragma gives no source. Proof sketch: the only join fails to fetch rows. -/
+theorem Query.source_pragma_none (context : EvalContext) (database : Database) (query : Query)
+    (pragma : PragmaRows)
+    (single : query.sources = [{ kind := .inner, source := .pragma pragma, condition := none }])
+    (given : pragma.rowsOn database = none) : query.source context database = none := by
+  simp [Query.source, single, List.foldlM, QuerySource.join, given]
+
 end Belay.Sqlite.Model.Resolved
