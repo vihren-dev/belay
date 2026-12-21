@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyDdlConditions
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeyAddColumn
 

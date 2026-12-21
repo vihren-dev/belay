@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Values.Exec
-import Belay.Sqlite.Model.Shared.Syntax.SyntaxDefinitions
+import Belay.Sqlite.Model.Forms.Exec
 
 set_option doc.verso true
 

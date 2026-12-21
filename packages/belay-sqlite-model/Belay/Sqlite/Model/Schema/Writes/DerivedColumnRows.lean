@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Schema.Columns.Database
 import Belay.Sqlite.Model.Schema.Writes.AdmittedUpdateRows
 import Belay.Sqlite.Model.Queries.Evaluation.ExprAppendLaws
 

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.CompoundChoices
-import Belay.Sqlite.Model.Queries.Evaluation.ExprFault
+import Belay.Sqlite.Model.Expressions.Exec
 
 set_option doc.verso true
 

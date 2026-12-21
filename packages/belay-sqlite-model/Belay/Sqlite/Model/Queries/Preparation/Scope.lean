@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Catalog.Catalog
+import Belay.Sqlite.Model.Catalog.Exec
 import Belay.Sqlite.Model.Queries.Preparation.SourceKind
 
 set_option doc.verso true

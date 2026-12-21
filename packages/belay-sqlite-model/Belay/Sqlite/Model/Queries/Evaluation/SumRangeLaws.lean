@@ -1,6 +1,7 @@
+import Belay.Sqlite.Model.Expressions.TruthLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SumBoundLaws
 import Belay.Sqlite.Model.Queries.Evaluation.IntegerCompareLaws
-import Belay.Sqlite.Model.Queries.Evaluation.ExprEvalLaws
+import Belay.Sqlite.Model.Expressions.ExprEvalLaws
 import Belay.Sqlite.Model.Queries.Evaluation.SumOrderTest
 
 set_option doc.verso true

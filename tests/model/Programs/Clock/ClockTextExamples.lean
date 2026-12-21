@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.Functions
+import Belay.Sqlite.Model
 import Values.Scalar.ClockTextExamples
 
 set_option doc.verso true

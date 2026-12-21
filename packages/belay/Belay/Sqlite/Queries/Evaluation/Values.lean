@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Values
-import Belay.Sqlite.Model.Queries.Evaluation.Truth
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

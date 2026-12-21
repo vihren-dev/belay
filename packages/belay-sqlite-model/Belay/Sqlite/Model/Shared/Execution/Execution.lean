@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Catalog.Database
+import Belay.Sqlite.Model.Catalog.Exec
 import Belay.Sqlite.Model.Shared.Resolved.Resolved
 
 set_option doc.verso true

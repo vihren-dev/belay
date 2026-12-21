@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Ddl.ColumnDropKeys
-import Belay.Sqlite.Model.Shared.Catalog.CatalogObjects
+import Belay.Sqlite.Model.Catalog.Exec
 
 set_option doc.verso true
 

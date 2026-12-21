@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
 import Belay.Sqlite.Model.Queries.Steps.ExtremumClassLaws
 import Belay.Sqlite.Model.Queries.Evaluation.BlockCertificateValidity
 

@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Syntax.SyntaxEquality
+import Belay.Sqlite.Model.Forms.Exec
 
 set_option doc.verso true
 

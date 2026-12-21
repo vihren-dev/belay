@@ -14,6 +14,8 @@ ALLOWED_EXTERNAL_PREFIXES: tuple[str, ...] = ("Init.",)
 """Standard Lean prelude module prefixes that example modules may import directly."""
 ALLOWED_PRODUCTION_PREFIXES: tuple[str, ...] = (MODEL, CONFORMANCE)
 """First-party production package prefixes allowed for example module imports (ADR 0036 D3.3)."""
+CONCEPT_LEAVES: tuple[str, ...] = tuple(MODEL + name + "." for name in ("Bags", "Certificates", "Forms", "Catalog", "Expressions"))
+"""Examples use the public model entry point for concepts with separate executable and proof imports."""
 PUBLIC_ROOTS: frozenset[str] = frozenset({"Belay.Sqlite.Model", MODEL + "Finders", MODEL + "Codec", "VerifierConformance"})
 """Production library entry points that examples may import."""
 QUERY_OUTPUTS: set[str] = {
@@ -60,7 +62,7 @@ def check_package(package: Path, production: set[str]) -> None:
             if dependency in sources or dependency.startswith(ALLOWED_EXTERNAL_PREFIXES):
                 continue
             assert ((dependency in PUBLIC_ROOTS or dependency.startswith(ALLOWED_PRODUCTION_PREFIXES))
-                    and dependency in production and not dependency.startswith((MODEL + "Bags.", MODEL + "Certificates."))
+                    and dependency in production and not dependency.startswith(CONCEPT_LEAVES)
                     and (not dependency.startswith(MODEL + "Values.") or dependency == CODEC_VALUE_MODULE)
                     and not is_production_example(dependency)), f"{module}: forbidden import {dependency}"
 
@@ -84,7 +86,7 @@ def test_unlisted_example(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("dependency", [
     MODEL + "Bags.Exec", MODEL + "Bags.WindowListsLaws", "Belay.Sqlite", "BelaySqliteText.Parser", "Unknown.Sibling",
-    MODEL + "Certificates.Certainty", MODEL + "Values.Core.Identifier",
+    MODEL + "Expressions.Truth", MODEL + "Catalog.Database", MODEL + "Forms.Syntax", MODEL + "Certificates.Certainty", MODEL + "Values.Core.Identifier",
     MODEL + "OldExamples", MODEL + "Values.Json.ExampleSupport", MODEL + "Queries.Fixtures.Helper",
     CONFORMANCE + "Schema.Dispatch.QueryOutputs",
 ])

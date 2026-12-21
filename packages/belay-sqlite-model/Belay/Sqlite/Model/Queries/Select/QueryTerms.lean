@@ -1,6 +1,5 @@
 import Belay.Sqlite.Model.Queries.Preparation.Values
-import Belay.Sqlite.Model.Queries.Evaluation.QueryForm
-import Belay.Sqlite.Model.Shared.Syntax.IntegerLiteral
+import Belay.Sqlite.Model.Forms.Exec
 
 set_option doc.verso true
 

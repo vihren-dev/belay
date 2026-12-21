@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.DatabaseLaws
 import Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyStatement
 import Belay.Sqlite.Model.Programs.StatementRunLaws.ForeignKeySelectedStatement
 

@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Shared.Resolved.Context
-import Belay.Sqlite.Model.Shared.Catalog.CatalogDrop
+import Belay.Sqlite.Model.Catalog.Exec
 import Belay.Sqlite.Model.Queries.Select.SyntaxParameters
 import Belay.Sqlite.Model.Queries.Preparation.SyntaxSchema
 
