@@ -44,7 +44,8 @@ theorem no_customer_has_the_id_iff (db : Database) (id : Int64) (position col : 
 
 /-- Over every database with a table {lit}`customers` that has the column {lit}`id`: exactly one customer has the id
 exactly when the condition {lit}`id = ?1` is true for one row of the table. Proof sketch: apply
-{name}`whereCount_claims` to the resolved conditions. -/
+{name}`whereCount_claims` to the resolved conditions. Compare arbitrary integers using
+{name}`Collation.compare_integer` before substituting the count and one. -/
 theorem one_customer_has_the_id_iff (db : Database) (id : Int64) (position col : Nat) (table : CatalogTable)
     (cell : CatalogColumn)
     (found : db.raw.catalog.findTable (name! "customers") = some (position, table))
@@ -66,8 +67,14 @@ theorem one_customer_has_the_id_iff (db : Database) (id : Int64) (position col :
     (by simp [sql_simp, column, columnAt, equalsParameter]; rfl)
   rw [(whereCount_claims (script := (exactlyOneCustomerHasTheId id)) (namedSource := rfl) (current := rfl) (head := rfl) (count := by decide) (arguments := rfl) found subResolves
     mainResolves (by simp [sql_simp]) (by simp [equalsParameter, sql_simp])).1]
-  simp [sql_simp, Resolved.comparisonOperands, Resolved.SubqueryRun.count, Value.isNull, Comparison.holds]
-  exact ⟨fun h => by exact_mod_cast h, fun h => by exact_mod_cast h⟩
+  rw [Resolved.Expr.eval_compare, Resolved.Expr.eval_subquery, Resolved.Expr.eval_literal,
+    Resolved.EvalContext.withRuns_subqueries]
+  change Resolved.truthy (Comparison.eq.apply (.integer _) (.integer 1) .binary) = true ↔ _
+  have compareIntegers (a b : Int) :
+      Resolved.truthy (Comparison.eq.apply (.integer a) (.integer b) .binary) = true ↔ a = b := by
+    simp [Comparison.apply, Value.isNull, Comparison.holds, Collation.compare_integer]
+  rw [compareIntegers]
+  exact Int.ofNat_inj
 
 /-- For every database, id, name, and catalog entry of {lit}`customers` with its first two columns: the
 assertion {name}`aCustomerHasTheIdAndName` holds exactly when a scanned row satisfies the id and the name

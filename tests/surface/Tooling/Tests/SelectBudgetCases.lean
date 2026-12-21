@@ -94,7 +94,7 @@ theorem count_check (db : Database) (env : Env) (schema : db.HasCatalog orders) 
 - sql_commute: sql_commute proves only a claim of Migration.PreservesAt or Migration.CommutesOn. Use another tactic for this goal.
 - sql_run: it used the work limit of its share.
 - sql_select: it used the work limit of its share.
-- grind: `grind` failed
+- grind: it used the work limit of its share.
 Run one of these tactics alone to see the goals that it leaves. -/
 #guard_msgs in
 /-- The claim of {name}`count_check` with a work limit of 300 thousand heartbeats: the procedure of
