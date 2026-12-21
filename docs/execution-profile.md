@@ -120,6 +120,21 @@ readers. A busy commit leaves the transaction open for retry. The model
 does not cover cache spills, WAL, shared cache or simultaneous calls.
 The single-connection script proofs retain the assumptions above.
 
+## Stopping after a row
+
+Belay models whole statements. For SQLite 3.51.0, use the following
+assumption for a supported read or a write with buffered `RETURNING`.
+After `SQLITE_ROW`, compare successful `sqlite3_reset()` or
+`sqlite3_finalize()` with the same execution continued to `SQLITE_DONE`
+and cleaned up successfully. With no intervening work on any connection,
+assume both paths leave the same modeled state on all connections.
+
+Keep each compatible completion with its own successor state. For example,
+after reading the first of two `RETURNING` rows, keep both writes.
+Successful cleanup alone cannot establish that the remaining steps would
+succeed. A later expression could fail. Recheck this assumption before
+including effects such as application callbacks or incremental vacuum.
+
 ## Double-quoted strings
 
 In SQLite, a double-quoted token in an expression can be a string literal. When
