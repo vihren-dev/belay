@@ -1,6 +1,6 @@
 # Use the project Python version for the stack syntax check
 
-Created 2026-12-21. IN PROGRESS.
+Created 2026-12-21. DONE.
 
 The new fast check failed on [#557](https://github.com/vihren-dev/belay/actions/runs/50764599563/job/156652081443).
 The runner's Python rejected the type alias in the exporter test and
