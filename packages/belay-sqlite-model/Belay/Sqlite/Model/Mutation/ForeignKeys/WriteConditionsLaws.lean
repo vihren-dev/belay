@@ -5,7 +5,7 @@ public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
 public import Belay.Sqlite.Model.Mutation.Triggers.RowCredit
 public import Belay.Sqlite.Model.Mutation.Writes.RowEngine
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Resolution.Write.AssignmentCoverageLaws
+import Belay.Sqlite.Model.Resolution.Write.AssignmentLaws
 
 public section
 

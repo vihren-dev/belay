@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Query.Calm.CheckFailures
 import all Belay.Sqlite.Model.Query.Calm.CheckFailures
-import Belay.Sqlite.Model.Resolution.Ddl.ConstraintKeyLaws
+import Belay.Sqlite.Model.Resolution.Ddl.KeyLaws
 import Belay.Sqlite.Model.Catalog.KeyReadLaws
 
 public section

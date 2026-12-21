@@ -3,14 +3,15 @@ module
 public import Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFormsLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
-public import Belay.Sqlite.Model.Resolution.Scope.AppliedCatalogLaws
+public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Catalog.IndexSupportLaws
-import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
+import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.AddColumnConditionsLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementAppliedLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFormsLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
+import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
 
 public section
 

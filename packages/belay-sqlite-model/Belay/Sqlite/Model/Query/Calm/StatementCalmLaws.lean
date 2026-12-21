@@ -1,5 +1,5 @@
 module
-import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
+import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
 
 import all Belay.Sqlite.Model.Query.Calm.StatementClock
 public import Belay.Sqlite.Model.Forms.Exec

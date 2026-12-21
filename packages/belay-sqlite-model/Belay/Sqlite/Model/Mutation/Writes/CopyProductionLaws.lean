@@ -7,7 +7,7 @@ import Belay.Sqlite.Model.Mutation.Writes.PlainScanProductionLaws
 import Belay.Sqlite.Model.Query.Eval.CopyScanOrdersLaws
 import Belay.Sqlite.Model.Query.Eval.InsertSelectSource
 import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
-import Belay.Sqlite.Model.Resolution.Select.QueryExpressionsLaws
+import Belay.Sqlite.Model.Resolution.Select.QueryAssemblyLaws
 
 public section
 

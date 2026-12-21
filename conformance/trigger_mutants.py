@@ -7,7 +7,7 @@ runs against its target case of `conformance.authored_triggers`.
 
 from conformance.resolve_mutants import SQLITE
 
-RULES = SQLITE + "Resolution/Write/TriggerRules.lean"
+RULES = SQLITE + "Resolution/Write/TriggerClosure.lean"
 """The trigger programs of a write, the newest trigger first."""
 PROGRAM = SQLITE + "Resolution/Write/TriggerProgram.lean"
 """The events of a program and the writes that fire them."""

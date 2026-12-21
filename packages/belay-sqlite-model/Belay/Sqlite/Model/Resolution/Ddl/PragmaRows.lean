@@ -1,7 +1,7 @@
 module
 
-import Belay.Sqlite.Model.Resolution.Ddl.ForeignKeyAction
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+import Belay.Sqlite.Model.Resolution.Ddl.TableDefinitions
 
 public section
 

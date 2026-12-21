@@ -10,7 +10,7 @@ import Belay.Sqlite.Model.Query.Calm.ForeignKeyPragmaQueryLaws
 import Belay.Sqlite.Model.Query.Eval.PlainScanLaws
 import Belay.Sqlite.Model.Query.Eval.PragmaAndEachSourceLaws
 import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
-import Belay.Sqlite.Model.Resolution.Ddl.ForeignKeyPrepareLaws
+import Belay.Sqlite.Model.Resolution.Ddl.PragmaLaws
 import all Belay.Sqlite.Model.Execution.Claims.OutputResultsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputFactsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputOnLaws

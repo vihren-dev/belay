@@ -1,11 +1,9 @@
 module
 
-import Belay.Sqlite.Model.Resolution.Ddl.CatalogDrop
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Scope.Context
-public import Belay.Sqlite.Model.Resolution.Scope.Resolved
+public import Belay.Sqlite.Model.Resolution.Scope.Errors
 public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
-public import Belay.Sqlite.Model.Resolution.Scope.StatementPrepareError
 public import Belay.Sqlite.Model.Resolution.Write.TriggerProgram
 public import Belay.Sqlite.Model.Values.Exec -- shake: keep
 
@@ -13,11 +11,24 @@ public section
 
 set_option doc.verso true
 
+/-! The catalog change of DROP INDEX and DROP TABLE (ADR 0014, D7): the objects at some
+positions leave the catalog, and the later objects move to lower positions. Resolution and
+execution both use {lit}`Catalog.drop`, so they give the same catalog (ADR 0013). -/
+
+namespace Belay.Sqlite.Model
+
+/-- The positions that DROP TABLE removes for the table at the position: the table, then
+each index and each trigger on it in catalog order; a trigger names its table by name. -/
+def Catalog.tableObjects (catalog : Catalog) (position : Nat) : List Nat :=
+  let name := (catalog[position]?).map (·.name)
+  position :: catalog.zipIdx.filterMap fun (object, place) => match object.entry with
+    | .index found => if found.table == position then some place else none
+    | .trigger found => if name.any found.table.sameName then some place else none
+    | .table _ | .view _ => none
+
 /-! Name resolution of DROP TABLE, DROP VIEW and DROP INDEX, in the order of SQLite
 3.51.0's {lit}`sqlite3DropTable` and {lit}`sqlite3DropIndex`, with names compared with ASCII
 case ignored. Checked natively with 3.51.0. -/
-
-namespace Belay.Sqlite.Model
 
 /-- The name that SQLite reports for one of its schema tables, or none for another name:
 {lit}`sqlite_master` for {lit}`sqlite_master` and {lit}`sqlite_schema`, and

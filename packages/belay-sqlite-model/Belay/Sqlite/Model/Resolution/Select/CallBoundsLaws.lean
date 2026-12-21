@@ -1,14 +1,12 @@
 module
 
-import Belay.Sqlite.Model.Forms.FormLaws
-import all Belay.Sqlite.Model.Resolution.Select.Calls
-import all Belay.Sqlite.Model.Resolution.Select.ExprForms
-import all Belay.Sqlite.Model.Resolution.Select.FunctionCalls
-import all Belay.Sqlite.Model.Resolution.Select.MergedNames
-public import Belay.Sqlite.Model.Resolution.Select.Calls
-public import Belay.Sqlite.Model.Resolution.Select.ExprForms
 public import Belay.Sqlite.Model.Resolution.Select.FunctionCalls
-public import Belay.Sqlite.Model.Resolution.Select.MergedNames
+public import Belay.Sqlite.Model.Resolution.Select.Functions
+public import Belay.Sqlite.Model.Resolution.Select.JoinUsing
+import Belay.Sqlite.Model.Forms.FormLaws
+import all Belay.Sqlite.Model.Resolution.Select.FunctionCalls
+import all Belay.Sqlite.Model.Resolution.Select.Functions
+import all Belay.Sqlite.Model.Resolution.Select.JoinUsing
 
 public section
 

@@ -1,7 +1,7 @@
 module
 
 import Belay.Sqlite.Model.Mutation.Writes.LiteralData
-public import Belay.Sqlite.Model.Resolution.Scope.Context
+public import Belay.Sqlite.Model.Resolution.Exec
 
 public section
 
