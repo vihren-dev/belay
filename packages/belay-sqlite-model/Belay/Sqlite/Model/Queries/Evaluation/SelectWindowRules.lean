@@ -52,17 +52,6 @@ theorem Query.mem_of_mem_possibleResults {context : EvalContext} {query : Query}
   obtain ⟨picked, sublist, perm⟩ := Query.exists_sublist_of_mem_possibleResults member arranged
   exact sublist.subset (perm.mem_iff.mp inList)
 
-/-- For every context, query, rows, result that the model permits, list that the result permits
-and row, the list has the row at most as often as the rows of the query's records
-({name}`Query.uniqueRecords`). Proof sketch: a permutation keeps the counts, and a sublist has at
-most the counts of its list. -/
-theorem Query.count_le_of_mem_possibleResults {context : EvalContext} {query : Query} {rows : List (List Value)}
-    {result : Bags.Ranked (List Value)} {L : List (List Value)} (member : result ∈ query.possibleResults context rows)
-    (arranged : result.arrange L) (row : List Value) :
-    L.count row ≤ ((query.uniqueRecords context rows).map Prod.fst).count row := by
-  obtain ⟨picked, sublist, perm⟩ := Query.exists_sublist_of_mem_possibleResults member arranged
-  exact perm.count_eq row ▸ sublist.count_le row
-
 /-- For every context, query, rows, result that the model permits and list that the result
 permits, the list has at most as many rows as the query has records ({name}`Query.uniqueRecords`).
 Proof sketch: a permutation keeps the length, and a sublist is at most as long as its list. -/

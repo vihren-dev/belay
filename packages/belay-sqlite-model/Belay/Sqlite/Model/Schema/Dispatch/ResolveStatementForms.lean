@@ -133,27 +133,6 @@ theorem resolvePragma_schemaLink {state next : ResolveState} {pragma : Syntax.Pr
   repeat' split at ok
   all_goals first | (cases ok; trivial) | (cases ok; exact Catalog.DropClosed.nil _) | (cases ok)
 
-/-- For every write resolution that meets {name}`Resolved.Statement.SchemaLink` on the catalog
-({lit}`each`), every successful resolution of its subqueries and then of the write
-({name}`resolveWriteSubqueries`) meets it. Proof
-sketch: the other branches are a prepare error or a restriction. -/
-theorem resolveWriteSubqueries_schemaLink {columnNames : List (Nat × List Identifier)} (context : ResolveContext) (catalog after : Catalog)
-    (field : Nat) (tableName : Identifier) (scopeOf : CatalogTable → Scope) (subqueries : List Syntax.Subquery)
-    (resolveWrite : List Resolved.Query → SubqueryShapes → StatementResolution) (statement : Resolved.Statement)
-    (each : ∀ resolved shapes after statement, resolveWrite resolved shapes = .ok (statement, after) →
-      statement.SchemaLink catalog)
-    (ok : resolveWriteSubqueries context catalog field tableName scopeOf subqueries resolveWrite columnNames =
-      .ok (statement, after)) : statement.SchemaLink catalog := by
-  unfold resolveWriteSubqueries resolveWriteSubqueriesTraced resolveViewTargetTraced at ok
-  simp only [traced_drop, prepareError, restrict, issueResolution] at ok
-  repeat' split at ok
-  all_goals first
-    | (cases ok; trivial)
-    | (cases ok; exact Catalog.DropClosed.nil _)
-    | (cases ok)
-    | (obtain h | ⟨rfl, error, rfl⟩ := resolveViewTarget_cases ok; exact each _ _ _ _ h; trivial)
-    | exact each _ _ _ _ ok
-
 /-- For every write resolution that meets the schema-link predicate for every copied
 query mapping, successful WITH expansion and write resolution also meet that predicate.
 Proof sketch: the wrapper's other successful branches are prepare errors; the write branch

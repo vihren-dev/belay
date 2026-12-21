@@ -74,12 +74,6 @@ private theorem compareRows_lex : compareRows = List.compareLex compareNormal :=
   | nil => cases ys <;> rfl
   | cons x xs ih => cases ys <;> first | rfl | simp [compareRows, ih, List.compareLex_cons_cons]
 
-/-- For two rows, {name}`compareRows` gives equality exactly when they have the same length and the same value at every position.
-Proof sketch: lexicographic list comparison has lawful equality because normal value comparison does. -/
-theorem compareRows_eq_iff (first second : List Value) : compareRows first second = .eq ↔ first = second := by
-  rw [compareRows_lex]
-  exact Std.LawfulEqCmp.compare_eq_iff_eq
-
 /-- The order of the rows of a result in the model: {lit}`a` can come before {lit}`b` when
 {name}`compareRows` does not put {lit}`b` first. It is total, transitive and antisymmetric, so
 each bag of rows has one sorted list ({name}`Bags.Bag.sample`). For example, the row

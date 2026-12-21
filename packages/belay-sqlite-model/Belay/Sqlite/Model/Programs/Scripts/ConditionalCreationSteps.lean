@@ -1,6 +1,5 @@
 import Belay.Sqlite.Model.Programs.StatementRunLaws.CreateIndexSuccessLaws
 import Belay.Sqlite.Model.Programs.Scripts.CatalogChangeRules
-import Belay.Sqlite.Model.Schema.Ddl.DropTableResolution
 import Belay.Sqlite.Model.Programs.Scripts.FailedStepFrame
 import Belay.Sqlite.Model.Schema.Ddl.TableByName
 import Belay.Sqlite.Model.Schema.Ddl.ConditionalCreationSteps

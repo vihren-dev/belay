@@ -39,42 +39,4 @@ theorem truthy_inValue_eq_true (affinity : Option Affinity) (collation : Collati
         · next nulls => simp_all [List.any_eq_true]
         · next nulls => simp_all [truthy_truth, List.any_eq_true]
 
-/-- For every affinity, collation, value and candidates, {lit}`x NOT IN (q)` is true exactly when there is no candidate (for
-every {lit}`x`, also NULL), or when {lit}`x` is not NULL, no candidate compares equal to {lit}`x` after the affinity is applied
-({name}`comparisonOperands`) under the collation, and no candidate is NULL. Proof sketch: as for
-{name}`truthy_inValue_eq_true`, with the negated results. -/
-theorem truthy_inValue_negated_eq_true (affinity : Option Affinity) (collation : Collation) (value : Value)
-    (candidates : List Value) :
-    truthy (inValue affinity collation true value candidates) = true ↔
-      candidates = [] ∨ (value.isNull = false ∧
-        (∀ candidate ∈ candidates,
-          (!(comparisonOperands affinity value candidate).2.isNull &&
-            collation.compare (comparisonOperands affinity value candidate).1
-              (comparisonOperands affinity value candidate).2 == .eq) = false) ∧
-        ∀ candidate ∈ candidates, candidate.isNull = false) := by
-  have null : truthy .null = false := rfl
-  unfold inValue
-  split
-  · next empty =>
-    have none : candidates = [] := List.isEmpty_iff.mp empty
-    simp [none, truthy_truth]
-  · next empty =>
-    have some : candidates ≠ [] := fun h => empty (by simp [h])
-    split
-    · next isNull => simp [null, isNull, some]
-    · next isNull =>
-      split
-      · next found =>
-        obtain ⟨x, member, agrees⟩ := List.any_eq_true.mp found
-        simp only [truthy_truth, Bool.not_true, Bool.false_eq_true, false_iff]
-        intro h
-        rcases h with h | ⟨_, all, _⟩
-        · exact some h
-        · have := all x member
-          exact absurd (agrees.symm.trans this) (by simp)
-      · next found =>
-        split
-        · next nulls => simp_all [List.any_eq_true]
-        · next nulls => simp_all [truthy_truth, List.any_eq_true]
-
 end Belay.Sqlite.Model.Resolved

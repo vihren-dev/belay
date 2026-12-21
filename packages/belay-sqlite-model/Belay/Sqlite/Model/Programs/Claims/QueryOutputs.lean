@@ -118,17 +118,6 @@ theorem Output.hasRows_not_hasNoRows (output : Output) (permits : Bags.Ranked (L
   | permitted r => exact rows.1 empty.1
   | done _ | error _ | unmodeled _ => exact rows.elim
 
-/-- An output with rows is no error. Proof sketch: inspect the output. -/
-theorem Output.hasRows_not_isError (output : Output) (permits : Bags.Ranked (List Value) → Prop)
-    (rows : output.hasRows permits = true) : output.isError = false := by
-  cases output <;> simp_all [Output.hasRows_iff_returnsResult, Output.returnsResult, Output.isError]
-
-/-- An output with no rows is no error. Proof sketch: inspect the output. -/
-theorem Output.hasNoRows_not_isError (output : Output) (permits : Bags.Ranked (List Value) → Prop)
-    (empty : output.hasNoRows permits = true) : output.isError = false := by
-  cases output <;>
-    simp_all [Output.hasNoRows_iff_returnsResult, Output.returnsResult, Output.isError]
-
 /-- {lit}`output.returnsBag permits rows` uses {name}`Output.returnsResult` to require that
 the bag of each result ({name}`Bags.Ranked.toBag`) equals the bag of {lit}`rows`. At
 {name}`Output.permitted`, the property must hold for the sample and every result admitted by

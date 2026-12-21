@@ -45,30 +45,6 @@ def Catalog.keySources (catalog : Catalog) (position : Nat) (table : CatalogTabl
   (if table.primaryKey.isEmpty then [] else [.primaryKey]) ++ (List.range table.uniqueKeys.length).map .unique ++
     catalog.zipIdx.filterMap (indexSource position)
 
-/-- For every catalog, position and table: {name}`Catalog.keySources` has as many entries as
-{name}`Catalog.uniqueKeys`, so the key at each position has its source at the same position.
-Proof sketch: the two lists are built from the same three parts; for the indexes, induction over
-the catalog. -/
-theorem Catalog.keySources_length (catalog : Catalog) (position : Nat) (table : CatalogTable) :
-    (catalog.keySources position table).length = (catalog.uniqueKeys position table).length := by
-  simp only [Catalog.keySources, Catalog.uniqueKeys, List.length_append, List.length_map, List.length_range]
-  congr 1
-  · split <;> simp
-  · suffices ∀ start, ((catalog.zipIdx start).filterMap (indexSource position)).length =
-        (catalog.filterMap fun object => match object.entry with
-          | .index index => if index.table == position && index.unique then some index.uniqueKey else none
-          | .table _ | .view _ | .trigger _ => none).length from this 0
-    induction catalog with
-    | nil => simp
-    | cons object rest restLength =>
-      intro start
-      rcases object with ⟨name, entry⟩
-      cases entry with
-      | index index =>
-        by_cases unique : index.table = position ∧ index.unique = true <;>
-          simp [List.zipIdx_cons, indexSource, restLength, unique]
-      | table _ | view _ | trigger _ => simp [List.zipIdx_cons, List.filterMap_cons, indexSource, restLength]
-
 /-- Whether the table declares the key of the source {lit}`ON CONFLICT REPLACE`. A unique index
 has no such clause. -/
 def CatalogTable.declaredReplace (table : CatalogTable) : KeySource → Bool

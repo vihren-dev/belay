@@ -128,13 +128,6 @@ theorem tableFailuresWith_eq_nil_iff (lateFirst : Bool) (keys : List UniqueKey) 
     · have := checks row hrow check hcheck; simpa using this
     · rw [keysNil.mpr keysOk]
 
-/-- For every list of keys and table: {name}`tableFailures` is empty exactly when the table passes
-{name}`constraints` of the keys and {name}`rowidsDistinct`. Proof sketch: it is
-{name}`tableFailuresWith_eq_nil_iff` for one flag. -/
-theorem tableFailures_eq_nil_iff (keys : List UniqueKey) (table : Table) :
-    tableFailures keys table = [] ↔ (constraints keys table && rowidsDistinct table) = true :=
-  tableFailuresWith_eq_nil_iff _ keys table
-
 /-- For every flag, list of keys and table that fails {name}`constraints` of the keys or
 {name}`rowidsDistinct`: {name}`firstFailureWith` gives some failure. Proof sketch: the head of a
 list is none only when the list is empty, which {name}`tableFailuresWith_eq_nil_iff` excludes. -/

@@ -75,25 +75,4 @@ theorem resolveStatement_selectFrom_existsTest (context : ResolveContext) (state
   rw [result, mainOutputs, mainOutputNames]
   rfl
 
-/-- In a statement with one subquery that has no parent, the test {lit}`EXISTS` of subquery 0 is a condition that
-resolves to {lit}`EXISTS` of subquery 0, in any scope and for any result-column aliases. It is the hypothesis
-{lit}`mainFilterOk` of {name}`resolveStatement_selectFrom_existsTest` for the positive test. Proof sketch:
-{name}`FilterResolves.of_term` with {name}`resolveOperand_exists` and {name}`SubqueryShapes.find_only`. -/
-theorem FilterResolves.exists_only {dqs : Bool} {scope : Scope} {shape : SubqueryShape} (aliases : List Identifier)
-    (parentless : shape.parent = none) :
-    FilterResolves dqs scope aliases (some (.exists 0)) (some (.exists 0)) { later := [shape] } :=
-  FilterResolves.of_term (result := (.exists 0, none)) (by simp [namesAlias])
-    (resolveOperand_exists (SubqueryShapes.find_only parentless))
-
-/-- In a statement with one subquery that has no parent, {lit}`NOT EXISTS` of subquery 0 is a condition that
-resolves to {lit}`NOT EXISTS` of subquery 0, in any scope and for any result-column aliases. It is the hypothesis
-{lit}`mainFilterOk` of {name}`resolveStatement_selectFrom_existsTest` for the negative test. Proof sketch:
-{name}`FilterResolves.of_term`; {lit}`NOT` resolves its operand as a condition ({name}`resolveOperand_not`). -/
-theorem FilterResolves.notExists_only {dqs : Bool} {scope : Scope} {shape : SubqueryShape}
-    (aliases : List Identifier) (parentless : shape.parent = none) :
-    FilterResolves dqs scope aliases (some (.not (.exists 0))) (some (.not (.exists 0))) { later := [shape] } :=
-  FilterResolves.of_term (result := (.not (.exists 0), none)) (by simp [namesAlias])
-    (by simp [resolveOperand_not, condition, resolveOperand_exists (SubqueryShapes.find_only parentless), Bind.bind,
-      Except.bind])
-
 end Belay.Sqlite.Model

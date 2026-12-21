@@ -71,18 +71,6 @@ theorem mem_records_aggregate (context : EvalContext) {query : Query} (aggregate
   · rintro ⟨group, member, keeps, rfl⟩
     exact ⟨group, ⟨member, keeps⟩, rfl⟩
 
-/-- Group-count rule: for every context, aggregate query and rows, the query has at most one record
-for each of its groups ({name}`queryGroups`), and exactly one when it has no {lit}`HAVING`. Proof
-sketch: {name}`records_aggregate`; a filter is at most as long as its list, and a filter of a test
-that is always true is the list. -/
-theorem records_aggregate_length (context : EvalContext) {query : Query} (aggregate : query.aggregate = true)
-    (rows : List (List Value)) :
-    (records context query rows).length ≤ (queryGroups context query rows).length ∧
-      (query.having = none → (records context query rows).length = (queryGroups context query rows).length) := by
-  rw [records_aggregate context aggregate, List.length_map]
-  refine ⟨List.length_filter_le _ _, fun noHaving => ?_⟩
-  rw [List.filter_eq_self.mpr (by simp [Query.keepsGroup, noHaving])]
-
 /-- One-row rule: for every context, aggregate query without {lit}`GROUP BY` and without
 {lit}`HAVING`, and rows, the query has exactly one record: the record of all the rows as one group
 ({name}`Query.groupRecord`). This holds also when there is no row: {lit}`SELECT count(*) FROM t`
@@ -93,34 +81,5 @@ theorem records_ungrouped (context : EvalContext) {query : Query} (aggregate : q
     records context query rows = [query.groupRecord context rows] := by
   rw [records_aggregate context aggregate, queryGroups_ungrouped context ungrouped]
   simp [Query.keepsGroup, noHaving]
-
-/-- Empty-group rule: for every context and aggregate query with {lit}`GROUP BY` terms, the query
-has no record over no row: there is no group. Proof sketch: {name}`records_aggregate` with no group
-({name}`groups_nil`). -/
-theorem records_grouped_nil (context : EvalContext) {query : Query} (aggregate : query.aggregate = true)
-    (grouped : query.groupBy ≠ []) : records context query [] = [] := by
-  rw [records_aggregate context aggregate, queryGroups_grouped context grouped, groups_nil]
-  rfl
-
-/-- Result-column rule: for every context, query, group and position of an aggregate result column
-{lit}`aggregate`, the result row of the group's record has at that position the aggregate over the
-group. Proof sketch: the result row is a map over the numbered columns. -/
-theorem Query.groupRecord_aggregate (context : EvalContext) (query : Query) (group : List (List Value))
-    {index : Nat} {aggregate : Aggregate} (column : query.columns[index]? = some (.aggregate aggregate)) :
-    (query.groupRecord context group).1[index]? = some (aggregate.eval context group) := by
-  simp [Query.groupRecord, List.getElem?_map, List.getElem?_zipIdx, column]
-
-/-- Result-column rule, scalar form: for every context, query, group and position of a scalar
-result column {lit}`expression` that is not in {lit}`Query.firstRowColumns`, the result row of the
-group's record has at that position the expression over the row of the group
-({name}`Query.groupRow`) in the context of the group ({name}`Query.groupContext`). Proof sketch:
-the result row is a map over the numbered columns. -/
-theorem Query.groupRecord_scalar (context : EvalContext) (query : Query) (group : List (List Value))
-    {index : Nat} {expression : Expr} (column : query.columns[index]? = some (.scalar expression))
-    (notFirst : query.firstRowColumns.contains index = false) :
-    (query.groupRecord context group).1[index]? =
-      some (expression.eval (query.groupContext context group) (query.groupRow context group)) := by
-  have absent : index ∉ query.firstRowColumns := by simpa using notFirst
-  simp [Query.groupRecord, List.getElem?_map, List.getElem?_zipIdx, column, absent]
 
 end Belay.Sqlite.Model.Resolved

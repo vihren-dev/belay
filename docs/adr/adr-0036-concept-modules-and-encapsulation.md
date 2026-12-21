@@ -1,7 +1,7 @@
 # ADR 0036: Concept modules and Lean module boundaries
 
-Date: 2026-12-07; amended 2026-12-08 and 2026-12-09 after three external reviews.
-Status: ACCEPTED by the owner on 2026-12-07 (amendments accepted on 2026-12-08 and 2026-12-09).
+Date: 2026-12-07; amended 2026-12-08, 2026-12-09 after three external reviews, and 2026-12-10 (owner decision 15).
+Status: ACCEPTED by the owner on 2026-12-07 (amendments accepted on 2026-12-08, 2026-12-09, and 2026-12-10).
 Audience: designers and reviewers.
 Evidence (local analysis, not evidence in the sense of ADR 0011):
 - The reproducible structural and compiled-declaration audit on single immutable revision
@@ -668,7 +668,9 @@ helpers), and `ConformanceRunner.lean`.
    (Phases 3a, 3b, and 4) remain pure moves (`0` law deletions)** so D6.2 fingerprints stay 1:1
    verifiable; deleting unreached laws — or retaining them with an explicit capability-baseline reason
    (such as `"part of the public operator law set for M01–M13"` under
-   `docs/development/lean-simplification-goal.md`) — happens in separate follow-up PRs per concept.
+   `docs/development/lean-simplification-goal.md`) — happens in separate non-preservation PRs
+   (either in the optional pre-Phase-3a Stage 2b pruning pass per owner decision 15, or in follow-up
+   PRs per concept after ADR 0036 completes).
 
 ## Order, sizing, and exclusive-focus policy
 
@@ -696,8 +698,10 @@ were explicitly deferred by the owner on 2026-12-08**
   `conformance/coverage_catalog.py`, and direct `*Laws` imports so mechanical moves/visibility
   changes never mix with judgment-heavy file consolidation in the same PR.
 
-Work lands in five stages under exclusive focus, each PR with its own task and status files in
-`plans/` and passing all Nix suites, D6.2's fingerprint digest check, and frozen corpus verdicts:
+Work lands in five core stages (plus optional Stage 2b, all covered by the exclusive-focus window),
+each PR with its own task and status files in `plans/` and passing all Nix suites, frozen corpus
+verdicts, and (for every preservation stage, i.e., all stages except the optional non-preservation
+Stage 2b deletion PR) D6.2's fingerprint digest check:
 
 1. **Slice 1 — Guardrails, line-limit rule, auto-synced `lakefile.toml`, Nix fingerprint-digest &
    unreached-law derivations, and `module`-ready tooling.**
@@ -720,6 +724,12 @@ Work lands in five stages under exclusive focus, each PR with its own task and s
    wire `modelExamplesPackage` into `unreachedModelLaws`, and add `tests/test_model_examples.py` in
    `tests/nix_suites.json`. Record the exact transferred `scc` line count (`8,542` on `c26a6d55`) in
    `docs/development/lean-simplification-goal.md`.
+2b. **Pre-Phase-3a unreached-law pruning (owner decision 15, 2026-12-10; optional non-preservation PR, exempt from D6.2's digest check).**
+   Before Phase 3a PR #1 (`Bags`) starts, delete strictly unreferenced model theorems identified by
+   `unreachedModelLaws`, preserving the full retention set of owner decision 15 (including all
+   consumer/tactic/test/doc references, transitive helpers, and capability-baseline laws for
+   `S01–S17` and `M01–M13`), and record the post-deletion Nix `declarationFingerprints` digest as
+   the starting hash-chain base for Phase 3a PR #1 (`Bags`).
 3. **Phase 3a — Mechanical concept relocation, closure/concept splits, and `module` + hidden-body
    conversion (`8` bottom-up PRs; no file merging).**
    Land `8` independently revertible bottom-up PRs batching the five small concepts with adjacent
@@ -950,7 +960,7 @@ whereas namespace consolidation in Run 2 deleted `139` code lines (`−5.5%`, to
    files (`Choices`, `Eval`) to hidden bodies (`public section`, no `@[expose]`) with `import all`
    in same-concept `*Laws.lean` files, exposing only type-level `Defs` and a documented list of
    cross-concept reduced definitions.
-9. **Unreached-law audit check and pure restructure PRs (D6.3, 2026-12-08):** Add the cacheable
+9. **Unreached-law audit check and pure restructure PRs (D6.3, 2026-12-08; refined by decision 15 on 2026-12-10):** Add the cacheable
    unreached-law audit check in Slice 1, keep concept restructure PRs pure fingerprint-verified
    moves (`0` deletions), and delete or justify unreached non-capability laws in separate follow-up
    PRs per concept.
@@ -980,3 +990,10 @@ whereas namespace consolidation in Run 2 deleted `139` code lines (`−5.5%`, to
     model work until all five stages of ADR 0036 merge, while keeping Phase 3a (mechanical
     relocation + `module`) separate from Phase 3b (intra-concept file/namespace merging) so each PR
     has a single review concern.
+15. **Pre-Phase-3a pruning of strictly unreferenced model laws (D6.3, Order, 2026-12-10):** After
+    Slice 2 and before Phase 3a PR #1 (`Bags`), allow a dedicated non-preservation PR to delete
+    strictly unreferenced model theorems (preserving every law referenced by compiled packages,
+    `tests/model`, `packages/belay` tactic `Name` literals, `tests/surface`, `tests/*.py`, docs,
+    their transitive helpers, and any capability-baseline laws required for `S01–S17` / `M01–M13`)
+    so Phase 3a does not relocate or convert dead laws. Phase 3a PR #1 starts its D6.2 hash chain
+    from the post-deletion Nix `declarationFingerprints` digest.

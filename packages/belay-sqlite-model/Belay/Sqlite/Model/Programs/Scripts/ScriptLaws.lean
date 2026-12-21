@@ -13,11 +13,6 @@ to position {lit}`k` leaves every other position as it was), are in
 
 namespace Belay.Sqlite.Model
 
-/-- For every script of statements with values and database, {name}`runSql` runs the script from position zero in
-the idle state of the database. Proof sketch: the definition. -/
-theorem runSql_eq (script : List (Resolved.Statement × List Value)) (database : Database) :
-    runSql script database = runSqlFrom 0 script { database := database } := rfl
-
 /-- For every position and state, the run of no statement finishes the state with its
 database ({name}`SqlState.finish`). Proof sketch: the definition. -/
 @[simp] theorem runSqlFrom_nil (position : Nat) (state : SqlState) :

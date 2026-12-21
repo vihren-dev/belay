@@ -1,6 +1,5 @@
 import Belay.Sqlite.Model.Schema.Ddl.CatalogValidDrop
 import Belay.Sqlite.Model.Queries.Preparation.ViewDefinitionSpec
-import Belay.Sqlite.Model.Schema.Ddl.ViewDefinitionSpec
 
 set_option doc.verso true
 

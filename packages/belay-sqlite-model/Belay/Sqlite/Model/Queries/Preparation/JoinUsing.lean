@@ -65,20 +65,6 @@ the records leave the result unchanged. -/
     (usingNameCheckedTraced coalesced left right name path rightIndex).drop = usingNameChecked coalesced left right name := by
   simp only [usingNameChecked, usingNameCheckedTraced, traced_drop]
 
-/-- For every item function that ignores the position, list and start: resolving the list in order
-is the monadic map. Proof sketch: induction on the list; both sides run the function on the first
-item, then on the rest. -/
-theorem resolveAllFrom_const (resolveOne : α → Except ε β) (start : Nat) (items : List α) :
-    resolveAllFrom (fun _ => resolveOne) start items = items.mapM resolveOne := by
-  induction items generalizing start with
-  | nil => rfl
-  | cons item rest ih => simp [resolveAllFrom, List.mapM_cons, ih]
-
-/-- For every item function that ignores the position, and list: {name}`resolveAll` is the monadic
-map. Proof sketch: it is {name}`resolveAllFrom_const` from position zero. -/
-theorem resolveAll_const (resolveOne : α → Except ε β) (items : List α) :
-    resolveAll (fun _ => resolveOne) items = items.mapM resolveOne := resolveAllFrom_const resolveOne 0 items
-
 /-- The names that a join merges, as written: for {lit}`NATURAL`, every column of the
 joined source whose name also names a column of the left input, in the joined table's
 order; for {lit}`USING`, its names, each of which must name a column of both

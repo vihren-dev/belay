@@ -78,14 +78,15 @@ theorem fullCells_rowWidth (columns : List CatalogColumn) (positions : List Nat)
           cases step
           simp [hcell, Except.map]
 
-/-- For a successful resolution of INSERT, with any {lit}`ON CONFLICT` clauses and subqueries,
-to an insert statement, the catalog is
-unchanged, the statement names the position of the table that the name finds, and
-for every resolved row there are table positions of the written columns and a
-written row such that the resolved row satisfies {name}`RowWidth` for the table's
-columns. So every resolved row has one cell for each table column. Proof sketch:
-split the resolver down to its successful branch; each row is a result of
-{name}`fullCells` by {name}`resolveAllFrom_ok`, and {name}`fullCells_rowWidth` gives the rule. -/
+/-- Whenever INSERT resolves to an insert statement:
+* The output catalog equals the input catalog.
+* {name}`Catalog.findTable` finds the named table at the position in the statement.
+* For each output row, some list of positions and some list of cells satisfy
+  {name}`RowWidth` for the table's columns and that row. The theorem leaves the
+  connection between these lists and the INSERT input unspecified.
+
+Proof sketch: in the insert branch, {name}`resolveAllFrom_ok` identifies each
+output row as a result of {name}`fullCells`. Apply {name}`fullCells_rowWidth` to that row. -/
 theorem resolveInsert_rowWidth (context : ResolveContext) (catalog after : Catalog)
     (tableName : Identifier) (names : Option (List Identifier)) (rows : List (List Syntax.Expr))
     (conflicts : List Syntax.ConflictClause) (algorithm : Option ConflictAlgorithm)

@@ -153,34 +153,4 @@ unchanged and {lit}`List.set` keeps every other position. -/
 theorem Database.table_setRows_other (database : Database) {position other : Nat} (rows : List Row)
     (distinct : other ≠ position) : (database.setRows position rows).table other = database.table other := by
   simp [Database.table, Database.setRows, List.getD_eq_getElem?_getD, List.getElem?_set_ne (Ne.symm distinct)]
-/-- For every catalog, position below its length, column, name and table, ADD COLUMN at
-the position and CREATE TABLE commute: either order gives the same catalog. Proof sketch:
-the position is below the length, so the lookup and {lit}`List.set` of
-{name}`Catalog.addColumn` see only the old prefix of the appended list. -/
-theorem Catalog.addColumn_createTable (catalog : Catalog) {position : Nat} (column : CatalogColumn) (name : Identifier)
-    (table : CatalogTable) (below : position < catalog.length) :
-    (catalog.createTable name table).addColumn position column = (catalog.addColumn position column).createTable name table := by
-  unfold Catalog.addColumn Catalog.createTable
-  rw [List.getElem?_append_left below]
-  split <;> rename_i found <;> simp [found, List.set_append_left _ _ below]
-
-/-- For every database whose row lists match its catalog, position below the catalog
-length, column, value, name and table, ADD COLUMN at the position and CREATE TABLE
-commute: either order gives the same database. Proof sketch: the catalogs agree by
-{name}`Catalog.addColumn_createTable`; the row lists agree at every index because
-{lit}`List.modify` below the length commutes with appending. -/
-theorem Database.addColumn_createTable (database : Database) {position : Nat} (column : CatalogColumn) (value : Value)
-    (name : Identifier) (table : CatalogTable) (below : position < database.catalog.length)
-    (aligned : database.rows.length = database.catalog.length) :
-    ({ catalog := database.catalog.createTable name table, rows := database.rows ++ [[]] } : Database).addColumn
-        position column value =
-      { catalog := (database.addColumn position column value).catalog.createTable name table,
-        rows := (database.addColumn position column value).rows ++ [[]] } := by
-  simp only [Database.addColumn, Database.mk.injEq]
-  refine ⟨Catalog.addColumn_createTable _ column name table below, ?_⟩
-  apply List.ext_getElem?
-  intro index
-  simp only [List.getElem?_modify, List.getElem?_append]
-  split <;> split <;> simp_all <;> omega
-
 end Belay.Sqlite.Model
