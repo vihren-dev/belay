@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Bags.RowFilterLaws
 import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
-
-import Belay.Sqlite.Model.Schema.Columns.TwoStateKeptRows
+import Belay.Sqlite.Model.Expressions.BoundContextLaws
+import Belay.Sqlite.Model.Mutation.Writes.DeleteScanLaws
 import Belay.Sqlite.Model.Expressions.ComparisonTruthRulesLaws
 
 set_option doc.verso true

@@ -11,14 +11,6 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model.Resolved
 
-/-- The value of an INSERT cell in an evaluation context, for a column of the affinity: a value
-cell is its value, which resolution stored already; an expression cell is the value of its
-expression in the context, which reads no column, stored with the affinity
-({name}`Value.store`). -/
-def Cell.valueAt (context : EvalContext) (affinity : Affinity) : Cell → Value
-  | .value stored => stored
-  | .expression term => Value.store affinity (term.eval context [])
-
 /-- Whether no expression of the subqueries of a statement has a fallible call
 ({name}`Resolved.Expr.isFallibleCall`): SQLite may evaluate a subquery for rows that the model
 does not reach, so the model does not describe a failure inside one. -/

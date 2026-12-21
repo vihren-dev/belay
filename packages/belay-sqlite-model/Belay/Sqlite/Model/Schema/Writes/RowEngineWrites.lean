@@ -1,40 +1,16 @@
-import Belay.Sqlite.Model.Schema.Writes.RowEngineUpdate
-import Belay.Sqlite.Model.Schema.Writes.RowEngineInsert
+import Belay.Sqlite.Model.Mutation.Writes.RowEngineLaws
+import Belay.Sqlite.Model.Schema.Columns.PreservationLaws
+import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 import Belay.Sqlite.Model.Schema.Writes.ForeignKeyWrites
 
 set_option doc.verso true
 
-/-! The row engine keeps a property of databases with the laws of {lit}`WriteLaws` (ADR 0022, D3, slices
-2, 3 and 4): {lit}`runRows` keeps the invariant of the row engine at every fuel, and so the writes through
-it ({lit}`rowsKeys`, {lit}`dropKeys`) give effects whose databases have the property. -/
+/-! The database in each write effect retains the invariant proved for the
+row engine by {name}`Belay.Sqlite.Model.runRows_holds` (ADR 0022, D3). -/
 
 namespace Belay.Sqlite.Model
 
 variable {invariant : Database → Prop}
-
-/-- For every invariant with {name}`WriteLaws`, catalog, links and fuel: {name}`runRows` keeps the
-invariant of the row engine ({name}`NestedRun.Keeps`). Proof sketch: induction on the fuel;
-without fuel the work is undescribed; with fuel, the rows of the work run in a fold of
-{name}`deleteRow_holds`, {name}`updateRow_holds` or {name}`insertRow_holds`, whose nested writes
-run with one less fuel and keep the invariant by induction. -/
-theorem runRows_holds (laws : WriteLaws invariant) (catalog : Catalog) (links : List ForeignKeyLink) :
-    ∀ fuel, NestedRun.Keeps invariant catalog (runRows catalog links fuel)
-  | 0 => fun _ _ _ _ => trivial
-  | fuel + 1 => fun frame work state holds => by
-    have nested := NestedRun.credited_keeps (runRows_holds laws catalog links fuel)
-    cases work with
-    | delete position rowids record ignore fire =>
-      simp only [runRows]
-      exact ResultHolds.foldlM (fun reached rowid held =>
-        deleteRow_holds laws nested frame position record ignore fire held rowid) rowids state holds
-    | update position change assigned changed rowids record =>
-      simp only [runRows]
-      exact ResultHolds.foldlM (fun reached rowid held =>
-        updateRow_holds laws nested frame position change assigned changed record held rowid) rowids state holds
-    | insert position rows policy clauses multiWrite record =>
-      simp only [runRows]
-      exact ResultHolds.foldlM (fun reached values held =>
-        insertRow_holds laws nested frame position policy clauses multiWrite record held values) rows state holds
 
 /-- For every invariant, input database, target, flag and result of the row engine: if the input
 database has the property and the result keeps the invariant over the input catalog (a

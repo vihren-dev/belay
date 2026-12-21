@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Rows.RowLocalAtoms
+import Belay.Sqlite.Model.Mutation
 import Belay.Sqlite.Model.Schema.Columns.RowLocalAddColumnTheorems
 import Schema.Rows.ValidityExamples
 

@@ -73,7 +73,7 @@ Delete the replaced equality inductions and obsolete wrappers after migration.
 Keep useful read adapters and semantic simplification facts with real consumers.
 This is a congruence refactor, not an expression transformation framework or a
 change to accepted SQL syntax. The new `Expr.evaluate_dropColumn` theorem in
-`Resolution/ColumnDropExprLaws` changes the expression as well as the row.
+`Expressions/ColumnDropExprLaws` changes the expression as well as the row.
 Retain that distinct transformation theorem and its `RowFree` dependency;
 the fixed-expression prototype does not subsume it, so it is not a fifth
 required congruence replacement.
@@ -96,7 +96,7 @@ and `Query.simple_results_congr`. `SimpleQueryAppend` now shares its argument
 through `Query.simple_results_agree` and `Query.filterKeeps_append`, with
 `simple_results_append` as a specialization. Preserve that completed work,
 the `_agree`/`_append` output laws in `CertifiedQueryOutputs`, and the
-surface read-certificate proofs. `DerivedColumnRows` and `DerivedLookupRows`
+surface read-certificate proofs. `DerivedColumnRowLaws` and `DerivedLookupRows`
 also consume `Expr.eval_append`; preserve their general derived-expression
 contracts. Preserve all these guarantees while migrating
 their use of congruence. Source consumers in `TwoStateStatementLaws` feed later

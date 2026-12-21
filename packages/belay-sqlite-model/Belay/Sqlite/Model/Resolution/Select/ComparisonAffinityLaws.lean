@@ -25,4 +25,17 @@ theorem comparisonAffinity_integer_ne_text (other : Option Affinity) :
   rcases other with _ | other <;> simp [comparisonAffinity]
   split <;> simp
 
+/-- For every pair of nonnumeric affinities the comparison affinity is BLOB.
+Proof sketch: neither argument selects the numeric branch. -/
+theorem comparisonAffinity_nonnumeric {left right : Affinity}
+    (first : numericAffinity left = false) (second : numericAffinity right = false) :
+    comparisonAffinity (some left) (some right) = some .blob := by
+  simp [comparisonAffinity, first, second]
+
+/-- BLOB affinity is nonnumeric. Proof sketch: unfold the BLOB case. -/
+theorem numericAffinity_blob : numericAffinity .blob = false := by rfl
+
+/-- TEXT affinity is nonnumeric. Proof sketch: unfold the TEXT case. -/
+theorem numericAffinity_text : numericAffinity .text = false := by rfl
+
 end Belay.Sqlite.Model

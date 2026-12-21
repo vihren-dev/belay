@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Programs.StatementRunLaws.RowLocalStatement
-import Belay.Sqlite.Model.Schema.Columns.ValidAtomsStatement
+import Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
 
 set_option doc.verso true
 

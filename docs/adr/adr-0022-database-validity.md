@@ -37,17 +37,17 @@ Measured on this tree on 2026-10-22:
   position, and for each table: distinct rowids, each in the signed 64-bit range, one cell for
   each column, each cell in its stored form, and the rowid in the cell of a rowid alias. Its
   original docstring says "Native representability and constraint truth are separate claims."
-  The stronger `Database.Valid` now lives in `Model/Schema/Rows/DatabaseConstraints.lean`.
+  The stronger `Database.Valid` now lives in `Model/Mutation/Writes/DatabaseConstraints.lean`.
 - **Why it is weak.** ADR 0012, decision 5: an invariant may join it "only if it holds for every
   database that SQLite can reach". Constraints can fail in such databases: after
   `PRAGMA ignore_check_constraints`, after a write to the schema with `writable_schema`, in a file
   that another program wrote, or after writes with foreign keys off.
 - **The model checks the constraints already.** `LiteralData.constraints`
-  (`Model/Schema/Rows/LiteralData.lean:88`) checks NOT NULL, the types of a `STRICT` table, CHECK and the
+  (`Model/Mutation/Writes/LiteralData.lean:88`) checks NOT NULL, the types of a `STRICT` table, CHECK and the
   unique keys of the catalog (`Catalog.uniqueKeys`). INSERT, UPDATE and upsert store a table only
   after it passes this check. Plain INSERT and UPDATE check their whole result once
   (`checkedWrite`, `Model/Schema/Writes/StatementRun.lean:13`). Upsert, and the writes that check foreign keys
-  or run triggers, check the table after each row (`checkedRow`, `Model/Schema/Writes/Upsert.lean:57`), and a
+  or run triggers, check the table after each row (`checkedRow`, `Model/Mutation/Writes/Upsert.lean:57`), and a
   FAIL failure keeps the rows that the write stored before it. The model describes these writes
   only when the table passes the check before (`tableReady`). DELETE uses neither check: it
   removes the selected rows from any table (`runStatement`, `Model/Schema/Dispatch/StatementStep.lean`), also

@@ -18,10 +18,17 @@ from tests.runtime_support import run_command
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "packages/belay-sqlite-model"
-MODEL_ROOTS = ("Belay.Sqlite.Model.Schema.Ddl.SchemaExtensionLaws", "Belay.Sqlite.Model.Schema.Rows.SchemaPreservationLaws",
-               "Belay.Sqlite.Model.Schema.Rows.LiteralPreservationLaws",
-               "Belay.Sqlite.Model.Catalog.AppendMatchLaws", "Belay.Sqlite.Model.Schema.Columns.ModelProjectionLaws",
-               "Belay.Sqlite.Model.Programs.Scripts.Laws", "Belay.Sqlite.Model.Tooling.Conformance.Laws")
+MODEL_ROOTS = (
+    "Belay.Sqlite.Model.Catalog.CreateTableLaws",
+    "Belay.Sqlite.Model.Catalog.DatabaseWriteLaws",
+    "Belay.Sqlite.Model.Catalog.LiteralPreservationLaws",
+    "Belay.Sqlite.Model.Catalog.AppendMatchLaws",
+    "Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws",
+    "Belay.Sqlite.Model.Mutation.Ddl.TableExtensionLaws",
+    "Belay.Sqlite.Model.Mutation.Ddl.ProjectionLaws",
+    "Belay.Sqlite.Model.Programs.Scripts.Laws",
+    "Belay.Sqlite.Model.Tooling.Conformance.Laws",
+)
 """Mixed-file facts and conformance laws must have a structural import closure."""
 ALLOWED_EXTERNAL_IMPORT_ROOTS = {"Init"}
 """The core model uses only Lean's prelude, without `Std` or the Lean compiler API."""

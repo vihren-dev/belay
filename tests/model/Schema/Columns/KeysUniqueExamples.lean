@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Rows.KeysUniqueLookup
+import Belay.Sqlite.Model.Mutation
 import Schema.Rows.ValidityExamples
 
 set_option doc.verso true

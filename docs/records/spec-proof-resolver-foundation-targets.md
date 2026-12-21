@@ -88,16 +88,16 @@ These reused families are not all edit targets. Retain their independent premise
 
 | Existing owner | Reused declarations |
 | --- | --- |
-| [Schema/Columns/ApplyCatalogSpec.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Columns/ApplyCatalogSpec.lean) | `resolveCreateTable_applyCatalog`, `resolveCreateIndex_applyCatalog`, `resolveAddColumn_applyCatalog` (moved from `ResolveStateSpec`) |
-| [Schema/Ddl/RenameSpec.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/RenameSpec.lean) | `RenameOutcome`, `resolveRenameTable_outcome`, `resolveRenameColumn_outcome`, `RenameOutcome.applyCatalog`, `RenameOutcome.valid`; reuse these existing certificates. |
-| [Schema/Ddl/DropColumnOutcome.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/DropColumnOutcome.lean) | `DropOutcome`, `resolveDropColumn_outcome`, `DropOutcome.applyCatalog`, `DropOutcome.valid`; retain the prepare-error branch and successful-drop droppable/output-supported evidence. |
-| [Schema/Ddl/DropSpec.lean][drop-spec] | `resolveDropTable_applyCatalog`, `resolveDropIndex_applyCatalog`, `resolveDropView_applyCatalog` |
-| [Schema/Triggers/TriggerDefinitionSpec.lean][trigger-spec]; [Resolution/Ddl/CreateViewLaws.lean][view-spec] | `resolveCreateTrigger_applyCatalog`, `resolveDropTrigger_applyCatalog`; `resolveCreateView_applyCatalog` |
-| [Schema/Writes/WriteCatalogSpec.lean][write-spec] and [Resolution/Write/WriteCatalogLaws.lean][common-table-write]; [Resolution/Select/SelectResolutionLaws.lean][select-resolution] | `resolveInsert_same`, `resolveUpdate_same`, `resolveDelete_same`, `resolveCommonTableWrite_same`; new `resolveInsertQuery_form`/`resolveInsertQuery_same` use success of `resolveInsertQueryTraced(...).drop`; `resolveSelect_same` retains its existing role. |
+| [Resolution/Ddl/DefinitionStatementLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/DefinitionStatementLaws.lean) | `resolveCreateTable_applyCatalog`, `resolveCreateIndex_applyCatalog`, `resolveAddColumn_applyCatalog` (moved from `ResolveStateSpec`) |
+| [Mutation/Ddl/RenameOutcomeLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/RenameOutcomeLaws.lean) | `RenameOutcome`, `resolveRenameTable_outcome`, `resolveRenameColumn_outcome`, `RenameOutcome.applyCatalog`, `RenameOutcome.valid`; reuse these existing certificates. |
+| [Resolution/Ddl/DropColumnOutcomeLaws.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/DropColumnOutcomeLaws.lean) | `DropOutcome`, `resolveDropColumn_outcome`, `DropOutcome.applyCatalog`, `DropOutcome.valid`; retain the prepare-error branch and successful-drop droppable/output-supported evidence. |
+| [Resolution/Ddl/DropStatementLaws.lean][drop-spec] | `resolveDropTable_applyCatalog`, `resolveDropIndex_applyCatalog`, `resolveDropView_applyCatalog` |
+| [Resolution/Ddl/TriggerStatementLaws.lean][trigger-spec]; [Resolution/Ddl/CreateViewLaws.lean][view-spec] | `resolveCreateTrigger_applyCatalog`, `resolveDropTrigger_applyCatalog`; `resolveCreateView_applyCatalog` |
+| [Resolution/Write/WriteResolutionCatalogLaws.lean][write-spec] and [Resolution/Write/WriteCatalogLaws.lean][common-table-write]; [Resolution/Select/SelectResolutionLaws.lean][select-resolution] | `resolveInsert_same`, `resolveUpdate_same`, `resolveDelete_same`, `resolveCommonTableWrite_same`; new `resolveInsertQuery_form`/`resolveInsertQuery_same` use success of `resolveInsertQueryTraced(...).drop`; `resolveSelect_same` retains its existing role. |
 | [ResolveStatementForms.lean][forms] | `resolveCreateTable_schemaLink`, `resolveCreateIndex_schemaLink`, `resolveCreateTrigger_schemaLink`, `resolveInsert_schemaLink`, `resolveUpdate_schemaLink`, `resolveDelete_schemaLink`, `resolveSelect_schemaLink`, `resolveCommonTableWrite_schemaLink` |
 | [ResolveStatementLink.lean][statement-link] | `resolveCreateView_schemaLink`, `resolveAddColumn_schemaLink`, `resolveDropTable_schemaLink`, `resolveDropIndex_schemaLink`, `resolveDropTrigger_schemaLink`, `resolveDropView_schemaLink` |
-| [ResolveCreateTableCatalog.lean][create-table]; [ResolveCreateIndexCatalog.lean][create-index]; [ResolveCreateTriggerCatalog.lean][create-trigger]; [ResolveCreateViewCatalog.lean][create-view]; [ResolveAddColumnCatalog.lean][add-column] | Respectively `resolveCreateTable_valid`, `resolveCreateIndex_valid`, `resolveCreateTrigger_valid`, `resolveCreateView_valid`, `resolveAddColumn_valid` |
-| [ResolveDropValid.lean][drop-valid] | `resolveDropTable_valid`, `resolveDropIndex_valid`, `resolveDropTrigger_valid`, `resolveDropView_valid` |
+| [Resolution/Ddl/CreateTableValidLaws.lean][create-table]; [Resolution/Ddl/CreateIndexValidLaws.lean][create-index]; [Resolution/Ddl/CreateTriggerValidLaws.lean][create-trigger]; [Resolution/Ddl/CreateViewLaws.lean][create-view]; [Resolution/Ddl/AddColumnValidLaws.lean][add-column] | Respectively `resolveCreateTable_valid`, `resolveCreateIndex_valid`, `resolveCreateTrigger_valid`, `resolveCreateView_valid`, `resolveAddColumn_valid` |
+| [Resolution/Ddl/DropValidLaws.lean][drop-valid] | `resolveDropTable_valid`, `resolveDropIndex_valid`, `resolveDropTrigger_valid`, `resolveDropView_valid` |
 | [Resolution/Ddl/StatementPragmaLaws.lean][pragma-cases]; [ResolveStatementPragmaLink.lean][pragma-link] | `resolveStatementPragma_cases`; `resolveStatementPragma_schemaLink` |
 
 ## Relocate three primitives; reuse the delivered fourth
@@ -107,12 +107,12 @@ The historical [primitive experiment](../../experiments/proof-boundaries/Imports
 
 | Existing declaration and owner | Proposed lower domain/root | Retained condition and consumer scope |
 | --- | --- | --- |
-| `Collation.compare_eq_of_binary` in [ForeignKeySelfLookup.lean][self-lookup] | `Comparison` laws | BINARY comparison equals `.eq`; every built-in collation then compares equal. Migrate `LiteralData.keyCellsEqual_of_binary` and `equalsParameter_true` in `PlainInsertRows.lean`. |
-| `Database.tableAt_of_table` in [AddColumnFromValid.lean][add-valid] | Database lookup laws alongside `DatabaseFacts` | A successful database table lookup gives the corresponding catalog shape; no catalog-validity premise. Recompile the owner, `AdmittedPlainWrites`, `ForeignKeyAddColumnReads`, `ForeignKeyAddColumn`, `ForeignKeyDdlSelected` and `ForeignKeySelectedStatement`. |
-| `Database.table_of_findTable` originally in `TableSourceLaws.lean`, now in [DatabaseLookup.lean][table-source] | Database/catalog lookup laws with `DatabaseFacts` and `Resolution.CatalogSpec` | Named catalog lookup gives the database table/rows without admission. Recompile `CreateIndexSuccessLaws`, `Database.rows_length_addDerivedColumn` in `DerivedColumnTable`, and `Database.tableNamed_some`/`Database.tableNamed_rewrite` in `TableByName`, plus surface consumers. |
+| `Collation.compare_eq_of_binary` in [Mutation/ForeignKeys/SelfLookupLaws.lean][self-lookup] | `Comparison` laws | BINARY comparison equals `.eq`; every built-in collation then compares equal. Migrate `LiteralData.keyCellsEqual_of_binary` and `equalsParameter_true` in `PlainInsertRows.lean`. |
+| `Database.tableAt_of_table` in [Catalog/DatabaseLaws.lean][add-valid] | Database lookup laws alongside `DatabaseFacts` | A successful database table lookup gives the corresponding catalog shape; no catalog-validity premise. Recompile the owner, `AdmittedPlainWrites`, `ForeignKeyAddColumnReads`, `ForeignKeyAddColumn`, `ForeignKeyDdlSelected` and `ForeignKeySelectedStatement`. |
+| `Database.table_of_findTable` originally in `TableSourceLaws.lean`, now in [Catalog/StoredPositionLaws.lean][table-source] | Database/catalog lookup laws with `DatabaseFacts` and `Resolution.CatalogSpec` | Named catalog lookup gives the database table/rows without admission. Recompile `CreateIndexSuccessLaws`, `Database.rows_length_addDerivedColumn` in `DerivedColumnTable`, and `Database.tableNamed_some`/`Database.tableNamed_rewrite` in `TableByName`, plus surface consumers. |
 
 Already delivered: `LiteralData.generatedCells_plain` in [AdmittedCellLaws.lean][cell-laws] retains the no-generated-columns identity.
-Reuse it in `assign_derived_append` (`DerivedColumnRows`), `LiteralData.inserted_copy_rows` (`CopyInsertFits`),
+Reuse it in `assign_derived_append` (`DerivedColumnRowLaws`), `LiteralData.inserted_copy_rows` (`CopyInsertFits`),
 and `PlainInsertRows`'s `LiteralData.inserted_plain`/`LiteralData.newCells_getElem?_of_plain`; the `NormalizedField` owners were deleted.
 
 Surface consumers under [Belay/Sqlite](../../packages/belay/Belay/Sqlite): none. ADR 0027 removed `AggregateQuery`,
@@ -146,12 +146,12 @@ These unchanged contracts stay specialized; unrelated ADR 0025 work can continue
 
 | Current owner | Deferred shared-interface replacement targets |
 | --- | --- |
-| [RowEngineTriggers.lean][row-triggers] | `NestedRun.Keeps`, `ProgramResult.Holds`; `raiseEffect_holds`, `runStep_holds`, `enterProgram_holds`, `runProgram_holds`, `runPrograms_holds` |
-| [ForeignKeyCounterTriggers.lean][fk-triggers] | `raiseEffect_foreignKeyInvariant`, `runStep_counterBound`, `enterProgram_counterBound`, `runProgram_counterBound`, `runPrograms_counterBound` |
-| [ForeignKeyWorkConditions.lean][work-conditions] | `ForeignKeyUpdateConditions`, `RowWork.ForeignKeySafe`, `Resolved.Step.ForeignKeySafe`, `ProgramsForeignKeySafe`, `ActionsForeignKeySafe`, `NestedRun.ForeignKeyKeeps`, `NestedRun.BeforeUpdateFrame` |
-| [ForeignKeyEngineFacts.lean][engine-facts] | `Database.ForeignKeyReady`, `KeyState.ForeignKeyInvariant`, `KeyStop.ForeignKeyInvariant` retain their separate state/stop contracts. |
-| [RowEngineWrites.lean][row-writes]; [ForeignKeyCounterRows.lean][fk-rows] | `runRows_holds`; `runRows_foreignKeyKeeps` fuel inductions were not generalized by either prototype. |
-| [ForeignKeyCounterDelete.lean][fk-delete] | `deleteRow_counterBound` retains its combined check/removal phase; no per-micro-operation invariant is introduced. |
+| [TriggerRunLaws.lean][row-triggers] | `NestedRun.Keeps`, `ProgramResult.Holds`; `raiseEffect_holds`, `runStep_holds`, `enterProgram_holds`, `runProgram_holds`, `runPrograms_holds` |
+| [Mutation/Triggers/ForeignKeyCounterLaws.lean][fk-triggers] | `raiseEffect_foreignKeyInvariant`, `runStep_counterBound`, `enterProgram_counterBound`, `runProgram_counterBound`, `runPrograms_counterBound` |
+| [Mutation/ForeignKeys/WorkConditionsLaws.lean][work-conditions] | `ForeignKeyUpdateConditions`, `RowWork.ForeignKeySafe`, `Resolved.Step.ForeignKeySafe`, `ProgramsForeignKeySafe`, `ActionsForeignKeySafe`, `NestedRun.ForeignKeyKeeps`, `NestedRun.BeforeUpdateFrame` |
+| [Mutation/ForeignKeys/EngineFactsLaws.lean][engine-facts] | `Database.ForeignKeyReady`, `KeyState.ForeignKeyInvariant`, `KeyStop.ForeignKeyInvariant` retain their separate state/stop contracts. |
+| [RowEngineLaws.lean][row-writes]; [Mutation/ForeignKeys/RowsCounterLaws.lean][fk-rows] | `runRows_holds`; `runRows_foreignKeyKeeps` fuel inductions were not generalized by either prototype. |
+| [Mutation/ForeignKeys/DeleteCounterLaws.lean][fk-delete] | `deleteRow_counterBound` retains its combined check/removal phase; no per-micro-operation invariant is introduced. |
 
 Keep the ten trigger proofs and consumers. FAIL retains the FK bound; rollback
 requires database facts only; raw errors/undescribed stops impose no state fact.
@@ -181,31 +181,31 @@ witnesses after final Nix acceptance and record retirement in the existing statu
 [condition-examples-schema-ddl]: ../../tests/model/Schema/Ddl/AdmittedRunsConditionExamples.lean
 [condition-examples-programs-scripts]: ../../tests/model/Programs/Scripts/AdmittedRunsConditionExamples.lean
 [script-applied]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/ScriptRunApplied.lean
-[drop-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/DropSpec.lean
-[trigger-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Triggers/TriggerDefinitionSpec.lean
+[drop-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/DropStatementLaws.lean
+[trigger-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/TriggerStatementLaws.lean
 [view-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/CreateViewLaws.lean
 [common-table-write]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Write/WriteCatalogLaws.lean
-[write-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/WriteCatalogSpec.lean
+[write-spec]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Write/WriteResolutionCatalogLaws.lean
 [select-resolution]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Select/SelectResolutionLaws.lean
-[create-table]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Columns/ResolveCreateTableCatalog.lean
-[create-index]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/ResolveCreateIndexCatalog.lean
-[create-trigger]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Triggers/ResolveCreateTriggerCatalog.lean
-[create-view]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/ResolveCreateViewCatalog.lean
-[add-column]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Columns/ResolveAddColumnCatalog.lean
-[drop-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/ResolveDropValid.lean
+[create-table]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/CreateTableValidLaws.lean
+[create-index]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/CreateIndexValidLaws.lean
+[create-trigger]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/CreateTriggerValidLaws.lean
+[create-view]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/CreateViewLaws.lean
+[add-column]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/AddColumnValidLaws.lean
+[drop-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/DropValidLaws.lean
 [pragma-cases]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/StatementPragmaLaws.lean
 [pragma-link]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/ResolveStatementPragmaLink.lean
-[self-lookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/ForeignKeys/ForeignKeySelfLookup.lean
-[cell-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/AdmittedCellLaws.lean
-[add-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Columns/AddColumnFromValid.lean
-[table-source]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/DatabaseLookup.lean
+[self-lookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/ForeignKeys/SelfLookupLaws.lean
+[cell-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/AdmittedCellLaws.lean
+[add-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/DatabaseLaws.lean
+[table-source]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/StoredPositionLaws.lean
 [values]: ../../packages/belay/Belay/Sqlite/Queries/Evaluation/Values.lean
 [script]: ../../packages/belay/Belay/Sqlite/Shared/Execution/Script.lean
 [display]: ../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/ValueDisplay.lean
-[row-triggers]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/RowEngineTriggers.lean
-[fk-triggers]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Triggers/ForeignKeyCounterTriggers.lean
-[work-conditions]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/ForeignKeys/ForeignKeyWorkConditions.lean
-[engine-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/ForeignKeys/ForeignKeyEngineFacts.lean
-[row-writes]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/RowEngineWrites.lean
-[fk-rows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/ForeignKeys/ForeignKeyCounterRows.lean
-[fk-delete]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/ForeignKeyCounterDelete.lean
+[row-triggers]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Triggers/TriggerRunLaws.lean
+[fk-triggers]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Triggers/ForeignKeyCounterLaws.lean
+[work-conditions]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/ForeignKeys/WorkConditionsLaws.lean
+[engine-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/ForeignKeys/EngineFactsLaws.lean
+[row-writes]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/RowEngineLaws.lean
+[fk-rows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/ForeignKeys/RowsCounterLaws.lean
+[fk-delete]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/ForeignKeys/DeleteCounterLaws.lean

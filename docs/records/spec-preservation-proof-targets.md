@@ -14,10 +14,10 @@ one new module per group. Retained evidence can move without changing its claim.
 
 | Current file | Definitions, fields or facts | Intended boundary |
 | --- | --- | --- |
-| [TableAtomFrames][frame] and [EffectSatisfies][effect] | `Database.EachTable`; `Effect.Satisfies`; `Effect.satisfies_of_effectDatabase`; `Effect.satisfies_of_database` | General quantification and success/carried-FAIL preservation now sit below `RowLocalAtoms` and key instances. |
-| [TableAtomFrames][frame] | `TableAtom` and fields `empty`, `sublist`, `renamed`, `dropped`; `Database.EachTable.appendEmpty` | The shared contract is below `RowLocalAtom`; atom-specific frames and instances remain above it. |
-| [RowLocalAtoms][atoms] | `RowLocalAtom.toTableAtom`, `.constraints`; `RowLocalAtom.facts` | Share empty/sublist/rename/drop facts with `TableAtom`, and keep the independent constraint implication. Inheritance now supplies the four frame fields without a second implementation. |
-| [RowEngineFacts][engine-facts] | `Database.Every`, `Database.Every.setRows` | Expose the catalog/position-dependent update primitive below both table-local and key instances; keep its out-of-range row-list behavior. |
+| [EveryTableLaws][each-table] and [EffectSatisfies][effect] | `Database.EachTable`; `Effect.Satisfies`; `Effect.satisfies_of_effectDatabase`; `Effect.satisfies_of_database` | General quantification and success/carried-FAIL preservation now sit below `RowLocalAtomLaws` and key instances. |
+| [TableAtomLaws][frame] | `TableAtom` and fields `empty`, `sublist`, `renamed`, `dropped`; `Database.EachTable.appendEmpty` | The shared contract is below `RowLocalAtom`; atom-specific frames and instances remain above it. |
+| [RowLocalAtomLaws][atoms] | `RowLocalAtom.toTableAtom`, `.constraints`; `RowLocalAtom.facts` | Share empty/sublist/rename/drop facts with `TableAtom`, and keep the independent constraint implication. Inheritance now supplies the four frame fields without a second implementation. |
+| [EveryTableLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/EveryTableLaws.lean) | `Database.Every`, `Database.Every.setRows` | Expose the catalog/position-dependent update primitive below both table-local and key instances; keep its out-of-range row-list behavior. |
 | [TableAtomWrites][table-writes] | `checkedWrite_satisfies`, `insertOutcome_satisfies` | General checked-write/insert facts now serve `RowLocalWrites` without a reverse import. |
 | [RunHoldsStep][step] | `SqlState.Holds`, `Outcome.Holds`, `SqlTransition.Holds` | General state/outcome predicates remain below per-atom run evidence; move only as needed to break specialization imports. |
 | [EffectSatisfies][effect] | `Effect.satisfies_and` | The existing four-way conjunction evidence now lives with the generic effect facts. |
@@ -30,8 +30,8 @@ The former reverse paths through `RowLocalFrame` and `RowLocalWrites` are remove
 
 | Current file and declaration | Replacement proof source | Preserve |
 | --- | --- | --- |
-| [TableAtomFrames][frame]: `Database.EachTable.setRows` | `Database.Every.setRows`, ignoring catalog/position | No extra `RowsShaped` assumption. |
-| [KeysUniqueFrame](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/KeysUniqueFrame.lean): `Database.KeysUnique.setRows` | `Database.Every.setRows`, using catalog-selected keys | Selection depends on catalog and table position. |
+| [EveryTableLaws][each-table]: `Database.EachTable.setRows` | `Database.Every.setRows`, ignoring catalog/position | No extra `RowsShaped` assumption. |
+| [KeysUniqueFrameLaws](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/KeysUniqueFrameLaws.lean): `Database.KeysUnique.setRows` | `Database.Every.setRows`, using catalog-selected keys | Selection depends on catalog and table position. |
 | Removed `checkedWrite_rowLocal` | `checkedWrite_satisfies` and `RowLocalAtom.constraints` | Success and carried constraint FAIL. |
 | Removed `insertOutcome_rowLocal` | `insertOutcome_satisfies` and `RowLocalAtom.constraints` | Same shape and original write assumptions. |
 | Removed `Database.EachTable.append` | `Database.EachTable.appendEmpty` with the shared table contract | Original empty-table assumptions. |
@@ -54,13 +54,13 @@ to the 84 endpoint deletion count as measured savings.
 
 Retain the independent leaf evidence used by those applications:
 
-- [RowLocalAtoms][atoms]: `Table.notNullAtom`, `Table.typesFitAtom`,
+- [RowLocalAtomLaws][atoms]: `Table.notNullAtom`, `Table.typesFitAtom`,
   `Table.checksHoldAtom`, and the three table frame lemmas.
-- [AdmittedAtomFrames][atom-frames]: `Table.rowidsDistinctAtom`,
+- [AdmittedAtomLaws][atom-frames]: `Table.rowidsDistinctAtom`,
   `Table.rowidsInRangeAtom`, `Table.rowsWideAtom`, `Table.rowsStoredAtom`,
   `Table.rowsAliasedAtom` and their frame lemmas.
-- [RowEngineFacts][engine-facts]: `TableFacts`, `WriteLaws`, `TableFacts.laws`.
-- [AdmittedPlainWrites][plain]: `passed_rowidsDistinct`; [TableAtomWrites][table-writes]
+- [RowEngineFactLaws][engine-facts]: `TableFacts`, `WriteLaws`, `TableFacts.laws`.
+- [ConstraintCheckLaws][plain]: `passed_rowidsDistinct`; [TableAtomWrites][table-writes]
   owns the generic `runStatement_insert_atom`, `runStatement_update_atom`,
   `runStatement_delete_tableAtom` operation facts.
 - [AdmittedSchemaStatements](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/AdmittedSchemaStatements.lean):
@@ -166,13 +166,14 @@ their previous successful builds do not validate the changed contracts.
 These inventories are review guides, not permanent CI manifests or promised
 net source/build savings.
 
-[frame]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/TableAtomFrames.lean
+[frame]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/TableAtomLaws.lean
+[each-table]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/EveryTableLaws.lean
 [effect]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/EffectSatisfies.lean
 [table-writes]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/TableAtomWrites.lean
-[atom-frames]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/AdmittedAtomFrames.lean
-[atoms]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/RowLocalAtoms.lean
-[engine-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/RowEngineFacts.lean
-[plain]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/AdmittedPlainWrites.lean
+[atom-frames]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/AdmittedAtomLaws.lean
+[atoms]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/RowLocalAtomLaws.lean
+[engine-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/RowEngineFactLaws.lean
+[plain]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/ConstraintCheckLaws.lean
 [writes-schema-rows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/RowLocalWrites.lean
 [writes-programs-scripts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/RowLocalWrites.lean
 [step]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/RunHoldsStep.lean

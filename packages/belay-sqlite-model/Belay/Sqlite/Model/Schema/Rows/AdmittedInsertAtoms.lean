@@ -1,5 +1,7 @@
-import Belay.Sqlite.Model.Schema.Rows.AdmittedInsertRows
-import Belay.Sqlite.Model.Schema.Rows.AdmittedPlainWrites
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedInsertRowLaws
+import Belay.Sqlite.Model.Catalog.TableSupportLaws
+import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
+import Belay.Sqlite.Model.Schema.Rows.TableAtomWrites
 import Belay.Sqlite.Model.Schema.Rows.AdmittedWriteReady
 
 set_option doc.verso true

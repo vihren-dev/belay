@@ -20,4 +20,7 @@ theorem Statement.clockExpressions_query (query : Query) (subqueries : List Quer
       query.expressions ++ subqueries.flatMap Query.expressions := by
   rfl
 
+/-- A stored value has no expression to evaluate. Proof sketch: use the value case. -/
+theorem Cell.expression?_value (value : Value) : (Cell.value value).expression? = none := by rfl
+
 end Belay.Sqlite.Model.Resolved

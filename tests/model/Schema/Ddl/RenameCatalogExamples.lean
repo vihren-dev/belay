@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Ddl.CatalogOutline
+import Belay.Sqlite.Model
 import Schema.Ddl.RewriteExamples
 import Queries.Preparation.RenameCatalogExamples
 

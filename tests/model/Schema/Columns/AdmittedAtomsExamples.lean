@@ -1,5 +1,4 @@
-import Belay.Sqlite.Model.Schema.Ddl.CatalogValidSet
-import Belay.Sqlite.Model.Schema.Ddl.CatalogValidDrop
+import Belay.Sqlite.Model.Catalog
 import Schema.Dispatch.Examples
 
 set_option doc.verso true

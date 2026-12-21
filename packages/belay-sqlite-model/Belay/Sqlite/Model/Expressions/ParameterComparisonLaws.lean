@@ -18,6 +18,11 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
+/-- For every list of bindings and parameter number, convert the value at the
+one-based position, defaulting to NULL. Proof sketch: unfold parameter lookup. -/
+theorem parameterValue_eq (parameters : List Value) (number : Nat) :
+    parameterValue parameters number = boundValue (parameters.getD (number - 1) .null) := by rfl
+
 /-- The resolved condition {lit}`c = ?n` of a column: the column at a position compared with
 parameter {lit}`n` under the affinity and the collation of the column. -/
 def equalsParameter (cell : CatalogColumn) (position index : Nat) : Resolved.Expr :=

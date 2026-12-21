@@ -1,23 +1,14 @@
+import Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
 import Belay.Sqlite.Model.Schema.Rows.KeysUniqueRowEngine
 import Belay.Sqlite.Model.Schema.Writes.KeysUniqueWrites
-import Belay.Sqlite.Model.Schema.Ddl.KeysUniqueCreate
+import Belay.Sqlite.Model.Mutation.Ddl.KeysUniqueCreateLaws
 import Belay.Sqlite.Model.Schema.Rows.KeysUniqueAddColumn
 import Belay.Sqlite.Model.Schema.Ddl.StatementDropColumn
-import Belay.Sqlite.Model.Schema.Ddl.DropColumnValidLaws
+import Belay.Sqlite.Model.Mutation.Ddl.DropColumnValidLaws
 
 set_option doc.verso true
 
 namespace Belay.Sqlite.Model
-
-/-- The condition of the statement on the database for the atom "keys unique":
-* ADD COLUMN: {name}`Database.AddColumnCondition` at its table;
-* DROP: {name}`Catalog.DropCondition` of the catalog at its positions;
-* every other statement: nothing. -/
-def Resolved.Statement.KeysCondition (database : Database) : Resolved.Statement → Prop
-  | .addColumn target _ _ => database.AddColumnCondition target
-  | .drop positions _ => database.catalog.DropCondition positions
-  | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .rewrite _ | .dropColumn .. | .begin | .commit | .rollback | .insert .. | .update ..
-  | .upsert .. | .insertSelect .. | .delete .. | .prepareError _ | .query .. | .setting _ _ => True
 
 /-- For every rules, clock value, target, work, database, flag and algorithm: if the database
 satisfies {name}`Database.KeysUnique`, the effect of {name}`rowsKeys` satisfies

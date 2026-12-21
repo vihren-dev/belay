@@ -1,7 +1,9 @@
-import Belay.Sqlite.Model.Schema.Columns.AddColumnFromValid
-import Belay.Sqlite.Model.Schema.Ddl.AdmittedStatementKeeps
+import Belay.Sqlite.Model.Mutation.Ddl.StatementConditionLaws
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumnConditionsLaws
+import Belay.Sqlite.Model.Catalog.ValidKeyReadLaws
+import Belay.Sqlite.Model.Resolution.Scope.AppliedCatalogLaws
 import Belay.Sqlite.Model.Schema.Ddl.ResolveStatementApplied
-import Belay.Sqlite.Model.Schema.Rows.ValidAtomsTogether
+import Belay.Sqlite.Model.Mutation.Ddl.ConstraintConditionLaws
 
 set_option doc.verso true
 
@@ -30,17 +32,6 @@ theorem Resolved.Statement.runCondition_of_link {profile : Profile} {database : 
   | createTable | createView | createTrigger | rewrite | dropColumn | begin | commit | rollback | insert | update | upsert | insertSelect
   | delete | prepareError | query | setting => trivial
 
-/-- For every profile, admitted database and statement: the statement meets its condition for "not null"
-({name}`Resolved.Statement.NotNullCondition`) on the database. Proof sketch: the only condition is
-{name}`Database.RowsWideAt` for ADD COLUMN, which {name}`Database.rowsWideAt_of_admitted` gives. -/
-theorem Resolved.Statement.notNullCondition_of_admitted {profile : Profile} {database : Database}
-    (admitted : database.Admitted profile) (statement : Resolved.Statement) :
-    statement.NotNullCondition database := by
-  cases statement with
-  | addColumn target column _ => exact database.rowsWideAt_of_admitted admitted target
-  | createTable | createView | createIndex | createTrigger | rewrite | dropColumn | drop | begin | commit | rollback | insert
-  | update | upsert | insertSelect | delete | prepareError | query | setting => trivial
-
 /-- For every profile, admitted database and statement that meets {name}`Resolved.Statement.SchemaLink` on the
 catalog of the database: the statement meets its condition for "types fit"
 ({name}`Resolved.Statement.TypesFitCondition`) on the database. Proof sketch: for ADD COLUMN the rows are wide
@@ -52,20 +43,6 @@ theorem Resolved.Statement.typesFitCondition_of_link {profile : Profile} {databa
   cases statement with
   | addColumn target column _ =>
     exact ⟨database.rowsWideAt_of_admitted admitted target, Database.strictDefaultFitsAt_of_fits link.2⟩
-  | createTable | createView | createIndex | createTrigger | rewrite | dropColumn | drop | begin | commit | rollback | insert
-  | update | upsert | insertSelect | delete | prepareError | query | setting => trivial
-
-/-- For every profile, admitted database and statement: the statement meets its condition for "checks hold"
-({name}`Resolved.Statement.ChecksHoldCondition`) on the database. Proof sketch: for ADD COLUMN the rows are
-wide ({name}`Database.rowsWideAt_of_admitted`) and the valid catalog gives the reading of the CHECKs
-({name}`Database.checksReadBelowAt_of_valid`). -/
-theorem Resolved.Statement.checksHoldCondition_of_admitted {profile : Profile} {database : Database}
-    (admitted : database.Admitted profile) (statement : Resolved.Statement) :
-    statement.ChecksHoldCondition database := by
-  cases statement with
-  | addColumn target column _ =>
-    exact ⟨database.rowsWideAt_of_admitted admitted target,
-      Database.checksReadBelowAt_of_valid admitted.catalogSupported target⟩
   | createTable | createView | createIndex | createTrigger | rewrite | dropColumn | drop | begin | commit | rollback | insert
   | update | upsert | insertSelect | delete | prepareError | query | setting => trivial
 

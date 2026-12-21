@@ -1,4 +1,6 @@
-import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyAddColumnDatabase
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumnForeignLaws
+import Belay.Sqlite.Model.Catalog.ValidSetLaws
+import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
 import Belay.Sqlite.Model.Tooling.Counterexamples.ForeignKeyAddColumnLink
 
 set_option doc.verso true

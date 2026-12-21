@@ -24,7 +24,7 @@ MUTANTS = {
 
 SHADOWED = (*(f"packages/belay-sqlite-model/Belay/Sqlite/Model/{name}.lean" for name in (
     "Schema/Dispatch/Execution", "Values/Scalar/LiteralData", "Query/Calm/RowChecks",
-    "Schema/Rows/LiteralData", "Shared/Execution/StatementRun",
+    "Mutation/Writes/LiteralData", "Shared/Execution/StatementRun",
     "Schema/Writes/StatementRun", "Schema/Writes/InsertSelectRun", "Schema/Dispatch/StatementStep",
     "Programs/Scripts/StatementStep", "Shared/Execution/SqlAdvance", "Schema/Dispatch/SqlAdvance",
     "Programs/Scripts/SqlAdvance", "Shared/Execution/SqlExecution", "Programs/Clock/SqlExecution",
@@ -56,6 +56,8 @@ def measure(cases: list[dict[str, Json]], runtime: Path) -> dict[str, Json]:
     admitted = [(case, answer) for case, answer in zip(cases, answers, strict=True) if answer["verdict"] == "AGREE"]
     terms = ",\n".join(answer["caseLean"] for _, answer in admitted)
     source = ("import VerifierConformance.Tooling.Conformance.Case\nset_option maxRecDepth 100000\n"
+              # The shadow LiteralData namespace reuses the catalog's storage predicate.
+              "open Belay.Sqlite.Model.LiteralData (storedForm)\n"
               "set_option maxHeartbeats 100000000\n"
               "def originals : List Belay.Sqlite.Model.Conformance.Case := [\n" + terms + "\n]\n")
     hashes: dict[str, str] = {}

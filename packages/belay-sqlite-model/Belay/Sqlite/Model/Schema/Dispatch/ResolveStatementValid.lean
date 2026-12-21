@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Schema.Dispatch.Resolve
 import Belay.Sqlite.Model.Schema.Ddl.ResolveStatementFacts
 
 set_option doc.verso true

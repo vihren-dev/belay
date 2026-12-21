@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Triggers.ResolveStatementSingle
+import Belay.Sqlite.Model.Resolution.Write.SingleStatementLaws
 import Belay.Sqlite.Model.Programs.Scripts.ScriptRunSingleton
 
 set_option doc.verso true
