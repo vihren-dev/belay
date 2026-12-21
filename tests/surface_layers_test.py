@@ -139,6 +139,7 @@ surface package; any line of it may name the surface."""
 SURFACE_BUILD_LINES = frozenset({
     "sources.nix: surface = let folder = root + /packages/belay; in fs.toSource {",
     "default.nix: surfacePackage = let",
+    'default.nix: { package = "belay"; prefix = "*"; derivation = surfacePackage; } ];',
     'default.nix: manifest = builtins.fromJSON (builtins.readFile (root + /packages/belay/lake-manifest.json));',
     'default.nix: directory = "packages/belay";',
     "default.nix: source = sources.surface;",
@@ -150,7 +151,7 @@ SURFACE_BUILD_LINES = frozenset({
     "theorem-dependencies.nix: belay = surfacePackage;",
 })
 """The other lines of `build-support/` that may name the surface: its sources, its derivation,
-and the arguments that pass it to the test suites and standalone dependency report."""
+and the arguments that pass it to the test suites and standalone dependency and preservation reports."""
 
 
 def test_surface_build_references_stay_out_of_conformance_runtime() -> None:

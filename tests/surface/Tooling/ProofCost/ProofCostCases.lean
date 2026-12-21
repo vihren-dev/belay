@@ -1,4 +1,4 @@
-import Belay.Sqlite.Tooling.ProofCost.ProofCost
+import Belay.Sqlite.ProofCost
 import ProofCostReader
 
 /-! Coverage of the proof-cost collector: each kind of declaration that the record set must

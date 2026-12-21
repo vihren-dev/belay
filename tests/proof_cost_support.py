@@ -14,7 +14,7 @@ Record = dict[str, str | int | None]
 
 MARKERS = ("PROOF_COSTS", "DECLARATIONS", "WINDOW_HEARTBEATS", "INCREMENTAL")
 """The first words of the lines that the reader fixture prints; they are not compiler output."""
-COLLECTOR_IMPORT = "import Belay.Sqlite.Tooling.ProofCost.ProofCost\n"
+COLLECTOR_IMPORT = "import Belay.Sqlite.ProofCost\n"
 """The line that installs the collector."""
 
 
@@ -148,7 +148,7 @@ anonymous examples; a predicate, a data definition, an embedded proof and a theo
 option off have none."""
 
 
-MEASURED = '''import Belay.Sqlite.Tooling.ProofCost.ProofCost
+MEASURED = '''import Belay.Sqlite.ProofCost
 
 /-- A cheap proof. -/
 theorem cheap : True := True.intro

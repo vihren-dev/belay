@@ -199,9 +199,9 @@ witnesses after final Nix acceptance and record retirement in the existing statu
 [cell-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Writes/AdmittedCellLaws.lean
 [add-valid]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/StoredCellLaws.lean
 [table-source]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/IndexSupportLaws.lean
-[values]: ../../packages/belay/Belay/Sqlite/Queries/Evaluation/Values.lean
-[script]: ../../packages/belay/Belay/Sqlite/Shared/Execution/Script.lean
-[display]: ../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/ValueDisplay.lean
+[values]: ../../packages/belay/Belay/Sqlite/Program/Script.lean
+[script]: ../../packages/belay/Belay/Sqlite/Program/Script.lean
+[display]: ../../packages/belay/Belay/Sqlite/Program/Display.lean
 [row-triggers]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Triggers/TriggerRunLaws.lean
 [fk-triggers]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Triggers/ForeignKeyCounterLaws.lean
 [work-conditions]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/ForeignKeys/WorkConditionsLaws.lean

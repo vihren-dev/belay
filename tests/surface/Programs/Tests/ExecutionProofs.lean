@@ -1,7 +1,7 @@
 import ExecutionBranches
-import Belay.Sqlite.Programs.Reasoning.ProgramSuccess
-import Belay.Sqlite.Programs.Claims.ExecutionStep
-import Belay.Sqlite.Programs.Reasoning.ExecutionWPLaws
+import Belay.Sqlite.Claims.ProgramSuccess
+import Belay.Sqlite.Claims.ExecutionStep
+import Belay.Sqlite.Claims.Specifications
 import Std.Tactic.Do
 
 set_option doc.verso true

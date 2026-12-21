@@ -1,7 +1,7 @@
 import Belay
 
 /-! A fixture of `tests/surface_guide_test.py`: the examples of the user guide's section
-"Values", as the guide writes them, over the surface's names (`Belay/Sqlite/Values.lean`). The
+"Values", as the guide writes them, over the surface's names (`Belay/Sqlite/Program/Script.lean`). The
 file fails to elaborate when an example does not hold. -/
 
 open Belay.Sqlite

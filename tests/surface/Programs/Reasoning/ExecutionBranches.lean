@@ -1,5 +1,5 @@
-import Belay.Sqlite.Programs.Reasoning.ExecutionBind
-import Belay.Sqlite.Tooling.SqlCommands.DbBang
+import Belay.Sqlite.Claims.ExecutionBind
+import Belay.Sqlite.Program.Database
 
 set_option doc.verso true
 set_option maxRecDepth 4096

@@ -16,7 +16,7 @@ elaborate when an example does not hold. -/
 open Belay.Sqlite
 
 /-- The guide's database `shop`: the table `invoices` with two rows, built with `db!`
-(`Belay/Sqlite/DbBang.lean`). -/
+(`Belay/Sqlite/Program/Database.lean`). -/
 def shop : Database := db! r"
   CREATE TABLE invoices (
     id INTEGER PRIMARY KEY,

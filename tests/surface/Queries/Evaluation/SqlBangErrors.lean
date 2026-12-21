@@ -1,7 +1,7 @@
 import Belay
 
-/-! A fixture of `tests/surface_guide_test.py`: `sql! db r"..."` (`Belay/Sqlite/SqlBang.lean`,
-`Belay/Sqlite/SqlDiagnostics.lean`) shows each error of the SQL text at its position in the
+/-! A fixture of `tests/surface_guide_test.py`: `sql! db r"..."` (`Belay/Sqlite/Syntax/LiteralForms.lean`,
+`Belay/Sqlite/Program/StatementDiagnostics.lean`) shows each error of the SQL text at its position in the
 text. `#guard_msgs (positions := true)` checks each message and its position
 as `@ +line:start...stop`, with the line from the command and columns from 0. The file fails to
 elaborate when a message or a position is not the expected one. -/

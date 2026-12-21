@@ -1,5 +1,5 @@
 import InsertSelectExecutions
-import Belay.Sqlite.Programs.Reasoning.MigrationPatternSuccess
+import Belay.Sqlite.Claims.MigrationSuccess
 
 set_option doc.verso true
 

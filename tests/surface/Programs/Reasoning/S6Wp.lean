@@ -1,6 +1,6 @@
-import Belay.Sqlite.Programs.Reasoning.ProgramSuccess
-import Belay.Sqlite.Programs.Reasoning.ProgramBindLaws
-import Belay.Sqlite.Tooling.SqlCommands.DbBang
+import Belay.Sqlite.Claims.ProgramSuccess
+import Belay.Sqlite.Program.RunLaws
+import Belay.Sqlite.Program.Database
 import Std.Do
 import Std.Tactic.Do
 

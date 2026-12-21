@@ -1,9 +1,9 @@
 import Belay
 
 /-! A fixture of `tests/surface_programs_test.py`: the examples of the user guide's sections
-"Programs", "Running a program" and "The execution environment" (`Belay/Sqlite/Program.lean`,
-`Belay/Sqlite/ProgramQueries.lean`, `Belay/Sqlite/ProgramRun.lean`, `Belay/Sqlite/Env.lean`,
-`Belay/Sqlite/ValueDisplay.lean`), as the guide writes them. The guide writes `decide`; here each
+"Programs", "Running a program" and "The execution environment" (`Belay/Sqlite/Program/Monad.lean`,
+`Belay/Sqlite/Claims/Queries.lean`, `Belay/Sqlite/Program/Script.lean`,
+`Belay/Sqlite/Program/Display.lean`), as the guide writes them. The guide writes `decide`; here each
 proof about a run is `decide +kernel`. The file fails to elaborate when an example does not hold,
 or when a message is not the expected one. -/
 

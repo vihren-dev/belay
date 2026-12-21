@@ -2,7 +2,8 @@ import Belay
 
 /-! A fixture of `tests/surface_guide_test.py`: checks of the pure part of `sql!`. They cover
 `Span.select` and `Span.leaves` of the text package (`Translation/Located.lean`), the name search
-`nameRange?` and the diagnostics `scriptDiagnostics` of `Belay/Sqlite/SqlDiagnostics.lean`, as
+`nameRange?` of `Belay/Sqlite/Syntax/Literals.lean` and the diagnostics `scriptDiagnostics` of
+`Belay/Sqlite/Program/StatementDiagnostics.lean`, as
 byte ranges of the SQL text, and `PrepareError.name?` of the model
 (`Resolution/ErrorNames.lean`). The file fails to elaborate when a check fails. -/
 

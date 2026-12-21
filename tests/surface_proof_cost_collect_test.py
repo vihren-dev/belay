@@ -1,4 +1,4 @@
-"""S7 proof-cost collector (`Belay.Sqlite.Tooling.ProofCost.ProofCost`): records, attribution, coverage and persistence."""
+"""S7 proof-cost collector (`Belay.Sqlite.ProofCost`): records, attribution, coverage and persistence."""
 
 from collections.abc import Callable
 from decimal import Decimal

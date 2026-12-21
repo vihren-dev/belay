@@ -1,5 +1,5 @@
 import Lean
-import Belay.Sqlite.Tooling.ProofCost.ProofCostPending
+import Belay.Sqlite.ProofCost.Tracking
 
 /-! Test reader for the S7 proof-cost collector: it prints the records of the current module
 and of the imported modules, a snapshot of the declarations, and a window of heartbeats. It

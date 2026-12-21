@@ -1,7 +1,7 @@
 # ADR 0036: Concept modules and Lean module boundaries
 
-Date: 2026-12-07; amended 2026-12-08, 2026-12-09 after three external reviews, 2026-12-10 (owner decision 15), and 2026-12-17 (owner decision 16).
-Status: ACCEPTED by the owner on 2026-12-07 (amendments accepted on 2026-12-08, 2026-12-09, 2026-12-10, and 2026-12-17).
+Date: 2026-12-07; amended 2026-12-08, 2026-12-09 after three external reviews, 2026-12-10 (owner decision 15), 2026-12-17 (owner decision 16), and 2026-12-19 (Phase 4 import checks and decision 16).
+Status: ACCEPTED by the owner on 2026-12-07 (amendments accepted on 2026-12-08, 2026-12-09, 2026-12-10, 2026-12-17, and 2026-12-19).
 Audience: designers and reviewers.
 Evidence (local analysis, not evidence in the sense of ADR 0011):
 - The reproducible structural and compiled-declaration audit on single immutable revision
@@ -597,7 +597,11 @@ helpers), and `ConformanceRunner.lean`.
      `public import`), alongside the `Classify` executable closure (`tests/model_run_imports_test.py`),
      `Finder` isolation (`tests/model_finder_imports_test.py`), and plain-file package-root imports
      (`packages/belay`, `tests/model/`). `lake shake` (present in the pinned Lean 4.34.1 toolchain)
-     runs at the end of each concept PR and Phase 4 to prune unused imports.
+     runs at the end of each model concept PR to prune unused imports.
+   - **Phase 4 import checks (owner amendment, 2026-12-19).** Lean 4.34.1 restricts
+     `lake shake` to files using `module`. Keep the surface files plain. Inspect their
+     compiled dependencies for redundant imports, validate removals with focused Lake
+     rebuilds and check the resulting import graph. Keep the required package boundaries.
 
 ### D6. No shims, Nix type+value fingerprint preservation, and unreached-law audit
 
@@ -636,6 +640,14 @@ helpers), and `ConformanceRunner.lean`.
      in the hygienic names of the extension and its initializer, including the matching
      extension name argument of the registration call. Keep the attribute, registration
      kind, namespace, scope numbers, description and all other arguments in the comparison.
+     **Phase 4 extension (owner amendment, 2026-12-19).** Treat the module component
+     of generated tactic elaborator, label extension and initializer names the same way.
+     Recognize handlers and initializers from Lean's registration tables. Preserve parser
+     keys, ordinals, scopes, registration arguments and bodies. In a trace or attribute
+     registration, normalize the initializer's own name only in its reference slot.
+     For pre-resolved syntax quotations, remove only the owner module of an authored
+     private declaration in the selected package. Keep its private identity, qualified
+     user name and declaration fingerprint. Other name literals remain unchanged.
      Reject ambiguous identities. Use the same exporter on both revisions when changing
      normalization. Keep historical manifests with their original revisions.
    - **Fixed-size SHA-256 digest in Nix (`declarationFingerprints` + `declarationPreservation`),
@@ -774,7 +786,7 @@ Stage 2b deletion PR) D6.2's fingerprint digest check:
    Consolidate the `347` surface module and tool files (keeping `packages/belay/lakefile.lean` at
    the package root) into `Syntax`, `Program`, `Claims`, `Tactics`, `Check`, and `ProofCost`
    (`≤ 350` code lines, merged namespaces, unchanged declaration names, plain files importing
-   `Belay.Sqlite.Model` and `Belay.Sqlite.Model.Codec`), run `lake shake`, verify D6.2 fingerprints,
+   `Belay.Sqlite.Model` and `Belay.Sqlite.Model.Codec`), check imports as specified in D5.3, verify D6.2 fingerprints,
    align `tests/surface/` imports, and flip `tests/test_concept_dag.py` to require **0** directory
    cycles across `packages/belay`.
 
@@ -810,13 +822,14 @@ across `belay-sqlite-model` and `verifier-conformance`.
   goal's full retention rules (native conformance, kernel proofs, checked documentation, and client
   applications), **marking any group whose full retention audit is not re-run at that milestone as
   `unknown`** per the goal's scoring rules.
-- **Scoped incremental proof-body and hidden-body replay.** Once Phase 3a completes `module`
-  conversion across `belay-sqlite-model` and `verifier-conformance`, editing a theorem *proof body*
-  or a **hidden (non-`@[expose]`) definition body** inside the model is projected (from `E-MOD1`'s
-  14 `Bags` `module`s and archived pilots P4 and P7) to rebuild only its defining module (plus
-  same-concept `import all` law files for hidden-body edits) and replay downstream model and
-  conformance `.olean`s, subject to three explicit bounds:
-  1. **Model and conformance builds only:** `packages/belay` (`347` files) and `tests/` remain plain
+- **Incremental proof-body and hidden-body replay (measured 2026-12-19).** The pilots
+  projected that a theorem proof edit or a hidden definition edit would rebuild only the
+  defining module and, for hidden definitions, same-concept law files with `import all`.
+  The [full Phase 3a measurement](../../plans/20261218-adr36-phase4-surface.status.md#phase-3a-rebuild-measurement)
+  at `d93adc33` confirmed this for the sampled proof. The sampled hidden definition
+  edit rebuilt 624 model modules and all 22 conformance modules. Encapsulation therefore
+  provides no general bound on rebuilds. Three limits apply to these observations.
+  1. **Model and conformance builds only:** `packages/belay` (`347` files at Phase 3a) and `tests/` remain plain
      files, so `just dev-build` (which builds the model, text, conformance, and surface packages)
      still rebuilds plain `packages/belay` importers after a model edit, and test or
      `modelExamplesPackage` checks still rebuild plain `tests/` importers until surface `module`
@@ -825,9 +838,9 @@ across `belay-sqlite-model` and `verifier-conformance`.
      signature, or editing an explicitly `@[expose]` definition updates exported `.olean` data and
      recompiles importers of that module (narrowed across concepts by D4.1's direct `*Laws` imports
      and D5.2's preference for characterizing lemmas over `@[expose]`).
-  3. **Projected, not yet measured full-model:** replay counts extrapolate from `Bags` (`14`
-     `module`s), `Certificates` (`5` `module`s in P7), and the 5-file P4 probe and will be measured
-     end-to-end once Phase 3a completes.
+  3. **Scope of the sample.** The two edits were in `Bags` on the Phase 3a layout.
+     Phase 3b changes module boundaries. These counts describe the sampled modules
+     and edits only. They do not predict clean-build times.
 - **Decoupled classifier and mutant builds (no clean-build speedup).** Clean `Classify` build CPU
   time did not materially change in `E-MOD1` (`312.1 s → 307.1 s`), `.olean.private` loading in a
   `module`-converted conformance package was not measured, and `Bags`'s `88%` public `.olean` byte
@@ -1011,3 +1024,5 @@ whereas namespace consolidation in Run 2 deleted `139` code lines (`−5.5%`, to
     in the comparison. The first affected move is Certificates and Values. Extend this rule
     to the generated extension and initializer names of simp and simproc registrations in
     Resolution. The comparison still checks each registration and its computation.
+    On 2026-12-19 the owner extended D6.2 to cover registered tactic elaborators,
+    label extensions, generated initializers and private targets in syntax quotations.

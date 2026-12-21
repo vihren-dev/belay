@@ -3,7 +3,8 @@ import Belay
 open Belay.Sqlite Lean Elab Command
 
 /-! A fixture of `tests/surface_sql_file_forms_test.py`: `sql_file`, its sections and `against`
-option, and `sql_module` (`Belay/Sqlite/SqlFileSyntax.lean`, `Belay/Sqlite/SqlModule.lean`) give
+option, and `sql_module` (`Belay/Sqlite/Syntax/LiteralForms.lean`,
+`Belay/Sqlite/Program/FileScripts.lean`) give
 the scripts that `sql` gives for the same statements. The option below makes the package root
 this folder, so the files of `sql_files/` are read without a Lake workspace. -/
 

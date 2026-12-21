@@ -10,7 +10,7 @@ from tests.surface_support import fixture_file, surface_command
 
 pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_lean("compiler")]
 
-PREAMBLE = ('import Belay\nimport Belay.Sqlite.Tooling.SqlCommands.SqlModule\nimport Belay.Sqlite.Tooling.SqlCommands.SqlFileSyntax\n'
+PREAMBLE = ('import Belay\nimport Belay.Sqlite.Check.Files\n'
             'open Belay.Sqlite\nset_option belay.sql.packageRoot "."\n'
             'def shop : Database := db! r"CREATE TABLE t(x INTEGER);"\n')
 

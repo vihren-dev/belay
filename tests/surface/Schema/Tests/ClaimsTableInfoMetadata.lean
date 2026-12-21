@@ -2,7 +2,8 @@ import Belay
 
 set_option doc.verso true
 
-/-! A fixture of {lit}`tests/surface_schema_claims_test.py` for the metadata law in {lit}`Model/TableInfoLaws.lean`.
+/-! A fixture of {lit}`tests/surface_schema_claims_test.py` for the metadata law in
+{lit}`Model/Resolution/Ddl/TableInfoLaws.lean`.
 The same concrete schema checks both sides of the law with kernel proofs, then checks the SQL observations. Generated
 columns separate the full column positions from the pragma CIDs; a reversed composite key checks the key positions. -/
 

@@ -1,7 +1,8 @@
 import Belay
 
 /-! A fixture of `tests/surface_guide_test.py`: the examples of the user guide's section
-"Scripts" that need no run (`Belay/Sqlite/Script.lean`, `Belay/Sqlite/SqlTerm.lean`), and the
+"Scripts" that need no run (`Belay/Sqlite/Program/Script.lean`,
+`Belay/Sqlite/Program/ScriptTerms.lean`), and the
 values of each statement (ADR 0019, D1): a script without parameters binds none, a script with
 `?1` is a function whose value binds its argument through `Script.withValues`, `Script.withValues`
 binds the values of a script, `++` keeps each statement's values, and a run reads them. The file fails to elaborate when an

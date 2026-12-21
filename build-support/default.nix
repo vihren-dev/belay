@@ -47,6 +47,13 @@ in rec {
     extraPackages = [ { package = modelExamplesLabel; prefix = "*"; derivation = modelExamplesPackage; } ];
     extraLeanPaths = [ verifierConformance ];
   }) declarationFingerprints declarationPreservation;
+  # Surface reorganizations compare the same inventory plus the DSL and its executable.
+  surfaceDeclarationFingerprints = (import ./declaration-fingerprints.nix {
+    inherit pkgs root leanToolchain modelPackage;
+    extraPackages = [ { package = modelExamplesLabel; prefix = "*"; derivation = modelExamplesPackage; }
+      { package = "belay"; prefix = "*"; derivation = surfacePackage; } ];
+    extraLeanPaths = [ verifierConformance textPackage plausiblePackage ];
+  }).declarationFingerprints;
   theoremDependencies = import ./theorem-dependencies.nix {
     inherit pkgs leanToolchain dependencyTools modelPackage textPackage
       surfacePackage verifierConformance plausiblePackage;
