@@ -3,6 +3,8 @@ module -- shake: keep-all
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.AppendConstraintLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
+public import Belay.Sqlite.Model.Mutation.Ddl.SequenceChangeLaws
+public import Belay.Sqlite.Model.Mutation.Ddl.SequenceChanges
 public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnDatabaseLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnValidLaws
@@ -35,6 +37,8 @@ public import Belay.Sqlite.Model.Mutation.Triggers.ForeignKeyCounterLaws
 public import Belay.Sqlite.Model.Mutation.Triggers.TriggerRunLaws
 public import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
 public import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
+public import Belay.Sqlite.Model.Mutation.Writes.AutomaticKeyLaws
+public import Belay.Sqlite.Model.Mutation.Writes.AutomaticKeys
 public import Belay.Sqlite.Model.Mutation.Writes.AdmittedRowLaws
 public import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
 public import Belay.Sqlite.Model.Mutation.Writes.ConstraintMessageLaws

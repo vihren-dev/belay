@@ -100,10 +100,29 @@ def insertQuery (tree : SqlTree) (command : ParseNode) (parts : Array ParseNode)
       results.value) command.start command.stop
     #[tableName.span, columns.span, source.span, conflicts.span, algorithm.span, results.span]
 
+/-- {lit}`DEFAULT VALUES` supplies one row with no assigned columns. The
+ordinary insert resolver fills each omitted cell from its declared default. -/
+def insertDefaults (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.Statement) := do
+  let parts ← require tree command ["with", "insert_cmd", "INTO", "xfullname", "idlist_opt", "DEFAULT", "VALUES", "returning"]
+  discard <| require tree parts[0]! []
+  discard <| require tree parts[4]! []
+  let algorithm ← insertAlgorithm tree parts[1]!
+  let table ← identifierName tree (← require tree parts[3]! ["nm"])[0]!
+  let columns := (sequence (α := Identifier) #[] parts[4]!.start parts[4]!.stop).present
+  let row := sequence (α := Syntax.Expr) #[] parts[5]!.start parts[6]!.stop
+  let rows := sequence #[row] parts[5]!.start parts[6]!.stop
+  let results ← returning tree command (tree.children parts[7]!)
+  let conflicts := sequence (α := Syntax.ConflictClause) #[] parts[6]!.stop parts[6]!.stop
+  let queries := subqueryList #[] command
+  return composite (.insert table.value columns.value rows.value [] algorithm.value results.value [])
+    command.start command.stop
+    #[table.span, columns.span, rows.span, conflicts.span, algorithm.span, results.span, queries.span]
+
 /-- {lit}`INSERT [OR algorithm] INTO table [(columns)] VALUES rows [ON CONFLICT ...] [RETURNING columns]`,
 and {lit}`REPLACE INTO`, with an optional ordinary WITH prefix; the INSERT of a query is
 {lit}`insertQuery`. -/
 def insert (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.Statement) := do
+  if (tree.symbols command)[5]? == some "DEFAULT" then return ← insertDefaults tree command
   let parts ← require tree command ["with", "insert_cmd", "INTO", "xfullname", "idlist_opt", "select", "upsert"]
   if !isValuesSource tree parts[5]! then return ← insertQuery tree command parts
   let algorithm ← insertAlgorithm tree parts[1]!

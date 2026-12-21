@@ -73,7 +73,7 @@
     "SchemaSuccessChecks"
   ],
   "surfaceAutomation": [
-    "S6RulesQueryPattern", "CertificateAfterDrop", "ConcatExpansion", "ConcatFilters",
+    "AutomaticKeyRuns", "S6RulesQueryPattern", "CertificateAfterDrop", "ConcatExpansion", "ConcatFilters",
     "ControlStepExamples", "DerivedColumnCheckBoundaries", "DerivedColumnExamples",
     "DerivedColumnOnSchema", "DerivedColumnSuccessBoundaries", "InsertSelectExamples",
     "ItemInsertAnyClaims", "ItemInsertClaims", "ItemInsertOutcomes", "ItemInsertSite",

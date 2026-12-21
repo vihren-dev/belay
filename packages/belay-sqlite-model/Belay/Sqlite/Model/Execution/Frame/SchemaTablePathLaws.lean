@@ -7,6 +7,7 @@ public import Belay.Sqlite.Model.Query.Exec
 public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import Belay.Sqlite.Model.Catalog.DropShapeLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Mutation.Ddl.SequenceChangeLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.CatalogChangeLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.ControlRuleLaws
@@ -173,14 +174,19 @@ theorem ResolveState.mem_uncheckedSteps {initial : ResolveState} {path : List Re
 
 /-- The position of a table after a statement whose effects preserve its definition and rows.
 Give the catalog before the statement so a catalog rewrite can compare table definitions.
-For a plain DROP the result counts the surviving objects below the table. A result of
+For a plain DROP the result counts the surviving objects below the table. A DROP or
+rename can change the stored sequence rows, so this check excludes that table. A result of
 {lean}`(none : Option Nat)` means the check gives no guarantee. -/
 def Resolved.Statement.keeps (statement : Resolved.Statement) (catalog : Catalog) (position : Nat) : Option Nat :=
   match statement with
   | .begin | .commit | .setting .. | .query .. | .createTable .. => some position
   | .insertSelect target _ _ _ _ _ _ none => if position = target then none else some position
-  | .drop positions none => if positions.contains position then none else some (keptBelow positions position)
-  | .rewrite renamed => if renamed.tableAt position == catalog.tableAt position then some position else none
+  | .drop positions none =>
+    if ((catalog.drop positions).findTable Catalog.sequenceName).map Prod.fst = some (keptBelow positions position) then none
+    else if positions.contains position then none else some (keptBelow positions position)
+  | .rewrite renamed =>
+    if (renamed.findTable Catalog.sequenceName).map Prod.fst = some position then none
+    else if renamed.tableAt position == catalog.tableAt position then some position else none
   | .insert .. | .update .. | .delete .. =>
     statement.plainWriteTarget.bind fun target => if position = target then none else some position
   | .insertSelect _ _ _ _ _ _ _ (some _) | .drop _ (some _) | .rollback | .createView .. | .createIndex ..
@@ -232,7 +238,10 @@ theorem runScriptStep_keepsTable {context : ResolveContext} {clock : Option Cloc
     split at step
     · cases step
       rw [singleConnection member]
-      exact Database.table_createTable _ _ present
+      simp only [Database.createTableWithSequence_eq]
+      split
+      · exact Database.table_createTable _ _ (Database.table_createTable _ _ present)
+      · exact Database.table_createTable _ _ present
     · cases step
   · split at kept <;> try contradiction
     rename_i distinct
@@ -241,20 +250,34 @@ theorem runScriptStep_keepsTable {context : ResolveContext} {clock : Option Cloc
     rw [nextEq]
     exact (Database.table_setRows_other _ rows distinct).trans present
   · split at kept <;> try contradiction
+    rename_i other
+    split at kept <;> try contradiction
     rename_i survives
     cases kept
     rw [runScriptStep_dropPlain_eq resolution] at step
     cases step
     rw [singleConnection member]
-    exact (Database.table_drop_kept _ _ (by simpa using survives)).trans present
+    simp only [Connection.withDatabase, Database.dropWithSequence_eq]
+    rw [Database.editSequence_table]
+    · exact (Database.table_drop_kept _ _ (by simpa using survives)).trans present
+    · intro index shape lookup same
+      rw [Database.drop_catalog] at lookup
+      exact other (by rw [lookup, same]; rfl)
   · split at kept <;> try contradiction
+    rename_i other
+    split at kept <;> try contradiction
     rename_i equal
     cases kept
     rw [runScriptStep_rewrite_eq resolution] at step
     dsimp only at step
     split at step <;> cases step
     rw [singleConnection member]
-    simpa only [Connection.withDatabase, Database.table_eq, eq_of_beq equal] using present
+    simp only [Connection.withDatabase, Database.renameWithSequence_eq]
+    rw [Database.editSequence_table]
+    · simpa only [Database.table_eq, eq_of_beq equal] using present
+    · intro index shape lookup same
+      dsimp only at lookup
+      exact other (by rw [lookup, same]; rfl)
   all_goals try contradiction
   all_goals
     obtain ⟨target, plain, destinationEq⟩ := Option.bind_eq_some_iff.mp kept

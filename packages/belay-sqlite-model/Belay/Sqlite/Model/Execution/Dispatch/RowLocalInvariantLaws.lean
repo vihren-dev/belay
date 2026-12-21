@@ -15,6 +15,8 @@ import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import all Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
 import all Belay.Sqlite.Model.Execution.State.SqlState
 
+public import Belay.Sqlite.Model.Mutation.Ddl.SequenceChangeLaws
+
 public section
 
 set_option doc.verso true
@@ -103,23 +105,25 @@ theorem runStatement_addColumn_rowLocal {atom : Table → Prop} (clock : Int) (c
 
 /-! The theorems of the atoms "not null", "types fit" and "checks hold" (ADR 0022, D3, slice 3),
 stated for every {lit}`RowLocalAtom`, for CREATE TABLE, CREATE INDEX, CREATE TRIGGER, CREATE VIEW
-and DROP without the row engine. The four CREATE forms append one object and an empty row list, so every kept
-table is a table of the database or has no rows. A drop keeps its tables whole, with their rows
-and entries, so it keeps every such atom for every database, without a condition: the atoms read
-no index and no position. {lit}`ValidAtomsStatement` states them for each atom. -/
+and DROP without the row engine. CREATE appends objects with empty row lists.
+DROP can also remove entries from the shared sequence table. The checked
+write laws preserve the invariant during this edit. {lit}`ValidAtomsStatement` states them for each atom. -/
 
-/-- For every atom, clock value, counters, parameter list, DROP without foreign key rules and trigger
+/-- For every atom whose invariant on all tables survives checked row writes,
+clock value, counters, parameter list, DROP without foreign key rules and trigger
 programs ({lean}`(none : Option Resolved.WriteRules)`) and database: if every table of the database
 has the atom, the effect of {name}`runStatement` satisfies "every table has the atom"
 ({name}`Effect.Satisfies`): the database of a success and that of an error with
 {name}`ExecutionError.constraintFail` have it, and any other error requires nothing. The atom
-need not be a {name}`RowLocalAtom`, and DROP has no condition. Proof sketch: the effect is the
-database after {name}`Database.drop` ({name}`Database.EachTable.drop`). -/
-theorem runStatement_drop_rowLocal {atom : Table → Prop} (clock : Int) (counters : Counters) (parameters : List Value)
+need not be a {name}`RowLocalAtom`. Proof sketch: unfold {name}`Database.dropWithSequence`.
+Apply {name}`Database.EachTable.drop` to the surviving tables and
+{name}`Database.editSequence_keeps` to the sequence edit. -/
+theorem runStatement_drop_rowLocal {atom : Table → Prop} (laws : WriteLaws fun db => db.EachTable atom) (clock : Int) (counters : Counters) (parameters : List Value)
     (positions : List Nat) {database : Database} (every : database.EachTable atom) :
     (runStatement clock counters parameters (.drop positions none) database).effect.Satisfies fun after => after.EachTable atom := by
   simp only [runStatement, Option.map_none, StatementRun.withKeys, step]
-  exact Effect.satisfies_of_effectDatabase (every.drop positions)
+  rw [Database.dropWithSequence_eq]
+  exact Effect.satisfies_of_effectDatabase (Database.editSequence_keeps laws _ (every.drop positions))
 
 /-! The theorem of the atoms "not null", "types fit" and "checks hold" (ADR 0022, D3, slice 3),
 stated for every {lit}`RowLocalAtom`, for an INSERT with {lit}`ON CONFLICT` clauses or a conflict
@@ -200,11 +204,15 @@ theorem runStatement_createTable_rowLocal {atom : Table → Prop} (rowLocal : Ro
     (every : database.EachTable atom) :
     (runStatement clock counters parameters (.createTable target name shape) database).effect.Satisfies
       fun after => after.EachTable atom := by
-  simp only [runStatement, step, Catalog.createTable_eq]
+  simp only [runStatement, step]
   split
   · rename_i fits
     simp only [Bool.and_eq_true, beq_iff_eq] at fits
-    exact Effect.satisfies_of_effectDatabase (every.appendEmpty rowLocal.toTableAtom fits.2 _)
+    simp only [Database.createTableWithSequence_eq, Database.createTable_eq, Catalog.createTable_eq]
+    have first := every.appendEmpty rowLocal.toTableAtom fits.2 ⟨name, .table shape⟩
+    split
+    · exact Effect.satisfies_of_effectDatabase (first.appendEmpty rowLocal.toTableAtom (by simp [fits.2]) ⟨Catalog.sequenceName, .table Catalog.sequenceTable⟩)
+    · exact Effect.satisfies_of_effectDatabase first
   · exact Effect.satisfies_of_database every rfl
 
 /-- For every atom, clock value, counters, parameter list, CREATE VIEW and database: if the atom is a

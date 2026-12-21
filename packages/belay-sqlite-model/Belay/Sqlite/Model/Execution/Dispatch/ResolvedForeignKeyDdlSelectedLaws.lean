@@ -45,12 +45,14 @@ theorem runStatement_create_parentSchemasCompatibleSelected (clock : Int) (count
     (kept : database.catalog.CreateKeepsSelection object) (locates : database.catalog.CreateLocatesNewKeys object) :
     (runStatement clock counters parameters statement database).effect.Satisfies
       (fun after => after.ParentSchemasCompatible after.catalog.foreignKeyMapping) :=
-  let selection := fun position table found key declared =>
+  let selection := fun position (table : Table) (found : database.table position = some table) key declared =>
     (Catalog.CreateKeepsSelection_iff _ _).mp kept position table.shape (Database.tableAt_of_table found) key declared
   runStatement_create_parentSchemasCompatible Catalog.foreignKeyMapping clock counters parameters statement object
-    creates holds (by simpa only [Catalog.foreignKeyMapping_parent] using selection) selection fun shape entry key declared => by
+    creates holds (by simpa only [Catalog.foreignKeyMapping_parent] using selection) fun shape entry key declared => by
       simp only [Catalog.foreignKeyMapping_parent]
-      exact ⟨(Catalog.CreateLocatesNewKeys_iff _ _).mp locates shape entry key declared, trivial⟩
+      have found := (Catalog.CreateLocatesNewKeys_iff _ _).mp locates shape entry key declared
+      rw [Catalog.parentLink_append_of_isLocated _ found]
+      exact ⟨found, rfl⟩
 
 /-- For every plain DROP and database with row references under the selected mapping: if every kept
 declaration keeps its selected parent, moved to the kept positions
@@ -71,6 +73,7 @@ theorem runStatement_drop_rowReferencesSelected (clock : Int) (counters : Counte
     (fun child table found kept key declared => by
       simp only [Catalog.foreignKeyMapping_parent]
       exact (Catalog.DropKeepsParents_iff _ _).mp parents child table.shape (Database.tableAt_of_table found) kept key declared)
+    (database.dropWithSequence_references positions)
 
 /-- For every DROP, with or without rules, and database with compatible parent schemas under the
 selected mapping: if every kept declaration keeps its selected parent, moved to the kept positions

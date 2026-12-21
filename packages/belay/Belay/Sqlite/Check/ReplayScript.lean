@@ -91,7 +91,7 @@ stored before any trigger or index that a later statement creates, and no trigge
 statements come first, then the rows of every table with the triggers off
 ({name}`SchemaConstruction.triggersOff`). None when the text has a PRAGMA, which can change the
 connection that inserts the rows, or a row has no SQL spelling. The construction is a proposal:
-the caller validates that it builds exactly the database. -/
+both paths restore the automatic keys last. The caller validates that it builds exactly the database. -/
 def schemaRowsSql (schema : String) (database : Database) : IO (Option SchemaConstruction) := do
   let .ok items ← translated schema | return none
   let bytes := schema.toUTF8
@@ -113,10 +113,11 @@ def schemaRowsSql (schema : String) (database : Database) : IO (Option SchemaCon
     | .dropIndex .. | .dropTrigger .. | .begin | .commit | .rollback | .update .. | .delete .. | .select .. =>
       inline := none
       statements := statements.push (text ++ ";\n")
-  if let some fragments := inline then return some (.inline (String.join fragments.toList))
-  let tables := database.raw.catalog.filter fun object => object.entry matches .table _
+  let some sequence ← sequenceSqlWith (fun _ => pure ()) database | return none
+  if let some fragments := inline then return some (.inline (String.join fragments.toList ++ sequence))
+  let tables := database.raw.catalog.filter fun object => (object.entry matches .table _) && object.name != Model.Catalog.sequenceName
   let some rows := tables.mapM (tableRowsSql database ·.name) | return none
-  return some (.triggersOff (String.join statements.toList) (String.join rows))
+  return some (.triggersOff (String.join statements.toList) (String.join rows ++ sequence))
 
 /-- Check that construction text builds precisely the supplied database, with no parameters,
 errors, model restrictions or open transaction. A different catalog or cell fails validation. -/

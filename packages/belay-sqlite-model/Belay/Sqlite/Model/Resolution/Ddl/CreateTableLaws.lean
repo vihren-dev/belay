@@ -153,7 +153,8 @@ theorem CatalogTable.supported_withSpelling (limits : Limits) (definitions : Lis
   exact supported_spelling _ _ _ _
 
 /-- For every valid catalog and every table that CREATE TABLE builds: if the name is not used, is not
-reserved, and the table is supported, the catalog with the table appended is valid. The appended table is the
+reserved, the table is supported, and its allocation flag is valid with room for its sequence table,
+the catalog with the table and any new sequence table appended is valid. The appended table is the
 table with the spelling of its definitions and constraints ({name}`CatalogTable.withSpelling`), which does not
 change whether it is supported. The stages before
 the table are facts about the table {lit}`first`, which the options of the table give, and the CHECK
@@ -173,11 +174,17 @@ theorem Catalog.Valid.createTable {context : ResolveContext} {catalog : Catalog}
     (checked : resolveTableChecks context.profile.dqsDdl (Scope.single name first.columns !first.withoutRowid)
       first definitions constraints = .ok second)
     (generated : resolveGeneratedColumns context.profile.dqsDdl (Scope.single name second.columns false) second
-      definitions = .ok third) :
-    (catalog.createTable name (third.withSpelling definitions constraints)).Valid context.profile.limits := by
+      definitions = .ok third)
+    (alias : ¬(!third.autoKeySupported) = true)
+    (room : ¬(third.autoIncrement && !Catalog.sequenceTable.supported context.profile.limits) = true) :
+    (catalog.createTableWithSequence name (third.withSpelling definitions constraints)).Valid context.profile.limits := by
   have ordinary : reservedName name = false := by simpa [execution] using notReserved
-  refine valid.appendTable fresh ordinary ?_
-  exact (CatalogTable.supported_withSpelling _ _ _ _).trans <| CatalogTable.supported_of_finished shaped aliasKind named within notGenerated ordinaryNames checked generated
+  have auto : third.autoKeySupported = true := by simpa using alias
+  have supported := (CatalogTable.supported_withSpelling _ definitions constraints _).trans <|
+    CatalogTable.supported_of_finished shaped aliasKind named within notGenerated ordinaryNames checked generated
+  refine valid.appendTableWithSequence fresh ordinary supported ?_ room
+  unfold CatalogTable.withSpelling
+  exact (CatalogTable.autoKeySupported_spelling ..).trans auto
 
 /-- For every context in execution mode, valid catalog, name, definitions and table constraints: if
 * the name is not found in the catalog and is not reserved;
@@ -186,8 +193,9 @@ theorem Catalog.Valid.createTable {context : ResolveContext} {catalog : Catalog}
 * the CHECK constraints resolve for that table to {lit}`second`, and the generated columns of
   {lit}`second` resolve to {lit}`third`;
 * no definition has the name of the rowid;
+* the allocation flag is valid, and AUTOINCREMENT has room for a two-column table;
 
-then the catalog with {lit}`third` and its spelling ({name}`CatalogTable.withSpelling`) appended ({name}`Catalog.createTable`) is valid. Proof sketch: the
+then the catalog with {lit}`third` and its spelling ({name}`CatalogTable.withSpelling`) and any new sequence table appended ({name}`Catalog.createTableWithSequence`) is valid. Proof sketch: the
 table is a draft ({name}`CatalogTable.draft_of_built`), its WITHOUT ROWID form is shaped
 ({name}`CatalogTable.asWithoutRowid_shaped`), and {name}`Catalog.Valid.createTable` ends the proof. -/
 theorem Catalog.Valid.createTable_withoutRowid {context : ResolveContext} {catalog : Catalog} {name : Identifier}
@@ -204,15 +212,17 @@ theorem Catalog.Valid.createTable_withoutRowid {context : ResolveContext} {catal
       definitions constraints = .ok second)
     (generated : resolveGeneratedColumns context.profile.dqsDdl (Scope.single name second.columns false) second
       definitions = .ok third)
-    (ordinaryNames : ¬(definitions.any fun definition => rowidName definition.name) = true) :
-    (catalog.createTable name (third.withSpelling definitions constraints)).Valid context.profile.limits := by
+    (ordinaryNames : ¬(definitions.any fun definition => rowidName definition.name) = true)
+    (alias : ¬(!third.autoKeySupported) = true)
+    (room : ¬(third.autoIncrement && !Catalog.sequenceTable.supported context.profile.limits) = true) :
+    (catalog.createTableWithSequence name (third.withSpelling definitions constraints)).Valid context.profile.limits := by
   obtain ⟨draft, named, within⟩ := CatalogTable.draft_of_built built
   have layouts := table.asWithoutRowid_layouts
   refine Valid.createTable valid execution fresh notReserved (CatalogTable.asWithoutRowid_shaped draft)
     (fun some => by simp [CatalogTable.asWithoutRowid] at some) ((names_eq_of_layout layouts).trans named)
     (by have := congrArg List.length layouts; simp only [List.length_map] at this; omega) notGenerated
     (by simpa using ordinaryNames)
-    checked generated
+    checked generated alias room
 
 /-- For every context in execution mode, valid catalog, name, definitions and table constraints: if
 * the name is not found in the catalog and is not reserved;
@@ -221,8 +231,9 @@ theorem Catalog.Valid.createTable_withoutRowid {context : ResolveContext} {catal
 * the CHECK constraints resolve for that table to {lit}`second`, and the generated columns of
   {lit}`second` resolve to {lit}`third`;
 * no definition has the name of the rowid;
+* the allocation flag is valid, and AUTOINCREMENT has room for a two-column table;
 
-then the catalog with {lit}`third` and its spelling ({name}`CatalogTable.withSpelling`) appended ({name}`Catalog.createTable`) is valid. Proof sketch: the
+then the catalog with {lit}`third` and its spelling ({name}`CatalogTable.withSpelling`) and any new sequence table appended ({name}`Catalog.createTableWithSequence`) is valid. Proof sketch: the
 table is a draft ({name}`CatalogTable.draft_of_built`), its form with strict keys is shaped
 ({name}`CatalogTable.withStrictKeys_shaped`), and {name}`Catalog.Valid.createTable` ends the proof. -/
 theorem Catalog.Valid.createTable_ordinary {context : ResolveContext} {catalog : Catalog} {name : Identifier}
@@ -239,15 +250,17 @@ theorem Catalog.Valid.createTable_ordinary {context : ResolveContext} {catalog :
       definitions constraints = .ok second)
     (generated : resolveGeneratedColumns context.profile.dqsDdl (Scope.single name second.columns false) second
       definitions = .ok third)
-    (ordinaryNames : ¬(definitions.any fun definition => rowidName definition.name) = true) :
-    (catalog.createTable name (third.withSpelling definitions constraints)).Valid context.profile.limits := by
+    (ordinaryNames : ¬(definitions.any fun definition => rowidName definition.name) = true)
+    (alias : ¬(!third.autoKeySupported) = true)
+    (room : ¬(third.autoIncrement && !Catalog.sequenceTable.supported context.profile.limits) = true) :
+    (catalog.createTableWithSequence name (third.withSpelling definitions constraints)).Valid context.profile.limits := by
   obtain ⟨draft, named, within⟩ := CatalogTable.draft_of_built built
   have layouts := table.withStrictKeys_layouts
-  obtain ⟨shaped, ordinary, alias⟩ := CatalogTable.withStrictKeys_shaped draft
+  obtain ⟨shaped, ordinary, _⟩ := CatalogTable.withStrictKeys_shaped draft
   refine Valid.createTable valid execution fresh notReserved shaped (fun _ => ordinary.trans draft.ordinary)
     ((names_eq_of_layout layouts).trans named)
     (by have := congrArg List.length layouts; simp only [List.length_map] at this; omega) notGenerated
-    (by simpa using ordinaryNames) checked generated
+    (by simpa using ordinaryNames) checked generated alias room
 
 /-- For every context in execution mode, valid catalog and successful resolution of CREATE TABLE, the
 catalog after the resolution is valid. Proof sketch: split every branch of the resolver; a prepare error
@@ -267,8 +280,8 @@ theorem resolveCreateTable_valid (context : ResolveContext) (catalog after : Cat
     | (exact absurd (Catalog.find_not_trigger _ _ _ _ (by assumption)) (by simp [CatalogObject.isTrigger_eq]))
     | (cases ok; done)
     | (cases ok; exact Catalog.Valid.createTable_withoutRowid valid execution (by assumption) (by assumption)
-        (by assumption) (by assumption) (by assumption) (by assumption) (by assumption))
+        (by assumption) (by assumption) (by assumption) (by assumption) (by assumption) (by assumption) (by assumption))
     | (cases ok; exact Catalog.Valid.createTable_ordinary valid execution (by assumption) (by assumption)
-        (by assumption) (by assumption) (by assumption) (by assumption) (by assumption))
+        (by assumption) (by assumption) (by assumption) (by assumption) (by assumption) (by assumption) (by assumption))
 
 end Belay.Sqlite.Model

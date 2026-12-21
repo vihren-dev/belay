@@ -11,17 +11,19 @@ namespace Belay.Sqlite.Translation
 
 open Belay.Sqlite.Model
 
-/-- A key column list of plain names, without sort order, collation or expressions. -/
-def sortNames (tree : SqlTree) (node : ParseNode) : TranslateM (Located (List Identifier)) := do
+/-- A key column list of plain names, without collation or expressions. With
+AUTOINCREMENT only an alias can succeed, and its sort direction has no effect. -/
+def sortNames (tree : SqlTree) (node : ParseNode) (autoIncrement := false) : TranslateM (Located (List Identifier)) := do
   let items ← leftList tree node [(3, ["expr", "sortorder", "nulls"]), (5, ["sortlist", "COMMA", "expr", "sortorder", "nulls"])]
   let names ← items.mapM fun item => do
-    absent (fromEnd item 2) "A sort order in a key"
+    unless autoIncrement do absent (fromEnd item 2) "A sort order in a key"
     absent (last item) "NULLS FIRST or NULLS LAST"
     identifierName tree (← require tree (fromEnd item 3) ["ID"])[0]!
   return sequence names node.start node.stop
 
 /-- A table PRIMARY KEY or UNIQUE constraint over plain column names, with its ON CONFLICT
-algorithm, a CHECK with the label of the constraint name in effect, and a FOREIGN KEY. -/
+algorithm and the AUTOINCREMENT flag for PRIMARY KEY, a CHECK with its constraint label,
+and a FOREIGN KEY. -/
 def tableConstraint (tree : SqlTree) (node : ParseNode) (current : Option String) :
     TranslateM (Located Syntax.TableConstraint) := do
   let parts := tree.children node
@@ -30,10 +32,11 @@ def tableConstraint (tree : SqlTree) (node : ParseNode) (current : Option String
   | ["FOREIGN", "KEY", "LP", "eidlist", "RP", "REFERENCES", "nm", "eidlist_opt", "refargs", "defer_subclause_opt"] =>
     foreignKey tree node parts
   | ["PRIMARY", "KEY", "LP", "sortlist", "autoinc", "RP", "onconf"] =>
-    absent parts[4]! "AUTOINCREMENT"
-    let columns ← sortNames tree parts[3]!
+    let autoIncrement := !parts[4]!.children.isEmpty
+    let columns ← sortNames tree parts[3]! autoIncrement
     let algorithm ← constraintAlgorithm tree parts[6]!
-    return composite (.primaryKey columns.value algorithm.value) node.start node.stop #[columns.span, algorithm.span]
+    return composite (.primaryKey columns.value algorithm.value autoIncrement) node.start node.stop
+      #[columns.span, algorithm.span, spanOf parts[4]!]
   | ["UNIQUE", "LP", "sortlist", "RP", "onconf"] =>
     let columns ← sortNames tree parts[2]!
     let algorithm ← constraintAlgorithm tree parts[4]!

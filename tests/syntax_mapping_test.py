@@ -27,6 +27,20 @@ def column(name: str, declared: str | None, constraints: list[object] | None = N
     return {"name": name, "declaredType": declared, "constraints": constraints or []}
 
 
+def test_automatic_key_flags(parse_sql: Callable[..., Translation]) -> None:
+    """The translator retains explicit AUTOINCREMENT on both primary-key forms."""
+    sql = ("CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT);"
+           "CREATE TABLE u(id INTEGER, PRIMARY KEY(id AUTOINCREMENT));")
+    inline = {"primaryKey": {"descending": False, "algorithm": None, "autoIncrement": True}}
+    separate = {"primaryKey": {"columns": ["id"], "algorithm": None, "autoIncrement": True}}
+    assert mapped(parse_sql, sql) == [
+        {"createTable": {"name": "t", "columns": [column("id", "INTEGER", [inline])], "constraints": [],
+                         "options": {"withoutRowid": False}, "ifNotExists": False}},
+        {"createTable": {"name": "u", "columns": [column("id", "INTEGER")], "constraints": [separate],
+                         "options": {"withoutRowid": False}, "ifNotExists": False}},
+    ]
+
+
 def test_definitions_keep_names_types_and_constraints_as_written(parse_sql: Callable[..., Translation]) -> None:
     """Names keep their case, types keep SQLite's dequoted span, and every constraint maps."""
     sql = ('CREATE TABLE [Big T](a VARCHAR ( 10 ) NOT NULL PRIMARY KEY DESC, "B" "Some" Type UNIQUE, '

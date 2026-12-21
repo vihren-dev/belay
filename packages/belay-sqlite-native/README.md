@@ -51,6 +51,9 @@ The reader uses one transaction and reads only stored data. It preserves
 rowids and reads TEXT as UTF-8 bytes with an explicit length. It does
 not replay inserts or fire application triggers. Use a UTF-8 database with ordinary rowid
 tables without generated columns or columns that hide a rowid alias.
+For AUTOINCREMENT tables the reader preserves the stored marks and physical
+rowids in `sqlite_sequence`, including marks above all surviving keys.
+Use distinct owner names and nonnegative integer marks.
 Schema definitions must be supported by the model. The importer does
 not load extensions or restore connection settings.
 

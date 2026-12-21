@@ -141,7 +141,7 @@ def resolveTableReferenceTraced (catalog : Catalog) (path : List Nat) (reference
       pure (position, source)
   | none =>
     if (catalog.findView reference.table).isSome then refuseTable path reference.table .subqueryHere
-    else if reservedName reference.table then refuseTable path reference.table .systemTable
+    else if reservedName reference.table && !reference.table.sameName (name! "sqlite_sequence") then refuseTable path reference.table .systemTable
     else if eponymousName reference.table then refuseTable path reference.table .tableFunction
     else do
       Traced.record (tableOccurrence path reference.table (.missing .error catalog.referenceCandidates))

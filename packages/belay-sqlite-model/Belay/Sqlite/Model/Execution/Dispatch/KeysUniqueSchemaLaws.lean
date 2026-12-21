@@ -25,6 +25,10 @@ import all Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
 import all Belay.Sqlite.Model.Execution.Frame.StatementKeepsLaws
 import all Belay.Sqlite.Model.Execution.State.SqlState
 
+import Belay.Sqlite.Model.Mutation.Ddl.SequenceChangeLaws
+
+import Belay.Sqlite.Model.Mutation.Writes.UniqueKeyLookupLaws
+
 public section
 
 set_option doc.verso true
@@ -65,11 +69,15 @@ index on it, which CREATE INDEX checks against the rows. -/
 theorem runStatement_createTable_keysUnique (clock : Int) (counters : Counters) (parameters : List Value) (target : Nat) (name : Identifier)
     (shape : CatalogTable) {database : Database} (unique : database.KeysUnique) :
     (runStatement clock counters parameters (.createTable target name shape) database).effect.Satisfies Database.KeysUnique := by
-  simp only [runStatement, step, Catalog.createTable_eq]
+  simp only [runStatement, step]
   split
   · rename_i fits
     simp only [Bool.and_eq_true, beq_iff_eq] at fits
-    exact Effect.satisfies_of_effectDatabase (unique.append fits.2 _ fun _ _ entry => by cases entry)
+    simp only [Database.createTableWithSequence_eq, Database.createTable_eq, Catalog.createTable_eq]
+    have first := unique.append fits.2 ⟨name, .table shape⟩ fun _ _ entry => by cases entry
+    split
+    · exact Effect.satisfies_of_effectDatabase (first.append (by simp [fits.2]) ⟨Catalog.sequenceName, .table Catalog.sequenceTable⟩ fun _ _ entry => by cases entry)
+    · exact Effect.satisfies_of_effectDatabase first
   · exact Effect.satisfies_of_database unique rfl
 
 /-- For every clock value, counters, parameter list, CREATE VIEW and database: if the database
@@ -144,7 +152,10 @@ theorem runStatement_drop_keysUnique (clock : Int) (counters : Counters) (parame
     {database : Database} (unique : database.KeysUnique) (condition : database.catalog.DropCondition positions) :
     (runStatement clock counters parameters (.drop positions none) database).effect.Satisfies Database.KeysUnique := by
   simp only [runStatement, Option.map_none, StatementRun.withKeys, step]
-  exact Effect.satisfies_of_effectDatabase (unique.drop condition)
+  rw [Database.dropWithSequence_eq]
+  apply Effect.satisfies_of_effectDatabase
+  exact (Database.keysUnique_iff_every _).mpr (Database.editSequence_keeps keysUniqueFacts.laws _
+    ((Database.keysUnique_iff_every _).mp (unique.drop condition)))
 
 /-- For every rules, clock value, target, work, database, flag and algorithm: if the database
 satisfies {name}`Database.KeysUnique`, the effect of {name}`rowsKeys` satisfies
@@ -184,7 +195,10 @@ theorem runStatement_keysUnique (clock : Int) (counters : Counters) (parameters 
     exact runStatement_dropColumn_satisfies clock counters parameters position index stored unique fun runs =>
       Database.KeysUnique.dropColumn unique runs
   | rewrite renamed =>
-    exact runStatement_rewrite_satisfies clock counters parameters renamed unique fun same => Database.KeysUnique.of_outline unique same
+    exact runStatement_rewrite_satisfies clock counters parameters renamed unique fun same => by
+      rw [Database.renameWithSequence_eq]
+      exact (Database.keysUnique_iff_every _).mpr (Database.editSequence_keeps keysUniqueFacts.laws _
+        ((Database.keysUnique_iff_every _).mp (Database.KeysUnique.of_outline unique same)))
   | drop positions rules =>
     cases rules with
     | none => exact runStatement_drop_keysUnique clock counters parameters positions unique condition.drop

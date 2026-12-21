@@ -107,7 +107,8 @@ theorem obligations : certificate.Obligations runContext lookupStatement start d
   · rw [certificate_position]; exact present
   · have same : keptBelow [0] 1 = 0 := by decide +kernel
     simp only [Connection.withDatabase]
-    rw [moved, same]
+    have ordinary : start.state.database.dropWithSequence [0] = start.state.database.drop [0] := by decide +kernel
+    rw [ordinary, moved, same]
   · rw [moved_statement]; exact found
   · intro row member
     rw [certificate_width]

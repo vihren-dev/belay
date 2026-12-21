@@ -17,6 +17,10 @@ import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import all Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
 import all Belay.Sqlite.Model.Execution.State.SqlState
 
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
+
+import Belay.Sqlite.Model.Mutation.Ddl.SequenceChangeLaws
+
 public section
 
 set_option doc.verso true
@@ -50,7 +54,8 @@ theorem runStatement_catalogSupported (limits : Limits) (clock : Int) (counters 
   | createTable target name table =>
     simp only [runStatement, step]
     split
-    · exact Effect.satisfies_of_effectDatabase next
+    · apply Effect.satisfies_of_effectDatabase
+      simpa only [effectDatabase, Database.catalog_createTableWithSequence] using next
     · exact Effect.satisfies_of_database valid rfl
   | createIndex target name index =>
     simp only [runStatement, step]
@@ -81,13 +86,17 @@ theorem runStatement_catalogSupported (limits : Limits) (clock : Int) (counters 
       exact next
   | dropColumn position index stored =>
     exact runStatement_dropColumn_satisfies clock counters parameters position index stored valid fun _ => by rwa [Database.dropColumn_catalog]
-  | rewrite renamed => exact runStatement_rewrite_satisfies clock counters parameters renamed valid fun _ => next
+  | rewrite renamed =>
+    exact runStatement_rewrite_satisfies clock counters parameters renamed valid fun _ => by
+      rw [Database.renameWithSequence_eq, Database.editSequence_catalog]
+      exact next
   | drop positions rules =>
     cases rules with
     | none =>
       simp only [runStatement, Option.map_none, StatementRun.withKeys, step]
       apply Effect.satisfies_of_effectDatabase
-      change (database.drop positions).catalog.Valid limits
+      change (database.dropWithSequence positions).catalog.Valid limits
+      rw [Database.dropWithSequence_eq, Database.editSequence_catalog]
       rw [Database.drop_catalog]
       exact next
     | some rules =>

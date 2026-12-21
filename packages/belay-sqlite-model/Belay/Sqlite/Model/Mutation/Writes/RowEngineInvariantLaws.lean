@@ -114,7 +114,8 @@ theorem insertRow_holds (laws : WriteLaws invariant) {catalog : Catalog} {links 
       · exact good
       · split
         · rename_i current currentFound
-          extract_lets keys proposed replaced afterCount afterClause afterChecks afterBounded
+          extract_lets keys proposed marked replaced afterCount afterClause afterChecks afterBounded
+          have good : marked.Holds invariant catalog := good
           have afterCountOk : ∀ resumed : Unit, ResultHolds (KeyState.Holds invariant catalog) (KeyStop.Holds invariant catalog)
               (afterCount resumed) := by
             intro _
@@ -169,7 +170,7 @@ theorem insertRow_holds (laws : WriteLaws invariant) {catalog : Catalog} {links 
               · trivial
               · exact afterChecksOk ()
           split
-          · trivial
+          · split <;> trivial
           · exact afterBoundedOk ()
         · trivial
     have afterAliasOk : ∀ resumed : Unit, ResultHolds (KeyState.Holds invariant catalog) (KeyStop.Holds invariant catalog)

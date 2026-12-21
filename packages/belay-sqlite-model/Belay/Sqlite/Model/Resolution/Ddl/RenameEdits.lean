@@ -223,7 +223,7 @@ def ExprError.raisedByRename : ExprError → Bool
   | .aggregateInGroupBy | .likelihoodArgument | .compoundColumns _ | .orderByNoMatch _ => true
   | .reservedName _ | .tooManyColumns _ | .duplicateColumn _ | .multiplePrimaryKeys _ | .defaultNotConstant _
   | .tableHasNoColumn .. | .valueCount .. | .valuesForColumns .. | .valuesDiffer | .tableMayNotBeAltered _
-  | .tableMayNotBeIndexed _ | .cannotAddPrimaryKey | .primaryKeyMissing _ | .cannotAddUnique
+  | .tableMayNotBeIndexed _ | .cannotAddPrimaryKey | .autoIncrementKey | .autoIncrementWithoutRowid | .primaryKeyMissing _ | .cannotAddUnique
   | .conflictingAlgorithms | .noSuchCollation _ | .foreignKeyOneColumn .. | .foreignKeyColumnCount
   | .unknownForeignKeyColumn _ | .insertGenerated _ | .updateGenerated _ | .generatedInPrimaryKey
   | .defaultOnGenerated | .errorInGenerated _ | .nondeterministicGenerated | .emptyKeyList | .onlyGeneratedColumns

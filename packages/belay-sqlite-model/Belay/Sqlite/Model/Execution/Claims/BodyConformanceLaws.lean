@@ -101,16 +101,17 @@ theorem SqlState.publish_next {state next : SqlState} {position : Nat} {effect :
   | error failure => simp [SqlState.publish] at continued
 
 /-- For any position, statement, values, state and outcome, if {name}`advance` halts with that
-outcome and its error is neither a FAIL failure ({name}`ExecutionError.constraintFail`)
-nor a ROLLBACK failure ({name}`ExecutionError.constraintRollback`), its visible database
+outcome and its error excludes {name}`ExecutionError.constraintFail`,
+{name}`ExecutionError.constraintRollback` and {name}`ExecutionError.databaseFull`, its visible database
 equals the state's current database. Its persisted database equals the saved snapshot
-when present, and otherwise the current database. For FAIL and ROLLBACK the formula
-says nothing; {lit}`constraint_rollback` states ROLLBACK.
+when present, and otherwise the current database. The formula says nothing for the three
+excluded failures.
 
 Proof sketch: split on the statement and snapshot; ordinary statements use
 {name}`SqlState.publish_halt`, which keeps the state's database for these errors. -/
 theorem statement_atomicity (halted : advance position statement parameters state = .halt outcome)
-    (atomic : outcome.error? ≠ some .constraintFail ∧ outcome.error? ≠ some .constraintRollback) :
+    (atomic : outcome.error? ≠ some .constraintFail ∧ outcome.error? ≠ some .constraintRollback ∧
+      outcome.error? ≠ some .databaseFull) :
     outcome.database = state.database ∧
     outcome.persistedDatabase = state.snapshot.getD state.database := by
   cases statement <;> simp only [advance, advanceRun, SqlTransition.counted_eq_halt, advanceWith] at halted
@@ -121,22 +122,24 @@ theorem statement_atomicity (halted : advance position statement parameters stat
        have notFail : reason ≠ .constraintFail :=
          fun failed => atomic.1 (by subst failed; exact SqlState.failed_error _ _ _ _)
        have notRollback : reason ≠ .constraintRollback :=
-         fun rolled => atomic.2 (by subst rolled; exact SqlState.failed_error _ _ _ _)
+         fun rolled => atomic.2.1 (by subst rolled; exact SqlState.failed_error _ _ _ _)
+       have notFull : reason ≠ .databaseFull :=
+         fun full => atomic.2.2 (by subst full; exact SqlState.failed_error _ _ _ _)
        simp only [notFail, ite_false]
-       exact SqlState.failed_database _ _ _ _ notRollback)
+       exact SqlState.failed_database _ _ _ _ notRollback notFull)
     | (clear atomic; cases hs : state.snapshot <;>
        simp_all [SqlState.finish, Outcome.database, Outcome.persistedDatabase, Option.getD] <;>
        subst halted <;> simp)
 
 /-- For any position, statement, values, state and outcome, if {name}`advance` halts with that
-outcome and its error is a ROLLBACK failure ({name}`ExecutionError.constraintRollback`),
+outcome and its error is {name}`ExecutionError.constraintRollback` or {name}`ExecutionError.databaseFull`,
 its visible and its persisted database are the saved snapshot when present, and
 otherwise the current database: the transaction of the snapshot is rolled back.
 
 Proof sketch: split on the statement and snapshot; ordinary statements use
-{name}`SqlState.publish_halt`, which gives a ROLLBACK failure the state's database. -/
+{name}`SqlState.publish_halt`, which gives either failure the state's database. -/
 theorem constraint_rollback (halted : advance position statement parameters state = .halt outcome)
-    (rolled : outcome.error? = some .constraintRollback) :
+    (rolled : outcome.error? = some .constraintRollback ∨ outcome.error? = some .databaseFull) :
     outcome.database = state.snapshot.getD state.database ∧
     outcome.persistedDatabase = state.snapshot.getD state.database := by
   cases statement <;> simp only [advance, advanceRun, SqlTransition.counted_eq_halt, advanceWith] at halted
@@ -144,9 +147,10 @@ theorem constraint_rollback (halted : advance position statement parameters stat
     Outcome.database, Outcome.persistedDatabase, Option.getD, Outcome.error?])
   all_goals first
     | (obtain ⟨reason, reached, _, rfl⟩ := SqlState.publish_halt halted
-       rw [SqlState.failed_error] at rolled
-       cases rolled
-       simpa using SqlState.failed_rollback state position state.database)
+       simp only [SqlState.failed_error, Option.some.injEq] at rolled
+       have notFail : reason ≠ .constraintFail := by rcases rolled with rfl | rfl <;> simp
+       simp only [notFail, ite_false]
+       exact SqlState.failed_rollback state position state.database rolled)
     | (cases hs : state.snapshot <;>
        simp_all [SqlState.finish, Outcome.database, Outcome.persistedDatabase, Option.getD, Outcome.error?] <;>
        subst halted <;> simp_all)

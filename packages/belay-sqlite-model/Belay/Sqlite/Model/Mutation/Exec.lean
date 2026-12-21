@@ -1,9 +1,11 @@
 module -- shake: keep-all
 
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
+public import Belay.Sqlite.Model.Mutation.Ddl.SequenceChanges
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyState
 public import Belay.Sqlite.Model.Mutation.Triggers.TriggerRun
+public import Belay.Sqlite.Model.Mutation.Writes.AutomaticKeys
 public import Belay.Sqlite.Model.Mutation.Writes.FailureModel
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
 public import Belay.Sqlite.Model.Mutation.Writes.RowEngine

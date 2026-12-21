@@ -354,6 +354,31 @@ theorem Database.table_createTable_end {database : Database} (name : Identifier)
     rw [← aligned]; simp
   simp only [Database.table, Database.createTable, Catalog.tableAt_createTable_end, Option.map_some, empty]
 
+/-- Appending an empty table preserves aligned rows and admission of each table,
+independently of catalog validity. Proof sketch: positions below the old length keep
+their rows, the new position has no rows, and higher positions have no table. -/
+private theorem appendEmptyTables {database : Database} (name : Identifier) (table : CatalogTable)
+    (shaped : database.RowsShaped) (tables : database.EveryTable fun _ t => t.Admitted) :
+    (database.createTable name table).RowsShaped ∧
+    (database.createTable name table).EveryTable fun _ t => t.Admitted := by
+  refine ⟨shaped.append { name, entry := .table table }, fun position => ?_⟩
+  · intro result found
+    unfold Database.createTable at found
+    rcases Nat.lt_trichotomy position database.catalog.length with below | equal | above
+    · have kept : ({ catalog := database.catalog.createTable name table, rows := database.rows ++ [[]] } : Database).table
+          position = database.table position := by
+        simp only [Database.table, Catalog.tableAt_createTable_below _ _ _ below, rows_getD_append_nil]
+      rw [kept] at found
+      exact tables position result found
+    · subst equal
+      simp only [Database.table, Catalog.tableAt_createTable_end, Option.map_some, Option.some.injEq,
+        rows_getD_append_nil] at found
+      subst found
+      have empty : database.rows.getD database.catalog.length [] = [] := by
+        simp [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by have := shaped.1; omega : database.rows.length ≤ database.catalog.length)]
+      exact Table.Admitted.ofEmpty empty
+    · simp [Database.table, Catalog.tableAt_createTable_above _ _ _ above] at found
+
 /-- For every profile, catalog, database, name and table, assume:
 * The database satisfies {name}`Conforms` with the catalog.
 * The catalog from {name}`Catalog.createTable` satisfies {name}`Catalog.Valid`.
@@ -368,22 +393,25 @@ theorem Conforms.createTable {catalog : Catalog} {database : Database} (name : I
       { catalog := database.catalog.createTable name table, rows := database.rows ++ [[]] } := by
   obtain ⟨same, admitted⟩ := conforms
   subst same
-  refine ⟨rfl, Database.Admitted.ofTables catalogValid (admitted.rowsShaped.append { name, entry := .table table })
-    fun position => ?_⟩
-  · intro result found
-    rcases Nat.lt_trichotomy position database.catalog.length with below | equal | above
-    · have kept : ({ catalog := database.catalog.createTable name table, rows := database.rows ++ [[]] } : Database).table
-          position = database.table position := by
-        simp only [Database.table, Catalog.tableAt_createTable_below _ _ _ below, rows_getD_append_nil]
-      rw [kept] at found
-      exact admitted.table found
-    · subst equal
-      simp only [Database.table, Catalog.tableAt_createTable_end, Option.map_some, Option.some.injEq,
-        rows_getD_append_nil] at found
-      subst found
-      have empty : database.rows.getD database.catalog.length [] = [] := by
-        simp [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by have := admitted.rowsShaped.1; omega : database.rows.length ≤ database.catalog.length)]
-      exact Table.Admitted.ofEmpty empty
-    · simp [Database.table, Catalog.tableAt_createTable_above _ _ _ above] at found
+  obtain ⟨shaped, tables⟩ := appendEmptyTables name table admitted.rowsShaped (fun _ _ found => admitted.table found)
+  exact ⟨rfl, Database.Admitted.ofTables catalogValid shaped tables⟩
+
+/-- For any conforming database and CREATE TABLE with a valid resulting catalog, the
+database after the same operation conforms to that catalog. Proof sketch: append either
+one or two empty tables, then use validity of the final catalog. -/
+theorem Conforms.createTableWithSequence {catalog : Catalog} {database : Database} (name : Identifier) (table : CatalogTable)
+    (conforms : Conforms profile catalog database)
+    (catalogValid : (catalog.createTableWithSequence name table).Valid profile.limits) :
+    Conforms profile (catalog.createTableWithSequence name table) (database.createTableWithSequence name table) := by
+  obtain ⟨same, admitted⟩ := conforms
+  subst same
+  obtain ⟨shaped, tables⟩ := appendEmptyTables name table admitted.rowsShaped (fun _ _ found => admitted.table found)
+  simp only [Catalog.createTableWithSequence, Database.createTableWithSequence, Database.createTable] at catalogValid ⊢
+  by_cases needs : (database.catalog.createTable name table).needsSequence table
+  · simp [needs, -List.append_assoc] at catalogValid ⊢
+    obtain ⟨aligned, all⟩ := appendEmptyTables Catalog.sequenceName Catalog.sequenceTable shaped tables
+    exact ⟨rfl, Database.Admitted.ofTables catalogValid aligned all⟩
+  · simp [needs, -List.append_assoc] at catalogValid ⊢
+    exact ⟨rfl, Database.Admitted.ofTables catalogValid shaped tables⟩
 
 end Belay.Sqlite.Model

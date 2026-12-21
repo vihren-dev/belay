@@ -321,11 +321,11 @@ is no rowid alias, with the columns, in order, of an earlier UNIQUE key, takes t
 place, with the merged algorithm ({name}`mergeAlgorithm`) and the ascending direction of
 that earlier index, which SQLite keeps also for {lit}`PRIMARY KEY DESC`. The keys before it
 ({name}`CatalogTable.uniqueBeforePrimary`) are the UNIQUE keys written before it, or those
-before the key that it takes the place of. -/
+before the key that it takes the place of. Record AUTOINCREMENT for rowid allocation. -/
 def setPrimaryKey (table : CatalogTable) (positions : List Nat) (alias : Option Nat) (descending : Bool)
-    (algorithm : Option ConflictAlgorithm) : Except ExprError CatalogTable :=
+    (algorithm : Option ConflictAlgorithm) (autoIncrement : Bool) : Except ExprError CatalogTable :=
   let keyed := { table with primaryKey := positions, rowidAlias := alias, primaryKeyDescending := descending,
-                            primaryKeyAlgorithm := algorithm,
+                            primaryKeyAlgorithm := algorithm, autoIncrement,
                             uniqueBeforePrimary := if alias.isSome then 0 else table.uniqueKeys.length }
   match alias, table.uniqueKeys.idxOf? positions with
   | none, some index => do

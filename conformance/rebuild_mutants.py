@@ -5,8 +5,8 @@ from conformance.resolve_mutants import SQLITE
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
     "rename_keeps_selected_parents": (SQLITE + "Execution/Dispatch/StepSemantics.lean",
-        "    if database.catalog.sameOutline renamed then .ok { database with catalog := renamed }",
-        "    if database.catalog.keepsOutline renamed then .ok { database with catalog := renamed }"),
+        "    if database.catalog.sameOutline renamed then .ok (database.renameWithSequence renamed)",
+        "    if database.catalog.keepsOutline renamed then .ok (database.renameWithSequence renamed)"),
 }
 """One exact change per mutant; each measurement builds only its changed classifier closure."""
 

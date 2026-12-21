@@ -134,7 +134,9 @@ theorem create_then_insert (id : Int64) (name : String) :
   refine Sql.check_send_of_rule (runScriptStep_createTable_eq (target := 0) (name := name! "items")
     (table := itemsShape) (by with_unfolding_all rfl)) (ExecutionContext.initial_holds_valid ⟨_, valid⟩ env) rfl ?_
   refine Sql.sendReached_single (fun _ same => by cases same) fun createdValid => ?_
-  simp only [ExecutionContext.next, ExecutionContext.initial, Connection.withDatabase, Database.createTable,
+  simp only [ExecutionContext.next, ExecutionContext.initial, Connection.withDatabase,
+    Database.createTableWithSequence, Catalog.needsSequence, show itemsShape.autoIncrement = false from rfl,
+    Bool.false_and, Bool.false_eq_true, ite_false, Database.createTable,
     Database.Raw.connection, created, List.nil_append] at createdValid ⊢
   refine insert_new_check (rows := [[]]) createdValid (by simp) ?_
   simp [ExecutionContext.next, Connection.afterWrite, Database.setRows, items_table]

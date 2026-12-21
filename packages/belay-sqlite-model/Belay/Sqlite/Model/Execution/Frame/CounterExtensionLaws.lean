@@ -20,6 +20,10 @@ import all Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
 import all Belay.Sqlite.Model.Execution.State.Connection
 import all Belay.Sqlite.Model.Execution.State.SqlState
 
+import Belay.Sqlite.Model.Mutation.Writes.AutomaticKeyLaws
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyState
+import all Belay.Sqlite.Model.Mutation.ForeignKeys.EngineResultLaws
+
 public section
 
 set_option doc.verso true
@@ -46,7 +50,10 @@ theorem step_extends (clock : Int) (counters : Counters) (parameters : List Valu
   | createTable target name table =>
     simp only [step]
     split
-    · exact DatabaseExtends.create database name table
+    · simp only [Database.createTableWithSequence_eq, Database.createTable_eq]
+      split
+      · exact (DatabaseExtends.create database name table).trans (DatabaseExtends.create _ Catalog.sequenceName Catalog.sequenceTable)
+      · exact DatabaseExtends.create database name table
     · exact DatabaseExtends.refl database
   | addColumn target column _ =>
     simp only [step]
@@ -210,10 +217,22 @@ theorem rowsKeys_rowReferences {profile : Profile} (rules : Resolved.WriteRules)
       (fun result => result.RowReferencesHold result.catalog.foreignKeyMapping) := by
   unfold rowsKeys
   apply keyRun_rowReferences references target plain
-  have result := (runRows_foreignKeyKeeps profile database.catalog rules.programs facts programSafe actionSafe before
-    (rules.depth + 1)).apply (rules.frame clock algorithm) work {rows := database.rows} rfl safe
-    ⟨KeyState.holds_start ready, KeyState.CounterBound.start references⟩
-  simpa only [Resolved.WriteRules.links, enforced, ite_true] using
-    result.imp (fun _ good => good.2) (fun _ good => good.2)
+  refine automaticWork_keeps (by trivial) ?_ ?_
+  · intro mark
+    have result := (runRows_foreignKeyKeeps profile database.catalog rules.programs facts programSafe actionSafe before
+      (rules.depth + 1)).apply (rules.frame clock algorithm) work {rows := database.rows, mark} rfl safe
+      ⟨KeyState.holds_of_rows rfl (KeyState.holds_start ready),
+        KeyState.CounterBound.of_rows_counter rfl rfl (KeyState.CounterBound.start references)⟩
+    simpa only [Resolved.WriteRules.links, enforced, ite_true] using
+      result.imp (fun _ good => good.2) (fun _ good => good.2)
+  · intro state position table rows bound _ _ _ outside
+    have same := (state.database database.catalog).foreignKeyViolations_setRows_outside position rows
+      (by simpa only [KeyState.database_catalog] using outside)
+    rw [Database.setRows_eq] at same
+    unfold KeyState.CounterBound at *
+    change (({catalog := database.catalog, rows := state.rows.set position rows} : Database).foreignKeyViolations : Int) ≤ state.counter
+    rw [show ({catalog := database.catalog, rows := state.rows.set position rows} : Database).foreignKeyViolations =
+      (state.database database.catalog).foreignKeyViolations from same]
+    exact bound
 
 end Belay.Sqlite.Model

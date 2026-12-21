@@ -39,7 +39,8 @@ connection to CREATE TABLE of the table with the name at the target position, th
 exactly this:
 * When the target position is the length of the catalog of the database and the database has one row list for
   each catalog object, the step continues with output {lean}`Output.done 0`, with the connection whose database
-  is the database after CREATE TABLE ({name}`Database.createTable`) and with nothing else changed
+  includes the new table and the sequence table if needed ({name}`Database.createTableWithSequence`)
+  and with nothing else changed
   ({name}`Connection.withDatabase`), and with no further execution.
 * Otherwise the run ends with the reason {name}`unmodeledHere`.
 The rule has no premise about the clock, the counters or the settings: CREATE TABLE reads neither the clock nor a
@@ -54,7 +55,7 @@ counts are the default ({name}`Counters.apply_default`), and the resolution cert
     runScriptStep context clock index connection statement parameters =
       if target = connection.state.database.catalog.length ∧
           connection.state.database.rows.length = connection.state.database.catalog.length then
-        .continued (.done 0) (connection.withDatabase (connection.state.database.createTable name table)) []
+        .continued (.done 0) (connection.withDatabase (connection.state.database.createTableWithSequence name table)) []
       else .ended unmodeledHere := by
   have ordinary : (Resolved.Statement.createTable target name table).isControl = false := by
     rw [Resolved.Statement.isControl_eq]
@@ -76,7 +77,7 @@ counts are the default ({name}`Counters.apply_default`), and the resolution cert
     Bool.not_true, Output.ofStep, haltError, SqlTransition.counted, SqlState.publish, guard, BEq.rfl,
     Counters.apply_default, statementOutput, Resolved.Statement.returnsRows, Option.getD_none, RunStep.withOthers,
     StatementExecution.ofAlternatives, same, Connection.resolveState, List.mapM_nil, Connection.afterStep,
-    Connection.withDatabase, Database.createTable_eq]
+    Connection.withDatabase]
     rfl
   · simp only [Bool.false_eq_true, ite_false, Counters.firstUnknown_nil, Option.isNone_none, Bool.and_self,
     Bool.not_true, Output.ofStep, SqlTransition.counted, SqlState.publish, Bool.and_eq_true, beq_iff_eq, guard,

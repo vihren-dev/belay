@@ -239,7 +239,8 @@ theorem insertRow_counterBound {profile : Profile} {catalog : Catalog} {nested :
       · exact good
       · split
         · rename_i current currentFound
-          extract_lets keys proposed replaced afterCount afterClause afterChecks afterBounded
+          extract_lets keys proposed marked replaced afterCount afterClause afterChecks afterBounded
+          have good : KeyState.ForeignKeyInvariant profile catalog marked := good
           have afterCountOk : ∀ resumed : Unit, ResultHolds (KeyState.ForeignKeyInvariant profile catalog) (KeyStop.ForeignKeyInvariant profile catalog)
               (afterCount resumed) := by
             intro _
@@ -296,7 +297,7 @@ theorem insertRow_counterBound {profile : Profile} {catalog : Catalog} {nested :
               · trivial
               · exact afterChecksOk ()
           split
-          · trivial
+          · split <;> trivial
           · exact afterBoundedOk ()
         · trivial
     have afterAliasOk : ∀ resumed : Unit, ResultHolds (KeyState.ForeignKeyInvariant profile catalog) (KeyStop.ForeignKeyInvariant profile catalog)

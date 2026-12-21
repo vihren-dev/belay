@@ -80,10 +80,47 @@ instance : Lean.FromJson Syntax.SourceText where
     | .str text => .ok { text }
     | _ => do return { text := ← json.getObjValAs? String "text", tokens := ← json.getObjValAs? _ "tokens" }
 
+/-- Supply missing constructor fields before calling the derived reader.
+An explicit field still goes through its type check. -/
+def Syntax.withDefaultFieldsJson (defaults : List (String × String × Lean.Json)) (json : Lean.Json) : Lean.Json :=
+  defaults.foldl (fun json (key, field, default) => match json, json.getObjVal? key with
+    | .obj outer, .ok (.obj fields) => match fields.get? field with
+      | some _ => json
+      | none => .obj (outer.insert key (.obj (fields.insert field default)))
+    | _, _ => json) json
+
+/-- Keep the existing wire format when a constructor gains an optional field. -/
+def Syntax.withoutDefaultFieldsJson (defaults : List (String × String × Lean.Json)) (json : Lean.Json) : Lean.Json :=
+  defaults.foldl (fun json (key, field, default) => match json, json.getObjVal? key with
+    | .obj outer, .ok (.obj fields) =>
+      if fields.get? field == some default then .obj (outer.insert key (.obj (fields.erase field))) else json
+    | _, _ => json) json
+
+/-- Both forms of PRIMARY KEY omit the flag for ordinary allocation. -/
+def Syntax.keyDefaults : List (String × String × Lean.Json) := [("primaryKey", "autoIncrement", .bool false)]
+
 deriving instance Lean.FromJson, Lean.ToJson for Syntax.Expr, Syntax.DefaultExpression, Syntax.ColumnConstraint
+deriving instance Lean.FromJson, Lean.ToJson for Syntax.TableConstraint
+
+/-- Preserve the JSON of an ordinary column key. -/
+instance (priority := high) : Lean.ToJson Syntax.ColumnConstraint where
+  toJson key := Syntax.withoutDefaultFieldsJson Syntax.keyDefaults (Lean.toJson key)
+
+/-- Read a column key without the flag as an ordinary key. -/
+instance (priority := high) : Lean.FromJson Syntax.ColumnConstraint where
+  fromJson? json := Lean.fromJson? (Syntax.withDefaultFieldsJson Syntax.keyDefaults json)
+
+/-- Preserve the JSON of an ordinary table key. -/
+instance (priority := high) : Lean.ToJson Syntax.TableConstraint where
+  toJson key := Syntax.withoutDefaultFieldsJson Syntax.keyDefaults (Lean.toJson key)
+
+/-- Read a table key without the flag as an ordinary key. -/
+instance (priority := high) : Lean.FromJson Syntax.TableConstraint where
+  fromJson? json := Lean.fromJson? (Syntax.withDefaultFieldsJson Syntax.keyDefaults json)
+
 
 deriving instance Lean.FromJson, Lean.ToJson for Syntax.ResultColumn, Syntax.OrderTerm
-deriving instance Lean.FromJson, Lean.ToJson for Syntax.ColumnDefinition, Syntax.TableConstraint
+deriving instance Lean.FromJson, Lean.ToJson for Syntax.ColumnDefinition
 deriving instance Lean.FromJson, Lean.ToJson for Syntax.TableReference, Syntax.Join
 deriving instance Lean.FromJson, Lean.ToJson for CompoundOperator, Syntax.Compound, Syntax.CommonTable, Syntax.Subquery,
   Syntax.SelectBody
@@ -119,11 +156,7 @@ def Syntax.Statement.defaultFields : List (String × String × Lean.Json) :=
 added with its default to the object of its constructor. Any other JSON stays as it is, so the
 derived reader reports its own error for it. -/
 def Syntax.Statement.withDefaultFields (json : Lean.Json) : Lean.Json :=
-  Syntax.Statement.defaultFields.foldl (fun json (key, field, default) => match json, json.getObjVal? key with
-    | .obj outer, .ok (.obj fields) => match fields.get? field with
-      | some _ => json
-      | none => .obj (outer.insert key (.obj (fields.insert field default)))
-    | _, _ => json) json
+  Syntax.withDefaultFieldsJson Syntax.Statement.defaultFields json
 
 /-- The derived writer of a statement, which writes every field. -/
 @[instance_reducible] def Syntax.Statement.derivedToJson : Lean.ToJson Syntax.Statement := inferInstance
@@ -132,10 +165,7 @@ def Syntax.Statement.withDefaultFields (json : Lean.Json) : Lean.Json :=
 has its default, the form that the frontend writes ({name}`Syntax.Statement.withDefaultFields`
 reads it back). -/
 def Syntax.Statement.withoutDefaultFields (json : Lean.Json) : Lean.Json :=
-  Syntax.Statement.defaultFields.foldl (fun json (key, field, default) => match json, json.getObjVal? key with
-    | .obj outer, .ok (.obj fields) =>
-      if fields.get? field == some default then .obj (outer.insert key (.obj (fields.erase field))) else json
-    | _, _ => json) json
+  Syntax.withoutDefaultFieldsJson Syntax.Statement.defaultFields json
 
 /-- Write a statement ({name}`Syntax.Statement.derivedToJson`) without its default fields
 ({name}`Syntax.Statement.withoutDefaultFields`). -/
@@ -372,6 +402,7 @@ def ExecutionError.message (clock : Int) (counters : Counters) (parameters : Lis
     | .insert .. | .upsert .. | .insertSelect .. | .update .. | .delete .. | .prepareError _ | .query .. | .setting .. =>
       "cannot commit - no transaction is active"
   | .constraintViolation | .constraintFail | .constraintRollback => constraintMessage clock counters parameters statement database
+  | .databaseFull => "database or disk is full"
   | .integerOverflow => "integer overflow"
   | .datatypeMismatch => "datatype mismatch"
   | .functionError => functionFailedMessage

@@ -18,7 +18,8 @@ def defaultConstraint (tree : SqlTree) (node : ParseNode) (value : Located Synta
 def unsupportedConstraint : String :=
   "Unsupported column constraint; use NOT NULL, PRIMARY KEY, UNIQUE, COLLATE, CHECK, REFERENCES or DEFAULT with a literal"
 
-/-- A column constraint: NOT NULL, PRIMARY KEY with its sort order, UNIQUE, each with its ON
+/-- A column constraint: NOT NULL, PRIMARY KEY with its sort order and AUTOINCREMENT flag,
+UNIQUE, each with its ON
 CONFLICT algorithm, COLLATE, CHECK with the label of the constraint name in effect, REFERENCES,
 AS for a generated column, and the DEFAULT forms, also {lit}`DEFAULT (?)`. -/
 def columnConstraint (tree : SqlTree) (node : ParseNode) (current : Option String) :
@@ -32,10 +33,10 @@ def columnConstraint (tree : SqlTree) (node : ParseNode) (current : Option Strin
     let algorithm ← constraintAlgorithm tree parts[2]!
     return composite (.notNull algorithm.value) node.start node.stop #[algorithm.span]
   | ["PRIMARY", "KEY", "sortorder", "onconf", "autoinc"] =>
-    absent parts[4]! "AUTOINCREMENT"
+    let autoIncrement := !parts[4]!.children.isEmpty
     let algorithm ← constraintAlgorithm tree parts[3]!
-    return composite (.primaryKey (tree.symbols parts[2]! == ["DESC"]) algorithm.value) node.start node.stop
-      #[spanOf parts[2]!, algorithm.span]
+    return composite (.primaryKey (tree.symbols parts[2]! == ["DESC"]) algorithm.value autoIncrement) node.start node.stop
+      #[spanOf parts[2]!, algorithm.span, spanOf parts[4]!]
   | ["UNIQUE", "onconf"] =>
     let algorithm ← constraintAlgorithm tree parts[1]!
     return composite (.unique algorithm.value) node.start node.stop #[algorithm.span]

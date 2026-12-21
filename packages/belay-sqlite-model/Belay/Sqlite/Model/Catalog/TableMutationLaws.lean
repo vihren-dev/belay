@@ -182,6 +182,31 @@ theorem Database.createTable_eq (database : Database) (name : Identifier) (table
 theorem Catalog.createTable_eq (catalog : Catalog) (name : Identifier) (table : CatalogTable) :
     catalog.createTable name table = catalog ++ [{ name, entry := .table table }] := by rfl
 
+/-- For every database, name and table, CREATE TABLE appends the user table first.
+If the resulting catalog needs a sequence table, SQLite appends it too.
+Proof sketch: unfold database creation. -/
+theorem Database.createTableWithSequence_eq (database : Database) (name : Identifier) (table : CatalogTable) :
+    database.createTableWithSequence name table =
+      let created := database.createTable name table
+      if created.catalog.needsSequence table then created.createTable Catalog.sequenceName Catalog.sequenceTable
+      else created := by rfl
+
+/-- For every catalog, name and table, CREATE TABLE appends the user table first.
+If that catalog needs a sequence table, SQLite appends it too.
+Proof sketch: unfold catalog creation. -/
+theorem Catalog.createTableWithSequence_eq (catalog : Catalog) (name : Identifier) (table : CatalogTable) :
+    catalog.createTableWithSequence name table =
+      let created := catalog.createTable name table
+      if created.needsSequence table then created.createTable Catalog.sequenceName Catalog.sequenceTable
+      else created := by rfl
+
+/-- For any database, name and table, the catalog after CREATE TABLE is the result
+of the catalog operation. Proof sketch: both use the same test for a new sequence table. -/
+theorem Database.catalog_createTableWithSequence (database : Database) (name : Identifier) (table : CatalogTable) :
+    (database.createTableWithSequence name table).catalog = database.catalog.createTableWithSequence name table := by
+  simp only [Database.createTableWithSequence, Catalog.createTableWithSequence, Database.createTable]
+  by_cases needs : (database.catalog.createTable name table).needsSequence table <;> simp [needs]
+
 /-- Creating a view appends its named entry. Proof sketch: unfold the catalog operation. -/
 theorem Catalog.createView_eq (catalog : Catalog) (name : Identifier) (view : CatalogView) :
     catalog.createView name view = catalog ++ [{ name, entry := .view view }] := by rfl

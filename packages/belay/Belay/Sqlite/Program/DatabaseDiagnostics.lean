@@ -19,7 +19,7 @@ trigger or that checks foreign keys ({name}`triggerOrKeyConstraintMessage`), say
 def failureAction (statement : Resolved.Statement) : ExecutionError → String
   | .transactionAlreadyActive | .noActiveTransaction =>
     "; remove the statement, or add the BEGIN or COMMIT that it needs"
-  | .integerOverflow | .datatypeMismatch | .nullColumnDefault | .nonConstantColumnDefault
+  | .databaseFull | .integerOverflow | .datatypeMismatch | .nullColumnDefault | .nonConstantColumnDefault
   | .checkColumnDefault | .referenceColumnDefault | .unmodeled | .prepare _ =>
     "; correct the statement, or the statements before it that give the data that it reads"
   | .constraintViolation | .constraintFail | .constraintRollback => match statement with
@@ -64,7 +64,7 @@ def failureParts (clock : Option Clock) (bytes : ByteArray) (index : Nat) (conne
   | some (statement, failure@.unmodeled) | some (statement, failure@.transactionAlreadyActive)
   | some (statement, failure@.noActiveTransaction) | some (statement, failure@.constraintViolation)
   | some (statement, failure@.constraintFail) | some (statement, failure@.constraintRollback)
-  | some (statement, failure@.integerOverflow) | some (statement, failure@.datatypeMismatch)
+  | some (statement, failure@.databaseFull) | some (statement, failure@.integerOverflow) | some (statement, failure@.datatypeMismatch)
   | some (statement, failure@.functionError) | some (statement, failure@.nullColumnDefault)
   | some (statement, failure@.nonConstantColumnDefault) | some (statement, failure@.checkColumnDefault)
   | some (statement, failure@.referenceColumnDefault) =>

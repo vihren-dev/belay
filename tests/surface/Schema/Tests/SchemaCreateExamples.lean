@@ -29,14 +29,20 @@ theorem createQ_resolves : resolvesShape start createQ (.createTable 2 (name! "q
 keep their alignment, and the parent and the child are found at their positions with their rows. The proof
 rewrites with the simp set {lit}`step_rule`, so it checks that the kind rule {name}`runScriptStep_createTable_eq`
 is in the set. Proof sketch: the kind rule gives the step from the resolution of the statement as a CREATE TABLE
-at position 2, and {name}`Database.tableNamed_createTable` keeps the tables found by name. -/
+at position 2. This table has no automatic key, so {name}`Database.tableNamed_createTable` keeps the tables found by name. -/
 theorem create_appends_and_keeps : ∀ output next others, stepOf start createQ = .continued output next others →
     output.isError = false ∧ next.state.database.catalog.length = 3 ∧ next.state.database.rows.length = 3 ∧
     foundRows next.state.database (name! "p") = foundRows start.state.database (name! "p") ∧
     foundRows next.state.database (name! "c") = foundRows start.state.database (name! "c") := by
   intro output next others step
   obtain ⟨table, after, found⟩ := resolvesShape_createTable createQ_resolves
-  simp (disch := assumption) only [stepOf, step_rule] at step
+  have ordinary : (match resolveStatement runContext start.resolveState createQ with
+      | .ok (.createTable _ _ shape, _) => shape.autoIncrement
+      | _ => true) = false := by decide +kernel
+  rw [found] at ordinary
+  change table.autoIncrement = false at ordinary
+  simp (disch := assumption) only [stepOf, step_rule, Database.createTableWithSequence,
+    Catalog.needsSequence, ordinary, Bool.false_and, Bool.false_eq_true, ite_false] at step
   split at step
   · cases step
     have frame (name : Identifier) (position : Nat) (existing : Table)

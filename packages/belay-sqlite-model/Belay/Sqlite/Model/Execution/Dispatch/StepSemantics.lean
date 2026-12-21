@@ -44,7 +44,8 @@ def dispatchedEffect (database : Database) (ran : Option (Resolved.SourceRows ×
 /-- The effect of CREATE TABLE, ADD COLUMN, DROP, RENAME, a query or a prepare error, without a position
 (ADR 0006): the database after it, or the error with the database that it keeps, the
 input database for every error here. SQLite refuses a statement with its prepare error. CREATE
-TABLE adds the table to the catalog ({name}`Catalog.createTable`) with no rows. ADD COLUMN reads
+TABLE adds the empty table and, on first use, the shared sequence table
+({name}`Database.createTableWithSequence`). ADD COLUMN reads
 the literal default and appends its affinity-applied value to each existing row. A statement that
 resolution marked {lit}`refusesPopulated` fails first on a table with
 rows, with {lean}`ExecutionError.referenceColumnDefault`, as SQLite compiles that check before the
@@ -57,11 +58,11 @@ CREATE INDEX builds the index over the table's rows (ADR 0014, D1): a unique ind
 key has two conflicting rows ({lit}`LiteralData.uniqueRows`) fails with
 {lean}`ExecutionError.constraintViolation` and keeps the catalog. CREATE TRIGGER adds the trigger
 to the catalog ({name}`Catalog.createTrigger`) with no rows; CREATE VIEW stores an unresolved definition the same way.
-RENAME replaces the catalog by the rewritten catalog of its statement and keeps every row; it fails with
+RENAME updates the catalog and sequence ownership ({name}`Database.renameWithSequence`). It fails with
 {lean}`ExecutionError.unmodeled` unless the rewritten catalog is the catalog after a change of names
 ({name}`Catalog.sameOutline`). DROP COLUMN stores the catalog of its statement and removes the cell of the column from each
 row of the table ({name}`Database.dropColumn`); it fails with {lean}`ExecutionError.unmodeled` unless
-{name}`Database.runsDropColumn`. DROP removes the objects at its positions with their rows ({name}`Database.drop`) and does
+{name}`Database.runsDropColumn`. DROP removes the objects, their rows and their sequence entries ({name}`Database.dropWithSequence`) and does
 not fail; the DELETE that DROP TABLE runs first when foreign keys reference the table is part of
 the statement's run ({lit}`runStatement`). A setting pragma ({lit}`PRAGMA setting = value`) changes nothing.
 CREATE TABLE, VIEW, INDEX or TRIGGER at a position other than the end of the catalog (or over
@@ -81,7 +82,7 @@ def step (clock : Int) (counters : Counters) (parameters : List Value) (statemen
   match statement with
   | .createTable target name table =>
     if target == database.catalog.length && database.rows.length == database.catalog.length then
-      .ok { catalog := database.catalog.createTable name table, rows := database.rows ++ [[]] }
+      .ok (database.createTableWithSequence name table)
     else .error (.unmodeled, database)
   | .addColumn target column refusesPopulated => match database.table target with
     | none => .error (.unmodeled, database)
@@ -116,9 +117,9 @@ def step (clock : Int) (counters : Counters) (parameters : List Value) (statemen
     if target == database.catalog.length && database.rows.length == database.catalog.length then
       .ok { catalog := database.catalog.createTrigger name trigger, rows := database.rows ++ [[]] }
     else .error (.unmodeled, database)
-  | .drop positions _ => .ok (database.drop positions)
+  | .drop positions _ => .ok (database.dropWithSequence positions)
   | .rewrite renamed =>
-    if database.catalog.sameOutline renamed then .ok { database with catalog := renamed }
+    if database.catalog.sameOutline renamed then .ok (database.renameWithSequence renamed)
     else .error (.unmodeled, database)
   | .dropColumn target index stored =>
     if database.runsDropColumn target index stored then .ok (database.dropColumn target index stored)

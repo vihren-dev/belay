@@ -16,12 +16,12 @@ namespace Belay.Sqlite.Model
 
 /-- For every clock value, counters, list of values, database, name and table: when the catalog position is the end
 of the catalog and the database has one row list for each catalog object, CREATE TABLE
-succeeds with the table added to the catalog ({name}`Catalog.createTable`) and no rows.
+adds an empty table and, if necessary, the empty sequence table ({name}`Database.createTableWithSequence`).
 Proof sketch: {name}`literalStep` is {name}`step` here, whose position check holds. -/
 theorem effect_createTable_ok (clock : Int) (counters : Counters) (parameters : List Value) (database : Database) (name : Identifier) (table : CatalogTable)
     (target : Nat) (atEnd : target = database.catalog.length) (rows : database.rows.length = database.catalog.length) :
     literalStep clock counters parameters (.createTable target name table) database =
-      .ok { catalog := database.catalog.createTable name table, rows := database.rows ++ [[]] } := by
+      .ok (database.createTableWithSequence name table) := by
   subst atEnd
   simp [literalStep, runStatement, step, rows]
 

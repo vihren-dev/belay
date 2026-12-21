@@ -215,12 +215,12 @@ Model restrictions follow the prepare checks: a statement that SQLite refuses ne
 /-- Apply one column constraint of the last column of a table being created. -/
 def applyConstraint (tableName : Identifier) (definition : Syntax.ColumnDefinition)
     (table : CatalogTable) : Syntax.ColumnConstraint → Except ExprError CatalogTable
-  | .primaryKey descending algorithm =>
+  | .primaryKey descending algorithm autoIncrement =>
     if !table.primaryKey.isEmpty then .error (.multiplePrimaryKeys tableName) else
     if (table.columns.getLast?.bind (·.generated)).isSome then .error .generatedInPrimaryKey else
     let position := table.columns.length - 1
     let alias := if aliasesRowid (reportedType definition.declaredType) && !descending then some position else none
-    setPrimaryKey table [position] alias descending algorithm
+    setPrimaryKey table [position] alias descending algorithm autoIncrement
   | .default value sourceText =>
     if !constantDefault value then .error (.defaultNotConstant definition.name) else
     if (table.columns.getLast?.bind (·.generated)).isSome then .error .defaultOnGenerated else
@@ -277,8 +277,8 @@ is deferred ({name}`CatalogTable.deferLast`). -/
 def addTableConstraints (tableName : Identifier) (table : CatalogTable) :
     List Syntax.TableConstraint → Except ExprError CatalogTable
   | [] => .ok table
-  | .primaryKey [] _ :: _ | .unique [] _ :: _ => throw .emptyKeyList
-  | .primaryKey names algorithm :: rest => do
+  | .primaryKey [] _ _ :: _ | .unique [] _ :: _ => throw .emptyKeyList
+  | .primaryKey names algorithm autoIncrement :: rest => do
     if !table.primaryKey.isEmpty then throw (.multiplePrimaryKeys tableName)
     let positions ← keyPositions table.columns names
     if positions.any fun position => (table.columns[position]?.bind (·.generated)).isSome then
@@ -286,7 +286,7 @@ def addTableConstraints (tableName : Identifier) (table : CatalogTable) :
     let alias := match positions with
       | [position] => if aliasesRowid (table.columns[position]?.bind (·.declaredType)) then some position else none
       | _ => none
-    let keyed ← setPrimaryKey table positions alias table.primaryKeyDescending algorithm
+    let keyed ← setPrimaryKey table positions alias table.primaryKeyDescending algorithm autoIncrement
     addTableConstraints tableName keyed rest
   | .unique names algorithm :: rest => do
     let positions ← keyPositions table.columns names
@@ -308,7 +308,8 @@ and path 2 the table constraints. A {lit}`WITHOUT ROWID` table
 {lit}`PRIMARY KEY missing on table %s`, after the errors of its definitions and of a
 {lit}`STRICT` table's types ({name}`strictTypeError`), whose key columns are NOT NULL
 ({name}`CatalogTable.withStrictKeys`); then the CHECK
-constraints resolve under the profile's {lit}`DQS_DDL`. An existing view gives {name}`PrepareError.viewExists`. -/
+constraints resolve under the profile's {lit}`DQS_DDL`. AUTOINCREMENT needs a rowid alias
+and space for the two columns of the implicit sequence table. An existing view gives {name}`PrepareError.viewExists`. -/
 def resolveCreateTable (context : ResolveContext) (catalog : Catalog)
     (name : Identifier) (columns : List Syntax.ColumnDefinition)
     (constraints : List Syntax.TableConstraint) (options : Syntax.TableOptions := {}) : StatementResolution :=
@@ -325,7 +326,9 @@ def resolveCreateTable (context : ResolveContext) (catalog : Catalog)
         (addTableConstraints name · constraints) with
     | .error error => prepareError catalog (.expression error)
     | .ok table =>
-      match strictTypeError name table with
+      if table.autoIncrement && table.rowidAlias.isNone then prepareError catalog (.expression .autoIncrementKey)
+      else if table.autoIncrement && options.withoutRowid then prepareError catalog (.expression .autoIncrementWithoutRowid)
+      else match strictTypeError name table with
       | some error => prepareError catalog (.expression error)
       | none =>
       let table := if options.withoutRowid then table.asWithoutRowid else table.withStrictKeys
@@ -342,8 +345,10 @@ def resolveCreateTable (context : ResolveContext) (catalog : Catalog)
         if columns.any (rowidName ·.name) then restrict [1] .rowidColumnName
         else if columns.any (!·.constraints.all Syntax.ColumnConstraint.modeledDefault) then
           restrict [1] .unmodeledDefault
+        else if !table.autoKeySupported then prepareError catalog (.expression .autoIncrementKey)
+        else if table.autoIncrement && !Catalog.sequenceTable.supported context.profile.limits then restrict [1] .engineTable
         else .ok (.createTable catalog.length name (table.withSpelling columns constraints),
-          catalog.createTable name (table.withSpelling columns constraints))
+          catalog.createTableWithSequence name (table.withSpelling columns constraints))
 
 /-- Resolve CREATE INDEX, of a catalog description or in a script, in SQLite's order: the
 table, its reserved name, the index name, the name in use, the key terms

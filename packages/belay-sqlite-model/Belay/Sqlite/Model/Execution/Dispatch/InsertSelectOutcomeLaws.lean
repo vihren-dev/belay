@@ -36,11 +36,12 @@ theorem rowsKeys_effect_failure (rules : Resolved.WriteRules) (clock : Int) (tar
         (rowsKeys rules clock target work database plain algorithm).effect ∨
       ∃ reason, (rowsKeys rules clock target work database plain algorithm failure).effect = .error (reason, database) := by
   unfold rowsKeys
+  dsimp only
   cases failure with
   | none => exact .inl rfl
   | some reason =>
-    cases runRows database.catalog (rules.links database.catalog) (rules.depth + 1) (rules.frame clock algorithm) work
-        { rows := database.rows } with
+    cases automaticWork database (rules.frame clock algorithm) work
+        (runRows database.catalog (rules.links database.catalog) (rules.depth + 1) (rules.frame clock algorithm) work) with
     | error _ => exact .inl rfl
     | ok state => exact .inr ⟨reason, rfl⟩
 

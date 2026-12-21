@@ -41,6 +41,9 @@ inductive ExecutionError where
   /-- A row of INSERT violates a NOT NULL or unique-key constraint with ROLLBACK: the
   statement fails and the open transaction is rolled back. -/
   | constraintRollback
+  /-- An automatic rowid would exceed the largest signed 64-bit integer.
+  SQLite reports {lit}`SQLITE_FULL` and rolls back an open write transaction. -/
+  | databaseFull
   /-- A query's {lit}`SUM` overflows the 64-bit integers: SQLite's {lit}`integer overflow`,
   reported while the statement runs. -/
   | integerOverflow

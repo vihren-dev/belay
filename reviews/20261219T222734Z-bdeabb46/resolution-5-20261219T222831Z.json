@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-19T22:28:31+00:00",
+  "finding": "20261219T222734Z-bdeabb46#5",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "The projection is documented with SQL in docs/semantic-subset.md. The proposed exclusive form would exclude the supported sqlite_schema synonym and optional aliases. Keep the definition documented in terms of the projection."
+}

@@ -28,7 +28,7 @@ namespace Belay.Sqlite.Model
 
 /-- For every successful resolution of CREATE TABLE, the catalog changes by one
 {name}`CatalogStep`: it is unchanged after a prepare error, and otherwise gets one
-table whose name {name}`Catalog.find` does not find. Proof sketch: split every branch
+fresh table and, if needed, a fresh sequence table. Proof sketch: split every branch
 of the resolver; each prepare error returns the catalog, and the only branch that
 appends is the one where {name}`Catalog.find` found nothing. -/
 theorem resolveCreateTable_step (context : ResolveContext) (catalog after : Catalog)
@@ -41,14 +41,14 @@ theorem resolveCreateTable_step (context : ResolveContext) (catalog after : Cata
   repeat' split at ok
   all_goals first
     | (cases ok; exact .same)
-    | (cases ok; exact .createTable _ (by assumption))
+    | (cases ok; exact .createTableWithSequence _ (by assumption))
     | (exact absurd (Catalog.find_not_trigger _ _ _ _ (by assumption)) (by simp [CatalogObject.isTrigger_eq]))
     | (cases ok)
 
 /-- For every successful resolution of CREATE TABLE, the catalog after it is
 {name}`Resolved.Statement.applyCatalog` of the resolved statement, which is not
 transaction control. Proof sketch: every branch returns the input catalog with a prepare
-error, or the CREATE TABLE at the end of the catalog with {name}`Catalog.createTable`. -/
+error, or the CREATE TABLE at the end of the catalog with {name}`Catalog.createTableWithSequence`. -/
 theorem resolveCreateTable_applyCatalog (context : ResolveContext) (catalog after : Catalog)
     (name : Identifier) (columns : List Syntax.ColumnDefinition) (constraints : List Syntax.TableConstraint)
     (options : Syntax.TableOptions) (statement : Resolved.Statement)

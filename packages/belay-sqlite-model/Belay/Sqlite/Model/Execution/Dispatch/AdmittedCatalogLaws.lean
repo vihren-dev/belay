@@ -8,6 +8,8 @@ import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import all Belay.Sqlite.Model.Execution.State.SqlState
 
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
+
 public section
 
 set_option doc.verso true
@@ -36,11 +38,15 @@ theorem runStatement_create_tableAtom {atom : Table → Prop} (tableAtom : Table
       (∃ target name view, statement = .createView target name view)) :
     (runStatement clock counters parameters statement database).effect.Satisfies fun after => after.EachTable atom := by
   rcases create with ⟨target, name, shape, rfl⟩ | ⟨target, name, index, rfl⟩ | ⟨target, name, trigger, rfl⟩ | ⟨target, name, view, rfl⟩
-  · simp only [runStatement, step, Catalog.createTable_eq]
+  · simp only [runStatement, step]
     split
     · rename_i fits
       simp only [Bool.and_eq_true, beq_iff_eq] at fits
-      exact Effect.satisfies_of_effectDatabase (every.appendEmpty tableAtom fits.2 _)
+      simp only [Database.createTableWithSequence_eq, Database.createTable_eq, Catalog.createTable_eq]
+      have first := every.appendEmpty tableAtom fits.2 ⟨name, .table shape⟩
+      split
+      · exact Effect.satisfies_of_effectDatabase (first.appendEmpty tableAtom (by simp [fits.2]) ⟨Catalog.sequenceName, .table Catalog.sequenceTable⟩)
+      · exact Effect.satisfies_of_effectDatabase first
     · exact Effect.satisfies_of_database every rfl
   · simp only [runStatement, step, Catalog.createIndex_eq]
     split

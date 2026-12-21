@@ -37,15 +37,15 @@ needs no reasoning about the reads.
 namespace Belay.Sqlite.Model
 
 /-- For every query or prepare error, clock value, counters, parameters and database: the effect of its run is
-the database itself, or an error with a reason that is not {name}`ExecutionError.constraintFail` or
-{name}`ExecutionError.constraintRollback`. Proof sketch: a query's effect is {name}`queryEffect`, which
+the database itself, or an error with a reason that excludes {name}`ExecutionError.constraintFail`,
+{name}`ExecutionError.constraintRollback` and {name}`ExecutionError.databaseFull`. Proof sketch: a query's effect is {name}`queryEffect`, which
 gives the database or one of three query errors; a prepare error gives its own error. -/
 theorem runStatement_readOnly_effect {statement : Resolved.Statement}
     (readOnly : (∃ query subqueries, statement = .query query subqueries) ∨ ∃ error, statement = .prepareError error)
     (clock : Int) (counters : Counters) (parameters : List Value) (database : Database) :
     (∀ after, (runStatement clock counters parameters statement database).effect = .ok after → after = database) ∧
     (∀ reason reached, (runStatement clock counters parameters statement database).effect = .error (reason, reached) →
-      reason ≠ .constraintFail ∧ reason ≠ .constraintRollback) := by
+      reason ≠ .constraintFail ∧ reason ≠ .constraintRollback ∧ reason ≠ .databaseFull) := by
   rcases readOnly with ⟨query, subqueries, rfl⟩ | ⟨error, rfl⟩
   · simp only [runStatement, dispatchedEffect, queryEffect]
     repeat' split

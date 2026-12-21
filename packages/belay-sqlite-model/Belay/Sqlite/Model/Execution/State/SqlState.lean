@@ -78,12 +78,11 @@ def SqlState.finish (state : SqlState) (outcome : Outcome) : Outcome :=
   | some original, .failure index reason result => .pending original result (some (index, reason))
   | _, .pending .. => outcome
 
-/-- The outcome of a statement that fails: a ROLLBACK failure in an open transaction
-rolls it back, so it is the failure over the snapshot outside a transaction; every other
-failure, and a ROLLBACK failure without a transaction, is {name}`SqlState.finish` of the
-failure. -/
+/-- SQLite aborts an open transaction on a ROLLBACK conflict or {lit}`SQLITE_FULL`,
+including exhaustion of automatic keys. Report the failure on the original
+snapshot in both cases. Otherwise use {name}`SqlState.finish`. -/
 def SqlState.failed (state : SqlState) (position : Nat) (reason : ExecutionError) (database : Database) : Outcome :=
-  if reason = .constraintRollback then match state.snapshot with
+  if reason = .constraintRollback ∨ reason = .databaseFull then match state.snapshot with
     | some original => .failure position reason original
     | none => state.finish (.failure position reason database)
   else state.finish (.failure position reason database)

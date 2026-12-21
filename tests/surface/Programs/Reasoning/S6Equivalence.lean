@@ -62,9 +62,14 @@ theorem snapshots_distinguish : Visible (run snapshotEarly) (run snapshotLate) â
   unfold Visible
   decide +kernel
 
-/-- error: AUTOINCREMENT is not modeled; remove it -/
-#guard_msgs in
-example : Database := db! r"CREATE TABLE n(id INTEGER PRIMARY KEY AUTOINCREMENT)"
+/-- The sequence survives deletion. A new connection has fresh counters and allocates 45. -/
+private def emptied : Database := db! r"
+  CREATE TABLE n(id INTEGER PRIMARY KEY AUTOINCREMENT);
+  INSERT INTO n VALUES(44);
+  DELETE FROM n;"
+
+#guard (emptied.run (sql r"INSERT INTO n DEFAULT VALUES RETURNING id") Env.newConnection).outputs =
+  [Output.bag [[45]]]
 
 /-- The same statement has different results at different supplied clock indices. -/
 theorem index_distinguishes :

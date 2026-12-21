@@ -48,3 +48,11 @@ def test_run_schemas_give_replayable_counterexamples(runtime_root: Path, tmp_pat
                           "INSERT INTO items(id,parent,v) VALUES(3,2,7); SELECT id FROM parents ORDER BY id;"],
                          cwd=tmp_path, timeout=10)
     assert native.returncode == 0 and native.stdout.splitlines() == ["6", "1", "2"], native.diagnostic()
+    # Native replay must retain deleted ids and overwrite the rows implicit inserts created.
+    for marker, query, expected in (
+        ("DELETED-SQL ", "INSERT INTO kept DEFAULT VALUES RETURNING id;", "45"),
+        ("SPARSE-SQL ", "SELECT rowid, name, seq FROM sqlite_sequence;", "2|survivor|7"),
+    ):
+        text, = [json.loads(line.split(marker, 1)[1]) for line in result.stdout.splitlines() if marker in line]
+        replayed = run_command([sqlite, ":memory:", text + query], cwd=tmp_path, timeout=10)
+        assert replayed.returncode == 0 and replayed.stdout.splitlines() == [expected], replayed.diagnostic()

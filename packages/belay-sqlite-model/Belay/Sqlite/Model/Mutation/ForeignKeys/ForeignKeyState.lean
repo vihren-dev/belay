@@ -16,6 +16,8 @@ that the statement itself wrote, in order. The catalog does not change during th
 is not part of the state. Start from the rows of the input database with the other fields
 empty. -/
 structure KeyState where
+  /-- Running high water mark for a single automatic INSERT. Ordinary writes use none. -/
+  mark : Option Int := none
   /-- The stored rows of each catalog position so far ({name}`Database.rows`). -/
   rows : List (List Row)
   /-- SQLite's counter of immediate foreign-key violations ({lit}`nFkConstraint`). -/

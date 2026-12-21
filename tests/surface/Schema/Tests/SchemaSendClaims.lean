@@ -33,27 +33,29 @@ theorem createTrigger_send (ctx : ExecutionContext) (stmt : Syntax.Statement) (a
 
 #print axioms createTrigger_send
 
-/-- On any valid connection with the given resolution, the step removes exactly the resolved positions and reports zero changes.
+/-- On any valid connection with the given resolution, the step removes the resolved positions and
+matching sequence entries and reports zero changes.
 Proof sketch: the resolution selects the kind rule and its data checks determine the outcome. -/
 theorem dropPlain_send (ctx : ExecutionContext) (stmt : Syntax.Statement) (after : ResolveState)
     (positions : List Nat)
     (valid : ctx.connection.state.Holds (Model.Database.Valid Profile.pinned))
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.drop positions none, after)) :
     (send ⟨[(stmt, [])]⟩).check (fun outputs final => outputs = [.done 0] ∧
-      final.connection.state.database = ctx.connection.state.database.drop positions) ctx := by
+      final.connection.state.database = ctx.connection.state.database.dropWithSequence positions) ctx := by
   sql_run [found]
   all_goals exact ⟨trivial, rfl⟩
 
 #print axioms dropPlain_send
 
-/-- On any valid connection with the given resolution, the renamed catalog has the original row stores.
+/-- On any valid connection with the given resolution, the rename updates the catalog and any
+matching sequence entries.
 Proof sketch: the resolution selects the kind rule and its data checks determine the outcome. -/
 theorem rewrite_send (ctx : ExecutionContext) (stmt : Syntax.Statement) (after : ResolveState)
     (renamed : Catalog)
     (valid : ctx.connection.state.Holds (Model.Database.Valid Profile.pinned))
     (found : resolveStatement runContext ctx.connection.resolveState stmt = .ok (.rewrite renamed, after)) :
     (send ⟨[(stmt, [])]⟩).check (fun outputs final => outputs = [.done 0] ∧
-      final.connection.state.database = { ctx.connection.state.database with catalog := renamed }) ctx := by
+      final.connection.state.database = ctx.connection.state.database.renameWithSequence renamed) ctx := by
   sql_run [found]
   all_goals exact ⟨trivial, rfl⟩
 

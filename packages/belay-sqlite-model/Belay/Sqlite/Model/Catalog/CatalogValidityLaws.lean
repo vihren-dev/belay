@@ -313,13 +313,13 @@ theorem CatalogTable.supported_spelling (limits : Limits) (table : CatalogTable)
     (inlineUnique : List Nat) (exactNames : Bool) :
     ({ table with inlineUnique, exactNames } : CatalogTable).supported limits = table.supported limits := by rfl
 
-/-- A fresh, ordinary table name and a supported table satisfy the catalog append rule.
+/-- A fresh, ordinary table name, a supported table and a valid allocation flag satisfy the catalog append rule.
 Proof sketch: Use the catalog append rule. The ordinary name leaves only the supplied table support test. -/
 theorem Catalog.Valid.appendTable {limits : Limits} {catalog : Catalog} {name : Identifier} {table : CatalogTable}
     (valid : catalog.Valid limits) (fresh : catalog.find name = none) (ordinary : reservedName name = false)
-    (supported : table.supported limits = true) : (catalog.createTable name table).Valid limits := by
+    (supported : table.supported limits = true) (auto : table.autoKeySupported = true) : (catalog.createTable name table).Valid limits := by
   refine valid.append { name, entry := .table table } (fun _ => fresh) ?_
-  simp only [CatalogObject.supported, ordinary, Bool.not_false, Bool.true_or, Bool.and_true]
+  simp only [CatalogObject.supported, ordinary, auto, Bool.not_false, Bool.true_or, Bool.and_true]
   exact supported
 
 /-! The validity of a catalog after ALTER TABLE ADD COLUMN (ADR 0022, D3, slice 4): the table
@@ -393,5 +393,31 @@ theorem CatalogTable.supported_addColumn {limits : Limits} {table : CatalogTable
     · exact Expr.readsBelow_mono (Nat.le_succ _) (old check (by simp [CatalogTable.allChecks, older]))
     · exact checks check newer
     · exact Expr.readsBelow_mono (Nat.le_succ _) (old check (by simp [CatalogTable.allChecks, table]))
+
+/-- The AUTO key test ignores the spelling and inline UNIQUE positions of a table.
+Proof sketch: the test only reads the alias, allocation flag and column types. -/
+theorem CatalogTable.autoKeySupported_spelling (table : CatalogTable) (inlineUnique : List Nat) (exactNames : Bool) :
+    ({ table with inlineUnique, exactNames } : CatalogTable).autoKeySupported = table.autoKeySupported := by rfl
+
+/-- A fresh, ordinary table with valid allocation and support checks preserves validity
+when the sequence table passes the support check for AUTOINCREMENT. Proof sketch: append the
+user table, then apply the append rule again if SQLite creates its sequence table. -/
+theorem Catalog.Valid.appendTableWithSequence {limits : Limits} {catalog : Catalog} {name : Identifier} {table : CatalogTable}
+    (valid : catalog.Valid limits) (fresh : catalog.find name = none) (ordinary : reservedName name = false)
+    (supported : table.supported limits = true) (auto : table.autoKeySupported = true)
+    (room : ¬(table.autoIncrement && !Catalog.sequenceTable.supported limits) = true) :
+    (catalog.createTableWithSequence name table).Valid limits := by
+  have user := valid.appendTable fresh ordinary supported auto
+  simp only [Catalog.createTableWithSequence]
+  split
+  · rename_i needs
+    obtain ⟨enabled, absent⟩ := Bool.and_eq_true_iff.mp needs
+    have shape : Catalog.sequenceTable.supported limits = true := by
+      change table.autoIncrement = true at enabled
+      simpa [enabled] using room
+    refine user.append { name := Catalog.sequenceName, entry := .table Catalog.sequenceTable }
+      (fun _ => Option.isNone_iff_eq_none.mp absent) ?_
+    simp [CatalogObject.supported, shape, show Catalog.sequenceTable.autoKeySupported = true from rfl]
+  · exact user
 
 end Belay.Sqlite.Model
