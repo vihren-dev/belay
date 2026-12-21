@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.SchemaSelectionLaws
+public import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws

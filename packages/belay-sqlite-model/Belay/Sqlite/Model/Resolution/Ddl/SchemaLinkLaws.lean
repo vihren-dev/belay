@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.ValidDropLaws
+public import Belay.Sqlite.Model.Catalog.DropKeyLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveAddColumn
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalog
 

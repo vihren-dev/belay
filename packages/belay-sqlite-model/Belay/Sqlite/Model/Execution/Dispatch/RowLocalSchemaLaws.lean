@@ -1,7 +1,7 @@
 module
 
 import Belay.Sqlite.Model.Mutation.Writes.RowLocalAtomLaws -- shake: keep (Verso reference)
-public import Belay.Sqlite.Model.Catalog.EveryTableLaws
+public import Belay.Sqlite.Model.Catalog.TableMutationLaws
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws

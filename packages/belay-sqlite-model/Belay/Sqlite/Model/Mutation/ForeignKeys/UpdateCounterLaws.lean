@@ -3,8 +3,8 @@ module
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ChangeCoverageLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
-import Belay.Sqlite.Model.Catalog.EveryTableLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.RowEngineResultLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.StepRowLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.UpdateCheckCounterLaws

@@ -3,10 +3,9 @@ module
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.RowAgreementLaws
 public import Belay.Sqlite.Model.Resolution.Write.ForeignKeyPlan
 import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
-import Belay.Sqlite.Model.Catalog.ChildLinkLaws
-import Belay.Sqlite.Model.Catalog.ChildMembershipLaws
-import Belay.Sqlite.Model.Catalog.CatalogStepLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.ParentChildLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.MappingCoverageLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.ParentCoverageLaws
 import Belay.Sqlite.Model.Resolution.Write.UpdateCoverageLaws

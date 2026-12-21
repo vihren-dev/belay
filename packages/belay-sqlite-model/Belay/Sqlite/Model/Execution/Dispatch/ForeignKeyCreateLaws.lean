@@ -4,11 +4,10 @@ public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
-import Belay.Sqlite.Model.Catalog.ForeignKeyMappingLaws
-import Belay.Sqlite.Model.Catalog.ParentSchemaAppendLaws
-import Belay.Sqlite.Model.Catalog.ParentSelectionLaws
-import Belay.Sqlite.Model.Catalog.TableChangesLaws
-import Belay.Sqlite.Model.Catalog.TriggerSearchLaws
+import Belay.Sqlite.Model.Catalog.ParentMapLaws
+import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.CreateFrameLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep

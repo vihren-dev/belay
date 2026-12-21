@@ -1,8 +1,8 @@
 module
 
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
-import Belay.Sqlite.Model.Catalog.ChildMembershipLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.ParentChildLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.InsertBoundLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.RowEngineResultLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws

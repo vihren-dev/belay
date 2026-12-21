@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import Belay.Sqlite.Model.Mutation.Writes.ConstraintCheckLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactChecksLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 
 public section
 

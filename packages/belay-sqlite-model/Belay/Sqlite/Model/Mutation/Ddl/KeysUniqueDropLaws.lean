@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Catalog.DropKeyLaws
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueFrameLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 
 public section
 

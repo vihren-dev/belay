@@ -1,7 +1,7 @@
 module
 
-import Belay.Sqlite.Model.Catalog.CatalogStepLaws
-import Belay.Sqlite.Model.Catalog.ParentLookupLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+import Belay.Sqlite.Model.Catalog.ParentCoverageLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.TableOptions
 import Belay.Sqlite.Model.Resolution.Ddl.FinishedTableLaws
 
@@ -17,7 +17,7 @@ import Belay.Sqlite.Model.Resolution.Ddl.ColumnDefinitionShapeLaws
 import Belay.Sqlite.Model.Resolution.Select.CallBoundsLaws
 import all Belay.Sqlite.Model.Resolution.Scope.Context
 
-import Belay.Sqlite.Model.Catalog.TableSupportLaws
+import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.DeclaredNames
 import all Belay.Sqlite.Model.Resolution.Ddl.DeclaredNames
 public import Belay.Sqlite.Model.Resolution.Ddl.StatisticsTables

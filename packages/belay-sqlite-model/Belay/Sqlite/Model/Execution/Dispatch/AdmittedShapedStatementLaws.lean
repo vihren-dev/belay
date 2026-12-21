@@ -2,8 +2,8 @@ module
 
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-import Belay.Sqlite.Model.Catalog.TableChangesLaws
-import Belay.Sqlite.Model.Catalog.TriggerSearchLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Mutation.Ddl.DropColumnValidLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws

@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Resolution.Write.ForeignKeyPlan
 import all Belay.Sqlite.Model.Resolution.Write.ForeignKeyPlan
 import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
-import Belay.Sqlite.Model.Catalog.CatalogStepLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Values.Core.ValueLaws
 
 public section

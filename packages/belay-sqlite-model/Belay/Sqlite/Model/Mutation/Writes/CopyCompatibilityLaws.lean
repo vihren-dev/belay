@@ -4,7 +4,6 @@ public import Belay.Sqlite.Model.Mutation.Writes.InsertSelectRows
 public import Belay.Sqlite.Model.Mutation.Writes.InsertFitsLaws
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.CopyInsertLaws
 import Belay.Sqlite.Model.Mutation.Writes.CopyRowLaws

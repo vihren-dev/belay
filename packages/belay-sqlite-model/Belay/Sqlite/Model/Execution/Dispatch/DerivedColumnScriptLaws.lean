@@ -5,9 +5,9 @@ public import Belay.Sqlite.Model.Execution.State.DerivedColumnScript
 public import Belay.Sqlite.Model.Expressions.DerivedColumnTableLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DerivedColumnTableLaws
 public import Belay.Sqlite.Model.Resolution.Write.BackfillUpdateLaws
-import Belay.Sqlite.Model.Catalog.AddColumnSearchLaws
-import Belay.Sqlite.Model.Catalog.ColumnAppendLaws
-import Belay.Sqlite.Model.Catalog.StoredPositionLaws
+import Belay.Sqlite.Model.Catalog.AddColumnLookupLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+import Belay.Sqlite.Model.Catalog.IndexSupportLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
 import Belay.Sqlite.Model.Resolution.Write.AssignmentBoundsLaws

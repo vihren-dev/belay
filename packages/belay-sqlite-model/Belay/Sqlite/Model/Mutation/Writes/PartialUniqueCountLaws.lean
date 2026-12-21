@@ -1,8 +1,7 @@
 module
 
 import Belay.Sqlite.Model.Bags.BagLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.LiteralPreservationLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Expressions.ExprEvalLaws
 import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
 import Belay.Sqlite.Model.Query.Eval.CountMatchingLaws

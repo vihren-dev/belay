@@ -1,19 +1,13 @@
 module
 
-import Belay.Sqlite.Model.Catalog.SupportedNameLaws
-import Belay.Sqlite.Model.Catalog.CatalogStepLaws
-import all Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
-public import Belay.Sqlite.Model.Catalog.Database
-public import Belay.Sqlite.Model.Catalog.Catalog
-public import Belay.Sqlite.Model.Catalog.ParentKeys
-import all Belay.Sqlite.Model.Catalog.Catalog
-import all Belay.Sqlite.Model.Catalog.CatalogObjects
-import all Belay.Sqlite.Model.Catalog.Database
-import all Belay.Sqlite.Model.Catalog.ParentKeys
-import Belay.Sqlite.Model.Catalog.TableChangesLaws
-import Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
-import Belay.Sqlite.Model.Catalog.CatalogValidLaws
-import Belay.Sqlite.Model.Catalog.AddColumnSupportLaws
+public import Belay.Sqlite.Model.Catalog.CatalogData
+public import Belay.Sqlite.Model.Catalog.DatabaseData
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
+import all Belay.Sqlite.Model.Catalog.CatalogData
+import all Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+import all Belay.Sqlite.Model.Catalog.DatabaseData
 
 public section
 

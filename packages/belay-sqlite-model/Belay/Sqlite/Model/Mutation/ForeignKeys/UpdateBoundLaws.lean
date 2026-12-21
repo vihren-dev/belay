@@ -14,7 +14,7 @@ import Belay.Sqlite.Model.Mutation.ForeignKeys.InsertBoundLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.CountDeleteLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterNewLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterScansLaws
-import Belay.Sqlite.Model.Catalog.EveryTableLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.CounterBoundLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.KeyState
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.ResultLaws

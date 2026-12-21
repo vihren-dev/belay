@@ -6,10 +6,10 @@ import all Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
 public import Belay.Sqlite.Model.Resolution.Ddl.ViewDefinitions
 public import Belay.Sqlite.Model.Resolution.Scope.StatementCatalog
 
-import Belay.Sqlite.Model.Catalog.ValidDropLaws
-import Belay.Sqlite.Model.Catalog.CatalogValidLaws
+import Belay.Sqlite.Model.Catalog.DropKeyLaws
+import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
 
-public import Belay.Sqlite.Model.Catalog.CatalogStepLaws
+public import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 
 public section
 

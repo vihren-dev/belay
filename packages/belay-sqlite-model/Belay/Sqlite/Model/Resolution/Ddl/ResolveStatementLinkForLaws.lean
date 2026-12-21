@@ -9,9 +9,9 @@ public import Belay.Sqlite.Model.Resolution.Scope.ResolveState
 public import Belay.Sqlite.Model.Resolution.Write.ForeignKeyResolution
 public import Belay.Sqlite.Model.Resolution.Write.TriggerDefinitions
 public import Belay.Sqlite.Model.Resolution.Write.WithWrite
-import Belay.Sqlite.Model.Catalog.CatalogStepLaws
-import Belay.Sqlite.Model.Catalog.DropClosedLaws
-import Belay.Sqlite.Model.Catalog.StoredPositionLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+import Belay.Sqlite.Model.Catalog.DropShapeLaws
+import Belay.Sqlite.Model.Catalog.IndexSupportLaws
 import Belay.Sqlite.Model.Resolution.Ddl.AddColumnValidLaws
 import Belay.Sqlite.Model.Resolution.Ddl.DropTableLaws
 import Belay.Sqlite.Model.Resolution.Ddl.DropValidLaws

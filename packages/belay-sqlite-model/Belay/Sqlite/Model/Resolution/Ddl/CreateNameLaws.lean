@@ -5,8 +5,8 @@ public import Belay.Sqlite.Model.Resolution.Ddl.SpelledNames
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveDefinitions
 import all Belay.Sqlite.Model.Resolution.Ddl.ResolveDefinitions
 import all Belay.Sqlite.Model.Resolution.Scope.Context
-import Belay.Sqlite.Model.Catalog.CatalogStepLaws
-public import Belay.Sqlite.Model.Catalog.ParentLookupLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+public import Belay.Sqlite.Model.Catalog.ParentCoverageLaws
 
 public section
 

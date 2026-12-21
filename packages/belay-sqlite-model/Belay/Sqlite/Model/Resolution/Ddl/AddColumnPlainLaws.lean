@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Resolution.Ddl.ReadDefaults
-import Belay.Sqlite.Model.Catalog.TypeAffinityLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.TableOptions
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveAddColumn
 import all Belay.Sqlite.Model.Resolution.Ddl.ResolveAddColumn

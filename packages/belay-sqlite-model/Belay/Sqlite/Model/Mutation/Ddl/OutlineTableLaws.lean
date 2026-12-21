@@ -4,8 +4,8 @@ public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
 import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
-import Belay.Sqlite.Model.Catalog.CatalogLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
 
 public section

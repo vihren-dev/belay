@@ -1,7 +1,7 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.SchemaSelectionLaws
-public import Belay.Sqlite.Model.Catalog.ValidKeyReadLaws
+public import Belay.Sqlite.Model.Catalog.AddColumnReadLaws
+public import Belay.Sqlite.Model.Catalog.KeyReadLaws
 public import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfied
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnConditionsLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn

@@ -1,11 +1,11 @@
 module
 
-public import Belay.Sqlite.Model.Catalog.EveryTableLaws
+public import Belay.Sqlite.Model.Catalog.TableMutationLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
 public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.TableChangesLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
 
 public section
 

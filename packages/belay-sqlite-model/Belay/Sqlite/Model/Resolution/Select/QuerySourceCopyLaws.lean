@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Catalog.CatalogLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Resolution.Scope.ResolveAllFromLaws
 import Belay.Sqlite.Model.Resolution.Scope.SourceIssueLaws
 import Belay.Sqlite.Model.Resolution.Scope.TracedLaws

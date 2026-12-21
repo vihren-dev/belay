@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Catalog.UniqueKeyLaws
+import Belay.Sqlite.Model.Catalog.KeyReadLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalog
 import Belay.Sqlite.Model.Expressions.ColumnDropExprLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeys

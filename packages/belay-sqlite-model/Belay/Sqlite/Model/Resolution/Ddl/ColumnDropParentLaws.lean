@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Catalog.ParentLookupLaws
+import Belay.Sqlite.Model.Catalog.ParentCoverageLaws
 import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeyLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropCatalog
 import all Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeys

@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Query.Steps.PermittedRun
-import Belay.Sqlite.Model.Catalog.TableChangesLaws
+import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Execution.StepRuleAttr
 import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
 import Belay.Sqlite.Model.Values.Core.ValueLaws

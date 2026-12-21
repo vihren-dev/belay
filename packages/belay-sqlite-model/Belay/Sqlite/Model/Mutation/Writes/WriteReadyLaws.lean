@@ -1,13 +1,12 @@
 module
 
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
-import Belay.Sqlite.Model.Catalog.LiteralPreservationLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 public import Belay.Sqlite.Model.Mutation.Writes.UpsertRun
 public import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
 import all Belay.Sqlite.Model.Mutation.Writes.UpsertRun
 import all Belay.Sqlite.Model.Mutation.Writes.RowUpdate
-import Belay.Sqlite.Model.Catalog.DatabaseFactChecksLaws
 
 public section
 

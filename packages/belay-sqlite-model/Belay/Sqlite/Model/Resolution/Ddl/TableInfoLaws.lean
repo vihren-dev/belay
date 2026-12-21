@@ -1,7 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Catalog.CatalogLaws
-import Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
+import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Resolution.Select.OperandArmsLaws
 import Belay.Sqlite.Model.Values.Core.ValueLaws
 import Lean.Meta.Tactic.Simp.RegisterCommand -- shake: keep (compile-time simp dependencies)

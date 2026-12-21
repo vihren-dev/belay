@@ -4,8 +4,7 @@ public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
 public import Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 public import Belay.Sqlite.Model.Resolution.Ddl.ResolveStatement
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
 import all Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
 import all Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws

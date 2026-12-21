@@ -7,7 +7,7 @@ public import Belay.Sqlite.Model.Mutation.Ddl.TableAtomLaws
 public import Belay.Sqlite.Model.Mutation.Writes.InsertCells
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 public import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedUpdatedTableLaws
 import Belay.Sqlite.Model.Mutation.Writes.DeleteScanLaws
 import Belay.Sqlite.Model.Mutation.Writes.PlainInsertLaws

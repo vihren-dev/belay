@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Catalog.KeyReadLaws
 import Belay.Sqlite.Model.Mutation.Writes.KeysUniqueFrameLaws
 import Belay.Sqlite.Model.Mutation.Writes.UpsertKeyLaws

@@ -2,9 +2,9 @@ module
 
 public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
 public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
-import Belay.Sqlite.Model.Catalog.ChildLinkLaws
-import Belay.Sqlite.Model.Catalog.ForeignKeyMappingLaws
-import Belay.Sqlite.Model.Catalog.DatabaseLaws
+import Belay.Sqlite.Model.Catalog.ParentChildLaws
+import Belay.Sqlite.Model.Catalog.ParentMapLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Query.Calm.ForeignKeySatisfiedLaws
 
 public section

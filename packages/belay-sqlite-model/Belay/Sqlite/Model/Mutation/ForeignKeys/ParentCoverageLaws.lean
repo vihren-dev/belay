@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.RowAgreementLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.RowAgreementLaws
-import Belay.Sqlite.Model.Catalog.DatabaseFactsLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 public import Belay.Sqlite.Model.Resolution.Write.ForeignKeyPlan
 import Belay.Sqlite.Model.Resolution.Write.ParentCoverageLaws
 

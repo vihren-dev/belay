@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Catalog.DropClosedLaws -- shake: keep (Verso references)
+import Belay.Sqlite.Model.Catalog.DropShapeLaws -- shake: keep (Verso references)
 import Belay.Sqlite.Model.Resolution.Ddl.DropTableLaws -- shake: keep (Verso reference)
 import Belay.Sqlite.Model.Resolution.Ddl.AddColumnValidLaws -- shake: keep (Verso reference)
 public import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFormsLaws
