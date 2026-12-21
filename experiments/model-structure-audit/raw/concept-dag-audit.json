@@ -1,0 +1,396 @@
+{
+  "anchorShifts": [],
+  "classifyClosureTheorems": {
+    "baselineSourceTheoremsInClosureModules": 266,
+    "executableReferencedInBags": 27,
+    "executableReferencedOutsideBags": [
+      {
+        "module": "Belay.Sqlite.Model.Certificates.Certainty",
+        "name": "Belay.Sqlite.Model.Certificates.eq_of_perm_of_allEqual"
+      },
+      {
+        "module": "Belay.Sqlite.Model.Shared.Execution.Output",
+        "name": "Belay.Sqlite.Model.Output.beq_iff"
+      },
+      {
+        "module": "Belay.Sqlite.Model.Shared.Execution.RowOrder",
+        "name": "Belay.Sqlite.Model.Resolved.compareNormal_eq_iff"
+      },
+      {
+        "module": "Belay.Sqlite.Model.Shared.Syntax.SyntaxEquality",
+        "name": "Belay.Sqlite.Model.Syntax.Expr.same_iff"
+      },
+      {
+        "module": "Belay.Sqlite.Model.Certificates.Certainty",
+        "name": "Belay.Sqlite.Model.Certificates.cut_same"
+      },
+      {
+        "module": "Belay.Sqlite.Model.Shared.Execution.RowOrder",
+        "name": "Belay.Sqlite.Model.Resolved.compareNormal_lex"
+      },
+      {
+        "module": "Belay.Sqlite.Model.Shared.Execution.RowOrder",
+        "name": "Belay.Sqlite.Model.Resolved.compareRows_lex"
+      }
+    ],
+    "executableReferencedSourceTheorems": 34,
+    "standaloneByTeam": {
+      "Programs.Clock": 7,
+      "Programs.Scripts": 7,
+      "Queries.Evaluation": 21,
+      "Queries.Preparation": 44,
+      "Queries.Select": 13,
+      "Schema.Ddl": 11,
+      "Schema.Dispatch": 4,
+      "Schema.Rows": 8,
+      "Schema.Triggers": 2,
+      "Schema.Writes": 3,
+      "Shared.Catalog": 2,
+      "Shared.Execution": 11,
+      "Shared.Values": 1,
+      "Values.Json": 3
+    },
+    "standaloneMixedModulesCount": 51,
+    "standaloneMixedTheorems": 133,
+    "standaloneTheoremOnlyModules": [
+      "Belay.Sqlite.Model.Programs.Scripts.SqlCounted",
+      "Belay.Sqlite.Model.Queries.Preparation.ConditionalCreation"
+    ],
+    "standaloneTheoremOnlyTheorems": 4,
+    "standaloneUnreferencedModulesOutsideBagsAndCertainty": 53,
+    "standaloneUnreferencedOutsideBagsAndCertainty": 137
+  },
+  "classifyModelClosureScc": {
+    "blank": 4227,
+    "code": 19293,
+    "comment": 11151,
+    "files": 415,
+    "lines": 34671
+  },
+  "compiledModelRoot": "/nix/store/cbl487cbm7941rq9vqzsspn3dh6d57fh-belay-sqlite-model-0.1.0",
+  "concepts": [
+    {
+      "crossConceptLawConsumers": 65,
+      "crossConceptModelConsumers": 216,
+      "estimatedCodeLines": 2405,
+      "index": 1,
+      "kernelDeclarations": 626,
+      "minFilesAt350": 7,
+      "name": "Bags",
+      "referencedConcepts": [],
+      "userDeclarations": 287
+    },
+    {
+      "crossConceptLawConsumers": 7,
+      "crossConceptModelConsumers": 21,
+      "estimatedCodeLines": 214,
+      "index": 2,
+      "kernelDeclarations": 195,
+      "minFilesAt350": 1,
+      "name": "Certificates",
+      "referencedConcepts": [
+        "Bags"
+      ],
+      "userDeclarations": 77
+    },
+    {
+      "crossConceptLawConsumers": 27,
+      "crossConceptModelConsumers": 1037,
+      "estimatedCodeLines": 4107,
+      "index": 3,
+      "kernelDeclarations": 3266,
+      "minFilesAt350": 12,
+      "name": "Values",
+      "referencedConcepts": [
+        "Bags"
+      ],
+      "userDeclarations": 1911
+    },
+    {
+      "crossConceptLawConsumers": 0,
+      "crossConceptModelConsumers": 805,
+      "estimatedCodeLines": 656,
+      "index": 4,
+      "kernelDeclarations": 2471,
+      "minFilesAt350": 2,
+      "name": "Forms",
+      "referencedConcepts": [
+        "Values"
+      ],
+      "userDeclarations": 1623
+    },
+    {
+      "crossConceptLawConsumers": 11,
+      "crossConceptModelConsumers": 788,
+      "estimatedCodeLines": 371,
+      "index": 5,
+      "kernelDeclarations": 824,
+      "minFilesAt350": 2,
+      "name": "Catalog",
+      "referencedConcepts": [
+        "Values",
+        "Forms"
+      ],
+      "userDeclarations": 543
+    },
+    {
+      "crossConceptLawConsumers": 8,
+      "crossConceptModelConsumers": 380,
+      "estimatedCodeLines": 410,
+      "index": 6,
+      "kernelDeclarations": 504,
+      "minFilesAt350": 2,
+      "name": "Expressions",
+      "referencedConcepts": [
+        "Values",
+        "Forms"
+      ],
+      "userDeclarations": 173
+    },
+    {
+      "crossConceptLawConsumers": 89,
+      "crossConceptModelConsumers": 543,
+      "estimatedCodeLines": 10216,
+      "index": 7,
+      "kernelDeclarations": 8110,
+      "minFilesAt350": 30,
+      "name": "Resolution",
+      "referencedConcepts": [
+        "Values",
+        "Forms",
+        "Catalog",
+        "Expressions"
+      ],
+      "userDeclarations": 3477
+    },
+    {
+      "crossConceptLawConsumers": 101,
+      "crossConceptModelConsumers": 374,
+      "estimatedCodeLines": 15160,
+      "index": 8,
+      "kernelDeclarations": 7001,
+      "minFilesAt350": 44,
+      "name": "Query",
+      "referencedConcepts": [
+        "Bags",
+        "Certificates",
+        "Values",
+        "Forms",
+        "Catalog",
+        "Expressions",
+        "Resolution"
+      ],
+      "userDeclarations": 1856
+    },
+    {
+      "crossConceptLawConsumers": 92,
+      "crossConceptModelConsumers": 177,
+      "estimatedCodeLines": 16818,
+      "index": 9,
+      "kernelDeclarations": 6248,
+      "minFilesAt350": 49,
+      "name": "Mutation",
+      "referencedConcepts": [
+        "Values",
+        "Forms",
+        "Catalog",
+        "Expressions",
+        "Resolution",
+        "Query"
+      ],
+      "userDeclarations": 2130
+    },
+    {
+      "crossConceptLawConsumers": 0,
+      "crossConceptModelConsumers": 1,
+      "estimatedCodeLines": 17435,
+      "index": 10,
+      "kernelDeclarations": 6374,
+      "minFilesAt350": 50,
+      "name": "Execution",
+      "referencedConcepts": [
+        "Bags",
+        "Certificates",
+        "Values",
+        "Forms",
+        "Catalog",
+        "Expressions",
+        "Resolution",
+        "Query",
+        "Mutation"
+      ],
+      "userDeclarations": 1323
+    },
+    {
+      "crossConceptLawConsumers": 0,
+      "crossConceptModelConsumers": 0,
+      "estimatedCodeLines": 271,
+      "index": 11,
+      "kernelDeclarations": 502,
+      "minFilesAt350": 1,
+      "name": "Codec",
+      "referencedConcepts": [
+        "Values",
+        "Forms",
+        "Catalog",
+        "Resolution",
+        "Query",
+        "Mutation",
+        "Execution"
+      ],
+      "userDeclarations": 346
+    }
+  ],
+  "lawModuleFanout": {
+    "directExternalConsumersMax": 47,
+    "directExternalConsumersMedian": 1.0,
+    "lawModulesCount": 854
+  },
+  "nonExampleKernelDeclarations": 36121,
+  "nonExampleModelScc": {
+    "blank": 10937,
+    "code": 68155,
+    "comment": 27840,
+    "files": 1243,
+    "lines": 106932
+  },
+  "nonExampleUserDeclarations": 13746,
+  "outsideClassifyModelScc": {
+    "blank": 6710,
+    "code": 48862,
+    "comment": 16689,
+    "files": 828,
+    "lines": 72261
+  },
+  "partitionMoves": {
+    "authoredDeclarations": 13746,
+    "authoredSourceFiles": 1236,
+    "conceptsPerFileHistogram": {
+      "1": 1140,
+      "2": 95,
+      "3": 1
+    },
+    "largestMoves": [
+      {
+        "count": 281,
+        "from": "Mutation",
+        "to": "Resolution"
+      },
+      {
+        "count": 160,
+        "from": "Mutation",
+        "to": "Execution"
+      },
+      {
+        "count": 56,
+        "from": "Mutation",
+        "to": "Query"
+      },
+      {
+        "count": 55,
+        "from": "Query",
+        "to": "Execution"
+      },
+      {
+        "count": 41,
+        "from": "Execution",
+        "to": "Query"
+      },
+      {
+        "count": 22,
+        "from": "Query",
+        "to": "Resolution"
+      },
+      {
+        "count": 13,
+        "from": "Resolution",
+        "to": "Query"
+      },
+      {
+        "count": 3,
+        "from": "Execution",
+        "to": "Resolution"
+      },
+      {
+        "count": 2,
+        "from": "Values",
+        "to": "Forms"
+      },
+      {
+        "count": 1,
+        "from": "Query",
+        "to": "Mutation"
+      }
+    ],
+    "liftedAuthored": 233,
+    "loweredAuthored": 403,
+    "mixedSourceFiles": 96,
+    "mixedSourceFilesPct": 7.8,
+    "movedAuthored": 636,
+    "movedPct": 4.6
+  },
+  "partitionSlack": {
+    "aboveLowestAuthored": 8876,
+    "aboveLowestPct": 64.6,
+    "byConcept": [
+      {
+        "byChoice": 0,
+        "concept": "Bags",
+        "forced": 287
+      },
+      {
+        "byChoice": 77,
+        "concept": "Certificates",
+        "forced": 0
+      },
+      {
+        "byChoice": 1146,
+        "concept": "Values",
+        "forced": 765
+      },
+      {
+        "byChoice": 440,
+        "concept": "Forms",
+        "forced": 1183
+      },
+      {
+        "byChoice": 328,
+        "concept": "Catalog",
+        "forced": 215
+      },
+      {
+        "byChoice": 67,
+        "concept": "Expressions",
+        "forced": 106
+      },
+      {
+        "byChoice": 2538,
+        "concept": "Resolution",
+        "forced": 939
+      },
+      {
+        "byChoice": 1571,
+        "concept": "Query",
+        "forced": 285
+      },
+      {
+        "byChoice": 2061,
+        "concept": "Mutation",
+        "forced": 69
+      },
+      {
+        "byChoice": 648,
+        "concept": "Execution",
+        "forced": 675
+      },
+      {
+        "byChoice": 0,
+        "concept": "Codec",
+        "forced": 346
+      }
+    ]
+  },
+  "revision": "c26a6d5501888763313b95ec67816c54b18235eb",
+  "sourceWrittenTheorems": 3111,
+  "upwardDeclarationEdges": 0
+}

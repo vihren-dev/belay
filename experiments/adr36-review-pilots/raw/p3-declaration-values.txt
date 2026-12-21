@@ -1,0 +1,13 @@
+declarations before: 281, after: 286, in both: 281
+definitions with a value in both: 72
+kind differs: 0
+type differs: 0
+value differs: 1
+  ~ Belay.Sqlite.Model.Bags.Ranked.decidableForallArrange
+only before: 0
+only after: 5
+  Belay.Sqlite.Model.Bags.ND.mapM_iff_choices  (theorem)
+  Belay.Sqlite.Model.Bags.Ranked.exists_sorted_of_arrange_windowLists  (theorem)
+  Belay.Sqlite.Model.Bags.Ranked.windowLists_zero  (theorem)
+  Belay.Sqlite.Model.Bags.Ranked.windowResults_zero  (theorem)
+  Belay.Sqlite.Model.Bags.Ranked.window_zero  (theorem)

@@ -1,0 +1,91 @@
+{
+  "caller": "person",
+  "commit": "05e1551477bc84005a3af1d9261c075bb1e7b99a",
+  "date": "2026-12-08T09:21:26+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+    "experiments/model-structure-audit/README.md",
+    "experiments/model-structure-audit/audit_test.py",
+    "experiments/model-structure-audit/concept_strata.py",
+    "experiments/model-structure-audit/raw/concept-dag-audit.json",
+    "experiments/model-structure-audit/raw/structural-audit.json",
+    "experiments/model-structure-audit/structural_audit.py",
+    "experiments/model-structure-audit/verify_concept_dag.py",
+    "reviews/20261208T090448Z-b7c88655/resolution-1-20261208T091856Z.json",
+    "reviews/20261208T090448Z-b7c88655/resolution-2-20261208T091857Z.json",
+    "reviews/20261208T090448Z-b7c88655/resolution-3-20261208T091858Z.json",
+    "reviews/20261208T090448Z-b7c88655/resolution-4-20261208T091900Z.json",
+    "reviews/20261208T090448Z-b7c88655/resolution-5-20261208T091902Z.json",
+    "reviews/20261208T090448Z-b7c88655/resolution-6-20261208T091903Z.json",
+    "reviews/20261208T090448Z-b7c88655/resolution-7-20261208T091903Z.json",
+    "reviews/20261208T090448Z-b7c88655/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261208T092126Z-05e15514#1",
+      "line": 69,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The ADR says the pilot removed 16 `Bags` law files from the classifier closure, but the pilot replaced 20 reachable `Bags` modules, including executable modules such as `Bag` and `ND`, with four executable modules. Fix: Describe 16 as the net reduction in reachable `Bags` modules."
+    },
+    {
+      "id": "20261208T092126Z-05e15514#2",
+      "line": 279,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The table assigns all trigger-body resolution functions to `Resolution`, but the cited partition places `resolveBodySelect` and `resolveBodyStatement` in `Mutation`. Fix: Assign those functions to `Mutation` in the table or change the partition and verify their placement in `Resolution`."
+    },
+    {
+      "id": "20261208T092126Z-05e15514#3",
+      "line": 471,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R20",
+      "severity": "must",
+      "text": "D6.2 requires two compiled environments and an axiom traversal for every public declaration in four slices, but specifies neither a cacheable Nix check nor an owner decision on execution limits. Fix: Define a cacheable check keyed by the checker and both compiled package inputs, or record why reuse cannot work and link the owner’s execution decision."
+    },
+    {
+      "id": "20261208T092126Z-05e15514#4",
+      "line": 473,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "D6.2 leaves the checked declaration set ambiguous when D5 intentionally hides a previously exported helper, since using the old exports rejects the planned visibility change and using the new exports silently skips accidental removals. Fix: Compare against the pre-slice export inventory and require an explicit list of intended visibility changes."
+    },
+    {
+      "id": "20261208T092126Z-05e15514#5",
+      "line": 42,
+      "path": "experiments/model-structure-audit/verify_concept_dag.py",
+      "rule": "R11",
+      "severity": "must",
+      "text": "The check compares the current file at the exported source path with the snapshot, so a stale `--deps` export passes after a local checkout changes that file to the selected revision. Fix: Verify the export-time `sourceHash` against the selected source and add a regression test where the live file matches the snapshot but the recorded hash differs."
+    }
+  ],
+  "id": "20261208T092126Z-05e15514",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

@@ -1,6 +1,7 @@
 """The CI and Verdict workflows agree on release tags and keep the required checks."""
 
 import re
+import sys
 
 import pytest
 
@@ -53,10 +54,13 @@ def test_intermediate_stack_checks_only_sources_and_records() -> None:
     conditions = dict(steps)
     review = "Check that the review log only grows"
     docs = "Check documentation and CI routing"
+    setup = "Select Python for stack source checks"
     sources = "Check Python sources on intermediate stack PRs"
     assert conditions[review] == GUARD
     assert conditions[docs] == GUARD + " && (steps.scope.outputs.scope == 'docs' || steps.scope.outputs.scope == 'stack')"
     assert conditions[sources] == GUARD + " && steps.scope.outputs.scope == 'stack'"
+    assert conditions[setup] == conditions[sources]
+    assert list(conditions).index(setup) < list(conditions).index(sources)
     blocks = job_steps(workflow_jobs()["check"])
     for (name, condition), block in zip(steps, blocks, strict=True):
         if name == review:
@@ -64,6 +68,11 @@ def test_intermediate_stack_checks_only_sources_and_records() -> None:
         elif name == docs:
             assert "python3 tests/docs_test.py" in block
             assert "python3 -m unittest tests.test_ci_scope tests.test_review_log_check" in block
+        elif name == setup:
+            assert re.search(r"uses: actions/setup-python@[0-9a-f]{40} ", block)
+            # Source tests run with the pinned development shell's interpreter.
+            major, minor = sys.version_info[:2]
+            assert f"python-version: '{major}.{minor}'" in block
         elif name == sources:
             assert "python3 -m compileall -q conformance tests tools" in block
         elif name not in {EXPLANATION_STEP, "Hash the tracked files", "Select complete checks for the changed inputs"} \

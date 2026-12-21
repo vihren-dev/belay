@@ -35,9 +35,11 @@ GitHub runs the workflows for each PR. The Linux Check job reads
 [GitHub’s stack metadata](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/optimizing-ci-for-stacked-pull-requests)
 from the pull request event. A position below the stack size uses the
 `stack` scope. It checks the append-only review log against the immediate
-base, runs the documentation and routing checks, and compiles the Python
-sources in `conformance`, `tests` and `tools`. This job skips Nix setup,
-cache transfers and build artifacts. The separate Verdict job still
+base, runs the documentation and routing checks, and uses Python 3.14
+to compile the sources in `conformance`, `tests` and `tools`. This matches
+the development shell's Python minor version. The runner's default Python
+cannot parse the generic functions and type aliases used in the stack.
+This job skips Nix setup, cache transfers and build artifacts. The separate Verdict job still
 runs the locked judge on each PR, including intermediate positions
 ([ADR 0011](../adr/adr-0011-product-trust-and-development-integrity.md)).
 

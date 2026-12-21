@@ -1,0 +1,4 @@
+readModuleCosts: records=0 authored theorems=50
+constants=53 theorem constants=4 ranges=none
+constants=53 theorem constants=4 ranges=(some 50)
+constants=58 theorem constants=56 ranges=(some 50)

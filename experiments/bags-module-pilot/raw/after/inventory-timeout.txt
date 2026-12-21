@@ -1,0 +1,1 @@
+subprocess.TimeoutExpired: Command '['/nix/store/913sawmqdzvbl4qr63s8r5i81342n3bv-belay-lean-4.34.1/bin/lean', '--run', '/nix/store/9fr38h1qwvc9xypy9x2gmpfhwqdqj420-belay-doc-tools-0.1.0/PublicDocInventory.lean', '/build', 'Belay.Sqlite.Model', '/build/build/public-doc-helper/metadata-0.json']' timed out after 180 seconds

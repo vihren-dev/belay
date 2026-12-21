@@ -1,0 +1,67 @@
+$ lean -R . -o Edge.olean Edge.lean 
+module
+set_option doc.verso true
+@[expose] public section
+namespace Probe
+structure Row where
+  value : Nat
+  deriving DecidableEq
+namespace Samples
+scoped instance : Inhabited Row := ⟨⟨1⟩⟩
+end Samples
+variable (n : Nat)
+def wrap : Row := ⟨n⟩
+@[simp, grind =] theorem value_wrap : (wrap n).value = n := rfl
+private theorem helper : True := trivial
+/-- The witness follows from {name}`helper`. -/
+theorem witness : True := by trivial
+end Probe
+end
+ exit 0 
+
+$ lean -R . Before.lean 
+module
+import Edge
+open Probe
+#synth Inhabited Row
+ exit 1 
+Before.lean:4:0: error: failed to synthesize
+  Inhabited Row
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+
+$ lean -R . After.lean 
+module
+import Edge
+open Probe
+open scoped Samples
+#synth Inhabited Row
+example : (default : Row).value = 1 := rfl
+example : Row.mk 1 ≠ Row.mk 2 := by decide +kernel
+example (n : Nat) : (wrap n).value = n := by simp
+example (n : Nat) : (wrap n).value = n := by grind
+ exit 0 
+Samples.instInhabitedRow
+
+$ lean -R . Before.lean 
+import Edge
+open Probe
+#synth Inhabited Row
+ exit 1 
+Before.lean:3:0: error: failed to synthesize
+  Inhabited Row
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+
+$ lean -R . After.lean 
+import Edge
+open Probe
+open scoped Samples
+#synth Inhabited Row
+example : (default : Row).value = 1 := rfl
+example : Row.mk 1 ≠ Row.mk 2 := by decide +kernel
+example (n : Nat) : (wrap n).value = n := by simp
+example (n : Nat) : (wrap n).value = n := by grind
+ exit 0 
+Samples.instInhabitedRow
+

@@ -1,0 +1,58 @@
+declarations: 36121 kernel, 13746 authored (not internal)
+
+## authored declarations by concept, and where their folder seed put them
+concept         total   same  lifted lowered theorems thm lifted
+Bags              287    287       0       0      212          0
+Certificates       77     77       0       0       23          0
+Values           1911   1911       0       0      369          0
+Syntax           1623   1621       2       0      458          0
+Catalog           543    543       0       0       91          0
+Expressions       173    173       0       0       40          0
+Resolution       2949   2359       1     589      684          0
+Query            1725   1519      13     193      839         13
+Mutation         2100   2097       2       1     1173          2
+Execution        2012   1680     332       0     1290        264
+Codec             346    346       0       0        0          0
+authored declarations away from their seed: 1133 of 13746 (8.2%); lifted 350, lowered 783
+
+## largest moves (seed concept -> result concept: authored declarations)
+  Execution    -> Resolution   286
+  Mutation     -> Resolution   281
+  Mutation     -> Execution    192
+  Execution    -> Query        137
+  Resolution   -> Execution    70
+  Query        -> Execution    70
+  Mutation     -> Query        56
+  Query        -> Resolution   22
+  Resolution   -> Query        13
+  Query        -> Mutation     2
+  Values       -> Syntax       2
+  Execution    -> Mutation     1
+  Values       -> Resolution   1
+
+## default seed: authored declarations whose folder matches no rule (seed Execution)
+  Shared.Resolved                   742
+  Programs.Scripts                  481
+  Schema.Dispatch                   405
+  Shared.Execution                  262
+  Programs.StatementRunLaws         74
+  Programs.Claims                   55
+  Tooling.Counterexamples           40
+  Programs.Clock                    30
+
+## source files: 1236 with authored declarations; 128 hold declarations of more than one concept (10.4%)
+  concepts in one file: {1: 1108, 2: 124, 3: 4}
+
+## code lines by concept (file lines shared in proportion to authored declarations)
+  Bags               2405  at least 7 files of 350 lines
+  Certificates        214  at least 1 files of 350 lines
+  Values             4107  at least 12 files of 350 lines
+  Syntax              656  at least 2 files of 350 lines
+  Catalog             371  at least 2 files of 350 lines
+  Expressions         410  at least 2 files of 350 lines
+  Resolution         9960  at least 29 files of 350 lines
+  Query             13597  at least 39 files of 350 lines
+  Mutation          16478  at least 48 files of 350 lines
+  Execution         19595  at least 56 files of 350 lines
+  Codec               271  at least 1 files of 350 lines
+  total 68063

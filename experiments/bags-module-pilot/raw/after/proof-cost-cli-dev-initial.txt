@@ -1,0 +1,40 @@
+......F                                                                  [100%]
+=================================== FAILURES ===================================
+____________ test_costs_include_unmeasured_theorems_of_module_files ____________
+
+runtime_root = PosixPath('/home/codex/work/sqlite-verifier-emod1')
+tmp_path = PosixPath('/tmp/pytest-of-codex/pytest-4551/test_costs_include_unmeasured_0')
+
+    @pytest.mark.timeout(180)
+    def test_costs_include_unmeasured_theorems_of_module_files(runtime_root: Path, tmp_path: Path) -> None:
+        """The cost reader finds public and private theorem bodies and source ranges in module artifacts."""
+        installed = installed_layout(runtime_root, tmp_path)
+        package = tmp_path / "consumer"
+        write_lean_package(package, "Costs", installed, ["Result"])
+        (package / "lean/Result.lean").write_text(
+            "module\npublic import Belay.Sqlite.Model.Bags\nopen Belay.Sqlite.Model.Bags\n"
+            "public theorem bag_size : Bag.card (Bag.ofList [1, 2]) = 2 := rfl\n"
+            "theorem hidden : True := trivial\n")
+        built = lake_build(installed, package, "Result")
+>       assert built.returncode == 0, built.diagnostic()
+E       AssertionError: {
+E           "command": [
+E             "/tmp/pytest-of-codex/pytest-4551/test_costs_include_unmeasured_0/installed/lean/bin/lake",
+E             "build",
+E             "--no-ansi",
+E             "Result"
+E           ],
+E           "returncode": 1,
+E           "stdout": "✖ [18/19] Building Result (365ms)\ntrace: .> LEAN_PATH=/tmp/pytest-of-codex/pytest-4551/test_costs_include_unmeasured_0/installed/packages/belay-sqlite-model/.lake/build/lib/lean:/tmp/pytest-of-codex/pytest-4551/test_costs_include_unmeasured_0/installed/packages/belay-sqlite-text/.lake/build/lib/lean:/home/codex/work/sqlite-verifier-emod1/packages/belay/.lake/packages/plausible/.lake/build/lib/lean:/tmp/pytest-of-codex/pytest-4551/test_costs_include_unmeasured_0/installed/packages/belay/.lake/build/lib/lean:/tmp/pytest-of-codex/pytest-4551/test_costs_include_unmeasured_0/consumer/.lake/build/lib/lean /nix/store/913sawmqdzvbl4qr63s8r5i81342n3bv-belay-lean-4.34.1/bin/lean /tmp/pytest-of-codex/pytest-4551/test_costs_include_unmeasured_0/consumer/lean/Result.lean -o /tmp/pytest-of-codex/pytest-4551/test_costs_include_unmeasured_0/consumer/.lake/build/lib/lean/Result.olean -i /tmp/pytest-of-codex/pytest-4551/test_costs_include_unmeasured_0/consumer/.lake/build/lib/lean/Result.ilean -c /tmp/pytest-of-codex/pytest-4551/test_costs_include_unmeasured_0/consumer/.lake/build/ir/Result.c --setup /tmp/pytest-of-codex/pytest-4551/test_costs_include_unmeasured_0/consumer/.lake/build/ir/Result.setup.json --json\nerror: lean/Result.lean:4:26: Unknown identifier `Bag.card`\n\nNote: A public declaration `Bag.card` exists but is imported privately; consider adding `public import Belay.Sqlite.Model.Bags.Defs`.\nSome required targets logged failures:\n- Result\n",
+E           "stderr": "info: Costs: no previous manifest, creating one from scratch\ninfo: toolchain not updated; already up-to-date\nerror: build failed\n",
+E           "elapsed": 3.5155919548124075,
+E           "timed_out": false
+E         }
+E       assert 1 == 0
+E        +  where 1 = CommandResult(command=('/tmp/pytest-of-codex/pytest-4551/test_costs_include_unmeasured_0/installed/lean/bin/lake', 'bu...\ninfo: toolchain not updated; already up-to-date\nerror: build failed\n', elapsed=3.5155919548124075, timed_out=False).returncode
+
+tests/surface_proof_cost_report_test.py:212: AssertionError
+- generated report log file: /home/codex/work/sqlite-verifier-emod1/build/observability/bc50614c-b1b6-4af1-b588-bad2fc77fdae/report.jsonl -
+=========================== short test summary info ============================
+FAILED tests/surface_proof_cost_report_test.py::test_costs_include_unmeasured_theorems_of_module_files
+1 failed, 6 passed in 293.37s (0:04:53)

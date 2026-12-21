@@ -1,0 +1,16 @@
+$ lake env belay-sql-check --costs --library Bags --json
+records 0
+stale 0
+unmeasured 206
+Belay.Sqlite.Model.Bags.ArrangementLaws 22
+Belay.Sqlite.Model.Bags.BagLaws 50
+Belay.Sqlite.Model.Bags.CanonicalFormLaws 17
+Belay.Sqlite.Model.Bags.Choices 9
+Belay.Sqlite.Model.Bags.Defs 15
+Belay.Sqlite.Model.Bags.Eval 11
+Belay.Sqlite.Model.Bags.Internal.Arrangements 12
+Belay.Sqlite.Model.Bags.Internal.Picks 9
+Belay.Sqlite.Model.Bags.OrderingLaws 15
+Belay.Sqlite.Model.Bags.SelectionLaws 24
+Belay.Sqlite.Model.Bags.WindowLaws 10
+Belay.Sqlite.Model.Bags.WindowListLaws 12

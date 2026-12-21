@@ -1,0 +1,488 @@
+
+## Defs exposed
+$ lean -R . -o Belay/Sqlite/Model/Bags/Defs.olean Belay/Sqlite/Model/Bags/Defs.lean 
+exit 0
+Source:
+module
+import Belay.Sqlite.Model.Bags.Defs
+public meta import Belay.Sqlite.Model.Bags.Defs
+public section
+open Belay.Sqlite.Model.Bags
+set_option doc.verso true
+example : Bag.card (Bag.ofList [1,2]) = 2 := rfl
+example : Bag.card (Bag.ofList [1,2]) = 2 := by simp [Bag.card, Bag.ofList] <;> rfl
+example : (Bag.ofList [1,2] : Bag Nat) = Bag.ofList [2,1] := by decide +kernel
+#guard decide ((Bag.ofList [1,2] : Bag Nat) = Bag.ofList [2,1])
+/-- The example computes to the expected value. {assert}`Bag.card (Bag.ofList [1,2]) = 2`.
+```lean
+open Belay.Sqlite.Model.Bags
+example : Bag.card (Bag.ofList [1,2]) = 2 := rfl
+```
+-/
+theorem documented : True := trivial
+
+$ lean -R . ModuleUser.lean 
+exit 0
+Source:
+import Belay.Sqlite.Model.Bags.Defs
+open Belay.Sqlite.Model.Bags
+set_option doc.verso true
+example : Bag.card (Bag.ofList [1,2]) = 2 := rfl
+example : Bag.card (Bag.ofList [1,2]) = 2 := by simp [Bag.card, Bag.ofList] <;> rfl
+example : (Bag.ofList [1,2] : Bag Nat) = Bag.ofList [2,1] := by decide +kernel
+#guard decide ((Bag.ofList [1,2] : Bag Nat) = Bag.ofList [2,1])
+/-- The example computes to the expected value. {assert}`Bag.card (Bag.ofList [1,2]) = 2`.
+```lean
+open Belay.Sqlite.Model.Bags
+example : Bag.card (Bag.ofList [1,2]) = 2 := rfl
+```
+-/
+theorem documented : True := trivial
+
+$ lean -R . PlainUser.lean 
+exit 0
+
+## Defs public section only
+$ lean -R . -o Belay/Sqlite/Model/Bags/Defs.olean Belay/Sqlite/Model/Bags/Defs.lean 
+exit 1
+Belay/Sqlite/Model/Bags/Defs.lean:29:12: error: Type mismatch
+  fun b => b = a
+has type
+  α✝ → Prop
+but is expected to have type
+  ND α✝
+
+Note: The following definitions were not unfolded because their definition is not exposed:
+  ND ↦ 2
+Belay/Sqlite/Model/Bags/Defs.lean:30:28: error: Function expected at
+  m
+but this term has type
+  ND α✝
+
+Note: Expected a function because this term is being applied to the argument
+  a
+Belay/Sqlite/Model/Bags/Defs.lean:30:34: error: Function expected at
+  f a
+but this term has type
+  ND β✝
+
+Note: Expected a function because this term is being applied to the argument
+  b
+Belay/Sqlite/Model/Bags/Defs.lean:28:0: error: Compilation failed, locally inferred compilation type differs from type that would be inferred in other modules. Some of the following definitions may need to be `@[expose]`d to fix this mismatch: 
+  ND ↦ 1
+This is a current compiler limitation for `module`s that may be lifted in the future.
+Belay/Sqlite/Model/Bags/Defs.lean:62:40: error: Function expected at
+  m₁
+but this term has type
+  ND α
+
+Note: Expected a function because this term is being applied to the argument
+  a
+Belay/Sqlite/Model/Bags/Defs.lean:62:47: error: Function expected at
+  m₂
+but this term has type
+  ND α
+
+Note: Expected a function because this term is being applied to the argument
+  a
+Belay/Sqlite/Model/Bags/Defs.lean:66:0: warning: declaration uses `sorry`
+Belay/Sqlite/Model/Bags/Defs.lean:88:43: error: Function expected at
+  m₁
+but this term has type
+  ND α
+
+Note: Expected a function because this term is being applied to the argument
+  a
+Belay/Sqlite/Model/Bags/Defs.lean:88:50: error: Function expected at
+  m₂
+but this term has type
+  ND α
+
+Note: Expected a function because this term is being applied to the argument
+  a
+Belay/Sqlite/Model/Bags/Defs.lean:88:0: error: Compilation failed, locally inferred compilation type differs from type that would be inferred in other modules. Some of the following definitions may need to be `@[expose]`d to fix this mismatch: 
+  ND ↦ 1
+This is a current compiler limitation for `module`s that may be lifted in the future.
+Belay/Sqlite/Model/Bags/Defs.lean:116:0: error: Not a definitional equality: the left-hand side
+  (ofList l).card
+is not definitionally equal to the right-hand side
+  l.length
+
+Note: This theorem is exported from the current module. This requires that all definitions that need to be unfolded to prove this theorem must be exposed.
+Belay/Sqlite/Model/Bags/Defs.lean:137:0: error: Not a definitional equality: the left-hand side
+  ofList l ++ ofList m
+is not definitionally equal to the right-hand side
+  ofList (l ++ m)
+
+Note: This theorem is exported from the current module. This requires that all definitions that need to be unfolded to prove this theorem must be exposed.
+Belay/Sqlite/Model/Bags/Defs.lean:159:96: error: Application type mismatch: The argument
+  b
+has type
+  Bag α
+but is expected to have type
+  Quotient (List.isSetoid α)
+in the application
+  Quotient.lift (fun l => a ∈ l) ⋯ b
+
+Note: The following definitions were not unfolded because their definition is not exposed:
+  Bag ↦ 5
+Belay/Sqlite/Model/Bags/Defs.lean:164:30: error: Application type mismatch: The argument
+  b
+has type
+  Bag α
+but is expected to have type
+  Quotient ?m.5
+in the application
+  Quotient.recOnSubsingleton₂ b
+
+Note: The following definitions were not unfolded because their definition is not exposed:
+  Bag ↦ 5
+Belay/Sqlite/Model/Bags/Defs.lean:165:22: error(lean.invalidField): Invalid field notation: Type of
+  l
+is not known; cannot resolve field `isPerm`
+
+Hint: Consider replacing the field projection `.isPerm` with a call to the function `List.isPerm`.
+Belay/Sqlite/Model/Bags/Defs.lean:170:29: error: Application type mismatch: The argument
+  b
+has type
+  Bag α
+but is expected to have type
+  Quotient ?m.7
+in the application
+  Quotient.recOnSubsingleton b
+
+Note: The following definitions were not unfolded because their definition is not exposed:
+  Bag ↦ 4
+Belay/Sqlite/Model/Bags/Defs.lean:170:40: error: failed to synthesize
+  Decidable (∀ (a : α), a ∈ l → p a)
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+Belay/Sqlite/Model/Bags/Defs.lean:203:57: error: Function expected at
+  b.arrange
+but this term has type
+  ND (List α)
+
+Note: Expected a function because this term is being applied to the argument
+  l
+Belay/Sqlite/Model/Bags/Defs.lean:208:44: error: Function expected at
+  (ofList l).arrange
+but this term has type
+  ND (List α)
+
+Note: Expected a function because this term is being applied to the argument
+  m
+Belay/Sqlite/Model/Bags/Defs.lean:311:49: error: Function expected at
+  arrange []
+but this term has type
+  ND (List α)
+
+Note: Expected a function because this term is being applied to the argument
+  l
+Belay/Sqlite/Model/Bags/Defs.lean:317:4: error: Function expected at
+  arrange (g :: gs)
+but this term has type
+  ND (List α)
+
+Note: Expected a function because this term is being applied to the argument
+  l
+Belay/Sqlite/Model/Bags/Defs.lean:317:32: error: Function expected at
+  g.arrange
+but this term has type
+  ND (List α)
+
+Note: Expected a function because this term is being applied to the argument
+  l₁
+Belay/Sqlite/Model/Bags/Defs.lean:317:53: error: Function expected at
+  gs.arrange
+but this term has type
+  ND (List α)
+
+Note: Expected a function because this term is being applied to the argument
+  l₂
+Belay/Sqlite/Model/Bags/Defs.lean:340:71: error: Function expected at
+  r.arrange
+but this term has type
+  ND (List α)
+
+Note: Expected a function because this term is being applied to the argument
+  l
+Belay/Sqlite/Model/Bags/Defs.lean:342:8: error: unsolved goals
+case nil
+α : Type
+inst✝ : DecidableEq α
+l : List α
+⊢ l = [] ↔ sorry ()
+Belay/Sqlite/Model/Bags/Defs.lean:344:65: warning: This simp argument is unused:
+  arrange_cons_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [permits, Bool.and_eq_true, decide_eq_true_eq, ih, Bag.arrange_apply]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Belay/Sqlite/Model/Bags/Defs.lean:344:85: warning: This simp argument is unused:
+  Bag.arrange_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [permits, Bool.and_eq_true, decide_eq_true_eq, ih, arrange_cons_apply]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Belay/Sqlite/Model/Bags/Defs.lean:353:50: error: Function expected at
+  r.arrange
+but this term has type
+  ND (List α)
+
+Note: Expected a function because this term is being applied to the argument
+  l
+
+## Eval exposed
+$ lean -R . -o Belay/Sqlite/Model/Bags/Eval.olean Belay/Sqlite/Model/Bags/Eval.lean 
+exit 0
+Source:
+module
+import Belay.Sqlite.Model.Bags.Eval
+public meta import Belay.Sqlite.Model.Bags.Eval
+public section
+open Belay.Sqlite.Model.Bags
+set_option doc.verso true
+example : Ranked.windowLists 0 none [[1,2]] = [[1,2]] := rfl
+example : Ranked.windowLists 0 none [[1,2]] = [[1,2]] := by simp [Ranked.windowLists] <;> rfl
+example : Ranked.windowLists 0 none [[1,2]] = [[1,2]] := by decide +kernel
+#guard decide (Ranked.windowLists 0 none [[1,2]] = [[1,2]])
+/-- The example computes to the expected value. {assert}`Ranked.windowLists 0 none [[1,2]] = [[1,2]]`.
+```lean
+open Belay.Sqlite.Model.Bags
+example : Ranked.windowLists 0 none [[1,2]] = [[1,2]] := rfl
+```
+-/
+theorem documented : True := trivial
+
+$ lean -R . ModuleUser.lean 
+exit 0
+Source:
+import Belay.Sqlite.Model.Bags.Eval
+open Belay.Sqlite.Model.Bags
+set_option doc.verso true
+example : Ranked.windowLists 0 none [[1,2]] = [[1,2]] := rfl
+example : Ranked.windowLists 0 none [[1,2]] = [[1,2]] := by simp [Ranked.windowLists] <;> rfl
+example : Ranked.windowLists 0 none [[1,2]] = [[1,2]] := by decide +kernel
+#guard decide (Ranked.windowLists 0 none [[1,2]] = [[1,2]])
+/-- The example computes to the expected value. {assert}`Ranked.windowLists 0 none [[1,2]] = [[1,2]]`.
+```lean
+open Belay.Sqlite.Model.Bags
+example : Ranked.windowLists 0 none [[1,2]] = [[1,2]] := rfl
+```
+-/
+theorem documented : True := trivial
+
+$ lean -R . PlainUser.lean 
+exit 0
+
+## Eval public section only
+$ lean -R . -o Belay/Sqlite/Model/Bags/Eval.olean Belay/Sqlite/Model/Bags/Eval.lean 
+exit 0
+Source:
+module
+import Belay.Sqlite.Model.Bags.Eval
+public meta import Belay.Sqlite.Model.Bags.Eval
+public section
+open Belay.Sqlite.Model.Bags
+set_option doc.verso true
+example : Ranked.windowLists 0 none [[1,2]] = [[1,2]] := rfl
+example : Ranked.windowLists 0 none [[1,2]] = [[1,2]] := by simp [Ranked.windowLists] <;> rfl
+example : Ranked.windowLists 0 none [[1,2]] = [[1,2]] := by decide +kernel
+#guard decide (Ranked.windowLists 0 none [[1,2]] = [[1,2]])
+/-- The example computes to the expected value. {assert}`Ranked.windowLists 0 none [[1,2]] = [[1,2]]`.
+```lean
+open Belay.Sqlite.Model.Bags
+example : Ranked.windowLists 0 none [[1,2]] = [[1,2]] := rfl
+```
+-/
+theorem documented : True := trivial
+
+$ lean -R . ModuleUser.lean 
+exit 1
+ModuleUser.lean:7:57: error: Type mismatch
+  rfl
+has type
+  ?m.26 = ?m.26
+but is expected to have type
+  Ranked.windowLists 0 none [[1, 2]] = [[1, 2]]
+
+Note: The following definitions were not unfolded because their definition is not exposed:
+  Ranked.windowLists ↦ 3
+ModuleUser.lean:8:66: error: Invalid simp theorem `Ranked.windowLists`: Expected a definition with an exposed body
+ModuleUser.lean:8:60: error: `simp` made no progress
+ModuleUser.lean:9:60: error: Tactic `decide` failed for proposition
+  Ranked.windowLists 0 none [[1, 2]] = [[1, 2]]
+because its `Decidable` instance
+  instDecidableEqList (Ranked.windowLists 0 none [[1, 2]]) [[1, 2]]
+did not reduce to `isTrue` or `isFalse`.
+
+Reduction got stuck at the `Decidable` instance
+  match Ranked.windowLists 0 none [[1, 2]] with
+  | [] =>
+    match [[1, 2]] with
+    | [] => isTrue ⋯
+    | head :: tail => isFalse ⋯
+  | a :: as =>
+    match [[1, 2]] with
+    | [] => isFalse ⋯
+    | b :: bs =>
+      match decEq a b with
+      | isTrue hab =>
+        match as.hasDecEq bs with
+        | isTrue habs => isTrue ⋯
+        | isFalse nabs => isFalse ⋯
+      | isFalse nab => isFalse ⋯
+ModuleUser.lean:11:57: error: Expected Ranked.windowLists 0 none [[1, 2]] = [[1, 2]], but they are not definitionally equal
+ModuleUser.lean:14:57: error: Unexpected error:
+  Type mismatch
+    rfl
+  has type
+    ?m.26 = ?m.26
+  but is expected to have type
+    Ranked.windowLists 0 none [[1, 2]] = [[1, 2]]
+  
+  Note: The following definitions were not unfolded because their definition is not exposed:
+    Ranked.windowLists ↦ 3
+
+Hint: The `+error` flag indicates that errors are expected:
+  lean ̲+̲e̲r̲r̲o̲r̲
+Source:
+import Belay.Sqlite.Model.Bags.Eval
+open Belay.Sqlite.Model.Bags
+set_option doc.verso true
+example : Ranked.windowLists 0 none [[1,2]] = [[1,2]] := rfl
+example : Ranked.windowLists 0 none [[1,2]] = [[1,2]] := by simp [Ranked.windowLists] <;> rfl
+example : Ranked.windowLists 0 none [[1,2]] = [[1,2]] := by decide +kernel
+#guard decide (Ranked.windowLists 0 none [[1,2]] = [[1,2]])
+/-- The example computes to the expected value. {assert}`Ranked.windowLists 0 none [[1,2]] = [[1,2]]`.
+```lean
+open Belay.Sqlite.Model.Bags
+example : Ranked.windowLists 0 none [[1,2]] = [[1,2]] := rfl
+```
+-/
+theorem documented : True := trivial
+
+$ lean -R . PlainUser.lean 
+exit 0
+
+## Choices exposed
+$ lean -R . -o Belay/Sqlite/Model/Bags/Choices.olean Belay/Sqlite/Model/Bags/Choices.lean 
+exit 0
+Source:
+module
+import Belay.Sqlite.Model.Bags.Choices
+public meta import Belay.Sqlite.Model.Bags.Choices
+public section
+open Belay.Sqlite.Model.Bags
+set_option doc.verso true
+example : permutationsOf [1] = [[1]] := rfl
+example : permutationsOf [1] = [[1]] := by simp [permutationsOf, insertEverywhere] <;> rfl
+example : ∀ l, (Bag.ofList [1,2] : Bag Nat).arrange l → l.length = 2 := by decide +kernel
+#guard decide (∀ l, (Bag.ofList [1,2] : Bag Nat).arrange l → l.length = 2)
+/-- The example computes to the expected value. {assert}`permutationsOf [1] = [[1]]`.
+```lean
+open Belay.Sqlite.Model.Bags
+example : permutationsOf [1] = [[1]] := rfl
+```
+-/
+theorem documented : True := trivial
+
+$ lean -R . ModuleUser.lean 
+exit 0
+Source:
+import Belay.Sqlite.Model.Bags.Choices
+open Belay.Sqlite.Model.Bags
+set_option doc.verso true
+example : permutationsOf [1] = [[1]] := rfl
+example : permutationsOf [1] = [[1]] := by simp [permutationsOf, insertEverywhere] <;> rfl
+example : ∀ l, (Bag.ofList [1,2] : Bag Nat).arrange l → l.length = 2 := by decide +kernel
+#guard decide (∀ l, (Bag.ofList [1,2] : Bag Nat).arrange l → l.length = 2)
+/-- The example computes to the expected value. {assert}`permutationsOf [1] = [[1]]`.
+```lean
+open Belay.Sqlite.Model.Bags
+example : permutationsOf [1] = [[1]] := rfl
+```
+-/
+theorem documented : True := trivial
+
+$ lean -R . PlainUser.lean 
+exit 0
+
+## Choices public section only
+$ lean -R . -o Belay/Sqlite/Model/Bags/Choices.olean Belay/Sqlite/Model/Bags/Choices.lean 
+exit 0
+Source:
+module
+import Belay.Sqlite.Model.Bags.Choices
+public meta import Belay.Sqlite.Model.Bags.Choices
+public section
+open Belay.Sqlite.Model.Bags
+set_option doc.verso true
+example : permutationsOf [1] = [[1]] := rfl
+example : permutationsOf [1] = [[1]] := by simp [permutationsOf, insertEverywhere] <;> rfl
+example : ∀ l, (Bag.ofList [1,2] : Bag Nat).arrange l → l.length = 2 := by decide +kernel
+#guard decide (∀ l, (Bag.ofList [1,2] : Bag Nat).arrange l → l.length = 2)
+/-- The example computes to the expected value. {assert}`permutationsOf [1] = [[1]]`.
+```lean
+open Belay.Sqlite.Model.Bags
+example : permutationsOf [1] = [[1]] := rfl
+```
+-/
+theorem documented : True := trivial
+
+$ lean -R . ModuleUser.lean 
+exit 1
+ModuleUser.lean:7:40: error: Type mismatch
+  rfl
+has type
+  ?m.15 = ?m.15
+but is expected to have type
+  permutationsOf [1] = [[1]]
+
+Note: The following definitions were not unfolded because their definition is not exposed:
+  permutationsOf ↦ 3
+ModuleUser.lean:8:49: error: Invalid simp theorem `permutationsOf`: Expected a definition with an exposed body
+ModuleUser.lean:8:65: error: Invalid simp theorem `insertEverywhere`: Expected a definition with an exposed body
+ModuleUser.lean:8:43: error: `simp` made no progress
+ModuleUser.lean:9:75: error: Tactic `decide` failed for proposition
+  ∀ (l : List Nat), (Bag.ofList [1, 2]).arrange l → l.length = 2
+because its `Decidable` instance
+  (Bag.ofList [1, 2]).decidableForallArrange fun l => l.length = 2
+did not reduce to `isTrue` or `isFalse`.
+
+Reduction got stuck at the `Decidable` instance
+  List.decidableBAll (fun l => l.length = 2) (permutationsOf [1, 2])
+ModuleUser.lean:11:57: error: Expected permutationsOf [1] = [[1]], but they are not definitionally equal
+ModuleUser.lean:14:40: error: Unexpected error:
+  Type mismatch
+    rfl
+  has type
+    ?m.15 = ?m.15
+  but is expected to have type
+    permutationsOf [1] = [[1]]
+  
+  Note: The following definitions were not unfolded because their definition is not exposed:
+    permutationsOf ↦ 3
+
+Hint: The `+error` flag indicates that errors are expected:
+  lean ̲+̲e̲r̲r̲o̲r̲
+Source:
+import Belay.Sqlite.Model.Bags.Choices
+open Belay.Sqlite.Model.Bags
+set_option doc.verso true
+example : permutationsOf [1] = [[1]] := rfl
+example : permutationsOf [1] = [[1]] := by simp [permutationsOf, insertEverywhere] <;> rfl
+example : ∀ l, (Bag.ofList [1,2] : Bag Nat).arrange l → l.length = 2 := by decide +kernel
+#guard decide (∀ l, (Bag.ofList [1,2] : Bag Nat).arrange l → l.length = 2)
+/-- The example computes to the expected value. {assert}`permutationsOf [1] = [[1]]`.
+```lean
+open Belay.Sqlite.Model.Bags
+example : permutationsOf [1] = [[1]] := rfl
+```
+-/
+theorem documented : True := trivial
+
+$ lean -R . PlainUser.lean 
+exit 0

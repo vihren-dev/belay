@@ -1,0 +1,36 @@
+concept         audit  forced by choice  lowest possible
+Bags              287     287         0             4052
+Certificates       77       0        77                0
+Values           1911     765      1146             2475
+Syntax           1623    1183       440             2052
+Catalog           543     215       328             1233
+Expressions       173     106        67              957
+Resolution       2949     745      2204             1313
+Query            1725     201      1524              400
+Mutation         2100      63      2037              243
+Execution        2012     675      1337              675
+Codec             346     346         0              346
+authored declarations above their lowest possible concept: 9160 of 13746 (66.6%)
+
+largest groups (lowest possible -> audit: declarations)
+  Bags         -> Values       1146
+  Bags         -> Resolution   1118
+  Catalog      -> Mutation     791
+  Values       -> Resolution   615
+  Bags         -> Mutation     461
+  Expressions  -> Query        461
+  Resolution   -> Execution    386
+  Bags         -> Query        356
+  Values       -> Query        333
+  Expressions  -> Mutation     320
+  Syntax       -> Resolution   317
+  Syntax       -> Query        287
+
+declarations in Execution that reference nothing above Values, by current folder
+  Shared.Resolved                   246
+  Shared.Execution                  43
+  Schema.Dispatch                   32
+  Programs.Scripts                  28
+  Queries.Preparation               8
+  Programs.Claims                   7
+  Tooling.Counterexamples           6
