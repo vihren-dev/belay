@@ -19,6 +19,8 @@ globs = [
   "Belay.Sqlite.Model.Bags.CollectionLaws",
   "Belay.Sqlite.Model.Bags.DistinctLaws",
   "Belay.Sqlite.Model.Bags.Exec",
+  "Belay.Sqlite.Model.Bags.Prefix",
+  "Belay.Sqlite.Model.Bags.PrefixLaws",
   "Belay.Sqlite.Model.Bags.RankLaws",
   "Belay.Sqlite.Model.Bags.Ranked",
   "Belay.Sqlite.Model.Bags.Window",

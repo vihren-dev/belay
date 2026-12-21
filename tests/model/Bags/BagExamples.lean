@@ -61,6 +61,28 @@ example : ¬ Ranked.arrange ((Ranked.rankLists byFirst [(2, 0), (1, 1), (2, 2)])
 
 example : Ranked.permits [Bag.ofList [1, 2], Bag.ofList [3]] [2, 1, 3] = true := by decide +kernel
 example : Ranked.permits [Bag.ofList [1, 2], Bag.ofList [3]] [1, 3, 2] = false := by decide +kernel
+
+/-- The first two rows agree. The next group can start with either 2 or 3. -/
+private def tiedRows : Ranked Nat :=
+  [Bag.ofList [], Bag.ofList [1, 1], Bag.ofList [], Bag.ofList [2, 2, 3], Bag.ofList [4]]
+
+example : tiedRows.permitsPrefix [] = true := by decide +kernel
+example : tiedRows.permitsPrefix [1] = true := by decide +kernel
+example : tiedRows.permitsPrefix [1, 1, 3, 2] = true := by decide +kernel
+example : tiedRows.permitsPrefix [1, 1, 2, 2] = true := by decide +kernel
+example : tiedRows.permitsPrefix [1, 1, 2, 3, 2, 4] = true := by decide +kernel
+example : tiedRows.permitsPrefix [1, 1, 3, 3] = false := by decide +kernel
+example : tiedRows.permitsPrefix [1, 1, 2, 4] = false := by decide +kernel
+example : tiedRows.uniquePrefix 0 = true := by decide +kernel
+example : tiedRows.uniquePrefix 1 = true := by decide +kernel
+example : tiedRows.uniquePrefix 2 = true := by decide +kernel
+example : tiedRows.uniquePrefix 3 = false := by decide +kernel
+
+-- Taking more rows than exist gives the complete list. A longer observation cannot match.
+example : Ranked.uniquePrefix [Bag.ofList [1, 1]] 3 = true := by decide +kernel
+example : tiedRows.uniquePrefix 7 = false := by decide +kernel
+example : Ranked.permitsPrefix [Bag.ofList [1, 1]] [1, 1, 1] = false := by decide +kernel
+
 example : ∀ a ∈ Bag.ofList [3, 1, 2], a < 4 := by decide +kernel
 
 example : Bag.subBagsOf 1 [1, 1, 2] = [Bag.ofList [1], Bag.ofList [2]] := by decide +kernel

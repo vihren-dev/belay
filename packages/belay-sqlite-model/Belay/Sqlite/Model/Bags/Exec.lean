@@ -3,6 +3,7 @@ module -- shake: keep-all
 public import Belay.Sqlite.Model.Bags.Bag
 public import Belay.Sqlite.Model.Bags.Canonical
 public import Belay.Sqlite.Model.Bags.Choice
+public import Belay.Sqlite.Model.Bags.Prefix
 public import Belay.Sqlite.Model.Bags.Ranked
 public import Belay.Sqlite.Model.Bags.Window
 
