@@ -14,6 +14,8 @@ ALLOWED_EXTERNAL_PREFIXES: tuple[str, ...] = ("Init.",)
 """Standard Lean prelude module prefixes that example modules may import directly."""
 ALLOWED_PRODUCTION_PREFIXES: tuple[str, ...] = (MODEL, CONFORMANCE)
 """First-party production package prefixes allowed for example module imports (ADR 0036 D3.3)."""
+PUBLIC_ROOTS: frozenset[str] = frozenset({"Belay.Sqlite.Model", MODEL + "Finders", MODEL + "Codec", "VerifierConformance"})
+"""Production library entry points that examples may import."""
 QUERY_OUTPUTS: set[str] = {
     CONFORMANCE + name + ".QueryOutputs"
     for name in ("Queries.Preparation", "Schema.Dispatch", "Tooling.Conformance")
@@ -55,7 +57,8 @@ def check_package(package: Path, production: set[str]) -> None:
         for dependency, _ in imports(path.read_text()):
             if dependency in sources or dependency.startswith(ALLOWED_EXTERNAL_PREFIXES):
                 continue
-            assert (dependency.startswith(ALLOWED_PRODUCTION_PREFIXES) and dependency in production
+            assert ((dependency in PUBLIC_ROOTS or dependency.startswith(ALLOWED_PRODUCTION_PREFIXES))
+                    and dependency in production and not dependency.startswith(MODEL + "Bags.")
                     and not is_production_example(dependency)), f"{module}: forbidden import {dependency}"
 
 
@@ -77,7 +80,7 @@ def test_unlisted_example(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("dependency", [
-    "Belay.Sqlite", "BelaySqliteText.Parser", "Unknown.Sibling",
+    MODEL + "Bags.Exec", MODEL + "Bags.WindowListsLaws", "Belay.Sqlite", "BelaySqliteText.Parser", "Unknown.Sibling",
     MODEL + "OldExamples", MODEL + "Values.Json.ExampleSupport", MODEL + "Queries.Fixtures.Helper",
     CONFORMANCE + "Schema.Dispatch.QueryOutputs",
 ])
@@ -88,3 +91,11 @@ def test_forbidden_import(tmp_path: Path, dependency: str) -> None:
     with pytest.raises(AssertionError, match="forbidden import") as error:
         check_package(tmp_path, {dependency})
     assert f"Example: forbidden import {dependency}" in str(error.value)
+
+
+@pytest.mark.parametrize("dependency", sorted(PUBLIC_ROOTS))
+def test_public_root_import(tmp_path: Path, dependency: str) -> None:
+    """The example package accepts imports from each public production library root."""
+    (tmp_path / "lakefile.toml").write_text('[[lean_lib]]\nname = "ModelExamples"\nglobs = ["Example"]\n')
+    (tmp_path / "Example.lean").write_text(f"import {dependency}\n")
+    check_package(tmp_path, {dependency})

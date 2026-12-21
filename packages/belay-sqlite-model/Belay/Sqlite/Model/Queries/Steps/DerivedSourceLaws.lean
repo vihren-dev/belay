@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Steps.SourceBags
-import Belay.Sqlite.Model.Bags.Ranked
+import Belay.Sqlite.Model.Bags.RankedLaws
 
 set_option doc.verso true
 

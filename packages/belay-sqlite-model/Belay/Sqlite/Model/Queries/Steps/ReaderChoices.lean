@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Bags.ND
+import Belay.Sqlite.Model.Bags.BagLaws
 
 set_option doc.verso true
 

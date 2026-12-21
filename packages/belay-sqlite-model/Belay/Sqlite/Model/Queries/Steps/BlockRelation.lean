@@ -1,8 +1,8 @@
-import Belay.Sqlite.Model.Bags.Traverse
+import Belay.Sqlite.Model.Bags.TraverseLaws
 import Belay.Sqlite.Model.Queries.Steps.GroupInputs
 import Belay.Sqlite.Model.Queries.Steps.GroupPartition
 import Belay.Sqlite.Model.Queries.Steps.AggregateChoices
-import Belay.Sqlite.Model.Bags.FilterMap
+import Belay.Sqlite.Model.Bags.FilterMapLaws
 import Belay.Sqlite.Model.Queries.Evaluation.PossibleResultsLaws
 
 set_option doc.verso true

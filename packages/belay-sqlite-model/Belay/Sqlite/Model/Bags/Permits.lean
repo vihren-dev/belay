@@ -1,4 +1,10 @@
-import Belay.Sqlite.Model.Bags.Ranked
+module
+
+public import Belay.Sqlite.Model.Bags.Ranked
+import all Belay.Sqlite.Model.Bags.Bag
+import all Belay.Sqlite.Model.Bags.Ranked
+
+public section
 
 set_option doc.verso true
 
@@ -35,7 +41,8 @@ theorem permits_iff (r : Ranked α) (l : List α) : permits r l = true ↔ r.arr
     · rintro ⟨first, rest⟩
       exact ⟨_, first, _, rest, (List.take_append_drop _ l).symm⟩
     · rintro ⟨l₁, rfl, l₂, rest, rfl⟩
-      simp only [Bag.card_ofList, List.take_left', List.drop_left', rest, and_true]
+      have len : (Bag.ofList l₁).card = l₁.length := by rfl
+      simp only [len, List.take_left', List.drop_left', rest, and_true]
 
 /-- Whether ranked rows permit a list is decidable when equality of rows is: by
 {name}`permits`. -/

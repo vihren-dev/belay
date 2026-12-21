@@ -1,5 +1,10 @@
-import Belay.Sqlite.Model.Bags.SqliteWindow
-import Belay.Sqlite.Model.Bags.SubBags
+module
+
+public import Belay.Sqlite.Model.Bags.Ranked
+public import Belay.Sqlite.Model.Bags.SubBags
+import Belay.Sqlite.Model.Bags.Window
+
+public section
 
 set_option doc.verso true
 

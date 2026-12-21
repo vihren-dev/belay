@@ -1,7 +1,7 @@
 import Belay.Sqlite.Model.Shared.Execution.Execution
 import Belay.Sqlite.Model.Shared.Execution.RowOrder
 import Belay.Sqlite.Model.Shared.Execution.StatementOutput
-import Belay.Sqlite.Model.Bags.Canonical
+import Belay.Sqlite.Model.Bags.Exec
 
 set_option doc.verso true
 

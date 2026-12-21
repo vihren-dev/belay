@@ -1,0 +1,69 @@
+{
+  "caller": "person",
+  "commit": "3f50ebe69b2c24bc32b4a8144d24cd711c1519f5",
+  "date": "2026-12-11T12:27:17+00:00",
+  "exit": 0,
+  "files": [
+    "plans/20261211-adr36-phase3a-bags.status.md",
+    "plans/20261211-adr36-phase3a-bags.task.md"
+  ],
+  "findings": [
+    {
+      "id": "20261211T122717Z-3f50ebe6#1",
+      "line": 61,
+      "path": "plans/20261211-adr36-phase3a-bags.task.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The task assumes that `ND.ext` and `ND.instLawfulMonad` move to `Bags/NDLaws.lean`, but ADR 0036 D4.2 says that they move together to `Bags/BagLaws.lean`. Fix: name the ADR's target file, or record a dated change of that sentence in ADR 0036 and cite it."
+    },
+    {
+      "id": "20261211T122717Z-3f50ebe6#2",
+      "line": 54,
+      "path": "plans/20261211-adr36-phase3a-bags.task.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The task runs `just test-full` in `nix develop path:./nix`, but `AGENTS.md` says that direnv loads the shell and that a session must not start `nix develop`. Fix: delete the parenthesis and name plain `just test-full`."
+    },
+    {
+      "id": "20261211T122717Z-3f50ebe6#3",
+      "line": 53,
+      "path": "plans/20261211-adr36-phase3a-bags.task.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The task presents `just test-full` and the verdict as the full end-of-task verification, but the cadence table in `AGENTS.md` also requires `just test-nix` and `just test-scheduled-checks` once before the pull request. Fix: add both commands to the list, as the Stage 2b task file does."
+    },
+    {
+      "id": "20261211T122717Z-3f50ebe6#4",
+      "line": 47,
+      "path": "plans/20261211-adr36-phase3a-bags.task.md",
+      "rule": "R20",
+      "severity": "should",
+      "text": "The D4.2 reachability check needs the compiled model, but the task permits \"a dedicated test\" without saying that it reuses the Nix-built `theoremDependencies` output or where it runs. Fix: require the check to read the cached Nix `theoremDependencies` result, or record why it cannot and link the owner decision."
+    }
+  ],
+  "id": "20261211T122717Z-3f50ebe6",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

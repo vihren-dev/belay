@@ -1,4 +1,9 @@
-import Belay.Sqlite.Model.Bags.DistinctPicks
+module
+
+public import Belay.Sqlite.Model.Bags.DistinctPicks
+import all Belay.Sqlite.Model.Bags.DistinctPicks
+
+public section
 
 set_option doc.verso true
 
@@ -119,14 +124,6 @@ def groupBy (equivalence : Equivalence fun a b => same a b = true) : Bag α → 
         (fun a b h => congrArg ofList (filter_same_eq same equivalence h m))
         _ m _ ((firstOfEach_isPick same l fun x _ => refl x).perm same p)
         (firstOfEach_isPick same m fun x _ => refl x)
-
-/-- For each equivalence {lit}`same` and list {lit}`l`: the groups of the bag of {lit}`l` are, for
-the first row {lit}`r` of each class of {lit}`l`, the bag of the rows of {lit}`l` in the class of
-{lit}`r`.
-Proof sketch: the quotient lift on {lit}`ofList l` reduces to its list function by definition. -/
-theorem groupBy_ofList (equivalence : Equivalence fun a b => same a b = true) (l : List α) :
-    groupBy same equivalence (ofList l) =
-      ofList ((firstOfEach same l).map fun r => ofList (l.filter (same r))) := rfl
 
 end Bag
 
