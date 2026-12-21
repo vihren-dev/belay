@@ -13,7 +13,7 @@ namespace Belay.Sqlite.ProofCost
 
 open Lean Language
 
-/-- The native trace class of a declaration body (Lean 4.34.1, {lit}`Lean/Elab/MutualDef.lean`). -/
+/-- The native trace class of a declaration body (Lean 4.36.0, {lit}`Lean/Elab/MutualDef.lean`). -/
 def bodyClass : Name := `Elab.definition.value
 
 /-- The largest counter value below which adjacent integers have distinct {lean}`Float` values. -/

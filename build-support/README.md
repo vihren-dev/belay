@@ -8,11 +8,11 @@ derivations as `checks.<system>`. The development shell remains
 
 Targets `leanToolchain`, `parserLibrary` and `conformance` share the locked
 nixpkgs input. Derivations build offline after their declared archives/packages
-are fetched. Lean is exactly 4.34.1; neither Elan nor a nixpkgs Lean version is
+are fetched. Lean is exactly 4.36.0; neither Elan nor a nixpkgs Lean version is
 used. Linux binaries use the pinned loader via autoPatchelf. Darwin upstream
 binaries already use bundled-relative/platform loaders.
 
-`docGen4` builds the exact doc-gen4 v4.34.1 manifest closure.
+`docGen4` builds the exact doc-gen4 v4.36.0 manifest closure.
 `apiReferenceCore` builds the doc-gen4 database for Lean's `Init` and `Std`
 from the toolchain and doc-gen4 only. `apiReferenceBase` adds the public Lean
 library to a copy of it and writes the HTML reference, with a placeholder in
@@ -30,11 +30,9 @@ browser and JSON graph at `build/theorem-dependencies`. The
 paths and optional existing proof costs. `tests.theoremDependencies` checks
 the exporter and report against compiled fixtures.
 
-Reference generation corrects links to recursors that doc-gen4 omits to the
-existing parent-type anchors. It also corrects the Lean 4.34.1 TacticsExtra
-docstring's `Init/Tactic.html` link to `Init/Tactics.html`. The remaining
-missing pages and anchors fail validation. The standard `#top` fragment,
-named anchors and raw/decoded HTML IDs remain valid targets.
+Reference generation redirects links to omitted recursors on Belay pages
+to their parent types. See [ADR 0009](../docs/adr/adr-0009-cached-core-reference.md)
+for the scope of this correction.
 
 `parserLibrary` builds the in-process SQLite parser library, as
 [ADR 0007](../docs/adr/adr-0007-parser-library.md) decides. Nix owns all parser
@@ -79,7 +77,7 @@ missing required inputs. CI runs
 them for the `infrastructure` and `full` scopes. Fixtures contain tiny
 synthetic inputs; they never copy a checkout or build a package.
 
-Lean archive digests come from the official GitHub v4.34.1 release asset metadata.
+Lean archive digests come from the official GitHub v4.36.0 release asset metadata.
 Nix verifies each downloaded archive against its pinned digest. Native build
 and loader checks must pass on both supported platforms;
 evaluating Linux derivations on Darwin does not validate Linux execution.

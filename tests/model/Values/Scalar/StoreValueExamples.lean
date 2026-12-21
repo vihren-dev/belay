@@ -8,6 +8,10 @@ SQLite 3.51.0's stored values for the same writes. -/
 
 namespace Belay.Sqlite.Model.StoreValueExamples
 
+-- Evaluate the documentation examples that use runtime numeric conversions.
+#guard integerAffinity (5.0 : Float).toBits == .integer 5
+#guard Value.store .integer (.text [49, 50]) == .integer 12
+
 /-- A text value from a string. -/
 def text (string : String) : Value := .text string.toUTF8.toList
 

@@ -33,10 +33,10 @@ example : (2 : Nat) + 2 = 4 := by
 /-- A part after a rule that the tactic cannot read stays as a goal, with a warning, and an explicit hypothesis
 closes it. -/
 theorem unreadable_continuation_stays_open (rest : Nat → Sql Nat) (post : Nat → ExecutionContext → Prop)
-    (context : ExecutionContext) (given : (rest 1).check post context) :
+    (context : ExecutionContext) (restChecked : (rest 1).check post context) :
     ((Sql.pure 1).bind rest).check post context := by
   sql_run
-  exact given
+  exact restChecked
 
 /-- error: sql_run cannot start: no hint or hypothesis gives a resolved kind for this send. Prove this goal with the public rules, for example Sql.check_bind and Sql.check_exec. -/
 #guard_msgs in

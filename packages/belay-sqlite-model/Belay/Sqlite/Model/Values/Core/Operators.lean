@@ -47,8 +47,7 @@ def wholeReal (bits : UInt64) : Option Int :=
 
 /-- SQLite's {lit}`sqlite3VdbeIntegerAffinity` on a REAL: the integer of {name}`wholeReal`
 when there is one, otherwise the REAL with the same bits, which are not NaN because they
-are a REAL's.
-{assert}`integerAffinity (5.0 : Float).toBits = .integer 5`. -/
+are a REAL's. For example, the REAL {lit}`5.0` becomes the integer {lit}`5`. -/
 def integerAffinity (bits : UInt64) : Value :=
   match wholeReal bits with
   | some whole => .integer whole

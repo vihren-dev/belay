@@ -65,7 +65,7 @@ def nativeDecisionPrefix : String := "_native"
 /-- Names that cannot justify a checked result: admitted proofs, native decision axioms and
 declarations the caller excludes, such as the theorem currently being checked. -/
 def forbiddenDependency (excluded : Array Name) (name : Name) : Bool :=
-  excluded.contains name || name == ``sorryAx || name == ``Lean.ofReduceBool ||
+  excluded.contains name || name == ``sorryAx || name == `Lean.ofReduceBool ||
     (name.toString.splitOn ".").any (·.startsWith nativeDecisionPrefix)
 
 /-- Audit types and bodies transitively, including the types and values of used local

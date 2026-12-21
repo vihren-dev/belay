@@ -200,9 +200,9 @@ keeps the concatenation of the one empty row with each row of the pragma. -/
 theorem Query.source_pragma (context : EvalContext) (database : Database) (initial : Option Database) (query : Query)
     (pragma : PragmaRows) (rows : List (List Value))
     (single : query.sources = [{ kind := .inner, source := .pragma pragma, condition := none }])
-    (given : pragma.rowsOn database = some rows) :
+    (rowsOn : pragma.rowsOn database = some rows) :
     query.source context database initial = some { rows, width := pragma.width, fault := .none } := by
-  simp [Query.source, single, List.foldlM, QuerySource.join, given, joinRows, joinRow, joinMatches,
+  simp [Query.source, single, List.foldlM, QuerySource.join, rowsOn, joinRows, joinRow, joinMatches,
     QuerySource.matches, bind, Option.bind, pure]
 
 /-- {lit}`json_each` source rule: for every context, database, optional initial database, query,
@@ -241,8 +241,8 @@ theorem Query.source_each_fault (context : EvalContext) (database : Database) (i
 theorem Query.source_pragma_none (context : EvalContext) (database : Database) (query : Query)
     (pragma : PragmaRows)
     (single : query.sources = [{ kind := .inner, source := .pragma pragma, condition := none }])
-    (given : pragma.rowsOn database = none) : query.source context database = none := by
-  simp [Query.source, single, List.foldlM, QuerySource.join, given]
+    (rowsOn : pragma.rowsOn database = none) : query.source context database = none := by
+  simp [Query.source, single, List.foldlM, QuerySource.join, rowsOn]
 
 /-! The source rule of a derived {lit}`SELECT` (ADR 0027, A17): a query whose only source is a
 derived table, a view or a common table expression reads the source as a subquery of the statement

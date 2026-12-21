@@ -57,7 +57,7 @@ Use distinct owner names and nonnegative integer marks.
 Schema definitions must be supported by the model. The importer does
 not load extensions or restore connection settings.
 
-The optional dependency pins leansqlite to the v4.34.0 sources. Its
+The optional dependency pins leansqlite to the v4.36.0 sources. Its
 SQLite 3.51.1 reader extracts compatible data for the SQLite 3.51.0
 model. This assumes the reader agrees on stored values. Belay parses
 schema SQL and evaluates subsequent statements with the model's profile.

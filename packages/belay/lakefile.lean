@@ -13,7 +13,7 @@ package belaySurface
 
 require belaySqliteModel from "../belay-sqlite-model"
 require belaySqliteText from "../belay-sqlite-text"
-require plausible from git "https://github.com/leanprover-community/plausible" @ "118aa17ee84656b8bd727fef7c458ee8c833385c"
+require plausible from git "https://github.com/leanprover-community/plausible" @ "054b228ce0ac61d767c6e71ba73a24728f191b72"
 
 /-- The surface library. Its modules are precompiled, so that the interpreter that runs a
 file's commands calls the parser library's native code. The library names its modules: a root

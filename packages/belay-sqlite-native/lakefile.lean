@@ -4,7 +4,7 @@ open Lake DSL
 package belaySqliteNative
 
 require belaySurface from "../belay"
-require leansqlite from git "https://github.com/leanprover/leansqlite" @ "f9cdb9eacb5c8b8ecc02ee9fd9e568d7d28c1416"
+require leansqlite from git "https://github.com/leanprover/leansqlite" @ "fed8102bf2d68d7eb1b1ec6c784cc1e0126584b7"
 
 /-- Compile the image bridge against the reader's own SQLite header. -/
 target image.o pkg : System.FilePath := do

@@ -81,7 +81,7 @@ def bindScript (source : BlockSource) (header : Header) (inputs : Inputs)
 text, bind the parameters, run the script and compare. Every problem is an error at the argument
 or SQL occurrence that the user changes. A block with a wrong header is not run. A syntax or
 preparation error that translation finds is an expected failure with {lit}`+error`. -/
-def checkBlock (code : StrLit) (arguments : Array (TSyntax `doc_arg)) : TermElabM Unit := do
+def checkBlock (code : StrLit) (arguments : Array (TSyntax ``Lean.Doc.Parser.arg)) : TermElabM Unit := do
   let source ← BlockSource.ofBlock code
   let header ← parseHeader arguments
   for (reference, message) in header.problems do logErrorAt reference message
@@ -107,10 +107,18 @@ def checkBlock (code : StrLit) (arguments : Array (TSyntax `doc_arg)) : TermElab
 /-- The {lit}`sql` code block expander, which checks the block and keeps its text for rendering. -/
 def expandSql : Doc.DocCodeBlockExpander := fun code => do
   let arguments ← get
-  set (#[] : Array (TSyntax `doc_arg))
-  checkBlock code arguments
-  return .code code.getString
+  set (#[] : Array (TSyntax ``Lean.Doc.Parser.arg))
+  let text := code.getVersoCodeBlock
+  -- Verso starts at the first token after indentation. Whole-block diagnostics
+  -- start at column zero, and SourceMap accounts for indentation on every line.
+  let file ← getFileMap
+  let info := match code.raw.getPos?, code.raw.getTailPos? with
+    | some first, some last => SourceInfo.synthetic (file.lineStart (file.toPosition first).line) last
+    | _, _ => SourceInfo.fromRef code.raw
+  let literal : StrLit := ⟨Syntax.mkStrLit text info⟩
+  checkBlock literal arguments
+  return .code text
 
-initialize Doc.addBuiltinDocCodeBlock `sql ``expandSql expandSql
+initialize Doc.addBuiltinCodeBlockExpander `sql ``expandSql expandSql
 
 end Belay.Sqlite.SqlDoc
