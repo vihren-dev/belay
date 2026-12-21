@@ -171,6 +171,7 @@ allowed; measure its completed result. Source reduction implies no speedup.
 | ADR 0036 Phase 3a, 2026-12-18 (`d93adc33`) | 104,290 | 32,767 | 946 | 138,003 | Encapsulation added 17,667 lines before consolidation. |
 | ADR 0036 Phase 3b, 2026-12-19 (`0a26bb0b`) | 90,993 | 32,767 | 946 | 124,706 | Model consolidation removed 13,297 lines. |
 | ADR 0036 Phase 4, 2026-12-19 (`3291cbce`) | 89,906 | 32,765 | 975 | 123,646 | Surface consolidation removed 1,060 lines. Net growth was **2,049 lines** from the stack base and **2,320 lines** from the last recorded ADR 0035 milestone. |
+| Native SQLite import, 2026-12-19 | 90,120 | 32,804 | 678 | 123,602 | Nix scc 3.7.0 against `d9ed9e42` (123,349 lines in the fixed scope) adds 214 package lines and 39 test lines. The optional reader adds file and memory import. No fixed capability was removed or rescored. [Status](../../plans/20261219-native-import.status.md). |
 
 ### ADR 0036 through slice 2
 

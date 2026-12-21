@@ -55,6 +55,7 @@ in rec {
     inherit pkgs leanToolchain native conformance modelPackage modelExamplesPackage root theoremDependencies;
     parserLibrary = parserLibrary.testRoot;
     inherit leanPackages surfacePackage textPackage;
+    nativeImportConsumer = nativeImport.consumer;
   };
   # Main pushes and scheduled runs build these suites with `just test-scheduled`.
   scheduledSuites = builtins.fromJSON (builtins.readFile ../tests/nix_scheduled_suites.json);
@@ -128,6 +129,9 @@ in rec {
       cp ${pkgs.writeText "surface-lake-manifest.json" (builtins.toJSON localManifest)} lake-manifest.json
     '';
   });
+  nativeImport = import ./native-import.nix {
+    inherit pkgs root leanPackage sources modelPackage textPackage surfacePackage plausiblePackage;
+  };
   # The in-process SQLite parser library of the harness and the surface; tests.parserLibrary checks it.
   parserLibrary = import ./parser-library.nix { inherit pkgs leanToolchain root; };
   verifierConformance = leanPackage {

@@ -255,6 +255,12 @@ example of this README and its proofs; open it in a clone of this repository.
 The surface library's [README](packages/belay/README.md) describes the
 notation, SQL in separate files, and the options of the check.
 
+## Import an existing database
+
+The optional [native reader](packages/belay-sqlite-native/README.md) provides
+`Database.fromFile` and `Database.fromBytes`. The usual Belay dependency
+does not link a native SQLite engine.
+
 ## With a coding agent
 
 An agent writes SQL, states claims, runs `#sql_check`, fixes the SQL when a

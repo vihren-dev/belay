@@ -24,7 +24,9 @@ The PR baseline builds the runtime and documentation inventory and runs
 source tests, package checks, documentation tests, sampled conformance,
 parser tests, harness checks and surface assertions. CI adds regular
 suites that own changed tests. Changes to proof cost, observability or
-theorem dependency tools select their suites. Writer tests and Lake
+theorem dependency tools select their suites. Changes under
+`packages/belay-sqlite-native/` or `tests/native-import/` and changes to
+`build-support/native-import.nix` select `nativeImport`. Writer tests and Lake
 configuration changes request full verification.
 Run the affected cases locally as well. A change to a Lean definition
 alone does not select all suites that import it.
