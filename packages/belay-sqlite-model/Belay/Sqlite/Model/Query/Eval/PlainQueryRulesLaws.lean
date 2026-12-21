@@ -1,8 +1,7 @@
 module
 
-import Belay.Sqlite.Model.Bags.SampleLaws
-import Belay.Sqlite.Model.Bags.SliceLaws
-import Belay.Sqlite.Model.Bags.UnorderedLaws
+import Belay.Sqlite.Model.Bags.CollectionLaws
+import Belay.Sqlite.Model.Bags.ChoiceLaws
 import all Belay.Sqlite.Model.Query.Calm.QueryPlainLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.PossibleResults

@@ -3,9 +3,9 @@ module
 public import Belay.Sqlite.Model.Query.Steps.BlockCertainty
 import all Belay.Sqlite.Model.Query.Steps.BlockCertainty
 import Belay.Sqlite.Model.Bags.BagLaws
-import Belay.Sqlite.Model.Bags.RankedLaws
-import Belay.Sqlite.Model.Bags.WindowMap
-import Belay.Sqlite.Model.Bags.WindowZeroLaws
+import Belay.Sqlite.Model.Bags.ArrangeLaws
+import Belay.Sqlite.Model.Bags.WindowMappingLaws
+import Belay.Sqlite.Model.Bags.WindowResultsLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.CompoundChoices
 import all Belay.Sqlite.Model.Query.Eval.ExceptCombineLaws

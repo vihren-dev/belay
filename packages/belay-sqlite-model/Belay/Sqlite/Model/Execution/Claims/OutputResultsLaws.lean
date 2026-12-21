@@ -2,10 +2,10 @@ module
 
 public import Belay.Sqlite.Model.Execution.Claims.QueryOutputsLaws
 public import Belay.Sqlite.Model.Resolution.Exec
+import Belay.Sqlite.Model.Bags.ArrangeLaws
 import Belay.Sqlite.Model.Bags.BagLaws
 import Belay.Sqlite.Model.Bags.CanonicalLaws
-import Belay.Sqlite.Model.Bags.RankedSample
-import Belay.Sqlite.Model.Bags.Sample
+import Belay.Sqlite.Model.Bags.Exec -- shake: keep (ADR 0036 D4)
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputsLaws
 import all Belay.Sqlite.Model.Execution.State.Output
 

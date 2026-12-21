@@ -74,7 +74,7 @@ def test_problems_accept_the_prelude_and_the_bag_module() -> None:
     module, each below its search root."""
     roots = (Path("/model/lib"), Path("/lean/lib"))
     printed = ("/lean/lib/Init.olean\n/lean/lib/Init.olean\n/lean/lib/Init/Data/List/Basic.olean\n"
-               "/model/lib/Belay/Sqlite/Model/Bags/Arrange.olean\n")
+               "/model/lib/Belay/Sqlite/Model/Bags/Ranked.olean\n")
     assert import_problems(printed, roots, (BAG_PARTS,)) == []
 
 

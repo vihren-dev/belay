@@ -1,11 +1,10 @@
 module
 
-import Belay.Sqlite.Model.Bags.ArrangeGroupsLaws
+import Belay.Sqlite.Model.Bags.ArrangeLaws
 import Belay.Sqlite.Model.Bags.BagLaws
 import Belay.Sqlite.Model.Bags.DistinctLaws
-import Belay.Sqlite.Model.Bags.RankedLaws
-import Belay.Sqlite.Model.Bags.TieGroupsApart
-import Belay.Sqlite.Model.Bags.WindowListsLaws
+import Belay.Sqlite.Model.Bags.CollectionLaws
+import Belay.Sqlite.Model.Bags.WindowResultsLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificateLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws

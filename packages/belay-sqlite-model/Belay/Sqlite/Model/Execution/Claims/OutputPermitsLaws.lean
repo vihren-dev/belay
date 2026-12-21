@@ -2,8 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Claims.OutputPermits
 import Belay.Sqlite.Model.Bags.BagLaws
-import Belay.Sqlite.Model.Bags.CanonicalUnique
-import Belay.Sqlite.Model.Bags.EquivalenceLaws
+import Belay.Sqlite.Model.Bags.CanonicalLaws
 import all Belay.Sqlite.Model.Execution.Claims.OutputPermits
 import all Belay.Sqlite.Model.Execution.State.Output
 

@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Bags.SliceLaws
+import Belay.Sqlite.Model.Bags.ChoiceLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.PossibleResults
 import all Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws

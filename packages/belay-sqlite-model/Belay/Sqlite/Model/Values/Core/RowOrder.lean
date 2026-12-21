@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Bags.Sample
+public import Belay.Sqlite.Model.Bags.Exec -- shake: keep (ADR 0036 D4)
 public import Belay.Sqlite.Model.Values.Core.Declarations
 import all Belay.Sqlite.Model.Values.Core.Comparison
 
