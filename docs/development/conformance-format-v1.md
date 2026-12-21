@@ -12,8 +12,8 @@ of the measured profile, and no error phase. Frozen corpus records
 keep SQL text and native observations. Replay built a version 4 case
 from them each time.
 
-`packages/belay-sqlite-model/Belay/Sqlite/Model/Codec/{Values,SyntaxJson,Resolution,Preparation}.lean`
-own the codecs for values, statement syntax, catalogs and preparation errors.
+`packages/belay-sqlite-model/Belay/Sqlite/Model/Codec/Transport.lean`
+owns the codecs for values, statement syntax, catalogs and preparation errors.
 `packages/verifier-conformance/VerifierConformance/Json.lean` adds the case
 and observation records. Statement syntax comes from the text package's translation program
 (`packages/belay-sqlite-text`, called by `conformance/sql_text.py`); the Python side is
