@@ -13,10 +13,11 @@ checks the locked claims on PRs, main pushes and version tags.
 | Scope | Trigger | Commands |
 | --- | --- | --- |
 | `docs` | Only documentation or review records | Link and routing checks |
+| `stack` | Intermediate PRs in a GitHub stack targeting main | Review log, links, routing tests and Python compilation |
 | `test` | Ordinary PRs and main pushes | `just test-pr` |
 | `infrastructure` | Build definitions and shared test helpers | `just test-full test-nix` |
 | `nightly` | Linux schedule | `just test-nightly test-scheduled-checks` |
-| `full` | Version tags, manual CI, judge, environment, parser, workflow and build entry point changes, or an empty diff | `just test-full test-nix test-scheduled-checks` |
+| `full` | Stack top, version tags, manual CI, judge, environment, parser, workflow and build entry point changes, or an empty diff | `just test-full test-nix test-scheduled-checks` |
 
 `tests/ci_scope.py` compares the base and head without rename detection.
 The PR baseline builds the runtime and documentation inventory and runs
@@ -27,6 +28,32 @@ theorem dependency tools select their suites. Writer tests and Lake
 configuration changes request full verification.
 Run the affected cases locally as well. A change to a Lean definition
 alone does not select all suites that import it.
+
+### GitHub pull request stacks
+
+GitHub runs the workflows for each PR. The Linux Check job reads
+[GitHub’s stack metadata](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/optimizing-ci-for-stacked-pull-requests)
+from the pull request event. A position below the stack size uses the
+`stack` scope. It checks the append-only review log against the immediate
+base, runs the documentation and routing checks, and compiles the Python
+sources in `conformance`, `tests` and `tools`. This job skips Nix setup,
+cache transfers and build artifacts. The separate Verdict job still
+runs the locked judge on each PR, including intermediate positions
+([ADR 0011](../adr/adr-0011-product-trust-and-development-integrity.md)).
+
+The top position runs `full` on the combined checkout, even for a
+one-PR stack or a documentation-only final diff. A non-null stack with
+invalid metadata or another target branch also selects `full`. Absent
+or null stack metadata keeps ordinary path selection. Naming a branch
+after a stack has no effect.
+
+Merge the stack together. A green intermediate Check does not establish
+that the intermediate checkout passes the full suite. Before merging a
+prefix separately, run the manual CI workflow on its final branch and
+confirm it passed on the exact commit you intend to merge. Check the
+reported scope again if the stack changes after the run.
+
+### Nightly and release verification
 
 The nightly run adds the other regular suites except `surfaceProofCost`.
 It includes SELECT and frozen evidence. Run `just test-release` to reproduce

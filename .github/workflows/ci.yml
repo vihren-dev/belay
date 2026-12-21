@@ -70,12 +70,15 @@ jobs:
           REVIEW_LOG_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         run: python3 -m tools.review_log_check
       - name: Check documentation and CI routing
-        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope == 'docs'
+        if: env.PLATFORM_RUNS == 'true' && (steps.scope.outputs.scope == 'docs' || steps.scope.outputs.scope == 'stack')
         run: |
           python3 tests/docs_test.py
           python3 -m unittest tests.test_ci_scope tests.test_review_log_check
+      - name: Check Python sources on intermediate stack PRs
+        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope == 'stack'
+        run: python3 -m compileall -q conformance tests tools
       - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24 # v31
-        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs'
+        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs' && steps.scope.outputs.scope != 'stack'
         with:
           enable_kvm: false
           set_as_trusted_user: false
@@ -91,7 +94,7 @@ jobs:
             connect-timeout = 5
             fallback = true
       - name: Restore Nix builds and test results
-        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs'
+        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs' && steps.scope.outputs.scope != 'stack'
         id: store
         uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7
         env:
@@ -108,12 +111,12 @@ jobs:
           # events restore it. The prefix also finds a store that a failed run saved (next steps).
           save: ${{ github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
       - name: Build checked API reference
-        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs' && steps.scope.outputs.scope != 'test'
+        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs' && steps.scope.outputs.scope != 'stack' && steps.scope.outputs.scope != 'test'
         env:
           REFERENCE_REVISION: ${{ github.sha }}
         run: nix develop path:./nix --command just reference "$REFERENCE_REVISION"
       - name: Run checks in one pinned environment
-        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs'
+        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs' && steps.scope.outputs.scope != 'stack'
         env:
           BELAY_PR_EXTRA: ${{ steps.scope.outputs.extra }}
           CHECK_SCOPE: ${{ steps.scope.outputs.scope }}
@@ -123,7 +126,7 @@ jobs:
           nix develop path:./nix --command python3 tools/ci_checks.py \
             --system "$EXPECTED_SYSTEM" --scope "$CHECK_SCOPE" --mode "$BUILD_MODE"
       - name: Retain checked API reference
-        if: always() && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs' && steps.scope.outputs.scope != 'test'
+        if: always() && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs' && steps.scope.outputs.scope != 'stack' && steps.scope.outputs.scope != 'test'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: api-reference-${{ matrix.system }}
@@ -131,7 +134,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Keep only the store paths that this commit needs
-        if: always() && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs' && (github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+        if: always() && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs' && steps.scope.outputs.scope != 'stack' && (github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
         # A failure only leaves the saved cache larger; it never changes a check result.
         continue-on-error: true
         run: nix develop path:./nix --command python3 tools/ci_store_gc.py
@@ -140,7 +143,7 @@ jobs:
         # next run does not build them again. The key has "unchecked" before the tree hash, so
         # the publishing job, which needs the exact key of a passed check, never uploads this
         # store to Attic. Nix reuses a path only when its hash matches, so a result cannot change.
-        if: (failure() || cancelled()) && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs' && steps.store.outputs.hit-primary-key != 'true'
+        if: (failure() || cancelled()) && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs' && steps.scope.outputs.scope != 'stack' && steps.store.outputs.hit-primary-key != 'true'
         continue-on-error: true
         uses: nix-community/cache-nix-action/save@7df957e333c1e5da7721f60227dbba6d06080569 # v7
         env:
@@ -149,7 +152,7 @@ jobs:
           primary-key: nix-tests-v2-${{ matrix.system }}-${{ hashFiles('nix/*.nix', 'nix/flake.lock') }}-${{ github.event_name == 'schedule' && 'nightly' || 'change' }}-unchecked-${{ steps.tree.outputs.hash }}
           save: ${{ github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
       - name: Retain pytest reports and Nix test outputs
-        if: always() && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs'
+        if: always() && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs' && steps.scope.outputs.scope != 'stack'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: case-reports-${{ matrix.system }}
@@ -163,7 +166,7 @@ jobs:
           retention-days: 14
 
       - name: Retain observations for trusted upload
-        if: always() && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs'
+        if: always() && env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope != 'docs' && steps.scope.outputs.scope != 'stack'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: belay-observability-${{ matrix.system }}

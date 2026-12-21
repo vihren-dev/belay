@@ -101,13 +101,31 @@ def changed_suites(paths: Sequence[str]) -> list[str]:
     return sorted(selected)
 
 
+def stack_scope(stack: object) -> str:
+    """Only a confirmed intermediate position can defer suites to the top."""
+    if not isinstance(stack, dict):
+        return "full"
+    base = stack.get("base")
+    if not isinstance(base, dict) or base.get("ref") != "main":
+        return "full"
+    sha = base.get("sha")
+    if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha) or sha == "0" * 40:
+        return "full"
+    number, position, size = stack.get("number"), stack.get("position"), stack.get("size")
+    if type(number) is int and number > 0 and type(position) is int and type(size) is int and 0 < position < size:
+        return "stack"
+    return "full"
+
+
 def main() -> None:
     """Read a bounded Git diff without interpolating event data into shell commands."""
     event = os.environ["GITHUB_EVENT_NAME"]
     if event == "push" and os.environ.get("GITHUB_REF_TYPE") == "tag":
         event = "tag"
     payload = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-    base = payload.get("pull_request", {}).get("base", {}).get("sha") if event == "pull_request" else payload.get("before")
+    pr = payload.get("pull_request", {}) if event == "pull_request" else {}
+    stack = pr.get("stack")
+    base = pr.get("base", {}).get("sha") if event == "pull_request" else payload.get("before")
     paths: list[str] = []
     if event not in NO_DIFF_EVENTS:
         if not isinstance(base, str) or re.fullmatch(r"[0-9a-f]{40}", base) is None:
@@ -116,7 +134,8 @@ def main() -> None:
             result = subprocess.run(["git", "diff", "--name-only", "--no-renames", "-z", base, "HEAD"],
                                     check=True, capture_output=True, timeout=30)
             paths = [path.decode("utf-8", "surrogateescape") for path in result.stdout.split(b"\0") if path]
-    selected = scope(paths, event)
+    # The top checks the whole checkout, even when its own diff is docs only.
+    selected = stack_scope(stack) if stack is not None and paths else scope(paths, event)
     extra = changed_suites(paths) if selected == "test" else []
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
         output.write(f"scope={selected}\n")
