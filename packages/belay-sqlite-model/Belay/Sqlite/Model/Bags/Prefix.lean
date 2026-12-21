@@ -65,7 +65,8 @@ private theorem uniform_iff (xs : List α) :
       exact (eq x hx).trans (eq y hy).symm
     · exact fun h x hx => h x (List.mem_cons_of_mem _ hx) a (by simp)
 
-/-- Uniformity is independent of the order of the rows. -/
+/-- Whether a tie group has at most one distinct row. Such a group has only one
+arrangement, so any observed part is fixed regardless of the representative list. -/
 private def fixedGroup : Bag α → Bool :=
   Quotient.lift uniform fun _ _ p => Bool.eq_iff_iff.mpr (by
     simp only [uniform_iff, List.Perm.mem_iff p])
