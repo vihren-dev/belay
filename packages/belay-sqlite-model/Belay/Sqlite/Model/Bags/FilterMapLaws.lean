@@ -111,3 +111,70 @@ theorem filterMap_append (f : α → Option β) (b c : Bag α) :
 end Bag
 
 end Belay.Sqlite.Model.Bags
+
+namespace Belay.Sqlite.Model
+
+/-- For every function, items and outputs: if mapping the items in {name}`Option` gives the outputs,
+each output is the result of some item. Proof sketch: induction on the items. -/
+theorem mapM_option_mem {α β} (function : α → Option β) :
+    ∀ (items : List α) (outs : List β), items.mapM function = some outs →
+      ∀ out ∈ outs, ∃ item ∈ items, function item = some out
+  | [], outs, done, out, member => by
+    simp [List.mapM_nil] at done
+    subst done
+    simp at member
+  | item :: rest, outs, done, out, member => by
+    simp only [List.mapM_cons] at done
+    cases head : function item with
+    | none => simp [head] at done
+    | some first =>
+      cases tail : rest.mapM function with
+      | none => simp [head, tail] at done
+      | some others =>
+        simp only [head, tail] at done
+        change some (first :: others) = some outs at done
+        cases done
+        rcases List.mem_cons.mp member with rfl | inRest
+        · exact ⟨item, by simp, head⟩
+        · obtain ⟨found, inItems, eq⟩ := mapM_option_mem function rest others tail out inRest
+          exact ⟨found, by simp [inItems], eq⟩
+
+end Belay.Sqlite.Model
+
+namespace Belay.Sqlite.Model.Resolved
+
+/-- For every two lists, a position past the first list and a default, the cell of the joined list at the position
+shifted by the length of the first list is the cell of the second list at the position. Proof sketch: the
+cell is the optional element at the position, which {name}`List.getElem?_append_right` moves. -/
+theorem getD_append_length_add {α : Type} (first second : List α) (position : Nat) (default : α) :
+    (first ++ second).getD (first.length + position) default = second.getD position default := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega), Nat.add_sub_cancel_left,
+    ← List.getD_eq_getElem?_getD]
+
+/-- For every two lists, a position inside the first list and a default, the cell of the joined list at the position
+is the cell of the first list. Proof sketch: {name}`List.getElem?_append_left`. -/
+theorem getD_append_of_lt {α : Type} (first second : List α) {position : Nat} (inside : position < first.length)
+    (default : α) : (first ++ second).getD position default = first.getD position default := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_append_left inside, ← List.getD_eq_getElem?_getD]
+
+/-- For every list and test, the rows kept by the test, mapped to anything, are empty exactly when no element passes
+the test. Proof sketch: a list is empty when no element is kept ({name}`List.filter_eq_nil_iff`). -/
+theorem isEmpty_filter_map {α β : Type} (elements : List α) (keep : α → Bool) (change : α → β) :
+    ((elements.filter keep).map change).isEmpty = !elements.any keep := by
+  rw [List.isEmpty_map]
+  cases hany : elements.any keep
+  · exact List.isEmpty_iff.mpr (List.filter_eq_nil_iff.mpr (by simpa using List.any_eq_false.mp hany))
+  · obtain ⟨element, member, kept⟩ := List.any_eq_true.mp hany
+    rw [List.isEmpty_eq_false_iff.mpr (List.ne_nil_of_mem (List.mem_filter.mpr ⟨member, kept⟩))]
+    rfl
+
+/-- For every list, tests and function, some element of the mapped kept list passes the second test exactly when some
+element passes both tests after the function. Proof sketch: induction on the list. -/
+theorem any_filter_map {α β : Type} (elements : List α) (keep : α → Bool) (change : α → β) (test : β → Bool) :
+    ((elements.filter keep).map change).any test = elements.any (fun element => keep element && test (change element)) := by
+  induction elements with
+  | nil => rfl
+  | cons element rest ih =>
+    cases hkeep : keep element <;> simp [hkeep, ih]
+
+end Belay.Sqlite.Model.Resolved

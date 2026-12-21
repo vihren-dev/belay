@@ -1,0 +1,112 @@
+module
+
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+import all Belay.Sqlite.Model.Query.Steps.BlockCheck
+import all Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.RankedRun
+public import Belay.Sqlite.Model.Certificates.Search
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
+public import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+public import Belay.Sqlite.Model.Query.Eval.QueryRun
+public import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+public import Belay.Sqlite.Model.Query.Steps.BlockCheck
+public import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.RankedRun
+
+public section
+
+set_option doc.verso true
+
+/-!
+# The check with a certificate for one query block over source rows
+
+{lit}`Query.checkOn` decides for a query block over a list of source rows whether a certificate
+shows a ranked result (ADR 0035, D7): the certificate is valid, the run with it does not fail, and
+the canonical form of its ranked result is the canonical form of the given result. When the check
+is true, the meaning of the block permits a result with the same canonical form
+({lit}`Query.checkOn_sound`). When no valid certificate with that result fails, each permitted
+result has a certificate that passes ({lit}`Query.checkOn_complete`). The check over a database,
+the Level 1 check, is in {lit}`NestedCheck.lean`.
+
+-/
+
+namespace Belay.Sqlite.Model.Resolved
+
+open Belay.Sqlite.Model.Bags Belay.Sqlite.Model.Certificates
+
+/-- For all ranked results {lit}`first` and {lit}`second`: {name}`sameCanon` is true exactly when
+their canonical forms are equal. Proof sketch: the Boolean equality of a decidable equality. -/
+theorem sameCanon_iff {α : Type} [DecidableEq α] [DecidableEq (Bag α)] (first second : Ranked α) :
+    sameCanon first second = true ↔ first.canon = second.canon := by
+  simp [sameCanon]
+
+/-- For each context, query, source rows, certificate and ranked result: the check over the rows is
+true exactly when
+- the certificate is valid for the rows ({name}`BlockCertificate.Valid`),
+- the run with the certificate does not fail ({name}`QueryRun.failed`), and
+- the canonical form of the ranked result of the run is the canonical form of {lit}`result`.
+
+Proof sketch: by definition, with {name}`BlockCertificate.valid_iff` and {name}`sameCanon_iff`. -/
+theorem Query.checkOn_iff (context : EvalContext) (query : Query) (rows : List (List Value))
+    (certificate : BlockCertificate) (result : Ranked (List Value)) :
+    query.checkOn context rows certificate result = true ↔
+      certificate.Valid context query rows ∧ (query.run context rows certificate).failed = false ∧
+        (query.rankedRun context rows certificate).canon = result.canon := by
+  simp only [Query.checkOn, Bool.and_eq_true, Bool.not_eq_true',
+    BlockCertificate.valid_iff, sameCanon_iff, and_assoc]
+
+/-- Soundness of the check over source rows: for each context, query that is not compound, source
+rows, certificate and ranked result {lit}`result` on which the check is true: the meaning of the
+bag of the rows permits a ranked result whose canonical form is the canonical form of
+{lit}`result`. The proof reads from the failure only that the run is not a mismatch.
+Proof sketch: the run is not a mismatch, so the window binds ({name}`Query.binds_of_run`), and
+{name}`Query.meaningOn_rankedRun` permits the ranked result of the run. -/
+theorem Query.checkOn_sound {context : EvalContext} {query : Query} {rows : List (List Value)}
+    {certificate : BlockCertificate} {result : Ranked (List Value)} (simple : query.compound = none)
+    (check : query.checkOn context rows certificate result = true) :
+    ∃ permitted, query.meaningOn context (Bag.ofList rows) permitted ∧
+      permitted.canon = result.canon := by
+  obtain ⟨valid, notFailed, same⟩ := (Query.checkOn_iff ..).mp check
+  simp only [QueryRun.failed, Bool.or_eq_false_iff] at notFailed
+  exact ⟨_, Query.meaningOn_rankedRun simple
+    (Query.binds_of_run context rows certificate simple notFailed.2) valid, same⟩
+
+/-- Completeness of the check over source rows: for each context, query that is not compound,
+source rows and ranked result such that
+- the meaning of the bag of the rows permits the result, and
+- no valid certificate whose ranked result ({name}`Query.rankedRun`) is equal to the result fails:
+
+some certificate passes the check of the result. A valid certificate with another ranked result
+can fail.
+Proof sketch: {name}`Query.exists_certificate_of_meaningOn` gives a valid certificate with this
+ranked result, and the premise excludes its failure. -/
+theorem Query.checkOn_complete {context : EvalContext} {query : Query} {rows : List (List Value)}
+    {result : Ranked (List Value)} (simple : query.compound = none)
+    (permitted : query.meaningOn context (Bag.ofList rows) result)
+    (noFailure : ∀ certificate, certificate.Valid context query rows →
+      query.rankedRun context rows certificate = result →
+      (query.run context rows certificate).failed = false) :
+    ∃ certificate, query.checkOn context rows certificate result = true := by
+  obtain ⟨certificate, valid, same⟩ := Query.exists_certificate_of_meaningOn simple permitted
+  exact ⟨certificate, (Query.checkOn_iff ..).mpr ⟨valid, noFailure _ valid same, by rw [same]⟩⟩
+
+/-- For each context, query that is not compound, source rows, ranked result {lit}`result`, limit,
+list of candidate certificates and certificate {lit}`c`: if the bounded search with the check over
+the rows ({name}`search` with {name}`Query.checkOn`) finds {lit}`c`, then the meaning of
+the bag of the rows permits a ranked result whose canonical form is the canonical form of
+{lit}`result`. The theorem holds for each list of candidates, so also for the proposals of each
+finder, with errors or not.
+Proof sketch: the found certificate passes the check ({name}`search_found`), and
+{name}`Query.checkOn_sound`. -/
+theorem Query.searchWithOn_found {context : EvalContext} {query : Query}
+    {rows : List (List Value)} {result : Ranked (List Value)} {limit : Nat}
+    {candidates : List BlockCertificate} {c : BlockCertificate} (simple : query.compound = none)
+    (found : search (fun c => query.checkOn context rows c result) limit candidates = .found c) :
+    ∃ permitted, query.meaningOn context (Bag.ofList rows) permitted ∧
+      permitted.canon = result.canon :=
+  Query.checkOn_sound simple (search_found _ limit candidates found).2
+
+end Belay.Sqlite.Model.Resolved

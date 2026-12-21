@@ -1,5 +1,6 @@
-import Belay.Sqlite.Model.Schema.Dispatch.PossibleResults
-import Belay.Sqlite.Model.Queries.Evaluation.InsertSelectSource
+import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
+import Belay.Sqlite.Model.Query.Eval.PossibleOn
+import Belay.Sqlite.Model.Query.Eval.InsertSelectSource
 
 set_option doc.verso true
 

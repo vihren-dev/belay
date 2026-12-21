@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Writes.JsonReady
-import Belay.Sqlite.Model.Queries.Evaluation.StatementClock
+import Belay.Sqlite.Model.Query.Exec
 
 set_option doc.verso true
 

@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Expressions.ExprAppendLaws
 import Belay.Sqlite.Model.Schema.Columns.RowLocalAddColumn
 
 set_option doc.verso true

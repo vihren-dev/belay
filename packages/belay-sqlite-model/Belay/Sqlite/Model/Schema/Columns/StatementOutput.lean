@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Shared.Execution.SqlExecution
-import Belay.Sqlite.Model.Schema.Dispatch.QueryFunctions
+import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true

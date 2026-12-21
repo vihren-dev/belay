@@ -6,6 +6,11 @@ import all Belay.Sqlite.Model.Forms.ExprAny
 public import Belay.Sqlite.Model.Forms.ExpressionTests
 import all Belay.Sqlite.Model.Forms.ExpressionTests
 
+public import Belay.Sqlite.Model.Forms.ClockReads
+import all Belay.Sqlite.Model.Forms.ClockReads
+public import Belay.Sqlite.Model.Forms.StatementCounterReads
+import all Belay.Sqlite.Model.Forms.StatementCounterReads
+
 public section
 
 set_option doc.verso true
@@ -13,6 +18,15 @@ set_option doc.verso true
 /-! Congruence proofs can inspect one level of a traversal while keeping its recursion private. -/
 
 namespace Belay.Sqlite.Model.Resolved
+
+/-- For every node, exactly EXISTS, IN with a query and scalar subqueries name
+another query. Proof sketch: inspect the outer constructor. -/
+theorem Expr.namesSubquery_step (node : Expr) :
+    node.namesSubquery = match node with
+    | .exists _ | .inQuery .. | .subquery _ => true
+    | .column _ | .literal _ | .now _ | .compare .. | .and .. | .or .. | .not _
+    | .isNull .. | .arithmetic .. | .cast .. | .coalesce .. | .json .. | .scalar ..
+    | .date .. | .inList .. | .aggregateValue _ | .parameter _ | .counter _ => false := by cases node <;> rfl
 
 /-- For every test and expression, traversal checks the root and its immediate subtrees.
 Proof sketch: each constructor gives the corresponding traversal equation. -/
@@ -64,5 +78,37 @@ theorem Expr.isFallibleCall_step (node : Expr) :
     | .json .. => true
     | .scalar function _ => function.canFail
     | _ => false := by cases node <;> rfl
+
+/-- For every width and expression, {name}`Expr.readsBelow` equals the negation of the
+search for a column at or above the width. Proof sketch: unfold the test. -/
+theorem Expr.readsBelow_eq (width : Nat) (e : Expr) :
+    e.readsBelow width = !e.any (Expr.isColumnFrom width) := by rfl
+
+/-- For every expression node the clock test recognizes the current time and date calls
+that read the current time. Other nodes do not read the clock themselves.
+Proof sketch: inspect the outer constructor. -/
+theorem Expr.readsClockHere_step (node : Expr) :
+    node.readsClockHere = match node with
+    | .now _ => true
+    | .date f args => f.readsNow args
+    | .column _ | .literal _ | .compare .. | .and .. | .or .. | .not _ | .isNull .. | .arithmetic ..
+    | .cast .. | .coalesce .. | .json .. | .scalar .. | .exists .. | .inQuery .. | .subquery _ | .inList .. | .aggregateValue _
+    | .parameter _ | .counter _ => false := by cases node <;> rfl
+
+/-- For every counter kind and expression node, the direct read test is true exactly
+for a counter node of that kind and false for every other node.
+Proof sketch: inspect the outer constructor. -/
+theorem Expr.readsCounterHere_step (kind : CounterKind) (node : Expr) :
+    node.readsCounterHere kind = match node with
+    | .counter other => decide (other = kind)
+    | .column _ | .literal _ | .compare .. | .and .. | .or .. | .not _ | .isNull .. | .arithmetic .. | .cast ..
+    | .coalesce .. | .json .. | .now _ | .date .. | .scalar .. | .exists .. | .inQuery .. | .subquery _ | .inList ..
+    | .aggregateValue _ | .parameter _ => false := by cases node <;> rfl
+
+/-- A direct read of any given counter comes from a counter node.
+Proof sketch: only the counter constructor passes the direct read test. -/
+theorem Expr.isCounter_of_readsCounterHere (kind : CounterKind) (node : Expr)
+    (read : node.readsCounterHere kind = true) : node.isCounter = true := by
+  cases node <;> simp_all [Expr.readsCounterHere, Expr.isCounter]
 
 end Belay.Sqlite.Model.Resolved

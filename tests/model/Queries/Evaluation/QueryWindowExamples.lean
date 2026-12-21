@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Evaluation.QueryWindow
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 
@@ -10,6 +10,10 @@ The kernel checks each example ({lit}`decide +kernel`). The acceptance fixture
 namespace Belay.Sqlite.Model.QueryWindowExamples
 
 open Resolved
+
+/-! The two examples in the documentation for {name}`windowInteger` are checked here.
+{assert}`windowInteger (.text [50]) = some 2`, and
+{assert}`windowInteger .null = none`. -/
 
 /-- A text value from a string. -/
 def text (string : String) : Value := .text string.toUTF8.toList

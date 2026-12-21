@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Rows.ForeignKeySatisfied
+import Belay.Sqlite.Model.Query.Exec
 
 set_option doc.verso true
 

@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Steps.DerivedSourceLaws
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Programs.Clock.StatementClock
-import Belay.Sqlite.Model.Queries.Evaluation.StatementCalm
+import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 
 set_option doc.verso true
 

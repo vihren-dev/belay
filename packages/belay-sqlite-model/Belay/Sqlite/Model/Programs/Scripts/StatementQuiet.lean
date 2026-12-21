@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Programs.Scripts.StatementCalm
-import Belay.Sqlite.Model.Queries.Evaluation.StatementQuiet
+import Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
 
 set_option doc.verso true
 

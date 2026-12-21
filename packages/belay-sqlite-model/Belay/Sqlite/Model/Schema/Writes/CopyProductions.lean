@@ -1,4 +1,6 @@
-import Belay.Sqlite.Model.Queries.Evaluation.CopyScanOrders
+import Belay.Sqlite.Model.Query.Eval.InsertSelectSource
+import Belay.Sqlite.Model.Query.Eval.SourceScanOrders
+import Belay.Sqlite.Model.Query.Eval.CopyScanOrdersLaws
 import Belay.Sqlite.Model.Schema.Writes.PlainScanProductions
 import Belay.Sqlite.Model.Tooling.Counterexamples.CopyInsertRows
 

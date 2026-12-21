@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Expressions.DerivedColumnTableLaws
 import Belay.Sqlite.Model.Programs.StatementRunLaws.AddColumnPlainStep
 import Belay.Sqlite.Model.Programs.StatementRunLaws.CreateTriggerStep
 import Belay.Sqlite.Model.Programs.StatementRunLaws.DerivedColumnBackfillStep

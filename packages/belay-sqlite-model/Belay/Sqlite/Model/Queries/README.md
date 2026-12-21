@@ -1,16 +1,18 @@
-# Queries
+# Query code during the ADR 0036 migration
 
-The division for what a statement means before it runs and what a SELECT returns, with the proofs.
+[Query](../Query.lean) contains the evaluation rules and their proofs.
+[Query.Exec](../Query/Exec.lean) is the entry point for running a query or
+checking a proposed certificate inside the model. The code that searches
+for a certificate is separate and available through [Finders](../Finders.lean).
 
-The teams of this division in this tree:
+- [Evaluation](../Query/Eval/) covers sources, joins, grouping, windows and
+  compound queries.
+- [Calm](../Query/Calm/) covers readiness, clock and counter reads, and
+  the integrity and foreign key check pragmas.
+- [Steps](../Query/Steps/) covers certificates and the meaning of nested
+  and compound results.
 
-- [Evaluation](Evaluation/README.md): the evaluation of the parts of a query: sources, compound
-  queries, windows, expressions, groups, order, aggregates, three-valued logic and collations.
-- [Fixtures](Fixtures/README.md): example catalogs and example databases that more than one division
-  uses.
-- [Preparation](Preparation/README.md): the resolution of names against the catalog, for all
-  statements: scopes, name traces, views, pragma sources, and the precedence of preparation errors.
-- [Select](Select/README.md): the result of a SELECT statement and the laws of that result.
-
-A file of this division can import files of this division and of the divisions below it: Frontend,
-Values, Shared. It cannot import a file of a division above it.
+[Resolution](../Resolution.lean) resolves names and constructs statements.
+Two [preparation files](Preparation/README.md) remain here while the
+execution and codec modules move. Query examples and their shared
+fixtures live under [tests/model/Queries](../../../../../../tests/model/Queries/).

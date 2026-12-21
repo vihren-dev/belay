@@ -18,6 +18,20 @@ namespace Belay.Sqlite.Model.Bags
 namespace Bag
 variable {α : Type}
 
+/-- For each test and input list, first occurrences come from scanning the list in
+order and appending only new classes. Proof sketch: unfold the fold and its step. -/
+theorem firstOfEach_eq (same : α → α → Bool) (rows : List α) :
+    firstOfEach same rows = rows.foldl (fun kept x => if kept.any (same · x) then kept else kept ++ [x]) [] := by
+  rfl
+
+/-- For every equality test and input bag, DISTINCT can return an output bag exactly
+when some ordering of the input gives that bag by keeping the first of each class.
+Proof sketch: reduce the map over arrangements and the choice of first rows. -/
+theorem distinct_iff (same : α → α → Bool) (input output : Bag α) :
+    input.distinct same output ↔ ∃ rows, ofList rows = input ∧
+      output = ofList (firstOfEach same rows) := by
+  rfl
+
 /-- For each {lit}`same`, each set of rows {lit}`inside` on which {lit}`same` is equality, and all lists {lit}`l`
 and {lit}`kept` of rows in {lit}`inside`: if {lit}`kept` has no duplicates, then the fold of {name}`keepFirst`
 over {lit}`l` from {lit}`kept` has no duplicates, and its members are the members of {lit}`kept` and of {lit}`l`.
@@ -86,6 +100,27 @@ deterministic. -/
 theorem distinct_beq_deterministic [BEq α] [LawfulBEq α] (b : Bag α) :
     ∃ c, b.distinct (· == ·) = pure c :=
   distinct_deterministic _ b fun _ _ _ _ => beq_iff_eq
+
+/-- For each comparison {lit}`same`, list {lit}`l` and row {lit}`x`: if {name}`firstOfEach`
+keeps {lit}`x`, then {lit}`x` is a row of {lit}`l`. Proof sketch: induction on {lit}`l`; a step of
+the fold keeps the kept rows and adds at most the next row. -/
+theorem mem_of_mem_firstOfEach {α : Type} (same : α → α → Bool) {l : List α} {x : α}
+    (kept : x ∈ firstOfEach same l) : x ∈ l := by
+  have step : ∀ (l start : List α), x ∈ l.foldl (keepFirst same) start → x ∈ start ∨ x ∈ l := by
+    intro l
+    induction l with
+    | nil => exact fun _ inStart => .inl inStart
+    | cons head tail ih =>
+      intro start member
+      rcases ih _ member with inStart | inTail
+      · unfold keepFirst at inStart
+        split at inStart
+        · exact .inl inStart
+        · rcases List.mem_append.mp inStart with old | new
+          · exact .inl old
+          · exact .inr (List.mem_singleton.mp new ▸ List.mem_cons_self)
+      · exact .inr (List.mem_cons_of_mem _ inTail)
+  exact (step l [] kept).resolve_left List.not_mem_nil
 
 end Bag
 

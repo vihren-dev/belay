@@ -233,9 +233,9 @@ integer `sum` is the subset-sum row of this table.
    term, a constant or an aggregate. ADR 0035 D2 describes picks for bare columns that the subset
    does not have. The group-row choice exists only for grouping columns with equal-but-different
    values. Checked against the code: `resolveQueryBodyTraced` in
-   `Queries/Select/QueryBodyTraced.lean` refuses such a column with `.bareColumn`.
+   `Resolution/Select/QueryBodyTraced.lean` refuses such a column with `.bareColumn`.
 2. **"REAL sum" is too narrow.** A `sum` can read the order whenever one input is double-class.
-   By `Value.sumInput?` in `Queries/Evaluation/Summation.lean`, an input is double-class when it is
+   By `Value.sumInput?` in `Query/Eval/Summation.lean`, an input is double-class when it is
    a REAL, a BLOB, or a TEXT that does not convert to an integer, for example `'0.5'` or `'abc'`.
    Two values are enough when one is an integer with |v| ≥ 2^52. Shown by `search2.py` to
    `search4.py` and, on SQLite 3.51.0, by `p1.sql` and `p2.sql`. `search5.py` found no pair of two
@@ -258,7 +258,7 @@ integer `sum` is the subset-sum row of this table.
    another tied member than without one. The wide meaning permits both; the sample gives one. Shown
    by `p3.sql` on SQLite 3.51.0.
 5. **`group_concat(x, sep)`** chooses pairs (value, separator), and the first row's separator is
-   dropped (`concatRows` in `Queries/Evaluation/QueryEval.lean`; `p3.sql`).
+   dropped (`concatRows` in `Query/Eval/QueryEval.lean`; `p3.sql`).
 6. **The present certainty flags compare sample values only**, so `docs/semantic-subset.md` claims
    more than the code does for an aggregate under a window. Reasoned from the code: `certainCut` and
    the `SubqueryRun` flags compare the values that the sample order computed.

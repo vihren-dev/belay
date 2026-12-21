@@ -1,4 +1,8 @@
+import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
+import Belay.Sqlite.Model.Expressions.InIntegerProbeLaws
+import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
 import Belay.Sqlite.Model.Programs.StatementRunLaws.InSubqueryQueryInLaw
+import Belay.Sqlite.Model.Resolution.Select.ComparisonAffinityLaws -- shake: keep (Verso references to comparison affinity)
 import Belay.Sqlite.Model.Schema.Rows.InSubqueryRowidAlias
 
 set_option doc.verso true

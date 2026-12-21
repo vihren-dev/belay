@@ -15,4 +15,39 @@ namespace Belay.Sqlite.Model.Resolved
 theorem EvalContext.plain_quiet (clock : Int) : (EvalContext.plain clock).Quiet :=
   fun _ _ => rfl
 
+/-- For every clock, {name}`EvalContext.plain` starts with no aggregate slots.
+Proof sketch: the constructor uses the empty default. -/
+theorem EvalContext.plain_aggregates (clock : Int) :
+    (EvalContext.plain clock).aggregates = [] := by rfl
+
+/-- At every clock, index and outer row, the plain context supplies a faultless empty run.
+Proof sketch: apply its constant callback. -/
+theorem EvalContext.plain_subqueries (clock : Int) (index : Nat) (row : List Value) :
+    (EvalContext.plain clock).subqueries index row = { rows := [], fault := .none } := by rfl
+
+/-- A context is certain exactly when every index and outer row give both a certain first
+result and certain rows. Proof sketch: unfold the two requirements. -/
+theorem EvalContext.certain_iff (ctx : EvalContext) :
+    ctx.Certain ↔ ∀ index row, (ctx.subqueries index row).firstCertain = true ∧
+      (ctx.subqueries index row).rowsCertain = true := by rfl
+
+/-- For every fault, joining it after a faultless computation leaves it unchanged.
+Proof sketch: the first clause of {name}`Fault.join` returns the second argument. -/
+theorem Fault.none_join (other : Fault) : Fault.none.join other = other := by rfl
+
+/-- Joining a possible fault to any fault other than a certain failure cannot
+produce a certain failure. Proof sketch: inspect the three possible input faults. -/
+theorem Fault.join_may_ne_must {fault : Fault} (clean : fault ≠ .must) :
+    fault.join .may ≠ .must := by
+  cases fault <;> simp_all [Fault.join]
+
+/-- A plain context starts with the supplied clock and empty subquery results.
+Proof sketch: expand the plain context and its default fields. -/
+theorem EvalContext.plain_eq (clock : Int) :
+    EvalContext.plain clock = { clock, subqueries := fun _ _ => { rows := [], fault := .none } } := by rfl
+
+/-- Softening a faultless result leaves it faultless. Proof sketch: use the
+faultless case of {name}`Fault.soften`. -/
+theorem Fault.soften_none : Fault.none.soften = .none := by rfl
+
 end Belay.Sqlite.Model.Resolved

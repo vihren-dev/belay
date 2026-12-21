@@ -25,6 +25,21 @@ row. Proof sketch: the definition computes. -/
 theorem Expr.eval_column (context : EvalContext) (row : List Value) (position : Nat) :
     (Expr.column position).eval context row = row.getD position .null := by rfl
 
+/-- For every context, row and expression, {name}`Expr.mayFailOn` holds exactly
+when evaluation reports a possible or definite fault. Proof sketch: unfold the test. -/
+theorem Expr.mayFailOn_eq (context : EvalContext) (row : List Value) (expression : Expr) :
+    expression.mayFailOn context row = ((expression.evaluate context row).2 != .none) := by rfl
+
+/-- For every context, row and expression, {name}`Expr.mustFailOn` tests whether
+evaluation reports a definite fault. Proof sketch: unfold the test. -/
+theorem Expr.mustFailOn_eq (context : EvalContext) (row : List Value) (expression : Expr) :
+    expression.mustFailOn context row = ((expression.evaluate context row).2 == .must) := by rfl
+
+/-- For every context, row and literal value, evaluating the literal has no fault.
+Proof sketch: literal evaluation returns the value directly. -/
+theorem Expr.literal_fault (context : EvalContext) (row : List Value) (value : Value) :
+    ((Expr.literal value).evaluate context row).2 = .none := by rfl
+
 /-- The value of a literal is the literal. Proof sketch: the definition computes. -/
 theorem Expr.eval_literal (context : EvalContext) (row : List Value) (value : Value) :
     (Expr.literal value).eval context row = value := by rfl
@@ -142,5 +157,15 @@ theorem Expr.fault_inQuery (context : EvalContext) (row : List Value) (operand :
 computes. -/
 theorem Expr.fault_not (context : EvalContext) (row : List Value) (operand : Expr) :
     ((Expr.not operand).evaluate context row).2 = (operand.evaluate context row).2 := by rfl
+
+/-- The first component of evaluation is the SQL value. Proof sketch: unfold
+the projection used by {name}`Expr.eval`. -/
+theorem Expr.evaluate_fst (context : EvalContext) (row : List Value) (expression : Expr) :
+    (expression.evaluate context row).1 = expression.eval context row := by rfl
+
+/-- Negating a two-valued SQL test flips its Boolean result. Proof sketch:
+check the integer values of the two cases. -/
+theorem not_truth (test : Bool) : (truth test).not = truth (!test) := by
+  cases test <;> rfl
 
 end Belay.Sqlite.Model.Resolved

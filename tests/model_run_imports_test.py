@@ -4,7 +4,7 @@ The conformance run classifies each case with `CLASSIFY`, and each mutant of the
 builds only its import closure. A law file there makes each mutant build longer and lets an edit
 of a law break the run. ADR 0035 and ADR 0036 D4.2 restrict theorems in the query steps,
 evaluation, dispatch, resolution and conditional creation modules that the classifier imports.
-Only the shrinking list in `EARLIER_LAW_MODULES` is exempt. The kernel test reads the imports of the
+No exemptions remain. The kernel test reads the imports of the
 built model package and of the conformance package in one `lean --deps-json` call; the unit
 tests check the rule on a map of imports and the theorem match on text.
 """
@@ -25,14 +25,10 @@ CLASSIFY = "VerifierConformance.Tooling.Conformance.Classify"
 """The module of the conformance run whose import closure the rule restricts."""
 MODEL = "Belay.Sqlite.Model."
 """The module prefix of the model package."""
-LAW_FREE_PREFIXES = ("Resolution.", "Queries.Steps.", "Queries.Evaluation.", "Schema.Dispatch.")
+LAW_FREE_PREFIXES = ("Resolution.", "Query.", "Schema.Dispatch.")
 """The module prefixes, below `MODEL`, that exclude theorem declarations from the run."""
-EARLIER_LAW_MODULES = frozenset(MODEL + name for name in (
-    "Queries.Evaluation.GroupRow",
-    "Queries.Evaluation.QueryWindow",
-    "Schema.Dispatch.Subqueries"))
-"""The modules that were in the closure with a theorem before slice 2 of ADR 0035: evaluator and
-dispatch definitions with a few lemmas, mostly `simp` lemmas, beside them."""
+EARLIER_LAW_MODULES: frozenset[str] = frozenset()
+"""Modules allowed to contain preexisting laws in the classifier closure. None remain."""
 THEOREM = re.compile(r"(?<![\w.'])theorem(?![\w'!?])")
 """The keyword `theorem`, which no identifier can be; `lean_code` removes quoted names `«…»`."""
 CHARACTER = re.compile(r"'(?:\\.|[^\\'\n])'")
@@ -127,16 +123,18 @@ def run_law_problems(imports: Mapping[str, Sequence[str]], law_modules: Collecti
 @pytest.mark.timeout(10)
 def test_problems_name_a_new_law_module_and_a_stale_entry() -> None:
     """`run_law_problems` reports the creation and resolution laws that `CLASSIFY` imports directly,
-    the query step law it reaches through a definition, and the stale exemption. It accepts
+    the query step and grouping laws it reaches through a definition, and a stale exemption. It accepts
     the current exemption, laws outside the closure and laws outside the guarded prefixes."""
-    steps, laws = MODEL + "Queries.Steps.Block", MODEL + "Queries.Steps.BlockLaws"
-    kept, stale = MODEL + "Queries.Evaluation.Kept", MODEL + "Schema.Dispatch.Stale"
+    steps, laws = MODEL + "Query.Steps.Block", MODEL + "Query.Steps.BlockLaws"
+    kept, stale = MODEL + "Query.Eval.Kept", MODEL + "Schema.Dispatch.Stale"
     creation = MODEL + "Resolution.Ddl.ConditionalCreationLaws"
     trace = MODEL + "Resolution.Scope.TracedLaws"
-    imports = {CLASSIFY: [steps, MODEL + "Bags.BagLaws", kept, creation, trace], steps: [laws],
-               MODEL + "Queries.Steps.Other": [MODEL + "Queries.Steps.OtherLaws"]}
-    law_modules = {laws, creation, trace, MODEL + "Bags.BagLaws", MODEL + "Queries.Steps.OtherLaws", kept, stale}
+    grouping = MODEL + "Query.Eval.GroupRowLaws"
+    imports = {CLASSIFY: [steps, MODEL + "Bags.BagLaws", kept, creation, trace], steps: [laws, grouping],
+               MODEL + "Query.Steps.Other": [MODEL + "Query.Steps.OtherLaws"]}
+    law_modules = {laws, grouping, creation, trace, MODEL + "Bags.BagLaws", MODEL + "Query.Steps.OtherLaws", kept, stale}
     assert run_law_problems(imports, law_modules, {kept, stale}) == [
+        f"{grouping} declares a theorem and {steps} imports it",
         f"{laws} declares a theorem and {steps} imports it",
         f"{creation} declares a theorem and {CLASSIFY} imports it",
         f"{trace} declares a theorem and {CLASSIFY} imports it",
@@ -176,14 +174,14 @@ def package_modules(package: Path) -> dict[str, Path]:
 @pytest.mark.timeout(120)
 def test_conformance_run_imports_no_new_law_module(runtime_root: Path, lean_sysroot: Path) -> None:
     """No module under `LAW_FREE_PREFIXES` in the closure of `CLASSIFY`
-    declares a theorem, except `EARLIER_LAW_MODULES` (`run_law_problems`). The imports come from
+    declares a theorem. The imports come from
     `lean --deps-json` over the built model package of the runtime root and the conformance
     package of the repository, which has no copy in the runtime root."""
     model = runtime_root / "packages/belay-sqlite-model"
     require_file(model / ".lake/build/lib/lean/Belay/Sqlite/Model.olean")
     conformance = ROOT / "packages/verifier-conformance"
     files = {**package_modules(model), **package_modules(conformance)}
-    assert CLASSIFY in files and MODEL + "Queries.Steps.BlockListable" in files, (
+    assert CLASSIFY in files and MODEL + "Query.Steps.BlockListable" in files, (
         f"the sources are missing in {model} or {conformance}; check `--runtime-root`")
     result = run_command([str(lean_sysroot / "bin/lean"), "--deps-json", *map(str, files.values())],
                          cwd=ROOT, timeout=DEPS_DEADLINE_SECONDS)

@@ -28,6 +28,10 @@ namespace Belay.Sqlite.Model.Bags
 namespace Ranked
 variable {α : Type}
 
+/-- For every element type with decidable equality, the empty ranking is its own
+canonical form. Proof sketch: flatMap on an empty list returns an empty list. -/
+theorem canon_nil [DecidableEq α] : canon ([] : Ranked α) = [] := by rfl
+
 /-- For each ranking {lit}`r` of a type with decidable equality: the canonical form of the
 canonical form of {lit}`r` is the canonical form of {lit}`r`.
 Proof sketch: both are in canonical form and permit the lists of {lit}`r` ({name}`arrange_canon`),

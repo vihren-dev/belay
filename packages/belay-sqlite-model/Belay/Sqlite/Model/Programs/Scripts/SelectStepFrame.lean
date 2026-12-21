@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Programs.Scripts.SuccessfulScriptEffects
 import Belay.Sqlite.Model.Programs.Scripts.KeysUniqueWrites
-import Belay.Sqlite.Model.Schema.Dispatch.SelectStepKeeps
+import Belay.Sqlite.Model.Resolution.Select.SelectStepKeepsLaws
 import Belay.Sqlite.Model.Programs.Scripts.ReadOnlyFrame
 
 set_option doc.verso true

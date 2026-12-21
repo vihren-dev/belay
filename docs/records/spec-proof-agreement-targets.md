@@ -18,7 +18,7 @@ consumers are retained evidence, not additional replacement targets.
 ## One traversal for both database origins
 
 The fourteen baseline declarations below are in namespace
-`Belay.Sqlite.Model.Resolved`. [SourceAgreement.lean][agreement] replaces their
+`Belay.Sqlite.Model.Resolved`. [SourceAgreementLaws.lean][agreement] replaces their
 duplicated reasoning with one join argument, one fold induction and one
 induction on arbitrary subquery depth. The old-owner links preserve the reviewed
 baseline inventory; the two old production modules have been removed.
@@ -61,7 +61,7 @@ including argument observations used by lazy scalar calls.
 | [ExprAppendLaws.lean][append] | `Expr.evaluate_append` | Recover its value/fault/subtype equality with its row-width, column-bound and `RowFree` assumptions. |
 | [ExprContextLaws.lean][context] | `Expr.evaluate_withSubqueries` | Equal subquery runs at the evaluated row preserve value, fault and subtype; drop the old no-fallible-call premise. |
 | [ExprContextLaws.lean][context] | `Expr.evaluate_certainFirst` | Preserve value, fault and subtype without the old no-fallible-call premise; retain the scalar-subquery exclusion. |
-| [RowwiseExpr.lean][rowwise] | `Expr.Rowwise.evaluate_congr` | Recover equality from the same row and equal parameters through a read-locality adapter. |
+| [RowwiseExprLaws.lean][rowwise] | `Expr.Rowwise.evaluate_congr` | Recover equality from the same row and equal parameters through a read-locality adapter. |
 
 `Expr.eval_append` in [ExprAppendLaws.lean][append] is the value projection and
 an actual consumer, not a fifth expression induction. Migrate its proof and
@@ -109,21 +109,22 @@ not an extra deletion inventory.
 | [TwoStateQuery.lean][twostate] | `observeTwoState_initial_irrelevant` uses the output independence law. |
 | `SelectOneSubqueryOutput.lean` (removed by ADR 0027) | `Connection.queryContext_selectOne` used subquery-context replacement. |
 | `SelectOneRowsOutput.lean` (removed by ADR 0027) | `Connection.queryContext_selectOne_rows` used both strengthened context laws. |
-| [TwoStateNotExistsExcept.lean][except] | `Resolved.Query.simple_results_congr` uses rowwise congruence. |
+| [TwoStateNotExistsExceptLaws.lean][except] | `Resolved.Query.simple_results_congr` uses rowwise congruence. |
 | [KeysUniqueAddColumn.lean][keys] | `LiteralData.termValue_append`; `LiteralData.keyEqual_append` use `Resolved.Expr.eval_append`. |
 | [RowLocalAddColumnTheorems.lean][rowlocal] | `Table.ChecksHold.appendColumn` uses `Resolved.Expr.eval_append`. |
-| [SimpleQueryAppend.lean][simpleappend] | `Resolved.Query.filterKeeps_append`, `.simple_results_agree`, `.simple_results_append`; retain the existing common proof and its specialization. |
+| [SimpleQueryAppendLaws.lean][simpleappend] | `Resolved.Query.filterKeeps_append`, `.simple_results_agree`, `.simple_results_append`; retain the existing common proof and its specialization. |
 | [CertifiedQueryOutputs.lean][certified] | `runScriptStep_simpleTable_output_agree`, `runScriptStep_simpleTable_output_append`; preserve distinct statements/filters and differing table positions where admitted by their formulas. |
 | [ReadCertificatePreservation.lean][readcertificate] | `Belay.Sqlite.ReadCertificate.preservesAt` and `.preservesAt_send`; retain per-branch obligations without requiring all branches to reach one connection. |
 | [DerivedColumnRows.lean][derivedrows] | `assign_derived_append`, `updated_derived_append` use the append congruence for general derived expressions. |
-| [DerivedLookupRows.lean][derivedlookup] | `Resolved.Expr.eval_compare_stored_left`, `.eval_compare_stored_right` use `Expr.eval_append` for probes. |
+| [DerivedLookupRowsLaws.lean][derivedlookup] | `Resolved.Expr.eval_compare_stored_left`, `.eval_compare_stored_right` use `Expr.eval_append` for probes. |
 | [Schema/Ddl/ColumnDropExprLaws.lean][drop-expr] | `Resolved.Expr.evaluate_dropColumn`, `.eval_dropColumn` consume `RowFree`; retain their separate expression-reindexing guarantees. |
 
-Retain `Resolved.Expr.Rowwise`, `Resolved.Expr.Rowwise.fault_none` and
-`Resolved.Expr.Rowwise.calm` in [RowwiseExpr.lean][rowwise], including their
-distinct hypotheses. The same file's `Resolved.Value.and_cases`,
+Retain `Resolved.Expr.Rowwise` and `Resolved.Expr.Rowwise.fault_none` in
+[RowwiseExprLaws.lean][rowwise] and `Resolved.Expr.Rowwise.calm` in
+[RowwiseCalmLaws.lean][rowwise-calm], including their distinct hypotheses.
+The results `Resolved.Value.and_cases`,
 `Resolved.truthy_isNot_one_of_cases` and `Resolved.Expr.truthy_isNot_one_and`
-are separate truth laws. Expression locality does not replace these facts.
+in [RowwiseExprLaws.lean][rowwise] are separate truth laws. Expression locality does not replace these facts.
 `evaluate_dropColumn` changes the expression and is outside the four required
 replacements; the fixed-expression prototype does not establish that stronger
 abstraction. Moving `RowFree` must still compile this consumer and its CHECK/key
@@ -166,24 +167,25 @@ evaluators, accepted SQL, conformance inputs and judge claims remain unchanged.
 
 [adr]: ../adr/adr-0026-semantic-proof-boundaries.md
 [spec]: spec-proof-agreement.md
-[agreement]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/SourceAgreement.lean
+[agreement]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Steps/SourceAgreementLaws.lean
 [reads]: https://github.com/vihren-dev/belay/blob/3e2212ed6983f36144b7fc5bdce9b263f939e50f/packages/belay-sqlite-model/Belay/Sqlite/Model/TwoStateReads.lean
 [current]: https://github.com/vihren-dev/belay/blob/3e2212ed6983f36144b7fc5bdce9b263f939e50f/packages/belay-sqlite-model/Belay/Sqlite/Model/TwoStateCurrentLaws.lean
 [statement]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/TwoStateStatementLaws.lean
-[append]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExprAppendLaws.lean
-[context]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/ExprContextLaws.lean
+[append]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ExprAppendLaws.lean
+[context]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ExprContextLaws.lean
 [evalcontext]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/EvalContextLaws.lean
-[rowwise]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/RowwiseExpr.lean
+[rowwise-calm]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Calm/RowwiseCalmLaws.lean
+[rowwise]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/RowwiseExprLaws.lean
 [queryform]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Forms/QueryTests.lean
 [twostate]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Scripts/TwoStateQuery.lean
-[except]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/TwoStateNotExistsExcept.lean
+[except]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/TwoStateNotExistsExceptLaws.lean
 [keys]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Rows/KeysUniqueAddColumn.lean
 [rowlocal]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Columns/RowLocalAddColumnTheorems.lean
-[simpleappend]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/SimpleQueryAppend.lean
+[simpleappend]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SimpleQueryAppendLaws.lean
 [certified]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/StatementRunLaws/CertifiedQueryOutputs.lean
 [readcertificate]: ../../packages/belay/Belay/Sqlite/Programs/Reasoning/ReadCertificatePreservation.lean
 [derivedrows]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Writes/DerivedColumnRows.lean
-[derivedlookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/DerivedLookupRows.lean
+[derivedlookup]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/DerivedLookupRowsLaws.lean
 [drop-expr]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Ddl/ColumnDropExprLaws.lean
 [twotest]: ../../tests/surface_two_state_test.py
 [claimtest]: ../../tests/surface_claims_test.py
