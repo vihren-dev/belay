@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
-import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
+import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 
 public section
 

@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Values.Core.IdentifierLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 
 import all Belay.Sqlite.Model.Catalog.CatalogObjects
 public import Belay.Sqlite.Model.Catalog.CatalogObjects

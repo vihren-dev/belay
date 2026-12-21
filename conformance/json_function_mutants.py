@@ -11,7 +11,7 @@ from conformance.resolve_mutants import SQLITE
 
 FUNCTIONS = SQLITE + "Values/Json/Functions.lean"
 """`json_type`, `json_array_length` and `json`."""
-VALID = SQLITE + "Values/Json/Valid.lean"
+VALID = SQLITE + "Values/Json/Paths.lean"
 """`json_valid`."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

@@ -4,7 +4,7 @@ import Belay.Sqlite.Model.Catalog.TypeAffinityLaws
 import Belay.Sqlite.Model.Catalog.CatalogLaws
 import Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
 import Belay.Sqlite.Model.Resolution.Select.OperandArmsLaws
-import Belay.Sqlite.Model.Values.Core.IdentifierLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 import Lean.Meta.Tactic.Simp.RegisterCommand -- shake: keep (compile-time simp dependencies)
 import all Belay.Sqlite.Model.Resolution.Ddl.PragmaRows
 import all Belay.Sqlite.Model.Resolution.Ddl.TableInfoSourceLaws

@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Values.Scalar.ArithmeticLaws
+import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Query.Calm.SumCertain
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.QueryEval

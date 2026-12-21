@@ -5,7 +5,7 @@ import all Belay.Sqlite.Model.Resolution.Ddl.CatalogDrop
 public import Belay.Sqlite.Model.Catalog.ValidDropLaws
 import Belay.Sqlite.Model.Catalog.DropClosedLaws
 import Belay.Sqlite.Model.Catalog.CatalogStepLaws
-import Belay.Sqlite.Model.Values.Core.IdentifierLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 
 public section
 

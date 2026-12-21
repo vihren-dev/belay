@@ -5,7 +5,7 @@ import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import Belay.Sqlite.Model.Resolution.Select.ComparisonAffinityLaws
-import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
+import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.Match
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.Match -- shake: keep (ADR 0036 D4)
 

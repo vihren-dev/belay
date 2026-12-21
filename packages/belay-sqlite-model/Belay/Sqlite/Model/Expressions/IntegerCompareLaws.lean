@@ -1,7 +1,7 @@
 module
 
 import Belay.Sqlite.Model.Expressions.TruthLaws
-import Belay.Sqlite.Model.Values.Core.ComparisonLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 import all Belay.Sqlite.Model.Expressions.Comparison
 import all Belay.Sqlite.Model.Expressions.ExprFault
 import all Belay.Sqlite.Model.Expressions.Truth

@@ -1,7 +1,7 @@
 module
 
 import Belay.Sqlite.Model.Catalog.LiteralPreservationLaws
-import Belay.Sqlite.Model.Values.Scalar.LiteralDataLaws
+import Belay.Sqlite.Model.Values.Scalar.FunctionLaws
 import all Belay.Sqlite.Model.Catalog.Database
 import all Belay.Sqlite.Model.Catalog.DatabaseFacts
 import all Belay.Sqlite.Model.Catalog.ParentKeys

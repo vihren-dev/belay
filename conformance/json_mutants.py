@@ -12,23 +12,23 @@ JSON = SQLITE + "Values/Json/"
 """The JSON functions."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
-    "json_true_as_text": (JSON + "SqlValue.lean", "  | .true => .ok (.integer 1)",
+    "json_true_as_text": (JSON + "Representation.lean", "  | .true => .ok (.integer 1)",
         "  | .true => .ok (.text \"true\".toUTF8.toList)"),
-    "json_arrow_scalar_unquoted": (JSON + "Extract.lean", "  | .ok (some found) => .ok (.text (renderNode found))",
+    "json_arrow_scalar_unquoted": (JSON + "Paths.lean", "  | .ok (some found) => .ok (.text (renderNode found))",
         "  | .ok (some found) => sqlValueOfNode found"),
-    "json_last_duplicate_key": (JSON + "Path.lean",
+    "json_last_duplicate_key": (JSON + "Paths.lean",
         "      if labelsMatch key rawKey text rawLabel then some (some (offset, offset + jsonbSize label, value))",
         "      if labelsMatch key rawKey text rawLabel then"
         " some ((findMember key rawKey rest (offset + jsonbSize label + jsonbSize value)).getD"
         " (some (offset, offset + jsonbSize label, value)))"),
-    "json_numbers_rerendered": (JSON + "Render.lean", "  | .int payload | .float payload => payload",
+    "json_numbers_rerendered": (JSON + "Representation.lean", "  | .int payload | .float payload => payload",
         "  | .int payload => payload | .float payload => (payload.reverse.dropWhile (· == 48)).reverse"),
-    "json5_not_normalized": (JSON + "Render.lean", "  | .int5 payload => renderInt5 payload",
+    "json5_not_normalized": (JSON + "Representation.lean", "  | .int5 payload => renderInt5 payload",
         "  | .int5 payload => payload"),
-    "json_from_end_as_first": (JSON + "Path.lean",
+    "json_from_end_as_first": (JSON + "Paths.lean",
         "else if byteAt path stop == 93 then some (some (total - back, stop))",
         "else if byteAt path stop == 93 then some (some (back - 1, stop))"),
-    "json_missing_path_error": (JSON + "Extract.lean", "  | .notFound => .ok none",
+    "json_missing_path_error": (JSON + "Paths.lean", "  | .notFound => .ok none",
         "  | .notFound => .error .malformed"),
     "json_error_ignored": (SQLITE + "Execution/Dispatch/Step.lean",
         "    else if run.fault == .must then .error (.functionError, database)",

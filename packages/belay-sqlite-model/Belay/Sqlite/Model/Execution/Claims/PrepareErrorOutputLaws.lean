@@ -6,7 +6,7 @@ public import Belay.Sqlite.Model.Query.Steps.PermittedRun
 public import Belay.Sqlite.Model.Resolution.Write.StatementCounterReads
 public import Belay.Sqlite.Model.Resolution.Write.StatementExpressions
 import Belay.Sqlite.Model.Resolution.Write.StatementExpressionsLaws
-import Belay.Sqlite.Model.Values.Core.CountersLaws
+import Belay.Sqlite.Model.Values.Core.ValueLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
 import all Belay.Sqlite.Model.Execution.Dispatch.PossibleOutput

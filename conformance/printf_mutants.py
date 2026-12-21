@@ -7,9 +7,9 @@ builds and runs against its target case of `conformance.authored_printf`.
 
 from conformance.resolve_mutants import SQLITE
 
-NUMBERS = SQLITE + "Values/Scalar/PrintfNumbers.lean"
+NUMBERS = SQLITE + "Values/Scalar/Printf.lean"
 """The number fields of printf."""
-TEXT = SQLITE + "Values/Scalar/PrintfText.lean"
+TEXT = SQLITE + "Values/Scalar/Printf.lean"
 """The text fields of printf."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {
