@@ -1,3 +1,7 @@
+module
+
+public section
+
 set_option doc.verso true
 
 /-! Text as bytes (ADR 0013, step 8): the ASCII case folding and NUL termination that the

@@ -1,6 +1,5 @@
 import Values.Json.ExampleSupport
-import Belay.Sqlite.Model.Values.Json.Functions
-import Belay.Sqlite.Model.Values.Json.Valid
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 
@@ -68,5 +67,10 @@ def typeAt (json path : String) : Except JsonError Value := jsonType (sqlText js
 -- JSON5 text needs flag 2.
 #guard gives (jsonValid (sqlText "{a:1}") (.integer 2)) (.integer 1)
 #guard gives (jsonValid (sqlText "{a:1}") (.integer 10)) (.integer 1)
+
+-- The JSON dispatcher reads the first array member with the value arrow.
+#guard match apply .arrowValue [(.text "[7]".toUTF8.toList, false), (.integer 0, false)] with
+  | .ok value => value == .integer 7
+  | .error _ => false
 
 end Belay.Sqlite.Model.Json.FunctionExamples

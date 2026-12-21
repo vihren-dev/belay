@@ -1,4 +1,16 @@
-import Belay.Sqlite.Model.Values.Scalar.StoreValue
+module
+
+public import Belay.Sqlite.Model.Values.Core.StoreValue
+public import Belay.Sqlite.Model.Values.Scalar.StoreValue
+import all Belay.Sqlite.Model.Values.Core.Arithmetic
+import all Belay.Sqlite.Model.Values.Core.NumberConvert
+import all Belay.Sqlite.Model.Values.Core.StoreValue
+import all Belay.Sqlite.Model.Values.Scalar.Arithmetic
+import all Belay.Sqlite.Model.Values.Scalar.NumberConvert
+import all Belay.Sqlite.Model.Values.Scalar.NumberText
+import all Belay.Sqlite.Model.Values.Scalar.StoreValue
+
+public section
 
 set_option doc.verso true
 
@@ -107,7 +119,7 @@ bytes: the number when the text is a number, and the same TEXT otherwise. For ex
 {assert}`Value.store .integer (.text [49, 50]) = .integer 12`. Proof sketch: {name}`Value.store`
 under INTEGER affinity is {name}`numericStore`, which is {name}`numericText` on TEXT, by
 definition. -/
-theorem Value.store_integer_text (bytes : List UInt8) : Value.store .integer (.text bytes) = numericText bytes :=
-  rfl
+theorem Value.store_integer_text (bytes : List UInt8) : Value.store .integer (.text bytes) = numericText bytes := by
+  simp [Value.store, numericStore]
 
 end Belay.Sqlite.Model

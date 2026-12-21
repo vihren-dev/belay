@@ -1,4 +1,8 @@
-import Belay.Sqlite.Model.Values.Scalar.Values
+module
+
+public import Belay.Sqlite.Model.Values.Core.JsonFunction
+
+public section
 
 set_option doc.verso true
 

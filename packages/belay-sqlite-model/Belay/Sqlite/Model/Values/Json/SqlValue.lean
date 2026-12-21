@@ -1,6 +1,14 @@
-import Belay.Sqlite.Model.Values.Scalar.Arithmetic
+module
+
+public import Belay.Sqlite.Model.Values.Core.Declarations
+public import Belay.Sqlite.Model.Values.Json.Node
+import Belay.Sqlite.Model.Values.Json.Bytes
 import Belay.Sqlite.Model.Values.Json.Render
 import Belay.Sqlite.Model.Values.Json.Unescape
+import Belay.Sqlite.Model.Values.Scalar.Arithmetic
+import Belay.Sqlite.Model.Values.Scalar.NumberConvert
+
+public section
 
 set_option doc.verso true
 

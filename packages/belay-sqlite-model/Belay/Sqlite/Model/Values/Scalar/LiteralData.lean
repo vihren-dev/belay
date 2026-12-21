@@ -1,3 +1,7 @@
+module
+
+public section
+
 set_option doc.verso true
 
 namespace Belay.Sqlite.Model

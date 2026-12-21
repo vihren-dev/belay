@@ -1,4 +1,13 @@
+module
+
+public import Belay.Sqlite.Model.Values.Core.Declarations
+public import Belay.Sqlite.Model.Values.Json.Node
 import Belay.Sqlite.Model.Values.Json.Build
+import Belay.Sqlite.Model.Values.Json.Extract
+import Belay.Sqlite.Model.Values.Json.JsonbOutput
+import Belay.Sqlite.Model.Values.Json.Render
+
+public section
 
 set_option doc.verso true
 
@@ -29,17 +38,6 @@ def groupMembers : List (Value × Value × Bool) → Except JsonError (List (Lis
       let text ← sqlValueText value json
       let later ← groupMembers rest
       .ok ((quoted (escapeSqlText (cString bytes)) ++ [58] ++ text) :: later)
-
-/-- For each list of rows: {name}`groupMembers` gives the same result over the rows whose label
-is not NULL ({name}`valueText` gives a text) as over all rows. This is the same member list when
-it succeeds, and the same error when a kept row fails, because a row with a NULL label adds no
-member and no error. Proof sketch: induction on the rows; a NULL label is skipped on both sides. -/
-theorem groupMembers_filter : ∀ rows : List (Value × Value × Bool),
-    groupMembers (rows.filter fun row => (valueText row.1).isSome) = groupMembers rows
-  | [] => rfl
-  | (label, value, json) :: rest => by
-    cases text : valueText label <;>
-      simp [groupMembers, text, groupMembers_filter rest]
 
 /-- {lit}`json_group_object(label, value)` over the rows of a group: the object of
 {name}`groupMembers`; NULL with the fault of the value operand when a value is one that the

@@ -1,0 +1,65 @@
+"""Check the preservation gate on declarations with compiler-generated names."""
+
+from pathlib import Path
+
+import pytest
+
+from tests.theorem_dependencies.fingerprint_fixture import compile_module, export
+from tools.check_declaration_preservation import read_rows
+from tools.declaration_fingerprints import Row
+
+pytestmark = [pytest.mark.integration, pytest.mark.requires_lean("compiler"), pytest.mark.timeout(120)]
+
+
+def snapshot(runtime: Path, directory: Path, module: str, expansion: int = 1,
+             level: str = "u", label: str = "authored") -> list[Row]:
+    """Exercise the enum and macro forms whose names changed in the Values relocation."""
+    compile_module(runtime, directory, module, f"""module
+public section
+namespace Sample
+inductive Side where | left | right
+macro "exampleToken!" : term => `({expansion})
+def {label} : Nat := 1
+def choose.{{u,v}} (α : Type u) (β : Type v) : Type {level} := {"α" if level == "u" else "β"}
+end Sample
+""")
+    result = export(runtime, directory, module)
+    assert result.returncode == 0, result.stdout + result.stderr
+    return list(read_rows(directory / "rows"))
+
+
+def test_generated_move(runtime_root: Path, tmp_path: Path) -> None:
+    """The exporter keeps enum rules and registered handlers stable across moves."""
+    before = snapshot(runtime_root, tmp_path, "Fixture.First")
+    assert before == snapshot(runtime_root, tmp_path, "Fixture.Second")
+    names = {r.userName for r in before}
+    assert {"Sample.Side.noConfusion", "Sample.Side.noConfusionType"} <= names
+    assert sum("_macroRules" in name for name in names) == 1
+
+
+def test_generated_changes(runtime_root: Path, tmp_path: Path) -> None:
+    """The exporter detects altered expansion, universe use and authored identity."""
+    before = snapshot(runtime_root, tmp_path, "Fixture.First")
+    after = snapshot(runtime_root, tmp_path, "Fixture.Second", 2, "v", "renamed")
+    rows = {r.userName: r for r in after}
+    handler, = (r for r in before if "_macroRules" in r.userName)
+    assert handler.proofErasedValueHash != rows[handler.userName].proofErasedValueHash
+    choose = next(r for r in before if r.userName == "Sample.choose")
+    assert choose.normalizedTypeHash != rows[choose.userName].normalizedTypeHash
+    assert "Sample.authored" not in rows and "Sample.renamed" in rows
+
+
+def test_handler_collision(runtime_root: Path, tmp_path: Path) -> None:
+    """The exporter rejects two modules that define the same parser's first rule."""
+    compile_module(runtime_root, tmp_path, "Fixture.Syntax",
+                   'module\npublic section\nsyntax (name := sample) "sample!" : term\n')
+    for module in ("Fixture.Left", "Fixture.Right"):
+        compile_module(runtime_root, tmp_path, module, """module
+public import Fixture.Syntax
+public section
+macro_rules | `(sample!) => `(1)
+""")
+    result = export(runtime_root, tmp_path, "Fixture.Left", "Fixture.Right")
+    assert result.returncode != 0
+    for detail in ("Ambiguous macro handler", "Fixture.Left", "Fixture.Right"):
+        assert detail in result.stdout + result.stderr

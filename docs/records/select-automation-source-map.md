@@ -166,7 +166,7 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [subqueries-schema-dispatch]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/Subqueries.lean
 [compound-run]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/CompoundRun.lean
 [output-cases]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Programs/Claims/QueryOutputCases.lean
-[row-order]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Shared/Execution/RowOrder.lean
+[row-order]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Core/RowOrder.lean
 [possible-queries-evaluation]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Queries/Evaluation/PossibleResults.lean
 [possible-schema-dispatch]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Schema/Dispatch/PossibleResults.lean
 [choices]: ../../packages/belay/Belay/Sqlite/Programs/Claims/ExecutionBranches.lean

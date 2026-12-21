@@ -10,8 +10,6 @@ restriction or lets the query run, so the case no longer agrees.
 
 from conformance.resolve_mutants import SQLITE
 
-COMPARISON = SQLITE + "Shared/Execution/Comparison.lean"
-"""The Values level: the comparison of two values."""
 OPERATORS = SQLITE + "Queries/Evaluation/Comparison.lean"
 """The Expressions level: the comparison operators and the collations."""
 EVALUATION = SQLITE + "Queries/Evaluation/QueryEval.lean"
@@ -30,7 +28,7 @@ RESULTS = SQLITE + "Queries/Evaluation/QueryResults.lean"
 GROUPING = SQLITE + "Queries/Select/QueryAggregates.lean"
 """The aggregates and the grouping terms of a query."""
 
-COMPARISON_SOURCES = {COMPARISON, OPERATORS}
+COMPARISON_SOURCES = {OPERATORS}
 """Model files whose edits change value representations or SQL comparison operators."""
 
 RESOLUTION_SOURCES = {EXPRESSIONS, FORMS, TABLE_REFERENCES, ORDER_TERMS, GROUPING}
@@ -43,11 +41,12 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
         "    else truth (operator.holds (collation.compare left right))\n  | .eq | .ne",
         "  | .is | .isNot | .eq =>\n    if left.isNull || right.isNull then truth ((left.isNull && right.isNull) == (operator != .isNot))\n"
         "    else truth (operator.holds (collation.compare left right))\n  | .ne"),
-    "integer_as_double": (COMPARISON,
-        "  | .integer value => value * 2 ^ 1074", "  | .integer value => (realScaled (Float.ofInt value).toBits).getD 0"),
-    "text_without_case": (COMPARISON,
-        "  | .text bytes | .blob bytes => bytes",
-        "  | .text bytes => bytes.map fun byte => if 65 ≤ byte ∧ byte ≤ 90 then byte + 32 else byte\n  | .blob bytes => bytes"),
+    # Change SQL keys before comparison. Altering the underlying total order
+    # invalidates its equality proof before the harness can measure a verdict.
+    "integer_as_double": (OPERATORS, "  | .binary, value => value",
+        "  | .binary, .integer n => .real (Float.ofInt n).toBits\n  | .binary, value => value"),
+    "text_without_case": (OPERATORS, "  | .binary, value => value",
+        "  | .binary, .text bytes => .text (bytes.map lowerAscii)\n  | .binary, value => value"),
     "descending_ignored": (EVALUATION,
         "if descending then collation.compare b a else collation.compare a b", "collation.compare a b"),
     "null_last_ascending": (EVALUATION,
@@ -97,8 +96,8 @@ target, which keeps the measurement short."""
 
 GUARDS: dict[str, str] = {
     "null_equals_null": "rule:Comparison.apply",
-    "integer_as_double": "rule:Value.scaled",
-    "text_without_case": "rule:Value.bytes",
+    "integer_as_double": "rule:Collation.key",
+    "text_without_case": "rule:Collation.key",
     "descending_ignored": "rule:compareTerm",
     "null_last_ascending": "rule:compareTerm",
     "count_counts_null": "rule:Aggregate.eval",

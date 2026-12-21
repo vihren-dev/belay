@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Queries.Evaluation.Arithmetic
-import Belay.Sqlite.Model.Values.Scalar.Arithmetic
+import Belay.Sqlite.Model.Values.Exec
 import Belay.Sqlite.Model.Shared.Resolved.Values
 
 set_option doc.verso true

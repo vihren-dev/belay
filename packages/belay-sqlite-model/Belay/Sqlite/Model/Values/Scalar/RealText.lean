@@ -1,5 +1,9 @@
+module
+
+import Belay.Sqlite.Model.Values.Core.ByteText
 import Belay.Sqlite.Model.Values.Scalar.NumberText
-import Belay.Sqlite.Model.Values.Scalar.ByteText
+
+public section
 
 set_option doc.verso true
 

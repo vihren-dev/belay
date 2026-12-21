@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
+import Belay.Sqlite.Model.Values
 import Belay.Sqlite.Model.Queries.Evaluation.Truth
 
 set_option doc.verso true

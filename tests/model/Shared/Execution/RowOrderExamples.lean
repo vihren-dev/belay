@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Shared.Execution.RowOrder
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

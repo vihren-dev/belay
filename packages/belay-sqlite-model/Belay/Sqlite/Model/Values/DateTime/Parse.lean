@@ -1,6 +1,11 @@
-import Belay.Sqlite.Model.Values.DateTime.DateTime
-import Belay.Sqlite.Model.Shared.Values.NumberConvert
+module
+
+public import Belay.Sqlite.Model.Values.DateTime.DateTime
+import Belay.Sqlite.Model.Values.Core.ByteText
 import Belay.Sqlite.Model.Values.Scalar.NumberConvert
+import Belay.Sqlite.Model.Values.Scalar.NumberText
+
+public section
 
 set_option doc.verso true
 
