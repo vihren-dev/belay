@@ -1,6 +1,6 @@
 # Integrate the ADR 0036 stack with main
 
-Created 2026-12-19. IN PROGRESS.
+Created 2026-12-19. DONE.
 
 The first affected branch (#558) and each later branch through #576 must
 contain main at `71b1e18e` and preserve its previous tip in history.

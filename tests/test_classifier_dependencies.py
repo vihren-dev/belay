@@ -6,7 +6,7 @@ from typing import cast
 
 import pytest
 
-from tests.theorem_dependencies.fingerprint_fixture import compile_module
+from tests.theorem_dependencies.lean_fixture import compile_module
 from tools.theorem_dependencies import export_dependencies
 from tools.theorem_dependency_classifier import Declaration, Module, check_classifier, source_declaration
 

@@ -45,7 +45,7 @@ explicit facade import under D4.
 
 ## Preservation
 
-The [manifest](adr36-phase3b-bags-preservation.json) records Codec
+The [manifest](https://github.com/vihren-dev/belay/blob/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf/plans/adr36-phase3b-bags-preservation.json) records Codec
 at `d93adc33`. The Nix comparison matched all 15,236 model and
 example declarations with no exceptions. The Nix documentation
 inventory checked all 7,762 authored entries. The dependency report
