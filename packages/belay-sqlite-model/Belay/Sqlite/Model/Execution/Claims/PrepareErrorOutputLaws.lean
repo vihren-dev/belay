@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
 public import Belay.Sqlite.Model.Execution.State.StatementOutput
-public import Belay.Sqlite.Model.Query.Steps.PermittedRun
+public import Belay.Sqlite.Model.Query.Exec
 public import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
 import Belay.Sqlite.Model.Values.Core.ValueLaws

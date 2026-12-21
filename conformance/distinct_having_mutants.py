@@ -7,7 +7,7 @@ builds and runs against its target case of `conformance.authored_distinct_having
 
 from conformance.resolve_mutants import SQLITE
 
-RESULTS = SQLITE + "Query/Eval/QueryResults.lean"
+RESULTS = SQLITE + "Query/Eval/QueryOutputs.lean"
 """The records of a query, with its groups, HAVING and DISTINCT."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

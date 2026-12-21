@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.StepOutput
 public import Belay.Sqlite.Model.Execution.State.StatementOutput
-public import Belay.Sqlite.Model.Query.Steps.PermittedRun
+public import Belay.Sqlite.Model.Query.Exec
 import all Belay.Sqlite.Model.Execution.Dispatch.PossibleOutput
 import all Belay.Sqlite.Model.Execution.Dispatch.StatementOutput
 import all Belay.Sqlite.Model.Execution.Dispatch.StepOutput

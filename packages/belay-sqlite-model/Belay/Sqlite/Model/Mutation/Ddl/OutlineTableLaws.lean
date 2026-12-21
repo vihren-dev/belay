@@ -6,7 +6,7 @@ import all Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
 import all Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
+import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 
 public section
 

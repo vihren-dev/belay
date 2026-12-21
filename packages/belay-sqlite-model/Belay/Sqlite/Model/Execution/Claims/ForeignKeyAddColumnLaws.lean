@@ -7,7 +7,7 @@ public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
 public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnConditionsLaws
-public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Catalog.ParentMapLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws

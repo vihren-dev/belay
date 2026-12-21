@@ -6,7 +6,7 @@ import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.CountAppendLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ComparisonLaws
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
-public import Belay.Sqlite.Model.Query.Calm.ViolationCountLaws
+public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 
 public section
 

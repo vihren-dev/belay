@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
 import Belay.Sqlite.Model.Catalog.TableMutationLaws
 import Belay.Sqlite.Model.Catalog.ParentMapLaws

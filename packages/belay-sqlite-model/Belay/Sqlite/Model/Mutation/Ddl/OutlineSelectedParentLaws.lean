@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
 public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
-public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
+public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogOutline
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Catalog.ParentMapLaws

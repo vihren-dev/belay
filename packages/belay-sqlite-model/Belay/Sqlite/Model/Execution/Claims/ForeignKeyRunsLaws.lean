@@ -3,8 +3,8 @@ module
 public import Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatement
 public import Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedForeignKeySchemaWritesLaws
-public import Belay.Sqlite.Model.Query.Calm.RowReferenceLaws
-import Belay.Sqlite.Model.Query.Calm.SelectedReferenceLaws
+public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
+import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatement
 import all Belay.Sqlite.Model.Execution.Claims.ForeignKeyStatementLaws

@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 public import Belay.Sqlite.Model.Mutation.Exec -- shake: keep (ADR 0036 D4)
-import Belay.Sqlite.Model.Query.Eval.SubqueryContextLaws
+import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 import all Belay.Sqlite.Model.Execution.Dispatch.PlainCounts
 import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep

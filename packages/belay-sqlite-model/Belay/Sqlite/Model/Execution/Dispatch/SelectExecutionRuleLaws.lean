@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws
-public import Belay.Sqlite.Model.Query.Eval.PossibleResults
+public import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
 import Belay.Sqlite.Model.Query.Calm.ReadinessLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws

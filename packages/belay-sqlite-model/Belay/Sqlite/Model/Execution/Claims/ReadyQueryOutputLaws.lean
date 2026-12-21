@@ -1,18 +1,17 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Claims.QueryOutputOnLaws
-public import Belay.Sqlite.Model.Query.Eval.PossibleOn
-public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
-public import Belay.Sqlite.Model.Query.Steps.PermittedRun
+public import Belay.Sqlite.Model.Query.Exec
+public import Belay.Sqlite.Model.Query.Steps.ExpressionLaws
 import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
 import Belay.Sqlite.Model.Query.Calm.ReadinessLaws
 import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
-import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
+import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
 import Belay.Sqlite.Model.Query.Eval.TwoStateResultsLaws
-import Belay.Sqlite.Model.Query.Steps.BlockListingDistinctLaws
+import Belay.Sqlite.Model.Query.Steps.BlockListingLaws
 import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
-import Belay.Sqlite.Model.Query.Steps.NestedAgreementLaws
-import Belay.Sqlite.Model.Query.Steps.PermittedOutputLaws
+import Belay.Sqlite.Model.Query.Steps.ListingAgreementLaws
+import Belay.Sqlite.Model.Query.Steps.PermittedLaws
 import all Belay.Sqlite.Model.Execution.Claims.OutputResultsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputOnLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.Step
@@ -115,7 +114,7 @@ theorem Resolved.Query.outputOn_of_noneFails {query : Resolved.Query} {clock : I
         (Resolved.statementContext clock counters parameters database []) database none
     · rw [Resolved.Query.permittedOn_eq] at sampled
       simp only [fallback, covered, ready, listed] at sampled
-      simp at sampled
+      simp [-Resolved.statementContext_nil] at sampled
       cases sampled.symm.trans found
     · rfl
   refine ⟨bound.possibleResults (Resolved.statementContext clock counters parameters database [])

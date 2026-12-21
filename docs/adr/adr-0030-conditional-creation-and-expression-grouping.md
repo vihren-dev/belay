@@ -141,15 +141,15 @@ From `sqlite3StartTable` and `sqlite3CreateIndex` (`build.c`) and probes:
   `SELECT b*a AS p, ... GROUP BY p` and `... GROUP BY 2` already work, and the consumer's query
   with `GROUP BY day` resolves (its run needs a clock: `date` of a column counts as a read of
   the clock, `DateFunction.readsNow` in `ClockReads.lean`).
-- **Evaluation is generic.** `groups` (`QueryEval.lean`) evaluates each term on each row and
+- **Evaluation is generic.** `groups` (`QueryEvaluation.lean`) evaluates each term on each row and
   puts two rows in one group when every term's values compare as equal under the term's
   collation (`Collation.compare`, `Value.compare`: NULLs are equal, an integer and a real are
   equal when their values are). The key expressions are part of `Query.keptExpressions`, so a
-  key that can fail makes the query's fault `may` (`QueryRun.lean`).
-- **Values of a group.** `records` (`QueryResults.lean`) evaluates each scalar result column,
+  key that can fail makes the query's fault `may` (`QueryOutputs.lean`).
+- **Values of a group.** `records` (`QueryOutputs.lean`) evaluates each scalar result column,
   each `HAVING` condition and each `ORDER BY` expression on `group.headD []`: the first row of
   the group in the order of the source, which is rowid order for a table. `possibleResults`
-  (`PossibleResults.lean`) gives the results that SQLite may give for the order of rows only;
+  (`PossibleSources.lean`) gives the results that SQLite may give for the order of rows only;
   it does not vary the row of a group.
 - **Grouped and bare expressions.** `Resolved.Expr.grouped` (`Queries/Select/QueryTerms.lean`)
   admits a result expression when it is one of the grouping terms, by structural equality, or

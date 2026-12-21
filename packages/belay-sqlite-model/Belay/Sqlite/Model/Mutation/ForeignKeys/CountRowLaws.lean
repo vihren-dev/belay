@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.Match
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.Phases
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
+import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 
 public section
 

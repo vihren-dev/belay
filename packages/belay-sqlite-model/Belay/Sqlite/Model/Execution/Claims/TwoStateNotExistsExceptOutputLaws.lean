@@ -4,15 +4,15 @@ public import Belay.Sqlite.Model.Execution.Claims.QueryOutputsLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
 public import Belay.Sqlite.Model.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Expressions.RowwiseLaws
-public import Belay.Sqlite.Model.Query.Eval.ExceptSubqueryRunLaws
-public import Belay.Sqlite.Model.Query.Eval.TwoStateNotExistsExceptLaws
+public import Belay.Sqlite.Model.Query.Eval.ExceptExecutionLaws
+public import Belay.Sqlite.Model.Query.Eval.TwoStateLaws
 import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import Belay.Sqlite.Model.Query.Calm.TwoStateNotExistsExceptOutputLaws
-import Belay.Sqlite.Model.Query.Eval.ExceptRunLaws
-import Belay.Sqlite.Model.Query.Eval.PlainScanLaws
-import Belay.Sqlite.Model.Query.Eval.QueryLaws
+import Belay.Sqlite.Model.Query.Calm.StatementOutputLaws
+import Belay.Sqlite.Model.Query.Eval.ExceptExecutionLaws
+import Belay.Sqlite.Model.Query.Eval.ScanLaws
+import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 import Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
-import Belay.Sqlite.Model.Query.Eval.TwoStateContextLaws
+import Belay.Sqlite.Model.Query.Eval.TwoStateLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
 import all Belay.Sqlite.Model.Execution.Claims.TwoStateQueryStepsLaws

@@ -1,8 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Claims.QueryOutputOnLaws
-public import Belay.Sqlite.Model.Query.Eval.PossibleOn
-public import Belay.Sqlite.Model.Query.Steps.PermittedRun
+public import Belay.Sqlite.Model.Query.Exec
 import all Belay.Sqlite.Model.Execution.Claims.OutputResultsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputCasesLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputOnLaws

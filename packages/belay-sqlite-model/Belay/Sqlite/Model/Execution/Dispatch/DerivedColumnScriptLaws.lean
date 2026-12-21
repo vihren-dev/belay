@@ -9,7 +9,7 @@ import Belay.Sqlite.Model.Catalog.AddColumnLookupLaws
 import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Catalog.IndexSupportLaws
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
-import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
+import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
 import Belay.Sqlite.Model.Resolution.Write.AssignmentLaws
 import Belay.Sqlite.Model.Resolution.Write.BackfillLaws
 import Belay.Sqlite.Model.Values.Core.ValueLaws

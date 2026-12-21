@@ -3,7 +3,7 @@ module
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ChangeCoverageLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
-public import Belay.Sqlite.Model.Query.Calm.ViolationCountLaws
+public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 import Belay.Sqlite.Model.Catalog.CatalogValidityLaws
 import Belay.Sqlite.Model.Catalog.ParentChildLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws

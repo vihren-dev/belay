@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Mutation.ForeignKeys.SelfLookupLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.RowAgreementLaws
 public import Belay.Sqlite.Model.Mutation.Writes.DatabaseConstraints
 public import Belay.Sqlite.Model.Mutation.Writes.Upsert
-public import Belay.Sqlite.Model.Query.Calm.ViolationCountLaws
+public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.ComparisonLaws
 import Belay.Sqlite.Model.Mutation.ForeignKeys.CountSelectionLaws
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.CounterBoundLaws

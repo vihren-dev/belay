@@ -10,7 +10,7 @@ gives an aggregate over zero rows no row (`empty_aggregate_no_row`).
 from conformance.resolve_mutants import SQLITE
 from conformance.mutation_edits import Guard, Mutation, MutationGroup
 
-FUNCTIONS = SQLITE + "Query/Eval/DatabaseSources.lean"
+FUNCTIONS = SQLITE + "Query/Eval/QueryOperations.lean"
 """The source rows of a query, joined from the one row with no cells."""
 QUERIES = SQLITE + "Resolution/Select/ResultColumns.lean"
 QUERY_BODY = SQLITE + "Resolution/Select/QueryBody.lean"

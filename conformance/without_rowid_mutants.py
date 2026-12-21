@@ -7,7 +7,7 @@ builds and runs against its target case of `conformance.authored_without_rowid`.
 
 from conformance.resolve_mutants import SQLITE
 
-QUERY_EVAL = SQLITE + "Query/Eval/QueryEval.lean"
+QUERY_EVAL = SQLITE + "Query/Eval/QueryEvaluation.lean"
 """The scan order of a table."""
 TABLE_OPTIONS = SQLITE + "Resolution/Ddl/TableDefinitions.lean"
 """The catalog rules of the table options, such as `WITHOUT ROWID`."""

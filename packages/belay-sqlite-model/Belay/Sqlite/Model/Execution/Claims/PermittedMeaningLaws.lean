@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
-public import Belay.Sqlite.Model.Query.Steps.ExpressionMeaningLaws
+public import Belay.Sqlite.Model.Query.Steps.ExpressionLaws
 import all Belay.Sqlite.Model.Execution.Claims.PermittedSampleLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryStepOutputLaws
 import all Belay.Sqlite.Model.Execution.Claims.ScriptPermits

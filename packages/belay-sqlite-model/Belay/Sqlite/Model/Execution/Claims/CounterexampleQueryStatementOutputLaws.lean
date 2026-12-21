@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Execution.Claims.QueryOutputsLaws
 public import Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
 public import Belay.Sqlite.Model.Execution.State.StatementClock
-public import Belay.Sqlite.Model.Query.Steps.PermittedRun
+public import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
 import all Belay.Sqlite.Model.Execution.Claims.CounterexampleQueryOutputRowsLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryOutputFactsLaws

@@ -1,11 +1,10 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.SelectExecutionRuleLaws
-import Belay.Sqlite.Model.Query.Calm.OverflowOutcomeLaws
 import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
-import Belay.Sqlite.Model.Query.Eval.SelectRunRuleLaws
-import Belay.Sqlite.Model.Query.Eval.SettledRunLaws
-import Belay.Sqlite.Model.Query.Eval.SourceFaultLaws
+import Belay.Sqlite.Model.Query.Eval.SelectRulesLaws
+import Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
+import Belay.Sqlite.Model.Query.Eval.SourceLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws
 import all Belay.Sqlite.Model.Execution.State.Connection
 import all Belay.Sqlite.Model.Execution.State.SqlState

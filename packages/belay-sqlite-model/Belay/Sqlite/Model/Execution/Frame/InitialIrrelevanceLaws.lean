@@ -1,10 +1,10 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Query.Eval.PossibleOn
+public import Belay.Sqlite.Model.Query.Exec
 public import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Query.Eval.TwoStateResultsLaws
-import Belay.Sqlite.Model.Query.Steps.NestedAgreementLaws
+import Belay.Sqlite.Model.Query.Steps.ListingAgreementLaws
 import Belay.Sqlite.Model.Resolution.Select.SelectStatementLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 import all Belay.Sqlite.Model.Execution.Dispatch.Step

@@ -1,21 +1,21 @@
 module
 
-import Belay.Sqlite.Model.Expressions.EvaluationLaws
-import all Belay.Sqlite.Model.Query.Eval.ExpressionLink
-import all Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
-import all Belay.Sqlite.Model.Query.Eval.NestedCompound
-import all Belay.Sqlite.Model.Query.Eval.NestedRun
-import all Belay.Sqlite.Model.Query.Eval.SettledRunLaws
-import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
-import all Belay.Sqlite.Model.Query.Steps.ExpressionBodySoundLaws
-import all Belay.Sqlite.Model.Query.Steps.NestedCertificate
-import all Belay.Sqlite.Model.Query.Steps.NestedDemandLaws
-public import Belay.Sqlite.Model.Query.Eval.ExpressionLink
-public import Belay.Sqlite.Model.Query.Eval.ExpressionTableRun
-public import Belay.Sqlite.Model.Query.Eval.NestedCompound
-public import Belay.Sqlite.Model.Query.Eval.NestedRun
-public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
+public import Belay.Sqlite.Model.Query.Eval.ExpressionRuns
+public import Belay.Sqlite.Model.Query.Eval.NestedExecution
+public import Belay.Sqlite.Model.Query.Eval.NestedQuery
+public import Belay.Sqlite.Model.Query.Eval.PossibleSources
 public import Belay.Sqlite.Model.Query.Steps.NestedCertificate
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
+import all Belay.Sqlite.Model.Query.Eval.ExpressionRuns
+import all Belay.Sqlite.Model.Query.Eval.NestedExecution
+import all Belay.Sqlite.Model.Query.Eval.NestedQuery
+import all Belay.Sqlite.Model.Query.Eval.PossibleResultsLaws
+import all Belay.Sqlite.Model.Query.Eval.PossibleSources
+import all Belay.Sqlite.Model.Query.Eval.QueryOutputs
+import all Belay.Sqlite.Model.Query.Steps.ExpressionLaws
+import all Belay.Sqlite.Model.Query.Steps.NestedCertificate
+import all Belay.Sqlite.Model.Query.Steps.NestedCheck
+import all Belay.Sqlite.Model.Query.Steps.NestedLaws
 
 public section
 
@@ -144,5 +144,55 @@ theorem ExpressionRoot.run_without_readers {q : Query} (p : ExpressionRoot q) (c
     (plain : p.expansion.bodies = []) (fresh : ctx.aggregates = []) :
     p.run ctx db initial c = (p.tree.run ctx db initial c.1 none).head?.join := by
   simp [run, plain, fresh]
+
+/-! Structural links embed in the expression linker with the same occurrences. -/
+
+/-- Removing duplicate keys keeps the accumulated keys distinct when they start distinct. -/
+private theorem uniqueKeys {α β} [BEq β] [LawfulBEq β] (key : α → β) (xs acc : List α)
+    (ok : (acc.map key).Nodup) :
+    ((List.eraseDupsBy.loop (fun a b => key a == key b) xs acc).map key).Nodup := by
+  induction xs generalizing acc with
+  | nil =>
+    simpa [List.eraseDupsBy.loop, List.map_reverse] using
+      (List.reverse_perm (acc.map key)).nodup_iff.mpr ok
+  | cons x xs ih =>
+    unfold List.eraseDupsBy.loop
+    split
+    · exact ih _ ok
+    · apply ih
+      simp_all
+      grind
+/-- Each successful expansion removes duplicate descriptor indices at its final step. -/
+private theorem unique_expansion {subs : List Query} {n : Nat} {q : Query}
+    {e : ExpressionExpansion} (h : q.expandReaders? subs n = some e) :
+    (e.bodies.map ExpressionBody.index).Nodup := by
+  rw [Query.expandReaders?] at h
+  simp only [bind, Option.bind_eq_some_iff, pure, Pure.pure] at h
+  repeat' obtain ⟨_, _, h⟩ := h
+  exact uniqueKeys ExpressionBody.index _ [] (by simp)
+/-- Each descriptor index occurs only once in a linked root. The structural shortcut has
+no descriptors. The expansion removes duplicate indices. -/
+theorem ExpressionRoot.unique_indices {q : Query} (p : ExpressionRoot q) :
+    (p.expansion.bodies.map ExpressionBody.index).Nodup := by
+  have h := p.linked
+  unfold Query.expressionExpansion? at h
+  split at h
+  · split at h
+    · exact unique_expansion h
+    · rw [← Option.some.inj h]; exact .nil
+  · exact unique_expansion h
+
+/-- Any two descriptors of a root with equal indices are equal. Their equal keys occur
+at one position by {name}`ExpressionRoot.unique_indices`. -/
+theorem ExpressionRoot.body_eq {q : Query} (p : ExpressionRoot q) {a b : ExpressionBody}
+    (ha : a ∈ p.expansion.bodies) (hb : b ∈ p.expansion.bodies) (h : a.index = b.index) :
+    a = b := by
+  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ha
+  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hb
+  have same := p.unique_indices.getElem_inj (i := i) (j := j)
+    (hi := by simpa) (hj := by simpa)
+  simp only [List.getElem_map] at same
+  cases same.mp h
+  rfl
 
 end Belay.Sqlite.Model.Resolved

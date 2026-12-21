@@ -70,8 +70,8 @@ def measure(cases: list[dict[str, Json]], runtime: Path) -> dict[str, Json]:
             if Path(filename).stem == "Step":
                 # Reuse production statement/outcome types; only the step definition is shadowed.
                 text = schema_step_source(text)
-            if filename.endswith("/Values/Scalar/Values.lean"):
-                # The former scalar LiteralData file is now one namespace within Values.
+            if filename.endswith(("/Values/Scalar/Values.lean", "/Query/Calm/RowChecks.lean")):
+                # Copy only the original scalar and row checks from the grouped modules.
                 start = text.index("\nnamespace LiteralData\n")
                 end = text.index("\nend LiteralData\n", start) + len("\nend LiteralData")
                 text = ("\nset_option doc.verso true\n\nnamespace Belay.Sqlite.Model"

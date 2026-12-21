@@ -143,13 +143,13 @@ Claims about results, outputs, `described`, `Holds`, `Succeeds` and `runStatemen
 | M/Tooling/Counterexamples/QueryOutputRows.lean, M/Programs/Claims/QueryOutputCases.lean | `Resolved.Query.outputOn_hasRows`, `outputOn_hasNoRows`, `outputOn_clean` | — | + `listed` | **[WEAKER]** premise added |
 | M/Tooling/Counterexamples/TwoStateQuerySteps.lean | `resolvedStepOutput_query_hasRows_of_clean_from` | `sourceClean : source.fault = .none` | + `ready`, `settled`, `listed` | **[WEAKER]** premise added |
 | M/Programs/Scripts/SelectOutputShape.lean | `Output.ofStep_query_shape`, `runScriptStep_select_output` | rows ∨ error ∨ oneOf ∨ … | + `∨ ∃ sample, … = .permitted sample` | **[WEAKER]** one more disjunct |
-| M/Query/Eval/QueryResults.lean | `Query.distinctCertain` | equal output rows identical | DELETED. Replaced by `Query.distinctRecordsCertain` (records incl. sort values, `classesSingle`) | renamed + stricter test |
+| M/Query/Eval/QueryOutputs.lean | `Query.distinctCertain` | equal output rows identical | DELETED. Replaced by `Query.distinctRecordsCertain` (records incl. sort values, `classesSingle`) | renamed + stricter test |
 | same | `records`, `Query.uniqueRecords`, `Query.results`, `Query.groupContext`, `Query.groupRecord`, `Query.keepsGroup` | — | + optional `certificate`/`choice` (default = old behaviour) | generalized |
-| M/Query/Eval/QueryRun.lean | `Query.fails`, `Query.run`, `Query.compoundRun` | — | + optional `certificate`; `run.fault` no longer includes the DISTINCT test | generalized / restated |
-| M/Query/Eval/QueryEval.lean | `Aggregate.eval`, `Aggregate.fails` | — | + optional `choice : CallChoice` | generalized |
+| M/Query/Eval/QueryOutputs.lean | `Query.fails`, `Query.run`, `Query.compoundRun` | — | + optional `certificate`; `run.fault` no longer includes the DISTINCT test | generalized / restated |
+| M/Query/Eval/QueryEvaluation.lean | `Aggregate.eval`, `Aggregate.fails` | — | + optional `choice : CallChoice` | generalized |
 | M/Query/Calm/QueryPlainLaws.lean | `Query.run_of_faultless`, `Query.run_quiet` | premise `distinctCertain = true` | premise removed | strengthened |
-| M/Query/Eval/SelectRunRuleLaws.lean | `Query.run_clean_iff`, `Query.run_single` | condition includes `distinctCertain` | condition without it | restated (fault no longer reads DISTINCT) |
-| M/Query/Eval/SelectAggregateRulesLaws.lean | `Query.keepsGroup_of_having` | `keepsGroup context = fun group => …` | stated per `group` and `choice` | generalized |
+| M/Query/Eval/SelectRulesLaws.lean | `Query.run_clean_iff`, `Query.run_single` | condition includes `distinctCertain` | condition without it | restated (fault no longer reads DISTINCT) |
+| M/Query/Eval/AggregateRulesLaws.lean | `Query.keepsGroup_of_having` | `keepsGroup context = fun group => …` | stated per `group` and `choice` | generalized |
 | M/Query/Eval/StatementSubqueryLaws.lean | `Query.subqueryRun_clean`, `subqueryRun_of_faultless` | `distinctCertain` | `distinctRecordsCertain` | **[WEAKER]** at slice 2 end. On 2026-12-04 issue 524 restored the row premise. The record test enters the flags described in section 3. |
 | M/Programs/StatementRunLaws/CertifiedQueryOutputs.lean | `Resolved.Query.simpleTable_checks` | six checks of the simple query have known results, the last one `query.possibleOn 0 {} parameters db [] = some [canon [Bag.ofList (query.results …)]]` | the same six checks and a seventh: `query.permittedOn 0 {} parameters db [] = none` | strengthened (conjunct added) |
 
