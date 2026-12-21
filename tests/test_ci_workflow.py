@@ -1,6 +1,7 @@
 """The CI and Verdict workflows agree on release tags and keep the required checks."""
 
 import re
+import sys
 
 import pytest
 
@@ -69,7 +70,9 @@ def test_intermediate_stack_checks_only_sources_and_records() -> None:
             assert "python3 -m unittest tests.test_ci_scope tests.test_review_log_check" in block
         elif name == setup:
             assert re.search(r"uses: actions/setup-python@[0-9a-f]{40} ", block)
-            assert "python-version: '3.14'" in block
+            # Source tests run with the pinned development shell's interpreter.
+            major, minor = sys.version_info[:2]
+            assert f"python-version: '{major}.{minor}'" in block
         elif name == sources:
             assert "python3 -m compileall -q conformance tests tools" in block
         elif name not in {EXPLANATION_STEP, "Hash the tracked files", "Select complete checks for the changed inputs"} \
