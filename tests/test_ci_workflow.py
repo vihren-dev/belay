@@ -42,8 +42,33 @@ def test_every_working_step_is_guarded() -> None:
     conditions = dict(steps)
     assert conditions[EXPLANATION_STEP] == "env.PLATFORM_RUNS != 'true'"
     reference = "Build checked API reference"
-    assert conditions[reference] == GUARD + " && steps.scope.outputs.scope != 'docs' && steps.scope.outputs.scope != 'test'"
+    assert conditions[reference] == (GUARD + " && steps.scope.outputs.scope != 'docs'"
+                                     " && steps.scope.outputs.scope != 'stack' && steps.scope.outputs.scope != 'test'")
     assert conditions["Retain checked API reference"] == "always() && " + conditions[reference]
+
+
+def test_intermediate_stack_checks_only_sources_and_records() -> None:
+    """Even after failure or cancellation, an intermediate PR needs no builds, caches or artifacts."""
+    steps = check_job_steps()
+    conditions = dict(steps)
+    review = "Check that the review log only grows"
+    docs = "Check documentation and CI routing"
+    sources = "Check Python sources on intermediate stack PRs"
+    assert conditions[review] == GUARD
+    assert conditions[docs] == GUARD + " && (steps.scope.outputs.scope == 'docs' || steps.scope.outputs.scope == 'stack')"
+    assert conditions[sources] == GUARD + " && steps.scope.outputs.scope == 'stack'"
+    blocks = job_steps(workflow_jobs()["check"])
+    for (name, condition), block in zip(steps, blocks, strict=True):
+        if name == review:
+            assert "python3 -m tools.review_log_check" in block
+        elif name == docs:
+            assert "python3 tests/docs_test.py" in block
+            assert "python3 -m unittest tests.test_ci_scope tests.test_review_log_check" in block
+        elif name == sources:
+            assert "python3 -m compileall -q conformance tests tools" in block
+        elif name not in {EXPLANATION_STEP, "Hash the tracked files", "Select complete checks for the changed inputs"} \
+                and not name.startswith("actions/checkout@"):
+            assert " && steps.scope.outputs.scope != 'stack'" in condition, name
 
 
 def test_cache_save_is_limited_to_main_and_nightly() -> None:
