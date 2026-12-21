@@ -6,8 +6,8 @@ import all Belay.Sqlite.Model.Mutation.Writes.InsertCells
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralData
 import Belay.Sqlite.Model.Query.Eval.StatementContextLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedCellLaws
-import Belay.Sqlite.Model.Expressions.ExprEvalLaws
-import Belay.Sqlite.Model.Expressions.ParameterComparisonLaws
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
+import Belay.Sqlite.Model.Expressions.InProbeLaws
 
 public section
 

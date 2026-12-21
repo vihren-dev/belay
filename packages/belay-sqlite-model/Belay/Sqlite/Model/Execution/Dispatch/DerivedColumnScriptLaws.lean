@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.State.DerivedColumnScript
-public import Belay.Sqlite.Model.Expressions.DerivedColumnTableLaws
+public import Belay.Sqlite.Model.Expressions.StructureLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.DerivedColumnTableLaws
 public import Belay.Sqlite.Model.Resolution.Write.BackfillUpdateLaws
 import Belay.Sqlite.Model.Catalog.AddColumnLookupLaws

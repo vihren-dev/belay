@@ -6,7 +6,7 @@ import Belay.Sqlite.Model.Query.Calm.EntryConflictLaws
 import Belay.Sqlite.Model.Query.Calm.RowCheckLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Catalog.KeyReadLaws
-import Belay.Sqlite.Model.Expressions.IntegrityCheckKeysLaws
+import Belay.Sqlite.Model.Expressions.RowwiseLaws
 
 public section
 

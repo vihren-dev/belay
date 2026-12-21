@@ -1,7 +1,7 @@
 module
 
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
+import Belay.Sqlite.Model.Expressions.InProbeLaws
 import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
 import all Belay.Sqlite.Model.Query.Eval.QueryEval
 public import Belay.Sqlite.Model.Query.Eval.BlockCertificate

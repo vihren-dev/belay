@@ -8,7 +8,7 @@ import all Belay.Sqlite.Model.Query.Eval.QueryEval
 import all Belay.Sqlite.Model.Query.Eval.QueryResults
 import all Belay.Sqlite.Model.Query.Eval.SelectProjectionRulesLaws
 import all Belay.Sqlite.Model.Query.Eval.SelectSubqueryRulesLaws
-public import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
+public import Belay.Sqlite.Model.Expressions.RowwiseLaws
 public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
 public import Belay.Sqlite.Model.Query.Eval.QueryResults
 public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep

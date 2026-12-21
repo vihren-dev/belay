@@ -2,10 +2,10 @@ module
 
 public import Belay.Sqlite.Model.Execution.Claims.QueryOutputsLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
-public import Belay.Sqlite.Model.Expressions.BoundContextLaws
+public import Belay.Sqlite.Model.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 public import Belay.Sqlite.Model.Query.Steps.PermittedRun
-import Belay.Sqlite.Model.Expressions.ExprFaultLaws
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import Belay.Sqlite.Model.Forms.FormLaws
 import Belay.Sqlite.Model.Query.Eval.FirstTableSourceLaws
 import all Belay.Sqlite.Model.Execution.Claims.CounterexampleSelectExecutionRuleLaws

@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws
-public import Belay.Sqlite.Model.Expressions.BoundContextLaws
+public import Belay.Sqlite.Model.Expressions.ContextLaws
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 import Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws

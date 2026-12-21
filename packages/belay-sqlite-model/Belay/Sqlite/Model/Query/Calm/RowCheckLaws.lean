@@ -1,7 +1,7 @@
 module
 
-import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
-import Belay.Sqlite.Model.Expressions.UniqueLookupCompareLaws
+import Belay.Sqlite.Model.Expressions.InProbeLaws
+import Belay.Sqlite.Model.Expressions.RowwiseLaws
 import all Belay.Sqlite.Model.Query.Calm.RowChecks
 public import Belay.Sqlite.Model.Query.Calm.RowChecks
 

@@ -1,14 +1,13 @@
 module
 
-import Belay.Sqlite.Model.Expressions.InIntegerProbeLaws
-import Belay.Sqlite.Model.Expressions.InValueEqualsAnyLaws
-import Belay.Sqlite.Model.Expressions.TruthLaws
+import Belay.Sqlite.Model.Expressions.InProbeLaws
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import all Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 import all Belay.Sqlite.Model.Query.Eval.InEvaluationLaws
 import all Belay.Sqlite.Model.Query.Eval.InSubqueryFilterLaws
 import all Belay.Sqlite.Model.Query.Eval.JoinedRowsLaws
 import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
-public import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
+public import Belay.Sqlite.Model.Expressions.InValueLaws
 public import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
 public import Belay.Sqlite.Model.Query.Eval.InSubqueryFilterLaws
 public import Belay.Sqlite.Model.Query.Eval.JoinedRowsLaws

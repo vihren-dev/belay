@@ -1,6 +1,6 @@
 module
 
-public import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
+public import Belay.Sqlite.Model.Expressions.RowwiseLaws
 public import Belay.Sqlite.Model.Query.Calm.ExpressionAdmission
 public import Belay.Sqlite.Model.Query.Calm.StatementCalmLaws
 public import Belay.Sqlite.Model.Query.Eval.ExceptSubqueryRunLaws

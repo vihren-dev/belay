@@ -4,7 +4,7 @@ public import Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
 import all Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropKeyLaws
-import Belay.Sqlite.Model.Expressions.ColumnDropExprLaws
+import Belay.Sqlite.Model.Expressions.ContextLaws
 
 public section
 

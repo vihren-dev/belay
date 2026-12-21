@@ -18,8 +18,8 @@ import all Belay.Sqlite.Model.Query.Eval.StatementSubqueryLaws
 import all Belay.Sqlite.Model.Query.Eval.Subqueries
 import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
 import all Belay.Sqlite.Model.Query.Eval.TwoStateNotExistsExceptLaws
-public import Belay.Sqlite.Model.Expressions.BoundContextLaws
-public import Belay.Sqlite.Model.Expressions.RowwiseExprLaws
+public import Belay.Sqlite.Model.Expressions.ContextLaws
+public import Belay.Sqlite.Model.Expressions.RowwiseLaws
 public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
 public import Belay.Sqlite.Model.Query.Eval.CompoundChoices
 public import Belay.Sqlite.Model.Query.Eval.CompoundRows

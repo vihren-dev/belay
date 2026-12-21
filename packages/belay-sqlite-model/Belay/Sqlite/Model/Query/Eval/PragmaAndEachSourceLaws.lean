@@ -1,6 +1,6 @@
 module
 
-import Belay.Sqlite.Model.Expressions.ExprFaultLaws
+import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import all Belay.Sqlite.Model.Query.Calm.PragmaRun
 import all Belay.Sqlite.Model.Query.Calm.StatementQuietLaws
 import all Belay.Sqlite.Model.Query.Eval.DatabaseSources

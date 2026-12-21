@@ -71,7 +71,7 @@ outermost query, and each choice of a window that cuts a group. `Output.ofResult
 | Check | Where | Consumer |
 | --- | --- | --- |
 | `certainCut`, `Query.windowCertain` | `M/Query/Eval/Subqueries.lean` | the window of a subquery |
-| `SubqueryRun.firstCertain` | `M/Expressions/ExprFault.lean` | a scalar subquery |
+| `SubqueryRun.firstCertain` | `M/Expressions/Operations.lean` | a scalar subquery |
 | `SubqueryRun.rowsCertain` | same | `IN` with a subquery |
 | `SubqueryRun.sourceCertain` | same | a derived source (`QuerySource.join`) |
 | `Query.distinctCertain` | `M/Query/Eval/QueryResults.lean` | `SELECT DISTINCT` |
@@ -462,8 +462,8 @@ The test of DISTINCT compares the records of a class, where `Query.distinctCerta
 their output rows: the step works on records, and the kept member brings its sort values to the
 ORDER BY step (D4, Records). Slice 2 replaces `Query.distinctCertain` by this test,
 `Query.distinctRecordsCertain`, in the evaluator and in each law that names it.
-`EvalContext.Quiet` (`M/Expressions/ExprFault.lean`) and `EvalContext.QuietAt`
-(`M/Expressions/PlainExprLaws.lean`) lose their two certainty conjuncts together.
+`EvalContext.Quiet` (`M/Expressions/Operations.lean`) and `EvalContext.QuietAt`
+(`M/Expressions/StructureLaws.lean`) lose their two certainty conjuncts together.
 "Certain" in a proof is the proposition `ND.Certain`.
 
 **Writes keep their refusals.** These write paths read the flags today: `INSERT … SELECT`

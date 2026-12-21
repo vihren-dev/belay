@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStepOutput
-public import Belay.Sqlite.Model.Expressions.InValueEqualsLaws
+public import Belay.Sqlite.Model.Expressions.InValueLaws
 public import Belay.Sqlite.Model.Resolution.Select.OneTableLaws
 import Belay.Sqlite.Model.Query.Calm.InSubqueryQueryLaws
 import Belay.Sqlite.Model.Query.Eval.InColumnLaws

@@ -1,11 +1,11 @@
 module
 
 public import Belay.Sqlite.Model.Query.Eval.DatabaseSources
-import Belay.Sqlite.Model.Expressions.BoundContextLaws -- shake: keep (Verso reference to EvalContext.bound)
+import Belay.Sqlite.Model.Expressions.ContextLaws -- shake: keep (Verso reference to EvalContext.bound)
 import all Belay.Sqlite.Model.Query.Eval.SubqueryContext
 public import Belay.Sqlite.Model.Query.Eval.SubqueryContext
 
-public import Belay.Sqlite.Model.Expressions.EvalContextLaws
+public import Belay.Sqlite.Model.Expressions.ContextLaws
 import Belay.Sqlite.Model.Query.Eval.SubqueryContextLaws
 
 public section
