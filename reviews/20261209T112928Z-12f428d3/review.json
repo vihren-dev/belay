@@ -1,0 +1,99 @@
+{
+  "caller": "person",
+  "commit": "12f428d3fb7bac5bcae3a4f812520559270c604a",
+  "date": "2026-12-09T11:29:28+00:00",
+  "exit": 1,
+  "files": [
+    "build-support/tests.nix",
+    "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+    "plans/20261209-adr36-slice-1.status.md",
+    "plans/20261209-adr36-slice-1.task.md",
+    "tests/test_declaration_fingerprints.py",
+    "tests/test_theorem_dependency_exporter.py",
+    "tests/test_unreached_model_laws.py",
+    "tests/theorem_dependencies/DependencyFixture.lean",
+    "tests/theorem_dependencies/RuleAttributes.lean",
+    "tests/theorem_dependencies/fingerprint_fixture.py",
+    "tools/check_declaration_preservation.py",
+    "tools/declaration_fingerprints.py",
+    "tools/export_declaration_fingerprints.lean",
+    "tools/theorem_dependency_exporter.lean",
+    "tools/unreached_law_source.py",
+    "tools/unreached_model_laws.py"
+  ],
+  "findings": [
+    {
+      "id": "20261209T112928Z-12f428d3#1",
+      "line": 88,
+      "path": "tools/check_declaration_preservation.py",
+      "rule": "R11",
+      "severity": "must",
+      "text": "`--write-manifest --fingerprints` records the SHA-256 of the raw file bytes, but `--verify` and `--diff` compare against `compute_digest` over parsed, re-sorted canonical rows, so a manifest from any file that is not byte-identical to its canonical sorted form can never verify, and the tests only pass because their input is already canonical (`test_diff` reorders its rows to `[BASE, gone]`). Fix: compute the manifest digest with `compute_digest(read_rows(args.fingerprints))` and add a test that writes a manifest from unsorted rows and then verifies it."
+    },
+    {
+      "id": "20261209T112928Z-12f428d3#2",
+      "line": 138,
+      "path": "tools/declaration_fingerprints.py",
+      "rule": "R4",
+      "severity": "should",
+      "text": "`build_manifest` accepts `Iterable[Row] | str` and keeps the row-hashing branch, although its only caller passes a digest string. Fix: take one `digest: str` parameter and delete the `isinstance` branch."
+    },
+    {
+      "id": "20261209T112928Z-12f428d3#3",
+      "line": 49,
+      "path": "tools/theorem_dependency_exporter.lean",
+      "rule": "R1",
+      "severity": "should",
+      "text": "The list of model attributes that root a law is a literal inside the module-entry loop of `modelAttributes`. Fix: define a named constant such as `modelAttributeNames` with a docstring and iterate over it."
+    },
+    {
+      "id": "20261209T112928Z-12f428d3#4",
+      "line": 82,
+      "path": "tools/export_declaration_fingerprints.lean",
+      "rule": "R11",
+      "severity": "should",
+      "text": "`hashExpr64` now hashes binder names, binder info and metadata, which `Expr.hash` ignored, and no test covers this; I expect hygienic binder names to embed the module name, so moving a declaration between modules would change its fingerprint. Fix: add a fixture declaration with a hygienic binder (for example `fun ⟨a, b⟩ => …`) to the two modules in `test_compiled_values`, assert equal fingerprints, and drop or normalize binder names if the test fails."
+    },
+    {
+      "id": "20261209T112928Z-12f428d3#5",
+      "line": 96,
+      "path": "tools/check_declaration_preservation.py",
+      "rule": "R10",
+      "severity": "should",
+      "text": "The message `Select an operation and supply its input files` replaces the specific messages (`--verify requires --manifest`, `Supply --fingerprints PATH`) and does not say what is missing. Fix: name the missing option for the selected operation, and make the `--digest HEX` error at line 32 name the option and the expected 64 lowercase hex digits."
+    },
+    {
+      "id": "20261209T112928Z-12f428d3#6",
+      "line": 14,
+      "path": "tools/unreached_law_source.py",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The field `counts` of `SourceIndex` has no docstring, so the meaning of its index is not stated. Fix: add a docstring that says `counts[i]` is the number of code lines before zero-based line `i`."
+    }
+  ],
+  "id": "20261209T112928Z-12f428d3",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

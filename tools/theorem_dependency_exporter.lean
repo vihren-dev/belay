@@ -42,8 +42,30 @@ def owner? (env : Environment) (name : Name) : Option Name := do
   let index ← env.getModuleIdxFor? name
   return env.header.modules[index.toNat]!.module
 
+/-- Simplification attributes that the dependency report records for each declaration. -/
+private def modelAttributeNames : List Name :=
+  [`simp, `statement_arms, `step_rule, `traced, `traced_arms, `traced_drop]
+
+/-- Index global and scoped model simplification rules from the imported module entries. -/
+def modelAttributes (env : Environment) : IO (NameMap (Array String)) := do
+  let extensions ← Meta.simpExtensionMapRef.get
+  let mut result : NameMap (Array String) := {}
+  for attr in modelAttributeNames do
+    let some ext := extensions[attr]? | continue
+    for i in [:env.header.modules.size] do
+      -- The private import populates the main entry table for dynamically registered extensions.
+      for entry in ext.ext.getModuleEntries env i do
+        let rule := match entry with | .global e | .scoped _ e => e
+        let name := match rule with
+          | .thm t => t.origin.key
+          | .toUnfold n | .toUnfoldThms n _ => n
+        let attrs := (result.find? name).getD #[]
+        unless attrs.back? == some attr.toString do
+          result := result.insert name (attrs.push attr.toString)
+  return result
+
 /-- Keep type and body references separate; bodies include theorem and opaque values. -/
-def declarationJson (env : Environment) (moduleName : Name) (info : ConstantInfo) : Json :=
+def declarationJson (env : Environment) (attrs : NameMap (Array String)) (moduleName : Name) (info : ConstantInfo) : Json :=
   let body := info.value? (allowOpaque := true)
   let ranges := declRangeExt.find? (level := .server) env info.name
   Json.mkObj [
@@ -52,6 +74,9 @@ def declarationJson (env : Environment) (moduleName : Name) (info : ConstantInfo
     ("module", toJson moduleName.toString), ("kind", toJson (constantKind info)),
     ("private", toJson (isPrivateName info.name)),
     ("internal", toJson info.name.isInternalDetail),
+    ("isInstance", toJson (Meta.isInstanceCore env info.name)),
+    ("modelAttributes", toJson ((attrs.find? info.name).getD #[])),
+    ("range", ranges.map (selectionJson ·.range) |>.getD Json.null),
     ("selection", ranges.map (selectionJson ·.selectionRange) |>.getD Json.null),
     ("bodyAvailable", toJson body.isSome),
     ("typeReferences", referenceJson info.type.getUsedConstants),
@@ -87,10 +112,12 @@ def moduleJson (env : Environment) (module : SelectedModule) : IO Json := do
     ("sourceHash", toJson (toString (hash source.crlfToLf)))]
 
 /-- Import all selected artifacts with private data, retaining external edge targets as metadata. -/
-def exportDependencies (modules : Array SelectedModule) : IO Json := do
+unsafe def exportDependencies (modules : Array SelectedModule) : IO Json := do
   initSearchPath (← findSysroot)
   let imports := modules.map fun module => ({ module := module.name.toName } : Import)
-  let env ← importModules imports {} (level := .private)
+  enableInitializersExecution
+  let env ← importModules imports {} (level := .private) (loadExts := true)
+  let attrs ← modelAttributes env
   let selected := modules.foldl (fun names module => names.insert module.name.toName) ({} : NameSet)
   let declarations := env.constants.toList.filterMap fun (_, info) => do
     let module ← owner? env info.name
@@ -113,13 +140,13 @@ def exportDependencies (modules : Array SelectedModule) : IO Json := do
   return Json.mkObj [
     ("schemaVersion", toJson (1 : Nat)), ("leanVersion", toJson Lean.versionString),
     ("modules", toJson (← modules.mapM (moduleJson env))),
-    ("declarations", toJson (declarations.map fun (module, info) => declarationJson env module info)),
+    ("declarations", toJson (declarations.map fun (module, info) => declarationJson env attrs module info)),
     ("external", toJson externalJson)]
 
 end TheoremDependencies
 
 /-- Write the compiled dependency report for an explicit module manifest. -/
-def main (arguments : List String) : IO UInt32 := do
+unsafe def main (arguments : List String) : IO UInt32 := do
   match arguments with
   | [manifest, output] =>
     let modules ← TheoremDependencies.readSelection manifest

@@ -637,11 +637,12 @@ helpers), and `ConformanceRunner.lean`.
      `baseRevision`, recorded in the manifest and never overwritten at PR completion) containing a
      **fixed-size SHA-256 digest** plus the exception list (`newlyHidden`, `movedToExamples`,
      `newlyAdded` — tiny in Phase 3–4 PRs, and proportional only to the transferred example
-     declarations in Slice 2). The parent digest is computed over **all** pre-PR rows *after*
-     applying the authorized `visibility` (`newlyHidden`) and `package` (`movedToExamples`) rewrites,
-     and must equal the post-PR digest over all post-PR rows excluding `newlyAdded` (whose post-PR
-     fingerprints are verified against `newlyAdded`), so an altered evaluator body inside a hidden or
-     moved declaration still fails the digest check immediately. On a mismatch during development,
+     declarations in Slice 2). The manifest records the raw digest of all parent rows. The checker requires
+     each listed addition to exist and removes its rows. It restores the parent visibility for
+     each listed private declaration and the parent package for each listed example transfer.
+     Each listed change must match a post-PR row. The digest of the restored rows must equal
+     the parent digest, so a change to the type or computation of a transferred declaration fails.
+     On a mismatch during development,
      the local diff helper compares the working tree against the manifest's recorded `baseRevision`
      (not `@-`, which may be an earlier commit within a multi-commit PR) and prints the exact
      changed declarations.

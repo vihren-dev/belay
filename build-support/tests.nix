@@ -351,14 +351,17 @@ in {
   };
   documentation = suite "documentation" {
     inputs = [ (root + /tools/__init__.py) (root + /tools/public_doc_inventory.py) (root + /tools/public_doc_coverage.py)
-               (root + /tests/public_doc_inventory) ];
+               (fs.fileFilter (file: file.hasExt "lean" || file.hasExt "py") (root + /tests/public_doc_inventory)) ];
     runtime = documentationRoot;
   };
   theoremDependencies = suite "theoremDependencies" {
     inputs = [ (root + /tools/__init__.py)
+      (root + /tools/export_declaration_fingerprints.lean) (root + /tools/declaration_fingerprints.py)
+      (root + /tools/check_declaration_preservation.py)
       (fs.fileFilter (file: pkgs.lib.hasPrefix "theorem_dependenc" file.name
         && builtins.any file.hasExt [ "py" "html" "css" "js" "lean" ]) (root + /tools))
-      (root + /tests/theorem_dependencies) (root + /tests/theorem_dependency_graph_test.js) ];
+      (fs.fileFilter (file: file.hasExt "lean" || file.hasExt "py") (root + /tests/theorem_dependencies))
+      (root + /tests/theorem_dependency_graph_test.js) ];
     runtime = pkgs.linkFarm "belay-test-lean" [ { name = "lean"; path = leanToolchain; } ];
     tools = [ pkgs.nodejs ];
   };
