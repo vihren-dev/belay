@@ -1,8 +1,8 @@
 module
 
-import all Belay.Sqlite.Model.Certificates.Search
+import all Belay.Sqlite.Model.Certificates.Exec
 import Belay.Sqlite.Model.Bags.Exec -- shake: keep (Verso references to bag enumerators)
-public import Belay.Sqlite.Model.Certificates.Search
+public import Belay.Sqlite.Model.Certificates.Exec
 
 public section
 
