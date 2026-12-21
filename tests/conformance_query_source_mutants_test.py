@@ -23,7 +23,8 @@ def test_derived_source_mutant_changes_a_verdict(runtime_root: Path, name: str) 
     Each invocation changes one rule, so the test runs one mutation build at a time."""
     wanted = query_source_mutants.TARGETS[name]
     source = authored_common_tables if name.startswith("cte_") else authored_query_sources
-    raw = source.records([case for case in source.definitions() if case.name in wanted])
+    definitions = [*source.definitions(), query_source_mutants.UNCERTAIN_JOIN]
+    raw = source.records([case for case in definitions if case.name in wanted])
     cases = []
     for record in raw:
         case, answer = prepare(record, runtime_translator(runtime_root))

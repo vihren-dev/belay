@@ -1,11 +1,11 @@
 import Belay.Sqlite.Model.Catalog.CatalogLaws
-import Belay.Sqlite.Model.Schema.Ddl.StatementArms
-import Belay.Sqlite.Model.Schema.Dispatch.StatementArms
-import Belay.Sqlite.Model.Queries.Preparation.BackfillUpdateResolution
+import Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
+import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
+import Belay.Sqlite.Model.Resolution.Write.AssignmentBoundsLaws
 import Belay.Sqlite.Model.Schema.Columns.BackfillUpdateResolution
-import Belay.Sqlite.Model.Queries.Select.SimpleStatementResolution
+import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SimpleStatementResolution
-import Belay.Sqlite.Model.Queries.Select.SyntaxReindexLaws
+import Belay.Sqlite.Model.Resolution.Select.SyntaxReindexLaws
 
 set_option doc.verso true
 

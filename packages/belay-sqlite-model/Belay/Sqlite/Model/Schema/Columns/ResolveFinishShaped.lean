@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Columns.ResolveTableConstraintsShaped
-import Belay.Sqlite.Model.Schema.Columns.ResolveTermsBelow
+import Belay.Sqlite.Model.Resolution.Ddl.TableCheckBoundsLaws
 
 set_option doc.verso true
 

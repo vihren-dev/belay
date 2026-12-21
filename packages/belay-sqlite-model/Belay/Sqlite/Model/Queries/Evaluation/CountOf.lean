@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Queries.Evaluation.QueryRun
 
 set_option doc.verso true
@@ -8,18 +9,6 @@ resolution of {lit}`count(*)` gives {lit}`Resolved.Query.countOf`, and claims ab
 ({lit}`Resolved.records_ungrouped`, ADR 0027). -/
 
 namespace Belay.Sqlite.Model
-
-namespace Resolved
-
-/-- The count query of the given sources, {lit}`WHERE` condition and result name: an aggregate query of one
-group with the one result column {lit}`count(*)`, and without grouping, ordering, window, {lit}`HAVING`,
-{lit}`DISTINCT` or compound, that reads no cell of an outer query. -/
-def Query.countOf (sources : List QuerySource) (filter : Option Expr) (name : String) : Query :=
-  { sources, filter, aggregate := true, groupBy := [], columns := [.aggregate .countRows], names := [name],
-    orderBy := [], offset := 0, limit := none, limitParameter := none, offsetParameter := none, outer := 0,
-    aggregates := [], having := none, distinct := none }
-
-end Resolved
 
 /-- The result of a subquery that gives one row with the integer {lit}`count`, no fault and certain rows, as
 {lit}`SELECT count(*) FROM t` does. -/

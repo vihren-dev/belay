@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Dispatch.SimpleStatementResolution
-import Belay.Sqlite.Model.Queries.Preparation.TableInfoResolution
+import Belay.Sqlite.Model.Resolution.Ddl.TableInfoSourceLaws
 
 set_option doc.verso true
 

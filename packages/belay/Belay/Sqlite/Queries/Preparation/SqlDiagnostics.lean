@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Preparation.ErrorNames
+import Belay.Sqlite.Model
 import Belay.Sqlite.Frontend.Embedding.SqlDiagnostics
 
 set_option doc.verso true

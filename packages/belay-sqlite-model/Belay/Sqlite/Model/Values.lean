@@ -8,6 +8,7 @@ public import Belay.Sqlite.Model.Values.Core.ScalarFunctionLaws
 public import Belay.Sqlite.Model.Values.Core.RowOrderLaws
 public import Belay.Sqlite.Model.Values.Json.GroupLaws
 public import Belay.Sqlite.Model.Values.Scalar.InValueEqualsLaws
+public import Belay.Sqlite.Model.Values.Scalar.NumericLiteralLaws
 public import Belay.Sqlite.Model.Values.Scalar.StoreValueLaws
 
 /-! Import SQLite value operations and their laws together to prove facts about value computations. -/

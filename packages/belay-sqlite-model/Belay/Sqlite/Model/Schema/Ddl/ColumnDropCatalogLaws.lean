@@ -1,4 +1,5 @@
-import Belay.Sqlite.Model.Schema.Ddl.ColumnDropSpec
+import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Catalog.Exec
 
 set_option doc.verso true

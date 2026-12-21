@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Preparation.InsertSelectKeeps
+import Belay.Sqlite.Model.Resolution.Write.QueryInsertLaws
 import Belay.Sqlite.Model.Schema.ForeignKeys.ForeignKeyStatement
 
 set_option doc.verso true

@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Schema.Dispatch.StatementCounterReads
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Programs.Clock.StatementClock
 import Belay.Sqlite.Model.Queries.Evaluation.StatementCalm
 

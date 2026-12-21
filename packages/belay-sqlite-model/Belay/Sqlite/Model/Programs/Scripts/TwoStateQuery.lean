@@ -1,5 +1,6 @@
+import Belay.Sqlite.Model.Resolution.Select.TwoStateQueryLaws
 import Belay.Sqlite.Model.Programs.Scripts.TwoStateStatementLaws
-import Belay.Sqlite.Model.Queries.Preparation.TwoStateQuery
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Schema.Dispatch.TwoStateQuery
 
 set_option doc.verso true

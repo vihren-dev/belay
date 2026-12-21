@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Catalog.ColumnReferenceLaws
 import Belay.Sqlite.Model.Schema.Ddl.ResolveDropCatalog
 
 set_option doc.verso true

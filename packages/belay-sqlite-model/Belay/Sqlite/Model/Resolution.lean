@@ -1,12 +1,86 @@
-import Belay.Sqlite.Model.Schema.Dispatch.NamesSpecScript
-import Belay.Sqlite.Model.Queries.Preparation.RestrictionRegistry
-import Belay.Sqlite.Model.Schema.Writes.RowSpec
-import Belay.Sqlite.Model.Schema.Ddl.PrepareSpec
-import Belay.Sqlite.Model.Schema.Ddl.DefinitionSpec
-import Belay.Sqlite.Model.Queries.Preparation.ErrorNames
-import Belay.Sqlite.Model.Schema.Dispatch.SchemaScript
+module -- shake: keep-all
 
-/-! Name resolution: statement syntax, the execution profile, the catalog, the resolved
-statements and {lit}`resolve`, the resolution of a schema and a script, with the declarative specification of resolution and the
-theorems that {lit}`resolve` meets it. Each module of {lit}`Belay/Sqlite/Model/Resolution/`
-is one part; the package builds them all, and the examples run when it builds. -/
+public import Belay.Sqlite.Model.Resolution.Ddl.CheckBoundsLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropSpecLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ConditionalCreationLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.CreateViewLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.IndexBoundsLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.KeyPositionLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.NoOpOrLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.PragmaResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.PragmaStepLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.ReadDefaultLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.SchemaStatementArmsLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.SelectViewLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.StatementArmsLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.StatementPragmaLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.TableCheckBoundsLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.TableInfoColumnLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.TableInfoLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.TableInfoSourceLaws
+public import Belay.Sqlite.Model.Resolution.Ddl.UpdateLastLaws
+public import Belay.Sqlite.Model.Resolution.Exec
+public import Belay.Sqlite.Model.Resolution.Scope.NameBoundsLaws
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveAllFromLaws
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveAllLaws
+public import Belay.Sqlite.Model.Resolution.Scope.ResolveStateLaws
+public import Belay.Sqlite.Model.Resolution.Scope.SingleScopeLaws
+public import Belay.Sqlite.Model.Resolution.Scope.SingleSourceNameLaws
+public import Belay.Sqlite.Model.Resolution.Scope.SourceIssueLaws
+public import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
+public import Belay.Sqlite.Model.Resolution.Scope.SyntaxScopeLaws
+public import Belay.Sqlite.Model.Resolution.Scope.TracedIssuesLaws
+public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
+public import Belay.Sqlite.Model.Resolution.Scope.TracedListLaws
+public import Belay.Sqlite.Model.Resolution.Select.AggregateSelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.CallBoundsLaws
+public import Belay.Sqlite.Model.Resolution.Select.ColumnOutputLaws
+public import Belay.Sqlite.Model.Resolution.Select.ColumnTypeNamesLaws
+public import Belay.Sqlite.Model.Resolution.Select.CorrelatedScopeLaws
+public import Belay.Sqlite.Model.Resolution.Select.CorrelatedSelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.CountSelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.CountShapeLaws
+public import Belay.Sqlite.Model.Resolution.Select.DuplicateKeyLaws
+public import Belay.Sqlite.Model.Resolution.Select.ExprResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Select.GroupTermLaws
+public import Belay.Sqlite.Model.Resolution.Select.JoinUsingLaws
+public import Belay.Sqlite.Model.Resolution.Select.NoSourceLaws
+public import Belay.Sqlite.Model.Resolution.Select.OperandArmsLaws
+public import Belay.Sqlite.Model.Resolution.Select.OperandArmsMoreLaws
+public import Belay.Sqlite.Model.Resolution.Select.OperandBoundsLaws
+public import Belay.Sqlite.Model.Resolution.Select.OperandProjectionLaws
+public import Belay.Sqlite.Model.Resolution.Select.OuterSourceLaws
+public import Belay.Sqlite.Model.Resolution.Select.QueriesLaws
+public import Belay.Sqlite.Model.Resolution.Select.QueryAggregatesArmsLaws
+public import Belay.Sqlite.Model.Resolution.Select.QueryBodyArmsLaws
+public import Belay.Sqlite.Model.Resolution.Select.QuerySourceCopyLaws
+public import Belay.Sqlite.Model.Resolution.Select.ResultColumnArmsLaws
+public import Belay.Sqlite.Model.Resolution.Select.ScalarColumnLaws
+public import Belay.Sqlite.Model.Resolution.Select.ScalarShapeLaws
+public import Belay.Sqlite.Model.Resolution.Select.SelectResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Select.SelectShapeLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.SimpleSourceLaws
+public import Belay.Sqlite.Model.Resolution.Select.SourceListArmsLaws
+public import Belay.Sqlite.Model.Resolution.Select.SourceListFromArmsLaws
+public import Belay.Sqlite.Model.Resolution.Select.SourceReferenceLaws
+public import Belay.Sqlite.Model.Resolution.Select.SourceStageLaws
+public import Belay.Sqlite.Model.Resolution.Select.SubqueryExprResolutionLaws
+public import Belay.Sqlite.Model.Resolution.Select.SubquerySelectLaws
+public import Belay.Sqlite.Model.Resolution.Select.SyntaxReindexLaws
+public import Belay.Sqlite.Model.Resolution.Select.TableReferenceLaws
+public import Belay.Sqlite.Model.Resolution.Select.TwoStateQueryLaws
+public import Belay.Sqlite.Model.Resolution.Select.TwoStateStatementLaws
+public import Belay.Sqlite.Model.Resolution.Select.ViewColumnsLaws
+public import Belay.Sqlite.Model.Resolution.StatementAttr
+public import Belay.Sqlite.Model.Resolution.TracedAttr
+public import Belay.Sqlite.Model.Resolution.Write.AssignmentBoundsLaws
+public import Belay.Sqlite.Model.Resolution.Write.QueryInsertLaws
+public import Belay.Sqlite.Model.Resolution.Write.SingleWriteLaws
+public import Belay.Sqlite.Model.Resolution.Write.WithWriteLaws
+public import Belay.Sqlite.Model.Resolution.Write.WriteCatalogLaws
+public import Belay.Sqlite.Model.Resolution.Write.WriteStagesLaws
+public import Belay.Sqlite.Model.Resolution.Write.WriteTracedLaws
+
+/-! Name resolution gives proof clients the scopes, name traces and errors of SQL preparation.
+Executable clients use Resolution.Exec. -/

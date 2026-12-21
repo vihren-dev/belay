@@ -1,6 +1,6 @@
 import Belay.Sqlite.Model.Expressions.ComparisonOrderLaws
 import Belay.Sqlite.Model.Queries.Evaluation.InValueEqualsAny
-import Belay.Sqlite.Model.Queries.Select.QueryAffinity
+import Belay.Sqlite.Model.Resolution.Exec
 
 set_option doc.verso true
 

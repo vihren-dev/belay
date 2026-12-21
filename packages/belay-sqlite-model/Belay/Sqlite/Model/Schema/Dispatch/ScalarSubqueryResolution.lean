@@ -1,8 +1,10 @@
+import Belay.Sqlite.Model.Resolution.Select.SubquerySelectLaws
+import Belay.Sqlite.Model.Resolution.Select.ColumnTypeNamesLaws
 import Belay.Sqlite.Model.Schema.Dispatch.SelectNoFromResolution
 import Belay.Sqlite.Model.Schema.Dispatch.SubquerySelectResolution
 import Belay.Sqlite.Model.Schema.Dispatch.SelectOneResolution
 import Belay.Sqlite.Model.Schema.Dispatch.PlainQueryRules
-import Belay.Sqlite.Model.Queries.Select.ScalarSubqueryResolution
+import Belay.Sqlite.Model.Resolution.Select.ScalarShapeLaws
 
 set_option doc.verso true
 

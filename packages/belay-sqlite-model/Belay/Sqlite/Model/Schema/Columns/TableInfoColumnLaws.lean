@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Queries.Preparation.TableInfoLaws
+import Belay.Sqlite.Model.Resolution.Ddl.TableInfoLaws
 import Belay.Sqlite.Model.Schema.Columns.TableInfoLaws
 
 set_option doc.verso true

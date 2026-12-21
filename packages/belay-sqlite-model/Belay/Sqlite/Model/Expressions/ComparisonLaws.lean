@@ -29,4 +29,21 @@ theorem Collation.compare_eq_of_binary {first second : Value} (equal : Value.com
     unchanged second (fun bytes => (neither bytes).2)]
   exact equal
 
+/-- For every value and byte list, a BINARY comparison with the text of those bytes
+gives equality exactly when the value is text with the same bytes. In particular,
+NULL and numeric values never compare equal to text.
+Proof sketch: BINARY keeps both values unchanged. Equal values compare
+equal, and the alternative in {name}`Value.compare_eq_text` excludes text. -/
+theorem Collation.binary_compare_text (value : Value) (bytes : List UInt8) :
+    Collation.binary.compare value (.text bytes) = .eq ↔ value = .text bytes := by
+  constructor
+  · intro same
+    have unchanged : Collation.binary.key value = value := by cases value <;> rfl
+    rw [Collation.compare, unchanged] at same
+    rcases Value.compare_eq_text (second := .text bytes) same with eq | neither
+    · exact eq
+    · exact absurd rfl (neither bytes).2
+  · rintro rfl
+    exact Std.ReflCmp.compare_self (cmp := Collation.binary.compare)
+
 end Belay.Sqlite.Model

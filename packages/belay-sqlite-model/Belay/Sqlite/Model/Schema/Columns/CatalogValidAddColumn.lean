@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Columns.CatalogTableLaws
-import Belay.Sqlite.Model.Queries.Select.CatalogValidAddColumn
+import Belay.Sqlite.Model.Forms.ColumnReadLaws
 
 set_option doc.verso true
 

@@ -9,7 +9,7 @@ from conformance.resolve_mutants import SQLITE
 
 COMPARISON = SQLITE + "Expressions/Comparison.lean"
 """The comparison operators."""
-COLLATIONS = SQLITE + "Queries/Select/Collations.lean"
+COLLATIONS = SQLITE + "Resolution/Select/Collations.lean"
 """The collation that resolution decides for a comparison."""
 LITERAL_DATA = SQLITE + "Schema/Rows/LiteralData.lean"
 """The key equality of the execution semantics."""

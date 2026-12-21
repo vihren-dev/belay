@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Columns.ResolveTableShaped
-import Belay.Sqlite.Model.Queries.Evaluation.ResolveCallsBelow
+import Belay.Sqlite.Model.Resolution.Select.CallBoundsLaws
 
 set_option doc.verso true
 

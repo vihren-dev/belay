@@ -1,5 +1,5 @@
 import Belay.Sqlite.Model.Schema.Columns.Database
-import Belay.Sqlite.Model.Schema.Ddl.ColumnDropCatalog
+import Belay.Sqlite.Model.Resolution.Exec
 import Belay.Sqlite.Model.Schema.Ddl.CatalogOutline
 
 set_option doc.verso true
