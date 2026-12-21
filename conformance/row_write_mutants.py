@@ -17,7 +17,7 @@ ROWS = SQLITE + "Resolution/Write/RowWrites.lean"
 """The rows of INSERT, which store each value."""
 UPDATES = SQLITE + "Resolution/Write/RowWrites.lean"
 """The resolution of UPDATE, which stores each constant value."""
-EXECUTION = SQLITE + "Execution/Dispatch/StatementStep.lean"
+EXECUTION = SQLITE + "Execution/Dispatch/StepSemantics.lean"
 """The checked write of INSERT and UPDATE."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

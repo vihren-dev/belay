@@ -13,38 +13,52 @@ from conformance.case_format import Json
 from conformance.model_check import compiled_many
 
 MUTANTS = {
-    "update_ignored": ("StatementStep", "LiteralData.updated context table assignments filter", "table"),
-    "add_unpadded": ("Step", "(database.addColumn target column value)",
+    "update_ignored": ("StepSemantics", "LiteralData.updated context table assignments filter", "table"),
+    "add_unpadded": ("StepSemantics", "(database.addColumn target column value)",
                      "{ database with catalog := database.catalog.addColumn target column }"),
-    "rollback_ignored": ("AdvanceRun", ".next { state with database := original, snapshot := none }",
+    "rollback_ignored": ("ScriptExecution", ".next { state with database := original, snapshot := none }",
                          ".next { state with snapshot := none }"),
     "unique_disabled": ("LiteralDomain", "keys.all fun key => uniqueRows key table.rows", "true"),
 }
 
 
 SHADOWED = (*(f"packages/belay-sqlite-model/Belay/Sqlite/Model/{name}.lean" for name in (
-    "Execution/Dispatch/Step", "Values/Scalar/Values", "Query/Calm/RowChecks",
-    "Mutation/Writes/LiteralDomain", "Execution/State/StatementRun",
-    "Execution/Dispatch/WriteOutcome", "Execution/Dispatch/InsertSelectRun", "Execution/Dispatch/StatementStep",
-    "Execution/Dispatch/StatementReady", "Execution/Dispatch/AdvanceRun", "Execution/Dispatch/SqlAdvance",
-    "Execution/Dispatch/SupportedSql", "Execution/State/Clock", "Execution/Dispatch/SqlExecution",
-    "Execution/State/StatementOutput", "Execution/State/ColumnOutput", "Execution/Dispatch/StatementOutput",
-    "Execution/Dispatch/PossibleOutput")),
+    "Values/Scalar/Values", "Query/Calm/RowChecks", "Mutation/Writes/LiteralDomain",
+    "Execution/State/SqlState", "Execution/Dispatch/WriteExecution", "Execution/Dispatch/StepSemantics",
+    "Execution/Dispatch/ScriptExecution", "Execution/State/Connection", "Execution/Dispatch/SqlExecution",
+    "Execution/State/Output", "Execution/Dispatch/OutputSemantics")),
             *(f"packages/verifier-conformance/VerifierConformance/{name}.lean" for name in (
                 "Trace", "Outputs", "PossibleOutputs", "Pass", "ColumnNative", "Native", "Case")))
 """The files that each mutant copies into its own namespace, in an order that compiles: the files of one
-statement transition and its dependencies. The mutants copy only `step` from `Execution/Dispatch/Step.lean` and
-use the production types of `Execution/State/Outcome.lean`."""
+statement transition and its dependencies. StepSemantics now owns both step and runStatement."""
 
-def schema_step_source(module: str) -> str:
-    """Copy `def step` up to the last `end Belay.Sqlite.Model` from Execution/Dispatch/Step.lean.
 
-    `step` must remain this namespace's final declaration; later declarations
-    would also be copied into mutants. Docstrings do not determine either boundary.
-    """
-    start = module.index("\ndef step ") + 1
-    end = module.rindex("\nend Belay.Sqlite.Model")
-    return "namespace Belay.Sqlite.Model\n" + module[start:end] + "\nend Belay.Sqlite.Model\n"
+# Retain the original declaration groups. Copying neighboring types would
+# give the isolated run a different Output or SqlState from its callers.
+MODEL_END = "end Belay.Sqlite.Model"
+EXECUTION_RANGES = {
+    "SqlState": (("structure StatementRun.Alternative ", "def clockUnmodeled "),),
+    "WriteExecution": (("def checkedWrite ", "namespace LiteralData"),
+                       ("def insertSelectOutcome ", MODEL_END)),
+    "StepSemantics": (("def step ", MODEL_END),),
+    "Connection": (("abbrev Clock ", "def triggerStatement "),),
+    "Output": (("abbrev ResultRow ", "inductive Output "),
+               ("def addColumnOutputNames ", MODEL_END)),
+    "OutputSemantics": (("def possibleOutput ", "def Output.ofStep "),),
+}
+
+
+def execution_source(stem: str, module: str) -> str:
+    """Select the execution declarations by code boundaries, independent of documentation."""
+    if stem not in EXECUTION_RANGES:
+        return module
+    code = re.sub(r"/-[-!].*?-/", "", module, flags=re.DOTALL)
+    parts: list[str] = []
+    for first, following in EXECUTION_RANGES[stem]:
+        start = code.index("\n" + first) + 1
+        end = code.index("\n" + following, start)
+        parts.append(code[start:end].rstrip())
+    return "namespace Belay.Sqlite.Model\n" + "\n".join(parts) + "\n" + MODEL_END + "\n"
 
 
 def measure(cases: list[dict[str, Json]], runtime: Path) -> dict[str, Json]:
@@ -67,9 +81,7 @@ def measure(cases: list[dict[str, Json]], runtime: Path) -> dict[str, Json]:
             hashes[filename] = hashlib.sha256(text.encode()).hexdigest()
             if Path(filename).stem == target:
                 text = text.replace(before, after)
-            if Path(filename).stem == "Step":
-                # Reuse production statement/outcome types; only the step definition is shadowed.
-                text = schema_step_source(text)
+            text = execution_source(Path(filename).stem, text)
             if filename.endswith(("/Values/Scalar/Values.lean", "/Query/Calm/RowChecks.lean",
                                   "/Mutation/Writes/LiteralDomain.lean")):
                 # Copy only the LiteralData namespace from each grouped module.

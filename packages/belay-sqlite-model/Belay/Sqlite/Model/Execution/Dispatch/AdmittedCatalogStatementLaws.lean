@@ -1,30 +1,21 @@
 module
 
-public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
-public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
+public import Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
 import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
-import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedEngineLaws
+import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedRowsOnlyLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
-import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedWriteReadinessLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyEngineLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectOutcomeLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueWritesLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementDropColumnLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementRewriteLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.RowEngineWritesLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.RowLocalAddColumnLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.RowLocalSchemaLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.RowLocalWritesLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.StatementDropColumnLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-import all Belay.Sqlite.Model.Execution.Dispatch.Step
-import all Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
-import all Belay.Sqlite.Model.Execution.State.KeyRun
-import all Belay.Sqlite.Model.Execution.State.Outcome
-import all Belay.Sqlite.Model.Execution.State.StatementRun
+import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueWriteLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.RowLocalInvariantLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.SchemaStatementLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
+import all Belay.Sqlite.Model.Execution.Dispatch.WriteExecution
+import all Belay.Sqlite.Model.Execution.State.SqlState
 
 public section
 

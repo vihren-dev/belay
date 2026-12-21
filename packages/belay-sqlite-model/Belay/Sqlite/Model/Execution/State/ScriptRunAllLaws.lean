@@ -1,11 +1,14 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
+public import Belay.Sqlite.Model.Execution.State.Connection
+public import Belay.Sqlite.Model.Execution.State.SqlState
+import Belay.Sqlite.Model.Values.Core.ValueLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
-import all Belay.Sqlite.Model.Execution.Dispatch.StatementExecution
-import all Belay.Sqlite.Model.Execution.State.Clock
 import all Belay.Sqlite.Model.Execution.State.Connection
 import all Belay.Sqlite.Model.Execution.State.Output
+import all Belay.Sqlite.Model.Execution.State.SqlState
 
 public section
 
@@ -146,5 +149,41 @@ theorem runScriptStepWith_rel {α : Type} (rel : α → RunStep → Prop) (ended
   simp only [runScriptStep, runScriptStepWith]
   repeat' split
   all_goals first | apply stop | apply go
+
+/-! The counters after a transition (ADR 0024, D2): a transition that continues takes the
+counters after the counts of its statement. -/
+/-- For every transition, counting the counts of a statement that leaves the counters gives the
+same transition. Proof sketch: a halt stays, and {name}`Counters.apply` preserves each field of a continuing state. -/
+@[simp] theorem SqlTransition.counted_default (transition : SqlTransition) : transition.counted {} = transition := by
+  cases transition <;> simp [SqlTransition.counted]
+
+/-- For every transition, counts and outcome, the transition with the counts applied halts with the
+outcome exactly when the transition halts with it. Proof sketch: case analysis on the
+transition. -/
+@[simp] theorem SqlTransition.counted_eq_halt {counts : Counts} {transition : SqlTransition} {outcome : Outcome} :
+    transition.counted counts = .halt outcome ↔ transition = .halt outcome := by
+  cases transition <;> simp [SqlTransition.counted]
+
+/-- For every transition, counts and state, the transition with the counts applied continues with
+the state exactly when the transition continues with a state whose counters, after the counts,
+are the counters of the state, and which is otherwise the same. Proof sketch: case analysis on the
+transition. -/
+theorem SqlTransition.counted_eq_next {counts : Counts} {transition : SqlTransition} {next : SqlState} :
+    transition.counted counts = .next next ↔
+      ∃ state, transition = .next state ∧ next = { state with counters := state.counters.apply counts } := by
+  cases transition <;> simp [SqlTransition.counted, eq_comm]
+
+/-! Agreement of the current and saved catalogs recovers the connection’s resolution state. -/
+
+/-- For every state and resolution state: if the state agrees with the resolution state
+({name}`SqlState.Agrees`), the connection with the state and the resolution state's settings
+has that resolution state. Proof sketch: the catalogs and the saved catalogs are equal by the
+agreement, and the settings are the resolution state's; the structures are then equal field by
+field. -/
+theorem Connection.resolveState_of_agrees {state : SqlState} {target : ResolveState} (agrees : state.Agrees target) :
+    ({ state, foreignKeys := target.foreignKeys, recursiveTriggers := target.recursiveTriggers } : Connection).resolveState = target := by
+  obtain ⟨catalog, saved⟩ := agrees
+  cases target
+  simp_all [Connection.resolveState]
 
 end Belay.Sqlite.Model

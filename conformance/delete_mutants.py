@@ -12,9 +12,9 @@ ROW_DELETE = SQLITE + "Mutation/Writes/RowMutation.lean"
 """The execution of DELETE."""
 LITERAL_DATA = SQLITE + "Mutation/Writes/LiteralDomain.lean"
 """The rowid of an inserted row."""
-OUTPUTS = "belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/StatementOutput.lean"
+OUTPUTS = "belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/OutputSemantics.lean"
 """The outputs of statements, with the RETURNING rows."""
-STEP = SQLITE + "Execution/Dispatch/StatementStep.lean"
+STEP = SQLITE + "Execution/Dispatch/StepSemantics.lean"
 """The run of a statement, with the counts of its changes."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

@@ -1,8 +1,8 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
+import all Belay.Sqlite.Model.Execution.Dispatch.OutputSemantics
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
-import all Belay.Sqlite.Model.Execution.Dispatch.StatementExecution
 import all Belay.Sqlite.Model.Execution.State.Connection
 import all Belay.Sqlite.Model.Execution.State.Output
 

@@ -12,7 +12,7 @@ UPSERT = SQLITE + "Mutation/Writes/UpsertExecution.lean"
 """The ON CONFLICT clauses of INSERT."""
 RUN = SQLITE + "Mutation/Writes/UpsertExecution.lean"
 """The rows of an INSERT with ON CONFLICT clauses."""
-COUNTS = SQLITE + "Execution/Dispatch/PlainCounts.lean"
+COUNTS = SQLITE + "Execution/Dispatch/WriteExecution.lean"
 """The counts of the changes of a write."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

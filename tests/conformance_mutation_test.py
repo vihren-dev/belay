@@ -10,18 +10,17 @@ import pytest
 from conformance.native_connection import Connection
 from conformance.native_trace import Fixture, initialize, record
 from conformance.model_check import compiled, evaluate
-from conformance.mutation_check import SHADOWED
+from conformance.mutation_check import SHADOWED, execution_source
 from conformance.record_parser import default_parser
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark = [pytest.mark.integration, pytest.mark.conformance, pytest.mark.kernel,
               pytest.mark.requires_lean, pytest.mark.requires_native("translation-program", "sqlite3")]
-COPIED_STEMS = {"StatementStep", "StatementReady", "AdvanceRun", "SqlAdvance", "SupportedSql",
-                "Clock", "SqlExecution", "StatementOutput", "ColumnOutput", "PossibleOutput",
+COPIED_STEMS = {"StepSemantics", "ScriptExecution", "Connection", "SqlExecution", "Output", "OutputSemantics",
                 "Trace", "Outputs", "PossibleOutputs", "Pass", "ColumnNative", "Native", "Case"}
 """The execution modules that the INSERT mutant copies into its own namespace, in the order of `SHADOWED`."""
 MUTATED = "LiteralData.inserted table values"
-"""The text of `StatementStep` that the mutant replaces, so that INSERT keeps the table unchanged."""
+"""The text of `StepSemantics` that the mutant replaces, so that INSERT keeps the table unchanged."""
 
 
 def test_model_mutation(runtime_root: Path, tmp_path: Path) -> None:
@@ -34,13 +33,14 @@ def test_model_mutation(runtime_root: Path, tmp_path: Path) -> None:
     sources = []
     copied = [filename for filename in SHADOWED if Path(filename).stem in COPIED_STEMS]
     assert sum((ROOT / filename).read_text().count(MUTATED) for filename in copied
-               if Path(filename).stem == "StatementStep") == 1
+               if Path(filename).stem == "StepSemantics") == 1
     for filename in copied:
-        source = (ROOT / filename).read_text().split("\npublic section\n", 1)[-1]
+        source = execution_source(Path(filename).stem, (ROOT / filename).read_text())
+        source = source.split("\npublic section\n", 1)[-1]
         source = "\n".join(line for line in source.splitlines() if not line.startswith("import "))
         source = source.replace("namespace Belay.Sqlite.Model", "namespace Belay.Sqlite.Model.Mutant")
         source = source.replace("end Belay.Sqlite.Model", "end Belay.Sqlite.Model.Mutant")
-        if Path(filename).stem == "StatementStep":
+        if Path(filename).stem == "StepSemantics":
             source = source.replace(MUTATED, "table")
         sources.append(source)
     proof = tmp_path / "Mutant.lean"

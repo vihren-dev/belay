@@ -5,14 +5,11 @@ public import Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
 public import Belay.Sqlite.Model.Resolution.Scope.TracedLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedCatalogStatementLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedDistinctStatementLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedRangeWideStatementsLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedShapedStatementLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedStoredAliasedStatementsLaws
-import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-import all Belay.Sqlite.Model.Execution.Frame.InsertSelectKeepsLaws
-import all Belay.Sqlite.Model.Execution.State.Outcome
-import all Belay.Sqlite.Model.Execution.State.StatementRun
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedRowAtomLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedRowsOnlyLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
+import all Belay.Sqlite.Model.Execution.Frame.StatementKeepsLaws
+import all Belay.Sqlite.Model.Execution.State.SqlState
 
 public section
 

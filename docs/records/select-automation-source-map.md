@@ -63,11 +63,11 @@ special-case theorem elsewhere can help prove them.
 | Aggregate | `Query.possibleResults_ungrouped`, `Query.fails_ungrouped` in [AggregateRulesLaws][ungrouped-rules]; `Resolved.Query.aggregateOf` in [Aggregates][query-terms-resolution-select] sets the deciding call | Grouped, multi-output and aggregate-expression composition for every aggregate |
 | Projection | `Query.results_plain_unordered` in [SelectSubqueryRulesLaws][subquery-results] | Characterization of general `records`, including HAVING and hidden sort keys |
 | DISTINCT/compound rows | `Resolved.mem_of_mem_distinctRows`, `CompoundOperator.except_combine_eq_nil` in [ExceptCombineLaws][except-laws]; `distinctRows_rules`, `mem_distinctRows_iff`, `combine_pairwise`, `mem_union_combine`, `mem_intersect_combine`, `mem_except_combine` in [CompoundRulesLaws][compound-rules] | Record DISTINCT and every compound operator, with certainty premises |
-| Compound runs | `Compound.ending_done`, `chainEnd_done`, `stepEnd_done`, `Compound.rows_unionAll` and `Query.perm_of_mem_possibleResults_compound` in [CompoundRulesLaws][compound-rules]; `Connection.SelectReady.of_compound` in [Execution/Dispatch/SelectCompoundReadyLaws][compound-ready-programs-statementrunlaws]; `Run.query_returnsResult_compound` in [SelectCalmExecution][calm-execution] | Ending, readiness and result rules of a compound statement |
+| Compound runs | `Compound.ending_done`, `chainEnd_done`, `stepEnd_done`, `Compound.rows_unionAll` and `Query.perm_of_mem_possibleResults_compound` in [CompoundRulesLaws][compound-rules]; `Connection.SelectReady.of_compound` in [Execution/Dispatch/SelectOverflowLaws][compound-ready-programs-statementrunlaws]; `Run.query_returnsResult_compound` in [SelectCalmExecution][calm-execution] | Ending, readiness and result rules of a compound statement |
 | Sort | `Bags.stableSort_perm` in [Sample][bag-sample]; `sort_perm`, `sort_sorted` in [QueryRulesLaws][join-laws] | Transfer of collection predicates and observable ordering facts |
-| Window | `Query.bindWindow_literal`, `bindWindow_some` in [QueryRulesLaws][join-laws]; `slice_sublist` in [SelectRulesLaws][window-rules]; `resolvedStepOutput_select_mismatch` in [SelectOverflowRule][overflow-rule]; `Run.query_mismatch` in [SelectOverflow][overflow-execution] | Parameter/error and tie-boundary rules, not only a representative list slice |
+| Window | `Query.bindWindow_literal`, `bindWindow_some` in [QueryRulesLaws][join-laws]; `slice_sublist` in [SelectRulesLaws][window-rules]; `resolvedStepOutput_select_mismatch` in [SelectOverflowLaws][overflow-rule]; `Run.query_mismatch` in [SelectOverflow][overflow-execution] | Parameter/error and tie-boundary rules, not only a representative list slice |
 | Alternatives | `Query.exists_arrange_results`, `possibleResults_ne_nil`, `card_toBag_of_mem_possibleResults` in [PossibleResultsLaws][possible-laws] | Transfer of arbitrary predicates to every permitted result |
-| Output construction | `Output.ofResults_listed`, `Output.listed_iff` in OutputResultsLaws ([Execution/Claims][output-laws-programs-claims], [Execution/Claims/CounterexampleOutputResultsLaws][output-laws-tooling-counterexamples]) | Successful-result predicates and their nonempty-alternative bridges |
+| Output construction | `Output.ofResults_listed`, `Output.listed_iff` in [QueryOutputLaws][output-laws-programs-claims] and [CounterexampleRowsLaws][output-laws-tooling-counterexamples] | Successful-result predicates and their nonempty-alternative bridges |
 | Execution | `resolvedStepOutput_query`, `resolvedStepOutput_query_source` in [QueryOutputFacts][output-facts] and `Query.described` in [NestedDispatch][possible-on]; `Sql.check_query_select` in [ReadStepRule][read-rule]; `Connection.SelectReady.of_faultless` in [SelectCalmRule][calm-rule]; `Run.query_returnsResult_faultless` in [SelectCalmExecution][calm-execution]; `Sql.check_query_of_step_rows` in [SelectContextExecution][context-execution], with `ExecutionContext.HasCatalog` and `select_resolution_of_same_catalog` for a read after a write | General phase-to-execution adapters retaining actual readiness and context |
 
 The pure pipeline already exists: [QueryEvaluation][query-eval] supplies filtering,
@@ -129,13 +129,13 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [join-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/QueryRulesLaws.lean
 [join-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SelectJoinRulesLaws.lean
 [subquery-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/StatementSubqueryLaws.lean
-[calm-rule]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SelectCalmRuleLaws.lean
+[calm-rule]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SelectReadinessLaws.lean
 [calm-execution]: ../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/SelectCalmExecution.lean
 [context-execution]: ../../packages/belay/Belay/Sqlite/Tooling/Counterexamples/SelectContextExecution.lean
 [model-connection]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/ConnectionStep.lean
 [compound-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/CompoundRulesLaws.lean
-[compound-ready-programs-statementrunlaws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SelectCompoundReadyLaws.lean
-[overflow-rule]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SelectOverflowRuleLaws.lean
+[compound-ready-programs-statementrunlaws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SelectOverflowLaws.lean
+[overflow-rule]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/SelectOverflowLaws.lean
 [overflow-execution]: ../../packages/belay/Belay/Sqlite/Programs/Claims/SelectOverflow.lean
 [expr-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/EvaluationLaws.lean
 [context-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Expressions/ContextLaws.lean
@@ -145,8 +145,8 @@ it does not add SQL syntax or turn an unsupported observation into successful ro
 [except-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/ExceptCombineLaws.lean
 [window-rules]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/SelectRulesLaws.lean
 [possible-laws]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/PossibleResultsLaws.lean
-[output-laws-programs-claims]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/OutputResultsLaws.lean
-[output-laws-tooling-counterexamples]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/CounterexampleOutputResultsLaws.lean
+[output-laws-programs-claims]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/QueryOutputLaws.lean
+[output-laws-tooling-counterexamples]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/CounterexampleRowsLaws.lean
 [output-facts]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Execution/Claims/QueryOutputFactsLaws.lean
 [read-rule]: ../../packages/belay/Belay/Sqlite/Programs/Claims/ReadStepRule.lean
 [bag-sample]: ../../packages/belay-sqlite-model/Belay/Sqlite/Model/Bags/Bag.lean

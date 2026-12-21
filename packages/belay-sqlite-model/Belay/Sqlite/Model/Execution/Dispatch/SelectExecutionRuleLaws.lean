@@ -1,10 +1,10 @@
 module
 
-public import Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws
+public import Belay.Sqlite.Model.Execution.Claims.QueryOutputStepLaws
 public import Belay.Sqlite.Model.Query.Exec
 import Belay.Sqlite.Model.Query.Calm.QueryReadinessLaws
 import Belay.Sqlite.Model.Query.Calm.ReadinessLaws
-import all Belay.Sqlite.Model.Execution.Claims.RunOnFoundLaws
+import all Belay.Sqlite.Model.Execution.Claims.QueryOutputStepLaws
 import all Belay.Sqlite.Model.Execution.State.Connection
 import all Belay.Sqlite.Model.Execution.State.SqlState
 

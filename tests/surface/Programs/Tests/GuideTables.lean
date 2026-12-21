@@ -1,9 +1,9 @@
 import Belay
 
-/-! A fixture of `tests/surface_guide_test.py`: `#sql db r"..."` (`Belay/Sqlite/SqlCommand.lean`,
-the model's `Model/OutputTable.lean`) shows the output of each statement, rows as a table with
-the names of the columns, as the user guide's section "A first example" shows it. The file
-fails to elaborate when a message is not the expected one. -/
+/-! A fixture of `tests/surface_guide_test.py`. The user guide's first example runs
+`#sql db r"..."` to show the output of each statement. The test checks the column
+names and rows that `Output.table` in `Model/Execution/Claims/OutputModel.lean`
+formats. An unexpected message fails elaboration. -/
 
 open Belay.Sqlite
 
