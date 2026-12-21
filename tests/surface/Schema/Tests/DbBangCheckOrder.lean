@@ -1,9 +1,9 @@
 import Belay
 
 /-! A fixture of `tests/surface_guide_test.py`: `db! r"..."` names the constraint that a write
-fails in SQLite 3.51's order of checks (`Model/Mutation/Writes/RowCheckOrder.lean`, `tableFailures` of
-`Model/Mutation/Writes/TableFailure.lean` and `changedRowFailures` of `Model/Mutation/Writes/UpdateFailure.lean`, through
-`failingConstraints` of `Model/Schema/Rows/FailingConstraints.lean`). A table without a generated column
+fails in SQLite 3.51's order of checks (`tableFailures` and `changedRowFailures` in
+`Model/Mutation/Writes/FailureModel.lean`, through `failingConstraints`). A table without a
+generated column
 checks NOT NULL first; a table with a generated column checks the types of its ordinary and
 `VIRTUAL` columns first. The late type check, of the `STORED` columns or of every column of a
 table without a generated column, comes before CHECK, or after the rowid in a table without a

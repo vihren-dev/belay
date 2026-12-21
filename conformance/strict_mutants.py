@@ -11,7 +11,7 @@ STRICT_TYPES = SQLITE + "Catalog/DatabaseData.lean"
 """Which values each strict type stores."""
 CATALOG = SQLITE + "Catalog/CatalogData.lean"
 """The affinity of a catalog column."""
-UPSERT_RUN = SQLITE + "Mutation/Writes/UpsertRun.lean"
+UPSERT_RUN = SQLITE + "Mutation/Writes/UpsertExecution.lean"
 """The checks of one row of an INSERT with an `OR` algorithm or clauses."""
 
 MUTANTS: dict[str, tuple[str, str, str]] = {

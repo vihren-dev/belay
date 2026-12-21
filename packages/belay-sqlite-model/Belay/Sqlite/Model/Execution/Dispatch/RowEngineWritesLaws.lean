@@ -1,10 +1,9 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
-public import Belay.Sqlite.Model.Mutation.ForeignKeys.ResultLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.ResultLaws
+public import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineResultLaws
 import Belay.Sqlite.Model.Mutation.Triggers.TriggerRunLaws
-import Belay.Sqlite.Model.Mutation.Writes.RowEngineLaws
+import Belay.Sqlite.Model.Mutation.Writes.RowEngineInvariantLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWritesLaws
 import all Belay.Sqlite.Model.Execution.State.KeyRun

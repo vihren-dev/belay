@@ -2,9 +2,9 @@ module
 
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-import Belay.Sqlite.Model.Mutation.Ddl.AdmittedAddColumnLaws
-import Belay.Sqlite.Model.Mutation.Ddl.AdmittedAtomLaws
-import Belay.Sqlite.Model.Mutation.Writes.AdmittedRowLaws
+import Belay.Sqlite.Model.Mutation.Ddl.DerivedColumnTableLaws
+import Belay.Sqlite.Model.Mutation.Ddl.DropColumnValidLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedInsertAtomsLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedTableAtomStatementLaws

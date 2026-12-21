@@ -8,9 +8,9 @@ mutant is one text change in a copy of the model, which
 
 from conformance.resolve_mutants import SQLITE
 
-ROW_DELETE = SQLITE + "Mutation/Writes/RowDelete.lean"
+ROW_DELETE = SQLITE + "Mutation/Writes/RowMutation.lean"
 """The execution of DELETE."""
-LITERAL_DATA = SQLITE + "Mutation/Writes/LiteralData.lean"
+LITERAL_DATA = SQLITE + "Mutation/Writes/LiteralDomain.lean"
 """The rowid of an inserted row."""
 OUTPUTS = "belay-sqlite-model/Belay/Sqlite/Model/Execution/Dispatch/StatementOutput.lean"
 """The outputs of statements, with the RETURNING rows."""

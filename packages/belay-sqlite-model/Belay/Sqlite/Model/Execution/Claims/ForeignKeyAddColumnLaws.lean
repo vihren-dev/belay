@@ -5,13 +5,12 @@ public import Belay.Sqlite.Model.Catalog.ParentSchemaLaws
 public import Belay.Sqlite.Model.Catalog.KeyReadLaws
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
-public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnConditionsLaws
+public import Belay.Sqlite.Model.Mutation.Exec
+public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 public import Belay.Sqlite.Model.Query.Calm.ReferenceLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Catalog.ParentMapLaws
-import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
-import Belay.Sqlite.Model.Mutation.Ddl.ForeignKeyAddColumnDatabaseLaws
+import Belay.Sqlite.Model.Mutation.Ddl.ForeignKeyAddColumnLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyAddColumnLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep

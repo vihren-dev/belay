@@ -6,7 +6,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.State.RunMessages
 public import Belay.Sqlite.Model.Execution.State.StatementOutput
 public import Belay.Sqlite.Model.Query.Exec
-import Belay.Sqlite.Model.Mutation.Writes.UpsertSummaryLaws
+import Belay.Sqlite.Model.Mutation.Writes.UpsertRowLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdvanceRun
 import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites

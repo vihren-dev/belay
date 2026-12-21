@@ -1,7 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.Step
-public import Belay.Sqlite.Model.Mutation.Ddl.DatabaseDropColumn
+public import Belay.Sqlite.Model.Mutation.Exec
 import all Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementRewriteLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.StatementRewriteLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.Step

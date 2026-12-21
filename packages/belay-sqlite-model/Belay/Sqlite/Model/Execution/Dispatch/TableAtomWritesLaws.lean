@@ -3,14 +3,12 @@ module
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
 public import Belay.Sqlite.Model.Execution.Dispatch.WriteOutcome
-public import Belay.Sqlite.Model.Mutation.Ddl.TableAtomLaws
-public import Belay.Sqlite.Model.Mutation.Writes.InsertCells
-public import Belay.Sqlite.Model.Mutation.Writes.LiteralData
-public import Belay.Sqlite.Model.Mutation.Writes.RowUpdate
+public import Belay.Sqlite.Model.Mutation.Ddl.DropColumnCellLaws
+public import Belay.Sqlite.Model.Mutation.Exec
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
-import Belay.Sqlite.Model.Mutation.Writes.AdmittedUpdatedTableLaws
-import Belay.Sqlite.Model.Mutation.Writes.DeleteScanLaws
-import Belay.Sqlite.Model.Mutation.Writes.PlainInsertLaws
+import Belay.Sqlite.Model.Mutation.Writes.AdmittedRowLaws
+import Belay.Sqlite.Model.Mutation.Writes.RowEngineStepLaws
+import Belay.Sqlite.Model.Mutation.Writes.InsertProductionLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.PlainCounts
 import all Belay.Sqlite.Model.Execution.Dispatch.StatementStep

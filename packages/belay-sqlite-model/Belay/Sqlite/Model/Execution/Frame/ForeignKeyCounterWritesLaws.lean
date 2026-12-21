@@ -3,11 +3,8 @@ module
 public import Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 public import Belay.Sqlite.Model.Mutation.ForeignKeys.WorkConditionsLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineFactsLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.KeyStateLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.ResultLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.RowsCounterLaws
-import Belay.Sqlite.Model.Mutation.ForeignKeys.WorkConditionsLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineResultLaws
+import Belay.Sqlite.Model.Mutation.ForeignKeys.UpdateMutationLaws
 import all Belay.Sqlite.Model.Execution.Claims.EffectSatisfiesLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 import all Belay.Sqlite.Model.Execution.Frame.ForeignKeyCounterRunLaws

@@ -2,7 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.State.StatementClock
-public import Belay.Sqlite.Model.Mutation.Writes.JsonReady
+public import Belay.Sqlite.Model.Mutation.Exec
 import Belay.Sqlite.Model.Mutation.Writes.DerivedColumnRowLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.PlainDeleteRuleLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRun

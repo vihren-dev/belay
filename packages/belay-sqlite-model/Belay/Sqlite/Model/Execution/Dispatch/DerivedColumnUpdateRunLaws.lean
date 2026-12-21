@@ -1,9 +1,9 @@
 module
 
-import Belay.Sqlite.Model.Mutation.Ddl.AddColumnKeyLaws -- shake: keep (Verso reference)
+import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws -- shake: keep (Verso reference)
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementStep
-public import Belay.Sqlite.Model.Mutation.Ddl.AddColumn
-public import Belay.Sqlite.Model.Mutation.Ddl.AppendCellsLaws
+public import Belay.Sqlite.Model.Mutation.Exec
+public import Belay.Sqlite.Model.Mutation.Ddl.AppendConstraintLaws
 import Belay.Sqlite.Model.Expressions.EvaluationLaws
 import Belay.Sqlite.Model.Expressions.StructureLaws
 import Belay.Sqlite.Model.Mutation.Writes.DerivedColumnRowLaws

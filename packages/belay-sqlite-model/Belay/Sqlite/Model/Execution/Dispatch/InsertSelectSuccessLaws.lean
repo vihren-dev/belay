@@ -2,9 +2,8 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.InsertSelectRun
 public import Belay.Sqlite.Model.Execution.Dispatch.PlainCounts
-public import Belay.Sqlite.Model.Mutation.Writes.InsertFitsLaws
-import Belay.Sqlite.Model.Mutation.Writes.UpsertBoundedLaws
-import Belay.Sqlite.Model.Mutation.Writes.UpsertInsertedLaws
+public import Belay.Sqlite.Model.Mutation.Writes.WriteReadinessLaws
+import Belay.Sqlite.Model.Mutation.Writes.UpsertSuccessLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ForeignKeyWrites
 import all Belay.Sqlite.Model.Execution.Dispatch.InsertSelectRun
 import all Belay.Sqlite.Model.Execution.Dispatch.PlainCounts
