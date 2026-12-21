@@ -693,6 +693,19 @@ inductive BodyStatement where
       (subqueries : List Subquery := []) (having : Option Expr := none) (distinct : Bool := false)
   deriving Repr, BEq, DecidableEq
 
+/-- Which access mode the program requests at {lit}`BEGIN`. Keep the omitted mode
+distinct from an explicit {lit}`DEFERRED` for faithful syntax records. -/
+inductive BeginMode where
+  /-- No mode keyword. Defer access until the first database operation. -/
+  | plain
+  /-- Wait until a database operation needs access. -/
+  | deferred
+  /-- Reserve write access at the start of the transaction. -/
+  | immediate
+  /-- Request exclusive access in rollback journal mode. -/
+  | exclusive
+  deriving Repr, BEq, DecidableEq
+
 /-- One statement as written. For example, {lit}`COMMIT` is
 {lean}`Statement.commit`. -/
 inductive Statement where
@@ -736,8 +749,8 @@ inductive Statement where
   /-- {lit}`DROP INDEX [IF EXISTS] name` (ADR 0014, slice 7); {lit}`ifExists` is true with
   {lit}`IF EXISTS`. -/
   | dropIndex (name : Identifier) (ifExists : Bool)
-  /-- {lit}`BEGIN`. -/
-  | begin
+  /-- {lit}`BEGIN` with its optional access mode. -/
+  | begin (mode : BeginMode := .plain)
   /-- {lit}`COMMIT` or {lit}`END`. -/
   | commit
   /-- {lit}`ROLLBACK`. -/

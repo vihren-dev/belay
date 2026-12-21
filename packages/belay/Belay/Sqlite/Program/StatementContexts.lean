@@ -25,7 +25,7 @@ every statement that creates, drops or alters a catalog object, counts: a droppe
 moves the positions of the objects after it. Only a query, a transaction statement and a pragma
 leave the rows as they were; a later {lit}`ROLLBACK` follows the write that it undoes. -/
 def mayChangeRows : Syntax.Statement → Bool
-  | .select .. | .begin | .commit | .rollback | .pragma _ => false
+  | .select .. | .begin _ | .commit | .rollback | .pragma _ => false
   | .insert .. | .insertSelect .. | .update .. | .delete .. | .dropTable .. | .createTable .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn ..
   | .createView .. | .createIndex .. | .dropView .. | .dropIndex .. | .createTrigger ..
   | .dropTrigger .. => true

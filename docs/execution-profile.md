@@ -60,7 +60,7 @@ SQLite 3.53.4, or the build in an application's driver, behaves as 3.51.0 does.
 
 ## Assumptions
 
-The model runs SQL under these assumptions. The model does not run SQL on a
+Single-connection scripts and their proofs use these assumptions. The model does not run SQL on a
 live connection, so it cannot check them. A theorem about a script tells you
 about a real connection only when the assumptions hold for it.
 
@@ -102,6 +102,23 @@ The outcomes:
   process.
 - The model does not guarantee a rollback of the whole script after an error,
   and it makes no guarantee about the state after a crash.
+
+## Programs with several connections
+
+Use `Belay.Sqlite.SqliteProgram` to execute statements on different handles
+in a chosen order. Each call finishes before the next starts. For example,
+after `openConnection 1 (some "orders")` and `openConnection 2 (some "orders")`,
+both handles see the same committed data. Each has its own counters,
+settings and transaction. Omitting the file creates a private memory
+database that disappears on close.
+
+For these programs only, transactions can overlap on one file. Use the
+default rollback journal, private caches and no external writers. A
+deferred transaction takes its snapshot on first database access.
+`BEGIN IMMEDIATE` reserves the writer slot. `BEGIN EXCLUSIVE` also excludes
+readers. A busy commit leaves the transaction open for retry. The model
+does not cover cache spills, WAL, shared cache or simultaneous calls.
+The single-connection script proofs retain the assumptions above.
 
 ## Double-quoted strings
 

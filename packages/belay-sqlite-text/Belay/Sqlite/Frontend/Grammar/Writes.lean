@@ -14,17 +14,24 @@ open Belay.Sqlite.Model
 /-- The refusal of a subquery in RETURNING or ON CONFLICT. -/
 def inWriteClause : String := "A subquery in RETURNING or ON CONFLICT is not modeled; read the value in a separate statement"
 
-/-- An uncontended {lit}`BEGIN [DEFERRED|IMMEDIATE|EXCLUSIVE] [TRANSACTION]`, {lit}`COMMIT` or {lit}`END [TRANSACTION]`, and
+/-- Translate {lit}`BEGIN [DEFERRED|IMMEDIATE|EXCLUSIVE] [TRANSACTION]`, {lit}`COMMIT` or {lit}`END [TRANSACTION]`, and
 {lit}`ROLLBACK [TRANSACTION]`. -/
 def transaction (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.Statement) := do
   let keyword := (tree.children command)[0]!.symbol
-  let option ← if keyword == "BEGIN" then do
+  let (statement, option) ← if keyword == "BEGIN" then do
       let parts ← require tree command ["BEGIN", "transtype", "trans_opt"]
-      pure parts[2]!
-    else pure (← require tree command [keyword, "trans_opt"])[1]!
+      let mode : Syntax.BeginMode ← match tree.symbols parts[1]! with
+        | [] => pure .plain
+        | ["DEFERRED"] => pure .deferred
+        | ["IMMEDIATE"] => pure .immediate
+        | ["EXCLUSIVE"] => pure .exclusive
+        | _ => unsupportedForm parts[1]!
+      pure (Syntax.Statement.begin mode, parts[2]!)
+    else do
+      let parts ← require tree command [keyword, "trans_opt"]
+      pure (if keyword == "ROLLBACK" then Syntax.Statement.rollback else .commit, parts[1]!)
   unless tree.symbols option == [] || tree.symbols option == ["TRANSACTION"] do
     unsupported option "Named transactions are not modeled; remove the transaction name"
-  let statement : Syntax.Statement := match keyword with | "BEGIN" => .begin | "ROLLBACK" => .rollback | _ => .commit
   return leaf statement command.start command.stop
 
 /-- Whether the {lit}`select` node of an INSERT is a {lit}`VALUES` list, alone, and not a query: the form

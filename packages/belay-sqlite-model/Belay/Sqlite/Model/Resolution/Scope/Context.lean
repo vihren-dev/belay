@@ -356,7 +356,7 @@ def Syntax.Statement.readsOnly : Syntax.Statement → Bool
   | .select .. => true
   | .pragma form => form.readsOnly
   | .createTable .. | .createView .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
-  | .dropIndex .. | .begin | .commit | .rollback | .insert .. | .insertSelect .. | .update .. | .delete ..
+  | .dropIndex .. | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .update .. | .delete ..
   | .createTrigger .. | .dropTrigger .. => false
 
 /-! Column names of the result set produced by a resolved statement. -/
@@ -374,7 +374,7 @@ def Resolved.Statement.resultNames : Resolved.Statement → List String
 
 /-- Whether a statement is BEGIN, COMMIT or ROLLBACK. -/
 def Syntax.Statement.transactionControl : Syntax.Statement → Bool
-  | .begin | .commit | .rollback => true
+  | .begin _ | .commit | .rollback => true
   | .createTable .. | .createView .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .createTrigger ..
   | .dropTrigger .. | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma _ => false
 

@@ -286,7 +286,7 @@ def takesRowsByLimit : Syntax.Statement → Bool
   | .select (limit := limit) (offset := offset) .. | .insertSelect (source := { limit, offset, .. }) .. =>
     limit.isSome || offset.isSome
   | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
-  | .dropIndex .. | .begin | .commit | .rollback | .insert .. | .update .. | .delete .. | .pragma _
+  | .dropIndex .. | .begin _ | .commit | .rollback | .insert .. | .update .. | .delete .. | .pragma _
   | .createTrigger .. | .dropTrigger .. => false
 
 /-- Whether a query with the given clauses reads rows from a source or from a compound query, takes
@@ -307,14 +307,14 @@ def limitsWithoutOrder : Syntax.Statement → Bool
   | .insertSelect (source := { source, orderBy, limit, offset, compound, .. }) .. =>
     clausesLimitWithoutOrder limit offset orderBy source compound
   | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
-  | .dropIndex .. | .begin | .commit | .rollback | .insert .. | .update .. | .delete .. | .pragma _
+  | .dropIndex .. | .begin _ | .commit | .rollback | .insert .. | .update .. | .delete .. | .pragma _
   | .createTrigger .. | .dropTrigger .. => false
 
 /-- Whether the statement inserts the rows of a query. -/
 def insertsQueryRows : Syntax.Statement → Bool
   | .insertSelect .. => true
   | .select .. | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
-  | .dropIndex .. | .begin | .commit | .rollback | .insert .. | .update .. | .delete .. | .pragma _
+  | .dropIndex .. | .begin _ | .commit | .rollback | .insert .. | .update .. | .delete .. | .pragma _
   | .createTrigger .. | .dropTrigger .. => false
 
 /-- The text of the risk warning for the statement. It does not say that the results differ. An

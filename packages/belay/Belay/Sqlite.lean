@@ -1,6 +1,7 @@
 import Belay.Sqlite.Check.CheckedLiteral
 import Belay.Sqlite.Check.Files
 import Belay.Sqlite.Program.Display
+import Belay.Sqlite.Program.System
 import Belay.Sqlite.Claims.SendSuccess
 import Belay.Sqlite.Check.Explanation
 import Belay.Sqlite.Tactics.SelectCatalog

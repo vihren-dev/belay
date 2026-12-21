@@ -120,11 +120,12 @@ def test_collations_keep_their_names_as_written(parse_sql: Callable[..., Transla
 
 @pytest.mark.parametrize("mode", ["", " DEFERRED", " IMMEDIATE", " EXCLUSIVE"])
 @pytest.mark.parametrize("transaction", ["", " TRANSACTION"])
-def test_uncontended_begin_uses_the_transaction_snapshot(
+def test_begin_preserves_the_access_mode(
         parse_sql: Callable[..., Translation], mode: str, transaction: str) -> None:
-    """The four BEGIN forms in Grammar.Writes use the same begin, commit and rollback operations."""
+    """Plain BEGIN retains its original encoding. Explicit modes survive translation."""
     begin = f"BEGIN{mode}{transaction};"
-    assert mapped(parse_sql, f"{begin} COMMIT; {begin} ROLLBACK;") == ["begin", "commit", "begin", "rollback"]
+    expected = {"begin": {"mode": mode.strip().lower()}} if mode else "begin"
+    assert mapped(parse_sql, f"{begin} COMMIT; {begin} ROLLBACK;") == [expected, "commit", expected, "rollback"]
 
 
 def test_writes_keep_rows_assignments_and_numeric_text(parse_sql: Callable[..., Translation]) -> None:
@@ -134,7 +135,7 @@ def test_writes_keep_rows_assignments_and_numeric_text(parse_sql: Callable[..., 
            "INSERT INTO t(a) VALUES (+1_000); UPDATE t SET a = -2.5, b = 'é' WHERE id == 3; "
            "UPDATE t SET a = 1; END; ROLLBACK TRANSACTION;")
     assert mapped(parse_sql, sql) == [
-        "begin",
+        {"begin": {"mode": "deferred"}},
         {"insert": {"table": "t", "columns": None, "rows": [
             [{"numeric": {"text": "0x1F"}}, {"identifier": {"name": "q", "quote": "double"}}],
             ["null", {"blob": {"bytes": [0, 255]}}]], "conflicts": [], "algorithm": None, "returning": []}},

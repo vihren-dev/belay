@@ -110,7 +110,7 @@ def schemaRowsSql (schema : String) (database : Database) : IO (Option SchemaCon
       inline := inline.map (·.push (text ++ ";\n"))
       statements := statements.push (text ++ ";\n")
     | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
-    | .dropIndex .. | .dropTrigger .. | .begin | .commit | .rollback | .update .. | .delete .. | .select .. =>
+    | .dropIndex .. | .dropTrigger .. | .begin _ | .commit | .rollback | .update .. | .delete .. | .select .. =>
       inline := none
       statements := statements.push (text ++ ";\n")
   let some sequence ← sequenceSqlWith (fun _ => pure ()) database | return none

@@ -262,7 +262,7 @@ resolved statement can be an INSERT from a query without rules. -/
 def Syntax.Statement.isInsertSelect : Syntax.Statement → Bool
   | .insertSelect .. => true
   | .createView .. | .createTable .. | .createIndex .. | .createTrigger .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
-  | .dropIndex .. | .dropTrigger .. | .begin | .commit | .rollback | .insert .. | .update .. | .delete .. | .select ..
+  | .dropIndex .. | .dropTrigger .. | .begin _ | .commit | .rollback | .insert .. | .update .. | .delete .. | .select ..
   | .pragma _ => false
 
 end Belay.Sqlite.Model

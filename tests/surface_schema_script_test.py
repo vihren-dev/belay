@@ -73,6 +73,11 @@ def test_automatic_keys_follow_storage_and_statement_outcomes(runtime_root: Path
     check_module_chain(runtime_root, tmp_path, (("AutomaticKeyRuns", 0),))
 
 
+def test_sqlite_program_runs_on_selected_handles(runtime_root: Path, tmp_path: Path) -> None:
+    """Check lifted SQL programs, handle lifetimes, tagged outputs and alternative file images."""
+    check_module_chain(runtime_root, tmp_path, (("SqliteProgramRuns", 0),))
+
+
 def test_writes_use_raw_subquery_certainty(runtime_root: Path, tmp_path: Path) -> None:
     """Check INSERT, UPDATE, DELETE and the DELETE compiler on tied and certain subqueries."""
     check_module_chain(runtime_root, tmp_path, (("SubqueryWriteChoices", 0),))

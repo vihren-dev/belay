@@ -83,7 +83,7 @@ SELECT, INSERT, UPDATE or DELETE has no trace. INSERT from a query resolves with
 {name}`resolveInsertQueryTraced`. -/
 def resolveStatementRun (context : ResolveContext) (state : ResolveState) :
     Syntax.Statement → Traced NodeRestriction (Resolved.Statement × ResolveState)
-  | .begin => pure (.begin, { state with saved := state.saved.getD state.catalog })
+  | .begin _ => pure (.begin, { state with saved := state.saved.getD state.catalog })
   | .commit => pure (.commit, { state with saved := none })
   | .rollback => pure (.rollback, { state with catalog := state.saved.getD state.catalog, saved := none })
   | .pragma pragma => Traced.lift (resolveStatementPragma context state pragma)
@@ -162,7 +162,7 @@ inductive ScriptIssue where
 TRIGGER. -/
 def Syntax.Statement.describesCatalog : Syntax.Statement → Bool
   | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. => true
-  | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .dropTrigger .. | .begin | .commit | .rollback | .insert .. | .insertSelect .. | .update ..
+  | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .dropTrigger .. | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .update ..
   | .delete .. | .select .. | .pragma _ => false
 
 /-- The first schema statement that cannot describe a catalog, as a restriction. -/

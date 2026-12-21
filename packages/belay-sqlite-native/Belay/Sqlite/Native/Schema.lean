@@ -51,7 +51,7 @@ private def matchesObject (kind name owner : String) (statement : Model.Syntax.S
   | .createTrigger n _ _ _ table .. => kind == "trigger" && id == n && target.sameName table
   | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn ..
   | .dropTable .. | .dropView .. | .dropIndex .. | .dropTrigger ..
-  | .begin | .commit | .rollback | .insert .. | .insertSelect .. | .update ..
+  | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .update ..
   | .delete .. | .select .. | .pragma .. => false
 
 /-- Rebuild the catalog of the pinned profile. Constraint indexes come from their tables.
