@@ -1,4 +1,4 @@
-import VerifierConformance.Tooling.Conformance.Classify
+import VerifierConformance
 import Conformance.Programs.Claims.RunPassExamples
 import Conformance.Schema.Writes.RunPassExamples
 

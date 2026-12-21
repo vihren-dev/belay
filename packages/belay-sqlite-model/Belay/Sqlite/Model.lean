@@ -1,15 +1,16 @@
-import Belay.Sqlite.Model.Execution
-import Belay.Sqlite.Model.Mutation
-import Belay.Sqlite.Model.Query
-import Belay.Sqlite.Model.Resolution
-import Belay.Sqlite.Model.Expressions
-import Belay.Sqlite.Model.Catalog
-import Belay.Sqlite.Model.Forms
-import Belay.Sqlite.Model.Values
-import Belay.Sqlite.Model.Schema.Rows.ExecutionMessages
+module -- shake: keep-all
 
-import Belay.Sqlite.Model.Bags
-import Belay.Sqlite.Model.Certificates
+public import Belay.Sqlite.Model.Bags
+public import Belay.Sqlite.Model.Catalog
+public import Belay.Sqlite.Model.Certificates
+public import Belay.Sqlite.Model.Exec
+public import Belay.Sqlite.Model.Execution
+public import Belay.Sqlite.Model.Expressions
+public import Belay.Sqlite.Model.Forms
+public import Belay.Sqlite.Model.Mutation
+public import Belay.Sqlite.Model.Query
+public import Belay.Sqlite.Model.Resolution
+public import Belay.Sqlite.Model.Values
 
 /-! SQLite states, the facts of an admitted and of a valid database, the theorems of the statements
 that keep the unique keys, supported execution, the output of each statement and the results that

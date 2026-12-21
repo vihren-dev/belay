@@ -1,12 +1,26 @@
 # belay-sqlite-model
 
-The Lean model of SQLite that the verifier checks migrations against: name resolution
-(`Belay/Sqlite/Model/Resolution/`), the executable model of statements and scripts
-(`Belay/Sqlite/Model/`), and the codec (`Belay/Sqlite/Model/Codec/`).
+The Lean model of SQLite that the verifier checks migrations against. The source is grouped by
+concept (`Bags`, `Catalog`, `Certificates`, `Expressions`, `Forms`, `Mutation`, `Query`,
+`Resolution`, and `Values`), with execution state and rules under `Execution`.
+
+## Public roots
+
+The Lake package exposes four roots.
+
+| Root | Use |
+| --- | --- |
+| `Belay.Sqlite.Model` | The model and its proof API. |
+| `Belay.Sqlite.Model.Exec` | Executable model definitions without the proof modules. |
+| `Belay.Sqlite.Model.Finders` | Bounded searches used to choose model witnesses. |
+| `Belay.Sqlite.Model.Codec` | Structural JSON codecs for model inputs and outputs. |
+
+Use `Exec` for model computation and `Codec` for transport. The full model root includes the
+proof API. The classifier imports `Exec` to avoid loading separate law modules.
 
 ## File names
 
-The suffix of a file name tells what the file holds:
+File suffixes identify the contents of each module.
 
 | Suffix | Contents |
 | --- | --- |

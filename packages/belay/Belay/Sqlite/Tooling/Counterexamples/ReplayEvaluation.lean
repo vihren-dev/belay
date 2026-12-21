@@ -1,7 +1,7 @@
 import Belay.Sqlite.Tooling.Counterexamples.CounterexampleCertificate
 import Belay.Sqlite.Tooling.Counterexamples.EvalDatabase
 import Belay.Sqlite.Shared.Execution.Script
-import Belay.Sqlite.Model.Queries.Preparation.Resolution
+import Belay.Sqlite.Model.Codec
 
 set_option doc.verso true
 

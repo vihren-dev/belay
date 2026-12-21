@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Resolution
+import Belay.Sqlite.Model.Exec
 import Schema.Dispatch.Examples
 import Queries.Preparation.AdmittedAtomsResolverExamples
 

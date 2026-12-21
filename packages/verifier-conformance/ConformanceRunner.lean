@@ -1,4 +1,14 @@
-import VerifierConformance.Tooling.Conformance.Predict
+module
+
+public import Lean.Data.Json.Basic
+import Lean.Data.Json.Parser
+import VerifierConformance.Classify
+import VerifierConformance.Json
+import VerifierConformance.Predict
+
+public section
+
+set_option doc.verso true
 
 /-! Bounded-by-caller JSON-lines transport for the ADR 0004 compiled model.
 --emit-lean serializes the decoded case as a closed term for kernel regression checks.
@@ -12,7 +22,7 @@ def harnessError (message : String) : Json :=
 
 /-- The width at which the case term is rendered: wide enough that the term stays on one
 line. A wrapped term can break Lean's column rule for structure instances, because the
-`Repr` of `some` does not indent the lines that follow it. -/
+{name}`Repr` of {lit}`some` does not indent the lines that follow it. -/
 def caseTermWidth : Nat := 1000000000
 
 /-- Both verdict and optional proof input originate in one decoded structural case. -/

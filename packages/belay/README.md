@@ -4,8 +4,8 @@ The surface: the library that Lean developers import, `Belay`, with the SQLite s
 `Belay.Sqlite` (ADR 0016). Its Lake package has the name `belaySurface`. Projects require the
 package `belay` in the top-level folder of the repository, which requires this package (see
 "Install" in the [README](../../README.md)). It imports the model only through the roots of the model's Lake
-libraries, such as `Belay.Sqlite.Model`, `Belay.Sqlite.Model.Frontend.Codecs.Codec` and
-`Belay.Sqlite.Model.Queries.Preparation.Resolution` (the terms of statement syntax that
+libraries, such as `Belay.Sqlite.Model`, `Belay.Sqlite.Model.Codec` and
+`Belay.Sqlite.Model.Exec` (the terms of statement syntax that
 `sql r"..."` gives), and reads SQL text with the text package below it,
 `packages/belay-sqlite-text`.
 

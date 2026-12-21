@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Frontend.Codecs.Resolution
+import Belay.Sqlite.Model.Codec
 
 set_option doc.verso true
 

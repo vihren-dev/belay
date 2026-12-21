@@ -93,4 +93,58 @@ theorem runScriptAllFrom_head (context : ResolveContext) (clock : Option Clock) 
         subst inner
         simp
 
+
+/-- For any step function, the only execution of an empty script keeps the
+connection and emits nothing. Proof sketch: use the empty case. -/
+theorem runScriptAllWith_nil (step : Nat → Connection → Syntax.Statement × List Value → RunStep)
+    (index : Nat) (connection : Connection) :
+    runScriptAllWith step index connection [] = [{ outputs := [], connection }] := by
+  rfl
+
+/-- For each nonempty script, an ended step emits its reason. A continuing step
+pairs each execution with the remaining runs from its own connection.
+Proof sketch: unfold one step of the traversal. -/
+theorem runScriptAllWith_cons (step : Nat → Connection → Syntax.Statement × List Value → RunStep)
+    (index : Nat) (connection : Connection) (entry : Syntax.Statement × List Value)
+    (rest : List (Syntax.Statement × List Value)) :
+    runScriptAllWith step index connection (entry :: rest) =
+      match step index connection entry with
+      | .ended reason => [{ outputs := [.unmodeled reason], connection }]
+      | stepped@(.continued ..) =>
+        stepped.executions.flatMap fun execution =>
+          (runScriptAllWith step (index + 1) execution.next rest).map fun later =>
+            { later with outputs := execution.output :: later.outputs } := by
+  rfl
+
+/-- The complete runs from any connection use the statement step with the
+given context and clock. Proof sketch: unfold the wrapper. -/
+theorem runScriptAllFrom_with (context : ResolveContext) (clock : Option Clock) (index : Nat)
+    (connection : Connection) (script : List (Syntax.Statement × List Value)) :
+    runScriptAllFrom context clock index connection script =
+      runScriptAllWith (fun i c (statement, parameters) =>
+        runScriptStep context clock i c statement parameters) index connection script := by
+  rfl
+
+/-- Each continuing step lists its chosen execution first, followed by its
+alternatives in order. Proof sketch: use the continuing case. -/
+theorem RunStep.executions_continued (output : Output) (next : Connection) (others : List StatementExecution) :
+    (RunStep.continued output next others).executions = { output, next } :: others := by
+  rfl
+
+/-- For any statement, a custom step agrees with the model under a relation
+when both its early exits and its handling of a run preserve that relation.
+Proof sketch: split resolution, clock, counter and readiness checks. -/
+theorem runScriptStepWith_rel {α : Type} (rel : α → RunStep → Prop) (ended : String → α)
+    (ran : Resolved.Statement → ResolveState → Int → StatementRun → SqlTransition → α)
+    (context : ResolveContext) (clock : Option Clock) (index : Nat) (connection : Connection)
+    (statement : Syntax.Statement) (parameters : List Value)
+    (stop : ∀ reason, rel (ended reason) (.ended reason))
+    (go : ∀ s after value run transition, rel (ran s after value run transition)
+      (ranScriptStep index parameters connection s after value run transition)) :
+    rel (runScriptStepWith ended ran context clock index connection statement parameters)
+      (runScriptStep context clock index connection statement parameters) := by
+  simp only [runScriptStep, runScriptStepWith]
+  repeat' split
+  all_goals first | apply stop | apply go
+
 end Belay.Sqlite.Model

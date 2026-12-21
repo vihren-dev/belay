@@ -1,12 +1,5 @@
 module
 
-import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
-import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
-import all Belay.Sqlite.Model.Query.Eval.QueryRun
-import all Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
-import all Belay.Sqlite.Model.Query.Steps.BlockCheck
-import all Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
-import all Belay.Sqlite.Model.Query.Steps.RankedRun
 public import Belay.Sqlite.Model.Certificates.Search
 public import Belay.Sqlite.Model.Query.Eval.BlockCertificate
 public import Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
@@ -15,6 +8,14 @@ public import Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
 public import Belay.Sqlite.Model.Query.Steps.BlockCheck
 public import Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
 public import Belay.Sqlite.Model.Query.Steps.RankedRun
+import Belay.Sqlite.Model.Certificates.SearchLaws
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificate
+import all Belay.Sqlite.Model.Query.Eval.BlockCertificateValidityLaws
+import all Belay.Sqlite.Model.Query.Eval.QueryRun
+import all Belay.Sqlite.Model.Query.Steps.BlockCertificateValid
+import all Belay.Sqlite.Model.Query.Steps.BlockCheck
+import all Belay.Sqlite.Model.Query.Steps.BlockMeaningLaws
+import all Belay.Sqlite.Model.Query.Steps.RankedRun
 
 public section
 

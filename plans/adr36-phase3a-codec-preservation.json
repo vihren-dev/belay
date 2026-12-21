@@ -1,0 +1,18 @@
+{
+  "formatVersion": 1,
+  "baseRevision": "1b70bf1553666768962db64885f6a0bb39e3fc9a",
+  "digest": "7d051cb7691fbd5170f9bc6757f36ada65da7506af769971cccdb7e874bba7dc",
+  "newlyHidden": [],
+  "movedToExamples": [],
+  "newlyAdded": [
+    "Belay.Sqlite.Model.RunStep.executions_continued",
+    "Belay.Sqlite.Model.advance_eq",
+    "Belay.Sqlite.Model.runScriptAllFrom_with",
+    "Belay.Sqlite.Model.runScriptAllWith_cons",
+    "Belay.Sqlite.Model.runScriptAllWith_nil",
+    "Belay.Sqlite.Model.runScriptStepWith_rel",
+    "Belay.Sqlite.Model.runSql_eq",
+    "Belay.Sqlite.Model.supportedSqlFrom_cons",
+    "Belay.Sqlite.Model.supportedSqlFrom_nil"
+  ]
+}

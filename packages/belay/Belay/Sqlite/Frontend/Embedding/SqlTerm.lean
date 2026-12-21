@@ -1,4 +1,5 @@
-import Belay.Sqlite.Model.Frontend.Codecs.Resolution
+import Lean.Elab.SyntheticMVars
+import Belay.Sqlite.Model.Codec
 import Belay.Sqlite.Frontend.Embedding.SqlSource
 import Belay.Sqlite.Frontend.Embedding.SqlParameterInfo
 import Belay.Sqlite.Frontend.Embedding.SqlOrderWarnings

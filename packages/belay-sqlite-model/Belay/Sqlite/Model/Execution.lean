@@ -185,6 +185,7 @@ public import Belay.Sqlite.Model.Execution.Dispatch.TableAtomWritesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.StatementRewriteLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.SelectRunRuleLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.SqlRunLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.RowLocalSchemaLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.RowEngineWritesLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ResolvedStatementRewriteLaws

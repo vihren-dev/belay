@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Execution
+import Belay.Sqlite.Model.Exec
 import Schema.Rows.PragmaCheckExamples
 
 set_option doc.verso true

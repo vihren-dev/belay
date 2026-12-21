@@ -20,3 +20,4 @@ the complete Lean tree, and retains both parents.
 | #558 | `f33706c6` |
 | #559 | `73cebaf1` |
 | #560 | `1b70bf15` |
+| #561 | `d93adc33` |

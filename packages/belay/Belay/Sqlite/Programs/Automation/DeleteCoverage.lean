@@ -1,3 +1,4 @@
+import Lean.Elab.Tactic.Basic
 import Belay.Sqlite.Programs.Automation.DeleteCoverageRows
 import Belay.Sqlite.Programs.Reasoning.ExecutionContext
 

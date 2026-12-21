@@ -59,10 +59,10 @@ no dependency on the root package. Independent distribution can be added later.
 The core entry point imports only model declarations, execution and model
 lemmas. Its transitive dependencies may use `Init`, but not `Std`, `Lean` or
 application modules. `Std` is excluded because the model does not use it and
-every importer, including the kernel gates, pays its import cost. A separate `Belay.Sqlite.Codec` library in the same
+every importer, including the kernel gates, pays its import cost. A separate `Belay.Sqlite.Model.Codec` library in the same
 package may import `Lean` and the core. The core never imports the codec.
 The codec contains the model-value/statement/profile transport currently in
-[packages/belay-sqlite/Belay/Sqlite/Codec.lean](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Frontend/Codecs/Codec.lean). Construction of the application's
+[Belay.Sqlite.Model.Codec](../../packages/belay-sqlite-model/Belay/Sqlite/Model/Codec.lean). Construction of the application's
 `Generated` declarations stays with the application, using those codecs.
 
 | Owner | Contents |

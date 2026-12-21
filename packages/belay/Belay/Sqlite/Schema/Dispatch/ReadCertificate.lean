@@ -1,4 +1,4 @@
-import Belay.Sqlite.Model.Frontend.Codecs.Codec
+import Belay.Sqlite.Model.Codec
 import Belay.Sqlite.Queries.Evaluation.ReadCertificate
 
 set_option doc.verso true

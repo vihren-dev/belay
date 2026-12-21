@@ -1,8 +1,4 @@
-import Belay.Sqlite.Model.Bags.RowFilterLaws
-import Belay.Sqlite.Model.Query.Eval.CorrelatedSubqueryRunLaws
-import Belay.Sqlite.Model.Expressions.BoundContextLaws
-import Belay.Sqlite.Model.Mutation.Writes.DeleteScanLaws
-import Belay.Sqlite.Model.Expressions.ComparisonTruthRulesLaws
+import Belay.Sqlite.Model
 
 set_option doc.verso true
 

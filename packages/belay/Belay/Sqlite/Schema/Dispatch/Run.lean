@@ -1,6 +1,6 @@
 import Belay.Sqlite.Shared.Execution.Script
 import Belay.Sqlite.Schema.Rows.Database
-import Belay.Sqlite.Model.Frontend.Codecs.Codec
+import Belay.Sqlite.Model.Codec
 
 set_option doc.verso true
 
