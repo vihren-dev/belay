@@ -13,6 +13,15 @@ from collections.abc import Sequence
 
 from tools.review_records import is_record_path
 
+STACK_TARGET = "main"
+"""Only native stacks targeting the protected development branch can defer tests."""
+
+COMMIT_SHA = re.compile(r"[0-9a-f]{40}")
+"""GitHub supplies full lowercase SHA-1 object names for comparison bases."""
+
+NO_BASE = "0" * 40
+"""A new branch push can lack a base. A stack requires a real base commit."""
+
 NO_DIFF_EVENTS = {"workflow_dispatch", "schedule", "tag"}
 """Select by event even if the tag or scheduled run has no base commit."""
 
@@ -106,10 +115,10 @@ def stack_scope(stack: object) -> str:
     if not isinstance(stack, dict):
         return "full"
     base = stack.get("base")
-    if not isinstance(base, dict) or base.get("ref") != "main":
+    if not isinstance(base, dict) or base.get("ref") != STACK_TARGET:
         return "full"
     sha = base.get("sha")
-    if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha) or sha == "0" * 40:
+    if not isinstance(sha, str) or not COMMIT_SHA.fullmatch(sha) or sha == NO_BASE:
         return "full"
     number, position, size = stack.get("number"), stack.get("position"), stack.get("size")
     if type(number) is int and number > 0 and type(position) is int and type(size) is int and 0 < position < size:
@@ -128,9 +137,9 @@ def main() -> None:
     base = pr.get("base", {}).get("sha") if event == "pull_request" else payload.get("before")
     paths: list[str] = []
     if event not in NO_DIFF_EVENTS:
-        if not isinstance(base, str) or re.fullmatch(r"[0-9a-f]{40}", base) is None:
+        if not isinstance(base, str) or COMMIT_SHA.fullmatch(base) is None:
             raise ValueError("CI change selection requires a complete base commit hash")
-        if base != "0" * 40:
+        if base != NO_BASE:
             result = subprocess.run(["git", "diff", "--name-only", "--no-renames", "-z", base, "HEAD"],
                                     check=True, capture_output=True, timeout=30)
             paths = [path.decode("utf-8", "surrogateescape") for path in result.stdout.split(b"\0") if path]
