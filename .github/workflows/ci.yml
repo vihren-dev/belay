@@ -74,6 +74,11 @@ jobs:
         run: |
           python3 tests/docs_test.py
           python3 -m unittest tests.test_ci_scope tests.test_review_log_check
+      - name: Select Python for stack source checks
+        if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope == 'stack'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
       - name: Check Python sources on intermediate stack PRs
         if: env.PLATFORM_RUNS == 'true' && steps.scope.outputs.scope == 'stack'
         run: python3 -m compileall -q conformance tests tools
