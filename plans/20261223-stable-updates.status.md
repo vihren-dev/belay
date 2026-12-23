@@ -21,3 +21,12 @@ The Nix queries report passed all 115 tests. The native regression uses
 the rows of update-10.10, checks both updates and reads of update-11.1
 and update-11.2, and rejects an incorrect result. Ten cases check the
 restriction boundary.
+
+Review identified missing restrictions in the subset guide and a gap in
+correlation coverage. Listed the excluded clauses and added a native
+correlated membership case and a refusal that reads the modified inner
+column beside the outer ID.
+
+The reviewed version passed the nine Nix PR reports, including all
+117 queries, and the locked verdict. The package check timed out
+during concurrent builds and passed in isolation with the same limit.

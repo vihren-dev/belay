@@ -83,8 +83,21 @@ TABLE = "CREATE TABLE t(id INTEGER PRIMARY KEY, a, b);"
 """The write target has a rowid alias and two independent values."""
 
 
+def test_correlated_update_membership(runtime_root: Path) -> None:
+    """Check that Belay distinguishes an outer ID from a source column in a self-read."""
+    record = record_sql(
+        TABLE + "INSERT INTO t VALUES(2,7,0),(4,7,0),(5,9,0);",
+        "UPDATE t SET b=1 WHERE a IN (SELECT a FROM t AS u WHERE u.id<t.id); SELECT id,b FROM t;",
+        name="correlated-membership", outputs=True,
+    )
+    case, answer = prepare(record, runtime_translator(runtime_root))
+    assert case is not None, answer
+    assert compiled(case, runtime_root)["verdict"] == "AGREE"
+
+
 @pytest.mark.parametrize(("schema", "statement"), [
     (TABLE, "UPDATE t SET b=1 WHERE a IN (SELECT b FROM t);"),
+    (TABLE, "UPDATE t SET b=1 WHERE a IN (SELECT a FROM t AS u WHERE u.b=t.id);"),
     (TABLE, "UPDATE t SET b=1 WHERE a IN (SELECT a FROM t WHERE b IS NULL);"),
     (TABLE, "UPDATE t SET id=3 WHERE a IN (SELECT a FROM t);"),
     ("CREATE TABLE t(a,b,c AS (b+1));", "UPDATE t SET b=1 WHERE a IN (SELECT c FROM t);"),

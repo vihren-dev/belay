@@ -101,7 +101,8 @@ The frontend maps these statements, and refuses every other statement as
   `UPDATE t SET e=e+1 WHERE a IN (SELECT a FROM t)`. Use a single ordinary rowid table,
   an unchanged projection and an optional filter on unchanged cells. A fixed outer
   row can supply values to the filter. The query must have no joins, grouping,
-  ordering, window, nested queries or function calls. Leave the primary key unchanged.
+  ordering, window functions, nested queries, function calls, compound terms,
+  `DISTINCT`, `LIMIT`, `OFFSET` or `HAVING`. Leave the primary key unchanged.
   A trigger on the target or affected foreign key prevents this exception.
   A subquery in an `ON` condition, a
   `json_each` argument, `RETURNING`, `ON CONFLICT` or a schema statement is
