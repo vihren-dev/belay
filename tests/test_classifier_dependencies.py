@@ -22,7 +22,7 @@ def compiled_report(runtime_root: Path, directory: Path, exec_source: str,
     """Compile an isolated model and classifier pair, then export their explicit module scope."""
     compile_module(runtime_root, directory, EXEC, exec_source)
     compile_module(runtime_root, directory, CLASSIFY,
-                   "module\nimport Belay.Sqlite.Model.Exec\npublic section\n" + classifier + "\n")
+                   "module\npublic import Belay.Sqlite.Model.Exec\npublic section\n" + classifier + "\n")
     entries = [
         {"name": EXEC, "source": str(directory / "Belay/Sqlite/Model/Exec.lean"), "package": "fixture"},
         {"name": CLASSIFY, "source": str(directory / "VerifierConformance/Classify.lean"), "package": "fixture"},
@@ -130,7 +130,7 @@ def executableRoot : Nat := 0
 @pytest.mark.requires_lean("compiler")
 @pytest.mark.timeout(120)
 def test_classifier_definition_cannot_rescue_model_proof(runtime_root: Path, tmp_path: Path) -> None:
-    """Only dependencies from model definitions count, even if a harness definition uses the proof."""
+    """A harness definition cannot make a model theorem an executable prerequisite."""
     report = compiled_report(runtime_root, tmp_path, """module
 public theorem harnessOnly : True := True.intro
 public def modelRoot : Nat := 0
@@ -146,3 +146,37 @@ def test_runtime_classifier_dependencies_satisfy_d42(runtime_root: Path) -> None
     report_path = runtime_root / "theorem-dependencies/dependencies.json"
     assert report_path.is_file(), f"Missing compiled theorem dependency report: {report_path}"
     check_classifier(cast(dict[str, object], json.loads(report_path.read_text())))
+
+
+@pytest.mark.integration
+@pytest.mark.requires_lean("compiler")
+@pytest.mark.timeout(120)
+def test_compiler_substitution_reaches_its_proof(runtime_root: Path, tmp_path: Path) -> None:
+    """D4 includes a model compiler equality and its private proof dependency."""
+    report = compiled_report(runtime_root, tmp_path, """module
+public section
+def slow (n : Nat) := n + 0
+def fast (n : Nat) := n
+private theorem helper (n : Nat) : slow n = fast n := rfl
+@[csimp] theorem replacement : @slow = @fast := funext helper
+""")
+    check_classifier(report)
+
+
+@pytest.mark.integration
+@pytest.mark.requires_lean("compiler")
+@pytest.mark.timeout(120)
+@pytest.mark.parametrize("local", [True, False])
+def test_consumer_or_local_registration_does_not_count(runtime_root: Path, tmp_path: Path, local: bool) -> None:
+    """The exporter must exclude local rules and rules installed only by the classifier."""
+    source = """module
+public section
+def slow (n : Nat) := n + 0
+def fast (n : Nat) := n
+theorem replacement : @slow = @fast := by funext n; rfl
+"""
+    report = compiled_report(runtime_root, tmp_path,
+                             source + ("attribute [local csimp] replacement\n" if local else ""),
+                             "def classify := slow 1" if local else "attribute [csimp] replacement")
+    with pytest.raises(ValueError, match="replacement"):
+        check_classifier(report)

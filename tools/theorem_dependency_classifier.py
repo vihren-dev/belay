@@ -22,6 +22,7 @@ class Declaration(TypedDict):
     displayName: str
     module: str
     kind: str
+    modelAttributes: list[str]
     isInstance: bool
     selection: list[int] | None
     range: list[int] | None
@@ -32,7 +33,7 @@ class Declaration(TypedDict):
 MODEL = "Belay.Sqlite.Model"
 """The model package prefix, including the root facade."""
 EXEC = MODEL + ".Exec"
-"""Only definitions from this import closure start a traversal."""
+"""Executable definitions and their compiler substitutions start traversal here."""
 CLASSIFY = "VerifierConformance.Classify"
 """The conformance entry point whose model proofs must be reachable."""
 
@@ -104,6 +105,9 @@ def check_classifier(report: dict[str, object]) -> None:
             roots.add(name)
     if not roots:
         raise ValueError(f"No source definitions found in {EXEC}. Check its imports and the source paths in the report.")
+    # The compiler uses these equalities without adding an edge to the kernel term.
+    roots.update(d["name"] for d in declarations if d["name"] in proofs
+                 and d["module"] in executable and "csimp" in d["modelAttributes"])
     missing = proofs.keys() - closure(references, roots)
     if missing:
         names = "\n".join(sorted(proofs[n] for n in missing))

@@ -62,6 +62,13 @@ def modelAttributes (env : Environment) : IO (NameMap (Array String)) := do
         let attrs := (result.find? name).getD #[]
         unless attrs.back? == some attr.toString do
           result := result.insert name (attrs.push attr.toString)
+  -- Only the defining module can register a rewrite for the executable proof check.
+  for i in [:env.header.modules.size] do
+    for entry in Compiler.CSimp.ext.ext.getModuleEntries env i do
+      let .global rule := entry | continue
+      if env.getModuleIdxFor? rule.thmName == some i then
+        let attrs := (result.find? rule.thmName).getD #[]
+        result := result.insert rule.thmName (attrs.push "csimp")
   return result
 
 /-- Keep type and body references separate; bodies include theorem and opaque values. -/
