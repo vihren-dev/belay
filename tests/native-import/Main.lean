@@ -45,6 +45,11 @@ private def automaticKey : IO Unit := do
 Explicit values require no clock. ADD COLUMN must still refuse this default on a populated table. -/
 private def clockDefault : IO Unit := do
   let db ← Database.fromFile "clock.sqlite"
+  let some flagsTable := db.raw.catalog.tableAt 1
+    | throw (IO.userError "Expected the imported flags table.")
+  unless flagsTable.columns.map (·.clockDefault) == [false] &&
+      flagsTable.columns.map (·.nonConstantDefault) == [true] do
+    throw (IO.userError "A negated boolean needs an empty table for ADD COLUMN but no clock.")
   let some ddl := Replay.databaseSql db
     | throw (IO.userError "Expected Replay.databaseSql to render the imported table.")
   let .ok statements ← Replay.translated ddl
