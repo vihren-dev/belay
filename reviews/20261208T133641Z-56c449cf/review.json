@@ -1,0 +1,93 @@
+{
+  "caller": "claude",
+  "commit": "56c449cf66b70ee5c9da82a312774839e999e1d3",
+  "date": "2026-12-08T13:36:41+00:00",
+  "exit": 1,
+  "files": [
+    "docs/adr/adr-0037-one-select-evaluator.md",
+    "reviews/20261208T133248Z-8ef43ae5/resolution-1-20261208T133354Z.json",
+    "reviews/20261208T133248Z-8ef43ae5/resolution-10-20261208T133400Z.json",
+    "reviews/20261208T133248Z-8ef43ae5/resolution-11-20261208T133401Z.json",
+    "reviews/20261208T133248Z-8ef43ae5/resolution-12-20261208T133401Z.json",
+    "reviews/20261208T133248Z-8ef43ae5/resolution-13-20261208T133402Z.json",
+    "reviews/20261208T133248Z-8ef43ae5/resolution-14-20261208T133403Z.json",
+    "reviews/20261208T133248Z-8ef43ae5/resolution-15-20261208T133403Z.json",
+    "reviews/20261208T133248Z-8ef43ae5/resolution-16-20261208T133404Z.json",
+    "reviews/20261208T133248Z-8ef43ae5/resolution-2-20261208T133355Z.json",
+    "reviews/20261208T133248Z-8ef43ae5/resolution-3-20261208T133355Z.json",
+    "reviews/20261208T133248Z-8ef43ae5/resolution-4-20261208T133356Z.json",
+    "reviews/20261208T133248Z-8ef43ae5/resolution-5-20261208T133357Z.json",
+    "reviews/20261208T133248Z-8ef43ae5/resolution-6-20261208T133357Z.json",
+    "reviews/20261208T133248Z-8ef43ae5/resolution-7-20261208T133358Z.json",
+    "reviews/20261208T133248Z-8ef43ae5/resolution-8-20261208T133359Z.json",
+    "reviews/20261208T133248Z-8ef43ae5/resolution-9-20261208T133359Z.json",
+    "reviews/20261208T133248Z-8ef43ae5/review.json"
+  ],
+  "findings": [
+    {
+      "id": "20261208T133641Z-56c449cf#1",
+      "line": 161,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "Rule 1 applies `onlyRanking` to every root, but `LinkedRoot.onlyRanking` fixes a structural ranking in one evaluation context and does not establish that other permitted expression reads give the same result. Fix: Restrict rule 1 to structural roots as in the pilot, and route roots with expression readers through the expression rules."
+    },
+    {
+      "id": "20261208T133641Z-56c449cf#2",
+      "line": 208,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The claim that all 14 subqueries have one result fails for `permitted-exists-group-sort`, where DISTINCT can retain either `A` or `a` under `NOCASE` even though `EXISTS` always observes a nonempty result. Fix: Distinguish a unique subquery ranking from a fixed observation by its parent, and use the latter condition for this case in D4."
+    },
+    {
+      "id": "20261208T133641Z-56c449cf#3",
+      "line": 227,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "The bound of 49 covers the positions identified in cases with an AGREE verdict, while D5 compares every reached SELECT in the frozen corpora, including positions in cases outside that pilot population. Fix: Limit the count to the measured population and leave the full-corpus loss count open until stage 1."
+    },
+    {
+      "id": "20261208T133641Z-56c449cf#4",
+      "line": 262,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "must",
+      "text": "D7 says the verdict supplies frozen corpora as derivations for replay, but `integrity/judge.nix` exposes stripped `inputs` for replay and keeps recorded answers out of the subject build under ADR 0011. Fix: Specify the model build and the exported `inputs` derivation as the comparison inputs."
+    },
+    {
+      "id": "20261208T133641Z-56c449cf#5",
+      "line": 277,
+      "path": "docs/adr/adr-0037-one-select-evaluator.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The count of 156 theorems omits four attributed declarations in the 74 package files, including `@[simp] theorem Query.nestedAnswer_nil`, and the sentence leaves the test files in the count’s scope. Fix: Report 160 theorem declarations in the 74 package files and state the test-file count separately."
+    }
+  ],
+  "id": "20261208T133641Z-56c449cf",
+  "kind": "review",
+  "reviewer": "codex",
+  "revision": "@-",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "99f66579f467",
+    "R13": "da0926dafb88",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
