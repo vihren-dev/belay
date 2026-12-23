@@ -38,4 +38,24 @@ open Belay.Sqlite.Model Syntax Resolution.Examples Resolution.QueryResolutionExa
     written (.compare .is (.string "0.9".toUTF8.toList) (.identifier (name! "TRUE") .none)) "'0.9' IS TRUE"]) ==
   some [[.integer 1, .integer 0, .integer 1]]
 
+-- SQLite istrue-710 exercises a fractional value that is true but unequal to 1.
+-- COLLATE preserves the keyword, including under repeated clauses. Unary plus does not.
+#guard bareRows (bare [
+    written (.compare .is (.numeric "0.5") (.collate (.identifier (name! "TRUE") .none) (name! "NOCASE")))
+      "0.5 IS TRUE COLLATE NOCASE",
+    written (.compare .isNot (.numeric "0.5") (.collate (.identifier (name! "TRUE") .none) (name! "BINARY")))
+      "0.5 IS NOT TRUE COLLATE BINARY",
+    written (.compare .is (.string "abc".toUTF8.toList) (.collate (.identifier (name! "FALSE") .none) (name! "RTRIM")))
+      "'abc' IS FALSE COLLATE RTRIM",
+    written (.compare .is (.numeric "0.5")
+      (.collate (.collate (.identifier (name! "TRUE") .none) (name! "NOCASE")) (name! "BINARY")))
+      "0.5 IS (TRUE COLLATE NOCASE COLLATE BINARY)",
+    written (.compare .is (.numeric "0.5") (.collate (.positive (.identifier (name! "TRUE") .none)) (name! "NOCASE")))
+      "0.5 IS +TRUE COLLATE NOCASE",
+    written (.compare .is (.numeric "0.5") (.collate (.numeric "1") (name! "NOCASE")))
+      "0.5 IS 1 COLLATE NOCASE"]) == some [[.integer 1, .integer 0, .integer 1, .integer 1, .integer 0, .integer 0]]
+
+-- When TRUE resolves to a column, COLLATE still leaves an ordinary IS comparison.
+#guard !truthTest .is (.collate (.identifier (name! "TRUE") .none) (name! "NOCASE")) (.column 0)
+
 end Belay.Sqlite.Model.Resolution.TruthTestExamples

@@ -187,15 +187,17 @@ term: SQLite's {lit}`no such function` for a name that names no function of the 
 def callIssue (name : String) : ValueIssue :=
   if (builtinFunction? (normalizeIdentifier name)).isNone then .prepare (.noSuchFunction name) else unmodeledFunction
 
-/-- Whether an expression as written is an unquoted {lit}`TRUE` or {lit}`FALSE`. -/
+/-- Whether an expression is an unquoted {lit}`TRUE` or {lit}`FALSE` after looking through
+{lit}`COLLATE` clauses. Other operators, including unary plus, end the truth test. -/
 def Syntax.Expr.unquotedBoolean : Syntax.Expr → Bool
+  | .collate operand _ => operand.unquotedBoolean
   | .identifier name quote => quote == .none && booleanKeywordName name
   | .null | .numeric _ | .string _ | .blob _ | .parameter _ | .currentTime _ | .qualified .. | .negate _ | .positive _
   | .compare .. | .and .. | .or .. | .not _ | .isNull .. | .callStar _ | .call .. | .arithmetic .. | .cast ..
-  | .collate .. | .exists _ | .inQuery .. | .subquery _ | .inList .. | .between .. | .caseOf .. | .concatenate .. | .raise .. => false
+  | .exists _ | .inQuery .. | .subquery _ | .inList .. | .between .. | .caseOf .. | .concatenate .. | .raise .. => false
 
 /-- Whether a comparison is SQLite's truth test: {lit}`IS` or {lit}`IS NOT` whose right
-operand is an unquoted {lit}`TRUE` or {lit}`FALSE` that names no column, so it resolved to
+operand, possibly collated, is an unquoted {lit}`TRUE` or {lit}`FALSE` that names no column and resolved to
 its keyword value. SQLite then tests the truth of the left operand ({lit}`TK_TRUTH`):
 {lit}`2 IS TRUE` is 1, although {lit}`2 IS 1` is 0. Resolution gives the test as
 {lit}`(NOT NOT x) IS 1` for TRUE and {lit}`(NOT x) IS 1` for FALSE, with {lit}`IS NOT` for the
