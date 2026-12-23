@@ -151,6 +151,9 @@ theorem resolveCommonTableWrite_single (context : ResolveContext) (catalog after
   all_goals
     rename_i found
     repeat' split at found
+    all_goals try
+      replace found := successfulWriteOfGuard found
+      repeat' split at found
     all_goals first
       | (cases found; rfl)
       | (cases found)
