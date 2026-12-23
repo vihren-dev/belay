@@ -45,10 +45,16 @@ private def automaticKey : IO Unit := do
 Explicit values require no clock. ADD COLUMN must still refuse this default on a populated table. -/
 private def clockDefault : IO Unit := do
   let db ← Database.fromFile "clock.sqlite"
+  let some ddl := Replay.databaseSql db
+    | throw (IO.userError "Expected Replay.databaseSql to render the imported table.")
+  let .ok statements ← Replay.translated ddl
+    | throw (IO.userError s!"Check parentheses and the trailing line comment in {ddl}")
+  unless statements.size == 1 do
+    throw (IO.userError s!"Expected one CREATE TABLE in {ddl}")
   let explicit := db.run (sql r"
     SELECT dflt_value FROM pragma_table_info('stamps');
     INSERT INTO stamps VALUES(NULL), ('manual') RETURNING stamp;")
-  unless explicit.outputs == [Output.bag [["datetime('now')"]], Output.bag [[.null], ["manual"]]] do
+  unless explicit.outputs == [Output.bag [["datetime('now') -- UTC"]], Output.bag [[.null], ["manual"]]] do
     throw (IO.userError "Check imported default spelling and explicit values without a clock.")
   let add := sql r"ALTER TABLE stamps ADD COLUMN added DEFAULT (datetime('now'))"
   unless (db.run add).outputs == [.done 0] && (explicit.db.run add).outputs == [.error 1] do

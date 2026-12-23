@@ -1,4 +1,4 @@
-"""Check the SQL translator's statement JSON, lexical decoding and refusal ranges.
+"""Check Belay.Sqlite.Translation statement JSON, lexical decoding and refusal ranges.
 `tests/surface/Frontend/Tests/TranslationChecks.lean` checks the range that a Lean node path selects and the
 lexical helpers.
 """

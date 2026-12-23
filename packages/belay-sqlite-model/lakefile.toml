@@ -445,6 +445,7 @@ globs = [
   "Belay.Sqlite.Model.Values.Core.ValueLaws",
   "Belay.Sqlite.Model.Values.DateTime.Core",
   "Belay.Sqlite.Model.Values.DateTime.Formatting",
+  "Belay.Sqlite.Model.Values.DateTime.FunctionLaws",
   "Belay.Sqlite.Model.Values.DateTime.Functions",
   "Belay.Sqlite.Model.Values.Exec",
   "Belay.Sqlite.Model.Values.Json.Build",

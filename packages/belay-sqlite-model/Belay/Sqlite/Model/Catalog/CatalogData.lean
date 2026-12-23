@@ -96,7 +96,7 @@ inductive DefaultForm where
   | literal (insert : DefaultInsert) (readBack : Value)
   /-- A time keyword default. -/
   | clock (keyword : TimeKeyword)
-  /-- {lit}`datetime('now')` checks the Julian date range even without modifiers. -/
+  /-- A {lit}`DEFAULT (datetime('now'))` expression. Its explicit argument adds a Julian date range check that the time keyword omits. -/
   | datetimeNow
   deriving Repr, DecidableEq
 

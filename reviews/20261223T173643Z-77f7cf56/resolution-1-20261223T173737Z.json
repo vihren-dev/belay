@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-23T17:37:37+00:00",
+  "finding": "20261223T173643Z-77f7cf56#1",
+  "kind": "resolution",
+  "outcome": "rejected",
+  "reason": "This restriction also reports operations that cannot read clock defaults, including readDefaultValue. A literal works for those too. The frontend gives the wider advice for default syntax."
+}

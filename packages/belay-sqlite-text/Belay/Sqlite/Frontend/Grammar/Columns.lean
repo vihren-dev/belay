@@ -22,7 +22,7 @@ def defaultConstraint (tree : SqlTree) (node : ParseNode) (value : Located Synta
 
 /-- The refusal of a column constraint that the translation does not map. -/
 def unsupportedConstraint : String :=
-  "Unsupported column constraint; use NOT NULL, PRIMARY KEY, UNIQUE, COLLATE, CHECK, REFERENCES or DEFAULT with a literal"
+  "Unsupported column constraint; use NOT NULL, PRIMARY KEY, UNIQUE, COLLATE, CHECK, REFERENCES or DEFAULT with a literal, a time keyword or (datetime('now'))"
 
 /-- A column constraint: NOT NULL, PRIMARY KEY with its sort order and AUTOINCREMENT flag,
 UNIQUE, each with its ON
