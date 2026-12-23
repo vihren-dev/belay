@@ -18,3 +18,11 @@ arithmetic on the count, multiple assignments, an incorrect value,
 empty and populated correlated reads and refusal of a changed inner
 cell. The test derived from e_update uses a declared key. The four
 upstream cases in the task exercise the ingredients separately.
+
+Review clarified the arithmetic law and the reason for the grouping
+restriction. A new count(*)+a test exercises the earlier bare-column
+restriction. The eval_count proof rules out accepting a column in
+the arithmetic expression even when the earlier restriction applies.
+
+The final nine Nix PR reports passed, including 126 query tests,
+modelExamples and theoremDependencies. The locked verdict passed.

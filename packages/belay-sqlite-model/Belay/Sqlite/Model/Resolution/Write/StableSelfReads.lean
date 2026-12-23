@@ -57,7 +57,9 @@ def Resolved.Expr.outsideCount : Resolved.Expr → Bool
 /-- Whether a single group returns {lit}`COUNT(*)` or arithmetic on that count.
 A bare count is an aggregate output. In {lit}`COUNT(*)+2` a scalar reads the count
 from aggregate slot zero. Neither expression can select a particular input row.
-The optional filter can compare unchanged source cells with the fixed outer row. -/
+The optional filter can compare unchanged source cells with the fixed outer row.
+SQLite also accepts grouped counts. The model keeps {lit}`subquery-reads-target`
+for those queries because the scalar can depend on which group comes first. -/
 def Resolved.Query.stableCount (query : Resolved.Query) (position : Nat) (changed : List Nat) : Bool :=
   let base := Resolved.Query.simple [.first position] query.filter query.columns query.names
   query.readsUnchanged changed && query.filter.all (·.simpleRead) &&

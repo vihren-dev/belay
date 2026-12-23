@@ -85,8 +85,9 @@ theorem Query.membership_unchanged {query : Query} {position : Nat} {changed : L
       simp only [List.filter_cons, Query.filter_unchanged safe free member same.1]
       split <;> simp only [List.map_cons, ih tail same.2, out]
 
-/-- For any context, arithmetic on a count and bound parameters gives the same
-value on any two input rows. Proof sketch: {name}`Expr.evaluate_congr` reduces the
+/-- Every expression built only from aggregate slot zero, literals, parameters
+and arithmetic gives the same value in a fixed context
+on any two input rows. Proof sketch: {name}`Expr.evaluate_congr` reduces the
 claim to the permitted node kinds. None reads a cell or another query. -/
 theorem Expr.eval_count (context : EvalContext) {value : Expr} (ok : value.any outsideCount = false)
     (left right : List Value) : value.eval context left = value.eval context right := by

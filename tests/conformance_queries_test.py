@@ -149,3 +149,9 @@ def test_correlated_update_count(runtime_root: Path, data: str) -> None:
     case, answer = prepare(record, runtime_translator(runtime_root))
     assert case is not None, answer
     assert compiled(case, runtime_root)["verdict"] == "AGREE"
+
+
+def test_count_with_unaggregated_cell(runtime_root: Path) -> None:
+    """Belay rejects an arbitrary source cell beside COUNT before the update stability check."""
+    answer = resolve_example(runtime_root, TABLE, "UPDATE t SET b=(SELECT count(*)+a FROM t);")
+    assert answer.get("restriction") == "bare-column", answer
