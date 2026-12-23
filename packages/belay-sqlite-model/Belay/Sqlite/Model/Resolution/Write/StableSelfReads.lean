@@ -46,11 +46,32 @@ def Resolved.Query.stableUpdateRead (query : Resolved.Query) (position : Nat) (c
     (filter matches some (.inQuery _ 0 ..)) && (query.columns matches [.scalar _]) &&
     query == { base with outer := query.outer }
 
+/-- Whether a node needs something other than arithmetic on the count, literals
+or bound parameters. Use {name}`Resolved.Expr.any` to check a whole result expression. -/
+def Resolved.Expr.outsideCount : Resolved.Expr → Bool
+  | .aggregateValue 0 | .literal _ | .parameter _ | .arithmetic .. => false
+  | .aggregateValue (_ + 1) | .column _ | .compare .. | .and .. | .or .. | .not _ | .isNull ..
+  | .cast .. | .coalesce .. | .inList .. | .exists .. | .inQuery .. | .subquery _
+  | .counter _ | .now _ | .date .. | .scalar .. | .json .. => true
+
+/-- Whether a single group returns {lit}`COUNT(*)` or arithmetic on that count.
+A bare count is an aggregate output. In {lit}`COUNT(*)+2` a scalar reads the count
+from aggregate slot zero. Neither expression can select a particular input row.
+The optional filter can compare unchanged source cells with the fixed outer row. -/
+def Resolved.Query.stableCount (query : Resolved.Query) (position : Nat) (changed : List Nat) : Bool :=
+  let base := Resolved.Query.simple [.first position] query.filter query.columns query.names
+  query.readsUnchanged changed && query.filter.all (·.simpleRead) &&
+    query == { base with outer := query.outer, aggregate := true, aggregates := query.aggregates } &&
+    match query.columns, query.aggregates with
+    | [.aggregate .countRows], [] => true
+    | [.scalar value], [.countRows] => !value.any Resolved.Expr.outsideCount
+    | _, _ => false
+
 /-- Whether the resolved write can use the database before the update for its single
 self-read. Require a top-level update of ordinary columns with no change of identity,
 trigger or foreign-key action. For example, {lit}`UPDATE t SET e=e+1 WHERE a IN (SELECT a FROM t)`
-can read the unchanged column {lit}`a`. A failure to resolve the write leaves the original
-restriction in place. -/
+can read the unchanged column {lit}`a`. A scalar assignment may also use {name}`Resolved.Query.stableCount`.
+A failure to resolve the write leaves the original restriction in place. -/
 def stableUpdateRead (catalog : Catalog) (name : Identifier) (scope : Scope) (position : Nat)
     (table : CatalogTable) (written : StatementResolution) : Bool :=
   if let .ok (.update target assignments filter _ [query] none, _) := written then
@@ -59,7 +80,8 @@ def stableUpdateRead (catalog : Catalog) (name : Identifier) (scope : Scope) (po
     target == position && !scope.any (·.trigger) && !table.withoutRowid &&
       !table.primaryKey.any changed.contains && !table.rowidAlias.any changed.contains &&
       !catalog.triggersOn position && updateLevel catalog.foreignKeyLinks position name table changed == 0 &&
-      query.stableUpdateRead position changed filter
+      (query.stableUpdateRead position changed filter ||
+        (assignments.any (fun pair => pair.2.any (· matches .subquery 0)) && query.stableCount position changed))
   else false
 
 end Belay.Sqlite.Model
