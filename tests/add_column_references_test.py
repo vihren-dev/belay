@@ -22,19 +22,19 @@ STRICT_POPULATED = PARENT + "CREATE TABLE c(a INTEGER) STRICT; INSERT INTO c VAL
 
 DEFAULTS: list[tuple[str, bool]] = [
     ("", False), ("DEFAULT NULL", False), ("DEFAULT null", False),
+    ("DEFAULT (NULL)", False), ("DEFAULT (1)", True),
     ("DEFAULT 5 DEFAULT NULL", False), ("DEFAULT 99", True), ("DEFAULT 5", True),
     ("DEFAULT 'x'", True), ("DEFAULT TRUE", True),
     ("DEFAULT NULL DEFAULT 99", True), ("NOT NULL DEFAULT 99", True),
 ]
 """Each default clause after the written REFERENCES, with whether SQLite 3.51.0 rejects it on a
-nonempty table while foreign keys are enforced: only a last DEFAULT that is the bare literal NULL
+nonempty table while foreign keys are enforced: only a last DEFAULT that is the literal NULL
 or no default is accepted."""
 UNSUPPORTED: list[tuple[str, bool]] = [
-    ("DEFAULT (NULL)", False), ("DEFAULT (+NULL)", True), ("DEFAULT (1)", True), ("DEFAULT +NULL", False),
+    ("DEFAULT (+NULL)", True), ("DEFAULT +NULL", False),
     ("DEFAULT -NULL", True)]
-"""Defaults that the model does not decide, with native SQLite's refusal: parenthesized defaults other
-than a parameter are not translated, and a unary sign before NULL has no column default value in the
-model (also without REFERENCES). Native accepts the bare `+NULL`, unlike the expression `(+NULL)`."""
+"""Defaults that the model does not decide, with native SQLite's refusal: a unary sign before NULL
+has no column default value in the model. Native accepts the bare `+NULL`, unlike the expression `(+NULL)`."""
 
 
 def contract_cases() -> list[tuple[str, str, bool, bool, str]]:
@@ -92,7 +92,7 @@ def test_add_references_matches_native(runtime_root: Path, tmp_path: Path) -> No
 
 @pytest.mark.parametrize("default,rejects", UNSUPPORTED, ids=[default for default, _ in UNSUPPORTED])
 def test_unsupported_default_is_outside_the_model(default: str, rejects: bool, runtime_root: Path) -> None:
-    """Native SQLite treats `(NULL)` and the bare `+NULL` as the literal and `(+NULL)` as an expression.
+    """Native SQLite treats the bare `+NULL` as the literal and `(+NULL)` as an expression.
     The model decides none of these spellings: the harness reports them as unsupported instead of
     agreeing or disagreeing, so no claim rests on them."""
     add = f"ALTER TABLE c ADD COLUMN y REFERENCES p(k) {default}"

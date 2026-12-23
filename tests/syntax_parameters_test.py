@@ -61,12 +61,11 @@ def test_numbers_follow_the_text_in_subqueries_and_returning(parse_sql: Callable
 
 
 def test_default_of_a_parameter_reaches_the_model(parse_sql: Callable[..., Translation]) -> None:
-    """`DEFAULT (?)` is a default with the parameter, for which the model gives SQLite's error;
-    another expression in parentheses stays refused."""
+    """The model diagnoses a parameter as a nonconstant default. Arithmetic stays unsupported."""
     [table] = [item.value for item in parse_sql("CREATE TABLE d(a DEFAULT (?));").statements()]
     assert table["createTable"]["columns"][0]["constraints"] == [{"default": {"value": parameter(1), "sourceText": "?"}}]
     with pytest.raises(SqlError) as raised:
-        parse_sql("CREATE TABLE d(a DEFAULT (1));").statements()
+        parse_sql("CREATE TABLE d(a DEFAULT (1+?));").statements()
     assert raised.value.status == "UNSUPPORTED"
 
 

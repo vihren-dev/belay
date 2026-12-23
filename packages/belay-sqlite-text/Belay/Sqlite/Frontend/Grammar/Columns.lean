@@ -21,7 +21,8 @@ def unsupportedConstraint : String :=
 /-- A column constraint: NOT NULL, PRIMARY KEY with its sort order and AUTOINCREMENT flag,
 UNIQUE, each with its ON
 CONFLICT algorithm, COLLATE, CHECK with the label of the constraint name in effect, REFERENCES,
-AS for a generated column, and the DEFAULT forms, also {lit}`DEFAULT (?)`. -/
+AS for a generated column, and DEFAULT with a literal, a parenthesized literal
+or {lit}`DEFAULT (?)`. Preserve the source text inside the outer parentheses. -/
 def columnConstraint (tree : SqlTree) (node : ParseNode) (current : Option String) :
     TranslateM (Located Syntax.ColumnConstraint) := do
   let parts := tree.children node
@@ -50,10 +51,21 @@ def columnConstraint (tree : SqlTree) (node : ParseNode) (current : Option Strin
     return defaultConstraint tree node (composite value parts[1]!.start parts[3]!.stop #[operand.span])
   | ["DEFAULT", "scantok", "ID"] => return defaultConstraint tree node (identifier tree parts[2]!)
   | ["DEFAULT", "LP", "expr", "RP"] =>
-    -- `DEFAULT (?)` reaches the model, which gives SQLite's error for a default that is not
-    -- constant (ADR 0019, D1); other expressions stay refused.
-    if tree.symbols parts[2]! == ["VARIABLE"] then
-      return defaultConstraint tree node (← parameter (tree.children parts[2]!)[0]!)
+    -- Bare DEFAULT names can denote text. Parenthesized names must be boolean literals.
+    let inner := parts[2]!
+    match tree.symbols inner with
+    | ["term"] | ["VARIABLE"] => return defaultConstraint tree node (← expression tree inner)
+    | ["ID"] =>
+      let value := identifier tree (tree.children inner)[0]!
+      if let .identifier name .none := value.value then
+        if booleanKeywordName name then return defaultConstraint tree node value
+    | ["MINUS", "expr"] | ["PLUS", "expr"] =>
+      if tree.symbols (tree.children inner)[1]! == ["term"] then
+        let value ← expression tree inner
+        match value.value with
+        | .positive (.numeric _) | .negate (.numeric _) => return defaultConstraint tree node value
+        | _ => pure ()
+    | _ => pure ()
     unsupported node unsupportedConstraint
   | _ => unsupported node unsupportedConstraint
 
