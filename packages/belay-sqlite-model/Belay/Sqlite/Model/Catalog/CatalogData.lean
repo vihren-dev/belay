@@ -88,7 +88,7 @@ inductive DefaultInsert where
 
 /-- What a default is: a literal with the value that INSERT uses and the value that old
 rows read after ADD COLUMN, which SQLite computes by different paths (for example
-{lit}`TEXT DEFAULT 1.50` inserts {lit}`1.5` and reads back {lit}`1.50`); or a clock expression
+{lit}`TEXT DEFAULT 1.50` inserts {lit}`1.5` and reads back {lit}`1.50`); a negated boolean, or a clock expression
 such as {lit}`CURRENT_TIMESTAMP`, whose value is the statement's clock. -/
 inductive DefaultForm where
   /-- A literal default: its INSERT value, and its read-back value for old rows, already
@@ -98,6 +98,9 @@ inductive DefaultForm where
   | clock (keyword : TimeKeyword)
   /-- A {lit}`DEFAULT (datetime('now'))` expression. Its explicit argument adds a Julian date range check that the time keyword omits. -/
   | datetimeNow
+  /-- The operand of {lit}`DEFAULT (NOT TRUE)` or {lit}`DEFAULT (NOT FALSE)`.
+  SQLite rejects both on a populated table during ADD COLUMN, even though their values are fixed. -/
+  | negatedBoolean (operand : Bool)
   deriving Repr, DecidableEq
 
 /-- A resolved column default with the source text that {lit}`sqlite_schema` shows, the

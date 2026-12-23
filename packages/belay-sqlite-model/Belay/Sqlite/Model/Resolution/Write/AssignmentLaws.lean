@@ -137,7 +137,7 @@ def RowWidth (columns : List CatalogColumn) (positions : List Nat)
       | some (.clock keyword) => full[index]? = some (.expression (.now keyword))
       | some .datetimeNow =>
         full[index]? = some (.expression (.date .datetime (.cons (.literal (.text nowKeyword)) .nil)))
-      | some (.literal ..) | none =>
+      | some (.literal ..) | some (.negatedBoolean _) | none =>
         (defaultValue columns[index]).map (fun value => .value (Value.store columns[index].affinity value)) =
           .ok (full[index]?.getD (.value .null)))
 

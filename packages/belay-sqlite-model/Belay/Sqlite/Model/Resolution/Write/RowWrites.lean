@@ -61,7 +61,8 @@ def omittedCell (column : CatalogColumn) : Except ValueIssue Resolved.Cell :=
   match column.defaultValue with
   | some { form := .clock keyword, .. } => .ok (.expression (.now keyword))
   | some { form := .datetimeNow, .. } => .ok (.expression (.date .datetime (.cons (.literal (.text nowKeyword)) .nil)))
-  | some { form := .literal .., .. } | none => (defaultValue column).map fun value => .value (Value.store column.affinity value)
+  | some { form := .literal .., .. } | some { form := .negatedBoolean _, .. } | none =>
+    (defaultValue column).map fun value => .value (Value.store column.affinity value)
 
 /-- A written cell stored with a column's affinity: a value is stored ({name}`Value.store`);
 an expression stays as it is, and the execution stores its value. -/
