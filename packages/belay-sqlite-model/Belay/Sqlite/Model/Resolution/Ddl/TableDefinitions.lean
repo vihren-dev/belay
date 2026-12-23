@@ -119,7 +119,7 @@ def resolveGeneratedExpression (dqs : Bool) (scope : Scope) (expression : Syntax
 default once ({lit}`resolveColumnDefault`) and stores the result in the catalog
 ({lit}`ColumnDefault`); {lit}`defaultValue` reads the stored INSERT value. -/
 /-- The value that an INSERT gives an omitted column, before affinity applies: NULL without a
-default, the stored INSERT value of a literal default, SQLite's {lit}`hex literal too big`
+default, the stored literal or negated boolean value, SQLite's {lit}`hex literal too big`
 for an oversized hexadecimal default, and a model restriction for a clock default,
 whose value the execution gives instead ({lit}`omittedCell`). INSERT's full-row
 construction applies the column's affinity after this value. -/
@@ -127,6 +127,7 @@ def defaultValue (column : CatalogColumn) : Except ValueIssue Value :=
   match column.defaultValue with
   | none => .ok .null
   | some { form := .literal (.value value) _, .. } => .ok value
+  | some { form := .negatedBoolean operand, .. } => .ok (truth (!operand))
   | some { form := .literal (.hexLiteralTooBig text) _, .. } => .error (.prepare (.hexLiteralTooBig text))
   | some { form := .clock _, .. } | some { form := .datetimeNow, .. } => .error (.restriction [] .unmodeledDefault)
 
@@ -141,11 +142,18 @@ def clockDefaultForm : Syntax.Expr → Option DefaultForm
     if dateFunctionNamed name == some .datetime && equalsKeyword text nowKeyword then some .datetimeNow else none
   | _ => none
 
+/-- Recognize the nonliteral defaults before attempting literal conversion.
+Only an unquoted boolean keyword can be the operand of NOT here. -/
+def expressionDefaultForm : Syntax.Expr → Option DefaultForm
+  | .not (.identifier name .none) =>
+    if booleanKeywordName name then some (.negatedBoolean (name.isKeyword (bytes! "true"))) else none
+  | other => clockDefaultForm other
+
 /-- Whether the model describes a catalog default: a literal whose value or
-SQLite preparation error is modeled, or a clock form ({name}`clockDefaultForm`) kept without evaluation. Constraints
+SQLite preparation error is modeled, or a supported expression ({name}`expressionDefaultForm`). Constraints
 without a default pass this check. -/
 def Syntax.ColumnConstraint.modeledDefault : Syntax.ColumnConstraint → Bool
-  | .default expression _ => (clockDefaultForm expression).isSome || match literalDefault expression with
+  | .default expression _ => (expressionDefaultForm expression).isSome || match literalDefault expression with
     | .ok _ | .error (.prepare _) => true
     | .error (.restriction ..) => false
   | .notNull _ | .primaryKey .. | .unique _ | .collate _ | .check .. | .references .. | .generated .. | .deferral _ => true
@@ -359,13 +367,13 @@ def writtenReadBack (affinity : Affinity) (written : Syntax.DefaultExpression) :
     (literalDefault written.expression).map (Value.store affinity)
 
 /-- The resolved default of a written DEFAULT for a column of the affinity
-({name}`ColumnDefault`), evaluated once: a clock form uses {name}`clockDefaultForm`; a
+({name}`ColumnDefault`), evaluated once: a nonliteral uses {name}`expressionDefaultForm`; a
 literal keeps its INSERT value ({name}`literalDefault`, or its {lit}`hex literal too big`
 error) and its read-back value ({name}`writtenReadBack`). A default that the model does
 not describe is {lean}`(none : Option ColumnDefault)`; resolution refuses it with a
 model restriction ({lit}`modeledDefault`). -/
 def resolveColumnDefault (affinity : Affinity) (written : Syntax.DefaultExpression) : Option ColumnDefault :=
-  let form := (clockDefaultForm written.expression).orElse fun _ =>
+  let form := (expressionDefaultForm written.expression).orElse fun _ =>
       match literalDefault written.expression, writtenReadBack affinity written with
       | .ok value, .ok readBack => some (.literal (.value value) readBack)
       | .error (.prepare (.hexLiteralTooBig text)), .ok readBack => some (.literal (.hexLiteralTooBig text) readBack)
@@ -379,17 +387,26 @@ omitted value the statement's clock text. -/
 def CatalogColumn.clockDefault (column : CatalogColumn) : Bool :=
   match column.defaultValue with
   | some { form := .clock _, .. } | some { form := .datetimeNow, .. } => true
+  | some { form := .literal .., .. } | some { form := .negatedBoolean _, .. } | none => false
+
+/-- SQLite treats every supported nonliteral form as non-constant for ADD COLUMN.
+A populated table cannot acquire such a column, even for {lit}`NOT TRUE`. -/
+def CatalogColumn.nonConstantDefault (column : CatalogColumn) : Bool :=
+  match column.defaultValue with
   | some { form := .literal .., .. } | none => false
+  | some { form := .clock _, .. } | some { form := .datetimeNow, .. }
+  | some { form := .negatedBoolean _, .. } => true
 
 /-- Read a column's default for a field absent from an old record, stored with the
 column's affinity: NULL without a default, the stored read-back value of a literal
-default, and a model restriction for a clock default, which ADD COLUMN handles
-apart ({name}`CatalogColumn.clockDefault`). For omitted INSERT values use
+default, and a model restriction for a non-constant default, which ADD COLUMN handles
+apart ({name}`CatalogColumn.nonConstantDefault`). For omitted INSERT values use
 {name}`defaultValue`, whose numeric errors have different semantics. -/
 def readDefaultValue (column : CatalogColumn) : Except ValueIssue Value :=
   match column.defaultValue with
   | none => .ok .null
   | some { form := .literal _ readBack, .. } => .ok (Value.store column.affinity readBack)
+  | some { form := .negatedBoolean _, .. } => .error (.restriction [] .unmodeledDefault)
   | some { form := .clock _, .. } | some { form := .datetimeNow, .. } => .error (.restriction [] .unmodeledDefault)
 
 end Belay.Sqlite.Model

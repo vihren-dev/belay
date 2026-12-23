@@ -45,12 +45,23 @@ private def automaticKey : IO Unit := do
 Explicit values require no clock. ADD COLUMN must still refuse this default on a populated table. -/
 private def clockDefault : IO Unit := do
   let db ← Database.fromFile "clock.sqlite"
+  let some flagsTable := db.raw.catalog.tableAt 1
+    | throw (IO.userError "Expected the imported flags table.")
+  unless flagsTable.columns.map (·.clockDefault) == [false] &&
+      flagsTable.columns.map (·.nonConstantDefault) == [true] do
+    throw (IO.userError "A negated boolean needs an empty table for ADD COLUMN but no clock.")
   let some ddl := Replay.databaseSql db
     | throw (IO.userError "Expected Replay.databaseSql to render the imported table.")
   let .ok statements ← Replay.translated ddl
     | throw (IO.userError s!"Check parentheses and the trailing line comment in {ddl}")
-  unless statements.size == 1 do
-    throw (IO.userError s!"Expected one CREATE TABLE in {ddl}")
+  unless statements.size == 2 do
+    throw (IO.userError s!"Expected two CREATE TABLE statements in {ddl}")
+  let flags := db.run (sql r"
+    SELECT dflt_value FROM pragma_table_info('flags');
+    INSERT INTO flags DEFAULT VALUES RETURNING v;
+    INSERT INTO flags VALUES(NULL), ('manual') RETURNING v;")
+  unless flags.outputs == [Output.bag [["NoT false"]], Output.bag [["1"]], Output.bag [[.null], ["manual"]]] do
+    throw (IO.userError "Check imported boolean default spelling, text affinity and explicit values.")
   let explicit := db.run (sql r"
     SELECT dflt_value FROM pragma_table_info('stamps');
     INSERT INTO stamps VALUES(NULL), ('manual') RETURNING stamp;")

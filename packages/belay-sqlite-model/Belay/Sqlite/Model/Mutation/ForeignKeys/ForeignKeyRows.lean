@@ -38,6 +38,7 @@ def actionDefault (column : CatalogColumn) : Option Value :=
   if column.generated.isSome then some .null else match column.defaultValue with
   | none => some .null
   | some { form := .literal (.value value) _, .. } => some value
+  | some { form := .negatedBoolean operand, .. } => some (truth (!operand))
   | some { form := .literal (.hexLiteralTooBig _) _, .. }
   | some { form := .clock _, .. } | some { form := .datetimeNow, .. } => none
 

@@ -58,7 +58,7 @@ inductive ExecutionError where
   /-- ADD COLUMN would give existing rows NULL in a NOT NULL column: primary code 1, while the
   statement runs; an empty table permits the addition. -/
   | nullColumnDefault
-  /-- ADD COLUMN with a time default ({lit}`CatalogColumn.clockDefault`) on a table with
+  /-- ADD COLUMN with a nonconstant default ({lit}`CatalogColumn.nonConstantDefault`) on a table with
   rows: SQLite's {lit}`Cannot add a column with non-constant default`, reported while the
   statement runs with primary code 1; an empty table permits the addition. -/
   | nonConstantColumnDefault

@@ -50,7 +50,7 @@ the literal default and appends its affinity-applied value to each existing row.
 resolution marked {lit}`refusesPopulated` fails first on a table with
 rows, with {lean}`ExecutionError.referenceColumnDefault`, as SQLite compiles that check before the
 others. A NOT NULL column with a NULL default fails with {lean}`ExecutionError.nullColumnDefault`
-when rows exist, one with a time default with {lean}`ExecutionError.nonConstantColumnDefault`, and
+when rows exist, one with a nonconstant default with {lean}`ExecutionError.nonConstantColumnDefault`, and
 one whose CHECK constraint an existing row with the default fails with
 {lean}`ExecutionError.checkColumnDefault`; an empty table succeeds. Unsupported default readback
 returns {lean}`ExecutionError.unmodeled`, which the support check excludes.
@@ -88,7 +88,7 @@ def step (clock : Int) (counters : Counters) (parameters : List Value) (statemen
     | none => .error (.unmodeled, database)
     | some table =>
       if refusesPopulated && !table.rows.isEmpty then .error (.referenceColumnDefault, database)
-      else if column.clockDefault then
+      else if column.nonConstantDefault then
         if table.rows.isEmpty then .ok (database.addColumn target column .null)
         else .error (.nonConstantColumnDefault, database)
       else match readDefaultValue column with
@@ -229,7 +229,7 @@ def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (
   | .createTable .. => { effect := step clock counters parameters statement database, ready := true }
   | .addColumn _ column _ =>
     { effect := step clock counters parameters statement database,
-      ready := column.clockDefault || (readDefaultValue column).toOption.isSome }
+      ready := column.nonConstantDefault || (readDefaultValue column).toOption.isSome }
   | .drop positions rules =>
     StatementRun.withKeys (step clock counters parameters statement database) true {}
       (rules.map fun rules => dropKeys rules clock positions database)
