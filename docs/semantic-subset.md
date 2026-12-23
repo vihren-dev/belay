@@ -301,6 +301,9 @@ aliases (slice 5b): the column is the rowid; INSERT of NULL or no value gives th
 rowid, another value must be an integer after INTEGER affinity, else SQLite's
 `datatype mismatch`, and UPDATE of the alias moves the row. Other defaults and other
 reserved names are model restrictions.
+A single pair of parentheses can enclose a literal default, including a signed
+number or an unquoted boolean. For example, `DEFAULT (true)` inserts 1 into
+a BOOLEAN column and `PRAGMA table_info` reports `true`.
 Omitted INSERT columns use their literal defaults and column affinities. A column
 with `DEFAULT CURRENT_TIMESTAMP`, `CURRENT_DATE` or `CURRENT_TIME` gives an omitted
 value the text of the INSERT's clock value, stored with the column affinity (slice 6e2).

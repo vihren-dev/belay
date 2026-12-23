@@ -1,0 +1,69 @@
+{
+  "caller": "person",
+  "commit": "d3362c8041db2e2b7bae318a5b2996590a4b0771",
+  "date": "2026-12-23T17:28:59+00:00",
+  "exit": 0,
+  "files": [
+    "docs/semantic-subset.md",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/ColumnChanges.lean",
+    "packages/belay-sqlite-text/Belay/Sqlite/Frontend/Grammar/Columns.lean",
+    "plans/20261223-defaults.status.md",
+    "plans/20261223-defaults.task.md",
+    "tests/add_column_not_null_default_test.py",
+    "tests/add_column_references_test.py",
+    "tests/column_default_admission_test.py",
+    "tests/syntax_mapping_test.py",
+    "tests/syntax_parameters_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261223T172859Z-d3362c80#1",
+      "line": 25,
+      "path": "packages/belay-sqlite-text/Belay/Sqlite/Frontend/Grammar/Columns.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The docstring says the translation preserves \"the source text inside the outer parentheses\", but `defaultConstraint` takes only the span of the inner expression. A comment inside the parentheses, as in `DEFAULT (1 /*c*/)`, is therefore dropped, while SQLite keeps it in the catalog text; `sqlite3DbSpanDup` trims only whitespace. Fix: say in the docstring that the text is the inner expression's span, or slice from after `LP` to before `RP` and trim whitespace as SQLite does."
+    },
+    {
+      "id": "20261223T172859Z-d3362c80#2",
+      "line": 1,
+      "path": "plans/20261223-defaults.task.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The top of the task file does not say what the document is for or what its status is. It covers datetime('now') and the CURRENT_TIMESTAMP proof, which this PR does not implement. Fix: add a line saying the task is open, and that this PR delivers the parenthesized literals and the clock form comes in a second PR."
+    },
+    {
+      "id": "20261223T172859Z-d3362c80#3",
+      "line": 1,
+      "path": "plans/20261223-defaults.status.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The top of the status file gives no status (for example \"in progress, PR 1 of 2 done\"). A reader has to work out from the last sentence that the work is unfinished. Fix: add an explicit status line under the heading."
+    }
+  ],
+  "id": "20261223T172859Z-d3362c80",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "6c3ea72a76e5de70ea92879b7d1c6e428fddc342..d3362c8041db2e2b7bae318a5b2996590a4b0771",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

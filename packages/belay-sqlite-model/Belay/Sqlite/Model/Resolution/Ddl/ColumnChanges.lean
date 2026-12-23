@@ -82,8 +82,8 @@ def strictDefaultFits (column : CatalogColumn) : Bool :=
 last written DEFAULT (each replaces the preceding one) is the literal {lit}`NULL`, also with
 the unary plus that the grammar admits before a bare term ({lit}`DEFAULT +NULL`). The check reads
 this syntax, not the value: {lit}`-NULL`, a cast or any other expression that evaluates to NULL
-is a non-NULL default. Parenthesized defaults other than a parameter are not translated, so
-{lit}`DEFAULT (NULL)` and {lit}`DEFAULT (+NULL)` never reach this function. The model has no column
+is a non-NULL default. {lit}`DEFAULT (NULL)` has the same syntax tree as
+{lit}`DEFAULT NULL`. The model has no column
 default value for a signed NULL, so a signed NULL default is unsupported anyway; the unary plus
 case only keeps this function equal to SQLite's rule. For example, the column
 {lit}`c DEFAULT NULL` gives
