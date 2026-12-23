@@ -1,5 +1,4 @@
-"""The main theorems of the model's bag, certificate and query step modules use only the standard
-axioms of Lean's logic.
+"""Check the axioms of query proofs and verified compiler substitutions.
 
 The bag operations and the block relation give the permitted query results. The certificate laws
 connect these results to the evaluator and its executable checks. The audit includes the
@@ -21,8 +20,7 @@ from tests.runtime_fixtures import require_file
 from tests.runtime_support import run_command
 
 ALLOWED_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
-"""The axioms that a theorem of the bag or the certificate module may use: the standard axioms of
-Lean's logic."""
+"""Only standard logical axioms are permitted in the audited proofs."""
 
 AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Bag.filter_filter", "Bag.map_map", "Bag.filter_map", "Bag.filter_append", "Bag.map_append",
@@ -128,8 +126,11 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Query.blockMeaning_of_certainRecords", "Query.blockMeaning_of_listable",
     "Query.mem_possibleResults_iff_blockMeaning", "Query.listableOn_of_blockCertain",
     "Query.blockCertain_meaning", "recordsCertain_of_not_aggregate",
+)) + tuple(f"Belay.Sqlite.Model.{name}" for name in (
+    "Value.compare_eq_compareFast", "Bags.Bag.sample_eq_sampleFast",
+    "LiteralData.rowidsDistinct_eq_fast", "Table.scanRows_eq_scanRowsFast",
 ))
-"""The theorems of the bag, certificate and query step modules that the audit checks."""
+"""The audited bag, certificate, query step and compiler substitution theorems."""
 
 COMPILE_DEADLINE_SECONDS = 60
 """The deadline for the audit file, which imports the root modules of the model and the finders."""
@@ -178,8 +179,7 @@ def test_audit_accepts_the_allowed_axioms() -> None:
 @pytest.mark.requires_lean("compiler")
 def test_bag_theorems_use_only_the_allowed_axioms(runtime_root: Path, lean_sysroot: Path,
                                                    tmp_path: Path) -> None:
-    """Each theorem of `AUDITED_THEOREMS`, of the bag, certificate and query step modules, in the
-    built model has a report with allowed axioms only.
+    """Each theorem in `AUDITED_THEOREMS` must have a report with allowed axioms only.
     The audit imports only the model, so it needs the model's library and not the runtime's."""
     source = tmp_path / "BagAxioms.lean"
     source.write_text(audit_source(AUDITED_THEOREMS))

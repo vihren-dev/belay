@@ -393,6 +393,66 @@ def _root_.Belay.Sqlite.Model.Table.scanRows (table : Table) : List Row :=
     Bags.stableSort (fun a b => (compareSort directions (table.keyCells a) (table.keyCells b)).isLE) table.rows
   else Bags.stableSort (fun a b => decide (a.rowid ≤ b.rowid)) table.rows
 
+/-- Compare rows by rowid for ordinary SQLite tables. -/
+private def rowidLe (a b : Row) : Bool := decide (a.rowid ≤ b.rowid)
+
+/-- Rowid order is transitive, including on rows with equal keys. -/
+private theorem rowidLe_trans (a b c : Row) : rowidLe a b → rowidLe b c → rowidLe a c := by
+  simp only [rowidLe, decide_eq_true_eq]
+  exact Int.le_trans
+
+/-- At least one of the two rowid comparisons succeeds for any pair of rows. -/
+private theorem rowidLe_total (a b : Row) : (rowidLe a b || rowidLe b a) = true := by
+  simp only [rowidLe, Bool.or_eq_true, decide_eq_true_eq]
+  exact Int.le_total a.rowid b.rowid
+
+/-- A list with strictly increasing rowids has at most one row at each rowid.
+For any two different positions, one rowid must be smaller than the other. -/
+private theorem rowid_injective {rows : List Row}
+    (ordered : Bags.adjacent (fun a b => decide (a.rowid < b.rowid)) rows) :
+    ∀ ⦃x⦄, x ∈ rows → ∀ ⦃y⦄, y ∈ rows → x.rowid = y.rowid → x = y := by
+  have strict (a b c : Row) : decide (a.rowid < b.rowid) → decide (b.rowid < c.rowid) →
+      decide (a.rowid < c.rowid) := by
+    simp only [decide_eq_true_eq]
+    exact Int.lt_trans
+  have pairs := (Bags.adjacent_iff_pairwise strict rows).mp ordered
+  simp only [decide_eq_true_eq] at pairs
+  exact List.Pairwise.forall_of_forall_of_flip (R := fun x y : Row => x.rowid = y.rowid → x = y)
+    (fun _ _ _ => rfl) (pairs.imp fun lt eq => absurd eq (Int.ne_of_lt lt))
+    (pairs.imp fun lt eq => absurd eq.symm (Int.ne_of_lt lt))
+
+/-- Compiled version of {name}`Table.scanRows`. Use the original scan for tables
+without rowids or with duplicate rowids. For example, an ordered list of unique
+rowids needs no sorting. Use {name}`Table.scanRows` in proofs. -/
+def _root_.Belay.Sqlite.Model.Table.scanRowsFast (table : Table) : List Row :=
+  if table.shape.withoutRowid then table.scanRows
+  else
+    let sorted := Bags.sortIfNeeded rowidLe table.rows
+    if Bags.adjacent (fun a b => decide (a.rowid < b.rowid)) sorted then sorted
+    else table.scanRows
+
+/-- For every table, {name}`Table.scanRows` and {name}`Table.scanRowsFast` return
+the same rows in the same order. Only the strictly increasing case changes.
+The two sorted permutations agree because a rowid identifies at most one row. -/
+@[csimp] theorem _root_.Belay.Sqlite.Model.Table.scanRows_eq_scanRowsFast :
+    @Table.scanRows = @Table.scanRowsFast := by
+  funext table
+  simp only [Table.scanRowsFast, Bags.sortIfNeeded_eq rowidLe_trans]
+  split
+  · rfl
+  · rename_i ordinary
+    split
+    · rename_i unique
+      rw [Table.scanRows, ite_eq_right ordinary]
+      have perm := (Bags.stableSort_perm rowidLe table.rows).trans
+        (List.mergeSort_perm table.rows rowidLe).symm
+      refine List.Perm.eq_of_pairwise ?_ (Bags.stableSort_sorted rowidLe rowidLe_trans rowidLe_total _)
+        (List.pairwise_mergeSort rowidLe_trans rowidLe_total _) perm
+      intro a b ha hb ab ba
+      simp only [rowidLe, decide_eq_true_eq] at ab ba
+      exact rowid_injective unique (perm.subset ha) hb (Int.le_antisymm ab ba)
+    · rfl
+
 /-- The rows of the table in scan order ({name}`Belay.Sqlite.Model.Table.scanRows`), as the source of a query. -/
 def sourceRows (table : Table) : List (List Value) := table.scanRows.map Row.values
 

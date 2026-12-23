@@ -299,6 +299,22 @@ module once in place of its two predecessors. The extended declaration
 exporter adds 29 lines. The net saving is 1,060 lines. The capability assessment carries forward 20 unknown
 groups and 10 prior losses, with no new points claimed.
 
+### ADR 0036 compiler substitutions, 2026-12-23
+
+A standalone Nix comparison used scc 3.7.0 and the fixed exclusions above.
+The four substitutions add 117 model code lines, including their proofs.
+The Lean exporter adds six lines for the registration check. The combined
+increase is 123 lines. The specifications stay in place. The previous
+assessment of 20 unknown groups and 10 prior losses carries forward.
+No capability or essential guarantee is removed and no new points are claimed.
+
+| Scope | Lean 4.36 base `9a5b16f3` | With substitutions |
+| --- | ---: | ---: |
+| Packages | 91,341 | 91,458 |
+| Tests | 33,130 | 33,130 |
+| Other maintained Lean | 678 | 684 |
+| All maintained Lean | 125,149 | 125,272 |
+
 ### ADR 0025 and ADR 0026 acceptance evidence
 
 The ADR25/26 count uses the same Nix-pinned scc 3.7.0 executable and the same

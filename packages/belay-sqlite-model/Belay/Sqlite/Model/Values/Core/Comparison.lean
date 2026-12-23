@@ -53,6 +53,39 @@ the same value, or TEXT or BLOB values with the same bytes. -/
 def Value.compare : Value → Value → Ordering :=
   compareLex (compareOn Value.rank) (compareLex (compareOn Value.scaled) (compareOn Value.bytes))
 
+/-- For every positive integer, multiplying two integers by it keeps their order. Proof sketch: the three cases of
+the order of the integers; a product with a positive number keeps a strict order and an equality. -/
+theorem Int.compare_mul_positive (first second scale : Int) (positive : 0 < scale) :
+    Ord.compare (first * scale) (second * scale) = Ord.compare first second := by
+  rcases Int.lt_trichotomy first second with less | equal | greater
+  · rw [Int.compare_eq_lt.2 less, Int.compare_eq_lt.2 (Int.mul_lt_mul_of_pos_right less positive)]
+  · rw [equal, Int.compare_eq_eq.2 rfl, Int.compare_eq_eq.2 rfl]
+  · rw [Int.compare_eq_gt.2 greater, Int.compare_eq_gt.2 (Int.mul_lt_mul_of_pos_right greater positive)]
+
+/-- For every pair of integer values, the SQLite comparison agrees with integer order.
+Proof sketch: the ranks agree and the scale is positive, so {name}`Int.compare_mul_positive`
+reduces the scaled comparison to the original one. -/
+theorem Value.compare_integer (first second : Int) :
+    Value.compare (.integer first) (.integer second) = Ord.compare first second := by
+  have positive : (0 : Int) < 2 ^ 1074 := Int.pow_pos (by decide)
+  simp only [Value.compare, compareLex, compareOn, Value.rank, Value.scaled, Value.bytes,
+    Int.compare_mul_positive _ _ _ positive]
+  cases Ord.compare first second <;> rfl
+
+/-- Compiled comparison for {name}`Value.compare`. Two integers use their native order.
+For example, 2 precedes 10 without scaling. Use {name}`Value.compare` in proofs. -/
+def Value.compareFast (x y : Value) : Ordering :=
+  match x, y with
+  | .integer a, .integer b => Ord.compare a b
+  | _, _ => Value.compare x y
+
+/-- For every pair of values, {name}`Value.compare` and {name}`Value.compareFast`
+give the same ordering. Split on both storage classes. Only the integer pair needs
+{name}`Value.compare_integer`. -/
+@[csimp] theorem Value.compare_eq_compareFast : @Value.compare = @Value.compareFast := by
+  funext x y
+  cases x <;> cases y <;> first | rfl | exact Value.compare_integer _ _
+
 /-- For all values, {name}`Value.compare` is a transitive, oriented comparison: a total
 preorder, as a sort and a grouping need. The proof is the core instance for a
 lexicographic combination of keyed comparisons. -/
