@@ -1,0 +1,73 @@
+{
+  "caller": "person",
+  "commit": "228d06c826b9f42c188bf157f3341f3a3d01e48b",
+  "date": "2026-12-23T15:31:04+00:00",
+  "exit": 0,
+  "files": [
+    "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+    "plans/20261223-compiler-rewrites.status.md",
+    "plans/20261223-compiler-rewrites.task.md",
+    "tests/test_classifier_dependencies.py",
+    "tools/theorem_dependency_classifier.py",
+    "tools/theorem_dependency_exporter.lean"
+  ],
+  "findings": [
+    {
+      "id": "20261223T153104Z-228d06c8#1",
+      "line": 515,
+      "path": "docs/adr/adr-0036-concept-modules-and-encapsulation.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The amendment is still awaiting owner review, but it deletes the accepted \"Exact definition of the mechanical rule\" text and puts the proposed rule in its place. While the amendment is pending, the ADR therefore no longer states the rule that is in force. Fix: keep the accepted rule text, marked as in force until the owner accepts the amendment, next to the proposed text, or record the owner's acceptance with its date."
+    },
+    {
+      "id": "20261223T153104Z-228d06c8#2",
+      "line": 49,
+      "path": "tools/theorem_dependency_exporter.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The `modelAttributes` docstring still says it indexes \"global and scoped model simplification rules\". The function now also records `csimp` registrations, and only global ones made in the module that defines the theorem. Fix: update the docstring to describe the `csimp` entries and why only defining-module global registrations are kept."
+    },
+    {
+      "id": "20261223T153104Z-228d06c8#3",
+      "line": 110,
+      "path": "tools/theorem_dependency_classifier.py",
+      "rule": "R1",
+      "severity": "should",
+      "text": "The rule that a `csimp` registration makes a theorem a traversal root uses the literal `\"csimp\"` inside the traversal mechanism. It is not a named definition with a docstring. Fix: define a named constant, for example `COMPILER_SUBSTITUTION_ATTRIBUTE`, with a docstring that links it to D4.2, and use it here."
+    },
+    {
+      "id": "20261223T153104Z-228d06c8#4",
+      "line": 170,
+      "path": "tests/test_classifier_dependencies.py",
+      "rule": "R11",
+      "severity": "should",
+      "text": "No test fails if the exporter's `.global` filter is removed. Local attributes are never written to module entries, so the `local` case passes either way, and no case uses a scoped `csimp` registration, which the ADR says must not count. Fix: add a case with a scoped `csimp` registration in the defining module and assert that the classifier rejects it."
+    }
+  ],
+  "id": "20261223T153104Z-228d06c8",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "9a5b16f3153b342b3daa6991c7b278b1b78b3231..228d06c826b9f42c188bf157f3341f3a3d01e48b",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
