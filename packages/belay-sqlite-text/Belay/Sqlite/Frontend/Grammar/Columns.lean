@@ -11,7 +11,13 @@ open Belay.Sqlite.Model
 
 /-- A {lit}`DEFAULT` constraint's value with its text. -/
 def defaultConstraint (tree : SqlTree) (node : ParseNode) (value : Located Syntax.Expr) : Located Syntax.ColumnConstraint :=
-  let text := { value.span with parts := #[] }
+  let text : Span := if tree.symbols node == ["DEFAULT", "LP", "expr", "RP"] then
+      -- SQLite trims whitespace between the parentheses and retains comments.
+      let parts := tree.children node
+      let raw := tree.slice parts[1]!.stop parts[3]!.start
+      let start := parts[1]!.stop + (raw.toList.takeWhile sqliteSpace).length
+      { start, stop := start + (trimSpace raw).utf8ByteSize }
+    else { value.span with parts := #[] }
   composite (.default value.value (tree.slice text.start text.stop)) node.start node.stop #[value.span, text]
 
 /-- The refusal of a column constraint that the translation does not map. -/

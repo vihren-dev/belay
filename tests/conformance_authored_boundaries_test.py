@@ -32,7 +32,7 @@ def test_explicit_catalog_native_replay_and_classification(boundaries: dict[str,
                                                          runtime_root: Path) -> None:
     """Profiles, outputs, requirement tags and bounded shared storage survive fresh replay. The
     model implements the default and uncontended IMMEDIATE transaction modes, so the
-    cases whose SQL it models agree, including NOT NULL additions on empty and
+    cases whose SQL it models agree, including parenthesized defaults and NOT NULL additions on empty and
     populated tables and, since a CREATE TABLE with constraints runs (ADR 0014, slice 4),
     tables with keys created in the migration and the cases that bind values to parameters
     (ADR 0019). It checks the automatic id and its sqlite_sequence row, as well as the rejected REFERENCES and CURRENT_TIMESTAMP
@@ -48,8 +48,8 @@ def test_explicit_catalog_native_replay_and_classification(boundaries: dict[str,
         assert record["profile"]["engineVersion"] == "3.51.0"
     native_replay(catalog)
     report = replay(catalog, runtime_root)
-    assert report["counts"] == {"MODEL_UNSUPPORTED": 5, "AGREE": 18}
-    expected = {"validity-integer-primary-key-sequence", "add-not-null-empty", "add-not-null-populated",
+    assert report["counts"] == {"MODEL_UNSUPPORTED": 4, "AGREE": 19}
+    expected = {"add-default-storage-classes", "validity-integer-primary-key-sequence", "add-not-null-empty", "add-not-null-populated",
                 "add-not-null-null-empty", "add-not-null-null-populated",
                 "add-rejected-references", "add-rejected-current-timestamp"}
     assert {case["name"] for case in report["cases"]

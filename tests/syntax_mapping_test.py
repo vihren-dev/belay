@@ -191,9 +191,9 @@ def test_refusals_say_which_form_to_use(parse_sql: Callable[..., Translation], s
 
 
 @pytest.mark.parametrize("literal", ["X'00ff'", "x'00FF'", "- 7", "-7",
-                                     "(1)", "(TrUe)", "('hello')", "(- 7)", "(+42)", '"true"', "[true]", "`true`", "'a''b'", "null"])
+                                     "(1)", "( /*a*/ 1 /*b*/ )", "(TrUe)", "('hello')", "(- 7)", "(+42)", '"true"', "[true]", "`true`", "'a''b'", "null"])
 def test_default_source_spelling(parse_sql: Callable[..., Translation], literal: str) -> None:
     """SQLite catalog text omits the DEFAULT parentheses and preserves literal spelling."""
     statement = mapped(parse_sql, f"CREATE TABLE t(v BLOB DEFAULT {literal});")[0]
     constraint = statement["createTable"]["columns"][0]["constraints"][0]
-    assert constraint["default"]["sourceText"] == literal.removeprefix("(").removesuffix(")")
+    assert constraint["default"]["sourceText"] == literal.removeprefix("(").removesuffix(")").strip()
