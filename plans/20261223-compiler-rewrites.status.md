@@ -13,3 +13,5 @@ Created 2026-12-23. Active. [Task](20261223-compiler-rewrites.task.md)
 - Addressed review of the amendment. Kept the prior D4 rule visible, described
   the registration filter, named the classifier attribute and covered scoped
   registration. The revised Nix tests.theoremDependencies report passed 38 tests.
+- Amendment ready for owner review. The Nix PR reports and frozen Verdict
+  passed on 734bdca0. The model substitutions follow in the dependent PR.
