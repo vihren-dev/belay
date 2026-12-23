@@ -13,6 +13,7 @@ import pytest
 from conformance.model_check import compiled
 from conformance.native_record import record_sql
 from conformance.native_replay import prepare
+from conformance.restriction_examples import resolve_example
 from conformance.sql_text import runtime_translator
 
 pytestmark = [pytest.mark.integration, pytest.mark.conformance, pytest.mark.requires_lean,
@@ -51,3 +52,64 @@ def test_wrong_rows_disagree(runtime_root: Path) -> None:
     case, answer = prepare(record, runtime_translator(runtime_root))
     assert case is not None, answer
     assert compiled(case, runtime_root)["verdict"] == "DISAGREE"
+
+
+def test_update_membership_reads_unchanged_columns(runtime_root: Path) -> None:
+    """Check Belay's UPDATE and both following SELECTs against SQLite update-11.1 and update-11.2.
+
+    Start with the schema from update-10.1 and the rows from update-10.10. A wrong value in
+    the first result must disagree even when the final state matches.
+    """
+    record = record_sql(
+        "CREATE TABLE t1(a INTEGER PRIMARY KEY, b UNIQUE, c, d, e, f, UNIQUE(c,d));"
+        "INSERT INTO t1 VALUES(1,2,3,4,13,6),(2,3,4,4,6,7);",
+        "UPDATE t1 SET e=e+1 WHERE b IN (SELECT b FROM t1); SELECT b,e FROM t1;"
+        "UPDATE t1 SET e=e+1 WHERE a IN (SELECT a FROM t1); SELECT a,e FROM t1;",
+        name="update-11", outputs=True,
+    )
+    for index, pairs in [(1, [(2, 14), (3, 7)]), (3, [(1, 15), (2, 8)])]:
+        assert record["trace"][index]["rows"] == [[{"integer": {"value": n}} for n in pair] for pair in pairs]
+    translator = runtime_translator(runtime_root)
+    case, answer = prepare(record, translator)
+    assert case is not None, answer
+    assert compiled(case, runtime_root)["verdict"] == "AGREE"
+    record["trace"][1]["rows"][0][1] = {"integer": {"value": 99}}
+    wrong, answer = prepare(record, translator)
+    assert wrong is not None, answer
+    assert compiled(wrong, runtime_root)["verdict"] == "DISAGREE"
+
+
+TABLE = "CREATE TABLE t(id INTEGER PRIMARY KEY, a, b);"
+"""The write target has a rowid alias and two independent values."""
+
+
+def test_correlated_update_membership(runtime_root: Path) -> None:
+    """Check that Belay distinguishes an outer ID from a source column in a self-read."""
+    record = record_sql(
+        TABLE + "INSERT INTO t VALUES(2,7,0),(4,7,0),(5,9,0);",
+        "UPDATE t SET b=1 WHERE a IN (SELECT a FROM t AS u WHERE u.id<t.id); SELECT id,b FROM t;",
+        name="correlated-membership", outputs=True,
+    )
+    case, answer = prepare(record, runtime_translator(runtime_root))
+    assert case is not None, answer
+    assert compiled(case, runtime_root)["verdict"] == "AGREE"
+
+
+@pytest.mark.parametrize(("schema", "statement"), [
+    (TABLE, "UPDATE t SET b=1 WHERE a IN (SELECT b FROM t);"),
+    (TABLE, "UPDATE t SET b=1 WHERE a IN (SELECT a FROM t AS u WHERE u.b=t.id);"),
+    (TABLE, "UPDATE t SET b=1 WHERE a IN (SELECT a FROM t WHERE b IS NULL);"),
+    (TABLE, "UPDATE t SET id=3 WHERE a IN (SELECT a FROM t);"),
+    ("CREATE TABLE t(a,b,c AS (b+1));", "UPDATE t SET b=1 WHERE a IN (SELECT c FROM t);"),
+    (TABLE + "CREATE TABLE log(x); CREATE TRIGGER tr AFTER UPDATE ON t BEGIN INSERT INTO log VALUES(new.a); END;",
+     "UPDATE t SET b=1 WHERE a IN (SELECT a FROM t);"),
+    (TABLE, "UPDATE t SET b=1 WHERE a=(SELECT a FROM t);"),
+    (TABLE, "UPDATE t SET b=1 WHERE a IN (SELECT a FROM t LIMIT 1);"),
+    (TABLE, "UPDATE t SET b=1 WHERE a IN (SELECT a FROM t WHERE a IN (SELECT a FROM t));"),
+    (TABLE, "INSERT INTO t(a) VALUES((SELECT a FROM t));"),
+    (TABLE, "DELETE FROM t WHERE a IN (SELECT a FROM t);"),
+])
+def test_unproven_self_reads_stay_restricted(runtime_root: Path, schema: str, statement: str) -> None:
+    """Belay's resolver must retain the target-read restriction outside stable UPDATE forms."""
+    answer = resolve_example(runtime_root, schema, statement)
+    assert answer.get("restriction") == "subquery-reads-target", answer

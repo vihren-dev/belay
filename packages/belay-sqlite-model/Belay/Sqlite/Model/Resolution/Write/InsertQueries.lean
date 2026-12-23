@@ -9,6 +9,7 @@ public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
 public import Belay.Sqlite.Model.Resolution.Scope.Traced
 public import Belay.Sqlite.Model.Resolution.Select.DerivedColumns
 public import Belay.Sqlite.Model.Resolution.Write.Assignments
+public import Belay.Sqlite.Model.Resolution.Write.StableSelfReads
 public import Belay.Sqlite.Model.Resolution.Write.TriggerProgram
 public import Belay.Sqlite.Model.Values.Exec -- shake: keep
 import Belay.Sqlite.Model.Resolution.Select.CommonTables
@@ -26,8 +27,8 @@ set_option doc.verso true
 /-! Resolution of the subqueries of a write (ADR 0018, D1): {lit}`INSERT`, {lit}`UPDATE` and
 {lit}`DELETE` resolve their subqueries ({lit}`SubqueryResolution`) around the scope of the
 written table, or around no table for the {lit}`VALUES` of {lit}`INSERT`, and then their own
-expressions with the subqueries' shapes. A subquery that reads the written table is a
-restriction: SQLite evaluates an uncorrelated subquery once, but a correlated one over the rows
+expressions with the subqueries' shapes. A subquery that reads the written table requires a
+stability check: SQLite evaluates an uncorrelated subquery once, but a correlated one over the rows
 that the statement has already changed (checked natively: {lit}`UPDATE t SET a = (SELECT
 count(*) FROM t AS b WHERE b.a < t.a) + 10` over 1, 2, 3 gives 10, 10, 10). -/
 
@@ -49,8 +50,8 @@ def resolveViewTargetTraced (context : ResolveContext) (catalog : Catalog) (view
 child {lit}`field`, around the scope that {lit}`scopeOf` gives for the table, then the write
 with them ({lit}`resolveWrite`). The optional {lit}`columnNames` supplies explicit CTE/view
 output names; use the empty default for ordinary subqueries. Optional {lit}`viewRoots`
-identify stored definitions whose outer names and column counts need view checks. A subquery that reads the written table directly is
-{name}`RestrictionKind.subqueryReadsTarget`. A view target is not
+identify stored definitions whose outer names and column counts need view checks. A subquery that reads the written table directly gives
+{name}`RestrictionKind.subqueryReadsTarget` unless {name}`stableUpdateRead` holds. A view target is not
 writable: its subqueries are not resolved, so that they cannot give an error before the error of
 the view, and the write itself reports that error ({name}`resolveViewTarget`). The trace holds the
 names of the subqueries, each once ({name}`Traced.settle`), then those of the write. -/
@@ -64,9 +65,11 @@ def resolveWriteSubqueriesTraced (context : ResolveContext) (catalog : Catalog) 
   let scope := (target.map fun (position, table) => (scopeOf table).withTablePosition position).getD []
   Traced.sourceStage catalog (resolveSubqueriesTraced context.profile.dqsDml catalog field (QueryScope.ofScope scope)
       subqueries columnNames viewRoots).settle fun (resolved, shapes) =>
-    if target.any fun (position, _) => resolved.any (·.readsTable position) then
+    let written := resolveWrite resolved { later := shapes }
+    if target.any fun (position, table) =>
+        resolved.any (·.readsTable position) && !stableUpdateRead catalog tableName scope position table written.drop then
       Traced.lift (restrict [field] .subqueryReadsTarget)
-    else resolveWrite resolved { later := shapes }
+    else written
 
 /-- The resolution of a write with its subqueries: {name}`resolveWriteSubqueriesTraced` without its
 trace, for a write that has none. -/

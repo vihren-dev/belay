@@ -39,6 +39,7 @@ public import Belay.Sqlite.Model.Resolution.Write.ForeignKeyPlan
 public import Belay.Sqlite.Model.Resolution.Write.InsertQueries
 public import Belay.Sqlite.Model.Resolution.Write.ResolveTriggers
 public import Belay.Sqlite.Model.Resolution.Write.RowWrites
+public import Belay.Sqlite.Model.Resolution.Write.StableSelfReads
 public import Belay.Sqlite.Model.Resolution.Write.TriggerClosure
 public import Belay.Sqlite.Model.Resolution.Write.TriggerDefinitions
 public import Belay.Sqlite.Model.Resolution.Write.TriggerProgram

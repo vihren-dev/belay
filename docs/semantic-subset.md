@@ -96,8 +96,15 @@ The frontend maps these statements, and refuses every other statement as
   An independent cut `IN` on these terms gives the sample in written term order.
   A certificate can select a different tie order.
   Repeated reads of one subquery at the same enclosing key share its choice. The values of `INSERT`, the `SET` values and the `WHERE` of `UPDATE`, and the
-  `WHERE` of `DELETE` may have subqueries too, which read the database before the write; a
-  subquery that reads the written table is a restriction. A subquery in an `ON` condition, a
+  `WHERE` of `DELETE` may have subqueries too, which read the database before the write.
+  A top-level UPDATE can read its target in a single membership test such as
+  `UPDATE t SET e=e+1 WHERE a IN (SELECT a FROM t)`. Use a single ordinary rowid table,
+  an unchanged projection and an optional filter on unchanged cells. A fixed outer
+  row can supply values to the filter. The query must have no joins, grouping,
+  ordering, window functions, nested queries, function calls, compound terms,
+  `DISTINCT`, `LIMIT`, `OFFSET` or `HAVING`. Leave the primary key unchanged.
+  A trigger on the target or affected foreign key prevents this exception.
+  A subquery in an `ON` condition, a
   `json_each` argument, `RETURNING`, `ON CONFLICT` or a schema statement is
   refused or a restriction.
 - A SELECT in `FROM` or `JOIN` supplies every result column, with an optional alias,
@@ -749,7 +756,7 @@ should shrink.
 | `unknown-collation` | COLLATE with a name other than BINARY, NOCASE or RTRIM in an expression is not modeled, because SQLite looks the name up only where its query planner uses the collation | ADR 0014, slice 3 |
 | `upsert-generated` | DO UPDATE of a generated column is not modeled, because SQLite refuses it only when a row conflicts | ADR 0014, slice 5 |
 | `subquery-fallible-call` | A query without `FROM` that has a subquery and a call that can fail is not modeled, because a value of the subquery that SQLite's plan chooses could avoid the failure | ADR 0018, slice 1 |
-| `subquery-reads-target` | A subquery of `INSERT`, `UPDATE` or `DELETE` that reads the written table is not modeled, because SQLite evaluates a correlated one over the rows that the statement has already changed | ADR 0018, slice 1 |
+| `subquery-reads-target` | A subquery reads the written table outside the stable UPDATE forms. A correlated read can see earlier changes | ADR 0018, slice 1 |
 | `distinct-order-by` | An `ORDER BY` expression of `SELECT DISTINCT` that is no result column is not modeled, because SQLite sorts each kept row by the value of a row that its plan chooses | ADR 0018, slice 3 |
 | `trigger-writes-own-table` | A `BEFORE UPDATE` or `BEFORE DELETE` trigger that writes its own table, also through the triggers and actions that it fires, is not modeled, because SQLite documents the result as undefined | ADR 0018, slice 5 |
 | `schema-trigger-order` | Two triggers of one table, time and event in the starting schema are not modeled, because the schema does not say which one runs first | ADR 0018, slice 5 |
