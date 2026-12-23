@@ -41,11 +41,33 @@ private def automaticKey : IO Unit := do
   unless result.outputs == [Output.bag [[44]], Output.bag [[45]]] do
     throw (IO.userError "Expected the stored mark 44 and the new key 45.")
 
+/-- Import must preserve the default's spelling and defer its UTC value to each INSERT.
+Explicit values require no clock. ADD COLUMN must still refuse this default on a populated table. -/
+private def clockDefault : IO Unit := do
+  let db ← Database.fromFile "clock.sqlite"
+  let explicit := db.run (sql r"
+    SELECT dflt_value FROM pragma_table_info('stamps');
+    INSERT INTO stamps VALUES(NULL), ('manual') RETURNING stamp;")
+  unless explicit.outputs == [Output.bag [["datetime('now')"]], Output.bag [[.null], ["manual"]]] do
+    throw (IO.userError "Check imported default spelling and explicit values without a clock.")
+  let add := sql r"ALTER TABLE stamps ADD COLUMN added DEFAULT (datetime('now'))"
+  unless (db.run add).outputs == [.done 0] && (explicit.db.run add).outputs == [.error 1] do
+    throw (IO.userError "Expected the clock default to prevent ADD COLUMN only when rows exist.")
+  let insert := sql r"INSERT INTO stamps DEFAULT VALUES RETURNING stamp"
+  unless (db.run insert).outputs == [.unmodeled clockUnmodeled] do
+    throw (IO.userError "Expected the omitted timestamp to require a clock.")
+  let before := db.run insert (clockAt "2024-12-31 23:59:59.999")
+  let after := before.db.run insert (clockAt "2025-01-01 00:00:00")
+  unless before.outputs == [Output.bag [["2024-12-31 23:59:59"]]] &&
+      after.outputs == [Output.bag [["2025-01-01 00:00:00"]]] do
+    throw (IO.userError "Expected each omitted timestamp to use its own INSERT clock.")
+
 /-- The native fixture generator supplies independent SQLite input files. -/
 def main (args : List String) : IO Unit := do
   let [good, bad] := args | throw (IO.userError "Supply the sample and invalid file paths.")
   sample good
   automaticKey
+  clockDefault
   malformed bad
   for path in ["missing.sqlite", "", ":memory:"] do
     let .error (.native _) ← Database.tryFromFile path

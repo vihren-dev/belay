@@ -55,11 +55,12 @@ column's affinity; one whose value reads the statement's clock, such as
 value and stores. -/
 
 /-- The cell of an omitted column: its default ({name}`defaultValue`) stored with the
-column's affinity; or the time keyword of a default that is one, such as
+column's affinity; or a clock expression evaluated on insertion, such as
 {lit}`DEFAULT CURRENT_TIMESTAMP`. -/
 def omittedCell (column : CatalogColumn) : Except ValueIssue Resolved.Cell :=
   match column.defaultValue with
   | some { form := .clock keyword, .. } => .ok (.expression (.now keyword))
+  | some { form := .datetimeNow, .. } => .ok (.expression (.date .datetime (.cons (.literal (.text nowKeyword)) .nil)))
   | some { form := .literal .., .. } | none => (defaultValue column).map fun value => .value (Value.store column.affinity value)
 
 /-- A written cell stored with a column's affinity: a value is stored ({name}`Value.store`);

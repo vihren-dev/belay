@@ -1,8 +1,4 @@
-"""The translation maps parser productions to statement syntax and keeps source ranges.
-
-These tests check `packages/belay-sqlite-text/Belay/Sqlite/Translation` through the text
-package's program: the JSON that Lean's `Syntax.Statement` decoder reads, the lexical decoding of
-names and literals, and the refusal of syntax without a constructor at its range.
+"""Check the SQL translator's statement JSON, lexical decoding and refusal ranges.
 `tests/surface/Frontend/Tests/TranslationChecks.lean` checks the range that a Lean node path selects and the
 lexical helpers.
 """
@@ -160,6 +156,8 @@ def test_writes_keep_rows_assignments_and_numeric_text(parse_sql: Callable[..., 
     ("CREATE TABLE t AS SELECT 1;", "AS SELECT 1"),
     ("CREATE TABLE t(a, UNIQUE(a COLLATE NOCASE));", "a COLLATE NOCASE"),
     ("CREATE TABLE t(a, FOREIGN KEY (a DESC) REFERENCES p);", "DESC"), ("CREATE TABLE t(a, PRIMARY KEY(a DESC));", "DESC"),
+    ("CREATE TABLE t(a DEFAULT (datetime('now','localtime')));", "DEFAULT (datetime('now','localtime'))"),
+    ("CREATE TABLE t(a DEFAULT (random()));", "DEFAULT (random())"),
     ("CREATE TABLE t(a DEFAULT (foo));", "DEFAULT (foo)"),
     ("ALTER TABLE main.t DROP COLUMN a;", "main.t"),
     ("ALTER TABLE main.t RENAME TO u;", "main.t"), ("BEGIN IMMEDIATE TRANSACTION named;", "TRANSACTION named"),
@@ -190,8 +188,9 @@ def test_refusals_say_which_form_to_use(parse_sql: Callable[..., Translation], s
     assert advice in str(raised.value)
 
 
-@pytest.mark.parametrize("literal", ["X'00ff'", "x'00FF'", "- 7", "-7",
-                                     "(1)", "( /*a*/ 1 /*b*/ )", "(TrUe)", "('hello')", "(- 7)", "(+42)", '"true"', "[true]", "`true`", "'a''b'", "null"])
+@pytest.mark.parametrize("literal", ["X'00ff'", "x'00FF'", "- 7", "-7", "(DateTime( 'NOW' ))", "(datetime('now'))",
+                                     "(datetime('now') -- note\n)", "(1)", "( /*a*/ 1 /*b*/ )", "(TrUe)",
+                                     "('hello')", "(- 7)", "(+42)", '"true"', "[true]", "`true`", "'a''b'", "null"])
 def test_default_source_spelling(parse_sql: Callable[..., Translation], literal: str) -> None:
     """SQLite catalog text omits the DEFAULT parentheses and preserves literal spelling."""
     statement = mapped(parse_sql, f"CREATE TABLE t(v BLOB DEFAULT {literal});")[0]

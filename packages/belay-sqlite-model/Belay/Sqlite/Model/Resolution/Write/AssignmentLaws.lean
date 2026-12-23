@@ -123,7 +123,8 @@ and a full row of cells:
   ({name}`Resolved.Cell.stored`; an expression cell, which reads the clock, is stored
   when the execution evaluates it).
 * Every other table column whose default is a time keyword has that keyword as an
-  expression cell; every other table column has the value of its default, as
+  expression cell. An omitted {lit}`datetime('now')` default keeps that function call.
+  Every remaining omitted column has the value of its default, as
   {name}`defaultValue` gives it, stored with the column's affinity.
 Written positions outside the table impose nothing. -/
 def RowWidth (columns : List CatalogColumn) (positions : List Nat)
@@ -132,16 +133,18 @@ def RowWidth (columns : List CatalogColumn) (positions : List Nat)
     (∀ k, positions.idxOf? index = some k →
       full[index]? = some ((written[k]?.getD (.value .null)).stored columns[index].affinity)) ∧
     (positions.idxOf? index = none →
-      (∀ keyword, columns[index].defaultValue.map (·.form) = some (.clock keyword) →
-        full[index]? = some (.expression (.now keyword))) ∧
-      ((∀ keyword, columns[index].defaultValue.map (·.form) ≠ some (.clock keyword)) →
+      match columns[index].defaultValue.map ColumnDefault.form with
+      | some (.clock keyword) => full[index]? = some (.expression (.now keyword))
+      | some .datetimeNow =>
+        full[index]? = some (.expression (.date .datetime (.cons (.literal (.text nowKeyword)) .nil)))
+      | some (.literal ..) | none =>
         (defaultValue columns[index]).map (fun value => .value (Value.store columns[index].affinity value)) =
-          .ok (full[index]?.getD (.value .null))))
+          .ok (full[index]?.getD (.value .null)))
 
 /-- For all inputs, a successful {name}`fullCells` gives cells that satisfy
 {name}`RowWidth` for the written cells. Proof sketch: {name}`resolveAllFrom_ok` gives the
-length and the cell of each column, which is the stored written cell, the time keyword of
-a time default, or the stored default. -/
+length and the cell of each column, which is the stored written cell, the expression of
+a clock default, or the stored default. -/
 theorem fullCells_rowWidth (columns : List CatalogColumn) (positions : List Nat)
     (written cells : List Resolved.Cell) (ok : fullCells columns positions written = .ok cells) :
     RowWidth columns positions written cells := by
@@ -160,24 +163,10 @@ theorem fullCells_rowWidth (columns : List CatalogColumn) (positions : List Nat)
     rw [hk] at step
     simp only at step
     unfold omittedCell at step
-    constructor
-    · intro keyword clock
-      split at step
-      · rename_i found
-        rw [found] at clock
-        cases clock
-        cases step
-        exact hcell
-      all_goals
-        rename_i found
-        rw [found] at clock
-        cases clock
-    · intro notClock
-      split at step
-      · rename_i keyword _ found
-        exact absurd (by rw [found]; rfl) (notClock keyword)
-      all_goals
-        cases hdefault : defaultValue columns[index] with
+    split at step <;> rename_i found <;> rw [found]
+    all_goals first
+      | cases step; exact hcell
+      | cases hdefault : defaultValue columns[index] with
         | error cause => rw [hdefault] at step; cases step
         | ok default =>
           rw [hdefault] at step

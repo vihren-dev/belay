@@ -31,6 +31,8 @@ def generate(directory: Path) -> None:
             db.backup(broken)
             broken.execute("UPDATE sqlite_sequence SET seq=-1")
             broken.commit()
+    with closing(sqlite3.connect(directory / "clock.sqlite")) as db:
+        db.execute("CREATE TABLE stamps(stamp TIMESTAMP DEFAULT (datetime('now')))")
     with closing(sqlite3.connect(directory / "utf16.sqlite")) as db:
         db.executescript("PRAGMA encoding='UTF-16le'; CREATE TABLE t(x);")
     with closing(sqlite3.connect(directory / "unsupported.sqlite")) as db:
