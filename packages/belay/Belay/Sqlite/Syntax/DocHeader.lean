@@ -11,7 +11,6 @@ arguments that it cannot use. -/
 namespace Belay.Sqlite.SqlDoc
 
 open Lean Elab Term
-open scoped Lean.Doc.Syntax
 
 /-- A named argument of the header: its name, the whole argument for errors, and its value. -/
 structure Argument where
@@ -40,22 +39,20 @@ structure Header where
   problems : List (Syntax × String) := []
 
 /-- A named argument of a header, or none for another kind. -/
-def namedArgument? (argument : TSyntax `doc_arg) : Option (Ident × TSyntax `arg_val) :=
-  match argument with
-  | `(doc_arg| $name:ident := $value:arg_val) => some (name, value)
-  | `(doc_arg| ($name:ident := $value:arg_val)) => some (name, value)
+def namedArgument? (argument : TSyntax ``Lean.Doc.Parser.arg) : Option (Ident × TSyntax ``Lean.Doc.Parser.argVal) :=
+  match Lean.Doc.ArgView.of argument with
+  | some (.named _ _ name _ value) => some (name, value)
   | _ => none
 
 /-- A flag of a header: its name, and whether it is on. -/
-def flagArgument? (argument : TSyntax `doc_arg) : Option (Ident × Bool) :=
-  match argument with
-  | `(doc_arg| +$name:ident) => some (name, true)
-  | `(doc_arg| -$name:ident) => some (name, false)
+def flagArgument? (argument : TSyntax ``Lean.Doc.Parser.arg) : Option (Ident × Bool) :=
+  match Lean.Doc.ArgView.of argument with
+  | some (.flag _ _ name enabled) => some (name, enabled)
   | _ => none
 
 /-- Add one argument to the header: an option, a binding, the {lit}`error` flag, or a problem. A
 name that appears twice, a flag other than {lit}`error`, and a positional argument are problems. -/
-def Header.add (header : Header) (argument : TSyntax `doc_arg) : TermElabM Header := do
+def Header.add (header : Header) (argument : TSyntax ``Lean.Doc.Parser.arg) : TermElabM Header := do
   let problem (message : String) : Header := { header with problems := header.problems ++ [(argument.raw, message)] }
   if let some (flag, enabled) := flagArgument? argument then
     if flag.getId.eraseMacroScopes == `error then return { header with expectsError := enabled }
@@ -77,7 +74,7 @@ def Header.add (header : Header) (argument : TSyntax `doc_arg) : TermElabM Heade
   | _ => return { header with bindings := header.bindings ++ [entry] }
 
 /-- Sort the arguments of the header. -/
-def parseHeader (arguments : Array (TSyntax `doc_arg)) : TermElabM Header :=
+def parseHeader (arguments : Array (TSyntax ``Lean.Doc.Parser.arg)) : TermElabM Header :=
   arguments.foldlM Header.add {}
 
 end Belay.Sqlite.SqlDoc

@@ -87,24 +87,13 @@ def decidedByFirstPart (count : Nat) : Check.TestOutcome × Check.TestOutcome :=
 -- part decides the outcome. If they compute it, this check does not end.
 #guard decidedByFirstPart 0 == (.holds, .holds)
 
+-- Check that our decision procedure reaches the classical fallback for unlisted branches.
 /--
-error: Tactic `decide` failed for proposition
-  OutputChoice.Checked permits (fun selected => selected ≠ Output.rows []) sample
-because its `Decidable` instance
-  OutputChoice.decidableChecked permits (fun selected => selected ≠ Output.rows []) sample
-did not reduce to `isTrue` or `isFalse`.
-
 After unfolding the instances `Classical.propDecidable`, `OutputChoice.decidableChecked`, and
-`PermittedResults.decideClassically`, reduction got stuck at the `Decidable` instance
+`PermittedResults.decideClassically`, reduction got stuck at
   Classical.choice ⋯
-
-Hint: Reduction got stuck on `Classical.choice`, which indicates that a `Decidable` instance is
-defined using classical reasoning, proving an instance exists rather than giving a concrete
-construction. The `decide` tactic works by evaluating a decision procedure via reduction, and it
-cannot make progress with such instances. This can occur due to the `open scoped Classical`
-command, which enables the instance `Classical.propDecidable`.
 -/
-#guard_msgs (whitespace := lax, error, drop info) in
+#guard_msgs (whitespace := lax, substring := true, error, drop info) in
 example : OutputChoice.Checked permits (fun selected => selected ≠ .rows []) sample := by
   decide
 

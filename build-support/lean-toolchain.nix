@@ -1,15 +1,15 @@
 # Official release asset SHA-256 digests; Nix verifies the downloaded archives.
 { pkgs }:
 let
-  version = "4.34.1";
+  version = "4.36.0";
   archives = {
     aarch64-darwin = {
       platform = "darwin_aarch64";
-      hash = "sha256:65f22a4f047738ec742667b3247e836a86ebf06eabc12655c3dee00637e37866";
+      hash = "sha256:49acada8749ad1343eff1224a3d2510ac61ed53363d37b5e738e8c587e7deabd";
     };
     x86_64-linux = {
       platform = "linux";
-      hash = "sha256:47bf4bbd78f70c2e9670598ab7124d92b6efb7330ff33e5fbb4030f6fd72e4e4";
+      hash = "sha256:2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb";
     };
   };
   archive = archives.${pkgs.stdenv.hostPlatform.system}

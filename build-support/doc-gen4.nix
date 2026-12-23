@@ -1,4 +1,4 @@
-# doc-gen4 and its exact v4.34.1 manifest closure belong only to reference builds.
+# doc-gen4 and its exact v4.36.0 manifest closure belong only to reference builds.
 { pkgs, leanToolchain }:
 let
   pins = builtins.fromJSON (builtins.readFile ./doc-gen4-sources.json);
@@ -15,7 +15,7 @@ let
     (builtins.readFile ../tools/source_revision.py);
 in pkgs.stdenv.mkDerivation {
   pname = "belay-doc-gen4";
-  version = "4.34.1";
+  version = "4.36.0";
   src = sources.doc-gen4;
   # PR #242 exceeds SQLite's compound SELECT limit in the pinned import reader.
   patches = [ ./patches/doc-gen4-transitive-imports.patch ];

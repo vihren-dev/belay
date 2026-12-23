@@ -37,7 +37,7 @@ the result columns of the source query. Explicit CTE/view columns replace only t
 they do not change aliases inside the body. Use the default absent list for ordinary derived
 sources. Affinity and collation are filled after resolution. -/
 def expandedSource (index : Nat) (path : List Nat) (scope : Scope) (results : List Syntax.ResultColumn)
-    (names : List String) (given : Option (List Identifier) := none) : Except SourceIssue ScopeSource := do
+    (names : List String) («given» : Option (List Identifier) := none) : Except SourceIssue ScopeSource := do
   let (scope, results, names) : Scope × List Syntax.ResultColumn × List String := match given with
     | none => (scope, results, names)
     | some columns => ([], columns.map (fun name => Syntax.ResultColumn.expression .null (some name) name.text),

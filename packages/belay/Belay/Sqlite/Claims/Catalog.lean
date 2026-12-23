@@ -172,6 +172,7 @@ theorem Sql.check_query_ready_catalog {script : Script} {one : script.statements
   have found := Database.source_first_of_catalog schema present sources
     (Resolved.EvalContext.bound parameters)
   exact Sql.check_query_ready_catalog_sources isStatement isSelect
+    (bound := selected) (rows := { rows := db.scanAt position, width := shape.columns.length, fault := .none })
     (catalog := catalog) (by change state.connection.state.database.catalog = _; rwa [connected])
     resolved clean calm
     (by simp [Resolved.Query.coveredWith, single, sources, Resolved.QuerySource.first]; rfl)

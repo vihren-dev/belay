@@ -67,14 +67,14 @@ each statement that runs the same clock value. Proof sketch: at each offset, bot
 {name}`statementClock` give the assignment's value to a statement that reads the clock and 0
 to every other statement. -/
 theorem ClockFits.scriptClock {clock : Option Clock} {assignment : Clock} (statements : List Resolved.Statement)
-    (same : ∀ given ∈ clock, given = assignment) :
+    (same : ∀ instant ∈ clock, instant = assignment) :
     ClockFits clock 0 statements (Model.scriptClock assignment statements) := by
   intro offset statement value found valued
   simp only [Nat.zero_add] at valued ⊢
   cases clock with
   | none => cases reads : statement.readsClock <;> simp_all [Model.scriptClock, statementClock]
-  | some given =>
-    cases same given rfl
+  | some instant =>
+    cases same instant rfl
     cases reads : statement.readsClock <;> simp_all [Model.scriptClock, statementClock]
 
 /-- For every context, optional clock, index, connection, statement and list of values: if the

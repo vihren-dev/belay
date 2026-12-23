@@ -33,9 +33,9 @@ CASES: dict[str, tuple[str, str, str, list[str]]] = {
   rintro db rfl env _
   sql_auto [rfl, ⟨_, _, _, rfl⟩]
 ''', "editorBump", "sql_auto [rfl, ⟨_, _, _, rfl⟩]", ["sql_run [rfl, ⟨_, _, _, rfl⟩]", "· intros; rfl"]),
-    "grind": ('''theorem editorGrind (rows : List Nat) (given : rows = [1, 2]) : rows.length = 2 := by
-  sql_auto [given]
-''', "editorGrind", "sql_auto [given]", ["grind"]),
+    "grind": ('''theorem editorGrind (rows : List Nat) (rowValues : rows = [1, 2]) : rows.length = 2 := by
+  sql_auto [rowValues]
+''', "editorGrind", "sql_auto [rowValues]", ["grind"]),
 }
 """Documents with a proof by `sql_auto`: the source, the theorem, the call, and the steps that replace it."""
 

@@ -3,13 +3,13 @@
 { pkgs, root, leanPackage, sources, modelPackage, textPackage, surfacePackage, plausiblePackage }:
 let
   url = "https://github.com/leanprover/leansqlite";
-  revision = "f9cdb9eacb5c8b8ecc02ee9fd9e568d7d28c1416";
+  revision = "fed8102bf2d68d7eb1b1ec6c784cc1e0126584b7";
   reader = leanPackage {
     pname = "leansqlite";
     directory = "packages/leansqlite";
     source = pkgs.fetchzip {
       url = "${url}/archive/${revision}.tar.gz";
-      sha256 = "1wf9bsdh2010qam4x4zjwbzpr0fvb9jdxvqi188mrifvcm2r6w96";
+      hash = "sha256-W9Q8Hkhg31DvfYvX+A4S6LHdZjFCIMDN5HFSiqFt2AY=";
     };
     targets = [ "SQLite" ];
   };

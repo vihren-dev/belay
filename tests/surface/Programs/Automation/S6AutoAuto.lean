@@ -42,10 +42,10 @@ theorem bump_by_replacement :
 /-- info: Replace sql_auto with its steps:
   [apply] grind -/
 #guard_msgs (whitespace := lax) in
-/-- A fact that is no claim about a SQL program is closed by the last route. The hint {lit}`given` names a
+/-- A fact that is no claim about a SQL program is closed by the last route. The hint {lit}`rowValues` names a
 local hypothesis, which {lit}`grind` uses without a parameter, so the replacement has none. -/
-theorem grind_route (rows : List Nat) (given : rows = [1, 2]) : rows.length = 2 := by
-  sql_auto [given]
+theorem grind_route (rows : List Nat) (rowValues : rows = [1, 2]) : rows.length = 2 := by
+  sql_auto [rowValues]
 
 /-- error: sql_auto did not close the goal. The routes failed:
 - sql_commute: sql_commute proves only a claim of Migration.PreservesAt or Migration.CommutesOn. Use another tactic for this goal.
@@ -71,10 +71,10 @@ example : ∀ n : Nat, n = 0 := by
   [apply] grind -/
 #guard_msgs (whitespace := lax) in
 /-- The goals that follow the main goal stay after a call that closes the main goal. -/
-theorem second_goal_stays_after_auto (rows : List Nat) (given : rows = [1, 2]) :
+theorem second_goal_stays_after_auto (rows : List Nat) (rowValues : rows = [1, 2]) :
     rows.length = 2 ∧ True := by
   constructor
-  sql_auto [given]
+  sql_auto [rowValues]
   exact True.intro
 
 /-- error: sql_auto did not close the goal. The routes failed:
