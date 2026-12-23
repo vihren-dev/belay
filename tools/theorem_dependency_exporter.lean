@@ -46,7 +46,8 @@ def owner? (env : Environment) (name : Name) : Option Name := do
 private def modelAttributeNames : List Name :=
   [`simp, `statement_arms, `step_rule, `traced, `traced_arms, `traced_drop]
 
-/-- Index global and scoped model simplification rules from the imported module entries. -/
+/-- Index global and scoped simplification rules. Count a compiler substitution only when
+the defining module registers it globally. A consumer cannot justify an executable proof. -/
 def modelAttributes (env : Environment) : IO (NameMap (Array String)) := do
   let extensions ← Meta.simpExtensionMapRef.get
   let mut result : NameMap (Array String) := {}
@@ -62,7 +63,6 @@ def modelAttributes (env : Environment) : IO (NameMap (Array String)) := do
         let attrs := (result.find? name).getD #[]
         unless attrs.back? == some attr.toString do
           result := result.insert name (attrs.push attr.toString)
-  -- Only the defining module can register a rewrite for the executable proof check.
   for i in [:env.header.modules.size] do
     for entry in Compiler.CSimp.ext.ext.getModuleEntries env i do
       let .global rule := entry | continue

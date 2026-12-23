@@ -3,7 +3,7 @@
 Date: 2026-12-07; amended 2026-12-08, 2026-12-09 after three external reviews, 2026-12-10 (owner decision 15), 2026-12-17 (owner decision 16), and 2026-12-19 (Phase 4 import checks and decision 16).
 Status: ACCEPTED by the owner on 2026-12-07 (amendments accepted on 2026-12-08, 2026-12-09, 2026-12-10, 2026-12-17, and 2026-12-19).
 Proposed amendment, 2026-12-23. D4.2 and D6.3 below include compiler
-substitutions. The amendment awaits owner review.
+substitutions. The amendment takes effect on owner approval and merge.
 
 Owner update, 2026-12-19. The declaration comparisons in D6.2 applied to the
 reorganization through Phase 4. The owner retired those checks after the last move.
@@ -512,6 +512,11 @@ helpers), and `ConformanceRunner.lean`.
      instances and drop out of `Classify`'s closure when their executable importers import the
      underlying definition modules directly; and **`51` mixed definition-and-theorem modules (`133`
      theorems)** that the Phase 3a PRs split into `*Laws.lean`.
+   **Rule before the amendment.** The classifier may import no `*Laws` module.
+   Every source theorem in its model imports must be reachable through compiled
+   kernel references from a source definition or a type-valued instance in the
+   import closure of `Model.Exec`. This remains in force until approval and merge.
+
    **Executable proofs (proposed amendment, 2026-12-23).** Keep one definition
    when it is efficient and easy to reason about. When a measured cost justifies a
    second implementation, keep the specification and prove equality of the two
@@ -526,7 +531,7 @@ helpers), and `ConformanceRunner.lean`.
    a separate implementation module there if necessary. Keep ordinary laws in
    `*Laws.lean`. D2, D4.1 and D5 still apply.
 
-   **Mechanical rule.** No `*Laws` module may enter the import closure of
+   **Amended mechanical rule.** No `*Laws` module may enter the import closure of
    `VerifierConformance.Classify`. Every source-written model theorem in that
    closure must be reachable through zero or more compiled type or body
    references from one of these roots in the import closure of `Model.Exec`:
@@ -713,8 +718,8 @@ helpers), and `ConformanceRunner.lean`.
    2. compiled kernel references from non-theorem executable definitions and `Type`-valued instances
       in `belay-sqlite-model`; and
    3. registration on a model attribute (`@[simp]`, `@[traced]`, `@[traced_arms]`, `@[traced_drop]`,
-      `@[statement_arms]`, `@[step_rule]`, a global `@[csimp]` registration in the defining
-      module as in D4.2, or typeclass `instance`).
+      `@[statement_arms]`, `@[step_rule]`, or typeclass `instance`). Under the proposed D4.2
+      amendment, include global `@[csimp]` registrations in the defining module.
    Text mentions in standalone `tests/surface/**/*.lean` files and documentation are reported in a
    separate diagnostic column and **do not by themselves count as a consumer** (a standalone test that
    only names an otherwise unused internal lemma does not shield both from cleanup). **Restructure PRs

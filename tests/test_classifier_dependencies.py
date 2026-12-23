@@ -166,17 +166,19 @@ private theorem helper (n : Nat) : slow n = fast n := rfl
 @pytest.mark.integration
 @pytest.mark.requires_lean("compiler")
 @pytest.mark.timeout(120)
-@pytest.mark.parametrize("local", [True, False])
-def test_consumer_or_local_registration_does_not_count(runtime_root: Path, tmp_path: Path, local: bool) -> None:
-    """The exporter must exclude local rules and rules installed only by the classifier."""
+@pytest.mark.parametrize("scope", ["local", "scoped", "consumer"])
+def test_non_executable_registration_is_rejected(runtime_root: Path, tmp_path: Path, scope: str) -> None:
+    """The exporter excludes local, scoped and consumer-only compiler registrations."""
     source = """module
 public section
+namespace Fixture
 def slow (n : Nat) := n + 0
 def fast (n : Nat) := n
 theorem replacement : @slow = @fast := by funext n; rfl
 """
-    report = compiled_report(runtime_root, tmp_path,
-                             source + ("attribute [local csimp] replacement\n" if local else ""),
-                             "def classify := slow 1" if local else "attribute [csimp] replacement")
+    if scope != "consumer":
+        source += f"attribute [{scope} csimp] replacement\n"
+    classifier = "attribute [csimp] Fixture.replacement" if scope == "consumer" else "def classify := Fixture.slow 1"
+    report = compiled_report(runtime_root, tmp_path, source + "end Fixture\n", classifier)
     with pytest.raises(ValueError, match="replacement"):
         check_classifier(report)

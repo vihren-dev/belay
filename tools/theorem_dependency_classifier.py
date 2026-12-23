@@ -32,6 +32,8 @@ class Declaration(TypedDict):
 
 MODEL = "Belay.Sqlite.Model"
 """The model package prefix, including the root facade."""
+COMPILER_SUBSTITUTION_ATTRIBUTE = "csimp"
+"""The compiler registration that makes an equality an executable proof under ADR 0036 D4.2."""
 EXEC = MODEL + ".Exec"
 """Executable definitions and their compiler substitutions start traversal here."""
 CLASSIFY = "VerifierConformance.Classify"
@@ -107,7 +109,7 @@ def check_classifier(report: dict[str, object]) -> None:
         raise ValueError(f"No source definitions found in {EXEC}. Check its imports and the source paths in the report.")
     # The compiler uses these equalities without adding an edge to the kernel term.
     roots.update(d["name"] for d in declarations if d["name"] in proofs
-                 and d["module"] in executable and "csimp" in d["modelAttributes"])
+                 and d["module"] in executable and COMPILER_SUBSTITUTION_ATTRIBUTE in d["modelAttributes"])
     missing = proofs.keys() - closure(references, roots)
     if missing:
         names = "\n".join(sorted(proofs[n] for n in missing))
