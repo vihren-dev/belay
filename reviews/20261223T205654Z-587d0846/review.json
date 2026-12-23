@@ -1,0 +1,65 @@
+{
+  "caller": "person",
+  "commit": "587d0846814344e7817a06aaed236398dc9795a6",
+  "date": "2026-12-23T20:56:54+00:00",
+  "exit": 0,
+  "files": [
+    "docs/semantic-subset.md",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/StableReadLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Write/StableSelfReads.lean",
+    "plans/20261223-count-updates.status.md",
+    "plans/20261223-count-updates.task.md",
+    "tests/conformance_queries_test.py"
+  ],
+  "findings": [
+    {
+      "id": "20261223T205654Z-587d0846#1",
+      "line": 88,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Query/Eval/StableReadLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The plain-words statement of `Expr.eval_count` says \"arithmetic on a count and bound parameters\", but the formula admits every expression with no `outsideCount` node. That includes literals, and a bare literal or parameter with no count. Fix: restate it as \"for every expression built only from aggregate slot zero, literals, parameters and arithmetic, evaluation in any context gives the same value on any two input rows\"."
+    },
+    {
+      "id": "20261223T205654Z-587d0846#2",
+      "line": 107,
+      "path": "tests/conformance_queries_test.py",
+      "rule": "R11",
+      "severity": "should",
+      "text": "The task requires that an assignment that selects an arbitrary row is refused, but no new test refuses a count query that also reads a source cell, for example `UPDATE t SET b=(SELECT count(*)+a FROM t);`. Without such a test, a change to `Resolved.Expr.outsideCount` that admitted `.column` would go undetected. Fix: add that statement to the parametrized list of `test_unproven_self_reads_stay_restricted`."
+    },
+    {
+      "id": "20261223T205654Z-587d0846#3",
+      "line": 58,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Write/StableSelfReads.lean",
+      "rule": "R7",
+      "severity": "should",
+      "text": "`Resolved.Query.stableCount` adds supported-subset conditions (a simple filter, no grouping, only arithmetic on the count), but its docstring does not say that these are model restrictions and not SQLite rules. Fix: add one sentence that says SQLite accepts the excluded forms and the model keeps the `subquery-reads-target` restriction for them."
+    }
+  ],
+  "id": "20261223T205654Z-587d0846",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "de42f19586c910a2c470ee6ab054490e9510355b..587d0846814344e7817a06aaed236398dc9795a6",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
