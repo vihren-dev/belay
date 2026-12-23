@@ -1,6 +1,6 @@
 # Verified compiler substitutions
 
-Created 2026-12-23. Active.
+Created 2026-12-23. DONE.
 
 ADR 0036 must describe how the compiler can use a faster function while
 proofs keep the original definition. The executable proof check must

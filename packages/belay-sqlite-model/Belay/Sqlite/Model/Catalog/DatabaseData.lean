@@ -1,5 +1,6 @@
 module
 
+import Belay.Sqlite.Model.Bags.Exec
 public import Belay.Sqlite.Model.Catalog.CatalogData
 public import Belay.Sqlite.Model.Values.Exec -- shake: keep
 
@@ -478,6 +479,44 @@ def storedForm (affinity : Affinity) (value : Value) : Bool := Value.store affin
 with one rowid fails, as SQLite's unique constraint of a rowid alias fails: only an
 explicit alias value can repeat a rowid. -/
 def rowidsDistinct (table : Table) : Bool := decide (table.rows.map Row.rowid).Nodup
+
+/-- Integer order is transitive, so adjacent comparisons suffice for sorting. -/
+private theorem idOrderTrans (a b c : Int) :
+    decide (a ≤ b) → decide (b ≤ c) → decide (a ≤ c) := by
+  simp only [decide_eq_true_eq]
+  exact Int.le_trans
+
+/-- For any list of rowids, strict increase after sorting is equivalent to having
+no duplicates. Sorting preserves multiplicities and puts equal keys next to each other. -/
+private theorem distinctSorted (ids : List Int) :
+    Bags.adjacent (fun a b => decide (a < b))
+      (Bags.sortIfNeeded (fun a b => decide (a ≤ b)) ids) = true ↔ ids.Nodup := by
+  have strict (a b c : Int) : decide (a < b) → decide (b < c) → decide (a < c) := by
+    simp only [decide_eq_true_eq]
+    exact Int.lt_trans
+  have total (a b : Int) : (decide (a ≤ b) || decide (b ≤ a)) = true := by
+    simp only [Bool.or_eq_true, decide_eq_true_eq]
+    exact Int.le_total a b
+  rw [Bags.sortIfNeeded_eq idOrderTrans, Bags.adjacent_iff_pairwise strict,
+    ← (List.mergeSort_perm ids (fun a b => decide (a ≤ b))).nodup_iff, List.Nodup]
+  simp only [decide_eq_true_eq]
+  refine ⟨fun h => h.imp (fun lt => Int.ne_of_lt lt), fun h => ?_⟩
+  exact List.Pairwise.imp₂ (fun _ _ le ne => by have := of_decide_eq_true le; omega)
+    (List.pairwise_mergeSort idOrderTrans total ids) h
+
+/-- Compiled version of {name}`rowidsDistinct`. Check for strict increase in sorted
+rowids. For example, two copies of rowid 1 fail the test even if they start far apart.
+Use {name}`rowidsDistinct` in proofs. -/
+def rowidsDistinctFast (table : Table) : Bool :=
+  Bags.adjacent (fun a b => decide (a < b))
+    (Bags.sortIfNeeded (fun a b => decide (a ≤ b)) (table.rows.map Row.rowid))
+
+/-- For every table, {name}`rowidsDistinct` and {name}`rowidsDistinctFast` agree.
+Apply the sorted list criterion to the rowids. -/
+@[csimp] theorem rowidsDistinct_eq_fast : @rowidsDistinct = @rowidsDistinctFast := by
+  funext table
+  apply Bool.eq_iff_iff.mpr
+  rw [rowidsDistinct, decide_eq_true_eq, rowidsDistinctFast, distinctSorted]
 
 end LiteralData
 
