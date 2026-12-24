@@ -10,6 +10,12 @@ ScriptRun selects clock evidence for resolved statements.
 - Independent review found an outdated description of defaultValue.
   It now includes resolved expressions alongside clock defaults.
 
+- Review made the ADD COLUMN expression cases exhaustive and added
+  checks for casts, signs, arithmetic and signed literals. A nonboolean
+  identifier now gives a restriction in literalDefault. The
+  storage and readback fixtures now use the same string form. The grammar
+  already maps a bare default name to a string. The substitution theorem
+  states its index bound and empty-row evaluation explicitly.
 - The SQL grammar and resolver now admit closed scalar defaults.
   WriteReadinessLaws proves substitution and explicit precedence.
   Native import covers computed values, time and the UTC profile.
