@@ -73,3 +73,9 @@ The external foreign-key example obtains the NULL cell from the source
 of each actual row and proves that the new key has a NULL component.
 It no longer assumes a single value for the whole table. The Nix
 surface suite passed all 242 checks.
+
+The normalized-field fixture unfolds the generalized extension to
+prove that the target still has rows. Nix surfaceClaims passed all
+80 checks. A separate editor cancellation check once read an empty
+timestamp before the writer finished. The unchanged surfaceAutomation
+suite passed all 42 checks on rerun.
