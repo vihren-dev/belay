@@ -68,7 +68,9 @@ theorem Database.table_addColumn {database : Database} {position : Nat} {table :
     (database.addColumn position column value).table position = some (table.appendColumns [(column, value)]) := by
   exact Database.table_extendColumn column (fun _ => value) present
 
-/-- The catalog of every row extension depends only on the new column.
+/-- For every database, position, column and row function, the catalog after
+{name}`Database.extendColumn` equals {name}`Catalog.addColumn` on the old catalog at that
+position with that column. The row function has no effect on the catalog.
 Proof sketch: project the catalog field. -/
 theorem Database.extendColumn_catalog (database : Database) (position : Nat) (column : CatalogColumn)
     (value : Row → Value) : (database.extendColumn position column value).catalog =
@@ -192,12 +194,15 @@ def Database.StrictDefaultFitsAt (database : Database) (target : Nat) (column : 
 /-- The source and constraints of a successful column extension. No cell is required on
 an empty table. The source keeps foreign-key obligations specific to the actual new cells. -/
 structure AddedCell (table : Table) (column : CatalogColumn) (value : Row → Value) : Prop where
-  /-- Every value comes from the declared generation expression or the ordinary read default. -/
+  /-- For each existing row, a generated column must be VIRTUAL and the value must equal
+  {name}`LiteralData.generatedValue` of its expression on the old row. For an ordinary column,
+  {name}`readDefaultValue` must succeed with that row's value. -/
   source : ∀ row ∈ table.rows, match column.generated with
     | some how => how.stored = false ∧ value row = LiteralData.generatedValue how.expression row.values
     | none => readDefaultValue column = .ok (value row)
-  /-- After affinity, every new cell passes NOT NULL and CHECK, and fits the strict type
-  under the ordinary default condition. -/
+  /-- For each existing row, the cell after affinity must be non-NULL if required and
+  must fit the declared strict type whenever {name}`strictDefaultFits` holds. Every CHECK
+  on the column must pass on the row extended by this cell. -/
   valid : ∀ row ∈ table.rows,
     let stored := Value.store column.affinity (value row)
     (column.notNull = true → stored ≠ .null) ∧

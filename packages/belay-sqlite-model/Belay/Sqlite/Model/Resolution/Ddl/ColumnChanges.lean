@@ -130,34 +130,37 @@ def addedForeignKeys (position : Nat) (constraints : List Syntax.ColumnConstrain
 /-- Use CREATE TABLE's constraint actions in written order to validate a generated definition
 and recover its storage mode. Ordinary columns keep the ADD-specific default conversion. -/
 def addedGeneration (name : Identifier) (table : CatalogTable) (definition : Syntax.ColumnDefinition) :
-    Except ExprError (Option GeneratedColumn) :=
-  if definition.generatedExpression.isNone then .ok none else
+    Except ExprError (Option (Nat × Syntax.Expr × GeneratedColumn)) :=
+  match definition.generatedExpression with
+  | none => .ok none
+  | some (item, expression) => do
     let added := {table with columns := table.columns ++ [definedColumn table.strict definition]}
-    (definition.constraints.foldlM (applyConstraint name definition) added).map fun result =>
-      result.columns.getLast?.bind (·.generated)
+    let result ← definition.constraints.foldlM (applyConstraint name definition) added
+    let some how := result.columns.getLast?.bind (·.generated) | throw (.errorInGenerated definition.name)
+    return some (item, expression, how)
 
 /-- An added expression sees every declared column, including itself, and no hidden rowid.
 Resolve it with the same rules as CREATE and check the whole dependency graph. -/
 def resolveAddedGeneration (dqs : Bool) (name : Identifier) (table : CatalogTable)
-    (column : CatalogColumn) (definition : Syntax.ColumnDefinition) (generation : Option GeneratedColumn) :
+    (column : CatalogColumn) (generation : Option (Nat × Syntax.Expr × GeneratedColumn)) :
     Except ValueIssue (Option GeneratedColumn) :=
-  match generation, definition.generatedExpression with
-  | some how, some (item, expression) => do
+  match generation with
+  | some (item, expression, how) => do
     let scope := Scope.single name (table.columns ++ [column]) false
     let resolved ← (resolveGeneratedExpression dqs scope expression).mapError (·.under [1, 2, item, 0])
     let generated := some {how with expression := resolved}
     let extended := {table with columns := table.columns ++ [{column with generated}]}
     if extended.generatedLoopFree then return generated else throw (.restriction [1] .generatedLoop)
-  | none, none => .ok none
-  | some _, none | none, some _ => .error (.restriction [1] .addColumnConstraint)
+  | none => .ok none
 
 /-- Report the schema recheck under the catalog spelling. SQLite tests a STORED
 addition for existing rows before rendering this diagnostic. -/
 def addedExpressionError (catalog : Catalog) (position : Nat) (tableName : Identifier)
-    (generation : Option GeneratedColumn) (column : CatalogColumn) (checks : List CheckConstraint) (error : ExprError) : PrepareError :=
+    (generation : Option (Nat × Syntax.Expr × GeneratedColumn)) (column : CatalogColumn)
+    (checks : List CheckConstraint) (error : ExprError) : PrepareError :=
   let name := (catalog[position]?.map (·.name)).getD tableName
   let quickCheck := !checks.isEmpty || column.strictType.isSome || column.notNull
-  .dependentObject .table name (.afterAddColumn (generation.any (·.stored)) quickCheck) (.expression error)
+  .dependentObject .table name (.afterAddColumn (generation.any (·.2.2.stored)) quickCheck) (.expression error)
 
 /-- Resolve ALTER TABLE ADD COLUMN. Path 1 is the column definition. Its CHECK constraints
 resolve over the table with the new column ({name}`columnChecks`); one that SQLite cannot
@@ -201,7 +204,7 @@ def resolveAddColumn (context : ResolveContext) (catalog : Catalog) (enforced : 
         | .error (.prepare _) => restrict [1] .addColumnCheckError
         | .error (.restriction path reason) => restrict (1 :: path) reason
         | .ok checks =>
-          match resolveAddedGeneration context.profile.dqsDdl tableName table column definition generation with
+          match resolveAddedGeneration context.profile.dqsDdl tableName table column generation with
           | .error (.prepare error) =>
             prepareError catalog (addedExpressionError catalog position tableName generation column checks error)
           | .error (.restriction path reason) => restrict path reason

@@ -332,7 +332,7 @@ See the [status](../../plans/20261224-schema-evolution.status.md).
 
 ### Generated columns in ADD COLUMN, 2026-12-24
 
-From `d6267f41`, scc 3.7.0 counts 166 more Lean code lines in packages
+From `d6267f41`, scc 3.7.0 counts 169 more Lean code lines in packages
 and 33 more in tests. Row-dependent extension covers ordinary and
 generated cells with the same preservation proofs. No baseline capability
 was removed. See the [status](../../plans/20261224-schema-evolution.status.md).
