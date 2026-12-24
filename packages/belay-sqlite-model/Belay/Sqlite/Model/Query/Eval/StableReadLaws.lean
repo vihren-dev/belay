@@ -45,13 +45,13 @@ theorem Query.filter_unchanged {query : Query} {changed : List Nat} (safe : quer
     have used : e ∈ query.expressions := by simp [Query.expressions, h]
     simp [Query.eval_unchanged safe free member same used]
 
-/-- For a membership read admitted by {name}`Query.stableUpdateRead`, the result rows
+/-- For any {lit}`IN` or {lit}`EXISTS` read admitted by {name}`Query.stableUpdateRead`, the result rows
 are equal over two source scans that agree after erasing one changed cell in every row.
 This includes the same outer row in each pair. The context must give row-independent
 subquery answers. The statement concerns {name}`Query.results` in scan order.
 Proof sketch: reduce the plain query to a filter and projection. Induct on the scans.
 The filter and the projected expression ignore the erased cell. -/
-theorem Query.membership_unchanged {query : Query} {position : Nat} {changed : List Nat} {filter : Option Expr}
+theorem Query.stableUpdateRead_unchanged {query : Query} {position : Nat} {changed : List Nat} {filter : Option Expr}
     (admitted : query.stableUpdateRead position changed filter)
     {context : EvalContext} (free : context.RowFree) {index : Nat} (member : index ∈ changed)
     (left right : List (List Value))
