@@ -85,4 +85,16 @@ theorem get_replace_other {s next : Schemas α} {id i : SchemaId} {x : α}
     next.get i = s.get i := by
   simp [get_replace ok, other]
 
+/-- After setting MAIN to {lit}`x`, MAIN equals {lit}`x`. Proof sketch: reduce the record update. -/
+@[simp] theorem setMain_main (s : Schemas α) (x : α) : (s.setMain x).main = x := by simp [setMain]
+
+/-- After setting MAIN to {lit}`x`, TEMP is unchanged. Proof sketch: reduce the record update. -/
+@[simp] theorem setMain_temp (s : Schemas α) (x : α) : (s.setMain x).temp = s.temp := by simp [setMain]
+
+/-- After setting TEMP to {lit}`x`, TEMP equals {lit}`x`. Proof sketch: reduce the record update. -/
+@[simp] theorem setTemp_temp (s : Schemas α) (x : α) : (s.setTemp x).temp = x := by simp [setTemp]
+
+/-- After setting TEMP to {lit}`x`, MAIN is unchanged. Proof sketch: reduce the record update. -/
+@[simp] theorem setTemp_main (s : Schemas α) (x : α) : (s.setTemp x).main = s.main := by simp [setTemp]
+
 end Belay.Sqlite.Model.Schemas
