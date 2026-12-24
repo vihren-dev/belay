@@ -95,7 +95,7 @@ theorem ruleConditions : rules.ForeignKeyConditions Profile.pinned input.raw.cat
     cases member
   · intro fuel
     apply NestedRun.beforeUpdateFrame_of_empty
-    intro position assigned
+    intro slot position assigned
     rfl
 
 /-- A resolved UPDATE of the parent key exercises the real cascade. -/

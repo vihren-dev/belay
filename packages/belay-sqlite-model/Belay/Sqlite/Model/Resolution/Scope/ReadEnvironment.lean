@@ -36,6 +36,10 @@ def scanLayout (catalogs : Schemas Catalog) : List ObjectRef :=
 Without a family the input is a single catalog with its original positions.
 An expanded view retains its identity when its output columns are refreshed. -/
 structure ReadEnvironment where
+  /-- Fixed owner of a persistent trigger body. TEMP programs use dynamic lookup. -/
+  fixed : Option SchemaId := none
+  /-- Connection-local bindings of TEMP triggers. -/
+  triggers : Option TriggerBindings := none
   /-- Absent for the local resolution rules. -/
   catalogs : Option (Schemas Catalog) := none
   /-- The destination catalog retains its own positions at the front
@@ -73,7 +77,11 @@ def ReadEnvironment.lookup (env : ReadEnvironment) (localCatalog : Catalog)
     guard source.schema.isNone
     return (.main, localCatalog)
   | some catalogs =>
-    let slot ← tableOwner catalogs source
+    let slot ← match env.fixed with
+      | none => tableOwner catalogs source
+      | some owner => do
+        guard (source.schema.all fun name => catalogs.named name == some owner)
+        pure owner
     return (slot, ← catalogs.get slot)
 
 /-- The name by which a three-part column can select the given slot.

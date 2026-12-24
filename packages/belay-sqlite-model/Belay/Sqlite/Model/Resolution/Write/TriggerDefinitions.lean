@@ -48,11 +48,12 @@ a table whose name begins with {lit}`sqlite_`, SQLite's schema tables too, is
 {lit}`trigger cannot use variables` ({name}`ExprError.triggerVariables`). Otherwise the trigger
 joins the end of the catalog. A trigger on a view, after the checks of its name, is
 {name}`PrepareError.viewTrigger`: a view takes only INSTEAD OF triggers, which the model does not hold. -/
-def resolveCreateTrigger (catalog : Catalog) (name : Identifier) (ifNotExists : Bool) (trigger : CatalogTrigger) :
-    StatementResolution :=
-  match catalog.findTable trigger.table, schemaTableName? trigger.table with
+def resolveCreateTrigger (catalog : Catalog) (name : Identifier) (ifNotExists : Bool) (trigger : CatalogTrigger)
+    (target : Catalog := catalog) : StatementResolution :=
+  let source := if trigger.temporary then target else catalog
+  match source.findTable trigger.table, schemaTableName? trigger.table with
   | none, none =>
-    if (catalog.findView trigger.table).isSome then
+    if (source.findView trigger.table).isSome then
       if reservedName name then prepareError catalog (.expression (.reservedName name))
       else if (catalog.findTrigger name).isSome then
         if ifNotExists then .ok (.drop [], catalog.drop []) else prepareError catalog (.triggerExists name)

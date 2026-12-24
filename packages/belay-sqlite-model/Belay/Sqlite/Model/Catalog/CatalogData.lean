@@ -270,6 +270,10 @@ structure CatalogTrigger where
   condition : Option Syntax.Expr := none
   /-- The statements of the body, in order. -/
   body : List Syntax.BodyStatement
+  /-- TEMP triggers can reference a different catalog or remain unbound after a schema reload. -/
+  temporary : Bool := false
+  /-- The written qualifier of the ON target, independent of its binding on this connection. -/
+  targetSchema : Option Identifier := none
   deriving Repr, DecidableEq
 
 /-! The objects of the catalog that name resolution reads and updates. Tables, views and indexes share

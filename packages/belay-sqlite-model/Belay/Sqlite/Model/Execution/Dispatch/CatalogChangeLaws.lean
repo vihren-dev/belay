@@ -166,7 +166,8 @@ theorem createTrigger_step {context : ResolveContext} {clock : Option Clock} {in
     {connection next : Connection} {parameters : List Value} {output : Output} {others : List StatementExecution}
     (name : Identifier) (trigger : CatalogTrigger)
     (step : runScriptStep context clock index connection
-      (.createTrigger name false trigger.time trigger.event trigger.table trigger.condition trigger.body)
+      (.createTrigger name false trigger.time trigger.event trigger.table trigger.condition trigger.body
+        none (if trigger.temporary then some Schemas.tempName else none) trigger.targetSchema)
       parameters = .continued output next others)
     (noError : output.isError = false) :
     ∃ counters, next = { connection with state := { connection.state with
@@ -174,6 +175,8 @@ theorem createTrigger_step {context : ResolveContext} {clock : Option Clock} {in
                     rows := connection.state.database.rows ++ [[]] },
       counters } } := by
   obtain ⟨resolved, after, _, resolution, _⟩ := runScriptStep_ran step
+  obtain ⟨persistent, localTarget⟩ := resolveStatement_trigger_local (trigger := trigger) resolution
+  simp only [persistent, Bool.false_eq_true, ↓reduceIte, localTarget] at resolution step
   have body := resolution
   simp only [resolveStatement_createTrigger, ResolveState.withCatalog_eq, Except.map] at body
   split at body
@@ -190,6 +193,9 @@ theorem createTrigger_step {context : ResolveContext} {clock : Option Clock} {in
       split at step
       · cases step
         rw [Database.appendTrigger_eq]
+        cases trigger
+        simp only at persistent localTarget
+        subst_vars
         exact ⟨_, rfl⟩
       · cases step
 

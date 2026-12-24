@@ -156,6 +156,8 @@ structure KeyRun where
   every table that an action or a trigger changed satisfies its constraints before the write,
   and every changed table has bounded rowids. -/
   ready : Bool
+  /-- Companion images after nested writes. The local effect supplies the focused image. -/
+  images : Option (Schemas Database) := none
 
 /-! A statement run records its effect, counter changes and alternative executions. -/
 
@@ -171,6 +173,8 @@ structure StatementRun.Alternative where
   counts : Counts := {}
   /-- The rows that this execution wrote, when it checks foreign keys ({lit}`StatementRun.keyRows`). -/
   keyRows : Option (List Row) := none
+  /-- Companion images after nested writes. The local effect supplies the focused image. -/
+  images : Option (Schemas Database) := none
 
 /-- What running one statement on a database gives: its effect, whether the model
 describes it on the database (the support check), what it does to the counters of its
@@ -192,12 +196,15 @@ structure StatementRun where
   every statement that the model describes with one next state. The support check
   ({lit}`ready`) covers the statement and all its executions. -/
   alternatives : List StatementRun.Alternative := []
+  /-- Companion images after nested writes. The local effect supplies the focused image. -/
+  images : Option (Schemas Database) := none
 
 /-- The run of an alternative execution as a run of its own, for the functions that read one run
 ({name}`StatementRun`). Its support check is true, because {lit}`ready` of the statement's run covers every
 execution. -/
 def StatementRun.Alternative.toRun (alternative : StatementRun.Alternative) : StatementRun :=
-  { effect := alternative.effect, ready := true, counts := alternative.counts, keyRows := alternative.keyRows }
+  { effect := alternative.effect, ready := true, counts := alternative.counts, keyRows := alternative.keyRows,
+    images := alternative.images }
 
 /-- Whether an effect is no error with the reason {name}`ExecutionError.unmodeled`. An execution with
 such an effect has no output ({lit}`Output.ofStep`), and a step that has one ends the run. -/
@@ -215,7 +222,8 @@ counts: the same with foreign keys off, and with them on the run of the keys
 ({name}`KeyRun`), described when both are. -/
 def StatementRun.withKeys (effect : Effect) (ready : Bool) (counts : Counts) : Option KeyRun → StatementRun
   | none => { effect, ready, counts }
-  | some run => { effect := run.effect, ready := ready && run.ready, counts := run.counts, keyRows := some run.written }
+  | some run => { effect := run.effect, ready := ready && run.ready, counts := run.counts, keyRows := some run.written,
+                  images := run.images }
 
 /-! Diagnostics for missing clock assignments and unknown counter values. -/
 

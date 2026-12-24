@@ -149,16 +149,16 @@ theorem updateChecks_covered_bound {profile : Profile} {catalog : Catalog} {stat
   obtain ⟨constraints, admitted⟩ := checkedUpdate_ok passed present
   have oldWide : old.values.length = shape.columns.length := by
     rw [← sameShape]
-    have wide := (Database.EveryTable_iff _ _).mp ((Database.RowsWide_iff _).mp good.1.1.rowsWide) position table present
+    have wide := (Database.EveryTable_iff _ _).mp ((Database.RowsWide_iff _).mp good.admitted.rowsWide) position table present
     exact Table.RowsWide.length_eq wide member
   have oldAliased : old.Aliased shape.rowidAlias := by
     rw [← sameShape]
-    have aliased := (Database.EveryTable_iff _ _).mp ((Database.RowsAliased_iff _).mp good.1.1.rowsAliased) position table present
+    have aliased := (Database.EveryTable_iff _ _).mp ((Database.RowsAliased_iff _).mp good.admitted.rowsAliased) position table present
     exact (Table.RowsAliased_iff_forall _).mp aliased old member
   have newFacts := (LiteralData.rowAdmitted_iff _ _).mp admitted
   rw [sameShape] at newFacts
   have aliasPrimary := fun alias (found : shape.rowidAlias = some alias) =>
-    CatalogTable.alias_primaryKey (good.1.1.catalogSupported.tableSupported atShape) found
+    CatalogTable.alias_primaryKey (good.admitted.catalogSupported.tableSupported atShape) found
   have coverage := covers.cells old oldWide oldAliased
   by_cases zero : updateLevel catalog.foreignKeyLinks position name shape changed = 0
   · simp only [zero, bne_self_eq_false, Bool.false_eq_true, ite_false, pure, Except.pure, Except.ok.injEq] at oldResult newResult
@@ -166,15 +166,15 @@ theorem updateChecks_covered_bound {profile : Profile} {catalog : Catalog} {stat
     subst checked
     have unchanged := Catalog.updateLevel_zero_agrees atShape zero aliasPrimary oldAliased newFacts.2.2.2 coverage
     have count := Database.foreignKeyViolations_replace_unchanged present
-      (KeyState.table_aligned good.1.1.rowsShaped present) ((Database.EveryTable_iff _ _).mp ((Database.RowidsDistinct_iff _).mp good.1.1.rowidsDistinct) position table present)
+      (KeyState.table_aligned good.admitted.rowsShaped present) ((Database.EveryTable_iff _ _).mp ((Database.RowidsDistinct_iff _).mp good.admitted.rowidsDistinct) position table present)
       old (change old) member unchanged.1 unchanged.2
     rw [count]
     exact good.2
   · simp only [bne_iff_ne] at oldResult newResult
     rw [ite_eq_left zero] at oldResult newResult
     apply updateChecks_replace_bound good.2 present
-      (KeyState.table_aligned good.1.1.rowsShaped present) ((Database.EveryTable_iff _ _).mp ((Database.RowidsDistinct_iff _).mp good.1.1.rowidsDistinct) position table present)
-      good.1.1.rowsStored old (change old) member (by simpa only [sameShape] using newFacts.2.2.1)
+      (KeyState.table_aligned good.admitted.rowsShaped present) ((Database.EveryTable_iff _ _).mp ((Database.RowidsDistinct_iff _).mp good.admitted.rowidsDistinct) position table present)
+      good.admitted.rowsStored old (change old) member (by simpa only [sameShape] using newFacts.2.2.1)
       (keysUniqueFacts.constraints _ _ _ constraints) (passed_rowidsDistinct constraints)
       (fun link inside key child located childAt => facts.scans link inside position key child.shape table.shape
         located (KeyState.table_shape childAt) (KeyState.table_shape present))

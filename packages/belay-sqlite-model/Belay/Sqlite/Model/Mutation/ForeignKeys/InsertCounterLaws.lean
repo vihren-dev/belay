@@ -172,8 +172,11 @@ theorem insertWrite_counterBound {profile : Profile} {catalog : Catalog} {state 
     (scan : Bool) (newResult : newSteps catalog state target proposed (childLinks catalog.foreignKeyLinks target)
       (parentLinks catalog.foreignKeyLinks target) scan none [] = .ok checked) :
     KeyState.ForeignKeyInvariant profile catalog (checked.changeRows target fun _ => next.rows) := by
-  have ready : checked.Holds (Database.ForeignKeyReady profile) catalog := KeyState.holds_of_rows same good.1
-  refine ⟨insertWrite_holds ((admittedWriteLaws profile).and keysUniqueFacts.laws) entryFound ready found admitted passed, ?_⟩
+  have store := newSteps_store catalog state target proposed (childLinks catalog.foreignKeyLinks target)
+    (parentLinks catalog.foreignKeyLinks target) scan none []
+  rw [newResult] at store
+  have ready := KeyState.holds_of_rows same store.2 good.1.1
+  refine ⟨⟨insertWrite_holds ((admittedWriteLaws profile).and keysUniqueFacts.laws) entryFound ready found admitted passed, store.2.trans good.1.2⟩, ?_⟩
   have currentEntry : current.shape = entry := by
     have first := KeyState.table_shape found
     rw [entryFound, Option.some.injEq] at first
@@ -184,7 +187,7 @@ theorem insertWrite_counterBound {profile : Profile} {catalog : Catalog} {state 
   subst next
   rw [← currentEntry] at constraints
   have bound := newSteps_append_parent_counterBound good.2 atState
-    (KeyState.table_aligned good.1.1.rowsShaped atState) good.1.1.rowsStored proposed
+    (KeyState.table_aligned good.admitted.rowsShaped atState) good.admitted.rowsStored proposed
     ((LiteralData.rowAdmitted_iff _ _).mp admitted).2.2.1
     (keysUniqueFacts.constraints _ _ _ constraints) (passed_rowidsDistinct constraints)
     (fun link inside key child located childAt => facts.scans link inside target key child.shape current.shape located
@@ -204,7 +207,7 @@ keeps the database facts; raw constraint errors require nothing. Proof: inspect 
 theorem failedRow_foreignKeyInvariant {profile : Profile} {catalog : Catalog} {state : KeyState}
     (good : KeyState.ForeignKeyInvariant profile catalog state) (algorithm : ConflictAlgorithm) :
     ResultHolds (KeyState.ForeignKeyInvariant profile catalog) (KeyStop.ForeignKeyInvariant profile catalog) (failedRow state algorithm) := by
-  cases algorithm <;> first | exact good | exact ⟨good.1, trivial⟩ | trivial
+  cases algorithm <;> first | exact good | exact ⟨good.1.1, good.2⟩ | exact ⟨good.1.1, trivial⟩ | trivial
 
 /-- For any good input, actual insertion preserves the foreign-key success/stop
 contract if catalog comparisons hold and actual trigger programs and replacement deletions
@@ -263,7 +266,7 @@ theorem insertRow_counterBound {profile : Profile} {catalog : Catalog} {nested :
                   · trivial
                   · rename_i admitted
                     exact ResultHolds.bind (programs _ _ _
-                      (KeyState.foreignKeyInvariant_of_rows_counter rfl rfl (insertWrite_counterBound (KeyState.table_shape currentFound)
+                      (KeyState.foreignKeyInvariant_of_rows_counter rfl rfl rfl (insertWrite_counterBound (KeyState.table_shape currentFound)
                         deletedGood facts checkedFacts.1 innerFound (by simpa using admitted) passed multiWrite checkedFacts.2)))
                       fun _ reached => reached
               · trivial

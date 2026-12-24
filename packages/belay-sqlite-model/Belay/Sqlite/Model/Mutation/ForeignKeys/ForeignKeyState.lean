@@ -12,18 +12,22 @@ namespace Belay.Sqlite.Model
 
 /-- The state of a write that checks foreign keys: the stored rows of each catalog position,
 the counter of violations, the positions of the tables that the actions changed, and the rows
-that the statement itself wrote, in order. The catalog does not change during the write, so it
-is not part of the state. Start from the rows of the input database with the other fields
+that the statement itself wrote, in order. The focused catalog stays fixed during a write. Nested writes can change
+the rows in other schemas. Start from the rows of the input database with the other fields
 empty. -/
 structure KeyState where
   /-- Running high water mark for a single automatic INSERT. Ordinary writes use none. -/
   mark : Option Int := none
   /-- The stored rows of each catalog position so far ({name}`Database.rows`). -/
   rows : List (List Row)
+  /-- Slot of the focused rows. A single-image write uses MAIN. -/
+  slot : SchemaId := .main
+  /-- Companion databases. The focused entry is refreshed before a read or a switch. -/
+  images : Option (Schemas Database) := none
   /-- SQLite's counter of immediate foreign-key violations ({lit}`nFkConstraint`). -/
   counter : Int := 0
-  /-- The catalog positions of the tables whose rows an action changed. -/
-  acted : List Nat := []
+  /-- The owner and local position of each table changed by an action. -/
+  acted : List (SchemaId × Nat) := []
   /-- The rows that the statement wrote: the new rows of INSERT and UPDATE, the old rows of
   DELETE. -/
   written : List Row := []
@@ -118,6 +122,15 @@ counter other than zero fails. -/
 
 /-- The database of the state over the catalog. -/
 def KeyState.database (state : KeyState) (catalog : Catalog) : Database := { catalog, rows := state.rows }
+
+/-- Flush the focused rows into the family before a cross-schema operation.
+A single-image state has no family. -/
+def KeyState.live (state : KeyState) (catalog : Catalog) : Option (Schemas Database) :=
+  state.images.bind fun images => images.replace state.slot (state.database catalog)
+
+/-- A write target uses the current rows in the focused slot and the stored image elsewhere. -/
+def KeyState.target (state : KeyState) (catalog : Catalog) (slot : SchemaId) : Option Database :=
+  if slot = state.slot then some (state.database catalog) else state.images.bind (·.get slot)
 
 /-- The state with the rows at a position changed. -/
 def KeyState.changeRows (state : KeyState) (position : Nat) (change : List Row → List Row) : KeyState :=

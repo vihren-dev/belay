@@ -67,7 +67,7 @@ theorem keyRun_holds {input : Database} (every : invariant input) (target : Nat)
     invariant (effectDatabase (keyRun input target plain result).effect) := by
   unfold keyRun
   repeat' split
-  all_goals first | exact every | (subst_vars; exact holds) | skip
+  all_goals first | exact every | (subst_vars; exact holds.1) | skip
   all_goals simp_all [effectDatabase, ResultHolds.ok_iff, ResultHolds.error_iff,
     KeyStop.holds_stopped_iff, KeyState.holds_iff]
 
@@ -83,7 +83,7 @@ theorem rowsKeys_holds (laws : WriteLaws invariant) (rules : Resolved.WriteRules
     unfold rowsKeys
     apply keyRun_holds every target plain
     refine automaticWork_keeps (by trivial) (fun mark =>
-      (runRows_holds laws _ _ _).apply _ work _ (KeyState.holds_of_rows rfl (KeyState.holds_start every))) ?_
+      (runRows_holds laws _ _ _).apply _ work _ (KeyState.holds_of_rows rfl rfl (KeyState.holds_start every))) ?_
     intro state position table rows held found passed admitted _
     exact KeyState.holds_write laws held found passed fun row member =>
       Or.inr (List.all_eq_true.mp admitted row member)

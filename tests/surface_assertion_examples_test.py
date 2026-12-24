@@ -142,6 +142,11 @@ def test_filtered_duplicate_key_query_agrees_with_native_sqlite(runtime_root: Pa
         assert [list(row.values()) for row in rows] == ([[1]] if case["holds"] else []), (name, native.stdout)
 
 
+def test_schema_trigger_effects(runtime_root: Path, tmp_path: Path) -> None:
+    """Kernel-check nested trigger writes and their transaction and ordering consequences."""
+    check_module_chain(runtime_root, tmp_path, (("SchemaTriggerExamples", 10),))
+
+
 def test_schema_reads_keep_equal_positions_distinct(runtime_root: Path, tmp_path: Path) -> None:
     """Audit the public Script.observeSchemas proofs over independently validated MAIN and TEMP images."""
     check_module_chain(runtime_root, tmp_path, (("SchemaReadExamples", 11),))

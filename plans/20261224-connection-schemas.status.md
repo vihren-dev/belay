@@ -30,3 +30,18 @@ Keep single-image statement equations for callers proving unqualified
 queries. Nix test-full, test-nix and test-scheduled-checks passed.
 The verdict report records 5,884 agreements, 2,042 unsupported cases
 and zero disagreements.
+
+## Private triggers
+
+Track active bindings and firing order separately from catalog order.
+Nested writes use the firing connection's images, including changes
+made by earlier steps. Rollback, FAIL and ALTER tests exercise both
+schemas. The rename example compares the stored trigger with a directly
+authored one because executing nested writes with subqueries remains
+outside the row engine's profile. The expansion examples ask the kernel to
+refute the exact equality that commutation would imply. Both counter
+examples passed in surfaceClaims with the original timeouts.
+
+Nix test-full, test-nix and test-scheduled-checks passed.
+The verdict report records 5,884 agreements, 2,042 unsupported cases
+and zero disagreements.

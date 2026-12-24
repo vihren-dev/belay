@@ -5,6 +5,7 @@ public import Belay.Sqlite.Model.Mutation.Triggers.TriggerRunLaws
 public import Belay.Sqlite.Model.Mutation.Writes.AdmittedEngineLaws
 public import Belay.Sqlite.Model.Mutation.Writes.RowEngine
 import Belay.Sqlite.Model.Mutation.ForeignKeys.EngineResultLaws
+import Belay.Sqlite.Model.Mutation.Writes.FocusLaws
 import Belay.Sqlite.Model.Mutation.Writes.RowEngineStepLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.EngineResultLaws
 import all Belay.Sqlite.Model.Mutation.ForeignKeys.ForeignKeyRows
@@ -81,7 +82,7 @@ theorem replaceDelete_holds (laws : WriteLaws invariant) {catalog : Catalog} {li
     (holds : state.Holds invariant catalog) (row : Row) :
     ResultHolds (KeyState.Holds invariant catalog) (KeyStop.Holds invariant catalog)
       (replaceDelete catalog links nested frame target state row) :=
-  KeyResult.mapState_holds (change := fun deleted : KeyState => { deleted with own := state.own }) (fun _ => rfl)
+  KeyResult.mapState_holds (change := fun deleted : KeyState => { deleted with own := state.own }) (fun _ => rfl) (fun _ => rfl)
     (deleteRow_holds laws keeps { frame with algorithm := some .replace } target
       false false frame.recursive holds row.rowid)
 
@@ -91,7 +92,7 @@ satisfies {name}`KeyState.Holds`, the result of {name}`insertRow` keeps the inva
 Proof sketch: the join points of the definition are proved in turn, from the last: the programs
 keep the invariant ({name}`runPrograms_holds`), a failed constraint is
 {name}`failedRow_holds`, DO NOTHING keeps the state, the rows that REPLACE deletes are
-{name}`replaceDelete_holds`, the foreign-key steps keep the rows ({name}`newSteps_rows`), and the
+{name}`replaceDelete_holds`, the foreign-key steps keep the rows ({name}`newSteps_store`), and the
 write is {name}`insertWrite_holds`. -/
 theorem insertRow_holds (laws : WriteLaws invariant) {catalog : Catalog} {links : List ForeignKeyLink} {nested : NestedRun}
     (keeps : nested.Keeps invariant catalog) (frame : RowFrame) (target : Nat) (policy : Resolved.ConflictPolicy)
@@ -123,7 +124,7 @@ theorem insertRow_holds (laws : WriteLaws invariant) {catalog : Catalog} {links 
             refine ResultHolds.bind (ResultHolds.foldlM (good := KeyState.Holds invariant catalog) (fun reached row held =>
               replaceDelete_holds laws keeps frame target held row) replaced _ good)
                 fun deleted deletedGood => ?_
-            refine ResultHolds.bind ((newSteps_rows _ _ _ _ _ _ _ _ _).holds_of_rows deletedGood)
+            refine ResultHolds.bind ((newSteps_store _ _ _ _ _ _ _ _ _).holds_of_rows deletedGood)
               fun checked checkedGood => ?_
             split
             · trivial
@@ -136,7 +137,7 @@ theorem insertRow_holds (laws : WriteLaws invariant) {catalog : Catalog} {links 
                   · trivial
                   · rename_i admitted
                     exact ResultHolds.bind (runPrograms_holds keeps _ _ _ _ _
-                      (KeyState.holds_of_rows rfl (insertWrite_holds laws (KeyState.table_shape currentFound)
+                      (KeyState.holds_of_rows rfl rfl (insertWrite_holds laws (KeyState.table_shape currentFound)
                         checkedGood innerFound (by simpa using admitted) passed)))
                       fun _ reached => reached
               · trivial
@@ -236,7 +237,7 @@ theorem checkedUpdate_error {catalog : Catalog} {state : KeyState} {position : N
 
 /-- For every invariant with {name}`WriteLaws`, catalog, three states, position, two rows and rowid: if the first state satisfies
 {name}`KeyState.Holds`, {name}`checkedUpdate` passes over it, the second and the third state
-have its rows, and the old row has the rowid, then the third state with the row of the rowid
+have its rows, the third state has its images, and the old row has the rowid, then the third state with the row of the rowid
 replaced by the new row ({name}`KeyState.changeRows`) satisfies {name}`KeyState.Holds`.
 This is the write of {name}`updateRow`. Proof sketch: the database of the state has a table at the position
 ({name}`checkedUpdate_found`), and the written table is the table that
@@ -244,10 +245,11 @@ This is the write of {name}`updateRow`. Proof sketch: the database of the state 
 admitted; that is the write of {name}`WriteLaws`. -/
 theorem updateWrite_holds (laws : WriteLaws invariant) {catalog : Catalog} {state before other : KeyState} {position : Nat} {old new : Row}
     {rowid : Int} (holds : state.Holds invariant catalog) (passed : checkedUpdate catalog state position old new = .ok ())
-    (rows : before.rows = state.rows) (oldRowid : old.rowid = rowid) (otherRows : other.rows = before.rows) :
+    (rows : before.rows = state.rows) (oldRowid : old.rowid = rowid) (otherRows : other.rows = before.rows)
+    (images : other.images = state.images) :
     (other.changeRows position fun rows => rows.map fun row => if row.rowid == rowid then new else row).Holds invariant catalog := by
   refine KeyState.holds_of_rows (other := state.changeRows position fun rows =>
-    rows.map fun row => if row.rowid == rowid then new else row) (by simp only [KeyState.changeRows, otherRows, rows]) ?_
+    rows.map fun row => if row.rowid == rowid then new else row) (by simp only [KeyState.changeRows, otherRows, rows]) images ?_
   obtain ⟨table, found⟩ := checkedUpdate_found passed
   obtain ⟨checked, admitted⟩ := checkedUpdate_ok passed found
   unfold LiteralData.replaceRow at checked
@@ -263,8 +265,8 @@ rowid: if the nested run keeps the invariant ({name}`NestedRun.Keeps`) and the s
 satisfies {name}`KeyState.Holds`, the result of {name}`updateRow` keeps the invariant.
 Proof sketch: the join points of the definition are proved in turn, from the last: the programs
 keep the invariant ({name}`runPrograms_holds`), a failed check carries no state
-({name}`checkedUpdate_error`), the foreign-key steps keep the rows ({name}`oldSteps_rows`,
-{name}`newSteps_rows`), the write is {name}`updateWrite_holds`, and each action keeps the
+({name}`checkedUpdate_error`), the foreign-key steps keep the rows ({name}`oldSteps_store`,
+{name}`newSteps_store`), the write is {name}`updateWrite_holds`, and each action keeps the
 invariant ({name}`runAction_holds`). -/
 theorem updateRow_holds (laws : WriteLaws invariant) {catalog : Catalog} {links : List ForeignKeyLink} {nested : NestedRun}
     (keeps : nested.Keeps invariant catalog) (frame : RowFrame) (position : Nat) (change : Row → Row)
@@ -277,22 +279,21 @@ theorem updateRow_holds (laws : WriteLaws invariant) {catalog : Catalog} {links 
     have oldRowid : old.rowid = rowid := beq_iff_eq.mp (List.find?_some (p := fun row : Row => row.rowid == rowid) foundOld)
     extract_lets new event level children parents moved stale afterOldSteps afterChecks afterAlias
     have afterOldStepsOk : ∀ reached before : KeyState, reached.Holds invariant catalog →
-        checkedUpdate catalog reached position old new = .ok () → before.rows = reached.rows →
+        checkedUpdate catalog reached position old new = .ok () → before.rows = reached.rows ∧ before.images = reached.images →
         ResultHolds (KeyState.Holds invariant catalog) (KeyStop.Holds invariant catalog) (afterOldSteps before) := by
       intro reached before good passed same
       dsimp only [afterOldSteps]
-      have removedOk := KeyState.holds_changeRows_sublist laws (KeyState.holds_of_rows same good)
-        (position := position) (change := fun rows => rows.filter (·.rowid != rowid)) fun rows => List.filter_sublist
-      have stored := fun checked : KeyState => ResultHolds.foldlM (fun acted link good =>
+      have stored := fun (checked : KeyState) (images : checked.images = before.images) => ResultHolds.foldlM (fun acted link good =>
           runAction_holds (keeps frame.action) link link.key.onUpdate position old (some new) good) parents _
-        (updateWrite_holds laws (other := { checked with rows := before.rows, written := if record = true then checked.written ++ [new] else checked.written, own := checked.own + 1 }) good passed same
-          oldRowid rfl)
+        (updateWrite_holds laws (other := { checked with rows := before.rows, written := if record = true then checked.written ++ [new] else checked.written, own := checked.own + 1 }) good passed same.1
+          oldRowid rfl (images.trans same.2))
       split
-      · exact ResultHolds.bind ((newSteps_rows _ _ _ _ _ _ _ _ _).holds_of_rows removedOk) fun checked _ =>
-          ResultHolds.bind (stored checked) fun _ good =>
+      · exact ResultHolds.bind ((newSteps_store _ _ _ _ _ _ _ _ _).imp
+          (fun _ facts => facts.2) fun _ undescribed => undescribed ▸ trivial) fun checked images =>
+          ResultHolds.bind (stored checked images) fun _ good =>
             ResultHolds.bind (runPrograms_holds keeps _ _ _ _ _ good) fun _ reached => reached
-      · exact ResultHolds.bind (good := KeyState.Holds invariant catalog) removedOk fun checked _ =>
-          ResultHolds.bind (stored checked) fun _ good =>
+      · exact ResultHolds.bind (good := fun checked : KeyState => checked.images = before.images) rfl fun checked images =>
+          ResultHolds.bind (stored checked images) fun _ good =>
             ResultHolds.bind (runPrograms_holds keeps _ _ _ _ _ good) fun _ reached => reached
     have afterChecksOk : ∀ resumed : Unit, ResultHolds (KeyState.Holds invariant catalog) (KeyStop.Holds invariant catalog)
         (afterChecks resumed) := by
@@ -310,10 +311,10 @@ theorem updateRow_holds (laws : WriteLaws invariant) {catalog : Catalog} {links 
           · trivial
         · rename_i passed
           split
-          · exact ResultHolds.bind (good := fun before : KeyState => before.rows = reachedState.rows)
-              ((oldSteps_rows _ _ _ _ _ _ _).imp (fun _ kept => kept) fun _ undescribed => undescribed ▸ trivial)
+          · exact ResultHolds.bind (good := fun before : KeyState => before.rows = reachedState.rows ∧ before.images = reachedState.images)
+              ((oldSteps_store _ _ _ _ _ _ _).imp (fun _ kept => kept) fun _ undescribed => undescribed ▸ trivial)
               fun before same => afterOldStepsOk reachedState before good passed same
-          · exact afterOldStepsOk reachedState reachedState good passed rfl
+          · exact afterOldStepsOk reachedState reachedState good passed ⟨rfl, rfl⟩
     have afterAliasOk : ∀ resumed : Unit, ResultHolds (KeyState.Holds invariant catalog) (KeyStop.Holds invariant catalog)
         (afterAlias resumed) := by
       intro _
@@ -334,21 +335,26 @@ without fuel the work is undescribed; with fuel, the rows of the work run in a f
 {name}`deleteRow_holds`, {name}`updateRow_holds` or {name}`insertRow_holds`, whose nested writes
 run with one less fuel and keep the invariant by induction. -/
 theorem runRows_holds (laws : WriteLaws invariant) (catalog : Catalog) (links : List ForeignKeyLink) :
-    ∀ fuel, NestedRun.Keeps invariant catalog (runRows catalog links fuel)
-  | 0 => fun _ _ _ _ => trivial
-  | fuel + 1 => fun frame work state holds => by
-    have nested := NestedRun.credited_keeps (runRows_holds laws catalog links fuel)
+    ∀ fuel, NestedRun.Keeps invariant catalog (runRows catalog links fuel) := by
+  intro fuel
+  induction fuel generalizing catalog links with
+  | zero => exact fun _ _ _ _ => trivial
+  | succ fuel ih =>
+    rw [runRows]
+    apply runFocused_keeps
+    intro catalog links frame work state holds
+    have nested := NestedRun.credited_keeps (ih catalog links)
     cases work with
     | delete position rowids record ignore fire =>
-      simp only [runRows]
+      simp only [runLocalRows]
       exact ResultHolds.foldlM (fun reached rowid held =>
         deleteRow_holds laws nested frame position record ignore fire held rowid) rowids state holds
     | update position change assigned changed rowids record =>
-      simp only [runRows]
+      simp only [runLocalRows]
       exact ResultHolds.foldlM (fun reached rowid held =>
         updateRow_holds laws nested frame position change assigned changed record held rowid) rowids state holds
     | insert position rows policy clauses multiWrite record =>
-      simp only [runRows]
+      simp only [runLocalRows]
       exact ResultHolds.foldlM (fun reached values held =>
         insertRow_holds laws nested frame position policy clauses multiWrite record held values) rows state holds
 

@@ -81,19 +81,19 @@ def runAction (catalog : Catalog) (run : RowWork → KeyState → Except KeyStop
   match link.parent, catalog.tableAt position, catalog.tableAt link.child with
   | .located _ key, some parent, some child =>
     let targets := (childRows (state.database catalog) link key position old [] false).map (·.rowid)
-    let acted (state : KeyState) := { state with acted := if targets.isEmpty then state.acted else state.acted ++ [link.child] }
+    let acted := { state with acted := if targets.isEmpty then state.acted else state.acted ++ [(state.slot, link.child)] }
     if new.any (keyUnchanged parent key old ·) then pure state else
     match action, new with
     | .noAction, _ => pure state
     | .restrict, _ => if targets.isEmpty then pure state else throw (.error .constraintViolation state)
-    | .cascade, none => acted <$> run (.delete link.child targets false false true) state
+    | .cascade, none => run (.delete link.child targets false false true) acted
     | .cascade, some _ | .setNull, _ | .setDefault, _ =>
       match actionCells child parent link key (new.getD old) action with
       | none => throw .undescribed
       | some cells =>
         let assigned := childPositions link key
-        acted <$> run (.update link.child (setCells child cells) assigned
-          (child.changedColumns assigned) targets false) state
+        run (.update link.child (setCells child cells) assigned
+          (child.changedColumns assigned) targets false) acted
   | .located .., none, _ | .located .., some _, none | .mismatch _, _, _ | .missing, _, _ => pure state
 
 /-- The frame of the write of a foreign-key action: SQLite runs it as a program whose writes

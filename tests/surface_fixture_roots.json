@@ -49,7 +49,7 @@
     "PurgeFrameClaims", "PurgeFrameInstances", "PurgeFrameQueries", "PurgeFrameSite",
     "PurgeTriggerCounterexample", "SelectCountWhereSupport", "SelectDuplicateKeySupport",
     "SelectGroupSupport", "SelectOneWhereSupport", "SignupInvariantClaims",
-    "SchemaReadExamples", "TwoStateAssertionExamples"
+    "SchemaReadExamples", "SchemaTriggerExamples", "TwoStateAssertionExamples"
   ],
   "surfaceChecks": [
     "CandidateConstraints", "CandidateShares", "CheckContextScreens", "CheckDefaultBudget", "CheckPermittedScreen",

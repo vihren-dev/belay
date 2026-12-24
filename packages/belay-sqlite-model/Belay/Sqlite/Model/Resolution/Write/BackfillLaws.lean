@@ -122,10 +122,11 @@ theorem backfill_programs_empty (context : ResolveContext) (catalog : Catalog)
   have positive : 0 < closureFuel catalog := by unfold closureFuel; omega
   obtain ⟨fuel, equal⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt positive)
   unfold triggerPrograms
+  simp only [triggerFuel]
   rw [show closureFuel catalog = fuel + 1 from equal]
   cases fuel <;>
     simp [Resolved.Statement.fireRequest, Resolved.Statement.updatesOnConflict,
-      triggerClosure, Catalog.firedTriggers, noneFiring,
+      triggerClosure, FireRequest.environment, Catalog.firedTriggers, noneFiring, orderedPrograms,
       FireRequest.followUps, FireRequest.replaceRequests, pure, Except.pure, bind, Except.bind]
 
 /-- For every state, position, width and assigned expression, with both settings off and no trigger firing

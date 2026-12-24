@@ -113,7 +113,7 @@ prepare error, a CREATE TRIGGER, or (CREATE TRIGGER IF NOT EXISTS of an existing
 which meets the link by {name}`Catalog.DropClosed.nil`. -/
 theorem resolveCreateTrigger_schemaLinkFor (catalog after : Catalog) (name : Identifier)
     (ifNotExists : Bool) (trigger : CatalogTrigger) (statement : Resolved.Statement)
-    (ok : resolveCreateTrigger catalog name ifNotExists trigger = .ok (statement, after)) :
+    {target : Catalog} (ok : resolveCreateTrigger catalog name ifNotExists trigger target = .ok (statement, after)) :
     statement.SchemaLinkFor rewriteOk catalog := by
   unfold resolveCreateTrigger at ok
   simp only [prepareError] at ok
@@ -332,7 +332,7 @@ resolved statement of the result. Proof sketch: unfold the definition; each bran
 the statement, or the statement with rules ({name}`Resolved.Statement.schemaLinkFor_withRules`). -/
 theorem ResolveState.withWrite_schemaLinkFor {context : ResolveContext} {state next : ResolveState}
     {result : StatementResolution} {resolved : Resolved.Statement}
-    (ok : state.withWrite context result = .ok (resolved, next))
+    {env : ReadEnvironment} (ok : state.withWrite context result env = .ok (resolved, next))
     (each : ∀ statement catalog, result = .ok (statement, catalog) → statement.SchemaLinkFor rewriteOk state.catalog) :
     resolved.SchemaLinkFor rewriteOk state.catalog := by
   unfold ResolveState.withWrite ResolveState.withCatalog at ok

@@ -18,12 +18,12 @@ execution both use {lit}`Catalog.drop`, so they give the same catalog (ADR 0013)
 namespace Belay.Sqlite.Model
 
 /-- The positions that DROP TABLE removes for the table at the position: the table, then
-each index and each trigger on it in catalog order; a trigger names its table by name. -/
+each index and each persistent trigger on it in catalog order; a trigger names its table by name. -/
 def Catalog.tableObjects (catalog : Catalog) (position : Nat) : List Nat :=
   let name := (catalog[position]?).map (·.name)
   position :: catalog.zipIdx.filterMap fun (object, place) => match object.entry with
     | .index found => if found.table == position then some place else none
-    | .trigger found => if name.any found.table.sameName then some place else none
+    | .trigger found => if !found.temporary && name.any found.table.sameName then some place else none
     | .table _ | .view _ => none
 
 /-! Name resolution of DROP TABLE, DROP VIEW and DROP INDEX, in the order of SQLite

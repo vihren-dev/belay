@@ -343,7 +343,8 @@ state, the statement, or the statement with rules, which keeps the catalog chang
 ({name}`Resolved.Statement.withRules_same`). -/
 theorem ResolveState.withWrite_cases {context : ResolveContext} {state next : ResolveState}
     {result : StatementResolution} {resolved : Resolved.Statement}
-    (ok : state.withWrite context result = .ok (resolved, next)) :
+    {env : ReadEnvironment}
+    (ok : state.withWrite context result env = .ok (resolved, next)) :
     (∃ error, resolved = .prepareError error ∧ next = state) ∨
       ∃ statement catalog, result = .ok (statement, catalog) ∧ next = { state with catalog } ∧
         resolved.applyCatalog = statement.applyCatalog ∧ resolved.kind = statement.kind := by
