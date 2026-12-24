@@ -26,3 +26,8 @@ ScriptRun selects clock evidence for resolved statements.
 - Follow-up review clarified the index bound, the SQLite constant rule,
   the model restrictions and the two conformance test descriptions.
   Nix columnDefaults, nativeImport, harness and sample passed again.
+
+- The recording entry point checks empty UPDATE targets. SystemLaws proves
+  equality of complete system steps for every replacement clock.
+  ClockExamples checks the target before and after the first row arrives.
+  Nix modelExamples passed.
