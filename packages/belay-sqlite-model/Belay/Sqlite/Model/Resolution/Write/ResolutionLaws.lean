@@ -172,16 +172,18 @@ theorem resolveInsertQuery_same (context : ResolveContext) (catalog after : Cata
   obtain ⟨rfl, ⟨error, rfl⟩ | ⟨_, _, _, _, _, _, _, rfl⟩⟩ := resolveInsertQuery_form _ _ _ _ _ _ _ _ _ _ ok <;>
     exact ⟨rfl, rfl, rfl⟩
 
-/-- For every successful resolution of UPDATE, the catalog is unchanged and the resolved
+/-- For every successful resolution of UPDATE with or without a target alias,
+the catalog is unchanged and the resolved
 statement applied to the input catalog gives the input catalog again
 ({name}`Resolved.Statement.applyCatalog`); the statement is not transaction control ({name}`Resolved.Statement.isControl`).
 Proof sketch: every branch of the resolver returns the input catalog and a write or a
 prepare error. -/
 theorem resolveUpdate_same (context : ResolveContext) (catalog after : Catalog)
-    (tableName : Identifier) (assignments : List (Identifier × Syntax.Expr)) (filter : Option Syntax.Expr)
+    (tableName : Identifier) (alias : Option Identifier) (assignments : List (Identifier × Syntax.Expr))
+    (filter : Option Syntax.Expr)
     (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query) (shapes : SubqueryShapes)
     (statement : Resolved.Statement)
-    (ok : resolveUpdate context catalog tableName assignments filter returning subqueries shapes =
+    (ok : resolveUpdate context catalog tableName alias assignments filter returning subqueries shapes =
       .ok (statement, after)) :
     after = catalog ∧ statement.applyCatalog catalog = catalog ∧ statement.isControl = false := by
   unfold resolveUpdate resolveUpdateTraced at ok
@@ -191,15 +193,16 @@ theorem resolveUpdate_same (context : ResolveContext) (catalog after : Catalog)
     | (cases ok; exact ⟨rfl, rfl, rfl⟩)
     | (cases ok)
 
-/-- For every successful resolution of DELETE, the catalog is unchanged and the resolved
+/-- For every successful resolution of DELETE with or without a target alias,
+the catalog is unchanged and the resolved
 statement applied to the input catalog gives the input catalog again
 ({name}`Resolved.Statement.applyCatalog`); the statement is not transaction control ({name}`Resolved.Statement.isControl`).
 Proof sketch: every branch of the resolver returns the input catalog and a write or a
 prepare error. -/
 theorem resolveDelete_same (context : ResolveContext) (catalog after : Catalog)
-    (tableName : Identifier) (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn)
+    (tableName : Identifier) (alias : Option Identifier) (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn)
     (subqueries : List Resolved.Query) (shapes : SubqueryShapes) (statement : Resolved.Statement)
-    (ok : resolveDelete context catalog tableName filter returning subqueries shapes = .ok (statement, after)) :
+    (ok : resolveDelete context catalog tableName alias filter returning subqueries shapes = .ok (statement, after)) :
     after = catalog ∧ statement.applyCatalog catalog = catalog ∧ statement.isControl = false := by
   unfold resolveDelete resolveDeleteTraced at ok
   simp only [traced_drop, prepareError, restrict, issueResolution] at ok

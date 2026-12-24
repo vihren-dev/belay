@@ -194,15 +194,15 @@ def resolveBodyStatementTraced (context : ResolveContext) (catalog : Catalog) (r
   | .update table assignments filter subqueries =>
     if (catalog.findView table).isSome then Traced.lift (viewBodyWrite context catalog table false) else
     bodyStepTraced (resolveCommonTableWriteTraced context catalog 4 table
-      (fun shape => writtenScope table shape ++ row.scope shape.columns.length) subqueries
-      fun index resolved shapes => resolveUpdateTraced context catalog table
+      (fun shape => writtenScope table none none shape ++ row.scope shape.columns.length) subqueries
+      fun index resolved shapes => resolveUpdateTraced context catalog table none
         (assignments.map fun (name, value) => (name, value.reindex index))
         (filter.map (Syntax.Expr.reindex index)) [] resolved shapes (some row))
   | .delete table filter subqueries =>
     if (catalog.findView table).isSome then Traced.lift (viewBodyWrite context catalog table false) else
     bodyStepTraced (resolveCommonTableWriteTraced context catalog 3 table
-      (fun shape => writtenScope table shape ++ row.scope shape.columns.length) subqueries
-      fun index resolved shapes => resolveDeleteTraced context catalog table
+      (fun shape => writtenScope table none none shape ++ row.scope shape.columns.length) subqueries
+      fun index resolved shapes => resolveDeleteTraced context catalog table none
         (filter.map (Syntax.Expr.reindex index)) [] resolved shapes (some row))
   | .select columns source joins filter groupBy orderBy limit offset subqueries having distinct =>
     let query : Syntax.Subquery := { columns, source, joins, filter, groupBy, orderBy, limit, offset, parent := none,

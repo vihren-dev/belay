@@ -134,27 +134,30 @@ theorem resolveInsert_schemaLinkFor (context : ResolveContext) (catalog after : 
   repeat' split at ok
   all_goals first | (cases ok; trivial) | (cases ok; exact Catalog.DropClosed.nil _) | (cases ok)
 
-/-- For every successful resolution of UPDATE, the resolved statement meets
+/-- For every successful resolution of UPDATE with or without a target alias,
+the resolved statement meets
 {name}`Resolved.Statement.SchemaLinkFor` on the catalog. Proof sketch: every branch of the resolver gives a write
 or a prepare error. -/
 theorem resolveUpdate_schemaLinkFor (context : ResolveContext) (catalog after : Catalog)
-    (tableName : Identifier) (assignments : List (Identifier × Syntax.Expr)) (filter : Option Syntax.Expr)
+    (tableName : Identifier) (alias : Option Identifier) (assignments : List (Identifier × Syntax.Expr))
+    (filter : Option Syntax.Expr)
     (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query) (shapes : SubqueryShapes)
     (statement : Resolved.Statement)
-    (ok : resolveUpdate context catalog tableName assignments filter returning subqueries shapes =
+    (ok : resolveUpdate context catalog tableName alias assignments filter returning subqueries shapes =
       .ok (statement, after)) : statement.SchemaLinkFor rewriteOk catalog := by
   unfold resolveUpdate resolveUpdateTraced at ok
   simp only [traced_drop, prepareError, restrict, issueResolution] at ok
   repeat' split at ok
   all_goals first | (cases ok; trivial) | (cases ok; exact Catalog.DropClosed.nil _) | (cases ok)
 
-/-- For every successful resolution of DELETE, the resolved statement meets
+/-- For every successful resolution of DELETE with or without a target alias,
+the resolved statement meets
 {name}`Resolved.Statement.SchemaLinkFor` on the catalog. Proof sketch: every branch of the resolver gives a write
 or a prepare error. -/
 theorem resolveDelete_schemaLinkFor (context : ResolveContext) (catalog after : Catalog)
-    (tableName : Identifier) (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn)
+    (tableName : Identifier) (alias : Option Identifier) (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn)
     (subqueries : List Resolved.Query) (shapes : SubqueryShapes) (statement : Resolved.Statement)
-    (ok : resolveDelete context catalog tableName filter returning subqueries shapes = .ok (statement, after)) :
+    (ok : resolveDelete context catalog tableName alias filter returning subqueries shapes = .ok (statement, after)) :
     statement.SchemaLinkFor rewriteOk catalog := by
   unfold resolveDelete resolveDeleteTraced at ok
   simp only [traced_drop, prepareError, restrict, issueResolution] at ok

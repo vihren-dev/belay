@@ -55,7 +55,7 @@ def test_wrong_rows_disagree(runtime_root: Path) -> None:
 
 
 def test_update_membership_reads_unchanged_columns(runtime_root: Path) -> None:
-    """Check Belay's UPDATE and both following SELECTs against SQLite update-11.1 and update-11.2.
+    """Check Belay's writes and reads against SQLite update-11.1 through update-11.3.
 
     Start with the schema from update-10.1 and the rows from update-10.10. A wrong value in
     the first result must disagree even when the final state matches.
@@ -64,10 +64,11 @@ def test_update_membership_reads_unchanged_columns(runtime_root: Path) -> None:
         "CREATE TABLE t1(a INTEGER PRIMARY KEY, b UNIQUE, c, d, e, f, UNIQUE(c,d));"
         "INSERT INTO t1 VALUES(1,2,3,4,13,6),(2,3,4,4,6,7);",
         "UPDATE t1 SET e=e+1 WHERE b IN (SELECT b FROM t1); SELECT b,e FROM t1;"
-        "UPDATE t1 SET e=e+1 WHERE a IN (SELECT a FROM t1); SELECT a,e FROM t1;",
+        "UPDATE t1 SET e=e+1 WHERE a IN (SELECT a FROM t1); SELECT a,e FROM t1;"
+        "UPDATE t1 AS xyz SET e=e+1 WHERE xyz.a IN (SELECT a FROM t1); SELECT a,e FROM t1;",
         name="update-11", outputs=True,
     )
-    for index, pairs in [(1, [(2, 14), (3, 7)]), (3, [(1, 15), (2, 8)])]:
+    for index, pairs in [(1, [(2, 14), (3, 7)]), (3, [(1, 15), (2, 8)]), (5, [(1, 16), (2, 9)])]:
         assert record["trace"][index]["rows"] == [[{"integer": {"value": n}} for n in pair] for pair in pairs]
     translator = runtime_translator(runtime_root)
     case, answer = prepare(record, translator)
@@ -97,6 +98,8 @@ def test_correlated_update_membership(runtime_root: Path) -> None:
 
 @pytest.mark.parametrize(("schema", "statement"), [
     (TABLE, "UPDATE t SET b=1 WHERE a IN (SELECT b FROM t);"),
+    (TABLE, "UPDATE t AS x SET b=1 WHERE x.a IN (SELECT b FROM t);"),
+    (TABLE, "DELETE FROM t AS x WHERE x.a IN (SELECT a FROM t);"),
     (TABLE, "UPDATE t SET b=1 WHERE a IN (SELECT a FROM t AS u WHERE u.b=t.id);"),
     (TABLE, "UPDATE t SET b=1 WHERE a IN (SELECT a FROM t WHERE b IS NULL);"),
     (TABLE, "UPDATE t SET id=3 WHERE a IN (SELECT a FROM t);"),
@@ -155,3 +158,29 @@ def test_count_with_unaggregated_cell(runtime_root: Path) -> None:
     """Belay rejects an arbitrary source cell beside COUNT before the update stability check."""
     answer = resolve_example(runtime_root, TABLE, "UPDATE t SET b=(SELECT count(*)+a FROM t);")
     assert answer.get("restriction") == "bare-column", answer
+
+
+@pytest.mark.parametrize(("statement", "code"), [
+    ("DELETE FROM t1 AS a WHERE a.x=1;", 0),
+    ("UPDATE t1 AS a SET y=1 WHERE x=1;", 0),
+    ("UPDATE t1 AS a SET y=1 WHERE t1.x=1;", 1),
+    ('UPDATE t1 AS "A" SET y=a.y+1 WHERE a.x=2 RETURNING t1.y;', 0),
+    ("UPDATE t1 AS a SET y=t1.y+1;", 1),
+    ("UPDATE t1 AS a SET y=0 RETURNING a.y;", 1),
+    ("DELETE FROM t1 AS a WHERE a.x=1 RETURNING t1.x;", 0),
+    ("DELETE FROM t1 AS a RETURNING a.x;", 1),
+    ("UPDATE t1 AS a SET y=(SELECT y FROM t2 WHERE t2.x=a.x);", 0),
+    ("UPDATE t1 AS a SET y=(SELECT a.y FROM t2 AS a WHERE a.x=2);", 0),
+    ("DELETE FROM t1 AS a WHERE a.x IN (SELECT x FROM t2 WHERE t2.y>a.y);", 0),
+])
+def test_write_alias(runtime_root: Path, statement: str, code: int) -> None:
+    """Check Belay on wherelimit-0.4, 0.5.1 and 0.5.2, RETURNING and nested name lookup."""
+    record = record_sql(
+        "CREATE TABLE t1(x,y); INSERT INTO t1 VALUES(1,10),(2,20);"
+        "CREATE TABLE t2(x,y); INSERT INTO t2 VALUES(1,11),(2,19);",
+        statement, name="write-alias", outputs=True,
+    )
+    assert record["trace"][0]["primaryCode"] == code
+    case, answer = prepare(record, runtime_translator(runtime_root))
+    assert case is not None, answer
+    assert compiled(case, runtime_root)["verdict"] == "AGREE"

@@ -46,7 +46,7 @@ abbrev backfillScope (position : Nat) (tableName : Identifier) (table : CatalogT
   Scope.singleAt (some position) tableName (table.columns ++ [column]) (!table.withoutRowid) false
 
 /-- For every catalog that finds the table with the appended column, every written value that resolves in the
-scope of that table, and every successful resolution of {lit}`UPDATE t SET name = value` with no filter:
+scope of that table, and every successful resolution of {lit}`UPDATE t SET name = value` with no target alias or filter:
 the resolution is the plain UPDATE at the position of the table that assigns the appended column the
 resolved value ({name}`assignedExpression`), and it leaves the catalog unchanged. The name must resolve to
 the appended column, and that column must have no generated expression. A restriction outcome does not
@@ -63,7 +63,7 @@ theorem backfillUpdate_resolution {context : ResolveContext} {catalog : Catalog}
     (operand : resolveOperand context.profile.dqsDml
       (backfillScope position tableName table column) {} true value =
         .ok (derived, affinity))
-    (ok : resolveUpdate context catalog tableName [(name, value)] none [] [] {} = .ok (resolved, next)) :
+    (ok : resolveUpdate context catalog tableName none [(name, value)] none [] [] {} = .ok (resolved, next)) :
     resolved = .update position [(table.columns.length, assignedExpression
       (backfillScope position tableName table column)
       table.columns.length value derived)] none [] [] none ∧ next = catalog := by
@@ -92,8 +92,8 @@ theorem backfillUpdate_resolution {context : ResolveContext} {catalog : Catalog}
   cases keyed : ((catalog.uniqueKeys position
       { table with columns := table.columns ++ [column] }).flatMap
         (·.reads (table.columns ++ [column]).length)).contains table.columns.length <;>
-    simp only [resolveUpdate, resolveUpdateTraced, traced_drop, found, Option.map_none, Option.getD_none, resolveAll,
-      resolveAllFrom, assignment, mentions, fails, keyed, Bool.and_true, Bool.and_false, Bool.false_and, Bool.true_and,
+    simp only [resolveUpdate, resolveUpdateTraced, writtenScope, Option.isSome_none, traced_drop, found,
+      Option.map_none, Option.getD_none, resolveAll, resolveAllFrom, assignment, mentions, fails, keyed, Bool.and_true, Bool.and_false, Bool.false_and, Bool.true_and,
       Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte,
       bind, Except.bind, pure, Except.pure, resolveReturningTraced, resolveWriteFilterTraced, Except.map, List.any_nil,
       issueResolution, restrict] at ok <;>
@@ -153,7 +153,7 @@ theorem withWrite_backfill (context : ResolveContext) (state : ResolveState)
 
 /-- For every state whose catalog finds the table with the appended column, every written value that
 resolves in the scope of that table, and every successful statement resolution of
-{lit}`UPDATE t SET name = value` with no filter, RETURNING clause or subquery: the statement is the plain
+{lit}`UPDATE t SET name = value` with no target alias, filter, RETURNING clause or subquery: the statement is the plain
 UPDATE of the appended column with the resolved value ({name}`assignedExpression`), and the resolution
 state is unchanged. The name must resolve to the appended column, that column must have no generated
 expression, both settings are off, and the exact UPDATE event fires no trigger in this extended catalog.
@@ -177,7 +177,7 @@ theorem backfill_resolution {context : ResolveContext} {state after : ResolveSta
       (backfillScope position tableName table column)
       table.columns.length value derived)] none [] [] none ∧ after = state := by
   have bare : resolveStatement context state (.update tableName [(name, value)] none [] []) =
-      state.withWrite context (resolveUpdate context state.catalog tableName [(name, value)] none [] [] {}) := by
+      state.withWrite context (resolveUpdate context state.catalog tableName none [(name, value)] none [] [] {}) := by
     have notView := Catalog.findView_none_of_table found
     have noCopies : querySourceCopiesNeeded state.catalog commonTablePlaceholder [] = false := by
       simp [querySourceCopiesNeeded, Syntax.TableReference.namesStoredView, commonTablePlaceholder]
@@ -186,7 +186,7 @@ theorem backfill_resolution {context : ResolveContext} {state after : ResolveSta
       Bool.false_eq_true, noCopies, List.map_cons, List.map_nil, Syntax.Expr.reindex_id, Option.map_none]
     rfl
   rw [bare] at ok
-  cases body : resolveUpdate context state.catalog tableName [(name, value)] none [] [] {} with
+  cases body : resolveUpdate context state.catalog tableName none [(name, value)] none [] [] {} with
   | error issue => simp [body, ResolveState.withWrite, ResolveState.withCatalog, Except.map, bind, Except.bind] at ok
   | ok pair =>
     obtain ⟨bodyStatement, bodyCatalog⟩ := pair

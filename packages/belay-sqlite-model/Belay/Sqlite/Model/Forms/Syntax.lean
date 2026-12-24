@@ -773,14 +773,16 @@ inductive Statement where
   | insertSelect (table : Identifier) (columns : Option (List Identifier)) (source : SelectBody)
       (conflicts : List ConflictClause) (algorithm : Option ConflictAlgorithm := none)
       (returning : List ResultColumn := [])
-  /-- {lit}`UPDATE table SET assignments [WHERE filter] [RETURNING columns]`, with the
-  subqueries of the statement, as for {lit}`SELECT`. -/
+  /-- {lit}`UPDATE table [AS alias] SET assignments [WHERE filter] [RETURNING columns]`, with the
+  subqueries of the statement, as for {lit}`SELECT`. Use {lean}`none` for no alias.
+  For {lit}`t AS x`, expressions see {lit}`x` and {lit}`RETURNING` sees {lit}`t`. -/
   | update (table : Identifier) (assignments : List (Identifier × Expr)) (filter : Option Expr)
-      (returning : List ResultColumn := []) (subqueries : List Subquery := [])
-  /-- {lit}`DELETE FROM table [WHERE filter] [RETURNING columns]`, with the subqueries of the
-  statement, as for {lit}`SELECT`. -/
+      (returning : List ResultColumn := []) (subqueries : List Subquery := []) (alias : Option Identifier := none)
+  /-- {lit}`DELETE FROM table [AS alias] [WHERE filter] [RETURNING columns]`, with the subqueries of the
+  statement, as for {lit}`SELECT`. Use {lean}`none` for no alias.
+  For {lit}`t AS x`, expressions see {lit}`x` and {lit}`RETURNING` sees {lit}`t`. -/
   | delete (table : Identifier) (filter : Option Expr) (returning : List ResultColumn := [])
-      (subqueries : List Subquery := [])
+      (subqueries : List Subquery := []) (alias : Option Identifier := none)
   /-- {lit}`SELECT columns FROM source joins [WHERE filter] [GROUP BY terms] [ORDER BY terms]
   [LIMIT limit [OFFSET offset]]`: the first table of {lit}`FROM` and the joins after it, in
   order; one table has no joins, and a {lit}`SELECT` without {lit}`FROM` has
