@@ -281,31 +281,6 @@ def CatalogTable.droppable (index : Nat) (table : CatalogTable) : Bool :=
   decide (index < table.columns.length) && decide (2 ≤ table.columns.length) && !table.primaryKey.contains index &&
     table.rowidAlias != some index && !table.uniqueKeys.any (·.contains index) && table.independentOf index
 
-/-- Whether a foreign key of the table names a parent table with the name, compared as SQLite compares names. -/
-def CatalogTable.hasParent (name : Identifier) (table : CatalogTable) : Bool :=
-  table.allForeignKeys.any (·.table.sameName name)
-
-/-- Whether the object of the catalog keeps the column at {lit}`index` of the table at {lit}`position`
-droppable: an index of the table reads no such column, and no table has the table as the parent of a foreign
-key. A view and a trigger impose nothing here. The index rule is a rule of SQLite. The parent rule is a restriction
-of the model, not a rule of SQLite: SQLite can drop a column of a parent table that no foreign key names, but the
-model does not move the parent columns of the foreign keys of other tables, so the resolver restricts
-the statement ({lit}`RestrictionKind.alterDrop`) instead of giving an answer. -/
-def CatalogObject.allowsDrop (name : Identifier) (position index : Nat) (object : CatalogObject) : Bool :=
-  match object.entry with
-  | .index definition => !definition.readsColumn position index
-  | .table other => !other.hasParent name
-  | .view _ | .trigger _ => true
-
-/-- Whether the column at {lit}`index` of the table at the catalog position can be dropped by the model: the
-table allows it ({name}`CatalogTable.droppable`) and every object of the catalog allows it
-({name}`CatalogObject.allowsDrop`). A position that is no table cannot. -/
-def Catalog.droppable (catalog : Catalog) (position index : Nat) : Bool :=
-  match catalog[position]? with
-  | some { name, entry := .table table } => table.droppable index && catalog.all (·.allowsDrop name position index)
-  | some { entry := .index _, .. } | some { entry := .view _, .. } | some { entry := .trigger _, .. } => false
-  | none => false
-
 /-- The object at a catalog slot after the drop of the column at {lit}`index` of the table at the catalog
 position: that table without the column ({lit}`CatalogTable.dropColumnAt`), an index with its positions
 changed ({lit}`CatalogIndex.dropColumn`), and every other object as it is. -/
@@ -320,6 +295,47 @@ table without the column and the indexes with their positions changed ({name}`Ca
 Every other object stays. -/
 def Catalog.dropColumn (catalog : Catalog) (position index : Nat) : Catalog :=
   catalog.mapIdx (CatalogObject.dropColumn position index)
+
+/-- Move parent positions in a selected index after a column is removed. Rowids survive unchanged. -/
+def ParentKey.dropColumn (index : Nat) : ParentKey → ParentKey
+  | .rowid => .rowid
+  | .columns pairs => .columns (pairs.map fun pair => (pair.1, dropPosition index pair.2))
+
+/-- The expected selection before moving any child positions, including for self references. -/
+def ParentLink.dropColumn (position index : Nat) : ParentLink → ParentLink
+  | .located slot parent => .located slot (if slot = position then parent.dropColumn index else parent)
+  | .missing => .missing
+  | .mismatch slot => .mismatch slot
+
+/-- True unless a selected column key at the altered position has a pair reading the
+removed column. This keeps every parent comparison away from the deleted cell. -/
+def ParentLink.avoidsColumn (position index : Nat) : ParentLink → Bool
+  | .located slot (.columns pairs) => slot != position || pairs.all (·.2 != index)
+  | .located _ .rowid | .missing | .mismatch _ => true
+
+/-- SQLite forbids an index reading the dropped column. For incoming references the model
+also requires that the original selection avoids the column and that selecting again yields
+the old link with parent positions adjusted. Missing and mismatched links stay unresolved.
+Failure of either model check gives {Lean.Doc.name}`RestrictionKind.alterDrop`. -/
+def CatalogObject.allowsDrop (before after : Catalog) (name : Identifier) (position index : Nat)
+    (object : CatalogObject) : Bool :=
+  match object.entry with
+  | .index definition => !definition.readsColumn position index
+  | .table other => other.allForeignKeys.all fun key =>
+      !key.table.sameName name ||
+        let old := before.parentLink key
+        old.avoidsColumn position index && decide (after.parentLink key = old.dropColumn position index)
+  | .view _ | .trigger _ => true
+
+/-- Whether the column at {lit}`index` of the table at the catalog position can be dropped by the model: the
+table allows it ({name}`CatalogTable.droppable`) and every object of the catalog allows it
+({name}`CatalogObject.allowsDrop`). A position that is no table cannot. -/
+def Catalog.droppable (catalog : Catalog) (position index : Nat) : Bool :=
+  match catalog[position]? with
+  | some { name, entry := .table table } => table.droppable index &&
+    catalog.all (·.allowsDrop catalog (catalog.dropColumn position index) name position index)
+  | some { entry := .index _, .. } | some { entry := .view _, .. } | some { entry := .trigger _, .. } => false
+  | none => false
 
 /-! The objects that make SQLite refuse ALTER TABLE DROP COLUMN after it edited the table text (ADR 0019,
 D4). SQLite parses every stored definition again with the column gone ({lit}`renameTestSchema` with the words

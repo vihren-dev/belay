@@ -59,13 +59,14 @@ example : readRows (sql r"SELECT value FROM old_row") (trigger true true) [.inte
 example : readRows (sql r"SELECT x FROM closed") (trigger true false) [.integer 100] =
     some ([[.integer 7]], .none, .done) := by decide +kernel
 
-/-- Convert only UPDATE/DELETE fixtures to their trigger-body syntax. Other
+/-- Convert only unaliased UPDATE/DELETE fixtures to their trigger-body syntax. Other
 statement families return none and cannot make the value assertions pass. -/
 def writeBody (script : Script) : Option Syntax.BodyStatement := do
   let (statement, _) ← script.statements.head?
   match statement with
-  | .update table assignments filter _ subqueries => some (.update table assignments filter subqueries)
-  | .delete table filter _ subqueries => some (.delete table filter subqueries)
+  | .update table assignments filter _ subqueries none => some (.update table assignments filter subqueries)
+  | .delete table filter _ subqueries none => some (.delete table filter subqueries)
+  | .update _ _ _ _ _ (some _) | .delete _ _ _ _ (some _) => none
   | .select .. | .createTable .. | .createView .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
   | .dropIndex .. | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .pragma ..
   | .createTrigger .. | .dropTrigger .. => none
