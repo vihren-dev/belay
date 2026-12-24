@@ -11,6 +11,9 @@ The infrastructure run exposed a stale expectation inherited from
 M5. The clock-format-default-trigger case already agrees on the M5
 base. Assert that result explicitly alongside the 39 agreements and
 four remaining restrictions. The Nix frozen suite passed all 153 tests.
+The resolution catalog also agrees on all 41 cases, including SQLite’s
+prepare-time rejection of DEFAULT (a). The Nix model suite passed all
+93 tests with the explicit phase assertion.
 
 ## Referenced parents
 

@@ -2,8 +2,7 @@
 
 Each case is recorded natively as a version 5 record with the error phase of each
 statement, names requirement identifiers of the pinned documentation, and replays
-through resolution and the execution semantics. The cases whose SQL the model
-describes agree, including their error phases; the others stay out of scope.
+through resolution and the execution semantics. All cases agree, including their error phases.
 """
 
 import json
@@ -18,14 +17,11 @@ from conformance.requirement_coverage import resolved_ids
 pytestmark = [pytest.mark.integration, pytest.mark.conformance, pytest.mark.requires_lean,
               pytest.mark.requires_native("translation-program", "sqlite3")]
 ROOT = Path(__file__).resolve().parents[1]
-OUT_OF_SCOPE = {"nonconstant-default"}
-"""Cases whose SQL the model does not describe: a parenthesized default expression. A CREATE
-TABLE with a primary key or a default runs since ADR 0014, slice 4."""
 
 
 def test_coverage_cases_record_phases_and_agree(runtime_root: Path) -> None:
     """Every case is a version 5 record with resolvable requirements and a phase on each error;
-    all cases outside `OUT_OF_SCOPE` agree with the model, and none disagrees."""
+    the model must agree with every case, including the invalid column default."""
     recorded = records()
     assert [record["name"] for record in recorded] == [case.name for case in definitions()]
     resolved_ids(recorded, json.loads((ROOT / "conformance/requirements-3.51.0.json").read_text()))
@@ -33,7 +29,8 @@ def test_coverage_cases_record_phases_and_agree(runtime_root: Path) -> None:
         assert record["nativeVersion"] == 5 and record["requirements"]
         assert all((event["phase"] is None) == (event["primaryCode"] == 0) for event in record["trace"])
     report = replay(recorded, runtime_root)
-    assert report["counts"] == {"AGREE": len(recorded) - len(OUT_OF_SCOPE), "MODEL_UNSUPPORTED": len(OUT_OF_SCOPE)}
+    assert report["counts"] == {"AGREE": len(recorded)}
     phases = {record["name"]: record["trace"][-1]["phase"] for record in recorded}
     assert phases["commit-without-transaction"] == phases["add-not-null-to-rows"] == "step"
+    assert phases["nonconstant-default"] == "prepare"
     assert phases["table-exists"] == phases["add-limit-before-duplicate"] == "prepare"
