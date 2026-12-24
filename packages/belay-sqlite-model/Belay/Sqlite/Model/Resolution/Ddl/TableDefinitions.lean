@@ -120,7 +120,7 @@ default once ({lit}`resolveColumnDefault`) and stores the result in the catalog
 ({lit}`ColumnDefault`); {lit}`defaultValue` reads the stored INSERT value. -/
 /-- The value that an INSERT gives an omitted column, before affinity applies: NULL without a
 default, the stored literal or negated boolean value, SQLite's {lit}`hex literal too big`
-for an oversized hexadecimal default, and a model restriction for a clock default,
+for an oversized hexadecimal default, and a model restriction for a clock or resolved expression default,
 whose value the execution gives instead ({lit}`omittedCell`). INSERT's full-row
 construction applies the column's affinity after this value. -/
 def defaultValue (column : CatalogColumn) : Except ValueIssue Value :=

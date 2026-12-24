@@ -7,3 +7,5 @@ ScriptRun selects clock evidence for resolved statements.
 
 - Catalog and write preparation now carry resolved expressions while retaining
   the existing admission rules. Nix columnDefaults and nativeImport passed.
+- Independent review found an outdated description of defaultValue.
+  It now includes resolved expressions alongside clock defaults.
