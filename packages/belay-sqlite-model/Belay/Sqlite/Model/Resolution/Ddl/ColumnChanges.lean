@@ -37,8 +37,8 @@ actions and {lit}`sqlite3AlterFinishAddColumn`, because SQLite reports the first
 finds. Model restrictions follow the prepare checks. -/
 
 /-- SQLite's old-row conversion can look through a cast or sign to find a
-literal. Leave those expression cases outside ADD COLUMN until their readback
-is known. Signed numeric literals already have a {name}`DefaultForm.literal`. -/
+literal. The model excludes these expressions from ADD COLUMN until it can
+reproduce their readback. Resolution gives {lit}`add-column-constraint`. Signed numeric literals already have a {name}`DefaultForm.literal`. -/
 private def addedDefault (affinity : Affinity) (written : Syntax.DefaultExpression) :
     Option ColumnDefault := do
   let d ← resolveColumnDefault affinity written

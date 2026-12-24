@@ -10,16 +10,19 @@ ScriptRun selects clock evidence for resolved statements.
 - Independent review found an outdated description of defaultValue.
   It now includes resolved expressions alongside clock defaults.
 
-- The conformance cases now require agreement on four recorded clocks,
-  a trigger readback and the populated ADD COLUMN error. The restriction
-  example uses randomblob. Nix harness and sample passed.
+- The SQL grammar and resolver now admit closed scalar defaults.
+  WriteReadinessLaws proves substitution and explicit precedence.
+  Native import covers computed values, time and the UTC profile.
+  Nix columnDefaults and nativeImport passed.
 - Review made the ADD COLUMN expression cases exhaustive and added
   checks for casts, signs, arithmetic and signed literals. A nonboolean
   identifier now gives a restriction in literalDefault. The
   storage and readback fixtures now use the same string form. The grammar
   already maps a bare default name to a string. The substitution theorem
   states its index bound and empty-row evaluation explicitly.
-- The SQL grammar and resolver now admit closed scalar defaults.
-  WriteReadinessLaws proves substitution and explicit precedence.
-  Native import covers computed values, time and the UTC profile.
-  Nix columnDefaults and nativeImport passed.
+- The conformance cases now require agreement on four recorded clocks,
+  a trigger readback and the populated ADD COLUMN error. The restriction
+  example uses randomblob. Nix harness and sample passed.
+- Follow-up review clarified the index bound, the SQLite constant rule,
+  the model restrictions and the two conformance test descriptions.
+  Nix columnDefaults, nativeImport, harness and sample passed again.

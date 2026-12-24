@@ -62,7 +62,9 @@ def test_default_preparation_boundary(version: str, tmp_path: Path, lean_sysroot
     case of `CASES`; one Lean program checks all of them.
 
     Unmodeled defaults may produce a supported-domain refusal; modeled defaults
-    resolve successfully. Neither may invent a preparation error.
+    resolve successfully. Neither may invent a preparation error. Check that
+    addedColumn excludes outer casts and signs on expressions but admits a
+    signed literal and arithmetic.
     """
     prepares = [native_prepares(version, sql, tmp_path) for sql, _ in CASES]
     checks = "".join(f'''example : constantDefault ({expression}) = {str(prepared).lower()} := by decide +kernel

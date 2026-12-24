@@ -137,8 +137,9 @@ predicates on names and constraints that several statements share. -/
 
 /-- Resolve a scalar DEFAULT with no table, parameter or subquery input.
 For example {lit}`unixepoch() * 1000` keeps the clock dependency until INSERT.
-Keep literals on their separate old-row conversion path. If evaluation can
-fail, admit only a closed call known to succeed without a clock. -/
+SQLite requires {name}`constantDefault`. The model handles literals separately
+for old-row conversion. It excludes run values. It admits a fallible call only if
+it can check that the closed call succeeds without a clock. -/
 def expressionDefaultForm (value : Syntax.Expr) : Option DefaultForm := do
   match value with
   | .currentTime keyword => return .clock (timeKeywordNamed keyword)
