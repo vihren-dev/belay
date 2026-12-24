@@ -22,9 +22,11 @@ def test_execution_coverage_sites(tmp_path: Path) -> None:
 
     instrument(tmp_path)
     sites = json.loads((tmp_path / "coverage-sites.json").read_text())
+    # Generated ADD contributes both outcomes of the generatedFailure match.
+    assert any(site["arm"].strip() == "| some failure" for site in sites)
     # The other three functions delegate without an explicit match.
     assert Counter(site["id"].split(":")[1] for site in sites) == {
-        "step": 18, "SqlState.finish": 4, "runSqlFrom": 4, "supportedSqlFrom": 4,
+        "step": 20, "SqlState.finish": 4, "runSqlFrom": 4, "supportedSqlFrom": 4,
     }
     assert set().union(*SCOPE.values()) == {
         "step", "literalStep", "statementReady", "SqlState.finish",

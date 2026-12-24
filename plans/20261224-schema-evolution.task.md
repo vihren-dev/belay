@@ -1,6 +1,6 @@
 # M6 SQLite schema evolution
 
-In progress. Extend the supported scalar domain of CREATE TABLE generated
+DONE. Extend the supported scalar domain of CREATE TABLE generated
 columns to ADD COLUMN. Maintain logical row values under column affinity,
 including dependencies, virtual and stored columns, old rows, later writes,
 indexes and snapshot import. Honor SQLite 3.51.0 constraint ordering,

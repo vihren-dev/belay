@@ -8,6 +8,7 @@ public import Belay.Sqlite.Model.Mutation.Writes.UpsertConstraintLaws
 import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
+import Belay.Sqlite.Model.Resolution.Ddl.AddColumnLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedWriteReadinessLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueSchemaLaws
@@ -30,6 +31,20 @@ slice gives a counterexample for each condition below. {lit}`RowLocalAddColumnTh
 three atoms from these laws. -/
 
 namespace Belay.Sqlite.Model
+
+/-- Every read default of an ordinary column passing NOT NULL and CHECK qualifies as a
+constant cell. Proof sketch: affinity preserves the read default and the strict test uses
+that same value. -/
+theorem AddedCell.constant {table : Table} {column : CatalogColumn} {value : Value}
+    (ordinary : column.generated = none)
+    (read : readDefaultValue column = .ok value) (required : column.notNull = true → value ≠ .null)
+    (checks : ∀ row ∈ table.rows, ∀ check ∈ column.checks,
+      LiteralData.checkHolds {row with values := row.values ++ [value]} check = true) :
+    AddedCell table column (fun _ => value) := by
+  refine ⟨by simp [ordinary, read], ?_⟩
+  intro row member
+  simp only [readDefaultValue_stored column value read, Row.appendValues_eq]
+  exact ⟨required, strictDefaultFits_of_read read, checks row member⟩
 
 /-- Whenever the scan for the declared generation succeeds, every existing row satisfies the
 new constraints after affinity. Proof sketch: the scan visits every member ({name}`Table.scanRows_perm`) and found no failure, so

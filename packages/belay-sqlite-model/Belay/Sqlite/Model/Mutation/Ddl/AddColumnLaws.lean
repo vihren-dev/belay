@@ -15,7 +15,6 @@ import Belay.Sqlite.Model.Catalog.ParentMapLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Expressions.ContextLaws
 import Belay.Sqlite.Model.Query.Calm.ParentLookupLaws
-import Belay.Sqlite.Model.Resolution.Ddl.AddColumnLaws
 import Belay.Sqlite.Model.Values.Core.ValueLaws
 import all Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
@@ -212,20 +211,6 @@ structure AddedCell (table : Table) (column : CatalogColumn) (value : Row → Va
 /-- Each row function qualifies on an empty table. Proof sketch: neither premise has a member. -/
 theorem AddedCell.empty {table : Table} (empty : table.rows = []) (column : CatalogColumn)
     (value : Row → Value) : AddedCell table column value := by constructor <;> simp [empty]
-
-/-- Every read default of an ordinary column passing NOT NULL and CHECK qualifies as a
-constant cell. Proof sketch: affinity preserves the read default and the strict test uses
-that same value. -/
-theorem AddedCell.constant {table : Table} {column : CatalogColumn} {value : Value}
-    (ordinary : column.generated = none)
-    (read : readDefaultValue column = .ok value) (required : column.notNull = true → value ≠ .null)
-    (checks : ∀ row ∈ table.rows, ∀ check ∈ column.checks,
-      LiteralData.checkHolds {row with values := row.values ++ [value]} check = true) :
-    AddedCell table column (fun _ => value) := by
-  refine ⟨by simp [ordinary, read], ?_⟩
-  intro row member
-  simp only [readDefaultValue_stored column value read, Row.appendValues_eq]
-  exact ⟨required, strictDefaultFits_of_read read, checks row member⟩
 
 /-- For every database, target and column: if the default of the column fits its strict type
 ({name}`strictDefaultFits`), the database meets {name}`Database.StrictDefaultFitsAt` for the column.
