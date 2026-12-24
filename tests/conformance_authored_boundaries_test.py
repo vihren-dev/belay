@@ -35,8 +35,8 @@ def test_explicit_catalog_native_replay_and_classification(boundaries: dict[str,
     cases whose SQL it models agree, including parenthesized defaults and NOT NULL additions on empty and
     populated tables and, since a CREATE TABLE with constraints runs (ADR 0014, slice 4),
     tables with keys created in the migration and the cases that bind values to parameters
-    (ADR 0019). It checks the automatic id and its sqlite_sequence row, as well as the rejected REFERENCES and CURRENT_TIMESTAMP
-    additions recorded under IMMEDIATE profiles."""
+    (ADR 0019). It checks the automatic id and its sqlite_sequence row, and the errors for adding REFERENCES,
+    CURRENT_TIMESTAMP and expression defaults to populated tables under IMMEDIATE profiles."""
     catalog = list(boundaries.values())
     inventory = json.loads((Path(__file__).resolve().parents[1] /
                            "conformance/requirements-3.51.0.json").read_text())

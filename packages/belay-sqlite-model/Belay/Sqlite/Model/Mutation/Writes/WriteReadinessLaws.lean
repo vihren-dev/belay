@@ -46,8 +46,9 @@ theorem fullCells_expression_default {columns : List CatalogColumn} {positions :
   rw [found]
   rfl
 
-/-- For every successful {name}`fullCells`, if the first written occurrence
-of a column supplies a value, including NULL, that cell has the stored value
+/-- If {name}`fullCells` succeeds and {lean}`i < columns.length`, the first
+written occurrence of column {lean}`i` can supply a value, including NULL.
+In that case the cell has the stored value
 in every evaluation context, regardless of the default.
 Proof sketch: specialize {name}`fullCells_rowWidth` to the written position. -/
 theorem fullCells_explicit_value {columns : List CatalogColumn} {positions : List Nat}
