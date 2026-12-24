@@ -14,6 +14,9 @@ four remaining restrictions. The Nix frozen suite passed all 153 tests.
 The resolution catalog also agrees on all 41 cases, including SQLite’s
 prepare-time rejection of DEFAULT (a). The Nix model suite passed all
 93 tests with the explicit phase assertion.
+The pre-alias trigger fixture now converts only unaliased writes and
+explicitly declines aliased statements. Nix surfaceClaims passed all
+80 checks.
 
 ## Referenced parents
 
