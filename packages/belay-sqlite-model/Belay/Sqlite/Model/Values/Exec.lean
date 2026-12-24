@@ -5,6 +5,7 @@ public import Belay.Sqlite.Model.Values.Core.Functions
 public import Belay.Sqlite.Model.Values.Core.Names
 public import Belay.Sqlite.Model.Values.Core.Operators
 public import Belay.Sqlite.Model.Values.Core.Profile
+public import Belay.Sqlite.Model.Values.Core.Schema
 public import Belay.Sqlite.Model.Values.DateTime.Core
 public import Belay.Sqlite.Model.Values.DateTime.Formatting
 public import Belay.Sqlite.Model.Values.DateTime.Functions
