@@ -2,7 +2,8 @@ import Belay.Sqlite.Model
 
 set_option doc.verso true
 
-/-! Schema identities must survive mapping and local writes. Exercise two
+/-! Check {name}`Belay.Sqlite.Model.Schemas` lookup by name and slot,
+extension, mapping and replacement. Schema identities must survive mapping and local writes. Exercise two
 nonconsecutive slots so that list positions cannot stand in for identities. -/
 
 namespace Belay.Sqlite.Model.SchemaFamilyExamples
