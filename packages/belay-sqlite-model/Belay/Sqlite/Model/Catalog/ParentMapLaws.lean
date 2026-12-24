@@ -379,4 +379,8 @@ theorem ParentLink.transport_eq (move : Nat → Nat) (link : ParentLink) :
     | .missing => .missing := by
   cases link <;> rfl
 
+/-- Located links stay located when a parent key is replaced. Proof sketch: both tests reduce to true. -/
+@[simp] theorem ParentLink.isLocated_located (position : Nat) (key : ParentKey) :
+    (ParentLink.located position key).isLocated = true := by rfl
+
 end Belay.Sqlite.Model

@@ -5,6 +5,7 @@ public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnChanges
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnDropShapeLaws
 import Belay.Sqlite.Model.Catalog.KeyReadLaws
+import Belay.Sqlite.Model.Catalog.ParentChildLaws
 import Belay.Sqlite.Model.Catalog.ParentCoverageLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Expressions.ContextLaws
@@ -340,7 +341,7 @@ theorem Catalog.parentLink_dropColumn (catalog : Catalog) {position : Nat} (inde
 
 /-! The foreign keys of a table after ALTER TABLE DROP COLUMN (ADR 0019, D4): every foreign key that stays is a
 foreign key of the table before the drop, with the positions of its child columns changed, and it did not name the
-dropped column. The drop check excludes foreign keys that name the table being altered. -/
+dropped column. -/
 
 /-- For every table that can lose the column at the index and every foreign key of the table without the column:
 the table had a foreign key that did not name the column, and the foreign key is that one with the positions of its
@@ -359,13 +360,21 @@ theorem CatalogTable.mem_allForeignKeys_dropColumnAt {table : CatalogTable} {ind
       clean.foreign column inColumns key inColumn, by rw [ForeignKey.mapColumns_eq]; rfl⟩
   · exact ⟨key, List.mem_append_right _ inTable, clean.tableForeign key inTable, by rw [ForeignKey.mapColumns_eq]; rfl⟩
 
-/-- For every catalog, position, index and object at the position that pass {name}`Catalog.droppable`: no foreign
-key of any table of the catalog names the object by its table name, so no key has the altered table as its parent.
-Proof sketch: the test {name}`CatalogObject.allowsDrop` holds for each object of the catalog. -/
+/-- For every admitted drop and declared key, the parent avoids the removed cell and the new
+selection moves only its surviving positions. Proof sketch: use the comparison for incoming
+references and {name}`Catalog.parentLink_dropColumn` for all other names. -/
 theorem Catalog.droppable_foreign {catalog : Catalog} {position index : Nat} (ok : catalog.droppable position index = true)
     {object : CatalogObject} (at_position : catalog[position]? = some object) {slot : Nat} {table : CatalogTable}
     (found : catalog.tableAt slot = some table) {key : ForeignKey} (member : key ∈ table.allForeignKeys) :
-    key.table.sameName object.name = false := by
+    (catalog.parentLink key).avoidsColumn position index = true ∧
+    (catalog.dropColumn position index).parentLink key = (catalog.parentLink key).dropColumn position index := by
+  by_cases awayName : key.table.sameName object.name = false
+  · rw [Catalog.parentLink_dropColumn catalog index at_position key awayName]
+    cases link : catalog.parentLink key with
+    | located slot parent =>
+      have away := Catalog.parentLink_position_ne at_position key awayName (Or.inl ⟨_, link⟩)
+      cases parent <;> simp [ParentLink.avoidsColumn, ParentLink.dropColumn, away]
+    | missing | mismatch _ => simp [ParentLink.avoidsColumn, ParentLink.dropColumn]
   unfold Catalog.droppable at ok
   rw [at_position] at ok
   rcases object with ⟨name, entry⟩
@@ -379,22 +388,30 @@ theorem Catalog.droppable_foreign {catalog : Catalog} {position index : Nat} (ok
       · cases e <;> simp_all
         exact ⟨n, List.mem_of_getElem? hold⟩
     have allowed := List.all_eq_true.mp ok.2 _ inList
-    simp only [CatalogObject.allowsDrop, CatalogTable.hasParent, Bool.not_eq_true', List.any_eq_false] at allowed
-    simpa using allowed key member
+    simp only [CatalogObject.allowsDrop] at allowed
+    have named : key.table.sameName name = true := by simpa using awayName
+    simpa [named] using List.all_eq_true.mp allowed key member
   | index _ | view _ | trigger _ => simp at ok
 
-/-- For every catalog, position of a table, index, key that does not name that table, and function: the parent that
-the key of the moved child columns finds after the drop is the parent that the key finds before it, with the child
-positions moved. Proof sketch: {name}`Catalog.parentLink_dropColumn` for the moved key, which names the same
-table, then {name}`Catalog.parentLink_mapColumns`. -/
-theorem Catalog.parentLink_dropColumn_mapColumns (catalog : Catalog) {position : Nat} (index : Nat)
-    {object : CatalogObject} (at_position : catalog[position]? = some object) (key : ForeignKey)
-    (other : key.table.sameName object.name = false) (move : Nat → Nat) :
-    (catalog.dropColumn position index).parentLink (key.mapColumns move) = (catalog.parentLink key).mapChildren move := by
-  have different : (key.mapColumns move).table.sameName object.name = false := by
-    rw [ForeignKey.mapColumns_eq]
-    exact other
-  rw [Catalog.parentLink_dropColumn catalog index at_position (key.mapColumns move) different,
-    Catalog.parentLink_mapColumns]
+/-- For every parent key, only the parent half of each pair moves. Proof sketch: split by key. -/
+theorem ParentKey.dropColumn_eq (key : ParentKey) (index : Nat) :
+    key.dropColumn index = match key with
+    | .rowid => .rowid
+    | .columns pairs => .columns (pairs.map fun p => (p.1, dropPosition index p.2)) := by
+  cases key <;> rfl
+
+/-- Each selection moves only if it points to the altered table. Proof sketch: split by selection. -/
+theorem ParentLink.dropColumn_eq (link : ParentLink) (position index : Nat) :
+    link.dropColumn position index = match link with
+    | .located slot parent => .located slot (if slot = position then parent.dropColumn index else parent)
+    | .missing => .missing
+    | .mismatch slot => .mismatch slot := by
+  cases link <;> rfl
+
+/-- A selected index avoids the removed column exactly when every pair does.
+Proof sketch: unfold the check at the altered position. -/
+theorem ParentLink.avoidsColumn_eq (position index : Nat) (pairs : List (Nat × Nat)) :
+    (ParentLink.located position (.columns pairs)).avoidsColumn position index =
+      pairs.all (·.2 != index) := by simp [ParentLink.avoidsColumn]
 
 end Belay.Sqlite.Model

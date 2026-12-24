@@ -37,6 +37,7 @@
     "tests/failed_catalog_observation_test.py",
     "tests/conformance_renames_test.py",
     "tests/conformance_column_drops_test.py",
+    "tests/drop_column_parent_test.py",
     "tests/conformance_conditional_creation_test.py",
     "tests/conformance_rebuilds_test.py",
     "tests/foreign_key_atoms_native_test.py"
