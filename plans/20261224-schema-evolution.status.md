@@ -1,6 +1,6 @@
 # M6 status
 
-In progress. [Task](20261224-schema-evolution.task.md).
+DONE. [Task](20261224-schema-evolution.task.md).
 [ADR 0036](../docs/adr/adr-0036-concept-modules-and-encapsulation.md).
 Base f9adb74e. ColumnChanges and DefinitionResolution resolve the ALTER.
 CatalogChanges and StepSemantics run it. Rows imports snapshots.
@@ -55,3 +55,16 @@ generation expression with its storage mode so it cannot report a
 default restriction for inconsistent generation metadata. All four
 focused Nix suites passed again with the same counts. Public
 documentation passed. scc measured 340 code lines in ColumnChanges.
+
+## Final verification
+
+Moved the ordinary-default witness into RowLocalInvariantLaws. This
+keeps resolver proof machinery outside the structural model. All seven
+Nix package checks passed, including the neutral consumer. Coverage
+now observes the two branches of the generated check in step.
+
+Nix test-pr passed with columnDefaults, modelExamples, nativeImport
+and harness in scope. The locked verdict passed with 5,883 agreements,
+2,043 unsupported entries and zero disagreements. All 17 changes from
+the parent-drop verdict are new agreements. The three alter3 cases
+appear in five corpora and add-rejected-stored appears in two.
