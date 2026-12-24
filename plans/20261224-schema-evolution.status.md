@@ -13,3 +13,8 @@ covers movement on both sides of the same declaration. Nix suites
 schemaChanges (48), harness (290) and modelExamples (28) passed,
 including kernel proofs for both formerly excluded parent cases and
 11 additional native scenarios. Generated ADD and import remain.
+
+Independent review raised five documentation points. The corrected
+proof sketches describe the exact parent-selection test, row projection
+and assumptions. Nix test-pr passed with schemaChanges, modelExamples
+and harness in scope. Frozen verdict results follow in the ADD change.

@@ -307,13 +307,16 @@ def ParentLink.dropColumn (position index : Nat) : ParentLink → ParentLink
   | .missing => .missing
   | .mismatch slot => .mismatch slot
 
-/-- A parent comparison must never read the removed cell. -/
+/-- True unless a selected column key at the altered position has a pair reading the
+removed column. This keeps every parent comparison away from the deleted cell. -/
 def ParentLink.avoidsColumn (position index : Nat) : ParentLink → Bool
   | .located slot (.columns pairs) => slot != position || pairs.all (·.2 != index)
   | .located _ .rowid | .missing | .mismatch _ => true
 
-/-- For incoming declarations, check the actual selection again after moving the table and indexes.
-An existing mismatch or missing parent stays unresolved until SQLite checks the next write. -/
+/-- SQLite forbids an index reading the dropped column. For incoming references the model
+also requires that the original selection avoids the column and that selecting again yields
+the old link with parent positions adjusted. Missing and mismatched links stay unresolved.
+Failure of either model check gives {Lean.Doc.name}`RestrictionKind.alterDrop`. -/
 def CatalogObject.allowsDrop (before after : Catalog) (name : Identifier) (position index : Nat)
     (object : CatalogObject) : Bool :=
   match object.entry with

@@ -379,7 +379,8 @@ theorem ParentLink.transport_eq (move : Nat → Nat) (link : ParentLink) :
     | .missing => .missing := by
   cases link <;> rfl
 
-/-- Located links stay located when a parent key is replaced. Proof sketch: both tests reduce to true. -/
+/-- For every position and parent key, the link located there passes the location test.
+Proof sketch: the test reduces to true for this constructor. -/
 @[simp] theorem ParentLink.isLocated_located (position : Nat) (key : ParentKey) :
     (ParentLink.located position key).isLocated = true := by rfl
 
