@@ -1,6 +1,6 @@
 # M5 SQLite defaults and clocks
 
-In progress. CREATE TABLE admits closed, supported scalar defaults, including
+DONE. CREATE TABLE admits closed, supported scalar defaults, including
 timestamp functions, arithmetic and nested calls. Keep literal readback,
 schema text, explicit values, NULL, ADD COLUMN and foreign key behavior.
 Reject invalid dependencies and keep unsupported functions and uncertain
