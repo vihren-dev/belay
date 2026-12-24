@@ -224,6 +224,7 @@ globs = [
   "Schema.Rows.KeyExamples",
   "Schema.Rows.LiteralAdmittedRowExamples",
   "Schema.Rows.PragmaCheckExamples",
+  "Schema.Rows.SchemaFamilyExamples",
   "Schema.Rows.ValidityExamples",
   "Schema.Triggers.CounterReadExamples",
   "Schema.Triggers.RecursiveTriggerExamples",
