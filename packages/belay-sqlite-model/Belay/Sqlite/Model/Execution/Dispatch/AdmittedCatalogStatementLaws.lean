@@ -82,7 +82,7 @@ theorem runStatement_catalogSupported (limits : Limits) (clock : Int) (counters 
     · exact Effect.satisfies_of_database valid kept
     · refine Effect.satisfies_of_effectDatabase ?_
       show (effectDatabase _).catalog.Valid limits
-      rw [eq, Database.addColumn_catalog]
+      rw [eq, Database.extendColumn_catalog]
       exact next
   | dropColumn position index stored =>
     exact runStatement_dropColumn_satisfies clock counters parameters position index stored valid fun _ => by rwa [Database.dropColumn_catalog]

@@ -24,7 +24,7 @@ COLUMN is {name}`ExecutionError.checkColumnDefault`, which has the code {lit}`SQ
 def ExecutionError.isConstraint : ExecutionError → Bool
   | .constraintViolation | .constraintFail | .constraintRollback => true
   | .unmodeled | .prepare _ | .transactionAlreadyActive | .noActiveTransaction | .databaseFull | .integerOverflow
-  | .datatypeMismatch | .functionError | .nullColumnDefault | .nonConstantColumnDefault | .checkColumnDefault
+  | .datatypeMismatch | .functionError | .nullColumnDefault | .nonConstantColumnDefault | .checkColumnDefault | .generatedColumn _
   | .referenceColumnDefault => false
 
 /-- The rules that a write runs row by row ({name}`Resolved.WriteRules`), as the statement

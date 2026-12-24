@@ -31,3 +31,20 @@ Independent review raised five documentation points. The corrected
 proof sketches describe the exact parent-selection test, row projection
 and assumptions. Nix test-pr passed with schemaChanges, modelExamples
 and harness in scope. Frozen verdict results follow in the ADD change.
+
+## Generated additions
+
+The locked verdict on the parent drop change has 5,866 agreements,
+2,060 unsupported entries and no disagreements.
+
+ADD now resolves the CREATE expression domain and extends each row
+with affinity. Execution checks scan order, preserves the first error
+and exposes the output names of SQLite's generated checks on failure.
+Row functions generalize the extension proofs. The original constant
+admission theorem remains a specialization, checked by the unchanged
+external consumer. Native import reconstructs virtual cells and
+validates stored cells against the same evaluator.
+
+Nix columnDefaults (27), modelExamples (28), nativeImport (1) and
+harness (289) passed. This includes 20 differential ADD cases and
+file and byte import, stale stored data rejection and subsequent writes.

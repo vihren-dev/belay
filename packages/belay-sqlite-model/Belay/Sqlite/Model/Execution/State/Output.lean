@@ -33,7 +33,8 @@ structure StatementOutput where
 {lit}`SQLITE_FULL` 13, {lit}`SQLITE_MISMATCH` 20, and {lit}`SQLITE_ERROR` 1 for every other modeled error). For
 example, {lean}`ExecutionError.constraintViolation.primaryCode` is 19. -/
 def ExecutionError.primaryCode : ExecutionError → Nat
-  | .constraintViolation | .constraintFail | .constraintRollback => 19
+  | .generatedColumn .strictType | .constraintViolation | .constraintFail | .constraintRollback => 19
+  | .generatedColumn .stored | .generatedColumn .notNull | .generatedColumn .check => 1
   | .databaseFull => 13
   | .datatypeMismatch => 20
   | .unmodeled | .prepare _ | .transactionAlreadyActive | .noActiveTransaction | .integerOverflow | .functionError
@@ -53,7 +54,7 @@ def ExecutionError.failsWrite : ExecutionError → Bool
   | .constraintViolation | .constraintFail | .constraintRollback | .databaseFull | .datatypeMismatch => true
   | .unmodeled | .prepare _ | .transactionAlreadyActive | .noActiveTransaction | .integerOverflow
   | .functionError | .nullColumnDefault | .nonConstantColumnDefault | .checkColumnDefault
-  | .referenceColumnDefault => false
+  | .generatedColumn _ | .referenceColumnDefault => false
 
 /-! Observable statement outputs include result rows, change counts and error codes. -/
 
@@ -217,6 +218,16 @@ def Resolved.Statement.returnsRows : Resolved.Statement → Bool
 
 /-! This module describes the output names used by ADD COLUMN's empty-table check. -/
 
+/-- The first check compiled for a generated column also names the result on a
+schema error. SQLite tests for existing rows before running pragma_quick_check. -/
+def generatedCheckNames (stored quickCheck : Bool) : List String :=
+  if stored then ["raise(ABORT,'cannot add a STORED column')"]
+  else if quickCheck then
+    ["CASE WHEN quick_check GLOB 'CHECK*' THEN raise(ABORT,'CHECK constraint failed') " ++
+      "WHEN quick_check GLOB 'non-* value in*' THEN raise(ABORT,'type mismatch on DEFAULT') " ++
+      "ELSE raise(ABORT,'NOT NULL constraint failed') END"]
+  else []
+
 /-- Output names of ADD COLUMN's empty-table check. SQLite's
 {lit}`sqlite3AlterFinishAddColumn` calls {lit}`sqlite3ErrorIfNotEmpty` first for a statement that
 resolution marked {lit}`refusesPopulated` (checked natively: its name is the one reported, also
@@ -230,13 +241,11 @@ rows (ADR 0014, slices 4 and 6; checked natively). Other modeled additions
 have no output columns. -/
 def addColumnOutputNames (column : CatalogColumn) (refusesPopulated : Bool) : List String :=
   if refusesPopulated then ["raise(ABORT,'Cannot add a REFERENCES column with non-NULL default value')"]
+  else if column.generated.any (·.stored) then generatedCheckNames true false
   else if column.nonConstantDefault then ["raise(ABORT,'Cannot add a column with non-constant default')"]
-  else if column.notNull && (readDefaultValue column).toOption == some .null then
+  else if column.generated.isNone && column.notNull && (readDefaultValue column).toOption == some .null then
     ["raise(ABORT,'Cannot add a NOT NULL column with default value NULL')"]
-  else if !column.checks.isEmpty || column.strictType.isSome then
-    ["CASE WHEN quick_check GLOB 'CHECK*' THEN raise(ABORT,'CHECK constraint failed') " ++
-      "WHEN quick_check GLOB 'non-* value in*' THEN raise(ABORT,'type mismatch on DEFAULT') " ++
-      "ELSE raise(ABORT,'NOT NULL constraint failed') END"]
-  else []
+  else generatedCheckNames false (!column.checks.isEmpty || column.strictType.isSome || (column.generated.isSome && column.notNull))
+
 
 end Belay.Sqlite.Model

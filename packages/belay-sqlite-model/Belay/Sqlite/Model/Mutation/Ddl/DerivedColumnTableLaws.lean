@@ -77,9 +77,9 @@ theorem Database.table_addDerivedColumn {database : Database} {position : Nat} {
       some (table.addDerivedColumn column derived) := by
   have added := Database.table_addColumn column .null present
   have alignedAdded : position < (database.addColumn position column .null).rows.length := by
-    simpa [Database.addColumn] using aligned
+    simpa [Database.addColumn, Database.extendColumn] using aligned
   have stored := Database.table_setRows (table.addDerivedColumn column derived).rows added alignedAdded
-  exact Database.table_appendTriggers triggers (by simpa [Table.addDerivedColumn, Table.appendColumns] using stored)
+  exact Database.table_appendTriggers triggers (by simpa [Table.addDerivedColumn, Table.appendColumns, Table.extendColumns] using stored)
 
 /-- For every catalog and list of triggers, appending the triggers keeps every table lookup by name. Proof
 sketch: induction over the triggers; a trigger is not in the table namespace
@@ -105,7 +105,7 @@ theorem Database.findTable_addDerivedColumn {database : Database} {tableName : I
     (database.addDerivedColumn position table column derived triggers).catalog.findTable tableName =
       some (position, (table.addDerivedColumn column derived).shape) := by
   rw [Database.addDerivedColumn, Database.findTable_appendTriggers]
-  simp only [Database.setRows_catalog, Database.addColumn]
+  simp only [Database.setRows_catalog, Database.addColumn, Database.extendColumn]
   rw [Catalog.findTable_addColumn, found, Option.map_some]
   simp [Catalog.tableAt_of_findTable found, Table.addDerivedColumn]
 
@@ -178,52 +178,52 @@ theorem Database.addDerivedColumn_eq (database : Database) (position : Nat) (tab
   by rfl
 
 /-! What ADD COLUMN keeps of each table atom of {lit}`Database.Admitted` (ADR 0022, D3, slice 4),
-one law for each atom. {lit}`Table.appendColumns` keeps the old cells and the rowids, and appends
+one law for each atom. {lit}`Table.extendColumns` keeps the old cells and the rowids, and appends
 one stored cell for each new column to every row. So "rowids distinct", "rowids in range", "rows
 wide" and "rows aliased" are kept without a condition, and "rows stored" is kept when the rows are
 wide, because the stored form of an old cell is read at the position of its own column. -/
 
-/-- For every table and list of columns with values: if the table satisfies {name}`Table.RowidsDistinct`,
-the table after {name}`Table.appendColumns` does. Proof sketch: the rowids of the rows are the same
+/-- For every table and list of columns with value functions: if the table satisfies {name}`Table.RowidsDistinct`,
+the table after {name}`Table.extendColumns` does. Proof sketch: the rowids of the rows are the same
 list. -/
-theorem Table.RowidsDistinct.appendColumns {table : Table} (distinct : table.RowidsDistinct)
-    (columns : List (CatalogColumn × Value)) : (table.appendColumns columns).RowidsDistinct := by
+theorem Table.RowidsDistinct.extendColumns {table : Table} (distinct : table.RowidsDistinct)
+    (columns : List (CatalogColumn × (Row → Value))) : (table.extendColumns columns).RowidsDistinct := by
   rw [Table.rowidsDistinct_iff_nodup] at distinct ⊢
-  simpa [Table.appendColumns, Row.appendValues_eq, List.map_map, Function.comp_def] using distinct
+  simpa [Table.extendColumns, Row.appendValues_eq, List.map_map, Function.comp_def] using distinct
 
-/-- For every table and list of columns with values: if the table satisfies {name}`Table.RowidsInRange`,
-the table after {name}`Table.appendColumns` does. Proof sketch: a row after is an old row with cells
+/-- For every table and list of columns with value functions: if the table satisfies {name}`Table.RowidsInRange`,
+the table after {name}`Table.extendColumns` does. Proof sketch: a row after is an old row with cells
 appended, and the rowid stays. -/
-theorem Table.RowidsInRange.appendColumns {table : Table} (inRange : table.RowidsInRange)
-    (columns : List (CatalogColumn × Value)) : (table.appendColumns columns).RowidsInRange := by
+theorem Table.RowidsInRange.extendColumns {table : Table} (inRange : table.RowidsInRange)
+    (columns : List (CatalogColumn × (Row → Value))) : (table.extendColumns columns).RowidsInRange := by
   rw [Table.rowidsInRange_iff_forall] at inRange ⊢
   intro row member
   obtain ⟨original, oldMember, rfl⟩ := List.mem_map.mp member
   simpa only [Row.appendValues_eq] using inRange original oldMember
 
-/-- For every table and list of columns with values: if the table satisfies {name}`Table.RowsWide`,
-the table after {name}`Table.appendColumns` does. Proof sketch: a row after has as many cells more as
+/-- For every table and list of columns with value functions: if the table satisfies {name}`Table.RowsWide`,
+the table after {name}`Table.extendColumns` does. Proof sketch: a row after has as many cells more as
 the table has columns more. -/
-theorem Table.RowsWide.appendColumns {table : Table} (wide : table.RowsWide)
-    (columns : List (CatalogColumn × Value)) : (table.appendColumns columns).RowsWide := by
+theorem Table.RowsWide.extendColumns {table : Table} (wide : table.RowsWide)
+    (columns : List (CatalogColumn × (Row → Value))) : (table.extendColumns columns).RowsWide := by
   rw [Table.rowsWide_iff_forall] at wide ⊢
   intro row member
   obtain ⟨original, oldMember, rfl⟩ := List.mem_map.mp member
-  simp [Row.appendValues_eq, Table.appendColumns, wide original oldMember]
+  simp [Row.appendValues_eq, Table.extendColumns, wide original oldMember]
 
-/-- For every table and list of columns with values: if the table satisfies {name}`Table.RowsWide`
-and {name}`Table.RowsStored`, the table after {name}`Table.appendColumns` satisfies
+/-- For every table and list of columns with value functions: if the table satisfies {name}`Table.RowsWide`
+and {name}`Table.RowsStored`, the table after {name}`Table.extendColumns` satisfies
 {name}`Table.RowsStored`. Without {name}`Table.RowsWide` the claim is not made. Proof sketch: an
 old position reads the old column and the old cell, which are stored; a new position reads the
 new column and its value stored with its own affinity ({name}`Value.store_store`). -/
-theorem Table.RowsStored.appendColumns {table : Table} (wide : table.RowsWide) (stored : table.RowsStored)
-    (columns : List (CatalogColumn × Value)) : (table.appendColumns columns).RowsStored := by
+theorem Table.RowsStored.extendColumns {table : Table} (wide : table.RowsWide) (stored : table.RowsStored)
+    (columns : List (CatalogColumn × (Row → Value))) : (table.extendColumns columns).RowsStored := by
   rw [Table.RowsStored_iff_forall] at stored ⊢
   simp only [Row.Stored_iff] at stored ⊢
   intro row member position column value columnAt cellAt
   obtain ⟨original, oldMember, rfl⟩ := List.mem_map.mp member
   have width := wide.length_eq oldMember
-  simp only [Table.appendColumns, Row.appendValues_eq] at columnAt cellAt
+  simp only [Table.extendColumns, Row.appendValues_eq] at columnAt cellAt
   by_cases old : position < original.values.length
   · rw [List.getElem?_append_left old] at cellAt
     rw [List.getElem?_append_left (width ▸ old)] at columnAt
@@ -239,30 +239,38 @@ theorem Table.RowsStored.appendColumns {table : Table} (wide : table.RowsWide) (
       subst value
       exact Value.store_store _ _
 
-/-- For every table and list of columns with values: if the table satisfies {name}`Table.RowsAliased`,
-the table after {name}`Table.appendColumns` does. Proof sketch: the alias cell is an old cell, and
+/-- For every table and list of columns with value functions: if the table satisfies {name}`Table.RowsAliased`,
+the table after {name}`Table.extendColumns` does. Proof sketch: the alias cell is an old cell, and
 appending keeps the cells below the old width. -/
-theorem Table.RowsAliased.appendColumns {table : Table} (aliased : table.RowsAliased)
-    (columns : List (CatalogColumn × Value)) : (table.appendColumns columns).RowsAliased := by
+theorem Table.RowsAliased.extendColumns {table : Table} (aliased : table.RowsAliased)
+    (columns : List (CatalogColumn × (Row → Value))) : (table.extendColumns columns).RowsAliased := by
   rw [Table.RowsAliased_iff_forall] at aliased ⊢
   simp only [Row.Aliased_iff] at aliased ⊢
   intro row member position alias
   obtain ⟨original, oldMember, rfl⟩ := List.mem_map.mp member
   have cell := aliased original oldMember position alias
   have old : position < original.values.length := (List.getElem?_eq_some_iff.mp cell).1
-  simpa [Table.appendColumns, Row.appendValues_eq, List.getElem?_append_left old] using cell
+  simpa [Table.extendColumns, Row.appendValues_eq, List.getElem?_append_left old] using cell
 
-/-- For every admitted table and list of column/value pairs, {name}`Table.appendColumns`
+/-- For every admitted table and list of columns with row functions, {name}`Table.extendColumns`
 gives an admitted table ({name}`Table.Admitted`). With no rows, each fact is vacuous. Column
 support is a separate catalog check. Proof sketch: one law for each fact
-({name}`Table.RowidsDistinct.appendColumns`, {name}`Table.RowidsInRange.appendColumns`,
-{name}`Table.RowsWide.appendColumns`, {name}`Table.RowsStored.appendColumns`,
-{name}`Table.RowsAliased.appendColumns`). -/
+({name}`Table.RowidsDistinct.extendColumns`, {name}`Table.RowidsInRange.extendColumns`,
+{name}`Table.RowsWide.extendColumns`, {name}`Table.RowsStored.extendColumns`,
+{name}`Table.RowsAliased.extendColumns`). -/
+theorem Table.Admitted.extendColumns {table : Table} {columns : List (CatalogColumn × (Row → Value))}
+    (admitted : table.Admitted) : (table.extendColumns columns).Admitted :=
+  ⟨admitted.rowidsDistinct.extendColumns columns, admitted.rowidsInRange.extendColumns columns,
+    admitted.rowsWide.extendColumns columns, admitted.rowsStored.extendColumns admitted.rowsWide columns,
+    admitted.rowsAliased.extendColumns columns⟩
+
+/-- Every admitted table remains admitted after appending any list of constant
+columns. Proof sketch: specialize {name}`Table.Admitted.extendColumns` to the constant
+row functions in {name}`Table.appendColumns`. -/
 theorem Table.Admitted.appendColumns {table : Table} {columns : List (CatalogColumn × Value)}
-    (admitted : table.Admitted) : (table.appendColumns columns).Admitted :=
-  ⟨admitted.rowidsDistinct.appendColumns columns, admitted.rowidsInRange.appendColumns columns,
-    admitted.rowsWide.appendColumns columns, admitted.rowsStored.appendColumns admitted.rowsWide columns,
-    admitted.rowsAliased.appendColumns columns⟩
+    (admitted : table.Admitted) : (table.appendColumns columns).Admitted := by
+  unfold Table.appendColumns
+  exact admitted.extendColumns
 
 /-- For every profile, catalog, database, table, position, column and value, assume:
 * The original database satisfies {name}`Conforms` with the original catalog.
@@ -272,7 +280,7 @@ Then {name}`Database.addColumn` satisfies {name}`Conforms` with the extended cat
 position without a table cannot satisfy the second assumption. Use this theorem after
 checking the new catalog. Proof sketch: the changed table is the old valid table with the
 column appended ({name}`Database.table_addColumn`, {name}`Table.Admitted.appendColumns`);
-every other position is unchanged ({name}`Database.table_addColumn_other`). -/
+every other position is unchanged ({name}`Database.table_extendColumn_other`). -/
 theorem Conforms.addColumn {catalog : Catalog} {database : Database} {table : Table} {column : CatalogColumn}
     (value : Value) (conforms : Conforms profile catalog database) (present : database.table position = some table)
     (catalogValid : (catalog.addColumn position column).Valid profile.limits) :
@@ -280,14 +288,14 @@ theorem Conforms.addColumn {catalog : Catalog} {database : Database} {table : Ta
   rw [Conforms_iff] at conforms ⊢
   obtain ⟨same, admitted⟩ := conforms
   subst same
-  refine ⟨rfl, Database.Admitted.ofTables catalogValid (admitted.rowsShaped.addColumn present column value) ?_⟩
+  refine ⟨rfl, Database.Admitted.ofTables catalogValid (admitted.rowsShaped.extendColumn present column (fun _ => value)) ?_⟩
   · apply (Database.EveryTable_iff _ _).mpr
     intro other result found
     by_cases equal : other = position
     · subst other
       rw [Database.table_addColumn column value present] at found
       cases found
-      exact (admitted.table present).appendColumns
-    · rw [Database.table_addColumn_other database column value equal] at found
+      exact Table.Admitted.appendColumns (columns := [(column, value)]) (admitted.table present)
+    · rw [Database.addColumn_eq, Database.table_extendColumn_other database column (fun _ => value) equal] at found
       exact admitted.table found
 end Belay.Sqlite.Model

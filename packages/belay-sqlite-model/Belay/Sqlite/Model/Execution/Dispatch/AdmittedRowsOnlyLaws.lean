@@ -111,7 +111,7 @@ connection, on the support check ({name}`StatementRun.ready`) or on other atoms,
 form of {name}`Resolved.Statement`. Proof sketch: a case for each form; CREATE appends an object and an
 empty row list ({name}`Database.RowsShaped.append`), RENAME keeps the length of the catalog and its
 tables ({name}`Database.RowsShaped.of_outline`), ADD COLUMN and DROP are
-{name}`Database.RowsShaped.addColumn` and {name}`Database.RowsShaped.drop`, a write without rules
+{name}`Database.RowsShaped.extendColumn` and {name}`Database.RowsShaped.drop`, a write without rules
 stores the rows of one table ({name}`runStatement_plain_rowsOnly`), a write with rules is a write of
 the row engine ({name}`rowsKeys_satisfies`, {name}`dropKeys_holds` with {name}`rowsShapedLaws`), and
 a statement without writes keeps the database. -/
@@ -154,7 +154,7 @@ theorem runStatement_rowsShaped (clock : Int) (counters : Counters) (parameters 
     · refine Effect.satisfies_of_effectDatabase ?_
       show (effectDatabase _).RowsShaped
       rw [eq]
-      exact shaped.addColumn found column value
+      exact shaped.extendColumn found column value
   | dropColumn position index stored =>
     exact runStatement_dropColumn_satisfies clock counters parameters position index stored shaped fun runs =>
       shaped.dropColumn runs

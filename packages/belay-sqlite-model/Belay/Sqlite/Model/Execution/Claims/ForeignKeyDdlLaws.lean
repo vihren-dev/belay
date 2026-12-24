@@ -46,14 +46,14 @@ theorem runStatement_addColumn_rowReferences (mapping : Catalog → ForeignKeyMa
     (newKeys : ∀ table value, database.table target = some table → AddedCell table column value →
       (refuses = true → table.rows = []) → ∀ key ∈ column.foreignKeys, ∀ row ∈ table.rows,
         ((mapping (database.catalog.addColumn target column)).link target key).satisfied
-          (database.addColumn target column value) (row.appendValues [Value.store column.affinity value]) = true) :
+          (database.extendColumn target column value) (row.appendValues [Value.store column.affinity (value row)]) = true) :
     (runStatement clock counters parameters (.addColumn target column refuses) database).effect.Satisfies
       (fun after => after.RowReferencesHold (mapping after.catalog)) := by
   intro after kept
   rcases runStatement_addColumn_cases clock counters parameters target column refuses database after kept with
     rfl | ⟨table, value, found, added, flagged, rfl⟩
   · exact holds
-  · rw [Database.addColumn_catalog]
+  · rw [Database.extendColumn_catalog]
     exact Database.RowReferencesHold.addColumn holds found (reads table found) column value same
       (newKeys table value found added flagged)
 
@@ -80,7 +80,7 @@ theorem runStatement_addColumn_foreignKeyAtoms (clock : Int) (counters : Counter
     (newKeys : ∀ table value, database.table target = some table → AddedCell table column value →
       (refuses = true → table.rows = []) → ∀ key ∈ column.foreignKeys, ∀ row ∈ table.rows,
         ((database.catalog.addColumn target column).foreignKeyMapping.link target key).satisfied
-          (database.addColumn target column value) (row.appendValues [Value.store column.affinity value]) = true) :
+          (database.extendColumn target column value) (row.appendValues [Value.store column.affinity (value row)]) = true) :
     (runStatement clock counters parameters (.addColumn target column refuses) database).effect.Satisfies
       (fun after => after.ParentSchemasCompatible after.catalog.foreignKeyMapping ∧
         after.RowReferencesHold after.catalog.foreignKeyMapping) := by

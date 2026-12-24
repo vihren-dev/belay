@@ -43,6 +43,21 @@ def generate(directory: Path) -> None:
             local TEXT DEFAULT (datetime('now','localtime')))""")
     with closing(sqlite3.connect(directory / "utf16.sqlite")) as db:
         db.executescript("PRAGMA encoding='UTF-16le'; CREATE TABLE t(x);")
+    with closing(sqlite3.connect(directory / "generated.sqlite")) as db:
+        db.executescript("""
+            CREATE TABLE t(first TEXT AS (s + 1), id INTEGER PRIMARY KEY,
+                           s INTEGER AS (v * 2) STORED, v INTEGER AS ("select" + 1), "select" INTEGER);
+            INSERT INTO t(id,"select") VALUES(17,5),(21,NULL);
+            ALTER TABLE t ADD COLUMN suffix TEXT AS (first + 1);
+        """)
+        # Change only the expression. The physical STORED cell still contains 12.
+        with closing(sqlite3.connect(directory / "stale.sqlite")) as stale:
+            db.backup(stale)
+            stale.executescript("""
+                PRAGMA writable_schema=ON;
+                UPDATE sqlite_schema SET sql=replace(sql,'v * 2','v * 3') WHERE name='t';
+                PRAGMA writable_schema=OFF;
+            """)
     with closing(sqlite3.connect(directory / "unsupported.sqlite")) as db:
         db.execute("CREATE TABLE t(x PRIMARY KEY) WITHOUT ROWID")
     (directory / "invalid.sqlite").write_bytes(b"SQLite format 3\x00" + bytes(496))

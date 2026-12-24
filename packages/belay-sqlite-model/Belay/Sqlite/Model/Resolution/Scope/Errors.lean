@@ -231,7 +231,7 @@ inductive ExprError where
 /-! The error that {lit}`sqlite3_prepare_v2` reports for a statement (ADR 0013, D8): one that
 checks a statement, names a catalog object, or reports an expression error ({lit}`ExprError`). -/
 
-/-- The kind of the object that a rename or a drop of a column finds in error ({lit}`PrepareError.dependentObject`). -/
+/-- The kind of the object that a rename, addition or drop of a column finds in error ({lit}`PrepareError.dependentObject`). -/
 inductive DependentKind where
   /-- A table. -/
   | table
@@ -244,7 +244,7 @@ inductive DependentKind where
   deriving Repr, DecidableEq
 
 /-- When a statement finds a stored definition in error ({lit}`PrepareError.dependentObject`): while it
-tests the schema before it changes it, or with the definitions after a rename or after the drop of a column. -/
+tests the schema before it changes it, or with the definitions after a rename, addition or drop of a column. -/
 inductive DependentPhase where
   /-- Before the statement changes anything. -/
   | current
@@ -252,6 +252,9 @@ inductive DependentPhase where
   | afterRename
   /-- With the schema after the drop of a column. -/
   | afterDropColumn
+  /-- With a newly added column in the stored table definition. Keep the two checks
+  compiled before revalidation because their output names survive failure. -/
+  | afterAddColumn (stored quickCheck : Bool)
   deriving Repr, DecidableEq
 
 /-- The words that SQLite adds to the error of a stored definition for the phase of the statement. -/
@@ -259,6 +262,7 @@ def DependentPhase.words : DependentPhase → String
   | .current => ""
   | .afterRename => " after rename"
   | .afterDropColumn => " after drop column"
+  | .afterAddColumn .. => " after add column"
 
 /-- The errors that {lit}`sqlite3AlterDropColumn` reports before it looks at any other object. The name is the
 name of the table or of the column as the message prints it. -/
@@ -352,7 +356,7 @@ inductive PrepareError where
   /-- A refusal of ALTER TABLE DROP COLUMN ({name}`DropColumnError`). -/
   | dropColumn (error : DropColumnError)
   /-- {lit}`error in view %s: %s`, {lit}`error in view %s after rename: %s`, {lit}`error in view %s after drop column: %s`
-  and the same for a table, an index or a trigger: a rename or a drop of a column finds that an object no longer
+  and the same for a table, an index or a trigger: a rename, addition or drop of a column finds that an object no longer
   resolves, before the change or with the changed definitions ({name}`DependentPhase`). SQLite reports it while the
   statement runs, and the statement changes nothing, as a prepare error does. The error is the one that the
   definition of the object gives. -/
@@ -362,7 +366,7 @@ inductive PrepareError where
   deriving Repr, DecidableEq
 
 /-- Whether SQLite reports the error while the statement runs ({lit}`sqlite3_step`) and not in
-{lit}`sqlite3_prepare_v2`: only the error that a rename finds in a dependent object
+{lit}`sqlite3_prepare_v2`: an error found when rechecking a dependent object
 ({name}`PrepareError.dependentObject`), because SQLite rewrites the stored definitions with an SQL function
 of the statement. The statement changes nothing in both cases. For example,
 {lean}`(PrepareError.noSuchTable (Identifier.ofString "t")).reportedWhileRunning` is false. -/

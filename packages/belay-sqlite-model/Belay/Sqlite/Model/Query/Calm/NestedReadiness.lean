@@ -63,7 +63,7 @@ def Query.checkedBlockEnding (ctx : EvalContext) (q : Query) (src : SourceRows) 
   | .fails .unmodeled | .fails (.prepare _) | .fails .transactionAlreadyActive
   | .fails .noActiveTransaction | .fails .constraintViolation | .fails .constraintFail
   | .fails .databaseFull | .fails .constraintRollback | .fails .nullColumnDefault
-  | .fails .nonConstantColumnDefault | .fails .checkColumnDefault
+  | .fails .nonConstantColumnDefault | .fails .checkColumnDefault | .fails (.generatedColumn _)
   | .fails .referenceColumnDefault | .refused => .may
 
 /-- The source rows after joining a derived result to the seed. Use the rows of a

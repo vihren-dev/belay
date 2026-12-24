@@ -273,7 +273,7 @@ theorem derivedColumn_script_ok {context : ResolveContext} {clock : Option Clock
       Statement.clockExpressions_addColumn])
     (by simp only [SqlState.statementRun, runStatement, constantDefault, read, noReads, Counters.firstUnknown_nil]; rfl)
     (by simp [SqlState.statementRun, runStatement])
-    (by simp [SqlState.statementRun, runStatement, Model.step, present, constantDefault, read, nullable, unchecked])
+    (by simp [SqlState.statementRun, runStatement, Model.step, present, (definedColumn_fields _ _).2, constantDefault, read, nullable, unchecked])
     (by simp [statementOutput])
   have extended : (connection.state.database.addColumn position (definedColumn table.shape.strict definition)
       .null).catalog.findTable tableName = some (position,

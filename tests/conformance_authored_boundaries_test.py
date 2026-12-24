@@ -36,7 +36,7 @@ def test_explicit_catalog_native_replay_and_classification(boundaries: dict[str,
     populated tables and, since a CREATE TABLE with constraints runs (ADR 0014, slice 4),
     tables with keys created in the migration and the cases that bind values to parameters
     (ADR 0019). It checks the automatic id and its sqlite_sequence row, and the errors for adding REFERENCES,
-    CURRENT_TIMESTAMP and expression defaults to populated tables under IMMEDIATE profiles."""
+    CURRENT_TIMESTAMP, expression defaults and STORED columns to populated tables under IMMEDIATE profiles."""
     catalog = list(boundaries.values())
     inventory = json.loads((Path(__file__).resolve().parents[1] /
                            "conformance/requirements-3.51.0.json").read_text())
@@ -48,10 +48,10 @@ def test_explicit_catalog_native_replay_and_classification(boundaries: dict[str,
         assert record["profile"]["engineVersion"] == "3.51.0"
     native_replay(catalog)
     report = replay(catalog, runtime_root)
-    assert report["counts"] == {"MODEL_UNSUPPORTED": 3, "AGREE": 20}
+    assert report["counts"] == {"MODEL_UNSUPPORTED": 2, "AGREE": 21}
     expected = {"add-default-storage-classes", "validity-integer-primary-key-sequence", "add-not-null-empty", "add-not-null-populated",
                 "add-not-null-null-empty", "add-not-null-null-populated",
-                "add-rejected-references", "add-rejected-current-timestamp", "add-rejected-expression"}
+                "add-rejected-references", "add-rejected-current-timestamp", "add-rejected-expression", "add-rejected-stored"}
     assert {case["name"] for case in report["cases"]
             if case["name"] in expected and case["verdict"] == "AGREE"} == expected
 

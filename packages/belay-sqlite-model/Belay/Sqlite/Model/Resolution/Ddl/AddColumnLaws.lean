@@ -52,7 +52,7 @@ theorem addColumn_resolution_cases {context : ResolveContext} {enforced : Bool} 
     | some strictType => exact strictType.fits_null
   simp only [resolveAddColumn, found] at ok
   simp only [plain, admitted, metadata, fits] at ok
-  simp only [plain, List.findSome?_nil, List.any_nil, Bool.false_and,
+  simp only [addedGeneration, Option.isNone_none, resolveAddedGeneration, Syntax.ColumnDefinition.generatedExpression, plain, List.findSome?_nil, List.any_nil, Bool.false_and,
     Bool.false_eq_true, Bool.not_true, ↓reduceIte, columnChecks, List.zipIdx_nil,
     List.filterMapM_nil, addedForeignKeys, List.foldl_nil, pure, Except.pure] at ok
   repeat' split at ok
@@ -121,16 +121,16 @@ theorem addedColumn_name {strict : Bool} {definition : Syntax.ColumnDefinition} 
     | (subst same; rfl)
     | (obtain ⟨_, _, rfl⟩ := same; rfl)
 
-/-- For every column, CHECK constraints and foreign keys, {name}`strictDefaultFits` gives the same
-answer for the column with the CHECK constraints and foreign keys replaced. Proof sketch: the strict
+/-- For every column, CHECK constraints, generation and foreign keys, {name}`strictDefaultFits` gives the same
+answer for the column with the CHECK constraints, generation and foreign keys replaced. Proof sketch: the strict
 type, declared type and default stay the same, preserving the storage affinity and read value. -/
 theorem strictDefaultFits_with (column : CatalogColumn) (checks : List CheckConstraint)
-    (foreignKeys : List ForeignKey) :
-    strictDefaultFits { column with checks, foreignKeys } = strictDefaultFits column := by
+    (generated : Option GeneratedColumn) (foreignKeys : List ForeignKey) :
+    strictDefaultFits { column with checks, generated, foreignKeys } = strictDefaultFits column := by
   simp only [strictDefaultFits, readDefaultValue, CatalogColumn.affinity_eq]
 
 /-- For every valid catalog, table found by {name}`Catalog.findTable` at a position, definition,
-column, CHECK constraints and foreign keys: if
+column, CHECK constraints, generation and foreign keys: if
 * the name of the table is not reserved;
 * the table has room for one more column under the column limit;
 * the table has no column of the name of the definition ({name}`columnPosition`);
@@ -145,7 +145,7 @@ foreign keys is valid. Proof sketch: the table with the column is supported
 ({name}`columnChecks_below`); {name}`Catalog.Valid.addColumn` ends the proof. -/
 theorem Catalog.Valid.addColumnResolved {limits : Limits} {dqs : Bool} {catalog : Catalog} {position : Nat}
     {table : CatalogTable} {tableName : Identifier} {definition : Syntax.ColumnDefinition}
-    {column : CatalogColumn} {checks : List CheckConstraint} {foreignKeys : List ForeignKey}
+    {column : CatalogColumn} {checks : List CheckConstraint} {generated : Option GeneratedColumn} {foreignKeys : List ForeignKey}
     (valid : catalog.Valid limits) (found : catalog.findTable tableName = some (position, table))
     (notReserved : ¬reservedName tableName = true)
     (fits : ¬table.columns.length + 1 > limits.columns)
@@ -154,7 +154,7 @@ theorem Catalog.Valid.addColumnResolved {limits : Limits} {dqs : Bool} {catalog 
     (added : addedColumn table.strict definition = some column)
     (checked : columnChecks dqs (Scope.single tableName (table.columns ++ [column]) !table.withoutRowid)
       definition = .ok checks) :
-    (catalog.addColumn position { column with checks, foreignKeys }).Valid limits := by
+    (catalog.addColumn position { column with checks, generated, foreignKeys }).Valid limits := by
   have present := Catalog.tableAt_of_findTable found
   obtain ⟨object, atPosition, entry, folded⟩ := Catalog.findTable_some catalog _ position table found
   refine valid.addColumn present _ ?_ ?_
@@ -194,7 +194,7 @@ theorem resolveAddColumn_valid (context : ResolveContext) (enforced : Bool) (cat
 ALTER TABLE ADD COLUMN succeeds with a statement that adds the column at a position, the default
 of the column fits its strict type ({name}`strictDefaultFits`). Proof sketch: split every branch of the
 resolver. The branch that adds the column is the one that did not refuse
-{lit}`!strictDefaultFits`, and the CHECK constraints and foreign keys do not change the answer
+{lit}`!strictDefaultFits`, and the CHECK constraints, generation and foreign keys do not change the answer
 ({name}`strictDefaultFits_with`).
 It holds for either value of {lit}`enforced`, which sets only the refusal field of an ADD COLUMN statement. The refusal field of the resolved statement is any Boolean. -/
 theorem resolveAddColumn_strictDefaultFits (context : ResolveContext) (enforced : Bool) (catalog after : Catalog)

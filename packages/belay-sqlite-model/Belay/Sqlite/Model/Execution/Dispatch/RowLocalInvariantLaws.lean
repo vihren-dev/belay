@@ -7,6 +7,7 @@ public import Belay.Sqlite.Model.Mutation.Ddl.AddColumnLaws
 public import Belay.Sqlite.Model.Mutation.Writes.UpsertConstraintLaws
 import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import Belay.Sqlite.Model.Catalog.StoredCellLaws
+import Belay.Sqlite.Model.Query.Eval.QueryRulesLaws
 import all Belay.Sqlite.Model.Execution.Claims.QueryEffectLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.AdmittedWriteReadinessLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.KeysUniqueSchemaLaws
@@ -22,16 +23,47 @@ public section
 set_option doc.verso true
 
 /-! The laws of ADD COLUMN for the atoms "not null", "types fit" and "checks hold" (ADR 0022, D3,
-slice 3). ADD COLUMN appends a cell to each row of its table ({lit}`Database.addColumn`). The step
+slice 3). ADD COLUMN appends a cell to each row of its table ({lit}`Database.extendColumn`). The step
 fails for a NOT NULL column with a NULL default and for a row that fails a CHECK of the new column
-on a table with rows, and the cell is the stored default ({lit}`AddedCell`). The task file of the
+on a table with rows. Every successful extension gives admissible stored cells ({lit}`AddedCell`). The task file of the
 slice gives a counterexample for each condition below. {lit}`RowLocalAddColumnTheorems` proves the
 three atoms from these laws. -/
 
 namespace Belay.Sqlite.Model
 
+/-- Whenever the scan for the declared generation succeeds, every existing row satisfies the
+new constraints after affinity. Proof sketch: the scan visits every member ({name}`Table.scanRows_perm`) and found no failure, so
+each of the three tests succeeded for that member. -/
+theorem generatedFailure_none {table : Table} {column : CatalogColumn} {how : GeneratedColumn}
+    (declared : column.generated = some how)
+    (success : generatedFailure table column how = none) :
+    AddedCell table column (addedGeneratedValue how) := by
+  unfold generatedFailure at success
+  split at success
+  · contradiction
+  rename_i allowed
+  constructor
+  · intro row member
+    have virtual : how.stored = false := by
+      simpa [List.ne_nil_of_mem member] using allowed
+    simp [declared, virtual, addedGeneratedValue]
+  rw [List.findSome?_eq_none_iff] at success
+  intro row member
+  have passed := success row (table.scanRows_perm.mem_iff.mpr member)
+  dsimp only at passed ⊢
+  split at passed
+  · contradiction
+  split at passed
+  · contradiction
+  split at passed
+  · contradiction
+  rename_i required fits checks
+  refine ⟨?_, fun _ => by simpa using fits, by simpa using checks⟩
+  intro flag same
+  simp [flag, same] at required
+
 /-- For every clock value, counters, parameter list, target, column and database: the database of the effect
-of {name}`step` for ADD COLUMN is the database, or it is {name}`Database.addColumn` with a value at
+of {name}`step` for ADD COLUMN is the database, or it is {name}`Database.extendColumn` with a value at
 a target that holds a table, and the value is an added cell of the table ({name}`AddedCell`).
 Proof sketch: case analysis of the steps of {name}`step`; a default that reads the clock succeeds
 only on a table without rows, and the other successes passed the three checks.
@@ -41,35 +73,44 @@ theorem step_addColumn_cases (clock : Int) (counters : Counters) (parameters : L
     effectDatabase (step clock counters parameters (.addColumn target column refuses) database) = database ∨
       ∃ table value, database.table target = some table ∧ AddedCell table column value ∧
         effectDatabase (step clock counters parameters (.addColumn target column refuses) database) =
-          database.addColumn target column value := by
+          database.extendColumn target column value := by
   cases found : database.table target with
   | none => left; simp [step, found, effectDatabase]
   | some table =>
     simp only [step, found]
     split
     · left; simp [effectDatabase]
-    split
-    · split
-      · right
-        rename_i empty
-        exact ⟨table, .null, rfl, (addedCell_iff _ _ _).mpr <| .inl (by simpa using empty), rfl⟩
-      · left; simp [effectDatabase]
-    · split
-      · left; simp [effectDatabase]
-      · rename_i value read
-        split
+    cases declared : column.generated with
+    | some how =>
+      simp only
+      split
+      · exact .inl rfl
+      · rename_i success
+        exact .inr ⟨table, _, rfl, generatedFailure_none declared success, rfl⟩
+    | none =>
+      simp only
+      split
+      · split
+        · right
+          rename_i empty
+          exact ⟨table, fun _ => .null, rfl, AddedCell.empty (by simpa using empty) _ _, by rw [Database.addColumn_eq]; rfl⟩
         · left; simp [effectDatabase]
-        · split
+      · split
+        · left; simp [effectDatabase]
+        · rename_i value read
+          split
           · left; simp [effectDatabase]
-          · rename_i nullDefault failing
-            right
-            by_cases empty : table.rows = []
-            · exact ⟨table, value, rfl, (addedCell_iff _ _ _).mpr <| .inl empty, rfl⟩
-            refine ⟨table, value, rfl, (addedCell_iff _ _ _).mpr <| .inr ⟨read, fun flagged same => nullDefault ?_, ?_⟩, rfl⟩
-            · simp [flagged, same, empty]
-            · intro row member check inChecks
-              simp at failing
-              exact failing row member check inChecks
+          · split
+            · left; simp [effectDatabase]
+            · rename_i nullDefault failing
+              right
+              by_cases empty : table.rows = []
+              · exact ⟨table, fun _ => value, rfl, AddedCell.empty empty _ _, by simp [effectDatabase, Database.addColumn_eq]⟩
+              refine ⟨table, fun _ => value, rfl, AddedCell.constant declared read (fun flagged same => nullDefault ?_) ?_, by simp [effectDatabase, Database.addColumn_eq]⟩
+              · simp [flagged, same, empty]
+              · intro row member check inChecks
+                simp at failing
+                exact failing row member check inChecks
 
 /-! The theorems of the atoms "not null", "types fit" and "checks hold" (ADR 0022, D3, slice 3) for
 ADD COLUMN. Each atom has the condition of {lit}`RowLocalAddColumn` for its own reading of the new
@@ -83,13 +124,13 @@ every added cell appended, the effect of {name}`runStatement` satisfies "every t
 ({name}`Effect.Satisfies`): the database of a success and that of an error with
 {name}`ExecutionError.constraintFail` have it, and any other error requires nothing. Proof
 sketch: every error keeps the database, and a success is
-{lit}`Database.addColumn` of an added cell ({name}`step_addColumn_cases`), which
+{lit}`Database.extendColumn` of an added cell ({name}`step_addColumn_cases`), which
 {name}`Database.EachTable.addColumn` handles.
 It holds for either value of the flag {lit}`refuses`: a refused addition keeps the database. -/
 theorem runStatement_addColumn_rowLocal {atom : Table → Prop} (clock : Int) (counters : Counters) (parameters : List Value)
     (target : Nat) (column : CatalogColumn) (refuses : Bool) {database : Database} (every : database.EachTable atom)
     (appended : ∀ table value, database.table target = some table → AddedCell table column value →
-      atom (table.appendColumns [(column, value)])) :
+      atom (table.extendColumns [(column, value)])) :
     (runStatement clock counters parameters (.addColumn target column refuses) database).effect.Satisfies
       fun after => after.EachTable atom := by
   simp only [runStatement]

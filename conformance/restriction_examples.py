@@ -30,7 +30,6 @@ EXAMPLES: dict[str, tuple[str, str]] = {
     "generated-loop": ("CREATE TABLE t(a TEXT);", "CREATE TABLE u(a, b AS (c), c AS (b));"),
     "upsert-generated": ("CREATE TABLE t(a INTEGER UNIQUE, b AS (a + 1));",
                          "INSERT INTO t(a) VALUES(1) ON CONFLICT(a) DO UPDATE SET b = 2;"),
-    "add-column-generated": ("CREATE TABLE t(a INTEGER);", "ALTER TABLE t ADD COLUMN b AS (a + 1);"),
     "add-column-strict-type": ("CREATE TABLE t(a INTEGER) STRICT;", "ALTER TABLE t ADD COLUMN b VARCHAR(5);"),
     "drop-constraint-index": ("CREATE TABLE t(a INTEGER UNIQUE);", "DROP INDEX sqlite_autoindex_t_1;"),
     "unmodeled-default": ("CREATE TABLE t(a INTEGER DEFAULT (randomblob(16)));", "SELECT a FROM t;"),

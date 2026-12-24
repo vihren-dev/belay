@@ -2,6 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
+public import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 public import Belay.Sqlite.Model.Execution.State.Output
 public import Belay.Sqlite.Model.Mutation.Exec -- shake: keep
 public import Belay.Sqlite.Model.Query.Exec -- shake: keep
@@ -31,7 +32,7 @@ namespace Belay.Sqlite.Model
 
 /-- For every clock, index, connection and parameter list, if the statement resolves to ADD COLUMN at the
 target, an unsupported default or missing target ends the run. On a present table with rows, the
-foreign-key default restriction reports a reference-column error. Otherwise a nonconstant default permits the addition
+foreign-key default restriction reports a reference-column error. A generated column either fails its scan or extends each row by the computed value. Otherwise a nonconstant default permits the addition
 on an empty table and reports a nonconstant-default error on a populated table. For a readable literal
 default, a required NULL on a populated table reports the NULL-default error. A row that fails the column
 checks reports the check-default error. Otherwise the step appends the column with the default and reports
@@ -50,6 +51,11 @@ certificate gives the settings and each effect determines the next database. -/
         | some table =>
           if refuses && !table.rows.isEmpty then
             .continued (.error ExecutionError.referenceColumnDefault.primaryCode) connection []
+          else if let some how := column.generated then
+            match generatedFailure table column how with
+            | some problem => .continued (.error (ExecutionError.generatedColumn problem).primaryCode) connection []
+            | none => .continued (.done 0)
+                (connection.withDatabase (db.extendColumn target column (addedGeneratedValue how))) []
           else if column.nonConstantDefault then
             if table.rows.isEmpty then
               .continued (.done 0) (connection.withDatabase (db.addColumn target column .null)) []
@@ -129,7 +135,7 @@ theorem addColumn_plain_step {context : ResolveContext} {clock : Option Clock} {
       have read : readDefaultValue (definedColumn table.shape.strict definition) = .ok .null :=
         (definedColumn_defaults _ _).2
       rw [runScriptStep_addColumn_eq resolution] at step
-      simp only [constantDefault, read, present, Except.toOption, Option.isSome_some, Bool.or_true, ite_true, Bool.false_eq_true, ite_false] at step
+      simp only [(definedColumn_fields _ _).2, constantDefault, read, present, Except.toOption, Option.isSome_some, Bool.or_true, ite_true, Bool.false_eq_true, ite_false] at step
       repeat' split at step
       all_goals cases step
       all_goals first | contradiction | exact ⟨_, rfl⟩
