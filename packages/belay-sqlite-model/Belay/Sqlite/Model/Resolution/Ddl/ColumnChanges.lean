@@ -36,6 +36,18 @@ SQLite 3.51.0's {lit}`sqlite3AlterBeginAddColumn`, {lit}`sqlite3AddColumn`, the 
 actions and {lit}`sqlite3AlterFinishAddColumn`, because SQLite reports the first error it
 finds. Model restrictions follow the prepare checks. -/
 
+/-- SQLite's old-row conversion can look through a cast or sign to find a
+literal. Leave those expression cases outside ADD COLUMN until their readback
+is known. Signed numeric literals already have a {name}`DefaultForm.literal`. -/
+private def addedDefault (affinity : Affinity) (written : Syntax.DefaultExpression) :
+    Option ColumnDefault := do
+  let d ← resolveColumnDefault affinity written
+  if let .expression _ := d.form then
+    match written.expression with
+    | .cast .. | .positive _ | .negate _ => return ← none
+    | _ => pure ()
+  return d
+
 /-- Construct added-column metadata after PRIMARY KEY and UNIQUE have been
 rejected. NOT NULL sets nullability and its {lit}`ON CONFLICT` algorithm (ABORT without
 one), as in CREATE TABLE, and each written DEFAULT replaces the preceding default, as in
@@ -47,7 +59,7 @@ def addedColumn (strict : Bool) (definition : Syntax.ColumnDefinition) : Option 
   definition.constraints.foldlM (fun column constraint => match constraint with
     | .notNull algorithm => some { column with notNull := true, notNullAlgorithm := algorithm.getD .abort }
     | .default expression sourceText =>
-      (resolveColumnDefault column.affinity ⟨expression, sourceText⟩).map fun resolved =>
+      (addedDefault column.affinity ⟨expression, sourceText⟩).map fun resolved =>
         { column with defaultValue := some resolved }
     | .collate name => (Collation.named? name).map fun collation => { column with collation }
     | .primaryKey .. | .unique _ | .check .. | .references .. | .generated .. | .deferral _ => some column)
