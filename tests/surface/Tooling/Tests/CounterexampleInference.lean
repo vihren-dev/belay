@@ -42,3 +42,8 @@ def bound : Script := (sql r#"SELECT p."odd name" FROM "Line Items" AS p WHERE p
 #guard (Sampling.scriptCandidates (sql "SELECT 1")).all (fun database => database.raw.catalog.isEmpty)
 #guard (Sampling.scriptHints (sql "UPDATE ledger SET total = 19 WHERE key = X'00FF'")).expressions.values.contains
   (.blob [0, 255])
+
+-- A qualified read through a write alias must suggest a column of the physical target.
+#guard (Sampling.scriptHints (sql "DELETE FROM t AS x WHERE x.id=1")).schema.any fun database =>
+  (database.raw.catalog.columnsOf (Belay.Sqlite.Model.Identifier.ofString "t")).map
+    (·.map (·.name.text)) == some ["id"]

@@ -95,14 +95,16 @@ theorem resolveInsert_single (context : ResolveContext) (catalog after : Catalog
     | (cases ok; rfl)
     | (cases ok)
 
-/-- For every successful resolution of UPDATE, the resolved statement is no INSERT from a query without
+/-- For every successful resolution of UPDATE with or without a target alias,
+the resolved statement is no INSERT from a query without
 rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
 or a statement of the form of UPDATE. -/
 theorem resolveUpdate_single (context : ResolveContext) (catalog after : Catalog)
-    (tableName : Identifier) (assignments : List (Identifier × Syntax.Expr)) (filter : Option Syntax.Expr)
+    (tableName : Identifier) (alias : Option Identifier) (assignments : List (Identifier × Syntax.Expr))
+    (filter : Option Syntax.Expr)
     (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query) (shapes : SubqueryShapes)
     (statement : Resolved.Statement)
-    (ok : resolveUpdate context catalog tableName assignments filter returning subqueries shapes =
+    (ok : resolveUpdate context catalog tableName alias assignments filter returning subqueries shapes =
       .ok (statement, after)) : statement.fromQuery = false := by
   unfold resolveUpdate resolveUpdateTraced at ok
   simp only [traced_drop, prepareError, restrict, issueResolution] at ok
@@ -111,13 +113,14 @@ theorem resolveUpdate_single (context : ResolveContext) (catalog after : Catalog
     | (cases ok; rfl)
     | (cases ok)
 
-/-- For every successful resolution of DELETE, the resolved statement is no INSERT from a query without
+/-- For every successful resolution of DELETE with or without a target alias,
+the resolved statement is no INSERT from a query without
 rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the resolver gives a prepare error
 or a statement of the form of DELETE. -/
 theorem resolveDelete_single (context : ResolveContext) (catalog after : Catalog)
-    (tableName : Identifier) (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn)
+    (tableName : Identifier) (alias : Option Identifier) (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn)
     (subqueries : List Resolved.Query) (shapes : SubqueryShapes) (statement : Resolved.Statement)
-    (ok : resolveDelete context catalog tableName filter returning subqueries shapes = .ok (statement, after)) :
+    (ok : resolveDelete context catalog tableName alias filter returning subqueries shapes = .ok (statement, after)) :
     statement.fromQuery = false := by
   unfold resolveDelete resolveDeleteTraced at ok
   simp only [traced_drop, prepareError, restrict, issueResolution] at ok
@@ -247,10 +250,10 @@ theorem resolveStatement_single (context : ResolveContext) (state next : Resolve
   case insertSelect => simp [Syntax.Statement.isInsertSelect] at notQuery
   case update =>
     exact ResolveState.withWrite_single ok fun _ _ found => resolveCommonTableWrite_single _ _ _ _ _ _ _ _ _
-      (fun _ _ _ _ _ h => resolveUpdate_single _ _ _ _ _ _ _ _ _ _ h) found
+      (fun _ _ _ _ _ h => resolveUpdate_single _ _ _ _ _ _ _ _ _ _ _ h) found
   case delete =>
     exact ResolveState.withWrite_single ok fun _ _ found => resolveCommonTableWrite_single _ _ _ _ _ _ _ _ _
-      (fun _ _ _ _ _ h => resolveDelete_single _ _ _ _ _ _ _ _ _ h) found
+      (fun _ _ _ _ _ h => resolveDelete_single _ _ _ _ _ _ _ _ _ _ h) found
   case pragma => exact resolveStatementPragma_single ok
   case select => exact plain _ ok fun _ _ found => resolveSelect_single _ _ _ _ _ _ found
 

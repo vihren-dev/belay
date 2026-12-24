@@ -81,10 +81,6 @@ def resolveWriteSubqueries (context : ResolveContext) (catalog : Catalog) (field
   (resolveWriteSubqueriesTraced context catalog field tableName scopeOf subqueries
     (fun resolved shapes => Traced.lift (resolveWrite resolved shapes)) columnNames viewRoots).drop
 
-/-- The scope of the written table of {lit}`UPDATE` and {lit}`DELETE`, as their expressions see it. -/
-def writtenScope (tableName : Identifier) (table : CatalogTable) : Scope :=
-  Scope.single tableName table.columns !table.withoutRowid
-
 /-! CTE and view sources in the supported VALUES INSERT, UPDATE and DELETE forms. Expansion changes
 only the indexed query list and the expressions that refer to it; ordinary write resolution
 still checks the target, row rules and subqueries that read their own write target. -/

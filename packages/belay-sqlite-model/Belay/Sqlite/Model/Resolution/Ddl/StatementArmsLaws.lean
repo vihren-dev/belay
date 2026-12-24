@@ -172,28 +172,28 @@ equal by definition. -/
   simp only [resolveStatement, resolveStatementTraced, resolveStatementRun, ResolveState.withWriteTraced,
     traced_drop]
 
-/-- UPDATE is a write: its CTEs and views are copied first, then the assignments, filter and
+/-- UPDATE is a write with an optional alias for the assignments and filter: its CTEs and views are copied first, then the assignments, filter and
 {lit}`RETURNING` resolve. Proof sketch: unfold the entry point and the projection of the traced write with {lit}`traced_drop`; then both sides are equal by definition. -/
 @[statement_arms] theorem resolveStatement_update (context : ResolveContext) (state : ResolveState)
     (table : Identifier) (assignments : List (Identifier × Syntax.Expr)) (filter : Option Syntax.Expr)
-    (returning : List Syntax.ResultColumn) (subqueries : List Syntax.Subquery) :
-    resolveStatement context state (.update table assignments filter returning subqueries) =
-      state.withWrite context (resolveCommonTableWrite context state.catalog 4 table (writtenScope table) subqueries
-        (fun index => resolveUpdate context state.catalog table
+    (returning : List Syntax.ResultColumn) (subqueries : List Syntax.Subquery) (alias : Option Identifier) :
+    resolveStatement context state (.update table assignments filter returning subqueries alias) =
+      state.withWrite context (resolveCommonTableWrite context state.catalog 4 table (writtenScope table alias none) subqueries
+        (fun index => resolveUpdate context state.catalog table alias
           (assignments.map fun (name, value) => (name, value.reindex index))
           (filter.map (Syntax.Expr.reindex index)) returning)) := by
   simp only [resolveStatement, resolveStatementTraced, resolveStatementRun, ResolveState.withWriteTraced,
     traced_drop]
   rfl
 
-/-- DELETE is a write: its CTEs and views are copied first, then the filter and {lit}`RETURNING`
+/-- DELETE is a write with an optional alias for the filter: its CTEs and views are copied first, then the filter and {lit}`RETURNING`
 resolve. Proof sketch: unfold the entry point and the projection of the traced write with {lit}`traced_drop`; then both sides are equal by definition. -/
 @[statement_arms] theorem resolveStatement_delete (context : ResolveContext) (state : ResolveState)
     (table : Identifier) (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn)
-    (subqueries : List Syntax.Subquery) :
-    resolveStatement context state (.delete table filter returning subqueries) =
-      state.withWrite context (resolveCommonTableWrite context state.catalog 3 table (writtenScope table) subqueries
-        (fun index => resolveDelete context state.catalog table (filter.map (Syntax.Expr.reindex index))
+    (subqueries : List Syntax.Subquery) (alias : Option Identifier) :
+    resolveStatement context state (.delete table filter returning subqueries alias) =
+      state.withWrite context (resolveCommonTableWrite context state.catalog 3 table (writtenScope table alias none) subqueries
+        (fun index => resolveDelete context state.catalog table alias (filter.map (Syntax.Expr.reindex index))
           returning)) := by
   simp only [resolveStatement, resolveStatementTraced, resolveStatementRun, ResolveState.withWriteTraced,
     traced_drop]

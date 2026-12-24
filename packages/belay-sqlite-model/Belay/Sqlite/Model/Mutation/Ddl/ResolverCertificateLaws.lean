@@ -96,30 +96,33 @@ theorem resolveInsert_schemaLink (context : ResolveContext) (catalog after : Cat
   exact resolveInsert_schemaLinkFor (fun before after => before.sameOutline after = true)
     context catalog after tableName names rows conflicts algorithm returning subqueries shapes statement ok
 
-/-- For every successful resolution of UPDATE, the resolved statement meets
+/-- For every successful resolution of UPDATE with or without a target alias,
+the resolved statement meets
 {name}`Resolved.Statement.SchemaLink` on the catalog. Proof sketch: every branch of the resolver gives a write
 or a prepare error. -/
 theorem resolveUpdate_schemaLink (context : ResolveContext) (catalog after : Catalog)
-    (tableName : Identifier) (assignments : List (Identifier × Syntax.Expr)) (filter : Option Syntax.Expr)
+    (tableName : Identifier) (alias : Option Identifier) (assignments : List (Identifier × Syntax.Expr))
+    (filter : Option Syntax.Expr)
     (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query) (shapes : SubqueryShapes)
     (statement : Resolved.Statement)
-    (ok : resolveUpdate context catalog tableName assignments filter returning subqueries shapes =
+    (ok : resolveUpdate context catalog tableName alias assignments filter returning subqueries shapes =
       .ok (statement, after)) : statement.SchemaLink catalog := by
   simp only [Resolved.Statement.schemaLink_iff] at ⊢
   exact resolveUpdate_schemaLinkFor (fun before after => before.sameOutline after = true)
-    context catalog after tableName assignments filter returning subqueries shapes statement ok
+    context catalog after tableName alias assignments filter returning subqueries shapes statement ok
 
-/-- For every successful resolution of DELETE, the resolved statement meets
+/-- For every successful resolution of DELETE with or without a target alias,
+the resolved statement meets
 {name}`Resolved.Statement.SchemaLink` on the catalog. Proof sketch: every branch of the resolver gives a write
 or a prepare error. -/
 theorem resolveDelete_schemaLink (context : ResolveContext) (catalog after : Catalog)
-    (tableName : Identifier) (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn)
+    (tableName : Identifier) (alias : Option Identifier) (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn)
     (subqueries : List Resolved.Query) (shapes : SubqueryShapes) (statement : Resolved.Statement)
-    (ok : resolveDelete context catalog tableName filter returning subqueries shapes = .ok (statement, after)) :
+    (ok : resolveDelete context catalog tableName alias filter returning subqueries shapes = .ok (statement, after)) :
     statement.SchemaLink catalog := by
   simp only [Resolved.Statement.schemaLink_iff] at ⊢
   exact resolveDelete_schemaLinkFor (fun before after => before.sameOutline after = true)
-    context catalog after tableName filter returning subqueries shapes statement ok
+    context catalog after tableName alias filter returning subqueries shapes statement ok
 
 /-- For every successful resolution of a {lit}`SELECT`, the resolved statement meets
 {name}`Resolved.Statement.SchemaLink` on the catalog. Proof sketch: every branch of the resolver gives a query

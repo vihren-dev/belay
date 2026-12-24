@@ -148,14 +148,14 @@ theorem resolveStatement_namesUnique (context : ResolveContext) (state next : Re
     simp only [statement_arms] at ok
     exact written _ ok fun _ _ found =>
       (resolveInsertQuery_same _ _ _ _ _ _ _ _ _ _ found).1 ▸ .same
-  | update table assignments filter returning subqueries =>
+  | update table assignments filter returning subqueries alias =>
     simp only [statement_arms] at ok
     exact written _ ok fun _ _ found => (resolveCommonTableWrite_same _ _ _ _ _ _ _ _ _
-      (fun _ _ _ _ _ h => resolveUpdate_same _ _ _ _ _ _ _ _ _ _ h) found).1 ▸ .same
-  | delete table filter returning subqueries =>
+      (fun _ _ _ _ _ h => resolveUpdate_same _ _ _ _ _ _ _ _ _ _ _ h) found).1 ▸ .same
+  | delete table filter returning subqueries alias =>
     simp only [statement_arms] at ok
     exact written _ ok fun _ _ found => (resolveCommonTableWrite_same _ _ _ _ _ _ _ _ _
-      (fun _ _ _ _ _ h => resolveDelete_same _ _ _ _ _ _ _ _ _ h) found).1 ▸ .same
+      (fun _ _ _ _ _ h => resolveDelete_same _ _ _ _ _ _ _ _ _ _ h) found).1 ▸ .same
   | pragma pragma =>
     simp only [statement_arms] at ok
     rcases resolveStatementPragma_cases ok with ⟨setting, _, _, rfl⟩ | ⟨rfl, _, _⟩

@@ -59,7 +59,7 @@ deriving instance Lean.ToExpr for Resolved.JsonFunction
 
 /-! JSON transport of statement syntax: the derived instances of its types, the table options
 with {lit}`strict` only for a {lit}`STRICT` table, and statements with each default field
-({lit}`subqueries`, {lit}`having`, {lit}`distinct`, {lit}`compound`) only when it differs from its default, so that the records of earlier statements keep their form. -/
+({lit}`alias`, {lit}`subqueries`, {lit}`having`, {lit}`distinct`, {lit}`compound`) only when it differs from its default, so that the records of earlier statements keep their form. -/
 
 deriving instance Lean.FromJson, Lean.ToJson for Comparison, ArithmeticOperator
 deriving instance Lean.FromJson, Lean.ToJson for ConflictAlgorithm
@@ -150,7 +150,8 @@ their default, so the records of statements without them keep the form that they
 the field existed: each constructor's JSON name, the field, and its default. -/
 def Syntax.Statement.defaultFields : List (String × String × Lean.Json) :=
   [("select", "subqueries", .arr #[]), ("insert", "subqueries", .arr #[]), ("update", "subqueries", .arr #[]),
-   ("delete", "subqueries", .arr #[]), ("select", "having", .null), ("select", "distinct", .bool false),
+   ("delete", "subqueries", .arr #[]), ("update", "alias", .null), ("delete", "alias", .null),
+   ("select", "having", .null), ("select", "distinct", .bool false),
    ("select", "compound", .null)]
 
 /-- The JSON of a statement with each missing field of {name}`Syntax.Statement.defaultFields`
