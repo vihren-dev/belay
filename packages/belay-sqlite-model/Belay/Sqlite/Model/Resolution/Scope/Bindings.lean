@@ -28,6 +28,16 @@ inductive MergeRule where
   | coalesce
   deriving Repr, DecidableEq
 
+/-- SQLite applies different three-part name rules in CHECK and RETURNING. -/
+inductive ColumnQualifier where
+  /-- Qualify a table or view by its owning database. -/
+  | owner
+  /-- CHECK uses the table and column parts alone. -/
+  | ignoreSchema
+  /-- RETURNING accepts a table name but no database qualifier. -/
+  | noSchema
+  deriving Repr, DecidableEq
+
 /-- One named source: the name that qualifies its columns (the alias as written, else the
 table name as declared, or {lit}`json_each` for that function), its columns, the position
 of its first cell in the joined row, and the columns that a {lit}`USING` or {lit}`NATURAL`
@@ -95,7 +105,17 @@ structure ScopeSource where
   /-- Whether the table was written with an alias, which hides the name of the table from a qualifier;
   false for every other source. A rename of a table keeps the qualifier of an aliased source. -/
   aliased : Bool := false
+  /-- The owning slot of a table or view. Use MAIN for a single database. -/
+  schema : SchemaId := .main
+  /-- The name of the owning slot in this connection, for example {lit}`temp`. -/
+  schemaName : Identifier := Schemas.mainName
+  /-- Special handling of a database part in this expression context. -/
+  qualifier : ColumnQualifier := .owner
   deriving Repr, DecidableEq
+
+/-- The slot and observation time of this source. For example, {lit}`before.t` reads initial MAIN. -/
+def ScopeSource.origin (source : ScopeSource) : Origin :=
+  if source.initial then .initial source.schema else .current source.schema
 
 /-- The sources in scope, in {lit}`FROM` order, each at its offset in the joined row;
 empty where no table is in scope, as in a {lit}`VALUES` row. In a subquery the sources of the
@@ -275,13 +295,25 @@ def Scope.hasSource (scope : Scope) (name : Identifier) : Bool :=
 def Scope.rowidSource (scope : Scope) (name : Identifier) : Bool :=
   scope.any fun source => source.named name && source.hasRowid
 
-/-- The sources that a schema qualifier names: all of them without a qualifier, and with
-{lit}`before.` ({name}`Syntax.initialSchemaName`) only the tables and views of the initial
-database ({name}`ScopeSource.initial`). Any other schema name names no source, as in SQLite,
-where a derived table, a CTE and a trigger's row belong to no schema. -/
+/-- A schema qualifier selects a table or stored view by its owner, even under
+an alias. For example, {lit}`main.z.a` names a column of {lit}`main.t AS z`. -/
+def ScopeSource.inSchema (source : ScopeSource) : Option Identifier → Bool
+  | none => true
+  | some schema => match source.role with
+    | .baseTable | .initialTable | .storedView =>
+      match source.qualifier with
+      | .ignoreSchema => true
+      | .noSchema => false
+      | .owner =>
+        if source.initial then source.schema == .main && schema.isInitialSchema
+        else schema.sameName source.schemaName
+    | .commonTable | .derivedTable | .tableFunction | .proposedRow | .triggerRow => false
+
+/-- Keep the sources that the schema qualifier can name. An absent qualifier
+keeps the whole scope, including derived tables. -/
 def Scope.inSchema (scope : Scope) : Option Identifier → Scope
   | none => scope
-  | some schema => scope.filter fun source => schema.isInitialSchema && source.initial
+  | some schema => scope.filter (·.inSchema (some schema))
 
 /-- Resolve the qualified name {lit}`source.column` as SQLite does (checked on native 3.51.0):
 as an unqualified name ({name}`Scope.resolveName`) over only the sources with the folded
@@ -327,7 +359,7 @@ the scope that the resolver built; they decide no name. -/
 /-- The reference of the source at an index of the scope. -/
 def ScopeSource.reference (source : ScopeSource) (index : Nat) : SourceRef :=
   { kind := source.role, name := source.name, index, depth := source.depth,
-    position := source.catalogPosition, query := source.queryIndex, aliased := source.aliased }
+    position := source.catalogPosition, query := source.queryIndex, aliased := source.aliased, origin := source.origin }
 
 /-- The column at an index of a source with the facts that the source holds. The constraints of a
 catalog column are added from the catalog after the resolution ({lit}`NameTrace.withConstraints`). -/
@@ -370,11 +402,6 @@ names that no join merged away, outward from the query. -/
 def Scope.columnCandidates (scope : Scope) : List Candidate :=
   (scope.indexed.filter fun (_, source) => source.namesVisible && !source.trigger).flatMap fun (sourceIndex, source) =>
     source.candidates sourceIndex (!source.merged.contains ·)
-
-/-- Whether a schema qualifier lets a source through, as {lit}`Scope.inSchema` does. -/
-def ScopeSource.inSchema (source : ScopeSource) : Option Identifier → Bool
-  | none => true
-  | some schema => schema.isInitialSchema && source.initial
 
 /-- The sources that a qualifier may name under a schema qualifier, as candidates. -/
 def Scope.sourceCandidates (scope : Scope) (schema : Option Identifier := none) : List Candidate :=
@@ -455,7 +482,8 @@ with the sources that the schema qualifier leaves ({name}`Scope.inSchema`) as ca
 def Scope.qualifierOccurrences (scope : Scope) (source : Identifier) (schema : Option Identifier)
     (chosen : Option SourceRef) : NameTrace :=
   (schema.toList.map fun name =>
-    { path := [2], role := .qualifier, name := some name, result := .schema name.isInitialSchema }) ++
+    { path := [2], role := .qualifier, name := some name,
+      result := .schema (knownSchemaName name || scope.any (·.inSchema (some name))) }) ++
   [{ path := [0], role := .qualifier, name := some source,
      result := match chosen <|> scope.nearestSourceNamed? source schema with
        | some found => .source found

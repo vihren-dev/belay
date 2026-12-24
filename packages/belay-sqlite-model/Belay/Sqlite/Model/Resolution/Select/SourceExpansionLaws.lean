@@ -30,6 +30,11 @@ name trace was threaded through them: proofs about {lit}`FROM` clauses unfold th
 
 namespace Belay.Sqlite.Model
 
+/-- A local query keeps the single-catalog resolution path for any copies.
+Proof sketch: the default environment has no family, so this reduces directly. -/
+@[traced_drop] theorem CommonTableCopies.environment_local (copies : CommonTableCopies) :
+    copies.environment {} = {} := by rfl
+
 /-- For every scope and join position: a join without a condition resolves to no condition. Proof
 sketch: both sides are equal by definition. -/
 @[traced_arms] theorem resolveJoinCondition_none (dqs : Bool) (scope : Scope) (index : Nat) :
@@ -127,6 +132,7 @@ reference, not its result. Proof sketch: the position appears only in the record
     (resolveReferenceTraced catalog path reference queries prefix_ initial index).drop =
       resolveReference catalog path reference queries prefix_ initial := by
   unfold resolveReference resolveReferenceTraced
+  simp only [Option.isSome_none, Bool.false_and, Bool.false_eq_true, ite_false]
   repeat' split
   all_goals simp [traced_drop, drop_resolveTableReferenceTraced_index]
 
@@ -254,7 +260,9 @@ theorem resolveReference_noView (catalog : Catalog) (path : List Nat)
         cases view : catalog.findView reference.table with
         | none => simp
         | some found =>
-          cases arguments : reference.arguments <;>
+          cases arguments : reference.arguments with
+          | some => simp
+          | none =>
             simp [resolveReference, resolveReferenceTraced, named, schema, arguments, resolveTableReferenceTraced, table, view,
               refuseTable, traced_drop, Except.mapError, SourceIssue.under] at ok
 

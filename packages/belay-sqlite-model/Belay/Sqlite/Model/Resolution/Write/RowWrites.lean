@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
+
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
 public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
@@ -150,13 +152,20 @@ def resolveConflictActionTraced (dqs : Bool) (scope : Scope) (keys : List Unique
     else if !targeted && keys.length > 1 then throw (.restriction [clause] .conflictWithoutTarget)
     else pure (.update resolved resolvedFilter)
 
+/-- Qualify target columns, including the proposed row of an upsert,
+with the schema chosen for the write. -/
+def ReadEnvironment.targetScope (env : ReadEnvironment) (scope : Scope) : Scope :=
+  match env.focus with
+  | none => scope
+  | some slot => scope.map fun source => { source with schema := slot, schemaName := env.name slot }
+
 /-- Resolve one clause at {lit}`clause`: its target ({name}`resolveConflictTargetTraced`), then
 its action ({name}`resolveConflictActionTraced`). The table was read from the catalog at
 {lit}`position`. -/
 def resolveConflictTraced (dqs : Bool) (tableName : Identifier) (position : Nat) (table : CatalogTable)
-    (keys : List UniqueKey) (clause : Nat) (written : Syntax.ConflictClause) :
+    (keys : List UniqueKey) (env : ReadEnvironment) (clause : Nat) (written : Syntax.ConflictClause) :
     Traced ValueIssue Resolved.ConflictClause := do
-  let scope := upsertScope tableName table.columns (!table.withoutRowid) (some position)
+  let scope := env.targetScope (upsertScope tableName table.columns (!table.withoutRowid) (some position))
   let target ← resolveConflictTargetTraced table.columns scope keys clause written.target
   let action ← resolveConflictActionTraced dqs scope keys clause target.isSome
     (if table.withoutRowid then none else some table.rowidAlias) written.action
@@ -172,8 +181,9 @@ a unique key: that is a model restriction. -/
 for assignments, the filter and their subqueries. Use {lean}`none` for {lit}`RETURNING`,
 where SQLite sees {lit}`t`. A subquery gets its catalog position from the write resolver. -/
 def writtenScope (tableName : Identifier) (alias : Option Identifier) (position : Option Nat)
-    (table : CatalogTable) : Scope :=
-  Scope.singleAt position (alias.getD tableName) table.columns (!table.withoutRowid) alias.isSome
+    (table : CatalogTable) (env : ReadEnvironment := {}) : Scope :=
+  let scope := Scope.singleAt position (alias.getD tableName) table.columns (!table.withoutRowid) alias.isSome
+  env.targetScope scope
 
 /-- A write declares its alias in a separate field of the statement. -/
 def writeAliasTrace (field : Nat) (alias : Option Identifier) : NameTrace :=
@@ -194,13 +204,13 @@ The trace holds the table at path 0, the optional alias at path 5, then the name
 def resolveUpdateTraced (context : ResolveContext) (catalog : Catalog) (tableName : Identifier) (alias : Option Identifier)
     (assignments : List (Identifier × Syntax.Expr)) (filter : Option Syntax.Expr)
     (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query) (shapes : SubqueryShapes)
-    (trigger : Option TriggerRow := none) : TracedResolution :=
+    (trigger : Option TriggerRow := none) (env : ReadEnvironment := {}) : TracedResolution :=
   let dqs := context.profile.dqsDml
-  Traced.withTarget catalog tableName false (Traced.lift (resolveViewModify catalog tableName))
+  Traced.withTarget catalog (env.focus.getD .main) tableName false (Traced.lift (resolveViewModify catalog tableName))
     (Traced.lift (prepareError catalog (.noSuchTable tableName))) fun position table =>
   let keys := catalog.uniqueKeys position table
   Traced.recordAll (writeAliasTrace 5 alias) >>= fun _ =>
-  let scope := writtenScope tableName alias (some position) table
+  let scope := writtenScope tableName alias (some position) table env
   let around := (trigger.map (·.scope table.columns.length)).getD []
   Traced.stage catalog [1] (resolveAllTraced (fun item => resolveAssignmentTraced dqs scope shapes
       (keys.flatMap (·.reads table.columns.length)) (fun name => .prepare (.updateGenerated name))
@@ -209,7 +219,7 @@ def resolveUpdateTraced (context : ResolveContext) (catalog : Catalog) (tableNam
   let positions := resolved.map Prod.fst
   if positions.eraseDups.length != positions.length then Traced.lift (restrict [1] .updateColumnTwice)
   else Traced.stage catalog [updateReturningField] (resolveReturningTraced dqs
-      (writtenScope tableName none (some position) table) returning) fun columns =>
+      (writtenScope tableName none (some position) table env) returning) fun columns =>
     if (catalog.keyAlgorithms position table).all (· == .abort) &&
         table.columns.all (·.notNullAlgorithm == .abort) then
       Traced.ok (.update position resolved resolvedFilter columns subqueries, catalog)
@@ -219,8 +229,9 @@ def resolveUpdateTraced (context : ResolveContext) (catalog : Catalog) (tableNam
 def resolveUpdate (context : ResolveContext) (catalog : Catalog) (tableName : Identifier) (alias : Option Identifier)
     (assignments : List (Identifier × Syntax.Expr)) (filter : Option Syntax.Expr)
     (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query) (shapes : SubqueryShapes)
-    (trigger : Option TriggerRow := none) : StatementResolution :=
-  (resolveUpdateTraced context catalog tableName alias assignments filter returning subqueries shapes trigger).drop
+    (trigger : Option TriggerRow := none)
+    (env : ReadEnvironment := {}) : StatementResolution :=
+  (resolveUpdateTraced context catalog tableName alias assignments filter returning subqueries shapes trigger env).drop
 
 /-! Resolution of DELETE (ADR 0012, amendment 1, slice 3c): the {lit}`WHERE` filter is a
 condition, resolved as in {lit}`SELECT`, and the {lit}`RETURNING` columns are resolved
@@ -234,24 +245,25 @@ after the table's cells (ADR 0018, D5). A view target is {name}`resolveViewModif
 the table at path 0, the optional alias at path 4, then the names of the filter and of the {lit}`RETURNING` columns. -/
 def resolveDeleteTraced (context : ResolveContext) (catalog : Catalog) (tableName : Identifier) (alias : Option Identifier)
     (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query)
-    (shapes : SubqueryShapes) (trigger : Option TriggerRow := none) : TracedResolution :=
+    (shapes : SubqueryShapes) (trigger : Option TriggerRow := none) (env : ReadEnvironment := {}) : TracedResolution :=
   let dqs := context.profile.dqsDml
-  Traced.withTarget catalog tableName true (Traced.lift (resolveViewModify catalog tableName))
+  Traced.withTarget catalog (env.focus.getD .main) tableName true (Traced.lift (resolveViewModify catalog tableName))
     (if reservedName tableName then Traced.lift (restrict [0] .systemTable)
       else Traced.lift (prepareError catalog (.noSuchTable tableName))) fun position table =>
   Traced.recordAll (writeAliasTrace 4 alias) >>= fun _ =>
-  let scope := writtenScope tableName alias (some position) table
+  let scope := writtenScope tableName alias (some position) table env
   Traced.stage catalog [1] (resolveWriteFilterTraced dqs
       (scope ++ (trigger.map (·.scope table.columns.length)).getD []) shapes filter) fun resolvedFilter =>
   Traced.stage catalog [deleteReturningField] (resolveReturningTraced dqs
-      (writtenScope tableName none (some position) table) returning) fun columns =>
+      (writtenScope tableName none (some position) table env) returning) fun columns =>
   Traced.ok (.delete position resolvedFilter columns subqueries, catalog)
 
 /-- The resolution of a DELETE: {name}`resolveDeleteTraced` without its trace. -/
 def resolveDelete (context : ResolveContext) (catalog : Catalog) (tableName : Identifier) (alias : Option Identifier)
     (filter : Option Syntax.Expr) (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query)
-    (shapes : SubqueryShapes) (trigger : Option TriggerRow := none) : StatementResolution :=
-  (resolveDeleteTraced context catalog tableName alias filter returning subqueries shapes trigger).drop
+    (shapes : SubqueryShapes) (trigger : Option TriggerRow := none)
+    (env : ReadEnvironment := {}) : StatementResolution :=
+  (resolveDeleteTraced context catalog tableName alias filter returning subqueries shapes trigger env).drop
 
 /-! Name resolution of INSERT and UPDATE. The checks follow the order of SQLite
 3.51.0's {lit}`sqlite3MultiValues`, {lit}`sqlite3Insert` and {lit}`sqlite3Update`.
@@ -269,13 +281,13 @@ clauses and of the {lit}`RETURNING` columns, in the order in which the resolver 
 def resolveInsertTraced (context : ResolveContext) (catalog : Catalog) (tableName : Identifier)
     (names : Option (List Identifier)) (rows : List (List Syntax.Expr)) (conflicts : List Syntax.ConflictClause)
     (algorithm : Option ConflictAlgorithm) (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query)
-    (shapes : SubqueryShapes) (trigger : Option TriggerRow := none) : TracedResolution :=
+    (shapes : SubqueryShapes) (trigger : Option TriggerRow := none) (env : ReadEnvironment := {}) : TracedResolution :=
   let dqs := context.profile.dqsDml
   let width := (rows.head?.map List.length).getD 0
   if rows.any (·.length != width) then Traced.lift (prepareError catalog (.expression .valuesDiffer)) else
-  Traced.withTarget catalog tableName false (Traced.lift (resolveViewModify catalog tableName))
+  Traced.withTarget catalog (env.focus.getD .main) tableName false (Traced.lift (resolveViewModify catalog tableName))
     (Traced.lift (prepareError catalog (.noSuchTable tableName))) fun position table =>
-  let scope := Scope.singleAt (some position) tableName table.columns !table.withoutRowid
+  let scope := writtenScope tableName none (some position) table env
   if insertRowidTarget table names then Traced.lift (restrict [1] .rowidName) else
   Traced.stage catalog [1] ((insertPositionsTraced tableName table.columns scope names).mapError ValueIssue.prepare)
     fun positions =>
@@ -292,7 +304,7 @@ def resolveInsertTraced (context : ResolveContext) (catalog : Catalog) (tableNam
   else Traced.stage catalog [2] (Traced.lift (resolveAll (fun _ row => fullCells table.columns positions row) values))
     fun full =>
   let keys := catalog.uniqueKeys position table
-  Traced.stage catalog [3] (resolveAllTraced (resolveConflictTraced dqs tableName position table keys) conflicts)
+  Traced.stage catalog [3] (resolveAllTraced (resolveConflictTraced dqs tableName position table keys env) conflicts)
     fun clauses =>
   Traced.stage catalog [insertReturningField] (resolveReturningTraced dqs scope returning) fun columns =>
   let policy := catalog.writePolicy position table algorithm
@@ -305,7 +317,8 @@ def resolveInsertTraced (context : ResolveContext) (catalog : Catalog) (tableNam
 def resolveInsert (context : ResolveContext) (catalog : Catalog) (tableName : Identifier)
     (names : Option (List Identifier)) (rows : List (List Syntax.Expr)) (conflicts : List Syntax.ConflictClause)
     (algorithm : Option ConflictAlgorithm) (returning : List Syntax.ResultColumn) (subqueries : List Resolved.Query)
-    (shapes : SubqueryShapes) (trigger : Option TriggerRow := none) : StatementResolution :=
-  (resolveInsertTraced context catalog tableName names rows conflicts algorithm returning subqueries shapes trigger).drop
+    (shapes : SubqueryShapes) (trigger : Option TriggerRow := none)
+    (env : ReadEnvironment := {}) : StatementResolution :=
+  (resolveInsertTraced context catalog tableName names rows conflicts algorithm returning subqueries shapes trigger env).drop
 
 end Belay.Sqlite.Model

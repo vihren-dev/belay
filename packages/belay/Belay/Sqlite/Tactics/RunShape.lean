@@ -84,7 +84,7 @@ def statementKind? (statement : Expr) : MetaM (Option Name) := do
     return term.getAppFn.constName?.filter (← getEnv).isConstructor
   let head ← constructor? statement
   if head == some ``Model.Syntax.Statement.pragma then
-    return ← constructor? (← whnfD statement.appArg!)
+    return ← constructor? (← whnfD statement.getAppArgs[0]!)
   return head
 
 /-! The rules that {lit}`sql_run` applies (ADR 0017, S6): for each kind of program step the public rule

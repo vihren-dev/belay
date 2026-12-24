@@ -24,7 +24,9 @@ when it meets its condition. Only ADD COLUMN has a condition. The theorems are t
 
 namespace Belay.Sqlite.Model
 
-/-- The statement theorem of "not null". For every clock value, counters, parameter list, resolved statement
+variable {sourceImage : Database}
+
+/-- The statement theorem of "not null". For every read image, clock value, counters, parameter list, resolved statement
 and database: if the database satisfies {name}`Database.NotNull` and the statement meets its
 condition on the database ({name}`Resolved.Statement.NotNullCondition`), the effect of
 {name}`runStatement` satisfies {name}`Database.NotNull` ({name}`Effect.Satisfies`): the database of
@@ -34,13 +36,13 @@ connection, the support check ({lit}`ready`), the clock or the other atoms. Proo
 {name}`Table.NotNull.appendColumn` for ADD COLUMN. -/
 theorem runStatement_notNull (clock : Int) (counters : Counters) (parameters : List Value) (statement : Resolved.Statement)
     {database : Database} (notNull : database.NotNull) (condition : statement.NotNullCondition database) :
-    (runStatement clock counters parameters statement database).effect.Satisfies Database.NotNull :=
+    (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies Database.NotNull :=
   runStatement_rowLocal Table.notNullAtom clock counters parameters statement notNull
     fun _ column _ same table _ found added => by
       subst same
       exact ((Database.EveryTable_iff _ _).mp notNull _ table found).appendColumn (condition.atTable found) added
 
-/-- The statement theorem of "types fit". For every clock value, counters, parameter list, resolved statement
+/-- The statement theorem of "types fit". For every read image, clock value, counters, parameter list, resolved statement
 and database: if the database satisfies {name}`Database.TypesFit` and the statement meets its
 condition on the database ({name}`Resolved.Statement.TypesFitCondition`), the effect of
 {name}`runStatement` satisfies {name}`Database.TypesFit` ({name}`Effect.Satisfies`): the database of
@@ -50,13 +52,13 @@ connection, the support check ({lit}`ready`), the clock or the other atoms. Proo
 {name}`Table.TypesFit.appendColumn` for ADD COLUMN. -/
 theorem runStatement_typesFit (clock : Int) (counters : Counters) (parameters : List Value) (statement : Resolved.Statement)
     {database : Database} (fits : database.TypesFit) (condition : statement.TypesFitCondition database) :
-    (runStatement clock counters parameters statement database).effect.Satisfies Database.TypesFit :=
+    (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies Database.TypesFit :=
   runStatement_rowLocal Table.typesFitAtom clock counters parameters statement fits
     fun _ column _ same table _ found added => by
       subst same
       exact ((Database.EveryTable_iff _ _).mp fits _ table found).appendColumn (condition.atTable found).1 (condition.atTable found).2 added
 
-/-- The statement theorem of "checks hold". For every clock value, counters, parameter list, resolved
+/-- The statement theorem of "checks hold". For every read image, clock value, counters, parameter list, resolved
 statement and database: if the database satisfies {name}`Database.ChecksHold` and the statement
 meets its condition on the database ({name}`Resolved.Statement.ChecksHoldCondition`), the effect of
 {name}`runStatement` satisfies {name}`Database.ChecksHold` ({name}`Effect.Satisfies`): the database
@@ -66,7 +68,7 @@ connection, the support check ({lit}`ready`), the clock or the other atoms. Proo
 {name}`Table.ChecksHold.appendColumn` for ADD COLUMN. -/
 theorem runStatement_checksHold (clock : Int) (counters : Counters) (parameters : List Value) (statement : Resolved.Statement)
     {database : Database} (holds : database.ChecksHold) (condition : statement.ChecksHoldCondition database) :
-    (runStatement clock counters parameters statement database).effect.Satisfies Database.ChecksHold :=
+    (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies Database.ChecksHold :=
   runStatement_rowLocal Table.checksHoldAtom clock counters parameters statement holds
     fun _ column _ same table _ found added => by
       subst same
@@ -122,7 +124,7 @@ theorem checksHold_statementKeeps : StatementKeeps Database.ChecksHold fun _ _ _
 combined statement condition and preservation evidence. Generic run laws lift that evidence;
 {lit}`ScriptRunConstraints` derives surface conditions from admission and resolution. -/
 
-/-- The statement theorem of the four atoms together, in the form of {name}`StatementKeeps`, for the
+/-- The statement theorem of the four atoms together for every read function, in the form of {name}`StatementKeeps`, for the
 condition {name}`Resolved.Statement.AtomsCondition`. For every clock value, counters, parameter list,
 resolved statement and database: if the database satisfies {name}`Database.ConstraintAtoms` and the
 statement meets its condition on the database, the effect of {name}`runStatement` satisfies
@@ -131,8 +133,8 @@ database that an error with {name}`ExecutionError.constraintFail` carries, satis
 any other reason requires nothing. Proof sketch: {name}`Effect.satisfies_and` of
 {name}`runStatement_notNull`, {name}`runStatement_typesFit`, {name}`runStatement_checksHold` and
 {name}`runStatement_keysUnique`. -/
-theorem constraintAtoms_statementKeeps :
-    StatementKeeps Database.ConstraintAtoms fun _ _ _ statement database => statement.AtomsCondition database :=
+theorem constraintAtoms_statementKeeps (read : Database → Database := id) :
+    StatementKeeps Database.ConstraintAtoms (fun _ _ _ statement database => statement.AtomsCondition database) read :=
   StatementKeeps.ofOwnRun (fun clock counters parameters statement database atoms condition =>
     let atoms := database.constraintAtoms_iff.mp atoms
     let condition := (statement.atomsCondition_iff database).mp condition

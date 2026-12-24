@@ -148,15 +148,12 @@ def test_writes_keep_rows_assignments_and_numeric_text(parse_sql: Callable[..., 
 
 
 @pytest.mark.parametrize(("sql", "refused"), [
-    ("CREATE TEMP TABLE t(a);", "TEMP"), ("CREATE TEMP TABLE IF NOT EXISTS t(a);", "TEMP"),
-    ("CREATE TABLE IF NOT EXISTS main.t(a);", ".t"), ("CREATE TABLE IF NOT EXISTS t AS SELECT 1;", "AS SELECT 1"),
-    ("CREATE INDEX IF NOT EXISTS main.i ON t(a);", ".i"),
-    ("CREATE TABLE main.t(a);", ".t"), ("CREATE TABLE t(a) STRICTER;", "STRICTER"),
+    ("CREATE TABLE IF NOT EXISTS t AS SELECT 1;", "AS SELECT 1"),
+    ("CREATE TABLE t(a) STRICTER;", "STRICTER"),
     ("CREATE TABLE t AS SELECT 1;", "AS SELECT 1"),
     ("CREATE TABLE t(a, UNIQUE(a COLLATE NOCASE));", "a COLLATE NOCASE"),
     ("CREATE TABLE t(a, FOREIGN KEY (a DESC) REFERENCES p);", "DESC"), ("CREATE TABLE t(a, PRIMARY KEY(a DESC));", "DESC"),
-    ("ALTER TABLE main.t DROP COLUMN a;", "main.t"),
-    ("ALTER TABLE main.t RENAME TO u;", "main.t"), ("BEGIN IMMEDIATE TRANSACTION named;", "TRANSACTION named"),
+    ("BEGIN IMMEDIATE TRANSACTION named;", "TRANSACTION named"),
     ("UPDATE OR REPLACE t SET a = 1;", "OR REPLACE"), ("CREATE TRIGGER r AFTER INSERT ON t BEGIN INSERT INTO t SELECT 1; END;", "SELECT 1"),
     ("INSERT INTO t VALUES (a & 1);", "a & 1"), ("UPDATE t SET a = 1 WHERE a IN u;", "a IN u"),
     ("UPDATE t SET (a, b) = (1, 2);", "(a, b) = (1, 2)"), ("EXPLAIN SELECT 1;", "EXPLAIN SELECT 1;"),

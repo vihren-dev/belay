@@ -214,7 +214,8 @@ catalog is unchanged and the statement is not control. Proof sketch: a view bran
 or a prepare error with the state unchanged; the other pragmas are {name}`resolvePragma_cases`. -/
 theorem resolveStatementPragma_cases {context : ResolveContext} {state next : ResolveState}
     {pragma : Syntax.Pragma} {resolved : Resolved.Statement}
-    (ok : resolveStatementPragma context state pragma = .ok (resolved, next)) :
+    {env : ReadEnvironment}
+    (ok : resolveStatementPragma context state pragma env = .ok (resolved, next)) :
     (∃ setting on, resolved = .setting setting on ∧ next = state.set on setting) ∨
       (next = state ∧ resolved.applyCatalog state.catalog = state.catalog ∧ resolved.isControl = false) := by
   unfold resolveStatementPragma at ok
@@ -222,7 +223,7 @@ theorem resolveStatementPragma_cases {context : ResolveContext} {state next : Re
   · split at ok
     · rename_i table found
       unfold resolveViewTableInfo at ok
-      cases read : viewColumns context state.catalog table with
+      cases read : viewColumns context state.catalog table env with
       | ok columns =>
         rw [read] at ok
         cases ok

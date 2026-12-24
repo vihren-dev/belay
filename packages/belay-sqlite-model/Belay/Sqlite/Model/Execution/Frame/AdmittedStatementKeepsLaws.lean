@@ -89,12 +89,12 @@ theorem rowsAliased_statementKeeps (limits : Limits) :
     (fun _ _ _ _ _ _ _ _ _ _ _ _ ready met =>
       ⟨by simpa only [Resolved.Statement.AppliedValid, Resolved.Statement.applyCatalog_eq] using met.1, ready met.2⟩)
 
-/-- For every profile and evaluator inputs, an admitted database stays admitted on every effect
+/-- For every profile, read function and evaluator inputs, an admitted database stays admitted on every effect
 in {name}`StatementKeeps` when the applied catalog is valid and the raw statement run is ready. Proof sketch: prove the seven fields independently, then lift to
 all effects using the INSERT-query readiness implication. -/
-theorem admitted_statementKeeps (profile : Profile) :
-    StatementKeeps (Database.Admitted profile) fun clock counters parameters statement database =>
-      statement.AppliedValid profile.limits database ∧ (runStatement clock counters parameters statement database).ready = true :=
+theorem admitted_statementKeeps (profile : Profile) (read : Database → Database := id) :
+    StatementKeeps (Database.Admitted profile) (fun clock counters parameters statement database =>
+      statement.AppliedValid profile.limits database ∧ (runStatement clock counters parameters statement database none (read database)).ready = true) read :=
   StatementKeeps.ofOwnRun (fun clock counters parameters statement _ admitted met database kept =>
     ⟨runStatement_catalogSupported profile.limits clock counters parameters statement admitted.catalogSupported
         met.1 database kept,

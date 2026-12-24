@@ -707,48 +707,52 @@ inductive BeginMode where
   deriving Repr, BEq, DecidableEq
 
 /-- One statement as written. For example, {lit}`COMMIT` is
-{lean}`Statement.commit`. -/
+{lean}`Statement.commit`. The optional {lit}`schema` qualifies the object name.
+On CREATE, {lit}`temporary` retains TEMP or TEMPORARY and {lit}`targetSchema`
+qualifies the table after ON independently of the trigger name. -/
 inductive Statement where
   /-- Store an unresolved view body, with optional output names and indexed subqueries.
   Use {lean}`(none : Option (List Identifier))` to derive names when the view is used. -/
   | createView (name : Identifier) (ifNotExists : Bool) (columns : Option (List Identifier))
-      (query : Subquery) (subqueries : List Subquery := [])
+      (query : Subquery) (subqueries : List Subquery := []) (schema temporary : Option Identifier := none)
   /-- {lit}`CREATE TABLE [IF NOT EXISTS] name (columns, constraints) options`. With
   {lit}`ifNotExists`, a table or a view of the name makes the statement a no-op; use false for
   a statement without the clause. -/
   | createTable (name : Identifier) (columns : List ColumnDefinition)
       (constraints : List TableConstraint) (options : TableOptions := {}) (ifNotExists : Bool := false)
+      (schema temporary : Option Identifier := none)
   /-- {lit}`CREATE [UNIQUE] INDEX [IF NOT EXISTS] name ON table (terms) [WHERE filter]`: each key
   term is an expression with its sort order, and the filter is none for an index of every row.
   With {lit}`ifNotExists`, an index of the name makes the statement a no-op; use false for a
   statement without the clause. -/
   | createIndex (name : Identifier) (unique : Bool) (table : Identifier) (terms : List OrderTerm)
-      (filter : Option Expr) (ifNotExists : Bool := false)
+      (filter : Option Expr) (ifNotExists : Bool := false) (schema : Option Identifier := none)
   /-- {lit}`ALTER TABLE table ADD COLUMN column`. -/
-  | addColumn (table : Identifier) (column : ColumnDefinition)
+  | addColumn (table : Identifier) (column : ColumnDefinition) (schema : Option Identifier := none)
   /-- {lit}`ALTER TABLE table RENAME TO newName` (ADR 0019, D4). The table is path step 0 and the
   new name step 1. SQLite always writes the new name quoted into the stored text, so the form needs
   no quoting flag. -/
-  | renameTable (table newName : Identifier)
+  | renameTable (table newName : Identifier) (schema : Option Identifier := none)
   /-- {lit}`ALTER TABLE table RENAME [COLUMN] column TO newName` (ADR 0019, D4). The table is path
   step 0, the column step 1 and the new name step 2. {lit}`columnToken` is the old column name as the
   statement spells it, with its quotes, because SQLite prints that token in
   {lit}`no such column: "token"`. {lit}`quoted` is true when the new name is written with a
   quote, which makes SQLite quote it in every stored text that it rewrites. -/
   | renameColumn (table column newName : Identifier) (columnToken : String) (quoted : Bool)
+      (schema : Option Identifier := none)
   /-- {lit}`ALTER TABLE table DROP [COLUMN] column` (ADR 0019, D4). The table is path step 0 and the
   column step 1. {lit}`columnToken` is the column name as the statement spells it, with its quotes,
   because SQLite prints that token in {lit}`no such column: "token"` and in the errors of a column that
   the table cannot lose. -/
-  | dropColumn (table column : Identifier) (columnToken : String)
+  | dropColumn (table column : Identifier) (columnToken : String) (schema : Option Identifier := none)
   /-- {lit}`DROP TABLE [IF EXISTS] name` (ADR 0014, slice 7); {lit}`ifExists` is true with
   {lit}`IF EXISTS`. -/
-  | dropTable (name : Identifier) (ifExists : Bool)
+  | dropTable (name : Identifier) (ifExists : Bool) (schema : Option Identifier := none)
   /-- {lit}`DROP VIEW [IF EXISTS] name`; the definition need not resolve to be dropped. -/
-  | dropView (name : Identifier) (ifExists : Bool)
+  | dropView (name : Identifier) (ifExists : Bool) (schema : Option Identifier := none)
   /-- {lit}`DROP INDEX [IF EXISTS] name` (ADR 0014, slice 7); {lit}`ifExists` is true with
   {lit}`IF EXISTS`. -/
-  | dropIndex (name : Identifier) (ifExists : Bool)
+  | dropIndex (name : Identifier) (ifExists : Bool) (schema : Option Identifier := none)
   /-- {lit}`BEGIN` with its optional access mode. -/
   | begin (mode : BeginMode := .plain)
   /-- {lit}`COMMIT` or {lit}`END`. -/
@@ -764,7 +768,7 @@ inductive Statement where
   subqueries of the statement are {lit}`subqueries`, as for {lit}`SELECT`. -/
   | insert (table : Identifier) (columns : Option (List Identifier)) (rows : List (List Expr))
       (conflicts : List ConflictClause) (algorithm : Option ConflictAlgorithm := none)
-      (returning : List ResultColumn := []) (subqueries : List Subquery := [])
+      (returning : List ResultColumn := []) (subqueries : List Subquery := []) (schema : Option Identifier := none)
   /-- {lit}`INSERT INTO table [(columns)] SELECT ...` and {lit}`REPLACE INTO table ... SELECT ...`
   (ADR 0017, S6; ADR 0019, D4): the rows of the query, in the written {lit}`source`, are the
   rows to insert. The other parts are those of {lit}`insert`, at the same steps of a path: the
@@ -772,17 +776,18 @@ inductive Statement where
   The subqueries of the statement are those of the source ({name}`SelectBody`). -/
   | insertSelect (table : Identifier) (columns : Option (List Identifier)) (source : SelectBody)
       (conflicts : List ConflictClause) (algorithm : Option ConflictAlgorithm := none)
-      (returning : List ResultColumn := [])
+      (returning : List ResultColumn := []) (schema : Option Identifier := none)
   /-- {lit}`UPDATE table [AS alias] SET assignments [WHERE filter] [RETURNING columns]`, with the
   subqueries of the statement, as for {lit}`SELECT`. Use {lean}`none` for no alias.
   For {lit}`t AS x`, expressions see {lit}`x` and {lit}`RETURNING` sees {lit}`t`. -/
   | update (table : Identifier) (assignments : List (Identifier × Expr)) (filter : Option Expr)
       (returning : List ResultColumn := []) (subqueries : List Subquery := []) (alias : Option Identifier := none)
+      (schema : Option Identifier := none)
   /-- {lit}`DELETE FROM table [AS alias] [WHERE filter] [RETURNING columns]`, with the subqueries of the
   statement, as for {lit}`SELECT`. Use {lean}`none` for no alias.
   For {lit}`t AS x`, expressions see {lit}`x` and {lit}`RETURNING` sees {lit}`t`. -/
   | delete (table : Identifier) (filter : Option Expr) (returning : List ResultColumn := [])
-      (subqueries : List Subquery := []) (alias : Option Identifier := none)
+      (subqueries : List Subquery := []) (alias : Option Identifier := none) (schema : Option Identifier := none)
   /-- {lit}`SELECT columns FROM source joins [WHERE filter] [GROUP BY terms] [ORDER BY terms]
   [LIMIT limit [OFFSET offset]]`: the first table of {lit}`FROM` and the joins after it, in
   order; one table has no joins, and a {lit}`SELECT` without {lit}`FROM` has
@@ -800,14 +805,14 @@ inductive Statement where
       (subqueries : List Subquery := []) (having : Option Expr := none) (distinct : Bool := false)
       (compound : Option Compound := none)
   /-- A {lit}`PRAGMA` statement ({name}`Pragma`; ADR 0018, D4; ADR 0019, D2). -/
-  | pragma (pragma : Pragma)
+  | pragma (pragma : Pragma) (schema : Option Identifier := none)
   /-- {lit}`CREATE TRIGGER [IF NOT EXISTS] name time event ON table [FOR EACH ROW] [WHEN
   condition] BEGIN body END` (ADR 0018, D5), with the statements of the body in order;
   {lit}`ifNotExists` is true with {lit}`IF NOT EXISTS`. -/
   | createTrigger (name : Identifier) (ifNotExists : Bool) (time : TriggerTime) (event : TriggerEvent)
-      (table : Identifier) (condition : Option Expr) (body : List BodyStatement)
+      (table : Identifier) (condition : Option Expr) (body : List BodyStatement) (schema temporary targetSchema : Option Identifier := none)
   /-- {lit}`DROP TRIGGER [IF EXISTS] name` (ADR 0018, D5). -/
-  | dropTrigger (name : Identifier) (ifExists : Bool)
+  | dropTrigger (name : Identifier) (ifExists : Bool) (schema : Option Identifier := none)
   deriving Repr, BEq
 
 /-- The statement of the same form as a body statement, without {lit}`RETURNING`, which

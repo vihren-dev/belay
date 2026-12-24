@@ -342,7 +342,7 @@ def issueResolution (catalog : Catalog) (path : List Nat) : ValueIssue → State
 ({name}`Syntax.Pragma.readsOnly`). -/
 def Syntax.Statement.readsOnly : Syntax.Statement → Bool
   | .select .. => true
-  | .pragma form => form.readsOnly
+  | .pragma form _ => form.readsOnly
   | .createTable .. | .createView .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
   | .dropIndex .. | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .update .. | .delete ..
   | .createTrigger .. | .dropTrigger .. => false
@@ -364,7 +364,7 @@ def Resolved.Statement.resultNames : Resolved.Statement → List String
 def Syntax.Statement.transactionControl : Syntax.Statement → Bool
   | .begin _ | .commit | .rollback => true
   | .createTable .. | .createView .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView .. | .dropIndex .. | .createTrigger ..
-  | .dropTrigger .. | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma _ => false
+  | .dropTrigger .. | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma .. => false
 
 /-! The resolver tracks schema changes and settings across the statements in a transaction. -/
 

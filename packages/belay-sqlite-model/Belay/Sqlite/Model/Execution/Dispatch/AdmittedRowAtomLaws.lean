@@ -34,7 +34,9 @@ every row that it writes, owner decision M of the status file, finding 16). -/
 
 namespace Belay.Sqlite.Model
 
-/-- For every {name}`TableAtom`, clock value, counters, parameter list, resolved statement and
+variable {sourceImage : Database}
+
+/-- For every read image, {name}`TableAtom`, clock value, counters, parameter list, resolved statement and
 database: if
 * the atom has the laws of {name}`WriteLaws` ({lit}`laws`);
 * every table of the database has the atom;
@@ -64,14 +66,14 @@ theorem runStatement_tableAtom {atom : Table → Prop} (tableAtom : TableAtom at
       database.table target = some table → AddedCell table column value → atom (table.extendColumns [(column, value)]))
     (selects : (∃ target cells query clauses returning algorithm subqueries,
         statement = .insertSelect target cells query clauses returning algorithm subqueries none) →
-      (runStatement clock counters parameters statement database).effect.Satisfies fun after => after.EachTable atom)
+      (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies fun after => after.EachTable atom)
     (writes : ((∃ target rows returning subqueries, statement = .insert target rows returning subqueries none) ∨
       (∃ target assignments filter returning subqueries,
         statement = .update target assignments filter returning subqueries none) ∨
       (∃ target rows clauses returning algorithm subqueries,
         statement = .upsert target rows clauses returning algorithm subqueries none)) →
-      (runStatement clock counters parameters statement database).effect.Satisfies fun after => after.EachTable atom) :
-    (runStatement clock counters parameters statement database).effect.Satisfies fun after => after.EachTable atom := by
+      (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies fun after => after.EachTable atom) :
+    (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies fun after => after.EachTable atom := by
   cases statement with
   | createTable target name shape =>
     exact runStatement_create_tableAtom tableAtom clock counters parameters _ every (.inl ⟨target, name, shape, rfl⟩)
@@ -147,7 +149,7 @@ theorem runStatement_tableAtom {atom : Table → Prop} (tableAtom : TableAtom at
 checks {lit}`LiteralData.rowidsDistinct` before it stores the table, so the theorem needs no support check
 and no other atom. -/
 
-/-- For every clock value, counters, parameter list, resolved statement and database: if the database
+/-- For every read image, clock value, counters, parameter list, resolved statement and database: if the database
 satisfies "rowids distinct" ({name}`Database.RowidsDistinct`), the effect of {name}`runStatement`
 satisfies it ({name}`Effect.Satisfies`): the database of a success and that of an error with
 {name}`ExecutionError.constraintFail` have distinct rowids in every table, and any other error requires
@@ -157,7 +159,7 @@ or on other atoms, and it covers every form of {name}`Resolved.Statement`. Proof
 rowids, and the existing plain-write and INSERT-query facts discharge the other premises -/
 theorem runStatement_rowidsDistinct (clock : Int) (counters : Counters) (parameters : List Value)
     (statement : Resolved.Statement) {database : Database} (distinct : database.RowidsDistinct) :
-    (runStatement clock counters parameters statement database).effect.Satisfies Database.RowidsDistinct := by
+    (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies Database.RowidsDistinct := by
   apply runStatement_tableAtom Table.rowidsDistinctAtom rowidsDistinctFacts.laws
     clock counters parameters statement distinct
   · intro target column refuses table value _ found _
@@ -183,7 +185,7 @@ writes, and the check says what they are ({lit}`StatementRun.ready`). The theore
 statement, also with foreign key rules and trigger programs: the row engine checks every row that it
 writes (owner decision M of the status file, finding 16). -/
 
-/-- For every clock value, counters, parameter list, resolved statement and database: if the database
+/-- For every read image, clock value, counters, parameter list, resolved statement and database: if the database
 satisfies "rowids in range" ({name}`Database.RowidsInRange`) and the run of the statement is ready
 ({name}`StatementRun.ready`), the effect of {name}`runStatement` satisfies "rowids in range"
 ({name}`Effect.Satisfies`): the database of a success and that of an error with
@@ -193,8 +195,8 @@ rowids of ADD COLUMN ({name}`Table.RowidsInRange.extendColumns`) and the theorem
 without rules. -/
 theorem runStatement_rowidsInRange (clock : Int) (counters : Counters) (parameters : List Value)
     (statement : Resolved.Statement) {database : Database} (inRange : database.RowidsInRange)
-    (ready : (runStatement clock counters parameters statement database).ready = true) :
-    (runStatement clock counters parameters statement database).effect.Satisfies Database.RowidsInRange :=
+    (ready : (runStatement clock counters parameters statement database none sourceImage).ready = true) :
+    (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies Database.RowidsInRange :=
   runStatement_tableAtom Table.rowidsInRangeAtom rowidsInRangeLaws clock counters parameters statement inRange
     (fun target _ _ table _ _ found _ => Table.RowidsInRange.extendColumns ((database.EveryTable_iff _).mp inRange target table found) _) (fun selects => by
       rcases selects with ⟨target, cells, query, clauses, returning, algorithm, subqueries, rfl⟩
@@ -209,7 +211,7 @@ theorem runStatement_rowidsInRange (clock : Int) (counters : Counters) (paramete
       · exact runStatement_upsert_rowidsInRange clock counters parameters target rows clauses returning algorithm
           subqueries inRange ready
 
-/-- For every clock value, counters, parameter list, resolved statement and database: if the database
+/-- For every read image, clock value, counters, parameter list, resolved statement and database: if the database
 satisfies "rows wide" ({name}`Database.RowsWide`) and the run of the statement is ready
 ({name}`StatementRun.ready`), the effect of {name}`runStatement` satisfies "rows wide"
 ({name}`Effect.Satisfies`): the database of a success and that of an error with
@@ -219,8 +221,8 @@ requires nothing. It assumes no other atom. Proof sketch: {name}`runStatement_ta
 three row forms without rules. -/
 theorem runStatement_rowsWide (clock : Int) (counters : Counters) (parameters : List Value)
     (statement : Resolved.Statement) {database : Database} (wide : database.RowsWide)
-    (ready : (runStatement clock counters parameters statement database).ready = true) :
-    (runStatement clock counters parameters statement database).effect.Satisfies Database.RowsWide :=
+    (ready : (runStatement clock counters parameters statement database none sourceImage).ready = true) :
+    (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies Database.RowsWide :=
   runStatement_tableAtom Table.rowsWideAtom rowsWideLaws clock counters parameters statement wide
     (fun target _ _ table _ _ found _ => Table.RowsWide.extendColumns ((database.EveryTable_iff _).mp wide target table found) _) (fun selects => by
       rcases selects with ⟨target, cells, query, clauses, returning, algorithm, subqueries, rfl⟩
@@ -240,7 +242,7 @@ atoms need a valid catalog or the support check for the rows that a write comput
 every form of a statement, also with foreign key rules and trigger programs: the row engine checks every
 row that it writes (owner decision M of the status file, finding 16). -/
 
-/-- For every clock value, counters, parameter list, resolved statement and database: if the database
+/-- For every read image, clock value, counters, parameter list, resolved statement and database: if the database
 satisfies "rows stored" ({name}`Database.RowsStored`) and "rows wide" ({name}`Database.RowsWide`), the
 run of the statement is ready ({name}`StatementRun.ready`), the effect of {name}`runStatement` satisfies "rows stored"
 ({name}`Effect.Satisfies`): the database of a success and that of an error with
@@ -250,8 +252,8 @@ requires nothing. It assumes no other atom. Proof sketch: {name}`runStatement_ta
 width) and the theorems of the three row forms without rules. -/
 theorem runStatement_rowsStored (clock : Int) (counters : Counters) (parameters : List Value)
     (statement : Resolved.Statement) {database : Database} (stored : database.RowsStored) (wide : database.RowsWide)
-    (ready : (runStatement clock counters parameters statement database).ready = true) :
-    (runStatement clock counters parameters statement database).effect.Satisfies Database.RowsStored :=
+    (ready : (runStatement clock counters parameters statement database none sourceImage).ready = true) :
+    (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies Database.RowsStored :=
   runStatement_tableAtom Table.rowsStoredAtom rowsStoredLaws clock counters parameters statement stored
     (fun target _ _ table _ _ found _ => Table.RowsStored.extendColumns ((database.EveryTable_iff _).mp wide target table found)
       ((database.EveryTable_iff _).mp stored target table found) _) (fun selects => by
@@ -266,7 +268,7 @@ theorem runStatement_rowsStored (clock : Int) (counters : Counters) (parameters 
       · exact runStatement_upsert_rowsStored clock counters parameters target rows clauses returning algorithm subqueries
           stored ready
 
-/-- For every limits, clock value, counters, parameter list, resolved statement and database: if the
+/-- For every read image, limits, clock value, counters, parameter list, resolved statement and database: if the
 database satisfies "rows aliased" ({name}`Database.RowsAliased`), its catalog is valid under the limits
 ({name}`Catalog.Valid`) and the run of the statement is ready ({name}`StatementRun.ready`), the effect of {name}`runStatement` satisfies "rows
 aliased" ({name}`Effect.Satisfies`): the database of a success and that of an error with
@@ -277,8 +279,8 @@ of the three row forms without rules, which read the alias column from the valid
 theorem runStatement_rowsAliased (limits : Limits) (clock : Int) (counters : Counters) (parameters : List Value)
     (statement : Resolved.Statement) {database : Database} (aliased : database.RowsAliased)
     (valid : database.catalog.Valid limits)
-    (ready : (runStatement clock counters parameters statement database).ready = true) :
-    (runStatement clock counters parameters statement database).effect.Satisfies Database.RowsAliased :=
+    (ready : (runStatement clock counters parameters statement database none sourceImage).ready = true) :
+    (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies Database.RowsAliased :=
   runStatement_tableAtom Table.rowsAliasedAtom rowsAliasedLaws clock counters parameters statement aliased
     (fun target _ _ table _ _ found _ => Table.RowsAliased.extendColumns ((database.EveryTable_iff _).mp aliased target table found) _) (fun selects => by
       rcases selects with ⟨target, cells, query, clauses, returning, algorithm, subqueries, rfl⟩
@@ -301,7 +303,7 @@ foreign key rules and trigger programs are writes of the row engine ({lit}`RowEn
 ADD COLUMN takes the condition of the atom as a hypothesis. {lit}`ValidAtomsStatement` gives the
 three instances. -/
 
-/-- The statement theorem for every atom. For every atom, clock value, counters, parameter list, resolved
+/-- The statement theorem for every atom. For every read image, atom, clock value, counters, parameter list, resolved
 statement and database: if the atom is a {name}`RowLocalAtom`, every table of the database has it,
 and, when the statement is ADD COLUMN at a target with a column, the table at the target with the
 column and every added cell ({name}`AddedCell`) appended has the atom, the effect of
@@ -319,7 +321,7 @@ theorem runStatement_rowLocal {atom : Table → Prop} (rowLocal : RowLocalAtom a
     (appended : ∀ target column refuses, statement = .addColumn target column refuses → ∀ table value,
       database.table target = some table → AddedCell table column value →
         atom (table.extendColumns [(column, value)])) :
-    (runStatement clock counters parameters statement database).effect.Satisfies fun after => after.EachTable atom := by
+    (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies fun after => after.EachTable atom := by
   apply runStatement_tableAtom rowLocal.toTableAtom rowLocal.facts.laws
     clock counters parameters statement every
   · intro target column refuses table value same found added

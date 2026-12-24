@@ -13,29 +13,29 @@ open Belay.Sqlite.Model
 def drop (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.Statement) := do
   let kind := ((tree.children command)[1]?.map (·.symbol)).getD ""
   let parts ← require tree command ["DROP", kind, "ifexists", "fullname"]
-  let full := parts[3]!
-  unless tree.symbols full == ["nm"] do unsupported full "A schema name is not modeled; remove it"
-  let make : Identifier → Bool → Syntax.Statement := match kind with
-    | "TABLE" => .dropTable | "VIEW" => .dropView | "INDEX" => .dropIndex | _ => .dropTrigger
+  let (dropped, schema) ← fullName tree parts[3]!
   let existsNode := parts[2]!
-  let dropped ← identifierName tree (tree.children full)[0]!
-  return composite (make dropped.value (!existsNode.children.isEmpty)) command.start command.stop
-    #[dropped.span, spanOf existsNode]
+  let ifExists := !existsNode.children.isEmpty
+  let statement : Syntax.Statement := match kind with
+    | "TABLE" => .dropTable dropped.value ifExists schema.value
+    | "VIEW" => .dropView dropped.value ifExists schema.value
+    | "INDEX" => .dropIndex dropped.value ifExists schema.value
+    | _ => .dropTrigger dropped.value ifExists schema.value
+  return composite statement command.start command.stop #[dropped.span, spanOf existsNode, schema.span]
 
 /-- {lit}`CREATE [UNIQUE] INDEX [IF NOT EXISTS] name ON table(terms) [WHERE filter]`. -/
 def createIndex (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.Statement) := do
   let parts ← require tree command ["createkw", "uniqueflag", "INDEX", "ifnotexists", "nm", "dbnm", "ON", "nm",
     "LP", "sortlist", "RP", "where_opt"]
-  absent parts[5]! "A schema name"
+  let (indexName, schema) ← nameWithSchema tree parts[4]! parts[5]!
   let whereParts := tree.children parts[11]!
   let filter ← if whereParts.isEmpty then pure (missing parts[11]!.start parts[11]!.stop)
     else Located.present <$> queryExpression tree whereParts[1]!
-  let indexName ← identifierName tree parts[4]!
   let table ← identifierName tree parts[7]!
   let terms := sequence (← orderTerms queryMappers tree parts[9]!) parts[9]!.start parts[9]!.stop
   return composite (.createIndex indexName.value (!parts[1]!.children.isEmpty) table.value terms.value filter.value
-      (!parts[3]!.children.isEmpty))
-    command.start command.stop #[indexName.span, spanOf parts[1]!, table.span, terms.span, filter.span, spanOf parts[3]!]
+      (!parts[3]!.children.isEmpty) schema.value)
+    command.start command.stop #[indexName.span, spanOf parts[1]!, table.span, terms.span, filter.span, spanOf parts[3]!, schema.span]
 
 /-- The boolean words of {lit}`sqlite3GetBoolean`, in the order that the Python translation
 tries them. -/
@@ -64,7 +64,7 @@ def settingValue (tree : SqlTree) (node : ParseNode) : TranslateM Bool := do
 
 /-- The refusal of a pragma that the model does not describe. -/
 def modeledPragmas : String :=
-  "Only PRAGMA foreign_keys, recursive_triggers, table_info, foreign_key_list, foreign_key_check, integrity_check and quick_check are modeled, without a schema name"
+  "Only PRAGMA foreign_keys, recursive_triggers, table_info, foreign_key_list, foreign_key_check, integrity_check and quick_check are modeled"
 
 /-- The value node of a pragma: the {lit}`nmnum` or {lit}`minus_num` after {lit}`=` or in
 parentheses, none without a value, or the refusal of another form. -/
@@ -127,9 +127,9 @@ with {lit}`= t`; {lit}`PRAGMA foreign_key_check`, alone or with a table name; an
 ({name}`checkValue`). -/
 def pragma (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.Statement) := do
   let parts := tree.children command
-  unless parts.size ≥ 3 && parts[2]!.children.isEmpty do unsupported command modeledPragmas
-  let name := dequote (tree.text parts[1]!)
   let value ← pragmaValue tree command
+  let (pragmaName, schema) ← nameWithSchema tree parts[1]! parts[2]!
+  let name := pragmaName.value.text
   let form ← if asciiEqual name "foreign_keys" then
       (Syntax.Pragma.setting .foreignKeys ·) <$> value.mapM (settingValue tree)
     else if asciiEqual name "recursive_triggers" then
@@ -143,6 +143,6 @@ def pragma (tree : SqlTree) (command : ParseNode) : TranslateM (Located Syntax.S
         | none => pure (0, none)
       pure (Syntax.Pragma.check (asciiEqual name "quick_check") limit table)
     else unsupported command modeledPragmas
-  return composite (.pragma form) command.start command.stop #[spanOf command]
+  return composite (.pragma form schema.value) command.start command.stop #[spanOf command, schema.span]
 
 end Belay.Sqlite.Translation

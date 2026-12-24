@@ -68,9 +68,13 @@ example : [initialT, currentT, databaseOf [], viewInitial].map (fun initial =>
 -- Without the two-state context, the ordinary run refuses {lit}`before.t`; it never reads the current {lit}`t`.
 example : refused (runScriptStep context none 0 (connectionOf initialT)
     (selectA (before "t")) []).output = true := by decide +kernel
--- Another schema name is refused in the two-state context.
-example : refused (observe initialT currentT
-    (selectA { table := name! "t", alias := none, schema := some (name! "main") })) = true := by decide +kernel
+-- MAIN is the current database. An empty TEMP cannot fall through to it.
+example : rows? (observe initialT currentT
+    (selectA { table := name! "t", alias := none, schema := some (name! "main") })) = some (ints [[3]]) := by
+  decide +kernel
+example : code? (observe initialT currentT
+    (selectA { table := name! "t", alias := none, schema := some (name! "temp") })) = some 1 := by
+  decide +kernel
 -- A function call on {lit}`before` is refused.
 example : refused (observe initialT currentT
     (select [cell "key"] (some { before "json_each" with arguments := some [.string [91, 93]] }))) = true := by

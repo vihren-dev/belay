@@ -16,6 +16,8 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
+variable {sourceImage : Database}
+
 /-- For every run that {name}`StatementRun.withKeys` builds, the run has no alternative. Proof sketch:
 the cases of the optional run of the keys build a run with the default alternatives. -/
 theorem StatementRun.withKeys_alternatives (effect : Effect) (ready : Bool) (counts : Counts) (keys : Option KeyRun) :
@@ -28,7 +30,7 @@ still have several permitted results on that one state ({lit}`Output.oneOf`). A 
 result depends on the plan of SQLite gives alternatives in its run, and then this theorem no longer
 covers it. -/
 
-/-- For every clock, counters, values, statement that is no INSERT from a query without rules
+/-- For every read image, clock, counters, values, statement that is no INSERT from a query without rules
 ({name}`Resolved.Statement.fromQuery`), database and initial database, the run of the
 statement ({name}`runStatement`) has no alternative execution: such a statement
 has one next state, the database, counters and connection of its own run. The
@@ -39,7 +41,7 @@ lists none. -/
 theorem runStatement_alternatives (clock : Int) (counters : Counters) (parameters : List Value)
     (statement : Resolved.Statement) (database : Database) (initial : Option Database)
     (single : statement.fromQuery = false) :
-    (runStatement clock counters parameters statement database initial).alternatives = [] := by
+    (runStatement clock counters parameters statement database initial sourceImage).alternatives = [] := by
   cases statement with
   | insertSelect target cells query clauses returning algorithm subqueries rules =>
     cases rules with

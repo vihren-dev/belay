@@ -127,6 +127,7 @@ lean_lib Belay where
     .one `Belay.Sqlite.Program.RunLaws,
     .one `Belay.Sqlite.Program.Script,
     .one `Belay.Sqlite.Program.ScriptTerms,
+    .one `Belay.Sqlite.Program.Session,
     .one `Belay.Sqlite.Program.StatementContexts,
     .one `Belay.Sqlite.Program.StatementDiagnostics,
     .one `Belay.Sqlite.Program.System,

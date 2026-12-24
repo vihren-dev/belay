@@ -54,6 +54,31 @@ def plainName (tree : SqlTree) (node : ParseNode) : TranslateM (Located String) 
 def identifierName (tree : SqlTree) (node : ParseNode) : TranslateM (Located Identifier) :=
   (·.map Identifier.ofString) <$> plainName tree node
 
+/-- The local name and optional schema of SQLite's {lit}`nm dbnm` pair.
+With {lit}`main.t` the first name is the schema and the second is the local name. -/
+def nameWithSchema (tree : SqlTree) (first dbnm : ParseNode) :
+    TranslateM (Located Identifier × Located (Option Identifier)) := do
+  let name ← identifierName tree first
+  if dbnm.children.isEmpty then return (name, missing dbnm.start dbnm.stop)
+  let parts ← require tree dbnm ["DOT", "nm"]
+  return ((← identifierName tree parts[1]!), name.present)
+
+/-- The local name and optional schema of a {lit}`fullname` or an {lit}`xfullname`
+without an alias. Keep the two name ranges separate, even when a quoted name contains a dot. -/
+def fullName (tree : SqlTree) (node : ParseNode) :
+    TranslateM (Located Identifier × Located (Option Identifier)) := do
+  let parts := tree.children node
+  match tree.symbols node with
+  | ["nm"] => return ((← identifierName tree parts[0]!), missing node.stop node.stop)
+  | ["nm", "DOT", "nm"] =>
+    return ((← identifierName tree parts[2]!), (← identifierName tree parts[0]!).present)
+  | _ => unsupportedForm node
+
+/-- Preserve the written {lit}`TEMP` or {lit}`TEMPORARY` keyword independently of the schema name. -/
+def temporaryKeyword (tree : SqlTree) (node : ParseNode) : Located (Option Identifier) :=
+  if node.children.isEmpty then missing node.start node.stop
+  else leaf (some (Identifier.ofString (tree.text node))) node.start node.stop
+
 /-- The value of a hexadecimal digit. -/
 def hexDigit (character : Char) : Option Nat :=
   if '0' ≤ character && character ≤ '9' then some (character.toNat - '0'.toNat)

@@ -34,7 +34,8 @@ appends is the one where {name}`Catalog.find` found nothing. -/
 theorem resolveCreateTable_step (context : ResolveContext) (catalog after : Catalog)
     (name : Identifier) (columns : List Syntax.ColumnDefinition) (constraints : List Syntax.TableConstraint)
     (options : Syntax.TableOptions) (statement : Resolved.Statement)
-    (ok : resolveCreateTable context catalog name columns constraints options = .ok (statement, after)) :
+    {owner : Identifier}
+    (ok : resolveCreateTable context catalog name columns constraints options owner = .ok (statement, after)) :
     CatalogStep catalog after := by
   unfold resolveCreateTable at ok
   simp only [issueResolution, prepareError, restrict] at ok
@@ -52,7 +53,8 @@ error, or the CREATE TABLE at the end of the catalog with {name}`Catalog.createT
 theorem resolveCreateTable_applyCatalog (context : ResolveContext) (catalog after : Catalog)
     (name : Identifier) (columns : List Syntax.ColumnDefinition) (constraints : List Syntax.TableConstraint)
     (options : Syntax.TableOptions) (statement : Resolved.Statement)
-    (ok : resolveCreateTable context catalog name columns constraints options = .ok (statement, after)) :
+    {owner : Identifier}
+    (ok : resolveCreateTable context catalog name columns constraints options owner = .ok (statement, after)) :
     after = statement.applyCatalog catalog ∧ statement.isControl = false := by
   unfold resolveCreateTable at ok
   simp only [issueResolution, prepareError, restrict] at ok
@@ -101,7 +103,8 @@ Proof sketch: a prepare error keeps the catalog. In the branch that adds the col
 that position preserves its name and gives the required step. -/
 theorem resolveAddColumn_step (context : ResolveContext) (enforced : Bool) (catalog after : Catalog)
     (tableName : Identifier) (definition : Syntax.ColumnDefinition) (statement : Resolved.Statement)
-    (ok : resolveAddColumn context catalog enforced tableName definition = .ok (statement, after)) :
+    {owner : Identifier}
+    (ok : resolveAddColumn context catalog enforced tableName definition owner = .ok (statement, after)) :
     CatalogStep catalog after := by
   unfold resolveAddColumn at ok
   simp only [prepareError, restrict] at ok
@@ -118,7 +121,8 @@ transaction control. Proof sketch: as for CREATE TABLE, with {name}`Catalog.addC
 It holds for either value of {lit}`enforced`, which sets only the refusal field of an ADD COLUMN statement. -/
 theorem resolveAddColumn_applyCatalog (context : ResolveContext) (enforced : Bool) (catalog after : Catalog)
     (tableName : Identifier) (definition : Syntax.ColumnDefinition) (statement : Resolved.Statement)
-    (ok : resolveAddColumn context catalog enforced tableName definition = .ok (statement, after)) :
+    {owner : Identifier}
+    (ok : resolveAddColumn context catalog enforced tableName definition owner = .ok (statement, after)) :
     after = statement.applyCatalog catalog ∧ statement.isControl = false := by
   unfold resolveAddColumn at ok
   simp only [prepareError, restrict] at ok
@@ -132,7 +136,8 @@ the CREATE TABLE (the branches that end the run give no statement). -/
 theorem resolveCreateTable_form (context : ResolveContext) (catalog after : Catalog)
     (name : Identifier) (columns : List Syntax.ColumnDefinition) (constraints : List Syntax.TableConstraint)
     (options : Syntax.TableOptions) (statement : Resolved.Statement)
-    (ok : resolveCreateTable context catalog name columns constraints options = .ok (statement, after)) :
+    {owner : Identifier}
+    (ok : resolveCreateTable context catalog name columns constraints options owner = .ok (statement, after)) :
     (∃ error, statement = .prepareError error) ∨ ∃ target created table, statement = .createTable target created table := by
   unfold resolveCreateTable at ok
   simp only [issueResolution, prepareError, restrict] at ok
@@ -147,7 +152,8 @@ rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the 
 or a statement of the form of ADD COLUMN. -/
 theorem resolveAddColumn_single (context : ResolveContext) (enforced : Bool) (catalog after : Catalog)
     (tableName : Identifier) (definition : Syntax.ColumnDefinition) (statement : Resolved.Statement)
-    (ok : resolveAddColumn context catalog enforced tableName definition = .ok (statement, after)) :
+    {owner : Identifier}
+    (ok : resolveAddColumn context catalog enforced tableName definition owner = .ok (statement, after)) :
     statement.fromQuery = false := by
   unfold resolveAddColumn at ok
   simp only [prepareError, restrict] at ok

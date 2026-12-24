@@ -25,6 +25,8 @@ outcome is a write of the row engine or such an error. -/
 
 namespace Belay.Sqlite.Model
 
+variable {sourceImage : Database}
+
 /-- For every rules, clock value, target, work, database, flag, algorithm and failure, the effect of
 {name}`rowsKeys` with a failure is the effect without it, or an error that keeps the database: the
 failure of the query ends the statement with the input database after rows that all succeed, and
@@ -46,7 +48,7 @@ theorem rowsKeys_effect_failure (rules : Resolved.WriteRules) (clock : Int) (tar
     | ok state => exact .inr ⟨reason, rfl⟩
 
 
-/-- For every clock value, counters, parameters, target, clauses, {lit}`RETURNING` list, algorithm,
+/-- For every read image, clock value, counters, parameters, target, clauses, {lit}`RETURNING` list, algorithm,
 subqueries, database, table at the target and rows of values, the effect of an upsert of the rows
 as known values ({name}`Resolved.Cell.value`) is the effect of the summary of its steps, and the upsert is
 ready when the steps are ready, the subqueries are plain and the clauses and the {lit}`RETURNING` list
@@ -56,22 +58,22 @@ theorem runStatement_upsert_values (clock : Int) (counters : Counters) (paramete
     (clauses : List Resolved.ConflictClause) (returning : List (Resolved.Expr × String))
     (algorithm : Option ConflictAlgorithm) (subqueries : List Resolved.Query) (database : Database) (table : Table)
     (found : database.table target = some table) (values : List (List Value)) :
-    let context := Resolved.statementContext clock counters parameters database subqueries
+    let context := Resolved.statementContext clock counters parameters sourceImage subqueries
     let steps := LiteralData.upsertSteps context (database.keys target table)
       (database.catalog.writePolicy target table.shape algorithm) clauses table values
     (runStatement clock counters parameters
-        (.upsert target (values.map (·.map Resolved.Cell.value)) clauses returning algorithm subqueries none) database).effect =
+        (.upsert target (values.map (·.map Resolved.Cell.value)) clauses returning algorithm subqueries none) database none sourceImage).effect =
       (match LiteralData.upsertSummary table steps with
         | .ok (result, _) => .ok (database.setRows target result.rows)
         | .error (reason, reached, _) => .error (reason, database.setRows target reached.rows)) ∧
     (runStatement clock counters parameters
-        (.upsert target (values.map (·.map Resolved.Cell.value)) clauses returning algorithm subqueries none) database).ready =
+        (.upsert target (values.map (·.map Resolved.Cell.value)) clauses returning algorithm subqueries none) database none sourceImage).ready =
       (LiteralData.upsertReady (database.keys target table) table clauses values steps && Resolved.subqueriesPlain subqueries &&
         upsertJsonReady clauses returning) := by
   refine ⟨?_, ?_⟩ <;> simp only [runStatement, found, Resolved.rowsAt_values, StatementRun.withKeys, Option.map_none,
     cellsReady_values, Bool.and_true] <;> first | done | rfl
 
-/-- For every clock value, counters, parameters, target, cells, clauses, {lit}`RETURNING` list,
+/-- For every read image, clock value, counters, parameters, target, cells, clauses, {lit}`RETURNING` list,
 algorithm, subqueries, database, table at the target, flag and production, the outcome of one
 production ({name}`insertSelectOutcome`) without rules has an effect that is an error that keeps the
 database, or the effect of an upsert of known rows ({name}`Resolved.Cell.value`) into the target with
@@ -85,36 +87,36 @@ theorem insertSelectOutcome_cases (clock : Int) (counters : Counters) (parameter
     (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
     (subqueries : List Resolved.Query) (database : Database) (table : Table) (found : database.table target = some table)
     (plain : Bool) (production : SourceProduction) :
-    (∃ reason, (insertSelectOutcome clock (Resolved.statementContext clock counters parameters database subqueries) database
+    (∃ reason, (insertSelectOutcome clock (Resolved.statementContext clock counters parameters sourceImage subqueries) database
         target table cells clauses algorithm none plain production).effect = .error (reason, database)) ∨
     ∃ literals : List (List Resolved.Cell),
-      (insertSelectOutcome clock (Resolved.statementContext clock counters parameters database subqueries) database target
+      (insertSelectOutcome clock (Resolved.statementContext clock counters parameters sourceImage subqueries) database target
         table cells clauses algorithm none plain production).effect =
       (runStatement clock counters parameters (.upsert target literals clauses returning algorithm subqueries none)
-        database).effect ∧
-      ((insertSelectOutcome clock (Resolved.statementContext clock counters parameters database subqueries) database target
+        database none sourceImage).effect ∧
+      ((insertSelectOutcome clock (Resolved.statementContext clock counters parameters sourceImage subqueries) database target
           table cells clauses algorithm none plain production).ready = true → Resolved.subqueriesPlain subqueries = true →
         upsertJsonReady clauses returning = true →
         (runStatement clock counters parameters (.upsert target literals clauses returning algorithm subqueries none)
-          database).ready = true) := by
-  have values := runStatement_upsert_values clock counters parameters target clauses returning algorithm subqueries database
-    table found (insertSelectRows (Resolved.statementContext clock counters parameters database subqueries)
+          database none sourceImage).ready = true) := by
+  have values := runStatement_upsert_values (sourceImage := sourceImage) clock counters parameters target clauses returning algorithm subqueries database
+    table found (insertSelectRows (Resolved.statementContext clock counters parameters sourceImage subqueries)
       table.shape.columns cells production.rows)
-  have ready : (insertSelectOutcome clock (Resolved.statementContext clock counters parameters database subqueries) database
+  have ready : (insertSelectOutcome clock (Resolved.statementContext clock counters parameters sourceImage subqueries) database
       target table cells clauses algorithm none plain production).ready = true → Resolved.subqueriesPlain subqueries = true →
       upsertJsonReady clauses returning = true →
       (runStatement clock counters parameters (.upsert target ((insertSelectRows
-        (Resolved.statementContext clock counters parameters database subqueries) table.shape.columns cells
-        production.rows).map (·.map Resolved.Cell.value)) clauses returning algorithm subqueries none) database).ready = true := by
+        (Resolved.statementContext clock counters parameters sourceImage subqueries) table.shape.columns cells
+        production.rows).map (·.map Resolved.Cell.value)) clauses returning algorithm subqueries none) database none sourceImage).ready = true := by
     intro outcome plainSubqueries json
     rw [values.2, plainSubqueries, json, Bool.and_true, Bool.and_true]
     simpa only [insertSelectOutcome, StatementRun.withKeys, Option.map_none] using outcome
   have effect := values.1
   simp only [insertSelectOutcome, StatementRun.withKeys, Option.map_none] at ready ⊢
   cases summary : LiteralData.upsertSummary table (LiteralData.upsertSteps
-      (Resolved.statementContext clock counters parameters database subqueries) (database.keys target table)
+      (Resolved.statementContext clock counters parameters sourceImage subqueries) (database.keys target table)
       (database.catalog.writePolicy target table.shape algorithm) clauses table
-      (insertSelectRows (Resolved.statementContext clock counters parameters database subqueries) table.shape.columns cells
+      (insertSelectRows (Resolved.statementContext clock counters parameters sourceImage subqueries) table.shape.columns cells
         production.rows)) with
   | error pair => simp only [summary] at effect ⊢; exact .inr ⟨_, effect.symm, ready⟩
   | ok pair =>
@@ -123,7 +125,7 @@ theorem insertSelectOutcome_cases (clock : Int) (counters : Counters) (parameter
     | none => simp only [Option.map_none]; exact .inr ⟨_, effect.symm, ready⟩
     | some reason => simp only [Option.map_some]; exact .inl ⟨reason.toError, rfl⟩
 
-/-- For every clock value, counters, parameters, target, cells, query, clauses, {lit}`RETURNING` list,
+/-- For every read image, clock value, counters, parameters, target, cells, query, clauses, {lit}`RETURNING` list,
 algorithm, subqueries, rules and database, the effect of INSERT from a query with rules is an error that
 keeps the database, or the effect of a write of the row engine ({name}`rowsKeys`) of an INSERT work
 ({name}`RowWork.insert`) of some rows, policy and flags, with the clauses of the INSERT. It states nothing
@@ -135,22 +137,22 @@ theorem runStatement_insertSelect_some (clock : Int) (counters : Counters) (para
     (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
     (subqueries : List Resolved.Query) (rules : Resolved.WriteRules) (database : Database) :
     (∃ reason, (runStatement clock counters parameters
-        (.insertSelect target cells query clauses returning algorithm subqueries (some rules)) database).effect =
+        (.insertSelect target cells query clauses returning algorithm subqueries (some rules)) database none sourceImage).effect =
       .error (reason, database)) ∨
     ∃ (values : List (List Value)) (policy : Resolved.ConflictPolicy) (multi plain : Bool)
       (conflict : Option ConflictAlgorithm),
       (runStatement clock counters parameters (.insertSelect target cells query clauses returning algorithm subqueries (some rules))
-          database).effect =
+          database none sourceImage).effect =
         (rowsKeys rules clock target (.insert target values policy clauses multi true) database plain conflict).effect := by
   rw [show runStatement clock counters parameters (.insertSelect target cells query clauses returning algorithm subqueries
-    (some rules)) database = insertSelectRun clock counters parameters target cells query clauses returning algorithm subqueries
-    (some rules) database from rfl]
+    (some rules)) database none sourceImage = insertSelectRun clock counters parameters target cells query clauses returning algorithm subqueries
+    (some rules) database sourceImage from rfl]
   unfold insertSelectRun
   cases found : database.table target with
   | none => exact .inl ⟨.unmodeled, rfl⟩
   | some table =>
     dsimp only
-    cases productions : query.productions (Resolved.statementContext clock counters parameters database subqueries) database
+    cases productions : query.productions (Resolved.statementContext clock counters parameters sourceImage subqueries) sourceImage
         (!Resolved.Statement.collectsSource target query subqueries returning (some rules)) with
     | none => exact .inl ⟨.unmodeled, rfl⟩
     | some list =>
@@ -163,7 +165,7 @@ theorem runStatement_insertSelect_some (clock : Int) (counters : Counters) (para
         · exact .inr ⟨_, _, _, _, _, same⟩
         · exact .inl ⟨reason, kept⟩
 
-/-- For every property and parameters of INSERT from a query with rules and database: if the database has
+/-- For every read image, property and parameters of INSERT from a query with rules and database: if the database has
 the property, and every write of the row engine ({name}`rowsKeys`) of the rules for an INSERT work into the target has an
 effect that satisfies it ({name}`Effect.Satisfies`), then the effect of the INSERT satisfies it.
 Proof sketch: {name}`runStatement_insertSelect_some`. -/
@@ -176,8 +178,8 @@ theorem runStatement_insertSelect_some_satisfies {property : Database → Prop} 
       (rowsKeys rules clock target (.insert target values policy clauses multi true) database plain conflict).effect.Satisfies
         property) :
     (runStatement clock counters parameters (.insertSelect target cells query clauses returning algorithm subqueries (some rules))
-      database).effect.Satisfies property := by
-  rcases runStatement_insertSelect_some clock counters parameters target cells query clauses returning algorithm subqueries
+      database none sourceImage).effect.Satisfies property := by
+  rcases runStatement_insertSelect_some (sourceImage := sourceImage) clock counters parameters target cells query clauses returning algorithm subqueries
     rules database with ⟨_, kept⟩ | ⟨values, policy, multi, plain, conflict, same⟩
   · rw [kept]; exact Effect.satisfies_of_database holds rfl
   · rw [same]; exact writes values policy multi plain conflict
@@ -188,7 +190,7 @@ Without rules, the effect of the run is that of an upsert of the rows of the que
 of the row engine, or an error that keeps the database ({lit}`runStatement_insertSelect_some`). So each law that
 holds for the effect of an upsert, and for an error that keeps the database, holds for INSERT from a query. -/
 
-/-- For every clock value, counters, parameters, target, cells, query, clauses, {lit}`RETURNING`
+/-- For every read image, clock value, counters, parameters, target, cells, query, clauses, {lit}`RETURNING`
 list, algorithm, subqueries and database, each admitted execution of INSERT from a query without
 rules ({name}`StatementRun.effects`) has an effect that is an error that keeps the database, or the
 effect of an upsert of known rows ({name}`Resolved.Cell.value`) into the same target with the same
@@ -202,18 +204,17 @@ theorem runStatement_insertSelect_none_effects (clock : Int) (counters : Counter
     (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
     (subqueries : List Resolved.Query) (database : Database) :
     ∀ effect ∈ (runStatement clock counters parameters
-        (.insertSelect target cells query clauses returning algorithm subqueries none) database).effects,
+        (.insertSelect target cells query clauses returning algorithm subqueries none) database none sourceImage).effects,
       (∃ reason, effect = .error (reason, database)) ∨
       ∃ literals : List (List Resolved.Cell),
         effect = (runStatement clock counters parameters (.upsert target literals clauses returning algorithm subqueries none)
-          database).effect ∧
+          database none sourceImage).effect ∧
         ((runStatement clock counters parameters (.insertSelect target cells query clauses returning algorithm subqueries none)
-          database).ready = true →
+          database none sourceImage).ready = true →
         (runStatement clock counters parameters (.upsert target literals clauses returning algorithm subqueries none)
-          database).ready = true) := by
+          database none sourceImage).ready = true) := by
   rw [show runStatement clock counters parameters (.insertSelect target cells query clauses returning algorithm subqueries none)
-    database = insertSelectRun clock counters parameters target cells query clauses returning algorithm subqueries none database
-    from rfl]
+    database none sourceImage = insertSelectRun clock counters parameters target cells query clauses returning algorithm subqueries none database sourceImage from rfl]
   unfold insertSelectRun
   cases found : database.table target with
   | none =>
@@ -222,7 +223,7 @@ theorem runStatement_insertSelect_none_effects (clock : Int) (counters : Counter
     exact .inl ⟨.unmodeled, member⟩
   | some table =>
     dsimp only
-    cases productions : query.productions (Resolved.statementContext clock counters parameters database subqueries) database
+    cases productions : query.productions (Resolved.statementContext clock counters parameters sourceImage subqueries) sourceImage
         (!Resolved.Statement.collectsSource target query subqueries returning none) with
     | none =>
       intro effect member
@@ -240,14 +241,14 @@ theorem runStatement_insertSelect_none_effects (clock : Int) (counters : Counter
         simp only [StatementRun.effects, Option.isNone_none, ite_true, List.map_map, List.mem_cons, List.mem_map,
           Function.comp] at member
         rcases member with rfl | ⟨p, mem, rfl⟩
-        · rcases insertSelectOutcome_cases clock counters parameters target cells clauses returning algorithm subqueries
+        · rcases insertSelectOutcome_cases (sourceImage := sourceImage) clock counters parameters target cells clauses returning algorithm subqueries
             database table found subqueries.isEmpty first with kept | ⟨literals, same, imp⟩
           · exact .inl kept
           · refine .inr ⟨literals, same, fun ready => ?_⟩
             simp only [Bool.and_eq_true] at ready
             obtain ⟨⟨⟨⟨⟨⟨mainReady, _⟩, _⟩, _⟩, plainSub⟩, _⟩, json⟩ := ready
             exact imp mainReady plainSub json
-        · rcases insertSelectOutcome_cases clock counters parameters target cells clauses returning algorithm subqueries
+        · rcases insertSelectOutcome_cases (sourceImage := sourceImage) clock counters parameters target cells clauses returning algorithm subqueries
             database table found subqueries.isEmpty p with kept | ⟨literals, same, imp⟩
           · exact .inl kept
           · refine .inr ⟨literals, same, fun ready => ?_⟩
@@ -255,7 +256,7 @@ theorem runStatement_insertSelect_none_effects (clock : Int) (counters : Counter
             obtain ⟨⟨⟨⟨⟨⟨_, restReady⟩, _⟩, _⟩, plainSub⟩, _⟩, json⟩ := ready
             exact imp (Bool.and_eq_true_iff.1 (List.all_eq_true.1 restReady _ (List.mem_map_of_mem mem))).1 plainSub json
 
-/-- For every clock value, counters, parameters, target, cells, query, clauses, {lit}`RETURNING`
+/-- For every read image, clock value, counters, parameters, target, cells, query, clauses, {lit}`RETURNING`
 list, algorithm, subqueries and database, the effect of INSERT from a query without rules is an error
 that keeps the database, or the effect of an upsert of known rows ({name}`Resolved.Cell.value`) into
 the same target with the same clauses, algorithm and subqueries, and then the upsert is ready when
@@ -266,21 +267,21 @@ theorem runStatement_insertSelect_none (clock : Int) (counters : Counters) (para
     (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
     (subqueries : List Resolved.Query) (database : Database) :
     (∃ reason, (runStatement clock counters parameters
-        (.insertSelect target cells query clauses returning algorithm subqueries none) database).effect =
+        (.insertSelect target cells query clauses returning algorithm subqueries none) database none sourceImage).effect =
       .error (reason, database)) ∨
     ∃ literals : List (List Resolved.Cell),
       (runStatement clock counters parameters (.insertSelect target cells query clauses returning algorithm subqueries none)
-          database).effect =
+          database none sourceImage).effect =
         (runStatement clock counters parameters (.upsert target literals clauses returning algorithm subqueries none)
-          database).effect ∧
+          database none sourceImage).effect ∧
       ((runStatement clock counters parameters (.insertSelect target cells query clauses returning algorithm subqueries none)
-          database).ready = true →
+          database none sourceImage).ready = true →
         (runStatement clock counters parameters (.upsert target literals clauses returning algorithm subqueries none)
-          database).ready = true) :=
+          database none sourceImage).ready = true) :=
   runStatement_insertSelect_none_effects clock counters parameters target cells query clauses returning algorithm subqueries
     database _ (StatementRun.effect_mem_effects _)
 
-/-- For every property, parameters of INSERT from a query without rules and database: if the database has the
+/-- For every read image, property, parameters of INSERT from a query without rules and database: if the database has the
 property, and the effect of an upsert of every list of known rows ({name}`Resolved.Cell.value`) with the same
 target, clauses, algorithm and subqueries satisfies it ({name}`Effect.Satisfies`), then the effect of the INSERT
 satisfies it. Proof sketch: {name}`runStatement_insertSelect_none`; an error that keeps the database satisfies
@@ -290,15 +291,15 @@ theorem runStatement_insertSelect_none_satisfies {property : Database → Prop} 
     (clauses : List Resolved.ConflictClause) (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
     (subqueries : List Resolved.Query) {database : Database} (holds : property database)
     (upserts : ∀ literals : List (List Resolved.Cell), (runStatement clock counters parameters
-      (.upsert target literals clauses returning algorithm subqueries none) database).effect.Satisfies property) :
+      (.upsert target literals clauses returning algorithm subqueries none) database none sourceImage).effect.Satisfies property) :
     (runStatement clock counters parameters (.insertSelect target cells query clauses returning algorithm subqueries none)
-      database).effect.Satisfies property := by
-  rcases runStatement_insertSelect_none clock counters parameters target cells query clauses returning algorithm subqueries
+      database none sourceImage).effect.Satisfies property := by
+  rcases runStatement_insertSelect_none (sourceImage := sourceImage) clock counters parameters target cells query clauses returning algorithm subqueries
     database with ⟨_, kept⟩ | ⟨literals, same, _⟩
   · rw [kept]; exact Effect.satisfies_of_database holds rfl
   · rw [same]; exact upserts literals
 
-/-- The same as {name}`runStatement_insertSelect_none_satisfies` for a law that needs the run to be
+/-- For any read image, the same as {name}`runStatement_insertSelect_none_satisfies` for a law that needs the run to be
 ready: the effect of the upsert is only required to satisfy the property when the upsert is ready, and
 the INSERT is ready only when the upsert is. Proof sketch: split the run into an unchanged
 database or an equivalent upsert and transfer readiness in the second case. -/
@@ -307,14 +308,14 @@ theorem runStatement_insertSelect_none_satisfies_ready {property : Database → 
     (clauses : List Resolved.ConflictClause) (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
     (subqueries : List Resolved.Query) {database : Database} (holds : property database)
     (ready : (runStatement clock counters parameters (.insertSelect target cells query clauses returning algorithm subqueries
-      none) database).ready = true)
+      none) database none sourceImage).ready = true)
     (upserts : ∀ literals : List (List Resolved.Cell), (runStatement clock counters parameters
-      (.upsert target literals clauses returning algorithm subqueries none) database).ready = true →
+      (.upsert target literals clauses returning algorithm subqueries none) database none sourceImage).ready = true →
       (runStatement clock counters parameters
-        (.upsert target literals clauses returning algorithm subqueries none) database).effect.Satisfies property) :
+        (.upsert target literals clauses returning algorithm subqueries none) database none sourceImage).effect.Satisfies property) :
     (runStatement clock counters parameters (.insertSelect target cells query clauses returning algorithm subqueries none)
-      database).effect.Satisfies property := by
-  rcases runStatement_insertSelect_none clock counters parameters target cells query clauses returning algorithm subqueries
+      database none sourceImage).effect.Satisfies property := by
+  rcases runStatement_insertSelect_none (sourceImage := sourceImage) clock counters parameters target cells query clauses returning algorithm subqueries
     database with ⟨_, kept⟩ | ⟨literals, same, readyUpsert⟩
   · rw [kept]; exact Effect.satisfies_of_database holds rfl
   · rw [same]; exact upserts literals (readyUpsert ready)

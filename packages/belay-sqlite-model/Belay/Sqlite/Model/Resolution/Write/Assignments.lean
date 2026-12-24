@@ -248,7 +248,7 @@ def returningColumnTraced (dqs : Bool) (scope : Scope) (item : Nat) :
   | .star => pure (scope.visible.map fun (position, column) => (.column position, column.name.text))
   | .sourceStar _ => throw (.prepare .returningSourceStar)
   | .expression value alias text => do
-      let (resolved, _) ← (resolveOperandTraced dqs scope {} true value).under [item, 0]
+      let (resolved, _) ← (resolveOperandTraced dqs (scope.map fun s => { s with qualifier := .noSchema }) {} true value).under [item, 0]
       Traced.recordAll (alias.toList.map (returningAliasOccurrence item))
       pure [(resolved, (alias.map (·.text)).getD ((definedName scope value).getD text.text))]
 
@@ -305,23 +305,23 @@ def Traced.stage (catalog : Catalog) (path : List Nat) (step : Traced ValueIssue
 source of kind {name}`SourceKind.baseTable` or {name}`SourceKind.storedView` with its catalog
 position, else missing with the tables and views of the catalog as candidates; a name of one of
 SQLite's own tables is refused when {lit}`refusesSystem` is true. -/
-def writeTargetOccurrence (catalog : Catalog) (table : Identifier) (refusesSystem : Bool) : NameOccurrence :=
+def writeTargetOccurrence (catalog : Catalog) (owner : SchemaId) (table : Identifier) (refusesSystem : Bool) : NameOccurrence :=
   let declared := fun position => (catalog[position]?.map (·.name)).getD table
   tableOccurrence [] table
     (match catalog.findTable table with
       | some (position, _) => .source { kind := .baseTable, name := declared position, index := 0, depth := 0,
-                                          position := some position }
+                                          origin := .current owner, position := some position }
       | none => match catalog.findView table with
         | some (position, _) => .source { kind := .storedView, name := declared position, index := 0, depth := 0,
-                                            position := some position }
+                                            origin := .current owner, position := some position }
         | none => if refusesSystem && reservedName table then .unreached .refused
-          else .missing .error catalog.referenceCandidates)
+          else .missing .error (catalog.referenceCandidates (.current owner)))
 
 /-- Look up the table of a write and record it ({name}`writeTargetOccurrence`). A table of the
 catalog goes on with {lit}`found`, which gets its catalog position and the table. Direct
 writes to {lit}`sqlite_sequence` are outside the model. A view is
 {lit}`viewCase`; any other name is {lit}`missingCase`. -/
-def Traced.withTarget (catalog : Catalog) (table : Identifier) (refusesSystem : Bool)
+def Traced.withTarget (catalog : Catalog) (owner : SchemaId) (table : Identifier) (refusesSystem : Bool)
     (viewCase missingCase : TracedResolution) (found : Nat → CatalogTable → TracedResolution) :
     TracedResolution :=
   let rest : TracedResolution := match catalog.findTable table with
@@ -329,7 +329,7 @@ def Traced.withTarget (catalog : Catalog) (table : Identifier) (refusesSystem : 
       if table.sameName Catalog.sequenceName then Traced.lift (restrict [0] .systemTable)
       else found position entry
     | none => if (catalog.findView table).isSome then viewCase else missingCase
-  ⟨rest.drop, writeTargetOccurrence catalog table refusesSystem :: rest.trace⟩
+  ⟨rest.drop, writeTargetOccurrence catalog owner table refusesSystem :: rest.trace⟩
 
 /-! The catalog follows statement resolution while the trace keeps the recorded names. -/
 

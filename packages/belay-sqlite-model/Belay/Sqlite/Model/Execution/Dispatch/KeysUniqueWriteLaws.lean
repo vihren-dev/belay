@@ -29,7 +29,9 @@ stores a table that passed {lit}`LiteralData.checkedRow`, so every table that th
 keeps the atom, also the table before a failed row, which a FAIL failure keeps. -/
 
 namespace Belay.Sqlite.Model
-/-- For every clock value, counters, parameter list, INSERT with {lit}`ON CONFLICT` clauses or a conflict
+
+variable {sourceImage : Database}
+/-- For every read image, clock value, counters, parameter list, INSERT with {lit}`ON CONFLICT` clauses or a conflict
 algorithm without foreign key rules and trigger programs ({lean}`(none : Option Resolved.WriteRules)`),
 and database: if the database satisfies {name}`Database.KeysUnique`, the database of the effect of
 {name}`runStatement` satisfies it too, on success and on every error, which is more than
@@ -41,14 +43,14 @@ theorem runStatement_upsert_keysUnique (clock : Int) (counters : Counters) (para
     (algorithm : Option ConflictAlgorithm) (subqueries : List Resolved.Query) {database : Database}
     (unique : database.KeysUnique) :
     (effectDatabase (runStatement clock counters parameters
-      (.upsert target rows clauses returning algorithm subqueries none) database).effect).KeysUnique := by
+      (.upsert target rows clauses returning algorithm subqueries none) database none sourceImage).effect).KeysUnique := by
   simp only [runStatement, Option.map_none, StatementRun.withKeys]
   split
   · exact unique
   · rename_i table found
-    have summary := LiteralData.upsertSummary_keysUnique (Resolved.statementContext clock counters parameters database subqueries)
+    have summary := LiteralData.upsertSummary_keysUnique (Resolved.statementContext clock counters parameters sourceImage subqueries)
       (database.keys target table) (database.catalog.writePolicy target table.shape algorithm) clauses
-      (Resolved.rowsAt (Resolved.statementContext clock counters parameters database subqueries) table.shape.columns rows)
+      (Resolved.rowsAt (Resolved.statementContext clock counters parameters sourceImage subqueries) table.shape.columns rows)
       (by rw [Database.keys_eq]; exact (Database.EveryTable_iff _ _).mp unique target table found)
     dsimp only
     split
@@ -114,7 +116,7 @@ DELETE, the writes without the row engine (no foreign keys checked and no trigge
 for the statements that write no row: a query, a setting, a prepare error, BEGIN, COMMIT and
 ROLLBACK. -/
 
-/-- For every clock value, counters, parameter list, plain INSERT (no foreign key rules and no trigger
+/-- For every read image, clock value, counters, parameter list, plain INSERT (no foreign key rules and no trigger
 programs: {lean}`(none : Option Resolved.WriteRules)`) and database: if the database satisfies
 {name}`Database.KeysUnique`, the effect of {name}`runStatement` satisfies
 {name}`Effect.Satisfies` for {name}`Database.KeysUnique`. It assumes nothing about the support check. Proof sketch: a missing
@@ -123,14 +125,14 @@ table fails with the input database, and otherwise the effect is
 theorem runStatement_insert_keysUnique (clock : Int) (counters : Counters) (parameters : List Value) (target : Nat)
     (rows : List (List Resolved.Cell)) (returning : List (Resolved.Expr × String)) (subqueries : List Resolved.Query)
     {database : Database} (unique : database.KeysUnique) :
-    (runStatement clock counters parameters (.insert target rows returning subqueries none) database).effect.Satisfies Database.KeysUnique := by
+    (runStatement clock counters parameters (.insert target rows returning subqueries none) database none sourceImage).effect.Satisfies Database.KeysUnique := by
   simp only [runStatement, Option.map_none, StatementRun.withKeys]
   split
   · exact Effect.satisfies_of_database unique rfl
   · rename_i table found
     exact insertOutcome_keysUnique unique found _ _
 
-/-- For every clock value, counters, parameter list, plain UPDATE (no foreign key rules and no trigger
+/-- For every read image, clock value, counters, parameter list, plain UPDATE (no foreign key rules and no trigger
 programs) and database: if the database satisfies {name}`Database.KeysUnique`, the effect of
 {name}`runStatement` satisfies {name}`Effect.Satisfies` for {name}`Database.KeysUnique`. It assumes nothing about the support
 check. Proof sketch: a missing table and a refused rowid alias fail with the input database,
@@ -138,7 +140,7 @@ and otherwise the effect is {name}`checkedWrite_keysUnique`. -/
 theorem runStatement_update_keysUnique (clock : Int) (counters : Counters) (parameters : List Value) (target : Nat)
     (assignments : List (Nat × Resolved.Expr)) (filter : Option Resolved.Expr) (returning : List (Resolved.Expr × String))
     (subqueries : List Resolved.Query) {database : Database} (unique : database.KeysUnique) :
-    (runStatement clock counters parameters (.update target assignments filter returning subqueries none) database).effect.Satisfies Database.KeysUnique := by
+    (runStatement clock counters parameters (.update target assignments filter returning subqueries none) database none sourceImage).effect.Satisfies Database.KeysUnique := by
   simp only [runStatement, updateOutcome, Option.map_none, StatementRun.withKeys]
   split
   · exact Effect.satisfies_of_database unique rfl
@@ -147,7 +149,7 @@ theorem runStatement_update_keysUnique (clock : Int) (counters : Counters) (para
     · exact Effect.satisfies_of_database unique rfl
     · exact checkedWrite_keysUnique unique found _
 
-/-- For every clock value, counters, parameter list, plain DELETE (no foreign key rules and no trigger
+/-- For every read image, clock value, counters, parameter list, plain DELETE (no foreign key rules and no trigger
 programs) and database: if the database satisfies {name}`Database.KeysUnique`, the effect of
 {name}`runStatement` satisfies {name}`Effect.Satisfies` for {name}`Database.KeysUnique`. It assumes nothing about the support
 check. Proof sketch: DELETE stores a filter of the rows ({name}`LiteralData.deleted`), a
@@ -155,7 +157,7 @@ sublist ({name}`Table.KeysUnique.sublist`). -/
 theorem runStatement_delete_keysUnique (clock : Int) (counters : Counters) (parameters : List Value) (target : Nat)
     (filter : Option Resolved.Expr) (returning : List (Resolved.Expr × String)) (subqueries : List Resolved.Query)
     {database : Database} (unique : database.KeysUnique) :
-    (runStatement clock counters parameters (.delete target filter returning subqueries none) database).effect.Satisfies Database.KeysUnique := by
+    (runStatement clock counters parameters (.delete target filter returning subqueries none) database none sourceImage).effect.Satisfies Database.KeysUnique := by
   simp only [runStatement, Option.map_none, StatementRun.withKeys]
   split
   · exact Effect.satisfies_of_database unique rfl
@@ -187,7 +189,7 @@ theorem effectDatabase_dispatchedEffect (db : Database) (ran : Option (Resolved.
   | none => exact effectDatabase_queryEffect _ _
   | some answer => cases answer <;> first | exact effectDatabase_queryEffect _ _ | rfl
 
-/-- For every clock value, counters, parameter list, database and statement that writes no row (a query,
+/-- For every read image, clock value, counters, parameter list, database and statement that writes no row (a query,
 a setting, a prepare error, BEGIN, COMMIT or ROLLBACK): the database of the effect of
 {name}`runStatement` is the database. BEGIN, COMMIT and ROLLBACK change the connection, not the
 effect ({lit}`advanceWith`). Proof sketch: for each form, {name}`step` gives the database on
@@ -196,12 +198,12 @@ theorem runStatement_keeps_database (clock : Int) (counters : Counters) (paramet
     (statement : Resolved.Statement)
     (writesNone : (∃ query subqueries, statement = .query query subqueries) ∨ (∃ setting on, statement = .setting setting on) ∨
       (∃ error, statement = .prepareError error) ∨ statement = .begin ∨ statement = .commit ∨ statement = .rollback) :
-    effectDatabase (runStatement clock counters parameters statement database).effect = database := by
+    effectDatabase (runStatement clock counters parameters statement database none sourceImage).effect = database := by
   rcases writesNone with ⟨query, subqueries, same⟩ | ⟨setting, on, same⟩ | ⟨error, same⟩ | same | same | same <;>
     subst same <;> simp only [runStatement, step] <;>
     first | exact effectDatabase_dispatchedEffect _ _ _ | rfl
 
-/-- For every clock value, counters, parameter list, database and statement that writes no row (a query,
+/-- For every read image, clock value, counters, parameter list, database and statement that writes no row (a query,
 a setting, a prepare error, BEGIN, COMMIT or ROLLBACK): if the database satisfies
 {name}`Database.KeysUnique`, the effect of {name}`runStatement` satisfies
 {name}`Effect.Satisfies` for {name}`Database.KeysUnique`. Proof sketch: {name}`runStatement_keeps_database`. -/
@@ -209,7 +211,7 @@ theorem runStatement_writesNone_keysUnique (clock : Int) (counters : Counters) (
     (unique : database.KeysUnique) (statement : Resolved.Statement)
     (writesNone : (∃ query subqueries, statement = .query query subqueries) ∨ (∃ setting on, statement = .setting setting on) ∨
       (∃ error, statement = .prepareError error) ∨ statement = .begin ∨ statement = .commit ∨ statement = .rollback) :
-    (runStatement clock counters parameters statement database).effect.Satisfies Database.KeysUnique :=
+    (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies Database.KeysUnique :=
   Effect.satisfies_of_database unique (runStatement_keeps_database clock counters parameters database statement writesNone)
 
 /-- For every database, target, keys, table, supplied rows and result table: if the write of

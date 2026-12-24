@@ -6,8 +6,7 @@ ADR 0018, D4 and ADR 0019, D2: the translation maps the query forms of `PRAGMA f
 the table name of
 `PRAGMA table_info` and `PRAGMA foreign_key_list`, the optional table name of
 `PRAGMA foreign_key_check`, and the row limit or table name of
-`PRAGMA integrity_check` and `PRAGMA quick_check`. It refuses every other pragma, a schema name
-and any other value, which the model does not describe.
+`PRAGMA integrity_check` and `PRAGMA quick_check`. A schema prefix stays separate from the pragma and its value.
 """
 
 from collections.abc import Callable
@@ -94,26 +93,32 @@ def test_other_check_values_are_refused(parse_sql: Callable[..., Translation], v
     assert "Only a decimal row limit up to 2147483647 or a table name" in str(raised.value)
 
 
+@pytest.mark.parametrize("body", [
+    "foreign_keys = ON", "table_info(t)", "recursive_triggers", "foreign_key_check",
+    "foreign_key_list(t)", "integrity_check(2)", "quick_check(t)",
+])
+def test_qualified_pragma_dispatches_on_its_local_name(parse_sql: Callable[..., Translation], body: str) -> None:
+    """The schema spelling survives without changing the interpreted pragma or argument."""
+    qualified, plain = parse_sql(f"PRAGMA [MaIn].{body}; PRAGMA {body};").statements()
+    assert qualified.value == {"pragma": {**plain.value["pragma"], "schema": "MaIn"}}
+
+
 @pytest.mark.parametrize(("sql", "message"), [
     ("PRAGMA journal_mode;",
      "Only PRAGMA foreign_keys, recursive_triggers, table_info, foreign_key_list, foreign_key_check, integrity_check and "
      "quick_check are modeled"),
-    ("PRAGMA main.foreign_keys = ON;", "without a schema name"),
-    ("PRAGMA main.table_info(t);", "without a schema name"),
     ("PRAGMA foreign_keys = 2;", "Only on, off, yes, no, true, false, 0 and 1"),
     ("PRAGMA foreign_keys = -1;", "Only on, off, yes, no, true, false, 0 and 1"),
     ("PRAGMA foreign_keys = full;", "Only on, off, yes, no, true, false, 0 and 1"),
     ("PRAGMA recursive_triggers = 2;", "the value of PRAGMA foreign_keys and recursive_triggers"),
-    ("PRAGMA main.recursive_triggers;", "without a schema name"),
     ("PRAGMA table_info;", "Write the table name in parentheses"),
     ("PRAGMA table_info(1);", "Only a table name is modeled"),
     ("PRAGMA foreign_key_list(-1);", "Only a table name is modeled"),
     ("PRAGMA table_info(ON);", "Only a table name is modeled"),
     ("PRAGMA foreign_key_check(1);", "Only a table name is modeled"),
-    ("PRAGMA main.foreign_key_check;", "without a schema name"),
 ])
 def test_other_pragmas_and_values_are_refused(parse_sql: Callable[..., Translation], sql: str, message: str) -> None:
-    """`pragma` refuses another pragma, a schema name and a value that is not one of the modeled
+    """`pragma` refuses another pragma or a value that is not one of the modeled
     words, numbers or names, with its source range."""
     with pytest.raises(SqlError) as raised:
         parse_sql(sql).statements()
