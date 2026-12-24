@@ -115,17 +115,17 @@ theorem Catalog.mem_tableObjects_index {catalog : Catalog} {position place : Nat
   simp [entry, same]
 
 /-- For every catalog, table position, place, object and trigger: if the object at the place is a
-trigger whose table has the same name as the object at the position, the place is in
+persistent trigger whose table has the same name as the object at the position, the place is in
 {name}`Catalog.tableObjects` of the position. Proof sketch: the place is in the filtered list of numbered
 objects, and the filter keeps the trigger. -/
 theorem Catalog.mem_tableObjects_trigger {catalog : Catalog} {position place : Nat} {object owner : CatalogObject}
     {found : CatalogTrigger} (atPlace : catalog[place]? = some object) (entry : object.entry = .trigger found)
-    (atPosition : catalog[position]? = some owner) (same : found.table.sameName owner.name = true) :
+    (persistent : found.temporary = false) (atPosition : catalog[position]? = some owner) (same : found.table.sameName owner.name = true) :
     place ∈ catalog.tableObjects position := by
   unfold Catalog.tableObjects
   refine List.mem_cons_of_mem _ (List.mem_filterMap.mpr ⟨(object, place),
     List.mem_zipIdx_iff_getElem?.mpr atPlace, ?_⟩)
-  simp [entry, atPosition, same]
+  simp [entry, persistent, atPosition, same]
 
 /-- For every catalog, table position and place in {name}`Catalog.tableObjects` of the position:
 the place is the position, or every object of the catalog at the place has an entry that is no
@@ -170,7 +170,7 @@ theorem Catalog.DropClosed.table {limits : Limits} {catalog : Catalog} (valid : 
     (found : catalog.findTable name = some (position, table)) :
     catalog.DropClosed (catalog.tableObjects position) := by
   refine Catalog.DropClosed.of_kept (fun place object index atPlace entry notIn member => ?_)
-    (fun place object trigger atPlace entry notIn target owner hfind member => ?_)
+    (fun place object trigger atPlace entry notIn persistent target owner hfind member => ?_)
   · obtain ⟨_, _, atTable, tableEntry⟩ := valid.indexTable atPlace entry
     rcases Catalog.entry_of_mem_tableObjects member with same | other
     · exact notIn (Catalog.mem_tableObjects_index atPlace entry same)
@@ -178,7 +178,7 @@ theorem Catalog.DropClosed.table {limits : Limits} {catalog : Catalog} (valid : 
   · obtain ⟨object', atTarget, targetEntry, folded⟩ := Catalog.findTable_some catalog _ target owner hfind
     rcases Catalog.entry_of_mem_tableObjects member with same | other
     · subst same
-      exact notIn (Catalog.mem_tableObjects_trigger atPlace entry atTarget
+      exact notIn (Catalog.mem_tableObjects_trigger atPlace entry persistent atTarget
         (by simp [Identifier.sameName_eq, folded]))
     · exact other _ _ atTarget targetEntry
 

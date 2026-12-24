@@ -107,17 +107,56 @@ def insertRow (catalog : Catalog) (links : List ForeignKeyLink) (nested : Nested
 an UPDATE or an INSERT in order, each with its foreign keys and the programs of its triggers,
 whose own writes run in the engine with one less fuel. -/
 
-/-- Run the work in the frame with the links of the catalog, with fuel for the depth of the
-nested writes: each nested write of an action or a program runs with one less, and the work is
-not described without fuel, as SQLite fails beyond its trigger depth limit. The rows run in
-order ({name}`deleteRow`, {name}`updateRow`, {name}`insertRow`). -/
-def runRows (catalog : Catalog) (links : List ForeignKeyLink) : Nat → RowFrame → RowWork → KeyState → Except KeyStop KeyState
-  | 0, _, _, _ => throw .undescribed
-  | fuel + 1, frame, .delete position rowids record ignore fire, state =>
-    rowids.foldlM (deleteRow catalog links (NestedRun.credited (runRows catalog links fuel)) frame position record ignore fire) state
-  | fuel + 1, frame, .update position change assigned changed rowids record, state =>
-    rowids.foldlM (updateRow catalog links (NestedRun.credited (runRows catalog links fuel)) frame position change assigned changed record) state
-  | fuel + 1, frame, .insert position rows policy clauses multiWrite record, state =>
-    rows.foldlM (insertRow catalog links (NestedRun.credited (runRows catalog links fuel)) frame position policy clauses multiWrite record) state
+/-- Flush a nested write and resume the caller with its latest rows. The
+caller's table positions remain meaningful only with its original catalog. -/
+def KeyState.resume (caller : SchemaId) (catalog nested : Catalog) (state : KeyState) : Option KeyState := do
+  let images ← state.live nested
+  let image ← images.get caller
+  guard (image.catalog = catalog)
+  return { state with slot := caller, rows := image.rows, images := some images }
+
+/-- Resume the caller on every branch that carries rows, including a partial FAIL. -/
+def KeyResult.resume (caller : SchemaId) (catalog nested : Catalog) :
+    Except KeyStop KeyState → Except KeyStop KeyState
+  | .ok state => match state.resume caller catalog nested with
+    | some next => .ok next
+    | none => .error .undescribed
+  | .error (.stopped kind state) => match state.resume caller catalog nested with
+    | some next => .error (.stopped kind next)
+    | none => .error .undescribed
+  | .error (.error reason state) => match state.resume caller catalog nested with
+    | some next => .error (.error reason next)
+    | none => .error .undescribed
+  | .error .undescribed => .error .undescribed
+
+/-- Run one frame in its target schema. A change of focus publishes the
+caller's current rows first. Foreign keys stay local to the target catalog. -/
+def runFocused (catalog : Catalog) (links : List ForeignKeyLink)
+    (run : Catalog → List ForeignKeyLink → NestedRun) : NestedRun := fun frame work state => do
+  if frame.slot = state.slot then
+    run catalog links frame work state
+  else
+    let some images := state.live catalog | throw .undescribed
+    let some image := images.get frame.slot | throw .undescribed
+    let localLinks := if frame.keys then image.catalog.foreignKeyLinks else []
+    let start := { state with slot := frame.slot, rows := image.rows, images := some images }
+    KeyResult.resume state.slot catalog image.catalog (run image.catalog localLinks frame work start)
+
+/-- Run the rows in order on one catalog with the given nested runner. -/
+def runLocalRows (catalog : Catalog) (links : List ForeignKeyLink) (nested : NestedRun) : NestedRun
+  | frame, .delete position rowids record ignore fire, state =>
+    rowids.foldlM (deleteRow catalog links nested frame position record ignore fire) state
+  | frame, .update position change assigned changed rowids record, state =>
+    rowids.foldlM (updateRow catalog links nested frame position change assigned changed record) state
+  | frame, .insert position rows policy clauses multiWrite record, state =>
+    rows.foldlM (insertRow catalog links nested frame position policy clauses multiWrite record) state
+
+/-- Run the work in the requested schema. Every nested write of an action
+or a program consumes one unit of fuel, even when it changes schemas.
+Without fuel the write exceeds the trigger depth limit. -/
+def runRows (catalog : Catalog) (links : List ForeignKeyLink) : Nat → NestedRun
+  | 0 => fun _ _ _ => throw .undescribed
+  | fuel + 1 => runFocused catalog links fun localCatalog localLinks =>
+    runLocalRows localCatalog localLinks (NestedRun.credited (runRows localCatalog localLinks fuel))
 
 end Belay.Sqlite.Model

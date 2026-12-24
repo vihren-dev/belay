@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
+
 public import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 public import Belay.Sqlite.Model.Mutation.Ddl.CatalogChanges
 public import Belay.Sqlite.Model.Resolution.Exec
@@ -163,14 +165,14 @@ theorem finishRename_outcome (context : ResolveContext) (catalog after : Catalog
 resolver is a prepare error, a restriction, which is not a success, or {name}`finishRename`. -/
 theorem resolveRenameTable_outcome (context : ResolveContext) (catalog after : Catalog) (tableName newName : Identifier)
     (statement : Resolved.Statement)
-    (ok : resolveRenameTable context catalog tableName newName = .ok (statement, after)) :
+    {env : ReadEnvironment} (ok : resolveRenameTable context catalog tableName newName env = .ok (statement, after)) :
     RenameOutcome context.profile.limits catalog after statement := by
   exact renameOutcome_of_resolution (resolveRenameTable_resolution context catalog after tableName newName statement ok)
 
 /-- For every successful RENAME COLUMN resolution: {name}`RenameOutcome`. Proof sketch: as for RENAME TO. -/
 theorem resolveRenameColumn_outcome (context : ResolveContext) (catalog after : Catalog)
     (tableName column newName : Identifier) (columnToken : String) (quoted : Bool) (statement : Resolved.Statement)
-    (ok : resolveRenameColumn context catalog tableName column newName columnToken quoted = .ok (statement, after)) :
+    {env : ReadEnvironment} (ok : resolveRenameColumn context catalog tableName column newName columnToken quoted env = .ok (statement, after)) :
     RenameOutcome context.profile.limits catalog after statement := by
   exact renameOutcome_of_resolution (resolveRenameColumn_resolution context catalog after tableName column newName columnToken quoted statement ok)
 

@@ -44,11 +44,15 @@ both schemas. Rows after a possible write are unknown to the editor. -/
 def predictedSession (connection : SchemaConnection) (plan : SchemaPlan) : Option SchemaConnection := do
   let target ← connection.focus plan.slot
   let after := plan.after
-  connection.publish plan
+  let staged ← connection.publish plan
     { state := { target.state with
         database := { target.state.database with catalog := after.catalog }
         snapshot := after.saved.map fun catalog => { catalog } },
       foreignKeys := after.foreignKeys, recursiveTriggers := after.recursiveTriggers }
+  let edited ← staged.installPrivate runContext.profile plan.privateEdit
+  let rollback := connection.state.snapshot.isSome && staged.state.snapshot.isNone && !plan.statement.commits
+  return edited.rebind connection.state.database plan.slot plan.bindings plan.statement
+    (!(plan.statement matches .prepareError _)) rollback
 
 /-- Prepare the script in order. A prepare error leaves both catalogs
 unchanged. A restriction ends the traversal at its exact syntax path. -/

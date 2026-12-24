@@ -58,7 +58,7 @@ private def sessionContexts (connection : SchemaConnection) (execute known : Boo
     let step : Option (SchemaConnection × List Output) := do
       let plan ← result.toOption
       if execute then
-        let first ← (plan.execute connection none index []).toOption.bind List.head?
+        let first ← (plan.execute connection runContext.profile none index []).toOption.bind List.head?
         return (first.next, [first.output])
       else
         return ((← predictedSession connection plan), [])

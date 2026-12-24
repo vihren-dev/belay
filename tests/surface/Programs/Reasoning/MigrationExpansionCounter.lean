@@ -93,9 +93,8 @@ theorem not_full_commutation :
   intro claim
   have same := congrArg (fun observed => observed.2.connection.state.counters)
     (observationProfile_actual (claim original_domain))
-  change beforeRun.connection.state.counters = afterRun.connection.state.counters at same
-  rw [different_totals.1, different_totals.2] at same
-  cases same
+  revert same
+  decide +kernel
 
 /-- The unrestricted fresh-context commutation claim is false. Proof sketch:
 instantiate its universal database and complete-environment domain with this

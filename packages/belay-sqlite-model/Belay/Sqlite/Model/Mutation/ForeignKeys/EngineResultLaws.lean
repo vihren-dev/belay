@@ -15,19 +15,21 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
-/-- For the given property of databases, catalog and state: the database of the state over the catalog
-({name}`KeyState.database`) has the property. -/
-def KeyState.Holds (invariant : Database → Prop) (catalog : Catalog) (state : KeyState) : Prop :=
-  invariant (state.database catalog)
+/-- Each stored image has the property, including the last flushed version of the
+focused slot. A single-image state has no companion images to check. -/
+def KeyState.ImagesHold (invariant : Database → Prop) (state : KeyState) : Prop :=
+  ∀ images, state.images = some images → ∀ slot image, images.get slot = some image → invariant image
 
-/-- For every invariant, catalog and two states with the same rows: if the second satisfies
-{name}`KeyState.Holds`, the first does. Proof sketch: the database of a state reads only
-its rows. -/
+/-- The current rows over the focused catalog and all stored images have the property. -/
+def KeyState.Holds (invariant : Database → Prop) (catalog : Catalog) (state : KeyState) : Prop :=
+  invariant (state.database catalog) ∧ state.ImagesHold invariant
+
+/-- For every invariant, catalog and two states with the same rows and images, the
+second state's invariant transfers to the first. Proof sketch: substitute both fields. -/
 theorem KeyState.holds_of_rows {invariant : Database → Prop} {catalog : Catalog} {state other : KeyState}
-    (rows : state.rows = other.rows) (holds : other.Holds invariant catalog) : state.Holds invariant catalog := by
-  unfold KeyState.Holds KeyState.database at *
-  rw [rows]
-  exact holds
+    (rows : state.rows = other.rows) (images : state.images = other.images)
+    (holds : other.Holds invariant catalog) : state.Holds invariant catalog := by
+  simpa only [Holds, ImagesHold, database, rows, images] using holds
 
 /-- For every catalog, state, position and table: if the database of the state has the table at
 the position, the rows of the table are the rows of the state at the position. Proof sketch: the
@@ -52,10 +54,10 @@ theorem KeyState.holds_write {invariant : Database → Prop} (laws : WriteLaws i
     (fresh : ∀ row ∈ change (state.rows.getD position []),
       row ∈ state.rows.getD position [] ∨ LiteralData.rowAdmitted table.shape row = true) :
     (state.changeRows position change).Holds invariant catalog := by
-  have written := laws.write (state.database catalog) position table (change (state.rows.getD position [])) holds found passed
+  have written := laws.write (state.database catalog) position table (change (state.rows.getD position [])) holds.1 found passed
     fun row member => (fresh row member).imp_left fun held => by rwa [KeyState.table_rows found]
   rw [Database.setRows_eq] at written
-  exact written
+  exact ⟨written, holds.2⟩
 
 /-- For every catalog, state, position and table: if the database of the state has the table at
 the position, the catalog has the table's entry there. Proof sketch: the definition of
@@ -73,16 +75,17 @@ theorem KeyState.holds_changeRows_sublist {invariant : Database → Prop} (laws 
     {catalog : Catalog} {state : KeyState} (holds : state.Holds invariant catalog) {position : Nat}
     {change : List Row → List Row} (sublist : ∀ rows, (change rows).Sublist rows) :
     (state.changeRows position change).Holds invariant catalog := by
-  have kept := laws.sublist (state.database catalog) position change holds sublist
+  have kept := laws.sublist (state.database catalog) position change holds.1 sublist
   rw [Database.setRows_eq] at kept
-  exact kept
+  exact ⟨kept, holds.2⟩
 
 /-- For every property of databases and database: if the database has the property, the state
 {lit}`{ rows := database.rows }` (the rows of the database, and the default value of each other
 field) satisfies {name}`KeyState.Holds` over the catalog of the database. The row engine starts
 from this state. Proof sketch: the database of the state is the database. -/
 theorem KeyState.holds_start {invariant : Database → Prop} {database : Database}
-    (holds : invariant database) : ({ rows := database.rows } : KeyState).Holds invariant database.catalog := holds
+    (holds : invariant database) : ({ rows := database.rows } : KeyState).Holds invariant database.catalog :=
+  ⟨holds, fun _ same => nomatch same⟩
 
 /-- Reconstructing the database of a key state uses the supplied catalog unchanged.
 Proof sketch: the reconstruction takes only the rows from the state. -/
@@ -169,17 +172,17 @@ theorem ResultHolds.imp {α} {good better : α → Prop} {stopGood stopBetter : 
   | ok value => exact implies value holds
 
 /-- For every invariant, catalog, start state and result: if the start state satisfies
-{name}`KeyState.Holds`, and the result is a state with the rows of the start state or an
+{name}`KeyState.Holds`, and the result is a state with the rows and images of the start state or an
 undescribed stop, the result satisfies the invariant: each success satisfies
 {name}`KeyState.Holds` and each stop {name}`KeyStop.Holds`. The foreign-key steps of a
-row have such results. Proof sketch: the database of a state reads only its rows. -/
+row have such results. Proof sketch: transfer the two stored fields. -/
 theorem ResultHolds.holds_of_rows {invariant : Database → Prop} {catalog : Catalog} {start : KeyState}
     (holds : start.Holds invariant catalog) {result : Except KeyStop KeyState}
-    (kept : ResultHolds (fun state => state.rows = start.rows) (· = .undescribed) result) :
+    (kept : ResultHolds (fun state => state.rows = start.rows ∧ state.images = start.images) (· = .undescribed) result) :
     ResultHolds (KeyState.Holds invariant catalog) (KeyStop.Holds invariant catalog) result := by
   cases result with
   | error stop => cases kept; trivial
-  | ok state => exact KeyState.holds_of_rows kept holds
+  | ok state => exact KeyState.holds_of_rows kept.1 kept.2 holds
 
 /-- A successful result carries the value invariant.
 Proof sketch: reduce the successful branch. -/
@@ -191,16 +194,36 @@ Proof sketch: reduce the error branch. -/
 theorem ResultHolds.error_iff {α} (good : α → Prop) (stopGood : KeyStop → Prop) (stop : KeyStop) :
     ResultHolds good stopGood (.error stop) ↔ stopGood stop := by rfl
 
-/-- A stopped write retains the invariant on the reached database.
+/-- A stopped write retains the invariant on the reached database and all images.
 Proof sketch: the stop contains the reached state. -/
 theorem KeyStop.holds_stopped_iff (invariant : Database → Prop) (catalog : Catalog)
     (algorithm : StopAlgorithm) (state : KeyState) :
-    KeyStop.Holds invariant catalog (.stopped algorithm state) ↔ invariant (state.database catalog) := by rfl
+    KeyStop.Holds invariant catalog (.stopped algorithm state) ↔ invariant (state.database catalog) ∧ state.ImagesHold invariant := by rfl
 
-/-- The state invariant is evaluated on the database obtained from its rows.
+/-- The state invariant is evaluated on the focused rows and stored images.
 Proof sketch: unfold the state predicate. -/
 theorem KeyState.holds_iff (invariant : Database → Prop) (catalog : Catalog) (state : KeyState) :
-    state.Holds invariant catalog ↔ invariant (state.database catalog) := by rfl
+    state.Holds invariant catalog ↔ invariant (state.database catalog) ∧ state.ImagesHold invariant := by rfl
+
+/-- Unmodeled work publishes nothing. Proof sketch: unfold the stop predicate. -/
+theorem KeyStop.holds_undescribed (invariant : Database → Prop) (catalog : Catalog) :
+    KeyStop.Holds invariant catalog .undescribed := by trivial
+
+/-- A family can start with the supplied rows and a fresh sequence mark.
+Proof sketch: pair the local invariant with the supplied image invariant. -/
+theorem KeyState.holds_family {invariant : Database → Prop} {db : Database}
+    {images : Option (Schemas Database)} (localValid : invariant db)
+    (all : ∀ family, images = some family → ∀ slot image, family.get slot = some image → invariant image)
+    (mark : Option Int) (slot : SchemaId) :
+    ({ rows := db.rows, images, mark, slot } : KeyState).Holds invariant db.catalog :=
+  ⟨localValid, all⟩
+
+/-- The companion invariant projects to every stored image.
+Proof sketch: specialize to the selected slot. -/
+theorem KeyState.ImagesHold.get {invariant : Database → Prop} {state : KeyState}
+    (valid : state.ImagesHold invariant) (family : Schemas Database) (same : state.images = some family) :
+    ∀ slot image, family.get slot = some image → invariant image :=
+  valid family same
 
 /-- For any result satisfying two success/stop contracts, it satisfies both contracts
 on its actual branch. Proof sketch: inspect success or error and pair the given facts. -/
@@ -263,36 +286,52 @@ theorem KeyState.foundRow_table {catalog : Catalog} {state : KeyState} {position
 keep the invariant of the row engine for an atom (ADR 0022, D3, slices 2 and 3). -/
 
 /-- For every catalog, state, position, row, links and flag: {name}`oldSteps` gives a state with
-the rows of the state, or the undescribed stop. Proof sketch: each step of the two folds keeps
+the rows and images of the state, or the undescribed stop. Proof sketch: each step of the two folds keeps
 the rows (it sets only the counter) or throws {name}`KeyStop.undescribed`. -/
-theorem oldSteps_rows (catalog : Catalog) (state : KeyState) (position : Nat) (row : Row)
+theorem oldSteps_store (catalog : Catalog) (state : KeyState) (position : Nat) (row : Row)
     (children parents : List ForeignKeyLink) (ignore : Bool) :
-    ResultHolds (fun next => next.rows = state.rows) (· = .undescribed)
+    ResultHolds (fun next => next.rows = state.rows ∧ next.images = state.images) (· = .undescribed)
       (oldSteps catalog state position row children parents ignore) := by
   unfold oldSteps
-  refine ResultHolds.bind (good := fun next => next.rows = state.rows)
-    (ResultHolds.foldlM (fun value link same => ?_) children state rfl) fun value same =>
+  refine ResultHolds.bind (good := fun next => next.rows = state.rows ∧ next.images = state.images)
+    (ResultHolds.foldlM (fun value link same => ?_) children state ⟨rfl, rfl⟩) fun value same =>
       ResultHolds.foldlM (fun value link same => ?_) parents value same
   all_goals repeat' (first | split | dsimp only)
-  all_goals first | exact same | rfl
+  all_goals first | exact same | rfl | exact ⟨rfl, rfl⟩
 
 /-- For every catalog, state, position, row, links, flag, old row and changed positions:
-{name}`newSteps` gives a state with the rows of the state, or the undescribed stop. Proof
-sketch: as {name}`oldSteps_rows`; the scan is skipped or is a second fold of the same kind. -/
-theorem newSteps_rows (catalog : Catalog) (state : KeyState) (position : Nat) (row : Row)
+{name}`newSteps` gives a state with the rows and images of the state, or the undescribed stop. Proof
+sketch: as {name}`oldSteps_store`; the scan is skipped or is a second fold of the same kind. -/
+theorem newSteps_store (catalog : Catalog) (state : KeyState) (position : Nat) (row : Row)
     (children parents : List ForeignKeyLink) (scan : Bool) (stale : Option Row) (changed : List Nat) :
-    ResultHolds (fun next => next.rows = state.rows) (· = .undescribed)
+    ResultHolds (fun next => next.rows = state.rows ∧ next.images = state.images) (· = .undescribed)
       (newSteps catalog state position row children parents scan stale changed) := by
   unfold newSteps
-  refine ResultHolds.bind (good := fun next => next.rows = state.rows)
-    (ResultHolds.foldlM (fun value link same => ?_) children state rfl) fun value same => ?_
+  refine ResultHolds.bind (good := fun next => next.rows = state.rows ∧ next.images = state.images)
+    (ResultHolds.foldlM (fun value link same => ?_) children state ⟨rfl, rfl⟩) fun value same => ?_
   · repeat' (first | split | dsimp only)
-    all_goals first | exact same | rfl
+    all_goals first | exact same | rfl | exact ⟨rfl, rfl⟩
   · split
     · exact same
     · refine ResultHolds.foldlM (fun value link same => ?_) parents value same
       repeat' (first | split | dsimp only)
-      all_goals first | exact same | rfl
+      all_goals first | exact same | rfl | exact ⟨rfl, rfl⟩
+
+/-- An old-row scan keeps the rows on success and otherwise declines the operation.
+Proof sketch: project the rows from {name}`oldSteps_store`. -/
+theorem oldSteps_rows (catalog : Catalog) (state : KeyState) (position : Nat) (row : Row)
+    (children parents : List ForeignKeyLink) (ignore : Bool) :
+    ResultHolds (fun next => next.rows = state.rows) (· = .undescribed)
+      (oldSteps catalog state position row children parents ignore) :=
+  (oldSteps_store catalog state position row children parents ignore).mono fun _ kept => kept.1
+
+/-- A new-row scan keeps the rows on success and otherwise declines the operation.
+Proof sketch: project the rows from {name}`newSteps_store`. -/
+theorem newSteps_rows (catalog : Catalog) (state : KeyState) (position : Nat) (row : Row)
+    (children parents : List ForeignKeyLink) (scan : Bool) (stale : Option Row) (changed : List Nat) :
+    ResultHolds (fun next => next.rows = state.rows) (· = .undescribed)
+      (newSteps catalog state position row children parents scan stale changed) :=
+  (newSteps_store catalog state position row children parents scan stale changed).mono fun _ kept => kept.1
 
 /-! The INSERT, UPDATE and DELETE proofs track a bound on foreign key violations.
 These laws establish the initial bound and recover valid references at zero. -/
@@ -346,23 +385,31 @@ theorem KeyStop.counterBound_fail_iff (catalog : Catalog) (state : KeyState) :
 Both facts are needed at intermediate row writes. This permits outstanding foreign-key
 violations; their bound belongs to {name}`KeyState.CounterBound`. -/
 abbrev Database.ForeignKeyReady (profile : Profile) (database : Database) : Prop := database.Admitted profile ∧ database.KeysUnique
-/-- For a fixed profile and catalog, a key state is admitted, has unique keys, and its
+/-- For a fixed profile and catalog, a single-image key state is admitted, has unique keys, and its
 foreign-key violation count is at most its immediate counter. Intermediate actions can have
 a positive counter; only the publication boundary requires row-reference truth. -/
 abbrev KeyState.ForeignKeyInvariant (profile : Profile) (catalog : Catalog) (state : KeyState) : Prop :=
-  state.Holds (Database.ForeignKeyReady profile) catalog ∧ state.CounterBound catalog
+  (state.Holds (Database.ForeignKeyReady profile) catalog ∧ state.images = none) ∧ state.CounterBound catalog
+
+/-- A state satisfying the single-image counter invariant is admitted.
+Proof sketch: project the focused database fact. -/
+theorem KeyState.ForeignKeyInvariant.admitted {profile : Profile} {catalog : Catalog} {state : KeyState}
+    (good : KeyState.ForeignKeyInvariant profile catalog state) : (state.database catalog).Admitted profile :=
+  good.1.1.1.1
+
 /-- For a fixed profile and catalog, FAIL states satisfy admission, unique keys and
 the counter bound; rollback carriers satisfy admission and unique keys only. Raw errors and
 undescribed stops impose nothing, because SQL restores an input or snapshot separately. -/
 abbrev KeyStop.ForeignKeyInvariant (profile : Profile) (catalog : Catalog) (stop : KeyStop) : Prop :=
   stop.Holds (Database.ForeignKeyReady profile) catalog ∧ stop.CounterBound catalog
 
-/-- For any two key states with identical rows and immediate counters, the foreign-key
+/-- For any two key states with identical rows, images and immediate counters, the foreign-key
 invariant transfers from the second to the first. Bookkeeping fields can differ.
 Proof sketch: transfer the database facts by rows and the bound by rows and counter. -/
 theorem KeyState.foreignKeyInvariant_of_rows_counter {profile : Profile} {catalog : Catalog} {state other : KeyState}
-    (rows : state.rows = other.rows) (counter : state.counter = other.counter) (good : KeyState.ForeignKeyInvariant profile catalog other) :
-    KeyState.ForeignKeyInvariant profile catalog state := ⟨KeyState.holds_of_rows rows good.1, good.2.of_rows_counter rows counter⟩
+    (rows : state.rows = other.rows) (images : state.images = other.images) (counter : state.counter = other.counter) (good : KeyState.ForeignKeyInvariant profile catalog other) :
+    KeyState.ForeignKeyInvariant profile catalog state :=
+  ⟨⟨KeyState.holds_of_rows rows images good.1.1, images.trans good.1.2⟩, good.2.of_rows_counter rows counter⟩
 
 /-- Schema-level conditions for composing foreign-key checks over future row writes:
 child scans agree with parent lookups on stored values, selected column keys are checked for

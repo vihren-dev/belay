@@ -39,7 +39,7 @@ def RowWork.ForeignKeySafe (catalog : Catalog) : RowWork → Prop
 for every target shape, evaluation context and trigger-cell list. Other trigger steps
 require nothing here. This covers generated work before any nested input is chosen. -/
 def Resolved.Step.ForeignKeySafe (catalog : Catalog) : Resolved.Step → Prop
-  | .update position assignments _ _ => ∀ shape, catalog.tableAt position = some shape →
+  | .update position assignments _ _ _ => ∀ shape, catalog.tableAt position = some shape →
       ∀ context cells, ForeignKeyUpdateConditions catalog position
         (fun row => LiteralData.movedRowid shape.rowidAlias
           (LiteralData.assignFrom context shape.columns assignments (row.values ++ cells) row))
@@ -188,15 +188,21 @@ theorem ForeignKeyAssignmentConditions.work {catalog : Catalog} {position : Nat}
     subst other
     exact conditions.scans name shape atOther
 
-/-- For any state transformation that keeps rows and the immediate counter, mapping it
+/-- For any state transformation that keeps rows, images and the immediate counter, mapping it
 over a result preserves the foreign-key success/stop contract. Proof sketch: combine the
 database-fact and counter mapping laws, including FAIL and rollback carriers. -/
 theorem KeyResult.mapState_foreignKeyInvariant {profile : Profile} {catalog : Catalog} {change : KeyState → KeyState}
-    (rows : ∀ state, (change state).rows = state.rows) (counter : ∀ state, (change state).counter = state.counter)
+    (rows : ∀ state, (change state).rows = state.rows) (images : ∀ state, (change state).images = state.images)
+    (counter : ∀ state, (change state).counter = state.counter)
     {result : Except KeyStop KeyState} (good : ResultHolds (KeyState.ForeignKeyInvariant profile catalog) (KeyStop.ForeignKeyInvariant profile catalog) result) :
     ResultHolds (KeyState.ForeignKeyInvariant profile catalog) (KeyStop.ForeignKeyInvariant profile catalog) (KeyResult.mapState change result) :=
-  (KeyResult.mapState_holds rows (good.imp (fun _ pair => pair.1) (fun _ pair => pair.1))).and
-    (KeyResult.mapState_counterBound rows counter (good.imp (fun _ pair => pair.2) (fun _ pair => pair.2)))
+  by
+    cases result with
+    | ok state => exact KeyState.foreignKeyInvariant_of_rows_counter (rows state) (images state) (counter state) good
+    | error stop =>
+      exact ResultHolds.and
+        (KeyResult.mapState_holds rows images (good.imp (fun _ pair => pair.1.1) (fun _ pair => pair.1)))
+        (KeyResult.mapState_counterBound rows counter (good.imp (fun _ pair => pair.2) (fun _ pair => pair.2)))
 
 /-- If a nested runner preserves the foreign-key invariant for matching safe work, its
 credited wrapper does too. Proof sketch: resetting/restoring statement counts keeps rows
@@ -213,7 +219,7 @@ theorem NestedRun.credited_foreignKeyKeeps {profile : Profile} {catalog : Catalo
   | error stop =>
     rw [result] at ran
     exact KeyResult.mapState_foreignKeyInvariant (change := fun reached : KeyState =>
-      { reached with own := state.own, inserted := state.inserted }) (fun _ => rfl) (fun _ => rfl) ran
+      { reached with own := state.own, inserted := state.inserted }) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) ran
   | ok reached =>
     rw [result] at ran
     exact ran
@@ -233,12 +239,10 @@ theorem runAction_foreignKeyInvariant {profile : Profile} {catalog : Catalog} {p
   repeat' (first | split | dsimp only)
   all_goals first | exact good | trivial | skip
   all_goals
-    refine ResultHolds.map (keeps frame.action _ state same ?_ good) ?_
+    refine keeps frame.action _ _ same ?_ good
     · first
       | trivial
       | exact safe link inside _ selected (by simp) position _ _ _ _ _ _
           (by assumption) (by assumption) (by assumption) (by assumption)
-    · intro reached good
-      exact good
 
 end Belay.Sqlite.Model

@@ -2,12 +2,15 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 public import Belay.Sqlite.Model.Execution.Dispatch.SchemaStepLaws
+public import Belay.Sqlite.Model.Execution.Dispatch.SchemaEffectLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.SchemaWriteLaws
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRunPredicateLaws
 import Belay.Sqlite.Model.Execution.Claims.ForeignKeyRunLaws
 import Belay.Sqlite.Model.Execution.State.StatementExecutionLaws
 import Belay.Sqlite.Model.Mutation.Ddl.ResolveStatementFactsLaws
 import Belay.Sqlite.Model.Resolution.Scope.StatementControlLaws
 import Belay.Sqlite.Model.Resolution.Ddl.SchemaLinkLaws
+import Belay.Sqlite.Model.Catalog.StoredCellLaws
 import Belay.Sqlite.Model.Catalog.DropKeyLaws
 import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 import all Belay.Sqlite.Model.Execution.Claims.RunHoldsLaws
@@ -15,6 +18,9 @@ import all Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 import all Belay.Sqlite.Model.Execution.State.Output
 import all Belay.Sqlite.Model.Execution.Dispatch.SchemaStep
+import all Belay.Sqlite.Model.Execution.Dispatch.SchemaTriggers
+import Belay.Sqlite.Model.Execution.Dispatch.SchemaStatementLaws
+import all Belay.Sqlite.Model.Execution.Dispatch.SchemaStepLaws
 import all Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
 import all Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
 import all Belay.Sqlite.Model.Execution.State.Connection
@@ -77,20 +83,24 @@ theorem SchemaConnection.prepare_safe {c : SchemaConnection} {context : ResolveC
   · split at prepared
     · contradiction
     rename_i slot owner _ localTarget located
-    split at prepared
-    · contradiction
-    dsimp only [Except.map] at prepared
+    dsimp only [Except.bind] at prepared
     split at prepared
     · contradiction
     next result resolved =>
       obtain ⟨program, after⟩ := result
-      cases prepared
-      change c.focus slot = some target at focus
-      rw [located] at focus
-      cases focus
-      have cert := resolveStatementRun_certificate context target.resolveState after statement program _ resolved
-      apply SchemaPlan.diagnose_safe statement slot valid.1
-      exact ⟨cert.applyCatalog_valid execution state, cert.link _ catalog⟩
+      dsimp only at prepared
+      split at prepared
+      · contradiction
+      · cases prepared
+        exact ⟨by unfold Resolved.Statement.AppliedValid; rw [Resolved.Statement.applyCatalog_eq]; exact catalog,
+          by rw [Resolved.Statement.schemaLink_iff, Resolved.Statement.schemaLinkFor_iff]; trivial⟩
+      · cases prepared
+        change c.focus slot = some target at focus
+        rw [located] at focus
+        cases focus
+        have cert := resolveStatementRun_certificate context target.resolveState after statement program _ resolved
+        apply SchemaPlan.diagnose_safe statement slot valid.1
+        exact ⟨cert.applyCatalog_valid execution state, cert.link _ catalog⟩
 
 /-- Given a safe plan statement and a valid target database, if program
 expansion succeeds on the supplied images, the resulting statement is safe.
@@ -110,21 +120,84 @@ theorem SchemaPlan.program_safe {profile : Profile} {target : Connection} {plan 
   · cases ok
     exact safe
 
-/-- An output returned by the execution is paired with the local effect
-that produced it. Proof sketch: the unsupported output and failed
-publication cases cannot return a result. -/
-theorem SchemaPlan.finish_published {plan : SchemaPlan} {c : SchemaConnection} {target : Connection}
+/-- A valid database remains valid under a supported rename with the
+same outline. Proof sketch: specialize statement preservation to the
+successful rewrite and select its only effect. -/
+theorem Database.Valid.privateRename {p : Profile} {db : Database} {catalog : Catalog}
+    (valid : db.Valid p) (same : db.catalog.sameOutline catalog = true)
+    (supported : catalog.supported p.limits = true) :
+    (db.renameWithSequence catalog).Valid p := by
+  let s := Resolved.Statement.rewrite catalog
+  have applied : s.AppliedValid p.limits db := by
+    unfold Resolved.Statement.AppliedValid
+    rw [Resolved.Statement.applyCatalog_eq]
+    exact (Catalog.valid_iff_supported p.limits catalog).mpr supported
+  have link : s.SchemaLink db.catalog := by
+    rw [Resolved.Statement.schemaLink_iff, Resolved.Statement.schemaLinkFor_iff]
+    exact same
+  have kept := runStatement_valid_withSource (sourceImage := db) 0 {} [] s valid applied link rfl
+  exact kept _ (List.mem_cons_self ..) _ (.inl (step_rewrite_of_keeps 0 {} [] same))
+
+/-- If all visible and saved databases are valid and installing the
+private edit succeeds, they remain valid. Proof sketch: only TEMP can
+change, by a supported rename with an unchanged outline. -/
+theorem SchemaConnection.installPrivate_valid {p : Profile} {c result : SchemaConnection}
+    {changed : Option Catalog} (valid : Holds (Database.Valid p) c)
+    (ok : c.installPrivate p changed = some result) : Holds (Database.Valid p) result := by
+  cases changed with
+  | none => cases ok; exact valid
+  | some catalog =>
+    dsimp only [installPrivate] at ok
+    split at ok
+    · rename_i checked
+      rw [Bool.and_eq_true] at checked
+      obtain ⟨same, supported⟩ := checked
+      cases replaced : c.state.database.replace .temp (c.state.database.temp.renameWithSequence catalog) with
+      | none => rw [replaced] at ok; contradiction
+      | some images =>
+        rw [replaced] at ok
+        cases ok
+        refine ⟨?_, valid.2⟩
+        intro slot image member
+        change images.get slot = some image at member
+        rw [Schemas.get_replace replaced] at member
+        split at member
+        · cases member
+          exact (valid.1 .temp _ (Schemas.get_temp _)).privateRename same supported
+        · exact valid.1 _ _ member
+    · contradiction
+
+/-- Publish the selected effect with its own companion images.
+Proof sketch: install the validated family before the local transition.
+The saved snapshot stays valid. Rebinding may remove dependent triggers
+after a successful DROP. -/
+theorem SchemaPlan.finish_valid {p : Profile} {plan : SchemaPlan} {c : SchemaConnection} {target : Connection}
     {s : Resolved.Statement} {value : Int} {index : Nat} {params : List Value} {frame : Database}
     {run : StatementRun} {result : SchemaExecution}
-    (ok : plan.finish c target s value index params frame run = .ok result) :
-    c.publish plan (target.afterStep plan.after run.counts (advanceRun index s target.state run)) =
-      some result.next := by
+    (valid : SchemaConnection.Holds (Database.Valid p) c) (localValid : target.state.Holds (Database.Valid p))
+    (effect : run.effect.Satisfies (Database.Valid p)) (family : ValidImages p run.images)
+    (ok : plan.finish p c target s value index params frame run = .ok result) :
+    SchemaConnection.Holds (Database.Valid p) result.next := by
+  have staged : SchemaConnection.Holds (Database.Valid p) (c.companions run) := by
+    refine ⟨?_, valid.2⟩
+    dsimp only [SchemaConnection.companions]
+    cases found : run.images with
+    | none => exact valid.1
+    | some images => exact family images found
+  have localAfter := (Connection.afterStep_holds target plan.after run.counts
+    (SqlTransition.counted_holds run.counts (advanceWith_holds index s localValid effect))).1
   dsimp only [finish, bind, Except.bind, pure, Except.pure] at ok
   split at ok
   · contradiction
   all_goals
     split at ok
-    · cases ok; assumption
+    · rename_i published found
+      split at ok
+      · rename_i edited installed
+        cases ok
+        have preserved := SchemaConnection.publish_holds staged localAfter found
+        exact SchemaConnection.rebind_valid (SchemaConnection.installPrivate_valid preserved installed) _ _ _ _ _ _
+      · contradiction
     · contradiction
 
 /-- In execution mode, suppose the visible and saved images satisfy
@@ -171,14 +244,14 @@ theorem SchemaConnection.step_valid {c : SchemaConnection} {context : ResolveCon
         simp at ready
         simp only [SqlState.statementRun, Bool.and_eq_true] at ready
         obtain ⟨run, chosen, built⟩ := List.mapM_except_mem _ _ _ ok result member
-        apply publish_holds valid _ (SchemaPlan.finish_published built)
-        apply (Connection.afterStep_holds target plan.after run.counts
-          (SqlTransition.counted_holds _ (advanceWith_holds index s localValid _))).1
-        apply runStatement_valid_withSource value _ params s localValid.1 applied link
-          ready.1
-        rcases List.mem_cons.mp chosen with rfl | other
-        · exact List.mem_cons_self
-        · obtain ⟨alternative, present, rfl⟩ := List.mem_map.mp other
-          exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨alternative, present, rfl⟩)
+        have family : ValidImages context.profile (some c.state.database) := by
+          intro images same
+          cases same
+          exact valid.1
+        have covered := runStatement_covered localValid.1 family value
+          (target.state.counters.view s.counterReads) params s frame link
+        have kept := covered.choose ready.1
+          (runStatement_valid_withSource value _ params s localValid.1 applied link) _ chosen
+        exact SchemaPlan.finish_valid valid localValid kept.1 kept.2 built
 
 end Belay.Sqlite.Model

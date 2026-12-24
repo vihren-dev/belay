@@ -184,7 +184,7 @@ as the session runner and reject any additional execution of a statement.
 Retain the preparation path when a restriction stops the run. -/
 def runSessionDiagnosticsFrom (bytes : ByteArray) (index : Nat) (connection : SchemaConnection) :
     List (Located Syntax.Statement) → List Diagnostic × SchemaConnection
-  | [] => (endDiagnostics bytes.size connection, connection)
+  | [] => (endDiagnostics bytes.size { state := connection.state.toSqlStateData }, connection)
   | item :: rest =>
     let (start, stop) := statementRange item
     match connection.step runContext none index item.value [] with

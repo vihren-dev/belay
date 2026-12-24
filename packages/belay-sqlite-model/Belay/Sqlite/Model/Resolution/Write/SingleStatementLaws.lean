@@ -70,7 +70,7 @@ rules ({name}`Resolved.Statement.fromQuery`). Proof sketch: every branch of the 
 or a statement of the form of CREATE TRIGGER. -/
 theorem resolveCreateTrigger_single (catalog after : Catalog) (name : Identifier)
     (ifNotExists : Bool) (trigger : CatalogTrigger) (statement : Resolved.Statement)
-    (ok : resolveCreateTrigger catalog name ifNotExists trigger = .ok (statement, after)) :
+    {target : Catalog} (ok : resolveCreateTrigger catalog name ifNotExists trigger target = .ok (statement, after)) :
     statement.fromQuery = false := by
   unfold resolveCreateTrigger at ok
   simp only [prepareError] at ok
@@ -182,7 +182,8 @@ sketch: each branch gives a prepare error, the statement, or the statement with 
 ({name}`Resolved.Statement.fromQuery_withRules`). -/
 theorem ResolveState.withWrite_single {context : ResolveContext} {state next : ResolveState}
     {result : StatementResolution} {resolved : Resolved.Statement}
-    (ok : state.withWrite context result = .ok (resolved, next))
+    {env : ReadEnvironment}
+    (ok : state.withWrite context result env = .ok (resolved, next))
     (each : ∀ statement catalog, result = .ok (statement, catalog) → statement.fromQuery = false) :
     resolved.fromQuery = false := by
   unfold ResolveState.withWrite ResolveState.withCatalog at ok

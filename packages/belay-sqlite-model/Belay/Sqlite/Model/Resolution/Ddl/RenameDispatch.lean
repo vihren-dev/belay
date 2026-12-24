@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
+
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Ddl.RenameEdits
 public import Belay.Sqlite.Model.Resolution.Scope.Context
@@ -71,15 +73,15 @@ def renameObject (context : ResolveContext) (catalog : Catalog) (request : Renam
 
 /-- Whether one object of the catalog after the rename is in order, in the second pass of SQLite: a view and
 a trigger resolve, and a table has no two columns of one name. -/
-def checkRenamedObject (context : ResolveContext) (catalog : Catalog) (position : Nat) (object : CatalogObject) :
-    Except RenameFailure Unit :=
+def checkRenamedObject (context : ResolveContext) (catalog : Catalog) (position : Nat) (object : CatalogObject)
+    (env : ReadEnvironment := {}) : Except RenameFailure Unit :=
   match object.entry with
   | .table table => match table.duplicateColumn? with
     | some column => throw (.prepare (.dependentObject .table object.name .afterRename (.expression (.duplicateColumn column))))
     | none => pure ()
   | .index _ => pure ()
-  | .view view => checkView context catalog object.name .afterRename view
-  | .trigger trigger => checkTrigger context catalog position object.name .afterRename trigger
+  | .view view => checkView context catalog object.name .afterRename view env
+  | .trigger trigger => checkTrigger context catalog position object.name .afterRename trigger env
 
 /-- The catalog after the rename of the table or column of the request, or why SQLite or the model stops. The
 catalog is also supported under the limits of the profile: a rename to a name that the model does not allow for
@@ -88,7 +90,7 @@ def renameCatalog (context : ResolveContext) (catalog : Catalog) (request : Rena
     (oldTable oldColumn : Identifier) : Except RenameFailure Catalog := do
   let renamed ← catalog.zipIdx.mapM fun (object, position) =>
     renameObject context catalog request oldTable oldColumn position object
-  renamed.zipIdx.forM fun (object, position) => checkRenamedObject context renamed position object
+  renamed.zipIdx.forM fun (object, position) => checkRenamedObject context renamed position object (request.env.forDefinition renamed)
   if Catalog.supported context.profile.limits renamed then pure renamed else throw (.restricted .alterRename)
 
 /-! Name resolution of ALTER TABLE RENAME TO and RENAME COLUMN. The prepare checks follow the order of
@@ -142,8 +144,8 @@ def finishRename (context : ResolveContext) (catalog : Catalog) (request : Renam
 the table or view exists, where a schema table is found under every name of it; no table, view or index
 has the new name; the table is no system table; the new name is not reserved; the target is no view. Then the
 catalog is rewritten ({name}`finishRename`). -/
-def resolveRenameTable (context : ResolveContext) (catalog : Catalog) (tableName newName : Identifier) :
-    StatementResolution :=
+def resolveRenameTable (context : ResolveContext) (catalog : Catalog) (tableName newName : Identifier)
+    (env : ReadEnvironment := {}) : StatementResolution :=
   match schemaTableName? tableName with
   | some reported =>
     if schemaNameTaken catalog reported newName then prepareError catalog (.renameTargetTaken newName)
@@ -156,7 +158,7 @@ def resolveRenameTable (context : ResolveContext) (catalog : Catalog) (tableName
       else if reservedName newName then prepareError catalog (.expression (.reservedName newName))
       else match target.entry with
         | .view _ => prepareError catalog (.viewNotAltered target.name)
-        | .table _ => finishRename context catalog { target := .table position, new := newName, style := .table }
+        | .table _ => finishRename context catalog { target := .table position, new := newName, style := .table, env, schema := env.focus.getD .main }
             target.name target.name
         | .index _ | .trigger _ => restrict [] .alterRename
 
@@ -165,7 +167,7 @@ checks are, in this order: the table or view exists, where a schema table is fou
 the table is no system table; the target is no view; the table has the column. Then the catalog is rewritten
 ({name}`finishRename`); {lit}`quoted` tells whether the new name was written with a quote. -/
 def resolveRenameColumn (context : ResolveContext) (catalog : Catalog) (tableName column newName : Identifier)
-    (columnToken : String) (quoted : Bool) : StatementResolution :=
+    (columnToken : String) (quoted : Bool) (env : ReadEnvironment := {}) : StatementResolution :=
   match schemaTableName? tableName with
   | some reported => prepareError catalog (.expression (.tableMayNotBeAltered reported))
   | none => match catalog.alterTarget tableName with
@@ -177,7 +179,7 @@ def resolveRenameColumn (context : ResolveContext) (catalog : Catalog) (tableNam
         | .table table => match columnPosition table.columns column with
           | none => prepareError catalog (.renameNoSuchColumn columnToken)
           | some index => finishRename context catalog
-              { target := .column position index, new := newName, style := .column quoted } target.name
+              { target := .column position index, new := newName, style := .column quoted, env, schema := env.focus.getD .main } target.name
               ((table.columns[index]?.map (·.name)).getD column)
         | .index _ | .trigger _ => restrict [] .alterRename
 

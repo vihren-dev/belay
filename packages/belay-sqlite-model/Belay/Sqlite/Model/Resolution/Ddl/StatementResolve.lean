@@ -73,6 +73,13 @@ def resolveCreateIndexIf (context : ResolveContext) (catalog : Catalog) (name : 
 
 /-! Name resolution of one statement against the state of a script, with the name trace. -/
 
+/-- Resolve the ON table independently of the trigger's home catalog.
+Persistent triggers always use their own catalog. -/
+def ReadEnvironment.triggerTarget (env : ReadEnvironment) (catalog : Catalog)
+    (table : Identifier) (schema : Option Identifier) : Catalog :=
+  (env.catalogs.bind fun catalogs =>
+    (relationOwner catalogs schema table).bind catalogs.get).getD catalog
+
 /-- Resolve one statement against the state with the name trace, as the resolver run decides it, before
 the constraints of the columns are added. BEGIN in an open transaction and
 COMMIT or ROLLBACK without one fail when SQLite runs them, not when it prepares
@@ -102,30 +109,31 @@ def resolveStatementRun (context : ResolveContext) (state : ResolveState) (state
   | .addColumn table column .. =>
     Traced.lift (state.withCatalog (resolveAddColumn context state.catalog state.foreignKeys table column
       (env.name (env.focus.getD .main))))
-  | .renameTable table newName .. => Traced.lift (state.withCatalog (resolveRenameTable context state.catalog table newName))
+  | .renameTable table newName .. => Traced.lift (state.withCatalog (resolveRenameTable context state.catalog table newName env))
   | .renameColumn table column newName columnToken quoted .. =>
-    Traced.lift (state.withCatalog (resolveRenameColumn context state.catalog table column newName columnToken quoted))
+    Traced.lift (state.withCatalog (resolveRenameColumn context state.catalog table column newName columnToken quoted env))
   | .dropColumn table column columnToken .. =>
-    Traced.lift (state.withCatalog (resolveDropColumn context state.catalog table column columnToken))
-  | .dropTable name ifExists .. => Traced.lift (state.withWrite context (resolveDropTable state.catalog name ifExists))
+    Traced.lift (state.withCatalog (resolveDropColumn context state.catalog table column columnToken env))
+  | .dropTable name ifExists .. => Traced.lift (state.withWrite context (resolveDropTable state.catalog name ifExists) env)
   | .dropView name ifExists .. => Traced.lift (state.withCatalog (resolveDropView state.catalog name ifExists))
   | .dropIndex name ifExists .. => Traced.lift (state.withCatalog (resolveDropIndex state.catalog name ifExists))
-  | .createTrigger name ifNotExists time event table condition body .. =>
+  | .createTrigger name ifNotExists time event table condition body _ _ targetSchema =>
     Traced.lift (state.withCatalog (resolveCreateTrigger state.catalog name ifNotExists
-      { table, time, event, condition, body }))
+      { table, time, event, condition, body, temporary := env.focus == some .temp, targetSchema }
+        (env.triggerTarget state.catalog table targetSchema)))
   | .dropTrigger name ifExists .. => Traced.lift (state.withCatalog (resolveDropTrigger state.catalog name ifExists))
   | .insert table columns rows conflicts algorithm returning subqueries .. =>
     state.withWriteTraced context (resolveCommonTableWriteTraced context state.catalog 6 table (fun _ => [])
       subqueries (fun index nested shapes => resolveInsertTraced context state.catalog table columns
-        (rows.map (List.map (Syntax.Expr.reindex index))) conflicts algorithm returning nested shapes none env) env)
+        (rows.map (List.map (Syntax.Expr.reindex index))) conflicts algorithm returning nested shapes none env) env) env
   | .insertSelect table columns body conflicts algorithm returning .. =>
     state.withWriteTraced context
-      (resolveInsertQueryTraced context state.catalog table columns body conflicts algorithm returning env)
+      (resolveInsertQueryTraced context state.catalog table columns body conflicts algorithm returning env) env
   | .update table assignments filter returning subqueries alias .. =>
     state.withWriteTraced context (resolveCommonTableWriteTraced context state.catalog 4 table (fun tableShape => writtenScope table alias none tableShape env)
       subqueries (fun index nested shapes => resolveUpdateTraced context state.catalog table alias
         (assignments.map fun (name, value) => (name, value.reindex index))
-        (filter.map (Syntax.Expr.reindex index)) returning nested shapes none env) env)
+        (filter.map (Syntax.Expr.reindex index)) returning nested shapes none env) env) env
   | .select columns source joins filter groupBy orderBy limit offset subqueries having distinct compound =>
     state.withCatalogTraced (resolveSelectTraced context state.catalog
       { columns, source, joins, filter, groupBy, orderBy, limit, offset, parent := none, having, distinct, compound }
@@ -133,7 +141,7 @@ def resolveStatementRun (context : ResolveContext) (state : ResolveState) (state
   | .delete table filter returning subqueries alias .. =>
     state.withWriteTraced context (resolveCommonTableWriteTraced context state.catalog 3 table (fun tableShape => writtenScope table alias none tableShape env)
       subqueries (fun index nested shapes => resolveDeleteTraced context state.catalog table alias
-        (filter.map (Syntax.Expr.reindex index)) returning nested shapes none env) env)
+        (filter.map (Syntax.Expr.reindex index)) returning nested shapes none env) env) env
 
 /-- A single catalog cannot choose a destination for an explicit schema
 or a TEMP declaration. Source qualifiers are checked during read resolution. -/

@@ -131,10 +131,13 @@ later row after a row without a parent is {lit}`FOREIGN KEY constraint failed`. 
 subqueries are none when {lit}`plain` is set ({name}`KeyRun.ready`). -/
 def keyReady (input : Database) (target : Nat) (plain : Bool) (state : KeyState) : Bool :=
   ((plain && !state.subqueried) || state.acted.isEmpty) &&
-    state.acted.all (fun position => (input.table position).all fun table =>
-      LiteralData.tableReady (input.catalog.uniqueKeys position table.shape) table) &&
-    (target :: state.acted).all fun position =>
-      ((state.database input.catalog).rowsAt position).all (LiteralData.boundedInteger ·.rowid)
+    state.acted.all (fun (slot, position) =>
+      let before := if slot == state.slot then some input else state.images.bind (·.get slot)
+      before.any fun db => (db.table position).all fun table =>
+        LiteralData.tableReady (db.catalog.uniqueKeys position table.shape) table) &&
+    ((state.slot, target) :: state.acted).all fun (slot, position) =>
+      (state.target input.catalog slot).any fun db =>
+        (db.rowsAt position).all (LiteralData.boundedInteger ·.rowid)
 
 /-- What a write that kept its own rows does to the counters (ADR 0024, D2): it changes the rows
 that it counted, adds them and the rows of its completed nested writes to the total, and takes the
@@ -166,12 +169,12 @@ def keyRun (input : Database) (target : Nat) (plain : Bool) : Except KeyStop Key
       { effect := .error (.constraintViolation, input), written := [], counts := state.failedCounts,
         ready := keyReady input target plain state }
     else { effect := .error (.constraintFail, state.database input.catalog), written := state.written,
-           counts := state.keptCounts, ready := keyReady input target plain state }
+           counts := state.keptCounts, images := state.images, ready := keyReady input target plain state }
   | .ok state =>
     if state.counter != 0 then
       { effect := .error (.constraintViolation, input), written := [], counts := state.failedCounts,
         ready := keyReady input target plain state }
-    else { effect := .ok (state.database input.catalog), written := state.written, counts := state.keptCounts,
+    else { effect := .ok (state.database input.catalog), written := state.written, counts := state.keptCounts, images := state.images,
            ready := keyReady input target plain state }
 
 /-- The foreign-key links that a write with the rules checks: those of the catalog when the rules
@@ -184,7 +187,7 @@ def Resolved.WriteRules.links (rules : Resolved.WriteRules) (catalog : Catalog) 
 triggers, with nothing running. -/
 def Resolved.WriteRules.frame (rules : Resolved.WriteRules) (clock : Int) (algorithm : Option ConflictAlgorithm) :
     RowFrame :=
-  { clock, programs := rules.programs, recursive := rules.recursive, algorithm }
+  { clock, slot := rules.slot, keys := rules.keys, programs := rules.programs, recursive := rules.recursive, algorithm }
 
 /-- The run of a work with the rules at the clock value ({name}`runRows`), with fuel one more
 than the trigger depth limit, from the rows of the database; its programs inherit the algorithm.
@@ -192,10 +195,11 @@ The optional {lit}`failure` is an error that ends the statement after its rows, 
 the query of an INSERT from a query does: when the rows all succeed, the statement stops with that
 error, keeps no row, and counts only the rows that it wrote before the error. -/
 def rowsKeys (rules : Resolved.WriteRules) (clock : Int) (target : Nat) (work : RowWork) (database : Database)
-    (plain : Bool) (algorithm : Option ConflictAlgorithm := none) (failure : Option ExecutionError := none) : KeyRun :=
+    (plain : Bool) (algorithm : Option ConflictAlgorithm := none) (failure : Option ExecutionError := none)
+    (images : Option (Schemas Database) := none) : KeyRun :=
   let frame := rules.frame clock algorithm
   let outcome := automaticWork database frame work
-    (runRows database.catalog (rules.links database.catalog) (rules.depth + 1) frame work)
+    (runRows database.catalog (rules.links database.catalog) (rules.depth + 1) frame work) images
   match failure, outcome with
   | some reason, .ok state =>
     { keyRun database target plain (.error (.error reason state)) with ready := keyReady database target plain state }
@@ -209,38 +213,41 @@ Its programs inherit the algorithm of its {lit}`OR` clause, none without one. Th
 def insertKeys (rules : Resolved.WriteRules) (clock : Int) (target : Nat) (policy : Resolved.ConflictPolicy)
     (clauses : List Resolved.ConflictClause) (rows : List (List Value)) (database : Database) (plain : Bool)
     (algorithm : Option ConflictAlgorithm := none) (fromQuery : Bool := false)
-    (failure : Option ExecutionError := none) : KeyRun :=
+    (failure : Option ExecutionError := none)
+    (images : Option (Schemas Database) := none) : KeyRun :=
   let multiWrite := fromQuery || rows.length > 1 || policy.keys.contains .replace ||
-    rules.programs.any fun program => program.table == target && program.event == .insert
-  rowsKeys rules clock target (.insert target rows policy clauses multiWrite true) database plain algorithm failure
+    rules.programs.any fun program => program.targetSchema == rules.slot && program.table == target && program.event == .insert
+  rowsKeys rules clock target (.insert target rows policy clauses multiWrite true) database plain algorithm failure images
 
 /-- An UPDATE with the rules: the rows that the filter selects, in scan order, each with its new
 row as {name}`LiteralData.assign` and {name}`LiteralData.movedRowid` give it from the row at the
 time SQLite writes it. -/
 def updateKeys (context : Resolved.EvalContext) (rules : Resolved.WriteRules) (target : Nat) (table : Table)
-    (assignments : List (Nat × Resolved.Expr)) (filter : Option Resolved.Expr) (database : Database) (plain : Bool) :
-    KeyRun :=
+    (assignments : List (Nat × Resolved.Expr)) (filter : Option Resolved.Expr) (database : Database) (plain : Bool)
+    (images : Option (Schemas Database) := none) : KeyRun :=
   let rowids := (table.scanRows.filter (LiteralData.selected context filter)).map (·.rowid)
   let change (row : Row) := LiteralData.movedRowid table.shape.rowidAlias
     (LiteralData.assign context table.shape.columns assignments row)
   let assigned := assignments.map (·.1)
   rowsKeys rules context.clock target (.update target change assigned (table.shape.changedColumns assigned) rowids true)
-    database plain
+    database plain (images := images)
 
 /-- A DELETE with the rules: the rows that the filter selects, in scan order. -/
 def deleteKeys (context : Resolved.EvalContext) (rules : Resolved.WriteRules) (target : Nat) (table : Table)
-    (filter : Option Resolved.Expr) (database : Database) (plain : Bool) : KeyRun :=
+    (filter : Option Resolved.Expr) (database : Database) (plain : Bool)
+    (images : Option (Schemas Database) := none) : KeyRun :=
   let rowids := (table.scanRows.filter (LiteralData.selected context filter)).map (·.rowid)
-  rowsKeys rules context.clock target (.delete target rowids true false true) database plain
+  rowsKeys rules context.clock target (.delete target rowids true false true) database plain (images := images)
 
 /-- DROP TABLE of a table that foreign keys reference: SQLite first deletes every row of the
 table with {lit}`disableTriggers` ({name}`oldSteps` with {lit}`ignore`), then fails when the counter
 is not zero and otherwise removes the objects at the positions from the database after the
 DELETE. -/
-def dropKeys (rules : Resolved.WriteRules) (clock : Int) (positions : List Nat) (database : Database) : KeyRun :=
+def dropKeys (rules : Resolved.WriteRules) (clock : Int) (positions : List Nat) (database : Database)
+    (images : Option (Schemas Database) := none) : KeyRun :=
   match positions, positions.head?.bind database.table with
   | target :: _, some table =>
-    let run := rowsKeys rules clock target (.delete target (table.scanRows.map (·.rowid)) false true false) database true
+    let run := rowsKeys rules clock target (.delete target (table.scanRows.map (·.rowid)) false true false) database true (images := images)
     match run.effect with
     | .ok after => { run with effect := .ok (after.dropWithSequence positions) }
     | .error _ => run
@@ -260,7 +267,8 @@ rows are written as {name}`Resolved.Statement.upsert` writes its rows, and a fai
 after rows that all succeed ends the statement with that error and the input database. -/
 def insertSelectOutcome (clock : Int) (context : Resolved.EvalContext) (database : Database) (target : Nat) (table : Table)
     (cells : List Resolved.SourceCell) (clauses : List Resolved.ConflictClause) (algorithm : Option ConflictAlgorithm)
-    (rules : Option Resolved.WriteRules) (plain : Bool) (production : SourceProduction) : StatementRun :=
+    (rules : Option Resolved.WriteRules) (plain : Bool) (production : SourceProduction)
+    (images : Option (Schemas Database) := none) : StatementRun :=
   let keys := database.keys target table
   let policy := database.catalog.writePolicy target table.shape algorithm
   let values := insertSelectRows context table.shape.columns cells production.rows
@@ -278,7 +286,7 @@ def insertSelectOutcome (clock : Int) (context : Resolved.EvalContext) (database
   let run := StatementRun.withKeys effect
     (LiteralData.upsertReady keys table clauses values steps)
     (LiteralData.upsertCounts keys clauses table.shape steps failure)
-    (rules.map fun rules => insertKeys rules clock target policy clauses values database plain algorithm true sourceFailure)
+    (rules.map fun rules => insertKeys rules clock target policy clauses values database plain algorithm true sourceFailure images)
   { run with keyRows := run.keyRows <|> some (LiteralData.upsertWritten steps) }
 
 /-- Whether the run of the first production agrees with SQLite's transfer optimization: a statement
@@ -305,7 +313,7 @@ def insertSelectRun (clock : Int) (counters : Counters) (parameters : List Value
     (cells : List Resolved.SourceCell) (query : Resolved.Query) (clauses : List Resolved.ConflictClause)
     (returning : List (Resolved.Expr × String)) (algorithm : Option ConflictAlgorithm)
     (subqueries : List Resolved.Query) (rules : Option Resolved.WriteRules) (database : Database)
-    (sourceImage : Database := database) : StatementRun :=
+    (sourceImage : Database := database) (images : Option (Schemas Database) := none) : StatementRun :=
   match database.table target with
   | none => { effect := .error (.unmodeled, database), ready := true }
   | some table =>
@@ -314,7 +322,8 @@ def insertSelectRun (clock : Int) (counters : Counters) (parameters : List Value
     match query.productions context sourceImage !collects with
     | none | some [] => { effect := .error (.unmodeled, database), ready := false }
     | some (first :: others) =>
-      let run := insertSelectOutcome clock context database target table cells clauses algorithm rules subqueries.isEmpty
+      let run := fun production => insertSelectOutcome clock context database target table cells clauses algorithm rules
+        subqueries.isEmpty production images
       let main := run first
       let rest := others.map run
       { main with

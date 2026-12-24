@@ -34,8 +34,12 @@ structure RowFrame where
   /-- Whether a trigger fires again while it runs, and the rows that REPLACE deletes fire the
   DELETE triggers. -/
   recursive : Bool := false
-  /-- The catalog positions of the triggers whose programs run around the rows. -/
-  running : List Nat := []
+  /-- The target schema for this work item. -/
+  slot : SchemaId := .main
+  /-- Whether foreign keys are enabled in every schema. -/
+  keys : Bool := false
+  /-- The owners and local positions of the triggers whose programs run around the rows. -/
+  running : List (SchemaId × Nat) := []
   /-- The conflict algorithm that the programs inherit. -/
   algorithm : Option ConflictAlgorithm := none
 
@@ -96,10 +100,19 @@ def raiseEffect (state : KeyState) : Syntax.RaiseKind → Except KeyStop (KeySta
   | .fail => throw (.stopped .fail state)
   | .rollback => throw (.stopped .rollback state)
 
-/-- The state after a write of a step: the written table among the changed tables, and a body
-statement with subqueries noted. -/
-def KeyState.afterStep (state : KeyState) (table : Nat) (subqueries : List Resolved.Query) : KeyState :=
-  { state with acted := state.acted ++ [table], subqueried := state.subqueried || !subqueries.isEmpty }
+/-- Record the target and subqueries before entering a nested write.
+A FAIL can keep rows even if the nested write never returns normally. -/
+def KeyState.enterStep (state : KeyState) (slot : SchemaId) (table : Nat) (subqueries : List Resolved.Query) : KeyState :=
+  { state with acted := state.acted ++ [(slot, table)], subqueried := state.subqueried || !subqueries.isEmpty }
+
+/-- Resolve scan operands against the rows reached so far. The target image
+retains its local positions at the front of the frame. -/
+def KeyState.sources (state : KeyState) (catalog : Catalog) (slot : SchemaId)
+    (target : Database) : Option Database := do
+  if state.images.isNone then return target
+  let images ← state.live catalog
+  let env := ReadEnvironment.forWrite (images.map Database.catalog) slot
+  (scanFrame env.inputs images target).toOption
 
 /-- Run one step of a program over the trigger's cells in the frame of the program: a write
 through {lit}`nested` with the algorithm that it inherits, the SELECT of a query with its errors,
@@ -109,32 +122,38 @@ so it reads the {lit}`DISTINCT` test of the result rows (the settled run without
 {lit}`readsOrder`). The second result is true when the step ends the row. -/
 def runStep (catalog : Catalog) (nested : NestedRun) (frame : RowFrame) (cells : List Value) (state : KeyState) :
     Resolved.Step → Except KeyStop (KeyState × Bool)
-  | .insert table rows clauses own subqueries => do
-    let database := state.database catalog
+  | .insert table rows clauses own subqueries slot => do
+    let some database := state.target catalog slot | throw .undescribed
     let some target := database.table table | throw .undescribed
-    let context := Resolved.statementContext frame.clock {} [] database subqueries
+    let some source := (if subqueries.isEmpty then some database else state.sources catalog slot database)
+      | throw .undescribed
+    let context := Resolved.statementContext frame.clock {} [] source subqueries
     let algorithm := frame.algorithm <|> own
     let values := rowsWith context cells target.shape.columns rows
-    let work := RowWork.insert table values (catalog.writePolicy table target.shape algorithm) clauses true false
-    return ((← nested { frame with algorithm } work state).afterStep table subqueries, false)
-  | .update table assignments filter subqueries => do
-    let database := state.database catalog
+    let work := RowWork.insert table values (database.catalog.writePolicy table target.shape algorithm) clauses true false
+    return ((← nested { frame with algorithm, slot } work (state.enterStep slot table subqueries)), false)
+  | .update table assignments filter subqueries slot => do
+    let some database := state.target catalog slot | throw .undescribed
     let some target := database.table table | throw .undescribed
-    let context := Resolved.statementContext frame.clock {} [] database subqueries
+    let some source := (if subqueries.isEmpty then some database else state.sources catalog slot database)
+      | throw .undescribed
+    let context := Resolved.statementContext frame.clock {} [] source subqueries
     let change (row : Row) := LiteralData.movedRowid target.shape.rowidAlias
       (LiteralData.assignFrom context target.shape.columns assignments (row.values ++ cells) row)
     let assigned := assignments.map (·.1)
     let work := RowWork.update table change assigned (target.shape.changedColumns assigned)
       (selectedRowids context cells target filter) false
-    return ((← nested frame work state).afterStep table subqueries, false)
-  | .delete table filter subqueries => do
-    let database := state.database catalog
+    return ((← nested { frame with slot } work (state.enterStep slot table subqueries)), false)
+  | .delete table filter subqueries slot => do
+    let some database := state.target catalog slot | throw .undescribed
     let some target := database.table table | throw .undescribed
-    let context := Resolved.statementContext frame.clock {} [] database subqueries
+    let some source := (if subqueries.isEmpty then some database else state.sources catalog slot database)
+      | throw .undescribed
+    let context := Resolved.statementContext frame.clock {} [] source subqueries
     let work := RowWork.delete table (selectedRowids context cells target filter) false false true
-    return ((← nested frame work state).afterStep table subqueries, false)
+    return ((← nested { frame with slot } work (state.enterStep slot table subqueries)), false)
   | .query query subqueries => do
-    let database := state.database catalog
+    let some database := state.sources catalog frame.slot (state.database catalog) | throw .undescribed
     let context := Resolved.statementContext frame.clock {} [] database subqueries
     let some source := query.sourceAfter context cells database | throw .undescribed
     let run := query.settledRun context source.rows (readsOrder := false)
@@ -163,12 +182,12 @@ running, up to the first that ends the row. The second result is true when a ste
 row. -/
 def runProgram (catalog : Catalog) (nested : NestedRun) (frame : RowFrame) (cells : List Value) (state : KeyState)
     (program : Resolved.Program) : Except KeyStop (KeyState × Bool) := do
-  if !frame.recursive && frame.running.contains program.trigger then return (state, false)
+  if !frame.recursive && frame.running.contains (program.owner, program.trigger) then return (state, false)
   enterProgram nested frame program.table state
   if !(program.condition.all fun condition => Resolved.truthy (condition.eval (.plain frame.clock) cells)) then
     pure (state, false)
   else
-    let inner := { frame with running := program.trigger :: frame.running }
+    let inner := { frame with running := (program.owner, program.trigger) :: frame.running }
     program.body.foldlM (fun (state, ended) step => if ended then pure (state, true)
       else runStep catalog nested inner cells state step) (state, false)
 
@@ -176,7 +195,7 @@ def runProgram (catalog : Catalog) (nested : NestedRun) (frame : RowFrame) (cell
 write's event, in the frame's order, newest first. -/
 def RowFrame.fired (frame : RowFrame) (table : Nat) (time : Syntax.TriggerTime) (event : Resolved.TriggerEvent) :
     List Resolved.Program :=
-  frame.programs.filter fun program => program.table == table && program.time == time && program.event.fires event
+  frame.programs.filter fun program => program.targetSchema == frame.slot && program.table == table && program.time == time && program.event.fires event
 
 /-- Run the programs of the frame for a row at the time ({name}`RowFrame.fired`) over its cells,
 up to the first that ends the row. The second result is true when one ended it. -/

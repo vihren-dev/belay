@@ -135,7 +135,7 @@ private theorem outcome_empty (db : Database) (target : Nat) (t : Table)
   cases rules <;>
     simp only [insertSelectOutcome, insertSelectRows, List.map_nil, LiteralData.upsertSteps,
       Option.map_none, Option.map_some, insertKeys, rowsKeys, automaticWork, Resolved.WriteRules.frame,
-      runRows, List.foldlM_nil]
+      runRows, runFocused, ↓reduceIte, runLocalRows, List.foldlM_nil]
 
 /-- Every certified INSERT SELECT gives the same computation at all clock
 values. Proof sketch: each scan gives just the empty production, so neither

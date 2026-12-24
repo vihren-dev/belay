@@ -184,7 +184,8 @@ write with trigger programs (ADR 0018, D5) runs row by row in the same way, with
 off. A query reads the sources of the initial origin from the optional {lit}`initial` database of a
 two-state observation ({name}`Resolved.Query.source`); a write ignores it. -/
 def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (statement : Resolved.Statement) (database : Database)
-    (initial : Option Database := none) (sourceImage : Database := database) : StatementRun :=
+    (initial : Option Database := none) (sourceImage : Database := database)
+    (images : Option (Schemas Database) := none) : StatementRun :=
   match statement with
   | .insert target rows returning subqueries rules => match database.table target with
     | none => { effect := .error (.unmodeled, database), ready := true }
@@ -199,7 +200,7 @@ def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (
           !(returningExpressions returning).any (·.any Resolved.Expr.isFallibleCall))
         (LiteralData.insertCounts effect keys table values)
         (rules.map fun rules => insertKeys rules clock target (database.catalog.writePolicy target table.shape none)
-          [] values database subqueries.isEmpty)
+          [] values database subqueries.isEmpty (images := images))
   | .upsert target rows clauses returning algorithm subqueries rules => match database.table target with
     | none => { effect := .error (.unmodeled, database), ready := true }
     | some table =>
@@ -217,9 +218,9 @@ def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (
         (LiteralData.upsertCounts keys clauses table.shape steps (match summary with
           | .ok _ => none
           | .error (reason, _, _) => some reason))
-        (rules.map fun rules => insertKeys rules clock target policy clauses values database subqueries.isEmpty algorithm)
+        (rules.map fun rules => insertKeys rules clock target policy clauses values database subqueries.isEmpty algorithm (images := images))
   | .insertSelect target cells query clauses returning algorithm subqueries rules =>
-    insertSelectRun clock counters parameters target cells query clauses returning algorithm subqueries rules database sourceImage
+    insertSelectRun clock counters parameters target cells query clauses returning algorithm subqueries rules database sourceImage images
   | .update target assignments filter returning subqueries rules => match database.table target with
     | none => { effect := .error (.unmodeled, database), ready := true }
     | some table =>
@@ -232,7 +233,7 @@ def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (
           updateJsonReady context table assignments filter returning &&
           (rules.isSome || !effect.isOk || LiteralData.updateKeysOrderIndependent keys table.rows result.rows))
         (LiteralData.changedCounts effect (table.scanRows.filter (LiteralData.selected context filter)).length)
-        (rules.map fun rules => updateKeys context rules target table assignments filter database subqueries.isEmpty)
+        (rules.map fun rules => updateKeys context rules target table assignments filter database subqueries.isEmpty (images := images))
   | .delete target filter returning subqueries rules => match database.table target with
     | none => { effect := .error (.unmodeled, database), ready := true }
     | some table =>
@@ -240,7 +241,7 @@ def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (
       StatementRun.withKeys (.ok (database.setRows target (LiteralData.deleted context table filter).rows))
         (Resolved.subqueriesPlain subqueries && deleteJsonReady context table filter returning)
         (LiteralData.changedCounts (.ok database) (table.scanRows.filter (LiteralData.selected context filter)).length)
-        (rules.map fun rules => deleteKeys context rules target table filter database subqueries.isEmpty)
+        (rules.map fun rules => deleteKeys context rules target table filter database subqueries.isEmpty (images := images))
   | .query query subqueries =>
     let ran := query.runOn clock counters parameters sourceImage subqueries initial
     let ctx := Resolved.statementContext clock counters parameters sourceImage subqueries initial
@@ -253,7 +254,7 @@ def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (
       ready := column.nonConstantDefault || (readDefaultValue column).toOption.isSome }
   | .drop positions rules =>
     StatementRun.withKeys (step clock counters parameters statement database) true {}
-      (rules.map fun rules => dropKeys rules clock positions database)
+      (rules.map fun rules => dropKeys rules clock positions database images)
   | .createView .. | .createIndex .. | .createTrigger .. | .rewrite _ | .dropColumn .. => { effect := step clock counters parameters statement database, ready := true }
   | .begin | .commit | .rollback | .prepareError _ | .setting .. =>
     { effect := step clock counters parameters statement database, ready := true }
@@ -274,8 +275,9 @@ because a statement with an unknown read is not described (ADR 0024, D2). Write 
 {lit}`SqlState.statementRun state …`, not with dot notation, so that the copy of this file in the model
 mutation test ({lit}`tests/conformance_mutation_test.py`) is the code that runs. -/
 def SqlState.statementRun (state : SqlState) (clock : Int) (parameters : List Value) (statement : Resolved.Statement)
-    (initial : Option Database := none) (sourceImage : Database := state.database) : StatementRun :=
-  let run := runStatement clock (state.counters.view statement.counterReads) parameters statement state.database initial sourceImage
+    (initial : Option Database := none) (sourceImage : Database := state.database)
+    (images : Option (Schemas Database) := none) : StatementRun :=
+  let run := runStatement clock (state.counters.view statement.counterReads) parameters statement state.database initial sourceImage images
   { run with ready := run.ready && (state.counters.firstUnknown statement.counterReads).isNone }
 
 /-! The run of one resolved statement (ADR 0013, D8): its effect, its support check and its

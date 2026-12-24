@@ -27,7 +27,7 @@ theorem Catalog.DropClosed.of_kept {catalog : Catalog} {positions : List Nat}
     (indexes : ∀ place object index, catalog[place]? = some object → object.entry = .index index →
       place ∉ positions → index.table ∉ positions)
     (triggers : ∀ place object trigger, catalog[place]? = some object → object.entry = .trigger trigger →
-      place ∉ positions → ∀ found table, catalog.findTable trigger.table = some (found, table) → found ∉ positions) :
+      place ∉ positions → trigger.temporary = false → ∀ found table, catalog.findTable trigger.table = some (found, table) → found ∉ positions) :
     catalog.DropClosed positions := ⟨indexes, triggers⟩
 
 /-- For every valid catalog, place and index at the place: the object at the position of the table of the
@@ -56,7 +56,7 @@ theorem Catalog.DropClosed.single {limits : Limits} {catalog : Catalog} (valid :
     {position : Nat} {object : CatalogObject} (atPosition : catalog[position]? = some object)
     (notTable : ∀ table, object.entry ≠ .table table) : catalog.DropClosed [position] := by
   refine ⟨fun place other index atPlace entry _ member => ?_,
-    fun place other trigger atPlace entry _ target owner hfind member => ?_⟩
+    fun place other trigger atPlace entry _ _ target owner hfind member => ?_⟩
   · obtain ⟨_, _, atTable, tableEntry⟩ := valid.indexTable atPlace entry
     rw [List.mem_singleton.mp member, atPosition] at atTable
     cases atTable
