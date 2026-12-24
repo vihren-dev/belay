@@ -31,3 +31,5 @@ ScriptRun selects clock evidence for resolved statements.
   equality of complete system steps for every replacement clock.
   ClockExamples checks the target before and after the first row arrives.
   Nix modelExamples passed.
+- Review clarified the theorem statement with checked references to
+  canOmitClock, runRecorded and run.

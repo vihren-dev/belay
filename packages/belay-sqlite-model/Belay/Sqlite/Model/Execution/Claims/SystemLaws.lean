@@ -131,8 +131,8 @@ private theorem empty_independent (state : SqlState) (params : List Value) (x y 
       simp only [Output.ofStep, statementOutput, returnedRows, List.isEmpty_nil, ite_true]⟩
   · contradiction
 
-/-- If the selected handle admits clock omission, replay without a clock gives
-the same entire system step as any supplied clock. This includes outputs,
+/-- If {name}`canOmitClock` holds, {name}`runRecorded` with no clock gives the
+same system step as {name}`run` with any supplied clock. This includes outputs,
 all alternative executions, handle state, counters and file images.
 Proof sketch: resolve the statement on the selected handle. The certified write
 has the same computation and outputs at both times, so dispatch makes the
