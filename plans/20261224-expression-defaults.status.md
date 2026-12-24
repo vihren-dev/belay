@@ -10,6 +10,9 @@ ScriptRun selects clock evidence for resolved statements.
 - Independent review found an outdated description of defaultValue.
   It now includes resolved expressions alongside clock defaults.
 
+- The conformance cases now require agreement on four recorded clocks,
+  a trigger readback and the populated ADD COLUMN error. The restriction
+  example uses randomblob. Nix harness and sample passed.
 - Review made the ADD COLUMN expression cases exhaustive and added
   checks for casts, signs, arithmetic and signed literals. A nonboolean
   identifier now gives a restriction in literalDefault. The
