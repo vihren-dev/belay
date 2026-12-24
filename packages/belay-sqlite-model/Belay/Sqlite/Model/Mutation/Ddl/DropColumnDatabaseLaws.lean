@@ -102,27 +102,78 @@ theorem Database.dropColumn_with_catalog (database : Database) (position index :
     database.dropColumn position index stored =
       { database.dropColumn position index other with catalog := stored } := by rfl
 
-/-! The foreign keys of a database after ALTER TABLE DROP COLUMN (ADR 0019, D4). A foreign key of the database with
-the catalog after the drop is a foreign key of the database before it, with the child columns moved, and it finds
-the same parent. A row of the child table, without the cell, has its parent exactly when it had before. -/
+/-- For every parent index avoiding the removed column, the comparison on any row is unchanged.
+Proof sketch: each pair still reads the same cell, affinity and collation. -/
+theorem indexHolds_dropColumn (shape : CatalogTable) (index : Nat) (pairs : List (Nat × Nat))
+    (values : List Value) (row : Row) (free : ∀ pair ∈ pairs, pair.2 ≠ index) :
+    indexHolds (shape.dropColumnAt index) (pairs.map fun p => (p.1, dropPosition index p.2)) values
+      (row.dropValue index) = indexHolds shape pairs values row := by
+  simp only [indexHolds_eq, List.zip_map_left, List.all_map]
+  rw [Bool.eq_iff_iff]
+  simp only [List.all_eq_true]
+  refine forall_congr' fun entry => imp_congr_right fun member => ?_
+  obtain ⟨⟨child, pos⟩, value⟩ := entry
+  have other : pos ≠ index := free (child, pos) (List.of_mem_zip member).1
+  simp only [Function.comp_apply, Prod.map, id_eq, CatalogTable.columns_dropColumnAt,
+    List.getD_eq_getElem?_getD, Row.dropValue_cell]
+  rw [dropColumn_getElem? _ _ _ _ other, dropSource_dropPosition other]
+  cases shape.columns[pos]? <;> simp [indexAffinity_eq, CatalogColumn.affinity_dropColumn]
 
-/-- For every database, position and index that the catalog lets the model drop, and every foreign key of a table
-of the database with the catalog after the drop and the rows without the cell: the table before had a foreign key
-that it came from, whose child columns were moved by a function; the key finds the same parent, with moved child
-positions, which is no table at the dropped position; and each row of the table has a row before it with the same
-cells at the child columns. Proof sketch: at the dropped position, the keys of the table are those of the table before
-without the column ({name}`CatalogTable.mem_allForeignKeys_dropColumnAt`), moved by {lit}`dropPosition`, and the rows
-lose the cell of the column, which no child column names; in every other table nothing moves. The parent comes from
-{name}`Catalog.parentLink_dropColumn_mapColumns`, valid because no foreign key names the dropped table
-({name}`Catalog.droppable_foreign`). -/
+/-- For any admitted parent selection, removing the column preserves the child row's lookup
+before child positions move. Proof sketch: rowids survive, and {name}`indexHolds_dropColumn`
+preserves every comparison for a selected index. Other tables retain their rows. -/
+theorem ForeignKeyLink.satisfied_dropParent {database : Database} {position index : Nat} {shape : CatalogTable}
+    (found : database.catalog.tableAt position = some shape) (link : ForeignKeyLink) (row : Row)
+    (free : link.parent.avoidsColumn position index = true) :
+    ({link with parent := link.parent.dropColumn position index} : ForeignKeyLink).satisfied
+      (database.dropColumn position index (database.catalog.dropColumn position index)) row =
+      link.satisfied database row := by
+  simp only [ForeignKeyLink.satisfied_eq, ForeignKeyLink.hasNull_eq, Database.dropColumn_catalog]
+  cases selected : link.parent with
+  | missing | mismatch _ => simp [ParentLink.dropColumn_eq]
+  | located slot key =>
+    rw [selected] at free
+    simp only [ParentLink.dropColumn_eq, Database.rowsAt_eq, Database.table_dropColumn database found slot]
+    by_cases same : slot = position
+    · subst slot
+      simp only [↓reduceIte, Catalog.tableAt_dropColumn_same found, found, Option.map_map]
+      cases key with
+      | rowid =>
+        simp only [ParentKey.dropColumn_eq, parentFound_eq, childValues_eq, childPositions_eq]
+        cases database.table position <;> simp [Table.dropColumn, List.any_map, Row.dropValue, Function.comp_def]
+      | columns pairs =>
+        simp only [ParentLink.avoidsColumn_eq, List.all_eq_true, bne_iff_ne] at free
+        simp only [ParentKey.dropColumn_eq, parentFound_eq, childValues_eq, childPositions_eq, List.map_map,
+          Option.any_none, Bool.false_or]
+        cases database.table position with
+        | none => rfl
+        | some table =>
+          simp only [Option.map_some, Option.getD_some, Function.comp_apply, Table.dropColumn, List.any_map]
+          congr 2
+          funext parent
+          exact indexHolds_dropColumn shape index pairs _ parent free
+    · rw [Catalog.tableAt_dropColumn_other _ index same]
+      simp only [same, Ne.symm same, ↓reduceIte, parentFound_eq, childValues_eq]
+      cases key <;> simp [childPositions_eq]
+
+/-- For every link the drop preserves whether it is located. Proof sketch: split by link kind. -/
+@[simp] theorem ParentLink.isLocated_dropColumn (link : ParentLink) (position index : Nat) :
+    (link.dropColumn position index).isLocated = link.isLocated := by
+  cases link <;> simp [ParentLink.dropColumn_eq]
+
+/-- Each surviving declaration comes from a declaration before the drop. Parent positions
+shift independently of the child positions, and each child row retains its key cells.
+Proof sketch: {name}`Catalog.droppable_foreign` for the parent, and
+{name}`CatalogTable.mem_allForeignKeys_dropColumnAt` for the altered child table. -/
 theorem Database.foreignKey_of_drop {database : Database} {position index : Nat}
     (ok : database.catalog.droppable position index = true) {place : Nat} {after : Table}
     (found : (database.dropColumn position index (database.catalog.dropColumn position index)).table place = some after)
     {key' : ForeignKey} (member : key' ∈ after.shape.allForeignKeys) :
     ∃ before, database.table place = some before ∧ ∃ key ∈ before.shape.allForeignKeys, ∃ move : Nat → Nat,
       key' = key.mapColumns move ∧
-      (database.catalog.dropColumn position index).parentLink key' = (database.catalog.parentLink key).mapChildren move ∧
-      (∀ parent found, database.catalog.parentLink key = .located parent found → parent ≠ position) ∧
+      (database.catalog.parentLink key).avoidsColumn position index = true ∧
+      (database.catalog.dropColumn position index).parentLink key =
+        (database.catalog.parentLink key).dropColumn position index ∧
       ∀ row' ∈ after.rows, ∃ row ∈ before.rows, ∀ child ∈ key.columns,
         row'.values.getD (move child) .null = row.values.getD child .null := by
   obtain ⟨shape, shapeFound, clean, _⟩ := Catalog.droppable_spec ok
@@ -144,9 +195,7 @@ theorem Database.foreignKey_of_drop {database : Database} {position index : Nat}
     obtain ⟨key, inKeys, unnamed, rfl⟩ := CatalogTable.mem_allForeignKeys_dropColumnAt clean member
     have other := Catalog.droppable_foreign ok at_position shapeFound inKeys
     refine ⟨before, beforeFound, key, beforeShape ▸ inKeys, dropPosition index, rfl,
-      Catalog.parentLink_dropColumn_mapColumns database.catalog index at_position key other _, ?_, ?_⟩
-    · intro parent chosen located
-      exact Catalog.parentLink_position_ne at_position key other (Or.inl ⟨_, located⟩)
+      other.1, other.2, ?_⟩
     · intro row' rowMember
       obtain ⟨row, inRows, rfl⟩ := List.mem_map.mp rowMember
       refine ⟨row, inRows, fun child inKey => ?_⟩
@@ -154,26 +203,12 @@ theorem Database.foreignKey_of_drop {database : Database} {position index : Nat}
       rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, Row.dropValue_cell,
         dropSource_dropPosition differs]
   · simp only [same, ↓reduceIte] at found
-    refine ⟨after, found, key', member, id, by simp, ?_, ?_, fun row member => ⟨row, member, fun _ _ => rfl⟩⟩
-    · have other := Catalog.droppable_foreign ok at_position (slot := place) ?_ member
-      · simpa using Catalog.parentLink_dropColumn_mapColumns database.catalog index at_position key' other id
-      · rw [Database.table_eq] at found
-        cases hold : database.catalog.tableAt place with
-        | none => simp [hold] at found
-        | some shape' =>
-          simp only [hold, Option.map_some, Option.some.injEq] at found
-          subst found
-          rfl
-    · intro parent chosen located
-      have other := Catalog.droppable_foreign ok at_position (slot := place) (table := after.shape) ?_ member
-      · exact Catalog.parentLink_position_ne at_position key' other (Or.inl ⟨_, located⟩)
-      · rw [Database.table_eq] at found
-        cases hold : database.catalog.tableAt place with
-        | none => simp [hold] at found
-        | some shape' =>
-          simp only [hold, Option.map_some, Option.some.injEq] at found
-          subst found
-          rfl
+    have shapeAt : database.catalog.tableAt place = some after.shape := by
+      rw [Database.table_eq] at found
+      obtain ⟨_, present, rfl⟩ := Option.map_eq_some_iff.mp found
+      exact present
+    have other := Catalog.droppable_foreign ok at_position shapeAt member
+    exact ⟨after, found, key', member, id, by simp, other.1, other.2, fun row h => ⟨row, h, fun _ _ => rfl⟩⟩
 
 /-! The independent foreign-key facts after ALTER TABLE DROP COLUMN (ADR 0019, D4). A database that holds its row
 references and has compatible parent schemas keeps both when the model runs a DROP COLUMN. The facts are stated
@@ -191,21 +226,21 @@ theorem Database.RowReferencesHold.dropColumn_catalog {database : Database} {pos
       (database.catalog.dropColumn position index).foreignKeyMapping := by
   simp only [Database.RowReferencesHold_iff, Table.RowReferencesHold_iff] at holds ⊢
   intro place after found key' member row' rowMember
-  obtain ⟨before, beforeFound, key, inKeys, move, rfl, linked, away, rows⟩ := Database.foreignKey_of_drop ok found member
+  obtain ⟨before, beforeFound, key, inKeys, move, rfl, free, linked, rows⟩ := Database.foreignKey_of_drop ok found member
   obtain ⟨row, inRows, cells⟩ := rows row' rowMember
   simp only [ForeignKeyMapping.link_eq, Catalog.foreignKeyMapping_parent] at holds ⊢
-  refine (ForeignKeyLink.satisfied_mapChildren (old := database) (link := ⟨place, key, database.catalog.parentLink key⟩)
-    (oldRow := row) (move := move) (by simp [ForeignKey.mapColumns_eq]) linked cells ?_ ?_).trans
-      (holds place before beforeFound key inKeys row inRows)
-  · intro parent chosen located
-    exact Catalog.parentLink_children database.catalog key located _ rfl
-  · intro parent chosen located
-    have different := away parent chosen located
-    refine ⟨Catalog.tableAt_dropColumn_other _ index different, ?_⟩
-    obtain ⟨shape, shapeFound, _⟩ := Catalog.droppable_spec ok
-    rw [Database.rowsAt_eq, Database.rowsAt_eq]
-    rw [Database.table_dropColumn database shapeFound parent]
-    simp [Ne.symm different]
+  obtain ⟨shape, shapeFound, _⟩ := Catalog.droppable_spec ok
+  let next := database.catalog.dropColumn position index
+  have same := ForeignKeyLink.satisfied_dropParent shapeFound ⟨place, key, database.catalog.parentLink key⟩ row free
+  have parents : (ForeignKeyLink.mk place key (next.parentLink key)).satisfied
+      (database.dropColumn position index next) row = true := by
+    rw [show next.parentLink key = _ from linked]
+    exact same.trans (holds place before beforeFound key inKeys row inRows)
+  refine (ForeignKeyLink.satisfied_mapChildren (link := ⟨place, key, next.parentLink key⟩)
+    (move := move) (by simp [ForeignKey.mapColumns_eq]) (Catalog.parentLink_mapColumns next key move)
+    cells ?_ (fun _ _ _ => ⟨rfl, rfl⟩)).trans parents
+  intro parent chosen located
+  exact Catalog.parentLink_children next key located _ rfl
 
 /-- For every database and position and index that the model runs as a DROP COLUMN, and every database with
 compatible parent schemas: the database with the rows without the cell has compatible parent schemas under the
@@ -218,9 +253,9 @@ theorem Database.ParentSchemasCompatible.dropColumn_catalog {database : Database
       (database.catalog.dropColumn position index).foreignKeyMapping := by
   simp only [Database.ParentSchemasCompatible_iff, Table.ParentSchemasCompatible_iff] at compatible ⊢
   intro place after found key' member
-  obtain ⟨before, beforeFound, key, inKeys, move, rfl, linked, _, _⟩ := Database.foreignKey_of_drop ok found member
+  obtain ⟨before, beforeFound, key, inKeys, move, rfl, _, linked, _⟩ := Database.foreignKey_of_drop ok found member
   have located := (compatible place before beforeFound key inKeys).1
-  exact ⟨by simpa [Catalog.foreignKeyMapping_parent, linked] using located,
+  exact ⟨by simpa [Catalog.foreignKeyMapping_parent, Catalog.parentLink_mapColumns, linked] using located,
     Catalog.foreignKeyMapping_parent _ _ _⟩
 
 /-- For every database that holds its row references, and every position, index and catalog that the model runs as a
