@@ -68,3 +68,8 @@ and harness in scope. The locked verdict passed with 5,883 agreements,
 2,043 unsupported entries and zero disagreements. All 17 changes from
 the parent-drop verdict are new agreements. The three alter3 cases
 appear in five corpora and add-rejected-stored appears in two.
+
+The external foreign-key example obtains the NULL cell from the source
+of each actual row and proves that the new key has a NULL component.
+It no longer assumes a single value for the whole table. The Nix
+surface suite passed all 242 checks.
