@@ -38,16 +38,16 @@ def test_create_view_retains_all_parameter_slots(parse_sql: Callable[..., Transl
     assert [root, *nested] == [{'parameter': {'number': n}} for n in (6, 5, 7)]
 
 
-@pytest.mark.parametrize(('sql', 'refused'), [
-    ('CREATE TEMP VIEW v AS SELECT 1;', 'TEMP'),
-    ('CREATE VIEW main.v AS SELECT 1;', '.v'),
+@pytest.mark.parametrize(("sql", "extra"), [
+    ("CREATE TEMP VIEW v AS SELECT 1;", {"temporary": "TEMP"}),
+    ("CREATE VIEW main.v AS SELECT 1;", {"schema": "main"}),
 ])
-def test_create_view_schema_boundaries(parse_sql: Callable[..., Translation], sql: str, refused: str) -> None:
-    """Views.lean rejects only the excluded temp/schema component at its original range."""
-    with pytest.raises(SqlError) as raised:
-        parse_sql(sql).statements()
-    assert raised.value.status == 'UNSUPPORTED'
-    assert sql.encode()[raised.value.start:raised.value.end].decode() == refused
+def test_create_view_schema_boundaries(
+        parse_sql: Callable[..., Translation], sql: str, extra: dict[str, str]) -> None:
+    """TEMP and a written schema add separate fields without changing the view's definition."""
+    view, plain = parse_sql(sql + " CREATE VIEW v AS SELECT 1;").statements()
+    assert view.value == {"createView": {**plain.value["createView"], **extra}}
+    assert sql.encode()[view.start:view.end].decode() == sql.removesuffix(";")
 
 
 @pytest.mark.parametrize('suffix', ['COLLATE nocase', 'DESC'])

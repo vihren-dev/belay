@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Scope.Bindings
@@ -54,7 +55,8 @@ only a later query with this query as parent, as the frontend records it. {lit}`
 gives the explicit output names of expanded CTE/view uses; use its empty default otherwise. The optional
 {lit}`initial` is the catalog of the initial database of a two-state query ({name}`resolveReference`). -/
 def expandQuerySources (catalog : Catalog) (field : Nat) (subqueries : List Syntax.Subquery)
-    (columnNames : List (Nat × List Identifier) := []) (initial : Option Catalog := none) :
+    (columnNames : List (Nat × List Identifier) := []) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) :
     Nat → Nat → Except SourceIssue (Scope × List Syntax.ResultColumn × List String)
   | 0, index => .error (.value (.restriction [field, index] .subqueryHere))
   | fuel + 1, index => do
@@ -64,14 +66,14 @@ def expandQuerySources (catalog : Catalog) (field : Nat) (subqueries : List Synt
     | some compound =>
       let terms ← compound.terms.reverse.mapM fun child => do
         if child ≤ index || (subqueries[child]?.map (·.parent)) != some (some index) then throw refused
-        expandQuerySources catalog field subqueries columnNames initial fuel child
+        expandQuerySources catalog field subqueries columnNames initial env fuel child
       let some first := terms.getLast? | throw refused
       pure first
     | none =>
       let (_, scope) ← resolveSources catalog query.source query.joins 0 (fun child => do
         if child ≤ index || (subqueries[child]?.map (·.parent)) != some (some index) then throw refused
-        let (scope, results, names) ← expandQuerySources catalog field subqueries columnNames initial fuel child
-        expandedSource child [field, child] scope results names (columnNames.lookup child)) [field, index] initial
+        let (scope, results, names) ← expandQuerySources catalog field subqueries columnNames initial env fuel child
+        expandedSource child [field, child] scope results names (columnNames.lookup child)) [field, index] initial env
       if let some issue := starIssue scope query.columns then throw (.value (issue.under [field, index]))
       pure (scope, query.columns, sourceOutputNames scope query.columns)
 
@@ -81,11 +83,12 @@ come from expanded CTE/view definitions; the empty default keeps derived-query n
 {lit}`initial` is the catalog of the initial database of a two-state query. -/
 def sourceExpansion (catalog : Catalog) (field : Nat) (subqueries : List Syntax.Subquery)
     (parent : Option Nat) (index : Nat) (columnNames : List (Nat × List Identifier) := [])
-    (initial : Option Catalog := none) : Except SourceIssue ScopeSource := do
+    (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) : Except SourceIssue ScopeSource := do
   if subqueries.isEmpty then throw (.value (.restriction [] .subqueryHere))
   if (subqueries[index]?.map (·.parent)) != some parent || parent.any (index ≤ ·) then
     throw (.value (.restriction [field, index] .subqueryHere))
-  let (scope, results, names) ← expandQuerySources catalog field subqueries columnNames initial (subqueries.length + 1) index
+  let (scope, results, names) ← expandQuerySources catalog field subqueries columnNames initial env (subqueries.length + 1) index
   expandedSource index [field, index] scope results names (columnNames.lookup index)
 
 /-- Refresh derived columns from already resolved source bodies while retaining placement,
@@ -164,7 +167,13 @@ structure CommonTableCopies where
   viewUsePaths : List (Nat × List Nat) := []
   /-- The kind of each copy of a stored view or of a {lit}`WITH` definition, and the catalog position of
   the view, for the name trace: the source that uses the copy is a derived table to the resolver. -/
-  definitionKinds : List (Nat × SourceKind × Option Nat) := []
+  definitionKinds : List (Nat × SourceKind × Option ObjectRef) := []
+
+/-- Make stored-view identities available to column binding before
+recording the final trace of a copied query. -/
+def CommonTableCopies.environment (copies : CommonTableCopies) (env : ReadEnvironment) : ReadEnvironment :=
+  if env.catalogs.isNone then env else
+  { env with views := copies.definitionKinds.filterMap fun (index, _, ref) => ref.map (index, ·) }
 
 /-- The expansion computation: state updates with the existing source errors. It records the names
 that it decides on the way, which the caller keeps only when the expansion fails. -/
@@ -198,7 +207,8 @@ def CommonTableCopies.originalPath (copies : CommonTableCopies) (field : Nat) : 
 definition has the kind of the definition, not the kind of the derived table that the resolver reads. -/
 def CommonTableCopies.originalSource (copies : CommonTableCopies) (source : SourceRef) : SourceRef :=
   match source.kind, source.query.bind (fun index => copies.definitionKinds.lookup index) with
-  | .derivedTable, some (kind, position) => { source with kind, position }
+  | .derivedTable, some (kind, ref) =>
+    { source with kind, position := ref.map (·.position), origin := (ref.map (·.origin)).getD source.origin }
   | .derivedTable, none | .baseTable, _ | .initialTable, _ | .storedView, _ | .commonTable, _
   | .tableFunction, _ | .proposedRow, _ | .triggerRow, _ => source
 
@@ -244,17 +254,19 @@ def CommonTableCopies.originalIssue (copies : CommonTableCopies) (field : Nat) :
 
 /-- Inspect the names produced by a completed query copy, using the ordinary source
 expander and any already completed explicit source column lists. -/
-def commonTableOutput (catalog : Catalog) (field index : Nat) (initial : Option Catalog := none) :
+def commonTableOutput (catalog : Catalog) (field index : Nat) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) :
     CommonTableCopyM (Scope × List Syntax.ResultColumn × List String) := do
   let copies ← get
-  liftM ((expandQuerySources catalog field copies.queries.toList copies.columnNames initial
+  liftM ((expandQuerySources catalog field copies.queries.toList copies.columnNames initial (copies.environment env)
     (copies.queries.size + 1) index).mapError (copies.originalIssue field))
 
 /-- Check an explicit CTE column count after its body expands, and retain its names.
 An absent column list keeps the query's ordinary derived-column names. -/
 def nameCommonTableCopy (catalog : Catalog) (field index : Nat)
-    (definition : Syntax.CommonTable) (initial : Option Catalog := none) : CommonTableCopyM Unit := do
-  let (_, _, names) ← commonTableOutput catalog field index initial
+    (definition : Syntax.CommonTable) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) : CommonTableCopyM Unit := do
+  let (_, _, names) ← commonTableOutput catalog field index initial env
   if let some columns := definition.columns then
     if names.length != columns.length then
       throw (.value (.prepare (.commonTable (.columns definition.name names.length columns.length))))
@@ -291,28 +303,35 @@ def checkCommonTableSyntax (field : Nat) (written : List Syntax.Subquery) : Exce
 no function arguments, and its name is a view of the catalog, or, with the schema name {lit}`before`, a
 view of the optional catalog {lit}`initial` of the initial database. -/
 def Syntax.TableReference.namesStoredView (catalog : Catalog) (initial : Option Catalog)
-    (source : Syntax.TableReference) : Bool :=
+    (source : Syntax.TableReference) (env : ReadEnvironment := {}) : Bool :=
   source.query.isNone && source.arguments.isNone &&
-    (match source.schema with
-      | none => (catalog.findView source.table).isSome
-      | some _ => source.readsInitial && (initial.bind (·.findView source.table)).isSome)
+    (match env.catalogs with
+      | none => match source.schema with
+        | none => (catalog.findView source.table).isSome
+        | some _ => source.readsInitial && (initial.bind (·.findView source.table)).isSome
+      | some _ =>
+        let owner := if source.readsInitial && initial.isSome then initial else (env.lookup catalog source).map Prod.snd
+        (owner.bind (·.findView source.table)).isSome)
 
 /-- Whether expansion must copy this statement: it has WITH definitions or a written
 FROM/JOIN name without function arguments finds a stored view. Unrelated catalog
 views and invalid function calls keep the ordinary source-resolution path. A source with the schema name
 {lit}`before` looks for its view in the optional catalog {lit}`initial` of the initial database. -/
 def querySourceCopiesNeeded (catalog : Catalog) (query : Syntax.Subquery)
-    (written : List Syntax.Subquery) (initial : Option Catalog := none) : Bool :=
+    (written : List Syntax.Subquery) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) : Bool :=
   written.any (·.commonTable.isSome) || (query :: written).any fun query =>
     query.source.any fun first =>
-      (first :: query.joins.map (·.source)).any (·.namesStoredView catalog initial)
+      (first :: query.joins.map (·.source)).any (·.namesStoredView catalog initial env)
 
 /-- A bound on a query-source nesting path: the statement's indexed syntax plus one
 root, and each stored view's indexed syntax plus its root, also in the optional initial catalog. Active definition checks
 reject repeated views and CTEs before any cycle can exhaust this finite bound. -/
-def querySourceDepth (catalog : Catalog) (written : List Syntax.Subquery) (initial : Option Catalog := none) : Nat :=
-  (catalog ++ initial.getD []).foldl (fun total object => match object.entry with
+def querySourceDepth (catalog : Catalog) (written : List Syntax.Subquery) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) : Nat :=
+  let catalogs := (env.catalogs.map (·.slots.map Prod.snd)).getD [catalog]
+  (initial.toList ++ catalogs).foldl (fun n entries => entries.foldl (fun total object => match object.entry with
     | .view view => total + view.subqueries.length + 1
-    | .table _ | .index _ | .trigger _ => total) (written.length + 1)
+    | .table _ | .index _ | .trigger _ => total) n) (written.length + 1)
 
 end Belay.Sqlite.Model

@@ -9,6 +9,7 @@ import Belay.Sqlite.Model.Resolution.Select.CallBoundsLaws
 import Belay.Sqlite.Model.Resolution.Select.ExpressionResolutionLaws
 import all Belay.Sqlite.Model.Resolution.Ddl.DefinitionResolution
 import all Belay.Sqlite.Model.Resolution.Ddl.TableDefinitions
+import all Belay.Sqlite.Model.Resolution.Scope.ScopeLaws
 
 public section
 
@@ -32,7 +33,11 @@ theorem resolveCheck_below {width : Nat} {scope : Scope} (bounded : scope.Bounde
     check.condition.any (Expr.isColumnFrom width) = false := by
   simp only [resolveCheck, exceptBind_eq_ok, condition_eq_ok] at ok
   obtain ⟨_, _, resolved, ⟨operand, ho, rfl⟩, ok⟩ := ok
-  have := resolveOperand_below bounded dqs {} true condition operand ho
+  have boundedCheck : Scope.Bounded (scope.map fun source => { source with qualifier := .ignoreSchema }) width := by
+    intro source member
+    obtain ⟨original, found, rfl⟩ := List.mem_map.mp member
+    exact bounded original found
+  have := resolveOperand_below boundedCheck dqs {} true condition operand ho
   split at ok
   · cases ok
   · cases ok; exact this

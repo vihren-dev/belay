@@ -22,17 +22,18 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
-/-- Whether the source is the table at the position itself, not a view or a derived table that reads it. -/
-def SourceRef.namesTable (source : SourceRef) (position : Nat) : Bool :=
-  source.kind == .baseTable && source.position == some position
+/-- Whether the source is the current table at this local position in the selected schema. -/
+def SourceRef.namesTable (source : SourceRef) (position : Nat) (schema : SchemaId := .main) : Bool :=
+  source.kind == .baseTable && source.origin == .current schema && source.position == some position
 
 /-- Whether the binding is the column at the index of the table at the position. The columns of
 {lit}`NEW` and {lit}`OLD` are those of the table of the trigger; {lit}`triggerOn` tells whether that is the
 table at the position. -/
-def Binding.isColumnOf (binding : Binding) (position index : Nat) (triggerOn : Bool) : Bool :=
+def Binding.isColumnOf (binding : Binding) (position index : Nat) (triggerOn : Bool)
+    (schema : SchemaId := .main) : Bool :=
   binding.column.index == index && match binding.source.kind with
-    | .baseTable => binding.source.position == some position
-    | .triggerRow => triggerOn
+    | .baseTable => binding.source.namesTable position schema
+    | .triggerRow => triggerOn && binding.source.origin == .current schema
     | .initialTable | .storedView | .commonTable | .derivedTable | .tableFunction | .proposedRow => false
 
 /-! The text of a CHECK constraint after a rename (ADR 0019, D4). SQLite keeps the source text of a CHECK
@@ -239,6 +240,7 @@ error of {name}`ExprError.raisedByRename`. -/
 def PrepareError.raisedByRename : PrepareError → Bool
   | .noSuchTable _ => true
   | .expression error => error.raisedByRename
+  | .unknownDatabase _ | .temporaryQualified | .temporaryTriggerQualified | .foreignSchema ..
   | .viewVariables | .tableExists _ | .viewExists _ | .indexNameUsed _ | .tableNameUsed _ | .indexExists _
   | .noSuchView _ | .useDropTable _ | .useDropView _ | .noSuchIndex _ | .tableMayNotBeDropped _
   | .noSuchReferencedTable _ | .foreignKeyMismatch .. | .noSuchTrigger _ | .triggerExists _ | .viewModify _
@@ -274,6 +276,8 @@ structure RenameRequest where
   new : Identifier
   /-- How the new name is written. -/
   style : RenameStyle
+  /-- The slot that owns the table. Use MAIN for a single database. -/
+  schema : SchemaId := .main
 
 /-- What a rename does with one occurrence of a name. -/
 inductive EditDecision where
@@ -299,15 +303,15 @@ def RenameRequest.decide (request : RenameRequest) (triggerOn : Bool) (occurrenc
     match request.target with
     | .table position => match occurrence.result with
       | .source source => match occurrence.role with
-        | .tableReference => if source.namesTable position then .edit edit else .keep
-        | .qualifier => if source.namesTable position && !source.aliased then .edit edit else .keep
+        | .tableReference => if source.namesTable position request.schema then .edit edit else .keep
+        | .qualifier => if source.namesTable position request.schema && !source.aliased then .edit edit else .keep
         | .columnReference | .columnTarget | .aliasDeclaration | .resultAlias | .comparisonSite => .keep
       | .found _ | .ambiguous _ | .missing .. | .schema _ | .resultColumn _ | .declares | .compared ..
       | .unreached _ => .keep
     | .column position index => match occurrence.result with
       | .found bindings => match occurrence.role with
         | .columnReference | .columnTarget =>
-          if bindings.any (·.isColumnOf position index triggerOn) then
+          if bindings.any (·.isColumnOf position index triggerOn request.schema) then
             if bindings.length == 1 then .edit edit else .restricted .alterRename
           else .keep
         | .tableReference | .qualifier | .aliasDeclaration | .resultAlias | .comparisonSite => .keep

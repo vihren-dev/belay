@@ -87,7 +87,7 @@ theorem literalStep_success_catalog {clock : Int} {counters : Counters} {paramet
   | insertSelect target cells query clauses returning algorithm subqueries foreignKeys =>
     cases foreignKeys with
     | none =>
-      rcases runStatement_insertSelect_none clock counters parameters target cells query clauses returning algorithm subqueries
+      rcases runStatement_insertSelect_none (sourceImage := database) clock counters parameters target cells query clauses returning algorithm subqueries
         database with ⟨_, kept⟩ | ⟨literals, same, _⟩
       · simp only [literalStep, kept] at success
         cases success
@@ -97,7 +97,7 @@ theorem literalStep_success_catalog {clock : Int} {counters : Counters} {paramet
         repeat' split at success
         all_goals first | (cases success; exact ⟨by first | rfl | apply Database.setRows_catalog, rfl⟩) | cases success
     | some depth =>
-      rcases runStatement_insertSelect_some clock counters parameters target cells query clauses returning algorithm subqueries
+      rcases runStatement_insertSelect_some (sourceImage := database) clock counters parameters target cells query clauses returning algorithm subqueries
         depth database with ⟨_, kept⟩ | ⟨values, policy, multi, plain, conflict, same⟩
       · simp only [literalStep, kept] at success
         cases success

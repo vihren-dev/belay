@@ -349,6 +349,14 @@ Relative to the schema family foundation, scc 3.7.0 counts 143 more Lean
 code lines in packages and 33 more in tests. This reuses the query evaluator
 and keeps the single-database runners. See the [status](../../plans/20261224-schema-family.status.md).
 
+### Ordinary SQL across connection schemas, 2026-12-24
+
+Against the read pilot at a579d4df, scc 3.7.0 counts 1,197 more Lean code
+lines in packages and 68 more in tests. Session execution reuses local
+statement semantics and validity proofs with a separate frame for reads.
+The single-image resolution equations remain available to existing proofs.
+See the [status](../../plans/20261224-connection-schemas.status.md).
+
 ### ADR 0025 and ADR 0026 acceptance evidence
 
 The ADR25/26 count uses the same Nix-pinned scc 3.7.0 executable and the same

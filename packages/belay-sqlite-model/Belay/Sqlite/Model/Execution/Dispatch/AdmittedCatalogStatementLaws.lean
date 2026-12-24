@@ -33,7 +33,9 @@ statement: the resolver facts of part 3 give it for the statements that the reso
 
 namespace Belay.Sqlite.Model
 
-/-- For every limits, clock value, counters, parameter list, resolved statement and database: if the
+variable {sourceImage : Database}
+
+/-- For every read image, limits, clock value, counters, parameter list, resolved statement and database: if the
 catalog of the database is valid under the limits ({name}`Catalog.Valid`), and the catalog that
 {name}`Resolved.Statement.applyCatalog` gives for the statement is valid under the limits, the effect
 of {name}`runStatement` satisfies "the catalog is valid under the limits" ({name}`Effect.Satisfies`):
@@ -47,7 +49,7 @@ row engine keeps it ({name}`rowsKeys_satisfies`, {name}`dropKeys_holds` with {na
 theorem runStatement_catalogSupported (limits : Limits) (clock : Int) (counters : Counters)
     (parameters : List Value) (statement : Resolved.Statement) {database : Database}
     (valid : database.catalog.Valid limits) (next : (statement.applyCatalog database.catalog).Valid limits) :
-    (runStatement clock counters parameters statement database).effect.Satisfies
+    (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies
       fun after => after.catalog.Valid limits := by
   rw [Resolved.Statement.applyCatalog_eq] at next
   cases statement with

@@ -64,9 +64,9 @@ statement families return none and cannot make the value assertions pass. -/
 def writeBody (script : Script) : Option Syntax.BodyStatement := do
   let (statement, _) ← script.statements.head?
   match statement with
-  | .update table assignments filter _ subqueries none => some (.update table assignments filter subqueries)
-  | .delete table filter _ subqueries none => some (.delete table filter subqueries)
-  | .update _ _ _ _ _ (some _) | .delete _ _ _ _ (some _) => none
+  | .update table assignments filter _ subqueries none none => some (.update table assignments filter subqueries)
+  | .delete table filter _ subqueries none none => some (.delete table filter subqueries)
+  | .update .. | .delete .. => none
   | .select .. | .createTable .. | .createView .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
   | .dropIndex .. | .begin _ | .commit | .rollback | .insert .. | .insertSelect .. | .pragma ..
   | .createTrigger .. | .dropTrigger .. => none

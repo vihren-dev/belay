@@ -296,10 +296,10 @@ row of `DO UPDATE` are always ABORT. In the schema, a `PRIMARY KEY`, `UNIQUE` or
 `mixed-conflict-algorithms`, UPDATE of such a table is `constraint-algorithm-update`, and
 REPLACE of a NOT NULL column with a default is `replace-default`. `UPDATE OR`, a target with a direction, collation,
 `NULLS` order, qualified name or `WHERE`, `FROM` in writes, sort modifiers in keys,
-partial and expression indexes, `TEMP` declarations, schema names in DDL, table
-options, `AS SELECT` in `CREATE TABLE`, `TEMP` views, `INSTEAD OF` triggers, `TEMP` triggers, virtual tables, `EXPLAIN`, the pragmas that the next paragraphs do not name,
+partial and expression indexes, table
+options, `AS SELECT` in `CREATE TABLE`, `INSTEAD OF` triggers, `TEMP` triggers, virtual tables, `EXPLAIN`, the pragmas that the next paragraphs do not name,
 `DISTINCT` inside an aggregate call, unsupported table-valued functions in
-`FROM`, schema qualifiers except the reads below, `NULLS FIRST` and `NULLS LAST`, and
+`FROM`, schema qualifiers outside the APIs below, `NULLS FIRST` and `NULLS LAST`, and
 other functions are refused. Names keep
 their case as written; quotes are removed as SQLite removes them. Numeric literals
 keep their text, and declared types keep their text as SQLite's `sqlite3AddColumn` leaves
@@ -313,11 +313,18 @@ For example, when both tables have an `x` column, use
 (sql r"SELECT m.x, s.x FROM main.t AS m, temp.t AS s").observeSchemas (db.withTemp scratch)
 ```
 
-This API reads one SELECT block over physical tables. An unqualified
-table searches TEMP before MAIN. A qualifier selects exactly one schema.
-Use aliases for the columns. Three-part current column names, qualified
-function calls, views, subqueries and writes are outside this observation.
-The ordinary single-database runner still refuses current schema qualifiers.
+An unqualified table searches TEMP before MAIN. A qualifier selects exactly
+one schema. Use aliases for columns. Views and nested queries share this
+lookup, except that persistent views resolve within their own schema.
+A two-state observation starts with an empty TEMP unless a session supplies it.
+
+Use `Script.runSession` or `Sql.runSession` for a sequence of statements.
+Pass the returned connection to the next call. For example, a session can
+create a TEMP table, populate it with `INSERT INTO temp.t SELECT * FROM main.t`
+and roll both images back together. Indexes, foreign keys and sequences
+belong to the target schema. The single-image runner cannot select a TEMP
+destination. TEMP trigger creation requires connection-local bindings and
+is outside this slice.
 The [execution profile](execution-profile.md) for conformance is unchanged.
 
 Every command retains its original half-open UTF-8 byte span; semicolons in names
@@ -782,7 +789,7 @@ should shrink.
 | `connection-counter-read` | `last_insert_rowid()` in an `INSERT` or an upsert, and `total_changes()` in a write that runs trigger programs or foreign-key actions, are not modeled, because the counter changes while the statement runs | ADR 0024, D2 |
 | `nondeterministic-error-order` | A call of `changes()`, `total_changes()`, `last_insert_rowid()`, `random()` or `randomblob(n)` in a generated column, an index expression or an index filter, in an expression with another error of its walk of names, is not modeled, because the error that SQLite reports depends on the order of the walk | ADR 0024, D5 |
 | `initial-database` | A table qualified with `before` outside a two-state query that is given the initial database, such as a table in the body of a trigger, and a function or pragma source with that schema name, are not modeled; the model never reads the current table instead. `CREATE VIEW` with such a table in its body is refused with the same restriction, because SQLite refuses it. A function call such as `json_each('[1]')` in the body of a view of the initial database is also refused when the current catalog has a view of the same name, because the model would read the wrong catalog, and a call of `pragma_table_info` or `pragma_foreign_key_list` in such a view body is refused, because SQLite refuses a view over a pragma function in an attached database. A three-part column name needs such a source, so without one it is the ordinary missing-column error, except that a rowid name in it is the restriction `rowid-name` | ADR 0017, S6 |
-| `current-schema` | MAIN and TEMP table qualifiers require `Script.observeSchemas` on an explicit pair of images. The single-database and two-state APIs refuse them. | [Schema reads](../plans/20261224-schema-family.task.md) |
+| `current-schema` | A schema-directed destination requires a session. Use `Script.observeSchemas` for a SELECT over both images. TEMP triggers are outside this slice. | [Connection schemas](../plans/20261224-connection-schemas.task.md) |
 | `alter-rename` | `ALTER TABLE t RENAME TO u` and `ALTER TABLE t RENAME COLUMN a TO b` are checked in SQLite's order (table, new name, system table, view, old column) and then rewrite the catalog as SQLite does: foreign keys, CHECK labels, views and triggers follow the new name, and a view or trigger that does not resolve is the error of SQLite. The statement is refused when a view or trigger of the schema has a name that the model cannot rewrite exactly (a column that a join merged, ON CONFLICT clauses in a trigger, a trigger statement or a view that fails only when it runs, such as an INSERT with too few values or a recursive WITH term with an aggregate), when a column rename finds a CHECK text with a double quote that no name covers, or when the new name is outside the model; drop and create the object again, or rename the table before you create the object | ADR 0019, D4 |
 | `alter-drop` | `ALTER TABLE t DROP COLUMN a` is checked in SQLite's order (table, system table, view, column, primary key, UNIQUE column, last column, then the schema tests before and after the edit) and removes the column and its cells. Incoming references retain their selected parent cells as positions shift, including self-references. It is not modeled when a trigger names the column in `UPDATE OF`, when several kinds of definition (a table-level key, a CHECK constraint, a generated column, a foreign key) still name the column, when the text of such a definition spells the column with a quote, a table name or another letter case than the declaration, or when the catalog after the drop is outside the model; rebuild the table with `CREATE TABLE`, `INSERT SELECT`, `DROP TABLE` and `ALTER TABLE RENAME` | ADR 0019, D4 |
 

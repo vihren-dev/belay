@@ -70,6 +70,15 @@ def test_names_of_an_expression_have_offsets_paths_and_quotes(parse_sql: Callabl
     assert [1] in paths_of(third, "[x y]") and [2] in paths_of(third, "`z`")
 
 
+def test_three_part_column_keeps_schema_token_range_and_path(parse_sql: Callable[..., Translation]) -> None:
+    """The schema is the third field despite its leading position in the UTF-8 source."""
+    [source] = column_texts(parse_sql, 'SELECT "Té.mp".[x].`a` FROM "Té.mp".t AS x;')
+    assert written(source) == [('"Té.mp"', "double", None), ("[x]", "bracket", None), ("`a`", "backtick", None)]
+    assert paths_of(source, '"Té.mp"') == [[2]]
+    assert paths_of(source, "[x]") == [[0]]
+    assert paths_of(source, "`a`") == [[1]]
+
+
 def test_a_result_column_outside_a_view_has_no_tokens(parse_sql: Callable[..., Translation]) -> None:
     """The text of a result column of a SELECT, an INSERT query or RETURNING is a plain string, as the
     model does not rewrite it."""

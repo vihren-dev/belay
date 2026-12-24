@@ -142,11 +142,12 @@ def addedGeneration (name : Identifier) (table : CatalogTable) (definition : Syn
 /-- An added expression sees every declared column, including itself, and no hidden rowid.
 Resolve it with the same rules as CREATE and check the whole dependency graph. -/
 def resolveAddedGeneration (dqs : Bool) (name : Identifier) (table : CatalogTable)
-    (column : CatalogColumn) (generation : Option (Nat × Syntax.Expr × GeneratedColumn)) :
+    (column : CatalogColumn) (generation : Option (Nat × Syntax.Expr × GeneratedColumn))
+    (owner : Identifier := Schemas.mainName) :
     Except ValueIssue (Option GeneratedColumn) :=
   match generation with
   | some (item, expression, how) => do
-    let scope := Scope.single name (table.columns ++ [column]) false
+    let scope := generatedScope name (table.columns ++ [column]) owner
     let resolved ← (resolveGeneratedExpression dqs scope expression).mapError (·.under [1, 2, item, 0])
     let generated := some {how with expression := resolved}
     let extended := {table with columns := table.columns ++ [{column with generated}]}
@@ -170,7 +171,8 @@ statement runs. A default that does not fit the column's strict type
 {lit}`REFERENCES` constraints are its foreign keys, and a deferral clause sets whether the last
 of them so far is deferred. A view target is {name}`PrepareError.viewAddColumn`, without a look at the view's query. -/
 def resolveAddColumn (context : ResolveContext) (catalog : Catalog) (enforced : Bool)
-    (tableName : Identifier) (definition : Syntax.ColumnDefinition) : StatementResolution :=
+    (tableName : Identifier) (definition : Syntax.ColumnDefinition)
+    (owner : Identifier := Schemas.mainName) : StatementResolution :=
   match catalog.findTable tableName with
   | none => if (catalog.findView tableName).isSome then prepareError catalog .viewAddColumn
       else prepareError catalog (.noSuchTable tableName)
@@ -204,7 +206,7 @@ def resolveAddColumn (context : ResolveContext) (catalog : Catalog) (enforced : 
         | .error (.prepare _) => restrict [1] .addColumnCheckError
         | .error (.restriction path reason) => restrict (1 :: path) reason
         | .ok checks =>
-          match resolveAddedGeneration context.profile.dqsDdl tableName table column generation with
+          match resolveAddedGeneration context.profile.dqsDdl tableName table column generation owner with
           | .error (.prepare error) =>
             prepareError catalog (addedExpressionError catalog position tableName generation column checks error)
           | .error (.restriction path reason) => restrict path reason

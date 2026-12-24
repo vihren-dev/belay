@@ -168,7 +168,8 @@ resolved statement applies, and the statement is not transaction control.
 Proof sketch: every branch is a prepare error, empty drop or fresh view append. -/
 theorem resolveCreateView_applyCatalog (catalog after : Catalog) (name : Identifier) (ifNotExists : Bool)
     (view : CatalogView) (statement : Resolved.Statement)
-    (ok : resolveCreateView catalog name ifNotExists view = .ok (statement, after)) :
+    {owner : Option Identifier}
+    (ok : resolveCreateView catalog name ifNotExists view owner = .ok (statement, after)) :
     after = statement.applyCatalog catalog ∧ statement.isControl = false := by
   unfold resolveCreateView at ok
   simp only [prepareError] at ok
@@ -183,7 +184,8 @@ only branch that appends an object. -/
 theorem resolveCreateView_valid (limits : Limits) (catalog after : Catalog) (name : Identifier)
     (ifNotExists : Bool) (view : CatalogView) (statement : Resolved.Statement)
     (valid : catalog.Valid limits)
-    (ok : resolveCreateView catalog name ifNotExists view = .ok (statement, after)) : after.Valid limits := by
+    {owner : Option Identifier}
+    (ok : resolveCreateView catalog name ifNotExists view owner = .ok (statement, after)) : after.Valid limits := by
   unfold resolveCreateView at ok
   simp only [prepareError] at ok
   repeat' split at ok
@@ -271,9 +273,10 @@ catalog. Proof sketch: {name}`noOpOr_ok`. -/
 theorem resolveCreateTableIf_cases {context : ResolveContext} {catalog after : Catalog} {name : Identifier}
     {columns : List Syntax.ColumnDefinition} {constraints : List Syntax.TableConstraint}
     {options : Syntax.TableOptions} {ifNotExists : Bool} {statement : Resolved.Statement}
-    (ok : resolveCreateTableIf context catalog name columns constraints options ifNotExists = .ok (statement, after)) :
+    {owner : Identifier}
+    (ok : resolveCreateTableIf context catalog name columns constraints options ifNotExists owner = .ok (statement, after)) :
     (statement = .drop [] ∧ after = catalog.drop []) ∨
-      resolveCreateTable context catalog name columns constraints options = .ok (statement, after) :=
+      resolveCreateTable context catalog name columns constraints options owner = .ok (statement, after) :=
   noOpOr_ok ok
 
 /-- For every context, catalog, CREATE INDEX and flag: if {name}`resolveCreateIndexIf` succeeds with

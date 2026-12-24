@@ -6,6 +6,7 @@ public import Belay.Sqlite.Model.Resolution.Scope.Bindings
 public import Belay.Sqlite.Model.Resolution.Scope.Context
 public import Belay.Sqlite.Model.Resolution.Scope.Errors
 public import Belay.Sqlite.Model.Resolution.Scope.NameTrace
+public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
 public import Belay.Sqlite.Model.Resolution.Scope.Restrictions
 public import Belay.Sqlite.Model.Resolution.Scope.Traced
 public import Belay.Sqlite.Model.Resolution.Select.JoinUsing
@@ -129,12 +130,14 @@ query of one table, and so is a name of an eponymous table-valued function
 query expansion and is {name}`RestrictionKind.subqueryHere` at this physical-table boundary.
 The table is recorded where the resolver looks it up. -/
 def resolveTableReferenceTraced (catalog : Catalog) (path : List Nat) (reference : Syntax.TableReference)
-    (index : Nat := 0) (role : SourceKind := .baseTable) : Traced SourceIssue (Nat × ScopeSource) :=
+    (index : Nat := 0) (role : SourceKind := .baseTable)
+    (schema : SchemaId := .main) (schemaName : Identifier := Schemas.mainName) : Traced SourceIssue (Nat × ScopeSource) :=
   match catalog.findTable reference.table with
   | some (position, table) =>
     let declared := (catalog[position]?.map (·.name)).getD reference.table
     let source : ScopeSource :=
       { name := reference.alias.getD declared, columns := table.columns, hasRowid := !table.withoutRowid,
+        schema, schemaName, initial := role == .initialTable,
         role := role, catalogPosition := some position, aliased := reference.alias.isSome }
     do
       Traced.record (tableOccurrence path reference.table (.source (source.reference index)))
@@ -144,7 +147,8 @@ def resolveTableReferenceTraced (catalog : Catalog) (path : List Nat) (reference
     else if reservedName reference.table && !reference.table.sameName (name! "sqlite_sequence") then refuseTable path reference.table .systemTable
     else if eponymousName reference.table then refuseTable path reference.table .tableFunction
     else do
-      Traced.record (tableOccurrence path reference.table (.missing .error catalog.referenceCandidates))
+      Traced.record (tableOccurrence path reference.table (.missing .error
+        (catalog.referenceCandidates (if role == .initialTable then .initial schema else .current schema))))
       throw (.noSuchTable reference.table)
 
 /-- The source of one table reference at {lit}`path`: {name}`resolveTableReferenceTraced` without its
@@ -184,6 +188,24 @@ structure PendingSource where
   /-- The condition of the join; none for the first source. -/
   condition : JoinCondition
 
+/-- The extra catalog names that exist only in TEMP. SQLite also accepts
+{lit}`temp.sqlite_master` and {lit}`temp.sqlite_schema` for that catalog. -/
+def tempCatalogName (name : Identifier) : Bool :=
+  name.sameName (name! "sqlite_temp_master") || name.sameName (name! "sqlite_temp_schema")
+
+/-- Resolve a current scan in its own catalog. The trace and scope retain
+the local position. Only the scan receives a positional operand. -/
+def resolveCurrentScan (env : ReadEnvironment) (catalog : Catalog) (path : List Nat)
+    (reference : Syntax.TableReference) (index : Nat) : Traced SourceIssue (SourceItem × ScopeSource) := do
+  let some (slot, owner) := env.lookup catalog reference |
+    throw (initialIssue reference (.noSuchTable reference.table))
+  if reference.schema.isSome && slot != .temp && tempCatalogName reference.table then
+    throw (initialIssue reference (.noSuchTable reference.table))
+  let (position, source) ← (resolveTableReferenceTraced owner path reference index .baseTable slot
+    (env.name slot)).mapError (initialIssue reference)
+  let some operand := env.operand slot position | throw (.value (.restriction path .currentSchema))
+  return (.table operand, source)
+
 /-- The item and the source in scope of the reference at {lit}`path`: a table
 ({name}`resolveTableReference`), a table-valued pragma, whose name starts with
 {lit}`pragma_` ({name}`pragmaReference`), {lit}`json_each` ({name}`eachReference`), or an indexed
@@ -196,7 +218,7 @@ A reference with the schema name {lit}`before` ({name}`Syntax.TableReference.rea
 in the optional catalog {lit}`initial` of the initial database, as an {name}`SourceItem.initialTable` whose
 source is marked {name}`ScopeSource.initial`, and a missing table is SQLite's {lit}`no such table: before.t`.
 Without that catalog or with a function call, it is {name}`RestrictionKind.initialDatabase`.
-A current schema qualifier on a table is {name}`RestrictionKind.currentSchema`. An indexed query expanded from a
+A current qualifier needs a connection read environment. An indexed query expanded from a
 view of the initial database keeps the mark.
 The table, alias and schema of the reference are recorded at their parts of {lit}`path`: schema
 first, then the table, then the alias. A source that a view, a {lit}`WITH` definition or a derived table
@@ -204,13 +226,14 @@ expanded to has the table as written (none for a derived table) and its alias; {
 position of the source in its {lit}`FROM`. -/
 def resolveReferenceTraced (catalog : Catalog) (path : List Nat) (reference : Syntax.TableReference)
     (queries : Nat → Except SourceIssue ScopeSource := fun _ => .error (.value (.restriction [] .subqueryHere)))
-    (prefix_ : List Nat := []) (initial : Option Catalog := none) (index : Nat := 0) :
+    (prefix_ : List Nat := []) (initial : Option Catalog := none) (index : Nat := 0)
+    (env : ReadEnvironment := {}) :
     Traced SourceIssue (SourceItem × ScopeSource) :=
   match reference.query with
   | some queryIndex => do
     if reference.arguments.isSome then throw (.value (.restriction (prefix_ ++ path) .subqueryHere))
     Traced.recordAll (reference.schemaOccurrences (prefix_ ++ path))
-    let source ← Traced.lift (queries queryIndex)
+    let source := env.expanded queryIndex (← Traced.lift (queries queryIndex))
     let expanded : ScopeSource :=
       { source with
         name := reference.alias.getD (name! "")
@@ -222,8 +245,10 @@ def resolveReferenceTraced (catalog : Catalog) (path : List Nat) (reference : Sy
     pure (.subquery queryIndex source.columns.length, expanded)
   | none => Traced.under prefix_ (do
     Traced.recordAll (reference.schemaOccurrences path)
-    let resolved ← (match reference.schema, reference.arguments with
-      | some _, some _ => throw (.value (.restriction path .initialDatabase))
+    let resolved ← if env.catalogs.isSome && reference.arguments.isNone &&
+        !reference.readsInitial then
+      resolveCurrentScan env catalog path reference index
+    else (match reference.schema, reference.arguments with
       | some _, none => match initial with
         | some initialCatalog =>
           if reference.readsInitial then
@@ -236,10 +261,20 @@ def resolveReferenceTraced (catalog : Catalog) (path : List Nat) (reference : Sy
       | none, none => do
         let (position, source) ← resolveTableReferenceTraced catalog path reference index
         pure (SourceItem.table position, source)
-      | none, some arguments =>
-        if (catalog.findView reference.table).isSome then throw (.value (.prepare (.view (.functionCall reference.table))))
+      | schema, some arguments => do
+        if schema.isSome && (reference.readsInitial || env.catalogs.isNone) then
+          throw (.value (.restriction path .initialDatabase))
+        let some (_, owner) := env.lookup catalog reference |
+          throw (initialIssue reference (.noSuchTable reference.table))
+        if (owner.findView reference.table).isSome then throw (.value (.prepare (.view (.functionCall reference.table))))
         else if (bytes! "pragma_").isPrefixOf reference.table.folded then do
-          let (rows, source) ← Traced.lift ((pragmaReference catalog path reference arguments).mapError .value)
+          let sourceCatalog := match arguments, env.catalogs with
+            | [.string name], some catalogs =>
+              let slot := (relationOwner catalogs none ⟨name⟩).getD .main
+              (catalogs.get slot).getD catalog
+            | _, _ => catalog
+          if (owner.findTable reference.table).isSome then throw (.value (.restriction path .tableFunction))
+          let (rows, source) ← Traced.lift ((pragmaReference sourceCatalog path reference arguments).mapError .value)
           pure (SourceItem.pragma rows, source)
         else do
           let source ← Traced.lift ((eachReference path reference arguments).mapError .value)
@@ -417,14 +452,15 @@ the {lit}`FROM` list has index {lit}`k`. -/
 def resolveSourcesTraced (catalog : Catalog) (source : Option Syntax.TableReference) (joins : List Syntax.Join)
     (start : Nat := 0)
     (queries : Nat → Except SourceIssue ScopeSource := fun _ => .error (.value (.restriction [] .subqueryHere)))
-    (prefix_ : List Nat := []) (initial : Option Catalog := none) :
+    (prefix_ : List Nat := []) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) :
     Traced SourceIssue (List PendingSource × Scope) := do
   let some source := source | pure ([], [])
   if joins.length + 1 > maximumJoinTables then throw (.value (.prepare .tooManyTables))
-  let (firstItem, firstSource) ← resolveReferenceTraced catalog [1] source queries prefix_ initial 0
+  let (firstItem, firstSource) ← resolveReferenceTraced catalog [1] source queries prefix_ initial 0 env
   let operators := joins.map (joinOperator ·.operator)
   let joined ← resolveAllTraced (fun item ((join : Syntax.Join), operator) => do
-    let resolved ← resolveReferenceTraced catalog [2, item, 1] join.source queries prefix_ initial (item + 1)
+    let resolved ← resolveReferenceTraced catalog [2, item, 1] join.source queries prefix_ initial (item + 1) env
     let earlier := source :: (joins.take item).map (·.source)
     Traced.lift ((functionJoinChecked (earlier.any (·.arguments.isSome)) item join operator).mapError
       (SourceIssue.value ∘ ValueIssue.under prefix_))
@@ -436,8 +472,9 @@ def resolveSourcesTraced (catalog : Catalog) (source : Option Syntax.TableRefere
 def resolveSources (catalog : Catalog) (source : Option Syntax.TableReference) (joins : List Syntax.Join)
     (start : Nat := 0)
     (queries : Nat → Except SourceIssue ScopeSource := fun _ => .error (.value (.restriction [] .subqueryHere)))
-    (prefix_ : List Nat := []) (initial : Option Catalog := none) : Except SourceIssue (List PendingSource × Scope) :=
-  (resolveSourcesTraced catalog source joins start queries prefix_ initial).drop
+    (prefix_ : List Nat := []) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) : Except SourceIssue (List PendingSource × Scope) :=
+  (resolveSourcesTraced catalog source joins start queries prefix_ initial env).drop
 
 /-- Resolve the expressions of the pending sources over the complete scope: first every
 {lit}`ON` condition in order ({name}`resolveJoinConditionTraced`), then the arguments of every

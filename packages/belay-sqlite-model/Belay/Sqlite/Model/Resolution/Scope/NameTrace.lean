@@ -55,6 +55,8 @@ structure SourceRef where
   query : Option Nat := none
   /-- Whether the table was written with an alias, so that a qualifier names the alias and not the table. -/
   aliased : Bool := false
+  /-- The slot and observation time of the catalog position. Ignore it for sources without an owner. -/
+  origin : Origin := .current .main
   deriving Repr, DecidableEq
 
 /-- The constraints of a column of a catalog table. -/
@@ -112,7 +114,7 @@ inductive Candidate where
   /-- A source that a qualifier could name. -/
   | source (source : SourceRef)
   /-- A table or view of the catalog that a table reference could name. -/
-  | catalogObject (kind : SourceKind) (name : Identifier) (position : Nat)
+  | catalogObject (kind : SourceKind) (name : Identifier) (object : ObjectRef)
   deriving Repr, DecidableEq
 
 /-- What the resolver made of a name that no column of the scope has. -/
@@ -159,7 +161,7 @@ inductive NameResult where
   | missing (use : MissingUse) (candidates : List Candidate)
   /-- The name is a table reference or a qualifier that resolved to a source. -/
   | source (source : SourceRef)
-  /-- The schema of a qualified name; {lit}`known` is true for {lit}`before`. -/
+  /-- Whether the resolver recognizes the schema qualifier, for example {lit}`temp`. -/
   | schema (known : Bool)
   /-- The name is a result alias that an {lit}`ORDER BY` or {lit}`GROUP BY` term names. -/
   | resultColumn (index : Nat)
@@ -222,7 +224,7 @@ def Candidate.mapSources (change : SourceRef → SourceRef) : Candidate → Cand
   | .column binding => .column (binding.mapSource change)
   | .source reference => .source (change reference)
   | .resultAlias name index => .resultAlias name index
-  | .catalogObject kind name position => .catalogObject kind name position
+  | .catalogObject kind name object => .catalogObject kind name object
 
 /-- The result with the change applied to every source that it mentions. -/
 def NameResult.mapSources (change : SourceRef → SourceRef) : NameResult → NameResult
@@ -250,8 +252,14 @@ def CatalogTable.columnConstraints (table : CatalogTable) (index : Nat) (notNull
 /-- The binding whose column belongs to a table of the catalog, with the constraints of the table. A
 binding of a derived column, of a source without a catalog position and of a position that is no table
 stays as it is. -/
-def Binding.withConstraints (catalog : Catalog) (binding : Binding) : Binding :=
-  let entry : Option CatalogEntry := (binding.source.position.bind (catalog[·]?)).map (·.entry)
+def Binding.withConstraints (catalog : Catalog) (binding : Binding)
+    (other : Origin → Option Catalog := fun _ => none) : Binding :=
+  let entry : Option CatalogEntry := do
+    let position ← binding.source.position
+    let owner ← match binding.source.origin with
+      | .current .main => some catalog
+      | origin => other origin
+    return (← owner[position]?).entry
   match binding.column.origin, entry with
   | .declared constraints, some (.table table) =>
     { binding with column := { binding.column with
@@ -259,18 +267,22 @@ def Binding.withConstraints (catalog : Catalog) (binding : Binding) : Binding :=
   | .declared _, some (.view _) | .declared _, some (.index _) | .declared _, some (.trigger _)
   | .declared _, none | .inferred _, _ => binding
 
-/-- The candidate with the constraints of its column. -/
-def Candidate.withConstraints (catalog : Catalog) : Candidate → Candidate
-  | .column binding => .column (binding.withConstraints catalog)
+/-- Complete a candidate from MAIN or the catalog that {lit}`other` selects by origin. -/
+def Candidate.withConstraints (catalog : Catalog) (candidate : Candidate)
+    (other : Origin → Option Catalog := fun _ => none) : Candidate :=
+  match candidate with
+  | .column binding => .column (binding.withConstraints catalog other)
   | .resultAlias name index => .resultAlias name index
   | .source reference => .source reference
-  | .catalogObject kind name position => .catalogObject kind name position
+  | .catalogObject kind name object => .catalogObject kind name object
 
-/-- The result with the constraints of every column that it binds or offers. -/
-def NameResult.withConstraints (catalog : Catalog) : NameResult → NameResult
-  | .found bindings => .found (bindings.map (·.withConstraints catalog))
-  | .ambiguous candidates => .ambiguous (candidates.map (·.withConstraints catalog))
-  | .missing use candidates => .missing use (candidates.map (·.withConstraints catalog))
+/-- Complete each bound or candidate column from its own catalog. Supply {lit}`other` beyond MAIN. -/
+def NameResult.withConstraints (catalog : Catalog) (result : NameResult)
+    (other : Origin → Option Catalog := fun _ => none) : NameResult :=
+  match result with
+  | .found bindings => .found (bindings.map (·.withConstraints catalog other))
+  | .ambiguous candidates => .ambiguous (candidates.map (·.withConstraints catalog other))
+  | .missing use candidates => .missing use (candidates.map (·.withConstraints catalog other))
   | .source reference => .source reference
   | .schema known => .schema known
   | .resultColumn index => .resultColumn index
@@ -278,9 +290,11 @@ def NameResult.withConstraints (catalog : Catalog) : NameResult → NameResult
   | .compared form affinity collation => .compared form affinity collation
   | .unreached why => .unreached why
 
-/-- The trace with the constraints of the columns from the catalog of the statement. -/
-def NameTrace.withConstraints (catalog : Catalog) (trace : NameTrace) : NameTrace :=
-  trace.map fun occurrence => { occurrence with result := occurrence.result.withConstraints catalog }
+/-- Complete the constraint facts from current MAIN. Supply {lit}`other` for
+other slots and initial images. A missing catalog leaves the binding unchanged. -/
+def NameTrace.withConstraints (catalog : Catalog) (trace : NameTrace)
+    (other : Origin → Option Catalog := fun _ => none) : NameTrace :=
+  trace.map fun occurrence => { occurrence with result := occurrence.result.withConstraints catalog other }
 
 /-! The final form of a trace. The resolver can decide a name twice: it resolves the sources of
 {lit}`FROM` again when the derived tables of a query have their columns, and the second decision
@@ -313,17 +327,20 @@ parts of {lit}`Syntax.TableReference`: child 0 the table, 1 its alias, 2 its arg
 the resolver, not the record, makes the decision. -/
 
 /-- The tables and views of the catalog as candidates for the table of a table reference, each with
-its catalog position. Indexes and triggers have no place in {lit}`FROM`. -/
-def Catalog.referenceCandidates (catalog : Catalog) : List Candidate :=
+its origin and local catalog position. Use the default for current MAIN. Indexes and triggers have no place in {lit}`FROM`. -/
+def Catalog.referenceCandidates (catalog : Catalog) (origin : Origin := .current .main) : List Candidate :=
   catalog.zipIdx.filterMap fun (object, position) => match object.entry with
-    | .table _ => some (.catalogObject .baseTable object.name position)
-    | .view _ => some (.catalogObject .storedView object.name position)
+    | .table _ => some (.catalogObject .baseTable object.name ⟨origin, position⟩)
+    | .view _ => some (.catalogObject .storedView object.name ⟨origin, position⟩)
     | .index _ | .trigger _ => none
 
-/-- The occurrence of the schema of a table reference at {lit}`path`, whose result says whether it is
-{lit}`before`. -/
+/-- Schema names known without consulting the connection's attachments. -/
+def knownSchemaName (name : Identifier) : Bool :=
+  name.isInitialSchema || name.sameName Schemas.mainName || name.sameName Schemas.tempName
+
+/-- Record whether the resolver recognizes the schema of the table reference at {lit}`path`. -/
 def schemaOccurrence (path : List Nat) (schema : Identifier) : NameOccurrence :=
-  { path := path ++ [4], role := .qualifier, name := some schema, result := .schema schema.isInitialSchema }
+  { path := path ++ [4], role := .qualifier, name := some schema, result := .schema (knownSchemaName schema) }
 
 /-- The occurrence of the table of a table reference at {lit}`path`. -/
 def tableOccurrence (path : List Nat) (table : Identifier) (result : NameResult) : NameOccurrence :=

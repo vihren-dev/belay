@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from tests.lean_server_support import LeanServer, table_hover
+from tests.lean_server_support import LeanServer, diagnostics, table_hover
+from tests.surface_editor_support import definitions, name_hover, range_of
 
 pytestmark = [pytest.mark.integration, pytest.mark.parser, pytest.mark.requires_lean("compiler")]
 
@@ -49,5 +50,45 @@ def test_executed_contexts_know_their_rows(runtime_root: Path, tmp_path: Path) -
                        if message.get("method") == "textDocument/publishDiagnostics"
                        for item in message["params"]["diagnostics"]]
         assert all(item["severity"] == 3 for item in diagnostics), diagnostics
+    finally:
+        server.close()
+
+
+SCHEMAS = '''import Belay
+open Belay.Sqlite
+def stored : Database := db! r"CREATE TABLE main.items(id INTEGER PRIMARY KEY);
+  CREATE TEMP TABLE items(id TEXT NOT NULL);
+  INSERT INTO temp.items VALUES ('a'), ('b');
+  SELECT * FROM items AS private_rows;
+  SELECT * FROM main.items AS stored_rows"
+def shadow := sql! stored r"CREATE TEMP TABLE items(id TEXT NOT NULL);
+  SELECT m.id, s.id FROM main.items AS m JOIN temp.items AS s ON 1;
+  SELECT * FROM items AS hidden;
+  ALTER TABLE temp.items RENAME TO scratch;
+  SELECT * FROM items AS visible;
+  SELECT * FROM scratch AS renamed"
+def finished : Nat := 0
+'''
+
+
+def test_editor_uses_the_selected_schema(runtime_root: Path, tmp_path: Path) -> None:
+    """Catalog position zero in TEMP has different rows, constraints and origins from MAIN."""
+    server = LeanServer(runtime_root, tmp_path, module="SchemaEditor")
+    try:
+        uri = server.open(SCHEMAS)
+        assert not diagnostics(server, uri)
+        private = table_hover(server, uri, SCHEMAS, "items AS private_rows", 0, "items")
+        stored = table_hover(server, uri, SCHEMAS, "items AS stored_rows", 0, "items")
+        assert "2 rows at this point" in private and "`id`: TEXT, NOT NULL" in private
+        assert "0 rows at this point" in stored and "`id`: INTEGER, PRIMARY KEY" in stored
+        main = name_hover(server, uri, SCHEMAS, "id, s.id", 0, "id")
+        temp = name_hover(server, uri, SCHEMAS, "id FROM main.items", 0, "id")
+        assert "table `items` (alias `m`)" in main and "PRIMARY KEY" in main
+        assert "table `items` in `temp` (alias `s`)" in temp and "NOT NULL" in temp
+        origin = [(uri, range_of(SCHEMAS, "items(id INTEGER", "items"))]
+        for spelling in ("items AS m", "items AS visible"):
+            assert definitions(server, uri, SCHEMAS, spelling) == origin
+        for spelling in ("items AS s ON", "items AS hidden", "scratch AS renamed"):
+            assert definitions(server, uri, SCHEMAS, spelling) == []
     finally:
         server.close()

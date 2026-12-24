@@ -286,6 +286,14 @@ scope. Each constructor names the SQLite message format it corresponds to. This
 is a SQLite rule, not a model restriction: SQLite runs the earlier statements and
 then stops at this one. -/
 inductive PrepareError where
+  /-- A database name in a definition or pragma is unknown on this connection. SQLite reports {lit}`unknown database NAME`. -/
+  | unknownDatabase (name : Identifier)
+  /-- TEMP TABLE and TEMP VIEW reject an explicit owner other than TEMP. SQLite reports {lit}`temporary table name must be unqualified`. -/
+  | temporaryQualified
+  /-- TEMP TRIGGER rejects any explicit trigger owner. SQLite reports {lit}`temporary trigger may not have qualified name`. -/
+  | temporaryTriggerQualified
+  /-- Persistent stored SQL refers to another schema. SQLite reports {lit}`KIND NAME cannot reference objects in database SCHEMA`. -/
+  | foreignSchema (isView : Bool) (object schema : Identifier)
   /-- {lit}`parameters are not allowed in views`, before name checks at CREATE VIEW. -/
   | viewVariables
   /-- {lit}`table %T already exists` ({lit}`sqlite3StartTable`). -/
@@ -372,6 +380,7 @@ of the statement. The statement changes nothing in both cases. For example,
 {lean}`(PrepareError.noSuchTable (Identifier.ofString "t")).reportedWhileRunning` is false. -/
 def PrepareError.reportedWhileRunning : PrepareError → Bool
   | .dependentObject .. => true
+  | .unknownDatabase _ | .temporaryQualified | .temporaryTriggerQualified | .foreignSchema ..
   | .viewVariables | .tableExists _ | .viewExists _ | .indexNameUsed _ | .tableNameUsed _
   | .indexExists _ | .noSuchTable _ | .noSuchView _ | .useDropTable _ | .useDropView _
   | .noSuchIndex _ | .tableMayNotBeDropped _ | .noSuchReferencedTable _ | .foreignKeyMismatch ..

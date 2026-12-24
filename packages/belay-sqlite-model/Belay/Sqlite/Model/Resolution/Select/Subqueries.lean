@@ -1,5 +1,6 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Scope.Bindings
@@ -60,7 +61,8 @@ the catalog of the initial database of a two-state query; leave it none otherwis
 are those of the sources of {lit}`FROM` ({name}`resolveSourcesTraced`) at the paths of the subquery. -/
 def subqueryScopeTraced (catalog : Catalog) (field : Nat) (around : QueryScope) (index : Nat) (subquery : Syntax.Subquery)
     (subqueries : List Syntax.Subquery := []) (columnNames : List (Nat × List Identifier) := [])
-    (viewRoots : List (Nat × Identifier) := []) (initial : Option Catalog := none) :
+    (viewRoots : List (Nat × Identifier) := []) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) :
     Traced SourceIssue QueryScope := do
   let derived := around.sourceIndexes.contains index
   let outer := if derived then (around.scope.filter (·.depth > 0)).map
@@ -71,10 +73,10 @@ def subqueryScopeTraced (catalog : Catalog) (field : Nat) (around : QueryScope) 
   let width := if derived then around.outer else around.scope.columns.length
   let (pending, inner) ←
     if (subqueries.drop (index + 1)).isEmpty then
-      Traced.under [field, index] (resolveSourcesTraced catalog subquery.source subquery.joins width (initial := initial))
+      Traced.under [field, index] (resolveSourcesTraced catalog subquery.source subquery.joins width (initial := initial) (env := env))
     else
       resolveSourcesTraced catalog subquery.source subquery.joins width
-        (fun child => sourceExpansion catalog field subqueries (some index) child columnNames initial) [field, index] initial
+        (fun child => sourceExpansion catalog field subqueries (some index) child columnNames initial env) [field, index] initial env
   let scope := Scope.enclose outer inner
   if let some issue := starIssue scope subquery.columns then throw (.value (issue.under [field, index]))
   pure { scope, pending, outer := width, outerAliases := aliases,
@@ -84,9 +86,10 @@ def subqueryScopeTraced (catalog : Catalog) (field : Nat) (around : QueryScope) 
 {name}`subqueryScopeTraced` without its occurrences. -/
 def subqueryScope (catalog : Catalog) (field : Nat) (around : QueryScope) (index : Nat) (subquery : Syntax.Subquery)
     (subqueries : List Syntax.Subquery := []) (columnNames : List (Nat × List Identifier) := [])
-    (viewRoots : List (Nat × Identifier) := []) (initial : Option Catalog := none) :
+    (viewRoots : List (Nat × Identifier) := []) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) :
     Except SourceIssue QueryScope :=
-  (subqueryScopeTraced catalog field around index subquery subqueries columnNames viewRoots initial).drop
+  (subqueryScopeTraced catalog field around index subquery subqueries columnNames viewRoots initial env).drop
 
 /-- The scopes of the subqueries, in the order of the list, around the statement's query or
 write {lit}`main`, whose compound is {lit}`compound`: each in the order of {name}`scopeOrder`
@@ -100,7 +103,8 @@ initial database of a two-state query. The occurrences are those of the subqueri
 of their scopes. -/
 def subqueryScopesTraced (catalog : Catalog) (field : Nat) (main : QueryScope) (compound : Option Syntax.Compound)
     (subqueries : List Syntax.Subquery) (columnNames : List (Nat × List Identifier) := [])
-    (viewRoots : List (Nat × Identifier) := []) (initial : Option Catalog := none) :
+    (viewRoots : List (Nat × Identifier) := []) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) :
     Traced SourceIssue (List QueryScope) := do
   let found ← Traced.foldAll (fun found index => do
     let refused := SourceIssue.value (.restriction [field, index] .subqueryHere)
@@ -109,7 +113,7 @@ def subqueryScopesTraced (catalog : Catalog) (field : Nat) (main : QueryScope) (
       | none => some main
       | some parent => if parent < index then List.lookup parent found else none
     match around?, (compoundOf compound subqueries subquery.parent).all (·.terms.contains index) with
-    | some around, true => pure (found ++ [(index, ← subqueryScopeTraced catalog field around index subquery subqueries columnNames viewRoots initial)])
+    | some around, true => pure (found ++ [(index, ← subqueryScopeTraced catalog field around index subquery subqueries columnNames viewRoots initial env)])
     | some _, false | none, true | none, false => throw refused) []
     (scopeOrder compound subqueries (subqueries.length + 1) none)
   Traced.mapAll (fun index => match List.lookup index found with
@@ -119,9 +123,10 @@ def subqueryScopesTraced (catalog : Catalog) (field : Nat) (main : QueryScope) (
 /-- The scopes of the subqueries: {name}`subqueryScopesTraced` without its occurrences. -/
 def subqueryScopes (catalog : Catalog) (field : Nat) (main : QueryScope) (compound : Option Syntax.Compound)
     (subqueries : List Syntax.Subquery) (columnNames : List (Nat × List Identifier) := [])
-    (viewRoots : List (Nat × Identifier) := []) (initial : Option Catalog := none) :
+    (viewRoots : List (Nat × Identifier) := []) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) :
     Except SourceIssue (List QueryScope) :=
-  (subqueryScopesTraced catalog field main compound subqueries columnNames viewRoots initial).drop
+  (subqueryScopesTraced catalog field main compound subqueries columnNames viewRoots initial env).drop
 
 /-! Resolution of the subqueries of a statement (ADR 0018, D1). The scopes go outward-in:
 the statement's query or write, then each subquery in the order in which SQLite finds its tables
@@ -171,13 +176,14 @@ USING/NATURAL equalities. The outer sources retain their existing cell positions
 refreshed scope records the occurrences of its sources again, now with the columns of the derived
 sources; the later record of a path replaces the earlier one ({name}`NameTrace.settled`). -/
 def QueryScope.refreshTraced (catalog : Catalog) (shapes : List SubqueryShape) (query : Syntax.Subquery)
-    (around : QueryScope) (initial : Option Catalog := none) : Traced ValueIssue QueryScope := do
+    (around : QueryScope) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) : Traced ValueIssue QueryScope := do
   let scope := around.scope.refreshSources shapes
   if scope = around.scope then pure around else do
     let callback := fun index => match shapes[index]?.bind (·.source) with
       | some source => Except.ok source
       | none => Except.error (SourceIssue.value (.restriction [] .subqueryHere))
-    let sources := resolveSourcesTraced catalog query.source query.joins around.outer callback [] initial
+    let sources := resolveSourcesTraced catalog query.source query.joins around.outer callback [] initial env
     let (pending, inner) ← sources.mapError fun
       | .value issue => issue
       | .noSuchTable name => .prepare (.noSuchSource name)
@@ -186,8 +192,9 @@ def QueryScope.refreshTraced (catalog : Catalog) (shapes : List SubqueryShape) (
 /-- Refresh a query scope after its derived sources resolve: {name}`QueryScope.refreshTraced`
 without its occurrences. -/
 def QueryScope.refresh (catalog : Catalog) (shapes : List SubqueryShape) (query : Syntax.Subquery)
-    (around : QueryScope) (initial : Option Catalog := none) : Except ValueIssue QueryScope :=
-  (around.refreshTraced catalog shapes query initial).drop
+    (around : QueryScope) (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) : Except ValueIssue QueryScope :=
+  (around.refreshTraced catalog shapes query initial env).drop
 
 /-- Resolve each body after its dependencies, using the existing query and compound resolvers.
 Returned queries and shapes retain their syntax indexes. A FROM source adds the metadata of
@@ -199,7 +206,8 @@ The optional {lit}`initial` is the catalog of the initial database of a two-stat
 def resolveSubqueryBodiesTraced (dqs : Bool) (catalog : Catalog) (field : Nat) (main : QueryScope)
     (compound : Option Syntax.Compound) (scopes : List QueryScope) (subqueries : List Syntax.Subquery)
     (columnNames : List (Nat × List Identifier) := []) (viewRoots : List (Nat × Identifier) := [])
-    (initial : Option Catalog := none) :
+    (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) :
     Traced ValueIssue (List Resolved.Query × List SubqueryShape) := do
   let missing : SubqueryShape :=
     { parent := some subqueries.length, columns := 0,
@@ -217,7 +225,7 @@ def resolveSubqueryBodiesTraced (dqs : Bool) (catalog : Catalog) (field : Nat) (
       let body : Traced ValueIssue (Resolved.Query × SubqueryShape) := do
         let some subquery := subqueries[index]? | throw (.restriction [] .subqueryHere)
         let some around := scopes[index]? | throw (.restriction [] .subqueryHere)
-        let around ← around.refreshTraced catalog shapes subquery initial
+        let around ← around.refreshTraced catalog shapes subquery initial env
         let current : SubqueryShapes :=
           { current := some index, later := shapes.drop (index + 1), outer := around.outer }
         let (query, shape, columns) ← match subquery.compound with
@@ -240,7 +248,7 @@ def resolveSubqueryBodiesTraced (dqs : Bool) (catalog : Catalog) (field : Nat) (
           | some parent => (scopes[parent]?).any (·.sourceIndexes.contains index)
         let shape ← if !isSource then pure shape else do
           let expanded : ScopeSource ← Traced.lift ((sourceExpansion catalog field subqueries subquery.parent index
-              columnNames initial).mapError fun
+              columnNames initial env).mapError fun
             | .value issue => issue
             | .noSuchTable name => .prepare (.noSuchSource name))
           let columns := (columns.zip expanded.columns).map fun (column, named) =>
@@ -263,8 +271,9 @@ occurrences. -/
 def resolveSubqueryBodies (dqs : Bool) (catalog : Catalog) (field : Nat) (main : QueryScope)
     (compound : Option Syntax.Compound) (scopes : List QueryScope) (subqueries : List Syntax.Subquery)
     (columnNames : List (Nat × List Identifier) := []) (viewRoots : List (Nat × Identifier) := [])
-    (initial : Option Catalog := none) : Except ValueIssue (List Resolved.Query × List SubqueryShape) :=
-  (resolveSubqueryBodiesTraced dqs catalog field main compound scopes subqueries columnNames viewRoots initial).drop
+    (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) : Except ValueIssue (List Resolved.Query × List SubqueryShape) :=
+  (resolveSubqueryBodiesTraced dqs catalog field main compound scopes subqueries columnNames viewRoots initial env).drop
 
 /-- Resolve the subqueries of a statement around whose own expressions is {lit}`main`: their
 scopes ({name}`subqueryScopesTraced`), then their bodies ({name}`resolveSubqueryBodiesTraced`), with the
@@ -273,17 +282,19 @@ statement's syntax holding them at child {lit}`field`. Explicit CTE names use
 The optional {lit}`viewRoots` identify stored definitions for scope and count checks. -/
 def resolveSubqueriesTraced (dqs : Bool) (catalog : Catalog) (field : Nat) (main : QueryScope)
     (subqueries : List Syntax.Subquery) (columnNames : List (Nat × List Identifier) := []) (viewRoots : List (Nat × Identifier) := [])
-    (initial : Option Catalog := none) :
+    (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) :
     Traced SourceIssue (List Resolved.Query × List SubqueryShape) := do
-  let scopes ← subqueryScopesTraced catalog field main none subqueries columnNames viewRoots initial
-  (resolveSubqueryBodiesTraced dqs catalog field main none scopes subqueries columnNames viewRoots initial).mapError .value
+  let scopes ← subqueryScopesTraced catalog field main none subqueries columnNames viewRoots initial env
+  (resolveSubqueryBodiesTraced dqs catalog field main none scopes subqueries columnNames viewRoots initial env).mapError .value
 
 /-- The queries and shapes of the subqueries of a statement: {name}`resolveSubqueriesTraced`
 without its occurrences. -/
 def resolveSubqueries (dqs : Bool) (catalog : Catalog) (field : Nat) (main : QueryScope)
     (subqueries : List Syntax.Subquery) (columnNames : List (Nat × List Identifier) := []) (viewRoots : List (Nat × Identifier) := [])
-    (initial : Option Catalog := none) :
+    (initial : Option Catalog := none)
+    (env : ReadEnvironment := {}) :
     Except SourceIssue (List Resolved.Query × List SubqueryShape) :=
-  (resolveSubqueriesTraced dqs catalog field main subqueries columnNames viewRoots initial).drop
+  (resolveSubqueriesTraced dqs catalog field main subqueries columnNames viewRoots initial env).drop
 
 end Belay.Sqlite.Model

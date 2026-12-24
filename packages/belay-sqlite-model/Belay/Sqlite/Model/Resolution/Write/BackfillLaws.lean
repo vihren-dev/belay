@@ -92,7 +92,7 @@ theorem backfillUpdate_resolution {context : ResolveContext} {catalog : Catalog}
   cases keyed : ((catalog.uniqueKeys position
       { table with columns := table.columns ++ [column] }).flatMap
         (·.reads (table.columns ++ [column]).length)).contains table.columns.length <;>
-    simp only [resolveUpdate, resolveUpdateTraced, writtenScope, Option.isSome_none, traced_drop, found,
+    simp only [resolveUpdate, resolveUpdateTraced, writtenScope, ReadEnvironment.targetScope, Option.isSome_none, traced_drop, found,
       Option.map_none, Option.getD_none, resolveAll, resolveAllFrom, assignment, mentions, fails, keyed, Bool.and_true, Bool.and_false, Bool.false_and, Bool.true_and,
       Bool.not_true, Bool.not_false, Bool.false_eq_true, ↓reduceIte,
       bind, Except.bind, pure, Except.pure, resolveReturningTraced, resolveWriteFilterTraced, Except.map, List.any_nil,

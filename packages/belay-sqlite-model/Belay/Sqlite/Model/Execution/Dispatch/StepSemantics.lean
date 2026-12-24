@@ -184,12 +184,12 @@ write with trigger programs (ADR 0018, D5) runs row by row in the same way, with
 off. A query reads the sources of the initial origin from the optional {lit}`initial` database of a
 two-state observation ({name}`Resolved.Query.source`); a write ignores it. -/
 def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (statement : Resolved.Statement) (database : Database)
-    (initial : Option Database := none) : StatementRun :=
+    (initial : Option Database := none) (sourceImage : Database := database) : StatementRun :=
   match statement with
   | .insert target rows returning subqueries rules => match database.table target with
     | none => { effect := .error (.unmodeled, database), ready := true }
     | some table =>
-      let context := Resolved.statementContext clock counters parameters database subqueries
+      let context := Resolved.statementContext clock counters parameters sourceImage subqueries
       let keys := database.keys target table
       let values := Resolved.rowsAt context table.shape.columns rows
       let result := LiteralData.inserted table values
@@ -203,7 +203,7 @@ def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (
   | .upsert target rows clauses returning algorithm subqueries rules => match database.table target with
     | none => { effect := .error (.unmodeled, database), ready := true }
     | some table =>
-      let context := Resolved.statementContext clock counters parameters database subqueries
+      let context := Resolved.statementContext clock counters parameters sourceImage subqueries
       let keys := database.keys target table
       let policy := database.catalog.writePolicy target table.shape algorithm
       let values := Resolved.rowsAt context table.shape.columns rows
@@ -219,11 +219,11 @@ def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (
           | .error (reason, _, _) => some reason))
         (rules.map fun rules => insertKeys rules clock target policy clauses values database subqueries.isEmpty algorithm)
   | .insertSelect target cells query clauses returning algorithm subqueries rules =>
-    insertSelectRun clock counters parameters target cells query clauses returning algorithm subqueries rules database
+    insertSelectRun clock counters parameters target cells query clauses returning algorithm subqueries rules database sourceImage
   | .update target assignments filter returning subqueries rules => match database.table target with
     | none => { effect := .error (.unmodeled, database), ready := true }
     | some table =>
-      let context := Resolved.statementContext clock counters parameters database subqueries
+      let context := Resolved.statementContext clock counters parameters sourceImage subqueries
       let keys := database.keys target table
       let result := LiteralData.updated context table assignments filter
       let effect := updateOutcome database target keys context table assignments filter result
@@ -236,17 +236,17 @@ def runStatement (clock : Int) (counters : Counters) (parameters : List Value) (
   | .delete target filter returning subqueries rules => match database.table target with
     | none => { effect := .error (.unmodeled, database), ready := true }
     | some table =>
-      let context := Resolved.statementContext clock counters parameters database subqueries
+      let context := Resolved.statementContext clock counters parameters sourceImage subqueries
       StatementRun.withKeys (.ok (database.setRows target (LiteralData.deleted context table filter).rows))
         (Resolved.subqueriesPlain subqueries && deleteJsonReady context table filter returning)
         (LiteralData.changedCounts (.ok database) (table.scanRows.filter (LiteralData.selected context filter)).length)
         (rules.map fun rules => deleteKeys context rules target table filter database subqueries.isEmpty)
   | .query query subqueries =>
-    let ran := query.runOn clock counters parameters database subqueries initial
-    let ctx := Resolved.statementContext clock counters parameters database subqueries initial
-    let answer := query.nestedAnswer subqueries ctx database initial ran
+    let ran := query.runOn clock counters parameters sourceImage subqueries initial
+    let ctx := Resolved.statementContext clock counters parameters sourceImage subqueries initial
+    let answer := query.nestedAnswer subqueries ctx sourceImage initial ran
     { effect := dispatchedEffect database ran answer
-      ready := query.described clock counters parameters database subqueries initial }
+      ready := query.described clock counters parameters sourceImage subqueries initial }
   | .createTable .. => { effect := step clock counters parameters statement database, ready := true }
   | .addColumn _ column _ =>
     { effect := step clock counters parameters statement database,
@@ -274,8 +274,8 @@ because a statement with an unknown read is not described (ADR 0024, D2). Write 
 {lit}`SqlState.statementRun state …`, not with dot notation, so that the copy of this file in the model
 mutation test ({lit}`tests/conformance_mutation_test.py`) is the code that runs. -/
 def SqlState.statementRun (state : SqlState) (clock : Int) (parameters : List Value) (statement : Resolved.Statement)
-    (initial : Option Database := none) : StatementRun :=
-  let run := runStatement clock (state.counters.view statement.counterReads) parameters statement state.database initial
+    (initial : Option Database := none) (sourceImage : Database := state.database) : StatementRun :=
+  let run := runStatement clock (state.counters.view statement.counterReads) parameters statement state.database initial sourceImage
   { run with ready := run.ready && (state.counters.firstUnknown statement.counterReads).isNone }
 
 /-! The run of one resolved statement (ADR 0013, D8): its effect, its support check and its

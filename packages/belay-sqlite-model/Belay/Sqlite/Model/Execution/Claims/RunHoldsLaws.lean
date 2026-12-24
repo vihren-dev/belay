@@ -150,14 +150,16 @@ readiness, when needed, is part of that condition. One induction preserves every
 when a property needs no condition. -/
 abbrev StatementCondition := Int → Counters → List Value → Resolved.Statement → Database → Prop
 
-/-- For every clock, counters, parameters, statement and database: if the database has the property
+/-- For the given read function and every clock, counters, parameters, statement and database, if the database has the property
 and the condition holds on those inputs, every effect in {name}`StatementRun.effects` of
-{name}`runStatement` satisfies the property. Success and partial constraint FAIL constrain the
+{name}`runStatement` satisfies the property. The read function supplies the image for queries
+and subqueries. It defaults to the target database. Success and partial constraint FAIL constrain the
 returned database; every other error requires nothing of its effect database. -/
-def StatementKeeps (property : Database → Prop) (condition : StatementCondition) : Prop :=
+def StatementKeeps (property : Database → Prop) (condition : StatementCondition)
+    (read : Database → Database := id) : Prop :=
   ∀ clock counters parameters statement database,
     property database → condition clock counters parameters statement database →
-      ∀ effect ∈ (runStatement clock counters parameters statement database).effects, effect.Satisfies property
+      ∀ effect ∈ (runStatement clock counters parameters statement database none (read database)).effects, effect.Satisfies property
 
 /-- For the given condition, position, script and state, each reached statement meets the condition
 with the actual clock, visible counters, parameters and database used by {name}`advance`.

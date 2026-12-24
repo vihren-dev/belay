@@ -73,6 +73,7 @@ theorem resolveStatement_namesUnique (context : ResolveContext) (state next : Re
     rcases ResolveState.withWrite_cases ok with ⟨_, _, rfl⟩ | ⟨statement, after, rfl, rfl, _, _⟩
     · exact ⟨current, saved⟩
     · exact keep _ (step statement after rfl)
+  have ok := resolveStatement_local ok
   cases statement with
   | begin =>
     simp only [statement_arms] at ok

@@ -41,6 +41,8 @@ file of the slice gives a counterexample for each of the two conditions. -/
 
 namespace Belay.Sqlite.Model
 
+variable {sourceImage : Database}
+
 /-- For every clock value, counters, parameter list, ADD COLUMN and database: if the database satisfies
 {name}`Database.KeysUnique` and meets the condition of ADD COLUMN at the target
 ({name}`Database.AddColumnCondition`), the effect of {name}`runStatement` satisfies
@@ -170,7 +172,7 @@ statement keeps {lit}`Database.KeysUnique` on the databases that a run keeps fro
 when it meets its condition ({lit}`Resolved.Statement.KeysCondition`). It covers the writes with
 and without foreign keys and trigger programs, and has no hypothesis on the support check. -/
 
-/-- The statement theorem. For every clock value, counters, parameter list, resolved statement and
+/-- The statement theorem. For every read image, clock value, counters, parameter list, resolved statement and
 database: if the database satisfies {name}`Database.KeysUnique` and the statement meets its
 condition on the database ({name}`Resolved.Statement.KeysCondition`), the effect of
 {name}`runStatement` satisfies {name}`Effect.Satisfies` for {name}`Database.KeysUnique`: the database of a success, and the
@@ -182,7 +184,7 @@ theorem of its form, a write with rules is a write of the row engine
 database. -/
 theorem runStatement_keysUnique (clock : Int) (counters : Counters) (parameters : List Value) (statement : Resolved.Statement)
     {database : Database} (unique : database.KeysUnique) (condition : statement.KeysCondition database) :
-    (runStatement clock counters parameters statement database).effect.Satisfies Database.KeysUnique := by
+    (runStatement clock counters parameters statement database none sourceImage).effect.Satisfies Database.KeysUnique := by
   cases statement with
   | createTable target name shape => exact runStatement_createTable_keysUnique clock counters parameters target name shape unique
   | createIndex target name index => exact runStatement_createIndex_keysUnique clock counters parameters target name index unique

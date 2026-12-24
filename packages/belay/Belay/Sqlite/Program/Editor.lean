@@ -67,78 +67,62 @@ the jump instead of guessing. -/
 
 open Lean Elab Term Belay.Sqlite.Model Translation
 
-/-- Whether the statement is {lit}`ROLLBACK`, which may undo any creation of a table. -/
-def isRollback : Syntax.Statement → Bool
-  | .rollback => true
-  | .createView .. | .createTable .. | .createIndex .. | .addColumn .. | .renameTable .. | .renameColumn .. | .dropColumn .. | .dropTable .. | .dropView ..
-  | .dropIndex .. | .begin _ | .commit | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma _
-  | .createTrigger .. | .dropTrigger .. => false
+/-- The declarations of MAIN tables that the script created and the starting
+names of inherited tables. Only MAIN survives in an exported database. -/
+structure OriginSources where
+  /-- The MAIN tables that the script created, in script order. -/
+  created : List TableSlot := []
+  /-- The starting name of each changed MAIN table, newest first. -/
+  original : List (List UInt8 × Option Identifier) := []
 
-/-- The places after one more statement of a script: a {lit}`CREATE TABLE` replaces the place of
-its name, a {lit}`CREATE TABLE IF NOT EXISTS` keeps the places (it may do nothing, and a place of
-it could be wrong, so a table that it creates has no place), a {lit}`DROP TABLE` removes it, and {lit}`ALTER TABLE a RENAME TO b` moves the place of
-{lit}`a` to the name {lit}`b` (the table that the script created keeps its {lit}`CREATE TABLE`) and
-removes any place of {lit}`b`. Every other statement keeps the places, also {lit}`DROP COLUMN`, which does
-not change the identity of the table. -/
-def stepCreatedSlots (bytes : ByteArray) (slots : List TableSlot) (item : Located Syntax.Statement) :
-    List TableSlot :=
-  match item.value with
-  | .createTable _ _ _ _ true => slots
-  | .createTable name _ _ _ false =>
-    slots.filter (·.name.folded != name.folded) ++ (slotAt? bytes item.span [0] name).toList
-  | .dropTable name _ => slots.filter (·.name.folded != name.folded)
-  | .renameTable name newName =>
-    slots.filter (fun slot => slot.name.folded != name.folded && slot.name.folded != newName.folded) ++
-      (slots.filter (·.name.folded == name.folded)).map fun slot => { slot with name := newName }
-  | .createView .. | .createIndex .. | .addColumn .. | .renameColumn .. | .dropColumn .. | .dropView .. | .dropIndex .. | .begin _ | .commit
-  | .rollback | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma _ | .createTrigger ..
-  | .dropTrigger .. => slots
-
-/-- Where the origin of each table name of a script comes from, as the script has changed the names
-so far: the table of the database at the start whose origin applies, or none when the script created
-the table. A name that no entry holds still names the table of the database at the start. The
-newest entry comes first. -/
-abbrev OriginSources := List (List UInt8 × Option Identifier)
-
-/-- The table of the database at the start whose origin the name has: itself when no statement of the
-script changed the name, another table after a rename, and none after a creation. -/
+/-- The starting MAIN name, if the script has kept or renamed that table. -/
 def originSource (sources : OriginSources) (name : Identifier) : Option Identifier :=
-  match sources.lookup name.folded with
-  | some source => source
-  | none => some name
+  (sources.original.lookup name.folded).getD (some name)
 
-/-- The sources after one more statement of a script: a {lit}`CREATE TABLE` or {lit}`DROP TABLE` leaves the
-name without an origin, because the table is then not the one that the database had at the start (also
-{lit}`CREATE TABLE IF NOT EXISTS`, which may or may not create it), and
-{lit}`ALTER TABLE a RENAME TO b` gives {lit}`b` the source of {lit}`a` and leaves {lit}`a` without one.
-{lit}`ROLLBACK` may undo any of these changes, so it leaves every name that an earlier statement changed
-without an origin; a name that no statement changed keeps its table. Every other statement keeps the
-sources, also {lit}`DROP COLUMN`. -/
-def stepOriginSources (sources : OriginSources) : Syntax.Statement → OriginSources
-  | .createTable name .. | .dropTable name _ => (name.folded, none) :: sources
-  | .renameTable name newName => (newName.folded, originSource sources name) :: (name.folded, none) :: sources
-  | .rollback => sources.map fun (name, _) => (name, none)
-  | .createView .. | .createIndex .. | .addColumn .. | .renameColumn .. | .dropColumn .. | .dropView .. | .dropIndex .. | .begin _ | .commit
-  | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma _ | .createTrigger ..
-  | .dropTrigger .. => sources
+/-- Follow a change to MAIN observed in the prepared or executed script.
+A shadowing TEMP table, a failed statement and a conditional no-op leave
+the identities of MAIN tables intact. A conditional creation never
+supplies a new declaration site. -/
+def stepOriginSources (bytes : ByteArray) (sources : OriginSources) (item : Located Syntax.Statement)
+    (context : StatementContext) : OriginSources :=
+  if !context.changesMain then sources else
+  let slots := sources.created
+  match item.value with
+  | .createTable name _ _ _ conditional .. =>
+    let created := if conditional then slots else
+      slots.filter (·.name.folded != name.folded) ++ (slotAt? bytes item.span [0] name (some Schemas.mainName)).toList
+    { created, original := (name.folded, none) :: sources.original }
+  | .dropTable name .. =>
+    { created := slots.filter (·.name.folded != name.folded), original := (name.folded, none) :: sources.original }
+  | .renameTable name newName _ =>
+    let created := slots.filter (fun slot => slot.name.folded != name.folded && slot.name.folded != newName.folded) ++
+      (slots.filter (·.name.folded == name.folded)).map fun slot => { slot with name := newName }
+    { created, original := (newName.folded, originSource sources name) :: (name.folded, none) :: sources.original }
+  | .rollback => { original := sources.original.map fun (name, _) => (name, none) }
+  | .createIndex .. | .createView .. | .createTrigger .. | .dropIndex .. | .dropView ..
+  | .dropTrigger .. | .addColumn .. | .renameColumn .. | .dropColumn ..
+  | .insert .. | .insertSelect .. | .update .. | .delete .. | .select .. | .pragma ..
+  | .begin _ | .commit => sources
 
-/-- The places of the {lit}`CREATE TABLE` statements that make the tables a script leaves, in the
-order of the script ({name}`stepCreatedSlots`). A script with a {lit}`ROLLBACK` gives none
-({name}`isRollback`). -/
-def createdTableSlots (bytes : ByteArray) (items : List (Located Syntax.Statement)) : List TableSlot :=
-  if items.any (isRollback ·.value) then [] else items.foldl (stepCreatedSlots bytes) []
+/-- MAIN creation sites retained by a database literal. Omit locations for
+a script with rollback because it can undo any earlier rename or drop. -/
+def createdTableSlots (bytes : ByteArray) (items : List (Located Syntax.Statement))
+    (contexts : List StatementContext) : List TableSlot :=
+  if items.any (fun item => item.value matches .rollback) then []
+  else ((items.zip contexts).foldl (fun sources pair => stepOriginSources bytes sources pair.1 pair.2)
+    ({} : OriginSources)).created
 
 /-- Record the origins of the tables that a {lit}`db!` script leaves, for the declaration that
 holds the term. A place enters the record only when the source maps its bytes exactly
 ({name}`SqlEditorSource.identifier?`) and the final catalog has the table. Nothing is recorded
 outside a declaration, such as {lit}`#eval db! r"..."`. -/
 def registerTableOrigins (source : SqlEditorSource) (items : List (Located Syntax.Statement))
-    (catalog : Catalog) (database : Expr) : TermElabM Unit := do
+    (contexts : List StatementContext) (catalog : Catalog) (database : Expr) : TermElabM Unit := do
   let some declaration ← getDeclName? | return
   let some literal := databaseLiteral? database | return
   let file ← getFileMap
   let module ← getMainModule
-  let origins := (createdTableSlots source.text.toUTF8 items).filterMap fun slot => do
+  let origins := (createdTableSlots source.text.toUTF8 items contexts).filterMap fun slot => do
     let _ ← catalog.findTable slot.name
     let identifier ← source.identifier? file slot.start slot.stop .anonymous
     let range ← identifier.getRange?
@@ -147,36 +131,31 @@ def registerTableOrigins (source : SqlEditorSource) (items : List (Located Synta
   modifyEnv fun environment =>
     tableOriginsExtension.addEntry environment { declaration, literalHash := literal.hash, origins := origins.toArray }
 
-/-! The entry point that gives located SQL its editor information (the editor task, parts 2a and 2b). A
-caller supplies the located statements, the mapping of the SQL bytes to the Lean source
-({lit}`SqlEditorSource`), what it knows about the database ({lit}`KnownDatabase`) and the
-context of each statement ({lit}`StatementContext`). The module resolves no name itself: it finds
-the table names that the syntax fixes ({lit}`tableSlotsOf`), asks the catalog of the statement's
-context, and emits one hover for each place. The names below the table level come from the name
-trace of the resolver run that decides the statement ({lit}`nameSites`). {lit}`sql!` and later the SQL files and
-documentation blocks call it. -/
+/-- Physical tables reached by the resolver. A CTE, a derived table
+and an alias declaration have no table origin of their own. -/
+def tracedTableSlots (catalogs : Schemas Catalog) (sites : List NameSite) : List TableSlot :=
+  sites.flatMap fun site => site.occurrences.filterMap fun occurrence => do
+    guard (occurrence.role == .tableReference)
+    let .source reference := occurrence.result | none
+    guard (reference.kind == .baseTable)
+    let .current owner := reference.origin | none
+    let schema ← catalogs.slotName owner
+    let name ← occurrence.name
+    return { name, start := site.start, stop := site.stop, schema := some schema }
 
-/-- The hover text and the origin of the table at a place of a statement: nothing when the
-context's catalog has no table of that name. The origin is the one of the table of the database at the
-start that the name stands for after the earlier statements of the script ({name}`originSource`): it
-moves with a rename and is dropped when an earlier statement created or dropped a table of the name,
-because the table is then not the one that the database had at the start. -/
+/-- Look up a table and its rows in the selected schema. An origin in
+the starting declaration applies only to a surviving MAIN table. -/
 def slotInformation (known : KnownDatabase) (sources : OriginSources) (context : StatementContext)
     (slot : TableSlot) : Option (String × Option DeclarationLocation) := do
-  let (position, table) ← context.state.catalog.findTable slot.name
-  let rows := context.rows?.map fun rows => (rows.getD position []).length
-  let location := (originSource sources slot.name).bind known.origin?
-  pure (tableDescription known.owner slot.name table rows, location)
-
-/-- The information of the names below the table level of one statement: the resolver runs on the
-statement from the state of its context, and the name trace of that run supplies each place
-({name}`resolveStatementTraced`, {name}`nameSites`). The trace also holds the names up to the one
-that fails, so an unknown name gets its corrections. -/
-def emitStatementNames (source : SqlEditorSource) (file : FileMap) (bytes : ByteArray)
-    (item : Located Syntax.Statement) (context : StatementContext) : TermElabM Unit := do
-  let (_, trace) := resolveStatementTraced runContext context.state item.value
-  for site in nameSites bytes item trace do
-    emitNameSite source file bytes context.state.catalog site
+  let owner ← relationOwner context.catalogs slot.schema slot.name
+  let catalog ← context.catalogs.get owner
+  let (position, table) ← catalog.findTable slot.name
+  let rows := (context.rows?.bind (·.get owner)).map fun rows => (rows.getD position []).length
+  if owner == .main then
+    let location := (originSource sources slot.name).bind known.origin?
+    return (tableDescription known.owner slot.name table rows, location)
+  let schema ← context.catalogs.slotName owner
+  return (tableDescription (some (Name.mkSimple schema.text)) slot.name table rows, none)
 
 /-- Emit the information of the names of the statements: the table names (part 2a) and the names
 below them, which the name trace gives (part 2b). The statements and contexts pair by position; a
@@ -186,14 +165,17 @@ def emitSqlEditorInfo (source : SqlEditorSource) (items : List (Located Syntax.S
     (known : KnownDatabase) (contexts : List StatementContext) : TermElabM Unit := do
   let file ← getFileMap
   let bytes := source.text.toUTF8
-  let mut sources : OriginSources := []
+  let mut sources : OriginSources := {}
   for (item, context) in items.zip contexts do
-    for slot in tableSlotsOf bytes item do
+    let sites := nameSites bytes item context.trace
+    let slots := tracedTableSlots context.catalogs sites ++ ddlTableSlots bytes item context.catalogs
+    for slot in slots.eraseDups do
       let name := toString slot.name
       if let some (description, location?) := slotInformation known sources context slot then
         if let some identifier := source.identifier? file slot.start slot.stop (Name.mkSimple name) then
           addSqlTableInfo identifier name description location?
-    emitStatementNames source file bytes item context
-    sources := stepOriginSources sources item.value
+    for site in sites do
+      emitNameSite source file bytes context.catalogs site
+    sources := stepOriginSources bytes sources item context
 
 end Belay.Sqlite

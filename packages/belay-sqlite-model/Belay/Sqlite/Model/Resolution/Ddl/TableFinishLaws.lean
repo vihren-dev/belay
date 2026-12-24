@@ -158,7 +158,7 @@ theorem CatalogTable.supported_of_finished {limits : Limits} {dqs : Bool} {name 
     (ordinaryNames : (definitions.any fun definition => rowidName definition.name) = false)
     (checked : resolveTableChecks dqs (Scope.single name first.columns !first.withoutRowid) first definitions
       constraints = .ok second)
-    (generated : resolveGeneratedColumns dqs (Scope.single name second.columns false) second definitions =
+    {scope : Scope} (generated : resolveGeneratedColumns dqs scope second definitions =
       .ok third) :
     third.supported limits = true := by
   have equal : first.columns.length = definitions.length := by simpa using congrArg List.length named

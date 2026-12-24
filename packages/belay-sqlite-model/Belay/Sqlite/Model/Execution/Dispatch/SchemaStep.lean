@@ -1,0 +1,212 @@
+module
+
+public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
+public import Belay.Sqlite.Model.Execution.State.Connection
+public import Belay.Sqlite.Model.Execution.State.Output
+public import Belay.Sqlite.Model.Execution.State.SqlState
+public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
+public import Belay.Sqlite.Model.Resolution.Exec -- shake: keep
+public import Belay.Sqlite.Model.Values.Exec -- shake: keep
+import Belay.Sqlite.Model.Execution.Dispatch.ConnectionStep
+import Belay.Sqlite.Model.Execution.Dispatch.ScriptExecution
+import Belay.Sqlite.Model.Execution.Dispatch.StepSemantics
+import Belay.Sqlite.Model.Query.Exec -- shake: keep
+
+public section
+
+set_option doc.verso true
+
+/-! Run a statement with one destination and a family of read sources. -/
+
+namespace Belay.Sqlite.Model
+
+/-- Project the catalog and rows of one live slot. The transaction
+boundary, clock, counters and settings belong to the whole connection. -/
+def SchemaConnection.focus (connection : SchemaConnection) (slot : SchemaId) : Option Connection := do
+  let database ← connection.state.database.get slot
+  let snapshot ← match connection.state.snapshot with
+    | none => some none
+    | some saved => some <$> saved.get slot
+  return { state := { database, snapshot, counters := connection.state.counters, clock := connection.state.clock },
+           foreignKeys := connection.foreignKeys, recursiveTriggers := connection.recursiveTriggers }
+
+/-- A resolved statement and the catalogs needed to execute it. A prepared
+program may be reused only while its referenced schemas are unchanged. -/
+structure SchemaPlan where
+  /-- Local catalog for mutation and target checks. -/
+  slot : SchemaId
+  /-- Physical inputs in addition to the local catalog. -/
+  inputs : List ObjectRef
+  /-- Program using local write positions and bound read operands. -/
+  statement : Resolved.Statement
+  /-- Settings and local catalog predicted by resolution. -/
+  after : ResolveState
+  /-- Unqualified integrity checks visit each image with its own local keys. -/
+  checkAll : Bool
+
+/-- Qualify a preparation diagnostic after the destination is known.
+A successful resolution is returned unchanged. -/
+def SchemaPlan.diagnose (written : Syntax.Statement) (slot : SchemaId) (s : Resolved.Statement) :
+    Resolved.Statement :=
+  if let .prepareError error := s then .prepareError (written.destinationError slot error) else s
+
+/-- A TEMP trigger can bind to a different schema and needs a session
+binding before it can be installed. SQLite accepts TEMP triggers.
+This model restricts them until it can track that binding. -/
+def requiresTriggerBinding (slot : SchemaId) (statement : Syntax.Statement) : Bool :=
+  slot == .temp && (statement matches .createTrigger ..)
+
+/-- Prepare one statement. A failed SQL preparation is a modeled result.
+An unknown schema under DROP IF EXISTS produces an empty drop. -/
+def SchemaConnection.prepareTraced (connection : SchemaConnection) (context : ResolveContext)
+    (statement : Syntax.Statement) :
+    Except NodeRestriction SchemaPlan × NameTrace :=
+  let catalogs := connection.state.database.map Database.catalog
+  match connection.focus .main with
+  | none => (.error ⟨[], .currentSchema⟩, [])
+  | some main =>
+    match statementOwner catalogs statement with
+    | .error error => (.ok ⟨.main, [], .prepareError error, main.resolveState, false⟩, [])
+    | .ok none => (.ok ⟨.main, [], .drop [], main.resolveState, false⟩, [])
+    | .ok (some slot) =>
+      match connection.focus slot with
+      | none => (.error ⟨[], .currentSchema⟩, [])
+      | some target =>
+        if requiresTriggerBinding slot statement then
+          (.error ⟨[], .triggerForm⟩, [])
+        else
+        let env := ReadEnvironment.forWrite catalogs slot
+        let result := resolveStatementRun context target.resolveState statement env
+        let trace := result.trace.withConstraints catalogs.main fun origin => match origin with
+          | .current owner => catalogs.get owner
+          | .initial _ => none
+        let inputs := match statement with
+          | .pragma .. => []
+          | .createIndex .. | .createView .. | .createTrigger .. | .createTable ..
+          | .dropIndex .. | .dropView .. | .dropTrigger .. | .dropTable ..
+          | .addColumn .. | .renameColumn .. | .dropColumn .. | .renameTable ..
+          | .insert .. | .insertSelect .. | .update .. | .delete .. | .select ..
+          | .begin _ | .commit | .rollback => env.inputs
+        let checkAll := statement matches .pragma (.check _ _ none) none
+        let plan := result.drop.map fun (resolved, after) =>
+          SchemaPlan.mk slot inputs (SchemaPlan.diagnose statement slot resolved) after checkAll
+        (plan, trace)
+
+/-- Prepare a program for execution. Editors can also obtain the partial
+name trace on failure with {name}`SchemaConnection.prepareTraced`. -/
+def SchemaConnection.prepare (connection : SchemaConnection) (context : ResolveContext)
+    (statement : Syntax.Statement) : Except String SchemaPlan :=
+  (connection.prepareTraced context statement).1.mapError NodeRestriction.reason
+
+/-- Install the completed local effect. BEGIN saves all images. ROLLBACK
+and transaction-ending errors restore all of them. The counters and settings
+always come from the executed alternative, including a failed write. -/
+def SchemaConnection.publish (connection : SchemaConnection) (plan : SchemaPlan)
+    (next : Connection) : Option SchemaConnection := do
+  let state := connection.state
+  let updated ← state.database.replace plan.slot next.state.database
+  let snapshot := if next.state.snapshot.isSome then some (state.snapshot.getD state.database) else none
+  let ended := state.snapshot.isSome && snapshot.isNone
+  let committed := match plan.statement with
+    | .commit => true
+    | .createView .. | .createTable .. | .createIndex .. | .createTrigger ..
+    | .addColumn .. | .drop .. | .rewrite .. | .dropColumn .. | .begin | .rollback
+    | .insert .. | .update .. | .upsert .. | .insertSelect .. | .delete ..
+    | .prepareError .. | .query .. | .setting .. => false
+  let database := if ended && !committed then state.snapshot.getD updated else updated
+  return { state := { state with database, snapshot, counters := next.state.counters },
+           foreignKeys := next.foreignKeys, recursiveTriggers := next.recursiveTriggers }
+
+/-- One complete alternative. Callers must never mix the output of one
+alternative with the successor of a different alternative. -/
+structure SchemaExecution where
+  /-- The statement result. -/
+  output : Output
+  /-- The connection to use for subsequent statements. -/
+  next : SchemaConnection
+  /-- Effects and counts from this execution. -/
+  run : StatementRun
+  /-- The local transition, including the error when execution fails. -/
+  transition : SqlTransition
+
+/-- Execute an unqualified integrity check over each database in slot
+order. Each pass uses its own table positions, keys and indexes.
+Apply the error limit once and return a single success row. -/
+def checkAllSchemas (images : Schemas Database) (statement : Resolved.Statement) :
+    Except String Resolved.Query := do
+  let .query query [] := statement | throw unmodeledHere
+  let [{ source := .pragma (.check quick limit none), .. }] := query.sources | throw unmodeledHere
+  let mut failures := []
+  for (_, image) in images.slots do
+    if failures.length >= checkLimit limit then break
+    let some rows := image.checkRows quick limit none | throw unmodeledHere
+    if rows != [[.text checkOk]] then failures := failures ++ rows
+  let rows := if failures.isEmpty then [[.text checkOk]] else failures.take (checkLimit limit)
+  return pragmaQuery (.fixed 1 rows) query.names
+
+/-- The check over every image supplies one query. Every other
+statement uses the program selected during preparation. -/
+def SchemaPlan.program (plan : SchemaPlan) (images : Schemas Database) :
+    Except String Resolved.Statement :=
+  if plan.checkAll then (checkAllSchemas images plan.statement).map (fun q => .query q [])
+  else .ok plan.statement
+
+/-- Publish one effect and its matching output. The frame supplies
+observation data only. -/
+def SchemaPlan.finish (plan : SchemaPlan) (connection : SchemaConnection) (target : Connection)
+    (statement : Resolved.Statement) (value : Int) (index : Nat) (parameters : List Value)
+    (frame : Database) (alternative : StatementRun) : Except String SchemaExecution := do
+  let transition := advanceRun index statement target.state alternative
+  let output := Output.ofStep value parameters statement { target.state with database := frame } alternative transition
+  if let .unmodeled reason := output then throw reason
+  let localResult := target.afterStep plan.after alternative.counts transition
+  let some next := connection.publish plan localResult | throw unmodeledHere
+  return ⟨output, next, alternative, transition⟩
+
+/-- Execute all alternatives against the same entry state. Mutate only
+the target image. Expressions and result construction use the same scan
+frame, which is never installed into a slot. -/
+def SchemaPlan.execute (plan : SchemaPlan) (connection : SchemaConnection)
+    (clock : Option Clock) (index : Nat) (parameters : List Value) :
+    Except String (List SchemaExecution) := do
+  let some target := connection.focus plan.slot | throw unmodeledHere
+  let statement ← plan.program connection.state.database
+  let some value := statementClock clock index statement | throw clockUnmodeled
+  if let some kind := target.state.counters.firstUnknown statement.counterReads then
+    throw (counterUnknownReason kind)
+  let frame ← (scanFrame plan.inputs connection.state.database target.state.database).mapError fun _ => unmodeledHere
+  let run := target.state.statementRun value parameters statement none frame
+  if !run.ready then throw unmodeledHere
+  (run :: run.alternatives.map StatementRun.Alternative.toRun).mapM
+    (plan.finish connection target statement value index parameters frame)
+
+/-- Run one written statement with its values. Re-resolve against the
+images left by the preceding statement. -/
+def SchemaConnection.step (connection : SchemaConnection) (context : ResolveContext)
+    (clock : Option Clock) (index : Nat) (statement : Syntax.Statement) (parameters : List Value) :
+    Except String (List SchemaExecution) := do
+  let plan ← connection.prepare context statement
+  plan.execute connection clock index parameters
+
+/-- The selected traversal of a script, with its continuation. -/
+structure SchemaRun where
+  /-- Outputs in statement order, including SQL errors. -/
+  outputs : List Output
+  /-- The full session after the last modeled statement. -/
+  connection : SchemaConnection
+
+/-- Follow the first execution of each statement, just as a local script
+does. An unsupported statement ends the run without executing its suffix. -/
+def runSchemaScript (context : ResolveContext) (clock : Option Clock) (index : Nat)
+    (connection : SchemaConnection) : List (Syntax.Statement × List Value) → SchemaRun
+  | [] => ⟨[], connection⟩
+  | (statement, parameters) :: rest =>
+    match connection.step context clock index statement parameters with
+    | .error reason => ⟨[.unmodeled reason], connection⟩
+    | .ok [] => ⟨[.unmodeled unmodeledHere], connection⟩
+    | .ok (first :: _) =>
+      let later := runSchemaScript context clock (index + 1) first.next rest
+      ⟨first.output :: later.outputs, later.connection⟩
+
+end Belay.Sqlite.Model

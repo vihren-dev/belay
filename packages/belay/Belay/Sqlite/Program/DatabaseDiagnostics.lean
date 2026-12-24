@@ -100,7 +100,7 @@ def endedDiagnostic (connection : Connection) (item : Located Syntax.Statement) 
 
 /-- The error of a statement with further executions ({name}`RunStep.continued`): the message
 {name}`ambiguousMessage` at the statement. A statement with one execution gives none. -/
-def ambiguousDiagnostics (item : Located Syntax.Statement) : List StatementExecution → List Diagnostic
+def ambiguousDiagnostics (item : Located Syntax.Statement) : List α → List Diagnostic
   | [] => []
   | _ :: _ => let (start, stop) := statementRange item; [{ start, stop, message := ambiguousMessage }]
 
@@ -113,7 +113,7 @@ def openTransactionMessage : String :=
 open: at the end of the text. A run that ends early at a statement does not give it, because
 the statements after that statement do not run, and one of them can end the transaction, as in
 {lit}`BEGIN; SELECT CURRENT_TIMESTAMP; COMMIT`. -/
-def endDiagnostics (size : Nat) (connection : Connection) : List Diagnostic :=
+def endDiagnostics (size : Nat) (connection : ConnectionData (SqlStateData α)) : List Diagnostic :=
   match connection.state.snapshot with
   | some _ => [{ start := size, stop := size, message := openTransactionMessage }]
   | none => []
@@ -163,5 +163,66 @@ from index 0. -/
 theorem runDiagnostics_connection (bytes : ByteArray) (items : List (Located Syntax.Statement)) :
     (runDiagnostics bytes items).2 = (Database.Raw.run {} ⟨items.map fun item => (item.value, [])⟩).connection :=
   runDiagnosticsFrom_connection bytes 0 _ items
+
+/-- Report an error against the image and counters used for the failing
+statement. A preparation error highlights its name. -/
+private def sessionFailure (bytes : ByteArray) (index : Nat) (connection : SchemaConnection)
+    (item : Located Syntax.Statement) (execution : SchemaExecution) (code : Nat) : Diagnostic := Id.run do
+  let (start, stop) := statementRange item
+  let missing := { start, stop, message := missingFailureMessage code : Diagnostic }
+  let some failure := haltError execution.transition | return missing
+  if let .prepare error := failure then return prepareDiagnostic bytes item error
+  let .ok plan := connection.prepare runContext item.value | return missing
+  let some database := connection.state.database.get plan.slot | return missing
+  let statement := plan.statement
+  let counters := connection.state.counters.view statement.counterReads
+  let message := failure.message ((statementClock none index statement).getD 0) counters [] statement database
+  return { start, stop, message := message ++ failureAction statement failure }
+
+/-- Run a database literal with all open schemas. Use the same alternative
+as the session runner and reject any additional execution of a statement.
+Retain the preparation path when a restriction stops the run. -/
+def runSessionDiagnosticsFrom (bytes : ByteArray) (index : Nat) (connection : SchemaConnection) :
+    List (Located Syntax.Statement) → List Diagnostic × SchemaConnection
+  | [] => (endDiagnostics bytes.size connection, connection)
+  | item :: rest =>
+    let (start, stop) := statementRange item
+    match connection.step runContext none index item.value [] with
+    | .error reason =>
+      let diagnostic := match (connection.prepareTraced runContext item.value).1 with
+        | .error restriction => restrictionDiagnostic item restriction
+        | .ok _ => { start, stop, message := reason }
+      ([diagnostic], connection)
+    | .ok [] => ([{ start, stop, message := unmodeledHere }], connection)
+    | .ok (first :: others) =>
+      let errors := match first.output with
+        | .error code => [sessionFailure bytes index connection item first code]
+        | _ => []
+      let later := runSessionDiagnosticsFrom bytes (index + 1) first.next rest
+      (errors ++ ambiguousDiagnostics item others ++ later.1, later.2)
+
+/-- The diagnostics use the session that execution reaches, including
+the private TEMP image. Proof sketch: induct on the statements, splitting
+on the same step and list of alternatives as the runner. -/
+theorem runSessionDiagnosticsFrom_connection (bytes : ByteArray) :
+    ∀ (index : Nat) (connection : SchemaConnection) (items : List (Located Syntax.Statement)),
+      (runSessionDiagnosticsFrom bytes index connection items).2 =
+        (runSchemaScript runContext none index connection (items.map fun item => (item.value, []))).connection
+  | _, _, [] => rfl
+  | index, connection, item :: rest => by
+    simp only [runSessionDiagnosticsFrom, runSchemaScript, List.map]
+    cases connection.step runContext none index item.value [] with
+    | error => rfl
+    | ok alternatives =>
+      cases alternatives with
+      | nil => rfl
+      | cons first _ => exact runSessionDiagnosticsFrom_connection bytes (index + 1) first.next rest
+
+/-- Evaluate a {lit}`db!` literal from empty MAIN and TEMP. The resulting
+database exports MAIN only. -/
+def databaseDiagnostics (bytes : ByteArray) (items : List (Located Syntax.Statement)) :
+    List Diagnostic × Database.Raw :=
+  let (diagnostics, next) := runSessionDiagnosticsFrom bytes 0 (editorSession Database.empty.raw.connection) items
+  (diagnostics, next.state.database.main)
 
 end Belay.Sqlite
