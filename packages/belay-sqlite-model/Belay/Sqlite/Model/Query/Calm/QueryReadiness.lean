@@ -19,6 +19,18 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
+/-- The runtime failures specific to adding a generated column. -/
+inductive GeneratedFailure where
+  /-- A STORED column would need to rewrite existing rows. -/
+  | stored
+  /-- The computed value of a required column is NULL. -/
+  | notNull
+  /-- The computed storage class is invalid in a STRICT table. -/
+  | strictType
+  /-- A CHECK of the added column fails. -/
+  | check
+  deriving Repr, DecidableEq
+
 /-- A modeled statement error. For example, {lean}`ExecutionError.noActiveTransaction`
 reports COMMIT or ROLLBACK without an open transaction. -/
 inductive ExecutionError where
@@ -66,6 +78,8 @@ inductive ExecutionError where
   SQLite's {lit}`CHECK constraint failed`, with primary code 1 while the statement runs, not as a
   constraint error; an empty table permits the addition (ADR 0014, slice 4). -/
   | checkColumnDefault
+  /-- A generated ADD COLUMN failed before publishing the schema. -/
+  | generatedColumn (failure : GeneratedFailure)
   /-- ADD COLUMN of a {lit}`REFERENCES` column with a default other than a literal NULL, foreign
   keys on, on a table with rows: SQLite's {lit}`Cannot add a REFERENCES column with non-NULL
   default value`, with primary code 1, even when a parent row matches. An empty table permits it. -/

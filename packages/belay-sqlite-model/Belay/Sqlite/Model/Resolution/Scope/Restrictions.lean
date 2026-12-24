@@ -49,9 +49,6 @@ inductive RestrictionKind where
   | parameterErrorOrder
   /-- A {lit}`DO UPDATE` that assigns a generated column: SQLite refuses it only when a row conflicts. -/
   | upsertGenerated
-  /-- ADD COLUMN of a generated column: SQLite computes a {lit}`VIRTUAL` one for every existing row and refuses a
-  {lit}`STORED` one while the statement runs, which the model does not describe. -/
-  | addColumnGenerated
   /-- ADD COLUMN to a {lit}`STRICT` table with a type that it does not admit, or with a default that does not fit the
   type: SQLite reports it while the statement runs, which the model does not describe (ADR 0014, slice 6). -/
   | addColumnStrictType
@@ -229,7 +226,7 @@ def RestrictionKind.registry : RestrictionKind → RestrictionRegistry
   | .rowidName => .unrepresented
   | .schemaStatement | .engineTable | .rowidColumnName
   | .unmodeledDefault | .indexStringTerm | .indexDateFunction | .indexJsonFunction | .checkFunction
-  | .addColumnCheckError | .generatedFunction | .generatedLoop | .parameterErrorOrder | .addColumnGenerated
+  | .addColumnCheckError | .generatedFunction | .generatedLoop | .parameterErrorOrder
   | .addColumnStrictType
   | .dropConstraintIndex | .addColumnConstraint | .constraintAlgorithmUpdate
   | .replaceDefault | .insertColumnTwice | .updateColumnTwice | .joinOperator | .systemTable
@@ -258,7 +255,6 @@ def RestrictionKind.id : RestrictionKind → String
   | .generatedLoop => "generated-loop"
   | .parameterErrorOrder => "parameter-error-order"
   | .upsertGenerated => "upsert-generated"
-  | .addColumnGenerated => "add-column-generated"
   | .addColumnStrictType => "add-column-strict-type"
   | .dropConstraintIndex => "drop-constraint-index"
   | .addColumnConstraint => "add-column-constraint"
@@ -311,7 +307,7 @@ def RestrictionKind.id : RestrictionKind → String
 
 /-- Every restriction, in the order of the registry. -/
 def RestrictionKind.all : List RestrictionKind :=
-  [.schemaStatement, .engineTable, .rowidColumnName, .unmodeledDefault, .indexStringTerm, .indexDateFunction, .indexJsonFunction, .unknownCollation, .checkFunction, .addColumnCheckError, .generatedFunction, .generatedLoop, .parameterErrorOrder, .upsertGenerated, .addColumnGenerated, .addColumnStrictType, .dropConstraintIndex, .addColumnConstraint, .rowDependentKey, .conflictWithoutTarget, .mixedConflictAlgorithms, .constraintAlgorithmUpdate, .replaceDefault, .insertColumnTwice, .updateColumnTwice, .rowidName, .joinOperator, .laterTableInOn, .systemTable, .unmodeledFunction, .aggregateInExpression, .aliasInExpression, .viewBodyCheck, .groupByTerm, .bareColumn, .aggregateOrderBy, .windowValue, .negativeOffset, .windowedGroupSum, .constantFunctionError, .tableFunction, .functionJoin, .laterSourceInArguments, .jsonSubtype, .subqueryHere, .outerAggregate, .subqueryFallibleCall, .subqueryReadsTarget, .distinctOrderBy, .deferredForeignKey, .foreignKeyUpsert, .raiseForm, .triggerForm, .triggerWritesOwnTable, .schemaTriggerOrder,
+  [.schemaStatement, .engineTable, .rowidColumnName, .unmodeledDefault, .indexStringTerm, .indexDateFunction, .indexJsonFunction, .unknownCollation, .checkFunction, .addColumnCheckError, .generatedFunction, .generatedLoop, .parameterErrorOrder, .upsertGenerated, .addColumnStrictType, .dropConstraintIndex, .addColumnConstraint, .rowDependentKey, .conflictWithoutTarget, .mixedConflictAlgorithms, .constraintAlgorithmUpdate, .replaceDefault, .insertColumnTwice, .updateColumnTwice, .rowidName, .joinOperator, .laterTableInOn, .systemTable, .unmodeledFunction, .aggregateInExpression, .aliasInExpression, .viewBodyCheck, .groupByTerm, .bareColumn, .aggregateOrderBy, .windowValue, .negativeOffset, .windowedGroupSum, .constantFunctionError, .tableFunction, .functionJoin, .laterSourceInArguments, .jsonSubtype, .subqueryHere, .outerAggregate, .subqueryFallibleCall, .subqueryReadsTarget, .distinctOrderBy, .deferredForeignKey, .foreignKeyUpsert, .raiseForm, .triggerForm, .triggerWritesOwnTable, .schemaTriggerOrder,
     .sourceColumnName, .recursiveCommonTable, .compoundOrderByTerm, .foreignKeyMismatchOrder, .connectionCounterRead, .nondeterministicErrorOrder, .initialDatabase, .alterRename, .alterDrop]
 
 -- The ids are distinct.
@@ -336,7 +332,6 @@ def RestrictionKind.message : RestrictionKind → String
   | .generatedLoop => "generated columns that read each other in a loop are not modeled; SQLite refuses the table"
   | .parameterErrorOrder => "a parameter in a CHECK constraint, a generated column or an index, in an expression with a function call, a subquery, a qualified name, a name that does not resolve, an unknown collation, IN () or AND with a number, is not modeled; remove the parameter, which SQLite refuses there unless it removes the expression first"
   | .upsertGenerated => "DO UPDATE of a generated column is not modeled; assign the columns that it reads"
-  | .addColumnGenerated => "ADD COLUMN of a generated column is not modeled; create the table with it"
   | .addColumnStrictType => "ADD COLUMN to a STRICT table without one of its types, or with a default that does not fit the type, is not modeled; use INT, INTEGER, REAL, TEXT, BLOB or ANY and a default of that type"
   | .dropConstraintIndex => "DROP INDEX of a name that begins with sqlite_autoindex_ is not modeled; SQLite does not drop the index of a UNIQUE or PRIMARY KEY constraint"
   | .addColumnConstraint => "the default of the added column is not modeled; use a literal default or no default"

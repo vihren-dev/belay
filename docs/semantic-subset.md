@@ -518,9 +518,17 @@ one value for each column that is not generated. SQLite's prepare errors apply: 
 column in the primary key, a DEFAULT on it, a second `AS` on one column, `rowid` or a
 qualified name in its expression, a time keyword, a table whose columns are all generated,
 and an INSERT or UPDATE that names a generated column. A loop of generated columns (`generated-loop`), a date and time function or a JSON
-function in the expression (`generated-function`), a `DO UPDATE` of a generated column
-(`upsert-generated`) and ADD COLUMN of a generated column (`add-column-generated`) are
-model restrictions.
+function in the expression (`generated-function`) and a `DO UPDATE` of a generated column
+(`upsert-generated`) remain model restrictions.
+
+`ALTER TABLE t ADD COLUMN b INTEGER AS (a + 1)` computes a virtual value for
+every existing row. Expressions may read earlier virtual or stored values.
+The column's affinity applies before NOT NULL, STRICT and CHECK tests.
+The first failing row in table scan order determines the error. A failure
+leaves the table and its rows unchanged. SQLite 3.51.0 accepts a STORED
+addition on an empty table and rejects it at step on a populated table.
+A generated REFERENCES column can leave an old row without a matching
+parent. New writes still obey foreign-key enforcement.
 
 A `STRICT` table (ADR 0014, slice 6) admits only the declared types `INT`, `INTEGER`,
 `REAL`, `TEXT`, `BLOB` and `ANY`, with ASCII case ignored; another type and a column
@@ -724,7 +732,6 @@ should shrink.
 | `generated-function` | A date and time function or a JSON function in a generated column is not modeled | ADR 0014, slice 5 |
 | `generated-loop` | Generated columns that read each other in a loop are not modeled, because SQLite reports the loop while CREATE TABLE runs | ADR 0014, slice 5 |
 | `parameter-error-order` | A parameter in a CHECK constraint, a generated column or an index, in an expression where SQLite can also find another error or removes the parameter before it resolves names (`? AND 0`, `? IN ()`), is not modeled | ADR 0019, D1 |
-| `add-column-generated` | ADD COLUMN of a generated column is not modeled | ADR 0014, slice 5 |
 | `drop-constraint-index` | DROP INDEX of a name that begins with `sqlite_autoindex_` and is no catalog index is not modeled, because the catalog does not name the indexes of UNIQUE and PRIMARY KEY constraints, which SQLite does not drop | ADR 0014, slice 7 |
 | `add-column-strict-type` | ADD COLUMN to a `STRICT` table with a type that it does not admit, or with a default that does not fit the type, is not modeled, because SQLite reports it while the statement runs | ADR 0014, slice 6 |
 | `add-column-constraint` | The added column requires unmodeled default evaluation | ADR 0008 |

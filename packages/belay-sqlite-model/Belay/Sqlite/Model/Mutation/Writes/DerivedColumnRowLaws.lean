@@ -78,7 +78,7 @@ theorem updated_derived_append (context : EvalContext) (rowFree : context.RowFre
         row.appendValues [Value.store column.affinity (derived.eval context row.values)]) := by
   rw [Table.rowsWide_iff_forall] at wide
   rw [Table.RowsAliased_iff_forall] at aliased
-  simp only [LiteralData.updated, Table.appendColumns, List.map_cons, List.map_nil,
+  simp only [LiteralData.updated, Table.appendColumns, Table.extendColumns, List.map_cons, List.map_nil,
     Value.store_null, List.map_map]
   apply List.map_congr_left
   intro row member
@@ -116,10 +116,10 @@ theorem LiteralData.backfill_noMismatch (context : EvalContext) (table : Table) 
       [(table.shape.columns.length, derived)] none = false := by
     unfold LiteralData.updateMismatch
     cases aliasAt : table.shape.rowidAlias with
-    | none => simp [Table.appendColumns, aliasAt]
+    | none => simp [Table.appendColumns, Table.extendColumns, aliasAt]
     | some place =>
       simp only [aliasAt, Option.all_some, decide_eq_true_eq] at aliasBelow
-      simp [Table.appendColumns, aliasAt, Nat.ne_of_gt aliasBelow]
+      simp [Table.appendColumns, Table.extendColumns, aliasAt, Nat.ne_of_gt aliasBelow]
 
 /-- A safe backfill with no filter or RETURNING clause meets the JSON check.
 Proof sketch: only the derived expression can contribute a failure. -/
@@ -163,11 +163,11 @@ theorem LiteralData.backfill_ready {keys : List UniqueKey} {table : Table} (colu
   refine ⟨⟨⟨by rw [Table.appendColumns_null_cells]; exact ready, ?_⟩, ?_⟩, ?_⟩
   · unfold LiteralData.aliasReady at alias ⊢
     cases aliasAt : table.shape.rowidAlias with
-    | none => simp [Table.appendColumns, aliasAt]
+    | none => simp [Table.appendColumns, Table.extendColumns, aliasAt]
     | some place =>
       simp only [aliasAt, Option.all_some, decide_eq_true_eq] at aliasBelow alias
-      simpa [Table.appendColumns, aliasAt, List.getElem?_append_left aliasBelow] using alias
-  · simp [Table.appendColumns]
+      simpa [Table.appendColumns, Table.extendColumns, aliasAt, List.getElem?_append_left aliasBelow] using alias
+  · simp [Table.appendColumns, Table.extendColumns]
   · simp only [Table.appendCells, List.all_map, List.all_eq_true, Function.comp_apply, Row.appendValues_eq,
       LiteralData.boundedInteger_iff]
     exact fun row member => (validRowid_iff _).mp ((Table.rowidsInRange_iff_forall _).mp inRange row member)

@@ -149,6 +149,8 @@ def statementOutput (clock : Int) (parameters : List Value) (statement : Resolve
     if successful then
       some ⟨returning.map (·.2), returnedRows context returning (written.map (·.values)), some (run.counts.changes.getD 0)⟩
     else if constraintFailure then some ⟨returning.map (·.2), [], some (run.counts.changes.getD 0)⟩ else none
+  | .prepareError (.dependentObject .table _ (.afterAddColumn stored quickCheck) _) =>
+    some ⟨generatedCheckNames stored quickCheck, [], none⟩
   | .addColumn _ column refuses => some ⟨addColumnOutputNames column refuses, [], none⟩
   | .createTable .. | .createView .. | .createIndex .. | .createTrigger .. | .rewrite _ | .dropColumn .. | .drop .. | .begin | .commit | .rollback | .prepareError _
   | .setting .. => some ⟨[], [], none⟩
@@ -182,7 +184,7 @@ def Output.ofStep (clock : Int) (parameters : List Value) (statement : Resolved.
   | some failure@(.prepare _) | some failure@.transactionAlreadyActive | some failure@.noActiveTransaction
   | some failure@.constraintViolation | some failure@.constraintFail | some failure@.constraintRollback
   | some failure@.databaseFull | some failure@.integerOverflow | some failure@.datatypeMismatch | some failure@.functionError
-  | some failure@.nullColumnDefault | some failure@.nonConstantColumnDefault | some failure@.checkColumnDefault
+  | some failure@.nullColumnDefault | some failure@.nonConstantColumnDefault | some failure@.checkColumnDefault | some failure@(.generatedColumn _)
   | some failure@.referenceColumnDefault =>
     .error failure.primaryCode
   | none => match statement with

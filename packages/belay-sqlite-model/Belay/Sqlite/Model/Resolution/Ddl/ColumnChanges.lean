@@ -69,15 +69,14 @@ def addedColumn (strict : Bool) (definition : Syntax.ColumnDefinition) : Option 
     (definedColumn strict definition)
 
 /-- The model restriction of an added column that SQLite checks only while ADD COLUMN runs, or
-none: a generated column is {name}`RestrictionKind.addColumnGenerated`, a deferral clause
+none. A deferral clause
 before the column's first {lit}`REFERENCES` is {name}`RestrictionKind.addColumnConstraint`,
 because SQLite applies it to a key of another column, and a column of a
 {lit}`STRICT` table without a type that it admits ({name}`StrictType.ofReported`) is
 {name}`RestrictionKind.addColumnStrictType`, as is a default that does not fit the type
 ({lit}`strictDefaultFits`, after the column is built). -/
 def addColumnRestriction (table : CatalogTable) (definition : Syntax.ColumnDefinition) : Option RestrictionKind :=
-  if definition.constraints.any (· matches .generated ..) then some .addColumnGenerated
-  else if (definition.constraints.takeWhile (!· matches .references ..)).any (· matches .deferral _) then
+  if (definition.constraints.takeWhile (!· matches .references ..)).any (· matches .deferral _) then
     some .addColumnConstraint
   else if table.strict && (StrictType.ofReported (reportedType definition.declaredType)).isNone then
     some .addColumnStrictType
@@ -128,6 +127,38 @@ def addedForeignKeys (position : Nat) (constraints : List Syntax.ColumnConstrain
     | .deferral deferred => updateLast keys fun key => { key with deferred }
     | .notNull _ | .primaryKey .. | .unique _ | .default .. | .collate _ | .check .. | .generated .. => keys) []
 
+/-- Use CREATE TABLE's constraint actions in written order to validate a generated definition
+and recover its storage mode. Ordinary columns keep the ADD-specific default conversion. -/
+def addedGeneration (name : Identifier) (table : CatalogTable) (definition : Syntax.ColumnDefinition) :
+    Except ExprError (Option GeneratedColumn) :=
+  if definition.generatedExpression.isNone then .ok none else
+    let added := {table with columns := table.columns ++ [definedColumn table.strict definition]}
+    (definition.constraints.foldlM (applyConstraint name definition) added).map fun result =>
+      result.columns.getLast?.bind (·.generated)
+
+/-- An added expression sees every declared column, including itself, and no hidden rowid.
+Resolve it with the same rules as CREATE and check the whole dependency graph. -/
+def resolveAddedGeneration (dqs : Bool) (name : Identifier) (table : CatalogTable)
+    (column : CatalogColumn) (definition : Syntax.ColumnDefinition) (generation : Option GeneratedColumn) :
+    Except ValueIssue (Option GeneratedColumn) :=
+  match generation, definition.generatedExpression with
+  | some how, some (item, expression) => do
+    let scope := Scope.single name (table.columns ++ [column]) false
+    let resolved ← (resolveGeneratedExpression dqs scope expression).mapError (·.under [1, 2, item, 0])
+    let generated := some {how with expression := resolved}
+    let extended := {table with columns := table.columns ++ [{column with generated}]}
+    if extended.generatedLoopFree then return generated else throw (.restriction [1] .generatedLoop)
+  | none, none => .ok none
+  | some _, none | none, some _ => .error (.restriction [1] .addColumnConstraint)
+
+/-- Report the schema recheck under the catalog spelling. SQLite tests a STORED
+addition for existing rows before rendering this diagnostic. -/
+def addedExpressionError (catalog : Catalog) (position : Nat) (tableName : Identifier)
+    (generation : Option GeneratedColumn) (column : CatalogColumn) (checks : List CheckConstraint) (error : ExprError) : PrepareError :=
+  let name := (catalog[position]?.map (·.name)).getD tableName
+  let quickCheck := !checks.isEmpty || column.strictType.isSome || column.notNull
+  .dependentObject .table name (.afterAddColumn (generation.any (·.stored)) quickCheck) (.expression error)
+
 /-- Resolve ALTER TABLE ADD COLUMN. Path 1 is the column definition. Its CHECK constraints
 resolve over the table with the new column ({name}`columnChecks`); one that SQLite cannot
 resolve is {name}`RestrictionKind.addColumnCheckError`, as SQLite reports it while the
@@ -148,7 +179,10 @@ def resolveAddColumn (context : ResolveContext) (catalog : Catalog) (enforced : 
       prepareError catalog (.expression (.duplicateColumn definition.name))
     else if let some error := definition.constraints.findSome? (·.parseError definition.name) then
       prepareError catalog (.expression error)
-    else if definition.constraints.any Syntax.ColumnConstraint.isPrimaryKey && !table.primaryKey.isEmpty then
+    else match addedGeneration tableName table definition with
+    | .error error => prepareError catalog (.expression error)
+    | .ok generation =>
+    if definition.constraints.any Syntax.ColumnConstraint.isPrimaryKey && !table.primaryKey.isEmpty then
       prepareError catalog (.expression (.multiplePrimaryKeys tableName))
     else if definition.constraints.any Syntax.ColumnConstraint.nonconstantDefault then
       prepareError catalog (.expression (.defaultNotConstant definition.name))
@@ -167,7 +201,12 @@ def resolveAddColumn (context : ResolveContext) (catalog : Catalog) (enforced : 
         | .error (.prepare _) => restrict [1] .addColumnCheckError
         | .error (.restriction path reason) => restrict (1 :: path) reason
         | .ok checks =>
-          let column := { column with checks, foreignKeys := addedForeignKeys table.columns.length definition.constraints }
+          match resolveAddedGeneration context.profile.dqsDdl tableName table column definition generation with
+          | .error (.prepare error) =>
+            prepareError catalog (addedExpressionError catalog position tableName generation column checks error)
+          | .error (.restriction path reason) => restrict path reason
+          | .ok generated =>
+          let column := { column with checks, generated, foreignKeys := addedForeignKeys table.columns.length definition.constraints }
           .ok (.addColumn position column (enforced && !column.foreignKeys.isEmpty && !literalNullDefault definition),
             catalog.addColumn position column)
 

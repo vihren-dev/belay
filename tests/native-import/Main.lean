@@ -96,6 +96,21 @@ private def scalarDefaults : IO Unit := do
   unless (db.run add).outputs == [.done 0] && (explicit.db.run add).outputs == [.error 1] do
     throw (IO.userError "Arithmetic ADD COLUMN requires an empty table.")
 
+/-- Forward references cross a STORED cell and a virtual cell. The key and the
+quoted base column must keep their positions when the model fills the virtual cells. -/
+private def generatedColumns : IO Unit := do
+  let db ← Database.fromFile "generated.sqlite"
+  let copy ← Database.fromBytes (← IO.FS.readBinFile "generated.sqlite")
+  let expected : List (List Value) :=
+    [["13", 17, 12, 6, 5, "14"], [.null, 21, .null, .null, .null, .null]]
+  unless decide (db = copy) && db.rows "t" == some expected do
+    throw (IO.userError "Check generated values, NULLs and affinities after import.")
+  let changed := db.run (sql r#"UPDATE t SET "select"=6 WHERE id=17 RETURNING *"#)
+  unless changed.outputs == [Output.bag [["15", 17, 14, 7, 6, "16"]]] do
+    throw (IO.userError "Check generated dependencies after updating an imported row.")
+  let .error (.unsupported _) ← Database.tryFromFile "stale.sqlite"
+    | throw (IO.userError "Expected refusal of a stale STORED cell.")
+
 /-- The native fixture generator supplies independent SQLite input files. -/
 def main (args : List String) : IO Unit := do
   let [good, bad] := args | throw (IO.userError "Supply the sample and invalid file paths.")
@@ -103,6 +118,7 @@ def main (args : List String) : IO Unit := do
   automaticKey
   clockDefault
   scalarDefaults
+  generatedColumns
   malformed bad
   for path in ["missing.sqlite", "", ":memory:"] do
     let .error (.native _) ← Database.tryFromFile path

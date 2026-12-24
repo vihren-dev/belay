@@ -402,7 +402,14 @@ def ExecutionError.message (clock : Int) (counters : Counters) (parameters : Lis
     (database : Database) :
     ExecutionError → String
   | .unmodeled => unmodeledHere
-  | .prepare error => error.message
+  | .prepare error =>
+    -- SQLite runs the STORED guard before rechecking the edited schema. Both errors
+    -- have primary code 1 and leave the database unchanged. Only the message differs.
+    if let .dependentObject .table name (.afterAddColumn true _) _ := error then
+      if (database.catalog.findTable name).any (fun hit => !(database.rowsAt hit.1).isEmpty) then
+        "cannot add a STORED column"
+      else error.message
+    else error.message
   | .transactionAlreadyActive => "cannot start a transaction within a transaction"
   | .noActiveTransaction => match statement with
     | .rollback => "cannot rollback - no transaction is active"
@@ -416,7 +423,10 @@ def ExecutionError.message (clock : Int) (counters : Counters) (parameters : Lis
   | .functionError => functionFailedMessage
   | .nullColumnDefault => "Cannot add a NOT NULL column with default value NULL"
   | .nonConstantColumnDefault => "Cannot add a column with non-constant default"
-  | .checkColumnDefault => "CHECK constraint failed"
+  | .generatedColumn .stored => "cannot add a STORED column"
+  | .generatedColumn .notNull => "NOT NULL constraint failed"
+  | .generatedColumn .strictType => "constraint failed"
+  | .generatedColumn .check | .checkColumnDefault => "CHECK constraint failed"
   | .referenceColumnDefault => "Cannot add a REFERENCES column with non-NULL default value"
 
 end Belay.Sqlite.Model
