@@ -26,9 +26,10 @@ theorem Database.Valid.rowid_unique {database : Database} (valid : database.Vali
     database.RowidsDistinct :=
   valid.admitted.rowidsDistinct
 
-/-- For every successful {name}`fullCells` and every omitted column with a resolved
-expression default, evaluating that cell in any context gives the value of the
-same expression supplied explicitly, with that column's affinity.
+/-- If {name}`fullCells` succeeds and {lean}`i < columns.length`, an omitted
+column at {lean}`i` with expression default {lean}`term` gives {name}`Value.store`
+with that column's affinity applied to the value of {lean}`term` in the
+given context with no row input.
 Proof sketch: use the omitted case of {name}`fullCells_rowWidth` and evaluate
 the expression cell. -/
 theorem fullCells_expression_default {columns : List CatalogColumn} {positions : List Nat}

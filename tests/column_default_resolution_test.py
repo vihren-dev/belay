@@ -74,6 +74,16 @@ def test_default_preparation_boundary(version: str, tmp_path: Path, lean_sysroot
 open Belay.Sqlite.Model
 def catalog : Catalog := [{{ name := name! "t", entry := .table {{
   columns := [{{name := name! "id", declaredType := some "BLOB"}}] }} }}]
-{checks}'''
+{checks}
+def admitsAdded (term : Syntax.Expr) : Bool :=
+  (addedColumn false {{
+    name := name! "n", declaredType := some "TEXT",
+    constraints := [.default term "test"] }}).isSome
+#guard !admitsAdded (.cast (.numeric "1") "TEXT")
+#guard !admitsAdded (.negate (.arithmetic .add (.numeric "1") (.numeric "2")))
+#guard !admitsAdded (.positive (.arithmetic .add (.numeric "1") (.numeric "2")))
+#guard admitsAdded (.negate (.numeric "1"))
+#guard admitsAdded (.arithmetic .add (.numeric "1") (.numeric "2"))
+'''
     lines = compile_checks(source, tmp_path, lean_sysroot, lean_libraries).split()
     assert lines == ["false" if prepared else "true" for prepared in prepares], list(zip(CASES, lines))

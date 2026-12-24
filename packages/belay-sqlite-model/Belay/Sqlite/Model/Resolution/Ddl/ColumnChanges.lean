@@ -45,7 +45,10 @@ private def addedDefault (affinity : Affinity) (written : Syntax.DefaultExpressi
   if let .expression _ := d.form then
     match written.expression with
     | .cast .. | .positive _ | .negate _ => return ← none
-    | _ => pure ()
+    | .null | .numeric _ | .string _ | .blob _ | .parameter _ | .currentTime _ | .identifier ..
+    | .compare .. | .and .. | .or .. | .not _ | .isNull .. | .callStar _ | .call .. | .arithmetic ..
+    | .qualified .. | .collate .. | .exists _ | .inQuery .. | .subquery _ | .inList ..
+    | .between .. | .caseOf .. | .concatenate .. | .raise .. => pure ()
   return d
 
 /-- Construct added-column metadata after PRIMARY KEY and UNIQUE have been
