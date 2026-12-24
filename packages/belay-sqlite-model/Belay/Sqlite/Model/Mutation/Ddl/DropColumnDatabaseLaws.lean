@@ -119,9 +119,12 @@ theorem indexHolds_dropColumn (shape : CatalogTable) (index : Nat) (pairs : List
   rw [dropColumn_getElem? _ _ _ _ other, dropSource_dropPosition other]
   cases shape.columns[pos]? <;> simp [indexAffinity_eq, CatalogColumn.affinity_dropColumn]
 
-/-- For any admitted parent selection, removing the column preserves the child row's lookup
-before child positions move. Proof sketch: rowids survive, and {name}`indexHolds_dropColumn`
-preserves every comparison for a selected index. Other tables retain their rows. -/
+/-- For every database, position, index, shape, link and row, assume the catalog has that
+shape at the position ({name}`Catalog.tableAt`) and the selected parent avoids the removed
+column ({name}`ParentLink.avoidsColumn`). The link with its parent positions adjusted is
+satisfied in the edited database exactly when the original link was satisfied in the
+original database, using the same child row on both sides. Proof sketch: rowids survive,
+{name}`indexHolds_dropColumn` preserves index comparisons and other tables retain their rows. -/
 theorem ForeignKeyLink.satisfied_dropParent {database : Database} {position index : Nat} {shape : CatalogTable}
     (found : database.catalog.tableAt position = some shape) (link : ForeignKeyLink) (row : Row)
     (free : link.parent.avoidsColumn position index = true) :
@@ -161,9 +164,14 @@ theorem ForeignKeyLink.satisfied_dropParent {database : Database} {position inde
     (link.dropColumn position index).isLocated = link.isLocated := by
   cases link <;> simp [ParentLink.dropColumn_eq]
 
-/-- Each surviving declaration comes from a declaration before the drop. Parent positions
-shift independently of the child positions, and each child row retains its key cells.
-Proof sketch: {name}`Catalog.droppable_foreign` for the parent, and
+/-- For every database and drop accepted by {name}`Catalog.droppable`, every table found
+after the drop and every foreign key of that table, there is an original table at the
+same place, an original key and a move of child positions giving the new key.
+The original selection avoids the removed cell ({name}`ParentLink.avoidsColumn`).
+Looking up the original key in the new catalog gives the original parent link with
+its parent positions shifted ({name}`ParentLink.dropColumn`). Each new row has an
+original row with equal cells at all corresponding child positions. Proof sketch:
+{name}`Catalog.droppable_foreign` for the parent and
 {name}`CatalogTable.mem_allForeignKeys_dropColumnAt` for the altered child table. -/
 theorem Database.foreignKey_of_drop {database : Database} {position index : Nat}
     (ok : database.catalog.droppable position index = true) {place : Nat} {after : Table}

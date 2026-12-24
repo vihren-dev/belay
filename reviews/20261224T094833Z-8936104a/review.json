@@ -1,0 +1,89 @@
+{
+  "caller": "codex",
+  "commit": "8936104a3b7705947cf4b01a135cfb7b56c860cd",
+  "date": "2026-12-24T09:48:33+00:00",
+  "exit": 0,
+  "files": [
+    "conformance/restriction_examples.py",
+    "docs/development/lean-simplification-goal.md",
+    "docs/semantic-subset.md",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/ParentMapLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/DropColumnDatabaseLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/ColumnChanges.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/ColumnDropKeyLaws.lean",
+    "plans/20261224-schema-evolution.status.md",
+    "plans/20261224-schema-evolution.task.md",
+    "tests/conformance_column_drops_test.py",
+    "tests/conformance_rebuilds_test.py",
+    "tests/drop_column_parent_test.py",
+    "tests/model/Schema/Ddl/DropColumnExamples.lean",
+    "tests/nix_suites.json"
+  ],
+  "findings": [
+    {
+      "id": "20261224T094833Z-8936104a#1",
+      "line": 315,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/ColumnChanges.lean",
+      "rule": "R7",
+      "severity": "should",
+      "text": "The new docstring of `CatalogObject.allowsDrop` no longer says which of its conditions is a SQLite rule (the index reads no dropped column) and which is a model restriction (the old parent selection avoids the column, and the selection after the drop equals the old selection with moved positions). Fix: say that the index condition is a SQLite rule, and that both parent-selection conditions are model restrictions that make the resolver refuse the statement with `RestrictionKind.alterDrop`."
+    },
+    {
+      "id": "20261224T094833Z-8936104a#2",
+      "line": 164,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/DropColumnDatabaseLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The changed formula of `Database.foreignKey_of_drop` has a restatement that leaves out its quantifiers, the `droppable` assumption, the conjunct `avoidsColumn position index = true`, and the fact that the parent-link equation is about the key before the move, not the moved key. Fix: restate each conjunct in order, with `{name}` references to `ParentLink.avoidsColumn` and `ParentLink.dropColumn`."
+    },
+    {
+      "id": "20261224T094833Z-8936104a#3",
+      "line": 382,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/ParentMapLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The docstring of `ParentLink.isLocated_located` says \"Located links stay located when a parent key is replaced\", and its sketch says \"both tests\", but the formula states only that `(ParentLink.located position key).isLocated = true`. Fix: say \"For every position and parent key, the link located at them is located\", and correct the sketch."
+    },
+    {
+      "id": "20261224T094833Z-8936104a#4",
+      "line": 122,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Mutation/Ddl/DropColumnDatabaseLaws.lean",
+      "rule": "R2",
+      "severity": "should",
+      "text": "The docstring of `ForeignKeyLink.satisfied_dropParent` says \"admitted parent selection\" but does not state the assumptions: the catalog has the table `shape` at `position`, and `link.parent.avoidsColumn position index = true`. It also does not say that the same child row is used on both sides. Fix: state both assumptions with `{name}` references, and say that the satisfied value of the link with the moved parent on the database after the drop equals the value before the drop for the same row."
+    },
+    {
+      "id": "20261224T094833Z-8936104a#5",
+      "line": 310,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Resolution/Ddl/ColumnChanges.lean",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The docstring of `ParentLink.avoidsColumn` (\"A parent comparison must never read the removed cell.\") states a requirement but not what the function returns or why. Fix: say that it is true unless the link selects a column key of the table at `position` that has a pair reading column `index`, and that the drop check uses it to keep each parent comparison away from the removed cell."
+    }
+  ],
+  "id": "20261224T094833Z-8936104a",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "f9adb74e8c9031a18574aab9ba069edfee493505..8936104a3b7705947cf4b01a135cfb7b56c860cd",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
