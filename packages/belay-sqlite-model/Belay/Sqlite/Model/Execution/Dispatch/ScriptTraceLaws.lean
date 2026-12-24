@@ -115,7 +115,7 @@ theorem Connection.resolveState_after_next {context : ResolveContext} {index : N
     {statement : Syntax.Statement} {resolved : Resolved.Statement} {after : ResolveState} {state : SqlState}
     (ok : resolveStatement context connection.resolveState statement = .ok (resolved, after))
     {parameters : List Value} (advanced : advance index resolved parameters connection.state = .next state) :
-    ({ state, foreignKeys := after.foreignKeys, recursiveTriggers := after.recursiveTriggers } : Connection).resolveState = after := by
+    Connection.resolveState { state, foreignKeys := after.foreignKeys, recursiveTriggers := after.recursiveTriggers } = after := by
   have agrees := advance_agrees (state := connection.resolveState) ⟨rfl, rfl⟩ advanced
   rw [← (resolveStatement_certificate context _ _ statement resolved ok).after] at agrees
   exact Connection.resolveState_of_agrees agrees

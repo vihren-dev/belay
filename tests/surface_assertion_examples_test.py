@@ -142,6 +142,11 @@ def test_filtered_duplicate_key_query_agrees_with_native_sqlite(runtime_root: Pa
         assert [list(row.values()) for row in rows] == ([[1]] if case["holds"] else []), (name, native.stdout)
 
 
+def test_schema_reads_keep_equal_positions_distinct(runtime_root: Path, tmp_path: Path) -> None:
+    """Audit the public Script.observeSchemas proofs over independently validated MAIN and TEMP images."""
+    check_module_chain(runtime_root, tmp_path, (("SchemaReadExamples", 4),))
+
+
 def test_two_state_assertions_follow_the_start_and_the_reached_database(runtime_root: Path, tmp_path: Path) -> None:
     """A source that names `before` reads the initial database that the assertion is given, a plain source
     reads the reached database, and a query with no `before` source is the one-state assertion whatever the

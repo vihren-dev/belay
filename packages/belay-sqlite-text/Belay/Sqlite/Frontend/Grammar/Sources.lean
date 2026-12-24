@@ -1,3 +1,4 @@
+import Belay.Sqlite.Model.Exec
 import Belay.Sqlite.Frontend.Grammar.QueryExpression
 
 set_option doc.verso true
@@ -51,19 +52,18 @@ def sourceParts (mappers : Mappers) (tree : SqlTree) (node : ParseNode) : Transl
              constraint := parts[5]!, arguments := none, query := some (leaf index select.start select.stop) }
   | _ => unsupported node ("This FROM source is not modeled; use a table, table-valued function or SELECT")
 
-/-- The schema name of a source, which only {lit}`before` may be (ADR 0017, S6): the name of the
-fixed initial database. In {lit}`schema.table` the grammar reads the schema as the first name
-({lit}`nm`) and the table as the name of {lit}`dbnm`. Any other schema name is refused, because the model has
-no other database. -/
+/-- Preserve the written qualifier of a physical table in MAIN or TEMP,
+or the initial qualifier of a two-state observation. In {lit}`schema.table`
+the grammar stores the qualifier in the first name and the table in {lit}`dbnm`. -/
 def sourceSchema (tree : SqlTree) (source : SourceParts) : TranslateM (Located (Option Identifier)) := do
   if source.query.isSome || source.schema.children.isEmpty then return missing source.schema.start source.schema.stop
   let name ← identifierName tree source.table
-  unless name.value.isInitialSchema do
-    unsupported source.schema "A schema name other than before is not modeled; remove it"
+  let current := name.value.sameName Schemas.mainName || name.value.sameName Schemas.tempName
+  unless name.value.isInitialSchema || (current && source.arguments.isNone) do
+    unsupported source.schema "Use main or temp for a table, or before for an initial source"
   return name.present
 
-/-- A named table, function or indexed query with its optional alias and its optional schema name
-{lit}`before`; every other schema name is refused. -/
+/-- A named table, function or indexed query with its optional alias and the schema name permitted by {name}`sourceSchema`. -/
 def tableReference (tree : SqlTree) (source : SourceParts) : TranslateM (Located Syntax.TableReference) := do
   let schema ← sourceSchema tree source
   let tableName := if source.schema.children.isEmpty then source.table else (tree.children source.schema)[1]!

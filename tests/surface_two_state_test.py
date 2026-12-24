@@ -1,6 +1,7 @@
-"""Native SQLite is the oracle for `Script.observeTwoState`, the read-only observation of a query over
+"""Native SQLite checks current MAIN and TEMP reads and serves as the oracle for `Script.observeTwoState`, the read-only observation of a query over
 the current database and a fixed initial database named `before` (ADR 0017, S6)."""
 
+import json
 from pathlib import Path
 import shutil
 
@@ -32,7 +33,7 @@ def test_observation_agrees_with_native_sqlite(runtime_root: Path, tmp_path: Pat
 
 
 def test_writes_and_attachments_are_refused(runtime_root: Path, tmp_path: Path) -> None:
-    """A write is not observed, an ATTACH statement does not translate, the ordinary run refuses `before`
+    """A write is not observed, an ATTACH statement does not translate, the ordinary run refuses qualifiers
     instead of reading the current table, and another schema name has a source diagnostic (code under
     test: `Script.observeTwoState`, `Script.runOn` and the translation of schema names)."""
     def refused(script: str) -> str:
@@ -41,11 +42,15 @@ def test_writes_and_attachments_are_refused(runtime_root: Path, tmp_path: Path) 
                 "| .unmodeled _ => true | _ => false) = true := by decide +kernel\n")
 
     text = refused('(sql r#"INSERT INTO t VALUES(1)"#)') + refused('(sql r#"SELECT a FROM t; SELECT a FROM t"#)')
-    text += (f"example : ((db! r#\"{INT}\"#).raw.run (sql r#\"SELECT a FROM before.t\"#)).outputs.all "
-             "(fun | .unmodeled _ => true | _ => false) = true := by decide +kernel\n")
-    assert lean(runtime_root, tmp_path, "Refused", text).returncode == 0
-    for name, sql, message in [("Attach", "ATTACH 'x.db' AS before", ""),
-                               ("Schema", "SELECT a FROM temp.t", "A schema name other than before is not modeled")]:
+    for schema in ("before", "main", "temp"):
+        text += (f'example : (match ((db! r#"{INT}"#).raw.run (sql r#"SELECT a FROM {schema}.t"#)).outputs with '
+                 '| [.unmodeled _] => true | _ => false) = true := by decide +kernel\n')
+    result = lean(runtime_root, tmp_path, "Refused", text)
+    assert result.returncode == 0, result.diagnostic()
+    for name, sql, message in [
+        ("Attach", "ATTACH 'x.db' AS before", ""),
+        ("Schema", "SELECT a FROM aux.t", "Use main or temp for a table, or before for an initial source"),
+    ]:
         result = lean(runtime_root, tmp_path, name, f'example := sql r#"{sql}"#\n')
         assert result.returncode != 0 and message in result.stdout, result.diagnostic()
         if name == "Schema":
@@ -107,3 +112,34 @@ def test_source_agreement_contract(runtime_root: Path, tmp_path: Path) -> None:
     result = run_command(surface_command(runtime_root, fixture_file("SourceAgreement.lean"), tmp_path),
                          cwd=tmp_path, timeout=600)
     assert result.returncode == 0, result.diagnostic()
+
+
+def test_current_schema_reads_against_sqlite(runtime_root: Path, tmp_path: Path) -> None:
+    """Check Script.observeSchemas on differently shaped tables with the same name.
+    Use a real TEMP table, retaining its connection for each setup and observation."""
+    sqlite = shutil.which("sqlite3")
+    assert sqlite is not None
+    main = INT + "INSERT INTO t VALUES (1),(2);"
+    temp = "CREATE TABLE t(b INTEGER); INSERT INTO t VALUES (2),(3);"
+    setup_sql = main + temp.replace("CREATE TABLE", "CREATE TEMP TABLE")
+    source = f'def session := (db! r#"{main}"#).withTemp (db! r#"{temp}"#)\n'
+    for query in (
+        "SELECT m.a, s.b FROM main.t m LEFT JOIN temp.t s ON m.a = s.b ORDER BY m.a",
+        "SELECT count(*) FROM t p JOIN TeMp.t q ON p.b < q.b",
+        "SELECT b FROM t ORDER BY b",
+        "SELECT a FROM t",
+    ):
+        result = run_command([sqlite, "-batch", "-json", ":memory:", setup_sql + query],
+                             cwd=tmp_path, timeout=NATIVE_SECONDS)
+        answer: list[object]
+        if query == "SELECT a FROM t":
+            assert result.returncode == 1 and "no such column" in result.stderr, result.diagnostic()
+            answer = ["error", result.returncode]
+        else:
+            assert result.returncode == 0, result.diagnostic()
+            rows = json.loads(result.stdout)
+            answer = [list(rows[0]), [list(row.values()) for row in rows]]
+        output, _ = expectation(query, answer)
+        source += f'example : (sql r#"{query}"#).observeSchemas session = {output} := by decide +kernel\n'
+    checked = lean(runtime_root, tmp_path, "SchemaAgreement", source)
+    assert checked.returncode == 0, checked.diagnostic()

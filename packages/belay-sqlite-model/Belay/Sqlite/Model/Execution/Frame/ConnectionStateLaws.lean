@@ -19,7 +19,7 @@ namespace Belay.Sqlite.Model
 state is the plain failure. Proof sketch: without a snapshot both branches of the reason
 test finish to the failure itself. -/
 @[simp] theorem SqlState.failed_idle (current : Database) (position : Nat) (reason : ExecutionError)
-    (database : Database) : ({ database := current } : SqlState).failed position reason database =
+    (database : Database) : SqlState.failed { database := current } position reason database =
       .failure position reason database := by
   unfold SqlState.failed SqlState.finish
   split <;> rfl

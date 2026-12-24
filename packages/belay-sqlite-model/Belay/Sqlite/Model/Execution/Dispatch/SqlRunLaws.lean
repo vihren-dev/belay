@@ -130,7 +130,7 @@ theorem advance_schemaOnly
   have first := guard statement (by simp)
   have reads := Resolved.Statement.counterReads_definition first
   have ordinary : advance position statement parameters { database := database } =
-      ({ database := database } : SqlState).publish position (step 0 {} parameters statement database) := by
+      SqlState.publish { database } position (step 0 {} parameters statement database) := by
     rcases Resolved.Statement.definition_cases first with ⟨_, _, _, rfl⟩ | ⟨_, _, _, rfl⟩ <;>
       simp [advance, advanceRun, SqlState.statementRun, reads, runStatement, advanceWith]
   rw [ordinary]

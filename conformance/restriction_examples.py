@@ -100,6 +100,7 @@ EXAMPLES: dict[str, tuple[str, str]] = {
     "connection-counter-read": ("CREATE TABLE t(a INTEGER);", "INSERT INTO t VALUES (last_insert_rowid());"),
     "nondeterministic-error-order": ("CREATE TABLE t(a INTEGER);",
                                      "CREATE TABLE u(a INTEGER, b AS (changes() + count(a)));"),
+    "current-schema": ("CREATE TABLE t(a INTEGER);", "SELECT a FROM temp.t;"),
     "initial-database": ("CREATE TABLE t(a INTEGER);", "SELECT a FROM before.t;"),
     "alter-drop": ("CREATE TABLE p(a,b); CREATE TABLE log(x); "
                    "CREATE TRIGGER tr AFTER UPDATE OF b ON p BEGIN INSERT INTO log VALUES(1); END;",

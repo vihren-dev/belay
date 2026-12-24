@@ -8,6 +8,7 @@ public import Belay.Sqlite.Model.Query.Calm.QueryReadiness
 public import Belay.Sqlite.Model.Query.Calm.RowChecks
 public import Belay.Sqlite.Model.Query.Eval.CompoundExecution
 public import Belay.Sqlite.Model.Query.Eval.ExpressionRuns
+public import Belay.Sqlite.Model.Query.Eval.SchemaRead
 public import Belay.Sqlite.Model.Query.Eval.FixedOperands
 public import Belay.Sqlite.Model.Query.Eval.NestedDispatch
 public import Belay.Sqlite.Model.Query.Eval.NestedExecution

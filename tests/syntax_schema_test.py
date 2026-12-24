@@ -1,6 +1,4 @@
-"""The translation maps the schema name `before` of a source and of a qualified column to the `schema` field
-(`sourceSchema` in `packages/belay-sqlite-text/Belay/Sqlite/Frontend/Grammar/Sources.lean` and `queryExpressionWith` in
-`QueryExpression.lean`, ADR 0017, S6), and refuses every other schema name at its byte range."""
+"""Check schema names in FROM sources and column references, including the initial schema of ADR 0017."""
 
 from collections.abc import Callable
 
@@ -30,14 +28,23 @@ def test_the_initial_schema_before_maps_to_a_schema_field(parse_sql: Callable[..
         {"table": "t", "alias": "before", "arguments": None, "query": None, "schema": None}]
 
 
+def test_current_schema_sources_keep_their_spelling_and_aliases(parse_sql: Callable[..., Translation]) -> None:
+    """Check that sourceSchema preserves the two distinct owners of same-named tables in one query."""
+    [query] = [item.value for item in parse_sql("SELECT m.a, s.a FROM MaIn.t AS m, TeMp.t AS s;").statements()]
+    select = query["select"]
+    assert select["source"] == {"table": "t", "alias": "m", "arguments": None, "query": None, "schema": "MaIn"}
+    assert [join["source"] for join in select["joins"]] == [
+        {"table": "t", "alias": "s", "arguments": None, "query": None, "schema": "TeMp"}]
+
+
 @pytest.mark.parametrize(("sql", "refused"), [
-    ("SELECT temp.t.a FROM t;", "temp.t.a"), ("SELECT a FROM temp.t;", ".t"),
+    ("SELECT temp.t.a FROM t;", "temp.t.a"), ("SELECT a FROM temporary.t;", ".t"),
     ("SELECT a FROM main.json_each('[1]');", ".json_each"),
+    ("SELECT a FROM temp.json_each('[1]');", ".json_each"),
 ])
-def test_a_schema_name_other_than_before_is_unsupported(
+def test_unsupported_schema_references_report_their_range(
         parse_sql: Callable[..., Translation], sql: str, refused: str) -> None:
-    """`sourceSchema` and `queryExpressionWith` accept only `before` as a schema name of a source or a column;
-    every other schema name is refused at the range of the refused syntax."""
+    """Check refusals of unknown schema names, qualified functions and three-part TEMP columns."""
     with pytest.raises(SqlError) as raised:
         parse_sql(sql).statements()
     assert raised.value.status == "UNSUPPORTED"
