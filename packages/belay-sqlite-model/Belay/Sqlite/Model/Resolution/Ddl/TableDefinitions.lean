@@ -1,6 +1,7 @@
 module
 
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
+public import Belay.Sqlite.Model.Expressions.Exec -- shake: keep
 public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Scope.Bindings
 public import Belay.Sqlite.Model.Resolution.Scope.Errors
@@ -134,22 +135,25 @@ def defaultValue (column : CatalogColumn) : Except ValueIssue Value :=
 /-! The inputs of statement resolution, the result of one statement, and the
 predicates on names and constraints that several statements share. -/
 
-/-- The clock forms of DEFAULT. Preserve the explicit {lit}`now` argument because
-{name}`DateTime.ofArguments` checks its range. Other expressions return none. -/
-def clockDefaultForm : Syntax.Expr → Option DefaultForm
-  | .currentTime keyword => some (.clock (timeKeywordNamed keyword))
-  | .call name [.string text] =>
-    if dateFunctionNamed name == some .datetime && equalsKeyword text nowKeyword then
-      some (.expression (.date .datetime (.cons (.literal (.text nowKeyword)) .nil)))
-    else none
-  | _ => none
-
-/-- Recognize the nonliteral defaults before attempting literal conversion.
-Only an unquoted boolean keyword can be the operand of NOT here. -/
-def expressionDefaultForm : Syntax.Expr → Option DefaultForm
+/-- Resolve a scalar DEFAULT with no table, parameter or subquery input.
+For example {lit}`unixepoch() * 1000` keeps the clock dependency until INSERT.
+SQLite requires {name}`constantDefault`. The model handles literals separately
+for old-row conversion. It excludes run values. It admits a fallible call only if
+it can check that the closed call succeeds without a clock. -/
+def expressionDefaultForm (value : Syntax.Expr) : Option DefaultForm := do
+  match value with
+  | .currentTime keyword => return .clock (timeKeywordNamed keyword)
   | .not (.identifier name .none) =>
-    if booleanKeywordName name then some (.negatedBoolean (name.isKeyword (bytes! "true"))) else none
-  | other => clockDefaultForm other
+    guard (booleanKeywordName name)
+    return .negatedBoolean (name.isKeyword (bytes! "true"))
+  | _ =>
+    guard (constantDefault value)
+    let .error (.restriction ..) := literalDefault value | none
+    let .ok (term, _) := resolveOperand false [] { later := [] } true value | none
+    guard (!term.readsRunValue && !term.any Resolved.Expr.namesSubquery)
+    if term.readsClock then guard (!term.any Resolved.Expr.isFallibleCall)
+    else guard (!term.mayFailOn (.plain 0) [])
+    return .expression term
 
 /-- Whether the model describes a catalog default: a literal whose value or
 SQLite preparation error is modeled, or a supported expression ({name}`expressionDefaultForm`). Constraints

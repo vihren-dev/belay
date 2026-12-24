@@ -55,6 +55,7 @@ def test_recorded_profile_clock_and_fresh_replay(tmp_path: Path, runtime_root: P
                                               monkeypatch: pytest.MonkeyPatch) -> None:
     """Replay later wall time using stored clocks, preserving defaults/triggers and probes."""
     from conformance.corpus import load, native_replay
+    from conformance.model_check import compiled
     from conformance.native_record import record_sql
     from conformance.native_replay import prepare
     connection = Connection(load_library(library_path()), tmp_path / "measure.db")
@@ -92,8 +93,9 @@ def test_recorded_profile_clock_and_fresh_replay(tmp_path: Path, runtime_root: P
         (tmp_path / "manifest.json").write_text(json.dumps({**manifest, "executionProfiles": declarations}))
         with pytest.raises(ValueError, match="profile"):
             load(tmp_path)
-    _, restriction = prepare(record, runtime_translator(runtime_root))
-    assert restriction["verdict"] == "MODEL_UNSUPPORTED" and "column constraint" in restriction["error"], restriction
+    model, error = prepare(record, runtime_translator(runtime_root))
+    assert model is not None, error
+    assert compiled(model, runtime_root)["verdict"] == "AGREE"
     malformed = {**record, "setupClockUnixMilliseconds": True}
     assert prepare(malformed, runtime_translator(runtime_root))[1]["verdict"] == "HARNESS_ERROR"
     with pytest.raises(ValueError, match="profile differs"):

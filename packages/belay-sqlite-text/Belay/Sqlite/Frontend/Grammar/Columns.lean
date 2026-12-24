@@ -22,13 +22,14 @@ def defaultConstraint (tree : SqlTree) (node : ParseNode) (value : Located Synta
 
 /-- The refusal of a column constraint that the translation does not map. -/
 def unsupportedConstraint : String :=
-  "Unsupported column constraint; use NOT NULL, PRIMARY KEY, UNIQUE, COLLATE, CHECK, REFERENCES or DEFAULT with a literal, NOT TRUE, NOT FALSE, a time keyword or (datetime('now'))"
+  "Unsupported column constraint; use NOT NULL, PRIMARY KEY, UNIQUE, COLLATE, CHECK, REFERENCES or DEFAULT with a literal, a time keyword or a parenthesized constant expression"
 
 /-- A column constraint: NOT NULL, PRIMARY KEY with its sort order and AUTOINCREMENT flag,
 UNIQUE, each with its ON
 CONFLICT algorithm, COLLATE, CHECK with the label of the constraint name in effect, REFERENCES,
-AS for a generated column, and DEFAULT with a literal, a parenthesized literal,
-a negated boolean, {lit}`DEFAULT (datetime('now'))` or {lit}`DEFAULT (?)`. Preserve the source text inside the outer parentheses. -/
+AS for a generated column, and DEFAULT. Keep a bare name as text unless it
+is a boolean. In parentheses, resolve names and check for prohibited references
+with the other expressions. Preserve the text inside the parentheses. -/
 def columnConstraint (tree : SqlTree) (node : ParseNode) (current : Option String) :
     TranslateM (Located Syntax.ColumnConstraint) := do
   let parts := tree.children node
@@ -55,27 +56,17 @@ def columnConstraint (tree : SqlTree) (node : ParseNode) (current : Option Strin
     let operand ← term tree parts[3]!
     let value := if parts[1]!.symbol == "MINUS" then Syntax.Expr.negate operand.value else .positive operand.value
     return defaultConstraint tree node (composite value parts[1]!.start parts[3]!.stop #[operand.span])
-  | ["DEFAULT", "scantok", "ID"] => return defaultConstraint tree node (identifier tree parts[2]!)
+  | ["DEFAULT", "scantok", "ID"] =>
+    let token := parts[2]!
+    let named := identifier tree token
+    if let .identifier name .none := named.value then
+      if booleanKeywordName name then return defaultConstraint tree node named
+    let bytes := (dequote (tree.text token)).toUTF8.toList
+    return defaultConstraint tree node (composite (.string bytes) token.start token.stop #[spanOf token])
   | ["DEFAULT", "LP", "expr", "RP"] =>
-    -- Bare DEFAULT names can denote text. Parenthesized names must be boolean literals.
-    let inner := parts[2]!
-    match tree.symbols inner with
-    | ["term"] | ["VARIABLE"] => return defaultConstraint tree node (← expression tree inner)
-    | ["NOT", "expr"] | ["ID", "LP", "distinct", "exprlist", "RP"] =>
-      let value ← queryExpression tree inner
-      if (expressionDefaultForm value.value).isSome then return defaultConstraint tree node value
-    | ["ID"] =>
-      let value := identifier tree (tree.children inner)[0]!
-      if let .identifier name .none := value.value then
-        if booleanKeywordName name then return defaultConstraint tree node value
-    | ["MINUS", "expr"] | ["PLUS", "expr"] =>
-      if tree.symbols (tree.children inner)[1]! == ["term"] then
-        let value ← expression tree inner
-        match value.value with
-        | .positive (.numeric _) | .negate (.numeric _) => return defaultConstraint tree node value
-        | _ => pure ()
-    | _ => pure ()
-    unsupported node unsupportedConstraint
+    -- A subquery always makes a default nonconstant. Only its presence matters at preparation.
+    let (value, _) ← statementSubqueries (queryExpression tree parts[2]!)
+    return defaultConstraint tree node value
   | _ => unsupported node unsupportedConstraint
 
 /-- A column's name, its declared type text as SQLite's tokens leave it, and its constraints,

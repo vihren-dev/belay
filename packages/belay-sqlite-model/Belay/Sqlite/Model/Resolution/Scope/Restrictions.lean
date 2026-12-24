@@ -20,7 +20,7 @@ inductive RestrictionKind where
   | engineTable
   /-- Column names {lit}`rowid`, {lit}`_rowid_` and {lit}`oid` are not modeled (ADR 0008). -/
   | rowidColumnName
-  /-- The requested default lies outside the supported literals and clock forms (ADR 0008, T14). -/
+  /-- The requested default lies outside the supported literals and scalar expressions (ADR 0008, T14). -/
   | unmodeledDefault
   /-- A string literal or a double-quoted non-column name as a key term of CREATE INDEX: SQLite reads a string that names a column as that column (ADR 0014, slice 1). -/
   | indexStringTerm

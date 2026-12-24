@@ -60,7 +60,7 @@ def test_definitions_keep_names_types_and_constraints_as_written(parse_sql: Call
             {"expression": {"identifier": {"name": "B", "quote": "none"}}, "descending": False}], "filter": None,
             "ifNotExists": False}},
         {"addColumn": {"table": "t", "column": column("z", "INT", [
-            {"default": {"sourceText": "y", "value": {"identifier": {"name": "y", "quote": "none"}}}}])}}]
+            {"default": {"sourceText": "y", "value": {"string": {"bytes": [121]}}}}])}}]
 
 
 def test_conditional_creation_records_the_clause(parse_sql: Callable[..., Translation]) -> None:
@@ -150,16 +150,11 @@ def test_writes_keep_rows_assignments_and_numeric_text(parse_sql: Callable[..., 
 @pytest.mark.parametrize(("sql", "refused"), [
     ("CREATE TEMP TABLE t(a);", "TEMP"), ("CREATE TEMP TABLE IF NOT EXISTS t(a);", "TEMP"),
     ("CREATE TABLE IF NOT EXISTS main.t(a);", ".t"), ("CREATE TABLE IF NOT EXISTS t AS SELECT 1;", "AS SELECT 1"),
-    ("CREATE TABLE IF NOT EXISTS t(a DEFAULT (1+2));", "DEFAULT (1+2)"),
     ("CREATE INDEX IF NOT EXISTS main.i ON t(a);", ".i"),
     ("CREATE TABLE main.t(a);", ".t"), ("CREATE TABLE t(a) STRICTER;", "STRICTER"),
     ("CREATE TABLE t AS SELECT 1;", "AS SELECT 1"),
     ("CREATE TABLE t(a, UNIQUE(a COLLATE NOCASE));", "a COLLATE NOCASE"),
     ("CREATE TABLE t(a, FOREIGN KEY (a DESC) REFERENCES p);", "DESC"), ("CREATE TABLE t(a, PRIMARY KEY(a DESC));", "DESC"),
-    ("CREATE TABLE t(a DEFAULT (datetime('now','localtime')));", "DEFAULT (datetime('now','localtime'))"),
-    ("CREATE TABLE t(a DEFAULT (random()));", "DEFAULT (random())"),
-    ('CREATE TABLE t(a DEFAULT (NOT "true"));', 'DEFAULT (NOT "true")'),
-    ("CREATE TABLE t(a DEFAULT (foo));", "DEFAULT (foo)"),
     ("ALTER TABLE main.t DROP COLUMN a;", "main.t"),
     ("ALTER TABLE main.t RENAME TO u;", "main.t"), ("BEGIN IMMEDIATE TRANSACTION named;", "TRANSACTION named"),
     ("UPDATE OR REPLACE t SET a = 1;", "OR REPLACE"), ("CREATE TRIGGER r AFTER INSERT ON t BEGIN INSERT INTO t SELECT 1; END;", "SELECT 1"),
@@ -178,7 +173,6 @@ def test_syntax_without_a_constructor_is_unsupported_at_its_range(
 @pytest.mark.parametrize(("sql", "advice"), [
     ("UPDATE t SET (a, b) = (1, 2);", "rewrite it with the modeled forms: CREATE TABLE"),
     ("CREATE TRIGGER r AFTER INSERT ON t BEGIN INSERT INTO t SELECT 1; END;", "write INSERT ... VALUES (...)"),
-    ("CREATE TABLE t(a DEFAULT (1+2));", "use NOT NULL, PRIMARY KEY, UNIQUE, COLLATE, CHECK, REFERENCES or DEFAULT with a literal"),
     ("VACUUM;", "the model runs CREATE TABLE"),
 ])
 def test_refusals_say_which_form_to_use(parse_sql: Callable[..., Translation], sql: str, advice: str) -> None:
@@ -191,7 +185,8 @@ def test_refusals_say_which_form_to_use(parse_sql: Callable[..., Translation], s
 
 @pytest.mark.parametrize("literal", ["X'00ff'", "x'00FF'", "- 7", "-7", "(DateTime( 'NOW' ))", "(datetime('now'))",
                                      "(datetime('now') -- note\n)", "(1)", "( /*a*/ 1 /*b*/ )", "(TrUe)",
-                                     "('hello')", "(- 7)", "(+42)", '"true"', "[true]", "`true`", "'a''b'", "null"])
+                                     "('hello')", "(- 7)", "(+42)", "(foo)", "(1+2)", "(random())", "(NOT \"true\")",
+                                     "(datetime('now','localtime'))", "((SELECT 1))", '"true"', "[true]", "`true`", "'a''b'", "null"])
 def test_default_source_spelling(parse_sql: Callable[..., Translation], literal: str) -> None:
     """SQLite catalog text omits the DEFAULT parentheses and preserves literal spelling."""
     statement = mapped(parse_sql, f"CREATE TABLE t(v BLOB DEFAULT {literal});")[0]
