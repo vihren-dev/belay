@@ -49,8 +49,10 @@ and `native` for operational errors such as a missing file.
 
 The reader uses one transaction and reads only stored data. It preserves
 rowids and reads TEXT as UTF-8 bytes with an explicit length. It does
-not replay inserts or fire application triggers. Use a UTF-8 database with ordinary rowid
-tables without generated columns or columns that hide a rowid alias.
+not replay inserts or fire application triggers. Use a UTF-8 database with
+rowid tables and no columns that hide a rowid alias. Belay computes VIRTUAL
+columns with the same expressions and affinities it uses for writes. If a
+STORED value differs from the model's result, import returns `unsupported`.
 For AUTOINCREMENT tables the reader preserves the stored marks and physical
 rowids in `sqlite_sequence`, including marks above all surviving keys.
 Use distinct owner names and nonnegative integer marks.

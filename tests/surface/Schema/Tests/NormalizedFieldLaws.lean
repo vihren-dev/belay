@@ -142,7 +142,7 @@ theorem stored_table_for_every_value (value : Value) (after : Belay.Sqlite.Model
         rows := [{ rowid := 1, values := [.integer 1, value, mapText lowerByte value] }] } := by
   have stored := table_after_derived_update 0 {} [] (input value) lowered lowerEmail
     (Database.table_addColumn lowered .null (by rfl : (initial value).table 0 = some (input value)))
-    (by simp [initial, Database.addColumn])
+    (by simp [initial, Database.addColumn, Database.extendColumn])
     (by simp [Table.RowsWide, input])
     (by simp [Table.RowsAliased, Row.Aliased, input])
     (by simp [lowerEmail, Expr.readsBelow, Expr.any, Arguments.any, Expr.isColumnFrom, input])

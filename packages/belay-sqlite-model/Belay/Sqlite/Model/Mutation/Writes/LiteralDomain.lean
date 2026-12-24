@@ -361,6 +361,11 @@ def newRowid (table : Table) (values : List Value) : Int :=
   | some (.integer value) => value
   | some .null | some (.real _) | some (.text _) | some (.blob _) | none => nextRowid table.rows
 
+/-- The raw scalar shared by generation during writes and ADD COLUMN. The caller applies
+the declared affinity. Resolution excludes clock reads and other external dependencies. -/
+def generatedValue (expression : Resolved.Expr) (cells : List Value) : Value :=
+  expression.eval (.plain 0) cells
+
 /-- The cells of a row with its generated columns computed (ADR 0014, D5): each generated
 cell is the value of its expression over the cells, stored with the column's affinity. One
 pass per generated column settles a generated column that reads another, as resolution
@@ -369,7 +374,7 @@ def generatedCells (columns : List CatalogColumn) (values : List Value) : List V
   let generated := columns.zipIdx.filterMap fun (column, position) =>
     column.generated.map fun how => (position, column.affinity, how.expression)
   generated.foldl (fun cells _ => generated.foldl (fun cells (position, affinity, expression) =>
-    cells.set position (Value.store affinity (expression.eval (.plain 0) cells))) cells) values
+    cells.set position (Value.store affinity (generatedValue expression cells))) cells) values
 
 /-- The cells of a new row with the rowid: the alias cell, if the table has an alias, is
 the integer rowid, so a NULL alias takes the new rowid; then the generated columns are

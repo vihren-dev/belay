@@ -16,11 +16,11 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
-/-- There exists a list of trailing column/value pairs whose affinity-applied extension of the before
+/-- There exists a list of trailing columns with row functions whose affinity-applied extension of the before
 table equals the after table. This includes equality through an empty extension.
 Use it to preserve old cells and physical row identities. -/
 def TableExtends (before after : Table) : Prop :=
-  ∃ columns, after = before.appendColumns columns
+  ∃ columns, after = before.extendColumns columns
 
 /-- For every catalog position and table present before execution, there exists a
 table present after execution that satisfies {name}`TableExtends`. An empty before
@@ -31,16 +31,19 @@ def DatabaseExtends (before after : Database) : Prop :=
 
 /-- Every table extends itself, witnessed by an empty list of appended columns. -/
 theorem TableExtends.refl (table : Table) : TableExtends table table :=
-  ⟨[], table.appendColumns_nil.symm⟩
+  ⟨[], by simp [Table.extendColumns, Row.appendValues_eq]⟩
 
 /-- Whenever a before table extends to a middle table and that middle table
 extends to an after table, the before table extends to the after table. The proof
-concatenates the extension lists; it assumes nothing about application contracts. -/
+composes each later function with the first extension and concatenates the lists; it assumes nothing about application contracts. -/
 theorem TableExtends.trans (first : TableExtends before middle)
     (second : TableExtends middle after) : TableExtends before after := by
   obtain ⟨a, rfl⟩ := first
   obtain ⟨b, rfl⟩ := second
-  exact ⟨a ++ b, before.appendColumns_append a b⟩
+  let grow := fun row : Row =>
+    row.appendValues (a.map fun (column, value) => Value.store column.affinity (value row))
+  refine ⟨a ++ b.map (fun pair => (pair.1, pair.2 ∘ grow)), ?_⟩
+  simp [Table.extendColumns, grow, Row.appendValues_eq, List.map_map, Function.comp_def, List.append_assoc]
 
 /-- Every database extends itself: each present table is retained unchanged.
 This includes an empty database, where the table premise is always false. -/
@@ -75,19 +78,19 @@ theorem DatabaseExtends.append (database : Database) (object : CatalogObject) :
     DatabaseExtends database { catalog := database.catalog ++ [object], rows := database.rows ++ [[]] } :=
   fun _ old present => ⟨old, Database.table_append object present, TableExtends.refl old⟩
 
-/-- For every present table, column and value, {name}`Database.addColumn` at its position
+/-- For every present table, column and value function, {name}`Database.extendColumn` at its position
 extends the database. Other tables are unchanged. The proof separates the selected
 position from the others. -/
 theorem DatabaseExtends.add (database : Database) (position : Nat) (table : Table) (column : CatalogColumn)
-    (value : Value) (present : database.table position = some table) :
-    DatabaseExtends database (database.addColumn position column value) := by
+    (value : Row → Value) (present : database.table position = some table) :
+    DatabaseExtends database (database.extendColumn position column value) := by
   intro other old oldPresent
   by_cases same : other = position
   · subst other
     have equal : old = table := Option.some.inj (oldPresent.symm.trans present)
     subst old
-    exact ⟨table.appendColumns [(column, value)], Database.table_addColumn column value present, ⟨_, rfl⟩⟩
-  · exact ⟨old, (Database.table_addColumn_other database column value same).trans oldPresent,
+    exact ⟨table.extendColumns [(column, value)], Database.table_extendColumn column value present, ⟨_, rfl⟩⟩
+  · exact ⟨old, (Database.table_extendColumn_other database column value same).trans oldPresent,
       TableExtends.refl old⟩
 
 /-- For every table extension, the ordered list of after rowids equals the
@@ -96,7 +99,7 @@ by this statement. -/
 theorem TableExtends.rowids (extension : TableExtends before after) :
     after.rows.map Row.rowid = before.rows.map Row.rowid := by
   obtain ⟨columns, rfl⟩ := extension
-  simp [Table.appendColumns, Row.appendValues_eq, List.map_map, Function.comp_def]
+  simp [Table.extendColumns, Row.appendValues_eq, List.map_map, Function.comp_def]
 
 /-- For every table extension whose before rows each have the before column
 width, taking that many values from every after row gives the exact ordered
@@ -107,7 +110,7 @@ theorem TableExtends.oldValues (extension : TableExtends before after)
     after.rows.map (fun row => row.values.take before.shape.columns.length) =
       before.rows.map Row.values := by
   obtain ⟨columns, rfl⟩ := extension
-  simp only [Table.appendColumns, List.map_map]
+  simp only [Table.extendColumns, List.map_map]
   apply List.map_congr_left
   intro row member
   simp [Row.appendValues_eq, ← width row member]
@@ -122,7 +125,7 @@ theorem TableExtends.project (extension : TableExtends before after)
     (width : ∀ row ∈ before.rows, row.values.length = before.shape.columns.length)
     (covered : Covers before names) : after.project names = before.project names := by
   obtain ⟨columns, rfl⟩ := extension
-  simp only [Table.project_eq, Table.appendColumns, List.map_map]
+  simp only [Table.project_eq, Table.extendColumns, List.map_map]
   apply List.map_congr_left
   intro row member
   apply Prod.ext
@@ -149,7 +152,7 @@ theorem TableExtends.projectPositions (extension : TableExtends before after)
     (inside : ∀ position ∈ positions, position < before.shape.columns.length) :
     after.projectPositions positions = before.projectPositions positions := by
   obtain ⟨columns, rfl⟩ := extension
-  simp only [Table.projectPositions, Table.appendColumns, List.map_map]
+  simp only [Table.projectPositions, Table.extendColumns, List.map_map]
   apply List.map_congr_left
   intro row member
   apply Prod.ext

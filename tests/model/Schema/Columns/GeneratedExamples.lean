@@ -1,5 +1,6 @@
 import Schema.Dispatch.Examples
 import Belay.Sqlite.Model.Exec
+import Belay.Sqlite.Model.Codec
 
 set_option doc.verso true
 
@@ -106,7 +107,31 @@ def errorOf (statement : Syntax.Statement) : Option PrepareError :=
 #guard errorOf (.createTable (name! "n") [column (name! "a"), gen (name! "b") (.currentTime "CURRENT_TIMESTAMP")] []) ==
   some (.expression .nondeterministicGenerated)
 
--- Restrictions: a loop, a date and time function, a DO UPDATE of a generated column, and ADD COLUMN.
+-- ADD COLUMN reads the generated value of an existing row and follows later writes.
+#guard rowsOf [.insert (name! "g") none [[.numeric "2"]] [] none [],
+    .addColumn (name! "g") (gen (name! "z") (ref (name! "c"))),
+    .insert (name! "g") none [[.numeric "4"]] [] none []] ==
+  some [[.integer 2, .integer 5, .integer 4, .integer 2, .integer 5],
+    [.integer 4, .integer 9, .integer 8, .integer 4, .integer 9]]
+
+/-- Report the ADD failure from the reached database. The native comparison checks
+the code and phase separately from this diagnostic. -/
+def addMessage (populated : Bool) (definition : ColumnDefinition) : Option String := do
+  let add := Syntax.Statement.addColumn (name! "g") definition
+  let setup := if populated then [Syntax.Statement.insert (name! "g") none [[.numeric "1"]] [] none []] else []
+  let statements := resolvedOf (setup ++ [add])
+  let last ← statements.getLast?
+  match runSql (bindValues statements []) tables.emptyDatabase with
+  | .failure _ error db => some (error.message 0 {} [] last db)
+  | .success _ | .pending .. => none
+
+-- The empty-table guard precedes schema revalidation for a STORED addition.
+#guard addMessage true (gen (name! "z") (ref (name! "x")) true) == some "cannot add a STORED column"
+#guard addMessage false (gen (name! "z") (ref (name! "x")) true) ==
+  some "error in table g after add column: no such column: x"
+#guard addMessage true (gen (name! "z") .null false [.notNull none]) == some "NOT NULL constraint failed"
+
+-- Restrictions: a loop, a date and time function, and a DO UPDATE of a generated column.
 #guard reason (migration tables [.createTable (name! "n") [column (name! "a"), gen (name! "b") (ref (name! "c")),
   gen (name! "c") (ref (name! "b"))] []]) == RestrictionKind.generatedLoop.message
 #guard reason (migration tables [.createTable (name! "n") [column (name! "a"), gen (name! "b") (.call "date" [ref (name! "a")])] []]) ==
@@ -114,7 +139,9 @@ def errorOf (statement : Syntax.Statement) : Option PrepareError :=
 #guard reason (migration tables [.insert (name! "g") (some [name! "a"]) [[.numeric "1"]]
   [{ target := some [name! "u"], action := .update [(name! "b", .numeric "1")] none }] none []]) ==
   RestrictionKind.upsertGenerated.message
-#guard reason (migration tables [.addColumn (name! "g") (gen (name! "z") (ref (name! "a")))]) ==
-  RestrictionKind.addColumnGenerated.message
+#guard reason (migration tables [.addColumn (name! "g") (gen (name! "z") (ref (name! "z")))]) ==
+  RestrictionKind.generatedLoop.message
+#guard reason (migration tables [.addColumn (name! "g") (gen (name! "z") (.call "date" [ref (name! "a")]))]) ==
+  RestrictionKind.generatedFunction.message
 
 end Belay.Sqlite.Model.Resolution.GeneratedExamples

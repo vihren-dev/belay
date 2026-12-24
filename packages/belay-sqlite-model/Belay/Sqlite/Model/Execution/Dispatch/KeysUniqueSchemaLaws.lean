@@ -51,7 +51,7 @@ theorem runStatement_addColumn_keysUnique (clock : Int) (counters : Counters) (p
     (column : CatalogColumn) (refuses : Bool) {database : Database} (unique : database.KeysUnique)
     (condition : database.AddColumnCondition target) :
     (runStatement clock counters parameters (.addColumn target column refuses) database).effect.Satisfies Database.KeysUnique := by
-  simp only [runStatement, step]
+  simp only [runStatement, step, Database.addColumn_eq]
   repeat' split
   all_goals first
     | exact Effect.satisfies_of_effectDatabase (unique.addColumn condition _ _)

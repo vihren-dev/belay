@@ -26,7 +26,7 @@ theorem effect_createTable_ok (clock : Int) (counters : Counters) (parameters : 
   simp [literalStep, runStatement, step, rows]
 
 /-- For every clock value, counters, list of values, database, position, table, column and value: when the table is
-at the position, the column has a constant or absent default, its default reads as the value
+at the position, the ordinary column has a constant or absent default, its default reads as the value
 ({name}`readDefaultValue`), the column is not NOT NULL with a NULL value over rows, and
 every row with the value appended satisfies the column's CHECK constraints
 ({name}`LiteralData.checkHolds`), ADD COLUMN succeeds with the column appended and the
@@ -34,12 +34,23 @@ value in every row ({name}`Database.addColumn`). Proof sketch: {name}`literalSte
 {name}`step` here, and the premises select its successful branch. -/
 theorem effect_addColumn_ok (clock : Int) (counters : Counters) (parameters : List Value) {database : Database} {target : Nat} {table : Table}
     {column : CatalogColumn} {value : Value} (present : database.table target = some table)
-    (constant : column.nonConstantDefault = false) (read : readDefaultValue column = .ok value)
+    (ordinary : column.generated = none) (constant : column.nonConstantDefault = false) (read : readDefaultValue column = .ok value)
     (allowed : (column.notNull && value == .null && !table.rows.isEmpty) = false)
     (checked : table.rows.all (fun row => column.checks.all
       (LiteralData.checkHolds { row with values := row.values ++ [value] })) = true) :
     literalStep clock counters parameters (.addColumn target column) database = .ok (database.addColumn target column value) := by
-  simp [literalStep, runStatement, step, present, constant, read, allowed, checked]
+  simp [literalStep, runStatement, step, present, ordinary, constant, read, allowed, checked]
+
+/-- For every generated addition to an existing table with no population refusal,
+a successful scan extends the database by the declared expression evaluated on each old row.
+Proof sketch: the table, generation and scan premises select the success branch of {name}`step`. -/
+theorem effect_addGenerated_ok (clock : Int) (counters : Counters) (parameters : List Value)
+    {database : Database} {target : Nat} {table : Table} {column : CatalogColumn} {how : GeneratedColumn}
+    (present : database.table target = some table) (declared : column.generated = some how)
+    (checked : generatedFailure table column how = none) :
+    literalStep clock counters parameters (.addColumn target column) database =
+      .ok (database.extendColumn target column (addedGeneratedValue how)) := by
+  simp [literalStep, runStatement, step, present, declared, checked]
 
 /-- For every clock value, counters, list of values, database, position, table, rows and {lit}`RETURNING`
 columns of an INSERT without subqueries: when the table is at the position, no row at the clock
