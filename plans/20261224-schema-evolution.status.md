@@ -48,3 +48,10 @@ validates stored cells against the same evaluator.
 Nix columnDefaults (27), modelExamples (28), nativeImport (1) and
 harness (289) passed. This includes 20 differential ADD cases and
 file and byte import, stale stored data rejection and subsequent writes.
+
+Independent review prompted precise statements of the AddedCell
+conditions and catalog projection. The resolver now carries each
+generation expression with its storage mode so it cannot report a
+default restriction for inconsistent generation metadata. All four
+focused Nix suites passed again with the same counts. Public
+documentation passed. scc measured 340 code lines in ColumnChanges.

@@ -52,7 +52,7 @@ theorem addColumn_resolution_cases {context : ResolveContext} {enforced : Bool} 
     | some strictType => exact strictType.fits_null
   simp only [resolveAddColumn, found] at ok
   simp only [plain, admitted, metadata, fits] at ok
-  simp only [addedGeneration, Option.isNone_none, resolveAddedGeneration, Syntax.ColumnDefinition.generatedExpression, plain, List.findSome?_nil, List.any_nil, Bool.false_and,
+  simp only [addedGeneration, resolveAddedGeneration, Syntax.ColumnDefinition.generatedExpression, plain, List.findSome?_nil, List.any_nil, Bool.false_and,
     Bool.false_eq_true, Bool.not_true, ↓reduceIte, columnChecks, List.zipIdx_nil,
     List.filterMapM_nil, addedForeignKeys, List.foldl_nil, pure, Except.pure] at ok
   repeat' split at ok
