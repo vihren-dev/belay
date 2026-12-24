@@ -1,0 +1,70 @@
+{
+  "caller": "codex",
+  "commit": "c6f50ef49762d67caa1d13a360a05c4e9b734f2e",
+  "date": "2026-12-24T19:36:31+00:00",
+  "exit": 0,
+  "files": [
+    "docs/development/lean-simplification-goal.md",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/Exec.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/SchemaLaws.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/Schemas.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Core/Schema.lean",
+    "packages/belay-sqlite-model/Belay/Sqlite/Model/Values/Exec.lean",
+    "plans/20261224-schema-family.status.md",
+    "plans/20261224-schema-family.task.md",
+    "tests/model/Schema/Rows/SchemaFamilyExamples.lean",
+    "tests/model/lakefile.toml"
+  ],
+  "findings": [
+    {
+      "id": "20261224T193631Z-c6f50ef4#1",
+      "line": 3,
+      "path": "plans/20261224-schema-family.task.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The task says it is \"M7.1a of the MAIN and TEMP design\", but no document with that name or milestone exists in `docs/` or `plans/`. The documents that do exist (`docs/execution-profile.md:69`, `docs/development/native-corpus-format.md:40`) still say the profile has no attached or temporary schemas. Fix: link the governing design document, or remove the reference and say in the task file what this slice implements."
+    },
+    {
+      "id": "20261224T193631Z-c6f50ef4#2",
+      "line": 44,
+      "path": "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/Schemas.lean",
+      "rule": "R1",
+      "severity": "should",
+      "text": "The reserved schema names `main` and `temp` are byte literals inside the `named` lookup, and `extend` uses them through that lookup to reject reserved names. Fix: define each reserved schema name as a named definition with a docstring, and use those definitions in `named`."
+    },
+    {
+      "id": "20261224T193631Z-c6f50ef4#3",
+      "line": 5,
+      "path": "tests/model/Schema/Rows/SchemaFamilyExamples.lean",
+      "rule": "R15",
+      "severity": "should",
+      "text": "The module docstring says what must hold (\"Schema identities must survive mapping and local writes\"). It does not name the code it checks: `Schemas.named`, `extend`, `get`, `map` and `replace` in `Catalog/Schemas.lean`. Fix: name `Belay.Sqlite.Model.Schemas` and the operations that the guards check."
+    }
+  ],
+  "id": "20261224T193631Z-c6f50ef4",
+  "kind": "review",
+  "reviewer": "claude",
+  "revision": "87d1788fd91d590f13685726be4ef622b7565d0d..c6f50ef49762d67caa1d13a360a05c4e9b734f2e",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}

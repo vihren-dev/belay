@@ -35,14 +35,20 @@ structure Schemas (α : Type) where
 
 namespace Schemas
 
+/-- The reserved name of the database opened with the connection. -/
+def mainName : Identifier := name! "main"
+
+/-- The reserved name of the connection-private database. -/
+def tempName : Identifier := name! "temp"
+
 /-- A family with just MAIN and TEMP. For example, {lit}`pair 1 2` assigns 2 to TEMP. -/
 def pair (main temp : α) : Schemas α := ⟨main, temp, []⟩
 
 /-- Resolve an explicit schema name, ignoring ASCII case. An unknown name
 gives none. For example, {lit}`TEMP` selects the private slot. -/
 def named (s : Schemas α) (name : Identifier) : Option SchemaId :=
-  if name.isKeyword (bytes! "main") then some .main
-  else if name.isKeyword (bytes! "temp") then some .temp
+  if name.sameName mainName then some .main
+  else if name.sameName tempName then some .temp
   else (s.attached.find? fun a => name.sameName a.name).map fun a => .attached a.slot
 
 /-- Read one slot. Only an absent attachment can give none. -/
