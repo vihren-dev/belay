@@ -160,7 +160,7 @@ schema, and refuses syntax that has no constructor. Numeric literals keep their 
 
 /-- The schema name that reads the fixed initial database of a two-state query: in
 {lit}`before.t` the table {lit}`t` is the one of the initial database, as in an observation of
-the database before a program ran. No other schema name is modeled. -/
+the database before a program ran. MAIN and TEMP name current schemas instead. -/
 def initialSchemaName : Identifier := name! "before"
 
 /-- Whether a written schema name is {name}`initialSchemaName`, compared without ASCII letter
@@ -289,9 +289,9 @@ structure TableReference where
   /-- The indexed SELECT supplying this source. Use none for a named table or function;
   a derived source has no function arguments and uses its optional alias for qualification. -/
   query : Option Nat := none
-  /-- The schema name of {lit}`schema.table`, as written; none for an unqualified table. Only
-  {name}`initialSchemaName` is modeled: the table is then one of the initial database of a
-  two-state query. -/
+  /-- The schema name of {lit}`schema.table`, as written. Omit it for an unqualified
+  table. MAIN and TEMP select current tables in a schema family.
+  {name}`initialSchemaName` selects an initial table in a two-state query. -/
   schema : Option Identifier := none
   deriving Repr, BEq
 

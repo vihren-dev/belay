@@ -181,7 +181,7 @@ has that resolution state. Proof sketch: the catalogs and the saved catalogs are
 agreement, and the settings are the resolution state's; the structures are then equal field by
 field. -/
 theorem Connection.resolveState_of_agrees {state : SqlState} {target : ResolveState} (agrees : state.Agrees target) :
-    ({ state, foreignKeys := target.foreignKeys, recursiveTriggers := target.recursiveTriggers } : Connection).resolveState = target := by
+    Connection.resolveState { state, foreignKeys := target.foreignKeys, recursiveTriggers := target.recursiveTriggers } = target := by
   obtain ⟨catalog, saved⟩ := agrees
   cases target
   simp_all [Connection.resolveState]

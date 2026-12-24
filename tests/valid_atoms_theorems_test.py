@@ -80,7 +80,7 @@ example : RunConditionsWith (fun _ _ _ statement _ => statement = .rollback)
     4 [(.rollback, []), (.begin, [])] { database := {} } := ⟨rfl, trivial⟩
 -- A raw query can be ready while the state refuses an unknown counter read.
 example : (runStatement 0 {} [] inputRead {}).ready = true ∧
-    (({ database := {} } : SqlState).statementRun 0 [] inputRead).ready = false := ⟨rfl, rfl⟩
+    (SqlState.statementRun { database := {} } 0 [] inputRead).ready = false := ⟨rfl, rfl⟩
 example {property : Database → Prop} {condition : StatementCondition}
     (keeps : StatementKeeps property condition) (position : Nat)
     (script : List (Resolved.Statement × List Value)) {state : SqlState}
