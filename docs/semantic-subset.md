@@ -864,3 +864,11 @@ checks this separately for each possible state. The proof
 `SqliteSystem.runRecorded_clock_independent` covers the entire step for
 every clock assignment admitted by this test. Use `SqliteSystem.run`
 when a clock must be supplied for every syntactic clock dependency.
+
+For INSERT SELECT, the same proof covers a plain scan of one empty
+table. The projection can read the clock. The filter cannot read it.
+Any supporting subqueries must also be plain empty scans without clock
+reads or nested queries. The test excludes aggregates, grouping, DISTINCT,
+ordering, compound queries, limits, offsets, fallible calls, UPSERT clauses,
+RETURNING and fixed expression cells. For example, an empty table still
+produces a row for `SELECT count(*)`. Such a query can need a reading.

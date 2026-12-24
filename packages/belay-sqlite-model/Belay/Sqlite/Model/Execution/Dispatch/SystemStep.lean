@@ -2,6 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.State.System
+import Belay.Sqlite.Model.Mutation.Exec
 
 public section
 
@@ -140,17 +141,22 @@ def run (s : SqliteSystem) (id : Int) (context : ResolveContext) (clock : Option
 
 /-- A sufficient test for an empty write whose outcome cannot depend on the clock.
 An empty UPDATE target bypasses all assignments. The support check can still inspect
-the filter, so exclude clock reads, subqueries and fallible calls there. -/
+the filter, so exclude clock reads, subqueries and fallible calls there.
+For INSERT SELECT require an empty projection source, empty supporting
+scans, a clock-free filter and no expression defaults or RETURNING. -/
 def emptyWrite (db : Database) : Resolved.Statement → Bool
   | .update target _ filter [] [] none =>
     (db.table target).any (·.rows.isEmpty) &&
       filter.toList.all fun e => !e.readsClock && !e.any Resolved.Expr.isFallibleCall && !e.any Resolved.Expr.namesSubquery
+  | .insertSelect _ cells q [] [] _ subs _ =>
+    q.emptyScan db && subs.all (Resolved.Query.emptyInner db) && q.filter.all (!·.readsClock) &&
+      ((Resolved.fixedCells cells).filterMap Resolved.Cell.expression?).isEmpty
   | _ => false
 
 /-- Check for a clock-independent empty write on the selected handle.
 Use this only when an observation supplies no time. -/
 def canOmitClock (s : SqliteSystem) (id : Int) (context : ResolveContext) (statement : Syntax.Statement) : Bool :=
-  (statement matches .update ..) &&
+  (statement matches .update .. | .insertSelect ..) &&
     (s.handles.lookup id).any fun h =>
       (resolveStatement context h.current.resolveState statement).toOption.any fun pair =>
         pair.1.readsClock && emptyWrite h.current.state.database pair.1

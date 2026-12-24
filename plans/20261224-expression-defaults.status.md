@@ -33,3 +33,7 @@ ScriptRun selects clock evidence for resolved statements.
   Nix modelExamples passed.
 - Review clarified the theorem statement with checked references to
   canOmitClock, runRecorded and run.
+
+- INSERT SELECT uses Query.productions_empty and the same complete-step
+  theorem. A plain empty scan, a populated scan and an aggregate exercise
+  the boundary. Nix modelExamples passed.

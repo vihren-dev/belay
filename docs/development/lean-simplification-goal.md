@@ -315,6 +315,14 @@ No capability or essential guarantee is removed and no new points are claimed.
 | Other maintained Lean | 678 | 684 |
 | All maintained Lean | 125,149 | 125,272 |
 
+### SQLite defaults and recorded clocks, 2026-12-24
+
+From `7552a149`, scc 3.7.0 counts 241 more Lean code lines in packages
+and 41 more in tests. The catalog reuses resolved expressions. The system
+step now has a proof of clock independence for two empty writes. The
+ordinary execution API retains its clock requirement. No baseline
+capability was removed. See the [status](../../plans/20261224-expression-defaults.status.md).
+
 ### ADR 0025 and ADR 0026 acceptance evidence
 
 The ADR25/26 count uses the same Nix-pinned scc 3.7.0 executable and the same

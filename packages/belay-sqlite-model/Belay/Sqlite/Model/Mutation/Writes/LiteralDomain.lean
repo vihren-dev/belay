@@ -143,6 +143,28 @@ def Query.productions (context : EvalContext) (query : Query) (database : Databa
     | _, _ => (query.productionOver context source streaming).bind fun production =>
       if production.rows.length ≤ 1 || query.totallyOrdered context source.rows then single production else none
 
+/-- Cells supplied by the target table, including expression defaults, rather
+than the SELECT. An INSERT with no omitted cells has none. -/
+def fixedCells (cells : List SourceCell) : List Cell :=
+  cells.filterMap fun | .cell fixed => some fixed | .source _ => none
+
+/-- A sufficient test for an empty INSERT source. A plain scan of an empty
+base table has one possible order and produces no rows. An aggregate such
+as {lit}`count(*)` can still produce a row, so exclude aggregates. -/
+def Query.emptyScan (db : Database) (q : Query) : Bool :=
+  match q.sources with
+  | [⟨.inner, .table p, none⟩] =>
+    (db.table p).any (·.rows.isEmpty) &&
+    q.compound.isNone && q.orderBy.isEmpty && q.groupBy.isEmpty &&
+    !q.aggregate && q.distinct.isNone && q.limitParameter.isNone && q.offsetParameter.isNone &&
+    q.limit.isNone && q.offset == 0 && q.expressions.all (!·.any Expr.isFallibleCall)
+  | _ => false
+
+/-- An empty supporting scan with no nested or timed expressions. For
+example, the empty right side of an IN subquery needs no clock. -/
+def Query.emptyInner (db : Database) (q : Query) : Bool :=
+  q.emptyScan db && q.expressions.all (fun e => !e.readsClock && !e.any Expr.namesSubquery)
+
 end Resolved
 
 /-- The full rows that an INSERT from a query writes for the rows of a production, in table order
