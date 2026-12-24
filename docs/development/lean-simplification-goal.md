@@ -343,6 +343,12 @@ From `87d1788f`, scc 3.7.0 counts 123 more Lean code lines in packages
 and 20 more in tests. Slot identity and replacement add no new SQL
 behavior. See the [status](../../plans/20261224-schema-family.status.md).
 
+### Explicit schema reads, 2026-12-24
+
+Relative to the schema family foundation, scc 3.7.0 counts 143 more Lean
+code lines in packages and 33 more in tests. This reuses the query evaluator
+and keeps the single-database runners. See the [status](../../plans/20261224-schema-family.status.md).
+
 ### ADR 0025 and ADR 0026 acceptance evidence
 
 The ADR25/26 count uses the same Nix-pinned scc 3.7.0 executable and the same

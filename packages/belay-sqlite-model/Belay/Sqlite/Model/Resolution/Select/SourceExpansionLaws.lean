@@ -157,7 +157,7 @@ sketch: unfold the traced form and push the projection through the monad. -/
       let first : PendingSource := { item := firstItem, kind := .inner, condition := .none }
       pure (first :: ((joined.map Prod.fst).zip conditions).map fun (item, kind, condition) => { item, kind, condition },
         scope)) := by
-  simp only [resolveSources, resolveSourcesTraced, mergeJoins, traced_drop]
+  simp only [resolveSources, resolveSourcesTraced, placeSourcesTraced, mergeJoins, traced_drop]
 
 /-- For every input: the projection of the traced sources of {lit}`FROM` is {name}`resolveSources`. A proof
 that meets the projection inside a traced resolver rewrites it with this equation, then with

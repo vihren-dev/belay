@@ -190,6 +190,8 @@ inductive RestrictionKind where
   | nondeterministicErrorOrder
   /-- The schema {lit}`before` outside a two-state query or on a function source (ADR 0017, S6). -/
   | initialDatabase
+  /-- A current schema qualifier in single-image resolution. Supply both images to a schema observation. -/
+  | currentSchema
   /-- ALTER TABLE RENAME that passes the checks of SQLite's prepare, in a catalog with a view, trigger or table whose names the model cannot rewrite exactly, or with a new name outside the model (ADR 0019, D4). -/
   | alterRename
   /-- ALTER TABLE DROP COLUMN (ADR 0019, D4); until its resolution lands, every such statement. -/
@@ -233,7 +235,7 @@ def RestrictionKind.registry : RestrictionKind → RestrictionRegistry
   | .unmodeledFunction | .aggregateInExpression | .aliasInExpression | .viewBodyCheck | .groupByTerm | .bareColumn
   | .aggregateOrderBy | .windowValue | .negativeOffset | .tableFunction | .laterTableInOn | .functionJoin
   | .laterSourceInArguments | .jsonSubtype | .subqueryHere | .outerAggregate | .deferredForeignKey
-  | .recursiveCommonTable | .foreignKeyUpsert | .raiseForm | .triggerForm | .sourceColumnName | .compoundOrderByTerm | .connectionCounterRead | .nondeterministicErrorOrder | .initialDatabase | .alterRename | .alterDrop => .unsupported
+  | .recursiveCommonTable | .foreignKeyUpsert | .raiseForm | .triggerForm | .sourceColumnName | .compoundOrderByTerm | .connectionCounterRead | .nondeterministicErrorOrder | .initialDatabase | .currentSchema | .alterRename | .alterDrop => .unsupported
 
 /-! The stable ids and the complete list of model restrictions in
 {name}`Belay.Sqlite.Model.RestrictionKind`. An id names the restriction in reports and in
@@ -302,13 +304,14 @@ def RestrictionKind.id : RestrictionKind → String
   | .connectionCounterRead => "connection-counter-read"
   | .nondeterministicErrorOrder => "nondeterministic-error-order"
   | .initialDatabase => "initial-database"
+  | .currentSchema => "current-schema"
   | .alterRename => "alter-rename"
   | .alterDrop => "alter-drop"
 
 /-- Every restriction, in the order of the registry. -/
 def RestrictionKind.all : List RestrictionKind :=
   [.schemaStatement, .engineTable, .rowidColumnName, .unmodeledDefault, .indexStringTerm, .indexDateFunction, .indexJsonFunction, .unknownCollation, .checkFunction, .addColumnCheckError, .generatedFunction, .generatedLoop, .parameterErrorOrder, .upsertGenerated, .addColumnStrictType, .dropConstraintIndex, .addColumnConstraint, .rowDependentKey, .conflictWithoutTarget, .mixedConflictAlgorithms, .constraintAlgorithmUpdate, .replaceDefault, .insertColumnTwice, .updateColumnTwice, .rowidName, .joinOperator, .laterTableInOn, .systemTable, .unmodeledFunction, .aggregateInExpression, .aliasInExpression, .viewBodyCheck, .groupByTerm, .bareColumn, .aggregateOrderBy, .windowValue, .negativeOffset, .windowedGroupSum, .constantFunctionError, .tableFunction, .functionJoin, .laterSourceInArguments, .jsonSubtype, .subqueryHere, .outerAggregate, .subqueryFallibleCall, .subqueryReadsTarget, .distinctOrderBy, .deferredForeignKey, .foreignKeyUpsert, .raiseForm, .triggerForm, .triggerWritesOwnTable, .schemaTriggerOrder,
-    .sourceColumnName, .recursiveCommonTable, .compoundOrderByTerm, .foreignKeyMismatchOrder, .connectionCounterRead, .nondeterministicErrorOrder, .initialDatabase, .alterRename, .alterDrop]
+    .sourceColumnName, .recursiveCommonTable, .compoundOrderByTerm, .foreignKeyMismatchOrder, .connectionCounterRead, .nondeterministicErrorOrder, .initialDatabase, .currentSchema, .alterRename, .alterDrop]
 
 -- The ids are distinct.
 #guard (RestrictionKind.all.map RestrictionKind.id).eraseDups.length == RestrictionKind.all.length
@@ -377,6 +380,7 @@ def RestrictionKind.message : RestrictionKind → String
   | .compoundOrderByTerm => "this ORDER BY term of a compound SELECT is not modeled, because the model cannot match it with a result column as SQLite does, or SQLite then names a result column at random; order by a result column number or an AS alias, and give the columns different names"
   | .connectionCounterRead => "last_insert_rowid() in INSERT, and total_changes() in a write that runs trigger programs or foreign-key actions, are not modeled, because the counter changes while the statement runs; read the value in a separate statement"
   | .nondeterministicErrorOrder => "a call of changes(), total_changes(), last_insert_rowid(), random() or randomblob() in a generated column, an index expression or the filter of a partial index is not modeled when the expression has another error, because which error SQLite reports depends on the order of its walk; write the call alone, or remove the other error"
+  | .currentSchema => "a MAIN or TEMP qualifier needs an explicit schema observation. Use Script.observeSchemas with Database.withTemp, or omit the qualifier for a single-database read"
   | .initialDatabase => "a table qualified with before is modeled only in a two-state query that is given the initial database, and not with function arguments; remove the schema name or observe the query in a postcondition; a view of the initial database that calls a table function named like a view of the current database, or calls pragma_table_info or pragma_foreign_key_list, is not modeled either, so rename the current view or read the table directly"
   | .alterDrop => "ALTER TABLE DROP COLUMN is not modeled when the table is the parent of a foreign key, when a trigger names the column in UPDATE OF, when the column is the key or the target of a definition that the model does not describe (several kinds of definition still name it, or the text of the definition spells the column with a quote, a table name or another letter case than the declaration), or when the catalog after the drop is outside the model; rebuild the table with CREATE TABLE, INSERT SELECT, DROP TABLE and ALTER TABLE RENAME"
   | .alterRename => "ALTER TABLE RENAME is not modeled when a view or trigger of the schema has a name that the model cannot rewrite as SQLite does (a column that a join merged, an INSERT with ON CONFLICT clauses in a trigger, a trigger statement that fails only when it runs), when a CHECK text has a double quote that no name covers, or when the new name is outside the model; drop and create the object again, or rename the table before you create the object"

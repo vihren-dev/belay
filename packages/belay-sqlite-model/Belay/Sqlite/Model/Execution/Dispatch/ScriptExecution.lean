@@ -15,7 +15,7 @@ namespace Belay.Sqlite.Model
 snapshot; COMMIT clears it; ROLLBACK restores it. Repeated BEGIN or transaction
 closure without a snapshot halts with an error. Other statements use
 the effect, which {lit}`advance` computes at the clock value of the position
-({name}`SqlState.clock`); an error retains any open transaction, except a ROLLBACK failure,
+({name}`SqlStateData.clock`); an error retains any open transaction, except a ROLLBACK failure,
 which rolls it back ({name}`SqlState.failed`). -/
 def advanceWith (position : Nat) (statement : Resolved.Statement) (state : SqlState) (effect : Effect) :
     SqlTransition :=

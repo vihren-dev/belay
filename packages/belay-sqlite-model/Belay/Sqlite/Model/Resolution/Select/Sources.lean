@@ -195,8 +195,8 @@ before its body is expanded.
 A reference with the schema name {lit}`before` ({name}`Syntax.TableReference.readsInitial`) resolves
 in the optional catalog {lit}`initial` of the initial database, as an {name}`SourceItem.initialTable` whose
 source is marked {name}`ScopeSource.initial`, and a missing table is SQLite's {lit}`no such table: before.t`.
-Without that catalog, with a function call, or with another schema name, it is
-{name}`RestrictionKind.initialDatabase`; it never reads the current catalog. An indexed query expanded from a
+Without that catalog or with a function call, it is {name}`RestrictionKind.initialDatabase`.
+A current schema qualifier on a table is {name}`RestrictionKind.currentSchema`. An indexed query expanded from a
 view of the initial database keeps the mark.
 The table, alias and schema of the reference are recorded at their parts of {lit}`path`: schema
 first, then the table, then the alias. A source that a view, a {lit}`WITH` definition or a derived table
@@ -231,8 +231,8 @@ def resolveReferenceTraced (catalog : Catalog) (path : List Nat) (reference : Sy
               (SourceItem.initialTable position, { source with initial := true }))
               ((resolveTableReferenceTraced initialCatalog path reference index .initialTable).mapError
                 (initialIssue reference))
-          else throw (.value (.restriction path .initialDatabase))
-        | none => throw (.value (.restriction path .initialDatabase))
+          else throw (.value (.restriction path .currentSchema))
+        | none => throw (.value (.restriction path (if reference.readsInitial then .initialDatabase else .currentSchema)))
       | none, none => do
         let (position, source) ← resolveTableReferenceTraced catalog path reference index
         pure (SourceItem.table position, source)
@@ -390,6 +390,19 @@ def functionJoinChecked (afterFunction : Bool) (item : Nat) (join : Syntax.Join)
     .error (.restriction [2, item, 0] .functionJoin)
   else .ok ()
 
+/-- Place resolved source columns and merge joins in written order. The first
+source starts at {lit}`start` after any outer cells. Supply the operators and
+the resolved sources of the remaining joins in the same order as the syntax. -/
+def placeSourcesTraced (firstItem : SourceItem) (firstSource : ScopeSource) (joins : List Syntax.Join)
+    (operators : List (Option (Resolved.JoinKind × Bool))) (joined : List (SourceItem × ScopeSource))
+    (start : Nat) (prefix_ : List Nat) : Traced SourceIssue (List PendingSource × Scope) := do
+  let placed := Scope.place (firstSource :: joined.map Prod.snd) start
+  let (scope, conditions) ← ((mergeJoinsTraced (operators.any rightOrFull) (placed.take 1) 0
+    (joins.zip (operators.zip (placed.drop 1)))).underTrace prefix_).mapError (SourceIssue.value ∘ ValueIssue.under prefix_)
+  let first : PendingSource := { item := firstItem, kind := .inner, condition := .none }
+  pure (first :: ((joined.map Prod.fst).zip conditions).map fun (item, kind, condition) => { item, kind, condition },
+    scope)
+
 /-- Resolve the sources of {lit}`FROM` in written order: the pending sources and the scope
 of all of them. More than {name}`maximumJoinTables` sources is SQLite's
 {lit}`at most 64 tables in a join`; then each reference resolves in order
@@ -416,12 +429,7 @@ def resolveSourcesTraced (catalog : Catalog) (source : Option Syntax.TableRefere
     Traced.lift ((functionJoinChecked (earlier.any (·.arguments.isSome)) item join operator).mapError
       (SourceIssue.value ∘ ValueIssue.under prefix_))
     pure resolved) (joins.zip operators)
-  let placed := Scope.place (firstSource :: joined.map Prod.snd) start
-  let (scope, conditions) ← ((mergeJoinsTraced (operators.any rightOrFull) (placed.take 1) 0
-    (joins.zip (operators.zip (placed.drop 1)))).underTrace prefix_).mapError (SourceIssue.value ∘ ValueIssue.under prefix_)
-  let first : PendingSource := { item := firstItem, kind := .inner, condition := .none }
-  pure (first :: ((joined.map Prod.fst).zip conditions).map fun (item, kind, condition) => { item, kind, condition },
-    scope)
+  placeSourcesTraced firstItem firstSource joins operators joined start prefix_
 
 /-- The pending sources and the scope of the sources of {lit}`FROM`:
 {name}`resolveSourcesTraced` without its trace. -/

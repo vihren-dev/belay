@@ -15,20 +15,27 @@ set_option doc.verso true
 namespace Belay.Sqlite.Model
 
 /-- The state of a connection between two statements: the visible database, the snapshot of
-an open transaction, a clock assignment and the counters ({name}`SqlState`), and the settings of
+an open transaction, a clock assignment and the counters ({name}`SqlStateData`), and the settings of
 {lit}`PRAGMA foreign_keys` and {lit}`PRAGMA recursive_triggers`. For example,
-{lean}`({ state := { database := {} } } : Connection)` is an idle connection to the empty
+{lit}`{ state := { database := {} } }` is an idle connection to the empty
 database with both settings off. The script runner takes
 its clock as an argument and does not read the clock assignment of the state; the laws of
 {lit}`Dispatch.ScriptTraceLaws.lean` compare the run with {name}`runSqlFrom` on the state, which reads it. -/
-structure Connection where
+structure ConnectionData (σ : Type) where
   /-- The database, the open transaction, the clock assignment (which the run carries without
   a change) and the counters (which each statement that writes changes). -/
-  state : SqlState
+  state : σ
   /-- Whether foreign keys are on; off by default, as in SQLite. -/
   foreignKeys : Bool := false
   /-- Whether recursive triggers are on; off by default, as in SQLite. -/
   recursiveTriggers : Bool := false
+
+/-- A connection to one database. Use this for ordinary scripts. -/
+abbrev Connection := ConnectionData SqlState
+
+/-- A connection with a separate visible image for each open schema.
+For example, the same table name can select different rows in MAIN and TEMP. -/
+abbrev SchemaConnection := ConnectionData (SqlStateData (Schemas Database))
 
 /-- The state of resolution for the next statement: the catalog of the visible database, the
 catalog of the snapshot of an open transaction, and the settings. -/

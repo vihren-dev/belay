@@ -315,4 +315,27 @@ def Database.Raw.connection (raw : Database.Raw) (counters : Belay.Sqlite.Model.
 result are plain databases, so this operation needs no validity proof. -/
 def Database.Raw.run (raw : Database.Raw) (script : Script) : ScriptRun := script.runOn raw.connection
 
+export Model (SchemaConnection)
+
+/-- Start an idle connection with separate MAIN and TEMP images. Both
+arguments carry their own validity proofs. The counters default to those
+of a new connection. For example, {lean}`Database.empty.withTemp Database.empty`
+has no tables in either schema. -/
+def Database.withTemp (main temp : Database) (counters : Counters := Counters.newConnection) :
+    SchemaConnection :=
+  { state := { database := Model.Schemas.pair main.raw temp.raw, counters } }
+
+/-- Observe one SELECT block over physical tables, for example
+{lit}`SELECT m.x, t.x FROM main.items m, temp.items t`. An unqualified
+name searches TEMP first. No writes, views, nested blocks or initial
+sources are supported here. The optional clock gives the time at index zero. -/
+def Script.observeSchemas (script : Script) (connection : SchemaConnection)
+    (clock : Option Clock := none) : Output :=
+  match script.statements with
+  | [(statement, parameters)] =>
+    match statement.asQuery? with
+    | some (query, []) => Model.SchemaConnection.observe connection runContext query parameters clock
+    | _ => .unmodeled "A schema observation requires a single SELECT block"
+  | _ => .unmodeled "A schema observation requires exactly one statement"
+
 end Belay.Sqlite

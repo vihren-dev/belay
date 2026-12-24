@@ -148,7 +148,7 @@ database: an idle state keeps its database for every error but FAIL. Proof sketc
 FAIL test fails, and {name}`SqlState.failed_idle` gives the plain failure. -/
 theorem SqlState.publish_error_idle (database : Database) (position : Nat) (reason : ExecutionError)
     (reached : Database) (notFail : reason ≠ .constraintFail) :
-    ({ database := database } : SqlState).publish position (.error (reason, reached)) =
+    SqlState.publish { database } position (.error (reason, reached)) =
       .halt (.failure position reason database) := by
   simp [SqlState.publish, notFail, SqlState.failed_idle]
 
@@ -159,7 +159,7 @@ side goal). Proof sketch: {name}`SqlState.publish_error_idle`; a prepare error i
 FAIL. -/
 @[simp] theorem SqlState.publish_prepare_idle (database : Database) (position : Nat) (error : PrepareError)
     (reached : Database) :
-    ({ database := database } : SqlState).publish position (.error (.prepare error, reached)) =
+    SqlState.publish { database } position (.error (.prepare error, reached)) =
       .halt (.failure position (.prepare error) database) :=
   SqlState.publish_error_idle database position _ reached (by simp)
 
