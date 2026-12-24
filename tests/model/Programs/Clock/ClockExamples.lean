@@ -93,4 +93,20 @@ example (clock : Clock) (values : List Value) :
   | .success _ => true
   | .failure .. | .pending .. => false)
 
+/-- Check recorded execution across a change in table cardinality. The empty
+UPDATE skips its timestamp assignment. After INSERT the same assignment
+needs a reading, and a supplied clock permits exactly one changed row. -/
+private def recordedUpdate : Bool := Id.run do
+  let ctx : ResolveContext := { profile := Profile.pinned, mode := .execution }
+  let s : SqliteSystem := { handles := [(0, { file := none, current := { state := { database := emptyT, counters := Counters.newConnection } } })] }
+  let update := Syntax.Statement.update (name! "t") [(name! "b", .call "unixepoch" [])] none
+  let .continued (.done 0) next [] := s.runRecorded 0 ctx none 0 update [] | return false
+  let insert := Syntax.Statement.insert (name! "t") none [[.string [120], .numeric "1"]] []
+  let .continued (.done 1) full [] := next.runRecorded 0 ctx none 1 insert [] | return false
+  let .ended reason := full.runRecorded 0 ctx none 2 update [] | return false
+  let .continued (.done 1) _ [] := full.runRecorded 0 ctx (some newYear) 2 update [] | return false
+  return reason == clockUnmodeled
+
+#guard recordedUpdate
+
 end Belay.Sqlite.Model.ClockExamples
