@@ -89,7 +89,7 @@ private def evaluate {α β : Type} (finish : SqliteRun α → β)
     | .error reason => finish ⟨.error reason, system, trace.reverse, index⟩
     | .ok next => evaluate finish choose clock next index trace rest
   | .exec h stmt params rest =>
-    match system.run h runContext clock index stmt params with
+    match system.runSession h runContext clock index stmt params with
     | .ended reason => finish ⟨.error reason, system, ((h, .unmodeled reason) :: trace).reverse, index + 1⟩
     | .continued output next others =>
       choose ⟨output, next⟩ others fun step =>

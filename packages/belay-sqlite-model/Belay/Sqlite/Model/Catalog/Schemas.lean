@@ -80,5 +80,11 @@ def replace (s : Schemas α) (id : SchemaId) (value : α) : Option (Schemas α) 
         { a with value := if a.slot == i then value else a.value } }
     else none
 
+/-- Change only the mandatory MAIN slot. -/
+def setMain (s : Schemas α) (value : α) : Schemas α := { s with main := value }
+
+/-- Change only the mandatory TEMP slot. -/
+def setTemp (s : Schemas α) (value : α) : Schemas α := { s with temp := value }
+
 end Schemas
 end Belay.Sqlite.Model

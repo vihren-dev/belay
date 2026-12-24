@@ -4,6 +4,7 @@ public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
 public import Belay.Sqlite.Model.Execution.Dispatch.SchemaTriggers
 public import Belay.Sqlite.Model.Execution.State.Connection
+public import Belay.Sqlite.Model.Execution.State.Prepared
 public import Belay.Sqlite.Model.Execution.State.Output
 public import Belay.Sqlite.Model.Execution.State.SqlState
 public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
@@ -31,25 +32,6 @@ def SchemaConnection.focus (connection : SchemaConnection) (slot : SchemaId) : O
     | some saved => some <$> saved.get slot
   return { state := { database, snapshot, counters := connection.state.counters, clock := connection.state.clock },
            foreignKeys := connection.foreignKeys, recursiveTriggers := connection.recursiveTriggers }
-
-/-- A resolved statement and the catalogs needed to execute it. A prepared
-program may be reused only while its referenced schemas are unchanged. -/
-structure SchemaPlan where
-  /-- Local catalog for mutation and target checks. -/
-  slot : SchemaId
-  /-- Physical inputs in addition to the local catalog. -/
-  inputs : List ObjectRef
-  /-- Program using local write positions and bound read operands. -/
-  statement : Resolved.Statement
-  /-- Settings and local catalog predicted by resolution. -/
-  after : ResolveState
-  /-- Unqualified integrity checks visit each image with its own local keys. -/
-  checkAll : Bool
-  /-- TEMP trigger bindings after preparation. -/
-  bindings : TriggerBindings
-  /-- The private definitions rewritten by a MAIN rename, installed
-  only when the local operation succeeds. -/
-  privateEdit : Option Catalog := none
 
 /-- Qualify a preparation diagnostic after the destination is known.
 A successful resolution is returned unchanged. -/
