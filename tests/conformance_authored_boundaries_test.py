@@ -48,10 +48,10 @@ def test_explicit_catalog_native_replay_and_classification(boundaries: dict[str,
         assert record["profile"]["engineVersion"] == "3.51.0"
     native_replay(catalog)
     report = replay(catalog, runtime_root)
-    assert report["counts"] == {"MODEL_UNSUPPORTED": 4, "AGREE": 19}
+    assert report["counts"] == {"MODEL_UNSUPPORTED": 3, "AGREE": 20}
     expected = {"add-default-storage-classes", "validity-integer-primary-key-sequence", "add-not-null-empty", "add-not-null-populated",
                 "add-not-null-null-empty", "add-not-null-null-populated",
-                "add-rejected-references", "add-rejected-current-timestamp"}
+                "add-rejected-references", "add-rejected-current-timestamp", "add-rejected-expression"}
     assert {case["name"] for case in report["cases"]
             if case["name"] in expected and case["verdict"] == "AGREE"} == expected
 

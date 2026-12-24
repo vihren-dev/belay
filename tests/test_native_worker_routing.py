@@ -64,7 +64,7 @@ def test_cli_and_report_forward_real_storage_and_fixture_paths(
         "--runtime-root", str(runtime_root), "--temporary-root", str(storage), "--output", str(output)])
     replay_tiers.main()
     result = json.loads(output.read_text())
-    assert result["selectedDenominator"] == 4 and result["counts"] == {"MODEL_UNSUPPORTED": 4}
+    assert result["selectedDenominator"] == 4 and result["counts"] == {"AGREE": 4}
     assert len(paths) == 4 and len(set(paths)) == 4
     assert all(path.is_relative_to(storage) and path.name == "case.db" and not path.exists() for path in paths)
     assert list(storage.iterdir()) == []
