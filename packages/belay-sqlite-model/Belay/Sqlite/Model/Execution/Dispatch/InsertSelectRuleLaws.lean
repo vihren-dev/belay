@@ -103,7 +103,7 @@ Proof sketch: reduce the supported run with {name}`insertSelectReady_results` an
               let rest := others.map produce
               if main.ready && rest.all (fun other => other.ready && other.effect.isModeled) &&
                   insertSelectTransferReady (insertSelectTransferRowids target cells query table db none) main && Resolved.subqueriesPlain subqueries &&
-                  Resolved.cellsReady eval [cells.filterMap fun | .cell fixed => some fixed | .source _ => none] &&
+                  Resolved.cellsReady eval [Resolved.fixedCells cells] &&
                   upsertJsonReady clauses (head :: tail) then
                 let further := rest.map fun other => StatementExecution.ofWriteEffect connection index other.counts
                   (Output.bag (returnedRows eval (head :: tail) ((other.keyRows.getD []).map (·.values)))) other.effect
@@ -169,7 +169,7 @@ with {name}`insertSelectReady_results`, then expose the table, productions and s
               if main.ready && rest.all (fun other => other.ready && other.effect.isModeled) &&
                   insertSelectTransferReady (insertSelectTransferRowids target cells query table db none) main &&
                   Resolved.subqueriesPlain subqueries &&
-                  Resolved.cellsReady eval [cells.filterMap fun | .cell fixed => some fixed | .source _ => none] &&
+                  Resolved.cellsReady eval [Resolved.fixedCells cells] &&
                   upsertJsonReady clauses [] then
                 let further := rest.map fun other => StatementExecution.ofWriteEffect connection index other.counts
                   (.done (other.counts.changes.getD 0)) other.effect
@@ -196,6 +196,5 @@ with {name}`insertSelectReady_results`, then expose the table, productions and s
       | nil => simp
       | cons first others =>
         simp only [Bool.true_or, Bool.and_true, List.map_map, Function.comp_def, insertSelectSuccessOutput, List.isEmpty_nil, ite_true]
-        rfl
 
 end Belay.Sqlite.Model

@@ -143,7 +143,7 @@ Proof sketch: reduce the supported run with {name}`insertSelectReady_results` an
               let produce := insertSelectOutcome value eval db target table cells clauses algorithm (some rules) subqueries.isEmpty
               let main := produce first
               if main.ready && Resolved.subqueriesPlain subqueries &&
-                  Resolved.cellsReady eval [cells.filterMap fun | .cell fixed => some fixed | .source _ => none] &&
+                  Resolved.cellsReady eval [Resolved.fixedCells cells] &&
                   upsertJsonReady clauses [] then
                 match main.effect with
                 | .ok database => .continued (.done (main.counts.changes.getD 0)) (connection.afterWrite database main.counts) []
@@ -203,7 +203,7 @@ Proof sketch: reduce the supported run with {name}`insertSelectReady_results` an
               let produce := insertSelectOutcome value eval db target table cells clauses algorithm (some rules) subqueries.isEmpty
               let main := produce first
               if main.ready && Resolved.subqueriesPlain subqueries &&
-                  Resolved.cellsReady eval [cells.filterMap fun | .cell fixed => some fixed | .source _ => none] &&
+                  Resolved.cellsReady eval [Resolved.fixedCells cells] &&
                   upsertJsonReady clauses (head :: tail) then
                 match main.effect with
                 | .ok database => .continued (Output.bag (returnedRows eval (head :: tail) ((main.keyRows.getD []).map (·.values)))) (connection.afterWrite database main.counts) []

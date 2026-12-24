@@ -31,6 +31,8 @@ import all Belay.Sqlite.Model.Execution.State.Connection
 import all Belay.Sqlite.Model.Execution.State.Output
 import all Belay.Sqlite.Model.Execution.State.SqlState
 
+import all Belay.Sqlite.Model.Mutation.Writes.LiteralDomain
+
 public section
 
 set_option doc.verso true
@@ -115,9 +117,9 @@ theorem runStatement_copyOf (clock : Int) (counters : Counters) (parameters : Li
   refine ⟨?_, main.1, ?_, ?_⟩
   · change (((outcome (prod source.scanRows)).ready && (others.map outcome).all _ && _) && _ && _ && _ && _) = true
     rw [main.2, ready, transfer, Resolved.subqueriesPlain_nil]
-    have projected : (cells.filterMap fun | .cell fixed => some fixed | .source _ => none) = [] := by
-      simp [cells, List.filterMap_map, Function.comp_def]
-    have fixed : Resolved.cellsReady ctx [cells.filterMap fun | .cell f => some f | .source _ => none] = true := by
+    have projected : (Resolved.fixedCells cells) = [] := by
+      simp [Resolved.fixedCells, cells, List.filterMap_map, Function.comp_def]
+    have fixed : Resolved.cellsReady ctx [Resolved.fixedCells cells] = true := by
       rw [projected, Resolved.cellsReady_empty]
     rw [Bool.and_eq_true, Bool.and_eq_true]
     exact ⟨⟨rfl, fixed⟩, Resolved.upsertJsonReady_empty⟩

@@ -319,7 +319,7 @@ def insertSelectRun (clock : Int) (counters : Counters) (parameters : List Value
       { main with
         ready := main.ready && rest.all (fun other => other.ready && other.effect.isModeled) && (rules.isNone || others.isEmpty) &&
           insertSelectTransferReady (insertSelectTransferRowids target cells query table database rules) main && Resolved.subqueriesPlain subqueries &&
-          Resolved.cellsReady context [cells.filterMap fun | .cell fixed => some fixed | .source _ => none] &&
+          Resolved.cellsReady context [Resolved.fixedCells cells] &&
           upsertJsonReady clauses returning,
         alternatives := if rules.isNone then rest.map fun other => { effect := other.effect, counts := other.counts, keyRows := other.keyRows }
           else [] }
