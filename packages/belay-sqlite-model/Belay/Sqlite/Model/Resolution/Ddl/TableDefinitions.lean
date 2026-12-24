@@ -129,7 +129,7 @@ def defaultValue (column : CatalogColumn) : Except ValueIssue Value :=
   | some { form := .literal (.value value) _, .. } => .ok value
   | some { form := .negatedBoolean operand, .. } => .ok (truth (!operand))
   | some { form := .literal (.hexLiteralTooBig text) _, .. } => .error (.prepare (.hexLiteralTooBig text))
-  | some { form := .clock _, .. } | some { form := .datetimeNow, .. } => .error (.restriction [] .unmodeledDefault)
+  | some { form := .clock _, .. } | some { form := .expression _, .. } => .error (.restriction [] .unmodeledDefault)
 
 /-! The inputs of statement resolution, the result of one statement, and the
 predicates on names and constraints that several statements share. -/
@@ -139,7 +139,9 @@ predicates on names and constraints that several statements share. -/
 def clockDefaultForm : Syntax.Expr → Option DefaultForm
   | .currentTime keyword => some (.clock (timeKeywordNamed keyword))
   | .call name [.string text] =>
-    if dateFunctionNamed name == some .datetime && equalsKeyword text nowKeyword then some .datetimeNow else none
+    if dateFunctionNamed name == some .datetime && equalsKeyword text nowKeyword then
+      some (.expression (.date .datetime (.cons (.literal (.text nowKeyword)) .nil)))
+    else none
   | _ => none
 
 /-- Recognize the nonliteral defaults before attempting literal conversion.
@@ -380,13 +382,14 @@ def resolveColumnDefault (affinity : Affinity) (written : Syntax.DefaultExpressi
       | .ok _, .error _ | .error _, _ => none
   form.map fun form => { form, sourceText := written.sourceText }
 
-/-- Whether the column's default is a clock expression, such as {lit}`DEFAULT CURRENT_TIMESTAMP`,
+/-- Whether the column's default can read the clock, such as {lit}`DEFAULT CURRENT_TIMESTAMP`,
 whose value depends on the statement's clock. ADD COLUMN with such a default fails on a
 populated table ({lit}`Cannot add a column with non-constant default`), and INSERT gives an
 omitted value the statement's clock text. -/
 def CatalogColumn.clockDefault (column : CatalogColumn) : Bool :=
   match column.defaultValue with
-  | some { form := .clock _, .. } | some { form := .datetimeNow, .. } => true
+  | some { form := .clock _, .. } => true
+  | some { form := .expression term, .. } => term.readsClock
   | some { form := .literal .., .. } | some { form := .negatedBoolean _, .. } | none => false
 
 /-- SQLite treats every supported nonliteral form as non-constant for ADD COLUMN.
@@ -394,7 +397,7 @@ A populated table cannot acquire such a column, even for {lit}`NOT TRUE`. -/
 def CatalogColumn.nonConstantDefault (column : CatalogColumn) : Bool :=
   match column.defaultValue with
   | some { form := .literal .., .. } | none => false
-  | some { form := .clock _, .. } | some { form := .datetimeNow, .. }
+  | some { form := .clock _, .. } | some { form := .expression _, .. }
   | some { form := .negatedBoolean _, .. } => true
 
 /-- Read a column's default for a field absent from an old record, stored with the
@@ -407,6 +410,6 @@ def readDefaultValue (column : CatalogColumn) : Except ValueIssue Value :=
   | none => .ok .null
   | some { form := .literal _ readBack, .. } => .ok (Value.store column.affinity readBack)
   | some { form := .negatedBoolean _, .. } => .error (.restriction [] .unmodeledDefault)
-  | some { form := .clock _, .. } | some { form := .datetimeNow, .. } => .error (.restriction [] .unmodeledDefault)
+  | some { form := .clock _, .. } | some { form := .expression _, .. } => .error (.restriction [] .unmodeledDefault)
 
 end Belay.Sqlite.Model
