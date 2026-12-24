@@ -272,42 +272,30 @@ structure ResolveContext where
 it succeeds, or a model restriction inside the statement. -/
 abbrev StatementResolution := Except NodeRestriction (Resolved.Statement × Catalog)
 
-/-- SQLite's constant-default preparation check for the forms classified here:
-literals, time keywords, parameters, signs, equality and qualified column references.
-Unquoted TRUE and FALSE are constant keywords; other nested identifiers are
-column references. SQLite refuses qualified column references as nonconstant
-defaults, and a parameter as not constant. This is a SQLite rule. For example,
-{lean}`constantDefaultExpression (.compare .eq (.numeric "1") (.numeric "1"))` is true.
-For the other expression forms, return true to leave their existing model
-restriction in control; true does not establish that SQLite accepts those forms.
-These checks describe SQLite preparation errors. Supported-domain admission and
-default evaluation are separate. -/
-def constantDefaultExpression : Syntax.Expr → Bool
-  | .null | .numeric _ | .string _ | .blob _ | .currentTime _ => true
-  | .parameter _ => false
+mutual
+/-- SQLite's preparation check for a constant DEFAULT. Parameters, column names
+and subqueries are prohibited at any depth. The frontend maps a bare name such
+as {lit}`DEFAULT abc` to text. In parentheses only unquoted boolean names are
+literals. For example {lean}`constantDefault (.numeric "5")` is true. Function
+support is a separate check. -/
+def constantDefault : Syntax.Expr → Bool
+  | .null | .numeric _ | .string _ | .blob _ | .currentTime _ | .callStar _ => true
+  | .parameter _ | .qualified .. | .exists _ | .inQuery .. | .subquery _ => false
   | .identifier name quote => quote == .none && booleanKeywordName name
-  | .negate operand | .positive operand | .collate operand _ => constantDefaultExpression operand
-  | .qualified .. => false
-  | .compare .eq left right => constantDefaultExpression left && constantDefaultExpression right
-  | .compare .ne .. | .compare .lt .. | .compare .le .. | .compare .gt .. | .compare .ge ..
-  | .compare .is .. | .compare .isNot .. => true
-  | .and .. | .or .. | .not _ | .isNull .. | .callStar _ | .call .. => true
-  | .arithmetic .. | .cast .. | .exists _ | .inQuery .. | .subquery _ | .inList .. | .between .. | .caseOf .. | .concatenate .. | .raise .. => true
+  | .negate x | .positive x | .collate x _ | .not x | .isNull x _ | .cast x _ => constantDefault x
+  | .compare _ x y | .and x y | .or x y | .arithmetic _ x y | .concatenate x y =>
+    constantDefault x && constantDefault y
+  | .between x lo hi _ => constantDefault x && constantDefault lo && constantDefault hi
+  | .call _ args | .caseOf args _ => constantArguments args
+  | .inList x args _ => constantDefault x && constantArguments args
+  | .raise _ (some x) => constantDefault x
+  | .raise _ none => true
 
-/-- SQLite's constant-default preparation check for a written DEFAULT, with the
-classification scope of {name}`constantDefaultExpression`. A bare identifier is permitted:
-TRUE and FALSE are boolean keywords, and other names are stored as text. Other
-expressions use {name}`constantDefaultExpression`, including its permissive
-classification of forms that remain model restrictions. For example,
-{lean}`constantDefault (.identifier (name! "hello") .none)` is true. Omit the DEFAULT
-constraint when a column needs no default. -/
-def constantDefault (expression : Syntax.Expr) : Bool :=
-  match expression with
-  | .identifier .. => true
-  | .null | .numeric _ | .string _ | .blob _ | .parameter _ | .currentTime _ | .negate _ | .positive _
-  | .compare .. | .and .. | .or .. | .not _ | .isNull .. | .callStar _ | .call ..
-  | .arithmetic .. | .cast .. | .qualified .. | .collate .. | .exists _ | .inQuery .. | .subquery _ | .inList .. | .between .. | .caseOf .. | .concatenate .. | .raise .. =>
-    constantDefaultExpression expression
+/-- Each operand must pass {name}`constantDefault`. A call with no arguments passes. -/
+def constantArguments : List Syntax.Expr → Bool
+  | [] => true
+  | x :: rest => constantDefault x && constantArguments rest
+end
 
 /-- Whether the constraint is PRIMARY KEY. -/
 def Syntax.ColumnConstraint.isPrimaryKey : Syntax.ColumnConstraint → Bool

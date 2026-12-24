@@ -34,6 +34,13 @@ def generate(directory: Path) -> None:
     with closing(sqlite3.connect(directory / "clock.sqlite")) as db:
         db.execute("CREATE TABLE stamps(stamp TIMESTAMP DEFAULT (datetime('now') -- UTC\n))")
         db.execute("CREATE TABLE flags(v TEXT DEFAULT (NoT false))")
+    with closing(sqlite3.connect(directory / "scalar.sqlite")) as db:
+        db.execute("""CREATE TABLE s(
+            id INTEGER PRIMARY KEY,
+            seconds INTEGER DEFAULT (strftime('%s','now')),
+            millis DEFAULT (unixepoch() * 1000),
+            stamp TEXT DEFAULT (strftime('%Y-%m-%d %H:%M:%f','NOW')),
+            local TEXT DEFAULT (datetime('now','localtime')))""")
     with closing(sqlite3.connect(directory / "utf16.sqlite")) as db:
         db.executescript("PRAGMA encoding='UTF-16le'; CREATE TABLE t(x);")
     with closing(sqlite3.connect(directory / "unsupported.sqlite")) as db:

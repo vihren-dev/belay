@@ -79,12 +79,30 @@ private def clockDefault : IO Unit := do
       after.outputs == [Output.bag [["2025-01-01 00:00:00"]]] do
     throw (IO.userError "Expected each omitted timestamp to use its own INSERT clock.")
 
+/-- Check that imported expression defaults survive schema replay. Each omitted cell
+uses the INSERT clock before column affinity. Explicit cells bypass the expressions. -/
+private def scalarDefaults : IO Unit := do
+  let db ← Database.fromFile "scalar.sqlite"
+  let some ddl := Replay.databaseSql db | throw (IO.userError "Expected the scalar table.")
+  let .ok _ ← Replay.translated ddl | throw (IO.userError s!"Check scalar defaults in {ddl}")
+  let explicit := db.run (sql r"INSERT INTO s VALUES(1,NULL,7,'manual','utc') RETURNING *")
+  unless explicit.outputs == [Output.bag [[1, .null, 7, "manual", "utc"]]] do
+    throw (IO.userError "An explicit cell used a clock default.")
+  let insert := sql r"INSERT INTO s(id) VALUES(2),(3) RETURNING seconds,millis,stamp,local"
+  let row : List Value := [1735689600, 1735689600000, "2025-01-01 00:00:00.123", "2025-01-01 00:00:00"]
+  unless (db.run insert (clockAt "2025-01-01 00:00:00.123")).outputs == [Output.bag [row, row]] do
+    throw (IO.userError "Check imported UTC expressions, storage classes and the shared INSERT clock.")
+  let add := sql r"ALTER TABLE s ADD COLUMN n DEFAULT (3600*12)"
+  unless (db.run add).outputs == [.done 0] && (explicit.db.run add).outputs == [.error 1] do
+    throw (IO.userError "Arithmetic ADD COLUMN requires an empty table.")
+
 /-- The native fixture generator supplies independent SQLite input files. -/
 def main (args : List String) : IO Unit := do
   let [good, bad] := args | throw (IO.userError "Supply the sample and invalid file paths.")
   sample good
   automaticKey
   clockDefault
+  scalarDefaults
   malformed bad
   for path in ["missing.sqlite", "", ":memory:"] do
     let .error (.native _) ← Database.tryFromFile path

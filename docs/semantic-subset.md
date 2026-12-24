@@ -13,7 +13,7 @@ The frontend maps these statements, and refuses every other statement as
 - `CREATE TABLE` with column definitions (name, declared type text, `NOT NULL`,
   `PRIMARY KEY` with its sort order and optional `AUTOINCREMENT`, `UNIQUE`, `COLLATE` (ADR 0014, slice 3), `CHECK`
   and `REFERENCES` (slice 4), `[GENERATED ALWAYS] AS (expr) [VIRTUAL | STORED]` (slice 5),
-  and `DEFAULT` with a literal, a signed number, a time keyword, a name, a negated boolean or `(datetime('now'))`), table `PRIMARY KEY` and `UNIQUE` constraints over plain column
+  and `DEFAULT` with a literal, a signed number, a time keyword, a name or a supported parenthesized expression), table `PRIMARY KEY` and `UNIQUE` constraints over plain column
   names, `CHECK` and `FOREIGN KEY` (slice 4), `CONSTRAINT name` before any constraint,
   and the options `WITHOUT ROWID` (slice 2) and `STRICT` (slice 6), with or without
   `IF NOT EXISTS` (ADR 0030);
@@ -315,24 +315,31 @@ and trigger bodies cannot split commands. An empty starting schema is allowed.
 follows its table.
 A schema statement that SQLite refuses to prepare, for example a second table
 with the same name, is `INPUT_ERROR` with SQLite's message. The description may
-contain keys, `NOT NULL`, literal defaults, negated boolean defaults, clock defaults, indexes and
+contain keys, `NOT NULL`, literal defaults, scalar expression defaults, clock defaults, indexes and
 the exact native `sqlite_stat1` and `sqlite_stat4` tables, and `INTEGER PRIMARY KEY` rowid
 aliases (slice 5b): the column is the rowid; INSERT of NULL or no value gives the next
 rowid, another value must be an integer after INTEGER affinity, else SQLite's
 `datatype mismatch`, and UPDATE of the alias moves the row. Other defaults and other
 reserved names are model restrictions.
-A single pair of parentheses can enclose a literal default, including a signed
-number or an unquoted boolean. For example, `DEFAULT (true)` inserts 1 into
-a BOOLEAN column and `PRAGMA table_info` reports `true`.
-`DEFAULT (NOT TRUE)` and `DEFAULT (NOT FALSE)` supply 0 and 1 respectively
-before affinity applies. The boolean keyword must be unquoted.
-Omitted INSERT columns use their literal defaults and column affinities. A column
-with `DEFAULT CURRENT_TIMESTAMP`, `CURRENT_DATE` or `CURRENT_TIME` gives an omitted
-value the text of the INSERT's clock value, stored with the column affinity (slice 6e2).
-`DEFAULT (datetime('now'))` also uses the INSERT clock. For a valid Julian
-date it produces the same result as `CURRENT_TIMESTAMP`. The catalog keeps
-the original function spelling. Supplying an explicit value, even NULL,
-skips the default and needs no clock.
+A parenthesized DEFAULT accepts literals and supported scalar expressions.
+For example, `DEFAULT (3600*12)` supplies 43200. A bare name in `DEFAULT abc`
+means text. Inside parentheses a name must be an unquoted boolean keyword.
+Column references, subqueries and parameters in a default are preparation errors.
+The model excludes calls that require connection counters, random bytes or
+application functions. It also excludes calls that can fail unless it can
+check that the closed expression succeeds without a clock.
+
+An omitted cell uses the expression value before column affinity applies.
+For example, `strftime('%s','now')` supplies text and `unixepoch()` supplies
+an integer. Both use the INSERT clock. Each row of one INSERT uses the same
+time. The profile uses UTC for `localtime`. An explicit value, including
+NULL, bypasses the default. The catalog retains the source text inside the
+outer parentheses, including comments.
+
+ADD COLUMN keeps the old-row rules for literals. It requires an empty table
+for arithmetic and function defaults, even for `3600*12`. The model excludes
+added expression defaults with an outer cast or unary sign where SQLite
+can recover a literal for old rows. Signed numeric literals remain available.
 
 With `INTEGER PRIMARY KEY AUTOINCREMENT`, the main database records the
 highest allocated key in `sqlite_sequence(name,seq)`. For example, after
@@ -644,14 +651,13 @@ refused.
 ADD COLUMN supports literal defaults, with optional NOT NULL and COLLATE. Existing rows
 read the default under the column affinity. Without a default they read NULL.
 NOT NULL with NULL succeeds on an empty table and fails during execution on a
-populated table, retaining the prior catalog and rows. A time keyword, negated boolean or `(datetime('now'))` default
+populated table, retaining the prior catalog and rows. A time keyword, negated boolean or supported nonliteral default
 succeeds on an empty table and fails during execution on a populated table with
 SQLite's `Cannot add a column with non-constant default` (slice 6e2). With
 foreign keys enforced, a REFERENCES column with a default other than an absent default or the
 literal NULL fails on a populated table with SQLite's
 `Cannot add a REFERENCES column with non-NULL default value`; resolution decides this from the
-written default and the foreign-key setting, and an empty table succeeds. Other
-nonconstant defaults remain unsupported. Old-row readback can differ from INSERT default
+written default and the foreign-key setting, and an empty table succeeds. The same restrictions on outer casts and signs apply here. Old-row readback can differ from INSERT default
 evaluation: TEXT DEFAULT 1.50 reads as 1.50 for old rows.
 
 ## Resolution
@@ -709,7 +715,7 @@ should shrink.
 | `schema-statement` | A schema contains only CREATE TABLE, CREATE VIEW, CREATE INDEX and CREATE TRIGGER statements | ADR 0008, ADR 0018 |
 | `engine-table` | Engine-managed tables other than sqlite_stat1 and sqlite_stat4 are not modeled | ADR 0008 |
 | `rowid-column-name` | Column names `rowid`, `_rowid_` and `oid` are not modeled | ADR 0008 |
-| `unmodeled-default` | Use a literal, a negated boolean, a time keyword or `(datetime('now'))` | ADR 0008 |
+| `unmodeled-default` | Use a literal, a time keyword or a supported scalar expression | ADR 0008 |
 | `index-string-term` | A string literal as a key term of CREATE INDEX, also a double-quoted name that is no column, is not modeled | ADR 0014, slice 1 |
 | `index-date-function` | A date and time function in a key term or the filter of CREATE INDEX is not modeled | ADR 0014, slice 1 |
 | `index-json-function` | A JSON function in a key term or the filter of CREATE INDEX is not modeled | ADR 0014, slice 1 |
