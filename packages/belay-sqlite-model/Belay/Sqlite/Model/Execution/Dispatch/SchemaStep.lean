@@ -2,6 +2,7 @@ module
 
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Execution.Dispatch.ScriptRun
+public import Belay.Sqlite.Model.Execution.Dispatch.SchemaTriggers
 public import Belay.Sqlite.Model.Execution.State.Connection
 public import Belay.Sqlite.Model.Execution.State.Output
 public import Belay.Sqlite.Model.Execution.State.SqlState
@@ -44,6 +45,11 @@ structure SchemaPlan where
   after : ResolveState
   /-- Unqualified integrity checks visit each image with its own local keys. -/
   checkAll : Bool
+  /-- TEMP trigger bindings after preparation. -/
+  bindings : TriggerBindings
+  /-- The private definitions rewritten by a MAIN rename, installed
+  only when the local operation succeeds. -/
+  privateEdit : Option Catalog := none
 
 /-- Qualify a preparation diagnostic after the destination is known.
 A successful resolution is returned unchanged. -/
@@ -51,32 +57,24 @@ def SchemaPlan.diagnose (written : Syntax.Statement) (slot : SchemaId) (s : Reso
     Resolved.Statement :=
   if let .prepareError error := s then .prepareError (written.destinationError slot error) else s
 
-/-- A TEMP trigger can bind to a different schema and needs a session
-binding before it can be installed. SQLite accepts TEMP triggers.
-This model restricts them until it can track that binding. -/
-def requiresTriggerBinding (slot : SchemaId) (statement : Syntax.Statement) : Bool :=
-  slot == .temp && (statement matches .createTrigger ..)
-
 /-- Prepare one statement. A failed SQL preparation is a modeled result.
 An unknown schema under DROP IF EXISTS produces an empty drop. -/
 def SchemaConnection.prepareTraced (connection : SchemaConnection) (context : ResolveContext)
     (statement : Syntax.Statement) :
     Except NodeRestriction SchemaPlan × NameTrace :=
   let catalogs := connection.state.database.map Database.catalog
+  let bindings := connection.bindings statement
   match connection.focus .main with
   | none => (.error ⟨[], .currentSchema⟩, [])
   | some main =>
     match statementOwner catalogs statement with
-    | .error error => (.ok ⟨.main, [], .prepareError error, main.resolveState, false⟩, [])
-    | .ok none => (.ok ⟨.main, [], .drop [], main.resolveState, false⟩, [])
+    | .error error => (.ok ⟨.main, [], .prepareError error, main.resolveState, false, bindings, none⟩, [])
+    | .ok none => (.ok ⟨.main, [], .drop [], main.resolveState, false, bindings, none⟩, [])
     | .ok (some slot) =>
       match connection.focus slot with
       | none => (.error ⟨[], .currentSchema⟩, [])
       | some target =>
-        if requiresTriggerBinding slot statement then
-          (.error ⟨[], .triggerForm⟩, [])
-        else
-        let env := ReadEnvironment.forWrite catalogs slot
+        let env := { ReadEnvironment.forWrite catalogs slot with triggers := some bindings }
         let result := resolveStatementRun context target.resolveState statement env
         let trace := result.trace.withConstraints catalogs.main fun origin => match origin with
           | .current owner => catalogs.get owner
@@ -89,8 +87,14 @@ def SchemaConnection.prepareTraced (connection : SchemaConnection) (context : Re
           | .insert .. | .insertSelect .. | .update .. | .delete .. | .select ..
           | .begin _ | .commit | .rollback => env.inputs
         let checkAll := statement matches .pragma (.check _ _ none) none
-        let plan := result.drop.map fun (resolved, after) =>
-          SchemaPlan.mk slot inputs (SchemaPlan.diagnose statement slot resolved) after checkAll
+        let plan := result.drop.bind fun (resolved, after) =>
+          let edit := if slot == .main then privateAlter context catalogs statement resolved else .ok none
+          match edit with
+          | .error (.restricted kind) => .error ⟨[], kind⟩
+          | .error (.prepare error) =>
+            .ok ⟨slot, [], .prepareError error, target.resolveState, false, bindings, none⟩
+          | .ok changed =>
+            .ok ⟨slot, inputs, SchemaPlan.diagnose statement slot resolved, after, checkAll, bindings, changed⟩
         (plan, trace)
 
 /-- Prepare a program for execution. Editors can also obtain the partial
@@ -98,6 +102,14 @@ name trace on failure with {name}`SchemaConnection.prepareTraced`. -/
 def SchemaConnection.prepare (connection : SchemaConnection) (context : ResolveContext)
     (statement : Syntax.Statement) : Except String SchemaPlan :=
   (connection.prepareTraced context statement).1.mapError NodeRestriction.reason
+
+/-- COMMIT alone publishes the working images when a transaction ends. -/
+def Resolved.Statement.commits : Resolved.Statement → Bool
+    | .commit => true
+    | .createView .. | .createTable .. | .createIndex .. | .createTrigger ..
+    | .addColumn .. | .drop .. | .rewrite .. | .dropColumn .. | .begin | .rollback
+    | .insert .. | .update .. | .upsert .. | .insertSelect .. | .delete ..
+    | .prepareError .. | .query .. | .setting .. => false
 
 /-- Install the completed local effect. BEGIN saves all images. ROLLBACK
 and transaction-ending errors restore all of them. The counters and settings
@@ -108,13 +120,7 @@ def SchemaConnection.publish (connection : SchemaConnection) (plan : SchemaPlan)
   let updated ← state.database.replace plan.slot next.state.database
   let snapshot := if next.state.snapshot.isSome then some (state.snapshot.getD state.database) else none
   let ended := state.snapshot.isSome && snapshot.isNone
-  let committed := match plan.statement with
-    | .commit => true
-    | .createView .. | .createTable .. | .createIndex .. | .createTrigger ..
-    | .addColumn .. | .drop .. | .rewrite .. | .dropColumn .. | .begin | .rollback
-    | .insert .. | .update .. | .upsert .. | .insertSelect .. | .delete ..
-    | .prepareError .. | .query .. | .setting .. => false
-  let database := if ended && !committed then state.snapshot.getD updated else updated
+  let database := if ended && !plan.statement.commits then state.snapshot.getD updated else updated
   return { state := { state with database, snapshot, counters := next.state.counters },
            foreignKeys := next.foreignKeys, recursiveTriggers := next.recursiveTriggers }
 
@@ -152,22 +158,33 @@ def SchemaPlan.program (plan : SchemaPlan) (images : Schemas Database) :
   if plan.checkAll then (checkAllSchemas images plan.statement).map (fun q => .query q [])
   else .ok plan.statement
 
+/-- Install the companion images of one alternative. Its focused
+database comes from the local transition during publication. -/
+def SchemaConnection.companions (c : SchemaConnection) (run : StatementRun) : SchemaConnection :=
+  { c with state := { c.state with database := run.images.getD c.state.database } }
+
 /-- Publish one effect and its matching output. The frame supplies
 observation data only. -/
-def SchemaPlan.finish (plan : SchemaPlan) (connection : SchemaConnection) (target : Connection)
+def SchemaPlan.finish (plan : SchemaPlan) (profile : Profile) (connection : SchemaConnection) (target : Connection)
     (statement : Resolved.Statement) (value : Int) (index : Nat) (parameters : List Value)
     (frame : Database) (alternative : StatementRun) : Except String SchemaExecution := do
   let transition := advanceRun index statement target.state alternative
   let output := Output.ofStep value parameters statement { target.state with database := frame } alternative transition
   if let .unmodeled reason := output then throw reason
   let localResult := target.afterStep plan.after alternative.counts transition
-  let some next := connection.publish plan localResult | throw unmodeledHere
+  let some staged := (connection.companions alternative).publish plan localResult | throw unmodeledHere
+  let rollback := connection.state.snapshot.isSome && staged.state.snapshot.isNone && !statement.commits
+  let success := transition matches .next _
+  let some edited := staged.installPrivate profile (if success then plan.privateEdit else none)
+    | throw unmodeledHere
+  let next := edited.rebind connection.state.database plan.slot plan.bindings statement
+    success rollback
   return ⟨output, next, alternative, transition⟩
 
-/-- Execute all alternatives against the same entry state. Mutate only
-the target image. Expressions and result construction use the same scan
+/-- Execute all alternatives against the same entry state. Nested effects
+can reach other images. Expressions and result construction use the same scan
 frame, which is never installed into a slot. -/
-def SchemaPlan.execute (plan : SchemaPlan) (connection : SchemaConnection)
+def SchemaPlan.execute (plan : SchemaPlan) (connection : SchemaConnection) (profile : Profile)
     (clock : Option Clock) (index : Nat) (parameters : List Value) :
     Except String (List SchemaExecution) := do
   let some target := connection.focus plan.slot | throw unmodeledHere
@@ -176,10 +193,10 @@ def SchemaPlan.execute (plan : SchemaPlan) (connection : SchemaConnection)
   if let some kind := target.state.counters.firstUnknown statement.counterReads then
     throw (counterUnknownReason kind)
   let frame ← (scanFrame plan.inputs connection.state.database target.state.database).mapError fun _ => unmodeledHere
-  let run := target.state.statementRun value parameters statement none frame
+  let run := target.state.statementRun value parameters statement none frame (some connection.state.database)
   if !run.ready then throw unmodeledHere
   (run :: run.alternatives.map StatementRun.Alternative.toRun).mapM
-    (plan.finish connection target statement value index parameters frame)
+    (plan.finish profile connection target statement value index parameters frame)
 
 /-- Run one written statement with its values. Re-resolve against the
 images left by the preceding statement. -/
@@ -187,7 +204,7 @@ def SchemaConnection.step (connection : SchemaConnection) (context : ResolveCont
     (clock : Option Clock) (index : Nat) (statement : Syntax.Statement) (parameters : List Value) :
     Except String (List SchemaExecution) := do
   let plan ← connection.prepare context statement
-  plan.execute connection clock index parameters
+  plan.execute connection context.profile clock index parameters
 
 /-- The selected traversal of a script, with its continuation. -/
 structure SchemaRun where

@@ -357,6 +357,15 @@ statement semantics and validity proofs with a separate frame for reads.
 The single-image resolution equations remain available to existing proofs.
 See the [status](../../plans/20261224-connection-schemas.status.md).
 
+### Private trigger execution, 2026-12-24
+
+Against ordinary session SQL, scc 3.7.0 counts 939 more Lean code lines
+in packages and 131 more in tests. One row engine carries nested writes
+across slots. Its validity proof now covers every companion image.
+The [status](../../plans/20261224-connection-schemas.status.md) records
+the supported trigger and rename cases.
+
+
 ### ADR 0025 and ADR 0026 acceptance evidence
 
 The ADR25/26 count uses the same Nix-pinned scc 3.7.0 executable and the same

@@ -4,6 +4,7 @@ public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Scope.Bindings
 public import Belay.Sqlite.Model.Resolution.Scope.Context
+public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
 public import Belay.Sqlite.Model.Values.Exec -- shake: keep
 import Belay.Sqlite.Model.Resolution.Select.QueryBody
 import Belay.Sqlite.Model.Resolution.Write.ForeignKeyPlan
@@ -14,11 +15,50 @@ set_option doc.verso true
 
 namespace Belay.Sqlite.Model
 
-/-- Whether the catalog has a trigger on the table at the position. -/
-def Catalog.triggersOn (catalog : Catalog) (table : Nat) : Bool :=
-  catalog.any fun object => match object.entry with
-    | .trigger trigger => (catalog.findTable trigger.table).any (·.1 == table)
-    | .table _ | .view _ | .index _ => false
+/-- The slot and local position identify the trigger independently of
+the schema of its firing table. -/
+structure TriggerSource where
+  /-- The slot that stores the trigger definition. -/
+  owner : SchemaId
+  /-- The position in the owner's catalog. -/
+  position : Nat
+  /-- The definition as written. -/
+  definition : CatalogTrigger
+  deriving Repr, DecidableEq
+
+/-- Use the connection bindings when available. A fresh session loads its
+TEMP definitions in catalog order. -/
+def ReadEnvironment.bindings (env : ReadEnvironment) : TriggerBindings :=
+  match env.triggers with
+  | some bindings => bindings
+  | none => (env.catalogs.map TriggerBindings.reload).getD {}
+
+/-- Triggers bound to this table, in firing order before filtering on the
+event and time. A TEMP trigger on MAIN precedes MAIN's own triggers. A
+later TEMP table of the same name does not change an existing binding. -/
+def Catalog.boundTriggers (catalog : Catalog) (table : Nat) (env : ReadEnvironment := {}) :
+    List TriggerSource :=
+  let slot := env.focus.getD .main
+  let bindings := env.bindings
+  let here := catalog.zipIdx.reverse.filterMap fun (object, position) => do
+    let .trigger trigger := object.entry | none
+    guard (slot != .temp || bindings.target object.name == some slot)
+    guard ((catalog.findTable trigger.table).any (·.1 == table))
+    return { owner := slot, position, definition := trigger : TriggerSource }
+  match env.catalogs with
+  | none => here
+  | some catalogs =>
+    if slot == .temp then here else
+    let foreign := bindings.firingOrder.filterMap fun name => do
+      guard (bindings.target name == some slot)
+      let (position, trigger) ← catalogs.temp.findTrigger name
+      guard ((catalog.findTable trigger.table).any (·.1 == table))
+      return { owner := .temp, position, definition := trigger : TriggerSource }
+    foreign ++ here
+
+/-- Whether a trigger can modify data during a write of this table. -/
+def Catalog.triggersOn (catalog : Catalog) (table : Nat) (env : ReadEnvironment := {}) : Bool :=
+  !(catalog.boundTriggers table env).isEmpty
 
 /-- Whether a row expression uses only total operations on cells, constants and parameters.
 The check visits every node. In particular it excludes nested queries and function calls. -/
@@ -77,13 +117,13 @@ trigger or foreign-key action. For example, {lit}`UPDATE t SET e=e+1 WHERE a IN 
 can read the unchanged column {lit}`a`. A scalar assignment may also use {name}`Resolved.Query.stableCount`.
 A failure to resolve the write leaves the original restriction in place. -/
 def stableUpdateRead (catalog : Catalog) (name : Identifier) (scope : Scope) (position : Nat)
-    (table : CatalogTable) (written : StatementResolution) : Bool :=
+    (table : CatalogTable) (written : StatementResolution) (env : ReadEnvironment := {}) : Bool :=
   if let .ok (.update target assignments filter _ [query] none, _) := written then
     let assigned := assignments.map Prod.fst
     let changed := table.changedColumns assigned
     target == position && !scope.any (·.trigger) && !table.withoutRowid &&
       !table.primaryKey.any changed.contains && !table.rowidAlias.any changed.contains &&
-      !catalog.triggersOn position && updateLevel catalog.foreignKeyLinks position name table changed == 0 &&
+      !catalog.triggersOn position env && updateLevel catalog.foreignKeyLinks position name table changed == 0 &&
       (query.stableUpdateRead position changed filter ||
         (assignments.any (fun pair => pair.2.any (· matches .subquery 0)) && query.stableCount position changed))
   else false

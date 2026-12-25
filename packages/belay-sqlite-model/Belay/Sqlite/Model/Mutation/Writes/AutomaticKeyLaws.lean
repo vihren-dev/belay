@@ -81,13 +81,14 @@ theorem Catalog.outsideLinks_sound {catalog : Catalog} {position : Nat}
   simpa [located] using found.2
 
 /-- A property preserved by the row fold and by checked writes outside
-foreign keys survives the sequence update. The fold may start with any mark.
+foreign keys survives the sequence update. For any optional family,
+the fold starts in the slot of the frame and may start with any mark.
 Proof sketch: split on the statement form, then on the checked write. A
 failed fold passes its stop through unchanged. -/
-theorem automaticWork_keeps {good : KeyState → Prop} {stopped : KeyStop → Prop}
+theorem automaticWork_keeps {images : Option (Schemas Database)} {good : KeyState → Prop} {stopped : KeyStop → Prop}
     {database : Database} {frame : RowFrame} {work : RowWork} {run : KeyState → Except KeyStop KeyState}
     (decline : stopped .undescribed)
-    (fold : ∀ mark, ResultHolds good stopped (run { rows := database.rows, mark }))
+    (fold : ∀ mark, ResultHolds good stopped (run { rows := database.rows, mark, slot := frame.slot, images }))
     (store : ∀ (state : KeyState) (position : Nat) (table : Table) (rows : List Row), good state →
       (state.database database.catalog).table position = some table →
       (LiteralData.constraints (database.catalog.uniqueKeys position table.shape) { table with rows } &&
@@ -95,7 +96,7 @@ theorem automaticWork_keeps {good : KeyState → Prop} {stopped : KeyStop → Pr
       rows.all (LiteralData.rowAdmitted table.shape) = true →
       database.catalog.ForeignKeyOutside position →
       good (state.changeRows position fun _ => rows)) :
-    ResultHolds good stopped (automaticWork database frame work run) := by
+    ResultHolds good stopped (automaticWork database frame work run images) := by
   have finish (entry : SequenceEntry) (state : KeyState) (held : good state) :
       ResultHolds good stopped (entry.finish database.catalog state) := by
     unfold SequenceEntry.finish

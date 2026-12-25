@@ -28,7 +28,7 @@ MUTANTS: dict[str, tuple[str, str, str]] = {
         "  | .update (some listed), .update set => (set.getD []).any listed.contains",
         "  | .update (some _), .update _ => true"),
     "fires_itself": (RUN,
-        "  if !frame.recursive && frame.running.contains program.trigger then return (state, false)",
+        "  if !frame.recursive && frame.running.contains (program.owner, program.trigger) then return (state, false)",
         "  if false then return (state, false)"),
 }
 """Each mutant: the file under `packages/`, the exact text it changes, and the replacement.

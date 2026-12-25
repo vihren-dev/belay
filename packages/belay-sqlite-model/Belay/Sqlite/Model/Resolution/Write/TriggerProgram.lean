@@ -63,20 +63,23 @@ docstring places them, with the subqueries that its expressions name by index:
   whose condition is true, or of {lit}`otherwise` when none is; an arm or an
   {lit}`otherwise` without a kind does not raise. -/
 inductive Step where
-  /-- INSERT of full rows into the table at the position. -/
+  /-- INSERT of full rows into the table at the local position in the target slot. -/
   | insert (table : Nat) (rows : List (List Cell)) (clauses : List ConflictClause)
       (algorithm : Option ConflictAlgorithm) (subqueries : List Query)
-  /-- UPDATE of the table at the position. -/
+      (slot : SchemaId := .main)
+  /-- UPDATE of the table at the local position in the target slot. -/
   | update (table : Nat) (assignments : List (Nat × Expr)) (filter : Option Expr) (subqueries : List Query)
-  /-- DELETE from the table at the position. -/
+      (slot : SchemaId := .main)
+  /-- DELETE from the table at the local position in the target slot. -/
   | delete (table : Nat) (filter : Option Expr) (subqueries : List Query)
+      (slot : SchemaId := .main)
   /-- A SELECT, run for its errors. -/
   | query (query : Query) (subqueries : List Query)
   /-- A SELECT whose result raises. -/
   | raise (filter : Option Expr) (arms : List (Expr × Option Syntax.RaiseKind)) (otherwise : Option Syntax.RaiseKind)
   deriving Repr, DecidableEq
 
-/-- The program of one trigger: the catalog position of the trigger, which is its identity, the
+/-- The program of one trigger: the owning slot and local position identify the trigger. Keep the
 position of its table, its time and event, the number of columns of its table, its
 {lit}`WHEN` condition (none for every row) and the steps of its body in order. -/
 structure Program where
@@ -94,6 +97,10 @@ structure Program where
   condition : Option Expr
   /-- The steps of the body. -/
   body : List Step
+  /-- The schema that stores this trigger. A local program defaults to MAIN. -/
+  owner : SchemaId := .main
+  /-- The schema of the firing table. A TEMP trigger can fire on MAIN. -/
+  targetSchema : SchemaId := .main
   deriving Repr, DecidableEq
 
 /-- What a write runs row by row besides its own rows (ADR 0018, D4 and D5): the connection's
@@ -110,6 +117,8 @@ structure WriteRules where
   recursive : Bool := false
   /-- The programs of the triggers that the write may fire, at any depth. -/
   programs : List Program := []
+  /-- The schema of the write that starts this program. -/
+  slot : SchemaId := .main
   deriving Repr, DecidableEq
 
 end Belay.Sqlite.Model.Resolved

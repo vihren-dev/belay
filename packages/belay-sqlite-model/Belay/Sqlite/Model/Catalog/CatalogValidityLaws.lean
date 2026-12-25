@@ -162,6 +162,9 @@ theorem CatalogObject.supported_append {limits : Limits} {catalog : Catalog} {ob
   | trigger trigger =>
     simp only [entry, Bool.and_eq_true] at supported ⊢
     refine ⟨supported.1, ?_⟩
+    by_cases temp : trigger.temporary
+    · simp [temp]
+    simp only [temp, Bool.false_or] at supported ⊢
     cases found : catalog.findTable trigger.table with
     | none => simp [found] at supported
     | some pair => simp [Catalog.findTable_append_of_some extension found]
@@ -193,15 +196,17 @@ theorem Catalog.Valid.createView {limits : Limits} {catalog : Catalog} (valid : 
   exact valid.append {name, entry := .view view} (fun _ => fresh)
     (by simp [CatalogObject.supported, ordinary])
 
-/-- A trigger with an ordinary name on a known table preserves validity.
-The table remains present when the trigger is appended.
+/-- A trigger with an ordinary name preserves validity if temporary or on a known table.
+Temporary bindings live on the connection.
 Proof sketch: Apply the catalog append rule. The existing target lookup still succeeds after the append. -/
 theorem Catalog.Valid.appendTrigger {limits : Limits} {catalog : Catalog} {name : Identifier}
     {trigger : CatalogTrigger} (valid : catalog.Valid limits) (notReserved : reservedName name = false)
-    (found : (catalog.findTable trigger.table).isSome = true) :
+    (found : trigger.temporary = true ∨ (catalog.findTable trigger.table).isSome = true) :
     (catalog.createTrigger name trigger).Valid limits := by
   refine valid.append _ (fun isTrigger => absurd isTrigger (by simp [CatalogObject.isTrigger,
     CatalogEntry.isTrigger])) ?_
+  rcases found with temp | found
+  · simp [CatalogObject.supported, notReserved, temp]
   obtain ⟨pair, present⟩ := Option.isSome_iff_exists.mp found
   simp [CatalogObject.supported, notReserved, Catalog.findTable_append_of_some
     [{ name, entry := .trigger trigger }] present]

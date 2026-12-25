@@ -1,5 +1,7 @@
 module
 
+public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
+
 public import Belay.Sqlite.Model.Catalog.CatalogLookupLaws
 public import Belay.Sqlite.Model.Resolution.Ddl.ColumnChanges
 public import Belay.Sqlite.Model.Resolution.Ddl.RenameDispatch
@@ -31,10 +33,10 @@ failure of a schema test is a prepare error with the catalog unchanged or a rest
 other success is guarded by the two tests of the definition. -/
 theorem finishDropColumn_outcome (context : ResolveContext) (catalog after : Catalog) (target index : Nat)
     (table : CatalogTable) (declared tableName : Identifier) (statement : Resolved.Statement)
-    (ok : finishDropColumn context catalog target index table declared tableName = .ok (statement, after)) :
+    {env : ReadEnvironment} (ok : finishDropColumn context catalog target index table declared tableName env = .ok (statement, after)) :
     DropOutcome context.profile.limits catalog after statement := by
   unfold finishDropColumn at ok
-  cases tests : dropColumnTests context catalog target index table declared tableName with
+  cases tests : dropColumnTests context catalog target index table declared tableName env with
   | error failure =>
     rw [tests] at ok
     cases failure <;> simp [RenameFailure.resolution, prepareError, restrict] at ok
@@ -55,7 +57,7 @@ theorem finishDropColumn_outcome (context : ResolveContext) (catalog after : Cat
 prepare error, a restriction, which is not a success, or {name}`finishDropColumn`. -/
 theorem resolveDropColumn_outcome (context : ResolveContext) (catalog after : Catalog) (tableName column : Identifier)
     (columnToken : String) (statement : Resolved.Statement)
-    (ok : resolveDropColumn context catalog tableName column columnToken = .ok (statement, after)) :
+    {env : ReadEnvironment} (ok : resolveDropColumn context catalog tableName column columnToken env = .ok (statement, after)) :
     DropOutcome context.profile.limits catalog after statement := by
   unfold resolveDropColumn at ok
   simp only [prepareError, restrict] at ok
@@ -113,7 +115,7 @@ theorem renameCatalog_supported (context : ResolveContext) (catalog renamed : Ca
       renameObject context catalog request oldTable oldColumn position object with
   | error failure => simp [first, bind, Except.bind] at ok
   | ok stored =>
-    cases second : stored.zipIdx.forM fun (object, position) => checkRenamedObject context stored position object with
+    cases second : stored.zipIdx.forM fun (object, position) => checkRenamedObject context stored position object (request.env.forDefinition stored) with
     | error failure => simp [first, second, bind, Except.bind] at ok
     | ok _ =>
       simp only [first, second, bind, Except.bind] at ok
@@ -162,7 +164,7 @@ theorem finishRename_resolution (context : ResolveContext) (catalog after : Cata
 resolver is a prepare error, a restriction, which is not a success, or {name}`finishRename`. -/
 theorem resolveRenameTable_resolution (context : ResolveContext) (catalog after : Catalog) (tableName newName : Identifier)
     (statement : Resolved.Statement)
-    (ok : resolveRenameTable context catalog tableName newName = .ok (statement, after)) :
+    {env : ReadEnvironment} (ok : resolveRenameTable context catalog tableName newName env = .ok (statement, after)) :
     RenameResolution context catalog after statement := by
   unfold resolveRenameTable at ok
   simp only [prepareError, restrict] at ok
@@ -175,7 +177,7 @@ theorem resolveRenameTable_resolution (context : ResolveContext) (catalog after 
 /-- For every successful RENAME COLUMN resolution: {name}`RenameResolution`. Proof sketch: as for RENAME TO. -/
 theorem resolveRenameColumn_resolution (context : ResolveContext) (catalog after : Catalog)
     (tableName column newName : Identifier) (columnToken : String) (quoted : Bool) (statement : Resolved.Statement)
-    (ok : resolveRenameColumn context catalog tableName column newName columnToken quoted = .ok (statement, after)) :
+    {env : ReadEnvironment} (ok : resolveRenameColumn context catalog tableName column newName columnToken quoted env = .ok (statement, after)) :
     RenameResolution context catalog after statement := by
   unfold resolveRenameColumn at ok
   simp only [prepareError, restrict] at ok
@@ -302,7 +304,7 @@ theorem renameCatalog_eq (context : ResolveContext) (catalog : Catalog) (request
     renameCatalog context catalog request oldTable oldColumn = (do
       let renamed ← catalog.zipIdx.mapM fun (object, position) =>
         renameObject context catalog request oldTable oldColumn position object
-      renamed.zipIdx.forM fun (object, position) => checkRenamedObject context renamed position object
+      renamed.zipIdx.forM fun (object, position) => checkRenamedObject context renamed position object (request.env.forDefinition renamed)
       if Catalog.supported context.profile.limits renamed then pure renamed else throw (.restricted .alterRename)) := by rfl
 
 end Belay.Sqlite.Model

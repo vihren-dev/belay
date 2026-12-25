@@ -289,7 +289,9 @@ def CatalogTable.autoKeySupported (table : CatalogTable) : Bool :=
 {lit}`CatalogTable.autoKeySupported`. A reserved name requires the canonical shape
 of the sequence table or a statistics table. An index names a table position of the catalog, a supported
 key of that table and a name that is not reserved. A trigger has a name that is not reserved
-and names a table of the catalog. A view has a name that is not reserved. Its body
+and names a table of the catalog unless temporary. SQLite resolves a TEMP trigger's target
+on the connection, so the table can belong to another schema.
+A view has a name that is not reserved. Its body
 may refer to missing objects or other views; validity imposes no resolved-body condition. -/
 def CatalogObject.supported (limits : Limits) (catalog : Catalog) (object : CatalogObject) : Bool :=
   match object.entry with
@@ -299,7 +301,7 @@ def CatalogObject.supported (limits : Limits) (catalog : Catalog) (object : Cata
         table == { columns := names.map fun name => { name, declaredType := none } }))
   | .index index => !reservedName object.name &&
       (catalog.tableAt index.table).any fun table => index.supported table.columns.length
-  | .trigger trigger => !reservedName object.name && (catalog.findTable trigger.table).isSome
+  | .trigger trigger => !reservedName object.name && (trigger.temporary || (catalog.findTable trigger.table).isSome)
   | .view _ => !reservedName object.name
 
 /-- Admit a catalog: unique folded names of its tables, views and indexes, and every object

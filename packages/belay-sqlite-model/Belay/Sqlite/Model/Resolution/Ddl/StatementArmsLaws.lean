@@ -43,6 +43,18 @@ theorem resolveStatement_local {context : ResolveContext} {state : ResolveState}
   · contradiction
   · exact ok
 
+/-- A trigger accepted by the single-image resolver has neither a TEMP
+declaration nor a qualified target. Proof sketch: each explicit destination
+is declined before catalog resolution. -/
+theorem resolveStatement_trigger_local {context : ResolveContext} {state : ResolveState}
+    {name : Identifier} {trigger : CatalogTrigger} {result : Resolved.Statement × ResolveState}
+    (ok : resolveStatement context state
+      (.createTrigger name false trigger.time trigger.event trigger.table trigger.condition trigger.body
+        none (if trigger.temporary then some Schemas.tempName else none) trigger.targetSchema) = .ok result) :
+    trigger.temporary = false ∧ trigger.targetSchema = none := by
+  cases temp : trigger.temporary <;> cases target : trigger.targetSchema <;>
+    simp [temp, target, resolveStatement, resolveStatementTraced, Syntax.Statement.needsDestination] at ok ⊢
+
 /-- CREATE TABLE uses resolveCreateTableIf on the current catalog with the owner named by the read environment at its focus, defaulting to MAIN.
 Proof sketch: both sides are equal by definition. -/
 @[statement_arms] theorem resolveLocal_createTable (context : ResolveContext) (state : ResolveState) (env : ReadEnvironment)
@@ -82,7 +94,7 @@ clause {lit}`IF NOT EXISTS`. Proof sketch: both sides are equal by definition. -
     (table newName : Identifier)
     (schema : Option Identifier) :
     (resolveStatementRun context state (.renameTable table newName schema) env).drop =
-      state.withCatalog (resolveRenameTable context state.catalog table newName) := by rfl
+      state.withCatalog (resolveRenameTable context state.catalog table newName env) := by rfl
 
 /-- ALTER TABLE RENAME TO resolves against the catalog of the state. Proof sketch: both sides are equal by definition. -/
 @[statement_arms] theorem resolveStatement_renameTable (context : ResolveContext) (state : ResolveState)
@@ -95,7 +107,7 @@ clause {lit}`IF NOT EXISTS`. Proof sketch: both sides are equal by definition. -
     (table column newName : Identifier) (columnToken : String) (quoted : Bool)
     (schema : Option Identifier) :
     (resolveStatementRun context state (.renameColumn table column newName columnToken quoted schema) env).drop =
-      state.withCatalog (resolveRenameColumn context state.catalog table column newName columnToken quoted) := by rfl
+      state.withCatalog (resolveRenameColumn context state.catalog table column newName columnToken quoted env) := by rfl
 
 /-- ALTER TABLE RENAME COLUMN resolves against the catalog of the state. Proof sketch: both sides are equal by definition. -/
 @[statement_arms] theorem resolveStatement_renameColumn (context : ResolveContext) (state : ResolveState)
@@ -108,7 +120,7 @@ clause {lit}`IF NOT EXISTS`. Proof sketch: both sides are equal by definition. -
     (table column : Identifier) (columnToken : String)
     (schema : Option Identifier) :
     (resolveStatementRun context state (.dropColumn table column columnToken schema) env).drop =
-      state.withCatalog (resolveDropColumn context state.catalog table column columnToken) := by rfl
+      state.withCatalog (resolveDropColumn context state.catalog table column columnToken env) := by rfl
 
 /-- ALTER TABLE DROP COLUMN resolves against the catalog of the state. Proof sketch: both sides are equal by definition. -/
 @[statement_arms] theorem resolveStatement_dropColumn (context : ResolveContext) (state : ResolveState)
@@ -121,7 +133,7 @@ clause {lit}`IF NOT EXISTS`. Proof sketch: both sides are equal by definition. -
     (name : Identifier) (ifExists : Bool)
     (schema : Option Identifier) :
     (resolveStatementRun context state (.dropTable name ifExists schema) env).drop =
-      state.withWrite context (resolveDropTable state.catalog name ifExists) := by rfl
+      state.withWrite context (resolveDropTable state.catalog name ifExists) env := by rfl
 
 /-- DROP TABLE is a write: it checks the foreign keys of the state. Proof sketch: both sides are equal by definition. -/
 @[statement_arms] theorem resolveStatement_dropTable (context : ResolveContext) (state : ResolveState)
@@ -249,7 +261,8 @@ Proof sketch: both sides are equal by definition. -/
     (schema temporary targetSchema : Option Identifier) :
     (resolveStatementRun context state (.createTrigger name ifNotExists time event table condition body schema temporary targetSchema) env).drop =
       state.withCatalog (resolveCreateTrigger state.catalog name ifNotExists
-        { table, time, event, condition, body }) := by rfl
+        { table, time, event, condition, body, temporary := env.focus == some .temp, targetSchema }
+        (env.triggerTarget state.catalog table targetSchema)) := by rfl
 
 /-- Unqualified CREATE TRIGGER uses the trigger resolver on the current catalog. Proof sketch: the destination guard reduces to false. -/
 @[statement_arms] theorem resolveStatement_createTrigger (context : ResolveContext) (state : ResolveState)
@@ -282,7 +295,7 @@ Proof sketch: both sides are equal by definition. -/
     (resolveStatementRun context state (.insert table columns rows conflicts algorithm returning subqueries schema) env).drop =
       state.withWrite context (resolveCommonTableWrite context state.catalog 6 table (fun _ => []) subqueries
         (fun index nested shapes => resolveInsert context state.catalog table columns
-          (rows.map (List.map (Syntax.Expr.reindex index))) conflicts algorithm returning nested shapes none env) env) := by
+          (rows.map (List.map (Syntax.Expr.reindex index))) conflicts algorithm returning nested shapes none env) env) env := by
   simp only [resolveStatementRun, ResolveState.withWriteTraced,
     traced_drop]
   rfl
@@ -311,7 +324,7 @@ equal by definition. -/
     (schema : Option Identifier) :
     (resolveStatementRun context state (.insertSelect table columns body conflicts algorithm returning schema) env).drop =
       state.withWrite context
-        (resolveInsertQueryTraced context state.catalog table columns body conflicts algorithm returning env).drop := by
+        (resolveInsertQueryTraced context state.catalog table columns body conflicts algorithm returning env).drop env := by
   simp only [resolveStatementRun, ResolveState.withWriteTraced,
     traced_drop]
 
@@ -339,7 +352,7 @@ equal by definition. -/
         (fun shape => writtenScope table alias none shape env) subqueries
         (fun index nested shapes => resolveUpdate context state.catalog table alias
           (assignments.map fun (name, value) => (name, value.reindex index))
-          (filter.map (Syntax.Expr.reindex index)) returning nested shapes none env) env) := by
+          (filter.map (Syntax.Expr.reindex index)) returning nested shapes none env) env) env := by
   simp only [resolveStatementRun, ResolveState.withWriteTraced,
     traced_drop]
   rfl
@@ -367,7 +380,7 @@ resolve. Proof sketch: unfold the entry point and the projection of the traced w
       state.withWrite context (resolveCommonTableWrite context state.catalog 3 table
         (fun shape => writtenScope table alias none shape env) subqueries
         (fun index nested shapes => resolveDelete context state.catalog table alias (filter.map (Syntax.Expr.reindex index))
-          returning nested shapes none env) env) := by
+          returning nested shapes none env) env) env := by
   simp only [resolveStatementRun, ResolveState.withWriteTraced,
     traced_drop]
   rfl

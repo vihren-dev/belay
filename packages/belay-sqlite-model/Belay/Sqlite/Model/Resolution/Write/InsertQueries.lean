@@ -53,7 +53,9 @@ child {lit}`field`, around the scope that {lit}`scopeOf` gives for the table, th
 with them ({lit}`resolveWrite`). The optional {lit}`columnNames` supplies explicit CTE/view
 output names; use the empty default for ordinary subqueries. Optional {lit}`viewRoots`
 identify stored definitions whose outer names and column counts need view checks. A subquery that reads the written table directly gives
-{name}`RestrictionKind.subqueryReadsTarget` unless {name}`stableUpdateRead` holds. A view target is not
+{name}`RestrictionKind.subqueryReadsTarget` unless {name}`stableUpdateRead` holds. ALTER
+uses {lit}`inspectOnly` to collect name edits without executing the write.
+The ordinary execution resolver still checks self-reads after rewriting. A view target is not
 writable: its subqueries are not resolved, so that they cannot give an error before the error of
 the view, and the write itself reports that error ({name}`resolveViewTarget`). The trace holds the
 names of the subqueries, each once ({name}`Traced.settle`), then those of the write. -/
@@ -61,15 +63,15 @@ def resolveWriteSubqueriesTraced (context : ResolveContext) (catalog : Catalog) 
     (tableName : Identifier) (scopeOf : CatalogTable → Scope) (subqueries : List Syntax.Subquery)
     (resolveWrite : List Resolved.Query → SubqueryShapes → TracedResolution)
     (columnNames : List (Nat × List Identifier) := []) (viewRoots : List (Nat × Identifier) := [])
-    (env : ReadEnvironment := {}) : TracedResolution :=
+    (env : ReadEnvironment := {}) (inspectOnly : Bool := false) : TracedResolution :=
   if (catalog.findView tableName).isSome then resolveViewTargetTraced context catalog tableName (resolveWrite [] {}) else
   let target := catalog.findTable tableName
   let scope := (target.map fun (position, table) => (scopeOf table).withTablePosition position).getD []
   Traced.sourceStage catalog (resolveSubqueriesTraced context.profile.dqsDml catalog field (QueryScope.ofScope scope)
       subqueries columnNames viewRoots none env).settle fun (resolved, shapes) =>
     let written := resolveWrite resolved { later := shapes }
-    if target.any fun (position, table) =>
-        resolved.any (·.readsTable position) && !stableUpdateRead catalog tableName scope position table written.drop then
+    if !inspectOnly && target.any fun (position, table) =>
+        resolved.any (·.readsTable position) && !stableUpdateRead catalog tableName scope position table written.drop env then
       Traced.lift (restrict [field] .subqueryReadsTarget)
     else written
 
@@ -97,10 +99,10 @@ move to the written statement ({name}`CommonTableCopies.originalOccurrence`). -/
 def resolveCommonTableWriteTraced (context : ResolveContext) (catalog : Catalog) (field : Nat)
     (tableName : Identifier) (scopeOf : CatalogTable → Scope) (subqueries : List Syntax.Subquery)
     (resolveWrite : (Nat → Nat) → List Resolved.Query → SubqueryShapes → TracedResolution)
-    (env : ReadEnvironment := {}) : TracedResolution :=
+    (env : ReadEnvironment := {}) (inspectOnly : Bool := false) : TracedResolution :=
   if (catalog.findView tableName).isSome then resolveViewTargetTraced context catalog tableName (resolveWrite id [] {}) else
   if !querySourceCopiesNeeded catalog commonTablePlaceholder subqueries none env then
-    resolveWriteSubqueriesTraced context catalog field tableName scopeOf subqueries (resolveWrite id) [] [] env
+    resolveWriteSubqueriesTraced context catalog field tableName scopeOf subqueries (resolveWrite id) [] [] env inspectOnly
   else Traced.sourceStage catalog (expandCommonTablesTraced catalog field commonTablePlaceholder subqueries none env)
     fun expanded =>
       let index := fun original => (expanded.rootIndexes.lookup original).getD
@@ -109,7 +111,7 @@ def resolveCommonTableWriteTraced (context : ResolveContext) (catalog : Catalog)
         (fun resolved shapes => match expanded.copies.recursionIssue field resolved with
           | some issue => Traced.lift (issueResolution catalog [] issue)
           | none => resolveWrite index resolved shapes) expanded.copies.columnNames
-          expanded.copies.viewRoots (expanded.copies.environment env)).mapError fun issue =>
+          expanded.copies.viewRoots (expanded.copies.environment env) inspectOnly).mapError fun issue =>
           { issue with path := expanded.copies.originalPath field issue.path }).mapOccurrences
         (expanded.copies.originalOccurrence field)
 
@@ -196,10 +198,10 @@ def SourceCell.expression? : SourceCell → Option Expr
 expression cells of an INSERT and its clauses, the values and filters of writes, the expressions
 of a query, those of each step's subqueries, and the filter and conditions of a raising SELECT. -/
 def Step.expressions : Step → List Expr
-  | .insert _ rows clauses _ subqueries =>
+  | .insert _ rows clauses _ subqueries _ =>
     rows.flatten.filterMap Cell.expression? ++ clauses.flatMap ConflictClause.expressions ++ subqueries.flatMap Query.expressions
-  | .update _ assignments filter subqueries => assignments.map (·.2) ++ filter.toList ++ subqueries.flatMap Query.expressions
-  | .delete _ filter subqueries => filter.toList ++ subqueries.flatMap Query.expressions
+  | .update _ assignments filter subqueries _ => assignments.map (·.2) ++ filter.toList ++ subqueries.flatMap Query.expressions
+  | .delete _ filter subqueries _ => filter.toList ++ subqueries.flatMap Query.expressions
   | .query inner subqueries => inner.expressions ++ subqueries.flatMap Query.expressions
   | .raise filter arms _ => filter.toList ++ arms.map (·.1)
 

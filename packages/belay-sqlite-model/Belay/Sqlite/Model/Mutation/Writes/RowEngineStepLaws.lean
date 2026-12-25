@@ -79,13 +79,13 @@ theorem runAction_holds {catalog : Catalog} {run : RowWork → KeyState → Exce
       (runAction catalog run link action position old new state) := by
   unfold runAction
   repeat' (first | split | dsimp only)
-  all_goals first | exact holds | trivial | exact ResultHolds.map (keeps _ _ holds) fun _ reached => reached
+  all_goals first | exact holds | trivial | exact keeps _ _ holds
 
 /-- For every invariant with {name}`WriteLaws`, catalog, links, nested run, frame, position, flags, state and rowid: if the nested
 run keeps the invariant ({name}`NestedRun.Keeps`) and the state satisfies
 {name}`KeyState.Holds`, the result of {name}`deleteRow` keeps the invariant. Proof sketch:
 the programs before and after the delete keep it ({name}`runPrograms_holds`), the foreign-key
-steps keep the rows ({name}`oldSteps_rows`), the delete stores a sublist of the rows
+steps keep the rows ({name}`oldSteps_store`), the delete stores a sublist of the rows
 ({name}`KeyState.holds_changeRows_sublist`), and each action keeps it
 ({name}`runAction_holds`). -/
 theorem deleteRow_holds (laws : WriteLaws invariant) {catalog : Catalog} {links : List ForeignKeyLink} {nested : NestedRun}
@@ -105,7 +105,7 @@ theorem deleteRow_holds (laws : WriteLaws invariant) {catalog : Catalog} {links 
       split
       · exact good
       · split
-        · refine ResultHolds.bind ((oldSteps_rows _ _ _ _ _ _ _).holds_of_rows good) fun checked same => ?_
+        · refine ResultHolds.bind ((oldSteps_store _ _ _ _ _ _ _).holds_of_rows good) fun checked same => ?_
           have removed := KeyState.holds_changeRows_sublist laws same (position := position)
             (change := fun rows => rows.filter (·.rowid != rowid)) fun rows => List.filter_sublist
           refine ResultHolds.bind (ResultHolds.foldlM (fun acted link good =>

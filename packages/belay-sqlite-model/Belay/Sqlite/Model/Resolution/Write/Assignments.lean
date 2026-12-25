@@ -196,12 +196,15 @@ structure TriggerRow where
   new : Bool
   /-- Whether the event has {lit}`OLD`. -/
   old : Bool
+  /-- The slot of the firing table. OLD and NEW retain it across writes to other slots. -/
+  schema : SchemaId := .main
 
 /-- The sources of the rows that the event has, at the offset: {lit}`NEW`'s cells first when
 the event has it, then {lit}`OLD`'s, each with a rowid, so that {lit}`new.rowid` is the
 restriction of a rowid name. -/
 def TriggerRow.scope (row : TriggerRow) (offset : Nat) : Scope :=
-  let new : ScopeSource := { name := name! "new", columns := row.columns, offset, trigger := true, role := .triggerRow }
+  let new : ScopeSource := { name := name! "new", columns := row.columns, offset, trigger := true,
+                             schema := row.schema, role := .triggerRow }
   let old : ScopeSource :=
     { new with name := name! "old", offset := offset + if row.new then row.columns.length else 0 }
   (if row.new then [new] else []) ++ (if row.old then [old] else [])

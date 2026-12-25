@@ -85,9 +85,24 @@ theorem updateRow_counterBound {profile : Profile} {catalog : Catalog} {nested :
         simp only [Database.table_eq, KeyState.database, atShape, Option.map_some, current]
       have currentMember : old ∈ current.rows := by
         simpa only [Database.rowsAt_eq, currentFound, Option.map_some, Option.getD_some] using stillThere
+      have storedImages : checked.images = reached.images := by
+        split at oldResult
+        · rename_i active
+          simp only [active, ite_true] at newResult
+          have previous := oldSteps_store catalog reached position old children parents false
+          have next := newSteps_store catalog (before.changeRows position (fun rows => rows.filter (·.rowid != rowid)))
+            position new children parents true stale changed
+          rw [oldResult] at previous
+          rw [newResult] at next
+          exact next.2.trans previous.2
+        · rename_i inactive
+          simp only [inactive] at newResult
+          cases oldResult
+          cases newResult
+          rfl
       have ready := updateWrite_holds ((admittedWriteLaws profile).and keysUniqueFacts.laws)
-        (other := { checked with rows := before.rows, written := if record then checked.written ++ [new] else checked.written, own := checked.own + 1 }) reachedGood.1 passed same oldRowid rfl
-      refine ⟨ready, ?_⟩
+        (other := { checked with rows := before.rows, written := if record then checked.written ++ [new] else checked.written, own := checked.own + 1 }) reachedGood.1.1 passed same oldRowid rfl storedImages
+      refine ⟨⟨ready, storedImages.trans reachedGood.1.2⟩, ?_⟩
       have bounded := updateChecks_covered_bound reachedGood facts atObject currentFound change changed (covers shape atShape)
         old currentMember passed (noStaleScan name shape atObject) oldResult (by simpa only [oldRowid] using newResult)
       have tableRows := KeyState.table_rows currentFound
@@ -187,7 +202,7 @@ theorem replaceDelete_nested_counter {profile : Profile} {catalog : Catalog} {pr
     {state : KeyState} (good : KeyState.ForeignKeyInvariant profile catalog state) (row : Row) :
     ResultHolds (KeyState.ForeignKeyInvariant profile catalog) (KeyStop.ForeignKeyInvariant profile catalog)
       (replaceDelete catalog catalog.foreignKeyLinks nested frame position state row) :=
-  KeyResult.mapState_foreignKeyInvariant (change := fun deleted : KeyState => {deleted with own := state.own}) (fun _ => rfl) (fun _ => rfl)
+  KeyResult.mapState_foreignKeyInvariant (change := fun deleted : KeyState => {deleted with own := state.own}) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
     (deleteRow_nested_counter keeps {frame with algorithm := some .replace} same facts programSafe actionSafe
       position false false frame.recursive good row.rowid)
 
@@ -209,7 +224,7 @@ theorem updateRow_nested_counter {profile : Profile} {catalog : Catalog} {progra
     (fun link member old new _ good => runAction_foreignKeyInvariant keeps frame same actionSafe link
       (by rw [parentLinks_eq] at member; exact (List.mem_filter.mp (List.mem_reverse.mp member)).1) _ (.inr rfl) position old (some new) good)
     good rowid (fun old found reached ended ran notEnded => by
-      rw [before frame position assigned _ state reached ended same good.1.1 ran notEnded]
+      rw [before frame position assigned _ state reached ended same good.admitted ran notEnded]
       exact List.mem_of_find?_eq_some found)
 
 /-- Actual insertion preserves the foreign-key contract from a good input under the
@@ -244,6 +259,12 @@ theorem runRows_foreignKeyKeeps (profile : Profile) (catalog : Catalog) (program
   | fuel + 1 => by
     have nested := NestedRun.credited_foreignKeyKeeps (runRows_foreignKeyKeeps profile catalog programs facts programSafe actionSafe before fuel)
     intro frame work state same safe good
+    rw [runRows]
+    unfold runFocused
+    split
+    case isFalse =>
+      simp only [KeyState.live, good.1.2, Option.bind_none]
+      trivial
     cases work with
     | delete position rowids record ignore fire =>
       exact ResultHolds.foldlM (fun _ rowid good =>
@@ -257,16 +278,16 @@ theorem runRows_foreignKeyKeeps (profile : Profile) (catalog : Catalog) (program
         insertRow_nested_counter nested frame same facts programSafe actionSafe position policy clauses multiWrite record good values) rows state good
 
 /-- For any nested runner and program list with no fired BEFORE UPDATE programs at any
-target/assigned list, the BEFORE target frame holds. Proof sketch: the actual empty program
+slot, target and assignment list, the BEFORE target frame holds. Proof sketch: the actual empty program
 fold returns the original state. This is a sufficient helper; the general frame permits
 BEFORE programs that affect other tables or otherwise retain the target rows. -/
 theorem NestedRun.beforeUpdateFrame_of_empty {profile : Profile} {catalog : Catalog}
     (programs : List Resolved.Program) (nested : NestedRun)
-    (empty : ∀ position assigned, ({clock := 0, programs} : RowFrame).fired position .before (.update (some assigned)) = []) :
+    (empty : ∀ slot position assigned, ({clock := 0, programs, slot} : RowFrame).fired position .before (.update (some assigned)) = []) :
     nested.BeforeUpdateFrame profile catalog programs := by
   intro frame position assigned cells state reached ended same _ ran _
   have noBefore : frame.fired position .before (.update (some assigned)) = [] := by
-    simpa only [RowFrame.fired, same] using empty position assigned
+    simpa only [RowFrame.fired, same] using empty frame.slot position assigned
   rw [runPrograms_empty noBefore, Except.ok.injEq, Prod.mk.injEq] at ran
   exact congrArg (fun value : KeyState => (value.database catalog).rowsAt position) ran.1.symm
 

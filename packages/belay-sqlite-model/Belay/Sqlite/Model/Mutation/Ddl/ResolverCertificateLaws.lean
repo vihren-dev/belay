@@ -77,7 +77,7 @@ prepare error, a CREATE TRIGGER, or (CREATE TRIGGER IF NOT EXISTS of an existing
 which meets the link by {name}`Catalog.DropClosed.nil`. -/
 theorem resolveCreateTrigger_schemaLink (catalog after : Catalog) (name : Identifier)
     (ifNotExists : Bool) (trigger : CatalogTrigger) (statement : Resolved.Statement)
-    (ok : resolveCreateTrigger catalog name ifNotExists trigger = .ok (statement, after)) :
+    {target : Catalog} (ok : resolveCreateTrigger catalog name ifNotExists trigger target = .ok (statement, after)) :
     statement.SchemaLink catalog := by
   simp only [Resolved.Statement.schemaLink_iff] at ⊢
   exact resolveCreateTrigger_schemaLinkFor (fun before after => before.sameOutline after = true)
@@ -246,7 +246,7 @@ resolved statement of the result. Proof sketch: unfold the definition; each bran
 the statement, or the statement with rules ({name}`Resolved.Statement.schemaLink_withRules`). -/
 theorem ResolveState.withWrite_schemaLink {context : ResolveContext} {state next : ResolveState}
     {result : StatementResolution} {resolved : Resolved.Statement}
-    (ok : state.withWrite context result = .ok (resolved, next))
+    {env : ReadEnvironment} (ok : state.withWrite context result env = .ok (resolved, next))
     (each : ∀ statement catalog, result = .ok (statement, catalog) → statement.SchemaLink state.catalog) :
     resolved.SchemaLink state.catalog := by
   simp only [Resolved.Statement.schemaLink_iff] at each ⊢
@@ -335,7 +335,7 @@ state or an attached catalog. Rule wrapping keeps the catalog action and kind;
 the schema-link transport accounts for the rules separately. -/
 theorem certificate_withWrite {context : ResolveContext} {state next : ResolveState}
     {resolved : Resolved.Statement} {result : StatementResolution}
-    (ok : state.withWrite context result = .ok (resolved, next))
+    {env : ReadEnvironment} (ok : state.withWrite context result env = .ok (resolved, next))
     (each : ∀ statement after, result = .ok (statement, after) →
       CatalogCertificate context state.catalog statement after) :
     ResolverCertificate context state resolved next := by

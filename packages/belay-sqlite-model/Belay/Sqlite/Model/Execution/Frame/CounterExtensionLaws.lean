@@ -226,8 +226,8 @@ theorem rowsKeys_rowReferences {profile : Profile} (rules : Resolved.WriteRules)
   refine automaticWork_keeps (by trivial) ?_ ?_
   · intro mark
     have result := (runRows_foreignKeyKeeps profile database.catalog rules.programs facts programSafe actionSafe before
-      (rules.depth + 1)).apply (rules.frame clock algorithm) work {rows := database.rows, mark} rfl safe
-      ⟨KeyState.holds_of_rows rfl (KeyState.holds_start ready),
+      (rules.depth + 1)).apply (rules.frame clock algorithm) work {rows := database.rows, mark, slot := (rules.frame clock algorithm).slot} rfl safe
+      ⟨⟨KeyState.holds_of_rows rfl rfl (KeyState.holds_start ready), rfl⟩,
         KeyState.CounterBound.of_rows_counter rfl rfl (KeyState.CounterBound.start references)⟩
     simpa only [Resolved.WriteRules.links, enforced, ite_true] using
       result.imp (fun _ good => good.2) (fun _ good => good.2)

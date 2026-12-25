@@ -3,6 +3,7 @@ module
 public import Belay.Sqlite.Model.Catalog.Exec -- shake: keep
 public import Belay.Sqlite.Model.Forms.Exec -- shake: keep
 public import Belay.Sqlite.Model.Resolution.Ddl.Rewrite
+public import Belay.Sqlite.Model.Resolution.Scope.ReadEnvironment
 public import Belay.Sqlite.Model.Resolution.Scope.Bindings
 public import Belay.Sqlite.Model.Resolution.Scope.Context
 public import Belay.Sqlite.Model.Resolution.Scope.Errors
@@ -187,9 +188,10 @@ def SourceIssue.failure : SourceIssue → RenameFailure
   | .value (.restriction _ kind) => .restricted kind
 
 /-- The result of the resolution of the query of a view over a catalog, with the name trace. -/
-def viewResolution (context : ResolveContext) (catalog : Catalog) (view : CatalogView) :
+def viewResolution (context : ResolveContext) (catalog : Catalog) (view : CatalogView)
+    (env : ReadEnvironment := {}) :
     Traced SourceIssue (Resolved.Query × List Resolved.Query × Scope) :=
-  resolveSelectDetailsTraced context catalog view.query view.subqueries
+  resolveSelectDetailsTraced context catalog view.query view.subqueries none env
 
 /-- Whether the statement is an INSERT with {lit}`ON CONFLICT` clauses. The names of a clause (its target and its
 update) are not on the paths of the trace, so a rename of such a trigger is a restriction of the model. -/
@@ -278,6 +280,9 @@ structure RenameRequest where
   style : RenameStyle
   /-- The slot that owns the table. Use MAIN for a single database. -/
   schema : SchemaId := .main
+  /-- Focus on the catalog whose definitions are being edited. It can
+  differ from the table owner for a dependent TEMP definition. -/
+  env : ReadEnvironment := {}
 
 /-- What a rename does with one occurrence of a name. -/
 inductive EditDecision where
@@ -358,17 +363,47 @@ def RenameFailure.inObject (kind : DependentKind) (name : Identifier) (phase : D
   | .prepare error =>
     if error.raisedByRename then .prepare (.dependentObject kind name phase error) else .restricted .alterRename
 
+/-- Resolve stored SQL against the catalog as it stands in this pass.
+Persistent definitions search only their own schema. -/
+def ReadEnvironment.forDefinition (env : ReadEnvironment) (catalog : Catalog) : ReadEnvironment :=
+  match env.catalogs, env.focus with
+  | some catalogs, some slot =>
+    let images := (catalogs.replace slot catalog).getD catalogs
+    { ReadEnvironment.forWrite images slot with fixed := if slot == .temp then none else some slot }
+  | _, _ => env
+
+/-- ALTER reparses the ON clause against the complete schema, even when
+the cached binding predates a TEMP table of the same name. -/
+def CatalogTrigger.alterTarget (trigger : CatalogTrigger) (catalog : Catalog) (env : ReadEnvironment) :
+    Catalog × ReadEnvironment :=
+  match env.catalogs with
+  | none => (catalog, env)
+  | some catalogs =>
+    if env.focus == some .temp then
+      match TriggerBindings.locate catalogs trigger with
+      | none => ([], env)
+      | some slot => ((catalogs.get slot).getD [], ReadEnvironment.forWrite catalogs slot)
+    else (catalog, env)
+
+/-- Recheck a trigger in the schema of its firing table, retaining the
+owner for lookup of body statements. -/
+def triggerResolution (context : ResolveContext) (catalog : Catalog) (position : Nat)
+    (trigger : CatalogTrigger) (env : ReadEnvironment) :
+    Traced NodeRestriction (Except PrepareError Resolved.Program) :=
+  let (target, firing) := trigger.alterTarget catalog env
+  resolveProgramTraced context target position trigger firing (env.focus.getD .main) true
+
 /-- Whether the view resolves over the catalog; the failure is the error of the view. -/
 def checkView (context : ResolveContext) (catalog : Catalog) (name : Identifier) (phase : DependentPhase)
-    (view : CatalogView) : Except RenameFailure Unit :=
-  match (viewResolution context catalog view).drop with
+    (view : CatalogView) (env : ReadEnvironment := {}) : Except RenameFailure Unit :=
+  match (viewResolution context catalog view env).drop with
   | .ok _ => .ok ()
   | .error issue => .error (issue.failure.inObject .view name phase)
 
 /-- Whether the trigger at the position resolves over the catalog; the failure is the error of the trigger. -/
 def checkTrigger (context : ResolveContext) (catalog : Catalog) (position : Nat) (name : Identifier)
-    (phase : DependentPhase) (trigger : CatalogTrigger) : Except RenameFailure Unit :=
-  match (resolveProgramTraced context catalog position trigger).drop with
+    (phase : DependentPhase) (trigger : CatalogTrigger) (env : ReadEnvironment := {}) : Except RenameFailure Unit :=
+  match (triggerResolution context catalog position trigger env).drop with
   | .error restriction => .error (.restricted restriction.kind)
   | .ok (.error error) => .error ((RenameFailure.prepare error).inObject .trigger name phase)
   | .ok (.ok _) => .ok ()
@@ -377,7 +412,7 @@ def checkTrigger (context : ResolveContext) (catalog : Catalog) (position : Nat)
 rename; a view that does not resolve there is the error of the rename. -/
 def renameView (context : ResolveContext) (catalog : Catalog) (request : RenameRequest) (name : Identifier)
     (view : CatalogView) : Except RenameFailure CatalogView := do
-  let resolution := viewResolution context catalog view
+  let resolution := viewResolution context catalog view (request.env.forDefinition catalog)
   match resolution.drop with
   | .error issue => throw (issue.failure.inObject .view name .current)
   | .ok _ => pure ()
@@ -404,14 +439,16 @@ condition and body by the trace of its program, and its table and columns by the
 of the rename. -/
 def renameTrigger (context : ResolveContext) (catalog : Catalog) (request : RenameRequest) (oldColumn : Identifier)
     (position : Nat) (name : Identifier) (trigger : CatalogTrigger) : Except RenameFailure CatalogTrigger := do
-  let resolution := resolveProgramTraced context catalog position trigger
+  let env := request.env.forDefinition catalog
+  let resolution := triggerResolution context catalog position trigger env
   match resolution.drop with
   | .error restriction => throw (.restricted restriction.kind)
   | .ok (.error error) => throw ((RenameFailure.prepare error).inObject .trigger name .current)
   | .ok (.ok _) => pure ()
   if trigger.body.any BodyStatement.hasConflictClauses then throw (.restricted .alterRename)
-  let renamedTable := match request.target with
-    | .table table | .column table _ => (catalog.findTable trigger.table).map (·.1) == some table
+  let (target, firing) := trigger.alterTarget catalog env
+  let renamedTable := firing.focus.getD .main == request.schema && match request.target with
+    | .table table | .column table _ => (target.findTable trigger.table).map (·.1) == some table
   let edits ← (request.edits renamedTable resolution.trace).mapError .restricted
   match trigger.renameAll edits with
   | some renamed => pure (if renamedTable then renamed.renameHeader request oldColumn else renamed)

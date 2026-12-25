@@ -199,13 +199,13 @@ theorem deleteRow_counterBound {profile : Profile} {catalog : Catalog} {nested :
         · rename_i old foundOld
           obtain ⟨table, found, member, rowidAt⟩ := KeyState.foundRow_table foundOld
           have bounded := oldSteps_remove_parent_counterBound good.2 found
-            (KeyState.table_aligned good.1.1.rowsShaped found) 
-              ((Database.EveryTable_iff _ _).mp ((Database.RowidsDistinct_iff _).mp good.1.1.rowidsDistinct) position table found)
-            good.1.1.rowsStored old member
+            (KeyState.table_aligned good.admitted.rowsShaped found)
+              ((Database.EveryTable_iff _ _).mp ((Database.RowidsDistinct_iff _).mp good.admitted.rowidsDistinct) position table found)
+            good.admitted.rowsStored old member
             (fun link inside key child located childAt =>
               consistent link inside key child.shape table.shape located
                 (KeyState.table_shape childAt) (KeyState.table_shape found)) ignore
-          have same := oldSteps_rows catalog reached position old
+          have same := oldSteps_store catalog reached position old
             (childLinks catalog.foreignKeyLinks position) (parentLinks catalog.foreignKeyLinks position) ignore
           have phase : ResultHolds (fun checked : KeyState =>
               KeyState.ForeignKeyInvariant profile catalog { checked.changeRows position (fun rows => rows.filter (·.rowid != rowid)) with
@@ -221,12 +221,12 @@ theorem deleteRow_counterBound {profile : Profile} {catalog : Catalog} {nested :
               trivial
             | ok checked =>
               rw [result] at same bounded
-              have retained := KeyState.holds_of_rows same good.1
+              have retained := KeyState.holds_of_rows same.1 same.2 good.1.1
               have removed := KeyState.holds_changeRows_sublist
                 ((admittedWriteLaws profile).and keysUniqueFacts.laws) retained
                 (position := position) (change := fun rows => rows.filter (·.rowid != rowid))
                 (fun _ => List.filter_sublist)
-              refine ⟨removed, ?_⟩
+              refine ⟨⟨removed, same.2.trans good.1.2⟩, ?_⟩
               change (checked.changeRows position (fun rows => rows.filter (·.rowid != old.rowid))).CounterBound catalog at bounded
               simpa only [KeyState.CounterBound, KeyState.database, KeyState.changeRows, rowidAt] using bounded
           refine ResultHolds.bind phase fun checked checkedGood => ?_
