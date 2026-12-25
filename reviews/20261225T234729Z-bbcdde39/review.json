@@ -1,0 +1,95 @@
+{
+  "caller": "codex",
+  "commit": "bbcdde39ba81d69df7c507f70c9be30cbf6601ba",
+  "date": "2026-12-25T23:47:29+00:00",
+  "exit": 0,
+  "files": [
+    "AGENTS.md",
+    "docs/development/review-checklist.md",
+    "plans/20261225-adr37.status.md",
+    "plans/20261225-adr37.task.md",
+    "reviews/20261225T234213Z-3f0eb586/review.json",
+    "reviews/20261225T234306Z-2515cf31/review.json",
+    "reviews/20261225T234401Z-75a48bb8/review.json",
+    "reviews/20261225T234452Z-c7413f2b/review.json",
+    "tests/test_review.py",
+    "tests/test_review_range.py",
+    "tools/review.py",
+    "tools/review_select.py"
+  ],
+  "findings": [
+    {
+      "id": "20261225T234729Z-bbcdde39#1",
+      "line": 108,
+      "path": "tools/review.py",
+      "rule": "R1",
+      "severity": "should",
+      "text": "The 120,000-byte inline prompt limit is a literal inside `review_range` rather than a named definition with a docstring. Fix: define a documented constant for the inline prompt byte limit and use it in `review_range`."
+    },
+    {
+      "id": "20261225T234729Z-bbcdde39#2",
+      "line": 97,
+      "path": "tools/review.py",
+      "rule": "R9",
+      "severity": "should",
+      "text": "The docstring of `review_range` says it gives AGY the diff as a file, whereas it passes instructions to non-AGY reviewers and inlines small diffs for AGY before falling back to a temporary file. Fix: state that `review_range` sends revision instructions to other reviewers and gives AGY the pinned diff inline or in a temporary file because print mode cannot approve shell commands."
+    },
+    {
+      "id": "20261225T234729Z-bbcdde39#3",
+      "line": 102,
+      "path": "tools/review.py",
+      "rule": "R10",
+      "severity": "should",
+      "text": "The `UsageError` message for a failed or empty diff omits the revision range, leaves the detail blank when the diff is empty, and gives no next step. Fix: include `base..commit`, state when the diff is empty, and tell the user to check the `--base` and target revisions."
+    },
+    {
+      "id": "20261225T234729Z-bbcdde39#4",
+      "line": 112,
+      "path": "tools/review.py",
+      "rule": "R11",
+      "severity": "should",
+      "text": "The temporary patch-file branch of `review_range` for large AGY diffs has no test that would fail without it. Fix: add a deterministic test covering prompts at or above the inline byte limit to verify temporary patch creation and the file-reader prompt."
+    },
+    {
+      "id": "20261225T234729Z-bbcdde39#5",
+      "line": 158,
+      "path": "tests/test_review.py",
+      "rule": "R15",
+      "severity": "should",
+      "text": "The docstring of `test_codex_caller_gets_agy_review` does not name which code of this repository the test checks. Fix: state in the docstring that the test checks `tools/review.py` and `tools/review_select.py` for Codex-initiated AGY reviews."
+    },
+    {
+      "id": "20261225T234729Z-bbcdde39#6",
+      "line": 8,
+      "path": "plans/20261225-adr37.status.md",
+      "rule": "R19",
+      "severity": "should",
+      "text": "The status file assumes `tools/review_select.py` still needs AGY support, but the current reality in `tools/review_select.py` and the \"Review integration\" section below is that Codex sessions already select AGY. Fix: update the opening summary to state that AGY review selection is now in place ahead of milestones N1–N6."
+    }
+  ],
+  "id": "20261225T234729Z-bbcdde39",
+  "kind": "review",
+  "reviewer": "agy",
+  "revision": "7cfb836751e5b03d3dcc9a36b5d93f3506445de5..bbcdde39ba81d69df7c507f70c9be30cbf6601ba",
+  "rules": {
+    "R1": "62d446279093",
+    "R10": "638d8cbd1df8",
+    "R11": "5de19cdbbbc1",
+    "R12": "01a31e7c8f9d",
+    "R13": "8805ee53e7f0",
+    "R15": "518eab58f8b5",
+    "R16": "892e77bd2a12",
+    "R17": "62b65b662f79",
+    "R18": "fcc654e6c442",
+    "R19": "6a24b671568c",
+    "R2": "e5e78fb2a52a",
+    "R20": "c1ac781b0a20",
+    "R3": "4f9188eadd60",
+    "R4": "ea7ca17539eb",
+    "R5": "b8613a2d693b",
+    "R6": "8d1d4631e888",
+    "R7": "59a21b0bec7f",
+    "R9": "5a69196344d0"
+  },
+  "well_formed": true
+}
