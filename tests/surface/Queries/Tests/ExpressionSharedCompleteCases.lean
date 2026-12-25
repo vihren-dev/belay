@@ -4,6 +4,7 @@ set_option sql.check false
 set_option doc.verso true
 
 namespace ExpressionSharedCompleteCases
+open Belay
 open Belay.Sqlite
 open Belay.Sqlite.Model hiding Database
 open Resolved Bags ExpressionCompleteCases

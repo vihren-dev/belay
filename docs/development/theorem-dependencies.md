@@ -16,7 +16,7 @@ data and selected Lean source text. You can copy that file to another computer
 and use it without a server or a network connection.
 
 The Nix target builds the selected packages with the pinned Lean compiler. It
-includes every Lean source in the library trees of the model and codec, text
+includes every Lean source in the library trees of the shared core, model and codec, text
 translation, surface API, and conformance library. Selection includes example
 modules in those trees and modules that umbrella imports do not reach. A
 selected source without its compiled artifact makes the command fail.
@@ -77,7 +77,7 @@ python3 -m tools.theorem_dependencies \
 Include the compiled libraries of all imported packages in `--lean-path`,
 including third-party dependencies. It uses the platform's path separator
 (`:` on Linux and macOS). If omitted, the command uses `LEAN_PATH` when set,
-otherwise the four default package build directories below `--root`.
+otherwise the five default package build directories below `--root`.
 Libraries that share the `Belay` namespace are merged for loading. Conflicting
 versions of the same artifact cause an error.
 

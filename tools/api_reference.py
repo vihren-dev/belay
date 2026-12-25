@@ -61,15 +61,18 @@ class PageLinks(HTMLParser):
                 self.links.append(value)
 
 
+PUBLIC_PACKAGES = (Path("packages/belay-core"), MODEL_PACKAGE_DIRECTORY)
+"""Library roots published together in the Lean reference."""
+
+
 def public_sources(root: Path) -> list[Path]:
-    """Enumerate the model's source files, which the Nix fileset of the model package selects."""
-    return sorted((root / MODEL_PACKAGE_DIRECTORY / "Belay").rglob("*.lean"))
+    """Enumerate the shared core and model sources that Nix supplies to doc-gen4."""
+    return sorted(source for package in PUBLIC_PACKAGES for source in (root / package / "Belay").rglob("*.lean"))
 
 
 def module_source_path(root: Path, source: Path) -> Path:
-    """The path of a model source relative to its package, which is the module path; links keep the
-    repository path."""
-    return source.relative_to(root / MODEL_PACKAGE_DIRECTORY)
+    """Use the module path within the owning package and keep the repository path for links."""
+    return Path(*source.relative_to(root / "packages").parts[1:])
 
 
 def source_revision(revision: str) -> str:

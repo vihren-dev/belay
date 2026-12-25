@@ -5,7 +5,7 @@ import tomllib
 
 import pytest
 
-from tests.test_concept_dag import imports
+from tests.test_concept_dag import PUBLIC_CORE, imports
 
 ROOT: Path = Path(__file__).resolve().parents[1]
 MODEL: str = "Belay.Sqlite.Model."
@@ -13,7 +13,7 @@ CONFORMANCE: str = "VerifierConformance."
 ALLOWED_EXTERNAL_PREFIXES: tuple[str, ...] = ("Init.",)
 """Standard Lean prelude module prefixes that example modules may import directly."""
 PUBLIC_ROOTS: frozenset[str] = frozenset({
-    "Belay.Sqlite.Model", MODEL + "Exec", MODEL + "Finders", MODEL + "Codec", "VerifierConformance"
+    *PUBLIC_CORE, "Belay.Sqlite.Model", MODEL + "Exec", MODEL + "Finders", MODEL + "Codec", "VerifierConformance"
 })
 """Production library entry points that examples may import."""
 pytestmark: list[pytest.MarkDecorator] = [pytest.mark.unit, pytest.mark.timeout(5)]
@@ -49,7 +49,7 @@ def check_package(package: Path, production: set[str]) -> None:
         f"Missing {sorted(sources.keys() - listed)}. Extra {sorted(set(listed) - sources.keys())}."
     )
     for module, path in sources.items():
-        for dependency, _ in imports(path.read_text()):
+        for dependency, _, _ in imports(path.read_text()):
             if dependency in sources or dependency.startswith(ALLOWED_EXTERNAL_PREFIXES):
                 continue
             assert dependency in PUBLIC_ROOTS and dependency in production and not is_production_example(dependency), (
@@ -59,7 +59,8 @@ def check_package(package: Path, production: set[str]) -> None:
 
 def test_model_examples() -> None:
     """The example library builds every example and imports only siblings and allowed libraries."""
-    production = set(modules(ROOT / "packages/belay-sqlite-model")) | set(modules(ROOT / "packages/verifier-conformance"))
+    production = {module for name in ("belay-core", "belay-sqlite-model", "verifier-conformance")
+                  for module in modules(ROOT / "packages" / name)}
     assert not (remaining := sorted(filter(is_production_example, production))), (
         f"Move these production examples to tests/model: {remaining}"
     )
@@ -75,7 +76,7 @@ def test_unlisted_example(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("dependency", [
-    MODEL + "Bags.Exec", MODEL + "Bags.WindowResultsLaws", "Belay.Sqlite", "BelaySqliteText.Parser", "Unknown.Sibling",
+    "Belay.Core.Nondeterminism.Laws", MODEL + "Bags.Exec", MODEL + "Bags.WindowResultsLaws", "Belay.Sqlite", "BelaySqliteText.Parser", "Unknown.Sibling",
     MODEL + "Expressions.Operations", MODEL + "Catalog.CatalogData", MODEL + "Forms.Syntax", MODEL + "Resolution.Scope.Scope",
     MODEL + "Query.Eval.QueryRun", MODEL + "Query.Finders.TieFinder",
     MODEL + "Mutation.Writes.LiteralDomain", MODEL + "Execution.Dispatch.StepSemantics", MODEL + "Execution.Exec",
@@ -94,7 +95,7 @@ def test_forbidden_import(tmp_path: Path, dependency: str) -> None:
 
 @pytest.mark.parametrize("dependency", sorted(PUBLIC_ROOTS))
 def test_public_root_import(tmp_path: Path, dependency: str) -> None:
-    """The example package accepts the four model roots and conformance root."""
+    """The example package accepts public core, model and conformance imports."""
     (tmp_path / "lakefile.toml").write_text('[[lean_lib]]\nname = "ModelExamples"\nglobs = ["Example"]\n')
     (tmp_path / "Example.lean").write_text(f"import {dependency}\n")
     check_package(tmp_path, {dependency})

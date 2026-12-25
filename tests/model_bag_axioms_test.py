@@ -22,7 +22,12 @@ from tests.runtime_support import run_command
 ALLOWED_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
 """Only standard logical axioms are permitted in the audited proofs."""
 
-AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
+AUDITED_THEOREMS = tuple(f"Belay.Core.{name}" for name in (
+    "Executes.total", "Executes.bind_iff", "Executes.mono", "Program.pre_iff", "Program.pre_bind",
+    "Program.consequence", "Program.certain_map", "Program.stopped_not_totalCertain",
+)) + tuple(f"Belay.ND.{name}" for name in (
+    "certain_iff", "certain_bind", "bind_mono", "mapM_apply", "mapM_iff_choices",
+)) + tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Bag.filter_filter", "Bag.map_map", "Bag.filter_map", "Bag.filter_append", "Bag.map_append",
     "Bag.append_comm", "Bag.append_assoc", "Bag.card_filter_le", "Bag.filter_product",
     "Bag.card_product", "Bag.arrange_nonempty", "Bag.map_arrange_of_perm",
@@ -45,10 +50,10 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Ranked.mem_windowResults_sqlite", "Bag.mem_distinctResults", "Ranked.arrange_map_ofList",
     "Ranked.mem_toBag_of_arrange", "Ranked.arrange_rankLists", "Ranked.permits_iff",
     "mem_permutationsOf", "Bag.forall_arrange_ofList_iff", "Ranked.forall_arrange_cons_iff",
-    "Bag.flatMap_ofList_ofList", "Bag.product_eq_flatMap", "Bag.mapM_apply", "Bag.traverse_ofList",
+    "Bag.flatMap_ofList_ofList", "Bag.product_eq_flatMap", "Bag.traverse_ofList",
     "Bag.traverse_sample", "Bag.pick_map_perm", "Bag.filter_same_eq", "Bag.mem_groupBy",
-    "Bag.card_pos_of_mem_groupBy", "Bag.groupBy_eq_of_partition", "ND.certain_iff",
-    "ND.certain_bind", "ND.bind_mono", "Bag.map_arrange_sample", "Ranked.window_sample",
+    "Bag.card_pos_of_mem_groupBy", "Bag.groupBy_eq_of_partition",
+    "Bag.map_arrange_sample", "Ranked.window_sample",
     "Bag.mem_filterMap", "Bag.card_filterMap_le", "Bag.filterMap_some", "Bag.filterMap_guard",
     "Bag.filterMap_filterMap", "Bag.map_filterMap", "Bag.filterMap_map", "Bag.filterMap_filter",
     "Bag.filter_filterMap", "Bag.filterMap_append", "Bag.take_iff_slice",
@@ -56,7 +61,7 @@ AUDITED_THEOREMS = tuple(f"Belay.Sqlite.Model.Bags.{name}" for name in (
     "Ranked.tieGroups_sorted_apart", "Ranked.rankLists_apart", "Ranked.rankLists_perm",
     "Ranked.arrangeGroups_ofList", "Ranked.arrangeGroups_self", "Ranked.arrangeGroups_filter",
     "exists_perm_map_eq", "Ranked.exists_lists_map", "Ranked.windowLists_map", "Ranked.window_map",
-    "Ranked.exists_sorted_of_arrange_windowLists", "ND.mapM_iff_choices",
+    "Ranked.exists_sorted_of_arrange_windowLists",
 )) + tuple(f"Belay.Sqlite.Model.Certificates.{name}" for name in (
     "search_found", "search_exhausted", "search_stopped", "search_ne_stopped",
     "eq_of_perm_of_allEqual", "windowLists_same", "classesSingle_iff",
@@ -180,10 +185,11 @@ def test_audit_accepts_the_allowed_axioms() -> None:
 def test_bag_theorems_use_only_the_allowed_axioms(runtime_root: Path, lean_sysroot: Path,
                                                    tmp_path: Path) -> None:
     """Each theorem in `AUDITED_THEOREMS` must have a report with allowed axioms only.
-    The audit imports only the model, so it needs the model's library and not the runtime's."""
+    The audit imports the model and its shared core dependency."""
     source = tmp_path / "BagAxioms.lean"
     source.write_text(audit_source(AUDITED_THEOREMS))
     library = runtime_root / "packages/belay-sqlite-model/.lake/build/lib/lean"
+    require_file(library / "Belay/Core/Nondeterminism.olean")
     require_file(library / "Belay/Sqlite/Model.olean")
     result = run_command([str(lean_sysroot / "bin/lean"), str(source)], cwd=tmp_path,
                          timeout=COMPILE_DEADLINE_SECONDS,

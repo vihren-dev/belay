@@ -1,4 +1,4 @@
-"""Structural model facts compile from the model's own sources and Lean's prelude alone.
+"""Structural model facts compile from the core, the model and Lean's prelude alone.
 
 The packages Nix suite caches this check with its other tests. Its inputs include the model
 sources, the pinned compiler, the test harness and the installed packages that the suite checks.
@@ -19,6 +19,7 @@ from tests.runtime_support import run_command
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "packages/belay-sqlite-model"
 MODEL_ROOTS = (
+    "Belay.Core",
     "Belay.Sqlite.Model.Catalog.DropShapeLaws",
     "Belay.Sqlite.Model.Catalog.TableMutationLaws",
     "Belay.Sqlite.Model.Catalog.StoredCellLaws",
@@ -30,8 +31,8 @@ MODEL_ROOTS = (
 """Mixed-file facts and conformance laws must have a structural import closure."""
 ALLOWED_EXTERNAL_IMPORT_ROOTS = {"Init"}
 """The core model uses only Lean's prelude, without `Std` or the Lean compiler API."""
-PROJECT_MODULE_PREFIXES = ("Belay.Sqlite.Model",)
-"""Follow the model package namespace only."""
+PROJECT_MODULE_PREFIXES = ("Belay.Sqlite.Model", "Belay.Core")
+"""Follow the model and shared package namespaces."""
 COMPILE_WORKERS = 4
 """Bound the parallel `lean` processes, so that the check does not crowd out other suites."""
 MODULE_TIMEOUT_SECONDS = 90
@@ -47,6 +48,12 @@ def source_imports(text: str) -> list[str]:
     return [dependency for line in IMPORT_LINE_PATTERN.findall(text) for dependency in line.partition("--")[0].split()]
 
 
+def module_source(module: str) -> Path:
+    """Locate a source in its owning package before copying the isolated closure."""
+    package = ROOT / "packages/belay-core" if module.startswith("Belay.Core") else PACKAGE
+    return package / (module.replace(".", "/") + ".lean")
+
+
 def model_closure() -> dict[str, set[str]]:
     """Map each model module of the closure to its model imports; reject other Lean dependencies."""
     imports: dict[str, set[str]] = {}
@@ -58,7 +65,7 @@ def model_closure() -> dict[str, set[str]]:
             return
         assert module not in active, f"Model import cycle: {module}"
         active.add(module)
-        source = PACKAGE / (module.replace(".", "/") + ".lean")
+        source = module_source(module)
         dependencies: set[str] = set()
         for dependency in source_imports(source.read_text()):
             if dependency.startswith(PROJECT_MODULE_PREFIXES):
@@ -105,7 +112,7 @@ def isolated_model(tmp_path_factory: pytest.TempPathFactory,
     for module in imports:
         relative = Path(module.replace(".", "/") + ".lean")
         (directory / relative).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(PACKAGE / relative, directory / relative)
+        shutil.copyfile(module_source(module), directory / relative)
 
     def compile_module(module: str) -> None:
         """Compile one copied module against the artifacts of its imports."""
@@ -166,7 +173,7 @@ def test_neutral_consumer_uses_structural_facts(isolated_model: Path,
     """Lookup, updates, projections and conformance laws remain usable without a logical contract."""
     source = isolated_model / "Consumer.lean"
     source.write_text("\n".join(f"import {module}" for module in MODEL_ROOTS) + "\n" +
-        "#check Belay.Sqlite.Model.Conforms.setRows\n#check Belay.Sqlite.Model.Database.setRows_comm\n"
+        "#check Belay.ND.Certain\n#check Belay.Sqlite.Model.Conforms.setRows\n#check Belay.Sqlite.Model.Database.setRows_comm\n"
         "#check Belay.Sqlite.Model.TableExtends.project\n#check Belay.Sqlite.Model.Database.table_addColumn\n"
         "#check Belay.Sqlite.Model.Table.project_newColumn\n"
         "#check Belay.Sqlite.Model.Conformance.statement_atomicity\n")

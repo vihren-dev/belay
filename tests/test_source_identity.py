@@ -15,10 +15,11 @@ from tests.runtime_support import run_command
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark = [pytest.mark.integration, pytest.mark.environment, pytest.mark.requires_nix]
-PACKAGES: dict[str, str] = {"verifier-conformance": "verifierConformance", "public-doc-tools": "docTools"}
+PACKAGES: dict[str, str] = {"belay-core": "core", "verifier-conformance": "verifierConformance", "public-doc-tools": "docTools"}
 """The Lean package folders under packages/ that `sources.nix` selects one by one, to their attributes."""
 COMPONENTS: set[str] = {"model", "surface", "text", "parser", "rootPackage", "modelExamples", "nativeLibrary", "nativeConsumer", *PACKAGES.values()}
 DYNAMIC: dict[str, set[str]] = {
+    "packages/belay-core/Belay/Core.lean": {"core"},
     "packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/DatabaseData.lean": {"model"},
     "packages/belay-sqlite-model/Belay/Sqlite/Model/Codec.lean": {"model"},
     "tests/model/Programs/Clock/ClockExamples.lean": {"modelExamples"},
@@ -162,8 +163,7 @@ def test_unselected_file_invariance(identity_tree: tuple[Path, dict[str, str]], 
 
 def test_model_change_reaches_the_conformance_runtime(
         identity_tree: tuple[Path, dict[str, str]]) -> None:
-    """The actual Nix entrypoint binds the model into the conformance runtime, and a change to the
-    conformance runner leaves the model alone."""
+    """A core edit invalidates model and runtime. A runner edit leaves the model alone."""
     root, _ = identity_tree
     def derivations() -> dict[str, str]:
         """Evaluate the production dependency graph with a private source root, without building it."""
@@ -183,7 +183,10 @@ def test_model_change_reaches_the_conformance_runtime(
     assert changed['modelPackage'] == before['modelPackage']
     assert changed['conformanceRuntime'] != before['conformanceRuntime']
     runner.write_bytes(original)
-    model = root / 'packages/belay-sqlite-model/Belay/Sqlite/Model/Catalog/DatabaseData.lean'
-    model.write_bytes(model.read_bytes()+b'\nmodel change\n')
-    changed = derivations()
-    assert all(changed[name] != before[name] for name in before)
+    for source in ("belay-core/Belay/Core.lean", "belay-sqlite-model/Belay/Sqlite/Model/Catalog/DatabaseData.lean"):
+        path = root / "packages" / source
+        original = path.read_bytes()
+        path.write_bytes(original + b"\nsemantic change\n")
+        changed = derivations()
+        assert all(changed[name] != before[name] for name in before), source
+        path.write_bytes(original)

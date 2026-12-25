@@ -1,8 +1,9 @@
 # Inspect the selected built libraries, including source modules outside umbrella imports.
-{ pkgs, leanToolchain, dependencyTools, modelPackage, textPackage,
+{ pkgs, leanToolchain, dependencyTools, corePackage, modelPackage, textPackage,
   surfacePackage, verifierConformance, plausiblePackage }:
 let
   packages = {
+    belay-core = corePackage;
     belay-sqlite-model = modelPackage;
     belay-sqlite-text = textPackage;
     belay = surfacePackage;

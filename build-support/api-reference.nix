@@ -1,7 +1,7 @@
 # Add our public modules to a copy of the cached core documentation and write the pages.
 # Source links contain a placeholder, so this build depends only on the Lean sources, the core
 # build and the pinned tools; api-reference-links.nix adds the checked commit in a cheap step.
-{ pkgs, leanToolchain, docGen4, core, modelPackage }:
+{ pkgs, leanToolchain, docGen4, core, corePackage, modelPackage }:
 let
   sourceRules = pkgs.writeTextDir "tools/source_revision.py"
     (builtins.readFile ../tools/source_revision.py);
@@ -16,8 +16,12 @@ pkgs.stdenv.mkDerivation {
   buildPhase = ''
     export HOME="$TMPDIR"
     mkdir -p build packages
+    cp -R ${corePackage} packages/belay-core
     cp -R ${modelPackage} packages/belay-sqlite-model
     chmod -R u+w packages
+    # Lake puts Core first. Lean resolves the whole Belay namespace there.
+    ln -s ${modelPackage}/.lake/build/lib/lean/Belay/Sqlite \
+      packages/belay-core/.lake/build/lib/lean/Belay/Sqlite
     cp -R ${core} build/reference
     chmod -R u+w build/reference
     PYTHONPATH=${sourceRules} python3 ${../tools/api_reference.py} --root "$PWD" \

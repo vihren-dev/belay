@@ -1,4 +1,4 @@
-"""The files of the model's bag module import only each other and Lean's prelude.
+"""The files of the model's bag module import each other, shared ND facades and Lean's prelude.
 
 The module `Belay.Sqlite.Model.Bags` gives the meaning of query results as bags, without SQLite
 values or syntax. So it must not depend on the rest of the model, and the rest of the model can use
@@ -22,8 +22,12 @@ BAG_PARTS = ("Belay", "Sqlite", "Model", "Bags")
 Its files are in the directory with these parts, and each part of a module name is one path part."""
 BAG_SOURCES = Path("packages/belay-sqlite-model", *BAG_PARTS)
 """The source directory of the bag module below the runtime root, with each of its files."""
+ND_PARTS = ("Belay", "Core", "Nondeterminism")
+"""The shared ND facade and its Exec entry point are available to bags."""
+ND_FACADES = (ND_PARTS, (*ND_PARTS, "Exec"))
+"""Exact paths, excluding private modules under the same prefix."""
 PRELUDE = "Init"
-"""Lean's prelude, the only library outside the module that its files may import."""
+"""Lean's prelude is available to every module."""
 DEPS_DEADLINE_SECONDS = 30
 """The deadline of `lean --deps` for one file, which reads only the header."""
 
@@ -45,16 +49,15 @@ def in_module(parts: tuple[str, ...], module: tuple[str, ...]) -> bool:
 
 
 def import_problems(printed: str, search_roots: Sequence[Path],
-                    allowed: Sequence[tuple[str, ...]]) -> list[str]:
+                    allowed: Sequence[tuple[str, ...]], facades: Sequence[tuple[str, ...]] = ()) -> list[str]:
     """Each compiled file that `lean --deps` printed and that is not of Lean's prelude or of one of
-    the modules with the name parts in `allowed`, or that no search root contains. The bag module
-    gives `(BAG_PARTS,)`."""
+    the modules in `allowed` or the explicit `facades`, or that no search root contains."""
     problems: list[str] = []
     for line in filter(None, (line.strip() for line in printed.splitlines())):
         parts = module_parts(Path(line).resolve(), search_roots)
         if parts is None:
             problems.append(f"{line}: outside the search path")
-        elif not (parts[0] == PRELUDE or any(in_module(parts, module) for module in allowed)):
+        elif not (parts[0] == PRELUDE or parts in facades or any(in_module(parts, module) for module in allowed)):
             problems.append("/".join(parts))
     return problems
 
@@ -93,18 +96,25 @@ def test_problems_name_each_other_module_and_each_unknown_file() -> None:
         "Belay/Sqlite/Model/Bags.Other", "Init.Extra", "/other/Init.olean: outside the search path"]
 
 
+@pytest.mark.unit
+def test_bags_can_import_only_the_two_nd_facades_from_core() -> None:
+    """The compiler path check rejects a shared proof file even when the ND facade is allowed."""
+    roots = (Path("/core"),)
+    printed = ("/core/Belay/Core/Nondeterminism.olean\n/core/Belay/Core/Nondeterminism/Exec.olean\n"
+               "/core/Belay/Core/Nondeterminism/Laws.olean\n")
+    assert import_problems(printed, roots, (BAG_PARTS,), ND_FACADES) == ["Belay/Core/Nondeterminism/Laws"]
+
+
 @pytest.mark.integration
 @pytest.mark.kernel
 @pytest.mark.requires_lean("compiler")
-def test_bag_files_import_only_the_bag_module_and_the_prelude(runtime_root: Path, lean_sysroot: Path) -> None:
-    """Each file of the bag module, also in a subdirectory, imports only files of its directory and
-    Lean's prelude, as the pinned compiler reads its header. The compiler finds the imported
-    modules in the built model, so the test needs the model's library and not the runtime's. The
-    built model package keeps its sources, so the test reads the files of the module there."""
+def test_bag_files_import_only_bags_shared_nd_and_the_prelude(runtime_root: Path, lean_sysroot: Path) -> None:
+    """Check direct imports of installed bag sources against exact ND facades, bags and Init."""
     package = runtime_root / "packages/belay-sqlite-model"
     library = package / ".lake/build/lib/lean"
     require_file(library / "Belay/Sqlite/Model.olean")
-    search_roots = (library.resolve(), (lean_sysroot / "lib/lean").resolve())
+    core = runtime_root / "packages/belay-core/.lake/build/lib/lean"
+    search_roots = (library.resolve(), core.resolve(), (lean_sysroot / "lib/lean").resolve())
     sources = runtime_root / BAG_SOURCES
     files = sorted(sources.rglob("*.lean"))
     assert files, (f"the bag module has no files in {sources}; check that the runtime root contains the "
@@ -113,5 +123,5 @@ def test_bag_files_import_only_the_bag_module_and_the_prelude(runtime_root: Path
     for path in files:
         printed = printed_imports(path, package, library, lean_sysroot)
         problems += [f"{path.relative_to(sources)}: {problem}"
-                     for problem in import_problems(printed, search_roots, (BAG_PARTS,))]
-    assert problems == [], f"files of the bag module import modules outside it and the prelude: {problems}"
+                     for problem in import_problems(printed, search_roots, (BAG_PARTS,), ND_FACADES)]
+    assert problems == [], f"invalid imports of the bag module: {problems}"

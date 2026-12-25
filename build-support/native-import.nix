@@ -1,6 +1,6 @@
 # The optional SQLite reader and the Lake consumer that checks it. Keep the
 # bundled SQLite library out of the model, text and ordinary surface builds.
-{ pkgs, root, leanPackage, sources, modelPackage, textPackage, surfacePackage, plausiblePackage }:
+{ pkgs, root, leanPackage, sources, corePackage, modelPackage, textPackage, surfacePackage, plausiblePackage }:
 let
   url = "https://github.com/leanprover/leansqlite";
   revision = "fed8102bf2d68d7eb1b1ec6c784cc1e0126584b7";
@@ -33,6 +33,7 @@ let
         else entry;
     in pkgs.writeText "native-lake-manifest.json" (builtins.toJSON (manifest // { packages = map local manifest.packages; }));
   requires = {
+    "packages/belay-core" = corePackage;
     "packages/belay-sqlite-model" = modelPackage;
     "packages/belay-sqlite-text" = textPackage;
     "packages/belay" = surfacePackage;
