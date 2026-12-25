@@ -20,7 +20,8 @@ PACKAGE_ROOTS: dict[str, str] = {
 """The module trees whose directory edges the test checks."""
 CORE = PACKAGE_ROOTS["belay-core"]
 """The engine-independent package root."""
-PUBLIC_CORE = frozenset({CORE, CORE + ".Nondeterminism", CORE + ".Nondeterminism.Exec"})
+PUBLIC_CORE = frozenset({CORE, CORE + ".Nondeterminism", CORE + ".Nondeterminism.Exec",
+                         CORE + ".Effects", CORE + ".Effects.Exec"})
 """Only these shared modules are available across packages."""
 MODEL = PACKAGE_ROOTS["belay-sqlite-model"]
 """The only package allowed to depend on internal model modules."""

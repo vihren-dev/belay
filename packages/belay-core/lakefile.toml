@@ -6,6 +6,11 @@ defaultTargets = ["Belay.Core"]
 name = "Belay.Core"
 globs = [
   "Belay.Core",
+  "Belay.Core.Effects",
+  "Belay.Core.Effects.Exec",
+  "Belay.Core.Effects.Laws",
+  "Belay.Core.Effects.Semantics",
+  "Belay.Core.Effects.Syntax",
   "Belay.Core.Nondeterminism",
   "Belay.Core.Nondeterminism.Exec",
   "Belay.Core.Nondeterminism.Execution",
@@ -13,4 +18,5 @@ globs = [
   "Belay.Core.Nondeterminism.Laws",
   "Belay.Core.Nondeterminism.Observations",
   "Belay.Core.Nondeterminism.Preconditions",
+  "Belay.Core.Nondeterminism.Results",
 ]
