@@ -5,6 +5,9 @@ Status: ACCEPTED by the owner on 2026-12-07 (amendments accepted on 2026-12-08, 
 Proposed amendment, 2026-12-23. D4.2 and D6.3 below include compiler
 substitutions. The amendment takes effect on owner approval and merge.
 
+Proposed amendment, 2026-12-25. [ADR 0037](adr-0037-nondeterministic-execution.md)
+adds D2.4 and extends D4 and D5 to the shared Lean package on approval and merge.
+
 Owner update, 2026-12-19. The declaration comparisons in D6.2 applied to the
 reorganization through Phase 4. The owner retired those checks after the last move.
 The [Phase 4 revision](https://github.com/vihren-dev/belay/tree/3291cbcee0e95bd4c39f6ba1cdfa282d5e5216bf)
@@ -419,6 +422,31 @@ import `VerifierConformance` immediately), one flat directory `VerifierConforman
 `Classify`, `Json`, `Native`, `Outputs`, `Predict`, `RunPass`, `RunPassLaws`, `Trace`, and related
 helpers), and `ConformanceRunner.lean`.
 
+#### 4. `packages/belay-core/Belay/Core/` (ADR 0037)
+
+The new Lake package `belay-core` sits below all engine packages in this repository.
+It imports no engine and adds no dependency on DBLib or Mathlib.
+
+| Concept | May import from core | Owns |
+| --- | --- | --- |
+| `Belay.Core.Nondeterminism` | None | `ND`, total step relations, outcomes, traces, program execution, weakest preconditions and proof laws |
+| `Belay.Core.Effects` | `Nondeterminism` | Capabilities, scoped internal programs, interpreters and their laws |
+| `Belay.Core.Symbolic` | `Nondeterminism` | Representations of sets of concrete states and laws for their transformations |
+
+This changes D2.1's assignment of `ND` to `Bags`. SQLite retains `Bags` and
+`Certificates`. Both `Query` and `Mutation` can use `Effects.Program` without
+importing `Execution`. `Query` owns row production. `Mutation` consumes it.
+`Execution` interprets SQLite statements. The public `Sql` language remains in
+the SQLite surface. Each engine keeps its language and its concrete symbolic
+algorithms with the concepts that define their meaning. Share database semantics
+only when the engines have an established common contract.
+
+Apply D4 and D5 to core. Engine packages use public core facades. Extend
+`tests/test_concept_dag.py` to check core dependencies and private boundaries
+across packages. Extend the executable import and compiled proof checks through
+core so that a core import cannot bring law modules into `Model.Exec` or
+`Classify`. Apply the same D4.2 rules for compiler substitutions.
+
 ### D3. Model and conformance example modules in a standalone Nix-cached Lake package
 
 1. All `239` example modules (`8,376` `scc` code lines: `238` `*Examples.lean` files including the
@@ -746,8 +774,8 @@ were explicitly deferred by the owner on 2026-12-08**
 (2026-12-08 / 2026-12-09):
 
 - **Exclusive repository focus until ADR 0036 completes:** Once this ADR merges, no concurrent
-  feature or model implementation work (including implementation of open design proposals such as
-  ADR 0037) runs until all five stages below have merged.
+  feature or model implementation work (including the [single SELECT evaluator proposal](https://github.com/vihren-dev/belay/pull/550))
+  runs until all five stages below have merged.
 - **Phase 3a and Phase 3b remain separate stages for single-concern diffs:** Even with exclusive
   focus removing competing branches, **Phase 3a** (`8` mechanical relocation + closure/concept split
   + `module` conversion PRs, small concepts batched, estimated at `~8–12` coder runs, with `0` file

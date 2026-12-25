@@ -11,6 +11,13 @@ work, and its owner decision 2 asks for all of it, starting with subqueries),
 (schema features), [ADR 0015](adr-0015-functions.md) (functions),
 [ADR 0011](adr-0011-product-trust-and-development-integrity.md) (the judge).
 
+Proposed amendment, 2026-12-25. [ADR 0037](adr-0037-nondeterministic-execution.md)
+takes precedence on approval and merge.
+D6 describes an enumeration. The semantic contract is the set of permitted
+row lists. Each arrangement within a tie can reach the continuation,
+including when a window cuts the tie. A sorted representative alone cannot
+define the rows that an application reads.
+
 ## Overview
 
 The user surface states facts as SQL queries, and its examples are the failures that

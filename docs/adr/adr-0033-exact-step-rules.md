@@ -13,6 +13,13 @@ surface and `sql_run`), [ADR 0025](adr-0025-compositional-preservation-proofs.md
 [ADR 0027](adr-0027-compositional-select-proofs.md) (the contracts of SELECT), the
 [simplification goal](../development/lean-simplification-goal.md).
 
+Proposed amendment, 2026-12-25. [ADR 0037](adr-0037-nondeterministic-execution.md)
+takes precedence on approval and merge.
+For a migrated kind, D1 characterizes the entire step relation. Give each
+permitted reply with its matching successor and account for branches that
+stop. A single step equation suffices when it characterizes all outcomes.
+Keep one rule per kind and derive the projections from it.
+
 ## Overview
 
 A client of Belay proves claims about programs that send SQL statements. Each claim needs facts
