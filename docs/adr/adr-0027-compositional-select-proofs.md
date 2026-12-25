@@ -15,6 +15,14 @@ Acceptance contract: [SELECT automation](../records/select-automation-acceptance
 Retirement inventory: [replaced code](../records/select-automation-retirement.md).
 Investigation: [task](../../plans/20261028-select-automation-spec.task.md).
 
+Proposed amendment, 2026-12-25. [ADR 0037](adr-0037-nondeterministic-execution.md)
+takes precedence on approval and merge.
+D1 and D2 now quantify over concrete replies in all permitted executions.
+Apply the result predicate to each successful row list, including every
+permitted order. Remove the extra raw output branch. Total correctness also
+excludes unsupported and divergent branches. D5 still requires a proof that
+accounts for demand and faults when using a pure query law.
+
 ## Intent and current boundary
 
 The owner proposes proving a SELECT property by tracing how each evaluation

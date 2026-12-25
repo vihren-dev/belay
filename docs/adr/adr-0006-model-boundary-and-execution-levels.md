@@ -28,6 +28,13 @@ compile-time simp dependencies. They are `Resolution/Scope/ScopeLaws.lean`,
 model also loads the `Lean.Meta` modules that this import pulls in. `tests/test_model_package.py`
 allows exactly this module.
 
+Proposed amendment, 2026-12-25. [ADR 0037](adr-0037-nondeterministic-execution.md)
+takes precedence on approval and merge.
+In the semantic levels below, a statement can have several executions.
+Each execution that returns pairs its reply with its own successor state.
+The connection applies the conflict and transaction rules to that branch.
+An error can preserve partial writes. First-error stopping is a script policy.
+
 ## Context
 
 The [library's Lake package](https://github.com/vihren-dev/sqlite-verifier/blob/d0b1d728e9c668ef6c1a3edb4d9a2997f2087613/packages/sqlite-verifier/lakefile.toml) (at that time the root package) builds the model and verification

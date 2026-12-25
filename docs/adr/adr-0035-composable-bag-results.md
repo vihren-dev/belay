@@ -27,6 +27,27 @@ evidence), [ADR 0034](adr-0034-bag-results.md),
 [ADR 0011](adr-0011-product-trust-and-development-integrity.md), the
 [simplification goal](../development/lean-simplification-goal.md).
 
+## Amendment for nondeterministic execution
+
+Proposed on 2026-12-25. [ADR 0037](adr-0037-nondeterministic-execution.md)
+takes precedence on approval and merge. Retain the independent successful
+query meaning and structured membership witnesses.
+
+- D1–D6. Actual version-specific behavior governs documented guarantees.
+  A producer makes choices before a window selects rows. Prove the relation
+  to the pure meaning under explicit demand, stability and fault assumptions.
+  Keep mixed success and failure branches in execution, outside the bag.
+- D7–D8. Compose witnesses through the stateful consumer. Check one
+  directly checkable witness without enumerating alternatives. Query owns
+  production and the shared core owns generic nondeterminism.
+- D9–D10. Generalize program rule (p2) to every concrete reply with its own
+  successor. Remove raw descriptor branches. A sample can drive a run.
+  Use membership for conformance and a separate test for uniqueness.
+  A failed search alone cannot reject an observation.
+
+D11–D13 retain the historical delivery and capability record. ADR 0037 D15
+governs the new migration.
+
 ## Overview
 
 ADR 0034 made the output of a query a ranked bag or a choice between ranked bags. Inside a query,
