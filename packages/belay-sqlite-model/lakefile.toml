@@ -2,6 +2,10 @@ name = "belaySqliteModel"
 version = "0.1.0"
 defaultTargets = ["Belay.Sqlite.Model", "Belay.Sqlite.Model.Codec"]
 
+[[require]]
+name = "belayCore"
+path = "../belay-core"
+
 [[lean_lib]]
 name = "Belay.Sqlite.Model"
 roots = ["Belay.Sqlite.Model", "Belay.Sqlite.Model.Exec", "Belay.Sqlite.Model.Finders"]

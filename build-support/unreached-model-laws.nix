@@ -1,6 +1,6 @@
 # Measure model laws against compiled consumers and the selected diagnostic files.
 { pkgs, root ? ../., theoremDependencies, leanToolchain, dependencyTools
-, modelExamplesPackage, modelPackage, verifierConformance
+, modelExamplesPackage, corePackage, modelPackage, verifierConformance
 , modelExamplesLabel ? "belay-sqlite-model-examples", extraDependencies ? []
 , unreachedLawTools ? pkgs.lib.fileset.toSource {
     inherit root;
@@ -28,7 +28,7 @@ let
     nativeBuildInputs = [ leanToolchain pkgs.python3 ];
     PYTHONPATH = dependencyTools;
     LEAN_PATH = pkgs.lib.concatMapStringsSep ":" (p: "${p}/.lake/build/lib/lean")
-      [ modelExamplesPackage modelPackage verifierConformance ];
+      [ modelExamplesPackage corePackage modelPackage verifierConformance ];
   } ''
     python3 -m tools.theorem_dependencies --manifest ${manifest} \
       --lean ${leanToolchain}/bin/lean --output "$out"

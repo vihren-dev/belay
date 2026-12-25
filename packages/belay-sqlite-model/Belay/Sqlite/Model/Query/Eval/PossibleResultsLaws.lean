@@ -87,7 +87,7 @@ theorem Query.exists_arrange_possibleResults_iff (context : EvalContext) (query 
       Bags.Ranked.arrange ((query.tieGroupRows context rows).map Bags.Bag.ofList) whole ↔
         ∃ sorted : List Record, (sorted.Perm (query.uniqueRecords context rows) ∧
           sorted.Pairwise (fun a b => query.recordOrder a b = true)) ∧ whole = sorted.map Prod.fst := by
-    rw [groups, Bags.Ranked.arrange_map, Bags.ND.map_apply]
+    rw [groups, Bags.Ranked.arrange_map, ND.map_apply]
     have ranked := Bags.Ranked.arrange_rankLists query.recordOrder query.recordOrder_total query.recordOrder_trans
       (query.uniqueRecords context rows)
     constructor

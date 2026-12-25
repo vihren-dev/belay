@@ -15,7 +15,7 @@
 # `failOnWarnings` makes a warning fail the build (`lake build --wfail`): a consumer project replays the
 # warnings of each Belay module in each of its own builds (issue #372).
 { pkgs, leanToolchain, pname, directory, source, targets, requires ? { }, executables ? false, extraSources ? { }
-, sharedRequires ? [ ], withoutSystemCompiler ? false, failOnWarnings ? false }:
+, sharedRequires ? [ ], withoutSystemCompiler ? false, failOnWarnings ? false, postInstall ? "" }:
 let
   lib = pkgs.lib;
   # Executables link against the C runtime libraries; on Linux the binaries need their store paths.
@@ -67,5 +67,5 @@ in pkgs.stdenv.mkDerivation ({
   '' + lib.concatStrings (map (path: ''
     find "$NIX_BUILD_TOP/workspace/${path}/.lake/build/lib" \
       -maxdepth 1 \( -name 'lib*.so' -o -name 'lib*.dylib' \) -exec cp {} "$out/.lake/build/lib/" \;
-  '') sharedRequires);
+  '') sharedRequires) + postInstall;
 })

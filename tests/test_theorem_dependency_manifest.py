@@ -20,7 +20,8 @@ def test_default_scope_includes_sources_outside_umbrella_imports(tmp_path: Path)
     (tmp_path / "packages/belay/Belay.lean").write_text("-- No imports\n")
     (tmp_path / "packages/belay/BelaySqlCheck.lean").write_text("import Lake\n")
     modules = default_modules(tmp_path)
-    assert len(modules) == 5
+    expected = {f"{tree}.{package.replace('-', '_')}" for package, tree in PACKAGES.items()}
+    assert sorted(module["name"] for module in modules) == sorted(expected | {"Belay"})
     assert {module["package"] for module in modules} == set(PACKAGES)
     assert not any("lakefile" in module["name"] or "BelaySqlCheck" in module["name"] for module in modules)
 

@@ -13,6 +13,7 @@ their results on literal rows, and their laws turn these results into facts abou
 A property of every arrangement is decided through the permutations of each group.
 -/
 
+open Belay
 open Belay.Sqlite.Model.Bags
 
 example : Bag.ofList [1, 2, 3] = Bag.ofList [3, 1, 2] := by decide +kernel
@@ -144,7 +145,7 @@ example : Bag.groupBy sameDigit sameDigit_equivalence (Bag.ofList [1, 2, 11]) =
 
 example : (Bag.ofList [1, 2]).traverse (fun a b => b = a ∨ b = a + 10) (Bag.ofList [12, 1]) := by
   have h := Bag.traverse_sample (fun a b => b = a ∨ b = a + 10)
-    ((Bag.mapM_apply _ [1, 2] [1, 12]).mpr ⟨[(1, 1), (2, 12)], rfl, rfl, by decide⟩)
+    ((ND.mapM_apply _ [1, 2] [1, 12]).mpr ⟨[(1, 1), (2, 12)], rfl, rfl, by decide⟩)
   rwa [(by decide +kernel : Bag.ofList [1, 12] = Bag.ofList [12, 1])] at h
 
 example : ND.Certain ((Bag.ofList [3, 1, 2]).aggregate List.length) :=

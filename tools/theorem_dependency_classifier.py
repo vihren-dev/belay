@@ -32,6 +32,8 @@ class Declaration(TypedDict):
 
 MODEL = "Belay.Sqlite.Model"
 """The model package prefix, including the root facade."""
+LIBRARIES = (MODEL, "Belay.Core")
+"""Engine and shared libraries subject to the same executable proof boundary."""
 COMPILER_SUBSTITUTION_ATTRIBUTE = "csimp"
 """The compiler registration that makes an equality an executable proof under ADR 0036 D4.2."""
 EXEC = MODEL + ".Exec"
@@ -73,6 +75,11 @@ def source_declaration(decl: Declaration, lines: list[str]) -> bool:
     return name == selected or name.endswith("." + selected)
 
 
+def library_module(name: str) -> bool:
+    """Recognize each public root and its descendants without matching similarly named packages."""
+    return any(name == root or name.startswith(root + ".") for root in LIBRARIES)
+
+
 def check_classifier(report: dict[str, object]) -> None:
     """Reject standalone proofs, including private theorems and proposition instances."""
     modules = cast(list[Module], object_list(report["modules"], "compiled modules"))
@@ -84,10 +91,10 @@ def check_classifier(report: dict[str, object]) -> None:
     for module in sorted(classified):
         if module.endswith("Laws"):
             raise ValueError(f"{CLASSIFY} imports law module {module}")
-        if module.startswith((MODEL + ".", "VerifierConformance.")) and module not in imports:
+        if (library_module(module) or module.startswith("VerifierConformance.")) and module not in imports:
             raise ValueError(f"Missing compiled module {module}. Include it in the dependency report and rebuild the report.")
     sources = {m["name"]: Path(m["source"]).read_text().splitlines() for m in modules
-               if m["name"] in classified and m["name"].startswith(MODEL + ".")}
+               if m["name"] in classified and library_module(m["name"])}
     declarations = cast(list[Declaration], object_list(report["declarations"], "kernel declarations"))
     references: dict[str, list[str]] = {}
     roots: set[str] = set()

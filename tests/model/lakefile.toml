@@ -25,6 +25,7 @@ globs = [
   "Conformance.Tooling.Conformance.QueryOutputs",
   "Conformance.Tooling.Conformance.RunPassExamples",
   "Conformance.Tooling.Conformance.RunPassExecutionsExamples",
+  "Core.ExecutionExamples",
   "Frontend.Codecs.StatementExamples",
   "Programs.Claims.InitialSourceExamples",
   "Programs.Claims.InitialSourceGuardExamples",

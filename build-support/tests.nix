@@ -60,6 +60,7 @@ let
     ln -s ${leanToolchain} "$out/lean"
     ln -s ${surfacePackage} "$out/packages/belay"
     ln -s ${textPackage} "$out/packages/belay-sqlite-text"
+    ln -s ${leanPackages."packages/belay-core"} "$out/packages/belay-core"
     ln -s ${modelPackage} "$out/packages/belay-sqlite-model"
     ln -s ${parserSources} "$out/parser"
     # The files of the top-level package, at their paths in the repository: the tests of a
@@ -160,9 +161,9 @@ in {
   surfaceSelect = surfaceSuite "surfaceSelect";
   surfaceProofCost = surfaceSuite "surfaceProofCost";
   packages = suite "packages" {
-    # tests/test_model_ownership.py compiles the model's own sources with the bare compiler.
-    inputs = [ (fs.difference (fs.fileFilter (file: file.hasExt "lean") (root + /packages/belay-sqlite-model))
-      (fs.maybeMissing (root + /packages/belay-sqlite-model/.lake))) ];
+    # The ownership test uses the bare compiler on the model and its core dependency.
+    inputs = map (path: fs.difference (fs.fileFilter (file: file.hasExt "lean") path)
+      (fs.maybeMissing (path + "/.lake"))) [ (root + /packages/belay-core) (root + /packages/belay-sqlite-model) ];
     runtime = packageRoot;
   };
   documentation = suite "documentation" {
@@ -187,7 +188,7 @@ in {
       (root + /tests/test_concept_dag.py) (root + /tests/model_run_imports_test.py)
       (root + /tests/model_finder_imports_test.py) ] ++ map (path:
         fs.difference (fs.fileFilter (file: file.hasExt "lean") path) (fs.maybeMissing (path + "/.lake")))
-        [ (root + /packages/belay-sqlite-model) (root + /packages/verifier-conformance) ];
+        [ (root + /packages/belay-core) (root + /packages/belay-sqlite-model) (root + /packages/verifier-conformance) ];
     runtime = modelExamplesPackage;
   };
 } // import ./conformance-test-suites.nix {

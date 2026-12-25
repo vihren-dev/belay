@@ -105,7 +105,7 @@ def test_default_entries_cover_public_model_roots(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(public_doc_inventory, "inventory", record)
     monkeypatch.setattr("sys.argv", ["inventory", "--lean", "l", "--tools", "t", "--output", "c.json"])
     assert public_doc_inventory.main() == 0
-    assert seen == [["Belay.Sqlite.Model", "Belay.Sqlite.Model.Exec",
+    assert seen == [["Belay.Core", "Belay.Sqlite.Model", "Belay.Sqlite.Model.Exec",
                      "Belay.Sqlite.Model.Finders", "Belay.Sqlite.Model.Codec"]]
 
 

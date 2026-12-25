@@ -12,11 +12,16 @@ from tests.model_run_imports_test import import_closure, skipped_token_end
 ROOT: Path = Path(__file__).resolve().parents[1]
 """The repository that contains the maintained Lean packages."""
 PACKAGE_ROOTS: dict[str, str] = {
+    "belay-core": "Belay.Core",
     "belay-sqlite-model": "Belay.Sqlite.Model",
     "verifier-conformance": "VerifierConformance",
     "belay": "Belay.Sqlite",
 }
 """The module trees whose directory edges the test checks."""
+CORE = PACKAGE_ROOTS["belay-core"]
+"""The engine-independent package root."""
+PUBLIC_CORE = frozenset({CORE, CORE + ".Nondeterminism", CORE + ".Nondeterminism.Exec"})
+"""Only these shared modules are available across packages."""
 MODEL = PACKAGE_ROOTS["belay-sqlite-model"]
 """The only package allowed to depend on internal model modules."""
 PUBLIC_MODEL = frozenset({MODEL, MODEL + ".Exec", MODEL + ".Finders", MODEL + ".Codec"})
@@ -48,8 +53,8 @@ def tokens(source: str) -> Iterator[str]:
             index = token.end()
 
 
-def imports(source: str) -> Iterator[tuple[str, bool]]:
-    """Read imports up to the first body command. Record each explicit public modifier."""
+def imports(source: str) -> Iterator[tuple[str, bool, bool]]:
+    """Read imports up to the first body command. Record both public and all modifiers."""
     header = tokens(source)
     word = next(header, "")
     for keyword in ("module", "prelude"):
@@ -64,9 +69,10 @@ def imports(source: str) -> Iterator[tuple[str, bool]]:
         if word != "import":
             break
         name = next(header)
-        if name == "all":
+        private = name == "all"
+        if private:
             name = next(header)
-        yield ".".join(part.removeprefix("«").removesuffix("»") for part in name.split(".")), public
+        yield ".".join(part.removeprefix("«").removesuffix("»") for part in name.split(".")), public, private
         word = next(header, "")
 
 
@@ -77,6 +83,19 @@ def internal_problem(module: str, dependency: str, public: bool) -> str | None:
         return f"{module}: remove public from the import of {dependency}"
     if internal and not module.startswith(owner + "."):
         return f"{module}: import the {owner} facade instead of {dependency}"
+    return None
+
+
+def core_problem(relative: Path, dep: str, public: bool, private: bool) -> str | None:
+    """Only non-public imports within the same core concept may use import all."""
+    if not dep.startswith(CORE + ".") and dep != CORE:
+        return None
+    importer = relative.with_suffix("").parts
+    own = importer[:2] == ("packages", "belay-core") and importer[2:5] == tuple(dep.split(".")[:3])
+    if private and (public or not own):
+        return f"{relative}: remove all from the import of {dep}"
+    if not own and dep not in PUBLIC_CORE:
+        return f"{relative}: use a public core facade instead of {dep}"
     return None
 
 
@@ -112,7 +131,7 @@ def consumer_sources() -> Iterator[Path]:
 
 
 def repository_imports() -> tuple[dict[tuple[str, str], str], list[str]]:
-    """Resolve directory edges in the three package trees and check each consumer for private imports."""
+    """Resolve directory edges in the package trees and check each consumer for private imports."""
     directories: dict[str, str] = {}
     files: set[Path] = set()
     for package, prefix in PACKAGE_ROOTS.items():
@@ -131,11 +150,11 @@ def repository_imports() -> tuple[dict[tuple[str, str], str], list[str]]:
     for path in consumer_sources():
         relative = path.relative_to(ROOT)
         module = ".".join(relative.with_suffix("").parts[2:]) if relative.parts[0] == "packages" else str(relative)
-        for dep, public in imports(path.read_text()):
+        for dep, public, private in imports(path.read_text()):
             if (relative.parts[:2] != ("packages", "belay-sqlite-model")
                     and dep.startswith(MODEL + ".") and dep not in PUBLIC_MODEL):
                 problems.append(f"{relative} imports {dep} instead of a public model root")
-            problem = internal_problem(module, dep, public)
+            problem = core_problem(relative, dep, public, private) or internal_problem(module, dep, public)
             if problem:
                 problems.append(problem)
             if path in files and dep in directories and directories[module] != directories[dep]:
@@ -171,7 +190,7 @@ def test_all_cyclic_edges_are_reported() -> None:
 def test_internal_imports(module: str, modifier: str, expected: str | None) -> None:
     """Private imports stay inside their concept. A public import fails even inside the concept."""
     source = f"module\n/- /- nested -/ -/\n{modifier}import all Models.Sample.Internal.Helper\n"
-    (dep, public), = imports(source)
+    (dep, public, _), = imports(source)
     problem = internal_problem(module, dep, public)
     if expected is None:
         assert problem is None

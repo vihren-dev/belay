@@ -118,7 +118,7 @@ def test_measurements_of_one_process_share_one_base_build(tmp_path: Path, monkey
     measurement reuses the built base, still checks the unchanged verdicts, and builds each
     mutant in its own copy."""
     repository = tmp_path / "repository"
-    for package in ("belay-sqlite-model", "verifier-conformance"):
+    for package in ("belay-core", "belay-sqlite-model", "verifier-conformance"):
         (repository / "packages" / package).mkdir(parents=True)
     (repository / "packages/belay-sqlite-model/Rule.lean").write_text("def rule : Nat := 1\n")
     builds: list[Path] = []
