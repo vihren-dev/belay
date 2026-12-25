@@ -8,7 +8,7 @@ from collections.abc import Mapping, Sequence
 import re
 from typing import Literal
 
-Reviewer = Literal["claude", "codex"]
+Reviewer = Literal["claude", "codex", "agy"]
 
 #: The variable that marks a running review; a review started inside it stops.
 GUARD = "SQLITE_VERIFIER_REVIEW"
@@ -40,14 +40,16 @@ def select_reviewer(environment: Mapping[str, str]) -> Reviewer:
     required.
     """
     requested = environment.get("REVIEWER", "")
+    if requested == "agy":
+        return "agy"
     if requested:
         if requested not in ("claude", "codex"):
-            raise UsageError(f"unknown reviewer {requested!r}; use REVIEWER=claude or REVIEWER=codex")
+            raise UsageError(f"unknown reviewer {requested!r}; use REVIEWER=agy, claude or codex")
         return "claude" if requested == "claude" else "codex"
     caller = caller_tool(environment)
     if caller == "both":
-        raise UsageError("started from both Claude Code and Codex; set REVIEWER=claude or REVIEWER=codex")
-    return "claude" if caller == "codex" else "codex"
+        raise UsageError("started from both Claude Code and Codex; set REVIEWER=agy, claude or codex")
+    return "agy" if caller == "codex" else "codex"
 
 
 def is_session_marker(name: str) -> bool:
@@ -65,7 +67,9 @@ def reviewer_environment(environment: Mapping[str, str]) -> dict[str, str]:
 
 
 def reviewer_command(reviewer: Reviewer) -> list[str]:
-    """The command line of one review; the instructions, with the commit, arrive on standard input."""
+    """The command line of one review; the runner supplies the prompt."""
+    if reviewer == "agy":
+        return ["agy", "--mode", "plan", "--disable-slash-commands", "--print"]
     if reviewer == "codex":
         # `codex review --commit` rejects custom instructions, so the review runs as a
         # read-only `codex exec` session that is told which commit to review. Secondary jj
